@@ -89,14 +89,48 @@
         <GradientStop Color="#CCF4F5FC" Offset="0.55"/>
         <GradientStop Color="#FFF4F5FC" Offset="1"/>
     </LinearGradientBrush>
-    <RadialGradientBrush x:Key="AboutStageMeshA" Center="0.12,0.18" GradientOrigin="0.12,0.18" RadiusX="0.78" RadiusY="0.92">
-        <GradientStop Color="#59435CEC" Offset="0"/>
+    <RadialGradientBrush x:Key="AboutStageBlobDeep">
+        <GradientStop Color="#686786F5" Offset="0"/>
+        <GradientStop Color="#516786F5" Offset="0.25"/>
+        <GradientStop Color="#2F6786F5" Offset="0.5"/>
+        <GradientStop Color="#116786F5" Offset="0.75"/>
+        <GradientStop Color="#006786F5" Offset="1"/>
+    </RadialGradientBrush>
+    <RadialGradientBrush x:Key="AboutStageBlobBrand">
+        <GradientStop Color="#4C435CEC" Offset="0"/>
+        <GradientStop Color="#3B435CEC" Offset="0.25"/>
+        <GradientStop Color="#22435CEC" Offset="0.5"/>
+        <GradientStop Color="#0C435CEC" Offset="0.75"/>
         <GradientStop Color="#00435CEC" Offset="1"/>
     </RadialGradientBrush>
-    <RadialGradientBrush x:Key="AboutStageMeshB" Center="0.88,0.22" GradientOrigin="0.88,0.22" RadiusX="0.72" RadiusY="0.86">
-        <GradientStop Color="#4A7B8CFF" Offset="0"/>
-        <GradientStop Color="#007B8CFF" Offset="1"/>
+    <RadialGradientBrush x:Key="AboutStageBlobShade">
+        <GradientStop Color="#86A4AEFF" Offset="0"/>
+        <GradientStop Color="#69A4AEFF" Offset="0.25"/>
+        <GradientStop Color="#3CA4AEFF" Offset="0.5"/>
+        <GradientStop Color="#15A4AEFF" Offset="0.75"/>
+        <GradientStop Color="#00A4AEFF" Offset="1"/>
     </RadialGradientBrush>
+    <RadialGradientBrush x:Key="AboutStageBlobTint">
+        <GradientStop Color="#E0C9D1FF" Offset="0"/>
+        <GradientStop Color="#AFC9D1FF" Offset="0.25"/>
+        <GradientStop Color="#65C9D1FF" Offset="0.5"/>
+        <GradientStop Color="#24C9D1FF" Offset="0.75"/>
+        <GradientStop Color="#00C9D1FF" Offset="1"/>
+    </RadialGradientBrush>
+    <RadialGradientBrush x:Key="AboutStageBlobPeri">
+        <GradientStop Color="#808597FF" Offset="0"/>
+        <GradientStop Color="#648597FF" Offset="0.25"/>
+        <GradientStop Color="#3A8597FF" Offset="0.5"/>
+        <GradientStop Color="#148597FF" Offset="0.75"/>
+        <GradientStop Color="#008597FF" Offset="1"/>
+    </RadialGradientBrush>
+    <!-- Light radiating from the logo sparkle (baked into a blurred bitmap at runtime). -->
+    <SolidColorBrush x:Key="AboutStageRays" Color="#48435CEC"/>
+    <LinearGradientBrush x:Key="AboutStageVeil" StartPoint="0.5,0" EndPoint="0.5,1">
+        <GradientStop Color="#55FFFFFF" Offset="0"/>
+        <GradientStop Color="#18FFFFFF" Offset="0.4"/>
+        <GradientStop Color="#00FFFFFF" Offset="0.72"/>
+    </LinearGradientBrush>
 
     <!-- Semantic accents (brand blue #435CEC + derived hover / pressed / subtle) -->
     <SolidColorBrush x:Key="AccentPrimary" Color="#435CEC"/>

@@ -118,23 +118,110 @@
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
 
-                        <!-- Soft mesh stage (Linear/Stripe-style blobs, no BlurEffect) -->
+                        <!-- Soft mesh stage: moving blurred colour field (no BlurEffect) -->
                         <Border x:Name="BrandStage"
                                 Grid.Row="0"
                                 Height="200"
                                 Background="{DynamicResource AboutStageBase}"
                                 ClipToBounds="True">
                             <Grid>
-                                <Ellipse x:Name="MeshNear" Width="420" Height="320"
-                                         Margin="-140,-160,0,0"
-                                         HorizontalAlignment="Left" VerticalAlignment="Top"
-                                         Fill="{DynamicResource AboutStageMeshA}"
-                                         IsHitTestVisible="False"/>
-                                <Ellipse x:Name="MeshFar" Width="380" Height="300"
-                                         Margin="0,-120,-130,0"
-                                         HorizontalAlignment="Right" VerticalAlignment="Top"
-                                         Fill="{DynamicResource AboutStageMeshB}"
-                                         IsHitTestVisible="False"/>
+                                <!--
+                                  Blurred colour field in the brand palette. Centred radial blobs with a Gaussian-like
+                                  falloff read as heavy blur without a BlurEffect; each blob is rasterised once
+                                  (BitmapCache) and then only transformed, so the swirl and drift are compositor work.
+                                  The field overhangs the stage so rotation never exposes an edge.
+                                -->
+                                <Grid x:Name="MeshField"
+                                      Margin="-120,-140"
+                                      RenderTransformOrigin="0.5,0.5"
+                                      IsHitTestVisible="False">
+                                    <Grid.RenderTransform>
+                                        <TransformGroup>
+                                            <ScaleTransform x:Name="MeshFieldScale"/>
+                                            <RotateTransform x:Name="MeshFieldSpin"/>
+                                        </TransformGroup>
+                                    </Grid.RenderTransform>
+                                    <Canvas Width="720" Height="480">
+                                        <Ellipse x:Name="BlobDeep" Width="500" Height="320"
+                                                 Canvas.Left="110" Canvas.Top="-90"
+                                                 Fill="{DynamicResource AboutStageBlobDeep}" RenderTransformOrigin="0.5,0.5">
+                                            <Ellipse.CacheMode><BitmapCache/></Ellipse.CacheMode>
+                                            <Ellipse.RenderTransform>
+                                                <TransformGroup>
+                                                    <ScaleTransform x:Name="BlobDeepScale"/>
+                                                    <TranslateTransform x:Name="BlobDeepDrift"/>
+                                                </TransformGroup>
+                                            </Ellipse.RenderTransform>
+                                        </Ellipse>
+                                        <Ellipse x:Name="BlobBrand" Width="480" Height="340"
+                                                 Canvas.Left="-60" Canvas.Top="30"
+                                                 Fill="{DynamicResource AboutStageBlobBrand}" RenderTransformOrigin="0.5,0.5">
+                                            <Ellipse.CacheMode><BitmapCache/></Ellipse.CacheMode>
+                                            <Ellipse.RenderTransform>
+                                                <TransformGroup>
+                                                    <ScaleTransform x:Name="BlobBrandScale"/>
+                                                    <TranslateTransform x:Name="BlobBrandDrift"/>
+                                                </TransformGroup>
+                                            </Ellipse.RenderTransform>
+                                        </Ellipse>
+                                        <Ellipse x:Name="BlobShade" Width="460" Height="320"
+                                                 Canvas.Left="-40" Canvas.Top="170"
+                                                 Fill="{DynamicResource AboutStageBlobShade}" RenderTransformOrigin="0.5,0.5">
+                                            <Ellipse.CacheMode><BitmapCache/></Ellipse.CacheMode>
+                                            <Ellipse.RenderTransform>
+                                                <TransformGroup>
+                                                    <ScaleTransform x:Name="BlobShadeScale"/>
+                                                    <TranslateTransform x:Name="BlobShadeDrift"/>
+                                                </TransformGroup>
+                                            </Ellipse.RenderTransform>
+                                        </Ellipse>
+                                        <Ellipse x:Name="BlobTint" Width="460" Height="320"
+                                                 Canvas.Left="310" Canvas.Top="160"
+                                                 Fill="{DynamicResource AboutStageBlobTint}" RenderTransformOrigin="0.5,0.5">
+                                            <Ellipse.CacheMode><BitmapCache/></Ellipse.CacheMode>
+                                            <Ellipse.RenderTransform>
+                                                <TransformGroup>
+                                                    <ScaleTransform x:Name="BlobTintScale"/>
+                                                    <TranslateTransform x:Name="BlobTintDrift"/>
+                                                </TransformGroup>
+                                            </Ellipse.RenderTransform>
+                                        </Ellipse>
+                                        <Ellipse x:Name="BlobPeri" Width="480" Height="340"
+                                                 Canvas.Left="300" Canvas.Top="0"
+                                                 Fill="{DynamicResource AboutStageBlobPeri}" RenderTransformOrigin="0.5,0.5">
+                                            <Ellipse.CacheMode><BitmapCache/></Ellipse.CacheMode>
+                                            <Ellipse.RenderTransform>
+                                                <TransformGroup>
+                                                    <ScaleTransform x:Name="BlobPeriScale"/>
+                                                    <TranslateTransform x:Name="BlobPeriDrift"/>
+                                                </TransformGroup>
+                                            </Ellipse.RenderTransform>
+                                        </Ellipse>
+                                    </Canvas>
+                                </Grid>
+                                <!--
+                                  "Lucent" light: a soft ray burst radiating from the sparkle in the logo mark.
+                                  The rays are baked once into a small blurred bitmap and only rotated/scaled here.
+                                  Zero-size canvas pins the burst centre to the sparkle (-62,-12 from stage centre).
+                                -->
+                                <Canvas Width="0" Height="0"
+                                        Margin="-124,-24,0,0"
+                                        HorizontalAlignment="Center" VerticalAlignment="Center"
+                                        IsHitTestVisible="False">
+                                    <Image x:Name="SparkleRays"
+                                           Width="360" Height="360"
+                                           Canvas.Left="-180" Canvas.Top="-180"
+                                           Stretch="Fill"
+                                           RenderOptions.BitmapScalingMode="Linear"
+                                           RenderTransformOrigin="0.5,0.5">
+                                        <Image.RenderTransform>
+                                            <TransformGroup>
+                                                <ScaleTransform x:Name="SparkleRaysScale"/>
+                                                <RotateTransform x:Name="SparkleRaysSpin"/>
+                                            </TransformGroup>
+                                        </Image.RenderTransform>
+                                    </Image>
+                                </Canvas>
 
                                 <Rectangle x:Name="BrandLight" Width="150" Height="220" Opacity="0"
                                            HorizontalAlignment="Left" IsHitTestVisible="False">
@@ -148,15 +235,7 @@
                                 </Rectangle>
 
                                 <!-- Soft veil + bottom fade so mesh never reads as hard circles at the seam -->
-                                <Rectangle IsHitTestVisible="False">
-                                    <Rectangle.Fill>
-                                        <LinearGradientBrush StartPoint="0.5,0" EndPoint="0.5,1">
-                                            <GradientStop Color="#55FFFFFF" Offset="0"/>
-                                            <GradientStop Color="#18FFFFFF" Offset="0.4"/>
-                                            <GradientStop Color="#00FFFFFF" Offset="0.72"/>
-                                        </LinearGradientBrush>
-                                    </Rectangle.Fill>
-                                </Rectangle>
+                                <Rectangle IsHitTestVisible="False" Fill="{DynamicResource AboutStageVeil}"/>
                                 <Rectangle Height="88"
                                            VerticalAlignment="Bottom"
                                            IsHitTestVisible="False"
