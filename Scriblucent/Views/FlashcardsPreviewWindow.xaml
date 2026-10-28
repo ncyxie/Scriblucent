@@ -672,12 +672,7 @@
                                       HorizontalAlignment="Left"
                                       UseLayoutRounding="True"
                                       SnapsToDevicePixels="True">
-                                    <Border Background="{DynamicResource CardBackground}"
-                                            BorderBrush="{DynamicResource PopupBorder}"
-                                            BorderThickness="1"
-                                            CornerRadius="{StaticResource Radius.Card}"
-                                            IsHitTestVisible="False"
-                                            Effect="{StaticResource Elevation.Popup}"/>
+                                    <controls:BakedElevationLayer Kind="PopupCard"/>
                                     <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Raised" Background="{DynamicResource CardBackground}"
                                             BorderBrush="{DynamicResource PopupBorder}"
                                             BorderThickness="1"

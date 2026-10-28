@@ -10,7 +10,9 @@ public partial class BakedElevationLayer
         Button,
         ButtonCard,
         Dialog,
-        Paper
+        Paper,
+        Popup,
+        PopupCard
     }
 
     public static readonly DependencyProperty KindProperty = DependencyProperty.Register(
@@ -51,6 +53,8 @@ public partial class BakedElevationLayer
             ElevationKind.ButtonCard => BakedElevationAsset.ButtonCard,
             ElevationKind.Paper => BakedElevationAsset.Paper,
             ElevationKind.Dialog => BakedElevationAsset.Dialog,
+            ElevationKind.Popup => BakedElevationAsset.Popup,
+            ElevationKind.PopupCard => BakedElevationAsset.PopupCard,
             _ => BakedElevationAsset.Button
         };
 

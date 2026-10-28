@@ -2192,21 +2192,12 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
         return null;
     }
 
-    // Two-Border shadow-plate pattern matching the app's other floating chrome (e.g. context
-    // menus in Themes/Controls/Chrome.xaml) - the DropShadowEffect goes on a separate
-    // non-hit-testable sibling instead of directly on the text-bearing border, since a shadow
-    // effect on the same element that renders text rasterizes (and blurs) the text too.
+    // Shadow-plate pattern matching the app's other floating chrome (e.g. context menus in
+    // Themes/Controls/Chrome.xaml): a baked nine-slice sibling sits behind the text-bearing
+    // border, so nothing is blurred live and the text is never rasterized by an effect.
     private Popup BuildNotePopup(FrameworkElement placementTarget, string noteText)
     {
-        var shadowBorder = new Border
-        {
-            Background = GetThemeBrush("CardBackground", Color.FromRgb(255, 255, 255)),
-            BorderBrush = GetThemeBrush("PopupBorder", Color.FromRgb(208, 208, 220)),
-            BorderThickness = new Thickness(1),
-            CornerRadius = ResolveCornerRadiusToken("Radius.Control", 10),
-            Effect = TryFindResource("Elevation.Popup") as Effect,
-            IsHitTestVisible = false
-        };
+        var shadowLayer = new BakedElevationLayer { Kind = BakedElevationLayer.ElevationKind.Popup };
 
         var contentBorder = new SurfaceMaterialBorder
         {
@@ -2235,14 +2226,12 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
         SurfaceMaterial.SetKind(contentBorder, SurfaceMaterialKind.Raised);
         contentBorder.SetResourceReference(Border.BackgroundProperty, "CardBackground");
         contentBorder.SetResourceReference(Border.BorderBrushProperty, "PopupBorder");
-        shadowBorder.SetResourceReference(Border.BackgroundProperty, "CardBackground");
-        shadowBorder.SetResourceReference(Border.BorderBrushProperty, "PopupBorder");
         ((TextBlock)((ScrollViewer)contentBorder.Child).Content).SetResourceReference(TextBlock.ForegroundProperty, "TextColor");
 
         // Padding-only outer border, matching Chrome.xaml's own popups - gives the shadow's blur
         // and offset room to render instead of getting clipped at the popup's own edge.
         var shell = new Grid { Margin = new Thickness(32), HorizontalAlignment = HorizontalAlignment.Left };
-        shell.Children.Add(shadowBorder);
+        shell.Children.Add(shadowLayer);
         shell.Children.Add(contentBorder);
 
         var popup = new Popup

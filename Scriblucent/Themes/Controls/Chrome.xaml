@@ -320,12 +320,7 @@
                                       UseLayoutRounding="True"
                                       SnapsToDevicePixels="True"
                                       MinWidth="{TemplateBinding ActualWidth}">
-                                    <Border Background="{DynamicResource CardBackground}"
-                                            BorderBrush="{DynamicResource PopupBorder}"
-                                            BorderThickness="1"
-                                            CornerRadius="{StaticResource Radius.Control}"
-                                            IsHitTestVisible="False"
-                                            Effect="{StaticResource Elevation.Popup}"/>
+                                    <controls:BakedElevationLayer Kind="Popup"/>
                                     <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Raised" Background="{DynamicResource CardBackground}"
                                             BorderBrush="{DynamicResource PopupBorder}"
                                             BorderThickness="1"
@@ -448,12 +443,7 @@
                                       UseLayoutRounding="True"
                                       SnapsToDevicePixels="True"
                                       MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
-                                    <Border Background="{DynamicResource CardBackground}"
-                                            BorderBrush="{DynamicResource PopupBorder}"
-                                            BorderThickness="1"
-                                            CornerRadius="{StaticResource Radius.Control}"
-                                            IsHitTestVisible="False"
-                                            Effect="{StaticResource Elevation.Popup}"/>
+                                    <controls:BakedElevationLayer Kind="Popup"/>
                                     <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Raised" Background="{DynamicResource CardBackground}"
                                             BorderBrush="{DynamicResource PopupBorder}"
                                             BorderThickness="1"
@@ -571,12 +561,7 @@
                                       UseLayoutRounding="True"
                                       SnapsToDevicePixels="True"
                                       MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
-                                    <Border Background="{DynamicResource CardBackground}"
-                                            BorderBrush="{DynamicResource PopupBorder}"
-                                            BorderThickness="1"
-                                            CornerRadius="{StaticResource Radius.Control}"
-                                            IsHitTestVisible="False"
-                                            Effect="{StaticResource Elevation.Popup}"/>
+                                    <controls:BakedElevationLayer Kind="Popup"/>
                                     <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Raised" Background="{DynamicResource CardBackground}"
                                             BorderBrush="{DynamicResource PopupBorder}"
                                             BorderThickness="1"
@@ -717,12 +702,7 @@
                                       UseLayoutRounding="True"
                                       SnapsToDevicePixels="True"
                                       MinWidth="{TemplateBinding ActualWidth}">
-                                    <Border Background="{DynamicResource CardBackground}"
-                                            BorderBrush="{DynamicResource PopupBorder}"
-                                            BorderThickness="1"
-                                            CornerRadius="{StaticResource Radius.Control}"
-                                            IsHitTestVisible="False"
-                                            Effect="{StaticResource Elevation.Popup}"/>
+                                    <controls:BakedElevationLayer Kind="Popup"/>
                                     <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Raised" Background="{DynamicResource CardBackground}"
                                             BorderBrush="{DynamicResource PopupBorder}"
                                             BorderThickness="1"
@@ -832,12 +812,7 @@
                                       UseLayoutRounding="True"
                                       SnapsToDevicePixels="True"
                                       MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
-                                    <Border Background="{DynamicResource CardBackground}"
-                                            BorderBrush="{DynamicResource PopupBorder}"
-                                            BorderThickness="1"
-                                            CornerRadius="{StaticResource Radius.Control}"
-                                            IsHitTestVisible="False"
-                                            Effect="{StaticResource Elevation.Popup}"/>
+                                    <controls:BakedElevationLayer Kind="Popup"/>
                                     <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Raised" Background="{DynamicResource CardBackground}"
                                             BorderBrush="{DynamicResource PopupBorder}"
                                             BorderThickness="1"

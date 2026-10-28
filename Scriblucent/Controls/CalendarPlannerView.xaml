@@ -99,7 +99,7 @@
   </controls:SurfaceMaterialBorder>
   <Popup x:Name="MovePopup" Placement="Bottom" VerticalOffset="4" AllowsTransparency="True" StaysOpen="False" PopupAnimation="None" Opened="MovePopup_Opened" Closed="MovePopup_Closed">
    <Border Padding="32"><Grid>
-   <Border Background="{DynamicResource CardBackground}" BorderBrush="{DynamicResource PopupBorder}" BorderThickness="1" CornerRadius="{StaticResource Radius.Control}" Effect="{StaticResource Elevation.Popup}" IsHitTestVisible="False"/>
+   <controls:BakedElevationLayer Kind="Popup"/>
    <controls:SurfaceMaterialBorder x:Name="MovePopupCard" Background="{DynamicResource CardBackground}" BorderBrush="{DynamicResource PopupBorder}" BorderThickness="1" CornerRadius="{StaticResource Radius.Control}" Padding="12" controls:SurfaceMaterial.Kind="Raised" behaviors:CommandLightBehavior.IsScope="True" behaviors:RoundedClipBehavior.IsEnabled="True">
     <StackPanel>
      <TextBlock Text="{Binding [CalendarMoveReminder], Source={StaticResource Loc}}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}" Margin="4,0,4,4"/>

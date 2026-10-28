@@ -36,6 +36,12 @@ internal static class BakedElevationAsset
     // Radius.Card (14) + Elevation.Button, used by the round floating action button.
     public static Profile ButtonCard { get; } = new(14, 12, 1, 0.18, 31);
 
+    // Radius.Control (10) + Elevation.Popup: dropdowns, ComboBox lists, small floating menus.
+    public static Profile Popup { get; } = new(10, 26, 3, 0.18, 48);
+
+    // Radius.Card (14) + Elevation.Popup: context menus and card-cornered floating panels.
+    public static Profile PopupCard { get; } = new(14, 26, 3, 0.18, 52);
+
     // Radius.Overlay (18) + Elevation.Dialog.
     public static Profile Dialog { get; } = new(18, 36, 8, 0.30, 66);
 

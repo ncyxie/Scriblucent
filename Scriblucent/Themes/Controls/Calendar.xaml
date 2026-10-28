@@ -363,12 +363,7 @@
                             Padding="32"
                             ClipToBounds="False">
                         <Grid UseLayoutRounding="True" SnapsToDevicePixels="True">
-                            <Border Background="{TemplateBinding Background}"
-                                    BorderBrush="{DynamicResource PopupBorder}"
-                                    BorderThickness="1"
-                                    CornerRadius="{StaticResource Radius.Control}"
-                                    IsHitTestVisible="False"
-                                    Effect="{StaticResource Elevation.Popup}"/>
+                            <controls:BakedElevationLayer Kind="Popup"/>
                             <Border Background="{TemplateBinding Background}"
                                     BorderBrush="{DynamicResource PopupBorder}"
                                     BorderThickness="1"

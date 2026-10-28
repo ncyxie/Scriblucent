@@ -82,6 +82,7 @@ internal static partial class Program
                     else if (args.Contains("--notes-content-profile")) ProbeNotesContent();
                     else if (args.Contains("--about-layout")) ProbeAboutLayout();
                     else if (args.Contains("--about-stage")) ProbeAboutStage();
+                    else if (args.Contains("--popup-elevation")) ProbePopupElevation();
                     else if (args.Contains("--calendar-week-start")) ProbeCalendarWeekStart();
                     else if (args.Contains("--dashboard-chrome-regressions")) ProbeDashboardChromeRegressions();
                     else if (args.Contains("--dashboard-loading-geometry")) ProbeLoadingGeometry(args.Contains("--dark") ? "Dark" : "Light");
