@@ -714,17 +714,23 @@ public sealed class DashboardMotionEngine
         if (itemIds.Count == 0)
             return;
 
-        foreach (var grid in GetReflowGrids())
+        var grids = GetReflowGrids().ToList();
+        foreach (var grid in grids)
             grid.UpdateLayout();
 
+        // Viewport refresh requests below never change grid membership or item order, so each
+        // grid's index map is built once instead of once per id (bulk duplicates were N x M).
+        var indexMaps = new Dictionary<DashboardVirtualizedCardGrid, Dictionary<Guid, int>>();
         foreach (var itemId in itemIds)
         {
             if (FindLayoutRootById(itemId) is not null)
                 continue;
 
-            foreach (var grid in GetReflowGrids())
+            foreach (var grid in grids)
             {
-                if (!BuildCurrentIndexMap(grid).ContainsKey(itemId))
+                if (!indexMaps.TryGetValue(grid, out var indexMap))
+                    indexMaps[grid] = indexMap = BuildCurrentIndexMap(grid);
+                if (!indexMap.ContainsKey(itemId))
                     continue;
 
                 if (TryFindVirtualizationHost(grid) is { } host)
@@ -1519,7 +1525,9 @@ public sealed class DashboardMotionEngine
 
     private Dictionary<Guid, int> BuildCurrentIndexMap(DashboardVirtualizedCardGrid grid)
     {
-        var map = new Dictionary<Guid, int>(_indexSnapshots.Count);
+        // Size for this grid only: the all-grid snapshot count pushed every per-grid map onto the
+        // large-object heap in big libraries, forcing gen2 collections mid-animation.
+        var map = new Dictionary<Guid, int>(grid.Items.Count);
         var displayIndex = 0;
         foreach (var item in EnumerateDisplayItems(grid))
         {

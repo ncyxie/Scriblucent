@@ -5334,6 +5334,7 @@ namespace Scriblucent
 
         private string GetClipboardPlainText(TextSelection selection, out bool convertedIndentationForPlainText)
         {
+            using var indentBatch = BeginIndentBatch();
             string text;
             if (TryGetWholeParagraphSelectionParagraphs(selection, out var selectedParagraphs))
                 text = BuildWholeParagraphClipboardText(selectedParagraphs, out convertedIndentationForPlainText);
@@ -5708,8 +5709,35 @@ namespace Scriblucent
         private int ResolveEditorIndentTabCount()
             => Math.Clamp((int)Math.Round(NormalizeIndentSize(_indentSize) / MinimumIndentSize), 1, 8);
 
+        // Set only while a batch text operation runs (copy, export, counter). The indent width
+        // depends on the selection's typography, which WPF resolves by walking the whole
+        // selection, so resolving it per line made large selections quadratic.
+        private int? _batchIndentSpaceCount;
+
+        // Nested batches reuse the outer value; only the outermost scope clears it.
+        private IndentBatch BeginIndentBatch()
+        {
+            if (_batchIndentSpaceCount is not null)
+                return default;
+
+            _batchIndentSpaceCount = ResolveEditorIndentSpaceCount();
+            return new IndentBatch(this);
+        }
+
+        private readonly struct IndentBatch(NoteEditorWindow? owner) : IDisposable
+        {
+            public void Dispose()
+            {
+                if (owner is not null)
+                    owner._batchIndentSpaceCount = null;
+            }
+        }
+
         private int ResolveEditorIndentSpaceCount()
         {
+            if (_batchIndentSpaceCount is { } batchIndentSpaceCount)
+                return batchIndentSpaceCount;
+
             var typography = ResolveCurrentSelectionTypography();
             var fontSize = typography.FontSize > 0 ? typography.FontSize : ContentTextBox.FontSize;
             var fontFamily = string.IsNullOrWhiteSpace(typography.FontFamily)
@@ -5772,6 +5800,7 @@ namespace Scriblucent
 
         private string RemoveIndentationForCounter(string text)
         {
+            using var indentBatch = BeginIndentBatch();
             var lines = text.Split('\n');
             for (var i = 0; i < lines.Length; i++)
                 lines[i] = RemoveLeadingIndentationForCounter(lines[i]);
@@ -6637,6 +6666,7 @@ namespace Scriblucent
 
         private string BuildDocumentPlainTextForFileExport()
         {
+            using var indentBatch = BeginIndentBatch();
             var lines = new List<string>();
             AppendBlocksPlainTextForFileExport(ContentTextBox.Document.Blocks, lines);
             return string.Join("\r\n", lines);

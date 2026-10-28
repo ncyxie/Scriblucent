@@ -6013,17 +6013,12 @@ public partial class MainViewModel : ViewModelBase
         if (string.IsNullOrWhiteSpace(SearchQuery))
             return true;
 
-        var tokens = SearchQuery
-            .Split([' ', ',', ';', '|'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var tokens = GetSearchTokens();
         if (tokens.Length == 0)
             return true;
 
-        var searchable = BuildSearchText(note);
-        return tokens.All(token => searchable.Contains(token, StringComparison.OrdinalIgnoreCase));
-    }
-
-    private string BuildSearchText(NoteCardViewModel note)
-    {
+        // Tokens never contain spaces, so matching the parts separately is identical to matching
+        // them space-joined, without building a combined string per note on every filter pass.
         var includeBody = note.IsContentPreviewCached;
         if (!note.TryGetSearchHaystack(includeBody, out var haystack))
         {
@@ -6031,11 +6026,37 @@ public partial class MainViewModel : ViewModelBase
             note.SetSearchHaystack(haystack, includeBody);
         }
 
-        var groupState = note.Document.GroupId.HasValue
+        var groupName = GetNoteGroupName(note) ?? string.Empty;
+        var groupState = (note.Document.GroupId.HasValue
             ? LocalizationService.GetString("Groups")
-            : LocalizationService.GetString("UngroupedNotes");
+            : LocalizationService.GetString("UngroupedNotes")) ?? string.Empty;
 
-        return string.Join(' ', haystack, GetNoteGroupName(note), groupState);
+        foreach (var token in tokens)
+        {
+            if (!haystack.Contains(token, StringComparison.OrdinalIgnoreCase)
+                && !groupName.Contains(token, StringComparison.OrdinalIgnoreCase)
+                && !groupState.Contains(token, StringComparison.OrdinalIgnoreCase))
+                return false;
+        }
+
+        return true;
+    }
+
+    private string? _searchTokensQuery;
+    private string[] _searchTokens = [];
+
+    // Split once per query instead of once per note.
+    private string[] GetSearchTokens()
+    {
+        var query = SearchQuery;
+        if (!string.Equals(query, _searchTokensQuery, StringComparison.Ordinal))
+        {
+            _searchTokens = query
+                .Split([' ', ',', ';', '|'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            _searchTokensQuery = query;
+        }
+
+        return _searchTokens;
     }
 
     private string BuildSearchHaystack(NoteCardViewModel note, bool includeBody)

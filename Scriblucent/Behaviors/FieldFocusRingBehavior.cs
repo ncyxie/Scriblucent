@@ -328,25 +328,9 @@ public static class FieldFocusRingBehavior
             SetResourceReference(RimBrushProperty, "AccentRimBrush");
         }
 
-        public override GeneralTransform GetDesiredTransform(GeneralTransform transform)
-        {
-            if (AdornedElement is null)
-                return transform;
-
-            var layer = Parent as AdornerLayer ?? AdornerLayer.GetAdornerLayer(AdornedElement);
-            if (layer is null)
-                return transform;
-
-            try
-            {
-                // TransformToAncestor is safer than TransformToVisual during partial trees.
-                return AdornedElement.TransformToAncestor(layer) ?? transform;
-            }
-            catch
-            {
-                return transform;
-            }
-        }
+        // No GetDesiredTransform override: AdornerLayer already passes the adorned element's
+        // transform. The layer is a sibling of the content (not its ancestor), so recomputing it
+        // with TransformToAncestor(layer) threw on every arrange and fell back to that same value.
 
         protected override void OnRender(DrawingContext drawingContext)
         {

@@ -78,6 +78,8 @@ internal sealed class DashboardMotionTrace
             Width = _window.ActualWidth, Height = _window.ActualHeight,
             Dpi = VisualTreeHelper.GetDpi(_window).DpiScaleX,
             Quality = MotionPolicy.Quality.ToString(), RenderTier = RenderCapability.Tier >> 16,
+            // An attached UI Automation client makes WPF rebuild its peer tree after layout passes.
+            AutomationClientsListening = System.Windows.Automation.Provider.AutomationInteropProvider.ClientsAreListening,
             Gen0 = GC.CollectionCount(0), Gen1 = GC.CollectionCount(1), Gen2 = GC.CollectionCount(2), Frames = frames
         };
         _ = Task.Run(() =>

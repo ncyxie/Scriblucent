@@ -7,6 +7,9 @@ namespace Scriblucent.Controls;
 
 public partial class CardShadowLayer : UserControl
 {
+    // Purely visual: keep the slice images out of the UI Automation tree.
+    protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new DecorativeAutomationPeer(this);
+
     private static readonly DependencyProperty FaceOpacityProperty = DependencyProperty.Register(
         "FaceOpacity", typeof(double), typeof(CardShadowLayer), new PropertyMetadata(1d, FaceOpacityChanged));
 
