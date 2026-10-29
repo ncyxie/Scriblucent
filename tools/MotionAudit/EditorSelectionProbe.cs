@@ -67,7 +67,8 @@ internal static partial class Program
         }
         WaitLoading(() => !NativeSurfaceMotion.IsRunning(frame, MotionChannel.Interaction));
         double finalLift = face.TranslatePoint(new Point(), window).Y - restFace.Y;
-        Require(Math.Abs(finalLift - (MotionPolicy.Spatial ? UiMotion.CardHoverLiftY : 0)) < .2, $"Card hover did not respect shared motion policy: {finalLift}.");
+        // Hover lift is secondary choreography: only the Full motion preference plays it.
+        Require(Math.Abs(finalLift - (MotionPolicy.ExpressiveExtras ? UiMotion.CardHoverLiftY : 0)) < .2, $"Card hover did not respect shared motion policy: {finalLift}.");
         Require(CollectionSelectionFrame.For(checkbox) == frame && CollectionSelectionFrame.For(face) == frame, "Checkbox and face resolve different hover owners.");
         hover.Invoke(frame, [false, true]); Pump(220);
     }

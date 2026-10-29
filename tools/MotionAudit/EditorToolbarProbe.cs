@@ -81,7 +81,8 @@ internal static partial class Program
                     var center = new Point(chevron.ActualWidth / 2, chevron.ActualHeight / 2);
                     var point = chevron.TranslatePoint(center, combo);
                     SaveLocalControlCapture(combo, $"linked-selector-{session.Key.Kind}-{theme}-{language}");
-                    Require(Math.Abs(combo.ActualWidth - point.X - chevron.ActualWidth / 2 - 8) < 1
+                    // The arrow sits at the field's shared content inset (Field.ContentPadding).
+                    Require(Math.Abs(combo.ActualWidth - point.X - chevron.ActualWidth / 2 - combo.Padding.Right) < 1
                         && Math.Abs(point.Y - combo.ActualHeight / 2) < .5,
                         $"The selector arrow is misplaced: {point}, {chevron.RenderSize}, selector {combo.RenderSize}.");
                     combo.IsDropDownOpen = true; Pump(40); window.UpdateLayout();
