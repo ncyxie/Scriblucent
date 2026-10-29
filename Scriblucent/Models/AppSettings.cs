@@ -137,6 +137,9 @@ public class AppSettings
 
     public bool IsEditorWordWrapEnabled { get; set; } = true;
 
+    /// <summary>Opens notes in the WebView2 editor (in development; off until it reaches parity).</summary>
+    public bool UseWebEditor { get; set; }
+
     public bool AutoFormatLists { get; set; } = true;
 
     /// <summary>Master on/off switch for the note editor's spell checker - on by default, matching

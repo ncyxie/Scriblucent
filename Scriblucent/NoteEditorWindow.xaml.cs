@@ -727,6 +727,7 @@ namespace Scriblucent
             _cachedSelectionOverlayBrush = null;
             Scriblucent.Services.WindowThemeService.ApplyTheme(this, ThemeManager.CurrentTheme, rebuildFrame: true);
             ApplyRichTextBoxTheme();
+            PostWebEditorOptions();
             UpdateEditorToolButtonStates();
             UpdateEditorScrollbarMirror();
             UpdateEditorScrollbarCorner();
@@ -1372,6 +1373,7 @@ namespace Scriblucent
 
         public bool ConfirmCloseIfNeeded()
         {
+            FlushWebEditor();
             if (!HasUnsavedChanges())
                 return true;
 
@@ -1553,11 +1555,9 @@ namespace Scriblucent
 
         private void UpdateCounter()
         {
-            TextRange textRange = new TextRange(
-                ContentTextBox.Document.ContentStart,
-                ContentTextBox.Document.ContentEnd);
-
-            var text = textRange.Text;
+            var text = UsesWebEditor
+                ? WebEditorCounterText()
+                : new TextRange(ContentTextBox.Document.ContentStart, ContentTextBox.Document.ContentEnd).Text;
 
             text = TrimSingleTrailingLineBreak(text);
 
@@ -4553,7 +4553,11 @@ namespace Scriblucent
                     // stay away across all of it - reset in the outer finally.
                     _floatingImages.SuppressMarkerSweep = true;
 
-                    if (!string.IsNullOrEmpty(document.Content))
+                    if (TryBeginWebEditorLoad(document))
+                    {
+                        // The page shows the note; the RichTextBox stays empty and hidden.
+                    }
+                    else if (!string.IsNullOrEmpty(document.Content))
                     {
                         TextRange tr = new TextRange(ContentTextBox.Document.ContentStart, ContentTextBox.Document.ContentEnd);
 
@@ -4650,7 +4654,8 @@ namespace Scriblucent
                     _floatingImages.MediaDirectory = MainViewModel.NotesMediaDirectory;
                     // Decode the photos off the UI thread (the STA decode thread) so the note's
                     // text and window appear immediately; the wrap applies once the photos land.
-                    _ = RestorePhotosAsync(document.Images);
+                    if (!UsesWebEditor)
+                        _ = RestorePhotosAsync(document.Images);
 
                     // Wrap lanes depend on image geometry + paragraph extents; the async restore
                     // re-schedules the apply after the photos materialize.
@@ -4678,7 +4683,7 @@ namespace Scriblucent
                 _isLoadingDocument = false;
                 _floatingImages.SuppressMarkerSweep = false;
                 UpdateEditedIndicator();
-                if (_isSpellCheckEnabled) ScheduleSpellCheck();
+                if (_isSpellCheckEnabled && !UsesWebEditor) ScheduleSpellCheck();
             }
         }
 
@@ -4787,6 +4792,12 @@ namespace Scriblucent
 
         private void SaveToDocumentCore(NoteDocument document)
         {
+            if (UsesWebEditor)
+            {
+                SaveWebEditorDocument(document);
+                return;
+            }
+
             var previousContent = document.Content ?? string.Empty;
             var previousTitle = document.Title ?? string.Empty;
             var previousTags = document.Tags ?? new List<string>();
@@ -4904,13 +4915,15 @@ namespace Scriblucent
 
         private static void AppendEditHistoryVersion(
             NoteDocument document,
-            string previousContent)
+            string previousContent,
+            string? previousFormat = null)
         {
             document.EditHistory ??= new List<NoteEditHistoryEntry>();
             document.EditHistory.Add(new NoteEditHistoryEntry
             {
                 Timestamp = DateTime.UtcNow,
-                Content = previousContent
+                Content = previousContent,
+                Format = previousFormat
             });
 
             if (document.EditHistory.Count > MaxEditHistoryEntries)
@@ -7007,12 +7020,12 @@ namespace Scriblucent
 
         private void UndoButton_Click(object sender, RoutedEventArgs e)
         {
-            TableAwareUndo(false);
+            if (!TryWebEditorCommand("undo")) TableAwareUndo(false);
         }
 
         private void RedoButton_Click(object sender, RoutedEventArgs e)
         {
-            TableAwareUndo(true);
+            if (!TryWebEditorCommand("redo")) TableAwareUndo(true);
         }
 
         private void EditHistoryButton_Click(object sender, RoutedEventArgs e)
@@ -7940,19 +7953,25 @@ namespace Scriblucent
 
         private void ToggleBoldButton_Click(object sender, RoutedEventArgs e)
         {
+            if (TryWebEditorCommand("bold")) return;
             ToggleSelectionTextStyle(TextElement.FontWeightProperty, FontWeights.Bold, FontWeights.Normal);
         }
 
         private void ToggleItalicButton_Click(object sender, RoutedEventArgs e)
         {
+            if (TryWebEditorCommand("italic")) return;
             ToggleSelectionTextStyle(TextElement.FontStyleProperty, FontStyles.Italic, FontStyles.Normal);
         }
 
         private void ToggleUnderlineButton_Click(object sender, RoutedEventArgs e)
-            => ToggleSelectionTextDecoration(TextDecorations.Underline[0]);
+        {
+            if (!TryWebEditorCommand("underline")) ToggleSelectionTextDecoration(TextDecorations.Underline[0]);
+        }
 
         private void ToggleStrikethroughButton_Click(object sender, RoutedEventArgs e)
-            => ToggleSelectionTextDecoration(TextDecorations.Strikethrough[0]);
+        {
+            if (!TryWebEditorCommand("strike")) ToggleSelectionTextDecoration(TextDecorations.Strikethrough[0]);
+        }
 
         private void ToggleSelectionTextDecoration(TextDecoration decoration)
         {
@@ -10233,6 +10252,14 @@ namespace Scriblucent
         {
             if (_zoomLevel < 0.5) _zoomLevel = 0.5;
             if (_zoomLevel > 3.0) _zoomLevel = 3.0;
+
+            if (UsesWebEditor)
+            {
+                // The page zooms its own content, so its scrollbar keeps its size.
+                PostWebEditorOptions();
+                UpdateEditorScrollbarCorner();
+                return;
+            }
 
             // Zoom the whole editor surface so floating/inline overlay images scale with text.
             EditorSurface.LayoutTransform = new ScaleTransform(_zoomLevel, _zoomLevel);

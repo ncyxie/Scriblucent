@@ -1,0 +1,94 @@
+/* Theme values arrive from the app (WebEditorSurface) as --variables; these are light fallbacks. */
+:root {
+  --background: #ffffff;
+  --foreground: #1c1c1c;
+  --selection: rgba(67, 92, 236, 0.32);
+  --link: #435cec;
+  --scrollbar: rgba(0, 0, 0, 0.28);
+  --note-font: "Calibri", "Segoe UI Symbol", sans-serif;
+  --note-size: 14px;
+  --note-zoom: 1;
+  --padding-x: 18px;
+  --padding-y: 10px;
+}
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--background);
+  color: var(--foreground);
+  overflow: hidden;
+}
+
+#editor {
+  height: 100%;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+
+.note-surface {
+  zoom: var(--note-zoom);
+  min-height: calc(100% / var(--note-zoom));
+  box-sizing: border-box;
+  padding: var(--padding-y) var(--padding-x);
+  outline: none;
+  font-family: var(--note-font);
+  font-size: var(--note-size);
+  line-height: var(--note-line, normal);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  caret-color: var(--foreground);
+  -webkit-font-smoothing: subpixel-antialiased;
+}
+
+.no-wrap .note-surface {
+  white-space: pre;
+  overflow-wrap: normal;
+  width: max-content;
+  min-width: 100%;
+}
+
+.note-surface p { margin: 0; }
+.note-surface ::selection { background: var(--selection); }
+
+.note-surface a { color: var(--link); text-decoration: none; cursor: text; }
+.ctrl-held .note-surface a { text-decoration: underline; cursor: pointer; }
+
+/* Lists: marker styles chosen in the toolbar. */
+.note-surface ul, .note-surface ol { margin: 0; padding-left: 1.6em; }
+.note-surface ul[data-list-style="circle"] { list-style-type: circle; }
+.note-surface ul[data-list-style="square"] { list-style-type: square; }
+.note-surface ol[data-list-style="lowerAlpha"] { list-style-type: lower-alpha; }
+.note-surface ol[data-list-style="upperAlpha"] { list-style-type: upper-alpha; }
+.note-surface ol[data-list-style="lowerRoman"] { list-style-type: lower-roman; }
+.note-surface ol[data-list-style="upperRoman"] { list-style-type: upper-roman; }
+.note-surface ul[data-type="taskList"] { list-style: none; padding-left: 0.2em; }
+.note-surface ul[data-type="taskList"] li { display: flex; gap: 0.4em; align-items: baseline; }
+.note-surface ul[data-type="taskList"] li > label { flex: none; user-select: none; }
+.note-surface ul[data-type="taskList"] li > div { flex: 1 1 auto; min-width: 0; }
+
+/* Tables. */
+.note-surface table { border-collapse: collapse; table-layout: fixed; margin: 4px 0; }
+.note-surface td, .note-surface th { border: 1px solid var(--table-border, rgba(127, 127, 127, 0.5)); padding: 3px 6px; vertical-align: top; }
+.note-surface th { font-weight: bold; background: var(--table-header, rgba(127, 127, 127, 0.12)); }
+.note-surface .selectedCell { background: var(--selection); }
+.note-surface .column-resize-handle { position: absolute; right: -2px; top: 0; bottom: 0; width: 4px; background: var(--link); pointer-events: none; }
+.note-surface .tableWrapper { overflow-x: auto; }
+.note-surface.resize-cursor { cursor: col-resize; }
+
+/* Pictures: Word-style wrapping. */
+.note-image { max-width: 100%; }
+.note-image[data-wrap="inline"] { vertical-align: bottom; }
+.note-image[data-wrap="square"], .note-image[data-wrap="tight"] { float: left; margin: 2px 12px 6px 0; }
+.note-image[data-wrap="square"][data-side="right"], .note-image[data-wrap="tight"][data-side="right"] { float: right; margin: 2px 0 6px 12px; }
+.note-image[data-wrap="topBottom"] { display: block; margin: 6px 0; }
+.note-image[data-wrap="behind"], .note-image[data-wrap="inFront"] { position: absolute; }
+.note-image[data-wrap="behind"] { z-index: -1; }
+.note-image.ProseMirror-selectednode { outline: 2px solid var(--link); outline-offset: 1px; }
+
+/* Thin, theme-coloured scrollbar like the app's own. */
+#editor::-webkit-scrollbar { width: 10px; height: 10px; }
+#editor::-webkit-scrollbar-thumb { background: var(--scrollbar); border-radius: 5px; border: 3px solid transparent; background-clip: content-box; }
+#editor::-webkit-scrollbar-track, #editor::-webkit-scrollbar-corner { background: transparent; }
+
+.reduced-motion * { scroll-behavior: auto !important; transition: none !important; animation: none !important; }

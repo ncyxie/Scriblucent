@@ -10,6 +10,7 @@ using System.Windows.Documents;
 using System.Windows.Media;
 using Scriblucent.Controls;
 using Scriblucent.Models;
+using Scriblucent.Services.WebEditor;
 
 namespace Scriblucent.Services;
 
@@ -46,8 +47,13 @@ internal static class NotePreviewService
         {
             var encoded = raw.StartsWith("UEs", StringComparison.Ordinal) || raw.StartsWith("e1xc", StringComparison.Ordinal)
                 || raw.StartsWith("e1xy", StringComparison.Ordinal);
+            // The format field decides first: web editor JSON can start like anything else.
+            if (ScribDoc.IsScribDoc(note))
+            {
+                document = ScribDocFlowBuilder.Build(ScribDoc.Parse(raw));
+            }
             // Plain-text imports take exactly the same image-association path as rich notes.
-            if (encoded)
+            else if (encoded)
             {
                 var bytes = Convert.FromBase64String(raw);
                 document = new FlowDocument();

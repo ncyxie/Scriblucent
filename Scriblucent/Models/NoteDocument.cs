@@ -6,6 +6,10 @@ public class NoteDocument
     public Guid? GroupId { get; set; }
     public string Title { get; set; } = string.Empty;
     public string Content { get; set; } = string.Empty;
+    /// <summary>How <see cref="Content"/> is encoded: null for the RichTextBox formats (Base64
+    /// XamlPackage or RTF, or plain text), <c>scribdoc/1</c> for the web editor's JSON.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? ContentFormat { get; set; }
     /// <summary>Legacy cached excerpt. Current saves store the versioned <see cref="CardPreview"/> instead.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? SearchablePreview { get; set; }
@@ -84,4 +88,7 @@ public class NoteEditHistoryEntry
 {
     public DateTime Timestamp { get; set; } = DateTime.UtcNow;
     public string Content { get; set; } = string.Empty;
+    /// <summary>Encoding of <see cref="Content"/>, as <see cref="NoteDocument.ContentFormat"/>.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Format { get; set; }
 }

@@ -230,6 +230,7 @@ public partial class App : Application
                 {
                     var package = NoteFileService.ReadNotePackage(path);
                     viewModel.Document.Content = package.Content ?? string.Empty;
+                    viewModel.Document.ContentFormat = package.ContentFormat;
                     viewModel.Document.Images = package.Images ?? new List<Models.NoteImageAttachment>();
                     if (string.IsNullOrWhiteSpace(viewModel.Document.Title) && !string.IsNullOrWhiteSpace(package.Title))
                         viewModel.Document.Title = package.Title;
@@ -237,10 +238,12 @@ public partial class App : Application
                 else if (string.Equals(System.IO.Path.GetExtension(path), ".rtf", StringComparison.OrdinalIgnoreCase))
                 {
                     viewModel.Document.Content = NoteFileService.LoadEditorContentFromFile(path);
+                    viewModel.Document.ContentFormat = null;
                 }
                 else
                 {
                     viewModel.Document.Content = NoteFileService.LoadEditorContentFromFile(path);
+                    viewModel.Document.ContentFormat = null;
                     if (string.IsNullOrWhiteSpace(viewModel.Document.Title))
                         viewModel.Document.Title = System.IO.Path.GetFileNameWithoutExtension(path);
                 }

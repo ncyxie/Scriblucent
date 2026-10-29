@@ -63,12 +63,14 @@ public partial class NoteEditorWindow
         if (_workspaceActive == active) return;
         if (!active)
         {
+            FlushWebEditor();
             CommitWorkspaceEdits();
             // Capture while still mounted. Autosave can persist this retained snapshot without
             // asking an unloaded RichTextBox/wrap engine to measure its invisible document.
             _workspaceInactiveSnapshot = HasContentChanged() ? CaptureWorkspaceDocument() : EditorHosting.Clone(_currentDocument!);
         }
         _workspaceActive = active;
+        _webEditor?.SetActive(active);
         if (active) UpdateEditedIndicator();
     }
     public void DisposeWorkspaceEditor()

@@ -1,0 +1,125 @@
+import { Extension, Node, mergeAttributes } from '@tiptap/core';
+
+export const MediaOrigin = 'https://media.scriblucent/';
+
+const px = (value: unknown) => (typeof value === 'number' && value !== 0 ? `${value}px` : null);
+const readPx = (value: string) => {
+  const number = parseFloat(value);
+  return Number.isFinite(number) && number !== 0 ? number : null;
+};
+
+/**
+ * Attributes the note format adds to paragraphs and lists. Paragraph spacing is stored in DIPs
+ * (CSS px), and line height as a multiple of the font's line, as the WPF editor stored them.
+ */
+export const NoteFormat = Extension.create({
+  name: 'noteFormat',
+  addGlobalAttributes() {
+    return [
+      {
+        types: ['paragraph'],
+        attributes: {
+          lineHeight: {
+            default: null,
+            parseHTML: element => element.style.lineHeight || null,
+            renderHTML: attributes => (attributes.lineHeight ? { style: `line-height: ${attributes.lineHeight}` } : {}),
+          },
+          indent: {
+            default: null,
+            parseHTML: element => readPx(element.style.marginLeft),
+            renderHTML: attributes => (px(attributes.indent) ? { style: `margin-left: ${px(attributes.indent)}` } : {}),
+          },
+          firstLineIndent: {
+            default: null,
+            parseHTML: element => readPx(element.style.textIndent),
+            renderHTML: attributes => (px(attributes.firstLineIndent) ? { style: `text-indent: ${px(attributes.firstLineIndent)}` } : {}),
+          },
+          spaceBefore: {
+            default: null,
+            parseHTML: element => readPx(element.style.marginTop),
+            renderHTML: attributes => (px(attributes.spaceBefore) ? { style: `margin-top: ${px(attributes.spaceBefore)}` } : {}),
+          },
+          spaceAfter: {
+            default: null,
+            parseHTML: element => readPx(element.style.marginBottom),
+            renderHTML: attributes => (px(attributes.spaceAfter) ? { style: `margin-bottom: ${px(attributes.spaceAfter)}` } : {}),
+          },
+        },
+      },
+      {
+        types: ['bulletList', 'orderedList'],
+        attributes: {
+          listStyle: {
+            default: null,
+            parseHTML: element => element.getAttribute('data-list-style'),
+            renderHTML: attributes => (attributes.listStyle ? { 'data-list-style': attributes.listStyle } : {}),
+          },
+        },
+      },
+      {
+        // Numbering that continues an earlier list (restart/continue numbering).
+        types: ['orderedList'],
+        attributes: {
+          listId: { default: null, rendered: false },
+          continuesFrom: { default: null, rendered: false },
+        },
+      },
+    ];
+  },
+});
+
+export type ImageWrap = 'inline' | 'square' | 'tight' | 'topBottom' | 'behind' | 'inFront';
+
+/**
+ * A picture anchored at a position in the text, like a Word picture anchored to its paragraph.
+ * The wrap mode is presentation: CSS floats it (square, tight), gives it its own line
+ * (top and bottom), positions it over or under the text, or keeps it in the line.
+ */
+export const NoteImage = Node.create({
+  name: 'image',
+  group: 'inline',
+  inline: true,
+  atom: true,
+  selectable: true,
+  draggable: false,
+
+  addAttributes() {
+    return {
+      mediaId: { default: null },
+      src: { default: null },
+      width: { default: null },
+      height: { default: null },
+      lockAspect: { default: true },
+      wrap: { default: 'inline' },
+      side: { default: null },
+      offsetX: { default: null },
+      offsetY: { default: null },
+      zIndex: { default: null },
+      caption: { default: null },
+    };
+  },
+
+  parseHTML() {
+    return [{ tag: 'img[data-media-id]' }];
+  },
+
+  renderHTML({ node, HTMLAttributes }) {
+    const { src, width, height, wrap, side, mediaId } = node.attrs;
+    return [
+      'img',
+      mergeAttributes(
+        {
+          src: src ? MediaOrigin + encodeURIComponent(src) : '',
+          'data-media-id': mediaId ?? '',
+          'data-wrap': wrap ?? 'inline',
+          'data-side': side ?? '',
+          class: 'note-image',
+          draggable: 'false',
+          style: [width ? `width: ${width}px` : '', height ? `height: ${height}px` : ''].filter(Boolean).join('; '),
+        },
+        { alt: '' },
+        Object.fromEntries(Object.entries(HTMLAttributes).filter(([key]) => key.startsWith('aria-'))),
+      ),
+    ];
+  },
+});

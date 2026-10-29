@@ -4399,6 +4399,7 @@ public partial class MainViewModel : ViewModelBase
         {
             Title = $"{noteCard.Document.Title} (Copy)",
             Content = noteCard.Document.Content,
+            ContentFormat = noteCard.Document.ContentFormat,
             SearchablePreview = noteCard.Document.SearchablePreview,
             CardPreview = noteCard.Document.CardPreview,
             PreviewLayoutWidth = noteCard.Document.PreviewLayoutWidth,
@@ -6925,6 +6926,7 @@ public partial class MainViewModel : ViewModelBase
             {
                 Title = $"{note.Document.Title} (Copy)",
                 Content = note.Document.Content,
+                ContentFormat = note.Document.ContentFormat,
                 SearchablePreview = note.Document.SearchablePreview,
                 CardPreview = note.Document.CardPreview,
                 PreviewLayoutWidth = note.Document.PreviewLayoutWidth,
@@ -9507,6 +9509,7 @@ public partial class MainViewModel : ViewModelBase
                 doc.Id.TryWriteBytes(guid); writer.Write(guid);
                 writer.Write(doc.LastModified.Ticks);
                 writer.Write(doc.Content?.Length ?? 0);
+                writer.Write(doc.ContentFormat ?? string.Empty);
                 writer.Write(doc.Images?.Count ?? 0);
                 writer.Write(doc.GroupId.HasValue);
                 if (doc.GroupId is { } groupId) { groupId.TryWriteBytes(guid); writer.Write(guid); }

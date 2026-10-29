@@ -30,6 +30,11 @@
     <None Include="..\THIRD-PARTY-NOTICES.md" Link="THIRD-PARTY-NOTICES.md" CopyToPublishDirectory="PreserveNewest" />
     <None Include="..\packaging\windows\ThirdPartyNotices.txt" Link="Licenses\ThirdPartyNotices.txt" CopyToPublishDirectory="PreserveNewest" />
     <None Include="Panels\VirtualizingWrapPanel\LICENSE" Link="LICENSE-VirtualizingWrapPanel" CopyToPublishDirectory="PreserveNewest" />
+    <!-- The note editor page (built from Scriblucent.EditorWeb), served to WebView2. -->
+    <None Include="EditorWeb\**\*">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </None>
     <None Include="Assets\Models\**\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
@@ -51,6 +56,7 @@
     <PackageReference Include="SkiaSharp" Version="4.151.1" />
     <PackageReference Include="SkiaSharp.HarfBuzz" Version="4.151.1" />
     <PackageReference Include="WeCantSpell.Hunspell" Version="7.0.1" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4258.31" />
   </ItemGroup>
 
   <!-- Build the AI worker and copy its output to the main app's output directory. -->
