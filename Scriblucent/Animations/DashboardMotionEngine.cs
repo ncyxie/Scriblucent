@@ -1239,9 +1239,13 @@ public sealed class DashboardMotionEngine
 
     private void FinalizeOrphanedEnteringCards()
     {
+        // Most ids of a bulk add are virtualized out, so the per-id fallback walked the whole
+        // dashboard tree once per id; index the realized cards once for this pass instead.
+        Dictionary<Guid, FrameworkElement>? realized = null;
         foreach (var itemId in _enteringItemIds.ToList())
         {
-            var layoutRoot = FindEnterLayoutRoot(itemId) ?? FindLayoutRootById(itemId);
+            var layoutRoot = FindEnterLayoutRoot(itemId)
+                ?? FindLayoutRootById(itemId, realized ??= IndexRealizedLayoutRoots());
             if (layoutRoot is null)
             {
                 _enteringItemIds.Remove(itemId);
@@ -2257,6 +2261,37 @@ public sealed class DashboardMotionEngine
         }
 
         return null;
+    }
+
+    /// <summary>Same result as <see cref="FindLayoutRootById(Guid)"/>, resolved from a
+    /// one-pass index of the realized cards (first match in tree order, as the walk returns).</summary>
+    private FrameworkElement? FindLayoutRootById(Guid itemId, Dictionary<Guid, FrameworkElement> realized)
+    {
+        if (_layoutRootByItemId.TryGetValue(itemId, out var cached)
+            && cached.IsLoaded
+            && DashboardMotionCardCatalog.TryGetItemId(cached, out var cachedId)
+            && cachedId == itemId)
+            return cached;
+
+        _layoutRootByItemId.Remove(itemId);
+        _reflowTargetByItemId.Remove(itemId);
+        if (!realized.TryGetValue(itemId, out var layoutRoot))
+            return null;
+
+        _layoutRootByItemId[itemId] = layoutRoot;
+        _reflowTargetByItemId[itemId] = ResolveReflowTarget(layoutRoot);
+        return layoutRoot;
+    }
+
+    private Dictionary<Guid, FrameworkElement> IndexRealizedLayoutRoots()
+    {
+        var index = new Dictionary<Guid, FrameworkElement>();
+        if (_dashboardRoot is null)
+            return index;
+        foreach (var layoutRoot in DashboardMotionCardCatalog.EnumerateLayoutRoots(_dashboardRoot, _scope))
+            if (DashboardMotionCardCatalog.TryGetItemId(layoutRoot, out var id))
+                index.TryAdd(id, layoutRoot);
+        return index;
     }
 
     private static Panel? FindItemsPanel(FrameworkElement layoutRoot)

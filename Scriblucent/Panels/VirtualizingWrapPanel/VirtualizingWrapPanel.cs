@@ -238,6 +238,7 @@ public class VirtualizingWrapPanel : VirtualizingPanelBase
     {
         if (InternalChildren.Count == 0 || IsKeyboardFocusWithin) return;
         RecyclingItemContainerGenerator.RemoveAll();
+        UnparkAll();
         if (InternalChildren.Count > 0) RemoveInternalChildRange(0, InternalChildren.Count);
         startItemIndex = endItemIndex = -1;
         bringIntoViewItemIndex = -1;
@@ -251,6 +252,7 @@ public class VirtualizingWrapPanel : VirtualizingPanelBase
 
     protected override void OnClearChildren()
     {
+        UnparkAll();
         RemoveInternalChildRange(0, InternalChildren.Count);
     }
 
@@ -875,6 +877,11 @@ public class VirtualizingWrapPanel : VirtualizingPanelBase
                 continue;
             }
 
+            if (parkedContainers.Contains(container))
+            {
+                continue;
+            }
+
             var itemIndex = ItemIndexFromContainer(container);
 
             if (itemIndex < startItemIndex || itemIndex > endItemIndex)
@@ -884,20 +891,53 @@ public class VirtualizingWrapPanel : VirtualizingPanelBase
         }
     }
 
+    /// <summary>Recycled containers kept as collapsed children until the generator reuses them.</summary>
+    private readonly HashSet<UIElement> parkedContainers = [];
+
     /// <summary>
-    /// Disconnects recycled containers that were not reused from the visual tree 
-    /// so that they do not interfere with Arrange, keyboard navigation, etc.
+    /// Takes recycled containers that were not reused out of Arrange, hit testing and keyboard
+    /// navigation. They stay parented but collapsed: removing a container and adding it back on
+    /// reuse re-resolved every inherited value and resource in the card and ran its Unloaded and
+    /// Loaded handlers, which was most of the cost of realizing a row while scrolling. Containers
+    /// beyond the realized count (e.g. ones whose item was removed) are still disconnected.
     /// </summary>
     private void DisconnectRecycledContainers()
     {
         var children = InternalChildren;
+        var realized = 0;
+        for (int childIndex = 0; childIndex < children.Count; childIndex++)
+        {
+            if (ItemFromContainer(children[childIndex]) != DependencyProperty.UnsetValue) realized++;
+        }
+
         for (int childIndex = children.Count - 1; childIndex >= 0; childIndex--)
         {
-            if (ItemFromContainer(children[childIndex]) == DependencyProperty.UnsetValue)
+            var container = children[childIndex];
+            if (ItemFromContainer(container) != DependencyProperty.UnsetValue)
+            {
+                continue;
+            }
+
+            if (IsRecycling && (parkedContainers.Count < realized || parkedContainers.Contains(container)))
+            {
+                if (parkedContainers.Add(container)) container.Visibility = Visibility.Collapsed;
+            }
+            else
             {
                 RemoveInternalChildRange(childIndex, 1);
             }
         }
+    }
+
+    private void UnparkAll()
+    {
+        foreach (var container in parkedContainers) container.ClearValue(VisibilityProperty);
+        parkedContainers.Clear();
+    }
+
+    private void UnparkContainer(UIElement container)
+    {
+        if (parkedContainers.Remove(container)) container.ClearValue(VisibilityProperty);
     }
 
     private void UpdateExtent()
@@ -1347,6 +1387,8 @@ public class VirtualizingWrapPanel : VirtualizingPanelBase
             {
                 AddInternalChild(container);
             }
+
+            UnparkContainer(container);
 
             EnsureFirstItemIsFirstChild(itemIndex, container);
             EnsureLastItemIsLastChild(itemIndex, container);
