@@ -950,12 +950,32 @@ namespace Scriblucent
                     currentWidth,
                     targetWidth,
                     UiMotion.SidebarResizeMs,
-                    CompleteSidebarAnimation);
+                    CompleteSidebarAnimation,
+                    CommitSidebarLayout);
                 return;
             }
 
             SidebarColumnElement.Width = new GridLength(targetWidth, GridUnitType.Pixel);
             CompleteSidebarAnimation();
+        }
+
+        /// <summary>
+        /// The sidebar slides over a stage that keeps its layout; the dashboard is re-laid out
+        /// only when the column width is committed (once per animation), and its cards glide
+        /// from their old slots to the new ones like any other dashboard reflow.
+        /// </summary>
+        private void CommitSidebarLayout(Action commitWidth)
+        {
+            if (DataContext is MainViewModel { IsActiveDashboardReady: true } vm
+                && ResolveDashboardMotionScope(vm.ActiveDashboard) is { } scope)
+            {
+                PrepareMutation(scope);
+                commitWidth();
+                CompleteMutation(scope);
+                return;
+            }
+
+            commitWidth();
         }
 
         private static void EnsureExpandedSectionsNotClipped(MainViewModel vm)

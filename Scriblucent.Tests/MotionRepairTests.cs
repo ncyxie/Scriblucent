@@ -234,7 +234,9 @@ public class MotionRepairTests
         using var host = new Host(root);
         UiMotion.AnimateSidebarChrome(sidebar, column, 232, 64); root.UpdateLayout();
         SidebarTestClock.Pause(sidebar)(130);
-        var width = ((RectangleGeometry)sidebar.Clip).Rect.Width; Assert.InRange(width, 100, 200); Assert.Equal(width, column.Width.Value, 5); root.UpdateLayout();
+        root.UpdateLayout();
+        var width = ((RectangleGeometry)sidebar.Clip).Rect.Width; Assert.InRange(width, 100, 200);
+        Assert.Equal(width, content.TranslatePoint(new(), root).X, 5); // The stage slides with the visible edge.
         var bytes = Raster(root); var index = ((int)root.ActualWidth * 100 + 100) * 4;
         Assert.True(bytes[index] - bytes[index + 1] > 50); // Real sidebar pixels, rather than only a running clip clock.
         MotionPolicy.Configure(MotionPreference.Reduced, false); Assert.Equal(64, ((RectangleGeometry)sidebar.Clip).Rect.Width);

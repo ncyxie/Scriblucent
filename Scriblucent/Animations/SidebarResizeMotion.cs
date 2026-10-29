@@ -36,12 +36,14 @@ public static class SidebarResizeMotion
     }
     internal static double VisibleWidth(FrameworkElement sidebar, double fallback) =>
         States.TryGetValue(sidebar, out var state) ? state.Clip.Rect.Width : fallback;
+    /// <param name="commitLayout">Wraps the (at most two) column-width commits of one animation,
+    /// so the dashboard can capture its cards before and glide them to their new slots after.</param>
     internal static void Animate(FrameworkElement sidebar, ColumnDefinition column, double from, double to,
-        int duration, Action? completed)
+        int duration, Action? completed, Action<Action>? commitLayout = null)
     {
         if (sidebar.Parent is not Grid root) { column.Width = new(to); completed?.Invoke(); return; }
         var state = States.GetValue(sidebar, _ => new State(sidebar, root));
-        state.Animate(column, from, to, duration, completed);
+        state.Animate(column, from, to, duration, completed, commitLayout);
     }
     private sealed class State
     {
@@ -58,6 +60,7 @@ public static class SidebarResizeMotion
         private ColumnDefinition? _column;
         private double _target;
         private Action? _completed;
+        private Action<Action>? _commitLayout;
         private bool _disposed;
         private readonly List<FrameworkElement> _labels = new();
         private readonly List<SidebarSelectionSurface> _plates = new();
@@ -107,41 +110,64 @@ public static class SidebarResizeMotion
         private void Advance(double elapsed)
         {
             var progress = _duration <= 0 ? 1 : Math.Clamp(elapsed / _duration, 0, 1);
-            ApplyWidth(_from + (_target - _from) * UiMotion.InOutSine.Ease(progress));
-            if (progress >= 1) { Settle(_target); Finish(); }
+            ApplyVisible(_from + (_target - _from) * UiMotion.InOutSine.Ease(progress));
+            if (progress >= 1) { Settle(_target, reflow: true); Finish(); }
         }
-        internal void ApplyWidth(double width)
+        private double Snap(double width)
         {
             // Near the eased endpoints several clock values occupy the same device
-            // pixel. Match layout rounding before touching the column so those ticks
-            // cannot remeasure the dashboard for an edge that has not actually moved.
-            if (_root.UseLayoutRounding)
-            {
-                var scale = VisualTreeHelper.GetDpi(_root).DpiScaleX;
-                width = Math.Round(width * scale) / scale;
-            }
-            if (_column is not null && _column.Width.Value != width) _column.Width = new(width);
+            // pixel. Match layout rounding so those ticks cannot move an edge that has
+            // not actually moved.
+            if (!_root.UseLayoutRounding) return width;
+            var scale = VisualTreeHelper.GetDpi(_root).DpiScaleX;
+            return Math.Round(width * scale) / scale;
+        }
+        /// <summary>
+        /// Per-frame visible width: sidebar clip, plates and dividers, plus the content stage
+        /// sliding with the edge. The column (and so the dashboard's layout) is not touched -
+        /// re-laying out the whole dashboard every frame cost 10-15 ms per frame.
+        /// </summary>
+        internal void ApplyVisible(double width)
+        {
+            width = Snap(width);
             Clip.Rect = new(0, 0, width, Math.Max(1, _sidebar.ActualHeight));
             foreach (var plate in _plates) plate.PaintedWidth = width - 16;
             foreach (var face in _faces) face.PaintedWidth = width - 16;
             // The sidebar retains its expanded layout under the animated clip. Keep both
             // divider insets inside the visible width instead of clipping off the right end.
             foreach (var divider in _dividers) divider.Width = Math.Max(0, width - 32);
+            if (_content is not null && _column is not null)
+                UiMotion.ChannelTranslate(_content, MotionChannel.Layout).X = width - _column.Width.Value;
         }
-        internal void Animate(ColumnDefinition column, double from, double to, int duration, Action? completed)
+        /// <summary>One layout pass for the dashboard; with a hook, its cards glide to their new slots.</summary>
+        private void Commit(double width, bool reflow)
+        {
+            if (_column is null) return;
+            width = Snap(width);
+            if (Math.Abs(_column.Width.Value - width) < 0.01) return;
+            void Apply() => _column!.Width = new(width);
+            if (reflow && _commitLayout is not null) _commitLayout(Apply);
+            else Apply();
+        }
+        internal void Animate(ColumnDefinition column, double from, double to, int duration, Action? completed,
+            Action<Action>? commitLayout)
         {
             var visible = Clip.Rect.Width;
             StopClip(); _target = to; _completed = completed;
-            _column = column;
-            // Reflow the bounded, virtualized viewport as its edge moves. Committing the final
-            // width before translating exposed the new layout at the start of the gesture.
-            ApplyWidth(visible);
+            _column = column; _commitLayout = commitLayout;
             if (!MotionPolicy.Spatial || !_sidebar.IsLoaded || duration <= 0) { Settle(to); Finish(); return; }
+            if (_content is not null) SurfaceMotion.Stop(_content, MotionChannel.Layout);
+            // Lay the content stage out at its widest for the whole slide: the column stays at
+            // the narrowest width the edge will pass through, so the stage only ever slides
+            // right of its slot (the window clips the overhang) and never uncovers a gap.
+            // Collapsing commits that once here; expanding commits its final width at the end.
+            Commit(Math.Min(visible, to), reflow: true);
+            ApplyVisible(visible);
+            // Render the stage once and slide the texture: re-rendering the whole dashboard every
+            // frame held the slide near 64 fps on an integrated GPU; the cached texture moves at the
+            // display rate. The cache is dropped (and text sharpness restored) when the slide settles.
             if (_content is not null)
-            {
-                SurfaceMotion.Stop(_content, MotionChannel.Layout);
-                UiMotion.ChannelTranslate(_content, MotionChannel.Layout).X = 0;
-            }
+                _content.CacheMode = new BitmapCache(VisualTreeHelper.GetDpi(_content).DpiScaleX) { SnapsToDevicePixels = true };
             int index = 0;
             foreach (var label in _labels)
             {
@@ -164,9 +190,12 @@ public static class SidebarResizeMotion
             RenderTransitionClock.AddFrameObserver(_layoutObserver);
             _frameWake.Start();
         }
-        internal void Settle(double width)
+        internal void Settle(double width, bool reflow = false)
         {
-            StopClip(); _target = width; ApplyWidth(width);
+            StopClip(); _target = width;
+            if (_content is not null) _content.CacheMode = null;
+            Commit(width, reflow);
+            ApplyVisible(width);
             if (_content is not null) { SurfaceMotion.Stop(_content, MotionChannel.Layout); UiMotion.ChannelTranslate(_content, MotionChannel.Layout).X = 0; }
             foreach (var plate in _plates) { SurfaceMotion.Stop(plate, MotionChannel.Layout); plate.PaintedWidth = width - 16; }
             foreach (var face in _faces) { SurfaceMotion.Stop(face, MotionChannel.Layout); face.PaintedWidth = width - 16; }

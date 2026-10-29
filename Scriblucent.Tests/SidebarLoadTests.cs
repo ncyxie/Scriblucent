@@ -35,7 +35,7 @@ public class SidebarLoadTests
             // can deliver width values during this gap. The finite wake must still advance.
             Thread.Sleep(70);
             state.GetType().GetMethod("WakeFrame", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(state, [null, EventArgs.Empty]);
-            Assert.InRange(column.Width.Value, 75, 231);
+            Assert.InRange(SidebarResizeMotion.VisibleWidth(sidebar, 0), 75, 231);
             MotionPolicy.Configure(MotionPreference.Off, false);
             Assert.Equal(232, column.Width.Value);
             Assert.False(timer.IsEnabled);
@@ -123,11 +123,13 @@ public class SidebarLoadTests
             window.Show(); window.UpdateLayout();
             UiMotion.AnimateSidebarChrome(sidebar, column, from, to);
             var seek = SidebarTestClock.Pause(sidebar);
+            // The column is committed once at the narrower endpoint for the whole slide;
+            // eased ticks inside the starting pixel must not move the visible edge either.
             foreach (var ms in new[] { 0, 1, 2, 3, 4 })
             {
                 seek(ms);
                 window.UpdateLayout();
-                Assert.Equal(from, column.Width.Value);
+                Assert.Equal(Math.Min(from, to), column.Width.Value);
                 Assert.Equal(from, SidebarResizeMotion.VisibleWidth(sidebar, 0));
             }
             MotionPolicy.Configure(MotionPreference.Off, false); window.UpdateLayout();

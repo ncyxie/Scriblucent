@@ -70,8 +70,12 @@ internal static partial class Program
             {
                 if (gesture == 2 && sample == 6) fixture.Resize(64);
                 Pump(16); fixture.Root.UpdateLayout();
+                // The column settles once per gesture; while sliding, the content stage is translated so
+                // its rendered left edge stays on the sidebar edge.
                 var width = fixture.Column.Width.Value; var edge = SidebarResizeMotion.VisibleWidth(fixture.Sidebar, 0);
-                if (Math.Abs(width - edge) > .001) throw new InvalidOperationException("Sidebar edge detached from the viewport.");
+                var stage = fixture.Root.Children.OfType<FrameworkElement>().Single(e => e.Name == "SidebarContentStage");
+                var rendered = stage.TransformToAncestor(fixture.Root).Transform(new Point()).X;
+                if (Math.Abs(rendered - edge) > .001) throw new InvalidOperationException($"Sidebar edge detached from the viewport ({rendered} vs {edge}).");
                 poses.Add(new { Gesture = gesture, Sample = sample, ElapsedMs = timer.Elapsed.TotalMilliseconds, Column = width, Edge = edge,
                     RootWidth = fixture.Root.ActualWidth, RootHeight = fixture.Root.ActualHeight });
             }

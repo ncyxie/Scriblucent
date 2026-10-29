@@ -132,17 +132,19 @@ public class MotionCoherenceTests
         viewer.Content = virtualHost;
         var content = new Grid { Name = "SidebarContentStage", Children = { viewer } }; Grid.SetColumn(content, 1);
         root.Children.Add(content); root.Children.Add(sidebar); using var host = new Host(root);
-        var initialWidth = content.ActualWidth;
+        // The viewport is laid out once at its widest (the narrower sidebar slot) and slid with
+        // the edge, so no frame re-measures the twenty thousand card grid.
+        var slideWidth = root.ActualWidth - Math.Min(from, to);
         UiMotion.AnimateSidebarChrome(sidebar, column, from, to);
-        root.UpdateLayout(); Assert.Equal(initialWidth, content.ActualWidth, 4);
+        root.UpdateLayout(); Assert.Equal(slideWidth, content.ActualWidth, 4);
         var seek = SidebarTestClock.Pause(sidebar);
         foreach (var ms in new[] { 0, 45, 90, 130, 190, 259 })
         {
             seek(ms); root.UpdateLayout();
             var edge = ((RectangleGeometry)sidebar.Clip).Rect.Width;
-            Assert.Equal(edge, column.Width.Value, 4);
+            Assert.Equal(Math.Min(from, to), column.Width.Value, 4);
             Assert.InRange(Math.Abs(content.TranslatePoint(new(), root).X - edge), 0, 1);
-            Assert.InRange(Math.Abs(content.ActualWidth + edge - root.ActualWidth), 0, 1);
+            Assert.Equal(slideWidth, content.ActualWidth, 4);
             Assert.InRange(Tree(cards).OfType<ContentPresenter>().Count(), 1, 100);
         }
         MotionPolicy.Configure(MotionPreference.Off, false); root.UpdateLayout();

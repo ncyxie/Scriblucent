@@ -52,7 +52,8 @@ internal static partial class Program
                 var exitCode = 0;
                 try
                 {
-                    if (args.Contains("--recent-edges")) ProbeRecentEdges();
+                    if (args.Contains("--interactive")) ProbeInteractive();
+                    else if (args.Contains("--recent-edges")) ProbeRecentEdges();
                     else if (args.Contains("--editor-duplicate")) ProbeEditorDuplicate();
                     else if (args.Contains("--quiz-review")) ProbeQuizReview();
                     else if (args.Contains("--calendar-resize")) ProbeCalendarResize();
@@ -86,6 +87,7 @@ internal static partial class Program
                     else if (args.Contains("--editor-copy-scale")) ProbeEditorCopyScale();
                     else if (args.Contains("--focus-ring-placement")) ProbeFocusRingPlacement();
                     else if (args.Contains("--automation-cost")) ProbeAutomationCost();
+                    else if (args.Contains("--sidebar-frames")) ProbeSidebarFrames();
                     else if (args.Contains("--calendar-week-start")) ProbeCalendarWeekStart();
                     else if (args.Contains("--dashboard-chrome-regressions")) ProbeDashboardChromeRegressions();
                     else if (args.Contains("--dashboard-loading-geometry")) ProbeLoadingGeometry(args.Contains("--dark") ? "Dark" : "Light");
