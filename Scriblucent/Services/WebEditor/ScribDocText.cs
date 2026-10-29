@@ -21,6 +21,15 @@ internal static partial class ScribDocText
         return text.ToString().TrimEnd('\n');
     }
 
+    /// <summary>The .txt export: list markers after one tab per nesting level, pictures as
+    /// spaces and CRLF line ends, as the old editor's plain-text export wrote them.</summary>
+    internal static string Export(JsonObject doc)
+    {
+        var text = new StringBuilder();
+        AppendBlocks(doc["content"] as JsonArray, text, 0, ai: false, indent: "\t");
+        return text.ToString().TrimEnd('\n').Replace(ImageSlot, ' ').Replace("\n", "\r\n", StringComparison.Ordinal);
+    }
+
     /// <summary>Same shaping as the former <c>GetEditorAiText</c>.</summary>
     internal static string Ai(JsonObject doc)
     {
@@ -33,13 +42,13 @@ internal static partial class ScribDocText
         return text.Trim();
     }
 
-    private static void AppendBlocks(JsonArray? blocks, StringBuilder target, int depth, bool ai)
+    private static void AppendBlocks(JsonArray? blocks, StringBuilder target, int depth, bool ai, string indent = "  ")
     {
         foreach (var block in blocks?.OfType<JsonObject>() ?? [])
-            AppendBlock(block, target, depth, ai);
+            AppendBlock(block, target, depth, ai, indent);
     }
 
-    private static void AppendBlock(JsonObject block, StringBuilder target, int depth, bool ai)
+    private static void AppendBlock(JsonObject block, StringBuilder target, int depth, bool ai, string indent)
     {
         switch (ScribDoc.Text(block["type"]))
         {
@@ -51,7 +60,7 @@ internal static partial class ScribDocText
             case "bulletList":
             case "orderedList":
             case "taskList":
-                AppendList(block, target, depth, ai);
+                AppendList(block, target, depth, ai, indent);
                 if (ai) target.Append('\n');
                 break;
             case "table":
@@ -61,12 +70,12 @@ internal static partial class ScribDocText
                 target.Append(ImageSlot).Append('\n');
                 break;
             default:
-                AppendBlocks(block["content"] as JsonArray, target, depth, ai);
+                AppendBlocks(block["content"] as JsonArray, target, depth, ai, indent);
                 break;
         }
     }
 
-    private static void AppendList(JsonObject list, StringBuilder target, int depth, bool ai)
+    private static void AppendList(JsonObject list, StringBuilder target, int depth, bool ai, string indent)
     {
         var type = ScribDoc.Text(list["type"]);
         var attrs = list["attrs"] as JsonObject;
@@ -80,9 +89,9 @@ internal static partial class ScribDocText
                 "orderedList" => EditorLists.Marker(OrderedStyle(style), number),
                 _ => EditorLists.Marker(BulletStyle(style), number)
             };
-            target.Append(new string(' ', depth * 2)).Append(marker);
+            target.Append(string.Concat(Enumerable.Repeat(indent, depth))).Append(marker);
             var start = target.Length;
-            AppendBlocks(item["content"] as JsonArray, target, depth + 1, ai);
+            AppendBlocks(item["content"] as JsonArray, target, depth + 1, ai, indent);
             if (target.Length == start) target.Append('\n');
             number++;
         }

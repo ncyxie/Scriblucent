@@ -85,6 +85,7 @@ public partial class NoteEditorWindow
 
     private void UpdateNumberingMenuState()
     {
+        if (UsesWebEditor) return;
         bool textSelected = _floatingImages?.SelectedImageId is null;
         ListRestartMenuItem.IsEnabled = textSelected && ListEditor.CanRestartNumbering;
         ListContinueMenuItem.IsEnabled = textSelected && ListEditor.CanContinue;

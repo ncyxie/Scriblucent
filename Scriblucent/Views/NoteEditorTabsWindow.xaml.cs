@@ -325,6 +325,28 @@ public partial class EditorWorkspaceWindow : Window
     public void RefreshSpellCheckLanguages() { foreach (var editor in NotesEditors()) editor.RefreshSpellCheckLanguages(); }
     private IEnumerable<NoteEditorWindow> NotesEditors() => _tabsByDocumentId.Values.Select(s => s.Session.Editor).OfType<NoteEditorWindow>();
 
+    /// <summary>Workspace keys pressed inside a note's web editor page, which WPF does not see
+    /// as key events: the same actions as <see cref="Workspace_PreviewKeyDown"/>.</summary>
+    internal bool HandleEditorShortcut(string name)
+    {
+        if (_saving) return true;
+        switch (name)
+        {
+            case "ctrl+s" when _activeSession is not null:
+                SaveSession(_activeSession, true);
+                return true;
+            case "ctrl+w" when _activeSession is not null:
+                CloseTab(_activeSession.Key);
+                return true;
+            case "ctrl+tab" or "ctrl+shift+tab" when EditorTabs.Items.Count > 0:
+                var delta = name == "ctrl+shift+tab" ? -1 : 1;
+                EditorTabs.SelectedIndex = (EditorTabs.SelectedIndex + delta + EditorTabs.Items.Count) % EditorTabs.Items.Count;
+                return true;
+            default:
+                return false;
+        }
+    }
+
     private void Workspace_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         if (_saving) { e.Handled = true; return; }

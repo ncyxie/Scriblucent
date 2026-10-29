@@ -1,33 +1,22 @@
 import { Editor, type JSONContent } from '@tiptap/core';
-import { StarterKit } from '@tiptap/starter-kit';
-import { TaskItem, TaskList } from '@tiptap/extension-list';
-import { TableKit } from '@tiptap/extension-table';
-import { Color, FontFamily, FontSize, TextStyle } from '@tiptap/extension-text-style';
-import { Highlight } from '@tiptap/extension-highlight';
-import { Subscript } from '@tiptap/extension-subscript';
-import { Superscript } from '@tiptap/extension-superscript';
-import { TextAlign } from '@tiptap/extension-text-align';
+import { closeHistory } from '@tiptap/pm/history';
 import { compact } from './compact';
-import { NoteFormat, NoteImage } from './schema';
+import { noteExtensions } from './extensions';
+import { clearFormatting, currentFontSize, setFontSize, steppedFontSize } from './keymap';
+import { noteOptions, type EditorOptions } from './options';
 import { perf } from './perf';
+import { toolbarState } from './state';
+import { ImageSlot, clipboardText, countDocument } from './text';
 
 // Messages to and from the host (Scriblucent/Controls/WebEditorSurface.cs).
 type HostMessage =
   | { type: 'load'; id: number; doc: JSONContent; options: EditorOptions }
   | { type: 'flush'; id: number }
+  | { type: 'copySelection'; id: number }
+  | { type: 'selectionText'; id: number }
   | { type: 'options'; options: EditorOptions }
   | { type: 'command'; name: string; args: Record<string, unknown> }
   | { type: 'focus' };
-
-interface EditorOptions {
-  fontFamily?: string;
-  fontSize?: number;
-  lineSpacing?: number;
-  wordWrap?: boolean;
-  zoom?: number;
-  reducedMotion?: boolean;
-  theme?: Record<string, string>;
-}
 
 interface WebView {
   postMessage(message: unknown): void;
@@ -38,13 +27,16 @@ const webview = (window as unknown as { chrome?: { webview?: WebView } }).chrome
 const post = (message: Record<string, unknown>) => webview?.postMessage(message);
 
 const IdleSnapshotMs = 400;
-const ForwardedShortcuts = new Set(['ctrl+s', 'ctrl+w', 'ctrl+f', 'ctrl+h', 'ctrl+p', 'ctrl+tab', 'ctrl+shift+tab', 'f3', 'shift+f3']);
+const CounterDelayMs = 150;
+// Keys that belong to the app: workspace, find, and paste (which runs the app's paste rules).
+const ForwardedShortcuts = new Set(['ctrl+s', 'ctrl+w', 'ctrl+f', 'ctrl+h', 'ctrl+tab', 'ctrl+shift+tab', 'f3', 'shift+f3', 'ctrl+v', 'shift+insert']);
 
 let editor: Editor;
 let version = 0;
 let reportedVersion = -1;
 let changePosted = false;
 let idleTimer = 0;
+let counterTimer = 0;
 let lastSelectionState = '';
 let selectionQueued = false;
 
@@ -59,31 +51,11 @@ function createEditor(doc: JSONContent | undefined): Editor {
     },
     editorProps: {
       attributes: { spellcheck: 'false', autocorrect: 'off', autocapitalize: 'off', 'aria-label': 'Note text', class: 'note-surface' },
+      clipboardTextSerializer: slice => clipboardText(slice.content),
+      transformPastedText: text => text.split(ImageSlot).join(' '),
+      transformPastedHTML: html => html.split(ImageSlot).join(' '),
     },
-    extensions: [
-      StarterKit.configure({
-        blockquote: false,
-        code: false,
-        codeBlock: false,
-        heading: false,
-        horizontalRule: false,
-        trailingNode: false,
-        link: { openOnClick: false, autolink: true, linkOnPaste: true },
-      }),
-      TaskList,
-      TaskItem.configure({ nested: true }),
-      TableKit.configure({ table: { resizable: true } }),
-      TextStyle,
-      FontFamily,
-      FontSize,
-      Color,
-      Highlight.configure({ multicolor: true }),
-      Subscript,
-      Superscript,
-      TextAlign.configure({ types: ['paragraph'] }),
-      NoteFormat,
-      NoteImage,
-    ],
+    extensions: noteExtensions(),
     onTransaction: ({ transaction }) => {
       if (transaction.docChanged) documentChanged();
       queueSelectionState();
@@ -107,6 +79,12 @@ function documentChanged() {
   }
   clearTimeout(idleTimer);
   idleTimer = window.setTimeout(sendSnapshot, IdleSnapshotMs);
+  scheduleCounts();
+}
+
+function scheduleCounts() {
+  clearTimeout(counterTimer);
+  counterTimer = window.setTimeout(() => post({ type: 'counts', ...countDocument(editor.state.doc) }), CounterDelayMs);
 }
 
 function snapshot(): Record<string, unknown> {
@@ -124,25 +102,7 @@ function queueSelectionState() {
   selectionQueued = true;
   requestAnimationFrame(() => {
     selectionQueued = false;
-    const style = editor.getAttributes('textStyle');
-    const state = {
-      bold: editor.isActive('bold'),
-      italic: editor.isActive('italic'),
-      underline: editor.isActive('underline'),
-      strike: editor.isActive('strike'),
-      subscript: editor.isActive('subscript'),
-      superscript: editor.isActive('superscript'),
-      fontFamily: style.fontFamily ?? null,
-      fontSize: style.fontSize ?? null,
-      color: style.color ?? null,
-      highlight: editor.getAttributes('highlight').color ?? null,
-      list: ['taskList', 'orderedList', 'bulletList'].find(name => editor.isActive(name)) ?? null,
-      align: editor.getAttributes('paragraph').textAlign ?? null,
-      inTable: editor.isActive('table'),
-      empty: editor.state.selection.empty,
-      canUndo: editor.can().undo(),
-      canRedo: editor.can().redo(),
-    };
+    const state = toolbarState(editor);
     const serialized = JSON.stringify(state);
     if (serialized === lastSelectionState) return;
     lastSelectionState = serialized;
@@ -151,34 +111,68 @@ function queueSelectionState() {
 }
 
 function applyOptions(options: EditorOptions) {
+  Object.assign(noteOptions, Object.fromEntries(Object.entries(options).filter(([key, value]) => key !== 'theme' && value !== undefined && value !== null)));
   const root = document.documentElement.style;
   for (const [name, value] of Object.entries(options.theme ?? {})) root.setProperty(`--${name}`, value);
-  if (options.fontFamily) root.setProperty('--note-font', `"${options.fontFamily}", "Segoe UI Symbol", sans-serif`);
-  if (options.fontSize) root.setProperty('--note-size', `${options.fontSize}px`);
-  if (options.lineSpacing) root.setProperty('--note-line', String(options.lineSpacing));
-  if (options.zoom) root.setProperty('--note-zoom', String(options.zoom));
-  document.body.classList.toggle('no-wrap', options.wordWrap === false);
-  document.body.classList.toggle('reduced-motion', options.reducedMotion === true);
+  root.setProperty('--note-font', `"${noteOptions.fontFamily}", "Segoe UI Symbol", sans-serif`);
+  root.setProperty('--note-size', `${noteOptions.fontSize}px`);
+  root.setProperty('--note-line', String(noteOptions.lineSpacing));
+  root.setProperty('--note-zoom', String(noteOptions.zoom));
+  root.setProperty('--indent', `${Math.max(24, noteOptions.indentSize)}px`);
+  document.body.classList.toggle('no-wrap', noteOptions.wordWrap === false);
+  document.body.classList.toggle('reduced-motion', noteOptions.reducedMotion === true);
+  if (editor) scheduleCounts();
+}
+
+/** Formatting is its own undo step, as in the old editor: it never merges with typing. */
+function formatting() {
+  return editor.chain().command(({ tr }) => { closeHistory(tr); return true; }).focus();
+}
+
+/** Replaces the whole note as one undoable step (history restore, opening a file, clearing). */
+function replaceDocument(doc: JSONContent | null) {
+  const content = doc ? editor.schema.nodeFromJSON(doc).content : editor.schema.topNodeType.createAndFill()!.content;
+  const tr = editor.state.tr.replaceWith(0, editor.state.doc.content.size, content);
+  closeHistory(tr);
+  editor.view.dispatch(tr.scrollIntoView());
+  editor.commands.focus('start');
 }
 
 function runCommand(name: string, args: Record<string, unknown>) {
-  const chain = editor.chain().focus();
+  const value = args.value === undefined || args.value === null ? null : String(args.value);
   switch (name) {
-    case 'bold': chain.toggleBold().run(); break;
-    case 'italic': chain.toggleItalic().run(); break;
-    case 'underline': chain.toggleUnderline().run(); break;
-    case 'strike': chain.toggleStrike().run(); break;
-    case 'undo': chain.undo().run(); break;
-    case 'redo': chain.redo().run(); break;
-    case 'selectAll': chain.selectAll().run(); break;
-    case 'fontFamily': args.value ? chain.setFontFamily(String(args.value)).run() : chain.unsetFontFamily().run(); break;
-    case 'fontSize': args.value ? chain.setFontSize(`${args.value}px`).run() : chain.unsetFontSize().run(); break;
-    case 'color': args.value ? chain.setColor(String(args.value)).run() : chain.unsetColor().run(); break;
-    case 'highlight': args.value ? chain.setHighlight({ color: String(args.value) }).run() : chain.unsetHighlight().run(); break;
-    case 'clearFormatting': chain.unsetAllMarks().run(); break;
-    case 'insertText': chain.insertContent(String(args.text ?? '')).run(); break;
+    case 'bold': formatting().toggleBold().run(); break;
+    case 'italic': formatting().toggleItalic().run(); break;
+    case 'underline': formatting().toggleUnderline().run(); break;
+    case 'strike': formatting().toggleStrike().run(); break;
+    case 'subscript': formatting().toggleSubscript().run(); break;
+    case 'superscript': formatting().toggleSuperscript().run(); break;
+    case 'align': value ? formatting().setTextAlign(value).run() : formatting().unsetTextAlign().run(); break;
+    case 'undo': editor.chain().focus().undo().run(); break;
+    case 'redo': editor.chain().focus().redo().run(); break;
+    case 'selectAll': editor.chain().focus().selectAll().run(); break;
+    case 'fontFamily': value ? formatting().setFontFamily(value).run() : formatting().unsetFontFamily().run(); break;
+    case 'fontSize': value ? setFontSize(editor, Number(value)) : formatting().unsetFontSize().run(); break;
+    case 'growFont': setFontSize(editor, steppedFontSize(currentFontSize(editor), 1)); break;
+    case 'shrinkFont': setFontSize(editor, steppedFontSize(currentFontSize(editor), -1)); break;
+    case 'color': value ? formatting().setColor(value).run() : formatting().unsetColor().run(); break;
+    case 'highlight': value ? formatting().setHighlight({ color: value }).run() : formatting().unsetHighlight().run(); break;
+    case 'clearFormatting': clearFormatting(editor); break;
+    case 'insertText': editor.chain().focus().insertContent(String(args.text ?? '')).run(); break;
+    case 'replaceDocument': replaceDocument((args.doc as JSONContent | undefined) ?? null); break;
+    case 'deleteSelection': editor.chain().focus().deleteSelection().run(); break;
+    case 'paste':
+      editor.commands.focus();
+      if (typeof args.html === 'string') editor.view.pasteHTML(args.html);
+      else if (typeof args.text === 'string') editor.view.pasteText(args.text);
+      break;
     default: post({ type: 'unknownCommand', name });
   }
+}
+
+function contextMenuAt(x: number, y: number) {
+  const state = toolbarState(editor);
+  post({ type: 'contextmenu', x, y, empty: state.empty, linkHref: state.linkHref, inTable: state.inTable, list: state.list });
 }
 
 webview?.addEventListener('message', event => {
@@ -192,10 +186,22 @@ webview?.addEventListener('message', event => {
       version = 0;
       lastSelectionState = '';
       sendSnapshot(message.id);
+      scheduleCounts();
+      queueSelectionState();
       break;
     case 'flush':
       sendSnapshot(message.id);
       break;
+    case 'copySelection': {
+      const { dom, text } = editor.view.serializeForClipboard(editor.state.selection.content());
+      post({ replyTo: message.id, type: 'clipboard', text, html: dom.innerHTML });
+      break;
+    }
+    case 'selectionText': {
+      const { from, to } = editor.state.selection;
+      post({ replyTo: message.id, type: 'selectionText', text: editor.state.doc.textBetween(from, to, '\n', ImageSlot) });
+      break;
+    }
     case 'options':
       applyOptions(message.options);
       break;
@@ -209,17 +215,24 @@ webview?.addEventListener('message', event => {
 });
 
 function keyName(event: KeyboardEvent): string {
-  const key = event.key.toLowerCase();
-  return [event.ctrlKey ? 'ctrl' : '', event.shiftKey ? 'shift' : '', event.altKey ? 'alt' : '', key].filter(Boolean).join('+');
+  return [event.ctrlKey ? 'ctrl' : '', event.shiftKey ? 'shift' : '', event.altKey ? 'alt' : '', event.key.toLowerCase()].filter(Boolean).join('+');
 }
 
-// Workspace and window shortcuts belong to the app, not the page.
+// Workspace, find and paste keys belong to the app, not the page.
 window.addEventListener('keydown', event => {
+  if (event.isComposing) return;
   if (event.key === 'Control') document.body.classList.add('ctrl-held');
+  if (event.key === 'Alt') document.body.classList.remove('ctrl-held');
   const name = keyName(event);
-  if (ForwardedShortcuts.has(name) || (event.key === 'Escape' && !event.ctrlKey)) {
-    if (event.key !== 'Escape') event.preventDefault();
+  if (ForwardedShortcuts.has(name)) {
+    event.preventDefault();
     post({ type: 'shortcut', key: name });
+  } else if (event.key === 'Escape' && !event.ctrlKey) {
+    post({ type: 'shortcut', key: 'escape' });
+  } else if (event.key === 'ContextMenu' || name === 'shift+f10') {
+    event.preventDefault();
+    const at = editor.view.coordsAtPos(editor.state.selection.head);
+    contextMenuAt(at.left, at.bottom);
   }
 }, true);
 window.addEventListener('keyup', event => {
@@ -235,13 +248,13 @@ window.addEventListener('wheel', event => {
 
 window.addEventListener('contextmenu', event => {
   event.preventDefault();
-  post({ type: 'contextmenu', x: event.clientX, y: event.clientY, empty: editor?.state.selection.empty ?? true });
+  contextMenuAt(event.clientX, event.clientY);
 });
 
 // Ctrl+click opens a link; a plain click only places the caret, as before.
 document.addEventListener('click', event => {
   const link = (event.target as Element | null)?.closest('a[href]');
-  if (!link || !event.ctrlKey) return;
+  if (!link || !event.ctrlKey || event.altKey) return;
   event.preventDefault();
   post({ type: 'link', href: link.getAttribute('href') });
 }, true);

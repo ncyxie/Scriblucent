@@ -41,6 +41,12 @@ internal static partial class Program
             _pointerControls = args.Contains("--pointer-controls");
             _rapidAddLibrarySource = args.FirstOrDefault(a => a.StartsWith("--library-source="))?["--library-source=".Length..];
             Directory.CreateDirectory(_output);
+            // Probes run real app code that saves settings; they must never write the user's own
+            // settings file. Probes that need a particular folder still set their own.
+            Scriblucent.Services.AppSettingsService.SettingsDirectoryOverride = Path.Combine(_output, "settings");
+            // The web editor is the default; the RichTextBox editor's probes keep testing that editor.
+            if (!args.Any(arg => arg.StartsWith("--web-editor", StringComparison.Ordinal)))
+                Environment.SetEnvironmentVariable("SCRIBLUCENT_WEB_EDITOR", "0");
             if (args.Contains("--software")) RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
             _app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             OverlayBackdropCapture.Measured += value => MaterialMeasurements.Add(value);
@@ -91,6 +97,7 @@ internal static partial class Program
                     else if (args.Contains("--interaction-frames")) ProbeInteractionFrames();
                     else if (args.Contains("--web-editor-frames")) ProbeWebEditorFrames();
                     else if (args.Contains("--web-editor-workspace")) ProbeWebEditorWorkspace();
+                    else if (args.Contains("--web-editor-toolbar")) ProbeWebEditorToolbar();
                     else if (args.Contains("--calendar-week-start")) ProbeCalendarWeekStart();
                     else if (args.Contains("--dashboard-chrome-regressions")) ProbeDashboardChromeRegressions();
                     else if (args.Contains("--dashboard-loading-geometry")) ProbeLoadingGeometry(args.Contains("--dark") ? "Dark" : "Light");

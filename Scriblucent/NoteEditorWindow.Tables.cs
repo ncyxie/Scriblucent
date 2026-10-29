@@ -206,7 +206,7 @@ public partial class NoteEditorWindow
     private void UpdateTableToolsState()
     {
         if (InsertTableButton is null) return;
-        var inside = ActiveTable() is not null;
+        var inside = UsesWebEditor ? WebStateFlag("inTable") : ActiveTable() is not null;
         if (_tableToolsContext == inside) return;
         _tableToolsContext = inside;
         InsertTableButton.SetBinding(ToolTipProperty, new System.Windows.Data.Binding(

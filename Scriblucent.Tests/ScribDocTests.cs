@@ -69,3 +69,36 @@ public class ScribDocTests
         Assert.Equal("before ￼ after\nnext\n￼\n1. ", ScribDocText.Plain(doc));
     }
 }
+
+public class WebEditorClipboardTests
+{
+    [Fact]
+    public void Clipboard_html_offsets_are_utf8_bytes()
+    {
+        const string fragment = "<p>Ąžuolas <b>ir</b> šaltinis – ✓</p>";
+        var payload = Scriblucent.Services.WebEditor.ClipboardHtml.Wrap(fragment);
+        var bytes = System.Text.Encoding.UTF8.GetBytes(payload);
+        int Offset(string name) => int.Parse(System.Text.RegularExpressions.Regex.Match(payload, name + @":(\d+)").Groups[1].Value);
+        Assert.Equal(fragment, System.Text.Encoding.UTF8.GetString(bytes, Offset("StartFragment"), Offset("EndFragment") - Offset("StartFragment")));
+        Assert.Equal(bytes.Length, Offset("EndHTML"));
+        Assert.StartsWith("<html>", System.Text.Encoding.UTF8.GetString(bytes, Offset("StartHTML"), 6));
+        Assert.Equal(fragment, Scriblucent.Services.WebEditor.ClipboardHtml.Fragment(payload));
+    }
+
+    [Fact]
+    public void Clipboard_fragment_falls_back_to_the_body()
+        => Assert.Equal("<p>x</p>", Scriblucent.Services.WebEditor.ClipboardHtml.Fragment("Version:1.0\r\n<html><body class=\"a\"><p>x</p></body></html>"));
+
+    [Fact]
+    public void Text_export_uses_tabs_for_depth_and_crlf()
+    {
+        var doc = (System.Text.Json.Nodes.JsonObject)System.Text.Json.Nodes.JsonNode.Parse("""
+        {"type":"doc","content":[
+          {"type":"paragraph","content":[{"type":"text","text":"Plan"}]},
+          {"type":"bulletList","content":[{"type":"listItem","content":[{"type":"paragraph","content":[{"type":"text","text":"one"}]},
+            {"type":"orderedList","content":[{"type":"listItem","content":[{"type":"paragraph","content":[{"type":"text","text":"sub"}]}]}]}]}]}
+        ]}
+        """)!;
+        Assert.Equal("Plan\r\n• one\r\n\t1. sub", Scriblucent.Services.WebEditor.ScribDocText.Export(doc));
+    }
+}

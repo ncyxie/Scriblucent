@@ -21,8 +21,13 @@ internal sealed record WebEditorSnapshot(long Version, string Content, string Pl
 /// </summary>
 internal sealed class WebEditorSurface : Grid
 {
-    private readonly WebView2 _view = new() { Visibility = Visibility.Hidden };
+    private WebView2 _view = new() { Visibility = Visibility.Hidden };
+    // The profile is still held by a browser that is shutting down (a just-closed instance).
+    private const int ProfileBusyHResult = unchecked((int)0x800700AA);
+    private const int ProfileBusyAttempts = 8;
     private readonly Dictionary<int, TaskCompletionSource<JsonObject>> _pending = new();
+    // Messages posted before the page is ready (a toolbar click during startup) wait here.
+    private readonly List<string> _queued = new();
     private TaskCompletionSource? _ready;
     private Task? _initialization;
     private int _nextRequest;
@@ -46,7 +51,9 @@ internal sealed class WebEditorSurface : Grid
 
     internal event Action<long>? DocumentChanged;
     internal event Action<JsonObject>? SelectionStateChanged;
+    /// <summary>A context menu request at a point in the surface's own coordinates (DIPs).</summary>
     internal event Action<Point, JsonObject>? ContextMenuRequested;
+    internal event Action<int, int, int>? CountsReceived;
     internal event Action<string>? ShortcutInvoked;
     internal event Action<string>? LinkActivated;
     internal event Action<JsonObject>? MessageReceived;
@@ -56,8 +63,25 @@ internal sealed class WebEditorSurface : Grid
 
     private async Task InitializeCoreAsync(Color background)
     {
-        _view.DefaultBackgroundColor = System.Drawing.Color.FromArgb(background.A, background.R, background.G, background.B);
-        await _view.EnsureCoreWebView2Async(await WebEditorHost.EnvironmentAsync());
+        for (var attempt = 1; ; attempt++)
+        {
+            _view.DefaultBackgroundColor = System.Drawing.Color.FromArgb(background.A, background.R, background.G, background.B);
+            try
+            {
+                await _view.EnsureCoreWebView2Async(await WebEditorHost.EnvironmentAsync());
+                break;
+            }
+            catch (System.Runtime.InteropServices.COMException error) when (error.HResult == ProfileBusyHResult && attempt < ProfileBusyAttempts)
+            {
+                // A failed view cannot be initialized again: start over with a new one.
+                WebEditorHost.ResetEnvironment();
+                Children.Remove(_view);
+                _view.Dispose();
+                _view = new WebView2 { Visibility = Visibility.Hidden };
+                Children.Add(_view);
+                await Task.Delay(400);
+            }
+        }
         var core = _view.CoreWebView2;
         WebEditorHost.Configure(core);
         core.NavigationStarting += (_, e) =>
@@ -77,6 +101,8 @@ internal sealed class WebEditorSurface : Grid
         _ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         core.Navigate(WebEditorHost.PageUri.ToString());
         await _ready.Task;
+        foreach (var message in _queued) core.PostWebMessageAsJson(message);
+        _queued.Clear();
         _view.Visibility = Visibility.Visible;
     }
 
@@ -93,7 +119,11 @@ internal sealed class WebEditorSurface : Grid
     /// <summary>Replaces the page's document; the load is the new clean baseline.</summary>
     internal async Task LoadAsync(JsonObject doc, JsonObject options)
     {
+        // Commands queued for the previous document must not reach this one.
+        _queued.Clear();
         var reply = await RequestAsync("load", new JsonObject { ["doc"] = doc, ["options"] = options });
+        Version = 0;
+        Mirror = null;
         Accept(reply);
     }
 
@@ -111,6 +141,7 @@ internal sealed class WebEditorSurface : Grid
     internal void Post(JsonObject message)
     {
         if (IsReady) _view.CoreWebView2.PostWebMessageAsJson(message.ToJsonString());
+        else _queued.Add(message.ToJsonString());
     }
 
     internal new void Focus()
@@ -119,7 +150,8 @@ internal sealed class WebEditorSurface : Grid
         Post(new JsonObject { ["type"] = "focus" });
     }
 
-    private Task<JsonObject> RequestAsync(string type, JsonObject payload)
+    /// <summary>Posts a message and waits for the page's reply to it.</summary>
+    internal Task<JsonObject> RequestAsync(string type, JsonObject payload)
     {
         var id = ++_nextRequest;
         var reply = new TaskCompletionSource<JsonObject>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -165,8 +197,11 @@ internal sealed class WebEditorSurface : Grid
                 SelectionStateChanged?.Invoke(state);
                 break;
             case "contextmenu":
-                var at = _view.PointToScreen(new Point(ScribDoc.Number(message["x"]) ?? 0, ScribDoc.Number(message["y"]) ?? 0));
-                ContextMenuRequested?.Invoke(at, message);
+                // The page's client coordinates are this surface's DIPs (the view fills it).
+                ContextMenuRequested?.Invoke(new Point(ScribDoc.Number(message["x"]) ?? 0, ScribDoc.Number(message["y"]) ?? 0), message);
+                break;
+            case "counts":
+                CountsReceived?.Invoke(ScribDoc.Integer(message["words"]) ?? 0, ScribDoc.Integer(message["characters"]) ?? 0, ScribDoc.Integer(message["lines"]) ?? 1);
                 break;
             case "shortcut" when ScribDoc.Text(message["key"]) is { } key:
                 ShortcutInvoked?.Invoke(key);

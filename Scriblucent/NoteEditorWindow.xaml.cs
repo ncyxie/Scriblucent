@@ -4,6 +4,7 @@ using Scriblucent.Localization;
 using Scriblucent.Models;
 using Scriblucent.Services;
 using Scriblucent.Services.AI;
+using Scriblucent.Services.WebEditor;
 using Scriblucent.ViewModels;
 using Scriblucent.Views;
 using System.Diagnostics;
@@ -673,6 +674,7 @@ namespace Scriblucent
 
         private void ApplyEditorTextLayout()
         {
+            PostWebEditorOptions();
             ScheduleTableLayout();
             var scrollbars = ResolveEditorScrollbarSettings();
             var horizontalScrollEnabled = scrollbars.Horizontal && !_isWordWrapEnabled;
@@ -1555,9 +1557,14 @@ namespace Scriblucent
 
         private void UpdateCounter()
         {
-            var text = UsesWebEditor
-                ? WebEditorCounterText()
-                : new TextRange(ContentTextBox.Document.ContentStart, ContentTextBox.Document.ContentEnd).Text;
+            if (UsesWebEditor)
+            {
+                // The page counts with the same rules and reports the totals.
+                CounterText.Text = WebEditorCounterText();
+                return;
+            }
+
+            var text = new TextRange(ContentTextBox.Document.ContentStart, ContentTextBox.Document.ContentEnd).Text;
 
             text = TrimSingleTrailingLineBreak(text);
 
@@ -4664,6 +4671,7 @@ namespace Scriblucent
                     ContentTextBox.CaretPosition = ContentTextBox.Document.ContentStart;
                     SyncFontSelectorsFromSelection();
                     MarkCurrentStateSaved();
+                    StartPendingWebEditorLoad();
                 }
             }
             catch (Exception ex)
@@ -4745,9 +4753,12 @@ namespace Scriblucent
                 if (pd.ShowDialog() == true)
                 {
                     FlowDocument documentToPrint;
-                    using (_tableLayout.UsePreferredWidths(ContentTextBox.Document))
-                        documentToPrint = CloneFlowDocument(ContentTextBox.Document)
-                            ?? throw new InvalidOperationException("Unable to create the print document.");
+                    if (UsesWebEditor)
+                        documentToPrint = WebEditorFlowDocument();
+                    else
+                        using (_tableLayout.UsePreferredWidths(ContentTextBox.Document))
+                            documentToPrint = CloneFlowDocument(ContentTextBox.Document)
+                                ?? throw new InvalidOperationException("Unable to create the print document.");
                     documentToPrint.PagePadding = new Thickness(50);
                     documentToPrint.PageWidth = pd.PrintableAreaWidth;
                     documentToPrint.PageHeight = pd.PrintableAreaHeight;
@@ -6310,6 +6321,8 @@ namespace Scriblucent
 
         private string GetEditorAiText()
         {
+            if (UsesWebEditor)
+                return WebEditorAiText();
             var sb = new StringBuilder();
             foreach (Block block in ContentTextBox.Document.Blocks)
                 AppendBlockTextForAi(block, sb, 0);
@@ -6577,6 +6590,12 @@ namespace Scriblucent
                 ".rtf",
                 path =>
                 {
+                    if (UsesWebEditor)
+                    {
+                        var flow = WebEditorFlowDocument();
+                        NoteFileService.SaveTextRange(path, new TextRange(flow.ContentStart, flow.ContentEnd), DataFormats.Rtf);
+                        return;
+                    }
                     using var tableWidths = _tableLayout.UsePreferredWidths(ContentTextBox.Document);
                     ClearSpellCheckDecorations();
                     var wrapState = _wrapLayout?.CaptureWrapState();
@@ -6666,6 +6685,8 @@ namespace Scriblucent
 
         private string GetContentTextForFileExport()
         {
+            if (UsesWebEditor)
+                return WebEditorExportText();
             var text = BuildDocumentPlainTextForFileExport();
 
             if (text.EndsWith("\r\n", StringComparison.Ordinal))
@@ -6862,7 +6883,9 @@ namespace Scriblucent
 
         private FlowDocument? CreatePdfContentDocument(NoteDocument exportNote)
         {
-            return LoadFlowDocumentFromStoredContent(exportNote.Content);
+            return ScribDoc.IsScribDoc(exportNote)
+                ? ScribDocFlowBuilder.Build(ScribDoc.Parse(exportNote.Content))
+                : LoadFlowDocumentFromStoredContent(exportNote.Content);
         }
 
         private FixedDocument CreatePdfFixedDocument(FlowDocument sourceDocument)
@@ -7051,7 +7074,7 @@ namespace Scriblucent
             if (dialog.ShowDialog() != true || dialog.SelectedVersion == null)
                 return;
 
-            ApplyContentToEditor(dialog.SelectedVersion.Content);
+            ApplyContentToEditor(dialog.SelectedVersion.Content, dialog.SelectedVersion.Format);
             if (_workspaceSave is not null)
             {
                 if (_workspaceSave()) ShowStatusIndicator(LocalizationService.GetString("VersionRestored"));
@@ -7112,8 +7135,14 @@ namespace Scriblucent
             }
         }
 
-        private void ApplyContentToEditor(string? content)
+        private void ApplyContentToEditor(string? content, string? format = null)
         {
+            if (UsesWebEditor)
+            {
+                ApplyWebEditorContent(content, format);
+                return;
+            }
+
             _suspendEditorEdgeSpacingForLoad = true;
             try
             {
@@ -7205,6 +7234,11 @@ namespace Scriblucent
 
         private void ApplyEditorFontFamily(string fontName)
         {
+            if (UsesWebEditor)
+            {
+                ApplyWebFontFamily(fontName);
+                return;
+            }
             var selectionChangesDocument = ContentTextBox.Selection is { IsEmpty: false };
             var fontFamily = CreateEditorFontFamily(fontName);
             ContentTextBox.Focus();
@@ -7297,6 +7331,11 @@ namespace Scriblucent
         private void ApplyEditorFontSize(double size)
         {
             size = NormalizeEditorFontSize(size);
+            if (UsesWebEditor)
+            {
+                ApplyWebFontSize(size);
+                return;
+            }
             var selection = ContentTextBox.Selection;
             var selectionStart = selection?.Start;
             var selectionEnd = selection?.End;
@@ -7349,6 +7388,8 @@ namespace Scriblucent
 
         private void ClearFormattingButton_Click(object sender, RoutedEventArgs e)
         {
+            if (TryWebEditorCommand("clearFormatting"))
+                return;
             MaterializeSelectionForAction();
             var selection = ContentTextBox.Selection;
             ListEditor.Mutate(() =>
@@ -9151,6 +9192,11 @@ namespace Scriblucent
         /// "none").</summary>
         private void ApplySelectionColor(DependencyProperty property, Color? color)
         {
+            if (UsesWebEditor)
+            {
+                ApplyWebSelectionColor(property, color);
+                return;
+            }
             var selection = ContentTextBox.Selection;
             selection.ApplyPropertyValue(property, ResolveSelectionColorBrush(property, color));
 
@@ -9284,6 +9330,12 @@ namespace Scriblucent
         {
             if (ListRemoveButton is null)
                 return;
+            if (UsesWebEditor)
+            {
+                if (_webToolbarState is { } state)
+                    ApplyWebToolbarState(state);
+                return;
+            }
 
             bool hasImage = _floatingImages?.SelectedImageId is not null;
             bool hasList = !hasImage && ListEditor.HasList;
@@ -9402,6 +9454,8 @@ namespace Scriblucent
 
         private EditorTypographyState ResolveCurrentSelectionTypography()
         {
+            if (UsesWebEditor)
+                return WebTypography();
             var fallbackFamily = GetPrimaryFontFamily(ContentTextBox.FontFamily?.Source);
             var fallbackSize = NormalizeEditorFontSize(ContentTextBox.FontSize);
             var fontFamily = fallbackFamily;
@@ -9796,7 +9850,7 @@ namespace Scriblucent
             _isWordWrapEnabled = document.IsWordWrapEnabled ?? _isWordWrapEnabled;
             SetFontPanelOpen(document.IsEditorFontPanelOpen ?? _isFontPanelOpen, animate: false);
             SetTagsPanelOpen(document.IsEditorTagsPanelOpen ?? false, animate: false);
-            ApplyContentToEditor(document.Content);
+            ApplyContentToEditor(document.Content, document.ContentFormat);
             ApplyRichTextBoxTheme();
             if (!TrySyncLineSpacingFromDocument())
                 ApplyCurrentLineSpacingToDocument();
@@ -9830,6 +9884,8 @@ namespace Scriblucent
                 if (result == ModernDialogResult.Primary)
                 {
                     // Clear all content from the RichTextBox
+                    if (TryWebEditorCommand("replaceDocument", new System.Text.Json.Nodes.JsonObject { ["doc"] = null }))
+                        return;
                     TextRange tr = new TextRange(ContentTextBox.Document.ContentStart, ContentTextBox.Document.ContentEnd);
                     ListEditor.ReplaceContent(string.Empty);
                     MarkEditorContentChanged();
@@ -10258,6 +10314,7 @@ namespace Scriblucent
                 // The page zooms its own content, so its scrollbar keeps its size.
                 PostWebEditorOptions();
                 UpdateEditorScrollbarCorner();
+                UpdateEditorToolButtonStates();
                 return;
             }
 

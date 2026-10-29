@@ -137,8 +137,10 @@ public class AppSettings
 
     public bool IsEditorWordWrapEnabled { get; set; } = true;
 
-    /// <summary>Opens notes in the WebView2 editor (in development; off until it reaches parity).</summary>
-    public bool UseWebEditor { get; set; }
+    /// <summary>Opens notes in the WebView2 editor. Notes it cannot show yet (rich notes from the
+    /// RichTextBox editor, until the converter) and PCs without the WebView2 runtime keep the
+    /// RichTextBox editor.</summary>
+    public bool UseWebEditor { get; set; } = true;
 
     public bool AutoFormatLists { get; set; } = true;
 

@@ -179,11 +179,11 @@
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Center">
                         <!-- History -->
-                        <Button Content="{icons:Icon Undo}"
+                        <Button x:Name="UndoButton" Content="{icons:Icon Undo}"
                                 Style="{StaticResource EditorToolIconButtonStyle}"
                                 ToolTip="{Binding [Undo], Source={StaticResource Loc}}"
                                 Click="UndoButton_Click"/>
-                        <Button Content="{icons:Icon Redo}"
+                        <Button x:Name="RedoButton" Content="{icons:Icon Redo}"
                                 Style="{StaticResource EditorToolIconButtonStyle}"
                                 ToolTip="{Binding [Redo], Source={StaticResource Loc}}"
                                 Click="RedoButton_Click"/>
@@ -456,28 +456,28 @@
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0" x:Name="TextToolsGroup">
                             <Border Width="1" Height="20" Margin="12,0,12,0" Background="{DynamicResource SidebarSeparator}" />
-                            <Button Content="{icons:Icon Kind=Bold, Size=15}"
+                            <Button x:Name="BoldButton" Content="{icons:Icon Kind=Bold, Size=15}"
                                 Width="32"
                                 Height="32"
                                 Margin="0,0,4,0"
                                 Style="{StaticResource EditorFormattingToolButtonStyle}"
                                 ToolTip="{Binding [Bold], Source={StaticResource Loc}}"
                                 Click="ToggleBoldButton_Click"/>
-                            <Button Content="{icons:Icon Kind=Italic, Size=15}"
+                            <Button x:Name="ItalicButton" Content="{icons:Icon Kind=Italic, Size=15}"
                                 Width="32"
                                 Height="32"
                                 Margin="0,0,4,0"
                                 Style="{StaticResource EditorFormattingToolButtonStyle}"
                                 ToolTip="{Binding [Italic], Source={StaticResource Loc}}"
                                 Click="ToggleItalicButton_Click"/>
-                            <Button Content="{icons:Icon Kind=Underline, Size=15}"
+                            <Button x:Name="UnderlineButton" Content="{icons:Icon Kind=Underline, Size=15}"
                                 Width="32"
                                 Height="32"
                                 Margin="0,0,4,0"
                                 Style="{StaticResource EditorFormattingToolButtonStyle}"
                                 ToolTip="{Binding [Underline], Source={StaticResource Loc}}"
                                 Click="ToggleUnderlineButton_Click"/>
-                            <Button Content="{icons:Icon Kind=Strikethrough, Size=15}"
+                            <Button x:Name="StrikethroughButton" Content="{icons:Icon Kind=Strikethrough, Size=15}"
                                 Width="32"
                                 Height="32"
                                 Margin="0,0,4,0"

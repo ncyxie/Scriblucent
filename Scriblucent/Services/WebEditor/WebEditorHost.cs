@@ -28,6 +28,9 @@ internal static class WebEditorHost
 
     internal static void Warm() => _ = EnvironmentAsync();
 
+    /// <summary>Forgets a failed environment so the next editor creates a new one.</summary>
+    internal static void ResetEnvironment() => _environment = null;
+
     internal static bool IsRuntimeAvailable()
     {
         try { return !string.IsNullOrEmpty(CoreWebView2Environment.GetAvailableBrowserVersionString()); }

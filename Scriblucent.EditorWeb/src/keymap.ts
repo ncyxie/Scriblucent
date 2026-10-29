@@ -1,0 +1,76 @@
+import { Extension, type Editor } from '@tiptap/core';
+import { WordFontSizes, indentTabCount, noteOptions, sizeOf } from './options';
+
+/** Next size in Word's list above or below the current one, clamped to its ends. */
+export function steppedFontSize(current: number, direction: 1 | -1): number {
+  if (direction > 0) return WordFontSizes.find(size => size > current + 0.01) ?? WordFontSizes[WordFontSizes.length - 1];
+  return [...WordFontSizes].reverse().find(size => size < current - 0.01) ?? WordFontSizes[0];
+}
+
+export function currentFontSize(editor: Editor): number {
+  return sizeOf(editor.getAttributes('textStyle').fontSize);
+}
+
+export function setFontSize(editor: Editor, size: number) {
+  const clamped = Math.min(300, Math.max(1, Math.round(size * 100) / 100));
+  return editor.chain().focus().setFontSize(`${clamped}px`).run();
+}
+
+export function clearFormatting(editor: Editor) {
+  return editor.chain().focus().unsetAllMarks().unsetTextAlign().run();
+}
+
+/** Tab at the caret inserts the note's indent as tab characters; Shift+Tab removes them. */
+function insertIndent(editor: Editor): boolean {
+  return editor.commands.insertContent('\t'.repeat(indentTabCount()));
+}
+
+function removeIndentBeforeCaret(editor: Editor): boolean {
+  const { $from, empty } = editor.state.selection;
+  if (!empty) return true;
+  const before = $from.parent.textBetween(0, $from.parentOffset, undefined, '￼');
+  let count = 0;
+  while (count < indentTabCount() && before[before.length - 1 - count] === '\t') count++;
+  if (count === 0) {
+    const spaces = Math.max(1, noteOptions.indentSpaceCount);
+    while (count < spaces && before[before.length - 1 - count] === ' ') count++;
+  }
+  if (count > 0) editor.commands.deleteRange({ from: $from.pos - count, to: $from.pos });
+  return true;
+}
+
+/** The old editor's keys that TipTap does not provide (or provides on other keys). */
+export const NoteKeymap = Extension.create({
+  name: 'noteKeymap',
+  priority: 50,
+  addKeyboardShortcuts() {
+    const editor = this.editor;
+    const align = (value: string) => () => editor.chain().focus().setTextAlign(value).run();
+    const subscript = () => editor.chain().focus().toggleSubscript().run();
+    const superscript = () => editor.chain().focus().toggleSuperscript().run();
+    const grow = () => setFontSize(editor, steppedFontSize(currentFontSize(editor), 1));
+    const shrink = () => setFontSize(editor, steppedFontSize(currentFontSize(editor), -1));
+    return {
+      'Mod-l': align('left'),
+      'Mod-e': align('center'),
+      'Mod-r': align('right'),
+      'Mod-j': align('justify'),
+      'Mod-=': subscript,
+      'Mod-Shift-=': superscript,
+      'Mod-+': superscript,
+      'Mod-]': () => setFontSize(editor, currentFontSize(editor) + 1),
+      'Mod-[': () => setFontSize(editor, currentFontSize(editor) - 1),
+      'Mod-Shift->': grow,
+      'Mod->': grow,
+      'Mod-Shift-.': grow,
+      'Mod-Shift-<': shrink,
+      'Mod-<': shrink,
+      'Mod-Shift-,': shrink,
+      'Mod- ': () => clearFormatting(editor),
+      'Mod-Space': () => clearFormatting(editor),
+      // Lists keep their own Tab (nesting); everywhere else Tab indents the text.
+      Tab: () => (editor.isActive('listItem') || editor.isActive('taskItem') || editor.isActive('table') ? false : insertIndent(editor)),
+      'Shift-Tab': () => (editor.isActive('listItem') || editor.isActive('taskItem') || editor.isActive('table') ? false : removeIndentBeforeCaret(editor)),
+    };
+  },
+});

@@ -1,4 +1,5 @@
 import { Extension, Node, mergeAttributes } from '@tiptap/core';
+import { FontFamily } from '@tiptap/extension-text-style';
 
 export const MediaOrigin = 'https://media.scriblucent/';
 
@@ -121,5 +122,25 @@ export const NoteImage = Node.create({
         Object.fromEntries(Object.entries(HTMLAttributes).filter(([key]) => key.startsWith('aria-'))),
       ),
     ];
+  },
+});
+
+/** The family name alone is stored; rendering adds the symbol fallback every editor font had,
+ * so symbols missing from the chosen font still show (as CreateEditorFontFamily did). */
+export const NoteFontFamily = FontFamily.extend({
+  addGlobalAttributes() {
+    return [{
+      types: this.options.types,
+      attributes: {
+        fontFamily: {
+          default: null,
+          parseHTML: element => element.style.fontFamily.split(',')[0]?.trim().replace(/^["']|["']$/g, '') || null,
+          renderHTML: attributes => {
+            const name = String(attributes.fontFamily ?? '').replace(/["';{}]/g, '').trim();
+            return name ? { style: `font-family: "${name}", "Segoe UI Symbol"` } : {};
+          },
+        },
+      },
+    }];
   },
 });
