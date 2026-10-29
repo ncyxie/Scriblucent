@@ -353,13 +353,37 @@ public class MotionRepairTests
         Assert.Equal(0, Alpha(pixels, 25, 25));
         var exterior = Alpha(pixels, 13, (int)(17 + height / 2)); Assert.True(exterior > 0);
         face.Opacity = .5; Pump(20);
-        foreach (var tile in Tree(shadow).OfType<Image>()) Assert.Equal(.29, tile.Opacity, 5);
+        // Each tile fades on its own (the layer stays opaque); the raster below checks the strength.
+        Assert.Single(Tree(shadow).OfType<Image>().Select(tile => tile.Opacity).Distinct());
         var faded = Raster(scene); Assert.InRange(Alpha(faded, 13, (int)(17 + height / 2)), exterior / 2 - 2, exterior / 2 + 2);
         Assert.Equal(1, shadow.Opacity); Assert.Null(shadow.CacheMode); Assert.Null(shadow.Effect);
         face.Opacity = 0; Pump(20); var hidden = Raster(scene);
         Assert.All(hidden.Where((_, index) => index % 4 == 3), alpha => Assert.Equal(0, alpha));
         face.Opacity = 1; Pump(20);
-        foreach (var tile in Tree(shadow).OfType<Image>()) Assert.Equal(.58, tile.Opacity, 5);
+        // Strength is baked into the slices: resting tiles need no per-element opacity surface.
+        foreach (var tile in Tree(shadow).OfType<Image>()) Assert.Equal(1, tile.Opacity);
+    });
+
+    [Theory]
+    [InlineData(.72)] [InlineData(.85)] [InlineData(1)] [InlineData(.4)]
+    public void Shadow_strength_matches_layer_opacity_and_rests_without_translucent_tiles(double strength) => Sta(() =>
+    {
+        // Layer opacity renders the shadow through an intermediate surface whenever the card
+        // redraws; Strength must produce the same pixels from the baked slices instead.
+        (byte[] Pixels, double[] Tiles) Render(Action<CardShadowLayer> configure)
+        {
+            var face = new Border { Width = 220, Height = 140, CornerRadius = new(14), Background = Brushes.White };
+            var shadow = new CardShadowLayer();
+            var scene = new Grid { Width = 254, Height = 174, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
+                Background = new SolidColorBrush(Color.FromRgb(236, 240, 247)), Children = { new Grid { Margin = new(17), Children = { shadow, face } } } };
+            using var host = new Host(scene); configure(shadow); Pump(20);
+            return (Raster(scene), Tree(shadow).OfType<Image>().Select(tile => tile.Opacity).ToArray());
+        }
+        var layered = Render(shadow => shadow.Opacity = strength);
+        var baked = Render(shadow => shadow.Strength = strength);
+        Assert.Equal(layered.Pixels.Length, baked.Pixels.Length);
+        Assert.InRange(layered.Pixels.Zip(baked.Pixels, (a, b) => Math.Abs(a - b)).Max(), 0, 2);
+        if (strength is CardShadowAsset.RestStrength or 1) Assert.All(baked.Tiles, opacity => Assert.Equal(1, opacity));
     });
 
     [Theory]

@@ -5,10 +5,11 @@
              IsHitTestVisible="False"
              Focusable="False"
              Margin="-17">
-    <!-- Tiles do not overlap, so each applies the same opacity independently.
-         Group opacity plus a per-card BitmapCache creates a full-card intermediate
-         surface (including its empty center) during scrolling. Keep the shared
-         baked slices and avoid that extra surface. The face still owns layout/motion. -->
+    <!-- The shadow strength is baked into the shared slices, so resting tiles draw at
+         Opacity 1: any opacity below 1 renders that element through its own intermediate
+         surface, and eight per card held wheel scrolling near 85 fps on an integrated GPU.
+         Tiles do not overlap, so a face fade still applies to each one independently
+         rather than to a full-card surface. The face still owns layout/motion. -->
     <Grid x:Name="ShadowRoot"
           Width="{Binding ActualWidth, RelativeSource={RelativeSource AncestorType=UserControl}}"
           Height="{Binding ActualHeight, RelativeSource={RelativeSource AncestorType=UserControl}}">
@@ -18,13 +19,13 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="36"/><RowDefinition Height="*"/><RowDefinition Height="36"/>
         </Grid.RowDefinitions>
-        <Image Grid.Row="0" Grid.Column="0" Stretch="Fill" Opacity="0.58" RenderOptions.BitmapScalingMode="Fant" Source="{x:Static anim:CardShadowAsset.TopLeft}"/>
-        <Image Grid.Row="0" Grid.Column="1" Stretch="Fill" Opacity="0.58" RenderOptions.BitmapScalingMode="Fant" Source="{x:Static anim:CardShadowAsset.TopEdge}"/>
-        <Image Grid.Row="0" Grid.Column="2" Stretch="Fill" Opacity="0.58" RenderOptions.BitmapScalingMode="Fant" Source="{x:Static anim:CardShadowAsset.TopRight}"/>
-        <Image Grid.Row="1" Grid.Column="0" Stretch="Fill" Opacity="0.58" RenderOptions.BitmapScalingMode="Fant" Source="{x:Static anim:CardShadowAsset.LeftEdge}"/>
-        <Image Grid.Row="1" Grid.Column="2" Stretch="Fill" Opacity="0.58" RenderOptions.BitmapScalingMode="Fant" Source="{x:Static anim:CardShadowAsset.RightEdge}"/>
-        <Image Grid.Row="2" Grid.Column="0" Stretch="Fill" Opacity="0.58" RenderOptions.BitmapScalingMode="Fant" Source="{x:Static anim:CardShadowAsset.BottomLeft}"/>
-        <Image Grid.Row="2" Grid.Column="1" Stretch="Fill" Opacity="0.58" RenderOptions.BitmapScalingMode="Fant" Source="{x:Static anim:CardShadowAsset.BottomEdge}"/>
-        <Image Grid.Row="2" Grid.Column="2" Stretch="Fill" Opacity="0.58" RenderOptions.BitmapScalingMode="Fant" Source="{x:Static anim:CardShadowAsset.BottomRight}"/>
+        <Image Grid.Row="0" Grid.Column="0" Stretch="Fill" RenderOptions.BitmapScalingMode="Fant" Source="{x:Static anim:CardShadowAsset.TopLeft}"/>
+        <Image Grid.Row="0" Grid.Column="1" Stretch="Fill" RenderOptions.BitmapScalingMode="Fant" Source="{x:Static anim:CardShadowAsset.TopEdge}"/>
+        <Image Grid.Row="0" Grid.Column="2" Stretch="Fill" RenderOptions.BitmapScalingMode="Fant" Source="{x:Static anim:CardShadowAsset.TopRight}"/>
+        <Image Grid.Row="1" Grid.Column="0" Stretch="Fill" RenderOptions.BitmapScalingMode="Fant" Source="{x:Static anim:CardShadowAsset.LeftEdge}"/>
+        <Image Grid.Row="1" Grid.Column="2" Stretch="Fill" RenderOptions.BitmapScalingMode="Fant" Source="{x:Static anim:CardShadowAsset.RightEdge}"/>
+        <Image Grid.Row="2" Grid.Column="0" Stretch="Fill" RenderOptions.BitmapScalingMode="Fant" Source="{x:Static anim:CardShadowAsset.BottomLeft}"/>
+        <Image Grid.Row="2" Grid.Column="1" Stretch="Fill" RenderOptions.BitmapScalingMode="Fant" Source="{x:Static anim:CardShadowAsset.BottomEdge}"/>
+        <Image Grid.Row="2" Grid.Column="2" Stretch="Fill" RenderOptions.BitmapScalingMode="Fant" Source="{x:Static anim:CardShadowAsset.BottomRight}"/>
     </Grid>
 </UserControl>

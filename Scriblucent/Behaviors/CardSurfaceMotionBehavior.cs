@@ -151,7 +151,7 @@ public static class CardSurfaceMotionBehavior
             var plateTranslate = UiMotion.ChannelTranslate(plate, MotionChannel.Interaction);
             plateTranslate.X = 0;
             plateTranslate.Y = 0;
-            plate.Opacity = .72;
+            plate.SetValue(CardShadowLayer.StrengthPropertyFor(plate), CardShadowAsset.RestStrength);
         }
     }
 
@@ -764,8 +764,8 @@ public static class CardSurfaceMotionBehavior
         SurfaceLight.AddTracks(hoverTarget, tracks, isEnter);
         if (TryResolveBakedShadowPlate(hoverTarget, element, out var plate))
         {
-            if (MotionPolicy.ExpressiveExtras) tracks.Add(new(plate, UIElement.OpacityProperty, isEnter ? 1 : .72));
-            else plate.Opacity = .72;
+            if (MotionPolicy.ExpressiveExtras) tracks.Add(new(plate, CardShadowLayer.StrengthPropertyFor(plate), isEnter ? 1 : CardShadowAsset.RestStrength));
+            else plate.SetValue(CardShadowLayer.StrengthPropertyFor(plate), CardShadowAsset.RestStrength);
             if (plate is not CardShadowLayer { FollowsFace: true } && !IsVisualDescendantOf(plate, hoverTarget))
             {
                 UiMotion.Stop(UiMotion.Channel(plate, MotionChannel.Interaction));

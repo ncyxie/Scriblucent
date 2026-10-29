@@ -197,6 +197,7 @@ public partial class FlashcardFlipHost : UserControl
         if (_hiddenPlates.Count > 0)
         {
             StableFlipShadow.Opacity = _hiddenPlates[0].Opacity;
+            StableFlipShadow.Strength = _hiddenPlates[0].Layer.Strength;
             StableFlipShadow.Visibility = Visibility.Visible;
         }
     }

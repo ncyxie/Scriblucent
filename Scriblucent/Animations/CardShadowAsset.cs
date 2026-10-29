@@ -8,8 +8,8 @@ namespace Scriblucent.Animations;
 /// <summary>
 /// One shared, pre-rendered soft-shadow texture (baked once, frozen) reused as a nine-slice
 /// across every card. The blur runs only while baking; card rendering draws the frozen
-/// slices without a live effect. Each tile applies its own opacity so the empty center
-/// does not require a full-card opacity surface or a separate bitmap cache. The bake
+/// slices without a live effect. The shadow strength is baked into the texture alpha, so
+/// resting tiles draw at full opacity without an intermediate surface each. The bake
 /// combines centered contact with a downward cast to keep tops readable on light shells.
 /// </summary>
 internal static class CardShadowAsset
@@ -21,21 +21,45 @@ internal static class CardShadowAsset
     private const double EdgeStripThickness = 6;
     private const double SwatchSize = CornerTileSize * 2 + 32;
     private const double RenderScale = 2.0;
+    /// <summary>Shadow strength, baked into the texture rather than applied as tile opacity.</summary>
+    private const double FullOpacity = .58;
+    /// <summary>Resting strength of a hoverable card's shadow, relative to its hover strength.</summary>
+    public const double RestStrength = .72;
 
-    private static readonly Lazy<BitmapSource> Swatch = new(Bake);
+    private static readonly Lazy<BitmapSource> Swatch = new(() => Bake(FullOpacity));
+    private static readonly Lazy<BitmapSource> RestSwatch = new(() => Bake(FullOpacity * RestStrength));
 
-    public static ImageSource TopLeft { get; } = CreateSlice(0, 0, CornerTileSize, CornerTileSize);
-    public static ImageSource TopRight { get; } = CreateSlice(SwatchSize - CornerTileSize, 0, CornerTileSize, CornerTileSize);
-    public static ImageSource BottomLeft { get; } = CreateSlice(0, SwatchSize - CornerTileSize, CornerTileSize, CornerTileSize);
-    public static ImageSource BottomRight { get; } = CreateSlice(SwatchSize - CornerTileSize, SwatchSize - CornerTileSize, CornerTileSize, CornerTileSize);
-    public static ImageSource TopEdge { get; } = CreateSlice(CornerTileSize, 0, EdgeStripThickness, CornerTileSize);
-    public static ImageSource BottomEdge { get; } = CreateSlice(CornerTileSize, SwatchSize - CornerTileSize, EdgeStripThickness, CornerTileSize);
-    public static ImageSource LeftEdge { get; } = CreateSlice(0, CornerTileSize, CornerTileSize, EdgeStripThickness);
-    public static ImageSource RightEdge { get; } = CreateSlice(SwatchSize - CornerTileSize, CornerTileSize, CornerTileSize, EdgeStripThickness);
+    private const double Far = SwatchSize - CornerTileSize;
+    private static readonly Rect[] SliceRects =
+    [
+        new(0, 0, CornerTileSize, CornerTileSize), new(Far, 0, CornerTileSize, CornerTileSize),
+        new(0, Far, CornerTileSize, CornerTileSize), new(Far, Far, CornerTileSize, CornerTileSize),
+        new(CornerTileSize, 0, EdgeStripThickness, CornerTileSize), new(CornerTileSize, Far, EdgeStripThickness, CornerTileSize),
+        new(0, CornerTileSize, CornerTileSize, EdgeStripThickness), new(Far, CornerTileSize, CornerTileSize, EdgeStripThickness),
+    ];
+    private static readonly ImageSource[] FullSlices = SliceRects.Select(rect => CreateSlice(Swatch, rect)).ToArray();
+    private static readonly Lazy<Dictionary<ImageSource, ImageSource>> RestSlices = new(() =>
+        FullSlices.Select((full, i) => (full, rest: CreateSlice(RestSwatch, SliceRects[i]))).ToDictionary(x => x.full, x => x.rest));
 
-    private static ImageSource CreateSlice(double x, double y, double width, double height)
+    public static ImageSource TopLeft => FullSlices[0];
+    public static ImageSource TopRight => FullSlices[1];
+    public static ImageSource BottomLeft => FullSlices[2];
+    public static ImageSource BottomRight => FullSlices[3];
+    public static ImageSource TopEdge => FullSlices[4];
+    public static ImageSource BottomEdge => FullSlices[5];
+    public static ImageSource LeftEdge => FullSlices[6];
+    public static ImageSource RightEdge => FullSlices[7];
+
+    /// <summary>
+    /// The same slice baked at <see cref="RestStrength"/>: drawn at Opacity 1 it matches the full
+    /// slice at that opacity, so resting cards need no per-tile opacity surface.
+    /// </summary>
+    public static ImageSource RestSliceFor(ImageSource full) => RestSlices.Value.TryGetValue(full, out var rest) ? rest : full;
+
+    private static ImageSource CreateSlice(Lazy<BitmapSource> swatch, Rect slice)
     {
-        var bitmap = Swatch.Value;
+        var (x, y, width, height) = (slice.X, slice.Y, slice.Width, slice.Height);
+        var bitmap = swatch.Value;
         var pixelsPerDip = bitmap.PixelWidth / SwatchSize;
         var rect = new Int32Rect(
             (int)Math.Round(x * pixelsPerDip),
@@ -48,7 +72,7 @@ internal static class CardShadowAsset
         return cropped;
     }
 
-    private static BitmapSource Bake()
+    private static BitmapSource Bake(double strength)
     {
         var visual = new DrawingVisual
         {
@@ -96,7 +120,9 @@ internal static class CardShadowAsset
         using (var dc = cutout.RenderOpen())
         {
             dc.PushClip(outsideFace);
+            dc.PushOpacity(strength);
             dc.DrawImage(rtb, bounds);
+            dc.Pop();
             dc.Pop();
         }
         var shadowOnly = new RenderTargetBitmap(pixelSize, pixelSize, dpi, dpi, PixelFormats.Pbgra32);

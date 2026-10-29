@@ -210,8 +210,8 @@ public sealed class CollectionSelectionFrame : ContentControl
         if (IsHoverTintEnabled && _face is { IsVisible: true }) SurfaceLight.AddTracks(_face, tracks, hover);
         if (_shadow is not null)
         {
-            if (MotionPolicy.ExpressiveExtras) tracks.Add(new(_shadow, OpacityProperty, hover ? 1 : .72));
-            else _shadow.Opacity = .72;
+            if (MotionPolicy.ExpressiveExtras) tracks.Add(new(_shadow, CardShadowLayer.StrengthProperty, hover ? 1 : CardShadowAsset.RestStrength));
+            else _shadow.Strength = CardShadowAsset.RestStrength;
         }
         SurfaceMotion.AnimateTracks(this, MotionChannel.Interaction, tracks,
             hover ? UiMotion.HoverInMs : UiMotion.HoverOutMs, UiMotion.OutCubic,
@@ -228,7 +228,7 @@ public sealed class CollectionSelectionFrame : ContentControl
         SurfaceMotion.Stop(this, MotionChannel.Interaction);
         UiMotion.ChannelTranslate(this, MotionChannel.Interaction).Y = 0;
         if (_face is not null) SurfaceLight.Reset(_face);
-        if (_shadow is not null) _shadow.Opacity = .72;
+        if (_shadow is not null) _shadow.Strength = CardShadowAsset.RestStrength;
     }
     internal static IEnumerable<DependencyObject> Descendants(DependencyObject root)
     {

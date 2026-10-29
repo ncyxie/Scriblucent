@@ -243,7 +243,7 @@ public static class ChromeHoverMotionBehavior
         if (TryResolveBakedShadowLayer(element, out var bakedShadow))
         {
             UiMotion.Stop(bakedShadow);
-            bakedShadow.Opacity = profile == ChromeHoverMotionProfile.RecentCard ? .72 : RestBakedOpacity(profile);
+            bakedShadow.SetValue(CardShadowLayer.StrengthPropertyFor(bakedShadow), profile == ChromeHoverMotionProfile.RecentCard ? CardShadowAsset.RestStrength : RestBakedOpacity(profile));
             if (bakedShadow is CardShadowLayer { FollowsFace: true }) return;
             bakedShadow.RenderTransformOrigin = new Point(0.5, 0.5);
             var (shadowScale, shadowTranslate) = UiMotion.EnsureScaleTranslateGroup(bakedShadow);
@@ -278,7 +278,7 @@ public static class ChromeHoverMotionBehavior
 
         if (TryResolveBakedShadowLayer(element, out var bakedShadow))
         {
-            bakedShadow.Opacity = profile == ChromeHoverMotionProfile.RecentCard ? .72 : RestBakedOpacity(profile);
+            bakedShadow.SetValue(CardShadowLayer.StrengthPropertyFor(bakedShadow), profile == ChromeHoverMotionProfile.RecentCard ? CardShadowAsset.RestStrength : RestBakedOpacity(profile));
             if (bakedShadow is CardShadowLayer { FollowsFace: true }) return;
             bakedShadow.RenderTransformOrigin = new Point(0.5, 0.5);
             var (shadowScale, shadowTranslate) = UiMotion.EnsureScaleTranslateGroup(bakedShadow);
@@ -316,10 +316,11 @@ public static class ChromeHoverMotionBehavior
         else SurfaceLight.Reset(host);
         if (TryResolveBakedShadowLayer(element, out var bakedShadow))
         {
-            var opacity = profile == ChromeHoverMotionProfile.RecentCard ? isEnter && MotionPolicy.ExpressiveExtras ? 1 : .72 :
+            var opacity = profile == ChromeHoverMotionProfile.RecentCard ? isEnter && MotionPolicy.ExpressiveExtras ? 1 : CardShadowAsset.RestStrength :
                 isEnter && MotionPolicy.ExpressiveExtras ? GetHoverShadowOpacity(profile) : GetRestShadowOpacity(profile);
-            if (MotionPolicy.ExpressiveExtras) tracks.Add(new(bakedShadow, UIElement.OpacityProperty, opacity));
-            else bakedShadow.Opacity = opacity;
+            var strength = CardShadowLayer.StrengthPropertyFor(bakedShadow);
+            if (MotionPolicy.ExpressiveExtras) tracks.Add(new(bakedShadow, strength, opacity));
+            else bakedShadow.SetValue(strength, opacity);
         }
         UiMotion.Stop(UiMotion.Channel(host, MotionChannel.Interaction));
         SurfaceMotion.AnimateTracks(host, MotionChannel.Interaction, tracks, durationMs, UiMotion.OutCubic);
