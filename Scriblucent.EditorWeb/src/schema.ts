@@ -19,6 +19,16 @@ export const NoteFormat = Extension.create({
   addGlobalAttributes() {
     return [
       {
+        types: ['listItem', 'taskItem'],
+        attributes: {
+          // WPF's RTF reader can put authored list offsets on the item instead of its list.
+          margin: { default: null,
+            parseHTML: element => element.style.margin ? [element.style.marginLeft, element.style.marginTop, element.style.marginRight, element.style.marginBottom].map(v => Math.max(0, parseFloat(v) || 0)) : null,
+            renderHTML: attrs => attrs.margin ? { style: `margin: ${[attrs.margin[1], attrs.margin[2], attrs.margin[3], attrs.margin[0]].map(v => `${v}px`).join(' ')}` } : {},
+          },
+        },
+      },
+      {
         types: ['paragraph', 'heading'],
         attributes: {
           // A multiple of the font's own line (1, 1.15, 1.5, 2), as the WPF editor's spacing.

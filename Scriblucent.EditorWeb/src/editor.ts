@@ -1,4 +1,6 @@
 import { Editor, type JSONContent } from '@tiptap/core';
+import { Slice } from '@tiptap/pm/model';
+import { Selection } from '@tiptap/pm/state';
 import { compact } from './compact';
 import { validatedDocument } from './documentValidation';
 import { NoteRuleSettings, noteExtensions } from './extensions';
@@ -16,6 +18,7 @@ import { applySpelling, misspelledWords, onSpellRequest, relayoutSpelling, reset
 import { perf } from './perf';
 import { toolbarState } from './state';
 import { ImageSlot, clipboardText, countDocument } from './text';
+import { clearCellSelection, pasteGrid, tableClipboard, tableCommand, targetTableContext, toggleTableBold } from './tables';
 
 // Messages to and from the host (Scriblucent/Controls/WebEditorSurface.cs).
 type HostMessage =
@@ -42,7 +45,7 @@ const post = (message: Record<string, unknown>) => webview?.postMessage(message)
 const IdleSnapshotMs = 400;
 const CounterDelayMs = 150;
 // Keys that belong to the app: workspace, find, and paste (which runs the app's paste rules).
-const ForwardedShortcuts = new Set(['ctrl+s', 'ctrl+w', 'ctrl+f', 'ctrl+h', 'ctrl+tab', 'ctrl+shift+tab', 'f3', 'shift+f3', 'ctrl+v', 'shift+insert']);
+const ForwardedShortcuts = new Set(['ctrl+s', 'ctrl+w', 'ctrl+f', 'ctrl+h', 'ctrl+tab', 'ctrl+shift+tab', 'f3', 'shift+f3', 'ctrl+v', 'shift+insert', 'ctrl+c', 'ctrl+x', 'ctrl+insert', 'shift+delete']);
 
 let editor: Editor;
 let version = 0;
@@ -188,7 +191,9 @@ function replaceDocument(doc: JSONContent | null) {
 function runCommand(name: string, args: Record<string, unknown>) {
   const value = args.value === undefined || args.value === null ? null : String(args.value);
   switch (name) {
-    case 'bold': formatting().toggleBold().run(); break;
+    case 'table': tableCommand(editor, String(args.action), args); editor.commands.focus(undefined, { scrollIntoView: false }); break;
+    case 'pasteGrid': pasteGrid(editor, args.grid as string[][]); editor.commands.focus(undefined, { scrollIntoView: false }); break;
+    case 'bold': if (!toggleTableBold(editor)) formatting().toggleBold().run(); break;
     case 'italic': formatting().toggleItalic().run(); break;
     case 'underline': formatting().toggleUnderline().run(); break;
     case 'strike': formatting().toggleStrike().run(); break;
@@ -239,7 +244,18 @@ function runCommand(name: string, args: Record<string, unknown>) {
     case 'removeLink': removeLink(editor); editor.commands.focus(); break;
     case 'insertText': editor.chain().focus().insertContent(String(args.text ?? '')).run(); break;
     case 'replaceDocument': replaceDocument((args.doc as JSONContent | undefined) ?? null); break;
-    case 'deleteSelection': editor.chain().focus().deleteSelection().run(); break;
+    case 'deleteSelection': if (!clearCellSelection(editor)) editor.chain().focus().deleteSelection().run(); break;
+    case 'cutSelection':
+      if (version === args.version && args.selection && editor.state.selection.eq(Selection.fromJSON(editor.state.doc, args.selection))) {
+        if (!clearCellSelection(editor)) editor.chain().focus().deleteSelection().run();
+      }
+      break;
+    case 'pasteDocument': {
+      const doc = validatedDocument(editor.schema, args.doc as JSONContent);
+      const slice = withFreshListIds(withNoteLineSpacing(new Slice(doc.content, 0, 0)));
+      editor.view.dispatch(editor.state.tr.replaceSelection(slice).setMeta(FormattingStep, true).scrollIntoView());
+      editor.commands.focus(); break;
+    }
     case 'paste':
       editor.commands.focus();
       if (typeof args.html === 'string') editor.view.pasteHTML(args.html);
@@ -250,10 +266,11 @@ function runCommand(name: string, args: Record<string, unknown>) {
 }
 
 function contextMenuAt(x: number, y: number, pos?: number) {
-  const state = toolbarState(editor);
   const at = pos ?? editor.view.posAtCoords({ left: x, top: y })?.pos;
+  if (at !== undefined) targetTableContext(editor, at);
+  const state = toolbarState(editor);
   const spelling = at === undefined ? {} : spellingAt(editor, at);
-  post({ type: 'contextmenu', x, y, empty: state.empty, linkHref: state.linkHref, inTable: state.inTable, list: state.list, ...spelling });
+  post({ type: 'contextmenu', x, y, empty: state.empty, linkHref: state.linkHref, inTable: state.inTable, table: state.table, list: state.list, ...spelling });
 }
 
 webview?.addEventListener('message', event => {
@@ -280,7 +297,8 @@ webview?.addEventListener('message', event => {
       break;
     case 'copySelection': {
       const { dom, text } = editor.view.serializeForClipboard(editor.state.selection.content());
-      post({ replyTo: message.id, type: 'clipboard', text, html: dom.innerHTML });
+      const grid = tableClipboard(editor.state);
+      post({ replyTo: message.id, type: 'clipboard', text: grid ?? text, html: dom.innerHTML, grid, version, selection: editor.state.selection.toJSON() });
       break;
     }
     case 'selectionText': {

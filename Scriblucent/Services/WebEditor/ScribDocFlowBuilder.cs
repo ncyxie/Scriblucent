@@ -254,6 +254,7 @@ internal static class ScribDocFlowBuilder
                     inline.FontSize = size;
                 if (TryColor(ScribDoc.Text(attrs?["color"])) is { } color)
                     inline.Foreground = new SolidColorBrush(color);
+                if (ScribDoc.Text(attrs?["fontWeight"]) == "normal") inline.FontWeight = FontWeights.Normal;
                 break;
             case "link" when ScribDoc.Text(attrs?["href"]) is { Length: > 0 } href
                 && Uri.TryCreate(href, UriKind.Absolute, out var uri):
@@ -283,15 +284,15 @@ internal static class ScribDocFlowBuilder
             && size > 0 ? Math.Clamp(size, 1, 300) : null;
     }
 
-    private static Color? TryColor(string? value)
+    internal static Color? TryColor(string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return null;
-        if (value.StartsWith("rgba(", StringComparison.OrdinalIgnoreCase) && value.EndsWith(')'))
+        if ((value.StartsWith("rgba(", StringComparison.OrdinalIgnoreCase) || value.StartsWith("rgb(", StringComparison.OrdinalIgnoreCase)) && value.EndsWith(')'))
         {
-            var parts = value[5..^1].Split(',');
-            if (parts.Length == 4 && byte.TryParse(parts[0].Trim(), out var r) && byte.TryParse(parts[1].Trim(), out var g)
+            var parts = value[(value.IndexOf('(') + 1)..^1].Split(',');
+            if (parts.Length is 3 or 4 && byte.TryParse(parts[0].Trim(), out var r) && byte.TryParse(parts[1].Trim(), out var g)
                 && byte.TryParse(parts[2].Trim(), out var b)
-                && double.TryParse(parts[3].Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var alpha)
+                && double.TryParse(parts.Length == 4 ? parts[3].Trim() : "1", System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var alpha)
                 && double.IsFinite(alpha) && alpha is >= 0 and <= 1)
                 return Color.FromArgb((byte)Math.Round(alpha * 255), r, g, b);
             return null;
@@ -313,7 +314,7 @@ internal static class ScribDocFlowBuilder
             list.StartIndex = start;
         foreach (var item in Children(block))
         {
-            var listItem = new ListItem();
+            var listItem = new ListItem { Margin = Insets(Attrs(item)?["margin"], new Thickness(0)) };
             var prefix = task ? ScribDoc.Flag(Attrs(item)?["checked"]) == true ? EditorLists.CheckedPrefix : EditorLists.UncheckedPrefix : null;
             foreach (var child in Children(item))
             {
@@ -337,40 +338,52 @@ internal static class ScribDocFlowBuilder
 
     private static Table BuildTable(JsonObject block)
     {
-        var table = new Table { CellSpacing = 0 };
-        var widths = (Attrs(block)?["columnWidths"] as JsonArray)?.Select(width => ScribDoc.Number(width)).ToList();
+        var table = new Table { CellSpacing = ScribDoc.Number(Attrs(block)?["cellSpacing"]) ?? 0, Margin = new Thickness(0) };
+        if (!ScribDocTables.TryRead(block, out var grid)) return table;
         var group = new TableRowGroup();
         table.RowGroups.Add(group);
-        var columns = 0;
+        var headerBrush = Application.Current?.TryFindResource("AccentPrimary") is SolidColorBrush accent
+            ? new SolidColorBrush(Color.FromArgb(32, accent.Color.R, accent.Color.G, accent.Color.B))
+            : new SolidColorBrush(Color.FromArgb(32, 96, 128, 192));
         foreach (var rowNode in Children(block))
         {
             var row = new TableRow();
+            var headerRow = Children(rowNode).All(cell => ScribDoc.Text(cell["type"]) == "tableHeader");
+            if (headerRow) { row.FontWeight = FontWeights.Bold; row.Background = headerBrush; }
             foreach (var cellNode in Children(rowNode))
             {
                 var attrs = Attrs(cellNode);
                 var cell = new TableCell
                 {
-                    BorderBrush = Brushes.Gray,
-                    BorderThickness = new Thickness(0.5),
-                    Padding = new Thickness(6, 3, 6, 3),
+                    BorderBrush = TryColor(ScribDoc.Text(attrs?["borderColor"])) is { } border ? new SolidColorBrush(border)
+                        : Application.Current?.TryFindResource("IconButtonBorder") as Brush ?? Brushes.Gray,
+                    BorderThickness = Insets(attrs?["borderWidths"], new Thickness(1)),
+                    Padding = Insets(attrs?["padding"], new Thickness(6, 4, 6, 4)),
                     ColumnSpan = Math.Max(1, ScribDoc.Integer(attrs?["colspan"]) ?? 1),
                     RowSpan = Math.Max(1, ScribDoc.Integer(attrs?["rowspan"]) ?? 1)
                 };
                 if (TryColor(ScribDoc.Text(attrs?["shading"])) is { } shading)
                     cell.Background = new SolidColorBrush(shading);
+                if (!headerRow && ScribDoc.Text(cellNode["type"]) == "tableHeader")
+                { cell.FontWeight = FontWeights.Bold; cell.Background ??= headerBrush; }
+                if (ScribDoc.Text(attrs?["align"]) is { } align)
+                    cell.SetValue(Block.TextAlignmentProperty, align switch { "center" => TextAlignment.Center, "right" => TextAlignment.Right, _ => TextAlignment.Left });
                 AddBlocks(cell.Blocks, cellNode["content"] as JsonArray);
                 if (cell.Blocks.Count == 0)
                     cell.Blocks.Add(new Paragraph());
                 row.Cells.Add(cell);
             }
-            columns = Math.Max(columns, row.Cells.Sum(cell => cell.ColumnSpan));
             group.Rows.Add(row);
         }
-        for (var i = 0; i < columns; i++)
+        for (var i = 0; i < grid.Columns; i++)
             table.Columns.Add(new TableColumn
             {
-                Width = widths?.ElementAtOrDefault(i) is { } width && width > 0 ? new GridLength(width) : GridLength.Auto
+                Width = new GridLength(grid.Widths[i])
             });
         return table;
     }
+
+    private static Thickness Insets(JsonNode? node, Thickness fallback)
+        => node is JsonArray { Count: 4 } array ? new Thickness(ScribDoc.Number(array[0]) ?? 0, ScribDoc.Number(array[1]) ?? 0,
+            ScribDoc.Number(array[2]) ?? 0, ScribDoc.Number(array[3]) ?? 0) : fallback;
 }

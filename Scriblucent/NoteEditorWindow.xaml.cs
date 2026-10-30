@@ -8554,6 +8554,7 @@ namespace Scriblucent
         private const int MaxTableSizePickerDimension = TableSizePicker.MaximumDimension;
         private void InsertTableButton_Click(object sender, RoutedEventArgs e)
         {
+            if (UsesWebEditor) { OpenWebTableTools(); return; }
             if (ActiveTable() is not null) OpenTableTools();
             else OpenTableSizePicker();
         }
@@ -8585,6 +8586,11 @@ namespace Scriblucent
 
         private void InsertTableOfSize(int rows, int columns)
         {
+            if (UsesWebEditor)
+            {
+                WebTableCommand("insert", new System.Text.Json.Nodes.JsonObject { ["rows"] = rows, ["columns"] = columns });
+                return;
+            }
             var table = BuildTable(rows, columns);
             ContentTextBox.BeginChange();
             try { InsertTableAtCaret(table); }

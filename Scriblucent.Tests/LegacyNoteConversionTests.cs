@@ -109,7 +109,7 @@ public class LegacyNoteConversionTests
     [Fact]
     public void Unsupported_or_damaged_documents_never_return_an_empty_editable_replacement() => Sta(() =>
     {
-        var table = new Table(); var row = new TableRow(); row.Cells.Add(new TableCell(new Paragraph(new Run("Do not drop"))));
+        var table = new Table { Margin = new Thickness(20) }; var row = new TableRow(); row.Cells.Add(new TableCell(new Paragraph(new Run("Do not drop"))));
         var rows = new TableRowGroup(); rows.Rows.Add(row); table.RowGroups.Add(rows);
         Assert.Equal(NoteContentStatus.NeedsLegacyEditor, NoteContentReader.Read(Stored(new FlowDocument(table))).Status);
         var picture = new NoteDocument { Content = "Text", Images = [new()] };

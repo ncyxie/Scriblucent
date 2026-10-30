@@ -809,6 +809,8 @@ export const listView: NodeViewRenderer = props => {
 };
 
 const itemDecorate = (node: PMNode, element: HTMLElement) => {
+  if (node.attrs.margin) element.style.margin = [node.attrs.margin[1], node.attrs.margin[2], node.attrs.margin[3], node.attrs.margin[0]].map(v => `${v}px`).join(' ');
+  else element.style.removeProperty('margin');
   const { size, family } = markerFont(node);
   element.style.setProperty('--marker-size', `${size}px`);
   element.style.setProperty('--marker-font', `"${family}", "Segoe UI Symbol"`);

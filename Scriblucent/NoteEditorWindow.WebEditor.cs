@@ -285,6 +285,8 @@ public partial class NoteEditorWindow
                 ["scroll-thumb-hover"] = Css(ResourceColor("ScrollBarThumbHoverBackground", Color.FromRgb(0x73, 0x73, 0x7C))),
                 ["scroll-thumb-pressed"] = Css(ResourceColor("ScrollBarThumbPressedBackground", Color.FromRgb(0x5E, 0x5E, 0x68))),
                 ["link"] = Css(ResourceColor("AccentPrimary", Color.FromRgb(67, 92, 236))),
+                ["table-border"] = Css(ResourceColor("IconButtonBorder", Color.FromRgb(0x88, 0x88, 0x98))),
+                ["table-header"] = Css(Color.FromArgb(32, selection.R, selection.G, selection.B)),
                 ["scrollbar"] = Css(Color.FromArgb(72, foreground.R, foreground.G, foreground.B)),
                 // Quotes, code and the divider; the / menu like the app's menus.
                 ["text-secondary"] = Css(ResourceColor("TextColorSecondary", Color.FromRgb(0x5C, 0x5C, 0x5C))),
@@ -474,6 +476,12 @@ public partial class NoteEditorWindow
                 break;
             case "ctrl+v" or "shift+insert":
                 PasteIntoWebEditor(null);
+                break;
+            case "ctrl+c" or "ctrl+insert":
+                _ = CopyFromWebEditorAsync(cut: false);
+                break;
+            case "ctrl+x" or "shift+delete":
+                _ = CopyFromWebEditorAsync(cut: true);
                 break;
         }
     }
@@ -671,6 +679,14 @@ public partial class NoteEditorWindow
     private void PasteIntoWebEditor(EditorPasteMode? mode)
     {
         if (_protectedWebContent || _webEditor is null || TryGetClipboard() is not { } clipboard) return;
+        if (clipboard.GetDataPresent(EditorTables.ClipboardGridFormat) && !EditorTables.TryReadGrid(clipboard, out _)) return;
+        // Read the custom format before sanitizing: it contains quoted tabs and newlines.
+        if (WebStateFlag("inTable") && ScribDoc.Flag(_webToolbarState?["table"]?["rectangular"]) == true
+            && EditorTables.TryReadGrid(clipboard, out var grid))
+        {
+            _webEditor.Command("pasteGrid", new JsonObject { ["grid"] = JsonSerializerGrid(grid) });
+            return;
+        }
         var data = SanitizePasteDataObject(clipboard);
         switch (EditorPaste.Resolve(mode ?? AppSettingsService.Load().DefaultPasteMode, data))
         {
@@ -679,6 +695,15 @@ public partial class NoteEditorWindow
                 return;
             case EditorPaste.PasteAction.RichFragment when ClipboardHtml.Fragment(data.GetData(DataFormats.Html) as string) is { Length: > 0 } html:
                 _webEditor.Command("paste", new JsonObject { ["html"] = html });
+                return;
+            case EditorPaste.PasteAction.RichFragment when data.GetData(DataFormats.Rtf) is string rtf:
+                var result = LegacyNoteConverter.Convert(new NoteDocument
+                {
+                    Content = Convert.ToBase64String(System.Text.Encoding.ASCII.GetBytes(rtf)),
+                    FontFamily = GetPrimaryFontFamily(ContentTextBox.FontFamily.Source), FontSize = ContentTextBox.FontSize
+                });
+                if (result.Document is { } doc) _webEditor.Command("pasteDocument", new JsonObject { ["doc"] = doc });
+                else ShowStatusIndicator(LocalizationService.GetString("WebEditorContentUnsupported"));
                 return;
         }
         var text = data.GetData(DataFormats.UnicodeText) as string ?? data.GetData(DataFormats.Text) as string;
@@ -699,6 +724,7 @@ public partial class NoteEditorWindow
         var data = new DataObject();
         data.SetText(text, TextDataFormat.UnicodeText);
         if (html.Length > 0) data.SetData(DataFormats.Html, ClipboardHtml.Wrap(html));
+        if (ScribDoc.Text(reply["grid"]) is { } grid) data.SetData(EditorTables.ClipboardGridFormat, grid);
         try
         {
             Clipboard.SetDataObject(data, copy: true);
@@ -708,7 +734,10 @@ public partial class NoteEditorWindow
             CrashLog.Append("WebEditorCopy", error);
             return;
         }
-        if (cut) TryWebEditorCommand("deleteSelection");
+        if (cut) TryWebEditorCommand("cutSelection", new JsonObject
+        {
+            ["version"] = reply["version"]?.DeepClone(), ["selection"] = reply["selection"]?.DeepClone()
+        });
     }
 
     private void OnWebMotionChanged()
@@ -877,6 +906,9 @@ public partial class NoteEditorWindow
     /// word, Cut, Copy, Paste and its variants, Select All, the list items and the link items.
     /// </summary>
     private void ShowWebEditorContextMenu(Point at, JsonObject info)
+        => OpenWebEditorMenu(at, info, _webEditor, System.Windows.Controls.Primitives.PlacementMode.Relative);
+
+    private void OpenWebEditorMenu(Point at, JsonObject info, UIElement? target, System.Windows.Controls.Primitives.PlacementMode placement)
     {
         if (_webEditor is null) return;
         var menu = new ContextMenu();
@@ -928,10 +960,11 @@ public partial class NoteEditorWindow
                 if (menu.Items.Count > reversals) menu.Items.Add(new Separator());
             }
 
+            if (info["table"] is JsonObject table) AddWebTableMenu(menu, table);
             var empty = ScribDoc.Flag(info["empty"]) != false;
             var clipboard = TryGetClipboard();
             var canPaste = clipboard is not null && (clipboard.GetDataPresent(DataFormats.UnicodeText) || clipboard.GetDataPresent(DataFormats.Text)
-                || clipboard.GetDataPresent(DataFormats.Html) || EditorPaste.IsPhoto(clipboard));
+                || clipboard.GetDataPresent(DataFormats.Html) || clipboard.GetDataPresent(DataFormats.Rtf) || EditorPaste.IsPhoto(clipboard));
             Item("Cut", "Ctrl+X", !empty, () => _ = CopyFromWebEditorAsync(cut: true));
             Item("Copy", "Ctrl+C", !empty, () => _ = CopyFromWebEditorAsync(cut: false));
             Item("Paste", "Ctrl+V", canPaste, () => PasteIntoWebEditor(null));
@@ -942,6 +975,8 @@ public partial class NoteEditorWindow
             }
             if (clipboard is not null && EditorPaste.IsPhoto(clipboard))
                 Item("PasteAsPhoto", string.Empty, true, () => PasteIntoWebEditor(null));
+            if (clipboard is not null && EditorTables.TryReadGrid(clipboard, out _))
+                Item("TablePasteAsTable", string.Empty, true, PasteWebTable);
             menu.Items.Add(new Separator());
             Item("SelectAll", "Ctrl+A", true, () => TryWebEditorCommand("selectAll"));
 
@@ -967,7 +1002,7 @@ public partial class NoteEditorWindow
         menu.HorizontalOffset += at.X;
         menu.VerticalOffset += at.Y;
         menu.Closed += (_, _) => _webEditor?.Focus();
-        UiMotion.OpenContextMenu(menu, _webEditor, System.Windows.Controls.Primitives.PlacementMode.Relative);
+        UiMotion.OpenContextMenu(menu, target ?? _webEditor, placement);
         menu.Focus();
     }
 }

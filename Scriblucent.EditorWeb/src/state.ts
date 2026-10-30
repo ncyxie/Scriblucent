@@ -3,6 +3,7 @@ import type { Mark } from '@tiptap/pm/model';
 import { redoDepth, undoDepth } from '@tiptap/pm/history';
 import { listState } from './lists';
 import { blockTypeOf } from './styles';
+import { effectiveBold, tableState } from './tables';
 
 const ToggleMarks = ['bold', 'italic', 'underline', 'strike', 'subscript', 'superscript'] as const;
 const SelectionTextLimit = 160;
@@ -37,8 +38,9 @@ export function toolbarState(editor: Editor): ToolbarState {
   let hasFormatting = false;
   let seen = false;
 
-  const take = (marks: readonly Mark[]) => {
+  const take = (marks: readonly Mark[], pos = from) => {
     const names = new Set(marks.map(mark => mark.type.name));
+    if (effectiveBold(state, marks, pos)) names.add('bold'); else names.delete('bold');
     for (const name of ToggleMarks) if (!names.has(name)) all[name] = false;
     const style = marks.find(mark => mark.type.name === 'textStyle')?.attrs;
     const nextFamily = (style?.fontFamily as string | undefined) ?? null;
@@ -56,9 +58,9 @@ export function toolbarState(editor: Editor): ToolbarState {
   if (empty) {
     take(state.storedMarks ?? $from.marks());
   } else {
-    doc.nodesBetween(from, to, node => {
+    doc.nodesBetween(from, to, (node, pos) => {
       if (mixedFamily && mixedSize && hasFormatting && ToggleMarks.every(name => !all[name])) return false;
-      if (node.isText) take(node.marks);
+      if (node.isText) take(node.marks, pos);
       return true;
     });
     if (!seen) take($from.marks());
@@ -92,6 +94,7 @@ export function toolbarState(editor: Editor): ToolbarState {
     docEmpty: doc.childCount === 1 && doc.firstChild!.isTextblock && doc.firstChild!.content.size === 0,
     canUndo: undoDepth(state) > 0, canRedo: redoDepth(state) > 0,
     ...listState(state),
+    table: tableState(state),
     blockType: blockTypeOf(state),
   };
 }

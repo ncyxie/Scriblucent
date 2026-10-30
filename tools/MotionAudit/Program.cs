@@ -108,6 +108,7 @@ internal static partial class Program
                     else if (args.Contains("--web-editor-frames")) ProbeWebEditorFrames();
                     else if (args.Contains("--web-editor-workspace")) ProbeWebEditorWorkspace(args.Contains("--quick"));
                     else if (args.Contains("--web-editor-toolbar")) ProbeWebEditorToolbar();
+                    else if (args.Contains("--web-editor-tables")) ProbeWebEditorTables();
                     else if (args.Contains("--web-editor-lists")) ProbeWebEditorLists();
                     else if (args.Contains("--web-editor-links")) ProbeWebEditorLinks();
                     else if (args.Contains("--web-editor-find")) ProbeWebEditorFind();

@@ -181,7 +181,10 @@ internal static class LegacyNoteConverter
                         }
                         else { result.Add(convertedList); _groups[convertedList] = _ids[list]; }
                         break;
-                    default: throw new UnsupportedContent(block is Table ? "tables" : "blocks");
+                    case Table table:
+                        result.Add(ConvertTable(table));
+                        break;
+                    default: throw new UnsupportedContent("blocks");
                 }
             }
             return result;
@@ -221,7 +224,7 @@ internal static class LegacyNoteConverter
             foreach (ListItem item in list.ListItems)
             {
                 CheckBlockValues(item.Padding, item.BorderThickness);
-                if (new[] { item.Margin.Left, item.Margin.Right, item.Margin.Top, item.Margin.Bottom }.Any(v => Finite(v) != 0))
+                if (new[] { item.Margin.Left, item.Margin.Right, item.Margin.Top, item.Margin.Bottom }.Any(v => Finite(v) < 0))
                     throw new UnsupportedContent("list-item-margin");
                 var children = new List<JsonNode>();
                 var check = false;
@@ -238,16 +241,64 @@ internal static class LegacyNoteConverter
                     {
                         // Preserve structural traversal and metadata ordinals for nested lists.
                         if (child is DocumentList nested) { CheckBlock(nested); children.Add(List(nested)); }
+                        else if (child is Table table) { CheckBlock(table); children.Add(ConvertTable(table)); }
                         else if (child is Section section) children.AddRange(Blocks(section.Blocks));
                         else throw new UnsupportedContent("list-content");
                     }
                 }
                 if (children.Count == 0) children.Add(ScribDoc.Paragraph(null));
                 if (ScribDoc.Text(children[0]?["type"]) != "paragraph") children.Insert(0, ScribDoc.Paragraph(null));
-                items.Add(Node(checklist ? "taskItem" : "listItem", children, checklist ? new() { ["checked"] = check } : null));
+                var itemAttrs = checklist ? new JsonObject { ["checked"] = check } : new JsonObject();
+                if (new[] { item.Margin.Left, item.Margin.Top, item.Margin.Right, item.Margin.Bottom }.Any(v => Finite(v) != 0))
+                    itemAttrs["margin"] = Insets(item.Margin);
+                items.Add(Node(checklist ? "taskItem" : "listItem", children, itemAttrs));
             }
             return Node(checklist ? "taskList" : ordered ? "orderedList" : "bulletList", items, attrs);
         }
+
+        private JsonObject ConvertTable(Table table)
+        {
+            if (new[] { table.Margin.Left, table.Margin.Top, table.Margin.Right, table.Margin.Bottom }.Any(v => Finite(v) != 0))
+                throw new UnsupportedContent("table-spacing");
+            var rows = EditorTables.Rows(table);
+            var converted = new List<JsonNode>();
+            for (var r = 0; r < rows.Length; r++)
+            {
+                var row = rows[r];
+                var header = r == 0 && row.Background is not null && row.FontWeight == FontWeights.Bold;
+                var cells = new List<JsonNode>();
+                foreach (TableCell cell in row.Cells)
+                {
+                    var attrs = new JsonObject { ["colspan"] = cell.ColumnSpan, ["rowspan"] = cell.RowSpan };
+                    var background = cell.Background ?? row.Background ?? (row.Parent as TableRowGroup)?.Background;
+                    // The standard header gets the current theme; authored shading stays explicit.
+                    if (background is SolidColorBrush { Color.A: > 0 } brush
+                        && !(header && cell.Background is null && brush.Color == System.Windows.Media.Color.FromArgb(32, 96, 128, 192)))
+                        attrs["shading"] = Color(brush.Color);
+                    else if (background is not null and not SolidColorBrush) throw new UnsupportedContent("table-background");
+                    attrs["padding"] = Insets(cell.Padding);
+                    attrs["borderWidths"] = Insets(cell.BorderThickness);
+                    if (cell.BorderBrush is SolidColorBrush border) attrs["borderColor"] = Color(border.Color);
+                    else if (cell.BorderBrush is not null) throw new UnsupportedContent("table-border");
+                    else attrs["borderColor"] = "transparent";
+                    var blocks = Blocks(cell.Blocks);
+                    if (blocks.Count == 0) blocks.Add(ScribDoc.Paragraph(null));
+                    cells.Add(Node(header ? "tableHeader" : "tableCell", blocks, attrs));
+                }
+                converted.Add(Node("tableRow", cells));
+            }
+            var result = Node("table", converted, new() { ["cellSpacing"] = table.CellSpacing });
+            if (!ScribDocTables.TryRead(result, out var grid)) throw new UnsupportedContent("table-grid");
+            if (table.Columns.Count > grid.Columns) throw new UnsupportedContent("table-columns");
+            var widths = Enumerable.Range(0, grid.Columns).Select(i => i < table.Columns.Count && table.Columns[i].Width.IsAbsolute
+                && table.Columns[i].Width.Value > 0 ? table.Columns[i].Width.Value : EditorTables.DefaultColumnWidth).ToArray();
+            foreach (var cell in grid.Cells)
+                ((JsonObject)cell.Node["attrs"]!)["colwidth"] = new JsonArray(widths.Skip(cell.Column).Take(cell.ColumnSpan).Select(w => (JsonNode?)JsonValue.Create(w)).ToArray());
+            return result;
+        }
+
+        private static JsonArray Insets(Thickness value)
+            => new(new[] { value.Left, value.Top, value.Right, value.Bottom }.Select(v => (JsonNode?)JsonValue.Create(Math.Max(0, Finite(v)))).ToArray());
 
         private JsonObject Paragraph(Paragraph paragraph, out bool? checkbox, bool stripCheckbox = true)
         {
@@ -257,7 +308,9 @@ internal static class LegacyNoteConverter
             Inlines(paragraph.Inlines, inlines, ref skip);
             var attrs = new JsonObject();
             if (inlines.Count == 0 && (PrimaryFamily(paragraph.FontFamily.Source) != PrimaryFamily(_note.FontFamily)
-                || Math.Abs(paragraph.FontSize - _note.FontSize) > .01 || paragraph.FontWeight != FontWeights.Normal || paragraph.FontStyle != FontStyles.Normal))
+                || Math.Abs(paragraph.FontSize - _note.FontSize) > .01
+                || paragraph.FontWeight != FontWeights.Normal && !(HeaderAncestor(paragraph) && paragraph.FontWeight == FontWeights.Bold)
+                || paragraph.FontStyle != FontStyles.Normal))
                 throw new UnsupportedContent("empty-paragraph-typography");
             Add(attrs, "indent", Finite(paragraph.Margin.Left));
             Add(attrs, "spaceBefore", Finite(paragraph.Margin.Top));
@@ -302,7 +355,11 @@ internal static class LegacyNoteConverter
             if (run.FontStretch != FontStretches.Normal || run.FlowDirection != FlowDirection.LeftToRight) throw new UnsupportedContent("text-direction-or-stretch");
             var marks = new JsonArray();
             void Mark(string name, JsonObject? attrs = null) => marks.Add(Node(name, null, attrs));
-            if (run.FontWeight == FontWeights.Bold) Mark("bold");
+            var header = HeaderAncestor(run);
+            if (run.FontWeight == FontWeights.Bold)
+            {
+                if (!header || LocalWeight(run)) Mark("bold");
+            }
             else if (run.FontWeight != FontWeights.Normal) throw new UnsupportedContent("font-weight");
             if (run.FontStyle == FontStyles.Italic) Mark("italic");
             else if (run.FontStyle != FontStyles.Normal) throw new UnsupportedContent("font-style");
@@ -324,6 +381,7 @@ internal static class LegacyNoteConverter
             else if (run.BaselineAlignment == BaselineAlignment.Superscript) Mark("superscript");
             else if (run.BaselineAlignment != BaselineAlignment.Baseline) throw new UnsupportedContent("baseline");
             var style = new JsonObject();
+            if (header && run.FontWeight == FontWeights.Normal) style["fontWeight"] = "normal";
             var family = PrimaryFamily(run.FontFamily.Source);
             if (family != PrimaryFamily(_note.FontFamily)) style["fontFamily"] = family;
             if (Math.Abs(run.FontSize - _note.FontSize) > .01) style["fontSize"] = run.FontSize.ToString("0.####", CultureInfo.InvariantCulture) + "px";
@@ -338,11 +396,28 @@ internal static class LegacyNoteConverter
         {
             for (DependencyObject? current = element; current is TextElement text; current = text.Parent)
             {
+                if (property == TextElement.BackgroundProperty && text is TableCell or TableRow or TableRowGroup or Table) break;
                 var value = text.ReadLocalValue(property);
                 if (value == DependencyProperty.UnsetValue || value is null) continue;
                 return value is SolidColorBrush brush ? brush.Color : throw new UnsupportedContent("text-brush");
             }
             return null;
+        }
+
+        private static bool HeaderAncestor(TextElement element)
+        {
+            if (EditorTables.Ancestor<TableRow>(element) is not { FontWeight: var weight, Background: not null } row
+                || weight != FontWeights.Bold || EditorTables.Ancestor<Table>(row) is not { } table) return false;
+            foreach (TableRowGroup group in table.RowGroups)
+                if (group.Rows.Count > 0) return ReferenceEquals(group.Rows[0], row);
+            return false;
+        }
+
+        private static bool LocalWeight(TextElement element)
+        {
+            for (TextElement? current = element; current is not null and not TableRow; current = current.Parent as TextElement)
+                if (current.ReadLocalValue(TextElement.FontWeightProperty) != DependencyProperty.UnsetValue) return true;
+            return false;
         }
 
         private static void CheckBlock(Block block)

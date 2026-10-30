@@ -55,6 +55,8 @@ internal static class ScribDoc
         if (type != "text" && node.ContainsKey("text")) return false;
         if (node["attrs"] is not null and not JsonObject) return false;
         if (node["attrs"] is JsonObject attrs && !KnownAttributes(type, attrs, false)) return false;
+        if (node["attrs"]?["margin"] is { } margin && (margin is not JsonArray { Count: 4 } insets
+            || insets.Any(v => Number(v) is not { } n || n < 0))) return false;
         if (node["marks"] is { } marks)
         {
             if (marks is not JsonArray array || array.Any(mark => mark is not JsonObject obj
@@ -76,25 +78,27 @@ internal static class ScribDoc
             "bulletList" or "orderedList" => content.Count > 0 && All("listItem"),
             "taskList" => content.Count > 0 && All("taskItem"),
             "listItem" or "taskItem" => content.Count > 0 && Text(content[0]?["type"]) == "paragraph" && Blocks(),
-            "table" => content.Count > 0 && All("tableRow"),
-            "tableRow" => content.Count > 0 && All("tableCell", "tableHeader"),
+            "table" => content.Count > 0 && All("tableRow") && ScribDocTables.TryRead(node, out _),
+            "tableRow" => All("tableCell", "tableHeader"),
             _ => content.Count == 0
         };
     }
 
     private static bool KnownAttributes(string type, JsonObject attributes, bool mark)
     {
+        if (mark && type == "textStyle" && attributes["fontWeight"] is { } weight && Text(weight) != "normal") return false;
         var allowed = (mark ? type switch
         {
-            "textStyle" => "fontFamily fontSize color", "highlight" => "color", "link" => "href target rel class", _ => ""
+            "textStyle" => "fontFamily fontSize color fontWeight", "highlight" => "color", "link" => "href target rel class", _ => ""
         } : type switch
         {
             "paragraph" => "lineHeight indent firstLineIndent spaceBefore spaceAfter textAlign",
             "heading" => "level lineHeight indent firstLineIndent spaceBefore spaceAfter textAlign",
             "orderedList" => "start type listStyle explicitStyle indent listId continuesFrom",
             "bulletList" or "taskList" => "listStyle explicitStyle indent",
-            "taskItem" => "checked", "codeBlock" => "language",
-            "tableCell" or "tableHeader" => "colspan rowspan colwidth align",
+            "listItem" => "margin", "taskItem" => "checked margin", "codeBlock" => "language",
+            "table" => "cellSpacing",
+            "tableCell" or "tableHeader" => "colspan rowspan colwidth align shading padding borderWidths borderColor",
             "image" => "mediaId src width height lockAspect wrap side offsetX offsetY zIndex caption",
             _ => ""
         }).Split(' ', StringSplitOptions.RemoveEmptyEntries);
