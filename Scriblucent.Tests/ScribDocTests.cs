@@ -102,3 +102,46 @@ public class WebEditorClipboardTests
         Assert.Equal("Plan\r\n• one\r\n\t1. sub", Scriblucent.Services.WebEditor.ScribDocText.Export(doc));
     }
 }
+
+public class ScribDocStyleTests
+{
+    private static System.Text.Json.Nodes.JsonObject StyledDoc() => (System.Text.Json.Nodes.JsonObject)System.Text.Json.Nodes.JsonNode.Parse("""
+    {"type":"doc","content":[
+      {"type":"heading","attrs":{"level":2},"content":[{"type":"text","text":"Title"}]},
+      {"type":"blockquote","content":[{"type":"paragraph","content":[{"type":"text","text":"Said"}]}]},
+      {"type":"codeBlock","content":[{"type":"text","text":"a = 1\nb = 2"}]},
+      {"type":"horizontalRule"},
+      {"type":"paragraph","content":[{"type":"text","text":"x","marks":[{"type":"code"}]}]}
+    ]}
+    """)!;
+
+    [Fact]
+    public void Plain_text_keeps_headings_quotes_code_and_dividers()
+        => Assert.Equal("Title\nSaid\na = 1\nb = 2\n---\nx", ScribDocText.Plain(StyledDoc()));
+
+    [Fact]
+    public void Print_and_previews_keep_every_block()
+    {
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                var flow = ScribDocFlowBuilder.Build(StyledDoc(), new System.Windows.Media.FontFamily("Calibri"), 14, 1.15);
+                var text = new System.Windows.Documents.TextRange(flow.ContentStart, flow.ContentEnd).Text;
+                Assert.Contains("Title", text);
+                Assert.Contains("Said", text);
+                Assert.Contains("a = 1", text);
+                var heading = (System.Windows.Documents.Paragraph)flow.Blocks.FirstBlock;
+                Assert.Equal(System.Windows.FontWeights.Bold, heading.FontWeight);
+                Assert.True(heading.FontSize > 18);
+                Assert.IsType<System.Windows.Documents.Section>(flow.Blocks.ElementAt(1));
+            }
+            catch (Exception error) { failure = error; }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start();
+        thread.Join();
+        if (failure is not null) throw failure;
+    }
+}

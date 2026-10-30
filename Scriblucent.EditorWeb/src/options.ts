@@ -10,6 +10,10 @@ export interface EditorOptions {
   /** Spaces that make one indent step in the note font (for the word counter). */
   indentSpaceCount?: number;
   autoFormat?: boolean;
+  /** Typed Markdown and the / menu (headings, quote, code, divider, bold, italic...). */
+  markdownShortcuts?: boolean;
+  /** The / menu's item names in the app's language. */
+  menuStrings?: Record<string, string>;
   /** Spell-check is on and a language is chosen (the app checks the words). */
   spellCheck?: boolean;
   /** The style the toolbar's bullet and number buttons (and Ctrl+Shift+N) use. */
@@ -34,6 +38,8 @@ export const noteOptions: Required<Omit<EditorOptions, 'theme' | 'fontLines'>> =
   autoFormat: true,
   spellCheck: false,
   lineSpacingMultiplier: 1,
+  markdownShortcuts: true,
+  menuStrings: {},
   lastBulletStyle: 'disc',
   lastNumberStyle: 'decimal',
 };

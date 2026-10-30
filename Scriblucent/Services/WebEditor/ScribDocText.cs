@@ -54,8 +54,13 @@ internal static partial class ScribDocText
         {
             case "paragraph":
             case "heading":
+            case "codeBlock":
+                // A code block's text keeps its own line breaks.
                 AppendInlines(block["content"] as JsonArray, target, ai);
                 target.Append('\n');
+                break;
+            case "horizontalRule":
+                target.Append("---\n");
                 break;
             case "bulletList":
             case "orderedList":

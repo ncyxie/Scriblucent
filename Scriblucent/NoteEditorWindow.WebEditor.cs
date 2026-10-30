@@ -228,6 +228,21 @@ public partial class NoteEditorWindow
             ["indentSpaceCount"] = ResolveEditorIndentSpaceCount(),
             ["autoFormat"] = AppSettingsService.Load().AutoFormatLists,
             ["spellCheck"] = WebSpellingEnabled(),
+            ["markdownShortcuts"] = AppSettingsService.Load().MarkdownShortcuts,
+            ["menuStrings"] = new JsonObject
+            {
+                ["text"] = LocalizationService.GetString("SlashText"),
+                ["heading1"] = LocalizationService.GetString("BlockStyleHeading1"),
+                ["heading2"] = LocalizationService.GetString("BlockStyleHeading2"),
+                ["heading3"] = LocalizationService.GetString("BlockStyleHeading3"),
+                ["bullet"] = LocalizationService.GetString("SlashBulletedList"),
+                ["number"] = LocalizationService.GetString("SlashNumberedList"),
+                ["check"] = LocalizationService.GetString("Checklist"),
+                ["quote"] = LocalizationService.GetString("BlockStyleQuote"),
+                ["code"] = LocalizationService.GetString("BlockStyleCode"),
+                ["divider"] = LocalizationService.GetString("SlashDivider"),
+                ["link"] = LocalizationService.GetString("SlashLink"),
+            },
             // The font's own line, as WPF lays it out (Chromium rounds the font metrics apart).
             ["lineSpacing"] = ContentTextBox.FontFamily.LineSpacing,
             ["wordWrap"] = _isWordWrapEnabled,
@@ -240,6 +255,14 @@ public partial class NoteEditorWindow
                 ["selection"] = Css(Color.FromArgb(82, selection.R, selection.G, selection.B)),
                 ["link"] = Css(ResourceColor("AccentPrimary", Color.FromRgb(67, 92, 236))),
                 ["scrollbar"] = Css(Color.FromArgb(72, foreground.R, foreground.G, foreground.B)),
+                // Quotes, code and the divider; the / menu like the app's menus.
+                ["text-secondary"] = Css(ResourceColor("TextColorSecondary", Color.FromRgb(0x5C, 0x5C, 0x5C))),
+                ["code-background"] = Css(Color.FromArgb(0x1A, foreground.R, foreground.G, foreground.B)),
+                ["rule"] = Css(Color.FromArgb(0x55, foreground.R, foreground.G, foreground.B)),
+                ["menu-background"] = Css(ResourceColor("CardBackground", Colors.White)),
+                ["menu-foreground"] = Css(ResourceColor("TextColor", foreground)),
+                ["menu-border"] = Css(ResourceColor("PopupBorder", Color.FromRgb(0xD0, 0xD0, 0xDC))),
+                ["menu-hover"] = Css(ResourceColor("IconButtonHoverBackground", Color.FromRgb(0xD7, 0xDE, 0xF0))),
                 ["find-match"] = Css(ResourceColor("EditorFindMatchBackground", Color.FromRgb(0xFE, 0xF3, 0xC7))),
                 ["find-active"] = Css(ResourceColor("EditorFindActiveMatchBackground", Color.FromRgb(0xFB, 0xBF, 0x24))),
                 // Where the RichTextBox put the first glyph (measured on screen at 100% zoom).
@@ -416,6 +439,9 @@ public partial class NoteEditorWindow
                     ["options"] = new JsonObject { ["fontLines"] = WebFontLines(families.Select(family => ScribDoc.Text(family) ?? string.Empty)) }
                 });
                 break;
+            case "slashLink":
+                _ = EditWebLinkAsync(existing: false);
+                break;
             case "spellCheck":
                 _ = CheckWebSpellingAsync(message);
                 break;
@@ -451,6 +477,9 @@ public partial class NoteEditorWindow
         UndoButton.IsEnabled = WebStateFlag("canUndo");
         RedoButton.IsEnabled = WebStateFlag("canRedo");
         EditorToolbarReveal.SetVisible(ClearFormattingSlot, WebStateFlag("hasFormatting"));
+        // Named styles: the box shows the selection's style (none when it is mixed).
+        StyleToolsGroup.Visibility = InsertDividerButton.Visibility = Visibility.Visible;
+        SyncStyleBox(ScribDoc.Text(state["blockType"]));
         // The list buttons, as UpdateFormattingToolbarState shows them for the old editor.
         var hasList = WebStateFlag("hasList");
         var listStyle = ScribDoc.Text(state["listStyle"]);
@@ -613,8 +642,29 @@ public partial class NoteEditorWindow
         if (cut) TryWebEditorCommand("deleteSelection");
     }
 
-    /// <summary>The editor's context menu, built as the RichTextBox's menu was (same items,
-    /// styles and strings) and placed at the pointer within the surface.</summary>
+    private bool _isSyncingStyleBox;
+
+    private void SyncStyleBox(string? blockType)
+    {
+        _isSyncingStyleBox = true;
+        try
+        {
+            StyleBox.SelectedItem = StyleBox.Items.OfType<ComboBoxItem>().FirstOrDefault(item => (string?)item.Tag == blockType);
+        }
+        finally
+        {
+            _isSyncingStyleBox = false;
+        }
+    }
+
+    private void StyleBox_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isSyncingStyleBox || StyleBox.SelectedItem is not ComboBoxItem { Tag: string type }) return;
+        TryWebEditorCommand("setBlockType", new JsonObject { ["value"] = type });
+    }
+
+    private void InsertDividerButton_Click(object sender, RoutedEventArgs e) => TryWebEditorCommand("insertDivider");
+
     private int _webFindGeneration;
     /// <summary>What the last Replace replaced: the count after the edit keeps saying so.</summary>
     private int _webFindReplaced;

@@ -2,6 +2,7 @@ import { Extension, type Editor } from '@tiptap/core';
 import { WordFontSizes, indentTabCount, noteOptions, sizeOf } from './options';
 import { indentBlocks, wholeBlocksSelected } from './paragraphs';
 import { itemAt, listTab } from './lists';
+import { applyBlockType, runStyleEdit } from './styles';
 
 /** Next size in Word's list above or below the current one, clamped to its ends. */
 export function steppedFontSize(current: number, direction: 1 | -1): number {
@@ -18,8 +19,10 @@ export function setFontSize(editor: Editor, size: number) {
   return editor.chain().focus().setFontSize(`${clamped}px`).run();
 }
 
+/** Clear formatting: marks and alignment go, and the paragraphs return to Normal. */
 export function clearFormatting(editor: Editor) {
-  return editor.chain().focus().unsetAllMarks().unsetTextAlign().run();
+  editor.chain().focus().unsetAllMarks().unsetTextAlign().run();
+  return runStyleEdit(editor, tr => applyBlockType(tr, 'paragraph')) || true;
 }
 
 /**

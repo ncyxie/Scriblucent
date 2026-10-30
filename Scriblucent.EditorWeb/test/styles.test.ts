@@ -1,0 +1,147 @@
+import { describe, expect, it } from 'vitest';
+import type { Editor } from '@tiptap/core';
+import { noteOptions } from '../src/options';
+import { isSlashMenuOpen } from '../src/slashMenu';
+import { applyBlockType, blockTypeOf, runStyleEdit } from '../src/styles';
+import { clipboardText } from '../src/text';
+import { doc, makeEditor, p, press, t } from './helpers';
+
+const typeText = (editor: Editor, text: string) => {
+  for (const char of text) {
+    const { from, to } = editor.state.selection;
+    const insert = () => editor.state.tr.insertText(char, from, to);
+    const handled = editor.view.someProp('handleTextInput', f => f(editor.view, from, to, char, insert));
+    if (!handled) editor.view.dispatch(insert());
+  }
+};
+const shape = (editor: Editor) => editor.state.doc.content.content.map(node => (node.type.name === 'heading' ? `h${node.attrs.level}` : node.type.name));
+
+describe('named styles', () => {
+  it('turns the selected paragraphs into a heading and back, one step for the whole note', () => {
+    const editor = makeEditor(doc(...Array.from({ length: 200 }, (_, i) => p(t(`line ${i}`)))));
+    editor.commands.selectAll();
+    let steps = 0;
+    editor.on('transaction', ({ transaction }) => { steps += transaction.steps.length; });
+    runStyleEdit(editor, tr => applyBlockType(tr, 'heading2'));
+    expect(steps).toBe(1);
+    expect(new Set(shape(editor))).toEqual(new Set(['h2']));
+    expect(blockTypeOf(editor.state)).toBe('heading2');
+    runStyleEdit(editor, tr => applyBlockType(tr, 'paragraph'));
+    expect(new Set(shape(editor))).toEqual(new Set(['paragraph']));
+  });
+
+  it('wraps in a quote and takes it out again', () => {
+    const editor = makeEditor(doc(p(t('said')), p(t('after'))));
+    editor.commands.setTextSelection(2);
+    runStyleEdit(editor, tr => applyBlockType(tr, 'quote'));
+    expect(shape(editor)).toEqual(['blockquote', 'paragraph']);
+    expect(blockTypeOf(editor.state)).toBe('quote');
+    runStyleEdit(editor, tr => applyBlockType(tr, 'paragraph'));
+    expect(shape(editor)).toEqual(['paragraph', 'paragraph']);
+  });
+
+  it('a code block keeps the lines as plain text, and gives them back as lines', () => {
+    const editor = makeEditor(doc(p(t('a', 'bold'), { type: 'hardBreak' }, t('b'))));
+    editor.commands.setTextSelection(2);
+    runStyleEdit(editor, tr => applyBlockType(tr, 'codeBlock'));
+    expect(editor.state.doc.firstChild!.type.name).toBe('codeBlock');
+    expect(editor.state.doc.firstChild!.textContent).toBe('a\nb');
+    runStyleEdit(editor, tr => applyBlockType(tr, 'paragraph'));
+    expect(editor.state.doc.firstChild!.childCount).toBe(3);
+  });
+
+  it('leaves a list item alone where a heading is not allowed', () => {
+    const editor = makeEditor(doc({ type: 'bulletList', content: [{ type: 'listItem', content: [p(t('item'))] }] }));
+    editor.commands.setTextSelection(3);
+    expect(runStyleEdit(editor, tr => applyBlockType(tr, 'heading1'))).toBe(false);
+    expect(editor.state.doc.firstChild!.type.name).toBe('bulletList');
+  });
+
+  it('copies a divider as a --- line', () => {
+    const editor = makeEditor(doc(p(t('a')), { type: 'horizontalRule' }, p(t('b'))));
+    expect(clipboardText(editor.state.doc, 0, editor.state.doc.content.size)).toBe('a\r\n---\r\nb');
+  });
+});
+
+describe('typed Markdown', () => {
+  it('"# " makes a heading; the first undo leaves the typed text', () => {
+    noteOptions.markdownShortcuts = true;
+    const editor = makeEditor(doc(p()));
+    editor.commands.setTextSelection(1);
+    typeText(editor, '## ');
+    expect(shape(editor)).toEqual(['h2']);
+    editor.commands.undo();
+    expect(shape(editor)).toEqual(['paragraph']);
+    expect(editor.state.doc.textContent).toBe('## ');
+  });
+
+  it('"> " makes a quote, and Backspace right after takes it back', () => {
+    const editor = makeEditor(doc(p()));
+    editor.commands.setTextSelection(1);
+    typeText(editor, '> ');
+    expect(shape(editor)).toEqual(['blockquote']);
+    press(editor, 'Backspace');
+    expect(shape(editor)).toEqual(['paragraph']);
+    expect(editor.state.doc.textContent).toBe('> ');
+  });
+
+  it('marks are made as the closing marker is typed, and typing goes on plain', () => {
+    const editor = makeEditor(doc(p()));
+    editor.commands.setTextSelection(1);
+    typeText(editor, 'a **bold** and *it* and ~~gone~~ and `x` z');
+    const runs = editor.state.doc.firstChild!.content.content.map(node => [node.text, node.marks.map(mark => mark.type.name).join()]);
+    expect(runs).toEqual([['a ', ''], ['bold', 'bold'], [' and ', ''], ['it', 'italic'], [' and ', ''], ['gone', 'strike'], [' and ', ''], ['x', 'code'], [' z', '']]);
+  });
+
+  it('leaves snake_case and lone asterisks alone, and follows the setting', () => {
+    const editor = makeEditor(doc(p()));
+    editor.commands.setTextSelection(1);
+    typeText(editor, 'snake_case_name 2*3*4');
+    expect(editor.state.doc.textContent).toBe('snake_case_name 2*3*4');
+    noteOptions.markdownShortcuts = false;
+    const off = makeEditor(doc(p()));
+    off.commands.setTextSelection(1);
+    typeText(off, '# **x**');
+    expect(shape(off)).toEqual(['paragraph']);
+    expect(off.state.doc.textContent).toBe('# **x**');
+    noteOptions.markdownShortcuts = true;
+  });
+
+  it('``` and --- with Enter make a code block and a divider', () => {
+    const editor = makeEditor(doc(p()));
+    editor.commands.setTextSelection(1);
+    typeText(editor, '---');
+    press(editor, 'Enter');
+    expect(shape(editor)).toEqual(['horizontalRule', 'paragraph']);
+    typeText(editor, '```');
+    press(editor, 'Enter');
+    expect(shape(editor)).toEqual(['horizontalRule', 'codeBlock']);
+  });
+});
+
+describe('the / menu', () => {
+  it('opens on "/", filters as you type and applies the chosen item as one step', () => {
+    const editor = makeEditor(doc(p(t('Title'))));
+    editor.commands.setTextSelection(1);
+    typeText(editor, '/');
+    expect(isSlashMenuOpen()).toBe(true);
+    typeText(editor, 'head');
+    press(editor, 'ArrowDown');
+    press(editor, 'Enter');
+    expect(isSlashMenuOpen()).toBe(false);
+    expect(shape(editor)).toEqual(['h2']);
+    expect(editor.state.doc.textContent).toBe('Title');
+  });
+
+  it('does not open inside a word, and closes on Escape', () => {
+    const editor = makeEditor(doc(p(t('a'))));
+    editor.commands.setTextSelection(2);
+    typeText(editor, '/');
+    expect(isSlashMenuOpen()).toBe(false);
+    typeText(editor, ' /');
+    expect(isSlashMenuOpen()).toBe(true);
+    press(editor, 'Escape');
+    expect(isSlashMenuOpen()).toBe(false);
+    expect(editor.state.doc.textContent).toBe('a/ /');
+  });
+});

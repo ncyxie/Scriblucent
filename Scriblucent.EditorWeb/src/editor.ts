@@ -1,11 +1,13 @@
 import { Editor, type JSONContent } from '@tiptap/core';
 import { compact } from './compact';
-import { noteExtensions } from './extensions';
+import { NoteRuleSettings, noteExtensions } from './extensions';
 import { clearFormatting, currentFontSize, setFontSize, steppedFontSize } from './keymap';
 import { noteOptions, onFontLineRequest, setFontLines, type EditorOptions } from './options';
 import { FormattingStep, indentBlocks, rescaleIndents, setLineSpacing, withNoteLineSpacing } from './paragraphs';
 import { applyList, changeListLevel, moveListItems, normalizeLists, pasteListText, refreshListLayout, removeLists, runListEdit, setNumbering, toggleCheckbox, withFreshListIds, type ListKind } from './lists';
 import { removeLink, selectLink, setLink } from './links';
+import { applyBlockType, runStyleEdit, type BlockType } from './styles';
+import { isSlashMenuOpen, onSlashLink } from './slashMenu';
 import { clearFind, find, findStep, refreshFindHighlights, replaceAll, replaceMatch, type FindQuery } from './find';
 import { applySpelling, misspelledWords, onSpellRequest, relayoutSpelling, resetSpelling, spellingAt } from './spell';
 import { perf } from './perf';
@@ -53,6 +55,8 @@ function createEditor(doc: JSONContent | undefined): Editor {
     element: document.getElementById('editor')!,
     content: doc,
     enableContentCheck: true,
+    enableInputRules: NoteRuleSettings.enableInputRules,
+    enablePasteRules: [...NoteRuleSettings.enablePasteRules],
     onContentError: ({ error, disableCollaboration }) => {
       disableCollaboration();
       post({ type: 'invalid', error: String(error) });
@@ -184,6 +188,8 @@ function runCommand(name: string, args: Record<string, unknown>) {
     case 'color': value ? formatting().setColor(value).run() : formatting().unsetColor().run(); break;
     case 'highlight': value ? formatting().setHighlight({ color: value }).run() : formatting().unsetHighlight().run(); break;
     case 'clearFormatting': clearFormatting(editor); break;
+    case 'setBlockType': runStyleEdit(editor, tr => applyBlockType(tr, (value ?? 'paragraph') as BlockType)); editor.commands.focus(); break;
+    case 'insertDivider': editor.chain().focus().setHorizontalRule().run(); break;
     case 'lineSpacing': setLineSpacing(editor, Number(args.value) || 1); editor.commands.focus(); break;
     case 'indent': indentBlocks(editor, Number(args.direction) < 0 ? -1 : 1); editor.commands.focus(); break;
     case 'rescaleIndent': rescaleIndents(editor, Number(args.from), Number(args.to)); break;
@@ -311,7 +317,7 @@ window.addEventListener('keydown', event => {
   if (ForwardedShortcuts.has(name)) {
     event.preventDefault();
     post({ type: 'shortcut', key: name });
-  } else if (event.key === 'Escape' && !event.ctrlKey) {
+  } else if (event.key === 'Escape' && !event.ctrlKey && !isSlashMenuOpen()) {
     post({ type: 'shortcut', key: 'escape' });
   } else if (event.key === 'ContextMenu' || name === 'shift+f10') {
     event.preventDefault();
@@ -347,6 +353,7 @@ document.addEventListener('click', event => {
 
 onFontLineRequest(families => post({ type: 'fontLines', families }));
 onSpellRequest(post);
+onSlashLink(() => post({ type: 'slashLink' }));
 editor = createEditor(undefined);
 // For probes and diagnostics (DevTools in Debug builds).
 Object.assign(window, { scriblucent: { editor: () => editor, perf, misspelled: () => misspelledWords(editor) } });

@@ -1485,4 +1485,49 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="LinkRemove" xml:space="preserve">
     <value>Remove link</value>
   </data>
+  <data name="BlockStyleLabel" xml:space="preserve">
+    <value>Style:</value>
+  </data>
+  <data name="BlockStyleNormal" xml:space="preserve">
+    <value>Normal</value>
+  </data>
+  <data name="BlockStyleHeading1" xml:space="preserve">
+    <value>Heading 1</value>
+  </data>
+  <data name="BlockStyleHeading2" xml:space="preserve">
+    <value>Heading 2</value>
+  </data>
+  <data name="BlockStyleHeading3" xml:space="preserve">
+    <value>Heading 3</value>
+  </data>
+  <data name="BlockStyleQuote" xml:space="preserve">
+    <value>Quote</value>
+  </data>
+  <data name="BlockStyleCode" xml:space="preserve">
+    <value>Code block</value>
+  </data>
+  <data name="InsertDivider" xml:space="preserve">
+    <value>Insert divider</value>
+  </data>
+  <data name="SlashText" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="SlashBulletedList" xml:space="preserve">
+    <value>Bulleted list</value>
+  </data>
+  <data name="SlashNumberedList" xml:space="preserve">
+    <value>Numbered list</value>
+  </data>
+  <data name="SlashDivider" xml:space="preserve">
+    <value>Divider</value>
+  </data>
+  <data name="SlashLink" xml:space="preserve">
+    <value>Link</value>
+  </data>
+  <data name="MarkdownShortcuts" xml:space="preserve">
+    <value>Format with Markdown as you type</value>
+  </data>
+  <data name="MarkdownShortcutsHint" xml:space="preserve">
+    <value>Type # for a heading, &gt; for a quote, ``` or --- and Enter for code or a divider, **bold**, *italic*, ~~strike~~ or `code`, or / for the block menu.</value>
+  </data>
 </root>

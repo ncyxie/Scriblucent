@@ -1484,4 +1484,49 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="LinkRemove" xml:space="preserve">
     <value>Pašalinti nuorodą</value>
   </data>
+  <data name="BlockStyleLabel" xml:space="preserve">
+    <value>Stilius:</value>
+  </data>
+  <data name="BlockStyleNormal" xml:space="preserve">
+    <value>Įprastas</value>
+  </data>
+  <data name="BlockStyleHeading1" xml:space="preserve">
+    <value>Antraštė 1</value>
+  </data>
+  <data name="BlockStyleHeading2" xml:space="preserve">
+    <value>Antraštė 2</value>
+  </data>
+  <data name="BlockStyleHeading3" xml:space="preserve">
+    <value>Antraštė 3</value>
+  </data>
+  <data name="BlockStyleQuote" xml:space="preserve">
+    <value>Citata</value>
+  </data>
+  <data name="BlockStyleCode" xml:space="preserve">
+    <value>Kodo blokas</value>
+  </data>
+  <data name="InsertDivider" xml:space="preserve">
+    <value>Įterpti skiriamąją liniją</value>
+  </data>
+  <data name="SlashText" xml:space="preserve">
+    <value>Tekstas</value>
+  </data>
+  <data name="SlashBulletedList" xml:space="preserve">
+    <value>Sąrašas su ženkleliais</value>
+  </data>
+  <data name="SlashNumberedList" xml:space="preserve">
+    <value>Numeruotas sąrašas</value>
+  </data>
+  <data name="SlashDivider" xml:space="preserve">
+    <value>Skiriamoji linija</value>
+  </data>
+  <data name="SlashLink" xml:space="preserve">
+    <value>Nuoroda</value>
+  </data>
+  <data name="MarkdownShortcuts" xml:space="preserve">
+    <value>Formatuoti rašant Markdown žymėjimu</value>
+  </data>
+  <data name="MarkdownShortcutsHint" xml:space="preserve">
+    <value>Įrašykite # antraštei, &gt; citatai, ``` arba --- ir Enter kodui ar skiriamajai linijai, **paryškintą**, *pasvirąjį*, ~~perbrauktą~~ ar `kodą` tekstą arba / blokų meniu.</value>
+  </data>
 </root>

@@ -153,6 +153,7 @@ namespace Scriblucent.Views
                 CheckForUpdatesOnStartupCheckBox.IsChecked = settings.CheckForUpdatesOnStartup;
                 RefreshUpdateStatus();
                 AutoFormatListsCheckBox.IsChecked = settings.AutoFormatLists;
+                MarkdownShortcutsCheckBox.IsChecked = settings.MarkdownShortcuts;
 
                 UpdateAutoSaveIntervalControls(settings.AutoSaveIntervalSeconds);
 
@@ -1586,6 +1587,14 @@ namespace Scriblucent.Views
 
         private void DefaultNoteTemplate_SelectionChanged(object sender, SelectionChangedEventArgs e)
             => SaveDefaultNoteTemplate();
+
+        private void MarkdownShortcutsCheckBox_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_isApplyingSettings) return;
+            var settings = AppSettingsService.Load();
+            settings.MarkdownShortcuts = MarkdownShortcutsCheckBox.IsChecked == true;
+            AppSettingsService.Save(settings);
+        }
 
         private void AutoFormatListsCheckBox_Changed(object sender, RoutedEventArgs e)
         {

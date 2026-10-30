@@ -1,10 +1,10 @@
 import { Editor, type JSONContent } from '@tiptap/core';
-import { noteExtensions } from '../src/extensions';
+import { NoteRuleSettings, noteExtensions } from '../src/extensions';
 
 export function makeEditor(content: JSONContent | string): Editor {
   const element = document.createElement('div');
   document.body.appendChild(element);
-  return new Editor({ element, content, extensions: noteExtensions() });
+  return new Editor({ element, content, extensions: noteExtensions(), enableInputRules: false, enablePasteRules: [...NoteRuleSettings.enablePasteRules] });
 }
 
 export const p = (...content: JSONContent[]): JSONContent => ({ type: 'paragraph', content: content.length ? content : undefined });

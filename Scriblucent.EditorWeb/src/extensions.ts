@@ -2,6 +2,11 @@ import type { AnyExtension } from '@tiptap/core';
 import { Document } from '@tiptap/extension-document';
 import { Paragraph } from '@tiptap/extension-paragraph';
 import { Text } from '@tiptap/extension-text';
+import { Heading } from '@tiptap/extension-heading';
+import { Blockquote } from '@tiptap/extension-blockquote';
+import { Code } from '@tiptap/extension-code';
+import { CodeBlock } from '@tiptap/extension-code-block';
+import { HorizontalRule } from '@tiptap/extension-horizontal-rule';
 import { Bold } from '@tiptap/extension-bold';
 import { Italic } from '@tiptap/extension-italic';
 import { Underline } from '@tiptap/extension-underline';
@@ -25,6 +30,8 @@ import { FormattingUndoSteps } from './undoSteps';
 import { isAllowedLink } from './links';
 import { NoteListKeymap, listItemView, listView, taskItemView } from './lists';
 import { NoteSpelling } from './spell';
+import { NoteStyles } from './styles';
+import { NoteSlashMenu } from './slashMenu';
 
 /**
  * Keeps only the listed shortcuts of an extension. The editor's keys follow the RichTextBox
@@ -63,6 +70,13 @@ const NoteTable = Table.extend({
 /** Typing within this long stays one undo step, like a typing run in the old editor. */
 const UndoGroupMs = 1500;
 
+/**
+ * Editor settings that go with the extensions: typed and pasted Markdown is ours (styles.ts,
+ * lists.ts), so it follows the app's settings and the first undo leaves the typed text; pasted
+ * web addresses still become links.
+ */
+export const NoteRuleSettings = { enableInputRules: false, enablePasteRules: ['link'] } as const;
+
 export function noteExtensions(): AnyExtension[] {
   return [
     Document,
@@ -73,6 +87,20 @@ export function noteExtensions(): AnyExtension[] {
     onlyShortcuts(Underline, ['Mod-u', 'Mod-U']),
     onlyShortcuts(Strike, []),
     onlyShortcuts(HardBreak, ['Shift-Enter']),
+    // Named styles (Word's Normal, Heading 1-3, Quote; Notion's code and divider). Their typing
+    // rules are ours (NoteStyles); TipTap's Ctrl+Alt+digit keys would fire on Lithuanian AltGr.
+    onlyShortcuts(Heading, []).extend({
+      addNodeView: () => patchingBlockView,
+      parseHTML() {
+        return [...(this.parent?.() ?? []), ...[4, 5, 6].map(level => ({ tag: `h${level}`, attrs: { level: 3 } }))];
+      },
+    }).configure({ levels: [1, 2, 3] }),
+    onlyShortcuts(Blockquote, ['Backspace']),
+    onlyShortcuts(CodeBlock, ['Backspace', 'Enter', 'ArrowUp', 'ArrowDown']),
+    HorizontalRule,
+    onlyShortcuts(Code, []),
+    NoteStyles,
+    NoteSlashMenu,
     // Links between notes use scriblucent-note:; typing at a link's end does not extend it (as
     // in the old editor); a typed web address becomes a link when a space follows (as in Word).
     Link.extend({ inclusive: () => false }).configure({
@@ -97,7 +125,7 @@ export function noteExtensions(): AnyExtension[] {
     onlyShortcuts(Highlight, []).configure({ multicolor: true }),
     onlyShortcuts(Subscript, []),
     onlyShortcuts(Superscript, []),
-    onlyShortcuts(TextAlign, []).configure({ types: ['paragraph'] }),
+    onlyShortcuts(TextAlign, []).configure({ types: ['paragraph', 'heading'] }),
     Dropcursor,
     Gapcursor,
     UndoRedo.configure({ newGroupDelay: UndoGroupMs }),

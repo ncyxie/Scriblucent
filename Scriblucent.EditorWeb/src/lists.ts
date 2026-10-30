@@ -582,6 +582,10 @@ export function normalizeLists(doc: PMNode, tr: Transaction): void {
 
 const AutoListKey = new PluginKey<{ active: boolean }>('noteAutoList');
 
+/** Marks a conversion of typed text (a list start, Markdown): Backspace right after it takes it
+ * back to the typed text. */
+export const markAutoFormat = (tr: Transaction) => tr.setMeta(AutoListKey, { active: true });
+
 /** The plugin that keeps numbering and styles right after every change of list structure. */
 function listNormalizer() {
   return new Plugin({

@@ -22,6 +22,7 @@ internal static class ScribDocFlowBuilder
     internal static FlowDocument Build(JsonObject doc, FontFamily? family, double size, double noteLineSpacing = 1, double indentSize = 48)
     {
         _indentStep = Math.Max(24, indentSize);
+        _fontSize = size > 0 ? size : 14;
         var document = new FlowDocument();
         if (family is not null) document.FontFamily = family;
         if (size > 0) document.FontSize = size;
@@ -39,6 +40,9 @@ internal static class ScribDocFlowBuilder
         {
             switch (block)
             {
+                case Paragraph { Tag: FixedLine } fixedLine:
+                    fixedLine.Tag = null;
+                    break;
                 case Paragraph paragraph:
                     var own = paragraph.Tag as double?;
                     paragraph.Tag = null;
@@ -59,6 +63,9 @@ internal static class ScribDocFlowBuilder
                     break;
                 case List list:
                     foreach (var item in list.ListItems) ApplyLineSpacing(item.Blocks, family, size, noteLineSpacing);
+                    break;
+                case Section section:
+                    ApplyLineSpacing(section.Blocks, family, size, noteLineSpacing);
                     break;
                 case Table table:
                     foreach (var cell in table.RowGroups.SelectMany(group => group.Rows).SelectMany(row => row.Cells))
@@ -92,9 +99,28 @@ internal static class ScribDocFlowBuilder
                 target.Add(built);
     }
 
+    /// <summary>The note's font size while a document is built: headings are sized from it.</summary>
+    [ThreadStatic] private static double _fontSize;
+
+    private static readonly FontFamily CodeFont = new("Consolas, Cascadia Mono, Courier New");
+
+    /// <summary>A paragraph the note's line spacing leaves alone (a divider, a code block).</summary>
+    private const string FixedLine = "fixed-line";
+
     private static Block? BuildBlock(JsonObject block) => ScribDoc.Text(block["type"]) switch
     {
-        "paragraph" or "heading" => BuildParagraph(block),
+        "paragraph" => BuildParagraph(block),
+        "heading" => BuildHeading(block),
+        "blockquote" => BuildQuote(block),
+        "codeBlock" => BuildCode(block),
+        "horizontalRule" => new Paragraph
+        {
+            Margin = new Thickness(0, 6, 0, 6),
+            FontSize = 1,
+            BorderThickness = new Thickness(0, 0, 0, 1),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(0x73, 0x7F, 0x7F, 0x7F)),
+            Tag = FixedLine,
+        },
         "bulletList" => BuildList(block, ScribDocText.BulletStyle(ScribDoc.Text(Attrs(block)?["listStyle"])), task: false),
         "orderedList" => BuildList(block, ScribDocText.OrderedStyle(ScribDoc.Text(Attrs(block)?["listStyle"])), task: false),
         "taskList" => BuildList(block, TextMarkerStyle.None, task: true),
@@ -102,6 +128,49 @@ internal static class ScribDocFlowBuilder
         "image" => new Paragraph(new Run(ScribDocText.ImageSlot.ToString())) { Margin = new Thickness(0) },
         _ => null
     };
+
+    /// <summary>Heading 1-3 as the page shows them: the note's font, bold, 1.6/1.35/1.15 times its size.</summary>
+    private static Paragraph BuildHeading(JsonObject block)
+    {
+        var paragraph = BuildParagraph(block);
+        var level = Math.Clamp(ScribDoc.Integer(Attrs(block)?["level"]) ?? 1, 1, 3);
+        var size = _fontSize > 0 ? _fontSize : 14;
+        paragraph.FontSize = size * (level == 1 ? 1.6 : level == 2 ? 1.35 : 1.15);
+        paragraph.FontWeight = FontWeights.Bold;
+        paragraph.Margin = new Thickness(paragraph.Margin.Left, size * 0.5, 0, size * 0.15);
+        return paragraph;
+    }
+
+    /// <summary>A quote: its blocks behind an accent rule, in the secondary text colour.</summary>
+    private static Section BuildQuote(JsonObject block)
+    {
+        var section = new Section
+        {
+            Margin = new Thickness(0, 3, 0, 3),
+            Padding = new Thickness(10, 0, 0, 0),
+            BorderThickness = new Thickness(3, 0, 0, 0),
+            BorderBrush = Application.Current?.TryFindResource("AccentPrimary") as Brush ?? new SolidColorBrush(Color.FromRgb(0x43, 0x5C, 0xEC)),
+        };
+        if (Application.Current?.TryFindResource("TextColorSecondary") is Brush secondary) section.Foreground = secondary;
+        AddBlocks(section.Blocks, block["content"] as JsonArray);
+        if (section.Blocks.Count == 0) section.Blocks.Add(new Paragraph { Margin = new Thickness(0) });
+        return section;
+    }
+
+    /// <summary>A code block: its plain text in the monospace font on a tinted background.</summary>
+    private static Paragraph BuildCode(JsonObject block)
+    {
+        var text = string.Concat((block["content"] as JsonArray)?.OfType<JsonObject>().Select(node => ScribDoc.Text(node["text"]) ?? string.Empty) ?? []);
+        return new Paragraph(new Run(text))
+        {
+            Margin = new Thickness(0, 3, 0, 3),
+            Padding = new Thickness(9, 6, 9, 6),
+            FontFamily = CodeFont,
+            FontSize = (_fontSize > 0 ? _fontSize : 14) * 0.93,
+            Background = new SolidColorBrush(Color.FromArgb(0x1F, 0x7F, 0x7F, 0x7F)),
+            Tag = FixedLine,
+        };
+    }
 
     private static Paragraph BuildParagraph(JsonObject block, string? prefix = null)
     {
@@ -156,6 +225,9 @@ internal static class ScribDocFlowBuilder
         {
             case "bold":
                 inline.FontWeight = FontWeights.Bold;
+                break;
+            case "code":
+                inline.FontFamily = CodeFont;
                 break;
             case "italic":
                 inline.FontStyle = FontStyles.Italic;

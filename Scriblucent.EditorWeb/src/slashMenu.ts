@@ -1,0 +1,182 @@
+import { Extension } from '@tiptap/core';
+import { Fragment } from '@tiptap/pm/model';
+import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
+import type { EditorView } from '@tiptap/pm/view';
+import { applyList } from './lists';
+import { noteOptions } from './options';
+import { FormattingStep } from './paragraphs';
+import { applyBlockType, type BlockType } from './styles';
+
+/**
+ * The / menu (as in Notion): "/" typed at the start of a line or after a space opens a list of
+ * block styles at the caret; typing on filters it, arrows and Enter/Tab choose, Esc or a click
+ * elsewhere closes it, and the typed "/query" goes when an item is chosen (one undo step). It
+ * follows the Markdown setting. Styled like the app's menus, with a static shadow.
+ */
+
+interface SlashState { open: boolean; from: number; query: string; index: number }
+const Closed: SlashState = { open: false, from: 0, query: '', index: 0 };
+const SlashKey = new PluginKey<SlashState>('noteSlashMenu');
+
+interface Item { id: string; fallback: string; keywords: string; apply: (tr: Transaction) => boolean }
+
+const block = (type: BlockType) => (tr: Transaction) => applyBlockType(tr, type);
+
+const Items: Item[] = [
+  { id: 'text', fallback: 'Text', keywords: 'paragraph normal plain', apply: block('paragraph') },
+  { id: 'heading1', fallback: 'Heading 1', keywords: 'h1 title', apply: block('heading1') },
+  { id: 'heading2', fallback: 'Heading 2', keywords: 'h2 subtitle', apply: block('heading2') },
+  { id: 'heading3', fallback: 'Heading 3', keywords: 'h3', apply: block('heading3') },
+  { id: 'bullet', fallback: 'Bulleted list', keywords: 'bullets unordered ul', apply: tr => applyList(tr, 'bullet', noteOptions.lastBulletStyle, { toggle: false, explicit: false }) },
+  { id: 'number', fallback: 'Numbered list', keywords: 'numbers ordered ol', apply: tr => applyList(tr, 'number', noteOptions.lastNumberStyle, { toggle: false, explicit: false }) },
+  { id: 'check', fallback: 'Checklist', keywords: 'todo task checkbox', apply: tr => applyList(tr, 'check', null, { toggle: false, explicit: true }) },
+  { id: 'quote', fallback: 'Quote', keywords: 'blockquote citation', apply: block('quote') },
+  { id: 'code', fallback: 'Code block', keywords: 'code pre monospace', apply: block('codeBlock') },
+  { id: 'divider', fallback: 'Divider', keywords: 'rule line hr separator', apply: insertDivider },
+  { id: 'link', fallback: 'Link', keywords: 'url hyperlink web note', apply: () => true },
+];
+
+function insertDivider(tr: Transaction): boolean {
+  const { $from } = tr.selection;
+  const schema = tr.doc.type.schema;
+  const parent = $from.node(-1);
+  const index = $from.index(-1);
+  const rule = schema.nodes.horizontalRule.create();
+  // An empty line becomes the divider (and a line after it); otherwise it goes below the line.
+  if ($from.parent.content.size === 0) {
+    const nodes = [rule, schema.nodes.paragraph.create()];
+    if (!parent.canReplace(index, index + 1, Fragment.fromArray(nodes))) return false;
+    tr.replaceWith($from.before(), $from.after(), nodes);
+    tr.setSelection(TextSelection.create(tr.doc, $from.before() + rule.nodeSize + 1));
+    return true;
+  }
+  if (!parent.canReplace(index + 1, index + 1, Fragment.from(rule))) return false;
+  tr.insert($from.after(), rule);
+  return true;
+}
+
+const label = (item: Item) => noteOptions.menuStrings?.[item.id] ?? item.fallback;
+
+function matches(query: string): Item[] {
+  const q = query.trim().toLocaleLowerCase();
+  if (!q) return Items;
+  return Items.filter(item => label(item).toLocaleLowerCase().includes(q) || item.fallback.toLowerCase().includes(q) || item.keywords.includes(q));
+}
+
+let sendLinkRequest: () => void = () => {};
+export const onSlashLink = (handler: () => void) => { sendLinkRequest = handler; };
+
+let openMenu: SlashState = Closed;
+/** Whether the menu is open (Escape then closes it instead of reaching the app). */
+export const isSlashMenuOpen = () => openMenu.open;
+
+function choose(view: EditorView, state: SlashState, item: Item) {
+  const tr = view.state.tr.setMeta(SlashKey, Closed);
+  tr.delete(state.from, view.state.selection.head);
+  if (item.id === 'link') {
+    view.dispatch(tr);
+    sendLinkRequest();
+    return;
+  }
+  item.apply(tr);
+  view.dispatch(tr.setMeta(FormattingStep, true).scrollIntoView());
+  view.focus();
+}
+
+function render(menu: HTMLElement, view: EditorView, state: SlashState) {
+  if (!state.open) { menu.hidden = true; return; }
+  const items = matches(state.query);
+  if (!items.length) { menu.hidden = true; return; }
+  menu.replaceChildren(...items.map((item, i) => {
+    const row = document.createElement('div');
+    row.className = i === state.index % items.length ? 'slash-item active' : 'slash-item';
+    row.textContent = label(item);
+    row.addEventListener('mousedown', event => { event.preventDefault(); choose(view, state, item); });
+    return row;
+  }));
+  menu.hidden = false;
+  const host = menu.parentElement!;
+  const box = host.getBoundingClientRect();
+  const at = view.coordsAtPos(state.from);
+  const height = menu.offsetHeight;
+  const below = at.bottom + 4 + height <= window.innerHeight;
+  menu.style.left = `${Math.max(4, Math.min(at.left - box.left + host.scrollLeft, host.scrollLeft + host.clientWidth - menu.offsetWidth - 4))}px`;
+  menu.style.top = `${(below ? at.bottom + 4 : at.top - height - 4) - box.top + host.scrollTop}px`;
+  menu.querySelector('.active')?.scrollIntoView({ block: 'nearest' });
+}
+
+export const NoteSlashMenu = Extension.create({
+  name: 'noteSlashMenu',
+  priority: 220,
+  addProseMirrorPlugins() {
+    return [
+      new Plugin<SlashState>({
+        key: SlashKey,
+        state: {
+          init: () => Closed,
+          apply(tr, value, _old, state): SlashState {
+            const meta = tr.getMeta(SlashKey) as SlashState | undefined;
+            let next = meta ?? value;
+            if (!next.open) return Closed;
+            if (!meta && tr.docChanged) next = { ...next, from: tr.mapping.map(next.from) };
+            const { from, head, empty } = state.selection;
+            const $slash = state.doc.resolve(next.from);
+            // Closes when the caret leaves the "/query", or the "/" is gone.
+            if (!empty || head <= next.from || state.doc.textBetween(next.from, next.from + 1) !== '/' || !$slash.sameParent(state.doc.resolve(from))) return Closed;
+            const query = state.doc.textBetween(next.from + 1, head);
+            if (/\s/.test(query) && !matches(query).length) return Closed;
+            return { ...next, query, index: query === next.query ? next.index : 0 };
+          },
+        },
+        props: {
+          handleTextInput(view, from, to, text) {
+            if (text !== '/' || from !== to || !noteOptions.markdownShortcuts) return false;
+            const $from = view.state.doc.resolve(from);
+            if (!$from.parent.isTextblock || $from.parent.type.spec.code) return false;
+            const before = $from.parent.textBetween(0, $from.parentOffset, undefined, '￼');
+            if (before && !/\s$/.test(before)) return false;
+            view.dispatch(view.state.tr.insertText('/', from, to).setMeta(SlashKey, { open: true, from, query: '', index: 0 }));
+            return true;
+          },
+          handleKeyDown(view, event) {
+            const state = SlashKey.getState(view.state);
+            if (!state?.open) return false;
+            const items = matches(state.query);
+            if (!items.length) return false;
+            const move = (by: number) => view.dispatch(view.state.tr.setMeta(SlashKey, { ...state, index: (state.index + by + items.length) % items.length }));
+            switch (event.key) {
+              case 'ArrowDown': move(1); return true;
+              case 'ArrowUp': move(-1); return true;
+              case 'Enter':
+              case 'Tab': choose(view, state, items[state.index % items.length]); return true;
+              case 'Escape': view.dispatch(view.state.tr.setMeta(SlashKey, Closed)); return true;
+              default: return false;
+            }
+          },
+          handleDOMEvents: {
+            blur(view) {
+              if (SlashKey.getState(view.state)?.open) view.dispatch(view.state.tr.setMeta(SlashKey, Closed));
+              return false;
+            },
+          },
+        },
+        view(view) {
+          const menu = document.createElement('div');
+          menu.className = 'slash-menu';
+          menu.hidden = true;
+          menu.setAttribute('role', 'listbox');
+          view.dom.parentElement?.appendChild(menu);
+          return {
+            update(updated: EditorView, previous: EditorState) {
+              const state = SlashKey.getState(updated.state)!;
+              openMenu = state;
+              if (state !== SlashKey.getState(previous)) render(menu, updated, state);
+            },
+            destroy() { menu.remove(); openMenu = Closed; },
+          };
+        },
+      }),
+    ];
+  },
+});
+

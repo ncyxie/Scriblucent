@@ -2,6 +2,7 @@ import type { Editor } from '@tiptap/core';
 import type { Mark } from '@tiptap/pm/model';
 import { redoDepth, undoDepth } from '@tiptap/pm/history';
 import { listState } from './lists';
+import { blockTypeOf } from './styles';
 
 const ToggleMarks = ['bold', 'italic', 'underline', 'strike', 'subscript', 'superscript'] as const;
 const SelectionTextLimit = 160;
@@ -15,6 +16,7 @@ export interface ToolbarState {
   empty: boolean; docEmpty: boolean; selectionText: string | null; canUndo: boolean; canRedo: boolean;
   hasList: boolean; listStyle: string | null; mixedList: boolean; allChecklist: boolean; canIndent: boolean;
   numbered: boolean; canRestart: boolean; canContinue: boolean; currentNumber: number | null;
+  blockType: string | null;
 }
 
 /**
@@ -90,5 +92,6 @@ export function toolbarState(editor: Editor): ToolbarState {
     docEmpty: doc.childCount === 1 && doc.firstChild!.isTextblock && doc.firstChild!.content.size === 0,
     canUndo: undoDepth(state) > 0, canRedo: redoDepth(state) > 0,
     ...listState(state),
+    blockType: blockTypeOf(state),
   };
 }

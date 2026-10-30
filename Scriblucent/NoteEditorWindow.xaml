@@ -542,6 +542,28 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <WrapPanel>
+                        <!-- The paragraph's style leads the paragraph tools (web editor only). -->
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0" x:Name="StyleToolsGroup" Visibility="Collapsed">
+                            <TextBlock Text="{Binding [BlockStyleLabel], Source={StaticResource Loc}}"
+                                Foreground="{DynamicResource TextColorSecondary}"
+                                FontWeight="SemiBold"
+                                VerticalAlignment="Center"
+                                Margin="0,0,8,0"/>
+                            <ComboBox behaviors:DropdownChoiceWidthBehavior.IsEnabled="True" x:Name="StyleBox"
+                                Style="{StaticResource EditorFontComboBoxStyle}"
+                                SelectionChanged="StyleBox_Changed"
+                                Margin="0"
+                                ToolTip="{Binding [BlockStyleLabel], Source={StaticResource Loc}}"
+                                AutomationProperties.Name="{Binding [BlockStyleLabel], Source={StaticResource Loc}}">
+                                <ComboBoxItem Tag="paragraph" Content="{Binding [BlockStyleNormal], Source={StaticResource Loc}}" />
+                                <ComboBoxItem Tag="heading1" Content="{Binding [BlockStyleHeading1], Source={StaticResource Loc}}" />
+                                <ComboBoxItem Tag="heading2" Content="{Binding [BlockStyleHeading2], Source={StaticResource Loc}}" />
+                                <ComboBoxItem Tag="heading3" Content="{Binding [BlockStyleHeading3], Source={StaticResource Loc}}" />
+                                <ComboBoxItem Tag="quote" Content="{Binding [BlockStyleQuote], Source={StaticResource Loc}}" />
+                                <ComboBoxItem Tag="codeBlock" Content="{Binding [BlockStyleCode], Source={StaticResource Loc}}" />
+                            </ComboBox>
+                            <Border Width="1" Height="20" Margin="10,0,10,0" Background="{DynamicResource SidebarSeparator}"/>
+                        </StackPanel>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0" x:Name="ListCreationToolsGroup">
                             <TextBlock Text="{Binding [EditorListGroup], Source={StaticResource Loc}}"
                                 Foreground="{DynamicResource TextColorSecondary}"
@@ -719,6 +741,16 @@
                                 Style="{StaticResource EditorFormattingToolButtonStyle}"
                                 ToolTip="{Binding [InsertLink], Source={StaticResource Loc}}"
                                 Click="InsertLinkButton_Click"/>
+                            <Button x:Name="InsertDividerButton"
+                                Content="{icons:Icon Kind=Minus, Size=15}"
+                                Width="32"
+                                Height="32"
+                                Margin="0,0,4,0"
+                                Visibility="Collapsed"
+                                Style="{StaticResource EditorFormattingToolButtonStyle}"
+                                ToolTip="{Binding [InsertDivider], Source={StaticResource Loc}}"
+                                AutomationProperties.Name="{Binding [InsertDivider], Source={StaticResource Loc}}"
+                                Click="InsertDividerButton_Click"/>
                             <Button x:Name="InsertSketchButton"
                                 Content="{icons:Icon Kind=Pen, Size=15}"
                                 Width="32"
