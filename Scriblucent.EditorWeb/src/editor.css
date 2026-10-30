@@ -25,6 +25,7 @@ html, body {
 }
 
 #editor {
+  position: relative;
   height: 100%;
   overflow: auto;
   scrollbar-gutter: stable;
@@ -55,22 +56,63 @@ html, body {
 
 .note-surface p { margin: 0; line-height: calc(var(--lh) * var(--note-line, 1.2207)); }
 .note-surface ::selection { background: var(--selection); }
+/* Find matches: the old editor's tile colours, drawn over the text, never part of it. */
+::highlight(find) { background-color: var(--find-match, #FEF3C7); }
+::highlight(find-active) { background-color: var(--find-active, #FBBF24); }
+/* Misspellings: the old editor's 4 by 3 zigzag in #E53E3E under the word, in both themes. They
+   sit on a layer of their own (spell.ts), so typing never paints them again. */
+.spell-layer { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.spell-block { position: absolute; left: 0; top: 0; will-change: transform; }
+.spell-block > div {
+  position: absolute;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='4' height='3'%3E%3Cpath d='M0 3 L2 0 L4 3' fill='none' stroke='%23E53E3E' stroke-width='1.1'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+}
 
 .note-surface a { color: var(--link); text-decoration: none; cursor: text; }
 .ctrl-held .note-surface a { text-decoration: underline; cursor: pointer; }
 
-/* Lists: marker styles chosen in the toolbar. */
-.note-surface ul, .note-surface ol { margin: 0; padding-left: 1.6em; }
-.note-surface ul[data-list-style="circle"] { list-style-type: circle; }
-.note-surface ul[data-list-style="square"] { list-style-type: square; }
-.note-surface ol[data-list-style="lowerAlpha"] { list-style-type: lower-alpha; }
-.note-surface ol[data-list-style="upperAlpha"] { list-style-type: upper-alpha; }
-.note-surface ol[data-list-style="lowerRoman"] { list-style-type: lower-roman; }
-.note-surface ol[data-list-style="upperRoman"] { list-style-type: upper-roman; }
-.note-surface ul[data-type="taskList"] { list-style: none; padding-left: 0.2em; }
-.note-surface ul[data-type="taskList"] li { display: flex; gap: 0.4em; align-items: baseline; }
-.note-surface ul[data-type="taskList"] li > label { flex: none; user-select: none; }
-.note-surface ul[data-type="taskList"] li > div { flex: 1 1 auto; min-width: 0; }
+/* Lists, as the old editor drew them: the marker sits in a gutter at least one indent wide,
+   in the font and size of the item's first character, a gap of half a line before the text.
+   Numbers come from CSS counters, so items renumber without touching the document. */
+.note-surface ul, .note-surface ol {
+  margin: 0 0 0 calc(var(--levels, 0) * var(--indent));
+  padding-left: var(--gutter, var(--indent));
+  list-style: none;
+}
+.note-surface ol { counter-reset: note-item var(--start0, 0); }
+.note-surface ol > li { counter-increment: note-item; }
+.note-surface li { position: relative; }
+.note-surface ul > li::before, .note-surface ol > li::before {
+  position: absolute;
+  right: 100%;
+  margin-right: var(--marker-offset, 0.6em);
+  font-size: var(--marker-size, inherit);
+  font-family: var(--marker-font, inherit);
+  font-weight: normal; font-style: normal; text-decoration: none;
+  white-space: pre;
+  user-select: none;
+}
+.note-surface ul > li::before { content: "•"; }
+.note-surface ul[data-list-style="circle"] > li::before { content: "○"; }
+.note-surface ul[data-list-style="square"] > li::before { content: "■"; }
+.note-surface ol > li::before { content: counter(note-item) "."; }
+.note-surface ol[data-list-style="lowerAlpha"] > li::before { content: counter(note-item, lower-alpha) "."; }
+.note-surface ol[data-list-style="upperAlpha"] > li::before { content: counter(note-item, upper-alpha) "."; }
+.note-surface ol[data-list-style="lowerRoman"] > li::before { content: counter(note-item, lower-roman) "."; }
+.note-surface ol[data-list-style="upperRoman"] > li::before { content: counter(note-item, upper-roman) "."; }
+/* Checklists: the box hangs into the gutter, so the text starts where bullet text does. */
+.note-surface ul[data-type="taskList"] > li::before { content: none; }
+.note-surface .note-check {
+  position: absolute;
+  right: 100%;
+  font-size: var(--marker-size, inherit);
+  font-family: var(--marker-font, inherit);
+  font-weight: normal; font-style: normal; text-decoration: none;
+  white-space: pre;
+  user-select: none;
+  cursor: default;
+}
 
 /* Tables. */
 .note-surface table { border-collapse: collapse; table-layout: fixed; margin: 4px 0; }

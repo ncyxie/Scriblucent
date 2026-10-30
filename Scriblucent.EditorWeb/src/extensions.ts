@@ -22,6 +22,9 @@ import { NoteKeymap } from './keymap';
 import { patchingBlockView } from './blockView';
 import { sameStructure } from './paragraphs';
 import { FormattingUndoSteps } from './undoSteps';
+import { isAllowedLink } from './links';
+import { NoteListKeymap, listItemView, listView, taskItemView } from './lists';
+import { NoteSpelling } from './spell';
 
 /**
  * Keeps only the listed shortcuts of an extension. The editor's keys follow the RichTextBox
@@ -70,12 +73,21 @@ export function noteExtensions(): AnyExtension[] {
     onlyShortcuts(Underline, ['Mod-u', 'Mod-U']),
     onlyShortcuts(Strike, []),
     onlyShortcuts(HardBreak, ['Shift-Enter']),
-    Link.configure({ openOnClick: false, autolink: true, linkOnPaste: true }),
-    onlyShortcuts(BulletList, []),
-    onlyShortcuts(OrderedList, []),
-    ListItem,
-    onlyShortcuts(TaskList, []),
-    TaskItem.configure({ nested: true }),
+    // Links between notes use scriblucent-note:; typing at a link's end does not extend it (as
+    // in the old editor); a typed web address becomes a link when a space follows (as in Word).
+    Link.extend({ inclusive: () => false }).configure({
+      openOnClick: false, autolink: true, linkOnPaste: true,
+      protocols: ['scriblucent-note'], defaultProtocol: 'https',
+      isAllowedUri: (url, context) => isAllowedLink(url, context.defaultValidate),
+    }),
+    // List keys and typed list starts follow the old editor (NoteListKeymap), not TipTap's.
+    onlyShortcuts(BulletList, []).extend({ addNodeView: () => listView, addInputRules: () => [] }),
+    onlyShortcuts(OrderedList, []).extend({ addNodeView: () => listView, addInputRules: () => [] }),
+    onlyShortcuts(ListItem, []).extend({ addNodeView: () => listItemView }),
+    onlyShortcuts(TaskList, []).extend({ addNodeView: () => listView, addInputRules: () => [] }),
+    onlyShortcuts(TaskItem, []).extend({ addNodeView: () => taskItemView, addInputRules: () => [] }).configure({ nested: true }),
+    NoteListKeymap,
+    NoteSpelling,
     NoteTable.configure({ resizable: true }),
     TableKit.configure({ table: false }),
     TextStyle,

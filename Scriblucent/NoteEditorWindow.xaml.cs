@@ -1090,6 +1090,7 @@ namespace Scriblucent
                 _spellCheckRequestVersion++;
                 _spellCheckDebounceTimer?.Stop();
                 ClearSpellCheckDecorations();
+                if (UsesWebEditor) ResetWebSpelling();
             }
             UpdateSpellCheckLanguageChooserText();
         }
@@ -2092,6 +2093,13 @@ namespace Scriblucent
 
         private async Task RunSpellCheckPassAsync()
         {
+            // The web editor checks its own paragraphs (CheckWebSpellingAsync); a change of
+            // language, word lists or the setting has it check everything again.
+            if (UsesWebEditor)
+            {
+                ResetWebSpelling();
+                return;
+            }
             if (!_isSpellCheckEnabled || _isDisposed)
                 return;
             if (_isSpellCheckScanning)
@@ -2560,7 +2568,8 @@ namespace Scriblucent
                     if (!_findBarOpen)
                         FindReplaceBar.Visibility = Visibility.Collapsed;
                 });
-            ContentTextBox.Focus();
+            if (UsesWebEditor) _webEditor?.Focus();
+            else ContentTextBox.Focus();
         }
 
         private void SetFindReplaceRowVisible(bool visible)
@@ -2621,6 +2630,11 @@ namespace Scriblucent
         private void RefreshFindHighlights()
         {
             _findHighlightDebounceTimer?.Stop();
+            if (UsesWebEditor)
+            {
+                _ = RefreshWebFindAsync();
+                return;
+            }
             if (_findMutationDepth > 0 || _isSerializingEditorContent)
             {
                 _findRefreshPending = true;
@@ -2693,6 +2707,7 @@ namespace Scriblucent
             if (!_findBarOpen)
                 return;
 
+            _webFindReplaced = 0;
             RememberFindState();
             UpdateFindBarButtons();
             ClearAllHighlights();
@@ -2713,6 +2728,7 @@ namespace Scriblucent
             if (!_findBarOpen || FindQueryBox == null)
                 return;
 
+            _webFindReplaced = 0;
             RememberFindState();
             RefreshFindHighlights();
         }
@@ -2759,6 +2775,12 @@ namespace Scriblucent
                 return;
 
             RememberFindState();
+            if (UsesWebEditor)
+            {
+                _ = WebFindStepAsync(FindQueryBox.Text, FindMatchCaseToggle.IsChecked == true, FindWholeWordToggle.IsChecked == true,
+                    FindWrapAroundToggle.IsChecked == true, -1);
+                return;
+            }
             ApplyFindStatus(PerformFindPrevious(
                 FindQueryBox.Text,
                 FindMatchCaseToggle.IsChecked == true,
@@ -2772,6 +2794,12 @@ namespace Scriblucent
                 return;
 
             RememberFindState();
+            if (UsesWebEditor)
+            {
+                _ = WebFindStepAsync(FindQueryBox.Text, FindMatchCaseToggle.IsChecked == true, FindWholeWordToggle.IsChecked == true,
+                    FindWrapAroundToggle.IsChecked == true, 1);
+                return;
+            }
             ApplyFindStatus(PerformFindNext(
                 FindQueryBox.Text,
                 FindMatchCaseToggle.IsChecked == true,
@@ -2785,6 +2813,11 @@ namespace Scriblucent
                 return;
 
             RememberFindState();
+            if (UsesWebEditor)
+            {
+                _ = WebReplaceAsync(all: false);
+                return;
+            }
             var result = PerformReplace(
                 FindQueryBox.Text,
                 FindReplacementBox.Text,
@@ -2801,6 +2834,11 @@ namespace Scriblucent
                 return;
 
             RememberFindState();
+            if (UsesWebEditor)
+            {
+                _ = WebReplaceAsync(all: true);
+                return;
+            }
             ApplyFindStatus(PerformReplaceAll(
                 FindQueryBox.Text,
                 FindReplacementBox.Text,
@@ -2842,6 +2880,12 @@ namespace Scriblucent
             if (e.Key == Key.F3 && !string.IsNullOrWhiteSpace(_lastSearchQuery))
             {
                 var shift = (Keyboard.Modifiers & ModifierKeys.Shift) == ModifierKeys.Shift;
+                if (UsesWebEditor)
+                {
+                    _ = WebFindStepAsync(_lastSearchQuery, _lastFindMatchCase, _lastFindWholeWord, _lastFindWrapAround, shift ? -1 : 1);
+                    e.Handled = true;
+                    return true;
+                }
                 var result = shift
                     ? PerformFindPrevious(_lastSearchQuery, _lastFindMatchCase, _lastFindWholeWord, _lastFindWrapAround)
                     : PerformFindNext(_lastSearchQuery, _lastFindMatchCase, _lastFindWholeWord, _lastFindWrapAround);
@@ -2856,6 +2900,10 @@ namespace Scriblucent
 
         private string? ResolveInitialFindText()
         {
+            // The page reports the selection's text under the same rules (one line, at most 160).
+            if (UsesWebEditor)
+                return ScribDoc.Text(_webToolbarState?["selectionText"]) ?? _lastSearchQuery;
+
             var start = _selectionCollapsedForScroll
                 ? _heldSelectionStart : ContentTextBox.Selection?.Start;
             var end = _selectionCollapsedForScroll
@@ -4070,6 +4118,7 @@ namespace Scriblucent
 
         internal void ClearFindHighlights()
         {
+            if (UsesWebEditor) TryWebEditorCommand("findClear");
             ClearAllHighlights();
             _findOverlayActiveIndex = -1;
             InvalidateFindTiles();
@@ -6884,7 +6933,7 @@ namespace Scriblucent
         private FlowDocument? CreatePdfContentDocument(NoteDocument exportNote)
         {
             return ScribDoc.IsScribDoc(exportNote)
-                ? ScribDocFlowBuilder.Build(ScribDoc.Parse(exportNote.Content), CreateEditorFontFamily(exportNote.FontFamily), exportNote.FontSize, _lineSpacingMultiplier)
+                ? ScribDocFlowBuilder.Build(ScribDoc.Parse(exportNote.Content), CreateEditorFontFamily(exportNote.FontFamily), exportNote.FontSize, _lineSpacingMultiplier, exportNote.IndentSize ?? _indentSize)
                 : LoadFlowDocumentFromStoredContent(exportNote.Content);
         }
 
@@ -8126,6 +8175,11 @@ namespace Scriblucent
         /// scheme differs.</summary>
         private void InsertLinkButton_Click(object sender, RoutedEventArgs e)
         {
+            if (UsesWebEditor)
+            {
+                _ = EditWebLinkAsync(existing: false);
+                return;
+            }
             MaterializeSelectionForAction();
             var selection = ContentTextBox.Selection;
             var initialText = selection is { IsEmpty: false } ? selection.Text : string.Empty;
@@ -8143,7 +8197,7 @@ namespace Scriblucent
 
         private static IReadOnlyList<NoteCardViewModel> ResolveNoteLinkOptions()
         {
-            if (Application.Current.MainWindow is not MainWindow mainWindow || mainWindow.DataContext is not MainViewModel mainViewModel)
+            if (Application.Current.MainWindow?.DataContext is not MainViewModel mainViewModel)
                 return Array.Empty<NoteCardViewModel>();
 
             return mainViewModel.Notes;
@@ -8247,7 +8301,8 @@ namespace Scriblucent
 
         private void SetHyperlinkCtrlHintsVisible(bool visible)
         {
-            if (_hyperlinkCtrlHintsVisible == visible)
+            // The web editor shows its own hints while Ctrl is held.
+            if (UsesWebEditor || _hyperlinkCtrlHintsVisible == visible)
                 return;
 
             _hyperlinkCtrlHintsVisible = visible;
@@ -9262,10 +9317,16 @@ namespace Scriblucent
         }
 
         private void BulletListButton_Click(object sender, RoutedEventArgs e)
-            => RunListEdit(() => ListEditor.ApplyStyle(_lastBulletStyle, toggle: true, explicitStyle: false));
+        {
+            if (!TryWebList("toggleList", new System.Text.Json.Nodes.JsonObject { ["kind"] = "bullet", ["style"] = WebListStyle(_lastBulletStyle) }))
+                RunListEdit(() => ListEditor.ApplyStyle(_lastBulletStyle, toggle: true, explicitStyle: false));
+        }
 
         private void NumberedListButton_Click(object sender, RoutedEventArgs e)
-            => RunListEdit(() => ListEditor.ApplyStyle(_lastNumberStyle, toggle: true, explicitStyle: false));
+        {
+            if (!TryWebList("toggleList", new System.Text.Json.Nodes.JsonObject { ["kind"] = "number", ["style"] = WebListStyle(_lastNumberStyle) }))
+                RunListEdit(() => ListEditor.ApplyStyle(_lastNumberStyle, toggle: true, explicitStyle: false));
+        }
 
         private static void OpenButtonContextMenu(Button button)
         {
@@ -9294,7 +9355,10 @@ namespace Scriblucent
             => ApplyListStyle(TextMarkerStyle.UpperRoman);
 
         private void ChecklistButton_Click(object sender, RoutedEventArgs e)
-            => RunListEdit(() => ListEditor.ApplyStyle(TextMarkerStyle.None, toggle: true));
+        {
+            if (!TryWebList("toggleList", new System.Text.Json.Nodes.JsonObject { ["kind"] = "check" }))
+                RunListEdit(() => ListEditor.ApplyStyle(TextMarkerStyle.None, toggle: true));
+        }
 
         internal static bool TryGetChecklistPrefixEnd(Paragraph paragraph, out TextPointer? prefixEnd, out bool isChecked)
         {
@@ -9323,12 +9387,22 @@ namespace Scriblucent
         }
 
         private void ListRemoveButton_Click(object sender, RoutedEventArgs e)
-            => RunListEdit(() => ListEditor.Remove());
+        {
+            if (!TryWebList("removeList")) RunListEdit(() => ListEditor.Remove());
+        }
 
         private void ApplyListStyle(TextMarkerStyle markerStyle)
         {
-            if (EditorLists.Numbered(markerStyle)) _lastNumberStyle = markerStyle;
+            var numbered = EditorLists.Numbered(markerStyle);
+            if (numbered) _lastNumberStyle = markerStyle;
             else _lastBulletStyle = markerStyle;
+            if (UsesWebEditor)
+            {
+                // Ctrl+Shift+N in the page uses the last chosen numbering.
+                PostWebEditorOptions();
+                TryWebList("setListStyle", new System.Text.Json.Nodes.JsonObject { ["kind"] = numbered ? "number" : "bullet", ["style"] = WebListStyle(markerStyle) });
+                return;
+            }
             RunListEdit(() => ListEditor.ApplyStyle(markerStyle));
         }
         private void RefreshEditorSelectionLayout(TextPointer selectionStart, TextPointer selectionEnd)

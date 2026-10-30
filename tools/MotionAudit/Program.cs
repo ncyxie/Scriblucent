@@ -98,6 +98,11 @@ internal static partial class Program
                     else if (args.Contains("--web-editor-frames")) ProbeWebEditorFrames();
                     else if (args.Contains("--web-editor-workspace")) ProbeWebEditorWorkspace();
                     else if (args.Contains("--web-editor-toolbar")) ProbeWebEditorToolbar();
+                    else if (args.Contains("--web-editor-lists")) ProbeWebEditorLists();
+                    else if (args.Contains("--web-editor-links")) ProbeWebEditorLinks();
+                    else if (args.Contains("--web-editor-find")) ProbeWebEditorFind();
+                    else if (args.Contains("--web-editor-spell")) ProbeWebEditorSpell();
+                    else if (args.Contains("--web-editor-typing")) ProbeWebEditorTyping();
                     else if (args.Contains("--calendar-week-start")) ProbeCalendarWeekStart();
                     else if (args.Contains("--dashboard-chrome-regressions")) ProbeDashboardChromeRegressions();
                     else if (args.Contains("--dashboard-loading-geometry")) ProbeLoadingGeometry(args.Contains("--dark") ? "Dark" : "Light");

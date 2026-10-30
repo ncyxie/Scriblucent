@@ -155,6 +155,33 @@ internal static partial class Program
                 Key("Tab", "Tab", 9); Pump(800);
                 Command("rescaleIndent", new JsonObject { ["from"] = 48, ["to"] = 24 });
             }, 1500);
+            // Find a common word (about one in ten words) and replace them all.
+            var findQuery = new JsonObject { ["query"] = "qwerty", ["matchCase"] = false, ["wholeWord"] = true };
+            Scenario("collapse (click)", () =>
+            {
+                Cdp("Input.dispatchMouseEvent", "{\"type\":\"mousePressed\",\"x\":300,\"y\":60,\"button\":\"left\",\"clickCount\":1}");
+                Cdp("Input.dispatchMouseEvent", "{\"type\":\"mouseReleased\",\"x\":300,\"y\":60,\"button\":\"left\",\"clickCount\":1}");
+            }, 600);
+            Scenario("find a common word", () =>
+            {
+                var findClock = System.Diagnostics.Stopwatch.StartNew();
+                var count = Wait(surface.RequestAsync("find", (JsonObject)findQuery.DeepClone()))["count"];
+                Line($"find: {count} matches, {findClock.ElapsedMilliseconds} ms round trip");
+                findClock.Restart();
+                Wait(surface.RequestAsync("find", (JsonObject)findQuery.DeepClone()));
+                Line($"find again (cached text): {findClock.ElapsedMilliseconds} ms round trip");
+            }, 800);
+            Scenario("wheel scroll with matches highlighted", () => Wheel(20, 40), 800);
+            Scenario("replace all", () =>
+            {
+                var replaceClock = System.Diagnostics.Stopwatch.StartNew();
+                var payload = (JsonObject)findQuery.DeepClone();
+                payload["text"] = "qwertz";
+                var replaced = Wait(surface.RequestAsync("replaceAll", payload))["replaced"];
+                Line($"replace all: {replaced} replaced, {replaceClock.ElapsedMilliseconds} ms round trip");
+            }, 1500);
+            Scenario("undo replace all", () => Key("z", "KeyZ", 90, modifiers: 2), 1500);
+            surface.Post(new JsonObject { ["type"] = "command", ["name"] = "findClear", ["args"] = new JsonObject() });
             var flushClock = System.Diagnostics.Stopwatch.StartNew();
             var snapshot = Wait(surface.FlushAsync());
             Line($"flush (save snapshot): {flushClock.ElapsedMilliseconds} ms, {snapshot.Content.Length} JSON characters, version {snapshot.Version}");

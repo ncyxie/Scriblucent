@@ -22,7 +22,8 @@ public partial class InsertHyperlinkDialog : Window
     public string LinkText { get; private set; } = string.Empty;
     public Uri? ResultUri { get; private set; }
 
-    public InsertHyperlinkDialog(string initialDisplayText, IReadOnlyList<NoteCardViewModel> noteOptions)
+    /// <param name="initialUri">An existing link being edited: its web address, or its note.</param>
+    public InsertHyperlinkDialog(string initialDisplayText, IReadOnlyList<NoteCardViewModel> noteOptions, Uri? initialUri = null)
     {
         _noteOptions = noteOptions;
         InitializeComponent();
@@ -37,6 +38,20 @@ public partial class InsertHyperlinkDialog : Window
 
         if (_noteOptions.Count == 0)
             NoteModeRadioButton.IsEnabled = false;
+
+        if (initialUri is not null)
+        {
+            if (initialUri.Scheme == InternalNoteScheme && Guid.TryParse(initialUri.Host, out var noteId)
+                && _noteOptions.FirstOrDefault(option => option.Document.Id == noteId) is { } linkedNote)
+            {
+                NoteModeRadioButton.IsChecked = true;
+                NoteResultsListBox.SelectedItem = linkedNote;
+            }
+            else
+            {
+                UrlTextBox.Text = initialUri.OriginalString;
+            }
+        }
     }
 
     protected override void OnSourceInitialized(EventArgs e)

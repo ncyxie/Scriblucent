@@ -6,6 +6,7 @@ using System.Windows.Documents;
 using System.Windows.Input;
 using Scriblucent.Localization;
 using Scriblucent.Services;
+using Scriblucent.Services.WebEditor;
 using Scriblucent.Views;
 
 namespace Scriblucent;
@@ -83,9 +84,36 @@ public partial class NoteEditorWindow
         }
     }
 
+    /// <summary>The page's name for a marker style.</summary>
+    internal static string WebListStyle(TextMarkerStyle style) => style switch
+    {
+        TextMarkerStyle.Circle => "circle",
+        TextMarkerStyle.Square => "square",
+        TextMarkerStyle.Decimal => "decimal",
+        TextMarkerStyle.LowerLatin => "lowerAlpha",
+        TextMarkerStyle.UpperLatin => "upperAlpha",
+        TextMarkerStyle.LowerRoman => "lowerRoman",
+        TextMarkerStyle.UpperRoman => "upperRoman",
+        _ => "disc"
+    };
+
+    /// <summary>A list command for the web editor; false when the old editor handles it.</summary>
+    private bool TryWebList(string command, System.Text.Json.Nodes.JsonObject? args = null)
+        => UsesWebEditor && TryWebEditorCommand(command, args ?? new System.Text.Json.Nodes.JsonObject());
+
     private void UpdateNumberingMenuState()
     {
-        if (UsesWebEditor) return;
+        if (UsesWebEditor)
+        {
+            ListRestartMenuItem.IsEnabled = WebStateFlag("canRestart");
+            ListContinueMenuItem.IsEnabled = WebStateFlag("canContinue");
+            ListStartingValueMenuItem.IsEnabled = WebStateFlag("numbered") && ScribDoc.Integer(_webToolbarState?["currentNumber"]) is not null;
+            var webStyle = ScribDoc.Text(_webToolbarState?["listStyle"]);
+            ListNumberDecimalMenuItem.IsChecked = webStyle == "decimal";
+            ListNumberLowerLatinMenuItem.IsChecked = webStyle == "lowerAlpha";
+            ListNumberUpperRomanMenuItem.IsChecked = webStyle == "upperRoman";
+            return;
+        }
         bool textSelected = _floatingImages?.SelectedImageId is null;
         ListRestartMenuItem.IsEnabled = textSelected && ListEditor.CanRestartNumbering;
         ListContinueMenuItem.IsEnabled = textSelected && ListEditor.CanContinue;
@@ -119,10 +147,25 @@ public partial class NoteEditorWindow
 
     private void BulletStylesButton_Click(object sender, RoutedEventArgs e) => OpenButtonContextMenu(BulletListButton);
     private void NumberStylesButton_Click(object sender, RoutedEventArgs e) => OpenButtonContextMenu(NumberedListButton);
-    private void ListIncreaseIndentButton_Click(object sender, RoutedEventArgs e) => RunListEdit(() => ListEditor.Indent(false));
-    private void ListDecreaseIndentButton_Click(object sender, RoutedEventArgs e) => RunListEdit(() => ListEditor.Indent(true));
-    private void ListRestartMenuItem_Click(object sender, RoutedEventArgs e) => RunListEdit(() => ListEditor.SetNumbering(1));
-    private void ListContinueMenuItem_Click(object sender, RoutedEventArgs e) => RunListEdit(() => ListEditor.SetNumbering(null));
+    private void ListIncreaseIndentButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryWebList("listIndent")) RunListEdit(() => ListEditor.Indent(false));
+    }
+
+    private void ListDecreaseIndentButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryWebList("listOutdent")) RunListEdit(() => ListEditor.Indent(true));
+    }
+
+    private void ListRestartMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryWebList("restartNumbering")) RunListEdit(() => ListEditor.SetNumbering(1));
+    }
+
+    private void ListContinueMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (!TryWebList("continueNumbering")) RunListEdit(() => ListEditor.SetNumbering(null));
+    }
     private void ListStartingValueMenuItem_Click(object sender, RoutedEventArgs e) => ShowListStartingValue();
 
     private string BuildListParagraphClipboardText(Paragraph paragraph)
@@ -137,8 +180,18 @@ public partial class NoteEditorWindow
 
     private void ShowListStartingValue()
     {
-        MaterializeSelectionForAction();
-        if (_floatingImages?.SelectedImageId is not null || ListEditor.CurrentNumber is not { } currentValue) return;
+        int currentValue;
+        if (UsesWebEditor)
+        {
+            if (ScribDoc.Integer(_webToolbarState?["currentNumber"]) is not { } webValue) return;
+            currentValue = webValue;
+        }
+        else
+        {
+            MaterializeSelectionForAction();
+            if (_floatingImages?.SelectedImageId is not null || ListEditor.CurrentNumber is not { } oldValue) return;
+            currentValue = oldValue;
+        }
         var dialog = new SimpleInputDialog(
             LocalizationService.GetString("ListStartingValueTitle"),
             LocalizationService.GetString("ListStartingValueTitle"),
@@ -147,7 +200,8 @@ public partial class NoteEditorWindow
             LocalizationService.GetString("ListStartingValueInvalid"))
         { Owner = GetDialogOwnerWindow() };
         if (dialog.ShowDialog() == true
-            && int.TryParse(dialog.InputText.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int value) && value > 0)
+            && int.TryParse(dialog.InputText.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int value) && value > 0
+            && !TryWebList("setListStart", new System.Text.Json.Nodes.JsonObject { ["value"] = value }))
             RunListEdit(() => ListEditor.SetNumbering(value));
     }
 }

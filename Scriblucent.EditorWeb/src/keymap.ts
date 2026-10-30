@@ -1,6 +1,7 @@
 import { Extension, type Editor } from '@tiptap/core';
 import { WordFontSizes, indentTabCount, noteOptions, sizeOf } from './options';
 import { indentBlocks, wholeBlocksSelected } from './paragraphs';
+import { itemAt, listTab } from './lists';
 
 /** Next size in Word's list above or below the current one, clamped to its ends. */
 export function steppedFontSize(current: number, direction: 1 | -1): number {
@@ -32,9 +33,10 @@ function insertIndent(editor: Editor): boolean {
 }
 
 /** Shift+Tab: tabs (or one indent's worth of spaces) before the caret go first; otherwise the
- * paragraphs move out a level. */
+ * paragraphs move out a level. In a list item only the characters go (the level stays). */
 function removeIndentBeforeCaret(editor: Editor): boolean {
   const { $from, empty } = editor.state.selection;
+  const inList = !!itemAt($from);
   if (!empty) {
     indentBlocks(editor, -1);
     return true;
@@ -47,7 +49,7 @@ function removeIndentBeforeCaret(editor: Editor): boolean {
     while (count < spaces && before[before.length - 1 - count] === ' ') count++;
   }
   if (count > 0) editor.commands.deleteRange({ from: $from.pos - count, to: $from.pos });
-  else indentBlocks(editor, -1);
+  else if (!inList) indentBlocks(editor, -1);
   return true;
 }
 
@@ -80,9 +82,10 @@ export const NoteKeymap = Extension.create({
       'Mod-Shift-,': shrink,
       'Mod- ': () => clearFormatting(editor),
       'Mod-Space': () => clearFormatting(editor),
-      // Lists keep their own Tab (nesting); everywhere else Tab indents the text.
-      Tab: () => (editor.isActive('listItem') || editor.isActive('taskItem') || editor.isActive('table') ? false : insertIndent(editor)),
-      'Shift-Tab': () => (editor.isActive('listItem') || editor.isActive('taskItem') || editor.isActive('table') ? false : removeIndentBeforeCaret(editor)),
+      // In a list, Tab at the text start or across items changes the level; otherwise, as
+      // everywhere outside tables, it indents the text. Tab never leaves the editor.
+      Tab: () => (editor.isActive('table') ? false : listTab(editor, 1) ?? insertIndent(editor)),
+      'Shift-Tab': () => (editor.isActive('table') ? false : listTab(editor, -1) ?? removeIndentBeforeCaret(editor)),
     };
   },
 });

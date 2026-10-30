@@ -1472,4 +1472,16 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="WebEditorStartFailed" xml:space="preserve">
     <value>Redaktoriaus nepavyko paleisti, todėl užrašas rodomas tik skaitymui. Atidarykite jį iš naujo, kad galėtumėte redaguoti.</value>
   </data>
+  <data name="LinkOpen" xml:space="preserve">
+    <value>Atidaryti nuorodą</value>
+  </data>
+  <data name="LinkEdit" xml:space="preserve">
+    <value>Redaguoti nuorodą…</value>
+  </data>
+  <data name="LinkCopyAddress" xml:space="preserve">
+    <value>Kopijuoti nuorodos adresą</value>
+  </data>
+  <data name="LinkRemove" xml:space="preserve">
+    <value>Pašalinti nuorodą</value>
+  </data>
 </root>

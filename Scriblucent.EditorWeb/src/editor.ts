@@ -4,6 +4,10 @@ import { noteExtensions } from './extensions';
 import { clearFormatting, currentFontSize, setFontSize, steppedFontSize } from './keymap';
 import { noteOptions, onFontLineRequest, setFontLines, type EditorOptions } from './options';
 import { FormattingStep, indentBlocks, rescaleIndents, setLineSpacing, withNoteLineSpacing } from './paragraphs';
+import { applyList, changeListLevel, moveListItems, normalizeLists, pasteListText, refreshListLayout, removeLists, runListEdit, setNumbering, toggleCheckbox, withFreshListIds, type ListKind } from './lists';
+import { removeLink, selectLink, setLink } from './links';
+import { clearFind, find, findStep, refreshFindHighlights, replaceAll, replaceMatch, type FindQuery } from './find';
+import { applySpelling, misspelledWords, onSpellRequest, relayoutSpelling, resetSpelling, spellingAt } from './spell';
 import { perf } from './perf';
 import { toolbarState } from './state';
 import { ImageSlot, clipboardText, countDocument } from './text';
@@ -14,9 +18,13 @@ type HostMessage =
   | { type: 'flush'; id: number }
   | { type: 'copySelection'; id: number }
   | { type: 'selectionText'; id: number }
+  | { type: 'selectLink'; id: number }
+  | { type: 'find' | 'findStep' | 'replaceMatch' | 'replaceAll'; id: number; query: string; matchCase: boolean; wholeWord: boolean; direction?: number; wrap?: boolean; highlight?: boolean; text?: string }
   | { type: 'options'; options: EditorOptions }
   | { type: 'command'; name: string; args: Record<string, unknown> }
-  | { type: 'focus' };
+  | { type: 'focus' }
+  | { type: 'spellReset'; enabled: boolean }
+  | { type: 'spellResults'; generation: number; results: { key: number; spans: number[] }[] };
 
 interface WebView {
   postMessage(message: unknown): void;
@@ -51,20 +59,29 @@ function createEditor(doc: JSONContent | undefined): Editor {
     },
     editorProps: {
       attributes: { spellcheck: 'false', autocorrect: 'off', autocapitalize: 'off', 'aria-label': 'Note text', class: 'note-surface' },
-      clipboardTextSerializer: slice => clipboardText(slice.content),
+      clipboardTextSerializer: (_slice, view) => clipboardText(view.state.doc, view.state.selection.from, view.state.selection.to),
       transformPastedText: text => text.split(ImageSlot).join(' '),
       transformPastedHTML: html => html.split(ImageSlot).join(' '),
-      transformPasted: slice => withNoteLineSpacing(slice),
+      transformPasted: slice => withFreshListIds(withNoteLineSpacing(slice)),
     },
     extensions: noteExtensions(),
     onTransaction: ({ transaction }) => {
-      if (transaction.docChanged) documentChanged();
+      if (transaction.docChanged && !transaction.getMeta('noteLoad')) documentChanged();
+      if (transaction.docChanged) refreshFindHighlights(editor);
       queueSelectionState();
     },
     onBlur: () => {
       if (reportedVersion !== version) sendSnapshot();
     },
   });
+}
+
+/** Lists from older notes or other sources get their automatic styles and numbering links
+ * resolved once, outside the undo history and without counting as an edit. */
+function normalizeLoadedLists() {
+  const tr = editor.state.tr;
+  normalizeLists(editor.state.doc, tr);
+  if (tr.docChanged) editor.view.dispatch(tr.setMeta('addToHistory', false).setMeta('noteLoad', true));
 }
 
 function documentChanged() {
@@ -112,6 +129,7 @@ function queueSelectionState() {
 }
 
 function applyOptions(options: EditorOptions) {
+  const spelling = noteOptions.spellCheck;
   Object.assign(noteOptions, Object.fromEntries(Object.entries(options)
     .filter(([key, value]) => key !== 'theme' && key !== 'fontLines' && value !== undefined && value !== null)));
   if (options.fontLines) setFontLines(options.fontLines);
@@ -125,7 +143,12 @@ function applyOptions(options: EditorOptions) {
   root.setProperty('--lh', String(noteOptions.lineSpacingMultiplier));
   document.body.classList.toggle('no-wrap', noteOptions.wordWrap === false);
   document.body.classList.toggle('reduced-motion', noteOptions.reducedMotion === true);
-  if (editor) scheduleCounts();
+  if (editor) {
+    scheduleCounts();
+    refreshListLayout();
+    if (noteOptions.spellCheck !== spelling) resetSpelling(editor, noteOptions.spellCheck);
+    else relayoutSpelling(editor);
+  }
 }
 
 /** Formatting from the toolbar; it is its own undo step (undoSteps.ts). */
@@ -164,21 +187,50 @@ function runCommand(name: string, args: Record<string, unknown>) {
     case 'lineSpacing': setLineSpacing(editor, Number(args.value) || 1); editor.commands.focus(); break;
     case 'indent': indentBlocks(editor, Number(args.direction) < 0 ? -1 : 1); editor.commands.focus(); break;
     case 'rescaleIndent': rescaleIndents(editor, Number(args.from), Number(args.to)); break;
+    case 'toggleList':
+    case 'setListStyle':
+      runListEdit(editor, tr => applyList(tr, args.kind as ListKind, (args.style as string | null) ?? null,
+        { toggle: name === 'toggleList', explicit: name === 'setListStyle' || args.kind === 'check' }));
+      editor.commands.focus();
+      break;
+    case 'removeList': runListEdit(editor, removeLists); editor.commands.focus(); break;
+    case 'listIndent': runListEdit(editor, tr => changeListLevel(tr, 1)); editor.commands.focus(); break;
+    case 'listOutdent': runListEdit(editor, tr => changeListLevel(tr, -1)); editor.commands.focus(); break;
+    case 'moveListItems': runListEdit(editor, tr => moveListItems(tr, Number(args.direction) < 0 ? -1 : 1)); break;
+    case 'restartNumbering': runListEdit(editor, tr => setNumbering(tr, 1)); editor.commands.focus(); break;
+    case 'continueNumbering': runListEdit(editor, tr => setNumbering(tr, null)); editor.commands.focus(); break;
+    case 'setListStart': runListEdit(editor, tr => setNumbering(tr, Math.max(1, Math.floor(Number(args.value) || 1)))); editor.commands.focus(); break;
+    case 'toggleCheckbox': runListEdit(editor, tr => toggleCheckbox(tr)); editor.commands.focus(); break;
+    case 'findClear': clearFind(); break;
+    case 'replaceRange': {
+      // A spelling suggestion: the word's own formatting stays, as TextRange.Text kept it.
+      const from = Number(args.from);
+      const to = Number(args.to);
+      if (from >= 0 && to >= from && to <= editor.state.doc.content.size) {
+        editor.view.dispatch(editor.state.tr.insertText(String(args.text ?? ''), from, to));
+        editor.commands.focus();
+      }
+      break;
+    }
+    case 'setLink': setLink(editor, String(args.href ?? ''), String(args.label ?? '')); break;
+    case 'removeLink': removeLink(editor); editor.commands.focus(); break;
     case 'insertText': editor.chain().focus().insertContent(String(args.text ?? '')).run(); break;
     case 'replaceDocument': replaceDocument((args.doc as JSONContent | undefined) ?? null); break;
     case 'deleteSelection': editor.chain().focus().deleteSelection().run(); break;
     case 'paste':
       editor.commands.focus();
       if (typeof args.html === 'string') editor.view.pasteHTML(args.html);
-      else if (typeof args.text === 'string') editor.view.pasteText(args.text);
+      else if (typeof args.text === 'string' && !pasteListText(editor, args.text)) editor.view.pasteText(args.text);
       break;
     default: post({ type: 'unknownCommand', name });
   }
 }
 
-function contextMenuAt(x: number, y: number) {
+function contextMenuAt(x: number, y: number, pos?: number) {
   const state = toolbarState(editor);
-  post({ type: 'contextmenu', x, y, empty: state.empty, linkHref: state.linkHref, inTable: state.inTable, list: state.list });
+  const at = pos ?? editor.view.posAtCoords({ left: x, top: y })?.pos;
+  const spelling = at === undefined ? {} : spellingAt(editor, at);
+  post({ type: 'contextmenu', x, y, empty: state.empty, linkHref: state.linkHref, inTable: state.inTable, list: state.list, ...spelling });
 }
 
 webview?.addEventListener('message', event => {
@@ -188,7 +240,10 @@ webview?.addEventListener('message', event => {
       // A fresh editor per document: a clean undo history and version baseline.
       editor?.destroy();
       applyOptions(message.options);
+      clearFind();
       editor = createEditor(message.doc);
+      normalizeLoadedLists();
+      resetSpelling(editor, noteOptions.spellCheck);
       version = 0;
       lastSelectionState = '';
       sendSnapshot(message.id);
@@ -208,6 +263,22 @@ webview?.addEventListener('message', event => {
       post({ replyTo: message.id, type: 'selectionText', text: editor.state.doc.textBetween(from, to, '\n', ImageSlot) });
       break;
     }
+    case 'find':
+    case 'findStep':
+    case 'replaceMatch':
+    case 'replaceAll': {
+      const query: FindQuery = { query: message.query ?? '', matchCase: !!message.matchCase, wholeWord: !!message.wholeWord };
+      let reply: Record<string, unknown>;
+      if (message.type === 'find') reply = { count: find(editor, query) };
+      else if (message.type === 'findStep') reply = findStep(editor, query, (message.direction ?? 1) < 0 ? -1 : 1, !!message.wrap, message.highlight !== false);
+      else if (message.type === 'replaceMatch') reply = { replaced: replaceMatch(editor, query, message.text ?? '') ? 1 : 0 };
+      else reply = { replaced: replaceAll(editor, query, message.text ?? '') };
+      post({ replyTo: message.id, type: message.type, ...reply });
+      break;
+    }
+    case 'selectLink':
+      post({ replyTo: message.id, type: 'selectLink', ...(selectLink(editor) ?? {}) });
+      break;
     case 'options':
       applyOptions(message.options);
       break;
@@ -216,6 +287,13 @@ webview?.addEventListener('message', event => {
       break;
     case 'focus':
       editor?.commands.focus();
+      break;
+    case 'spellReset':
+      noteOptions.spellCheck = message.enabled;
+      resetSpelling(editor, message.enabled);
+      break;
+    case 'spellResults':
+      applySpelling(editor, message);
       break;
   }
 });
@@ -238,11 +316,13 @@ window.addEventListener('keydown', event => {
   } else if (event.key === 'ContextMenu' || name === 'shift+f10') {
     event.preventDefault();
     const at = editor.view.coordsAtPos(editor.state.selection.head);
-    contextMenuAt(at.left, at.bottom);
+    contextMenuAt(at.left, at.bottom, editor.state.selection.head);
   }
 }, true);
 window.addEventListener('keyup', event => {
   if (event.key === 'Control') document.body.classList.remove('ctrl-held');
+  // Letting go of Alt (AltGr) while Ctrl is still held shows the link hints again.
+  if (event.key === 'Alt' && event.ctrlKey) document.body.classList.add('ctrl-held');
 });
 window.addEventListener('blur', () => document.body.classList.remove('ctrl-held'));
 
@@ -266,7 +346,8 @@ document.addEventListener('click', event => {
 }, true);
 
 onFontLineRequest(families => post({ type: 'fontLines', families }));
+onSpellRequest(post);
 editor = createEditor(undefined);
 // For probes and diagnostics (DevTools in Debug builds).
-Object.assign(window, { scriblucent: { editor: () => editor, perf } });
+Object.assign(window, { scriblucent: { editor: () => editor, perf, misspelled: () => misspelledWords(editor) } });
 post({ type: 'ready' });

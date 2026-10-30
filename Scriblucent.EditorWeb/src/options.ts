@@ -10,6 +10,11 @@ export interface EditorOptions {
   /** Spaces that make one indent step in the note font (for the word counter). */
   indentSpaceCount?: number;
   autoFormat?: boolean;
+  /** Spell-check is on and a language is chosen (the app checks the words). */
+  spellCheck?: boolean;
+  /** The style the toolbar's bullet and number buttons (and Ctrl+Shift+N) use. */
+  lastBulletStyle?: string;
+  lastNumberStyle?: string;
   /** The note's line spacing, for paragraphs without their own. */
   lineSpacingMultiplier?: number;
   /** Each font's own line height as a multiple of its size (WPF FontFamily.LineSpacing). */
@@ -27,7 +32,10 @@ export const noteOptions: Required<Omit<EditorOptions, 'theme' | 'fontLines'>> =
   indentSize: 48,
   indentSpaceCount: 4,
   autoFormat: true,
+  spellCheck: false,
   lineSpacingMultiplier: 1,
+  lastBulletStyle: 'disc',
+  lastNumberStyle: 'decimal',
 };
 
 /** Font line factors known so far, and a hook that asks the app for unknown ones. */

@@ -19,8 +19,9 @@ internal static class ScribDocFlowBuilder
     /// <summary>With the note's font, paragraphs get the WPF line height the old editor gave
     /// them: their own spacing, or the note's for those without one (as the page shows them),
     /// × the largest run size × that run font's own line.</summary>
-    internal static FlowDocument Build(JsonObject doc, FontFamily? family, double size, double noteLineSpacing = 1)
+    internal static FlowDocument Build(JsonObject doc, FontFamily? family, double size, double noteLineSpacing = 1, double indentSize = 48)
     {
+        _indentStep = Math.Max(24, indentSize);
         var document = new FlowDocument();
         if (family is not null) document.FontFamily = family;
         if (size > 0) document.FontSize = size;
@@ -184,7 +185,10 @@ internal static class ScribDocFlowBuilder
                 break;
             case "link" when ScribDoc.Text(attrs?["href"]) is { Length: > 0 } href
                 && Uri.TryCreate(href, UriKind.Absolute, out var uri):
-                return new Hyperlink(inline) { NavigateUri = uri };
+                // Coloured as the old editor coloured an inserted link (AccentPrimary).
+                var link = new Hyperlink(inline) { NavigateUri = uri, TextDecorations = null };
+                if (Application.Current?.TryFindResource("AccentPrimary") is Brush accent) link.Foreground = accent;
+                return link;
         }
         return inline;
     }
@@ -214,9 +218,15 @@ internal static class ScribDocFlowBuilder
         catch (FormatException) { return null; }
     }
 
+    /// <summary>The note's indent size while a document is built: list gutters and margin levels.</summary>
+    [ThreadStatic] private static double _indentStep;
+
     private static List BuildList(JsonObject block, TextMarkerStyle style, bool task)
     {
-        var list = new List { MarkerStyle = style, Margin = new Thickness(0) };
+        // A gutter of one indent, and the margin levels of a first item indented on its own.
+        var step = _indentStep > 0 ? _indentStep : 48;
+        var levels = ScribDoc.Integer(Attrs(block)?["indent"]) ?? 0;
+        var list = new List { MarkerStyle = style, Margin = new Thickness(levels * step, 0, 0, 0), Padding = new Thickness(step, 0, 0, 0) };
         if (ScribDoc.Integer(Attrs(block)?["start"]) is { } start && start > 0)
             list.StartIndex = start;
         foreach (var item in Children(block))

@@ -1473,4 +1473,16 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="WebEditorStartFailed" xml:space="preserve">
     <value>The editor could not start, so this note is shown read-only. Reopen it to edit.</value>
   </data>
+  <data name="LinkOpen" xml:space="preserve">
+    <value>Open link</value>
+  </data>
+  <data name="LinkEdit" xml:space="preserve">
+    <value>Edit link…</value>
+  </data>
+  <data name="LinkCopyAddress" xml:space="preserve">
+    <value>Copy link address</value>
+  </data>
+  <data name="LinkRemove" xml:space="preserve">
+    <value>Remove link</value>
+  </data>
 </root>

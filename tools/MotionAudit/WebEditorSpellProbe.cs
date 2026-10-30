@@ -1,0 +1,157 @@
+using System.IO;
+using System.Reflection;
+using System.Text.Json.Nodes;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Interop;
+using Scriblucent;
+using Scriblucent.Animations;
+using Scriblucent.Localization;
+using Scriblucent.Models;
+using Scriblucent.Services;
+using Scriblucent.ViewModels;
+using WeCantSpell.Hunspell;
+
+internal static partial class Program
+{
+    /// <summary>
+    /// Spell-check in the web editor with an in-memory dictionary (as --spell-check uses):
+    /// squiggles under the misspelled words only, the spelling menu's suggestion, Ignore and its
+    /// undo item, Add to Dictionary, turning spell-check off, and the context menu's place.
+    /// </summary>
+    private static void ProbeWebEditorSpell()
+    {
+        var dictionary = WordList.CreateFromWords(["This", "is", "a", "and", "beside", "correct", "word", "text", "note"]);
+        var cache = (Dictionary<string, WordList>)typeof(SpellCheckDictionaryService)
+            .GetField("LoadedDictionaries", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
+        cache["audit-proofing"] = dictionary;
+        var settings = new AppSettings
+        {
+            EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = true, SpellCheckLanguageKey = "audit-proofing",
+            UseWebEditor = true, IsEditorFontPanelOpen = true
+        };
+        typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
+        LoadNativeControlResources("Light"); LocalizationService.SetCulture("en");
+        MotionPolicy.Configure(MotionPreference.Full, false);
+        var store = Path.Combine(_output, "store");
+        Directory.CreateDirectory(store);
+        var vm = new MainViewModel(settings, loadPersistedContent: false, applyThemeAndCulture: false) { PersistenceDirectoryOverride = store };
+        Require(vm.TrySaveNotes(), "Could not initialize the isolated note store.");
+        vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note);
+        var startup = System.Diagnostics.Stopwatch.StartNew();
+        while (!vm.IsNotesDashboardReady && startup.ElapsedMilliseconds < 5000) Pump(25);
+        var dashboard = new Window { DataContext = vm, Content = new TextBlock { Text = "Dashboard" }, Width = 800, Height = 600, ShowActivated = false, ShowInTaskbar = false };
+        _app.MainWindow = dashboard;
+        dashboard.Show(); Pump(50);
+        var service = new EditorWorkspaceService(dashboard, vm);
+        var checks = new List<string>();
+        void Pass(string text) { checks.Add("PASS " + text); Console.WriteLine("PASS " + text); }
+        var note = vm.AddNoteFromDocument(new NoteDocument { Title = "Spelling", Content = "This is mispeled text and wrod beside a nnote" });
+        try
+        {
+            service.OpenNote(note);
+            var window = service.Window!;
+            window.ShowInTaskbar = false;
+            var session = window.Sessions.Single(s => s.Key.Id == note.Document.Id);
+            var editor = (NoteEditorWindow)session.Editor;
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            while (editor.WebEditor is not { IsReady: true, Mirror: not null } && clock.ElapsedMilliseconds < 15000) Pump(25);
+            Require(editor.WebEditor is { IsReady: true, Mirror: not null }, "The web editor did not become ready.");
+            var core = editor.WebEditor!.Core!;
+            string Js(string script) => Wait(core.ExecuteScriptAsync(script));
+            string[] Marked() => JsonNode.Parse(JsonNode.Parse(Js("JSON.stringify(document.querySelectorAll('.spell-block > div').length ? scriblucent.misspelled() : [])"))!.GetValue<string>())!
+                .AsArray().Select(node => node!.GetValue<string>()).ToArray();
+            void WaitForMarks(Func<string[], bool> done, string because)
+            {
+                var wait = System.Diagnostics.Stopwatch.StartNew();
+                while (!done(Marked()) && wait.ElapsedMilliseconds < 4000) Pump(50);
+                Require(done(Marked()), $"{because}: {string.Join(",", Marked())}.");
+            }
+            ContextMenu RightClick(string word)
+            {
+                var point = JsonNode.Parse(JsonNode.Parse(Js($$"""
+                    (() => {
+                      const walker = document.createTreeWalker(document.querySelector('.note-surface'), NodeFilter.SHOW_TEXT);
+                      for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+                        const i = n.textContent.indexOf('{{word}}');
+                        if (i < 0) continue;
+                        const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + {{word.Length}});
+                        const b = r.getBoundingClientRect();
+                        return JSON.stringify({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
+                      }
+                      return 'null';
+                    })()
+                    """))!.GetValue<string>())!;
+                var x = point["x"]!.GetValue<double>().ToString(System.Globalization.CultureInfo.InvariantCulture);
+                var y = point["y"]!.GetValue<double>().ToString(System.Globalization.CultureInfo.InvariantCulture);
+                Wait(core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent", $"{{\"type\":\"mousePressed\",\"x\":{x},\"y\":{y},\"button\":\"right\",\"clickCount\":1}}"));
+                Wait(core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent", $"{{\"type\":\"mouseReleased\",\"x\":{x},\"y\":{y},\"button\":\"right\",\"clickCount\":1}}"));
+                Pump(500);
+                var menu = PresentationSource.CurrentSources.OfType<HwndSource>().Select(source => source.RootVisual).OfType<DependencyObject>()
+                    .SelectMany(ControlTree).OfType<ContextMenu>().FirstOrDefault(m => m.IsOpen);
+                Require(menu is not null, $"Right-click on '{word}' did not open a menu.");
+                return menu!;
+            }
+            void Choose(ContextMenu menu, string header)
+            {
+                var item = menu.Items.OfType<MenuItem>().FirstOrDefault(candidate => (string)candidate.Header == header);
+                Require(item is not null, $"The menu has no '{header}': {string.Join(" | ", menu.Items.OfType<MenuItem>().Select(candidate => candidate.Header))}.");
+                item!.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+                menu.IsOpen = false;
+                Pump(300);
+            }
+
+            WaitForMarks(marks => marks.OrderBy(m => m).SequenceEqual(new[] { "mispeled", "nnote", "wrod" }), "The misspelled words are not the ones marked");
+            window.Topmost = true; window.Activate(); Pump(300);
+            CaptureScreen(window, "web-spell-Light.png");
+            window.Topmost = false;
+            pass("squiggles under exactly the misspelled words");
+
+            var spelling = RightClick("wrod");
+            Require(spelling.Items.OfType<MenuItem>().First().Header as string == "word", "The first suggestion for 'wrod' is not 'word'.");
+            Choose(spelling, "word");
+            Require(Js("scriblucent.editor().state.doc.textContent").Contains("and word beside", StringComparison.Ordinal), "The suggestion did not replace the word.");
+            WaitForMarks(marks => !marks.Contains("wrod") && !marks.Contains("word"), "The corrected word is still marked");
+            pass("a suggestion replaces the word");
+
+            Choose(RightClick("mispeled"), LocalizationService.GetString("SpellCheckIgnore"));
+            WaitForMarks(marks => !marks.Contains("mispeled"), "Ignore left the mark");
+            Choose(RightClick("mispeled"), LocalizationService.GetString("SpellCheckUnignoreWord"));
+            WaitForMarks(marks => marks.Contains("mispeled"), "Stop ignoring did not bring the mark back");
+            pass("Ignore in this note, and its undo item");
+
+            Choose(RightClick("nnote"), LocalizationService.GetString("SpellCheckAddToDictionary"));
+            WaitForMarks(marks => !marks.Contains("nnote"), "Add to Dictionary left the mark");
+            Require(AppSettingsService.Load().SpellCheckCustomWords.Contains("nnote"), "The word was not added to the custom dictionary.");
+            pass("Add to Dictionary");
+
+            var plain = RightClick("beside");
+            Require(plain.Items.OfType<MenuItem>().Any(item => (string)item.Header == LocalizationService.GetString("Copy")), "A correct word did not get the normal menu.");
+            var defaults = new ContextMenu();
+            if (Application.Current.TryFindResource(typeof(ContextMenu)) is Style style) defaults.Style = style;
+            Require(plain.HorizontalOffset - defaults.HorizontalOffset > 0 && plain.VerticalOffset - defaults.VerticalOffset > 0,
+                "The menu lost the style's offset correction.");
+            plain.IsOpen = false; Pump(200);
+            pass("a correct word gets the normal menu, placed with the style's offsets");
+
+            settings.EnableSpellCheck = false;
+            editor.ApplySpellCheckPreference(false);
+            WaitForMarks(marks => marks.Length == 0, "Turning spell-check off left marks");
+            pass("turning spell-check off removes the marks");
+        }
+        catch (Exception error)
+        {
+            Console.WriteLine("FAIL " + error.Message);
+            throw;
+        }
+        finally
+        {
+            RespondToWorkspaceDialogs(ModernDialogResult.Primary, ModernDialogResult.Primary, ModernDialogResult.Primary);
+            WindowCloseCascade.TryCloseOwnedWindows(dashboard);
+            dashboard.Close(); Pump(100);
+            File.WriteAllLines(Path.Combine(_output, "web-editor-spell.txt"), checks);
+        }
+
+        void pass(string text) => Pass(text);
+    }
+}

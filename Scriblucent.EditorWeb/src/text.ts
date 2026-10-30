@@ -1,5 +1,5 @@
-import type { Node as PMNode, Fragment } from '@tiptap/pm/model';
-import { noteOptions } from './options';
+import type { Node as PMNode } from '@tiptap/pm/model';
+import { indentTabCount, noteOptions } from './options';
 
 export const ImageSlot = '￼';
 
@@ -85,33 +85,61 @@ export function listMarker(list: PMNode, index: number, item: PMNode): string {
   }
 }
 
-/** Plain text placed on the clipboard: one line per paragraph, list items with their marker
- * and one tab per nesting level, table rows with tab-separated cells, joined by CRLF. */
-export function clipboardText(content: Fragment): string {
+const ListNames = ['bulletList', 'orderedList', 'taskList'];
+
+/**
+ * Plain text placed on the clipboard for a selection (GetClipboardPlainText): one line per
+ * paragraph, list items with their real marker (numbers as shown, also from mid-list) and one
+ * tab per level, further paragraphs and lines of an item at its marker's level, indented
+ * paragraphs as the note's indent tabs, table rows as tab-separated cells, joined by CRLF.
+ */
+export function clipboardText(doc: PMNode, from: number, to: number): string {
   const lines: string[] = [];
-  const visit = (fragment: Fragment, depth: number) => {
-    fragment.forEach(node => {
-      if (node.isTextblock) {
-        lines.push('\t'.repeat(depth) + blockText(node).split(ImageSlot).join(' ').replace(/\n/g, '\r\n'));
-      } else if (['bulletList', 'orderedList', 'taskList'].includes(node.type.name)) {
-        node.forEach((item, _offset, index) => {
-          const start = lines.length;
-          visit(item.content, depth + 1);
-          if (lines.length > start) lines[start] = '\t'.repeat(depth) + listMarker(node, index, item) + lines[start].replace(/^\t+/, '');
-        });
-      } else if (node.type.name === 'tableRow') {
-        const cells: string[] = [];
-        node.forEach(cell => {
-          const before = lines.length;
-          visit(cell.content, 0);
-          cells.push(lines.splice(before).join(' '));
-        });
-        lines.push(cells.join('\t'));
-      } else {
-        visit(node.content, depth);
-      }
-    });
+  const leaf = (node: PMNode) => (node.type.name === 'hardBreak' ? '\n' : ' ');
+  const textOf = (node: PMNode, pos: number) => {
+    const start = Math.max(0, from - pos - 1);
+    const end = Math.min(node.content.size, to - pos - 1);
+    return node.textBetween(start, Math.max(start, end), undefined, leaf).split(ImageSlot).join(' ');
   };
-  visit(content, 0);
+  const prefixOf = (node: PMNode, pos: number): string => {
+    const $pos = doc.resolve(pos + 1);
+    let lists = 0;
+    let marker = '';
+    for (let depth = $pos.depth - 1; depth > 0; depth--) {
+      const ancestor = $pos.node(depth);
+      if (ancestor.type.spec.tableRole) break;
+      if (ListNames.includes(ancestor.type.name)) {
+        lists++;
+        // The marker belongs to the item's first paragraph only.
+        if (lists === 1 && $pos.index(depth + 1) === 0 && $pos.node(depth + 1).firstChild === node) {
+          marker = listMarker(ancestor, $pos.index(depth), $pos.node(depth + 1));
+        }
+      }
+    }
+    if (lists) return '\t'.repeat(lists - 1) + marker;
+    const indent = (node.attrs.indent as number | null) ?? 0;
+    return '\t'.repeat(Math.round(indent / Math.max(24, noteOptions.indentSize)) * indentTabCount());
+  };
+  doc.nodesBetween(from, to, (node, pos) => {
+    if (node.type.name === 'tableRow') {
+      const cells: string[] = [];
+      node.forEach((cell, offset) => {
+        const parts: string[] = [];
+        cell.descendants((child, childPos) => {
+          if (!child.isTextblock) return true;
+          parts.push(textOf(child, pos + 1 + offset + 1 + childPos).replace(/\n/g, ' '));
+          return false;
+        });
+        cells.push(parts.join(' '));
+      });
+      lines.push(cells.join('\t'));
+      return false;
+    }
+    if (!node.isTextblock) return true;
+    const prefix = prefixOf(node, pos);
+    const continuation = prefix.replace(/[^\t].*$/, '');
+    textOf(node, pos).split('\n').forEach((part, i) => lines.push((i === 0 ? prefix : continuation) + part));
+    return false;
+  });
   return lines.join('\r\n');
 }

@@ -54,12 +54,25 @@ export const NoteFormat = Extension.create({
         },
       },
       {
-        types: ['bulletList', 'orderedList'],
+        types: ['bulletList', 'orderedList', 'taskList'],
         attributes: {
+          // disc/circle/square or decimal/lowerAlpha/upperAlpha/lowerRoman/upperRoman.
           listStyle: {
             default: null,
             parseHTML: element => element.getAttribute('data-list-style'),
             renderHTML: attributes => (attributes.listStyle ? { 'data-list-style': attributes.listStyle } : {}),
+          },
+          // Chosen from a style menu: kept at every level instead of cycling by level.
+          explicitStyle: {
+            default: false,
+            parseHTML: element => element.hasAttribute('data-explicit'),
+            renderHTML: attributes => (attributes.explicitStyle ? { 'data-explicit': '' } : {}),
+          },
+          // Margin levels, for a first item indented with no item to nest under.
+          indent: {
+            default: null,
+            parseHTML: element => Number(element.getAttribute('data-levels')) || null,
+            renderHTML: attributes => (attributes.indent ? { 'data-levels': String(attributes.indent) } : {}),
           },
         },
       },
@@ -67,8 +80,16 @@ export const NoteFormat = Extension.create({
         // Numbering that continues an earlier list (restart/continue numbering).
         types: ['orderedList'],
         attributes: {
-          listId: { default: null, rendered: false },
-          continuesFrom: { default: null, rendered: false },
+          listId: {
+            default: null,
+            parseHTML: element => element.getAttribute('data-list-id'),
+            renderHTML: attributes => (attributes.listId ? { 'data-list-id': attributes.listId } : {}),
+          },
+          continuesFrom: {
+            default: null,
+            parseHTML: element => element.getAttribute('data-continues-from'),
+            renderHTML: attributes => (attributes.continuesFrom ? { 'data-continues-from': attributes.continuesFrom } : {}),
+          },
         },
       },
     ];

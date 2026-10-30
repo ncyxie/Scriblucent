@@ -43,7 +43,7 @@ describe('clipboard text', () => {
       ] },
       { type: 'taskList', content: [{ type: 'taskItem', attrs: { checked: true }, content: [p(t('done'))] }] },
     ));
-    expect(clipboardText(editor.state.doc.content)).toBe('Title\r\n3. three\r\n\t■ nested\r\n4. four\r\n☑ done');
+    expect(clipboardText(editor.state.doc, 0, editor.state.doc.content.size)).toBe('Title\r\n3. three\r\n\t■ nested\r\n4. four\r\n☑ done');
   });
 });
 
