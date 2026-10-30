@@ -28,6 +28,8 @@ internal static class WebEditorHost
 
     internal static void Warm() => _ = EnvironmentAsync();
 
+    internal static bool IsEnvironmentStarted => _environment is not null;
+
     /// <summary>Forgets a failed environment so the next editor creates a new one.</summary>
     internal static void ResetEnvironment() => _environment = null;
 

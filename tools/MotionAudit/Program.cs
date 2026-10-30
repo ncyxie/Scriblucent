@@ -58,6 +58,15 @@ internal static partial class Program
                 var exitCode = 0;
                 try
                 {
+                    // SCRIBLUCENT_PROBE_SPARE=1: a spare editor view is ready before the probe starts, so
+                    // its notes open in a view moved from the parking window, as in the app.
+                    if (Environment.GetEnvironmentVariable("SCRIBLUCENT_PROBE_SPARE") == "1" && args.Any(arg => arg.StartsWith("--web-editor", StringComparison.Ordinal)))
+                    {
+                        Scriblucent.Controls.WebEditorSpare.Schedule(TimeSpan.Zero);
+                        var spareClock = System.Diagnostics.Stopwatch.StartNew();
+                        while (!Scriblucent.Controls.WebEditorSpare.IsReady && spareClock.ElapsedMilliseconds < 10000) Pump(25);
+                        Console.WriteLine($"spare ready: {Scriblucent.Controls.WebEditorSpare.IsReady}");
+                    }
                     if (args.Contains("--interactive")) ProbeInteractive();
                     else if (args.Contains("--recent-edges")) ProbeRecentEdges();
                     else if (args.Contains("--editor-duplicate")) ProbeEditorDuplicate();
@@ -105,6 +114,7 @@ internal static partial class Program
                     else if (args.Contains("--web-editor-typing")) ProbeWebEditorTyping();
                     else if (args.Contains("--web-editor-styles")) ProbeWebEditorStyles();
                     else if (args.Contains("--web-editor-feel")) ProbeWebEditorFeel();
+                    else if (args.Contains("--web-editor-startup")) ProbeWebEditorStartup();
                     else if (args.Contains("--calendar-week-start")) ProbeCalendarWeekStart();
                     else if (args.Contains("--dashboard-chrome-regressions")) ProbeDashboardChromeRegressions();
                     else if (args.Contains("--dashboard-loading-geometry")) ProbeLoadingGeometry(args.Contains("--dark") ? "Dark" : "Light");

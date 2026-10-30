@@ -96,12 +96,13 @@ public partial class NoteEditorWindow
     private void EnterWebEditorSurface()
     {
         if (_webEditor is not null) return;
-        _webEditor = new WebEditorSurface
-        {
-            // Inside the rounded editor border: the view is a window and cannot be clipped to the
-            // corners, so it stays clear of them. The page's padding restores the text inset.
-            Margin = new Thickness(WebEditorInset)
-        };
+        // The spare view has its page loaded already, so only the note's text is left to load.
+        _webEditor = WebEditorSpare.Take() ?? new WebEditorSurface();
+        _webEditor.SetBackground(WebEditorBackground());
+        // Inside the rounded editor border: the view is a window and cannot be clipped to the
+        // corners, so it stays clear of them. The page's padding restores the text inset.
+        _webEditor.Margin = new Thickness(WebEditorInset);
+        WebEditorSpare.Schedule(TimeSpan.FromSeconds(2));
         _webEditor.DocumentChanged += OnWebEditorChanged;
         _webEditor.SnapshotAccepted += snapshot => OnWebEditorChanged(snapshot.Version);
         _webEditor.CountsReceived += (words, characters, lines) =>

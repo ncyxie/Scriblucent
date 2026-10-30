@@ -146,6 +146,8 @@ public partial class App : Application
                 AppSettingsService.Save(settings);
             }
             window.ProcessLaunchImports(_launchImports);
+            // The first note then opens without waiting for the browser to start.
+            Scriblucent.Controls.WebEditorSpare.Schedule(TimeSpan.FromSeconds(2));
         }
         window.Show();
 
