@@ -1,5 +1,6 @@
 import { Extension, Node, mergeAttributes } from '@tiptap/core';
 import { FontFamily } from '@tiptap/extension-text-style';
+import { fontLineVariable } from './options';
 
 export const MediaOrigin = 'https://media.scriblucent/';
 
@@ -20,10 +21,15 @@ export const NoteFormat = Extension.create({
       {
         types: ['paragraph'],
         attributes: {
+          // A multiple of the font's own line (1, 1.15, 1.5, 2), as the WPF editor's spacing.
+          // CSS scales it per run, so the largest text sets the line, as MaxHeight did.
           lineHeight: {
             default: null,
-            parseHTML: element => element.style.lineHeight || null,
-            renderHTML: attributes => (attributes.lineHeight ? { style: `line-height: ${attributes.lineHeight}` } : {}),
+            parseHTML: element => {
+              const value = parseFloat(element.style.getPropertyValue('--lh'));
+              return Number.isFinite(value) && value > 0 ? value : null;
+            },
+            renderHTML: attributes => (attributes.lineHeight ? { style: `--lh: ${attributes.lineHeight}` } : {}),
           },
           indent: {
             default: null,
@@ -137,7 +143,10 @@ export const NoteFontFamily = FontFamily.extend({
           parseHTML: element => element.style.fontFamily.split(',')[0]?.trim().replace(/^["']|["']$/g, '') || null,
           renderHTML: attributes => {
             const name = String(attributes.fontFamily ?? '').replace(/["';{}]/g, '').trim();
-            return name ? { style: `font-family: "${name}", "Segoe UI Symbol"` } : {};
+            // The run's lines use its own font's line height (unknown fonts fall back to the note's).
+            return name
+              ? { style: `font-family: "${name}", "Segoe UI Symbol"; line-height: calc(var(--lh) * var(${fontLineVariable(name)}, var(--note-line)))` }
+              : {};
           },
         },
       },

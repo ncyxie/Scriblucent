@@ -9,7 +9,8 @@ await mkdir(out, { recursive: true });
 const result = await build({
   entryPoints: ['src/editor.ts'],
   bundle: true,
-  minify: true,
+  // SCRIBLUCENT_DEV_BUILD=1 keeps names readable for CPU profiles; never ship it.
+  minify: process.env.SCRIBLUCENT_DEV_BUILD !== '1',
   format: 'iife',
   target: 'chrome120',
   legalComments: 'none',

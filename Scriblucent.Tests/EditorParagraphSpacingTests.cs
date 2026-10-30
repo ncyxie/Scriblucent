@@ -165,6 +165,35 @@ public class EditorParagraphSpacingTests
         });
     }
 
+    [Fact]
+    public void Web_note_line_spacing_prints_as_the_old_editor_laid_it_out()
+    {
+        RunSta(() =>
+        {
+            var doc = (System.Text.Json.Nodes.JsonObject)System.Text.Json.Nodes.JsonNode.Parse("""
+            {"type":"doc","content":[
+              {"type":"paragraph","attrs":{"lineHeight":1.5},"content":[{"type":"text","text":"small "},{"type":"text","text":"large","marks":[{"type":"textStyle","attrs":{"fontSize":"20px"}}]}]},
+              {"type":"paragraph","content":[{"type":"text","text":"plain"}]}
+            ]}
+            """)!;
+            var family = new System.Windows.Media.FontFamily("Calibri");
+            var flow = Scriblucent.Services.WebEditor.ScribDocFlowBuilder.Build(doc, family, 14);
+            var paragraphs = flow.Blocks.OfType<Paragraph>().ToArray();
+
+            // The largest run sets the line, as in the old editor (MaxHeight stacking).
+            Assert.Equal(LineStackingStrategy.MaxHeight, paragraphs[0].LineStackingStrategy);
+            Assert.Equal(1.5 * 20 * family.LineSpacing, paragraphs[0].LineHeight, 3);
+            Assert.True(double.IsNaN(paragraphs[1].LineHeight));
+            Assert.Null(paragraphs[0].Tag);
+
+            // A paragraph without its own spacing takes the note's, as the page shows it.
+            var spaced = Scriblucent.Services.WebEditor.ScribDocFlowBuilder.Build(doc, family, 14, 1.15).Blocks.OfType<Paragraph>().ToArray();
+            Assert.Equal(1.5 * 20 * family.LineSpacing, spaced[0].LineHeight, 3);
+            Assert.Equal(1.15 * 14 * family.LineSpacing, spaced[1].LineHeight, 3);
+            Assert.Null(Scriblucent.Services.WebEditor.ScribDocFlowBuilder.Build(doc).Blocks.OfType<Paragraph>().First().Tag);
+        });
+    }
+
     private static void AssertVerticalMarginsCleared(Block block, double marginLeft, double marginRight)
     {
         Assert.Equal(new Thickness(marginLeft, 0, marginRight, 0), block.Margin);

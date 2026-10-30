@@ -149,9 +149,33 @@ public partial class NoteEditorWindow
         {
             _isWebEditorLoading = false;
         }
+        SyncWebLineSpacing();
         MarkCurrentStateSaved();
         if (_workspaceActive || _workspaceOwner is null)
             surface.Focus();
+    }
+
+    /// <summary>The note's line spacing is that of its first paragraph with one (as
+    /// TrySyncLineSpacingFromDocument reads it); a note without any keeps the preference.</summary>
+    private void SyncWebLineSpacing()
+    {
+        var doc = ScribDoc.Parse(_webEditor?.Mirror?.Content);
+        double? found = null;
+        void Visit(JsonNode? node)
+        {
+            if (found is not null || node is not JsonObject obj) return;
+            if (ScribDoc.Text(obj["type"]) == "paragraph" && ScribDoc.Number(obj["attrs"]?["lineHeight"]) is { } value and > 0)
+            {
+                found = value;
+                return;
+            }
+            foreach (var child in (obj["content"] as JsonArray) ?? []) Visit(child);
+        }
+        Visit(doc);
+        if (found is not { } multiplier) return;
+        _lineSpacingMultiplier = NormalizeLineSpacingMultiplier(multiplier);
+        SyncLineSpacingSelectorFromPreference();
+        PostWebEditorOptions();
     }
 
     /// <summary>The browser could not start: the note is shown read-only in the RichTextBox
@@ -161,7 +185,7 @@ public partial class NoteEditorWindow
     {
         if (_webEditor is null) return;
         _webEditor.Visibility = Visibility.Collapsed;
-        var flow = ScribDocFlowBuilder.Build(doc);
+        var flow = ScribDocFlowBuilder.Build(doc, ContentTextBox.FontFamily, ContentTextBox.FontSize, _lineSpacingMultiplier);
         using (var stream = new MemoryStream())
         {
             new TextRange(flow.ContentStart, flow.ContentEnd).Save(stream, DataFormats.XamlPackage);
@@ -197,6 +221,8 @@ public partial class NoteEditorWindow
             ["fontFamily"] = GetPrimaryFontFamily(ContentTextBox.FontFamily.Source),
             ["fontSize"] = ContentTextBox.FontSize,
             ["indentSize"] = _indentSize,
+            ["lineSpacingMultiplier"] = _lineSpacingMultiplier,
+            ["fontLines"] = WebFontLines(PreferredFontFamilyOptions.Append(GetPrimaryFontFamily(ContentTextBox.FontFamily.Source))),
             ["indentSpaceCount"] = ResolveEditorIndentSpaceCount(),
             ["autoFormat"] = AppSettingsService.Load().AutoFormatLists,
             // The font's own line, as WPF lays it out (Chromium rounds the font metrics apart).
@@ -216,6 +242,19 @@ public partial class NoteEditorWindow
                 ["padding-y"] = $"{WebEditorTextTop - WebEditorInset}px"
             }
         };
+    }
+
+    /// <summary>Each font's own line height as a multiple of its size, as WPF lays it out, so
+    /// the page's line spacing matches the old editor's.</summary>
+    private static JsonObject WebFontLines(IEnumerable<string> families)
+    {
+        var map = new JsonObject();
+        foreach (var family in families.Where(name => !string.IsNullOrWhiteSpace(name)).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            try { map[family] = new FontFamily(family).LineSpacing; }
+            catch (ArgumentException) { }
+        }
+        return map;
     }
 
     private void PostWebEditorOptions()
@@ -366,6 +405,13 @@ public partial class NoteEditorWindow
                 _zoomLevel = Math.Round(_zoomLevel + Math.Sign(delta) * 0.1, 1);
                 ApplyZoom();
                 break;
+            case "fontLines" when message["families"] is JsonArray families:
+                _webEditor?.Post(new JsonObject
+                {
+                    ["type"] = "options",
+                    ["options"] = new JsonObject { ["fontLines"] = WebFontLines(families.Select(family => ScribDoc.Text(family) ?? string.Empty)) }
+                });
+                break;
             case "invalid":
                 CrashLog.Append("WebEditorContent", new InvalidDataException(ScribDoc.Text(message["error"]) ?? "Invalid editor content."));
                 break;
@@ -485,10 +531,7 @@ public partial class NoteEditorWindow
     private FlowDocument WebEditorFlowDocument()
     {
         FlushWebEditor();
-        var flow = ScribDocFlowBuilder.Build(ScribDoc.Parse(_webEditor?.Mirror?.Content));
-        flow.FontFamily = ContentTextBox.FontFamily;
-        flow.FontSize = ContentTextBox.FontSize;
-        return flow;
+        return ScribDocFlowBuilder.Build(ScribDoc.Parse(_webEditor?.Mirror?.Content), ContentTextBox.FontFamily, ContentTextBox.FontSize, _lineSpacingMultiplier);
     }
 
     private string WebEditorExportText()

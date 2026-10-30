@@ -6884,7 +6884,7 @@ namespace Scriblucent
         private FlowDocument? CreatePdfContentDocument(NoteDocument exportNote)
         {
             return ScribDoc.IsScribDoc(exportNote)
-                ? ScribDocFlowBuilder.Build(ScribDoc.Parse(exportNote.Content))
+                ? ScribDocFlowBuilder.Build(ScribDoc.Parse(exportNote.Content), CreateEditorFontFamily(exportNote.FontFamily), exportNote.FontSize, _lineSpacingMultiplier)
                 : LoadFlowDocumentFromStoredContent(exportNote.Content);
         }
 
@@ -7424,6 +7424,17 @@ namespace Scriblucent
                 return;
             }
 
+            if (UsesWebEditor)
+            {
+                // As in the page: only a change with nothing selected is the note's spacing,
+                // which paragraphs without their own follow.
+                var multiplier = NormalizeLineSpacingMultiplier(spacing);
+                if (WebStateFlag("empty"))
+                    _lineSpacingMultiplier = multiplier;
+                TryWebEditorCommand("lineSpacing", new System.Text.Json.Nodes.JsonObject { ["value"] = multiplier });
+                return;
+            }
+
             _lineSpacingMultiplier = NormalizeLineSpacingMultiplier(spacing);
             _isApplyingTypography = true;
             try
@@ -7460,6 +7471,15 @@ namespace Scriblucent
 
             var previousIndentSize = _indentSize;
             _indentSize = NormalizeIndentSize(indentSize);
+            if (UsesWebEditor)
+            {
+                // Paragraph indents keep their level; the gutter and Tab follow the new size.
+                PostWebEditorOptions();
+                TryWebEditorCommand("rescaleIndent", new System.Text.Json.Nodes.JsonObject { ["from"] = previousIndentSize, ["to"] = _indentSize });
+                MarkEditorContentChanged();
+                UpdateEditedIndicator();
+                return;
+            }
             RunListEdit(() => ListEditor.ChangeIndentStep(previousIndentSize));
             MarkEditorContentChanged();
             UpdateEditedIndicator();

@@ -1,5 +1,6 @@
 import { Extension, type Editor } from '@tiptap/core';
 import { WordFontSizes, indentTabCount, noteOptions, sizeOf } from './options';
+import { indentBlocks, wholeBlocksSelected } from './paragraphs';
 
 /** Next size in Word's list above or below the current one, clamped to its ends. */
 export function steppedFontSize(current: number, direction: 1 | -1): number {
@@ -20,14 +21,24 @@ export function clearFormatting(editor: Editor) {
   return editor.chain().focus().unsetAllMarks().unsetTextAlign().run();
 }
 
-/** Tab at the caret inserts the note's indent as tab characters; Shift+Tab removes them. */
+/**
+ * Tab, as the old editor handled it outside lists and tables: whole paragraphs selected are
+ * indented a level; otherwise the caret or the partly selected text becomes the note's indent in
+ * tab characters.
+ */
 function insertIndent(editor: Editor): boolean {
+  if (wholeBlocksSelected(editor.state)) return indentBlocks(editor, 1) || true;
   return editor.commands.insertContent('\t'.repeat(indentTabCount()));
 }
 
+/** Shift+Tab: tabs (or one indent's worth of spaces) before the caret go first; otherwise the
+ * paragraphs move out a level. */
 function removeIndentBeforeCaret(editor: Editor): boolean {
   const { $from, empty } = editor.state.selection;
-  if (!empty) return true;
+  if (!empty) {
+    indentBlocks(editor, -1);
+    return true;
+  }
   const before = $from.parent.textBetween(0, $from.parentOffset, undefined, '￼');
   let count = 0;
   while (count < indentTabCount() && before[before.length - 1 - count] === '\t') count++;
@@ -36,6 +47,7 @@ function removeIndentBeforeCaret(editor: Editor): boolean {
     while (count < spaces && before[before.length - 1 - count] === ' ') count++;
   }
   if (count > 0) editor.commands.deleteRange({ from: $from.pos - count, to: $from.pos });
+  else indentBlocks(editor, -1);
   return true;
 }
 

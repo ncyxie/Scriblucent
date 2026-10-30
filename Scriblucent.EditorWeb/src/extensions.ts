@@ -9,7 +9,8 @@ import { Strike } from '@tiptap/extension-strike';
 import { HardBreak } from '@tiptap/extension-hard-break';
 import { Link } from '@tiptap/extension-link';
 import { BulletList, ListItem, OrderedList, TaskItem, TaskList } from '@tiptap/extension-list';
-import { TableKit } from '@tiptap/extension-table';
+import { Table, TableKit } from '@tiptap/extension-table';
+import { Plugin, type Transaction } from '@tiptap/pm/state';
 import { Color, FontSize, TextStyle } from '@tiptap/extension-text-style';
 import { Highlight } from '@tiptap/extension-highlight';
 import { Subscript } from '@tiptap/extension-subscript';
@@ -18,6 +19,9 @@ import { TextAlign } from '@tiptap/extension-text-align';
 import { Dropcursor, Gapcursor, UndoRedo } from '@tiptap/extensions';
 import { NoteFontFamily, NoteFormat, NoteImage } from './schema';
 import { NoteKeymap } from './keymap';
+import { patchingBlockView } from './blockView';
+import { sameStructure } from './paragraphs';
+import { FormattingUndoSteps } from './undoSteps';
 
 /**
  * Keeps only the listed shortcuts of an extension. The editor's keys follow the RichTextBox
@@ -33,13 +37,33 @@ function onlyShortcuts<T extends AnyExtension>(extension: T, keep: string[]): T 
   }) as unknown as T;
 }
 
+/**
+ * Tables that skip prosemirror-tables' repair pass after a change of block attributes only
+ * (spacing, indent, alignment across the whole note, and its undo): such a change cannot break a
+ * table, and on a long note the pass, which visits every changed block, costs more than the
+ * change itself.
+ */
+const NoteTable = Table.extend({
+  addProseMirrorPlugins() {
+    return (this.parent?.() ?? []).map(plugin => {
+      const append = plugin.spec.appendTransaction;
+      if (!append) return plugin;
+      return new Plugin({
+        ...plugin.spec,
+        appendTransaction: (transactions: readonly Transaction[], oldState, newState) =>
+          sameStructure(oldState.doc, newState.doc) ? null : append.call(plugin, transactions, oldState, newState),
+      });
+    });
+  },
+});
+
 /** Typing within this long stays one undo step, like a typing run in the old editor. */
 const UndoGroupMs = 1500;
 
 export function noteExtensions(): AnyExtension[] {
   return [
     Document,
-    onlyShortcuts(Paragraph, []),
+    onlyShortcuts(Paragraph, []).extend({ addNodeView: () => patchingBlockView }),
     Text,
     onlyShortcuts(Bold, ['Mod-b', 'Mod-B']),
     onlyShortcuts(Italic, ['Mod-i', 'Mod-I']),
@@ -52,7 +76,8 @@ export function noteExtensions(): AnyExtension[] {
     ListItem,
     onlyShortcuts(TaskList, []),
     TaskItem.configure({ nested: true }),
-    TableKit.configure({ table: { resizable: true } }),
+    NoteTable.configure({ resizable: true }),
+    TableKit.configure({ table: false }),
     TextStyle,
     NoteFontFamily,
     FontSize,
@@ -64,6 +89,7 @@ export function noteExtensions(): AnyExtension[] {
     Dropcursor,
     Gapcursor,
     UndoRedo.configure({ newGroupDelay: UndoGroupMs }),
+    FormattingUndoSteps,
     NoteFormat,
     NoteImage,
     NoteKeymap,

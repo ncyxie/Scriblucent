@@ -10,6 +10,10 @@
   --note-zoom: 1;
   --padding-x: 18px;
   --padding-y: 10px;
+  /* The note's line spacing; a paragraph with its own sets --lh on itself. */
+  --lh: 1;
+  /* WPF's default tab stop: four times the note's font size. */
+  --tab: calc(4 * var(--note-size, 14px));
 }
 
 html, body {
@@ -34,7 +38,8 @@ html, body {
   outline: none;
   font-family: var(--note-font);
   font-size: var(--note-size);
-  line-height: var(--note-line, normal);
+  line-height: calc(var(--lh) * var(--note-line, 1.2207));
+  tab-size: var(--tab);
   white-space: pre-wrap;
   overflow-wrap: break-word;
   caret-color: var(--foreground);
@@ -48,7 +53,7 @@ html, body {
   min-width: 100%;
 }
 
-.note-surface p { margin: 0; }
+.note-surface p { margin: 0; line-height: calc(var(--lh) * var(--note-line, 1.2207)); }
 .note-surface ::selection { background: var(--selection); }
 
 .note-surface a { color: var(--link); text-decoration: none; cursor: text; }

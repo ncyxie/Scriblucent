@@ -1,9 +1,9 @@
 import { Editor, type JSONContent } from '@tiptap/core';
-import { closeHistory } from '@tiptap/pm/history';
 import { compact } from './compact';
 import { noteExtensions } from './extensions';
 import { clearFormatting, currentFontSize, setFontSize, steppedFontSize } from './keymap';
-import { noteOptions, type EditorOptions } from './options';
+import { noteOptions, onFontLineRequest, setFontLines, type EditorOptions } from './options';
+import { FormattingStep, indentBlocks, rescaleIndents, setLineSpacing, withNoteLineSpacing } from './paragraphs';
 import { perf } from './perf';
 import { toolbarState } from './state';
 import { ImageSlot, clipboardText, countDocument } from './text';
@@ -54,6 +54,7 @@ function createEditor(doc: JSONContent | undefined): Editor {
       clipboardTextSerializer: slice => clipboardText(slice.content),
       transformPastedText: text => text.split(ImageSlot).join(' '),
       transformPastedHTML: html => html.split(ImageSlot).join(' '),
+      transformPasted: slice => withNoteLineSpacing(slice),
     },
     extensions: noteExtensions(),
     onTransaction: ({ transaction }) => {
@@ -111,7 +112,9 @@ function queueSelectionState() {
 }
 
 function applyOptions(options: EditorOptions) {
-  Object.assign(noteOptions, Object.fromEntries(Object.entries(options).filter(([key, value]) => key !== 'theme' && value !== undefined && value !== null)));
+  Object.assign(noteOptions, Object.fromEntries(Object.entries(options)
+    .filter(([key, value]) => key !== 'theme' && key !== 'fontLines' && value !== undefined && value !== null)));
+  if (options.fontLines) setFontLines(options.fontLines);
   const root = document.documentElement.style;
   for (const [name, value] of Object.entries(options.theme ?? {})) root.setProperty(`--${name}`, value);
   root.setProperty('--note-font', `"${noteOptions.fontFamily}", "Segoe UI Symbol", sans-serif`);
@@ -119,22 +122,22 @@ function applyOptions(options: EditorOptions) {
   root.setProperty('--note-line', String(noteOptions.lineSpacing));
   root.setProperty('--note-zoom', String(noteOptions.zoom));
   root.setProperty('--indent', `${Math.max(24, noteOptions.indentSize)}px`);
+  root.setProperty('--lh', String(noteOptions.lineSpacingMultiplier));
   document.body.classList.toggle('no-wrap', noteOptions.wordWrap === false);
   document.body.classList.toggle('reduced-motion', noteOptions.reducedMotion === true);
   if (editor) scheduleCounts();
 }
 
-/** Formatting is its own undo step, as in the old editor: it never merges with typing. */
+/** Formatting from the toolbar; it is its own undo step (undoSteps.ts). */
 function formatting() {
-  return editor.chain().command(({ tr }) => { closeHistory(tr); return true; }).focus();
+  return editor.chain().focus();
 }
 
 /** Replaces the whole note as one undoable step (history restore, opening a file, clearing). */
 function replaceDocument(doc: JSONContent | null) {
   const content = doc ? editor.schema.nodeFromJSON(doc).content : editor.schema.topNodeType.createAndFill()!.content;
   const tr = editor.state.tr.replaceWith(0, editor.state.doc.content.size, content);
-  closeHistory(tr);
-  editor.view.dispatch(tr.scrollIntoView());
+  editor.view.dispatch(tr.setMeta(FormattingStep, true).scrollIntoView());
   editor.commands.focus('start');
 }
 
@@ -158,6 +161,9 @@ function runCommand(name: string, args: Record<string, unknown>) {
     case 'color': value ? formatting().setColor(value).run() : formatting().unsetColor().run(); break;
     case 'highlight': value ? formatting().setHighlight({ color: value }).run() : formatting().unsetHighlight().run(); break;
     case 'clearFormatting': clearFormatting(editor); break;
+    case 'lineSpacing': setLineSpacing(editor, Number(args.value) || 1); editor.commands.focus(); break;
+    case 'indent': indentBlocks(editor, Number(args.direction) < 0 ? -1 : 1); editor.commands.focus(); break;
+    case 'rescaleIndent': rescaleIndents(editor, Number(args.from), Number(args.to)); break;
     case 'insertText': editor.chain().focus().insertContent(String(args.text ?? '')).run(); break;
     case 'replaceDocument': replaceDocument((args.doc as JSONContent | undefined) ?? null); break;
     case 'deleteSelection': editor.chain().focus().deleteSelection().run(); break;
@@ -259,6 +265,7 @@ document.addEventListener('click', event => {
   post({ type: 'link', href: link.getAttribute('href') });
 }, true);
 
+onFontLineRequest(families => post({ type: 'fontLines', families }));
 editor = createEditor(undefined);
 // For probes and diagnostics (DevTools in Debug builds).
 Object.assign(window, { scriblucent: { editor: () => editor, perf } });

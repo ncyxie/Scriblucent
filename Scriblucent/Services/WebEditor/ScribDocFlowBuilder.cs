@@ -14,13 +14,69 @@ namespace Scriblucent.Services.WebEditor;
 /// </summary>
 internal static class ScribDocFlowBuilder
 {
-    internal static FlowDocument Build(JsonObject doc)
+    internal static FlowDocument Build(JsonObject doc) => Build(doc, null, 0);
+
+    /// <summary>With the note's font, paragraphs get the WPF line height the old editor gave
+    /// them: their own spacing, or the note's for those without one (as the page shows them),
+    /// × the largest run size × that run font's own line.</summary>
+    internal static FlowDocument Build(JsonObject doc, FontFamily? family, double size, double noteLineSpacing = 1)
     {
         var document = new FlowDocument();
+        if (family is not null) document.FontFamily = family;
+        if (size > 0) document.FontSize = size;
         AddBlocks(document.Blocks, doc["content"] as JsonArray);
         if (document.Blocks.Count == 0)
             document.Blocks.Add(new Paragraph());
+        ApplyLineSpacing(document.Blocks, size > 0 ? family : null, size, noteLineSpacing);
         return document;
+    }
+
+    /// <summary>Without the note's font (card previews) the spacing is only cleared away.</summary>
+    private static void ApplyLineSpacing(BlockCollection blocks, FontFamily? family, double size, double noteLineSpacing)
+    {
+        foreach (var block in blocks)
+        {
+            switch (block)
+            {
+                case Paragraph paragraph:
+                    var own = paragraph.Tag as double?;
+                    paragraph.Tag = null;
+                    // Single spacing without a value of its own is WPF's natural line.
+                    if (family is null || own is null && Math.Abs(noteLineSpacing - 1) < 0.001)
+                        break;
+                    var multiplier = own ?? noteLineSpacing;
+                    var line = 0d;
+                    foreach (var run in Runs(paragraph.Inlines))
+                    {
+                        var runSize = run.ReadLocalValue(TextElement.FontSizeProperty) is double local ? local : size;
+                        var runFamily = run.ReadLocalValue(TextElement.FontFamilyProperty) as FontFamily ?? family;
+                        line = Math.Max(line, runSize * runFamily.LineSpacing);
+                    }
+                    if (line <= 0) line = size * family.LineSpacing;
+                    paragraph.LineStackingStrategy = LineStackingStrategy.MaxHeight;
+                    paragraph.LineHeight = Math.Max(1, line * multiplier);
+                    break;
+                case List list:
+                    foreach (var item in list.ListItems) ApplyLineSpacing(item.Blocks, family, size, noteLineSpacing);
+                    break;
+                case Table table:
+                    foreach (var cell in table.RowGroups.SelectMany(group => group.Rows).SelectMany(row => row.Cells))
+                        ApplyLineSpacing(cell.Blocks, family, size, noteLineSpacing);
+                    break;
+            }
+        }
+    }
+
+    private static IEnumerable<Inline> Runs(InlineCollection inlines)
+    {
+        foreach (var inline in inlines)
+        {
+            if (inline is Span span)
+            {
+                foreach (var child in Runs(span.Inlines)) yield return child;
+            }
+            yield return inline;
+        }
     }
 
     private static IEnumerable<JsonObject> Children(JsonNode? node)
@@ -56,6 +112,9 @@ internal static class ScribDocFlowBuilder
             paragraph.Margin = new Thickness(paragraph.Margin.Left, ScribDoc.Number(attrs?["spaceBefore"]) ?? 0, 0, ScribDoc.Number(attrs?["spaceAfter"]) ?? 0);
         if (ScribDoc.Number(attrs?["firstLineIndent"]) is { } firstLine)
             paragraph.TextIndent = firstLine;
+        // Resolved into a line height once the note's font is known (Build with a font).
+        if (ScribDoc.Number(attrs?["lineHeight"]) is { } lineHeight && lineHeight > 0)
+            paragraph.Tag = lineHeight;
         paragraph.TextAlignment = ScribDoc.Text(attrs?["textAlign"]) switch
         {
             "center" => TextAlignment.Center,

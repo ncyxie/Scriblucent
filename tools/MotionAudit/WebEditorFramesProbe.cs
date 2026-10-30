@@ -73,6 +73,51 @@ internal static partial class Program
                     + (scroll.Count > 0 ? $", wheel-to-scroll {scroll.Average():F1} ms avg, {scroll.Max():F1} max" : ""));
             }
 
+            // SCRIBLUCENT_PROBE_JS=<file>: diagnostic expressions, one per line, run and printed.
+            if (Environment.GetEnvironmentVariable("SCRIBLUCENT_PROBE_JS") is { Length: > 0 } scriptFile)
+            {
+                var profile = Environment.GetEnvironmentVariable("SCRIBLUCENT_PROBE_PROFILE") == "1";
+                if (profile)
+                {
+                    Cdp("Profiler.enable", "{}");
+                    Cdp("Profiler.setSamplingInterval", "{\"interval\":100}");
+                }
+                foreach (var expression in File.ReadAllLines(scriptFile).Where(line => line.Trim().Length > 0))
+                {
+                    if (profile) Cdp("Profiler.start", "{}");
+                    Line($"js: {Wait(core.ExecuteScriptAsync(expression))}");
+                    if (profile)
+                    {
+                        // Self and inclusive time per function, from the sampled CPU profile
+                        // (recursive frames counted once).
+                        var result = JsonNode.Parse(Cdp("Profiler.stop", "{}"))!["profile"]!;
+                        var nodes = result["nodes"]!.AsArray().Select(node => node!.AsObject()).ToList();
+                        var samples = result["samples"]!.AsArray().Select(sample => sample!.GetValue<int>()).ToList();
+                        var msPerHit = result["timeDeltas"]!.AsArray().Sum(delta => delta!.GetValue<double>()) / 1000.0 / Math.Max(1, samples.Count);
+                        var byId = nodes.ToDictionary(node => node["id"]!.GetValue<int>());
+                        var parent = new Dictionary<int, int>();
+                        foreach (var node in nodes)
+                            foreach (var child in (node["children"] as JsonArray) ?? [])
+                                parent[child!.GetValue<int>()] = node["id"]!.GetValue<int>();
+                        string Name(int id) { var frame = byId[id]["callFrame"]!; return $"{frame["functionName"]} {Path.GetFileName(frame["url"]!.GetValue<string>())}:{frame["lineNumber"]}"; }
+                        var self = new Dictionary<string, int>();
+                        var inclusive = new Dictionary<string, int>();
+                        foreach (var sample in samples)
+                        {
+                            self[Name(sample)] = self.GetValueOrDefault(Name(sample)) + 1;
+                            var seen = new HashSet<string>();
+                            for (int? id = sample; id is { } current; id = parent.TryGetValue(current, out var up) ? up : null)
+                                if (seen.Add(Name(current))) inclusive[Name(current)] = inclusive.GetValueOrDefault(Name(current)) + 1;
+                        }
+                        foreach (var (name, hits) in inclusive.OrderByDescending(pair => pair.Value).Take(40))
+                            Line($"  incl {hits * msPerHit,7:F1} ms  self {self.GetValueOrDefault(name) * msPerHit,7:F1} ms  {name}");
+                    }
+                    Pump(800);
+                }
+                File.WriteAllLines(Path.Combine(_output, "web-editor-frames.txt"), report);
+                return;
+            }
+
             Scenario("select all", () => Key("a", "KeyA", 65, modifiers: 2), 800);
             Scenario("collapse (click)", () =>
             {
@@ -96,6 +141,20 @@ internal static partial class Program
             }, 600);
             Scenario("select all, type over it", () => { Key("a", "KeyA", 65, modifiers: 2); Pump(200); Key("y", "KeyY", 89, text: "y"); }, 800);
             Scenario("undo", () => Key("z", "KeyZ", 90, modifiers: 2), 1500);
+            void Command(string name, JsonObject args) => surface.Post(new JsonObject { ["type"] = "command", ["name"] = name, ["args"] = args });
+            Scenario("collapse (click)", () =>
+            {
+                Cdp("Input.dispatchMouseEvent", "{\"type\":\"mousePressed\",\"x\":300,\"y\":60,\"button\":\"left\",\"clickCount\":1}");
+                Cdp("Input.dispatchMouseEvent", "{\"type\":\"mouseReleased\",\"x\":300,\"y\":60,\"button\":\"left\",\"clickCount\":1}");
+            }, 600);
+            Scenario("whole-note line spacing 2.0", () => Command("lineSpacing", new JsonObject { ["value"] = 2.0 }), 1500);
+            Scenario("whole-note line spacing 1.0", () => Command("lineSpacing", new JsonObject { ["value"] = 1.0 }), 1500);
+            Scenario("indent all, then rescale 48 -> 24", () =>
+            {
+                Key("a", "KeyA", 65, modifiers: 2); Pump(200);
+                Key("Tab", "Tab", 9); Pump(800);
+                Command("rescaleIndent", new JsonObject { ["from"] = 48, ["to"] = 24 });
+            }, 1500);
             var flushClock = System.Diagnostics.Stopwatch.StartNew();
             var snapshot = Wait(surface.FlushAsync());
             Line($"flush (save snapshot): {flushClock.ElapsedMilliseconds} ms, {snapshot.Content.Length} JSON characters, version {snapshot.Version}");
@@ -116,7 +175,9 @@ internal static partial class Program
         }
         JsonObject Para(params JsonNode[] content) => new() { ["type"] = "paragraph", ["content"] = new JsonArray(content) };
         var blocks = new List<JsonNode>();
-        for (var i = 0; i < 1000; i++)
+        // SCRIBLUCENT_PROBE_PARAGRAPHS=10000 gives the 1M-character note.
+        var count = int.TryParse(Environment.GetEnvironmentVariable("SCRIBLUCENT_PROBE_PARAGRAPHS"), out var requested) ? requested : 1000;
+        for (var i = 0; i < count; i++)
         {
             if (!rich) { blocks.Add(Para(Text(Sentence(i, 14)))); continue; }
             if (i % 40 == 10)

@@ -139,6 +139,82 @@ internal static partial class Program
             Require(Js("scriblucent.editor().state.doc.textContent").Contains("Second line pasted", StringComparison.Ordinal), "Ctrl+V did not paste through the app's paste rules.");
             Pass("Ctrl+V pastes through the app");
 
+            // Line spacing from the box: with no selection, the whole note, in WPF's own line.
+            Js("scriblucent.editor().commands.setTextSelection(3)"); Pump(150);
+            var spacingBox = (ComboBox)editor.FindName("LineSpacingBox");
+            spacingBox.SelectedItem = spacingBox.Items.OfType<ComboBoxItem>().First(item => (string)item.Content == "1.5"); Pump(300);
+            var spacings = Doc()["content"]!.AsArray().Select(block => block!["attrs"]?["lineHeight"]?.GetValue<double>()).ToList();
+            Require(spacings.All(value => value == 1.5), $"Whole-note spacing did not reach every paragraph: {string.Join(",", spacings)}.");
+            var expectedLine = 1.5 * editor.ContentTextBox.FontSize * editor.ContentTextBox.FontFamily.LineSpacing;
+            var renderedLine = double.Parse(Js("parseFloat(getComputedStyle(document.querySelector('.note-surface p')).lineHeight)"), System.Globalization.CultureInfo.InvariantCulture);
+            Require(Math.Abs(renderedLine - expectedLine) < 0.05, $"1.5 spacing renders {renderedLine:0.###}px, WPF lays it out at {expectedLine:0.###}px.");
+            Key("Enter", "Enter", 13); Pump(200);
+            Require(Doc()["content"]![1]!["attrs"]?["lineHeight"]?.GetValue<double>() == 1.5, "A new paragraph did not keep the note's spacing.");
+            Key("z", "KeyZ", 90, modifiers: 2); Pump(200);
+            Call("FlushWebEditor");
+            typeof(NoteEditorWindow).GetField("_lineSpacingMultiplier", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(editor, 1.0);
+            Call("SyncWebLineSpacing");
+            Require(Field<double>("_lineSpacingMultiplier") == 1.5 && (string)((ComboBoxItem)spacingBox.SelectedItem).Content == "1.5",
+                $"The note's spacing was not read back: {Field<double>("_lineSpacingMultiplier")} from {surface.Mirror?.Content[..Math.Min(300, surface.Mirror.Content.Length)]}");
+            Pass("line spacing for the whole note, matching WPF's line, kept by new paragraphs and read back");
+
+            SelectFirstWord();
+            spacingBox.SelectedItem = spacingBox.Items.OfType<ComboBoxItem>().First(item => (string)item.Content == "2.0"); Pump(300);
+            Call("PostWebEditorOptions"); Pump(200);
+            var selectedSpacings = Doc()["content"]!.AsArray().Select(block => block!["attrs"]?["lineHeight"]?.GetValue<double>()).ToList();
+            Require(selectedSpacings[0] == 2 && selectedSpacings.Skip(1).All(value => value == 1.5),
+                $"Spacing for a selection reached other paragraphs: {string.Join(",", selectedSpacings)}.");
+            Require(Field<double>("_lineSpacingMultiplier") == 1.5 && Js("getComputedStyle(document.documentElement).getPropertyValue('--lh').trim()") == "\"1.5\"",
+                $"Spacing for a selection changed the note's own spacing: field {Field<double>("_lineSpacingMultiplier")}, page {Js("getComputedStyle(document.documentElement).getPropertyValue('--lh').trim()")}, state empty {Field<System.Text.Json.Nodes.JsonObject?>("_webToolbarState")?["empty"]}.");
+            Key("z", "KeyZ", 90, modifiers: 2); Pump(200);
+            Pass("line spacing for a selection stays on the selected paragraphs");
+
+            // A tab advances as far as in the old editor: one WPF tab stop for the note's font.
+            var wpfTab = new RichTextBox { FontFamily = editor.ContentTextBox.FontFamily, FontSize = editor.ContentTextBox.FontSize };
+            var tabParagraph = new System.Windows.Documents.Paragraph(new System.Windows.Documents.Run("\tX")) { Margin = new Thickness(0) };
+            wpfTab.Document = new System.Windows.Documents.FlowDocument(tabParagraph) { PagePadding = new Thickness(0) };
+            wpfTab.Measure(new Size(600, 200)); wpfTab.Arrange(new Rect(0, 0, 600, 200)); wpfTab.UpdateLayout();
+            var wpfAdvance = tabParagraph.ContentStart.GetPositionAtOffset(2)!.GetCharacterRect(LogicalDirection.Forward).Left
+                - tabParagraph.ContentStart.GetPositionAtOffset(1)!.GetCharacterRect(LogicalDirection.Forward).Left;
+            var pageAdvance = double.Parse(Js("""
+                (() => {
+                  const surface = document.createElement('div');
+                  surface.className = 'note-surface';
+                  surface.style.cssText = 'position:absolute;visibility:hidden;left:0;top:0;width:600px';
+                  const p = document.createElement('p');
+                  p.textContent = '\tX';
+                  surface.appendChild(p);
+                  document.body.appendChild(surface);
+                  const range = document.createRange();
+                  range.setStart(p.firstChild, 1); range.setEnd(p.firstChild, 2);
+                  const x = range.getBoundingClientRect().left - p.getBoundingClientRect().left;
+                  surface.remove();
+                  return x;
+                })()
+                """), System.Globalization.CultureInfo.InvariantCulture);
+            Console.WriteLine($"tab advance: WPF {wpfAdvance:0.##} DIP, page {pageAdvance:0.##} px");
+            Require(Math.Abs(pageAdvance - wpfAdvance) < 1, $"A tab advances {pageAdvance:0.##}px in the page and {wpfAdvance:0.##} DIP in the old editor.");
+            Pass("tab width matches the old editor");
+
+            // Tab: at the caret, tab characters; over whole paragraphs, a block indent that the
+            // indent size rescales by level.
+            Js("scriblucent.editor().commands.setTextSelection(1)"); Pump(100);
+            Key("Tab", "Tab", 9); Pump(150);
+            Require(Js("scriblucent.editor().state.doc.firstChild.textContent").Trim('"').StartsWith("\\t", StringComparison.Ordinal), "Tab at the caret did not insert a tab.");
+            Key("Tab", "Tab", 9, modifiers: 8); Pump(150);
+            Require(!Js("scriblucent.editor().state.doc.firstChild.textContent").Contains("\\t", StringComparison.Ordinal), "Shift+Tab did not remove the tab.");
+            Js("scriblucent.editor().commands.selectAll()"); Pump(100);
+            Key("Tab", "Tab", 9); Pump(150);
+            var indentBox = (ComboBox)editor.FindName("IndentSizeBox");
+            var indentStep = double.Parse(((ComboBoxItem)indentBox.SelectedItem).Tag.ToString()!, System.Globalization.CultureInfo.InvariantCulture);
+            Require(Doc()["content"]!.AsArray().All(block => block!["attrs"]?["indent"]?.GetValue<double>() == indentStep), $"Tab over whole paragraphs did not indent them: {Doc().ToJsonString()}");
+            indentBox.SelectedItem = indentBox.Items.OfType<ComboBoxItem>().First(item => Convert.ToDouble(item.Tag, System.Globalization.CultureInfo.InvariantCulture) != indentStep); Pump(300);
+            var newStep = double.Parse(((ComboBoxItem)indentBox.SelectedItem).Tag.ToString()!, System.Globalization.CultureInfo.InvariantCulture);
+            Require(Doc()["content"]![0]!["attrs"]?["indent"]?.GetValue<double>() == newStep, $"A new indent size did not keep the level: {Doc()["content"]![0]!["attrs"]?["indent"]} for {newStep}.");
+            Key("Tab", "Tab", 9, modifiers: 8); Pump(150);
+            Require(Doc()["content"]![0]!["attrs"]?["indent"] is null, "Shift+Tab over whole paragraphs did not outdent.");
+            Pass("Tab and Shift+Tab, block indent and indent-size rescale");
+
             Key("s", "KeyS", 83, modifiers: 2); Pump(600);
             Require(!session.Editor.WorkspaceDirty && ScribDocText.Plain(ScribDoc.Parse(note.Document.Content)).Contains("pasted", StringComparison.Ordinal),
                 "Ctrl+S in the page did not save the note.");

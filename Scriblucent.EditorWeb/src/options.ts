@@ -10,10 +10,14 @@ export interface EditorOptions {
   /** Spaces that make one indent step in the note font (for the word counter). */
   indentSpaceCount?: number;
   autoFormat?: boolean;
+  /** The note's line spacing, for paragraphs without their own. */
+  lineSpacingMultiplier?: number;
+  /** Each font's own line height as a multiple of its size (WPF FontFamily.LineSpacing). */
+  fontLines?: Record<string, number>;
   theme?: Record<string, string>;
 }
 
-export const noteOptions: Required<Omit<EditorOptions, 'theme'>> = {
+export const noteOptions: Required<Omit<EditorOptions, 'theme' | 'fontLines'>> = {
   fontFamily: 'Calibri',
   fontSize: 14,
   lineSpacing: 1.2207,
@@ -23,7 +27,33 @@ export const noteOptions: Required<Omit<EditorOptions, 'theme'>> = {
   indentSize: 48,
   indentSpaceCount: 4,
   autoFormat: true,
+  lineSpacingMultiplier: 1,
 };
+
+/** Font line factors known so far, and a hook that asks the app for unknown ones. */
+export const fontLines = new Map<string, number>();
+const requested = new Set<string>();
+let requestFontLines: (families: string[]) => void = () => {};
+export const onFontLineRequest = (handler: (families: string[]) => void) => { requestFontLines = handler; };
+
+/** CSS variable carrying a font's line factor; unknown fonts are asked for once. */
+export function fontLineVariable(family: string): string {
+  const key = family.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  if (!fontLines.has(family) && !requested.has(family)) {
+    requested.add(family);
+    queueMicrotask(() => requestFontLines([family]));
+  }
+  return `--fl-${key}`;
+}
+
+export function setFontLines(map: Record<string, number>) {
+  const root = document.documentElement.style;
+  for (const [family, factor] of Object.entries(map)) {
+    if (!(factor > 0)) continue;
+    fontLines.set(family, factor);
+    root.setProperty(`--fl-${family.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`, String(factor));
+  }
+}
 
 /** Word's size list: the toolbar's grow and shrink buttons step through it. */
 export const WordFontSizes = [8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72];
