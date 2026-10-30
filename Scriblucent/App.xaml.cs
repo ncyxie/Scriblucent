@@ -233,6 +233,7 @@ public partial class App : Application
                     var package = NoteFileService.ReadNotePackage(path);
                     viewModel.Document.Content = package.Content ?? string.Empty;
                     viewModel.Document.ContentFormat = package.ContentFormat;
+                    viewModel.Document.SourceContentHash = package.SourceContentHash;
                     viewModel.Document.Images = package.Images ?? new List<Models.NoteImageAttachment>();
                     if (string.IsNullOrWhiteSpace(viewModel.Document.Title) && !string.IsNullOrWhiteSpace(package.Title))
                         viewModel.Document.Title = package.Title;
@@ -241,11 +242,15 @@ public partial class App : Application
                 {
                     viewModel.Document.Content = NoteFileService.LoadEditorContentFromFile(path);
                     viewModel.Document.ContentFormat = null;
+                    viewModel.Document.SourceContentHash = Scriblucent.Services.WebEditor.NoteContentReader.Hash(viewModel.Document.Content);
+                    viewModel.Document.Images = new();
                 }
                 else
                 {
                     viewModel.Document.Content = NoteFileService.LoadEditorContentFromFile(path);
                     viewModel.Document.ContentFormat = null;
+                    viewModel.Document.SourceContentHash = Scriblucent.Services.WebEditor.NoteContentReader.Hash(viewModel.Document.Content);
+                    viewModel.Document.Images = new();
                     if (string.IsNullOrWhiteSpace(viewModel.Document.Title))
                         viewModel.Document.Title = System.IO.Path.GetFileNameWithoutExtension(path);
                 }

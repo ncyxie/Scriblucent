@@ -286,6 +286,16 @@ internal static class ScribDocFlowBuilder
     private static Color? TryColor(string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return null;
+        if (value.StartsWith("rgba(", StringComparison.OrdinalIgnoreCase) && value.EndsWith(')'))
+        {
+            var parts = value[5..^1].Split(',');
+            if (parts.Length == 4 && byte.TryParse(parts[0].Trim(), out var r) && byte.TryParse(parts[1].Trim(), out var g)
+                && byte.TryParse(parts[2].Trim(), out var b)
+                && double.TryParse(parts[3].Trim(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var alpha)
+                && double.IsFinite(alpha) && alpha is >= 0 and <= 1)
+                return Color.FromArgb((byte)Math.Round(alpha * 255), r, g, b);
+            return null;
+        }
         try { return (Color)ColorConverter.ConvertFromString(value); }
         catch (FormatException) { return null; }
     }

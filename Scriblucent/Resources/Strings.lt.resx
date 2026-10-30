@@ -1472,6 +1472,13 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="WebEditorStartFailed" xml:space="preserve">
     <value>Redaktoriaus nepavyko paleisti, todėl užrašas rodomas tik skaitymui. Atidarykite jį iš naujo, kad galėtumėte redaguoti.</value>
   </data>
+  <data name="WebEditorUnsupportedReplacement" xml:space="preserve">
+    <value>Šio turinio čia atkurti neprarandant formatavimo nepavyks. Atidarykite jį kaip atskirą užrašą. Dabartinis užrašas nepakeistas.</value>
+  </data>
+  <data name="WebEditorContentUnreadable" xml:space="preserve"><value>Šio užrašo nepavyko saugiai perskaityti. Išsaugotas turinys nepakeistas.</value></data>
+  <data name="WebEditorStillOpening" xml:space="preserve"><value>Užrašas dar atidaromas. Netrukus bandykite dar kartą.</value></data>
+  <data name="WebEditorSnapshotUnavailable" xml:space="preserve"><value>Redaktorius neatsakė. Išsaugotas užrašas nepakeistas. Bandykite išsaugoti dar kartą.</value></data>
+  <data name="WebEditorContentUnsupported" xml:space="preserve"><value>Ši versija nepalaiko šio turinio formato. Išsaugotas užrašas nepakeistas.</value></data>
   <data name="LinkOpen" xml:space="preserve">
     <value>Atidaryti nuorodą</value>
   </data>

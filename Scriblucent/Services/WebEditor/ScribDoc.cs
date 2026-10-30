@@ -32,6 +32,80 @@ internal static class ScribDoc
         }
     }
 
+    /// <summary>Editing must distinguish a damaged document from an intentionally empty one.
+    /// The page additionally validates the exact schema before accepting a load or replacement.</summary>
+    internal static bool TryParse(string? content, out JsonObject? document)
+    {
+        document = null;
+        try
+        {
+            if (JsonNode.Parse(content ?? "") is not JsonObject doc || Text(doc["type"]) != "doc"
+                || doc["content"] is not JsonArray { Count: > 0 } || !ValidNode(doc, 0)) return false;
+            document = doc;
+            return true;
+        }
+        catch (Exception error) when (error is JsonException or InvalidOperationException or ArgumentException) { return false; }
+    }
+
+    private static bool ValidNode(JsonObject node, int depth)
+    {
+        if (depth > 64 || Text(node["type"]) is not { } type || !NodeTypes.Contains(type)) return false;
+        if (node.Any(pair => pair.Key is not ("type" or "attrs" or "content" or "marks" or "text"))) return false;
+        if (type == "text" && (Text(node["text"]) is not { Length: > 0 } || node.ContainsKey("content"))) return false;
+        if (type != "text" && node.ContainsKey("text")) return false;
+        if (node["attrs"] is not null and not JsonObject) return false;
+        if (node["attrs"] is JsonObject attrs && !KnownAttributes(type, attrs, false)) return false;
+        if (node["marks"] is { } marks)
+        {
+            if (marks is not JsonArray array || array.Any(mark => mark is not JsonObject obj
+                || Text(obj["type"]) is not { } name || !MarkTypes.Contains(name) || obj["attrs"] is not null and not JsonObject
+                || obj.Any(pair => pair.Key is not ("type" or "attrs"))
+                || obj["attrs"] is JsonObject markAttrs && !KnownAttributes(name, markAttrs, true))) return false;
+            if (array.Count > 0 && type is not ("text" or "hardBreak" or "image")) return false;
+        }
+        if (node["content"] is { } children && (children is not JsonArray list
+            || list.Any(child => child is not JsonObject obj || !ValidNode(obj, depth + 1)))) return false;
+        var content = node["content"] as JsonArray ?? [];
+        bool All(params string[] names) => content.All(child => names.Contains(Text(child?["type"])));
+        bool Blocks() => content.All(child => BlockTypes.Contains(Text(child?["type"]) ?? ""));
+        return type switch
+        {
+            "doc" or "blockquote" or "tableCell" or "tableHeader" => content.Count > 0 && Blocks(),
+            "paragraph" or "heading" => All("text", "hardBreak", "image"),
+            "codeBlock" => All("text") && content.All(child => child?["marks"] is not JsonArray { Count: > 0 }),
+            "bulletList" or "orderedList" => content.Count > 0 && All("listItem"),
+            "taskList" => content.Count > 0 && All("taskItem"),
+            "listItem" or "taskItem" => content.Count > 0 && Text(content[0]?["type"]) == "paragraph" && Blocks(),
+            "table" => content.Count > 0 && All("tableRow"),
+            "tableRow" => content.Count > 0 && All("tableCell", "tableHeader"),
+            _ => content.Count == 0
+        };
+    }
+
+    private static bool KnownAttributes(string type, JsonObject attributes, bool mark)
+    {
+        var allowed = (mark ? type switch
+        {
+            "textStyle" => "fontFamily fontSize color", "highlight" => "color", "link" => "href target rel class", _ => ""
+        } : type switch
+        {
+            "paragraph" => "lineHeight indent firstLineIndent spaceBefore spaceAfter textAlign",
+            "heading" => "level lineHeight indent firstLineIndent spaceBefore spaceAfter textAlign",
+            "orderedList" => "start type listStyle explicitStyle indent listId continuesFrom",
+            "bulletList" or "taskList" => "listStyle explicitStyle indent",
+            "taskItem" => "checked", "codeBlock" => "language",
+            "tableCell" or "tableHeader" => "colspan rowspan colwidth align",
+            "image" => "mediaId src width height lockAspect wrap side offsetX offsetY zIndex caption",
+            _ => ""
+        }).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return attributes.All(pair => allowed.Contains(pair.Key));
+    }
+
+    private static readonly HashSet<string> NodeTypes = ["doc", "paragraph", "text", "hardBreak", "heading", "blockquote", "codeBlock", "horizontalRule",
+        "bulletList", "orderedList", "taskList", "listItem", "taskItem", "table", "tableRow", "tableCell", "tableHeader", "image"];
+    private static readonly HashSet<string> MarkTypes = ["bold", "italic", "underline", "strike", "subscript", "superscript", "textStyle", "highlight", "link", "code"];
+    private static readonly HashSet<string> BlockTypes = ["paragraph", "heading", "blockquote", "codeBlock", "horizontalRule", "bulletList", "orderedList", "taskList", "table"];
+
     internal static string Serialize(JsonNode doc) => Canonicalize(doc)?.ToJsonString() ?? "null";
 
     /// <summary>A copy with every object's keys in ordinal order (arrays keep their order).</summary>
@@ -55,7 +129,13 @@ internal static class ScribDoc
 
     // Tolerant readers: a damaged or hand-edited document reads a wrong-typed value as missing.
     internal static double? Number(JsonNode? value)
-        => value is JsonValue json && json.TryGetValue<double>(out var number) && double.IsFinite(number) ? number : null;
+    {
+        if (value is not JsonValue json) return null;
+        if (json.TryGetValue<double>(out var number)) return double.IsFinite(number) ? number : null;
+        if (json.TryGetValue<int>(out var integer)) return integer;
+        if (json.TryGetValue<long>(out var large)) return large;
+        return null;
+    }
     internal static int? Integer(JsonNode? value) => Number(value) is { } number ? (int)Math.Clamp(number, int.MinValue, int.MaxValue) : null;
     internal static bool? Flag(JsonNode? value) => value is JsonValue json && json.TryGetValue<bool>(out var flag) ? flag : null;
     internal static string? Text(JsonNode? value) => value is JsonValue json && json.TryGetValue<string>(out var text) ? text : null;

@@ -1,5 +1,6 @@
 import { Editor, type JSONContent } from '@tiptap/core';
 import { compact } from './compact';
+import { validatedDocument } from './documentValidation';
 import { NoteRuleSettings, noteExtensions } from './extensions';
 import { clearFormatting, currentFontSize, setFontSize, steppedFontSize } from './keymap';
 import { noteOptions, onFontLineRequest, setFontLines, type EditorOptions } from './options';
@@ -178,7 +179,7 @@ function formatting() {
 
 /** Replaces the whole note as one undoable step (history restore, opening a file, clearing). */
 function replaceDocument(doc: JSONContent | null) {
-  const content = doc ? editor.schema.nodeFromJSON(doc).content : editor.schema.topNodeType.createAndFill()!.content;
+  const content = doc ? validatedDocument(editor.schema, doc).content : editor.schema.topNodeType.createAndFill()!.content;
   const tr = editor.state.tr.replaceWith(0, editor.state.doc.content.size, content);
   editor.view.dispatch(tr.setMeta(FormattingStep, true).scrollIntoView());
   editor.commands.focus('start');
@@ -257,8 +258,10 @@ function contextMenuAt(x: number, y: number, pos?: number) {
 
 webview?.addEventListener('message', event => {
   const message = event.data as HostMessage;
+  try {
   switch (message.type) {
     case 'load':
+      validatedDocument(editor.schema, message.doc);
       // A fresh editor per document: a clean undo history and version baseline.
       editor?.destroy();
       applyOptions(message.options);
@@ -317,6 +320,9 @@ webview?.addEventListener('message', event => {
     case 'spellResults':
       applySpelling(editor, message);
       break;
+  }
+  } catch (error) {
+    post({ type: 'invalid', error: String(error), ...('id' in message ? { replyTo: message.id } : {}) });
   }
 });
 

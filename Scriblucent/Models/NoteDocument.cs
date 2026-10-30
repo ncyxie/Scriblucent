@@ -10,6 +10,9 @@ public class NoteDocument
     /// XamlPackage or RTF, or plain text), <c>scribdoc/1</c> for the web editor's JSON.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? ContentFormat { get; set; }
+    /// <summary>Original imported content fingerprint, retained through format migration.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? SourceContentHash { get; set; }
     /// <summary>Legacy cached excerpt. Current saves store the versioned <see cref="CardPreview"/> instead.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? SearchablePreview { get; set; }

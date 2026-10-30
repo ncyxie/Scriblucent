@@ -26,10 +26,15 @@ public partial class NoteEditorWindow
 {
     private const int WebEditorFlushTimeoutMs = 1000;
     private WebEditorSurface? _webEditor;
-    // A legacy plain-text note shown in the web editor stays stored as it was until it is edited.
+    // A converted legacy note shown in the web editor stays stored as it was until it is edited.
     private bool _webDocumentWasLegacy;
+    private string? _webContentBaseline;
+    private bool _protectedWebContent;
+    private string? _readOnlyContentMessage;
+    private JsonObject? _pendingReadOnlyDocument;
     private bool _isFlushingWebEditor;
     private bool _isWebEditorLoading;
+    private Task? _webEditorLoad;
     // Started at the end of LoadFromDocument, once the note's font, size and wrap are applied.
     private JsonObject? _pendingWebDocument;
     private (int Words, int Characters, int Lines) _webCounts = (0, 0, 1);
@@ -38,6 +43,8 @@ public partial class NoteEditorWindow
 
     internal bool UsesWebEditor => _webEditor is not null;
     internal WebEditorSurface? WebEditor => _webEditor;
+    internal bool WebEditorDocumentReady => !_isWebEditorLoading && _pendingWebDocument is null
+        && _webEditor is { IsReady: true, Mirror: not null };
 
     /// <summary>The setting, unless SCRIBLUCENT_WEB_EDITOR forces it ("1" on, "0" off: probes of
     /// the RichTextBox editor keep testing that editor).</summary>
@@ -49,36 +56,34 @@ public partial class NoteEditorWindow
     };
 
     /// <summary>The note as a web editor document, or null when only the RichTextBox can show
-    /// it without loss (rich RichTextBox content until the converter lands).</summary>
+    /// it without loss.</summary>
     internal static JsonObject? WebEditorDocumentFor(NoteDocument document)
-    {
-        if (ScribDoc.IsScribDoc(document)) return ScribDoc.Parse(document.Content);
-        var content = document.Content ?? string.Empty;
-        if (content.Length == 0) return ScribDoc.Empty();
-        return IsRichTextBoxEncoded(content) ? null : ScribDoc.FromPlainText(content);
-    }
-
-    /// <summary>The same test <see cref="LoadFromDocument"/> uses: Base64 of RTF or a XamlPackage.</summary>
-    private static bool IsRichTextBoxEncoded(string content)
-    {
-        try
-        {
-            var bytes = Convert.FromBase64String(content);
-            return bytes.Length >= 5 && (System.Text.Encoding.ASCII.GetString(bytes, 0, 5).StartsWith("{\\rtf", StringComparison.Ordinal)
-                || bytes[0] == 0x50 && bytes[1] == 0x4B);
-        }
-        catch (FormatException)
-        {
-            return false;
-        }
-    }
+        => NoteContentReader.Read(document).Document;
 
     /// <summary>Shows the note in the web editor when it is enabled and can show this note.
     /// Returns false to keep the RichTextBox path.</summary>
     private bool TryBeginWebEditorLoad(NoteDocument document)
     {
-        if (!WebEditorRequested || !WebEditorHost.IsRuntimeAvailable() || WebEditorDocumentFor(document) is not { } doc)
-            return false;
+        _protectedWebContent = false;
+        _readOnlyContentMessage = null;
+        _webContentBaseline = null;
+        // Leave ordinary legacy notes on their old path when the web editor is disabled.
+        if (!WebEditorRequested && string.IsNullOrEmpty(document.ContentFormat)) return false;
+        var result = NoteContentReader.Read(document);
+        if (result.Status == NoteContentStatus.NeedsLegacyEditor && string.IsNullOrEmpty(document.ContentFormat)) return false;
+        var doc = result.Document;
+        if (doc is null || !WebEditorRequested || !WebEditorHost.IsRuntimeAvailable())
+        {
+            _protectedWebContent = true;
+            _readOnlyContentMessage = result.Status switch
+            {
+                NoteContentStatus.Unreadable => "WebEditorContentUnreadable",
+                NoteContentStatus.NeedsLegacyEditor => "WebEditorContentUnsupported",
+                _ => "WebEditorStartFailed"
+            };
+            _pendingReadOnlyDocument = doc ?? ScribDoc.Empty();
+            return true;
+        }
 
         EnterWebEditorSurface();
         _webDocumentWasLegacy = !ScribDoc.IsScribDoc(document);
@@ -88,9 +93,15 @@ public partial class NoteEditorWindow
 
     private void StartPendingWebEditorLoad()
     {
+        if (_pendingReadOnlyDocument is { } readOnly)
+        {
+            _pendingReadOnlyDocument = null;
+            ShowWebEditorFallback(readOnly);
+            return;
+        }
         if (_pendingWebDocument is not { } doc) return;
         _pendingWebDocument = null;
-        _ = LoadWebEditorAsync(doc);
+        _webEditorLoad = LoadWebEditorAsync(doc);
     }
 
     private void EnterWebEditorSurface()
@@ -138,10 +149,11 @@ public partial class NoteEditorWindow
         var surface = _webEditor!;
         _isWebEditorLoading = true;
         _lastSeenWebVersion = 0;
+        var openingFields = GetEditorSnapshot();
         try
         {
             await surface.InitializeAsync(WebEditorBackground());
-            await surface.LoadAsync(doc, WebEditorOptions());
+            _webContentBaseline = (await surface.LoadAsync(doc, WebEditorOptions())).Content;
         }
         catch (Exception error)
         {
@@ -153,8 +165,10 @@ public partial class NoteEditorWindow
             _isWebEditorLoading = false;
         }
         SyncWebLineSpacing();
-        MarkCurrentStateSaved();
-        if (_workspaceActive || _workspaceOwner is null)
+        if (GetEditorSnapshot() == openingFields) MarkCurrentStateSaved();
+        else UpdateEditedIndicator();
+        OnWebEditorChanged(surface.Version);
+        if (!_protectedWebContent && (_workspaceActive || _workspaceOwner is null))
             surface.Focus();
     }
 
@@ -186,18 +200,24 @@ public partial class NoteEditorWindow
     /// the title and tags can change until it reopens.</summary>
     private void ShowWebEditorFallback(JsonObject doc)
     {
-        if (_webEditor is null) return;
-        _webEditor.Visibility = Visibility.Collapsed;
+        _protectedWebContent = true;
+        if (_webEditor is not null) _webEditor.Visibility = Visibility.Collapsed;
         var flow = ScribDocFlowBuilder.Build(doc, ContentTextBox.FontFamily, ContentTextBox.FontSize, _lineSpacingMultiplier, _indentSize);
         using (var stream = new MemoryStream())
         {
             new TextRange(flow.ContentStart, flow.ContentEnd).Save(stream, DataFormats.XamlPackage);
             stream.Position = 0;
-            new TextRange(ContentTextBox.Document.ContentStart, ContentTextBox.Document.ContentEnd).Load(stream, DataFormats.XamlPackage);
+            var wasLoading = _isLoadingDocument;
+            _isLoadingDocument = true;
+            try { new TextRange(ContentTextBox.Document.ContentStart, ContentTextBox.Document.ContentEnd).Load(stream, DataFormats.XamlPackage); }
+            finally { _isLoadingDocument = wasLoading; }
         }
         ContentTextBox.IsReadOnly = true;
         ContentTextBox.Visibility = Visibility.Visible;
-        ShowStatusIndicator(LocalizationService.GetString("WebEditorStartFailed"));
+        FormattingToolbarRow.IsEnabled = StructureToolbarRow.IsEnabled = false;
+        FontToolsGroup.IsEnabled = TextToolsGroup.IsEnabled = SpacingToolsGroup.IsEnabled = false;
+        ListCreationToolsGroup.IsEnabled = IndentStepToolsGroup.IsEnabled = false;
+        ShowPersistentStatusIndicator(LocalizationService.GetString(_readOnlyContentMessage ?? "WebEditorStartFailed"));
     }
 
     private Color WebEditorBackground()
@@ -320,21 +340,19 @@ public partial class NoteEditorWindow
     /// synchronous save, close prompt or tab switch reads it. Always asks: the page's change
     /// report for the latest keystroke may still be on its way. The page answers through this
     /// thread's message loop, so the wait pumps it (as a modal dialog would) instead of blocking it.</summary>
-    internal void FlushWebEditor()
+    internal bool FlushWebEditor()
     {
-        if (_webEditor is not { IsReady: true } surface || _isFlushingWebEditor) return;
+        if (_protectedWebContent || _webEditor is null) return true;
+        if (_isFlushingWebEditor) return false;
         _isFlushingWebEditor = true;
         try
         {
-            var flush = surface.FlushAsync();
-            var frame = new DispatcherFrame();
-            var timeout = new DispatcherTimer(TimeSpan.FromMilliseconds(WebEditorFlushTimeoutMs), DispatcherPriority.Send,
-                (_, _) => frame.Continue = false, Dispatcher);
-            flush.ContinueWith(_ => frame.Continue = false, TaskScheduler.FromCurrentSynchronizationContext());
-            if (!flush.IsCompleted) Dispatcher.PushFrame(frame);
-            timeout.Stop();
-            if (!flush.IsCompletedSuccessfully)
-                CrashLog.Append("WebEditorFlush", new TimeoutException("The editor page did not report its document in time."));
+            // A prepared page can report content before the load continuation finishes.
+            // Saving during opening waits for that baseline instead of rejecting a ready page.
+            if (_webEditorLoad is { } load && !WaitForWebEditorTask(load, 15000)) return false;
+            if (_protectedWebContent) return true;
+            if (_webEditor is not { IsReady: true } surface) return false;
+            return WaitForWebEditorTask(surface.FlushAsync(), WebEditorFlushTimeoutMs);
         }
         finally
         {
@@ -342,17 +360,37 @@ public partial class NoteEditorWindow
         }
     }
 
+    private bool WaitForWebEditorTask(Task task, int timeoutMs)
+    {
+        if (!task.IsCompleted)
+        {
+            var frame = new DispatcherFrame();
+            var timeout = new DispatcherTimer(TimeSpan.FromMilliseconds(timeoutMs), DispatcherPriority.Send,
+                (_, _) => frame.Continue = false, Dispatcher);
+            task.ContinueWith(_ => frame.Continue = false, TaskScheduler.FromCurrentSynchronizationContext());
+            Dispatcher.PushFrame(frame);
+            timeout.Stop();
+        }
+        if (task.IsCompletedSuccessfully) return true;
+        CrashLog.Append("WebEditorFlush", task.Exception?.GetBaseException()
+            ?? new TimeoutException("The editor page did not report its document in time."));
+        return false;
+    }
+
     /// <summary>The web editor half of <see cref="SaveToDocumentCore"/>: the page's document,
     /// with the window's own fields saved exactly as the RichTextBox path saves them.</summary>
     private void SaveWebEditorDocument(NoteDocument document)
     {
-        FlushWebEditor();
+        if (!FlushWebEditor()) throw new IOException(LocalizationService.GetString("WebEditorSnapshotUnavailable"));
         var previousContent = document.Content ?? string.Empty;
         var previousFormat = document.ContentFormat;
-        var snapshot = _webEditor!.Mirror;
+        var snapshot = _protectedWebContent ? null : _webEditor?.Mirror;
+        var newFontFamily = _protectedWebContent ? document.FontFamily : GetPrimaryFontFamily(ContentTextBox.FontFamily.Source);
+        var newFontSize = _protectedWebContent ? document.FontSize : ContentTextBox.FontSize;
+        var typographyChanged = document.FontFamily != newFontFamily || !document.FontSize.Equals(newFontSize);
         string newContent;
         string? newFormat;
-        if (snapshot is null || (_webDocumentWasLegacy && snapshot.Version == 0))
+        if (snapshot is null || (_webDocumentWasLegacy && previousFormat != ScribDoc.Format && snapshot.Content == _webContentBaseline && !typographyChanged))
         {
             // Opening a note never converts it: it is stored as it was until it is edited.
             newContent = previousContent;
@@ -366,11 +404,13 @@ public partial class NoteEditorWindow
 
         var newTitle = TitleTextBox.Text;
         var newTags = ParseTags(TagsTextBox.Text);
-        var newFontFamily = GetPrimaryFontFamily(ContentTextBox.FontFamily.Source);
-        var newFontSize = ContentTextBox.FontSize;
         var contentChanged = !string.Equals(previousContent, newContent, StringComparison.Ordinal) || previousFormat != newFormat;
         if (contentChanged)
+        {
             AppendEditHistoryVersion(document, previousContent, previousFormat);
+            if (previousFormat != ScribDoc.Format && newFormat == ScribDoc.Format)
+                document.SourceContentHash ??= NoteContentReader.Hash(previousContent);
+        }
 
         var changed = contentChanged
             || !string.Equals(document.Title ?? string.Empty, newTitle, StringComparison.Ordinal)
@@ -391,10 +431,13 @@ public partial class NoteEditorWindow
         document.IsEditorFontPanelOpen = _isFontPanelOpen;
         document.IsEditorTagsPanelOpen = _isTagsPanelOpen;
         document.IsWordWrapEnabled = _isWordWrapEnabled;
-        if (_webEditor.ActualWidth > 100)
+        if (_webEditor is { ActualWidth: > 100 })
             document.PreviewLayoutWidth = _webEditor.ActualWidth - 2 * (WebEditorTextLeft - WebEditorInset);
-        document.CardPreview = NotePreviewService.Build(document);
-        document.SearchablePreview = null;
+        if (!_protectedWebContent)
+        {
+            document.CardPreview = NotePreviewService.Build(document);
+            document.SearchablePreview = null;
+        }
     }
 
     /// <summary>The counter line from the page's last count (same rules as the old counter).</summary>
@@ -468,6 +511,7 @@ public partial class NoteEditorWindow
     /// <summary>Formatting buttons act on the page when the web editor shows the note.</summary>
     private bool TryWebEditorCommand(string name, JsonObject? args = null)
     {
+        if (_protectedWebContent) return true;
         if (_webEditor is null) return false;
         _webEditor.Command(name, args);
         return true;
@@ -570,40 +614,51 @@ public partial class NoteEditorWindow
     }
 
     /// <summary>The note's text replaced in the page as one undoable step (history restore,
-    /// opening a file, clearing). Content still in the RichTextBox's rich format keeps its text
-    /// until the converter takes over its formatting.</summary>
-    private void ApplyWebEditorContent(string? content, string? format)
+    /// opening a file, clearing). Unsupported legacy content leaves the current note unchanged.</summary>
+    private bool ApplyWebEditorContent(string? content, string? format)
     {
-        JsonObject? doc;
-        if (string.IsNullOrEmpty(content)) doc = null;
-        else if (format == ScribDoc.Format) doc = ScribDoc.Parse(content);
-        else if (IsRichTextBoxEncoded(content))
+        if (_isWebEditorLoading || _webEditor is not { IsReady: true, Mirror: not null })
         {
-            var flow = LoadFlowDocumentFromStoredContent(content);
-            doc = ScribDoc.FromPlainText(flow is null ? string.Empty : new TextRange(flow.ContentStart, flow.ContentEnd).Text.TrimEnd('\r', '\n'));
+            ShowStatusIndicator(LocalizationService.GetString("WebEditorStillOpening"));
+            return false;
         }
-        else doc = ScribDoc.FromPlainText(content);
-        TryWebEditorCommand("replaceDocument", new JsonObject { ["doc"] = doc });
+        var result = NoteContentReader.Read(new NoteDocument { Content = content ?? "", ContentFormat = format,
+            FontFamily = ContentTextBox.FontFamily.Source, FontSize = ContentTextBox.FontSize, IndentSize = _indentSize });
+        if (_protectedWebContent || result.Document is null)
+        {
+            ShowStatusIndicator(LocalizationService.GetString("WebEditorUnsupportedReplacement"));
+            return false;
+        }
+        TryWebEditorCommand("replaceDocument", new JsonObject { ["doc"] = result.Document });
+        return true;
     }
 
     /// <summary>The page's current note as a FlowDocument, for print and RTF export.</summary>
     private FlowDocument WebEditorFlowDocument()
     {
-        FlushWebEditor();
-        return ScribDocFlowBuilder.Build(ScribDoc.Parse(_webEditor?.Mirror?.Content), ContentTextBox.FontFamily, ContentTextBox.FontSize, _lineSpacingMultiplier, _indentSize);
+        if (!FlushWebEditor()) throw new IOException(LocalizationService.GetString("WebEditorSnapshotUnavailable"));
+        var doc = _protectedWebContent ? NoteContentReader.Read(_currentDocument!).Document
+            : ScribDoc.Parse(_webEditor?.Mirror?.Content);
+        if (doc is null) throw new InvalidDataException(LocalizationService.GetString("WebEditorContentUnreadable"));
+        return ScribDocFlowBuilder.Build(doc, ContentTextBox.FontFamily, ContentTextBox.FontSize, _lineSpacingMultiplier, _indentSize);
     }
 
     private string WebEditorExportText()
     {
-        FlushWebEditor();
+        if (!FlushWebEditor()) throw new IOException(LocalizationService.GetString("WebEditorSnapshotUnavailable"));
+        if (_protectedWebContent) return ProtectedWebEditorText();
         return ScribDocText.Export(ScribDoc.Parse(_webEditor?.Mirror?.Content));
     }
 
     private string WebEditorAiText()
     {
-        FlushWebEditor();
+        if (!FlushWebEditor()) throw new IOException(LocalizationService.GetString("WebEditorSnapshotUnavailable"));
+        if (_protectedWebContent) return ProtectedWebEditorText();
         return _webEditor?.Mirror?.AiText ?? string.Empty;
     }
+
+    private string ProtectedWebEditorText() => NoteContentReader.Plain(_currentDocument?.Content, _currentDocument?.ContentFormat)
+        ?? throw new InvalidDataException(LocalizationService.GetString("WebEditorContentUnreadable"));
 
     private static IDataObject? TryGetClipboard()
     {
@@ -615,7 +670,7 @@ public partial class NoteEditorWindow
     /// (photo, rich or plain text, the default paste mode, U+FFFC removed) applied to the page.</summary>
     private void PasteIntoWebEditor(EditorPasteMode? mode)
     {
-        if (_webEditor is null || TryGetClipboard() is not { } clipboard) return;
+        if (_protectedWebContent || _webEditor is null || TryGetClipboard() is not { } clipboard) return;
         var data = SanitizePasteDataObject(clipboard);
         switch (EditorPaste.Resolve(mode ?? AppSettingsService.Load().DefaultPasteMode, data))
         {

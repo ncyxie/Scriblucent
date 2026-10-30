@@ -3,11 +3,9 @@ using Scriblucent.Localization;
 using Scriblucent.Models;
 using Scriblucent.Services;
 using System.Globalization;
-using System.IO;
-using System.Text;
+using Scriblucent.Services.WebEditor;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Documents;
 
 namespace Scriblucent.Views;
 
@@ -103,53 +101,14 @@ public partial class EditHistoryWindow : Window
 
         // Decoded lazily: the binding only evaluates for realized containers, so with a
         // virtualized ListBox only visible rows pay the FlowDocument decode cost (once each).
-        public string PreviewText => _previewText ??= BuildPreview(Version.Content);
+        public string PreviewText => _previewText ??= BuildPreview(Version.Content, Version.Format);
 
-        private static string BuildPreview(string? encodedContent)
+        private static string BuildPreview(string? encodedContent, string? format)
         {
-            if (string.IsNullOrWhiteSpace(encodedContent))
-                return LocalizationService.GetString("EditHistoryEmptyPreview");
-
-            string rawText;
-            try
-            {
-                var bytes = Convert.FromBase64String(encodedContent);
-                if (bytes.Length >= 5)
-                {
-                    var header = Encoding.ASCII.GetString(bytes, 0, Math.Min(5, bytes.Length));
-                    if (header.StartsWith("{\\rtf", StringComparison.Ordinal))
-                    {
-                        // RTF is the legacy rich-text format.
-                    }
-                    else if (bytes.Length >= 2 && bytes[0] == 0x50 && bytes[1] == 0x4B)
-                    {
-                        // XamlPackage is the current rich-text format.
-                    }
-                    else
-                    {
-                        throw new FormatException();
-                    }
-                }
-
-                var flowDoc = new FlowDocument();
-                using var stream = new MemoryStream(bytes);
-                var range = new TextRange(flowDoc.ContentStart, flowDoc.ContentEnd);
-                range.Load(stream, bytes.Length >= 2 && bytes[0] == 0x50 && bytes[1] == 0x4B
-                    ? DataFormats.XamlPackage
-                    : DataFormats.Rtf);
-                // In-line photo markers (object replacement chars) would read as "obj" - the
-                // photo is a picture, not text.
-                rawText = (new TextRange(flowDoc.ContentStart, flowDoc.ContentEnd).Text ?? string.Empty)
-                    .Replace(FloatingImageCoordinator.InlineMarkerChar.ToString(), " ");
-            }
-            catch (FormatException)
-            {
-                rawText = encodedContent;
-            }
-            catch
-            {
+            var rawText = NoteContentReader.Plain(encodedContent, format);
+            if (rawText is null)
                 return LocalizationService.GetString("EditHistoryUnreadablePreview");
-            }
+            rawText = rawText.Replace(ScribDocText.ImageSlot.ToString(), " ");
 
             var normalized = rawText.Replace("\r", " ").Replace("\n", " ").Trim();
             if (string.IsNullOrWhiteSpace(normalized))

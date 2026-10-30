@@ -1,5 +1,7 @@
 using System.IO;
 using System.Reflection;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Controls;
 using Scriblucent;
@@ -19,7 +21,7 @@ internal static partial class Program
     /// unparented), an immediate tab switch after typing (no lost keystrokes), reopening, and
     /// legacy notes that must stay exactly as stored.
     /// </summary>
-    private static void ProbeWebEditorWorkspace()
+    private static void ProbeWebEditorWorkspace(bool quick = false)
     {
         var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false, UseWebEditor = true };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
@@ -53,8 +55,8 @@ internal static partial class Program
             var session = window.Sessions.Single(s => s.Key.Id == note.Document.Id);
             var editor = (NoteEditorWindow)session.Editor;
             var clock = System.Diagnostics.Stopwatch.StartNew();
-            while ((editor.WebEditor is not { IsReady: true, Mirror: not null }) && clock.ElapsedMilliseconds < 15000) Pump(25);
-            Require(editor.WebEditor is { IsReady: true, Mirror: not null }, $"The web editor did not load {note.Document.Title}.");
+            while (!editor.WebEditorDocumentReady && clock.ElapsedMilliseconds < 15000) Pump(25);
+            Require(editor.WebEditorDocumentReady, $"The web editor did not load {note.Document.Title}.");
             Pump(200);
             return (session, editor, editor.WebEditor!);
         }
@@ -107,10 +109,90 @@ internal static partial class Program
                 && untouched.Document.EditHistory.Count == 0, "Opening and saving without edits converted the legacy note.");
             Pass("an untouched legacy note stays as stored");
 
-            service.OpenNote(richLegacy); Pump(800);
-            var rich = (NoteEditorWindow)service.Window!.Sessions.Single(s => s.Key.Id == richLegacy.Document.Id).Editor;
-            Require(!rich.UsesWebEditor, "A rich RichTextBox note opened in the web editor before the converter exists.");
-            Pass("rich legacy notes keep the RichTextBox editor for now");
+            Type(u.Surface, " export only"); Pump(100);
+            var exported = u.Editor.CaptureExportDocument(untouched.Document);
+            Require(exported.ContentFormat == ScribDoc.Format && untouched.Document.ContentFormat is null, "Export migrated the stored note.");
+            u.Surface.Command("undo"); Pump(150);
+            Require(service.Window.SaveSession(u.Session, false) && untouched.Document.ContentFormat is null
+                && untouched.Document.EditHistory.Count == 0, "Export changed the migration baseline of the live note.");
+            Pass("export and undo preserves the original migration baseline");
+            if (quick) return;
+
+            var originalRich = richLegacy.Document.Content;
+            var rich = Open(richLegacy);
+            Require(rich.Surface.Mirror!.Content.Contains("bold"), "Rich formatting did not survive conversion.");
+            ((TextBox)rich.Editor.FindName("TitleTextBox")).Text = "Retitled legacy";
+            Require(service.Window!.SaveSession(rich.Session, false), "A metadata-only save failed.");
+            Require(richLegacy.Document.Content == originalRich && richLegacy.Document.ContentFormat is null && richLegacy.Document.EditHistory.Count == 0,
+                "A metadata-only save migrated legacy content.");
+            Type(rich.Surface, " undo this"); Pump(100);
+            rich.Surface.Command("undo"); Pump(200);
+            Require(service.Window.SaveSession(rich.Session, false) && richLegacy.Document.Content == originalRich && richLegacy.Document.EditHistory.Count == 0,
+                "Editing and undoing back to the loaded content migrated it.");
+            Type(rich.Surface, " migrated"); Pump(100);
+            Require(service.Window.SaveSession(rich.Session, false), "The first rich-text migration save failed.");
+            Require(richLegacy.Document.ContentFormat == ScribDoc.Format && richLegacy.Document.Content.Contains("bold")
+                && richLegacy.Document.EditHistory.Count == 1 && richLegacy.Document.EditHistory[0].Content == originalRich
+                && richLegacy.Document.EditHistory[0].Format is null && NoteContentReader.MatchesImport(richLegacy.Document, originalRich),
+                "Migration did not retain the original history and source fingerprint.");
+            Pass("rich legacy formatting, metadata-only save, edit/undo, migration history and fingerprint");
+
+            var apply = typeof(NoteEditorWindow).GetMethod("ApplyContentToEditor", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            Require((bool)apply.Invoke(rich.Editor, [originalRich, null])!, "A supported legacy history restore was rejected.");
+            Pump(150); rich.Editor.FlushWebEditor();
+            Require(rich.Surface.Mirror!.PlainText == "Bold legacy" && rich.Surface.Mirror.Content.Contains("bold"), "History restore flattened rich formatting.");
+            var import = typeof(NoteEditorWindow).GetMethod("ImportNotePackageIntoEditor", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            var beforeImport = rich.Surface.Mirror.Content;
+            var beforeTitle = rich.Editor.WorkspaceTitle;
+            Require(!(bool)import.Invoke(rich.Editor, [new NoteDocument { Title = "Must not replace", Content = "Photo note", Images = [new()] }])!,
+                "An unsupported picture import was accepted.");
+            Pump(100); rich.Editor.FlushWebEditor();
+            Require(rich.Surface.Mirror.Content == beforeImport && rich.Editor.WorkspaceTitle == beforeTitle, "An unsupported import changed the current note.");
+            Pass("rich history restore and unsupported import leaves current content and metadata untouched");
+
+            // Stop page-to-host reports while keeping the browser responsive to the test harness.
+            Type(rich.Surface, " unsaved"); Pump(100);
+            var persisted = richLegacy.Document.Content;
+            Wait(rich.Surface.Core!.ExecuteScriptAsync("window.savedPost = chrome.webview.postMessage; chrome.webview.postMessage = () => {}"));
+            Require(!service.Window.SaveSession(rich.Session, false), "A save succeeded without a current browser snapshot.");
+            Require(richLegacy.Document.Content == persisted && rich.Session.Editor.WorkspaceDirty, "A failed snapshot save overwrote content or cleared dirty state.");
+            Wait(rich.Surface.Core.ExecuteScriptAsync("chrome.webview.postMessage = window.savedPost"));
+            Require(service.Window.SaveSession(rich.Session, false), "Saving did not recover after page reports resumed.");
+            Pass("snapshot timeout cannot save stale content or clear dirty state; next save recovers");
+
+            settings.UseWebEditor = false;
+            var protectedNote = vm.AddNoteFromDocument(new NoteDocument { Title = "Read only", ContentFormat = ScribDoc.Format, Content = ScribDoc.Serialize(ScribDoc.FromPlainText("Protected content")) });
+            service.OpenNote(protectedNote); Pump(400);
+            var protectedSession = service.Window.Sessions.Single(s => s.Key.Id == protectedNote.Document.Id);
+            var protectedEditor = (NoteEditorWindow)protectedSession.Editor;
+            var box = (RichTextBox)protectedEditor.FindName("ContentTextBox");
+            Require(box.IsReadOnly && new System.Windows.Documents.TextRange(box.Document.ContentStart, box.Document.ContentEnd).Text.Contains("Protected content"),
+                "A disabled runtime/editor exposed editable JSON instead of a read-only preview.");
+            ((TextBox)protectedEditor.FindName("TitleTextBox")).Text = "Safe title";
+            Require(service.Window.SaveSession(protectedSession, false) && protectedNote.Document.ContentFormat == ScribDoc.Format
+                && protectedNote.Document.Content == ScribDoc.Serialize(ScribDoc.FromPlainText("Protected content")), "Read-only metadata save changed stored content.");
+            settings.UseWebEditor = true;
+            Pass("read-only format-aware fallback and safe metadata save");
+
+            var failedEditor = new NoteEditorWindow();
+            typeof(NoteEditorWindow).GetMethod("EnterWebEditorSurface", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(failedEditor, null);
+            var initialization = new TaskCompletionSource();
+            typeof(WebEditorSurface).GetField("_initialization", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(failedEditor.WebEditor, initialization.Task);
+            var failedDocument = new NoteDocument { Title = "Initialization failure", ContentFormat = ScribDoc.Format, Content = ScribDoc.Serialize(ScribDoc.FromPlainText("Still safe")) };
+            failedEditor.LoadFromDocument(failedDocument);
+            ((TextBox)failedEditor.FindName("TitleTextBox")).Text = "Title survives initialization failure";
+            initialization.SetException(new InvalidOperationException("Simulated initialization failure")); Pump(150);
+            var failedBox = (RichTextBox)failedEditor.FindName("ContentTextBox");
+            Require(failedBox.IsReadOnly && new System.Windows.Documents.TextRange(failedBox.Document.ContentStart, failedBox.Document.ContentEnd).Text.Contains("Still safe")
+                && failedEditor.WorkspaceDirty, "Initialization failure lost content or cleared a title edit.");
+            failedEditor.SaveToDocument(failedDocument);
+            Require(failedDocument.Content == ScribDoc.Serialize(ScribDoc.FromPlainText("Still safe"))
+                && failedDocument.Title == "Title survives initialization failure"
+                && (string)typeof(NoteEditorWindow).GetMethod("WebEditorExportText", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(failedEditor, null)! == "Still safe",
+                "Initialization failure changed saved content or produced an empty text export.");
+            typeof(NoteEditorWindow).GetField("_allowCloseWithoutPrompt", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(failedEditor, true);
+            failedEditor.Close();
+            Pass("initialization failure preserves content, metadata edits and exports");
 
             Require(WindowCloseCascade.TryCloseOwnedWindows(dashboard), "The workspace did not close.");
             Pump(200);
@@ -119,6 +201,56 @@ internal static partial class Program
             Require(service.Window!.SaveSession(reopened.Session, false) && alpha.Document.EditHistory.Count == 2,
                 "Reopening and saving without edits added a history entry or changed the note.");
             Pass("reopen and save without edits leaves the note unchanged");
+
+            var openingNote = vm.AddNoteFromDocument(new NoteDocument { Title = "Opening", Content = "Keep this text" });
+            service.OpenNote(openingNote);
+            var openingSession = service.Window.Sessions.Single(s => s.Key.Id == openingNote.Document.Id);
+            var openingEditor = (NoteEditorWindow)openingSession.Editor;
+            ((TextBox)openingEditor.FindName("TitleTextBox")).Text = "Title edited while opening";
+            var openingClock = System.Diagnostics.Stopwatch.StartNew();
+            while (openingEditor.WebEditor?.Mirror is null && openingClock.ElapsedMilliseconds < 15000) Pump(25);
+            Pump(200);
+            Require(openingSession.IsDirty && service.Window.SaveSession(openingSession, false)
+                && openingNote.Document.Title == "Title edited while opening" && openingNote.Document.Content == "Keep this text",
+                "Completing browser initialization cleared a title edit made while the note was opening.");
+            Pass("title edits made during browser initialization stay unsaved until saved");
+
+            var immediate = vm.AddNoteFromDocument(new NoteDocument { Title = "Immediate save", Content = "Opening save" });
+            service.OpenNote(immediate);
+            var immediateSession = service.Window.Sessions.Single(s => s.Key.Id == immediate.Document.Id);
+            ((TextBox)((NoteEditorWindow)immediateSession.Editor).FindName("TitleTextBox")).Text = "Saved while opening";
+            Require(service.Window.SaveSession(immediateSession, false) && immediate.Document.Title == "Saved while opening"
+                && immediate.Document.Content == "Opening save", "Saving during browser initialization failed or changed content.");
+            Pass("save during initialization waits for the correct document baseline");
+
+            if (_rapidAddLibrarySource is { } librarySource)
+            {
+                var copiedLibrary = Path.Combine(_output, "library-copy.json");
+                File.Copy(librarySource, copiedLibrary, overwrite: true);
+                var originalBytes = File.ReadAllBytes(librarySource);
+                var root = JsonNode.Parse(File.ReadAllText(copiedLibrary))!;
+                var sourceNotes = (root is JsonArray array ? array : root["Notes"]!.AsArray())
+                    .Select(node => node!.Deserialize<NoteDocument>()!).ToArray();
+                var outcomes = new Dictionary<string, int>();
+                var opened = 0;
+                foreach (var source in sourceNotes)
+                {
+                    var stored = JsonSerializer.Serialize(source);
+                    var result = NoteContentReader.Read(source);
+                    var key = result.Status + (result.Reason is { } reason ? ":" + reason : "");
+                    outcomes[key] = outcomes.GetValueOrDefault(key) + 1;
+                    Require(stored == JsonSerializer.Serialize(source), "Reading a library copy mutated its original fields.");
+                    if (result.Document is null || opened >= 3) continue;
+                    var copy = EditorHosting.Clone(source); copy.Id = Guid.NewGuid(); copy.Title = "Library compatibility sample";
+                    var sampleCard = vm.AddNoteFromDocument(copy);
+                    var loaded = Open(sampleCard);
+                    Require(service.Window!.SaveSession(loaded.Session, false) && sampleCard.Document.Content == source.Content
+                        && sampleCard.Document.ContentFormat == source.ContentFormat, "An untouched library copy changed its content or encoding.");
+                    opened++;
+                }
+                Require(originalBytes.AsSpan().SequenceEqual(File.ReadAllBytes(librarySource)), "The source library changed during the probe.");
+                Pass($"isolated library: {sourceNotes.Length} documents, {opened} opened and saved unchanged; {string.Join(", ", outcomes.Select(pair => pair.Key + "=" + pair.Value))}");
+            }
 
             // Real desktop pixels (WPF captures cannot see the browser surface), both themes,
             // the web editor and the RichTextBox editor on the same text.

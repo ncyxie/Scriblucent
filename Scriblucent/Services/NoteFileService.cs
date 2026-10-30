@@ -153,6 +153,8 @@ internal static class NoteFileService
             ? fallbackTitle
             : document.Title.Trim();
         document.Content ??= string.Empty;
+        if (string.IsNullOrEmpty(document.ContentFormat))
+            document.SourceContentHash ??= WebEditor.NoteContentReader.Hash(document.Content);
         document.Tags = document.Tags?
             .Where(tag => !string.IsNullOrWhiteSpace(tag))
             .Select(tag => tag.Trim())

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Windows;
 using Scriblucent.Services;
+using Scriblucent.Localization;
 using Scriblucent.Models;
 
 namespace Scriblucent;
@@ -35,7 +36,8 @@ public partial class NoteEditorWindow
         CommitWorkspaceEdits();
         var snapshot = EditorHosting.Clone(baseline);
         SaveToDocument(snapshot);
-        snapshot.Images = _floatingImages.BuildSelfContainedAttachments().ToList();
+        if (!UsesWebEditor && !_protectedWebContent)
+            snapshot.Images = _floatingImages.BuildSelfContainedAttachments().ToList();
         snapshot.SearchablePreview = null;
         return snapshot;
     }
@@ -43,7 +45,13 @@ public partial class NoteEditorWindow
     {
         var fingerprint = GetWorkspaceCaptureFingerprint();
         if (_workspaceInactiveSnapshot is not null && _workspaceCaptureFingerprint == fingerprint)
-            return EditorHosting.Clone(_workspaceInactiveSnapshot);
+        {
+            // A keystroke's version report may still be in flight when a save is clicked.
+            if (!FlushWebEditor()) throw new System.IO.IOException(LocalizationService.GetString("WebEditorSnapshotUnavailable"));
+            fingerprint = GetWorkspaceCaptureFingerprint();
+            if (_workspaceCaptureFingerprint == fingerprint)
+                return EditorHosting.Clone(_workspaceInactiveSnapshot);
+        }
         _allowCloseWithoutPrompt = false;
         SaveToDocument(_currentDocument!);
         _workspaceInactiveSnapshot = EditorHosting.Clone(_currentDocument!);
@@ -63,11 +71,30 @@ public partial class NoteEditorWindow
         if (_workspaceActive == active) return;
         if (!active)
         {
-            FlushWebEditor();
+            if (!FlushWebEditor())
+            {
+                // Keep the live document, not an older retained snapshot, for the next save.
+                _workspaceInactiveSnapshot = null;
+                _workspaceCaptureFingerprint = null;
+                _workspaceActive = false;
+                _webEditor?.SetActive(false);
+                ReportWorkspaceSaveFailure();
+                return;
+            }
             CommitWorkspaceEdits();
             // Capture while still mounted. Autosave can persist this retained snapshot without
             // asking an unloaded RichTextBox/wrap engine to measure its invisible document.
-            _workspaceInactiveSnapshot = HasContentChanged() ? CaptureWorkspaceDocument() : EditorHosting.Clone(_currentDocument!);
+            try
+            {
+                _workspaceInactiveSnapshot = HasContentChanged() ? CaptureWorkspaceDocument() : EditorHosting.Clone(_currentDocument!);
+            }
+            catch (System.IO.IOException error)
+            {
+                _workspaceInactiveSnapshot = null;
+                _workspaceCaptureFingerprint = null;
+                CrashLog.Append("WebEditorTabCapture", error);
+                ReportWorkspaceSaveFailure();
+            }
         }
         _workspaceActive = active;
         _webEditor?.SetActive(active);

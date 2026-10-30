@@ -117,21 +117,25 @@ internal sealed class WebEditorSurface : Grid
         => _view.DefaultBackgroundColor = System.Drawing.Color.FromArgb(background.A, background.R, background.G, background.B);
 
     /// <summary>Replaces the page's document; the load is the new clean baseline.</summary>
-    internal async Task LoadAsync(JsonObject doc, JsonObject options)
+    internal async Task<WebEditorSnapshot> LoadAsync(JsonObject doc, JsonObject options)
     {
         // Commands queued for the previous document must not reach this one.
         _queued.Clear();
-        var reply = await RequestAsync("load", new JsonObject { ["doc"] = doc, ["options"] = options });
         Version = 0;
         Mirror = null;
+        var reply = await RequestAsync("load", new JsonObject { ["doc"] = doc, ["options"] = options });
+        if (ScribDoc.Text(reply["type"]) == "invalid") throw new System.IO.InvalidDataException("The editor rejected the stored document.");
         Accept(reply);
+        return Mirror!;
     }
 
     /// <summary>Asks the page for its current document and waits for it.</summary>
     internal async Task<WebEditorSnapshot> FlushAsync()
     {
-        if (!IsReady) return Mirror ?? new WebEditorSnapshot(0, ScribDoc.Serialize(ScribDoc.Empty()), string.Empty, string.Empty);
-        Accept(await RequestAsync("flush", new JsonObject()));
+        if (!IsReady) throw new InvalidOperationException("The editor is not ready to save.");
+        var reply = await RequestAsync("flush", new JsonObject());
+        if (reply["doc"] is not JsonObject) throw new System.IO.InvalidDataException("The editor returned no document.");
+        Accept(reply);
         return Mirror!;
     }
 
@@ -151,15 +155,19 @@ internal sealed class WebEditorSurface : Grid
     }
 
     /// <summary>Posts a message and waits for the page's reply to it.</summary>
-    internal Task<JsonObject> RequestAsync(string type, JsonObject payload)
+    internal async Task<JsonObject> RequestAsync(string type, JsonObject payload)
     {
         var id = ++_nextRequest;
         var reply = new TaskCompletionSource<JsonObject>(TaskCreationOptions.RunContinuationsAsynchronously);
         _pending[id] = reply;
         payload["type"] = type;
         payload["id"] = id;
-        Post(payload);
-        return reply.Task;
+        try
+        {
+            Post(payload);
+            return await reply.Task.WaitAsync(TimeSpan.FromSeconds(15));
+        }
+        finally { _pending.Remove(id); }
     }
 
     private void OnWebMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)

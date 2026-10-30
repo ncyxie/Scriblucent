@@ -1473,6 +1473,13 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="WebEditorStartFailed" xml:space="preserve">
     <value>The editor could not start, so this note is shown read-only. Reopen it to edit.</value>
   </data>
+  <data name="WebEditorUnsupportedReplacement" xml:space="preserve">
+    <value>This content cannot be restored here without losing formatting. Open it as a separate note instead. Your current note has not changed.</value>
+  </data>
+  <data name="WebEditorContentUnreadable" xml:space="preserve"><value>This note could not be read safely. Its saved content is unchanged.</value></data>
+  <data name="WebEditorStillOpening" xml:space="preserve"><value>The note is still opening. Try again in a moment.</value></data>
+  <data name="WebEditorSnapshotUnavailable" xml:space="preserve"><value>The editor did not respond. Your saved note is unchanged. Try saving again.</value></data>
+  <data name="WebEditorContentUnsupported" xml:space="preserve"><value>This content format is not supported by this version. The saved note is unchanged.</value></data>
   <data name="LinkOpen" xml:space="preserve">
     <value>Open link</value>
   </data>

@@ -19,9 +19,10 @@ internal static class WebEditorSpare
     private static HwndSource? _parking;
     private static Grid? _parkingRoot;
     private static WebEditorSurface? _spare;
+    private static bool _prepared;
     private static DispatcherTimer? _timer;
 
-    internal static bool IsReady => _spare?.IsReady == true;
+    internal static bool IsReady => _prepared && _spare?.IsReady == true;
 
     /// <summary>Makes a spare once the app has been idle for <paramref name="delay"/>.</summary>
     internal static void Schedule(TimeSpan delay)
@@ -75,6 +76,7 @@ internal static class WebEditorSpare
         var spare = new WebEditorSurface();
         _parkingRoot!.Children.Add(spare);
         _spare = spare;
+        _prepared = false;
         _ = PrepareAsync(spare);
     }
 
@@ -87,6 +89,7 @@ internal static class WebEditorSpare
         {
             await spare.InitializeAsync(Colors.Transparent);
             spare.SetActive(false);
+            _prepared = true;
         }
         catch (Exception error)
         {
@@ -108,8 +111,11 @@ internal static class WebEditorSpare
     /// yet (the caller makes its own view). Another spare follows when the app is idle.</summary>
     internal static WebEditorSurface? Take()
     {
-        if (_spare is not { IsReady: true } spare) return null;
+        // Page-ready precedes the initialization continuation. Reparenting before it finishes
+        // can let PrepareAsync put an already-active editor back into background mode.
+        if (!_prepared || _spare is not { IsReady: true } spare) return null;
         _spare = null;
+        _prepared = false;
         _parkingRoot!.Children.Remove(spare);
         spare.SetActive(true);
         return spare;

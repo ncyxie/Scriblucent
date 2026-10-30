@@ -20,7 +20,8 @@ internal static class WebEditorHost
 
     internal static string BundleDirectory => Path.Combine(AppContext.BaseDirectory, "EditorWeb");
 
-    internal static string ProfileDirectory =>
+    internal static string? ProfileDirectoryOverride { get; set; }
+    internal static string ProfileDirectory => ProfileDirectoryOverride ??
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Scriblucent", "WebView2");
 
     /// <summary>Created once and reused; starting it early hides the browser's startup cost.</summary>
@@ -36,7 +37,8 @@ internal static class WebEditorHost
     internal static bool IsRuntimeAvailable()
     {
         try { return !string.IsNullOrEmpty(CoreWebView2Environment.GetAvailableBrowserVersionString()); }
-        catch (WebView2RuntimeNotFoundException) { return false; }
+        catch (Exception error) when (error is WebView2RuntimeNotFoundException or System.Runtime.InteropServices.COMException or DllNotFoundException or BadImageFormatException)
+        { return false; }
     }
 
     private static Task<CoreWebView2Environment> CreateEnvironmentAsync()

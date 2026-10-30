@@ -31,6 +31,7 @@ internal static class NotePreviewService
         var layout = new StringBuilder().Append(note.FontFamily).Append('|')
             .Append(note.FontSize.ToString("R", CultureInfo.InvariantCulture)).Append('|')
             .Append(note.PreviewLayoutWidth?.ToString("R", CultureInfo.InvariantCulture)).Append('|').Append(note.IsWordWrapEnabled);
+        if (!string.IsNullOrEmpty(note.ContentFormat)) layout.Append('|').Append(note.ContentFormat);
         foreach (var image in note.Images ?? [])
             layout.Append(CultureInfo.InvariantCulture, $"|{image.Left:R},{image.Top:R},{image.Width:R},{image.Height:R},{(int)image.WrapMode},{image.InlineAnchorOffset}");
         hash.AppendData(MemoryMarshal.AsBytes(layout.ToString().AsSpan()));

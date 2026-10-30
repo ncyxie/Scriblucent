@@ -1377,9 +1377,10 @@ namespace Scriblucent
 
         public bool ConfirmCloseIfNeeded()
         {
-            FlushWebEditor();
-            if (!HasUnsavedChanges())
+            var snapshotReady = FlushWebEditor();
+            if (snapshotReady && !HasUnsavedChanges())
                 return true;
+            if (!snapshotReady) ReportWorkspaceSaveFailure();
 
             var documentTitle = ResolveEditorTitleForPrompt();
             var result = ModernDialog.Show(
@@ -1559,7 +1560,7 @@ namespace Scriblucent
 
         private void UpdateCounter()
         {
-            if (UsesWebEditor)
+            if (UsesWebEditor && !_protectedWebContent)
             {
                 // The page counts with the same rules and reports the totals.
                 CounterText.Text = WebEditorCounterText();
@@ -4711,7 +4712,7 @@ namespace Scriblucent
                     _floatingImages.MediaDirectory = MainViewModel.NotesMediaDirectory;
                     // Decode the photos off the UI thread (the STA decode thread) so the note's
                     // text and window appear immediately; the wrap applies once the photos land.
-                    if (!UsesWebEditor)
+                    if (!UsesWebEditor && !_protectedWebContent)
                         _ = RestorePhotosAsync(document.Images);
 
                     // Wrap lanes depend on image geometry + paragraph extents; the async restore
@@ -4726,6 +4727,11 @@ namespace Scriblucent
             }
             catch (Exception ex)
             {
+                // A failed legacy decode must not leave an empty, savable replacement.
+                _protectedWebContent = true;
+                ContentTextBox.IsReadOnly = true;
+                FormattingToolbarRow.IsEnabled = StructureToolbarRow.IsEnabled = false;
+                ShowPersistentStatusIndicator(LocalizationService.GetString("WebEditorContentUnreadable"));
                 ModernMessageBox.Show(
                     $"Error loading document: {ex.Message}",
                     "Load Error",
@@ -4853,7 +4859,7 @@ namespace Scriblucent
 
         private void SaveToDocumentCore(NoteDocument document)
         {
-            if (UsesWebEditor)
+            if (UsesWebEditor || _protectedWebContent)
             {
                 SaveWebEditorDocument(document);
                 return;
@@ -7124,7 +7130,7 @@ namespace Scriblucent
             if (dialog.ShowDialog() != true || dialog.SelectedVersion == null)
                 return;
 
-            ApplyContentToEditor(dialog.SelectedVersion.Content, dialog.SelectedVersion.Format);
+            if (!ApplyContentToEditor(dialog.SelectedVersion.Content, dialog.SelectedVersion.Format)) return;
             if (_workspaceSave is not null)
             {
                 if (_workspaceSave()) ShowStatusIndicator(LocalizationService.GetString("VersionRestored"));
@@ -7185,12 +7191,16 @@ namespace Scriblucent
             }
         }
 
-        private void ApplyContentToEditor(string? content, string? format = null)
+        private bool ApplyContentToEditor(string? content, string? format = null)
         {
+            if (_protectedWebContent || !UsesWebEditor && !string.IsNullOrEmpty(format))
+            {
+                ShowStatusIndicator(LocalizationService.GetString("WebEditorUnsupportedReplacement"));
+                return false;
+            }
             if (UsesWebEditor)
             {
-                ApplyWebEditorContent(content, format);
-                return;
+                return ApplyWebEditorContent(content, format);
             }
 
             _suspendEditorEdgeSpacingForLoad = true;
@@ -7203,7 +7213,7 @@ namespace Scriblucent
                 {
                     ListEditor.ReplaceContent(string.Empty);
                     SyncFontSelectorsFromSelection();
-                    return;
+                    return true;
                 }
 
                 try
@@ -7245,6 +7255,7 @@ namespace Scriblucent
                 RemoveLegacyEditorEndPads();
                 ListEditor.NormalizeLegacy(resetHistory: false);
             }
+            return true;
         }
 
         private void ShowStatusIndicator(string message)
@@ -9914,11 +9925,11 @@ namespace Scriblucent
             {
                 if (NoteFileService.IsNotePackagePath(path))
                 {
-                    ImportNotePackageIntoEditor(NoteFileService.LoadNotePackage(path));
+                    if (!ImportNotePackageIntoEditor(NoteFileService.LoadNotePackage(path))) return;
                 }
                 else
                 {
-                    ApplyContentToEditor(NoteFileService.LoadEditorContentFromFile(path));
+                    if (!ApplyContentToEditor(NoteFileService.LoadEditorContentFromFile(path))) return;
                 }
 
                 ApplyEditorTextLayout();
@@ -9936,8 +9947,20 @@ namespace Scriblucent
             }
         }
 
-        private void ImportNotePackageIntoEditor(NoteDocument document)
+        private bool ImportNotePackageIntoEditor(NoteDocument document)
         {
+            if (_isWebEditorLoading)
+            {
+                ShowStatusIndicator(LocalizationService.GetString("WebEditorStillOpening"));
+                return false;
+            }
+            // Validate before touching any title, tags or typography of the current note.
+            if (_protectedWebContent || UsesWebEditor && NoteContentReader.Read(document).Document is null
+                || !UsesWebEditor && !string.IsNullOrEmpty(document.ContentFormat))
+            {
+                ShowStatusIndicator(LocalizationService.GetString("WebEditorUnsupportedReplacement"));
+                return false;
+            }
             TitleTextBox.Text = document.Title;
             TagsTextBox.Text = string.Join(", ", document.Tags.Where(tag => !string.IsNullOrWhiteSpace(tag)).Select(tag => tag.Trim()));
             ContentTextBox.FontFamily = CreateEditorFontFamily(document.FontFamily);
@@ -9951,8 +9974,15 @@ namespace Scriblucent
                 ApplyCurrentLineSpacingToDocument();
             ApplyEditorTextLayout();
             SyncFontSelectorsFromSelection();
-            _floatingImages.MediaDirectory = MainViewModel.NotesMediaDirectory;
-            _ = RestorePhotosAsync(document.Images);
+            if (UsesWebEditor) PostWebEditorOptions();
+            else
+            {
+                _floatingImages.MediaDirectory = MainViewModel.NotesMediaDirectory;
+                _ = RestorePhotosAsync(document.Images);
+            }
+            if (_currentDocument is not null)
+                _currentDocument.SourceContentHash = document.SourceContentHash ?? NoteContentReader.Hash(document.Content);
+            return true;
         }
 
         private void ClearContentButton_Click(object sender, RoutedEventArgs e)

@@ -1,3 +1,4 @@
+using Scriblucent.Services.WebEditor;
 using Scriblucent.Animations;
 using Scriblucent.Behaviors;
 using Scriblucent.Controls;
@@ -1917,12 +1918,13 @@ namespace Scriblucent
                 }
 
                 var content = NoteFileService.LoadEditorContentFromFile(path);
+                var sourceHash = NoteContentReader.Hash(content);
 
                 // Try find existing note with identical content; otherwise create new
                 NoteCardViewModel? existing = null;
                 foreach (var n in vm.Notes)
                 {
-                    if (n.Document.Content == content)
+                    if (NoteContentReader.MatchesImport(n.Document, content, sourceHash))
                     {
                         existing = n; break;
                     }
@@ -1940,6 +1942,7 @@ namespace Scriblucent
                     {
                         Title = System.IO.Path.GetFileNameWithoutExtension(path),
                         Content = content,
+                        SourceContentHash = sourceHash,
                         FontFamily = string.IsNullOrWhiteSpace(settings.PreferredFontFamily) ? "Calibri" : settings.PreferredFontFamily,
                         FontSize = settings.PreferredFontSize > 0 ? settings.PreferredFontSize : 14,
                         IndentSize = settings.PreferredIndentSize > 0 ? settings.PreferredIndentSize : 48,
@@ -4371,6 +4374,7 @@ namespace Scriblucent
                                 {
                                     Title = Path.GetFileNameWithoutExtension(filePath),
                                     Content = content,
+                                    SourceContentHash = NoteContentReader.Hash(content),
                                     Tags = new List<string>(),
                                     FontFamily = string.IsNullOrWhiteSpace(settings.PreferredFontFamily) ? "Calibri" : settings.PreferredFontFamily,
                                     FontSize = settings.PreferredFontSize > 0 ? settings.PreferredFontSize : 14,
