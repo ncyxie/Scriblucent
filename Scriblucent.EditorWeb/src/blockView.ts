@@ -1,5 +1,6 @@
 import type { NodeViewRenderer } from '@tiptap/core';
 import { DOMSerializer, type DOMOutputSpec, type Node as PMNode } from '@tiptap/pm/model';
+import type { ViewMutationRecord } from '@tiptap/pm/view';
 
 type Attributes = Record<string, string>;
 
@@ -35,6 +36,8 @@ export function patchingView(decorate?: Decorate): NodeViewRenderer {
     return {
       dom,
       contentDOM,
+      // The smooth caret hides the browser's caret on the paragraph with this attribute.
+      ignoreMutation: (mutation: ViewMutationRecord) => mutation.type === 'attributes' && mutation.attributeName === 'data-caret-hidden',
       update(next: PMNode) {
         if (next.type !== node.type) return false;
         if (next.attrs !== node.attrs) {

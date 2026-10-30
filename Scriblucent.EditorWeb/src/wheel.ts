@@ -1,0 +1,95 @@
+import { noteOptions } from './options';
+
+/**
+ * The old editor's wheel scrolling, as the rest of the app scrolls (SmoothScrollBehavior): a notch
+ * moves 0.23 of the viewport and the view eases toward the target, settling in about 200 ms;
+ * fast flicks speed up but are capped, and the target never runs more than about half a screen
+ * ahead. Shift+wheel scrolls sideways; Ctrl+wheel stays zoom. With the app's motion off a notch
+ * moves at once.
+ */
+
+const ViewportPerNotch = 0.23;
+const Smoothing = 0.014979;
+const BaseSpeed = 1.7;
+const ExtraSpeed = 5.4;
+const StopDistance = 0.3;
+
+/** While the wheel moves the note it is a layer of its own (the browser then moves it without
+ * painting it again each frame); after it settles the layer goes, so typing is not slowed. */
+const LayerHoldMs = 300;
+
+export function smoothWheel(scroller: HTMLElement) {
+  const target = { x: scroller.scrollLeft, y: scroller.scrollTop };
+  let running = false;
+  let lastFrame = 0;
+  let stillFrames = 0;
+  let layerTimer = 0;
+  const holdLayer = () => {
+    clearTimeout(layerTimer);
+    scroller.classList.add('wheel-scrolling');
+  };
+  const releaseLayer = () => {
+    clearTimeout(layerTimer);
+    layerTimer = window.setTimeout(() => scroller.classList.remove('wheel-scrolling'), LayerHoldMs);
+  };
+
+  const frame = (time: number) => {
+    const dt = Math.min(200, Math.max(1000 / 240, lastFrame ? time - lastFrame : 1000 / 60));
+    lastFrame = time;
+    const step = (current: number, goal: number, size: number) => {
+      const remaining = goal - current;
+      if (Math.abs(remaining) < StopDistance) return goal;
+      const eased = remaining * (1 - Math.exp(-Smoothing * dt));
+      const f = Math.min(Math.abs(remaining) / size, 1);
+      const cap = size * (BaseSpeed + f * ExtraSpeed) * dt / 1000;
+      return current + Math.sign(eased) * Math.min(Math.abs(eased), cap);
+    };
+    const fromY = scroller.scrollTop;
+    const fromX = scroller.scrollLeft;
+    const y = step(fromY, target.y, scroller.clientHeight);
+    const x = step(fromX, target.x, scroller.clientWidth);
+    if (y !== fromY) scroller.scrollTop = y;
+    if (x !== fromX) scroller.scrollLeft = x;
+    // Done at the target, or where the browser stops it (an edge, or a target between two device
+    // pixels it cannot reach): a loop that never ended kept the layer and slowed everything.
+    const arrived = Math.abs(target.y - y) < StopDistance && Math.abs(target.x - x) < StopDistance;
+    const moved = Math.abs(scroller.scrollTop - fromY) >= 0.01 || Math.abs(scroller.scrollLeft - fromX) >= 0.01;
+    stillFrames = moved ? 0 : stillFrames + 1;
+    if (arrived || stillFrames >= 3) { running = false; lastFrame = 0; stillFrames = 0; releaseLayer(); return; }
+    requestAnimationFrame(frame);
+  };
+
+  // Anything else that scrolls (the keyboard, the caret, find, the scrollbar) moves the target.
+  scroller.addEventListener('scroll', () => {
+    if (running) return;
+    target.x = scroller.scrollLeft;
+    target.y = scroller.scrollTop;
+  }, { passive: true });
+
+  scroller.addEventListener('wheel', event => {
+    if (event.ctrlKey) return;
+    const unit = event.deltaMode === 1 ? 1 / 3 : event.deltaMode === 2 ? 1 / ViewportPerNotch : 1 / 100;
+    const sideways = event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY);
+    const notches = (sideways && !event.shiftKey ? event.deltaX : event.deltaY || event.deltaX) * unit;
+    const size = sideways ? scroller.clientWidth : scroller.clientHeight;
+    const max = sideways ? scroller.scrollWidth - scroller.clientWidth : scroller.scrollHeight - scroller.clientHeight;
+    if (max <= 0) return;
+    event.preventDefault();
+    const axis = sideways ? 'x' : 'y';
+    const current = sideways ? scroller.scrollLeft : scroller.scrollTop;
+    if (!running) { target.x = scroller.scrollLeft; target.y = scroller.scrollTop; }
+    const lead = Math.max(0.6 * size, 240) * (scroller.clientWidth >= 1200 ? 0.8 : 1);
+    target[axis] = Math.max(0, Math.min(max, Math.max(current - lead, Math.min(current + lead, target[axis] + notches * ViewportPerNotch * size))));
+    if (noteOptions.reducedMotion) {
+      scroller.scrollTop = target.y;
+      scroller.scrollLeft = target.x;
+      return;
+    }
+    if (!running) {
+      running = true;
+      lastFrame = 0;
+      holdLayer();
+      requestAnimationFrame(frame);
+    }
+  }, { passive: false });
+}

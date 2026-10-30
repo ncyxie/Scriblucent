@@ -1,4 +1,5 @@
 import { Extension, type Editor } from '@tiptap/core';
+import { Plugin } from '@tiptap/pm/state';
 import { WordFontSizes, indentTabCount, noteOptions, sizeOf } from './options';
 import { indentBlocks, wholeBlocksSelected } from './paragraphs';
 import { itemAt, listTab } from './lists';
@@ -56,10 +57,27 @@ function removeIndentBeforeCaret(editor: Editor): boolean {
   return true;
 }
 
+/** Overtype (the Insert key), per editor as WPF's was: a typed character replaces the next
+ * one in its line, never a line break or a picture. */
+let overtype = false;
+export const isOvertype = () => overtype;
+
+function overtypeInput(view: import('@tiptap/pm/view').EditorView, from: number, to: number, text: string): boolean {
+  if (!overtype || from !== to || text.length !== 1) return false;
+  const next = view.state.doc.resolve(from).nodeAfter;
+  if (!next?.isText) return false;
+  view.dispatch(view.state.tr.insertText(text, from, from + 1));
+  return true;
+}
+
 /** The old editor's keys that TipTap does not provide (or provides on other keys). */
 export const NoteKeymap = Extension.create({
   name: 'noteKeymap',
   priority: 50,
+  addProseMirrorPlugins() {
+    overtype = false;
+    return [new Plugin({ props: { handleTextInput: (view, from, to, text) => overtypeInput(view, from, to, text) } })];
+  },
   addKeyboardShortcuts() {
     const editor = this.editor;
     const align = (value: string) => () => editor.chain().focus().setTextAlign(value).run();
@@ -83,6 +101,7 @@ export const NoteKeymap = Extension.create({
       'Mod-Shift-<': shrink,
       'Mod-<': shrink,
       'Mod-Shift-,': shrink,
+      Insert: () => { overtype = !overtype; return true; },
       'Mod- ': () => clearFormatting(editor),
       'Mod-Space': () => clearFormatting(editor),
       // In a list, Tab at the text start or across items changes the level; otherwise, as

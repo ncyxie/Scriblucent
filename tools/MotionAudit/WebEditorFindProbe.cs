@@ -63,7 +63,7 @@ internal static partial class Program
             string Status() => Find<TextBlock>("FindStatusText").Text;
             void Click(string name) { Find<ButtonBase>(name).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); Pump(400); }
             string Selected() => JsonNode.Parse(Js("JSON.stringify((() => { const s = scriblucent.editor().state.selection; return [s.from, s.to]; })())"))!.GetValue<string>();
-            int Highlights() => int.Parse(Js("CSS.highlights.get('find')?.size ?? 0"), System.Globalization.CultureInfo.InvariantCulture);
+            int Highlights() => int.Parse(Js("document.querySelectorAll('.find-layer > div').length"), System.Globalization.CultureInfo.InvariantCulture);
 
             editor.WebEditor.Focus(); Pump(150);
             Js("scriblucent.editor().commands.setTextSelection({ from: 1, to: 6 })"); Pump(300);
@@ -72,6 +72,9 @@ internal static partial class Program
             Require(Find<TextBox>("FindQueryBox").Text == "alpha", $"Ctrl+F did not take the selected word: '{Find<TextBox>("FindQueryBox").Text}'.");
             Require(Status() == string.Format(LocalizationService.GetString("FindReplaceMatchesFormat"), 3), $"The live count is wrong: '{Status()}'.");
             Require(Highlights() >= 2, $"The matches are not highlighted: {Highlights()}.");
+            // The first tile sits exactly under the first match's text.
+            var offset = Js("(() => { const v = scriblucent.editor().view; const a = v.domAtPos(1), b = v.domAtPos(6); const r = document.createRange(); r.setStart(a.node, a.offset); r.setEnd(b.node, b.offset); const t = r.getBoundingClientRect(), d = document.querySelector('.find-layer > div').getBoundingClientRect(); return Math.max(Math.abs(t.left - d.left), Math.abs(t.top - d.top), Math.abs(t.width - d.width), Math.abs(t.height - d.height)); })()");
+            Require(double.Parse(offset, System.Globalization.CultureInfo.InvariantCulture) < 1, $"The highlight is off its match by {offset} px.");
             pass("Ctrl+F in the page opens the bar with the selected word, counts and highlights");
 
             Click("FindNextButton");

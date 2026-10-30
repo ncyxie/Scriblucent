@@ -10,8 +10,8 @@ import { visiblePositions } from './viewport';
  * Find and replace with the old editor's rules (PerformFind, PerformReplace, PerformReplaceAll):
  * plain ordinal matching, case-sensitive or not, not overlapping, whole words bounded by
  * anything but letters, digits and '_'. A match never crosses a paragraph or a line break.
- * Matches are highlighted with the CSS Custom Highlight API near the viewport only, so a common
- * word on a long note costs no document change and little drawing.
+ * Matches are drawn as tiles on a layer behind the text, near the viewport only, so a common word
+ * on a long note costs no document change and scrolling repaints nothing.
  */
 
 export interface FindQuery { query: string; matchCase: boolean; wholeWord: boolean }
@@ -166,9 +166,29 @@ export function replaceAll(editor: Editor, query: FindQuery, text: string): numb
 export function clearFind() {
   state = null;
   painted = null;
-  const highlights = (globalThis as { CSS?: { highlights?: Map<string, unknown> } }).CSS?.highlights;
-  highlights?.delete('find');
-  highlights?.delete('find-active');
+  findLayer?.replaceChildren();
+}
+
+/**
+ * The matches are drawn on a layer of their own behind the text, as the old editor's find tiles
+ * were: painting them as part of the text made every frame of a scroll repaint the note.
+ */
+let findLayer: HTMLDivElement | null = null;
+function layerFor(editor: Editor): HTMLDivElement | null {
+  const host = editor.view.dom.parentElement;
+  if (!host) return null;
+  if (!findLayer || findLayer.parentElement !== host) {
+    findLayer?.remove();
+    findLayer = document.createElement('div');
+    findLayer.className = 'find-layer';
+    findLayer.setAttribute('aria-hidden', 'true');
+    host.insertBefore(findLayer, editor.view.dom);
+    // Rewrapping (a resize, zoom or font change) moves the text under the tiles.
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => { if (state && !editor.isDestroyed) paint(editor); }).observe(editor.view.dom);
+    }
+  }
+  return findLayer;
 }
 
 function findLastIndex<T>(items: T[], test: (item: T) => boolean): number {
@@ -194,50 +214,53 @@ function paint(editor: Editor, force = true) {
   paintQueued = true;
   if (!scrollListening) {
     scrollListening = true;
-    // The viewport is looked up (a hit test) only once the text has moved half a screen; the
-    // highlights reach well past the screen, so they are there as the text scrolls in.
-    let checkedAt = Number.NaN;
-    window.addEventListener('scroll', event => {
+    // Drawn again once scrolling settles: the highlights reach a few screens past the view, and
+    // drawing them during a scroll repainted the note under it.
+    let settle = 0;
+    window.addEventListener('scroll', () => {
       if (!paintedEditor || paintedEditor.isDestroyed || !state) return;
-      const scroller = event.target instanceof Element ? event.target : document.scrollingElement;
-      const top = scroller?.scrollTop ?? 0;
-      if (Math.abs(top - checkedAt) < window.innerHeight / 2) return;
-      checkedAt = top;
-      refreshFindHighlights(paintedEditor);
+      clearTimeout(settle);
+      settle = window.setTimeout(() => { if (paintedEditor && !paintedEditor.isDestroyed) refreshFindHighlights(paintedEditor); }, 150);
     }, { passive: true, capture: true });
   }
   requestAnimationFrame(() => {
     paintQueued = false;
-    const css = (globalThis as { CSS?: { highlights?: Map<string, unknown> } }).CSS;
-    const HighlightType = (globalThis as { Highlight?: new (...ranges: Range[]) => unknown }).Highlight;
-    if (!state || !css?.highlights || !HighlightType) return;
+    const layer = layerFor(editor);
+    if (!state || !layer || editor.isDestroyed) return;
     const { view } = editor;
-    // The visible text and about a screen either side of it.
+    // The visible text and a few screens either side of it.
     const { from: first, to: last } = visiblePositions(view);
     if (painted && painted.state === state && painted.active === state.active && first >= painted.from && last <= painted.to) return;
     const from = first - 3000;
     const to = last + 3000;
     painted = { from: from + 1500, to: to - 1500, state, active: state.active };
-    const ranges: Range[] = [];
-    let activeRange: Range | null = null;
+    const host = layer.parentElement!;
+    const box = host.getBoundingClientRect();
+    const left = host.scrollLeft - box.left;
+    const top = host.scrollTop - box.top;
+    const fragment = document.createDocumentFragment();
     const { matches, active } = state;
     let lo = 0;
     let hi = matches.length;
     while (lo < hi) { const mid = (lo + hi) >> 1; if (matches[mid].to < from) lo = mid + 1; else hi = mid; }
     for (let i = lo; i < matches.length && matches[i].from <= to; i++) {
-      const start = view.domAtPos(matches[i].from);
-      const end = view.domAtPos(matches[i].to);
       const range = document.createRange();
       try {
+        const start = view.domAtPos(matches[i].from);
+        const end = view.domAtPos(matches[i].to);
         range.setStart(start.node, start.offset);
         range.setEnd(end.node, end.offset);
       } catch {
         continue;
       }
-      if (i === active) activeRange = range; else ranges.push(range);
+      for (const rect of range.getClientRects()) {
+        if (rect.width < 0.5) continue;
+        const tile = document.createElement('div');
+        if (i === active) tile.className = 'active';
+        tile.style.cssText = `left:${rect.left + left}px;top:${rect.top + top}px;width:${rect.width}px;height:${rect.height}px`;
+        fragment.appendChild(tile);
+      }
     }
-    css.highlights.set('find', new HighlightType(...ranges));
-    if (activeRange) css.highlights.set('find-active', new HighlightType(activeRange));
-    else css.highlights.delete('find-active');
+    layer.replaceChildren(fragment);
   });
 }

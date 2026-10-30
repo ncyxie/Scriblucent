@@ -12,6 +12,11 @@ export interface EditorOptions {
   autoFormat?: boolean;
   /** Typed Markdown and the / menu (headings, quote, code, divider, bold, italic...). */
   markdownShortcuts?: boolean;
+  /** The app's scrollbar settings (Settings > scrollbars). */
+  verticalScrollbar?: boolean;
+  horizontalScrollbar?: boolean;
+  /** Paste and drop as plain text (the app's default paste mode). */
+  pasteTextOnly?: boolean;
   /** The / menu's item names in the app's language. */
   menuStrings?: Record<string, string>;
   /** Spell-check is on and a language is chosen (the app checks the words). */
@@ -40,6 +45,9 @@ export const noteOptions: Required<Omit<EditorOptions, 'theme' | 'fontLines'>> =
   lineSpacingMultiplier: 1,
   markdownShortcuts: true,
   menuStrings: {},
+  verticalScrollbar: true,
+  horizontalScrollbar: true,
+  pasteTextOnly: false,
   lastBulletStyle: 'disc',
   lastNumberStyle: 'decimal',
 };

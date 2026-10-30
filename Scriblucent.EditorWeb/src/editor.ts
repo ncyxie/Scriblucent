@@ -8,6 +8,8 @@ import { applyList, changeListLevel, moveListItems, normalizeLists, pasteListTex
 import { removeLink, selectLink, setLink } from './links';
 import { applyBlockType, runStyleEdit, type BlockType } from './styles';
 import { isSlashMenuOpen, onSlashLink } from './slashMenu';
+import { smoothWheel } from './wheel';
+import { noteScrollbars } from './scrollbar';
 import { clearFind, find, findStep, refreshFindHighlights, replaceAll, replaceMatch, type FindQuery } from './find';
 import { applySpelling, misspelledWords, onSpellRequest, relayoutSpelling, resetSpelling, spellingAt } from './spell';
 import { perf } from './perf';
@@ -67,6 +69,19 @@ function createEditor(doc: JSONContent | undefined): Editor {
       transformPastedText: text => text.split(ImageSlot).join(' '),
       transformPastedHTML: html => html.split(ImageSlot).join(' '),
       transformPasted: slice => withFreshListIds(withNoteLineSpacing(slice)),
+      // Dropped text follows the app's paste mode, as Ctrl+V does; dropped photos come with
+      // picture support. Moving text within the note stays as it is.
+      handleDrop: (view, event, _slice, moved) => {
+        const data = (event as DragEvent).dataTransfer;
+        if (moved || !data) return false;
+        const hasText = data.types.includes('text/plain') || data.types.includes('text/html');
+        if (!hasText && data.files.length) { post({ type: 'dropPhoto' }); return true; }
+        if (!noteOptions.pasteTextOnly || !data.types.includes('text/html')) return false;
+        const at = view.posAtCoords({ left: (event as DragEvent).clientX, top: (event as DragEvent).clientY });
+        if (!at) return false;
+        view.dispatch(view.state.tr.insertText(data.getData('text/plain').split(ImageSlot).join(' '), at.pos));
+        return true;
+      },
     },
     extensions: noteExtensions(),
     onTransaction: ({ transaction }) => {
@@ -147,6 +162,7 @@ function applyOptions(options: EditorOptions) {
   root.setProperty('--lh', String(noteOptions.lineSpacingMultiplier));
   document.body.classList.toggle('no-wrap', noteOptions.wordWrap === false);
   document.body.classList.toggle('reduced-motion', noteOptions.reducedMotion === true);
+  scrollbars.refresh();
   if (editor) {
     scheduleCounts();
     refreshListLayout();
@@ -353,6 +369,10 @@ document.addEventListener('click', event => {
 
 onFontLineRequest(families => post({ type: 'fontLines', families }));
 onSpellRequest(post);
+const scroller = document.getElementById('editor')!;
+smoothWheel(scroller);
+// The page keeps its active element when the app takes the focus, so both must say so.
+const scrollbars = noteScrollbars(scroller, () => document.hasFocus() && !!editor?.view.hasFocus());
 onSlashLink(() => post({ type: 'slashLink' }));
 editor = createEditor(undefined);
 // For probes and diagnostics (DevTools in Debug builds).

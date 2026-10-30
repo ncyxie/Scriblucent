@@ -1289,6 +1289,7 @@ namespace Scriblucent
         {
             if (_isDisposed) return;
             _isDisposed = true;
+            Animations.MotionPolicy.Changed -= OnWebMotionChanged;
             DropParkedSelection();
 
             // No per-tab backend teardown: AiBackendHost.Shared is singleton, disposed only on App.OnExit.

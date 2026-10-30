@@ -32,6 +32,7 @@ import { NoteListKeymap, listItemView, listView, taskItemView } from './lists';
 import { NoteSpelling } from './spell';
 import { NoteStyles } from './styles';
 import { NoteSlashMenu } from './slashMenu';
+import { NoteSmoothCaret } from './caret';
 
 /**
  * Keeps only the listed shortcuts of an extension. The editor's keys follow the RichTextBox
@@ -101,6 +102,7 @@ export function noteExtensions(): AnyExtension[] {
     onlyShortcuts(Code, []),
     NoteStyles,
     NoteSlashMenu,
+    NoteSmoothCaret,
     // Links between notes use scriblucent-note:; typing at a link's end does not extend it (as
     // in the old editor); a typed web address becomes a link when a space follows (as in Word).
     Link.extend({ inclusive: () => false }).configure({

@@ -103,7 +103,8 @@ internal static partial class Program
                 Pump(100);
                 var text = "asdf qwer zxcv tyui ghjk bnm ";
                 var typing = System.Diagnostics.Stopwatch.StartNew();
-                for (var i = 0; i < 240; i++)
+                var keys = int.TryParse(Environment.GetEnvironmentVariable("SCRIBLUCENT_PROBE_KEYS"), out var requestedKeys) ? requestedKeys : 240;
+                for (var i = 0; i < keys; i++)
                 {
                     var c = text[i % text.Length].ToString();
                     var key = c == " " ? "\" \",\"code\":\"Space\",\"windowsVirtualKeyCode\":32" : $"\"{c}\",\"code\":\"Key{c.ToUpperInvariant()}\",\"windowsVirtualKeyCode\":{(int)char.ToUpperInvariant(c[0])}";
@@ -119,7 +120,7 @@ internal static partial class Program
                 var events = result["events"]!.AsArray().Select(e => e!.AsObject()).Where(e => e["name"]!.GetValue<string>() is "keydown" or "keypress" or "keyup" or "beforeinput" or "input").ToList();
                 var tasks = result["longTasks"]!.AsArray().Select(t => t!.GetValue<double>()).ToList();
                 double Pct(double p) => frames.Count == 0 ? 0 : frames[(int)Math.Min(frames.Count - 1, Math.Floor(p * frames.Count))];
-                Line($"{name}: 240 keys in {elapsed} ms; input-to-paint >=16 ms: {events.Count} (max {(events.Count == 0 ? 0 : events.Max(e => e["duration"]!.GetValue<double>())):F0} ms), "
+                Line($"{name}: {keys} keys in {elapsed} ms; input-to-paint >=16 ms: {events.Count} (max {(events.Count == 0 ? 0 : events.Max(e => e["duration"]!.GetValue<double>())):F0} ms), "
                     + $"long tasks {tasks.Count} (total {tasks.Sum():F0} ms, max {(tasks.Count == 0 ? 0 : tasks.Max()):F0} ms), frames p50 {Pct(.5):F1} p90 {Pct(.9):F1} p99 {Pct(.99):F1} max {(frames.Count == 0 ? 0 : frames[^1]):F1} ms; "
                     + $"squiggles {Js("document.querySelectorAll('.spell-block > div').length")}");
                 if (profile) PrintProfile();
@@ -149,25 +150,29 @@ internal static partial class Program
                 Js("document.getElementById('editor').scrollTop = 0"); Pump(500);
             }
 
+            // SCRIBLUCENT_PROBE_ONLY=scroll|typing runs just those scenarios (quicker while iterating);
+            // SCRIBLUCENT_PROBE_KEYS sets the burst length (240 by default).
+            var only = Environment.GetEnvironmentVariable("SCRIBLUCENT_PROBE_ONLY");
+            bool Wanted(string kind) => string.IsNullOrEmpty(only) || only == kind;
             var profileOn = Environment.GetEnvironmentVariable("SCRIBLUCENT_PROBE_PROFILE") == "1";
             var profileScroll = Environment.GetEnvironmentVariable("SCRIBLUCENT_PROBE_PROFILE") == "scroll";
-            Scroll("scroll, spell-check on", profileScroll);
-            Burst("spell-check on", profileOn);
+            if (Wanted("scroll")) Scroll("scroll, spell-check on", profileScroll);
+            if (Wanted("typing")) Burst("spell-check on", profileOn);
             settings.EnableSpellCheck = false;
             editor.ApplySpellCheckPreference(false);
             Pump(500);
-            Scroll("scroll, spell-check off", false);
-            Burst("spell-check off", false);
+            if (Wanted("scroll")) Scroll("scroll, spell-check off", false);
+            if (Wanted("typing")) Burst("spell-check off", false);
 
             // The find bar open on a common word (about one word in ten), as the user searches.
             editor.GetType().GetMethod("OpenFindBar", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(editor, [false]);
             ((TextBox)editor.FindName("FindQueryBox")).Text = "labas";
             Pump(1200);
-            Line($"find: {((TextBlock)editor.FindName("FindStatusText")).Text}, highlights {Js("CSS.highlights.get('find')?.size ?? 0")}");
-            Scroll("scroll, find highlights", Environment.GetEnvironmentVariable("SCRIBLUCENT_PROBE_PROFILE") == "find");
+            Line($"find: {((TextBlock)editor.FindName("FindStatusText")).Text}, highlights {Js("document.querySelectorAll('.find-layer > div').length")}");
+            if (Wanted("scroll")) Scroll("scroll, find highlights", Environment.GetEnvironmentVariable("SCRIBLUCENT_PROBE_PROFILE") == "find");
             editor.WebEditor.Focus(); Pump(200);
-            Burst("typing, find bar open", false);
-            Line($"find after typing: {((TextBlock)editor.FindName("FindStatusText")).Text}, highlights {Js("CSS.highlights.get('find')?.size ?? 0")}");
+            if (Wanted("typing")) Burst("typing, find bar open", false);
+            Line($"find after typing: {((TextBlock)editor.FindName("FindStatusText")).Text}, highlights {Js("document.querySelectorAll('.find-layer > div').length")}");
             File.WriteAllLines(Path.Combine(_output, "web-editor-typing.txt"), report);
         }
         finally

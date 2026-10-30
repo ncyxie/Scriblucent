@@ -114,6 +114,8 @@ public partial class NoteEditorWindow
         _webEditor.ShortcutInvoked += OnWebEditorShortcut;
         _webEditor.LinkActivated += OnWebEditorLink;
         _webEditor.MessageReceived += OnWebEditorMessage;
+        // The caret, wheel and scrollbar animations follow the motion setting as it changes.
+        Animations.MotionPolicy.Changed += OnWebMotionChanged;
         EditorSurface.Children.Add(_webEditor);
         foreach (var layer in EditorSurface.Children.OfType<UIElement>().Where(child => !ReferenceEquals(child, _webEditor)))
             layer.Visibility = Visibility.Collapsed;
@@ -229,6 +231,9 @@ public partial class NoteEditorWindow
             ["autoFormat"] = AppSettingsService.Load().AutoFormatLists,
             ["spellCheck"] = WebSpellingEnabled(),
             ["markdownShortcuts"] = AppSettingsService.Load().MarkdownShortcuts,
+            ["verticalScrollbar"] = AppSettingsService.Load() is { EnableScrollbar: true, EnableVerticalScrollbar: true },
+            ["horizontalScrollbar"] = AppSettingsService.Load() is { EnableScrollbar: true, EnableHorizontalScrollbar: true },
+            ["pasteTextOnly"] = AppSettingsService.Load().DefaultPasteMode == EditorPasteMode.TextOnly,
             ["menuStrings"] = new JsonObject
             {
                 ["text"] = LocalizationService.GetString("SlashText"),
@@ -252,7 +257,12 @@ public partial class NoteEditorWindow
             {
                 ["background"] = Css(WebEditorBackground()),
                 ["foreground"] = Css(foreground),
-                ["selection"] = Css(Color.FromArgb(82, selection.R, selection.G, selection.B)),
+                // The old selection layer's opacity (0.40).
+                ["selection"] = Css(Color.FromArgb(102, selection.R, selection.G, selection.B)),
+                ["scroll-track"] = Css(ResourceColor("ScrollBarTrackBackground", Color.FromRgb(0xEB, 0xEB, 0xEF))),
+                ["scroll-thumb"] = Css(ResourceColor("ScrollBarThumbBackground", Color.FromRgb(0x8F, 0x8F, 0x97))),
+                ["scroll-thumb-hover"] = Css(ResourceColor("ScrollBarThumbHoverBackground", Color.FromRgb(0x73, 0x73, 0x7C))),
+                ["scroll-thumb-pressed"] = Css(ResourceColor("ScrollBarThumbPressedBackground", Color.FromRgb(0x5E, 0x5E, 0x68))),
                 ["link"] = Css(ResourceColor("AccentPrimary", Color.FromRgb(67, 92, 236))),
                 ["scrollbar"] = Css(Color.FromArgb(72, foreground.R, foreground.G, foreground.B)),
                 // Quotes, code and the divider; the / menu like the app's menus.
@@ -438,6 +448,9 @@ public partial class NoteEditorWindow
                     ["type"] = "options",
                     ["options"] = new JsonObject { ["fontLines"] = WebFontLines(families.Select(family => ScribDoc.Text(family) ?? string.Empty)) }
                 });
+                break;
+            case "dropPhoto":
+                ShowStatusIndicator(LocalizationService.GetString("WebEditorPhotoPasteSoon"));
                 break;
             case "slashLink":
                 _ = EditWebLinkAsync(existing: false);
@@ -640,6 +653,12 @@ public partial class NoteEditorWindow
             return;
         }
         if (cut) TryWebEditorCommand("deleteSelection");
+    }
+
+    private void OnWebMotionChanged()
+    {
+        if (_isDisposed) { Animations.MotionPolicy.Changed -= OnWebMotionChanged; return; }
+        Dispatcher.BeginInvoke(PostWebEditorOptions);
     }
 
     private bool _isSyncingStyleBox;
