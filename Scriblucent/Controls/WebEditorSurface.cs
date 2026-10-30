@@ -198,22 +198,30 @@ internal sealed class WebEditorSurface : Grid
                 break;
             case "contextmenu":
                 // The page's client coordinates are this surface's DIPs (the view fills it).
-                ContextMenuRequested?.Invoke(new Point(ScribDoc.Number(message["x"]) ?? 0, ScribDoc.Number(message["y"]) ?? 0), message);
+                AfterMessage(() => ContextMenuRequested?.Invoke(new Point(ScribDoc.Number(message["x"]) ?? 0, ScribDoc.Number(message["y"]) ?? 0), message));
                 break;
             case "counts":
                 CountsReceived?.Invoke(ScribDoc.Integer(message["words"]) ?? 0, ScribDoc.Integer(message["characters"]) ?? 0, ScribDoc.Integer(message["lines"]) ?? 1);
                 break;
             case "shortcut" when ScribDoc.Text(message["key"]) is { } key:
-                ShortcutInvoked?.Invoke(key);
+                AfterMessage(() => ShortcutInvoked?.Invoke(key));
                 break;
             case "link" when ScribDoc.Text(message["href"]) is { } href:
-                LinkActivated?.Invoke(href);
+                AfterMessage(() => LinkActivated?.Invoke(href));
                 break;
             default:
                 MessageReceived?.Invoke(message);
                 break;
         }
     }
+
+    /// <summary>
+    /// Runs a user action (a shortcut, a menu, a link) after this message's handler returns.
+    /// WebView2 delivers no further message while one is being handled, so an action that waits
+    /// for the page (Ctrl+S flushes the document first) would otherwise wait for nothing and save
+    /// the previous snapshot.
+    /// </summary>
+    private void AfterMessage(Action action) => Dispatcher.BeginInvoke(action, System.Windows.Threading.DispatcherPriority.Input);
 
     private void Accept(JsonObject snapshot)
     {
