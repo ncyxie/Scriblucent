@@ -45,6 +45,7 @@ internal static partial class Program
             // settings file. Probes that need a particular folder still set their own.
             Scriblucent.Services.AppSettingsService.SettingsDirectoryOverride = Path.Combine(_output, "settings");
             Scriblucent.Services.WebEditor.WebEditorHost.ProfileDirectoryOverride = Path.Combine(_output, "WebView2");
+            if (args.Contains("--web-editor-pictures")) Scriblucent.Services.WebEditor.WebEditorHost.MediaDirectoryOverride = Path.Combine(_output, "media");
             // The web editor is the default; the RichTextBox editor's probes keep testing that editor.
             if (!args.Any(arg => arg.StartsWith("--web-editor", StringComparison.Ordinal)))
                 Environment.SetEnvironmentVariable("SCRIBLUCENT_WEB_EDITOR", "0");
@@ -108,6 +109,7 @@ internal static partial class Program
                     else if (args.Contains("--web-editor-frames")) ProbeWebEditorFrames();
                     else if (args.Contains("--web-editor-workspace")) ProbeWebEditorWorkspace(args.Contains("--quick"));
                     else if (args.Contains("--web-editor-toolbar")) ProbeWebEditorToolbar();
+                    else if (args.Contains("--web-editor-pictures")) ProbeWebEditorPictures();
                     else if (args.Contains("--web-editor-tables")) ProbeWebEditorTables();
                     else if (args.Contains("--web-editor-lists")) ProbeWebEditorLists();
                     else if (args.Contains("--web-editor-links")) ProbeWebEditorLinks();

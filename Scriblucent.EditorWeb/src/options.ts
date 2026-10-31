@@ -6,6 +6,8 @@ export interface EditorOptions {
   wordWrap?: boolean;
   zoom?: number;
   reducedMotion?: boolean;
+  /** Optional pointer lighting follows the app's Full-mode decoration budget. */
+  pointerLight?: boolean;
   indentSize?: number;
   /** Spaces that make one indent step in the note font (for the word counter). */
   indentSpaceCount?: number;
@@ -38,6 +40,7 @@ export const noteOptions: Required<Omit<EditorOptions, 'theme' | 'fontLines'>> =
   wordWrap: true,
   zoom: 1,
   reducedMotion: false,
+  pointerLight: true,
   indentSize: 48,
   indentSpaceCount: 4,
   autoFormat: true,

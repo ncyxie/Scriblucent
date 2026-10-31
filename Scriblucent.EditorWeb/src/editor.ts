@@ -1,6 +1,6 @@
 import { Editor, type JSONContent } from '@tiptap/core';
 import { Slice } from '@tiptap/pm/model';
-import { Selection } from '@tiptap/pm/state';
+import { Selection, TextSelection, type SelectionBookmark } from '@tiptap/pm/state';
 import { compact } from './compact';
 import { validatedDocument } from './documentValidation';
 import { NoteRuleSettings, noteExtensions } from './extensions';
@@ -17,15 +17,18 @@ import { clearFind, find, findStep, refreshFindHighlights, replaceAll, replaceMa
 import { applySpelling, misspelledWords, onSpellRequest, relayoutSpelling, resetSpelling, spellingAt } from './spell';
 import { perf } from './perf';
 import { toolbarState } from './state';
+import { imageCommand, imageState, onImageAction, targetImageContext, freshImageSlice, pictureLayout, anchorLegacyPictures, refreshPictures } from './images';
+import { refreshImageWrap } from './imageWrap';
 import { ImageSlot, clipboardText, countDocument } from './text';
 import { clearCellSelection, pasteGrid, tableClipboard, tableCommand, targetTableContext, toggleTableBold } from './tables';
 
 // Messages to and from the host (Scriblucent/Controls/WebEditorSurface.cs).
 type HostMessage =
-  | { type: 'load'; id: number; doc: JSONContent; options: EditorOptions }
+  | { type: 'load'; id: number; doc: JSONContent; options: EditorOptions; picturePositions?: { id:string; x:number; y:number }[] }
   | { type: 'flush'; id: number }
   | { type: 'copySelection'; id: number }
   | { type: 'selectionText'; id: number }
+  | { type: 'pictureInsertion'; id: number; at?: number }
   | { type: 'selectLink'; id: number }
   | { type: 'find' | 'findStep' | 'replaceMatch' | 'replaceAll'; id: number; query: string; matchCase: boolean; wholeWord: boolean; direction?: number; wrap?: boolean; highlight?: boolean; text?: string }
   | { type: 'options'; options: EditorOptions }
@@ -36,11 +39,13 @@ type HostMessage =
 
 interface WebView {
   postMessage(message: unknown): void;
+  postMessageWithAdditionalObjects(message: unknown, objects: ArrayLike<File>): void;
   addEventListener(type: 'message', listener: (event: MessageEvent) => void): void;
 }
 
 const webview = (window as unknown as { chrome?: { webview?: WebView } }).chrome?.webview;
 const post = (message: Record<string, unknown>) => webview?.postMessage(message);
+onImageAction(post);
 
 const IdleSnapshotMs = 400;
 const CounterDelayMs = 150;
@@ -48,6 +53,8 @@ const CounterDelayMs = 150;
 const ForwardedShortcuts = new Set(['ctrl+s', 'ctrl+w', 'ctrl+f', 'ctrl+h', 'ctrl+tab', 'ctrl+shift+tab', 'f3', 'shift+f3', 'ctrl+v', 'shift+insert', 'ctrl+c', 'ctrl+x', 'ctrl+insert', 'shift+delete']);
 
 let editor: Editor;
+const insertionBookmarks = new Map<number, SelectionBookmark>();
+let nextBookmark = 0;
 let version = 0;
 let reportedVersion = -1;
 let changePosted = false;
@@ -72,14 +79,15 @@ function createEditor(doc: JSONContent | undefined): Editor {
       clipboardTextSerializer: (_slice, view) => clipboardText(view.state.doc, view.state.selection.from, view.state.selection.to),
       transformPastedText: text => text.split(ImageSlot).join(' '),
       transformPastedHTML: html => html.split(ImageSlot).join(' '),
-      transformPasted: slice => withFreshListIds(withNoteLineSpacing(slice)),
-      // Dropped text follows the app's paste mode, as Ctrl+V does; dropped photos come with
-      // picture support. Moving text within the note stays as it is.
+      transformPasted: slice => freshImageSlice(withFreshListIds(withNoteLineSpacing(slice))),
+      // Dropped text follows the app's paste mode; native file access stays in C#.
       handleDrop: (view, event, _slice, moved) => {
         const data = (event as DragEvent).dataTransfer;
         if (moved || !data) return false;
-        const hasText = data.types.includes('text/plain') || data.types.includes('text/html');
-        if (!hasText && data.files.length) { post({ type: 'dropPhoto' }); return true; }
+        if (data.files.length) {
+          const at = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos ?? view.state.selection.from;
+          webview?.postMessageWithAdditionalObjects({ type: 'dropPhotos', at }, data.files); return true;
+        }
         if (!noteOptions.pasteTextOnly || !data.types.includes('text/html')) return false;
         const at = view.posAtCoords({ left: (event as DragEvent).clientX, top: (event as DragEvent).clientY });
         if (!at) return false;
@@ -89,6 +97,7 @@ function createEditor(doc: JSONContent | undefined): Editor {
     },
     extensions: noteExtensions(),
     onTransaction: ({ transaction }) => {
+      if (transaction.docChanged) for (const [id, bookmark] of insertionBookmarks) insertionBookmarks.set(id, bookmark.map(transaction.mapping));
       if (transaction.docChanged && !transaction.getMeta('noteLoad')) documentChanged();
       if (transaction.docChanged) refreshFindHighlights(editor);
       queueSelectionState();
@@ -130,7 +139,7 @@ function scheduleCounts() {
 
 function snapshot(): Record<string, unknown> {
   reportedVersion = version;
-  return { type: 'snapshot', version, doc: compact(editor.getJSON(), editor.schema) };
+  return { type: 'snapshot', version, doc: compact(editor.getJSON(), editor.schema), pictureLayout: pictureLayout(editor) };
 }
 
 function sendSnapshot(replyTo?: number) {
@@ -166,8 +175,10 @@ function applyOptions(options: EditorOptions) {
   root.setProperty('--lh', String(noteOptions.lineSpacingMultiplier));
   document.body.classList.toggle('no-wrap', noteOptions.wordWrap === false);
   document.body.classList.toggle('reduced-motion', noteOptions.reducedMotion === true);
+  document.body.classList.toggle('no-pointer-light', !noteOptions.pointerLight);
   scrollbars.refresh();
   if (editor) {
+    refreshPictures(editor);
     scheduleCounts();
     refreshListLayout();
     if (noteOptions.spellCheck !== spelling) resetSpelling(editor, noteOptions.spellCheck);
@@ -191,6 +202,14 @@ function replaceDocument(doc: JSONContent | null) {
 function runCommand(name: string, args: Record<string, unknown>) {
   const value = args.value === undefined || args.value === null ? null : String(args.value);
   switch (name) {
+    case 'cancelInsertion': insertionBookmarks.delete(Number(args.bookmark)); break;
+    case 'image': {
+      if (args.action === 'insert' && args.bookmark !== undefined) {
+        const selection = insertionBookmarks.get(Number(args.bookmark))?.resolve(editor.state.doc);
+        insertionBookmarks.delete(Number(args.bookmark)); if (!selection) break; args.at = selection.from;
+      }
+      imageCommand(editor, String(args.action), args); break;
+    }
     case 'table': tableCommand(editor, String(args.action), args); editor.commands.focus(undefined, { scrollIntoView: false }); break;
     case 'pasteGrid': pasteGrid(editor, args.grid as string[][]); editor.commands.focus(undefined, { scrollIntoView: false }); break;
     case 'bold': if (!toggleTableBold(editor)) formatting().toggleBold().run(); break;
@@ -252,8 +271,13 @@ function runCommand(name: string, args: Record<string, unknown>) {
       break;
     case 'pasteDocument': {
       const doc = validatedDocument(editor.schema, args.doc as JSONContent);
-      const slice = withFreshListIds(withNoteLineSpacing(new Slice(doc.content, 0, 0)));
-      editor.view.dispatch(editor.state.tr.replaceSelection(slice).setMeta(FormattingStep, true).scrollIntoView());
+      const slice = freshImageSlice(withFreshListIds(withNoteLineSpacing(new Slice(doc.content, 0, 0))));
+      const tr = editor.state.tr;
+      if (args.bookmark !== undefined) {
+        const selection = insertionBookmarks.get(Number(args.bookmark))?.resolve(tr.doc);
+        insertionBookmarks.delete(Number(args.bookmark)); if (!selection) break; tr.setSelection(selection);
+      }
+      editor.view.dispatch(tr.replaceSelection(slice).setMeta(FormattingStep, true).scrollIntoView());
       editor.commands.focus(); break;
     }
     case 'paste':
@@ -267,10 +291,10 @@ function runCommand(name: string, args: Record<string, unknown>) {
 
 function contextMenuAt(x: number, y: number, pos?: number) {
   const at = pos ?? editor.view.posAtCoords({ left: x, top: y })?.pos;
-  if (at !== undefined) targetTableContext(editor, at);
+  if (at !== undefined && !imageState(editor)) targetTableContext(editor, at);
   const state = toolbarState(editor);
   const spelling = at === undefined ? {} : spellingAt(editor, at);
-  post({ type: 'contextmenu', x, y, empty: state.empty, linkHref: state.linkHref, inTable: state.inTable, table: state.table, list: state.list, ...spelling });
+  post({ type: 'contextmenu', x, y, image: state.image, empty: state.empty, linkHref: state.linkHref, inTable: state.inTable, table: state.table, list: state.list, ...spelling });
 }
 
 webview?.addEventListener('message', event => {
@@ -281,6 +305,7 @@ webview?.addEventListener('message', event => {
       validatedDocument(editor.schema, message.doc);
       // A fresh editor per document: a clean undo history and version baseline.
       editor?.destroy();
+      insertionBookmarks.clear();
       applyOptions(message.options);
       clearFind();
       editor = createEditor(message.doc);
@@ -288,18 +313,40 @@ webview?.addEventListener('message', event => {
       resetSpelling(editor, noteOptions.spellCheck);
       version = 0;
       lastSelectionState = '';
-      sendSnapshot(message.id);
+      if (message.picturePositions?.length) {
+        const loaded = editor;
+        loaded.view.dom.style.visibility = 'hidden';
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+          if (editor !== loaded || loaded.isDestroyed) return;
+          try { anchorLegacyPictures(loaded,message.picturePositions!); loaded.view.dom.style.visibility = ''; sendSnapshot(message.id); }
+          catch (error) { post({ type:'invalid', replyTo:message.id, error:String(error) }); }
+        }));
+      } else sendSnapshot(message.id);
       scheduleCounts();
       queueSelectionState();
       break;
     case 'flush':
-      sendSnapshot(message.id);
+      if (editor.view.dom.querySelector('.note-picture')) {
+        const current=editor;
+        requestAnimationFrame(()=> { if (editor===current && !current.isDestroyed) { refreshImageWrap(current.view,true); sendSnapshot(message.id); } });
+      } else sendSnapshot(message.id);
       break;
     case 'copySelection': {
       const { dom, text } = editor.view.serializeForClipboard(editor.state.selection.content());
       const grid = tableClipboard(editor.state);
-      post({ replyTo: message.id, type: 'clipboard', text: grid ?? text, html: dom.innerHTML, grid, version, selection: editor.state.selection.toJSON() });
+      post({ replyTo: message.id, type: 'clipboard', image:imageState(editor), text: grid ?? text, html: dom.innerHTML, grid, version, selection: editor.state.selection.toJSON() });
       break;
+    }
+    case 'pictureInsertion': {
+      const at = Math.max(1, Math.min(editor.state.doc.content.size - 1, message.at ?? editor.state.selection.from));
+      const $at = editor.state.doc.resolve(at);
+      const parent = editor.view.nodeDOM($at.before()) as HTMLElement | null;
+      const rect = parent?.getBoundingClientRect(), caret = editor.view.coordsAtPos(at);
+      const bookmark = ++nextBookmark;
+      insertionBookmarks.set(bookmark, (message.at === undefined ? editor.state.selection : TextSelection.near($at)).getBookmark());
+      while (insertionBookmarks.size > 16) insertionBookmarks.delete(insertionBookmarks.keys().next().value!);
+      post({ replyTo: message.id, type: 'pictureInsertion', at, bookmark, x: rect ? Math.max(0, (caret.left - rect.left) / noteOptions.zoom) : 0,
+        y: rect ? Math.max(0, (caret.top - rect.top) / noteOptions.zoom) : 0 }); break;
     }
     case 'selectionText': {
       const { from, to } = editor.state.selection;
@@ -380,6 +427,7 @@ window.addEventListener('wheel', event => {
 
 window.addEventListener('contextmenu', event => {
   event.preventDefault();
+  targetImageContext(editor, event.target);
   contextMenuAt(event.clientX, event.clientY);
 });
 

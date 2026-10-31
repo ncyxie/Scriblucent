@@ -1,6 +1,7 @@
 import type { Editor } from '@tiptap/core';
 import type { Mark } from '@tiptap/pm/model';
 import { redoDepth, undoDepth } from '@tiptap/pm/history';
+import { imageState } from './images';
 import { listState } from './lists';
 import { blockTypeOf } from './styles';
 import { effectiveBold, tableState } from './tables';
@@ -88,7 +89,7 @@ export function toolbarState(editor: Editor): ToolbarState {
     subscript: all.subscript, superscript: all.superscript,
     fontFamily: mixedFamily ? null : family ?? null, fontSize: mixedSize ? null : size ?? null,
     mixedFontFamily: mixedFamily, mixedFontSize: mixedSize,
-    color, highlight, hasFormatting, align, list, inTable,
+    color, highlight, hasFormatting, align, list, inTable, image: imageState(editor),
     linkHref: (editor.getAttributes('link').href as string | undefined) ?? null,
     empty, selectionText,
     docEmpty: doc.childCount === 1 && doc.firstChild!.isTextblock && doc.firstChild!.content.size === 0,

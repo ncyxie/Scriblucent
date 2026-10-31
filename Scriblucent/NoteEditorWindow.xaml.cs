@@ -1290,6 +1290,7 @@ namespace Scriblucent
             if (_isDisposed) return;
             _isDisposed = true;
             Animations.MotionPolicy.Changed -= OnWebMotionChanged;
+            _webEditor?.Dispose();
             DropParkedSelection();
 
             // No per-tab backend teardown: AiBackendHost.Shared is singleton, disposed only on App.OnExit.
@@ -4990,7 +4991,8 @@ namespace Scriblucent
             {
                 Timestamp = DateTime.UtcNow,
                 Content = previousContent,
-                Format = previousFormat
+                Format = previousFormat,
+                Images = MainViewModel.CloneImageAttachments(document.Images, preserveIds: true)
             });
 
             if (document.EditHistory.Count > MaxEditHistoryEntries)
@@ -6834,6 +6836,17 @@ namespace Scriblucent
         // dictionaries are normally already cached, so this is effectively instant).
         private NoteDocument CreateExportNoteDocument()
         {
+            if (UsesWebEditor)
+            {
+                if (!FlushWebEditor() || _webEditor?.Mirror is not { } snapshot) throw new IOException(LocalizationService.GetString("WebEditorSnapshotUnavailable"));
+                var exported = new NoteDocument { Title = TitleTextBox.Text, Content = snapshot.Content, ContentFormat = ScribDoc.Format,
+                    Tags = ParseTags(TagsTextBox.Text), FontFamily = GetPrimaryFontFamily(ContentTextBox.FontFamily.Source), FontSize = ContentTextBox.FontSize,
+                    IndentSize = _indentSize, IsWordWrapEnabled = _isWordWrapEnabled, IsEditorFontPanelOpen = _isFontPanelOpen,
+                    IsEditorTagsPanelOpen = _isTagsPanelOpen, PreviewLayoutWidth = _currentDocument?.PreviewLayoutWidth,
+                    CreatedAt = _currentDocument?.CreatedAt ?? DateTime.UtcNow, LastModified = DateTime.Now };
+                exported.Images = ScribDocImages.Attachments(ScribDoc.Parse(snapshot.Content), WebEditorHost.MediaDirectory, selfContained: true, layout: snapshot.PictureLayout);
+                return exported;
+            }
             var cardPreview = CaptureCardPreview();
             ClearSpellCheckDecorations();
             var document = new NoteDocument
@@ -7130,7 +7143,12 @@ namespace Scriblucent
             if (dialog.ShowDialog() != true || dialog.SelectedVersion == null)
                 return;
 
-            if (!ApplyContentToEditor(dialog.SelectedVersion.Content, dialog.SelectedVersion.Format)) return;
+            if (UsesWebEditor) {
+                if (!ApplyWebEditorContent(dialog.SelectedVersion.Content, dialog.SelectedVersion.Format, dialog.SelectedVersion.Images ?? _currentDocument.Images)) return;
+            } else {
+                if (!ApplyContentToEditor(dialog.SelectedVersion.Content, dialog.SelectedVersion.Format)) return;
+                if (dialog.SelectedVersion.Images is { } images) _ = RestorePhotosAsync(images);
+            }
             if (_workspaceSave is not null)
             {
                 if (_workspaceSave()) ShowStatusIndicator(LocalizationService.GetString("VersionRestored"));
@@ -9974,7 +9992,8 @@ namespace Scriblucent
             _isWordWrapEnabled = document.IsWordWrapEnabled ?? _isWordWrapEnabled;
             SetFontPanelOpen(document.IsEditorFontPanelOpen ?? _isFontPanelOpen, animate: false);
             SetTagsPanelOpen(document.IsEditorTagsPanelOpen ?? false, animate: false);
-            ApplyContentToEditor(document.Content, document.ContentFormat);
+            if (UsesWebEditor) ApplyWebEditorContent(document.Content, document.ContentFormat, document.Images);
+            else ApplyContentToEditor(document.Content, document.ContentFormat);
             ApplyRichTextBoxTheme();
             if (!TrySyncLineSpacingFromDocument())
                 ApplyCurrentLineSpacingToDocument();
@@ -10033,6 +10052,8 @@ namespace Scriblucent
 
         private async void InsertPictureButton_Click(object sender, RoutedEventArgs e)
         {
+            if (UsesWebEditor) { await InsertWebPictureAsync(); return; }
+            if (_protectedWebContent) return;
             if (_isInsertingPicture)
                 return;
 
@@ -10101,6 +10122,7 @@ namespace Scriblucent
             if (InsertCaptionButton is null)
                 return;
 
+            if (UsesWebEditor) { UpdateWebPictureToolbar(); return; }
             var shouldShow = _floatingImages.SelectedImageId is not null;
             string captionAction = shouldShow && _floatingImages.GetCaption(_floatingImages.SelectedImageId!.Value) is not null
                 ? "EditCaption" : "InsertCaption";
@@ -10115,6 +10137,7 @@ namespace Scriblucent
 
         private void InsertCaptionButton_Click(object sender, RoutedEventArgs e)
         {
+            if (UsesWebEditor) { _ = WebPictureActionAsync("caption"); return; }
             if (_floatingImages.SelectedImageId is { } imageId)
                 ShowCaptionDialog(imageId);
         }
@@ -10270,6 +10293,7 @@ namespace Scriblucent
 
         private void PaintSelectedImage_Click(object sender, RoutedEventArgs e)
         {
+            if (UsesWebEditor) { _ = WebPictureActionAsync("paint"); return; }
             if (_floatingImages.SelectedImageId is { } imageId) FloatingImages_PaintRequested(this, imageId);
         }
 
@@ -10278,6 +10302,8 @@ namespace Scriblucent
 
         private async Task OpenSketchAsync(Guid? imageId)
         {
+            if (UsesWebEditor) { await OpenWebSketchAsync(); return; }
+            if (_protectedWebContent) return;
             if (_isInsertingSketch) return;
             var original = imageId is { } id ? _floatingImages.GetImageBytes(id) : null;
             if (imageId is not null && original is null) return;

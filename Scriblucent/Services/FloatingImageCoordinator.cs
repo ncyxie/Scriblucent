@@ -471,78 +471,17 @@ public sealed class FloatingImageCoordinator
     /// and returns the file name, or null when no media directory is available.</summary>
     private string? EnsureMediaFile(NoteImageSession session)
     {
-        if (string.IsNullOrEmpty(MediaDirectory))
-            return null;
-
-        if (session.MediaFilePath is { } cached && File.Exists(cached))
-            return Path.GetFileName(cached);
-
-        string directory;
+        if (string.IsNullOrEmpty(MediaDirectory)) return null;
+        if (session.MediaFilePath is { } existing && File.Exists(existing)) return Path.GetFileName(existing);
         try
         {
-            directory = Directory.CreateDirectory(MediaDirectory!).FullName;
+            var file = NoteMediaStore.Put(MediaDirectory, session.Id, session.Bytes);
+            session.MediaFilePath = NoteMediaStore.Resolve(MediaDirectory, file); return file;
         }
-        catch
-        {
-            return null;
-        }
-
-        // Each content revision owns its file. Repainting must not overwrite the
-        // saved image, a duplicate's shared source, or a cancellable editor snapshot.
-        var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(session.Bytes))[..16];
-        var fileName = session.Id.ToString("N") + "-" + hash + ResolveImageExtension(session.Bytes);
-        var filePath = Path.Combine(directory, fileName);
-        var temporaryPath = filePath + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try
-        {
-            if (!File.Exists(filePath))
-            {
-                File.WriteAllBytes(temporaryPath, session.Bytes);
-                File.Move(temporaryPath, filePath, true);
-            }
-            session.MediaFilePath = filePath;
-            return fileName;
-        }
-        catch
-        {
-            return null;
-        }
-        finally
-        {
-            if (File.Exists(temporaryPath)) { try { File.Delete(temporaryPath); } catch { } }
-        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return null; }
     }
 
-    private string? ResolveMediaFilePath(string fileName)
-    {
-        if (string.IsNullOrEmpty(MediaDirectory) || string.IsNullOrWhiteSpace(fileName))
-            return null;
-
-        try
-        {
-            return Path.Combine(MediaDirectory!, fileName);
-        }
-        catch
-        {
-            return null;
-        }
-    }
-
-    private static string ResolveImageExtension(byte[] bytes)
-    {
-        if (bytes.Length >= 4 && bytes[0] == 0x89 && bytes[1] == 0x50 && bytes[2] == 0x4E && bytes[3] == 0x47)
-            return ".png";
-        if (bytes.Length >= 3 && bytes[0] == 0xFF && bytes[1] == 0xD8 && bytes[2] == 0xFF)
-            return ".jpg";
-        if (bytes.Length >= 6 && bytes[0] == 0x47 && bytes[1] == 0x49 && bytes[2] == 0x46 && bytes[3] == 0x38)
-            return ".gif";
-        if (bytes.Length >= 12 && bytes[0] == 0x52 && bytes[1] == 0x49 && bytes[2] == 0x46 && bytes[3] == 0x46
-            && bytes[8] == 0x57 && bytes[9] == 0x45 && bytes[10] == 0x42 && bytes[11] == 0x50)
-            return ".webp";
-        if (bytes.Length >= 2 && bytes[0] == 0x42 && bytes[1] == 0x4D)
-            return ".bmp";
-        return ".img";
-    }
+    private string? ResolveMediaFilePath(string fileName) => NoteMediaStore.Resolve(MediaDirectory, fileName);
 
     public void Restore(IEnumerable<NoteImageAttachment>? attachments)
     {

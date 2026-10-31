@@ -6,12 +6,13 @@ using System.Windows.Media;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 using Scriblucent.Services.WebEditor;
+using Scriblucent.Services;
 
 namespace Scriblucent.Controls;
 
 /// <summary>The latest document the page reported, kept in C# so synchronous callers
 /// (dirty checks, workspace capture) never wait on the browser.</summary>
-internal sealed record WebEditorSnapshot(long Version, string Content, string PlainText, string AiText);
+internal sealed record WebEditorSnapshot(long Version, string Content, string PlainText, string AiText, JsonArray? PictureLayout = null);
 
 /// <summary>
 /// The note text surface: a WebView2 running the TipTap editor page. The page reports a cheap
@@ -19,8 +20,27 @@ internal sealed record WebEditorSnapshot(long Version, string Content, string Pl
 /// (<see cref="FlushAsync"/>); <see cref="Mirror"/> holds the last full report. Commands from the
 /// toolbar are posted to the page, which applies them as undoable editor transactions.
 /// </summary>
-internal sealed class WebEditorSurface : Grid
+internal sealed class WebEditorSurface : Grid, IDisposable
 {
+    private readonly Dictionary<string,IDisposable> _mediaLeases = new(StringComparer.OrdinalIgnoreCase);
+    private bool _disposed;
+    internal void RetainMedia(string file)
+    {
+        if (!_disposed && !_mediaLeases.ContainsKey(file)) _mediaLeases[file]=NoteMediaStore.Retain(WebEditorHost.MediaDirectory,file);
+    }
+    internal void RetainMedia(JsonObject doc)
+    { foreach (var image in ScribDocImages.Nodes(doc)) if (ScribDoc.Text(image["attrs"]?["src"]) is { } file) RetainMedia(file); }
+    public void Dispose()
+    {
+        if (_disposed) return; _disposed=true; DocumentGeneration++;
+        _ready?.TrySetCanceled();
+        try { _view.Dispose(); }
+        finally {
+            foreach (var lease in _mediaLeases.Values) lease.Dispose(); _mediaLeases.Clear();
+            foreach (var pending in _pending.Values) pending.TrySetException(new ObjectDisposedException(nameof(WebEditorSurface)));
+            _pending.Clear(); _queued.Clear();
+        }
+    }
     private WebView2 _view = new() { Visibility = Visibility.Hidden };
     // The profile is still held by a browser that is shutting down (a just-closed instance).
     private const int ProfileBusyHResult = unchecked((int)0x800700AA);
@@ -41,15 +61,17 @@ internal sealed class WebEditorSurface : Grid
     /// <summary>Version of the page's document after its latest edit (may be newer than
     /// <see cref="Mirror"/> until the next report).</summary>
     internal long Version { get; private set; }
+    internal int DocumentGeneration { get; private set; }
 
     internal WebEditorSnapshot? Mirror { get; private set; }
 
-    internal bool IsReady => _ready?.Task.IsCompletedSuccessfully == true;
+    internal bool IsReady => !_disposed && _ready?.Task.IsCompletedSuccessfully == true;
 
     /// <summary>The browser behind the surface, for probes and diagnostics.</summary>
-    internal CoreWebView2? Core => _view.CoreWebView2;
+    internal CoreWebView2? Core => _disposed ? null : _view.CoreWebView2;
 
     internal event Action<long>? DocumentChanged;
+    internal event Action<string[], int?>? PicturesDropped;
     internal event Action<JsonObject>? SelectionStateChanged;
     /// <summary>A context menu request at a point in the surface's own coordinates (DIPs).</summary>
     internal event Action<Point, JsonObject>? ContextMenuRequested;
@@ -59,7 +81,11 @@ internal sealed class WebEditorSurface : Grid
     internal event Action<JsonObject>? MessageReceived;
     internal event Action<WebEditorSnapshot>? SnapshotAccepted;
 
-    internal Task InitializeAsync(Color background) => _initialization ??= InitializeCoreAsync(background);
+    internal Task InitializeAsync(Color background)
+    {
+        ObjectDisposedException.ThrowIf(_disposed,this);
+        return _initialization ??= InitializeCoreAsync(background);
+    }
 
     private async Task InitializeCoreAsync(Color background)
     {
@@ -69,6 +95,7 @@ internal sealed class WebEditorSurface : Grid
             try
             {
                 await _view.EnsureCoreWebView2Async(await WebEditorHost.EnvironmentAsync());
+                ObjectDisposedException.ThrowIf(_disposed,this);
                 break;
             }
             catch (System.Runtime.InteropServices.COMException error) when (error.HResult == ProfileBusyHResult && attempt < ProfileBusyAttempts)
@@ -83,7 +110,7 @@ internal sealed class WebEditorSurface : Grid
             }
         }
         var core = _view.CoreWebView2;
-        WebEditorHost.Configure(core);
+        WebEditorHost.Configure(core, () => _disposed);
         core.NavigationStarting += (_, e) =>
         {
             if (!WebEditorHost.IsEditorPage(e.Uri))
@@ -117,13 +144,15 @@ internal sealed class WebEditorSurface : Grid
         => _view.DefaultBackgroundColor = System.Drawing.Color.FromArgb(background.A, background.R, background.G, background.B);
 
     /// <summary>Replaces the page's document; the load is the new clean baseline.</summary>
-    internal async Task<WebEditorSnapshot> LoadAsync(JsonObject doc, JsonObject options)
+    internal async Task<WebEditorSnapshot> LoadAsync(JsonObject doc, JsonObject options, JsonArray? picturePositions = null)
     {
+        RetainMedia(doc);
+        DocumentGeneration++;
         // Commands queued for the previous document must not reach this one.
         _queued.Clear();
         Version = 0;
         Mirror = null;
-        var reply = await RequestAsync("load", new JsonObject { ["doc"] = doc, ["options"] = options });
+        var reply = await RequestAsync("load", new JsonObject { ["doc"] = doc, ["options"] = options, ["picturePositions"] = picturePositions });
         if (ScribDoc.Text(reply["type"]) == "invalid") throw new System.IO.InvalidDataException("The editor rejected the stored document.");
         Accept(reply);
         return Mirror!;
@@ -144,12 +173,14 @@ internal sealed class WebEditorSurface : Grid
 
     internal void Post(JsonObject message)
     {
+        if (_disposed) return;
         if (IsReady) _view.CoreWebView2.PostWebMessageAsJson(message.ToJsonString());
         else _queued.Add(message.ToJsonString());
     }
 
     internal new void Focus()
     {
+        if (_disposed) return;
         _view.Focus();
         Post(new JsonObject { ["type"] = "focus" });
     }
@@ -157,6 +188,7 @@ internal sealed class WebEditorSurface : Grid
     /// <summary>Posts a message and waits for the page's reply to it.</summary>
     internal async Task<JsonObject> RequestAsync(string type, JsonObject payload)
     {
+        ObjectDisposedException.ThrowIf(_disposed,this);
         var id = ++_nextRequest;
         var reply = new TaskCompletionSource<JsonObject>(TaskCreationOptions.RunContinuationsAsynchronously);
         _pending[id] = reply;
@@ -172,6 +204,7 @@ internal sealed class WebEditorSurface : Grid
 
     private void OnWebMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
+        if (!WebEditorHost.IsEditorPage(e.Source)) return;
         JsonObject message;
         try
         {
@@ -191,6 +224,11 @@ internal sealed class WebEditorSurface : Grid
 
         switch (ScribDoc.Text(message["type"]))
         {
+            case "dropPhotos":
+                var files = e.AdditionalObjects.OfType<CoreWebView2File>().Select(f => f.Path).ToArray();
+                var generation = DocumentGeneration;
+                AfterMessage(() => { if (generation == DocumentGeneration) PicturesDropped?.Invoke(files, ScribDoc.Integer(message["at"])); });
+                break;
             case "ready":
                 _ready?.TrySetResult();
                 break;
@@ -234,9 +272,10 @@ internal sealed class WebEditorSurface : Grid
     private void Accept(JsonObject snapshot)
     {
         if (snapshot["doc"] is not JsonObject doc) return;
+        RetainMedia(doc);
         var version = (long)(ScribDoc.Number(snapshot["version"]) ?? 0);
         Version = Math.Max(Version, version);
-        Mirror = new WebEditorSnapshot(version, ScribDoc.Serialize(doc), ScribDocText.Plain(doc), ScribDocText.Ai(doc));
+        Mirror = new WebEditorSnapshot(version, ScribDoc.Serialize(doc), ScribDocText.Plain(doc), ScribDocText.Ai(doc), snapshot["pictureLayout"] as JsonArray);
         SnapshotAccepted?.Invoke(Mirror);
     }
 }

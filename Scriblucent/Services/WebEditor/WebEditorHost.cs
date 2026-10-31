@@ -1,6 +1,8 @@
 using System.IO;
 using Microsoft.Web.WebView2.Core;
 using Scriblucent.ViewModels;
+using System.Windows.Media.Imaging;
+using Scriblucent.Services;
 
 namespace Scriblucent.Services.WebEditor;
 
@@ -21,6 +23,9 @@ internal static class WebEditorHost
     internal static string BundleDirectory => Path.Combine(AppContext.BaseDirectory, "EditorWeb");
 
     internal static string? ProfileDirectoryOverride { get; set; }
+    internal static string? MediaDirectoryOverride { get; set; }
+    internal static string MediaDirectory => MediaDirectoryOverride ?? MainViewModel.NotesMediaDirectory;
+    private static readonly SemaphoreSlim ImageDecoders = new(2);
     internal static string ProfileDirectory => ProfileDirectoryOverride ??
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Scriblucent", "WebView2");
 
@@ -52,7 +57,7 @@ internal static class WebEditorHost
 
     /// <summary>Locks a new editor view down to an editing surface: no browser menus, keys,
     /// zoom gestures, autofill or navigation away from the editor page.</summary>
-    internal static void Configure(CoreWebView2 core)
+    internal static void Configure(CoreWebView2 core, Func<bool>? isDisposed = null)
     {
         var settings = core.Settings;
         settings.AreDefaultContextMenusEnabled = false;
@@ -70,8 +75,46 @@ internal static class WebEditorHost
         settings.AreDevToolsEnabled = false;
 #endif
         core.SetVirtualHostNameToFolderMapping(EditorHostName, BundleDirectory, CoreWebView2HostResourceAccessKind.DenyCors);
-        Directory.CreateDirectory(MainViewModel.NotesMediaDirectory);
-        core.SetVirtualHostNameToFolderMapping(MediaHostName, MainViewModel.NotesMediaDirectory, CoreWebView2HostResourceAccessKind.Allow);
+        Directory.CreateDirectory(MediaDirectory);
+        var mediaDirectory = MediaDirectory;
+        core.AddWebResourceRequestedFilter($"https://{MediaHostName}/*", CoreWebView2WebResourceContext.Image);
+        core.WebResourceRequested += async (_, e) =>
+        {
+            if (isDisposed?.Invoke() == true) return;
+            using var deferral = e.GetDeferral();
+            try
+            {
+                var uri = new Uri(e.Request.Uri);
+                var file = Uri.UnescapeDataString(uri.AbsolutePath.TrimStart('/'));
+                var path = NoteMediaStore.Resolve(mediaDirectory, file);
+                if (path is null || !File.Exists(path))
+                { e.Response = core.Environment.CreateWebResourceResponse(null, 404, "Not Found", "Cache-Control: no-store\r\n"); return; }
+                var width = int.TryParse(uri.Query.TrimStart('?'), out var requested) ? Math.Clamp(requested, 32, 8192) : 1024;
+                await ImageDecoders.WaitAsync();
+                if (isDisposed?.Invoke()==true) { ImageDecoders.Release(); return; }
+                MemoryStream stream;
+                try
+                {
+                    stream = await Task.Run(() =>
+                    {
+                        if (!NoteImageLoader.TryLoadFromFile(path, width / NoteImageLoader.DefaultDecodeHeadroom, 1, out var image, out var error) || image is null)
+                            throw new InvalidDataException(error);
+                        var png = new MemoryStream(); var encoder = new PngBitmapEncoder();
+                        encoder.Frames.Add(BitmapFrame.Create(image.DisplaySource)); encoder.Save(png); png.Position = 0; return png;
+                    });
+                }
+                finally { ImageDecoders.Release(); }
+                if (isDisposed?.Invoke() == true) { stream.Dispose(); return; }
+                e.Response = core.Environment.CreateWebResourceResponse(stream, 200, "OK",
+                    "Content-Type: image/png\r\nCache-Control: private, max-age=31536000, immutable\r\nAccess-Control-Allow-Origin: https://editor.scriblucent\r\n");
+            }
+            catch (Exception error) when (error is not OutOfMemoryException)
+            {
+                if (isDisposed?.Invoke() == true) return;
+                e.Response = core.Environment.CreateWebResourceResponse(null, 404, "Picture unavailable", "Cache-Control: no-store\r\n");
+                CrashLog.Append("WebPictureDecode", error);
+            }
+        };
     }
 
     internal static bool IsEditorPage(string? uri)

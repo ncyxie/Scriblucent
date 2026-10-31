@@ -41,6 +41,8 @@ internal static class ScribDoc
         {
             if (JsonNode.Parse(content ?? "") is not JsonObject doc || Text(doc["type"]) != "doc"
                 || doc["content"] is not JsonArray { Count: > 0 } || !ValidNode(doc, 0)) return false;
+            var ids=ScribDocImages.Nodes(doc).Select(n=>Guid.Parse(Text(n["attrs"]?["mediaId"])!)).ToArray();
+            if (ids.Distinct().Count()!=ids.Length) return false;
             document = doc;
             return true;
         }
@@ -80,6 +82,7 @@ internal static class ScribDoc
             "listItem" or "taskItem" => content.Count > 0 && Text(content[0]?["type"]) == "paragraph" && Blocks(),
             "table" => content.Count > 0 && All("tableRow") && ScribDocTables.TryRead(node, out _),
             "tableRow" => All("tableCell", "tableHeader"),
+            "image" => content.Count == 0 && node["attrs"] is JsonObject image && ScribDocImages.Valid(image),
             _ => content.Count == 0
         };
     }

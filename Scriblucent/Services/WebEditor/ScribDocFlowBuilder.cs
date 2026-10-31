@@ -19,8 +19,9 @@ internal static class ScribDocFlowBuilder
     /// <summary>With the note's font, paragraphs get the WPF line height the old editor gave
     /// them: their own spacing, or the note's for those without one (as the page shows them),
     /// × the largest run size × that run font's own line.</summary>
-    internal static FlowDocument Build(JsonObject doc, FontFamily? family, double size, double noteLineSpacing = 1, double indentSize = 48)
+    internal static FlowDocument Build(JsonObject doc, FontFamily? family, double size, double noteLineSpacing = 1, double indentSize = 48, string? mediaDirectory = null)
     {
+        _mediaDirectory = mediaDirectory;
         _indentStep = Math.Max(24, indentSize);
         _fontSize = size > 0 ? size : 14;
         var document = new FlowDocument();
@@ -212,10 +213,24 @@ internal static class ScribDocFlowBuilder
             case "hardBreak":
                 return new LineBreak();
             case "image":
-                return new Run(ScribDocText.ImageSlot.ToString());
+                return Picture(node);
             default:
                 return null;
         }
+    }
+
+    [ThreadStatic] private static string? _mediaDirectory;
+    private static Inline Picture(JsonObject node)
+    {
+        var a = Attrs(node) ?? new JsonObject(); var id = Guid.TryParse(ScribDoc.Text(a["mediaId"]),out var parsed) ? parsed : Guid.Empty;
+        if (_mediaDirectory is { } directory && NoteMediaStore.Resolve(directory,ScribDoc.Text(a["src"])) is { } path
+            && NoteImageLoader.TryLoadFromFile(path,ScribDoc.Number(a["width"]) ?? 200,1,out var image,out _) && image is not null)
+        {
+            var bitmap = new System.Windows.Controls.Image { Source=image.DisplaySource, Width=ScribDoc.Number(a["width"]) ?? 200,
+                Height=ScribDoc.Number(a["height"]) ?? 150, Stretch=Stretch.Fill };
+            return new InlineUIContainer(new System.Windows.Controls.Border { Tag=id, Child=bitmap });
+        }
+        return new Run(ScribDoc.Text(a["wrap"]) is null or "inline" ? ScribDocText.ImageSlot.ToString() : "") { Tag=id };
     }
 
     private static Inline ApplyMark(Inline inline, JsonObject mark)

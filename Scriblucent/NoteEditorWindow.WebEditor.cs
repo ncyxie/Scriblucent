@@ -37,6 +37,7 @@ public partial class NoteEditorWindow
     private Task? _webEditorLoad;
     // Started at the end of LoadFromDocument, once the note's font, size and wrap are applied.
     private JsonObject? _pendingWebDocument;
+    private IReadOnlyList<NoteImageAttachment> _openingWebMedia = [];
     private (int Words, int Characters, int Lines) _webCounts = (0, 0, 1);
     private JsonObject? _webToolbarState;
     private long _lastSeenWebVersion;
@@ -88,6 +89,7 @@ public partial class NoteEditorWindow
         EnterWebEditorSurface();
         _webDocumentWasLegacy = !ScribDoc.IsScribDoc(document);
         _pendingWebDocument = doc;
+        _openingWebMedia = result.Media ?? document.Images;
         return true;
     }
 
@@ -126,6 +128,7 @@ public partial class NoteEditorWindow
         _webEditor.ShortcutInvoked += OnWebEditorShortcut;
         _webEditor.LinkActivated += OnWebEditorLink;
         _webEditor.MessageReceived += OnWebEditorMessage;
+        _webEditor.PicturesDropped += OnWebPicturesDropped;
         // The caret, wheel and scrollbar animations follow the motion setting as it changes.
         Animations.MotionPolicy.Changed += OnWebMotionChanged;
         EditorSurface.Children.Add(_webEditor);
@@ -153,7 +156,12 @@ public partial class NoteEditorWindow
         try
         {
             await surface.InitializeAsync(WebEditorBackground());
-            _webContentBaseline = (await surface.LoadAsync(doc, WebEditorOptions())).Content;
+            surface.RetainMedia(doc);
+            var media = _openingWebMedia;
+            if (media.Count > 0) await Task.Run(() => ScribDocImages.Materialize(doc, media, WebEditorHost.MediaDirectory));
+            var positions = _webDocumentWasLegacy ? new JsonArray((_currentDocument?.Images ?? []).Where(i => i.WrapMode != NoteImageWrapMode.Inline)
+                .Select(i => (JsonNode)new JsonObject { ["id"] = i.Id.ToString(), ["x"] = i.Left, ["y"] = i.Top }).ToArray()) : null;
+            _webContentBaseline = (await surface.LoadAsync(doc, WebEditorOptions(), positions)).Content;
         }
         catch (Exception error)
         {
@@ -202,7 +210,7 @@ public partial class NoteEditorWindow
     {
         _protectedWebContent = true;
         if (_webEditor is not null) _webEditor.Visibility = Visibility.Collapsed;
-        var flow = ScribDocFlowBuilder.Build(doc, ContentTextBox.FontFamily, ContentTextBox.FontSize, _lineSpacingMultiplier, _indentSize);
+        var flow = ScribDocFlowBuilder.Build(doc, ContentTextBox.FontFamily, ContentTextBox.FontSize, _lineSpacingMultiplier, _indentSize, WebEditorHost.MediaDirectory);
         using (var stream = new MemoryStream())
         {
             new TextRange(flow.ContentStart, flow.ContentEnd).Save(stream, DataFormats.XamlPackage);
@@ -239,6 +247,11 @@ public partial class NoteEditorWindow
     {
         var foreground = ResourceColor("RichTextBoxForeground", Colors.Black);
         var selection = ResourceColor("EditorSelectionBrush", Color.FromRgb(67, 92, 236));
+        var actionForeground = ResourceColor("IconButtonForeground", foreground);
+        var actionMaterial = Rendering.SurfaceMaterialPalette.Get(ResourceColor("ActionStripBackground", Color.FromRgb(228,232,242)),
+            SurfaceMaterialKind.Neutral, TryFindResource("SurfaceMaterialIsDark") is true, actionForeground).Colors;
+        var activeActionMaterial = Rendering.SurfaceMaterialPalette.Get(ResourceColor("EditorToolActiveBackground", Color.FromRgb(221,229,255)),
+            SurfaceMaterialKind.Neutral, TryFindResource("SurfaceMaterialIsDark") is true, ResourceColor("EditorToolActiveForeground", selection)).Colors;
         return new JsonObject
         {
             ["fontFamily"] = GetPrimaryFontFamily(ContentTextBox.FontFamily.Source),
@@ -257,6 +270,10 @@ public partial class NoteEditorWindow
             ["pasteTextOnly"] = AppSettingsService.Load().DefaultPasteMode == EditorPasteMode.TextOnly,
             ["menuStrings"] = new JsonObject
             {
+                ["imageMissing"] = LocalizationService.GetString("PictureUnavailable"),
+                ["pictureActions"] = LocalizationService.GetString("PictureActions"),
+                ["LockAspectRatio"] = LocalizationService.GetString("LockAspectRatio"),
+                ["DeleteImage"] = LocalizationService.GetString("DeleteImage"),
                 ["text"] = LocalizationService.GetString("SlashText"),
                 ["heading1"] = LocalizationService.GetString("BlockStyleHeading1"),
                 ["heading2"] = LocalizationService.GetString("BlockStyleHeading2"),
@@ -274,6 +291,7 @@ public partial class NoteEditorWindow
             ["wordWrap"] = _isWordWrapEnabled,
             ["zoom"] = _zoomLevel,
             ["reducedMotion"] = UiMotion.IsMotionDisabled,
+            ["pointerLight"] = MotionPolicy.DecorativeMotion,
             ["theme"] = new JsonObject
             {
                 ["background"] = Css(WebEditorBackground()),
@@ -285,6 +303,24 @@ public partial class NoteEditorWindow
                 ["scroll-thumb-hover"] = Css(ResourceColor("ScrollBarThumbHoverBackground", Color.FromRgb(0x73, 0x73, 0x7C))),
                 ["scroll-thumb-pressed"] = Css(ResourceColor("ScrollBarThumbPressedBackground", Color.FromRgb(0x5E, 0x5E, 0x68))),
                 ["link"] = Css(ResourceColor("AccentPrimary", Color.FromRgb(67, 92, 236))),
+                ["rim-top"] = Css(ResourceColor("AccentRimTop", Color.FromRgb(133,151,255))),
+                ["rim-body"] = Css(ResourceColor("AccentRimBody", Color.FromRgb(87,116,244))),
+                ["rim-bottom"] = Css(ResourceColor("AccentRimBottom", Color.FromRgb(67,91,218))),
+                ["handle-contrast"] = Css(ResourceColor("EditHandleContrast", Colors.White)),
+                ["action-top"] = Css(actionMaterial.Top),
+                ["action-body"] = Css(actionMaterial.Body),
+                ["action-bottom"] = Css(actionMaterial.Bottom),
+                ["action-edge"] = Css(actionMaterial.EdgeTop),
+                ["action-foreground"] = Css(actionForeground),
+                ["action-divider"] = Css(ResourceColor("ActionDividerBrush", Color.FromRgb(154,166,188))),
+                ["action-pressed"] = Css(ResourceColor("IconButtonPressedBackground", Color.FromRgb(201,211,232))),
+                ["action-active"] = Css(ResourceColor("EditorToolActiveForeground", selection)),
+                ["action-active-top"] = Css(activeActionMaterial.Top),
+                ["action-active-body"] = Css(activeActionMaterial.Body),
+                ["action-active-bottom"] = Css(activeActionMaterial.Bottom),
+                ["action-active-edge"] = Css(ResourceColor("EditorToolActiveBorder", Color.FromRgb(90,106,184))),
+                ["action-light"] = Css(TryFindResource("CommandSurfaceLightColor") is Color commandLight ? commandLight : Color.FromArgb(28,67,92,236)),
+                ["danger"] = Css(ResourceColor("AccentDangerSubtleForeground", Color.FromRgb(159,45,45))),
                 ["table-border"] = Css(ResourceColor("IconButtonBorder", Color.FromRgb(0x88, 0x88, 0x98))),
                 ["table-header"] = Css(Color.FromArgb(32, selection.R, selection.G, selection.B)),
                 ["scrollbar"] = Css(Color.FromArgb(72, foreground.R, foreground.G, foreground.B)),
@@ -427,6 +463,8 @@ public partial class NoteEditorWindow
         document.Tags = newTags;
         document.Content = newContent;
         document.ContentFormat = newFormat;
+        if (newFormat == ScribDoc.Format && snapshot is not null)
+            document.Images = ScribDocImages.Attachments(ScribDoc.Parse(snapshot.Content), WebEditorHost.MediaDirectory, layout: snapshot.PictureLayout);
         document.FontFamily = newFontFamily;
         document.FontSize = newFontSize;
         document.IndentSize = _indentSize;
@@ -501,8 +539,8 @@ public partial class NoteEditorWindow
                     ["options"] = new JsonObject { ["fontLines"] = WebFontLines(families.Select(family => ScribDoc.Text(family) ?? string.Empty)) }
                 });
                 break;
-            case "dropPhoto":
-                ShowStatusIndicator(LocalizationService.GetString("WebEditorPhotoPasteSoon"));
+            case "imageAction":
+                _ = WebPictureActionAsync(ScribDoc.Text(message["action"]) ?? "", ScribDoc.Text(message["id"]));
                 break;
             case "slashLink":
                 _ = EditWebLinkAsync(existing: false);
@@ -521,6 +559,7 @@ public partial class NoteEditorWindow
     {
         if (_protectedWebContent) return true;
         if (_webEditor is null) return false;
+        if (_isWebEditorLoading) return true;
         _webEditor.Command(name, args);
         return true;
     }
@@ -533,9 +572,9 @@ public partial class NoteEditorWindow
     {
         _webToolbarState = state;
         if (ListRemoveButton is null) return;
-        // Pictures arrive with the image work; until then the text tools are always available.
-        FontToolsGroup.IsEnabled = TextToolsGroup.IsEnabled = SpacingToolsGroup.IsEnabled = true;
-        ListCreationToolsGroup.IsEnabled = IndentStepToolsGroup.IsEnabled = true;
+        UpdateWebPictureToolbar();
+        FontToolsGroup.IsEnabled = TextToolsGroup.IsEnabled = SpacingToolsGroup.IsEnabled = WebSelectedPicture is null;
+        ListCreationToolsGroup.IsEnabled = IndentStepToolsGroup.IsEnabled = WebSelectedPicture is null;
         SetEditorToolButtonActive(BoldButton, WebStateFlag("bold"));
         SetEditorToolButtonActive(ItalicButton, WebStateFlag("italic"));
         SetEditorToolButtonActive(UnderlineButton, WebStateFlag("underline"));
@@ -623,7 +662,7 @@ public partial class NoteEditorWindow
 
     /// <summary>The note's text replaced in the page as one undoable step (history restore,
     /// opening a file, clearing). Unsupported legacy content leaves the current note unchanged.</summary>
-    private bool ApplyWebEditorContent(string? content, string? format)
+    private bool ApplyWebEditorContent(string? content, string? format, IReadOnlyList<NoteImageAttachment>? images = null)
     {
         if (_isWebEditorLoading || _webEditor is not { IsReady: true, Mirror: not null })
         {
@@ -631,12 +670,14 @@ public partial class NoteEditorWindow
             return false;
         }
         var result = NoteContentReader.Read(new NoteDocument { Content = content ?? "", ContentFormat = format,
-            FontFamily = ContentTextBox.FontFamily.Source, FontSize = ContentTextBox.FontSize, IndentSize = _indentSize });
+            FontFamily = ContentTextBox.FontFamily.Source, FontSize = ContentTextBox.FontSize, IndentSize = _indentSize, Images = images?.ToList() ?? [] });
         if (_protectedWebContent || result.Document is null)
         {
             ShowStatusIndicator(LocalizationService.GetString("WebEditorUnsupportedReplacement"));
             return false;
         }
+        _webEditor!.RetainMedia(result.Document);
+        if (result.Media is not null || images is not null) ScribDocImages.Materialize(result.Document, result.Media ?? images!, WebEditorHost.MediaDirectory);
         TryWebEditorCommand("replaceDocument", new JsonObject { ["doc"] = result.Document });
         return true;
     }
@@ -679,6 +720,7 @@ public partial class NoteEditorWindow
     private void PasteIntoWebEditor(EditorPasteMode? mode)
     {
         if (_protectedWebContent || _webEditor is null || TryGetClipboard() is not { } clipboard) return;
+        if (clipboard.GetDataPresent(PictureClipboardFormat)) { _ = PasteWebPictureAsync(clipboard); return; }
         if (clipboard.GetDataPresent(EditorTables.ClipboardGridFormat) && !EditorTables.TryReadGrid(clipboard, out _)) return;
         // Read the custom format before sanitizing: it contains quoted tabs and newlines.
         if (WebStateFlag("inTable") && ScribDoc.Flag(_webToolbarState?["table"]?["rectangular"]) == true
@@ -688,10 +730,13 @@ public partial class NoteEditorWindow
             return;
         }
         var data = SanitizePasteDataObject(clipboard);
-        switch (EditorPaste.Resolve(mode ?? AppSettingsService.Load().DefaultPasteMode, data))
+        var action = EditorPaste.Resolve(mode ?? AppSettingsService.Load().DefaultPasteMode, data);
+        if (action == EditorPaste.PasteAction.RichFragment && data.GetData(DataFormats.Rtf) is string imageRtf && imageRtf.Contains("\\pict", StringComparison.Ordinal))
+        { _ = PasteWebRtfAsync(imageRtf); return; }
+        switch (action)
         {
             case EditorPaste.PasteAction.Image:
-                ShowStatusIndicator(LocalizationService.GetString("WebEditorPhotoPasteSoon"));
+                _ = PasteWebPictureAsync(data);
                 return;
             case EditorPaste.PasteAction.RichFragment when ClipboardHtml.Fragment(data.GetData(DataFormats.Html) as string) is { Length: > 0 } html:
                 _webEditor.Command("paste", new JsonObject { ["html"] = html });
@@ -716,11 +761,18 @@ public partial class NoteEditorWindow
     /// removes the selection only once the clipboard holds it.</summary>
     private async Task CopyFromWebEditorAsync(bool cut)
     {
-        if (_webEditor is null) return;
-        var reply = await _webEditor.RequestAsync("copySelection", new JsonObject());
+        if (_webEditor is not { } surface) return;
+        var generation = surface.DocumentGeneration;
+        var reply = await surface.RequestAsync("copySelection", new JsonObject());
+        if (!ReferenceEquals(_webEditor, surface) || generation != surface.DocumentGeneration) return;
+        if (ScribDoc.Text(reply["image"]?["mediaId"]) is { } imageId) { await WebPictureActionAsync(cut ? "cut" : "copy", imageId); return; }
         var text = ScribDoc.Text(reply["text"]) ?? string.Empty;
         var html = ScribDoc.Text(reply["html"]) ?? string.Empty;
         if (text.Length == 0 && html.Length == 0) return;
+        try { html = await EmbedWebClipboardPicturesAsync(html); }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        { CrashLog.Append("WebEditorCopyPicture", error); return; }
+        if (!ReferenceEquals(_webEditor, surface) || generation != surface.DocumentGeneration) return;
         var data = new DataObject();
         data.SetText(text, TextDataFormat.UnicodeText);
         if (html.Length > 0) data.SetData(DataFormats.Html, ClipboardHtml.Wrap(html));
@@ -921,83 +973,85 @@ public partial class NoteEditorWindow
             return item;
         }
 
-        if (info["misspelled"] is JsonObject misspelled && ScribDoc.Text(misspelled["word"]) is { Length: > 0 } misspelledWord)
+        if (!AddWebPictureMenu(menu, info))
         {
-            var settings = AppSettingsService.Load();
-            // A word is only marked once the dictionary is loaded, so this is its cached copy.
-            var dictionary = string.IsNullOrEmpty(settings.SpellCheckLanguageKey)
-                ? null
-                : SpellCheckDictionaryService.GetOrLoadWordListAsync(settings.SpellCheckLanguageKey).GetAwaiter().GetResult();
-            var suggestions = SpellCheckService.GetSuggestions(misspelledWord, dictionary);
-            if (suggestions.Count == 0)
-                Item("SpellCheckNoSuggestions", string.Empty, false, () => { });
-            foreach (var suggestion in suggestions)
+            if (info["misspelled"] is JsonObject misspelled && ScribDoc.Text(misspelled["word"]) is { Length: > 0 } misspelledWord)
             {
-                Item(suggestion, string.Empty, true, () => TryWebEditorCommand("replaceRange", new JsonObject
+                var settings = AppSettingsService.Load();
+                // A word is only marked once the dictionary is loaded, so this is its cached copy.
+                var dictionary = string.IsNullOrEmpty(settings.SpellCheckLanguageKey)
+                    ? null
+                    : SpellCheckDictionaryService.GetOrLoadWordListAsync(settings.SpellCheckLanguageKey).GetAwaiter().GetResult();
+                var suggestions = SpellCheckService.GetSuggestions(misspelledWord, dictionary);
+                if (suggestions.Count == 0)
+                    Item("SpellCheckNoSuggestions", string.Empty, false, () => { });
+                foreach (var suggestion in suggestions)
                 {
-                    ["from"] = misspelled["from"]?.DeepClone(), ["to"] = misspelled["to"]?.DeepClone(), ["text"] = suggestion
-                }), localized: false);
-            }
-            menu.Items.Add(new Separator());
-            Item("SpellCheckIgnore", string.Empty, true, () => IgnoreMisspelledWordForSession(misspelledWord));
-            Item("SpellCheckAddToDictionary", string.Empty, true, () => AddWordToCustomDictionary(misspelledWord));
-        }
-        else
-        {
-            if (ScribDoc.Text((info["word"] as JsonObject)?["word"]) is { Length: > 0 } word)
-            {
-                var reversals = menu.Items.Count;
-                if (_sessionIgnoredWords.Contains(word))
-                    Item("SpellCheckUnignoreWord", string.Empty, true, () => { _sessionIgnoredWords.Remove(word); ScheduleSpellCheck(); });
-                if ((AppSettingsService.Load().SpellCheckCustomWords ?? []).Contains(word, StringComparer.OrdinalIgnoreCase))
-                    Item("SpellCheckRemoveCustomWord", string.Empty, true, () =>
+                    Item(suggestion, string.Empty, true, () => TryWebEditorCommand("replaceRange", new JsonObject
                     {
-                        var settings = AppSettingsService.Load();
-                        settings.SpellCheckCustomWords.RemoveAll(custom => string.Equals(custom, word, StringComparison.OrdinalIgnoreCase));
-                        AppSettingsService.Save(settings);
-                        RefreshOpenSpellCheckEditors();
-                    });
-                if (menu.Items.Count > reversals) menu.Items.Add(new Separator());
-            }
-
-            if (info["table"] is JsonObject table) AddWebTableMenu(menu, table);
-            var empty = ScribDoc.Flag(info["empty"]) != false;
-            var clipboard = TryGetClipboard();
-            var canPaste = clipboard is not null && (clipboard.GetDataPresent(DataFormats.UnicodeText) || clipboard.GetDataPresent(DataFormats.Text)
-                || clipboard.GetDataPresent(DataFormats.Html) || clipboard.GetDataPresent(DataFormats.Rtf) || EditorPaste.IsPhoto(clipboard));
-            Item("Cut", "Ctrl+X", !empty, () => _ = CopyFromWebEditorAsync(cut: true));
-            Item("Copy", "Ctrl+C", !empty, () => _ = CopyFromWebEditorAsync(cut: false));
-            Item("Paste", "Ctrl+V", canPaste, () => PasteIntoWebEditor(null));
-            if (clipboard is not null && EditorPaste.OffersTextPasteChoices(clipboard))
-            {
-                Item("PasteKeepFormatting", string.Empty, true, () => PasteIntoWebEditor(EditorPasteMode.KeepFormatting));
-                Item("PasteAsText", string.Empty, true, () => PasteIntoWebEditor(EditorPasteMode.TextOnly));
-            }
-            if (clipboard is not null && EditorPaste.IsPhoto(clipboard))
-                Item("PasteAsPhoto", string.Empty, true, () => PasteIntoWebEditor(null));
-            if (clipboard is not null && EditorTables.TryReadGrid(clipboard, out _))
-                Item("TablePasteAsTable", string.Empty, true, PasteWebTable);
-            menu.Items.Add(new Separator());
-            Item("SelectAll", "Ctrl+A", true, () => TryWebEditorCommand("selectAll"));
-
-            // The list items (NoteEditorWindow.Lists.cs), for the selection's lists.
-            if (WebStateFlag("hasList"))
-            {
-                menu.Items.Add(new Separator());
-                if (WebStateFlag("allChecklist"))
-                    Item("ListToggleCheckbox", string.Empty, true, () => TryWebEditorCommand("toggleCheckbox"));
-                if (WebStateFlag("numbered"))
-                {
-                    Item("ListRestartNumbering", string.Empty, WebStateFlag("canRestart"), () => TryWebEditorCommand("restartNumbering"));
-                    Item("ListContinueNumbering", string.Empty, WebStateFlag("canContinue"), () => TryWebEditorCommand("continueNumbering"));
-                    Item("ListSetStartingValue", string.Empty, ScribDoc.Integer(_webToolbarState?["currentNumber"]) is not null, ShowListStartingValue);
+                        ["from"] = misspelled["from"]?.DeepClone(), ["to"] = misspelled["to"]?.DeepClone(), ["text"] = suggestion
+                    }), localized: false);
                 }
-                Item("ListRemove", string.Empty, true, () => TryWebEditorCommand("removeList"));
+                menu.Items.Add(new Separator());
+                Item("SpellCheckIgnore", string.Empty, true, () => IgnoreMisspelledWordForSession(misspelledWord));
+                Item("SpellCheckAddToDictionary", string.Empty, true, () => AddWordToCustomDictionary(misspelledWord));
             }
-            if (ScribDoc.Text(info["linkHref"]) is { Length: > 0 } linkHref)
-                AddWebLinkMenuItems(menu, linkHref);
-        }
+            else
+            {
+                if (ScribDoc.Text((info["word"] as JsonObject)?["word"]) is { Length: > 0 } word)
+                {
+                    var reversals = menu.Items.Count;
+                    if (_sessionIgnoredWords.Contains(word))
+                        Item("SpellCheckUnignoreWord", string.Empty, true, () => { _sessionIgnoredWords.Remove(word); ScheduleSpellCheck(); });
+                    if ((AppSettingsService.Load().SpellCheckCustomWords ?? []).Contains(word, StringComparer.OrdinalIgnoreCase))
+                        Item("SpellCheckRemoveCustomWord", string.Empty, true, () =>
+                        {
+                            var settings = AppSettingsService.Load();
+                            settings.SpellCheckCustomWords.RemoveAll(custom => string.Equals(custom, word, StringComparison.OrdinalIgnoreCase));
+                            AppSettingsService.Save(settings);
+                            RefreshOpenSpellCheckEditors();
+                        });
+                    if (menu.Items.Count > reversals) menu.Items.Add(new Separator());
+                }
 
+                if (info["table"] is JsonObject table) AddWebTableMenu(menu, table);
+                var empty = ScribDoc.Flag(info["empty"]) != false;
+                var clipboard = TryGetClipboard();
+                var canPaste = clipboard is not null && (clipboard.GetDataPresent(DataFormats.UnicodeText) || clipboard.GetDataPresent(DataFormats.Text)
+                    || clipboard.GetDataPresent(DataFormats.Html) || clipboard.GetDataPresent(DataFormats.Rtf) || EditorPaste.IsPhoto(clipboard));
+                Item("Cut", "Ctrl+X", !empty, () => _ = CopyFromWebEditorAsync(cut: true));
+                Item("Copy", "Ctrl+C", !empty, () => _ = CopyFromWebEditorAsync(cut: false));
+                Item("Paste", "Ctrl+V", canPaste, () => PasteIntoWebEditor(null));
+                if (clipboard is not null && EditorPaste.OffersTextPasteChoices(clipboard))
+                {
+                    Item("PasteKeepFormatting", string.Empty, true, () => PasteIntoWebEditor(EditorPasteMode.KeepFormatting));
+                    Item("PasteAsText", string.Empty, true, () => PasteIntoWebEditor(EditorPasteMode.TextOnly));
+                }
+                if (clipboard is not null && EditorPaste.IsPhoto(clipboard))
+                    Item("PasteAsPhoto", string.Empty, true, () => PasteIntoWebEditor(null));
+                if (clipboard is not null && EditorTables.TryReadGrid(clipboard, out _))
+                    Item("TablePasteAsTable", string.Empty, true, PasteWebTable);
+                menu.Items.Add(new Separator());
+                Item("SelectAll", "Ctrl+A", true, () => TryWebEditorCommand("selectAll"));
+
+                // The list items (NoteEditorWindow.Lists.cs), for the selection's lists.
+                if (WebStateFlag("hasList"))
+                {
+                    menu.Items.Add(new Separator());
+                    if (WebStateFlag("allChecklist"))
+                        Item("ListToggleCheckbox", string.Empty, true, () => TryWebEditorCommand("toggleCheckbox"));
+                    if (WebStateFlag("numbered"))
+                    {
+                        Item("ListRestartNumbering", string.Empty, WebStateFlag("canRestart"), () => TryWebEditorCommand("restartNumbering"));
+                        Item("ListContinueNumbering", string.Empty, WebStateFlag("canContinue"), () => TryWebEditorCommand("continueNumbering"));
+                        Item("ListSetStartingValue", string.Empty, ScribDoc.Integer(_webToolbarState?["currentNumber"]) is not null, ShowListStartingValue);
+                    }
+                    Item("ListRemove", string.Empty, true, () => TryWebEditorCommand("removeList"));
+                }
+                if (ScribDoc.Text(info["linkHref"]) is { Length: > 0 } linkHref)
+                    AddWebLinkMenuItems(menu, linkHref);
+            }
+        }
         // The point is added to the style's own offsets, which take back its shadow margin.
         menu.HorizontalOffset += at.X;
         menu.VerticalOffset += at.Y;

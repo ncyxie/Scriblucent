@@ -58,6 +58,73 @@ html, body {
 }
 
 .note-surface p { margin: 0; line-height: calc(var(--lh) * var(--note-line, 1.2207)); }
+.note-surface p, .note-surface h1, .note-surface h2, .note-surface h3 { position: relative; }
+.note-picture { display: inline-block; vertical-align: bottom; font-size: 0; line-height: 0; user-select: none; }
+.note-picture:not([data-wrap="inline"]) { display: inline; position: static; }
+
+.picture-box { display: inline-block; position: relative; vertical-align: bottom; max-width: none; line-height: normal; }
+.note-picture:not([data-wrap="inline"]) > .picture-box { position: absolute; }
+.picture-content { display: block; width: 100%; height: 100%; object-fit: fill; pointer-events: none; }
+.picture-missing { background: var(--code-background); border: 1px dashed var(--text-secondary); box-sizing: border-box; }
+.picture-placeholder { display: none; }
+.picture-missing .picture-content { opacity: 0; }
+.picture-missing .picture-placeholder { position: absolute; inset: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--text-secondary); font: 13px/1.35 var(--note-font); text-align: center; }
+.picture-placeholder svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.picture-caption { position: absolute; top: calc(100% + 8px); left: 0; width: 100%; font-size: 13px; line-height: 1.35; color: var(--text-secondary); text-align: center; overflow-wrap: anywhere; white-space: pre-wrap; }
+.picture-box[data-caption-position="above"] > .picture-caption { top: auto; bottom: calc(100% + 8px); }
+.picture-caption[hidden] { display: none; }
+.picture-chrome { position: absolute; inset: 0; opacity: 0; pointer-events: none; border-radius: 3px; box-sizing: border-box; }
+:is(.picture-selected,.picture-in-selection) .picture-chrome { opacity: 1; }
+:is(.picture-selected,.picture-in-selection) .picture-chrome::before { content: ""; position: absolute; inset: -1px; border: 2px solid transparent; border-radius: 3px; background: linear-gradient(var(--rim-top,var(--link)),var(--rim-body,var(--link)) 42%,var(--rim-bottom,var(--link))) border-box; mask: linear-gradient(#fff 0 0) padding-box,linear-gradient(#fff 0 0); mask-composite: exclude; pointer-events: none; }
+.picture-in-selection .picture-chrome { background: var(--selection); }
+.picture-in-selection .picture-caption { background: var(--selection); color: var(--foreground); border-radius: 3px; }
+.picture-actions {
+  position: fixed; z-index: 20; display: flex; gap: 0; padding: 0;
+  border: 0; border-radius: 10px;
+  background: linear-gradient(var(--action-top,var(--menu-background)),var(--action-body,var(--menu-background)) 42%,var(--action-bottom,var(--menu-background)));
+  color: var(--action-foreground,var(--menu-foreground)); box-shadow: inset 0 1px var(--action-edge,transparent),0 2px 5px rgba(0,0,0,.09);
+  user-select: none; animation: picture-actions-enter 150ms cubic-bezier(.215,.61,.355,1);
+}
+.picture-actions[hidden] { display: none; }
+.picture-actions button {
+  position: relative; width: 32px; height: 32px; border: 0; border-radius: 0;
+  display: grid; place-items: center; padding: 8px; background: transparent; color: inherit; cursor: pointer;
+  transition: background-color 180ms ease-out, color 180ms ease-out, transform 140ms cubic-bezier(.215,.61,.355,1);
+}
+.picture-actions button:first-child { border-radius: 10px 0 0 10px; }
+.picture-actions button:last-child { border-radius: 0 10px 10px 0; }
+.picture-actions [aria-pressed="true"] { color: var(--action-active,var(--link)); background: linear-gradient(var(--action-active-top,var(--selection)),var(--action-active-body,var(--selection)) 42%,var(--action-active-bottom,var(--selection))); box-shadow: inset 0 0 0 2px var(--action-active-edge,var(--rim-body)); }
+.picture-actions button:hover { background: var(--menu-hover); }
+.picture-actions button:active { background: var(--action-pressed,var(--menu-hover)); transform: translateY(1px) scale(.985); }
+.picture-actions button::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; background: radial-gradient(ellipse 42px 36px at var(--pointer-x,50%) var(--pointer-y,50%),var(--action-light,transparent),transparent); transition: opacity 180ms ease-out; }
+.picture-actions button:hover::after { opacity: 1; transition-duration: 160ms; }
+:is(.reduced-motion,.no-pointer-light) .picture-actions button::after { display: none; }
+.reduced-motion .picture-actions button:active { transform: none; }
+.picture-actions button:focus-visible { outline: 2px solid var(--rim-body,var(--link)); outline-offset: -2px; }
+.picture-actions [data-action="delete"]::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 1px; background: var(--action-divider,var(--menu-border)); pointer-events: none; }
+.picture-actions [aria-pressed="true"] + [data-action="delete"]::before { opacity: 0; }
+.picture-actions [data-action="delete"]:hover { color: var(--danger,#c43c50); background: color-mix(in srgb,var(--danger,#c43c50) 12%,transparent); }
+.picture-actions svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+@keyframes picture-actions-enter { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: translateY(0); } }
+.picture-handle { visibility: hidden; pointer-events: none; position: absolute; width: 22px; height: 22px; margin: -11px; }
+.handle-TL { left: 0; top: 0; cursor: nwse-resize; } .handle-TR { left: 100%; top: 0; cursor: nesw-resize; }
+.handle-BL { left: 0; top: 100%; cursor: nesw-resize; } .handle-BR { left: 100%; top: 100%; cursor: nwse-resize; }
+.handle-T { left: 50%; top: 0; cursor: ns-resize; } .handle-B { left: 50%; top: 100%; cursor: ns-resize; }
+.handle-L { left: 0; top: 50%; cursor: ew-resize; } .handle-R { left: 100%; top: 50%; cursor: ew-resize; }
+.note-picture[data-wrap="inline"] :is(.handle-T,.handle-B,.handle-L,.handle-R) { display: none; }
+.picture-drop-marker { position: fixed; width: 3px; background: linear-gradient(var(--rim-top,var(--link)),var(--rim-body,var(--link)) 42%,var(--rim-bottom,var(--link))); border-radius: 2px; pointer-events: none; z-index: 1000; }
+.picture-wrap-band { font-size: 0; line-height: 0; }
+.picture-drag-ghost { position: fixed; pointer-events: none; z-index: 999; user-select: none; }
+
+.picture-selected .picture-chrome { background: linear-gradient(color-mix(in srgb,var(--rim-top,var(--link)) 14%,transparent),color-mix(in srgb,var(--rim-bottom,var(--link)) 14%,transparent)); }
+.picture-handle svg { width: 22px; height: 22px; fill: none; overflow: visible; pointer-events: none; stroke-linecap: round; stroke-linejoin: round; }
+.handle-contrast { stroke: var(--handle-contrast,var(--menu-background)); stroke-width: 4.25; }
+.handle-accent { stroke-width: 2.25; }
+:is(.handle-T,.handle-B,.handle-L,.handle-R) .handle-contrast { stroke-width: 5; }
+:is(.handle-T,.handle-B,.handle-L,.handle-R) .handle-accent { stroke-width: 3; }
+
+.picture-selected .picture-handle { visibility: visible; pointer-events: auto; }
+
 /* Named styles: Word-like headings in the note's font, a quote with an accent rule, code in the
    app's monospace font, and a divider. */
 .note-surface h1, .note-surface h2, .note-surface h3 {
@@ -171,16 +238,6 @@ html, body {
 .note-surface .table-resize-guide { position: absolute; top: 4px; bottom: 4px; width: 2px; border-radius: 2px; background: var(--link); pointer-events: none; transform: translateX(-1px); }
 .note-surface.resize-cursor, body.table-resizing, body.table-resizing * { cursor: col-resize !important; }
 body.table-resizing { user-select: none; }
-
-/* Pictures: Word-style wrapping. */
-.note-image { max-width: 100%; }
-.note-image[data-wrap="inline"] { vertical-align: bottom; }
-.note-image[data-wrap="square"], .note-image[data-wrap="tight"] { float: left; margin: 2px 12px 6px 0; }
-.note-image[data-wrap="square"][data-side="right"], .note-image[data-wrap="tight"][data-side="right"] { float: right; margin: 2px 0 6px 12px; }
-.note-image[data-wrap="topBottom"] { display: block; margin: 6px 0; }
-.note-image[data-wrap="behind"], .note-image[data-wrap="inFront"] { position: absolute; }
-.note-image[data-wrap="behind"] { z-index: -1; }
-.note-image.ProseMirror-selectednode { outline: 2px solid var(--link); outline-offset: 1px; }
 
 /* Scrollbars are drawn by scrollbar.ts (the old editor's bars), so the browser's are hidden; the
    note keeps an 8 px strip for them, as the old editor's column did. */

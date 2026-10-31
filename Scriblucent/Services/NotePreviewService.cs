@@ -137,7 +137,7 @@ internal static class NotePreviewService
                 {
                     if (char.IsWhiteSpace(run[i]) && previousSpace) { rawOffset++; continue; }
                     var at = pointer.GetPositionAtOffset(i, LogicalDirection.Forward)!;
-                    if (run[i] == Marker) Photo(at);
+                    if (run[i] == Marker) Photo(at, (at.Parent as Run)?.Tag is Guid imageId ? imageId : null);
                     else if (run.AsSpan(i).StartsWith("[[ScriblucentImage:", StringComparison.Ordinal)
                         && run.IndexOf("]]", i, StringComparison.Ordinal) is var end && end >= 0)
                     {

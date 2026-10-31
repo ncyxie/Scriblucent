@@ -1,13 +1,20 @@
 import type { JSONContent } from '@tiptap/core';
 import type { Schema, Node } from '@tiptap/pm/model';
+import { validateImage } from './images';
 import { validateTables } from './tables';
 
 /** ProseMirror ignores unknown attributes by design. Stored notes must never lose them silently. */
 export function validatedDocument(schema: Schema, doc: JSONContent): Node {
+  const images=new Set<string>();
   const visit = (node: JSONContent) => {
     if (Object.keys(node).some(key => !['type', 'attrs', 'content', 'marks', 'text'].includes(key)))
       throw new Error('Unsupported node data');
     const type = schema.nodes[node.type ?? ''];
+    if (node.type === 'image') {
+      validateImage(node.attrs ?? {});
+      const id=String(node.attrs!.mediaId).replaceAll('-','').toLowerCase();
+      if (images.has(id)) throw new Error('Duplicate picture identity'); images.add(id);
+    }
     if (!type) throw new Error(`Unsupported node: ${node.type}`);
     for (const name of Object.keys(node.attrs ?? {}))
       if (!(name in (type.spec.attrs ?? {}))) throw new Error(`Unsupported node attribute: ${name}`);

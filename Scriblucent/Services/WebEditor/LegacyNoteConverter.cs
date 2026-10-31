@@ -7,6 +7,7 @@ using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Documents;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Scriblucent.Models;
 using DocumentList = System.Windows.Documents.List;
 
@@ -14,9 +15,9 @@ namespace Scriblucent.Services.WebEditor;
 
 internal enum NoteContentStatus { Ready, NeedsLegacyEditor, Unreadable }
 
-internal sealed record NoteContentResult(NoteContentStatus Status, JsonObject? Document, string? Reason = null)
+internal sealed record NoteContentResult(NoteContentStatus Status, JsonObject? Document, string? Reason = null, IReadOnlyList<NoteImageAttachment>? Media = null)
 {
-    internal static NoteContentResult Ready(JsonObject doc) => new(NoteContentStatus.Ready, doc);
+    internal static NoteContentResult Ready(JsonObject doc, IReadOnlyList<NoteImageAttachment>? media = null) => new(NoteContentStatus.Ready, doc, Media: media);
 }
 
 /// <summary>Reads legacy documents without an editor window or any live editing/layout machinery.
@@ -84,18 +85,22 @@ internal static class LegacyNoteConverter
 
     internal static NoteContentResult Convert(NoteDocument note)
     {
-        if (note.Images is { Count: > 0 }) return new(NoteContentStatus.NeedsLegacyEditor, null, "pictures");
         var content = note.Content ?? string.Empty;
         if (!TryDecode(content, out var bytes, out var format))
-            return NoteContentResult.Ready(ScribDoc.FromPlainText(content));
+        {
+            try { return NoteContentResult.Ready(LegacyPictures.Attach(ScribDoc.FromPlainText(content), note)); }
+            catch (Exception error) when (error is LegacyPictures.InvalidPictureException or FormatException) { return new(NoteContentStatus.NeedsLegacyEditor, null, "pictures"); }
+        }
         try
         {
             var flow = Load(bytes, format, string.IsNullOrWhiteSpace(note.FontFamily) ? "Calibri" : note.FontFamily, note.FontSize);
             var metadata = ReadMetadata(bytes, format);
             var context = new Conversion(note, flow, metadata);
             var blocks = context.Blocks(flow.Blocks);
-            return NoteContentResult.Ready(ScribDoc.Doc(blocks.Count > 0 ? blocks.ToArray() : [ScribDoc.Paragraph(null)]));
+            var allMedia = (note.Images ?? []).Concat(context.EmbeddedPictures).ToArray();
+            return NoteContentResult.Ready(LegacyPictures.Attach(ScribDoc.Doc(blocks.Count > 0 ? blocks.ToArray() : [ScribDoc.Paragraph(null)]), note, context.EmbeddedPictures), allMedia);
         }
+        catch (LegacyPictures.InvalidPictureException) { return new(NoteContentStatus.NeedsLegacyEditor, null, "pictures"); }
         catch (UnsupportedContent error) { return new(NoteContentStatus.NeedsLegacyEditor, null, error.Message); }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
@@ -121,6 +126,7 @@ internal static class LegacyNoteConverter
 
     private sealed class Conversion
     {
+        internal List<NoteImageAttachment> EmbeddedPictures { get; } = [];
         private readonly NoteDocument _note;
         private readonly Dictionary<DocumentList, EditorLists.MetadataEntry> _metadata = new();
         private readonly Dictionary<Guid, string> _logicalIds = new();
@@ -333,7 +339,6 @@ internal static class LegacyNoteConverter
                 {
                     case Run run:
                         var text = run.Text;
-                        if (text.Contains(ScribDocText.ImageSlot) || text.Contains("[[ScriblucentImage:", StringComparison.Ordinal)) throw new UnsupportedContent("pictures");
                         if (skip > 0) { var count = Math.Min(skip, text.Length); text = text[count..]; skip -= count; }
                         if (text.Length == 0) continue;
                         var node = new JsonObject { ["type"] = "text", ["text"] = text };
@@ -342,6 +347,27 @@ internal static class LegacyNoteConverter
                         target.Add(node);
                         break;
                     case LineBreak: target.Add(new JsonObject { ["type"] = "hardBreak" }); break;
+                    case InlineUIContainer { Child: System.Windows.Controls.Image { Source: BitmapSource bitmap } image }:
+                        using (var png = new MemoryStream())
+                        {
+                            var encoder = new PngBitmapEncoder(); encoder.Frames.Add(BitmapFrame.Create(bitmap)); encoder.Save(png);
+                            var imageBytes = png.ToArray();
+                            var identity = System.Security.Cryptography.SHA256.HashData(imageBytes);
+                            for (var i = 0; i < 4; i++) identity[i] ^= (byte)(EmbeddedPictures.Count >> (i * 8));
+                            var attachment = new NoteImageAttachment { Id = new Guid(identity.AsSpan(0,16)), Data = System.Convert.ToBase64String(imageBytes),
+                                Width = double.IsFinite(image.Width) && image.Width > 0 ? image.Width : bitmap.Width,
+                                Height = double.IsFinite(image.Height) && image.Height > 0 ? image.Height : bitmap.Height, WrapMode = NoteImageWrapMode.Inline };
+                            EmbeddedPictures.Add(attachment);
+                            var picture = Node("image", null, ScribDocImages.Attributes(attachment, NoteMediaStore.FileName(attachment.Id, imageBytes)));
+                            for (DependencyObject? ancestor = inline; ancestor is Inline parent; ancestor = parent.Parent)
+                                if (parent is Hyperlink { NavigateUri: { } uri })
+                                {
+                                    if (!AllowedLink(uri)) throw new UnsupportedContent("link-target");
+                                    picture["marks"] = new JsonArray(Node("link", null, new JsonObject { ["href"] = uri.OriginalString }));
+                                }
+                            target.Add(picture);
+                        }
+                        break;
                     case Span span:
                         if (span is Hyperlink { NavigateUri: null }) throw new UnsupportedContent("link-target");
                         Inlines(span.Inlines, target, ref skip); break;

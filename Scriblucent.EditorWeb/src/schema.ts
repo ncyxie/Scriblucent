@@ -1,8 +1,6 @@
-import { Extension, Node, mergeAttributes } from '@tiptap/core';
+import { Extension } from '@tiptap/core';
 import { FontFamily } from '@tiptap/extension-text-style';
 import { fontLineVariable } from './options';
-
-export const MediaOrigin = 'https://media.scriblucent/';
 
 const px = (value: unknown) => (typeof value === 'number' && value !== 0 ? `${value}px` : null);
 const readPx = (value: string) => {
@@ -106,61 +104,7 @@ export const NoteFormat = Extension.create({
   },
 });
 
-export type ImageWrap = 'inline' | 'square' | 'tight' | 'topBottom' | 'behind' | 'inFront';
-
-/**
- * A picture anchored at a position in the text, like a Word picture anchored to its paragraph.
- * The wrap mode is presentation: CSS floats it (square, tight), gives it its own line
- * (top and bottom), positions it over or under the text, or keeps it in the line.
- */
-export const NoteImage = Node.create({
-  name: 'image',
-  group: 'inline',
-  inline: true,
-  atom: true,
-  selectable: true,
-  draggable: false,
-
-  addAttributes() {
-    return {
-      mediaId: { default: null },
-      src: { default: null },
-      width: { default: null },
-      height: { default: null },
-      lockAspect: { default: true },
-      wrap: { default: 'inline' },
-      side: { default: null },
-      offsetX: { default: null },
-      offsetY: { default: null },
-      zIndex: { default: null },
-      caption: { default: null },
-    };
-  },
-
-  parseHTML() {
-    return [{ tag: 'img[data-media-id]' }];
-  },
-
-  renderHTML({ node, HTMLAttributes }) {
-    const { src, width, height, wrap, side, mediaId } = node.attrs;
-    return [
-      'img',
-      mergeAttributes(
-        {
-          src: src ? MediaOrigin + encodeURIComponent(src) : '',
-          'data-media-id': mediaId ?? '',
-          'data-wrap': wrap ?? 'inline',
-          'data-side': side ?? '',
-          class: 'note-image',
-          draggable: 'false',
-          style: [width ? `width: ${width}px` : '', height ? `height: ${height}px` : ''].filter(Boolean).join('; '),
-        },
-        { alt: '' },
-        Object.fromEntries(Object.entries(HTMLAttributes).filter(([key]) => key.startsWith('aria-'))),
-      ),
-    ];
-  },
-});
+export { NoteImage, type ImageWrap } from './images';
 
 /** The family name alone is stored; rendering adds the symbol fallback every editor font had,
  * so symbols missing from the chosen font still show (as CreateEditorFontFamily did). */

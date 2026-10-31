@@ -19,6 +19,8 @@ using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Threading;
 
+using Scriblucent.Services.WebEditor;
+
 namespace Scriblucent.ViewModels;
 
 public partial class MainViewModel : ViewModelBase
@@ -4404,7 +4406,7 @@ public partial class MainViewModel : ViewModelBase
             SearchablePreview = noteCard.Document.SearchablePreview,
             CardPreview = noteCard.Document.CardPreview,
             PreviewLayoutWidth = noteCard.Document.PreviewLayoutWidth,
-            Images = CloneImageAttachments(noteCard.Document.Images),
+            Images = CloneImageAttachments(noteCard.Document.Images, preserveIds: noteCard.Document.ContentFormat == ScribDoc.Format),
             Tags = noteCard.Document.Tags?.ToList() ?? new List<string>(), // Copy tags if they exist
             FontFamily = noteCard.Document.FontFamily,
             FontSize = noteCard.Document.FontSize,
@@ -4420,14 +4422,14 @@ public partial class MainViewModel : ViewModelBase
         AddNoteFromDocument(duplicateDocument, noteCard);
     }
 
-    internal static List<NoteImageAttachment> CloneImageAttachments(IEnumerable<NoteImageAttachment>? source)
+    internal static List<NoteImageAttachment> CloneImageAttachments(IEnumerable<NoteImageAttachment>? source, bool preserveIds = false)
     {
         if (source is null)
             return new List<NoteImageAttachment>();
 
         return source.Select(image => new NoteImageAttachment
         {
-            Id = Guid.NewGuid(),
+            Id = preserveIds ? image.Id : Guid.NewGuid(),
             Data = image.Data,
             DataFilePath = image.DataFilePath,
             Width = image.Width,
@@ -5337,7 +5339,7 @@ public partial class MainViewModel : ViewModelBase
         var referenced = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var vm in Notes)
         {
-            foreach (var image in vm.Document.Images)
+            foreach (var image in vm.Document.Images.Concat((vm.Document.EditHistory ?? []).SelectMany(v => v.Images ?? [])))
             {
                 if (!string.IsNullOrEmpty(image.DataFilePath))
                     referenced.Add(image.DataFilePath);
@@ -5346,7 +5348,7 @@ public partial class MainViewModel : ViewModelBase
 
         foreach (var vm in TrashedNotes)
         {
-            foreach (var image in vm.Document.Images)
+            foreach (var image in vm.Document.Images.Concat((vm.Document.EditHistory ?? []).SelectMany(v => v.Images ?? [])))
             {
                 if (!string.IsNullOrEmpty(image.DataFilePath))
                     referenced.Add(image.DataFilePath);
@@ -5364,7 +5366,7 @@ public partial class MainViewModel : ViewModelBase
                 foreach (var file in Directory.EnumerateFiles(mediaDir))
                 {
                     var name = Path.GetFileName(file);
-                    if (referenced.Contains(name))
+                    if (referenced.Contains(name) || NoteMediaStore.IsRetained(mediaDir,name) || File.GetLastWriteTimeUtc(file) > DateTime.UtcNow.AddHours(-1))
                         continue;
 
                     try
@@ -5384,19 +5386,19 @@ public partial class MainViewModel : ViewModelBase
 
     /// <summary>Removes the photo files of a note that is being permanently deleted (trash
     /// purge), so the file-per-photo media folder does not accumulate orphans.</summary>
-    private static void DeleteNoteMediaFiles(NoteDocument document)
+    private void DeleteNoteMediaFiles(NoteDocument document)
     {
-        if (document.Images is not { Count: > 0 })
-            return;
-
-        foreach (var image in document.Images)
+        var shared = Notes.Concat(TrashedNotes).Where(n => n.Document.Id != document.Id)
+            .SelectMany(n => n.Document.Images.Concat((n.Document.EditHistory ?? []).SelectMany(h => h.Images ?? [])))
+            .Select(i => i.DataFilePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        foreach (var image in document.Images.Concat((document.EditHistory ?? []).SelectMany(h => h.Images ?? [])))
         {
-            if (string.IsNullOrEmpty(image.DataFilePath))
+            if (string.IsNullOrEmpty(image.DataFilePath) || shared.Contains(image.DataFilePath) || NoteMediaStore.IsRetained(NotesMediaDirectory,image.DataFilePath))
                 continue;
 
             try
             {
-                var filePath = Path.Combine(NotesMediaDirectory, image.DataFilePath);
+                var filePath = NoteMediaStore.Resolve(NotesMediaDirectory, image.DataFilePath);
                 if (File.Exists(filePath))
                     File.Delete(filePath);
             }
@@ -6932,7 +6934,7 @@ public partial class MainViewModel : ViewModelBase
                 SearchablePreview = note.Document.SearchablePreview,
                 CardPreview = note.Document.CardPreview,
                 PreviewLayoutWidth = note.Document.PreviewLayoutWidth,
-                Images = CloneImageAttachments(note.Document.Images),
+                Images = CloneImageAttachments(note.Document.Images, preserveIds: note.Document.ContentFormat == ScribDoc.Format),
                 Tags = note.Document.Tags?.ToList() ?? new List<string>(),
                 FontFamily = note.Document.FontFamily,
                 FontSize = note.Document.FontSize,

@@ -1467,9 +1467,6 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="QuizFlaggedForReview" xml:space="preserve"><value>Flagged for review</value></data>
   <data name="QuizCurrentQuestion" xml:space="preserve"><value>Current question</value></data>
   <data name="MindMapDuplicateRootUnavailable" xml:space="preserve"><value>Select a branch to duplicate. The root stays unique.</value></data>
-  <data name="WebEditorPhotoPasteSoon" xml:space="preserve">
-    <value>Pasting photos into the new editor arrives with picture support.</value>
-  </data>
   <data name="WebEditorStartFailed" xml:space="preserve">
     <value>The editor could not start, so this note is shown read-only. Reopen it to edit.</value>
   </data>
@@ -1537,4 +1534,6 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="MarkdownShortcutsHint" xml:space="preserve">
     <value>Type # for a heading, &gt; for a quote, ``` or --- and Enter for code or a divider, **bold**, *italic*, ~~strike~~ or `code`, or / for the block menu.</value>
   </data>
+  <data name="PictureUnavailable" xml:space="preserve"><value>Picture unavailable</value></data>
+  <data name="PictureActions" xml:space="preserve"><value>Picture actions</value></data>
 </root>

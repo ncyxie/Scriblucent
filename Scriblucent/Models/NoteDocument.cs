@@ -94,4 +94,6 @@ public class NoteEditHistoryEntry
     /// <summary>Encoding of <see cref="Content"/>, as <see cref="NoteDocument.ContentFormat"/>.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? Format { get; set; }
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<NoteImageAttachment>? Images { get; set; }
 }
