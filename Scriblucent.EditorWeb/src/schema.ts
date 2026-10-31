@@ -1,6 +1,7 @@
 import { Extension } from '@tiptap/core';
 import { FontFamily } from '@tiptap/extension-text-style';
 import { fontLineVariable } from './options';
+import { Plugin } from '@tiptap/pm/state';
 
 const px = (value: unknown) => (typeof value === 'number' && value !== 0 ? `${value}px` : null);
 const readPx = (value: string) => {
@@ -14,6 +15,14 @@ const readPx = (value: string) => {
  */
 export const NoteFormat = Extension.create({
   name: 'noteFormat',
+  addProseMirrorPlugins() {
+    return [new Plugin({ appendTransaction(transactions, _old, state) {
+      const block = state.selection.$from.parent;
+      if (!state.selection.empty || block.content.size || !block.attrs.emptyMarks || state.storedMarks !== null
+        || !transactions.some(tr => tr.selectionSet) || transactions.some(tr => tr.storedMarksSet)) return null;
+      return state.tr.setStoredMarks(block.attrs.emptyMarks.map((mark: unknown) => state.schema.markFromJSON(mark)));
+    } })];
+  },
   addGlobalAttributes() {
     return [
       {
@@ -29,6 +38,7 @@ export const NoteFormat = Extension.create({
       {
         types: ['paragraph', 'heading'],
         attributes: {
+          emptyMarks: { default: null, parseHTML: () => null, renderHTML: () => ({}) },
           // A multiple of the font's own line (1, 1.15, 1.5, 2), as the WPF editor's spacing.
           // CSS scales it per run, so the largest text sets the line, as MaxHeight did.
           lineHeight: {

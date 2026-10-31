@@ -56,13 +56,22 @@ internal static class WebEditorHost
         { return false; }
     }
 
-    private static Task<CoreWebView2Environment> CreateEnvironmentAsync()
+    internal static void BrowserFailed(CoreWebView2Environment environment)
+    {
+        if (_environment is not { IsCompletedSuccessfully: true } current || !ReferenceEquals(current.Result, environment)) return;
+        _environment = null;
+        System.Windows.Application.Current?.Dispatcher.BeginInvoke(Controls.WebEditorSpare.Discard);
+    }
+
+    private static async Task<CoreWebView2Environment> CreateEnvironmentAsync()
     {
         Directory.CreateDirectory(ProfileDirectory);
         // Browser spellcheck is off in the page (spellcheck="false"): the editor draws its own
         // squiggles from the app's Hunspell dictionaries.
         var options = new CoreWebView2EnvironmentOptions { AreBrowserExtensionsEnabled = false };
-        return CoreWebView2Environment.CreateAsync(null, ProfileDirectory, options);
+        var environment = await CoreWebView2Environment.CreateAsync(null, ProfileDirectory, options);
+        environment.BrowserProcessExited += (_, _) => BrowserFailed(environment);
+        return environment;
     }
 
     /// <summary>Locks a new editor view down to an editing surface: no browser menus, keys,

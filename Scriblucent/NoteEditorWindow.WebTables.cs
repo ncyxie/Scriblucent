@@ -10,11 +10,19 @@ namespace Scriblucent;
 
 public partial class NoteEditorWindow
 {
+    private bool? _tableToolsContext;
+    private void UpdateTableToolsState()
+    {
+        var inside = WebStateFlag("inTable");
+        if (_tableToolsContext == inside) return;
+        _tableToolsContext = inside;
+        InsertTableButton.SetBinding(ToolTipProperty, new System.Windows.Data.Binding(inside ? "[TableToolsHint]" : "[InsertTable]") { Source = FindResource("Loc") });
+    }
     private void WebTableCommand(string action, JsonObject? args = null)
     {
         args ??= new JsonObject();
         args["action"] = action;
-        TryWebEditorCommand("table", args);
+        SendWebEditorCommand("table", args);
     }
 
     private void OpenWebTableTools()
@@ -99,7 +107,7 @@ public partial class NoteEditorWindow
 
     private void PasteWebTable()
     {
-        if (TryGetClipboard() is not { } data || !EditorTables.TryReadGrid(data, out var grid)) return;
+        if (TryGetClipboard() is not { } data || !NoteTableData.TryReadGrid(data, out var grid)) return;
         WebTableCommand("pasteTable", new JsonObject { ["grid"] = JsonSerializerGrid(grid) });
     }
 

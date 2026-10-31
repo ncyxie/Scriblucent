@@ -46,6 +46,7 @@ if (!(Test-Path -LiteralPath $CompilerPath -PathType Leaf)) { throw 'Install Inn
 $controlStyles = Join-Path $buildRoot 'control-styles'
 & (Join-Path $PSScriptRoot 'Build-ControlStyles.ps1') -CompilerPath $CompilerPath -OutputDirectory $controlStyles
 & (Join-Path $PSScriptRoot 'Test-InstallerLanguages.ps1') -EnglishCatalog (Join-Path (Split-Path $CompilerPath) 'Default.isl')
+& (Join-Path $PSScriptRoot 'Test-WebViewRuntime.ps1') -CompilerPath $CompilerPath -OutputDirectory (Join-Path $buildRoot 'runtime-tests')
 if ($env:GITHUB_ACTIONS -eq 'true') { & (Join-Path $PSScriptRoot 'Test-StandardUser.ps1') -ProfileOnly -OutputDirectory (Join-Path $buildRoot 'profile-tests') }
 & (Join-Path $PSScriptRoot 'Build-SetupHelper.ps1') -Architecture $Architecture -OutputDirectory (Join-Path $buildRoot 'helper')
 $helperPath = Join-Path $buildRoot 'helper/SetupHelper.exe'
@@ -140,6 +141,8 @@ $required = @(
     'coreclr.dll', 'hostfxr.dll', 'hostpolicy.dll', 'PresentationFramework.dll',
     'libSkiaSharp.dll', 'libHarfBuzzSharp.dll', 'msvcp140.dll', 'vcruntime140.dll',
     'LICENSE', 'LICENSE-VirtualizingWrapPanel', 'THIRD-PARTY-NOTICES.md', 'Licenses/ThirdPartyNotices.txt',
+    'EditorWeb/index.html', 'EditorWeb/editor.js', 'EditorWeb/editor.css', 'EditorWeb/THIRD-PARTY-LICENSES.txt',
+    'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.Wpf.dll', 'WebView2Loader.dll',
     'AIWorker/Scriblucent.AI.Worker.exe', 'AIWorker/Scriblucent.AI.Worker.dll',
     'AIWorker/Scriblucent.AI.Worker.deps.json', 'AIWorker/Scriblucent.AI.Worker.runtimeconfig.json',
     'AIWorker/coreclr.dll', 'AIWorker/hostfxr.dll', 'AIWorker/hostpolicy.dll',
@@ -203,6 +206,7 @@ if ($Architecture -eq [Runtime.InteropServices.RuntimeInformation]::ProcessArchi
 }
 
 $payloadFiles = @(Get-ChildItem -LiteralPath $publishDir -Recurse -File)
+$webViewBootstrapper = & (Join-Path $PSScriptRoot 'Get-WebView2Bootstrapper.ps1') -Destination (Join-Path $buildRoot 'prerequisites')
 $manifest = Join-Path $buildRoot 'payload.sha256'
 $manifestLines = @($payloadFiles | Sort-Object FullName | ForEach-Object {
     $relative = $_.FullName.Substring($publishDir.Length + 1)
@@ -215,7 +219,7 @@ $inventory | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $buildRoot 'pa
 Write-Host "Payload: $($payloadFiles.Count) files, $([Math]::Round($payloadBytes / 1MB, 1)) MiB."
 
 & $CompilerPath "/DAppVersion=$Version" "/DNumericVersion=$($versionParts -join '.').0" `
-    "/DTargetArch=$Architecture" "/DPublishDir=$publishDir" "/DOutputDir=$outputDir" "/DHelperPath=$helperPath" "/DManifestPath=$manifest" "/DControlStyleDir=$controlStyles" (Join-Path $PSScriptRoot 'Scriblucent.iss')
+    "/DTargetArch=$Architecture" "/DPublishDir=$publishDir" "/DOutputDir=$outputDir" "/DHelperPath=$helperPath" "/DManifestPath=$manifest" "/DControlStyleDir=$controlStyles" "/DWebView2BootstrapperPath=$webViewBootstrapper" (Join-Path $PSScriptRoot 'Scriblucent.iss')
 if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed.' }
 $installer = Join-Path $outputDir "Scriblucent-$Version-win-$Architecture-Setup.exe"
 if (!(Test-Path -LiteralPath $installer)) { throw 'Installer output is missing.' }

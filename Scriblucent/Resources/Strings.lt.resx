@@ -1467,7 +1467,7 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="QuizCurrentQuestion" xml:space="preserve"><value>Atvertas klausimas</value></data>
   <data name="MindMapDuplicateRootUnavailable" xml:space="preserve"><value>Pasirinkite šaką, kurią norite dubliuoti. Šakninis mazgas lieka vienintelis.</value></data>
   <data name="WebEditorStartFailed" xml:space="preserve">
-    <value>Redaktoriaus nepavyko paleisti, todėl užrašas rodomas tik skaitymui. Atidarykite jį iš naujo, kad galėtumėte redaguoti.</value>
+    <value>Užrašų rengyklės nepavyko paleisti. Bandykite dar kartą arba paleiskite „Scriblucent“ diegimo programą, kad pataisytumėte „Microsoft Edge WebView2“. Išsaugotas užrašas nepakeistas.</value>
   </data>
   <data name="WebEditorUnsupportedReplacement" xml:space="preserve">
     <value>Šio turinio čia atkurti neprarandant formatavimo nepavyks. Atidarykite jį kaip atskirą užrašą. Dabartinis užrašas nepakeistas.</value>
@@ -1545,4 +1545,9 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="ExportPdfDialogFilter" xml:space="preserve"><value>PDF dokumentas (*.pdf)|*.pdf</value></data>
   <data name="NotePasteMissingPictures" xml:space="preserve"><value>Kai kurių paveikslėlių nepavyko įklijuoti. Jų vietos pažymėtos pastaboje.</value></data>
   <data name="NoteImportMissingPictures" xml:space="preserve"><value>Šiame pastabos pakete trūksta {0} paveikslėlių. Jų nuorodos išsaugotos.</value></data>
+  <data name="WebEditorUnconfirmedChanges" xml:space="preserve"><value>Paskutiniai pakeitimai galėjo nepasiekti atkūrimo kopijos prieš sustojant rengyklei.</value></data>
+  <data name="WebEditorProcessFailed" xml:space="preserve"><value>Užrašų rengyklė nustojo veikti. Išsaugotas užrašas nepakeistas. Galite bandyti dar kartą arba eksportuoti paskutinį patvirtintą turinį.</value></data>
+  <data name="ExportRecoveryCopy" xml:space="preserve"><value>Eksportuoti atkūrimo kopiją</value></data>
+  <data name="WebEditorUnresponsive" xml:space="preserve"><value>Užrašų rengyklė neatsako. Galite bandyti dar kartą arba eksportuoti paskutinį patvirtintą turinį.</value></data>
+  <data name="RetryEditorAction" xml:space="preserve"><value>Bandyti dar kartą</value></data>
 </root>

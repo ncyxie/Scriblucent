@@ -66,8 +66,8 @@ def audit():
                 return color(value[16:-1])
             return value
         roles = {key: color(key) for key in ("SidebarBackground", "WorkspaceBackdrop", "WindowBackground", "CardBackground", "InputSurface", "InputSurfaceInset",
-                                             "NoteCardBackground", "FlashcardCardBackground", "RichTextBoxBackground")}
-        for key in ("NoteCardBackground", "FlashcardCardBackground", "RichTextBoxBackground"):
+                                             "NoteCardBackground", "FlashcardCardBackground", "NoteSurfaceBackground")}
+        for key in ("NoteCardBackground", "FlashcardCardBackground", "NoteSurfaceBackground"):
             if roles[key] != roles["CardBackground"]:
                 findings.append(f"{theme}/{key} differs from the content surface")
         themes[theme] = roles

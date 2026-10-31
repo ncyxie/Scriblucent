@@ -59,7 +59,7 @@ internal static class ScribDocTables
                 widths[column] = width;
             }
         }
-        for (var i = 0; i < widths.Length; i++) if (double.IsNaN(widths[i])) widths[i] = EditorTables.DefaultColumnWidth;
+        for (var i = 0; i < widths.Length; i++) if (double.IsNaN(widths[i])) widths[i] = NoteTableData.DefaultColumnWidth;
         grid = new(rows.Count, columns, cells, widths);
         return true;
     }

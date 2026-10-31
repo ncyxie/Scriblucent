@@ -69,7 +69,7 @@ public class SurfaceMaterialTests
     {
         var resources = Theme(theme);
         var neutral = ((SolidColorBrush)resources["CardBackground"]).Color;
-        foreach (var key in new[] { "NoteCardBackground", "FlashcardCardBackground", "RichTextBoxBackground" })
+        foreach (var key in new[] { "NoteCardBackground", "FlashcardCardBackground", "NoteSurfaceBackground" })
             Assert.Equal(neutral, ((SolidColorBrush)resources[key]).Color);
         var label = ((SolidColorBrush)resources["TextColorSecondary"]).Color;
         foreach (var tone in new[] { "Neutral", "Primary", "Success", "Warning", "Danger" })

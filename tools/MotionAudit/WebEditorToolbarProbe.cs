@@ -26,7 +26,7 @@ internal static partial class Program
     /// </summary>
     private static void ProbeWebEditorToolbar()
     {
-        var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false, UseWebEditor = true, IsEditorFontPanelOpen = true };
+        var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false, IsEditorFontPanelOpen = true };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
         LoadNativeControlResources("Light"); LocalizationService.SetCulture("en");
         MotionPolicy.Configure(MotionPreference.Full, false);
@@ -145,7 +145,7 @@ internal static partial class Program
             spacingBox.SelectedItem = spacingBox.Items.OfType<ComboBoxItem>().First(item => (string)item.Content == "1.5"); Pump(300);
             var spacings = Doc()["content"]!.AsArray().Select(block => block!["attrs"]?["lineHeight"]?.GetValue<double>()).ToList();
             Require(spacings.All(value => value == 1.5), $"Whole-note spacing did not reach every paragraph: {string.Join(",", spacings)}.");
-            var expectedLine = 1.5 * editor.ContentTextBox.FontSize * editor.ContentTextBox.FontFamily.LineSpacing;
+            var expectedLine = 1.5 * ((double)typeof(NoteEditorWindow).GetField("_editorFontSize", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(editor)!) * ((System.Windows.Media.FontFamily)typeof(NoteEditorWindow).GetField("_editorFontFamily", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(editor)!).LineSpacing;
             var renderedLine = double.Parse(Js("parseFloat(getComputedStyle(document.querySelector('.note-surface p')).lineHeight)"), System.Globalization.CultureInfo.InvariantCulture);
             Require(Math.Abs(renderedLine - expectedLine) < 0.05, $"1.5 spacing renders {renderedLine:0.###}px, WPF lays it out at {expectedLine:0.###}px.");
             Key("Enter", "Enter", 13); Pump(200);
@@ -153,7 +153,7 @@ internal static partial class Program
             Key("z", "KeyZ", 90, modifiers: 2); Pump(200);
             Call("FlushWebEditor");
             typeof(NoteEditorWindow).GetField("_lineSpacingMultiplier", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(editor, 1.0);
-            Call("SyncWebLineSpacing");
+            Call("SyncWebLineSpacing", Doc());
             Require(Field<double>("_lineSpacingMultiplier") == 1.5 && (string)((ComboBoxItem)spacingBox.SelectedItem).Content == "1.5",
                 $"The note's spacing was not read back: {Field<double>("_lineSpacingMultiplier")} from {surface.Mirror?.Content[..Math.Min(300, surface.Mirror.Content.Length)]}");
             Pass("line spacing for the whole note, matching WPF's line, kept by new paragraphs and read back");
@@ -170,7 +170,7 @@ internal static partial class Program
             Pass("line spacing for a selection stays on the selected paragraphs");
 
             // A tab advances as far as in the old editor: one WPF tab stop for the note's font.
-            var wpfTab = new RichTextBox { FontFamily = editor.ContentTextBox.FontFamily, FontSize = editor.ContentTextBox.FontSize };
+            var wpfTab = new RichTextBox { FontFamily = ((System.Windows.Media.FontFamily)typeof(NoteEditorWindow).GetField("_editorFontFamily", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(editor)!), FontSize = ((double)typeof(NoteEditorWindow).GetField("_editorFontSize", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(editor)!) };
             var tabParagraph = new System.Windows.Documents.Paragraph(new System.Windows.Documents.Run("\tX")) { Margin = new Thickness(0) };
             wpfTab.Document = new System.Windows.Documents.FlowDocument(tabParagraph) { PagePadding = new Thickness(0) };
             wpfTab.Measure(new Size(600, 200)); wpfTab.Arrange(new Rect(0, 0, 600, 200)); wpfTab.UpdateLayout();

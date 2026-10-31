@@ -1,0 +1,153 @@
+using System.IO;
+using System.Text.Json.Nodes;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Documents;
+using System.Windows.Media;
+using Scriblucent.Controls;
+using Scriblucent.Localization;
+using Scriblucent.Models;
+using Scriblucent.Services;
+using Scriblucent.Services.WebEditor;
+
+namespace Scriblucent;
+
+public partial class NoteEditorWindow
+{
+    private bool _webEditorFailed;
+    private bool _retryingEditor;
+    private NoteOutputSnapshot? _recoverySnapshot;
+    private bool _recoveryDirty;
+
+    private void SetContentToolsEnabled(bool enabled)
+    {
+        FormattingToolbarRow.IsEnabled = StructureToolbarRow.IsEnabled = enabled;
+        FontToolsGroup.IsEnabled = TextToolsGroup.IsEnabled = SpacingToolsGroup.IsEnabled = enabled;
+        ListCreationToolsGroup.IsEnabled = IndentStepToolsGroup.IsEnabled = enabled;
+        ClearContentButton.IsEnabled = enabled;
+    }
+
+    private void ShowProtectedDocument(string message)
+    {
+        _protectedWebContent = true;
+        ShowRecovery(message, retry: false);
+    }
+
+    private void OnEditorFailed(bool unresponsive)
+    {
+        if (!_isDisposed) ShowEditorFailure(unresponsive ? "WebEditorUnresponsive" : "WebEditorProcessFailed");
+    }
+
+    private void ShowEditorFailure(string message)
+    {
+        if (_webEditorFailed || _isDisposed) return;
+        _recoveryDirty = (_retryingEditor && _recoveryDirty) || HasUnsavedChanges();
+        var mirror = _webEditor?.Mirror;
+        var unconfirmed = mirror is not null && _webEditor!.Version > mirror.Version;
+        if (mirror is not null && _currentDocument is { } current)
+        {
+            _recoverySnapshot?.Dispose();
+            var note = EditorHosting.Clone(current);
+            note.Content = mirror.Content; note.ContentFormat = ScribDoc.Format;
+            note.Title = TitleTextBox.Text; note.Tags = ParseTags(TagsTextBox.Text);
+            note.FontFamily = GetPrimaryFontFamily(_editorFontFamily.Source); note.FontSize = _editorFontSize;
+            _recoverySnapshot = new NoteOutputSnapshot(note, WebEditorOptions(), WebEditorHost.MediaDirectory, mirror.PictureLayout);
+        }
+        _webEditorFailed = true;
+        _webOutputCancellation?.Cancel();
+        ShowRecovery(message, retry: true);
+        if (unconfirmed || _recoveryDirty) RecoveryMessage.Text += "\n" + LocalizationService.GetString("WebEditorUnconfirmedChanges");
+        ReportWorkspaceSaveFailure();
+    }
+
+    private void ShowRecovery(string message, bool retry)
+    {
+        if (_webEditor is not null) _webEditor.Visibility = Visibility.Collapsed;
+        RecoveryMessage.Text = LocalizationService.GetString(message);
+        RetryEditorButton.Visibility = retry ? Visibility.Visible : Visibility.Collapsed;
+        RecoveryPanel.Visibility = Visibility.Visible;
+        SetContentToolsEnabled(false);
+        RecoveryPreview.Content = null;
+        var note = _recoverySnapshot?.Note ?? _currentDocument;
+        if (note is null) return;
+        try
+        {
+            FlowDocument? flow = null;
+            var read = NoteContentReader.Read(note);
+            if (read.Document is { } doc)
+                flow = ScribDocFlowBuilder.BuildPortable(doc, WebEditorHost.MediaDirectory, _editorFontFamily, _editorFontSize, _lineSpacingMultiplier, _indentSize);
+            else if (string.IsNullOrEmpty(note.ContentFormat) && LegacyNoteConverter.TryDecode(note.Content, out var bytes, out var encoding))
+                flow = LegacyNoteConverter.Load(bytes, encoding, note.FontFamily, note.FontSize);
+            if (flow is not null)
+            {
+                var viewer = new FlowDocumentScrollViewer { Document = flow, IsToolBarVisible = false, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+                Behaviors.RoundedClipBehavior.SetCornerRadius(viewer, (CornerRadius)FindResource("Radius.Control"));
+                Behaviors.RoundedClipBehavior.SetIsEnabled(viewer, true);
+                viewer.AddHandler(Hyperlink.RequestNavigateEvent, new System.Windows.Navigation.RequestNavigateEventHandler((_, e) => { e.Handled = true; OnWebEditorLink(e.Uri.OriginalString); }));
+                RecoveryPreview.Content = viewer;
+            }
+            UpdateRecoveryTheme();
+        }
+        catch (Exception error) when (error is not OutOfMemoryException) { CrashLog.Append("NoteRecoveryPreview", error); }
+    }
+
+    private void UpdateRecoveryTheme()
+    {
+        if (RecoveryPreview.Content is FlowDocumentScrollViewer viewer)
+        {
+            viewer.Background = Brushes.Transparent;
+            viewer.Document.Foreground = TryFindResource("NoteSurfaceForeground") as Brush ?? Brushes.Black;
+            viewer.Document.PagePadding = new Thickness(6);
+        }
+    }
+
+    private async void RetryEditor_Click(object sender, RoutedEventArgs e)
+    {
+        if (_retryingEditor || !_webEditorFailed || _currentDocument is null) return;
+        _retryingEditor = true;
+        _recoveryDirty |= HasUnsavedChanges();
+        RetryEditorButton.IsEnabled = false;
+        try
+        {
+            var note = _recoverySnapshot?.Note ?? _currentDocument;
+            var read = NoteContentReader.Read(note);
+            if (read.Document is not { } doc) return;
+            if (_webEditor is { } old)
+            {
+                WebEditorSpare.ReleaseParking(old);
+                EditorSurface.Children.Remove(old);
+                old.Dispose();
+                _webEditor = null;
+                Animations.MotionPolicy.Changed -= OnWebMotionChanged;
+            }
+            _webEditorFailed = false;
+            _webToolbarState = null;
+            _openingWebMedia = read.Media ?? note.Images;
+            _webDocumentWasLegacy = !ScribDoc.IsScribDoc(note);
+            EnterWebEditorSurface();
+            SyncWebLineSpacing(doc);
+            _webEditorLoad = LoadWebEditorAsync(doc);
+            await _webEditorLoad;
+            if (_webEditorFailed || _isDisposed) return;
+            RecoveryPanel.Visibility = Visibility.Collapsed;
+            SetContentToolsEnabled(true);
+            if (_recoveryDirty) { _editorChangeVersion++; UpdateEditedIndicator(); }
+            _recoverySnapshot?.Dispose(); _recoverySnapshot = null;
+        }
+        catch (Exception error) { CrashLog.Append("NoteEditorRetry", error); ShowEditorFailure("WebEditorStartFailed"); }
+        finally { _retryingEditor = false; RetryEditorButton.IsEnabled = true; }
+    }
+
+    private async void ExportRecovery_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null || !TryChooseExportPath("ExportNotePackageDialogFilter", ".scribnote", out var path)) return;
+        try
+        {
+            var note = EditorHosting.Clone(_recoverySnapshot?.Note ?? _currentDocument);
+            note.Title = TitleTextBox.Text; note.Tags = ParseTags(TagsTextBox.Text);
+            await Task.Run(() => NoteFileService.SaveNotePackage(path, note, WebEditorHost.MediaDirectory));
+            ShowStatusIndicator(LocalizationService.GetString("ExportComplete"));
+        }
+        catch (Exception error) { CrashLog.Append("NoteRecoveryExport", error); ShowStatusIndicator(LocalizationService.GetString("ExportError")); }
+    }
+}

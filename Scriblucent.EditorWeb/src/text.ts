@@ -64,7 +64,7 @@ const roman = (n: number) => {
   return result;
 };
 
-/** The marker the old editor wrote for a list item (EditorLists.Marker). */
+/** The marker stored with legacy list items. */
 export function listMarker(list: PMNode, index: number, item: PMNode): string {
   const style = list.attrs.listStyle as string | null;
   switch (list.type.name) {

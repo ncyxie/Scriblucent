@@ -20,27 +20,6 @@
         <!-- EditorToolButtonBaseStyle/EditorToolIconButtonStyle/EditorDangerToolButtonStyle/
              EditorToolSearchInputStyle/EditorPrimarySaveButtonStyle/EditorSideToolButtonStyle now
              live in Themes/Controls/Buttons.xaml (shared with MindMapPreviewWindow chrome). -->
-        <Style x:Key="EditorRichTextBoxStyle" TargetType="RichTextBox">
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-            <Setter Property="FontFamily" Value="{StaticResource FontFamily.Editor}"/>
-            <Setter Property="Background" Value="{DynamicResource RichTextBoxBackground}"/>
-            <Setter Property="Foreground" Value="{DynamicResource RichTextBoxForeground}"/>
-            <Setter Property="CaretBrush" Value="{DynamicResource RichTextBoxForeground}"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="RichTextBox">
-                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}">
-                            <ScrollViewer x:Name="PART_ContentHost" Padding="{TemplateBinding Padding}"
-                                          HorizontalScrollBarVisibility="{TemplateBinding HorizontalScrollBarVisibility}"
-                                          VerticalScrollBarVisibility="{TemplateBinding VerticalScrollBarVisibility}"
-                                          CanContentScroll="False" Background="Transparent"/>
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
         <Style x:Key="EditorFontComboBoxStyle" TargetType="ComboBox" BasedOn="{StaticResource FeatureToolbarComboBoxStyle}">
             <Setter Property="Height" Value="32"/>
         </Style>
@@ -972,109 +951,26 @@
         <Border Grid.Row="4"
               Margin="24,10,24,8"
               CornerRadius="{StaticResource Radius.Card}"
-              Background="{DynamicResource RichTextBoxBackground}"
+              Background="{DynamicResource NoteSurfaceBackground}"
               BorderBrush="{DynamicResource InputRestBorder}"
               BorderThickness="{DynamicResource Field.RestBorderThickness}"
               behaviors:RoundedClipBehavior.IsEnabled="True"
               behaviors:FieldFocusRingBehavior.IsEnabled="True"
               SnapsToDevicePixels="True"
               UseLayoutRounding="True">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="*"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
-
-                <!-- The zoom LayoutTransform applies to EditorSurface only - the scrollbar
-                     mirrors below live outside it, so they never scale with the zoom (the
-                     note editor's scrollbar "ignores the zoom", like the mind map). -->
-                <Grid x:Name="EditorSurface"
-                      Grid.Row="0"
-                      Grid.Column="0"
-                      ClipToBounds="True">
-                    <Border Background="{DynamicResource RichTextBoxBackground}"/>
-                    <!-- Between the page color and the text. The editor fill is transparent,
-                         so the marks read as highlight and do not cover the glyphs.
-                         The grid stays put and clips to the text inset; the canvas inside
-                         is what scrolls with the note. -->
-                    <Grid x:Name="FindHighlightClip">
-                          <Canvas x:Name="SelectionHighlightOverlay" IsHitTestVisible="False"/>
-                          <Canvas x:Name="FindHighlightOverlay" IsHitTestVisible="False"/>
+                <Grid x:Name="EditorSurface" ClipToBounds="True">
+                    <Grid x:Name="RecoveryPanel" Visibility="Collapsed" Margin="18,13">
+                        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                        <StackPanel Margin="0,0,0,12">
+                            <TextBlock x:Name="RecoveryMessage" TextWrapping="Wrap" Foreground="{DynamicResource TextColorSecondary}" Margin="0,0,0,10"/>
+                            <StackPanel Orientation="Horizontal">
+                                <Button x:Name="RetryEditorButton" Style="{StaticResource EditorToolButtonBaseStyle}" Padding="12,6" Margin="0,0,8,0" Click="RetryEditor_Click" Content="{Binding [RetryEditorAction], Source={StaticResource Loc}}"/>
+                                <Button Style="{StaticResource EditorToolButtonBaseStyle}" Padding="12,6" Click="ExportRecovery_Click" Content="{Binding [ExportRecoveryCopy], Source={StaticResource Loc}}"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <ContentControl x:Name="RecoveryPreview" Grid.Row="1"/>
                     </Grid>
-                    <RichTextBox x:Name="ContentTextBox"
-                                 Style="{StaticResource EditorRichTextBoxStyle}"
-                                 SelectionChanged="ContentTextBox_SelectionChanged"
-                                 PreviewMouseWheel="ContentTextBox_PreviewMouseWheel"
-                                 TextChanged="ContentTextBox_TextChanged"
-                                 SnapsToDevicePixels="True"
-                                 TextOptions.TextFormattingMode="Ideal"
-                                 TextOptions.TextRenderingMode="ClearType"
-                                 RenderOptions.ClearTypeHint="Enabled"
-                                 Margin="0"
-                                 Padding="18,0"
-                                 FontSize="{StaticResource Type.Body}"
-                                 FontFamily="{StaticResource FontFamily.Editor}"
-                                 AcceptsReturn="True"
-                                 AcceptsTab="True"
-                                 KeyboardNavigation.TabNavigation="None"
-                                 IsInactiveSelectionHighlightEnabled="True"
-                                 SelectionBrush="Transparent"
-                                 SelectionOpacity="0"
-                                 Background="Transparent"
-                                 BorderThickness="0"
-                                 ScrollViewer.VerticalScrollBarVisibility="Hidden"
-                                 ScrollViewer.HorizontalScrollBarVisibility="Hidden">
-                        <RichTextBox.ContextMenu>
-                            <ContextMenu>
-                                <MenuItem Header="{Binding [Cut], Source={StaticResource Loc}}" Command="Cut"/>
-                                <MenuItem Header="{Binding [Copy], Source={StaticResource Loc}}" Command="Copy"/>
-                                <MenuItem Header="{Binding [Paste], Source={StaticResource Loc}}" Command="Paste"/>
-                                <Separator/>
-                                <MenuItem Header="{Binding [SelectAll], Source={StaticResource Loc}}" Command="SelectAll"/>
-                            </ContextMenu>
-                        </RichTextBox.ContextMenu>
-                    </RichTextBox>
-                    <Canvas x:Name="TableSelectionOverlay"
-                            Panel.ZIndex="10"
-                            IsHitTestVisible="False"
-                            ClipToBounds="True"/>
-                    <Canvas x:Name="TableResizeOverlay"
-                            Panel.ZIndex="15"
-                            IsHitTestVisible="False"
-                            ClipToBounds="True"/>
-                    <Canvas x:Name="FloatingImageOverlay"
-                            Panel.ZIndex="20"
-                            ClipToBounds="True"/>
                 </Grid>
-
-                <ScrollBar x:Name="EditorMirrorVerticalScrollBar"
-                           Grid.Row="0"
-                           Grid.Column="1"
-                           Orientation="Vertical"
-                           Width="{DynamicResource GlobalVerticalScrollBarWidth}"
-                           Visibility="Collapsed"
-                           Scroll="EditorMirrorVerticalScrollBar_Scroll"/>
-                <ScrollBar x:Name="EditorMirrorHorizontalScrollBar"
-                           Grid.Row="1"
-                           Grid.Column="0"
-                           Orientation="Horizontal"
-                           Width="Auto"
-                           Height="{DynamicResource GlobalHorizontalScrollBarHeight}"
-                           Visibility="Collapsed"
-                           Scroll="EditorMirrorHorizontalScrollBar_Scroll"/>
-                <Border x:Name="EditorScrollbarCorner"
-                        Grid.Row="1"
-                        Grid.Column="1"
-                        Width="{DynamicResource GlobalVerticalScrollBarWidth}"
-                        Height="{DynamicResource GlobalHorizontalScrollBarHeight}"
-                        Background="{DynamicResource ScrollBarTrackBackground}"
-                        IsHitTestVisible="False"
-                        Visibility="Collapsed"/>
-            </Grid>
         </Border>
 
         <Border motion:WindowMotion.Role="Footer" Grid.Row="5"

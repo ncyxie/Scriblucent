@@ -21,7 +21,7 @@ public class LegacyNoteConversionTests
         if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
     }
 
-    private static NoteDocument Stored(FlowDocument flow, string format = "XamlPackage", EditorLists.MetadataEntry[]? metadata = null)
+    private static NoteDocument Stored(FlowDocument flow, string format = "XamlPackage", LegacyDocument.MetadataEntry[]? metadata = null)
     {
         flow.FontFamily = new FontFamily("Calibri"); flow.FontSize = 14;
         using var stream = new MemoryStream();
@@ -31,7 +31,7 @@ public class LegacyNoteConversionTests
             stream.Position = 0;
             using var package = Package.Open(stream, FileMode.Open, FileAccess.ReadWrite);
             using var part = package.CreatePart(new Uri("/Scriblucent/ListMetadata.json", UriKind.Relative), "application/json").GetStream();
-            JsonSerializer.Serialize(part, new EditorLists.Metadata(1, metadata));
+            JsonSerializer.Serialize(part, new LegacyDocument.Metadata(1, metadata));
         }
         return new NoteDocument { Content = Convert.ToBase64String(stream.ToArray()), IndentSize = 48 };
     }
@@ -111,15 +111,15 @@ public class LegacyNoteConversionTests
     {
         var table = new Table { Margin = new Thickness(20) }; var row = new TableRow(); row.Cells.Add(new TableCell(new Paragraph(new Run("Do not drop"))));
         var rows = new TableRowGroup(); rows.Rows.Add(row); table.RowGroups.Add(rows);
-        Assert.Equal(NoteContentStatus.NeedsLegacyEditor, NoteContentReader.Read(Stored(new FlowDocument(table))).Status);
+        Assert.Equal(NoteContentStatus.Unsupported, NoteContentReader.Read(Stored(new FlowDocument(table))).Status);
         var picture = new NoteDocument { Content = "Text", Images = [new()] };
-        Assert.Equal(NoteContentStatus.NeedsLegacyEditor, NoteContentReader.Read(picture).Status);
+        Assert.Equal(NoteContentStatus.Unsupported, NoteContentReader.Read(picture).Status);
         var framed = new Paragraph(new Run("Border")) { BorderThickness = new Thickness(1) };
-        Assert.Equal(NoteContentStatus.NeedsLegacyEditor, NoteContentReader.Read(Stored(new FlowDocument(framed))).Status);
+        Assert.Equal(NoteContentStatus.Unsupported, NoteContentReader.Read(Stored(new FlowDocument(framed))).Status);
         var broken = new NoteDocument { Content = Convert.ToBase64String("{\\rtf broken"u8.ToArray()) };
         Assert.Equal(NoteContentStatus.Unreadable, NoteContentReader.Read(broken).Status);
         Assert.Equal(NoteContentStatus.Unreadable, NoteContentReader.Read(new() { Content = "not json", ContentFormat = ScribDoc.Format }).Status);
-        Assert.Equal(NoteContentStatus.NeedsLegacyEditor, NoteContentReader.Read(new() { Content = "future", ContentFormat = "scribdoc/9" }).Status);
+        Assert.Equal(NoteContentStatus.Unsupported, NoteContentReader.Read(new() { Content = "future", ContentFormat = "scribdoc/9" }).Status);
     });
 
     [Fact]
@@ -188,16 +188,33 @@ public class LegacyNoteConversionTests
     });
 
     [Fact]
-    public void Pictures_gradients_empty_run_formatting_and_invalid_metadata_stay_legacy() => Sta(() =>
+    public void Unmatched_pictures_gradients_and_invalid_metadata_stay_protected() => Sta(() =>
     {
         foreach (var flow in new[] {
             new FlowDocument(new Paragraph(new Run("Photo \uFFFC"))),
-            new FlowDocument(new Paragraph(new Run("Gradient") { Foreground = new LinearGradientBrush(Colors.Blue, Colors.Red, 0) })),
-            new FlowDocument(new Paragraph { FontSize = 32 }) })
-            Assert.Equal(NoteContentStatus.NeedsLegacyEditor, NoteContentReader.Read(Stored(flow)).Status);
+            new FlowDocument(new Paragraph(new Run("Gradient") { Foreground = new LinearGradientBrush(Colors.Blue, Colors.Red, 0) })) })
+            Assert.Equal(NoteContentStatus.Unsupported, NoteContentReader.Read(Stored(flow)).Status);
         var list = new List(new ListItem(new Paragraph(new Run("Keep")))) { Margin = new Thickness(0) };
-        Assert.Equal(NoteContentStatus.NeedsLegacyEditor, NoteContentReader.Read(Stored(new FlowDocument(list),
+        Assert.Equal(NoteContentStatus.Unsupported, NoteContentReader.Read(Stored(new FlowDocument(list),
             metadata: [new(0, Guid.NewGuid(), Guid.NewGuid(), false)])).Status);
+    });
+
+    [Fact]
+    public void Empty_paragraph_typography_survives_conversion_without_synthetic_text() => Sta(() =>
+    {
+        var paragraph = new Paragraph { FontFamily = new FontFamily("Georgia"), FontSize = 32, FontWeight = FontWeights.Bold, FontStyle = FontStyles.Italic };
+        var note = Stored(new FlowDocument(paragraph));
+        var original = note.Content;
+        var doc = Read(note);
+        Assert.Equal(original, note.Content);
+        Assert.True(ScribDoc.TryParse(ScribDoc.Serialize(doc), out _));
+        Assert.Equal("", ScribDocText.Plain(doc));
+        Assert.Contains("emptyMarks", ScribDoc.Serialize(doc));
+        var rebuilt = (Paragraph)ScribDocFlowBuilder.Build(doc, new FontFamily("Calibri"), 14).Blocks.FirstBlock;
+        Assert.Equal("Georgia", rebuilt.FontFamily.Source);
+        Assert.Equal(32, rebuilt.FontSize);
+        Assert.Equal(FontWeights.Bold, rebuilt.FontWeight);
+        Assert.Equal(FontStyles.Italic, rebuilt.FontStyle);
     });
 
     [Fact]

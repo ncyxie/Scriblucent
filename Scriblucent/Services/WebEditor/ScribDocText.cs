@@ -91,8 +91,8 @@ internal static partial class ScribDocText
             var marker = type switch
             {
                 "taskList" => ScribDoc.Flag((item["attrs"] as JsonObject)?["checked"]) == true ? "☑ " : "☐ ",
-                "orderedList" => EditorLists.Marker(OrderedStyle(style), number),
-                _ => EditorLists.Marker(BulletStyle(style), number)
+                "orderedList" => LegacyDocument.Marker(OrderedStyle(style), number),
+                _ => LegacyDocument.Marker(BulletStyle(style), number)
             };
             target.Append(string.Concat(Enumerable.Repeat(indent, depth))).Append(marker);
             var start = target.Length;

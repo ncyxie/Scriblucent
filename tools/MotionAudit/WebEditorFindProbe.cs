@@ -21,7 +21,7 @@ internal static partial class Program
     /// </summary>
     private static void ProbeWebEditorFind()
     {
-        var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false, UseWebEditor = true, IsEditorFontPanelOpen = true };
+        var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false, IsEditorFontPanelOpen = true };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
         LoadNativeControlResources("Light"); LocalizationService.SetCulture("en");
         MotionPolicy.Configure(MotionPreference.Full, false);

@@ -2,11 +2,31 @@ import { afterEach, describe, expect, it } from 'vitest';
 import type { Editor } from '@tiptap/core';
 import { loadDocument } from '../src/documentLoad';
 import { doc, makeEditor, p, t } from './helpers';
+import { toolbarState } from '../src/state';
+import { clearFormatting } from '../src/keymap';
 
 let editor: Editor;
 afterEach(() => { editor?.destroy(); document.body.replaceChildren(); });
 
 describe('prepared document loading', () => {
+  it('preserves empty legacy paragraph formatting without inserting a hidden character', () => {
+    editor = makeEditor(doc(p(t('old'))));
+    const emptyMarks = [{type:'textStyle',attrs:{fontFamily:'Arial',fontSize:'32px'}},{type:'bold'},{type:'italic'}];
+    loadDocument(editor, doc({type:'paragraph',attrs:{emptyMarks}}, p(t('normal'))));
+    expect(editor.state.selection.$from.parent.textContent).toBe('');
+    expect(toolbarState(editor)).toMatchObject({fontFamily:'Arial',fontSize:'32px',bold:true,italic:true});
+    expect(editor.view.dom.querySelector('p')?.style.fontSize).toBe('32px');
+    editor.commands.insertContent('typed');
+    expect(editor.state.doc.firstChild?.firstChild?.marks.map(mark=>mark.type.name)).toEqual(expect.arrayContaining(['textStyle','bold','italic']));
+    editor.commands.undo();
+    expect(editor.state.doc.firstChild?.textContent).toBe('');
+    editor.commands.setTextSelection(editor.state.doc.content.size-1);
+    editor.commands.setTextSelection(1);
+    expect(toolbarState(editor).fontSize).toBe('32px');
+    clearFormatting(editor);
+    expect(editor.state.doc.firstChild?.attrs.emptyMarks).toBeNull();
+    expect(toolbarState(editor).fontSize).toBeNull();
+  });
   it('keeps the prepared view and schema while resetting history, selection and stored marks', () => {
     editor = makeEditor(doc(p(t('previous'))));
     const view = editor.view, schema = editor.schema;

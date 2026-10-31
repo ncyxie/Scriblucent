@@ -1,7 +1,7 @@
 import { Extension, type Editor } from '@tiptap/core';
 import { Plugin } from '@tiptap/pm/state';
 import { WordFontSizes, indentTabCount, noteOptions, sizeOf } from './options';
-import { indentBlocks, wholeBlocksSelected } from './paragraphs';
+import { FormattingStep, indentBlocks, wholeBlocksSelected } from './paragraphs';
 import { itemAt, listTab } from './lists';
 import { applyBlockType, runStyleEdit } from './styles';
 
@@ -22,6 +22,11 @@ export function setFontSize(editor: Editor, size: number) {
 
 /** Clear formatting: marks and alignment go, and the paragraphs return to Normal. */
 export function clearFormatting(editor: Editor) {
+  const tr = editor.state.tr;
+  editor.state.doc.nodesBetween(tr.selection.from, tr.selection.to, (node, pos) => {
+    if (node.isTextblock && node.attrs.emptyMarks) tr.setNodeAttribute(pos, 'emptyMarks', null);
+  });
+  if (tr.docChanged) editor.view.dispatch(tr.setMeta(FormattingStep, true));
   editor.chain().focus().unsetAllMarks().unsetTextAlign().run();
   return runStyleEdit(editor, tr => applyBlockType(tr, 'paragraph')) || true;
 }

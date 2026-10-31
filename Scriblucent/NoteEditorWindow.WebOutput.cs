@@ -17,17 +17,19 @@ public partial class NoteEditorWindow
 
     private async Task RunWebOutputAsync(Func<NoteOutputSnapshot, CancellationToken, Task> operation)
     {
+        if (_webEditorFailed || _protectedWebContent)
+        {
+            ShowStatusIndicator(LocalizationService.GetString("WebEditorUnsupportedReplacement"));
+            return;
+        }
         var owner = GetDialogOwnerWindow();
         if (!ActiveNoteOutputs.Add(owner)) { ShowStatusIndicator(LocalizationService.GetString("NoteOutputBusy")); return; }
         using var cancellation = new CancellationTokenSource(); _webOutputCancellation = cancellation;
         try
         {
-            if (!_protectedWebContent)
-            {
-                if (_isWebEditorLoading || _webEditor is not { IsReady: true } surface) throw new InvalidOperationException(LocalizationService.GetString("WebEditorStillOpening"));
-                var generation = surface.DocumentGeneration; await surface.FlushAsync();
-                if (_isDisposed || generation != surface.DocumentGeneration || !ReferenceEquals(surface, _webEditor)) return;
-            }
+            if (_isWebEditorLoading || _webEditor is not { IsReady: true } surface) throw new InvalidOperationException(LocalizationService.GetString("WebEditorStillOpening"));
+            var generation = surface.DocumentGeneration; await surface.FlushAsync();
+            if (_isDisposed || generation != surface.DocumentGeneration || !ReferenceEquals(surface, _webEditor)) return;
             using var snapshot = new NoteOutputSnapshot(CreateExportNoteDocument(selfContained: false, flush: false), WebEditorOptions(), WebEditorHost.MediaDirectory, _webEditor?.Mirror?.PictureLayout);
             await operation(snapshot, cancellation.Token);
         }
@@ -51,6 +53,31 @@ public partial class NoteEditorWindow
         settings = AppSettingsService.Load(); settings.NotePdfPaper = options.Paper; settings.NotePdfLandscape = options.Landscape; AppSettingsService.Save(settings);
         ReportWebOutput(output.MissingPictures, "PdfExportComplete");
     });
+
+    private Task ExportWebRichTextAsync() => RunWebOutputAsync(async (snapshot, token) =>
+    {
+        if (!TryChooseExportPath("ExportRtfDialogFilter", ".rtf", out var path)) return;
+        var doc = ScribDoc.Parse(snapshot.Note.Content);
+        var rtf = await PortableRichText.CreateAsync(doc, snapshot.Note, snapshot.MediaDirectory, snapshot.PictureLayout, ScribDoc.Number(snapshot.Options["lineSpacingMultiplier"]) ?? 1);
+        token.ThrowIfCancellationRequested(); await Task.Run(() => PortableRichText.Write(path, rtf, token), token);
+        ReportWebOutput(CountMissingPictures(snapshot), "ExportComplete");
+    });
+
+    private Task ExportWebPackageAsync() => RunWebOutputAsync(async (snapshot, token) =>
+    {
+        if (!TryChooseExportPath("ExportNotePackageDialogFilter", ".scribnote", out var path)) return;
+        await Task.Run(() => NoteFileService.SaveNotePackage(path, snapshot.Note, snapshot.MediaDirectory, token), token);
+        ReportWebOutput(CountMissingPictures(snapshot), "ExportComplete");
+    });
+
+    private static int CountMissingPictures(NoteOutputSnapshot snapshot) => NotePackageMedia.Missing(snapshot.Note, snapshot.MediaDirectory);
+    private void ReportWebOutput(int missing, string message)
+    {
+        if (_isDisposed) return;
+        var text = LocalizationService.GetString(message);
+        if (missing > 0) text += "\n\n" + string.Format(LocalizationService.GetString("NoteOutputMissingPictures"), missing);
+        ModernMessageBox.Show(text, LocalizationService.GetString("Success"), MessageBoxButton.OK, missing > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
+    }
 
     private Task PrintWebNoteAsync() => RunWebOutputAsync(async (snapshot, token) =>
     {
@@ -79,28 +106,4 @@ public partial class NoteEditorWindow
         ReportWebOutput(output.MissingPictures, "DocumentSentToPrinter");
     });
 
-    private Task ExportWebRichTextAsync() => RunWebOutputAsync(async (snapshot, token) =>
-    {
-        if (!TryChooseExportPath("ExportRtfDialogFilter", ".rtf", out var path)) return;
-        var doc = ScribDoc.Parse(snapshot.Note.Content);
-        var rtf = await PortableRichText.CreateAsync(doc, snapshot.Note, snapshot.MediaDirectory, snapshot.PictureLayout, ScribDoc.Number(snapshot.Options["lineSpacingMultiplier"]) ?? 1);
-        token.ThrowIfCancellationRequested(); await Task.Run(() => PortableRichText.Write(path, rtf, token), token);
-        ReportWebOutput(CountMissingPictures(snapshot), "ExportComplete");
-    });
-
-    private Task ExportWebPackageAsync() => RunWebOutputAsync(async (snapshot, token) =>
-    {
-        if (!TryChooseExportPath("ExportNotePackageDialogFilter", ".scribnote", out var path)) return;
-        await Task.Run(() => NoteFileService.SaveNotePackage(path, snapshot.Note, snapshot.MediaDirectory, token), token);
-        ReportWebOutput(CountMissingPictures(snapshot), "ExportComplete");
-    });
-
-    private static int CountMissingPictures(NoteOutputSnapshot snapshot) => NotePackageMedia.Missing(snapshot.Note, snapshot.MediaDirectory);
-    private void ReportWebOutput(int missing, string message)
-    {
-        if (_isDisposed) return;
-        var text = LocalizationService.GetString(message);
-        if (missing > 0) text += "\n\n" + string.Format(LocalizationService.GetString("NoteOutputMissingPictures"), missing);
-        ModernMessageBox.Show(text, LocalizationService.GetString("Success"), MessageBoxButton.OK, missing > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
-    }
 }

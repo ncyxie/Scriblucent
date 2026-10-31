@@ -28,7 +28,7 @@ internal static partial class Program
         var settings = new AppSettings
         {
             EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = true, SpellCheckLanguageKey = "audit-proofing",
-            UseWebEditor = true, IsEditorFontPanelOpen = true
+            IsEditorFontPanelOpen = true
         };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
         LoadNativeControlResources("Light"); LocalizationService.SetCulture("en");

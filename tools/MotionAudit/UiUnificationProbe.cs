@@ -114,7 +114,7 @@ internal static partial class Program
                 Console.WriteLine(checks.Last());
             }
             MotionPolicy.Configure(MotionPreference.Off, false);
-            var editor = new Scriblucent.NoteEditorWindow(); editor.Show(); Pump(550);
+            var editor = new Scriblucent.NoteEditorWindow(); editor.LoadFromDocument(new NoteDocument { Title = "Table popup" }); editor.Show(); Until(() => editor.WebEditorDocumentReady, "The table popup fixture did not load.");
             RemainingCall(editor, "SetFontPanelOpen", true, false, false); editor.UpdateLayout();
             RemainingCall(editor, "OpenTableSizePicker"); Pump(100);
             var picker = (TableSizePicker)editor.FindName("TableSizePickerGrid");
@@ -128,9 +128,9 @@ internal static partial class Program
             RemainingCall(editor, "OpenTableSizePicker"); Pump(100); picker.Select(2, 4);
             picker.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(picker)!, Environment.TickCount, Key.Enter)
                 { RoutedEvent = Keyboard.KeyDownEvent });
-            var document = ((RichTextBox)editor.FindName("ContentTextBox")).Document;
-            var table = document.Blocks.OfType<Table>().Single();
-            Require(table.RowGroups.Single().Rows.Count == 2 && table.Columns.Count == 4, "Table insertion used animated instead of logical dimensions.");
+            var snapshot = Wait(editor.WebEditor!.FlushAsync());
+            var table = Scriblucent.Services.WebEditor.ScribDoc.Parse(snapshot.Content)["content"]!.AsArray().OfType<System.Text.Json.Nodes.JsonObject>().Single(node => Scriblucent.Services.WebEditor.ScribDoc.Text(node["type"]) == "table");
+            Require(table["content"]!.AsArray().Count == 2 && table["content"]![0]!["content"]!.AsArray().Count == 4, "Table insertion used animated instead of logical dimensions.");
             typeof(Scriblucent.NoteEditorWindow).GetField("_allowCloseWithoutPrompt", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(editor, true);
             editor.Close(); Pump(300);
             checks.Add(theme + "-" + language + ": compiled table popup, focus restoration and real document insertion passed.");

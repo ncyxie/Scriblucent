@@ -7,7 +7,7 @@ namespace Scriblucent.Services;
 /// line, and 1.15, 1.5, and 2.0 multiply that line. Older notes stored the step times the
 /// point size, which sits under the font's own line for 1.0 and 1.15.
 /// </summary>
-internal static class EditorLineSpacing
+internal static class NoteLineSpacing
 {
     internal static readonly double[] Steps = [1.0, 1.15, 1.5, 2.0];
 

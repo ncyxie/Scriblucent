@@ -45,10 +45,7 @@ internal static partial class Program
             // settings file. Probes that need a particular folder still set their own.
             Scriblucent.Services.AppSettingsService.SettingsDirectoryOverride = Path.Combine(_output, "settings");
             Scriblucent.Services.WebEditor.WebEditorHost.ProfileDirectoryOverride = Path.Combine(_output, "WebView2");
-            if (args.Contains("--web-editor-pictures") || args.Contains("--web-editor-output")) Scriblucent.Services.WebEditor.WebEditorHost.MediaDirectoryOverride = Path.Combine(_output, "media");
-            // The web editor is the default; the RichTextBox editor's probes keep testing that editor.
-            if (!args.Any(arg => arg.StartsWith("--web-editor", StringComparison.Ordinal)))
-                Environment.SetEnvironmentVariable("SCRIBLUCENT_WEB_EDITOR", "0");
+            Scriblucent.Services.WebEditor.WebEditorHost.MediaDirectoryOverride = Path.Combine(_output, "media");
             if (args.Contains("--software")) RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
             _app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             OverlayBackdropCapture.Measured += value => MaterialMeasurements.Add(value);
@@ -74,8 +71,8 @@ internal static partial class Program
                     else if (args.Contains("--editor-duplicate")) ProbeEditorDuplicate();
                     else if (args.Contains("--quiz-review")) ProbeQuizReview();
                     else if (args.Contains("--calendar-resize")) ProbeCalendarResize();
-                    else if (args.Contains("--spell-check-words")) ProbeSpellCheckWords();
-                    else if (args.Contains("--spell-check")) ProbeSpellCheck();
+                    else if (args.Contains("--spell-check-words")) ProbeWebEditorSpell();
+                    else if (args.Contains("--spell-check")) ProbeWebEditorSpell();
                     else if (args.Contains("--painting")) ProbePaintingWorkspace();
                     else if (args.Contains("--rename-scroll")) ProbeRenameScrolling(args.Contains("--baseline"));
                     else if (args.Contains("--flashcard-layout")) ProbeFlashcardLayout(args.Contains("--quick"));
@@ -87,7 +84,7 @@ internal static partial class Program
                     else if (args.Contains("--combine-workspace")) ProbeCombineWorkspace(args.FirstOrDefault(a => a.StartsWith("--case="))?["--case=".Length..]);
                     else if (args.Contains("--update-dialog-shadow")) ProbeUpdateDialogShadow();
                     else if (args.Contains("--update-dialog-scroll")) ProbeUpdateDialogScroll();
-                    else if (args.Contains("--wrapped-note-save")) ProbeWrappedNoteSave();
+                    else if (args.Contains("--wrapped-note-save")) ProbeWebEditorPictures();
                     else if (args.Contains("--closed-dropdowns")) ProbeClosedDropdowns();
                     else if (args.Contains("--field-spacing")) ProbeFieldSpacing();
                     else if (args.Contains("--rename-default")) ProbeRenameDefault();
@@ -101,13 +98,14 @@ internal static partial class Program
                     else if (args.Contains("--about-layout")) ProbeAboutLayout();
                     else if (args.Contains("--about-stage")) ProbeAboutStage();
                     else if (args.Contains("--popup-elevation")) ProbePopupElevation();
-                    else if (args.Contains("--editor-copy-scale")) ProbeEditorCopyScale();
+                    else if (args.Contains("--editor-copy-scale")) ProbeWebEditorToolbar();
                     else if (args.Contains("--focus-ring-placement")) ProbeFocusRingPlacement();
                     else if (args.Contains("--automation-cost")) ProbeAutomationCost();
                     else if (args.Contains("--sidebar-frames")) ProbeSidebarFrames();
                     else if (args.Contains("--interaction-frames")) ProbeInteractionFrames();
                     else if (args.Contains("--web-editor-frames")) ProbeWebEditorFrames();
                     else if (args.Contains("--web-editor-workspace")) ProbeWebEditorWorkspace(args.Contains("--quick"));
+                    else if (args.Contains("--web-editor-recovery")) ProbeWebEditorRecovery();
                     else if (args.Contains("--web-editor-toolbar")) ProbeWebEditorToolbar();
                     else if (args.Contains("--web-editor-output")) ProbeWebEditorOutput();
                     else if (args.Contains("--web-editor-pictures")) ProbeWebEditorPictures();
@@ -119,7 +117,7 @@ internal static partial class Program
                     else if (args.Contains("--web-editor-typing")) ProbeWebEditorTyping();
                     else if (args.Contains("--web-editor-styles")) ProbeWebEditorStyles();
                     else if (args.Contains("--web-editor-feel")) ProbeWebEditorFeel();
-                    else if (args.Contains("--web-editor-startup")) ProbeWebEditorStartup(args.Contains("--legacy"));
+                    else if (args.Contains("--web-editor-startup")) ProbeWebEditorStartup();
                     else if (args.Contains("--calendar-week-start")) ProbeCalendarWeekStart();
                     else if (args.Contains("--dashboard-chrome-regressions")) ProbeDashboardChromeRegressions();
                     else if (args.Contains("--dashboard-loading-geometry")) ProbeLoadingGeometry(args.Contains("--dark") ? "Dark" : "Light");

@@ -17,10 +17,10 @@ public partial class NoteEditorWindow
     {
         if (_protectedWebContent || _webEditor is null || TryGetClipboard() is not { } clipboard) return;
         if (clipboard.GetDataPresent(PictureClipboardFormat)) { _ = PasteWebPictureAsync(clipboard); return; }
-        if (clipboard.GetDataPresent(EditorTables.ClipboardGridFormat) && !EditorTables.TryReadGrid(clipboard, out _)) return;
+        if (clipboard.GetDataPresent(NoteTableData.ClipboardGridFormat) && !NoteTableData.TryReadGrid(clipboard, out _)) return;
         // Read the custom format before sanitizing: it contains quoted tabs and newlines.
         if (WebStateFlag("inTable") && ScribDoc.Flag(_webToolbarState?["table"]?["rectangular"]) == true
-            && EditorTables.TryReadGrid(clipboard, out var grid))
+            && NoteTableData.TryReadGrid(clipboard, out var grid))
         {
             _webEditor.Command("pasteGrid", new JsonObject { ["grid"] = JsonSerializerGrid(grid) });
             return;
@@ -67,7 +67,7 @@ public partial class NoteEditorWindow
             var slice = reply["slice"]?.DeepClone().AsObject() ?? throw new InvalidDataException("Missing clipboard selection.");
             var directory = WebEditorHost.MediaDirectory;
             var doc = DocumentFragment.Document(slice);
-            var note = new NoteDocument { Content = ScribDoc.Serialize(doc), ContentFormat = ScribDoc.Format, FontFamily = GetPrimaryFontFamily(ContentTextBox.FontFamily.Source), FontSize = ContentTextBox.FontSize, IndentSize = _indentSize };
+            var note = new NoteDocument { Content = ScribDoc.Serialize(doc), ContentFormat = ScribDoc.Format, FontFamily = GetPrimaryFontFamily(_editorFontFamily.Source), FontSize = _editorFontSize, IndentSize = _indentSize };
             using var snapshot = new NoteOutputSnapshot(note, WebEditorOptions(), directory);
             var lineSpacing = ScribDoc.Number(snapshot.Options["lineSpacingMultiplier"]) ?? 1;
             var fragment = await Task.Run(() => DocumentFragment.Capture(slice, directory));
@@ -80,7 +80,7 @@ public partial class NoteEditorWindow
             data.SetData(DocumentFragment.ClipboardFormat, fragment.ToJsonString());
             data.SetData(DataFormats.Rtf, rtf);
             if (html.Length > 0) data.SetData(DataFormats.Html, ClipboardHtml.Wrap(html));
-            if (ScribDoc.Text(reply["grid"]) is { } grid) data.SetData(EditorTables.ClipboardGridFormat, grid);
+            if (ScribDoc.Text(reply["grid"]) is { } grid) data.SetData(NoteTableData.ClipboardGridFormat, grid);
             try
             {
                 Clipboard.SetDataObject(data, copy: true);
@@ -90,7 +90,7 @@ public partial class NoteEditorWindow
                 CrashLog.Append("WebEditorCopy", error);
                 return;
             }
-            if (cut) TryWebEditorCommand("cutSelection", new JsonObject
+            if (cut) SendWebEditorCommand("cutSelection", new JsonObject
             {
                 ["version"] = reply["version"]?.DeepClone(),
                 ["selection"] = reply["selection"]?.DeepClone()
@@ -186,4 +186,21 @@ public partial class NoteEditorWindow
         catch (Exception error) when (error is IOException or UnauthorizedAccessException or FormatException or UriFormatException) { }
         return null;
     }
+
+
+        private static DataObject SanitizePasteDataObject(IDataObject data)
+        {
+            var sanitized = new DataObject();
+            if (data.GetDataPresent(DataFormats.UnicodeText) && data.GetData(DataFormats.UnicodeText) is string unicode)
+                sanitized.SetData(DataFormats.UnicodeText, unicode.Replace('\uFFFC', ' '));
+            if (data.GetDataPresent(DataFormats.Text) && data.GetData(DataFormats.Text) is string text)
+                sanitized.SetData(DataFormats.Text, text.Replace('\uFFFC', ' '));
+            if (data.GetDataPresent(DataFormats.Rtf) && data.GetData(DataFormats.Rtf) is string rtf)
+                sanitized.SetData(DataFormats.Rtf, System.Text.RegularExpressions.Regex.Replace(rtf, @"\\u-4\?", " "));
+            if (data.GetDataPresent(DataFormats.Html) && data.GetData(DataFormats.Html) is string html)
+                sanitized.SetData(DataFormats.Html, html.Replace('\uFFFC', ' '));
+
+            return sanitized;
+        }
+
 }

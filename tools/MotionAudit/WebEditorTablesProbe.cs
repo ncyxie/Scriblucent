@@ -19,7 +19,7 @@ internal static partial class Program
 {
     private static void ProbeWebEditorTables()
     {
-        var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false, UseWebEditor = true };
+        var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
         LoadNativeControlResources("Light"); LocalizationService.SetCulture("en"); MotionPolicy.Configure(MotionPreference.Full, false);
         var store = Path.Combine(_output, "store"); Directory.CreateDirectory(store);
@@ -33,9 +33,9 @@ internal static partial class Program
         var service = new EditorWorkspaceService(dashboard, vm);
         var checks = new List<string>();
         void Pass(string text) { checks.Add("PASS " + text); Console.WriteLine("PASS " + text); }
-        var table = EditorTables.Create(2, 3);
-        EditorTableLayout.SetWidths(table, [300, 260, 240]); EditorTables.ToggleHeader(table);
-        var rows = EditorTables.Rows(table);
+        var table = LegacyTableFixtures.Create(2, 3);
+        for (var i = 0; i < 3; i++) table.Columns[i].Width = new GridLength(new[] { 300d, 260d, 240d }[i]); LegacyTableFixtures.ToggleHeader(table);
+        var rows = NoteTableData.Rows(table);
         var text = new[] { "Topic", "Status", "Notes", "Native tables", "Ready", "Widths, shading and rich text" };
         for (var i = 0; i < text.Length; i++) { var p = (Paragraph)rows[i / 3].Cells[i % 3].Blocks.FirstBlock; p.Inlines.Clear(); p.Inlines.Add(new Run(text[i])); }
         var flow = new FlowDocument(table) { FontFamily = new System.Windows.Media.FontFamily("Calibri"), FontSize = 14,
@@ -109,14 +109,14 @@ internal static partial class Program
             Require(FirstTable()["content"]![1]!["content"]![0]!["attrs"]?["shading"] is not null, "Shading did not preserve the cell selection through native menus: " + Doc().ToJsonString() + " selection " + Js("JSON.stringify(scriblucent.editor().state.selection.toJSON())"));
             Key("c", "KeyC", 67, 2);
             var clipboard = Clipboard.GetDataObject()!;
-            Require(clipboard.GetDataPresent(EditorTables.ClipboardGridFormat) && EditorTables.TryReadGrid(clipboard, out var copied) && copied.Length == 2 && copied[0].Length == 1, "Cell copy lost its custom grid or single-column cells.");
+            Require(clipboard.GetDataPresent(NoteTableData.ClipboardGridFormat) && NoteTableData.TryReadGrid(clipboard, out var copied) && copied.Length == 2 && copied[0].Length == 1, "Cell copy lost its custom grid or single-column cells.");
             Pass("native table menu, undo, cell selection, shading and Ctrl+C custom grid");
             Key("x", "KeyX", 88, 2); Pump(250);
             Require(Js("scriblucent.editor().state.doc.firstChild.child(1).firstChild.textContent") == "\"\"", "Cut did not clear selected cells.");
             surface.Command("undo"); Pump(120);
             Require(FirstTable()["content"]![1]!["content"]![0]!.ToJsonString().Contains("Native tables"), "Cell cut did not undo.");
             SelectCell();
-            var pasteData = new DataObject(); pasteData.SetData(EditorTables.ClipboardGridFormat, "Grid A\tGrid B\r\nGrid C\tGrid D");
+            var pasteData = new DataObject(); pasteData.SetData(NoteTableData.ClipboardGridFormat, "Grid A\tGrid B\r\nGrid C\tGrid D");
             Clipboard.SetDataObject(pasteData, copy: true); Key("v", "KeyV", 86, 2);
             Require(Doc().ToJsonString().Contains("Grid D"), "Ctrl+V did not reach table grid paste.");
             surface.Command("undo"); Pump(120);

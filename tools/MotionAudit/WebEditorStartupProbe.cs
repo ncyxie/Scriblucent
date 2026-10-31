@@ -19,9 +19,9 @@ internal static partial class Program
     /// idle (its UI-thread steps and the frames around them are reported), then three notes open
     /// one after another, each taking the spare made after the one before.
     /// </summary>
-    private static void ProbeWebEditorStartup(bool legacy = false)
+    private static void ProbeWebEditorStartup()
     {
-        var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false, UseWebEditor = true };
+        var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
         LoadNativeControlResources("Light"); LocalizationService.SetCulture("en");
         MotionPolicy.Configure(MotionPreference.Full, false);
@@ -68,15 +68,13 @@ internal static partial class Program
         Require(focused.IsActive && field.IsKeyboardFocused, "Making the spare view took the focus away.");
         focused.Close();
         Report($"spare: ready in {prepare.Elapsed.TotalMilliseconds:0} ms, longest UI-thread step {slowest:0} ms");
-        var previousEditorMode = Environment.GetEnvironmentVariable("SCRIBLUCENT_WEB_EDITOR");
-        Environment.SetEnvironmentVariable("SCRIBLUCENT_WEB_EDITOR", legacy ? "0" : "1");
 
         double Open(string label, string content)
         {
             var note = vm.AddNoteFromDocument(new NoteDocument { Title = label, Content = content });
             var tookSpare = WebEditorSpare.IsReady;
             var spare = typeof(WebEditorSpare).GetField("_spare", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null) as WebEditorSurface;
-            if (!legacy && spare?.Core is { } preparedCore) Wait(preparedCore.ExecuteScriptAsync("window.scriblucent.perf.start()"));
+            if (spare?.Core is { } preparedCore) Wait(preparedCore.ExecuteScriptAsync("window.scriblucent.perf.start()"));
             var startedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             var clock = System.Diagnostics.Stopwatch.StartNew();
             var operations = new Dictionary<DispatcherOperation, long>();
@@ -105,14 +103,6 @@ internal static partial class Program
             _app.Dispatcher.Hooks.OperationCompleted -= OperationCompleted;
             openingObserver?.SetValue(null, null);
             var shown = clock.Elapsed.TotalMilliseconds;
-            if (legacy)
-            {
-                var box = (RichTextBox)typeof(NoteEditorWindow).GetField("ContentTextBox", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)!.GetValue(editor)!;
-                var text = new System.Windows.Documents.TextRange(box.Document.ContentStart, box.Document.ContentEnd).Text.Replace("\r\n", "\n").TrimEnd();
-                Require(editor.WebEditor is null && text == content.TrimEnd(), "The legacy editor did not load the equivalent text.");
-                Report($"{label} legacy note: native text ready at {shown:0} ms");
-                return shown;
-            }
             Require(editor.WebEditor is { IsReady: true, Mirror: not null }, $"The {label} note did not load.");
             Require(editor.WebEditor!.Mirror!.PlainText.TrimEnd() == content.TrimEnd(), $"The {label} note shows the wrong text.");
             Report($"{label} note{(tookSpare ? " (spare view)" : "")}: window opened in {opened:0} ms, text loaded at {shown:0} ms");
@@ -141,7 +131,7 @@ internal static partial class Program
                 Open("first", "hello world");
                 Open("second", "second note");
                 Open("third", string.Join("\n", Enumerable.Repeat("A paragraph of ordinary note text to load.", 400)));
-                if (!legacy && openingObserver is not null)
+                if (openingObserver is not null)
                 {
                     // Opening while preparation is in flight must claim that exact controller.
                     var discarded = WebEditorSpare.Take();
@@ -177,9 +167,8 @@ internal static partial class Program
                         Require(item.WebEditorDocumentReady && item.WebEditor!.Mirror!.PlainText.Contains(item.WorkspaceTitle), "A rapid/background opening stalled or loaded another note.");
                     }
                     Report("PASS: rapid openings finish correctly, including background tabs.");
-                    var legacyField = typeof(NoteEditorWindow).GetField("_legacyTextSurfaceInitialized", BindingFlags.Instance | BindingFlags.NonPublic)!;
-                    Require(rapid.All(item => legacyField.GetValue(item) is false), "A web note initialized the legacy editing services.");
-                    Report("PASS: ordinary web notes leave legacy services uninitialized.");
+                    Require(rapid.All(item => item.FindName("ContentTextBox") is null), "An interactive native editor remains.");
+                    Report("PASS: notes have no native editing surface.");
 
                     var families = (ComboBox)typeof(NoteEditorWindow).GetField("FontFamilyBox", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)!.GetValue(rapid[0])!;
                     var choice = families.SelectedItem;
@@ -207,7 +196,6 @@ internal static partial class Program
         }
         finally
         {
-            Environment.SetEnvironmentVariable("SCRIBLUCENT_WEB_EDITOR", previousEditorMode);
             openingObserver?.SetValue(null, null);
             RespondToWorkspaceDialogs(ModernDialogResult.Primary, ModernDialogResult.Primary, ModernDialogResult.Primary);
             WindowCloseCascade.TryCloseOwnedWindows(dashboard);

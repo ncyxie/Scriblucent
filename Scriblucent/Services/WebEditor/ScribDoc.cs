@@ -89,14 +89,16 @@ internal static class ScribDoc
 
     private static bool KnownAttributes(string type, JsonObject attributes, bool mark)
     {
+        if (!mark && attributes["emptyMarks"] is { } emptyMarks && (emptyMarks is not JsonArray
+            || !ValidNode(new JsonObject { ["type"] = "text", ["text"] = "x", ["marks"] = emptyMarks.DeepClone() }, 0))) return false;
         if (mark && type == "textStyle" && attributes["fontWeight"] is { } weight && Text(weight) != "normal") return false;
         var allowed = (mark ? type switch
         {
             "textStyle" => "fontFamily fontSize color fontWeight", "highlight" => "color", "link" => "href target rel class", _ => ""
         } : type switch
         {
-            "paragraph" => "lineHeight indent firstLineIndent spaceBefore spaceAfter textAlign",
-            "heading" => "level lineHeight indent firstLineIndent spaceBefore spaceAfter textAlign",
+            "paragraph" => "lineHeight indent firstLineIndent spaceBefore spaceAfter textAlign emptyMarks",
+            "heading" => "level lineHeight indent firstLineIndent spaceBefore spaceAfter textAlign emptyMarks",
             "orderedList" => "start type listStyle explicitStyle indent listId continuesFrom",
             "bulletList" or "taskList" => "listStyle explicitStyle indent",
             "listItem" => "margin", "taskItem" => "checked margin", "codeBlock" => "language",

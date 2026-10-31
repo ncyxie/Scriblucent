@@ -14,7 +14,9 @@ export function loadDocument(editor: Editor, content: JSONContent) {
   clearFind();
   resetSpelling(editor, false);
   editor.storage.formattingUndoSteps.closeNext = false;
-  editor.view.updateState(EditorState.create({
-    schema: editor.schema, doc, plugins: editor.state.plugins, selection: Selection.atStart(doc),
-  }));
+  const selection = Selection.atStart(doc);
+  const block = selection.$from.parent;
+  const storedMarks = block.content.size === 0 && block.attrs.emptyMarks
+    ? block.attrs.emptyMarks.map((mark: unknown) => editor.schema.markFromJSON(mark)) : null;
+  editor.view.updateState(EditorState.create({ schema: editor.schema, doc, plugins: editor.state.plugins, selection, storedMarks }));
 }

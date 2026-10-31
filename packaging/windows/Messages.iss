@@ -1,4 +1,8 @@
 [CustomMessages]
+english.WebViewRuntimeInstalling=Preparing the note editor...
+english.WebViewRuntimeFailed=Setup could not install Microsoft Edge WebView2 Runtime. Connect to the internet and retry, or install the Evergreen Runtime from Microsoft first. Your existing Scriblucent installation and library have not been changed.
+lithuanian.WebViewRuntimeInstalling=Ruošiama užrašų rengyklė...
+lithuanian.WebViewRuntimeFailed=Nepavyko įdiegti „Microsoft Edge WebView2 Runtime“. Prisijunkite prie interneto ir bandykite dar kartą arba pirmiausia įdiekite „Evergreen Runtime“ iš „Microsoft“. Esama „Scriblucent“ versija ir biblioteka nepakeistos.
 english.DesktopOption=Create a desktop shortcut for all users
 lithuanian.DesktopOption=Sukurti darbalaukio nuorodą visiems naudotojams
 english.ShortcutGroup=Shortcuts:

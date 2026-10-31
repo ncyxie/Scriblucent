@@ -89,7 +89,7 @@ for path, tree in trees.items():
                 decision, rule = 'keep', 'Quiet field, inset row or chassis token; control/object faces opt in separately.'
             elif args.include_neutral and prop == 'Background' and ('TemplateBinding' in value or '{Binding' in value):
                 decision, rule = 'keep', 'Native/content background binding; foreground material belongs to its owning template.'
-            elif args.include_neutral and prop == 'Background' and any(t in ('SidebarSeparator', 'BorderColor', 'SliderTrackBackground', 'ProgressTrackBackground', 'MassSelectBoxBackground', 'RichTextBoxBackground', 'AboutStageBase') for t in matches):
+            elif args.include_neutral and prop == 'Background' and any(t in ('SidebarSeparator', 'BorderColor', 'SliderTrackBackground', 'ProgressTrackBackground', 'MassSelectBoxBackground', 'NoteSurfaceBackground', 'AboutStageBase') for t in matches):
                 decision, rule = 'keep', 'Divider, unfilled track/indicator, text canvas or established showcase backdrop.'
             elif args.include_neutral and path.name == 'PrintPreviewWindow.xaml' and value == 'White':
                 decision, rule = 'keep', 'Exact white print paper; preserve paper ink and established elevation.'

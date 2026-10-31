@@ -131,7 +131,6 @@
         Fields, toolbars, nested sections and list rows stay flat. Never add a field elevation.
         Button, Popup and Dialog elevations are baked nine-slices (BakedElevationLayer), not live blurs.
         Popup plates use Kind="Popup" (Radius.Control) or Kind="PopupCard" (Radius.Card).
-        The Elevation.Popup effect remains only for non-rectangular silhouettes (NoteImageWidget drag).
       Pick the tier by role, not by eye - do not hand-roll a new DropShadowEffect inline.
       Never put RoundedClipBehavior on the same Border as Effect — clip eats the shadow.
     -->

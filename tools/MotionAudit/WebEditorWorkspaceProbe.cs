@@ -23,7 +23,7 @@ internal static partial class Program
     /// </summary>
     private static void ProbeWebEditorWorkspace(bool quick = false)
     {
-        var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false, UseWebEditor = true };
+        var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
         LoadNativeControlResources("Light"); LocalizationService.SetCulture("en");
         MotionPolicy.Configure(MotionPreference.Full, false);
@@ -73,7 +73,7 @@ internal static partial class Program
         try
         {
             var a = Open(alpha);
-            Require(a.Editor.UsesWebEditor && a.Surface.Mirror!.PlainText == "Alpha text.", "A plain-text note did not open in the web editor unchanged.");
+            Require(a.Editor.WebEditor is not null && a.Surface.Mirror!.PlainText == "Alpha text.", "A plain-text note did not open in the web editor unchanged.");
             Pass("plain-text note opens in the web editor");
             Type(a.Surface, " More");
             Pump(150);
@@ -160,19 +160,20 @@ internal static partial class Program
             Require(service.Window.SaveSession(rich.Session, false), "Saving did not recover after page reports resumed.");
             Pass("snapshot timeout cannot save stale content or clear dirty state; next save recovers");
 
-            settings.UseWebEditor = false;
-            var protectedNote = vm.AddNoteFromDocument(new NoteDocument { Title = "Read only", ContentFormat = ScribDoc.Format, Content = ScribDoc.Serialize(ScribDoc.FromPlainText("Protected content")) });
+            var legacyFlow = new System.Windows.Documents.FlowDocument(new System.Windows.Documents.Paragraph(new System.Windows.Documents.Run("Protected content")) { BorderThickness = new Thickness(1) });
+            using var legacyBytes = new MemoryStream();
+            new System.Windows.Documents.TextRange(legacyFlow.ContentStart, legacyFlow.ContentEnd).Save(legacyBytes, DataFormats.XamlPackage);
+            var protectedContent = Convert.ToBase64String(legacyBytes.ToArray());
+            var protectedNote = vm.AddNoteFromDocument(new NoteDocument { Title = "Read only", Content = protectedContent });
             service.OpenNote(protectedNote); Pump(400);
             var protectedSession = service.Window.Sessions.Single(s => s.Key.Id == protectedNote.Document.Id);
             var protectedEditor = (NoteEditorWindow)protectedSession.Editor;
-            var box = (RichTextBox)protectedEditor.FindName("ContentTextBox");
-            Require(box.IsReadOnly && new System.Windows.Documents.TextRange(box.Document.ContentStart, box.Document.ContentEnd).Text.Contains("Protected content"),
-                "A disabled runtime/editor exposed editable JSON instead of a read-only preview.");
+            var preview = (FlowDocumentScrollViewer)((ContentControl)protectedEditor.FindName("RecoveryPreview")).Content;
+            Require(new System.Windows.Documents.TextRange(preview.Document.ContentStart, preview.Document.ContentEnd).Text.Contains("Protected content")
+                && protectedEditor.FindName("ContentTextBox") is null, "An unsupported note lost its read-only preview or retained the old editor.");
             ((TextBox)protectedEditor.FindName("TitleTextBox")).Text = "Safe title";
-            Require(service.Window.SaveSession(protectedSession, false) && protectedNote.Document.ContentFormat == ScribDoc.Format
-                && protectedNote.Document.Content == ScribDoc.Serialize(ScribDoc.FromPlainText("Protected content")), "Read-only metadata save changed stored content.");
-            settings.UseWebEditor = true;
-            Pass("read-only format-aware fallback and safe metadata save");
+            Require(service.Window.SaveSession(protectedSession, false) && protectedNote.Document.Content == protectedContent, "Protected metadata save changed original content.");
+            Pass("unsupported content has a read-only preview and safe metadata save");
 
             var failedEditor = new NoteEditorWindow();
             typeof(NoteEditorWindow).GetMethod("EnterWebEditorSurface", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(failedEditor, null);
@@ -182,17 +183,14 @@ internal static partial class Program
             failedEditor.LoadFromDocument(failedDocument);
             ((TextBox)failedEditor.FindName("TitleTextBox")).Text = "Title survives initialization failure";
             initialization.SetException(new InvalidOperationException("Simulated initialization failure")); Pump(150);
-            var failedBox = (RichTextBox)failedEditor.FindName("ContentTextBox");
-            Require(failedBox.IsReadOnly && new System.Windows.Documents.TextRange(failedBox.Document.ContentStart, failedBox.Document.ContentEnd).Text.Contains("Still safe")
-                && failedEditor.WorkspaceDirty, "Initialization failure lost content or cleared a title edit.");
-            failedEditor.SaveToDocument(failedDocument);
-            Require(failedDocument.Content == ScribDoc.Serialize(ScribDoc.FromPlainText("Still safe"))
-                && failedDocument.Title == "Title survives initialization failure"
-                && (string)typeof(NoteEditorWindow).GetMethod("WebEditorExportText", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(failedEditor, null)! == "Still safe",
-                "Initialization failure changed saved content or produced an empty text export.");
+            Require(((FrameworkElement)failedEditor.FindName("RecoveryPanel")).Visibility == Visibility.Visible && failedEditor.WorkspaceDirty,
+                "Initialization failure lost its recovery panel or cleared a title edit.");
+            Require(!failedEditor.FlushWebEditor(), "A failed editor supplied a stale snapshot.");
+            Require(failedDocument.Content == ScribDoc.Serialize(ScribDoc.FromPlainText("Still safe")), "Initialization failure changed stored content.");
+            failedEditor.DisposeHostedEditor();
             typeof(NoteEditorWindow).GetField("_allowCloseWithoutPrompt", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(failedEditor, true);
             failedEditor.Close();
-            Pass("initialization failure preserves content, metadata edits and exports");
+            Pass("initialization failure preserves the original, dirty fields, and blocks stale saving");
 
             Require(WindowCloseCascade.TryCloseOwnedWindows(dashboard), "The workspace did not close.");
             Pump(200);
@@ -256,7 +254,6 @@ internal static partial class Program
             // the web editor and the RichTextBox editor on the same text.
             var sample = "Weekly plan\nFinish the chapter on memory and spacing.\nReview flashcards before lunch, then rewrite the summary in plain words.\n\nQuestions: why does retrieval beat rereading?";
             var webNote = vm.AddNoteFromDocument(new NoteDocument { Title = "Look check", Content = sample });
-            var oldNote = vm.AddNoteFromDocument(new NoteDocument { Title = "Look check (RichTextBox)", Content = sample });
             foreach (var theme in new[] { "Light", "Dark" })
             {
                 ThemeManager.SetTheme(theme); Pump(300);
@@ -264,10 +261,6 @@ internal static partial class Program
                 service.Window!.WindowState = WindowState.Normal; service.Window.Width = 1100; service.Window.Height = 760;
                 service.Window.Topmost = true; service.Window.Activate(); Pump(900);
                 CaptureScreen(service.Window, $"web-editor-{theme}.png");
-                settings.UseWebEditor = false;
-                service.OpenNote(oldNote); Pump(1200);
-                CaptureScreen(service.Window, $"richtextbox-editor-{theme}.png");
-                settings.UseWebEditor = true;
                 WindowCloseCascade.TryCloseOwnedWindows(dashboard); Pump(200);
             }
             Pass("screen captures written");

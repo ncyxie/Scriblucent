@@ -24,6 +24,7 @@ internal sealed class WebEditorSurface : Grid, IDisposable
 {
     private readonly Dictionary<string,IDisposable> _mediaLeases = new(StringComparer.OrdinalIgnoreCase);
     private bool _disposed;
+    private bool _failed;
     internal void RetainMedia(string file)
     {
         if (!_disposed && !_mediaLeases.ContainsKey(file)) _mediaLeases[file]=NoteMediaStore.Retain(WebEditorHost.MediaDirectory,file);
@@ -65,8 +66,8 @@ internal sealed class WebEditorSurface : Grid, IDisposable
 
     internal WebEditorSnapshot? Mirror { get; private set; }
 
-    internal bool IsReady => !_disposed && _ready?.Task.IsCompletedSuccessfully == true;
-    internal bool IsBrowserInitialized => !_disposed && _initialization?.IsCompletedSuccessfully == true;
+    internal bool IsReady => !_disposed && !_failed && _ready?.Task.IsCompletedSuccessfully == true;
+    internal bool IsBrowserInitialized => !_disposed && !_failed && _initialization?.IsCompletedSuccessfully == true;
     internal bool IsDisposed => _disposed;
 
     /// <summary>The browser behind the surface, for probes and diagnostics.</summary>
@@ -82,6 +83,7 @@ internal sealed class WebEditorSurface : Grid, IDisposable
     internal event Action<string>? LinkActivated;
     internal event Action<JsonObject>? MessageReceived;
     internal event Action<WebEditorSnapshot>? SnapshotAccepted;
+    internal event Action<bool>? Failed;
 
     internal Task InitializeAsync(Color background)
     {
@@ -112,7 +114,16 @@ internal sealed class WebEditorSurface : Grid, IDisposable
             }
         }
         var core = _view.CoreWebView2;
-        WebEditorHost.Configure(core, () => _disposed);
+        var environment = core.Environment;
+        WebEditorHost.Configure(core, () => _disposed || _failed);
+        core.ProcessFailed += (_, e) =>
+        {
+            if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited)
+                WebEditorHost.BrowserFailed(environment);
+            if (e.ProcessFailedKind is CoreWebView2ProcessFailedKind.BrowserProcessExited
+                or CoreWebView2ProcessFailedKind.RenderProcessExited or CoreWebView2ProcessFailedKind.RenderProcessUnresponsive)
+                ReportFailure(e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessUnresponsive);
+        };
         core.NavigationStarting += (_, e) =>
         {
             if (!WebEditorHost.IsEditorPage(e.Uri))
@@ -138,7 +149,7 @@ internal sealed class WebEditorSurface : Grid, IDisposable
     /// <summary>A background tab's view gives back memory; the active one runs normally.</summary>
     internal void SetActive(bool active)
     {
-        if (_disposed) return;
+        if (_disposed || _failed) return;
         if (_view.CoreWebView2 is { } core)
             core.MemoryUsageTargetLevel = active ? CoreWebView2MemoryUsageTargetLevel.Normal : CoreWebView2MemoryUsageTargetLevel.Low;
     }
@@ -178,7 +189,7 @@ internal sealed class WebEditorSurface : Grid, IDisposable
 
     internal void Post(JsonObject message)
     {
-        if (_disposed) return;
+        if (_disposed || _failed) return;
         if (IsReady) _view.CoreWebView2.PostWebMessageAsJson(message.ToJsonString());
         else _queued.Add(message.ToJsonString());
     }
@@ -194,6 +205,7 @@ internal sealed class WebEditorSurface : Grid, IDisposable
     internal async Task<JsonObject> RequestAsync(string type, JsonObject payload, int timeoutMs = 15000)
     {
         ObjectDisposedException.ThrowIf(_disposed,this);
+        if (_failed) throw new System.IO.IOException("The note editor is unavailable.");
         var id = ++_nextRequest;
         var generation = DocumentGeneration;
         var reply = new TaskCompletionSource<JsonObject>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -215,7 +227,7 @@ internal sealed class WebEditorSurface : Grid, IDisposable
 
     private void OnWebMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
-        if (_disposed || !WebEditorHost.IsEditorPage(e.Source)) return;
+        if (_disposed || _failed || !WebEditorHost.IsEditorPage(e.Source)) return;
         JsonObject message;
         try
         {
@@ -285,7 +297,7 @@ internal sealed class WebEditorSurface : Grid, IDisposable
     private void AfterMessage(Action action)
     {
         var generation = DocumentGeneration;
-        Dispatcher.BeginInvoke(() => { if (!_disposed && generation == DocumentGeneration) action(); }, System.Windows.Threading.DispatcherPriority.Input);
+        Dispatcher.BeginInvoke(() => { if (!_disposed && !_failed && generation == DocumentGeneration) action(); }, System.Windows.Threading.DispatcherPriority.Input);
     }
 
     private void Accept(JsonObject snapshot)
@@ -298,5 +310,15 @@ internal sealed class WebEditorSurface : Grid, IDisposable
         Mirror = new WebEditorSnapshot(version, ScribDoc.Serialize(doc), ScribDocText.Plain(doc), ScribDocText.Ai(doc), snapshot["pictureLayout"] as JsonArray);
         SnapshotAccepted?.Invoke(Mirror);
         NoteEditorWindow.OpeningStage?.Invoke("snapshot processed");
+    }
+
+    private void ReportFailure(bool unresponsive)
+    {
+        if (_disposed || _failed) return;
+        _failed = true;
+        _ready?.TrySetException(new System.IO.IOException("The note editor stopped responding."));
+        foreach (var pending in _pending.Values) pending.TrySetException(new System.IO.IOException("The note editor stopped responding."));
+        _pending.Clear(); _queued.Clear();
+        Dispatcher.BeginInvoke(() => { if (!_disposed) Failed?.Invoke(unresponsive); });
     }
 }

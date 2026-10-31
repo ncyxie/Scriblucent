@@ -13,7 +13,7 @@ using DocumentList = System.Windows.Documents.List;
 
 namespace Scriblucent.Services.WebEditor;
 
-internal enum NoteContentStatus { Ready, NeedsLegacyEditor, Unreadable }
+internal enum NoteContentStatus { Ready, Unsupported, Unreadable }
 
 internal sealed record NoteContentResult(NoteContentStatus Status, JsonObject? Document, string? Reason = null, IReadOnlyList<NoteImageAttachment>? Media = null)
 {
@@ -40,7 +40,7 @@ internal static class LegacyNoteConverter
         var flow = new FlowDocument { FontFamily = new FontFamily(family), FontSize = size > 0 ? size : 14 };
         using var stream = new MemoryStream(bytes, writable: false);
         new TextRange(flow.ContentStart, flow.ContentEnd).Load(stream, format);
-        EditorEdgeSpacing.RemoveLegacyPads(flow);
+        LegacyDocument.RemoveLegacyPads(flow);
         return flow;
     }
 
@@ -89,7 +89,7 @@ internal static class LegacyNoteConverter
         if (!TryDecode(content, out var bytes, out var format))
         {
             try { return NoteContentResult.Ready(LegacyPictures.Attach(ScribDoc.FromPlainText(content), note)); }
-            catch (Exception error) when (error is LegacyPictures.InvalidPictureException or FormatException) { return new(NoteContentStatus.NeedsLegacyEditor, null, "pictures"); }
+            catch (Exception error) when (error is LegacyPictures.InvalidPictureException or FormatException) { return new(NoteContentStatus.Unsupported, null, "pictures"); }
         }
         try
         {
@@ -100,8 +100,8 @@ internal static class LegacyNoteConverter
             var allMedia = (note.Images ?? []).Concat(context.EmbeddedPictures).ToArray();
             return NoteContentResult.Ready(LegacyPictures.Attach(ScribDoc.Doc(blocks.Count > 0 ? blocks.ToArray() : [ScribDoc.Paragraph(null)]), note, context.EmbeddedPictures), allMedia);
         }
-        catch (LegacyPictures.InvalidPictureException) { return new(NoteContentStatus.NeedsLegacyEditor, null, "pictures"); }
-        catch (UnsupportedContent error) { return new(NoteContentStatus.NeedsLegacyEditor, null, error.Message); }
+        catch (LegacyPictures.InvalidPictureException) { return new(NoteContentStatus.Unsupported, null, "pictures"); }
+        catch (UnsupportedContent error) { return new(NoteContentStatus.Unsupported, null, error.Message); }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
             CrashLog.Append("LegacyNoteRead", error);
@@ -109,7 +109,7 @@ internal static class LegacyNoteConverter
         }
     }
 
-    private static EditorLists.MetadataEntry[] ReadMetadata(byte[] bytes, string format)
+    private static LegacyDocument.MetadataEntry[] ReadMetadata(byte[] bytes, string format)
     {
         if (format != DataFormats.XamlPackage) return [];
         using var stream = new MemoryStream(bytes, writable: false);
@@ -117,7 +117,7 @@ internal static class LegacyNoteConverter
         var uri = new Uri("/Scriblucent/ListMetadata.json", UriKind.Relative);
         if (!package.PartExists(uri)) return [];
         using var part = package.GetPart(uri).GetStream();
-        var metadata = JsonSerializer.Deserialize<EditorLists.Metadata>(part);
+        var metadata = JsonSerializer.Deserialize<LegacyDocument.Metadata>(part);
         if (metadata is not { Version: 1, Lists: not null }) throw new UnsupportedContent("list-metadata");
         return metadata.Lists;
     }
@@ -128,15 +128,15 @@ internal static class LegacyNoteConverter
     {
         internal List<NoteImageAttachment> EmbeddedPictures { get; } = [];
         private readonly NoteDocument _note;
-        private readonly Dictionary<DocumentList, EditorLists.MetadataEntry> _metadata = new();
+        private readonly Dictionary<DocumentList, LegacyDocument.MetadataEntry> _metadata = new();
         private readonly Dictionary<Guid, string> _logicalIds = new();
         private readonly Dictionary<DocumentList, string> _ids = new();
         private readonly Dictionary<JsonObject, string> _groups = new();
 
-        internal Conversion(NoteDocument note, FlowDocument flow, EditorLists.MetadataEntry[] metadata)
+        internal Conversion(NoteDocument note, FlowDocument flow, LegacyDocument.MetadataEntry[] metadata)
         {
             _note = note;
-            var lists = EditorLists.Lists(flow.Blocks).ToArray();
+            var lists = LegacyDocument.Lists(flow.Blocks).ToArray();
             var seen = new HashSet<Guid>();
             var ordinals = new HashSet<int>();
             foreach (var entry in metadata)
@@ -157,7 +157,7 @@ internal static class LegacyNoteConverter
             var result = new List<JsonNode>();
             foreach (Block block in blocks)
             {
-                if (Equals(block.Tag, FloatingImageCoordinator.ExtentPadTag) || Equals(block.Tag, FloatingImageCoordinator.EditorEndPadTag)) continue;
+                if (Equals(block.Tag, LegacyDocument.ExtentPadTag) || Equals(block.Tag, LegacyDocument.EditorEndPadTag)) continue;
                 CheckBlock(block);
                 switch (block)
                 {
@@ -266,7 +266,7 @@ internal static class LegacyNoteConverter
         {
             if (new[] { table.Margin.Left, table.Margin.Top, table.Margin.Right, table.Margin.Bottom }.Any(v => Finite(v) != 0))
                 throw new UnsupportedContent("table-spacing");
-            var rows = EditorTables.Rows(table);
+            var rows = NoteTableData.Rows(table);
             var converted = new List<JsonNode>();
             for (var r = 0; r < rows.Length; r++)
             {
@@ -297,7 +297,7 @@ internal static class LegacyNoteConverter
             if (!ScribDocTables.TryRead(result, out var grid)) throw new UnsupportedContent("table-grid");
             if (table.Columns.Count > grid.Columns) throw new UnsupportedContent("table-columns");
             var widths = Enumerable.Range(0, grid.Columns).Select(i => i < table.Columns.Count && table.Columns[i].Width.IsAbsolute
-                && table.Columns[i].Width.Value > 0 ? table.Columns[i].Width.Value : EditorTables.DefaultColumnWidth).ToArray();
+                && table.Columns[i].Width.Value > 0 ? table.Columns[i].Width.Value : NoteTableData.DefaultColumnWidth).ToArray();
             foreach (var cell in grid.Cells)
                 ((JsonObject)cell.Node["attrs"]!)["colwidth"] = new JsonArray(widths.Skip(cell.Column).Take(cell.ColumnSpan).Select(w => (JsonNode?)JsonValue.Create(w)).ToArray());
             return result;
@@ -313,11 +313,19 @@ internal static class LegacyNoteConverter
             var inlines = new List<JsonNode>();
             Inlines(paragraph.Inlines, inlines, ref skip);
             var attrs = new JsonObject();
-            if (inlines.Count == 0 && (PrimaryFamily(paragraph.FontFamily.Source) != PrimaryFamily(_note.FontFamily)
-                || Math.Abs(paragraph.FontSize - _note.FontSize) > .01
-                || paragraph.FontWeight != FontWeights.Normal && !(HeaderAncestor(paragraph) && paragraph.FontWeight == FontWeights.Bold)
-                || paragraph.FontStyle != FontStyles.Normal))
-                throw new UnsupportedContent("empty-paragraph-typography");
+            if (inlines.Count == 0)
+            {
+                var marks = new JsonArray();
+                var style = new JsonObject();
+                if (PrimaryFamily(paragraph.FontFamily.Source) != PrimaryFamily(_note.FontFamily)) style["fontFamily"] = PrimaryFamily(paragraph.FontFamily.Source);
+                if (Math.Abs(paragraph.FontSize - _note.FontSize) > .01) style["fontSize"] = paragraph.FontSize.ToString("0.####", CultureInfo.InvariantCulture) + "px";
+                if (style.Count > 0) marks.Add(Node("textStyle", null, style));
+                if (paragraph.FontWeight == FontWeights.Bold && !HeaderAncestor(paragraph)) marks.Add(Node("bold", null));
+                else if (paragraph.FontWeight != FontWeights.Normal && !HeaderAncestor(paragraph)) throw new UnsupportedContent("font-weight");
+                if (paragraph.FontStyle == FontStyles.Italic) marks.Add(Node("italic", null));
+                else if (paragraph.FontStyle != FontStyles.Normal) throw new UnsupportedContent("font-style");
+                if (marks.Count > 0) attrs["emptyMarks"] = marks;
+            }
             Add(attrs, "indent", Finite(paragraph.Margin.Left));
             Add(attrs, "spaceBefore", Finite(paragraph.Margin.Top));
             Add(attrs, "spaceAfter", Finite(paragraph.Margin.Bottom));
@@ -326,7 +334,7 @@ internal static class LegacyNoteConverter
             if (double.IsFinite(paragraph.LineHeight))
             {
                 var largest = Runs(paragraph.Inlines).Select(run => run.FontSize * run.FontFamily.LineSpacing).DefaultIfEmpty(paragraph.FontSize * paragraph.FontFamily.LineSpacing).Max();
-                attrs["lineHeight"] = EditorLineSpacing.ReadMultiplier(paragraph.LineHeight, paragraph.FontSize, largest);
+                attrs["lineHeight"] = NoteLineSpacing.ReadMultiplier(paragraph.LineHeight, paragraph.FontSize, largest);
             }
             return Node("paragraph", inlines, attrs);
         }
@@ -432,8 +440,8 @@ internal static class LegacyNoteConverter
 
         private static bool HeaderAncestor(TextElement element)
         {
-            if (EditorTables.Ancestor<TableRow>(element) is not { FontWeight: var weight, Background: not null } row
-                || weight != FontWeights.Bold || EditorTables.Ancestor<Table>(row) is not { } table) return false;
+            if (NoteTableData.Ancestor<TableRow>(element) is not { FontWeight: var weight, Background: not null } row
+                || weight != FontWeights.Bold || NoteTableData.Ancestor<Table>(row) is not { } table) return false;
             foreach (TableRowGroup group in table.RowGroups)
                 if (group.Rows.Count > 0) return ReferenceEquals(group.Rows[0], row);
             return false;
@@ -471,7 +479,7 @@ internal static class LegacyNoteConverter
             else if (inline is Span span) foreach (var child in Runs(span.Inlines)) yield return child;
     }
     private static bool? CheckboxText(Paragraph p)
-        => EditorLists.Checkbox(p, out _, out var check) ? check : null;
+        => LegacyDocument.Checkbox(p, out _, out var check) ? check : null;
     private static bool AllowedLink(Uri uri) => uri.IsAbsoluteUri && uri.Scheme is "http" or "https" or "mailto" or "scriblucent-note";
     private static double Finite(double value) => double.IsFinite(value) ? value : 0;
     private static string PrimaryFamily(string? family) => (family ?? "Calibri").Split(',')[0].Trim().Trim('"', '\'');

@@ -63,7 +63,7 @@ internal static class ScribDocFlowBuilder
                         var runFamily = run.ReadLocalValue(TextElement.FontFamilyProperty) as FontFamily ?? family;
                         line = Math.Max(line, runSize * runFamily.LineSpacing);
                     }
-                    if (line <= 0) line = size * family.LineSpacing;
+                    if (line <= 0) line = paragraph.FontSize * paragraph.FontFamily.LineSpacing;
                     paragraph.LineStackingStrategy = LineStackingStrategy.MaxHeight;
                     paragraph.LineHeight = Math.Max(1, line * multiplier);
                     break;
@@ -183,6 +183,17 @@ internal static class ScribDocFlowBuilder
     {
         var paragraph = new Paragraph { Margin = new Thickness(0) };
         var attrs = Attrs(block);
+        if (!Children(block).Any() && attrs?["emptyMarks"] is JsonArray emptyMarks)
+        {
+            foreach (var mark in emptyMarks.OfType<JsonObject>())
+            {
+                var format = Attrs(mark);
+                if (ScribDoc.Text(mark["type"]) == "bold") paragraph.FontWeight = FontWeights.Bold;
+                if (ScribDoc.Text(mark["type"]) == "italic") paragraph.FontStyle = FontStyles.Italic;
+                if (ScribDoc.Text(format?["fontFamily"]) is { } name) paragraph.FontFamily = new FontFamily(name);
+                if (FontSize(format?["fontSize"]) is { } fontSize) paragraph.FontSize = fontSize;
+            }
+        }
         if (ScribDoc.Number(attrs?["indent"]) is { } indent && indent > 0)
             paragraph.Margin = new Thickness(indent, 0, 0, 0);
         if (attrs?["spaceBefore"] is not null || attrs?["spaceAfter"] is not null)
@@ -338,7 +349,7 @@ internal static class ScribDocFlowBuilder
         foreach (var item in Children(block))
         {
             var listItem = new ListItem { Margin = Insets(Attrs(item)?["margin"], new Thickness(0)) };
-            var prefix = task ? ScribDoc.Flag(Attrs(item)?["checked"]) == true ? EditorLists.CheckedPrefix : EditorLists.UncheckedPrefix : null;
+            var prefix = task ? ScribDoc.Flag(Attrs(item)?["checked"]) == true ? LegacyDocument.CheckedPrefix : LegacyDocument.UncheckedPrefix : null;
             foreach (var child in Children(item))
             {
                 // The checkbox belongs to the item's first paragraph, as the RichTextBox stored it.

@@ -109,51 +109,11 @@ internal static partial class Program
                 SaveControlCapture(workspace, $"editor-title-{session.Key.Kind}-{theme}");
                 title.SelectAll(); Require(!SmoothCaretBehavior.Inspect(title).NativeHidden, "Selection retained an animated title caret.");
             }
-            var noteSession = workspace.Sessions.Single(s => s.Key.Kind == EditorDocumentKind.Note);
-            workspace.FocusDocument(noteSession.Key); Pump(300);
-            var rich = (RichTextBox)noteSession.Content.FindName("ContentTextBox");
-            var controller = (NoteEditorWindow)noteSession.Editor;
-            foreach (var zoom in new[] { 1d, 1.25, 1.5, 2d })
-            {
-                typeof(NoteEditorWindow).GetField("_zoomLevel", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(controller, zoom);
-                typeof(NoteEditorWindow).GetMethod("ApplyZoom", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(controller, null);
-                Pump(120); CaretFocus(rich);
-                // The previous case deliberately scrolls the document. A glide case needs
-                // measured, visible input geometry; scrolling/invalid layout stays native.
-                var editorViewport = ControlTree(rich).OfType<ScrollViewer>().First();
-                SmoothScrollBehavior.Interrupt(editorViewport);
-                rich.CaretPosition = rich.Document.ContentStart.GetInsertionPosition(LogicalDirection.Forward).GetPositionAtOffset(6)!;
-                editorViewport.ScrollToHorizontalOffset(0);
-                editorViewport.ScrollToVerticalOffset(0);
-                CaretDrain(); Pump(400);
-                rich.UpdateLayout();
-                var beforeInput = rich.CaretPosition.GetCharacterRect(rich.CaretPosition.LogicalDirection);
-                var inputViewport = ControlTree(rich).OfType<ScrollContentPresenter>().First();
-                var inputPoint = rich.TranslatePoint(new Point(beforeInput.X, beforeInput.Y + beforeInput.Height / 2), inputViewport);
-                Require(rich.CaretPosition.HasValidLayout && new Rect(inputViewport.RenderSize).Contains(inputPoint),
-                    $"Caret zoom fixture is not ready for a visible glide: zoom={zoom}, point={inputPoint}, viewport={inputViewport.RenderSize}");
-                CaretType(rich, "x"); CaretDrain();
-                var moving = SmoothCaretBehavior.Inspect(rich);
-                Require(moving.Moving, $"Compiled note caret did not glide at zoom {zoom}: {moving}; before input={beforeInput}; viewport point={inputPoint}; viewport={inputViewport.RenderSize}");
-                var native = rich.CaretPosition.GetCharacterRect(rich.CaretPosition.LogicalDirection);
-                Require(Math.Abs(moving.Target.X - native.X) < .01 && Math.Abs(moving.Target.Y - native.Y) < .01, "Rich caret lost native geometry under zoom.");
-                if (zoom == 1) ProbeRapidCaretInput(rich, nativeInput: false);
-                PauseCaretForCapture(rich, 35);
-                SaveControlCapture(workspace, $"note-caret-{theme}-zoom{zoom * 100:0}");
-                rich.RaiseEvent(new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, -120) { RoutedEvent = Mouse.PreviewMouseWheelEvent });
-                Require(!SmoothCaretBehavior.Inspect(rich).NativeHidden, "Note wheel scrolling kept the animated caret.");
-                Pump(450);
-            }
-            rich.SelectAll();
-            typeof(NoteEditorWindow).GetMethod("HoldSelectionForScroll", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(controller, null);
-            Require(SmoothCaretBehavior.GetIsSuspended(rich) && rich.CaretBrush == Brushes.Transparent, "Parked note selection exposed a caret.");
-            typeof(NoteEditorWindow).GetMethod("MaterializeSelectionForAction", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(controller, null);
-            Require(!SmoothCaretBehavior.GetIsSuspended(rich) && !rich.Selection.IsEmpty, "Parked selection restoration failed.");
-            checks.Add($"PASS {theme}: four compiled editor titles; native RichTextBox at 100/125/150/200 percent zoom; rapid interleaved typing; exact local geometry; wheel fallback; large parked selection restored; no autosave/user-store writes.");
+            checks.Add($"PASS {theme}: caret glides in all four editor title fields; selections restore the native caret.");
         }
         finally
         {
-            // Release native rich-text focus before disposing the synthetic window's HWND.
+            // Release text-field focus before disposing the synthetic window.
             if (workspace.Sessions.FirstOrDefault(s => s.Content.IsLoaded) is { } active
                 && active.Content.FindName("TitleTextBox") is TextBox title)
             { title.Focus(); Keyboard.Focus(title); CaretDrain(); }

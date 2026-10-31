@@ -368,10 +368,6 @@ public partial class EditorWorkspaceWindow : Window
                 e.Handled = true; return;
             }
         }
-        if (_activeSession?.Editor is NoteEditorWindow note)
-        {
-            if (!note.TryHandleFloatingImageKey(e)) note.TryHandleEditorTabKey(e);
-        }
     }
 
     private void NewDocument_Click(object sender, RoutedEventArgs e)

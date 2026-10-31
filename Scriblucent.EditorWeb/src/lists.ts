@@ -10,7 +10,7 @@ import { listMarker } from './text';
 import { FormattingStep } from './paragraphs';
 
 /**
- * Lists and checklists with the old editor's rules (Scriblucent/Services/EditorLists.cs): toggling
+ * Lists and checklists preserve the legacy editor's behavior: toggling
  * by family, splitting out only the selected items, merging with a neighbour of the same style,
  * levels up to 8 (nesting or, for a first item, a margin), numbering that continues an earlier
  * list, moving items with their children, and the old keys and typed list starts.

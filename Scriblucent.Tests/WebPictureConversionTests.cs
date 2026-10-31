@@ -91,7 +91,7 @@ public class WebPictureConversionTests
             new NoteDocument { Content = "\uFFFC", Images = [image,image] } })
         {
             var original = JsonSerializer.Serialize(note);
-            Assert.Equal(NoteContentStatus.NeedsLegacyEditor, NoteContentReader.Read(note).Status);
+            Assert.Equal(NoteContentStatus.Unsupported, NoteContentReader.Read(note).Status);
             Assert.Equal(original, JsonSerializer.Serialize(note));
         }
     });

@@ -21,11 +21,11 @@ internal static partial class Program
     /// Lists in the web editor through the real WPF toolbar and real page input: the bullet,
     /// number and checklist buttons and style menu, Tab and Backspace levels, Enter, typed list
     /// starts, the checkbox glyph, moving items, restart/continue numbering, and the marker
-    /// placement measured on screen against the old editor's own list layout (EditorLists).
+    /// placement measured on screen against the legacy document's read-only list layout.
     /// </summary>
     private static void ProbeWebEditorLists()
     {
-        var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false, UseWebEditor = true, IsEditorFontPanelOpen = true, AutoFormatLists = true };
+        var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false, IsEditorFontPanelOpen = true, AutoFormatLists = true };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
         LoadNativeControlResources("Light"); LocalizationService.SetCulture("en");
         MotionPolicy.Configure(MotionPreference.Full, false);
@@ -182,7 +182,7 @@ internal static partial class Program
     }
 
     /// <summary>
-    /// The old editor's list (EditorLists on a RichTextBox) and the web editor's, side by side in
+    /// The legacy list shape and the web editor's list, side by side in
     /// one window: for each style the marker's ink and the text's start are measured in the
     /// screen pixels of the first line, and must match within a pixel.
     /// </summary>
@@ -203,21 +203,28 @@ internal static partial class Program
         try
         {
             Wait(surface.InitializeAsync(Colors.White));
-            var lists = new EditorLists(rich, () => 48);
             foreach (var (style, label) in new[] { (TextMarkerStyle.Disc, "disc"), (TextMarkerStyle.Decimal, "decimal"), (TextMarkerStyle.None, "check") })
             {
-                rich.Document = new FlowDocument(new Paragraph(new Run("Alpha")) { Margin = new Thickness(0) }) { PagePadding = new Thickness(0), FontFamily = family, FontSize = fontSize };
-                rich.Document.Blocks.Add(new Paragraph(new Run("Beta")) { Margin = new Thickness(0) });
-                rich.SelectAll();
-                lists.ApplyStyle(style, explicitStyle: false);
-                rich.Document.Blocks.Add(new Paragraph(new Run("Gamma")) { Margin = new Thickness(0) });
-                rich.Selection.Select(rich.Document.ContentStart, rich.Document.ContentStart);
                 var listType = style == TextMarkerStyle.None ? "taskList" : style == TextMarkerStyle.Decimal ? "orderedList" : "bulletList";
                 var itemType = style == TextMarkerStyle.None ? "taskItem" : "listItem";
                 JsonNode Item(string text) => new JsonObject { ["type"] = itemType, ["content"] = new JsonArray(ScribDoc.Paragraph(text)) };
                 var doc = ScribDoc.Doc([
                     new JsonObject { ["type"] = listType, ["attrs"] = new JsonObject { ["listStyle"] = style == TextMarkerStyle.None ? null : label }, ["content"] = new JsonArray(Item("Alpha"), Item("Beta")) },
                     ScribDoc.Paragraph("Gamma")]);
+                // A fixed document fixture reproduces the old stored shape, without its editor engine.
+                var legacyList = new System.Windows.Documents.List { MarkerStyle = style, Margin = new Thickness(0), Padding = new Thickness(48, 0, 0, 0) };
+                foreach (var text in new[] { "Alpha", "Beta" })
+                {
+                    var paragraph = new Paragraph(new Run((style == TextMarkerStyle.None ? LegacyDocument.UncheckedPrefix : "") + text)) { Margin = new Thickness(0) };
+                    if (style == TextMarkerStyle.None)
+                        paragraph.TextIndent = -new FormattedText(LegacyDocument.UncheckedPrefix, System.Globalization.CultureInfo.CurrentUICulture,
+                            FlowDirection.LeftToRight, new Typeface(family, FontStyles.Normal, FontWeights.Normal, FontStretches.Normal), fontSize,
+                            Brushes.Black, VisualTreeHelper.GetDpi(rich).PixelsPerDip).WidthIncludingTrailingWhitespace;
+                    legacyList.ListItems.Add(new ListItem(paragraph));
+                }
+                rich.Document = new FlowDocument(legacyList) { FontFamily = family, FontSize = fontSize, PagePadding = new Thickness(0) };
+                rich.Document.Blocks.Add(new Paragraph(new Run("Gamma")) { Margin = new Thickness(0) });
+                rich.IsReadOnly = true;
                 Wait(surface.LoadAsync(doc, new JsonObject
                 {
                     ["fontFamily"] = "Calibri", ["fontSize"] = fontSize, ["indentSize"] = 48, ["lineSpacing"] = family.LineSpacing,

@@ -1468,7 +1468,7 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="QuizCurrentQuestion" xml:space="preserve"><value>Current question</value></data>
   <data name="MindMapDuplicateRootUnavailable" xml:space="preserve"><value>Select a branch to duplicate. The root stays unique.</value></data>
   <data name="WebEditorStartFailed" xml:space="preserve">
-    <value>The editor could not start, so this note is shown read-only. Reopen it to edit.</value>
+    <value>The note editor could not start. Retry, or run Scriblucent setup to repair Microsoft Edge WebView2. Your saved note is unchanged.</value>
   </data>
   <data name="WebEditorUnsupportedReplacement" xml:space="preserve">
     <value>This content cannot be restored here without losing formatting. Open it as a separate note instead. Your current note has not changed.</value>
@@ -1546,4 +1546,9 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="ExportPdfDialogFilter" xml:space="preserve"><value>PDF document (*.pdf)|*.pdf</value></data>
   <data name="NotePasteMissingPictures" xml:space="preserve"><value>Some pictures could not be pasted. Their positions are marked in the note.</value></data>
   <data name="NoteImportMissingPictures" xml:space="preserve"><value>{0} picture(s) are missing from this note package. Their references have been preserved.</value></data>
+  <data name="WebEditorUnconfirmedChanges" xml:space="preserve"><value>The most recent edits may not have reached the recovery copy before the editor stopped.</value></data>
+  <data name="WebEditorProcessFailed" xml:space="preserve"><value>The note editor stopped. Your saved note is unchanged. You can retry or export the last confirmed content.</value></data>
+  <data name="ExportRecoveryCopy" xml:space="preserve"><value>Export recovery copy</value></data>
+  <data name="WebEditorUnresponsive" xml:space="preserve"><value>The note editor is not responding. You can retry or export the last confirmed content.</value></data>
+  <data name="RetryEditorAction" xml:space="preserve"><value>Retry</value></data>
 </root>

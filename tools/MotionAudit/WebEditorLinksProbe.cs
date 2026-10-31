@@ -23,7 +23,7 @@ internal static partial class Program
     /// </summary>
     private static void ProbeWebEditorLinks()
     {
-        var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false, UseWebEditor = true, IsEditorFontPanelOpen = true };
+        var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false, IsEditorFontPanelOpen = true };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
         LoadNativeControlResources("Light"); LocalizationService.SetCulture("en");
         MotionPolicy.Configure(MotionPreference.Full, false);
@@ -138,7 +138,7 @@ internal static partial class Program
             pass("the context menu's link items; Edit link pre-fills the dialog and changes the address");
 
             Js("scriblucent.editor().commands.setTextSelection(7)"); Pump(100);
-            editor.GetType().GetMethod("TryWebEditorCommand", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(editor, ["removeLink", null]);
+            editor.GetType().GetMethod("SendWebEditorCommand", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(editor, ["removeLink", null]);
             Pump(300);
             Require(HrefOf("here") is null, "Remove link left the link.");
             pass("Remove link");

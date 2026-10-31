@@ -72,8 +72,26 @@ jobs:
       - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
           dotnet-version: '10.0.x'
-      - name: Test installation and import services
-        run: dotnet test Scriblucent.Tests/Scriblucent.Tests.csproj -c Release -p:PublishReadyToRun=false --filter "FullyQualifiedName~InstallationLifecycleTests|FullyQualifiedName~NativeFileImportTests|FullyQualifiedName~NotePackageFormatTests|FullyQualifiedName~WorkerProtocolTests|FullyQualifiedName~BundledModelHostServiceTests" --blame-hang --blame-hang-timeout 90s --blame-hang-dump-type none --logger "trx;LogFileName=tests.trx"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '26'
+          cache: npm
+          cache-dependency-path: Scriblucent.EditorWeb/package-lock.json
+      - name: Verify the note editor and committed bundle
+        working-directory: Scriblucent.EditorWeb
+        run: |
+          npm ci
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot install editor build dependencies.' }
+          npm run check
+          if ($LASTEXITCODE -ne 0) { throw 'Editor type checks failed.' }
+          npm test
+          if ($LASTEXITCODE -ne 0) { throw 'Editor tests failed.' }
+          npm run build
+          if ($LASTEXITCODE -ne 0) { throw 'Editor build failed.' }
+          git diff --exit-code -- ../Scriblucent/EditorWeb
+          if ($LASTEXITCODE -ne 0) { throw 'Rebuild and commit the current editor bundle and licenses.' }
+      - name: Test installation, imports and note compatibility
+        run: dotnet test Scriblucent.Tests/Scriblucent.Tests.csproj -c Release -p:PublishReadyToRun=false --filter "FullyQualifiedName~InstallationLifecycleTests|FullyQualifiedName~NativeFileImportTests|FullyQualifiedName~NotePackageFormatTests|FullyQualifiedName~WorkerProtocolTests|FullyQualifiedName~BundledModelHostServiceTests|FullyQualifiedName~ScribDoc|FullyQualifiedName~Web|FullyQualifiedName~LegacyNoteConversion|FullyQualifiedName~NoteTableData|FullyQualifiedName~NoteLineSpacing" --blame-hang --blame-hang-timeout 90s --blame-hang-dump-type none --logger "trx;LogFileName=tests.trx"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:

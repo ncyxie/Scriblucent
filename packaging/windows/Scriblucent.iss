@@ -83,6 +83,9 @@ Name: "desktopicon"; Description: "{cm:DesktopOption}"; GroupDescription: "{cm:S
 Name: "fileassociations"; Description: "{cm:AssociationsOption}"; GroupDescription: "{cm:FileGroup}"; Flags: unchecked
 
 [Files]
+#ifndef RecoveryTests
+Source: "{#WebView2BootstrapperPath}"; Flags: dontcopy
+#endif
 Source: "{#HelperPath}"; Flags: dontcopy
 Source: "{#ManifestPath}"; Flags: dontcopy
 Source: "{#ManifestPath}"; DestDir: "{app}"; DestName: "InstallManifest.sha256"; Flags: ignoreversion
@@ -99,6 +102,7 @@ Filename: "{code:UserHelperPath}"; Parameters: "launch-user ""{code:UserResultPa
 #include "VersionComparison.iss"
 #include "ShortcutCleanup.iss"
 #include "RunningGuard.iss"
+#include "WebViewRuntime.iss"
 
 const
   UninstallKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{2768A225-1F0D-43A6-9AF9-C6A8F8CAAA72}_is1';
@@ -304,6 +308,8 @@ begin
   if ScriblucentRunning(ExpandConstant('{app}')) or ScriblucentRunning(LegacyPath) then begin
     Result := CustomMessage('CloseApplication'); exit;
   end;
+  Result := EnsureWebViewRuntime();
+  if Result <> '' then exit;
   if not BackupStarted then begin
     if not RunHelper('begin "' + ExpandConstant('{app}') + '"') then begin
       Result := CustomMessage('BackupFailed'); exit;

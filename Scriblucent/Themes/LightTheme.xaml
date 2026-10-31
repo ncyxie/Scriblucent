@@ -294,9 +294,9 @@
     <SolidColorBrush x:Key="MindMapBadgeBackground" Color="#F5F7FB"/>
     <SolidColorBrush x:Key="MindMapBadgeForeground" Color="#4A5D80"/>
 
-    <!-- RichTextBox Colors -->
-    <SolidColorBrush x:Key="RichTextBoxBackground" Color="{StaticResource Surface.Content.Color}"/>
-    <SolidColorBrush x:Key="RichTextBoxForeground" Color="#1C1C1C"/>
+    <!-- Note editing surface -->
+    <SolidColorBrush x:Key="NoteSurfaceBackground" Color="{StaticResource Surface.Content.Color}"/>
+    <SolidColorBrush x:Key="NoteSurfaceForeground" Color="#1C1C1C"/>
     <LinearGradientBrush x:Key="EditorSelectionBrush" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="{StaticResource AccentRimTopColor}" Offset="0"/>
         <GradientStop Color="{StaticResource AccentRimBodyColor}" Offset="0.42"/>

@@ -55,7 +55,7 @@ public partial class NoteEditorWindow
     {
         await PasteWebContentAsync(async(surface,generation)=>{
             var result = LegacyNoteConverter.Convert(new NoteDocument { Content = Convert.ToBase64String(System.Text.Encoding.ASCII.GetBytes(rtf)),
-                FontFamily = GetPrimaryFontFamily(ContentTextBox.FontFamily.Source), FontSize = ContentTextBox.FontSize });
+                FontFamily = GetPrimaryFontFamily(_editorFontFamily.Source), FontSize = _editorFontSize });
             if (result.Document is null) throw new InvalidDataException(LocalizationService.GetString("WebEditorContentUnsupported"));
             surface.RetainMedia(result.Document);
             await Task.Run(() => ScribDocImages.Materialize(result.Document, result.Media ?? [], WebEditorHost.MediaDirectory));
@@ -258,4 +258,22 @@ public partial class NoteEditorWindow
             Item(key, () => _ = WebPictureActionAsync(action, id));
         Item("DeleteImage", () => WebPictureCommand("delete", id: id)); return true;
     }
+
+
+        private static readonly string[] DefaultCaptionLabels =
+        {
+            "Figure", "Illustration", "Table", "Equation", "Drawing", "Chart"
+        };
+
+
+        /// <summary>Inserts an image from the clipboard as a new floating photo at the caret.
+        /// Returns false when the clipboard image could not be loaded.</summary>
+        private double ResolveEditorDpiScale()
+        {
+            var dpi = 1.0;
+            if (PresentationSource.FromVisual(this)?.CompositionTarget is { } target)
+                dpi = target.TransformToDevice.M11;
+            return dpi;
+        }
+
 }

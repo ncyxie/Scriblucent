@@ -233,7 +233,10 @@ internal static partial class Program
         try
         {
             var session = workspace.Sessions.Single();
-            var rich = (RichTextBox)session.Content.FindName("ContentTextBox"); rich.CaretPosition = rich.Document.ContentEnd; rich.CaretPosition.InsertTextInRun(" Unsaved export."); Pump(80);
+            var editor = (Scriblucent.NoteEditorWindow)session.Editor;
+            Until(() => editor.WebEditorDocumentReady, "The export fixture did not load.");
+            editor.WebEditor!.Command("paste", new System.Text.Json.Nodes.JsonObject { ["text"] = " Unsaved export." });
+            Wait(editor.WebEditor.FlushAsync()); Pump(80);
             bool dirty = session.IsDirty; note.Document.IsPinned = true;
             var snapshot = service.CaptureExportSnapshot(session.Key);
             Require(new NoteCardViewModel((NoteDocument)snapshot.Document, _ => { }).Content.Contains("Unsaved export.") && note.Document.Content == "Saved content" && ((NoteDocument)snapshot.Document).IsPinned && session.IsDirty == dirty,

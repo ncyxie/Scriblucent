@@ -41,7 +41,7 @@ internal static class WebEditorSpare
 
     private static void Prepare()
     {
-        if (_shutdown || _spare is not null || !NoteEditorWindow.WebEditorRequested || !WebEditorHost.IsRuntimeAvailable()) return;
+        if (_shutdown || _spare is not null || !WebEditorHost.IsRuntimeAvailable()) return;
         // The first spare's one-time costs (starting the browser environment, making the parking
         // window) take a frame or so each, so each runs in an idle moment of its own.
         if (!WebEditorHost.IsEnvironmentStarted)
@@ -70,6 +70,7 @@ internal static class WebEditorSpare
 
     private static async Task PrepareAsync(WebEditorSurface spare)
     {
+        spare.Failed += _ => { if (ReferenceEquals(_spare, spare)) Discard(); };
         try
         {
             await spare.InitializeAsync(Colors.Transparent);
@@ -114,6 +115,14 @@ internal static class WebEditorSpare
     internal static void ReleaseParking(WebEditorSurface surface)
     {
         if (ReferenceEquals(surface.Parent, _parkingRoot)) _parkingRoot?.Children.Remove(surface);
+    }
+
+    internal static void Discard()
+    {
+        if (_spare is not { } spare) return;
+        _spare = null;
+        ReleaseParking(spare);
+        spare.Dispose();
     }
 
     internal static void Shutdown()

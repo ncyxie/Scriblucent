@@ -127,7 +127,7 @@ public partial class InsertCaptionDialog : Window
         // OnlyOffice rule: only labels the user created can be deleted.
         DeleteLabelButton.IsEnabled = label.Length > 0 && !_defaultLabels.Contains(label);
 
-        var number = FloatingImageCoordinator.FormatCaptionNumber(_nextNumberForLabel(label), ResultNumbering);
+        var number = CaptionFormatter.Number(_nextNumberForLabel(label), ResultNumbering);
         var prefix = ResultExcludeLabel ? number : $"{label} {number}".Trim();
         var separator = ResultText.Length > 0 ? ResultSeparator : string.Empty;
         PreviewTextBlock.Text = $"{prefix}{separator}{ResultText}".Trim();

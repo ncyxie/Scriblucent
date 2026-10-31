@@ -1,6 +1,7 @@
 import type { NodeViewRenderer } from '@tiptap/core';
 import { DOMSerializer, type DOMOutputSpec, type Node as PMNode } from '@tiptap/pm/model';
 import type { ViewMutationRecord } from '@tiptap/pm/view';
+import { fontLineVariable } from './options';
 
 type Attributes = Record<string, string>;
 
@@ -56,4 +57,16 @@ export function patchingView(decorate?: Decorate): NodeViewRenderer {
   };
 }
 
-export const patchingBlockView = patchingView();
+const emptyFormats = new WeakMap<HTMLElement, unknown>();
+export const patchingBlockView = patchingView((node, element) => {
+  // Empty legacy paragraphs have typing formatting even though they contain no text run.
+  const empty = node.content.size === 0 ? node.attrs.emptyMarks as { type: string; attrs?: Record<string, string> }[] | null : null;
+  if (!empty && !emptyFormats.has(element) || emptyFormats.get(element) === empty) return;
+  if (empty) emptyFormats.set(element, empty); else emptyFormats.delete(element);
+  const style = empty?.find(mark => mark.type === 'textStyle')?.attrs;
+  element.style.fontFamily = style?.fontFamily ?? '';
+  element.style.fontSize = style?.fontSize ?? '';
+  element.style.fontWeight = empty?.some(mark => mark.type === 'bold') ? 'bold' : '';
+  element.style.fontStyle = empty?.some(mark => mark.type === 'italic') ? 'italic' : '';
+  element.style.lineHeight = style?.fontFamily ? `calc(var(--lh) * var(${fontLineVariable(style.fontFamily)}, var(--note-line)))` : '';
+});

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Windows;
 using Scriblucent.Services;
 using Scriblucent.Localization;
@@ -16,7 +16,7 @@ public partial class NoteEditorWindow
     public event Action? WorkspaceStateChanged;
     public string WorkspaceTitle => TitleTextBox.Text.Trim();
     public bool WorkspaceDirty => HasUnsavedChanges();
-    public bool WorkspaceAutoSaveEligible => !_isLoadingDocument && _activeAiGenerationCount == 0 && !_floatingImages.HasActiveGestures && HasContentChanged();
+    public bool WorkspaceAutoSaveEligible => !_isLoadingDocument && !_webEditorFailed && _activeAiGenerationCount == 0 && HasContentChanged();
 
     public FrameworkElement AttachToWorkspace(Window owner, Func<bool> save, Action close)
     {
@@ -36,8 +36,6 @@ public partial class NoteEditorWindow
         CommitWorkspaceEdits();
         var snapshot = EditorHosting.Clone(baseline);
         SaveToDocument(snapshot);
-        if (!UsesWebEditor && !_protectedWebContent)
-            snapshot.Images = _floatingImages.BuildSelfContainedAttachments().ToList();
         snapshot.SearchablePreview = null;
         return snapshot;
     }
@@ -69,40 +67,13 @@ public partial class NoteEditorWindow
     public void SetWorkspaceActive(bool active)
     {
         if (_workspaceActive == active) return;
-        if (!active && UsesWebEditor)
+        if (!active)
         {
             // The browser retains its document and undo state while unmounted. Unlike WPF,
             // it needs no mounted-flow snapshot: saving still flushes the exact current state.
             // Never block a tab change on a browser round trip, including an opening tab.
             _workspaceInactiveSnapshot = null;
             _workspaceCaptureFingerprint = null;
-        }
-        else if (!active)
-        {
-            if (!FlushWebEditor())
-            {
-                // Keep the live document, not an older retained snapshot, for the next save.
-                _workspaceInactiveSnapshot = null;
-                _workspaceCaptureFingerprint = null;
-                _workspaceActive = false;
-                _webEditor?.SetActive(false);
-                ReportWorkspaceSaveFailure();
-                return;
-            }
-            CommitWorkspaceEdits();
-            // Capture while still mounted. Autosave can persist this retained snapshot without
-            // asking an unloaded RichTextBox/wrap engine to measure its invisible document.
-            try
-            {
-                _workspaceInactiveSnapshot = HasContentChanged() ? CaptureWorkspaceDocument() : EditorHosting.Clone(_currentDocument!);
-            }
-            catch (System.IO.IOException error)
-            {
-                _workspaceInactiveSnapshot = null;
-                _workspaceCaptureFingerprint = null;
-                CrashLog.Append("WebEditorTabCapture", error);
-                ReportWorkspaceSaveFailure();
-            }
         }
         _workspaceActive = active;
         _webEditor?.SetActive(active);
