@@ -4,6 +4,10 @@ import type { Transaction } from '@tiptap/pm/state';
 import { AddMarkStep, AddNodeMarkStep, AttrStep, RemoveMarkStep, RemoveNodeMarkStep, ReplaceAroundStep } from '@tiptap/pm/transform';
 import { FormattingStep, sameStructure } from './paragraphs';
 
+declare module '@tiptap/core' {
+  interface Storage { formattingUndoSteps: { closeNext: boolean } }
+}
+
 const markOrAttr = (step: unknown) =>
   step instanceof AddMarkStep || step instanceof RemoveMarkStep || step instanceof AttrStep
   || step instanceof AddNodeMarkStep || step instanceof RemoveNodeMarkStep;

@@ -8,26 +8,24 @@ using Scriblucent.Services.WebEditor;
 namespace Scriblucent.Controls;
 
 /// <summary>
-/// One editor view made ahead of time, its page loaded, parked in a window off the screen.
-/// Making a view and loading its page takes about half a second (well over a second for the
-/// first, which starts the browser), so a note that takes the spare only loads its own text.
-/// A new spare is made when the app is idle again.
+/// One prepared editor, parked without taking focus. A foreground opening can reserve its
+/// in-flight initialization; the controller stays in its parking window until that finishes.
 /// </summary>
 internal static class WebEditorSpare
 {
     private static WebEditorParkingHost? _parking;
     private static Grid? _parkingRoot;
     private static WebEditorSurface? _spare;
-    private static bool _prepared;
+    private static bool _shutdown;
     private static DispatcherTimer? _timer;
 
-    internal static bool IsReady => _prepared && _spare?.IsReady == true;
+    internal static bool IsReady => _spare?.IsBrowserInitialized == true;
 
     /// <summary>Makes a spare once the app has been idle for <paramref name="delay"/>.</summary>
     internal static void Schedule(TimeSpan delay)
     {
-        if (_spare is not null || Application.Current?.Dispatcher is not { HasShutdownStarted: false } dispatcher) return;
-        _timer ??= new DispatcherTimer(DispatcherPriority.ApplicationIdle, dispatcher);
+        if (_shutdown || _spare is not null || Application.Current?.Dispatcher is not { HasShutdownStarted: false } dispatcher) return;
+        _timer ??= new DispatcherTimer(DispatcherPriority.Background, dispatcher);
         _timer.Stop();
         _timer.Interval = delay;
         _timer.Tick -= OnTick;
@@ -43,7 +41,7 @@ internal static class WebEditorSpare
 
     private static void Prepare()
     {
-        if (_spare is not null || !NoteEditorWindow.WebEditorRequested || !WebEditorHost.IsRuntimeAvailable()) return;
+        if (_shutdown || _spare is not null || !NoteEditorWindow.WebEditorRequested || !WebEditorHost.IsRuntimeAvailable()) return;
         // The first spare's one-time costs (starting the browser environment, making the parking
         // window) take a frame or so each, so each runs in an idle moment of its own.
         if (!WebEditorHost.IsEnvironmentStarted)
@@ -57,48 +55,75 @@ internal static class WebEditorSpare
             // The browser makes a view only inside a shown window. This one is a plain native
             // window, not an app Window: off the screen, a tool window that never takes the focus,
             // so Alt+Tab and the taskbar never list it.
-            _parking = new WebEditorParkingHost("Scriblucent editor spare", 800, 600);
-            _parkingRoot = _parking.Root;
+            EnsureParking();
             PrepareWhenIdle();
             return;
         }
         var spare = new WebEditorSurface();
         _parkingRoot!.Children.Add(spare);
         _spare = spare;
-        _prepared = false;
         _ = PrepareAsync(spare);
     }
 
-    /// <summary>The next step, a few frames later, so frames are drawn between the steps.</summary>
-    private static void PrepareWhenIdle() => Schedule(TimeSpan.FromMilliseconds(100));
+    /// <summary>Yield between preparation steps so input and rendering take precedence.</summary>
+    private static void PrepareWhenIdle() => Schedule(TimeSpan.Zero);
 
     private static async Task PrepareAsync(WebEditorSurface spare)
     {
         try
         {
             await spare.InitializeAsync(Colors.Transparent);
-            spare.SetActive(false);
-            _prepared = true;
+            // Keep the next-needed view warm. Low memory priority can discard its caches.
         }
         catch (Exception error)
         {
-            CrashLog.Append("WebEditorSpare", error);
+            if (!_shutdown && !spare.IsDisposed) CrashLog.Append("WebEditorSpare", error);
             if (ReferenceEquals(_spare, spare)) _spare = null;
-            _parkingRoot!.Children.Remove(spare);
+            ReleaseParking(spare);
+            spare.Dispose();
         }
     }
 
-    /// <summary>The ready spare, taken out of its parking window, or null when there is none
-    /// yet (the caller makes its own view). Another spare follows when the app is idle.</summary>
-    internal static WebEditorSurface? Take()
+    /// <summary>Reserve the spare or create an on-demand view. Its new owner awaits
+    /// InitializeAsync before calling ReleaseParking and attaching it to the visible editor.</summary>
+    internal static WebEditorSurface Take()
     {
-        // Page-ready precedes the initialization continuation. Reparenting before it finishes
-        // can let PrepareAsync put an already-active editor back into background mode.
-        if (!_prepared || _spare is not { IsReady: true } spare) return null;
+        if (_shutdown) throw new ObjectDisposedException(nameof(WebEditorSpare));
+        var spare = _spare;
         _spare = null;
-        _prepared = false;
-        _parkingRoot!.Children.Remove(spare);
-        spare.SetActive(true);
+        _timer?.Stop();
+        if (spare is null)
+        {
+            // An immediately superseded tab may never be loaded into the visible window.
+            // Every new controller initializes in a shown host, even when no spare is ready.
+            EnsureParking();
+            spare = new WebEditorSurface();
+            _parkingRoot!.Children.Add(spare);
+        }
+        if (spare.IsBrowserInitialized) ReleaseParking(spare);
         return spare;
+    }
+
+    private static void EnsureParking()
+    {
+        if (_parking is not null) return;
+        _parking = new WebEditorParkingHost("Scriblucent editor preparation", 800, 600);
+        _parkingRoot = _parking.Root;
+    }
+
+    internal static void ReleaseParking(WebEditorSurface surface)
+    {
+        if (ReferenceEquals(surface.Parent, _parkingRoot)) _parkingRoot?.Children.Remove(surface);
+    }
+
+    internal static void Shutdown()
+    {
+        _shutdown = true;
+        _timer?.Stop();
+        foreach (var surface in _parkingRoot?.Children.OfType<WebEditorSurface>().ToArray() ?? []) surface.Dispose();
+        _spare = null;
+        _parking?.Dispose();
+        _parking = null;
+        _parkingRoot = null;
     }
 }

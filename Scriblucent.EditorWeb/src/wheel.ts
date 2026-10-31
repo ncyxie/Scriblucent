@@ -24,6 +24,7 @@ export function smoothWheel(scroller: HTMLElement) {
   let lastFrame = 0;
   let stillFrames = 0;
   let layerTimer = 0;
+  let animationFrame = 0;
   const holdLayer = () => {
     clearTimeout(layerTimer);
     scroller.classList.add('wheel-scrolling');
@@ -34,6 +35,7 @@ export function smoothWheel(scroller: HTMLElement) {
   };
 
   const frame = (time: number) => {
+    if (!running) return;
     const dt = Math.min(200, Math.max(1000 / 240, lastFrame ? time - lastFrame : 1000 / 60));
     lastFrame = time;
     const step = (current: number, goal: number, size: number) => {
@@ -56,7 +58,7 @@ export function smoothWheel(scroller: HTMLElement) {
     const moved = Math.abs(scroller.scrollTop - fromY) >= 0.01 || Math.abs(scroller.scrollLeft - fromX) >= 0.01;
     stillFrames = moved ? 0 : stillFrames + 1;
     if (arrived || stillFrames >= 3) { running = false; lastFrame = 0; stillFrames = 0; releaseLayer(); return; }
-    requestAnimationFrame(frame);
+    animationFrame = requestAnimationFrame(frame);
   };
 
   // Anything else that scrolls (the keyboard, the caret, find, the scrollbar) moves the target.
@@ -89,7 +91,15 @@ export function smoothWheel(scroller: HTMLElement) {
       running = true;
       lastFrame = 0;
       holdLayer();
-      requestAnimationFrame(frame);
+      animationFrame = requestAnimationFrame(frame);
     }
   }, { passive: false });
+  return () => {
+    cancelAnimationFrame(animationFrame);
+    clearTimeout(layerTimer);
+    running = false; lastFrame = 0; stillFrames = 0;
+    target.x = target.y = 0;
+    scroller.scrollLeft = scroller.scrollTop = 0;
+    scroller.classList.remove('wheel-scrolling');
+  };
 }

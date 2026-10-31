@@ -280,7 +280,9 @@ public partial class EditorWorkspaceWindow : Window
         if (_activeSession is { } previous && Keyboard.FocusedElement is UIElement focused
             && previous.Content.IsAncestorOf(focused)) previous.FocusTarget = focused;
         _activeSession?.Editor.CommitWorkspaceEdits();
+        NoteEditorWindow.OpeningStage?.Invoke("previous bindings committed");
         _activeSession?.Editor.SetWorkspaceActive(false);
+        NoteEditorWindow.OpeningStage?.Invoke("previous session deactivated");
         if (_activeSession is { } leaving)
         {
             HostedEditorMotion.Settle(leaving.Content);
@@ -297,8 +299,10 @@ public partial class EditorWorkspaceWindow : Window
         var animateBody = animate && !WindowContentEnterHelper.IsEnterAnimating(this);
         if (animateBody) HostedEditorMotion.Prepare(state.Session.Content, firstEntrance);
         host.Content = state.HostedContent;
+        NoteEditorWindow.OpeningStage?.Invoke("hosted content attached");
         _activeSession = state.Session;
         state.Session.Editor.SetWorkspaceActive(true);
+        NoteEditorWindow.OpeningStage?.Invoke("session activated");
         if (_configuredPopups.Add(state.Session))
             Dispatcher.BeginInvoke(() => { if (!state.Session.IsDisposed) UiMotion.ConfigurePopupsForWindow(this); },
                 System.Windows.Threading.DispatcherPriority.Loaded);

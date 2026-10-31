@@ -69,7 +69,15 @@ public partial class NoteEditorWindow
     public void SetWorkspaceActive(bool active)
     {
         if (_workspaceActive == active) return;
-        if (!active)
+        if (!active && UsesWebEditor)
+        {
+            // The browser retains its document and undo state while unmounted. Unlike WPF,
+            // it needs no mounted-flow snapshot: saving still flushes the exact current state.
+            // Never block a tab change on a browser round trip, including an opening tab.
+            _workspaceInactiveSnapshot = null;
+            _workspaceCaptureFingerprint = null;
+        }
+        else if (!active)
         {
             if (!FlushWebEditor())
             {

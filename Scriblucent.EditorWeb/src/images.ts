@@ -8,6 +8,11 @@ import { noteOptions } from './options';
 
 const MediaOrigin = 'https://media.scriblucent/';
 const gestureLayouts = new WeakMap<Editor, ReturnType<typeof readPictureLayout>>();
+const gestureCancellations = new WeakMap<Editor, Set<() => void>>();
+export function resetPictureInteractions(editor: Editor) {
+  gestureCancellations.get(editor)?.forEach(cancel => cancel());
+  gestureLayouts.delete(editor);
+}
 const renderers = new WeakMap<Editor,Set<()=>void>>(), pendingRefresh = new WeakSet<Editor>();
 const actionPlacers = new WeakMap<HTMLElement,()=>void>();
 
@@ -339,6 +344,9 @@ function pictureView(editor: Editor, initial: PMNode, getPos: () => number | und
     }
   }
   let cancelGesture: (() => void) | null = null;
+  const cancelForLoad = () => cancelGesture?.();
+  if (!gestureCancellations.has(editor)) gestureCancellations.set(editor, new Set());
+  gestureCancellations.get(editor)!.add(cancelForLoad);
   if (!renderers.has(editor)) renderers.set(editor,new Set()); renderers.get(editor)!.add(render);
   function startGesture(event: PointerEvent, handle = '') {
     if (event.button !== 0 || event.target instanceof Element && event.target.closest('button')) return;
@@ -473,7 +481,7 @@ function pictureView(editor: Editor, initial: PMNode, getPos: () => number | und
     selectNode() { selected = true; render(); }, deselectNode() { selected = false; render(); },
     stopEvent: event => event.type.startsWith('pointer') || event.type === 'mousedown' || event.type === 'click',
     ignoreMutation: () => true,
-    destroy() { destroyed = true; cancelGesture?.(); cancelAnimationFrame(lightFrame); buttons.remove(); actionPlacers.delete(dom); observer.disconnect(); renderers.get(editor)?.delete(render); },
+    destroy() { destroyed = true; cancelGesture?.(); gestureCancellations.get(editor)?.delete(cancelForLoad); cancelAnimationFrame(lightFrame); buttons.remove(); actionPlacers.delete(dom); observer.disconnect(); renderers.get(editor)?.delete(render); },
   };
 }
 

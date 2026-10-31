@@ -341,7 +341,9 @@ namespace Scriblucent
 
         public NoteEditorWindow()
         {
+            OpeningStage?.Invoke("native constructor");
             InitializeComponent();
+            OpeningStage?.Invoke("native XAML ready");
             FontButton.ToolTipOpening += FontButton_ToolTipOpening;
             var groundedQuestionPlanner = new GroundedQuestionPlanner();
             _flashcardConversionService = new FlashcardConversionService(_aiBackend, groundedQuestionPlanner);
@@ -351,7 +353,9 @@ namespace Scriblucent
             // Note editors are hosted inside EditorWorkspaceWindow (never shown as their own
             // window). Do not attach ShellWindowChrome here — that would nest a second caption.
             InitializeEditorFormattingOptions();
+            OpeningStage?.Invoke("formatting choices ready");
             InitializeEditorUiPreferences();
+            OpeningStage?.Invoke("preferences ready");
             InitializeAutoSave();
             UpdateCounter();
             UpdateOnlineSearchAvailability();
@@ -359,44 +363,10 @@ namespace Scriblucent
             AttachEditorSettingsSource(DataContext as INotifyPropertyChanged);
             AiGenerationStateChanged += NoteEditorWindow_AiGenerationStateChanged;
             ApplyEditorTextLayout();
-            ApplyCurrentLineSpacingToDocument();
+            if (!WebEditorRequested) ApplyCurrentLineSpacingToDocument();
             UpdateEditorToolButtonStates();
-            // Spell check picks its dictionary from the effective Language - the editor's Content
-            // gets reparented into EditorWorkspaceWindow's tree (see that window's host.Content
-            // swap), so setting it on this Window instance wouldn't survive; set it directly on
-            // the RichTextBox instead.
-            ContentTextBox.Language = XmlLanguage.GetLanguage(CultureInfo.CurrentUICulture.IetfLanguageTag);
-            // The flow has its own language default. WPF's first input-language change
-            // can clear pending font formatting, so initialize it from the active keyboard.
-            // Saved language values on runs and spans continue to take precedence.
-            ContentTextBox.Document.Language = XmlLanguage.GetLanguage(
-                InputLanguageManager.Current.CurrentInputLanguage.IetfLanguageTag);
-            ContentTextBox.IsDocumentEnabled = true;
-            // IsDocumentEnabled also makes Hyperlinks raise RequestNavigate on click - always handle
-            // it ourselves so unknown schemes (scriblucent-note://) and default navigation cannot crash.
-            ContentTextBox.AddHandler(
-                Hyperlink.RequestNavigateEvent,
-                new System.Windows.Navigation.RequestNavigateEventHandler(ContentTextBox_HyperlinkRequestNavigate),
-                handledEventsToo: true);
-            ContentTextBox.CommandBindings.Add(new CommandBinding(ApplicationCommands.Copy, ContentTextBox_CopyExecuted, ContentTextBox_CopyCanExecute));
-            ContentTextBox.CommandBindings.Add(new CommandBinding(ApplicationCommands.Cut, ContentTextBox_CutExecuted, ContentTextBox_CutCanExecute));
-            ContentTextBox.AddHandler(
-                FrameworkElement.RequestBringIntoViewEvent,
-                new RequestBringIntoViewEventHandler(ContentTextBox_RequestBringIntoView),
-                handledEventsToo: true);
-            DataObject.AddPastingHandler(ContentTextBox, ContentTextBox_Pasting);
-            ContentTextBox.PreviewMouseDown += ContentTextBox_PreviewMouseDown;
-            ContentTextBox.PreviewKeyDown += ContentTextBox_HyperlinkHintPreviewKeyDown;
-            ContentTextBox.PreviewKeyUp += ContentTextBox_HyperlinkHintPreviewKeyUp;
-            ContentTextBox.AddHandler(CommandManager.PreviewExecutedEvent,
-                new ExecutedRoutedEventHandler(ContentTextBox_PreviewSelectionCommand), handledEventsToo: true);
-            // The static Cut/Copy/Paste menu is set via XAML; captured here so
-            // ContentTextBox_ContextMenuOpening can restore it after showing a dynamic
-            // spell-check suggestions menu for a right-click that landed on a misspelled word.
-            _defaultContentTextBoxContextMenu = ContentTextBox.ContextMenu;
-            InitializeTableEditing();
-            InitializeListEditing();
-            ContentTextBox.ContextMenuOpening += ContentTextBox_ContextMenuOpening;
+            InitializeListToolbar();
+            if (!WebEditorRequested) InitializeLegacyTextSurface();
             PreviewKeyDown += NoteEditorWindow_PreviewKeyDown;
             PreviewKeyUp += NoteEditorWindow_PreviewKeyUp;
             // RootGrid is reparented into EditorWorkspaceWindow; keep image shortcuts on the body
@@ -410,38 +380,9 @@ namespace Scriblucent
             AiFeatureGate.Changed += NoteEditorWindow_AiFeatureGateChanged;
             ApplyAiConvertVisibility();
 
-            _floatingImages.Attach(FloatingImageOverlay, ContentTextBox, EditorSurface);
-            _floatingImages.ImagesChanged += (_, _) =>
-            {
-                ApplyEditorEdgeSpacing();
-                MarkEditorContentChanged();
-                UpdateEditedIndicator();
-                _wrapLayout?.ScheduleApply();
-            };
-            // Live text reflow while an image is being dragged/resized (Word-style), throttled
-            // inside the engine; the gesture end re-runs through ImagesChanged above.
-            _floatingImages.ImagesGeometryChanging += (_, _) => _wrapLayout?.ScheduleApplyLive();
-
-            // Photo context-menu actions (the window owns the clipboard and the file dialog).
-            _floatingImages.CopyRequested += FloatingImages_CopyRequested;
-            _floatingImages.CutRequested += FloatingImages_CutRequested;
-            _floatingImages.ChangePictureRequested += FloatingImages_ChangePictureRequested;
-            _floatingImages.CaptionRequested += FloatingImages_CaptionRequested;
-            _floatingImages.PaintRequested += FloatingImages_PaintRequested;
-            _floatingImages.SelectionChanged += (_, _) =>
-            {
-                UpdateInsertCaptionAvailability();
-                if (_floatingImages.SelectedImageId is not null) UpdateFormattingToolbarState();
-                ScheduleSelectionChromeRefresh();
-            };
-            UpdateInsertCaptionAvailability();
-
-            // Square text wrap around floating images (paragraph lane margins, recomputed on
-            // text/size changes and cleared before any content serialization).
-            _wrapLayout = new NoteWrapLayoutEngine(ContentTextBox, EditorSurface, _floatingImages);
-
             // Subscribe to theme changes to update RichTextBox foreground
             ThemeManager.ThemeChanged += ThemeManager_ThemeChanged;
+            OpeningStage?.Invoke("native constructor ready");
         }
 
         private void InitializeEditorUiPreferences()
@@ -509,12 +450,38 @@ namespace Scriblucent
         {
             FontFamilyBox.Items.Clear();
             _fontFamilyItemsByName.Clear();
-            foreach (var fontName in GetOrBuildFontNames())
+            foreach (var fontName in PreferredFontFamilyOptions)
             {
                 var item = CreateEditorComboBoxItem(fontName);
                 FontFamilyBox.Items.Add(item);
                 _fontFamilyItemsByName[fontName] = item;
             }
+            FontFamilyBox.DropDownOpened += PopulateInstalledFontFamilies;
+        }
+
+        private void PopulateInstalledFontFamilies(object? sender, EventArgs e)
+        {
+            FontFamilyBox.DropDownOpened -= PopulateInstalledFontFamilies;
+            var syncing = _isSyncingFontSelectors;
+            _isSyncingFontSelectors = true;
+            try
+            {
+                var selected = FontFamilyBox.SelectedItem;
+                // Reuse the selected/preferred items; never replace the current selection.
+                var items = GetOrBuildFontNames().Select(name =>
+                    _fontFamilyItemsByName.TryGetValue(name, out var item) ? item : CreateEditorComboBoxItem(name)).ToList();
+                foreach (var existing in FontFamilyBox.Items.OfType<ComboBoxItem>())
+                    if (!items.Contains(existing)) items.Add(existing);
+                FontFamilyBox.Items.Clear();
+                _fontFamilyItemsByName.Clear();
+                foreach (var item in items)
+                {
+                    FontFamilyBox.Items.Add(item);
+                    _fontFamilyItemsByName[item.Content.ToString()!] = item;
+                }
+                FontFamilyBox.SelectedItem = selected;
+            }
+            finally { _isSyncingFontSelectors = syncing; }
         }
 
         private void PopulateFontSizeOptions()
@@ -675,6 +642,7 @@ namespace Scriblucent
         private void ApplyEditorTextLayout()
         {
             PostWebEditorOptions();
+            if ((UsesWebEditor && !_protectedWebContent) || (!_legacyTextSurfaceInitialized && WebEditorRequested)) return;
             ScheduleTableLayout();
             var scrollbars = ResolveEditorScrollbarSettings();
             var horizontalScrollEnabled = scrollbars.Horizontal && !_isWordWrapEnabled;
@@ -750,6 +718,7 @@ namespace Scriblucent
 
         private void AttachContentScrollViewer()
         {
+            if ((UsesWebEditor && !_protectedWebContent) || !_legacyTextSurfaceInitialized) return;
             if (_contentScrollViewer != null)
                 return;
 
@@ -1291,6 +1260,7 @@ namespace Scriblucent
             _isDisposed = true;
             _webOutputCancellation?.Cancel();
             Animations.MotionPolicy.Changed -= OnWebMotionChanged;
+            if (_webEditor is not null) WebEditorSpare.ReleaseParking(_webEditor);
             _webEditor?.Dispose();
             DropParkedSelection();
 
@@ -4585,6 +4555,7 @@ namespace Scriblucent
         // Load data FROM a NoteDocument
         public void LoadFromDocument(NoteDocument document)
         {
+            OpeningStage?.Invoke("native document load");
             // TextPointers from the previous flow survive replacement by tracking to its
             // boundaries; they no longer describe misspelled words in the loaded content.
             _spellCheckRequestVersion++;
@@ -4613,7 +4584,9 @@ namespace Scriblucent
                     // stay away across all of it - reset in the outer finally.
                     _floatingImages.SuppressMarkerSweep = true;
 
-                    if (TryBeginWebEditorLoad(document))
+                    var webDocument = TryBeginWebEditorLoad(document);
+                    if (!webDocument) InitializeLegacyTextSurface();
+                    if (webDocument)
                     {
                         // The page shows the note; the RichTextBox stays empty and hidden.
                     }
@@ -4663,7 +4636,7 @@ namespace Scriblucent
                     _isWordWrapEnabled = document.IsWordWrapEnabled ?? settings.IsEditorWordWrapEnabled;
                     if (document.IndentSize is double noteIndent && noteIndent > 0)
                         _indentSize = NormalizeIndentSize(noteIndent);
-                    ListEditor.NormalizeLegacy(resetHistory: false);
+                    if (!webDocument) ListEditor.NormalizeLegacy(resetHistory: false);
                     SyncIndentSizeSelectorFromPreference();
                     SetFontPanelOpen(
                         document.IsEditorFontPanelOpen ?? settings.IsEditorFontPanelOpen,
@@ -4701,14 +4674,14 @@ namespace Scriblucent
 
                     // Apply theme colors to the loaded content. Custom text colors stay as saved.
                     // A menu spacing step is brought onto the font's own line.
-                    ApplyRichTextBoxTheme();
+                    if (!webDocument) ApplyRichTextBoxTheme();
                     ApplyEditorTextLayout();
                     // The constructor gives the empty placeholder paragraph a line height
                     // using the XAML font size. A new note can use a different preferred font
                     // size, so that placeholder is not saved note formatting to sync from.
                     var isNewBlankNote = string.IsNullOrEmpty(document.Content)
                         && (document.Images is null || document.Images.Count == 0);
-                    if (isNewBlankNote || !TrySyncLineSpacingFromDocument())
+                    if (!webDocument && (isNewBlankNote || !TrySyncLineSpacingFromDocument()))
                         ApplyCurrentLineSpacingToDocument();
 
                     _floatingImages.MediaDirectory = MainViewModel.NotesMediaDirectory;
@@ -4725,6 +4698,7 @@ namespace Scriblucent
                     SyncFontSelectorsFromSelection();
                     MarkCurrentStateSaved();
                     StartPendingWebEditorLoad();
+                    OpeningStage?.Invoke("native document ready");
                 }
             }
             catch (Exception ex)
@@ -4745,7 +4719,7 @@ namespace Scriblucent
                 ApplyEditorEdgeSpacing();
                 ContentTextBox.IsUndoEnabled = false;
                 ContentTextBox.IsUndoEnabled = true;
-                ListEditor.ResetHistory();
+                _lists?.ResetHistory();
                 _isLoadingDocument = false;
                 _floatingImages.SuppressMarkerSweep = false;
                 UpdateEditedIndicator();
@@ -9460,6 +9434,7 @@ namespace Scriblucent
 
         private void UpdateFormattingToolbarState()
         {
+            if (!_legacyTextSurfaceInitialized && !UsesWebEditor) return;
             if (ListRemoveButton is null)
                 return;
             if (UsesWebEditor)

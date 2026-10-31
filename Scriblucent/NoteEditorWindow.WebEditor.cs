@@ -24,6 +24,8 @@ namespace Scriblucent;
 /// </summary>
 public partial class NoteEditorWindow
 {
+    // Verification tools may observe opening phases; normal use records nothing.
+    internal static Action<string>? OpeningStage { get; set; }
     private const int WebEditorFlushTimeoutMs = 1000;
     private WebEditorSurface? _webEditor;
     // A converted legacy note shown in the web editor stays stored as it was until it is edited.
@@ -35,6 +37,7 @@ public partial class NoteEditorWindow
     private bool _isFlushingWebEditor;
     private bool _isWebEditorLoading;
     private Task? _webEditorLoad;
+    private bool _webOptionsPending;
     // Started at the end of LoadFromDocument, once the note's font, size and wrap are applied.
     private JsonObject? _pendingWebDocument;
     private IReadOnlyList<NoteImageAttachment> _openingWebMedia = [];
@@ -103,6 +106,7 @@ public partial class NoteEditorWindow
         }
         if (_pendingWebDocument is not { } doc) return;
         _pendingWebDocument = null;
+        SyncWebLineSpacing(doc);
         _webEditorLoad = LoadWebEditorAsync(doc);
     }
 
@@ -110,12 +114,11 @@ public partial class NoteEditorWindow
     {
         if (_webEditor is not null) return;
         // The spare view has its page loaded already, so only the note's text is left to load.
-        _webEditor = WebEditorSpare.Take() ?? new WebEditorSurface();
+        _webEditor = WebEditorSpare.Take();
         _webEditor.SetBackground(WebEditorBackground());
         // Inside the rounded editor border: the view is a window and cannot be clipped to the
         // corners, so it stays clear of them. The page's padding restores the text inset.
         _webEditor.Margin = new Thickness(WebEditorInset);
-        WebEditorSpare.Schedule(TimeSpan.FromSeconds(2));
         _webEditor.DocumentChanged += OnWebEditorChanged;
         _webEditor.SnapshotAccepted += snapshot => OnWebEditorChanged(snapshot.Version);
         _webEditor.CountsReceived += (words, characters, lines) =>
@@ -131,7 +134,7 @@ public partial class NoteEditorWindow
         _webEditor.PicturesDropped += OnWebPicturesDropped;
         // The caret, wheel and scrollbar animations follow the motion setting as it changes.
         Animations.MotionPolicy.Changed += OnWebMotionChanged;
-        EditorSurface.Children.Add(_webEditor);
+        if (_webEditor.Parent is null) EditorSurface.Children.Add(_webEditor);
         foreach (var layer in EditorSurface.Children.OfType<UIElement>().Where(child => !ReferenceEquals(child, _webEditor)))
             layer.Visibility = Visibility.Collapsed;
         EditorMirrorVerticalScrollBar.Visibility = Visibility.Collapsed;
@@ -156,35 +159,51 @@ public partial class NoteEditorWindow
         try
         {
             await surface.InitializeAsync(WebEditorBackground());
+            if (_isDisposed) return;
+            surface.SetBackground(WebEditorBackground());
+            WebEditorSpare.ReleaseParking(surface);
+            if (surface.Parent is null) EditorSurface.Children.Add(surface);
+            surface.SetActive(_workspaceActive || _workspaceOwner is null);
+            OpeningStage?.Invoke("browser initialized and attached");
             surface.RetainMedia(doc);
             var media = _openingWebMedia;
             if (media.Count > 0) await Task.Run(() => ScribDocImages.Materialize(doc, media, WebEditorHost.MediaDirectory));
             var positions = _webDocumentWasLegacy ? new JsonArray((_currentDocument?.Images ?? []).Where(i => i.WrapMode != NoteImageWrapMode.Inline)
                 .Select(i => (JsonNode)new JsonObject { ["id"] = i.Id.ToString(), ["x"] = i.Left, ["y"] = i.Top }).ToArray()) : null;
-            _webContentBaseline = (await surface.LoadAsync(doc, WebEditorOptions(), positions)).Content;
+            var options = WebEditorOptions();
+            _webOptionsPending = false;
+            _webContentBaseline = (await surface.LoadAsync(doc, options, positions)).Content;
+            OpeningStage?.Invoke("document baseline accepted");
         }
         catch (Exception error)
         {
-            CrashLog.Append("WebEditorLoad", error);
-            ShowWebEditorFallback(doc);
+            if (!_isDisposed)
+            {
+                CrashLog.Append("WebEditorLoad", error);
+                WebEditorSpare.ReleaseParking(surface);
+                surface.Dispose();
+                ShowWebEditorFallback(doc);
+            }
         }
         finally
         {
             _isWebEditorLoading = false;
         }
-        SyncWebLineSpacing();
+        if (_isDisposed) return;
+        if (_webOptionsPending) PostWebEditorOptions();
         if (GetEditorSnapshot() == openingFields) MarkCurrentStateSaved();
         else UpdateEditedIndicator();
         OnWebEditorChanged(surface.Version);
         if (!_protectedWebContent && (_workspaceActive || _workspaceOwner is null))
             surface.Focus();
+        OpeningStage?.Invoke("editor interactive");
+        WebEditorSpare.Schedule(TimeSpan.Zero);
     }
 
     /// <summary>The note's line spacing is that of its first paragraph with one (as
     /// TrySyncLineSpacingFromDocument reads it); a note without any keeps the preference.</summary>
-    private void SyncWebLineSpacing()
+    private void SyncWebLineSpacing(JsonObject doc)
     {
-        var doc = ScribDoc.Parse(_webEditor?.Mirror?.Content);
         double? found = null;
         void Visit(JsonNode? node)
         {
@@ -200,7 +219,6 @@ public partial class NoteEditorWindow
         if (found is not { } multiplier) return;
         _lineSpacingMultiplier = NormalizeLineSpacingMultiplier(multiplier);
         SyncLineSpacingSelectorFromPreference();
-        PostWebEditorOptions();
     }
 
     /// <summary>The browser could not start: the note is shown read-only in the RichTextBox
@@ -209,6 +227,7 @@ public partial class NoteEditorWindow
     private void ShowWebEditorFallback(JsonObject doc)
     {
         _protectedWebContent = true;
+        InitializeLegacyTextSurface();
         if (_webEditor is not null) _webEditor.Visibility = Visibility.Collapsed;
         var flow = ScribDocFlowBuilder.BuildPortable(doc, WebEditorHost.MediaDirectory, ContentTextBox.FontFamily, ContentTextBox.FontSize, _lineSpacingMultiplier, _indentSize);
         using (var stream = new MemoryStream())
@@ -222,6 +241,7 @@ public partial class NoteEditorWindow
         }
         ContentTextBox.IsReadOnly = true;
         ContentTextBox.Visibility = Visibility.Visible;
+        ApplyEditorTextLayout();
         FormattingToolbarRow.IsEnabled = StructureToolbarRow.IsEnabled = false;
         FontToolsGroup.IsEnabled = TextToolsGroup.IsEnabled = SpacingToolsGroup.IsEnabled = false;
         ListCreationToolsGroup.IsEnabled = IndentStepToolsGroup.IsEnabled = false;
@@ -356,7 +376,17 @@ public partial class NoteEditorWindow
 
     private void PostWebEditorOptions()
     {
-        if (_webEditor is null) return;
+        if (_webEditor is null || _protectedWebContent || _webEditor.IsDisposed)
+        {
+            _webOptionsPending = false;
+            return;
+        }
+        if (_isLoadingDocument || _isWebEditorLoading)
+        {
+            _webOptionsPending = true;
+            return;
+        }
+        _webOptionsPending = false;
         _webEditor.SetBackground(WebEditorBackground());
         _webEditor.Post(new JsonObject { ["type"] = "options", ["options"] = WebEditorOptions() });
     }

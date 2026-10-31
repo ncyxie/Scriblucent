@@ -138,6 +138,7 @@ public partial class App : Application
         void OnFirstContentRendered(object? sender, EventArgs args)
         {
             window.ContentRendered -= OnFirstContentRendered;
+            Scriblucent.Controls.WebEditorSpare.Schedule(TimeSpan.Zero);
             if (migration == LegacyMigrationResult.Conflict && !settings.LegacyMigrationConflictAcknowledged)
             {
                 ModernMessageBox.Show(LocalizationService.GetString("LegacyMigrationConflict"), "Scriblucent",
@@ -146,8 +147,6 @@ public partial class App : Application
                 AppSettingsService.Save(settings);
             }
             window.ProcessLaunchImports(_launchImports);
-            // The first note then opens without waiting for the browser to start.
-            Scriblucent.Controls.WebEditorSpare.Schedule(TimeSpan.FromSeconds(2));
         }
         window.Show();
 
@@ -269,6 +268,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        Scriblucent.Controls.WebEditorSpare.Shutdown();
         Updates?.Dispose();
         if (_instance?.IsOwner != true || !_settingsInitialized)
         {

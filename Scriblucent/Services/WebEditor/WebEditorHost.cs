@@ -30,9 +30,19 @@ internal static class WebEditorHost
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Scriblucent", "WebView2");
 
     /// <summary>Created once and reused; starting it early hides the browser's startup cost.</summary>
-    internal static Task<CoreWebView2Environment> EnvironmentAsync() => _environment ??= CreateEnvironmentAsync();
+    internal static Task<CoreWebView2Environment> EnvironmentAsync()
+    {
+        if (_environment is { IsFaulted: true } or { IsCanceled: true }) _environment = null;
+        return _environment ??= CreateEnvironmentAsync();
+    }
 
-    internal static void Warm() => _ = EnvironmentAsync();
+    internal static void Warm() => _ = WarmEnvironmentAsync();
+
+    private static async Task WarmEnvironmentAsync()
+    {
+        try { await EnvironmentAsync(); }
+        catch (Exception error) { CrashLog.Append("WebEditorEnvironment", error); }
+    }
 
     internal static bool IsEnvironmentStarted => _environment is not null;
 

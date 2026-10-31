@@ -1,6 +1,7 @@
 // Opt-in measurements for the MotionAudit probes: frame intervals, long tasks and the browser's
 // own input-to-next-paint durations (Event Timing). Nothing runs until start() is called.
 interface PerfReport {
+  marks: { name: string; time: number }[];
   frames: number[];
   longTasks: number[];
   events: { name: string; duration: number; delay: number }[];
@@ -8,7 +9,7 @@ interface PerfReport {
 }
 
 let recording = false;
-let report: PerfReport = { frames: [], longTasks: [], events: [], scrollResponse: [] };
+let report: PerfReport = { marks: [], frames: [], longTasks: [], events: [], scrollResponse: [] };
 let last = 0;
 let observers: PerformanceObserver[] = [];
 let wheelAt = 0;
@@ -21,8 +22,9 @@ function frame(time: number) {
 }
 
 export const perf = {
+  mark(name: string) { if (recording) report.marks.push({ name, time: performance.timeOrigin + performance.now() }); },
   start() {
-    report = { frames: [], longTasks: [], events: [], scrollResponse: [] };
+    report = { marks: [], frames: [], longTasks: [], events: [], scrollResponse: [] };
     recording = true;
     last = 0;
     requestAnimationFrame(frame);

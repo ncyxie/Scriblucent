@@ -23,10 +23,11 @@ import { ImageSlot, clipboardText, countDocument } from './text';
 import { clearCellSelection, pasteGrid, tableClipboard, tableCommand, targetTableContext, toggleTableBold } from './tables';
 import { prepareOutput, type OutputPage } from './output';
 import { selectionFragment, fragmentSlice, parseClipboardHtml } from './clipboard';
+import { loadDocument } from './documentLoad';
 
 // Messages to and from the host (Scriblucent/Controls/WebEditorSurface.cs).
 type HostMessage =
-  | { type: 'load'; id: number; doc: JSONContent; options: EditorOptions; picturePositions?: { id:string; x:number; y:number }[] }
+  | { type: 'load'; id: number; documentGeneration?: number; doc: JSONContent; options: EditorOptions; picturePositions?: { id:string; x:number; y:number }[] }
   | { type: 'flush'; id: number }
   | { type: 'copySelection'; id: number }
   | { type: 'parseClipboardHtml'; id: number; html:string }
@@ -48,7 +49,8 @@ interface WebView {
 }
 
 const webview = (window as unknown as { chrome?: { webview?: WebView } }).chrome?.webview;
-const post = (message: Record<string, unknown>) => webview?.postMessage(message);
+let documentGeneration = 0;
+const post = (message: Record<string, unknown>) => webview?.postMessage({ ...message, documentGeneration });
 onImageAction(post);
 
 const IdleSnapshotMs = 400;
@@ -65,7 +67,24 @@ let changePosted = false;
 let idleTimer = 0;
 let counterTimer = 0;
 let lastSelectionState = '';
-let selectionQueued = false;
+let selectionFrame = 0;
+let loading = false;
+let editableAfterLoad = true;
+let cancelLoadFrame = () => {};
+
+/** A hidden tab must finish loading/saving without waiting for a paint it cannot receive. */
+function afterLayout(action: () => void) {
+  let frame = 0;
+  const cancel = () => { cancelAnimationFrame(frame); document.removeEventListener('visibilitychange', hidden); };
+  const run = () => { cancel(); action(); };
+  const hidden = () => { if (document.visibilityState === 'hidden') run(); };
+  if (document.visibilityState === 'hidden') action();
+  else {
+    document.addEventListener('visibilitychange', hidden);
+    frame = requestAnimationFrame(run);
+  }
+  return cancel;
+}
 
 function createEditor(doc: JSONContent | undefined): Editor {
   return new Editor({
@@ -90,7 +109,7 @@ function createEditor(doc: JSONContent | undefined): Editor {
         if (moved || !data) return false;
         if (data.files.length) {
           const at = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos ?? view.state.selection.from;
-          webview?.postMessageWithAdditionalObjects({ type: 'dropPhotos', at }, data.files); return true;
+          webview?.postMessageWithAdditionalObjects({ type: 'dropPhotos', at, documentGeneration }, data.files); return true;
         }
         if (!noteOptions.pasteTextOnly || !data.types.includes('text/html')) return false;
         const at = view.posAtCoords({ left: (event as DragEvent).clientX, top: (event as DragEvent).clientY });
@@ -102,12 +121,12 @@ function createEditor(doc: JSONContent | undefined): Editor {
     extensions: noteExtensions(),
     onTransaction: ({ transaction }) => {
       if (transaction.docChanged) for (const [id, bookmark] of insertionBookmarks) insertionBookmarks.set(id, bookmark.map(transaction.mapping));
-      if (transaction.docChanged && !transaction.getMeta('noteLoad')) documentChanged();
+      if (!loading && transaction.docChanged && !transaction.getMeta('noteLoad')) documentChanged();
       if (transaction.docChanged) refreshFindHighlights(editor);
       queueSelectionState();
     },
     onBlur: () => {
-      if (reportedVersion !== version) sendSnapshot();
+      if (!loading && reportedVersion !== version) sendSnapshot();
     },
   });
 }
@@ -124,9 +143,11 @@ function documentChanged() {
   version++;
   if (!changePosted) {
     changePosted = true;
+    const generation = documentGeneration;
     // One report per task (a paste or command is many transactions). Not per frame: a hidden
     // tab gets no frames, and the app must still hear about its last keystroke.
     queueMicrotask(() => {
+      if (generation !== documentGeneration) return;
       changePosted = false;
       post({ type: 'changed', version });
     });
@@ -152,10 +173,9 @@ function sendSnapshot(replyTo?: number) {
 }
 
 function queueSelectionState() {
-  if (selectionQueued) return;
-  selectionQueued = true;
-  requestAnimationFrame(() => {
-    selectionQueued = false;
+  if (loading || selectionFrame) return;
+  selectionFrame = requestAnimationFrame(() => {
+    selectionFrame = 0;
     const state = toolbarState(editor);
     const serialized = JSON.stringify(state);
     if (serialized === lastSelectionState) return;
@@ -181,7 +201,7 @@ function applyOptions(options: EditorOptions) {
   document.body.classList.toggle('reduced-motion', noteOptions.reducedMotion === true);
   document.body.classList.toggle('no-pointer-light', !noteOptions.pointerLight);
   scrollbars.refresh();
-  if (editor) {
+  if (editor && !loading) {
     refreshPictures(editor);
     scheduleCounts();
     refreshListLayout();
@@ -314,34 +334,57 @@ webview?.addEventListener('message', event => {
   const message = event.data as HostMessage;
   try {
   switch (message.type) {
-    case 'load':
-      validatedDocument(editor.schema, message.doc);
-      // A fresh editor per document: a clean undo history and version baseline.
-      editor?.destroy();
+    case 'load': {
+      perf.mark('load received');
+      const generation = documentGeneration = message.documentGeneration ?? documentGeneration + 1;
+      if (!loading) editableAfterLoad = editor.isEditable;
+      loading = true;
+      editor.setEditable(false, false);
+      cancelLoadFrame();
+      clearTimeout(idleTimer); clearTimeout(counterTimer); cancelAnimationFrame(selectionFrame);
+      selectionFrame = 0; changePosted = false;
       insertionBookmarks.clear();
+      loadDocument(editor, message.doc);
+      perf.mark('document state installed');
       applyOptions(message.options);
-      clearFind();
-      editor = createEditor(message.doc);
+      resetScroll();
       normalizeLoadedLists();
-      resetSpelling(editor, noteOptions.spellCheck);
+      perf.mark('options and normalization applied');
       version = 0;
+      reportedVersion = -1;
       lastSelectionState = '';
+      const finish = () => {
+        if (generation !== documentGeneration || editor.isDestroyed) return;
+        try {
+          if (message.picturePositions?.length) {
+            anchorLegacyPictures(editor, message.picturePositions);
+            refreshImageWrap(editor.view, true);
+          }
+          perf.mark('wrap positioned');
+          editor.view.dom.style.visibility = '';
+          editor.setEditable(editableAfterLoad, false);
+          loading = false;
+          sendSnapshot(message.id);
+          perf.mark('snapshot sent');
+          queueSelectionState();
+          scheduleCounts();
+          cancelLoadFrame = afterLayout(() => {
+            if (generation !== documentGeneration || editor.isDestroyed) return;
+            perf.mark(document.visibilityState === 'hidden' ? 'hidden document ready' : 'first presented frame');
+            resetSpelling(editor, noteOptions.spellCheck);
+          });
+        } catch (error) { editor.setEditable(editableAfterLoad, false); loading = false; post({ type:'invalid', replyTo:message.id, error:String(error) }); }
+      };
       if (message.picturePositions?.length) {
-        const loaded = editor;
-        loaded.view.dom.style.visibility = 'hidden';
-        requestAnimationFrame(() => requestAnimationFrame(() => {
-          if (editor !== loaded || loaded.isDestroyed) return;
-          try { anchorLegacyPictures(loaded,message.picturePositions!); loaded.view.dom.style.visibility = ''; sendSnapshot(message.id); }
-          catch (error) { post({ type:'invalid', replyTo:message.id, error:String(error) }); }
-        }));
-      } else sendSnapshot(message.id);
-      scheduleCounts();
-      queueSelectionState();
+        editor.view.dom.style.visibility = 'hidden';
+        cancelLoadFrame = afterLayout(finish);
+      } else finish();
       break;
+    }
     case 'flush':
       if (editor.view.dom.querySelector('.note-picture')) {
         const current=editor;
-        requestAnimationFrame(()=> { if (editor===current && !current.isDestroyed) { refreshImageWrap(current.view,true); sendSnapshot(message.id); } });
+        afterLayout(()=> { if (editor===current && !current.isDestroyed) { refreshImageWrap(current.view,true); sendSnapshot(message.id); } });
       } else sendSnapshot(message.id);
       break;
     case 'parseClipboardHtml':
@@ -406,6 +449,7 @@ webview?.addEventListener('message', event => {
       break;
   }
   } catch (error) {
+    if (message.type === 'load') { editor.setEditable(editableAfterLoad, false); loading = false; }
     post({ type: 'invalid', error: String(error), ...('id' in message ? { replyTo: message.id } : {}) });
   }
 });
@@ -461,7 +505,7 @@ document.addEventListener('click', event => {
 onFontLineRequest(families => post({ type: 'fontLines', families }));
 onSpellRequest(post);
 const scroller = document.getElementById('editor')!;
-smoothWheel(scroller);
+const resetScroll = smoothWheel(scroller);
 // The page keeps its active element when the app takes the focus, so both must say so.
 const scrollbars = noteScrollbars(scroller, () => document.hasFocus() && !!editor?.view.hasFocus());
 onSlashLink(() => post({ type: 'slashLink' }));

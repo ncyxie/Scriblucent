@@ -18,7 +18,7 @@ public partial class NoteEditorWindow
     private TextMarkerStyle _lastNumberStyle = TextMarkerStyle.Decimal;
     private EditorLists ListEditor => _lists ??= new EditorLists(ContentTextBox, () => _indentSize);
 
-    private void InitializeListEditing()
+    private void InitializeListToolbar()
     {
         FontPanel.Loaded += (_, _) =>
         {
@@ -30,6 +30,10 @@ public partial class NoteEditorWindow
             MaterializeSelectionForAction();
             UpdateNumberingMenuState();
         };
+    }
+
+    private void InitializeListEditing()
+    {
         ListEditor.BeforeChange = () => WpfNonUndoChange.Run(ContentTextBox,
             () => { SuspendEditorEdgeSpacing(); _wrapLayout?.Clear(); });
         ListEditor.AfterChange = () => WpfNonUndoChange.Run(ContentTextBox, () =>

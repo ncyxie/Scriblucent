@@ -181,6 +181,7 @@ public partial class NoteEditorWindow
 
     private void ScheduleTableLayout()
     {
+        if ((UsesWebEditor && !_protectedWebContent) || !_legacyTextSurfaceInitialized) return;
         if (_isDisposed || _isSerializingEditorContent || _resizeTable is not null
             || _tableLayoutOperation is { Status: DispatcherOperationStatus.Pending }) return;
         _tableLayoutOperation = Dispatcher.InvokeAsync(() =>

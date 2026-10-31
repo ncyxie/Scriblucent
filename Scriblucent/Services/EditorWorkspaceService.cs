@@ -122,10 +122,14 @@ public sealed class EditorWorkspaceService
 
     public void OpenNote(NoteCardViewModel note)
     {
+        NoteEditorWindow.OpeningStage?.Invoke("workspace opening");
         if (note.Document.Id == Guid.Empty) note.Document.Id = Guid.NewGuid();
         var window = EnsureWindow();
+        NoteEditorWindow.OpeningStage?.Invoke("workspace shell ready");
         window.OpenOrFocusNote(note, ViewModel);
+        NoteEditorWindow.OpeningStage?.Invoke("workspace session ready");
         Present(window);
+        NoteEditorWindow.OpeningStage?.Invoke("workspace presented");
     }
 
     public void OpenFlashcards(FlashcardSetDocument document, bool draft = false)

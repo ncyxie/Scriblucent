@@ -66,6 +66,8 @@ internal sealed class WebEditorSurface : Grid, IDisposable
     internal WebEditorSnapshot? Mirror { get; private set; }
 
     internal bool IsReady => !_disposed && _ready?.Task.IsCompletedSuccessfully == true;
+    internal bool IsBrowserInitialized => !_disposed && _initialization?.IsCompletedSuccessfully == true;
+    internal bool IsDisposed => _disposed;
 
     /// <summary>The browser behind the surface, for probes and diagnostics.</summary>
     internal CoreWebView2? Core => _disposed ? null : _view.CoreWebView2;
@@ -136,12 +138,15 @@ internal sealed class WebEditorSurface : Grid, IDisposable
     /// <summary>A background tab's view gives back memory; the active one runs normally.</summary>
     internal void SetActive(bool active)
     {
+        if (_disposed) return;
         if (_view.CoreWebView2 is { } core)
             core.MemoryUsageTargetLevel = active ? CoreWebView2MemoryUsageTargetLevel.Normal : CoreWebView2MemoryUsageTargetLevel.Low;
     }
 
     internal void SetBackground(Color background)
-        => _view.DefaultBackgroundColor = System.Drawing.Color.FromArgb(background.A, background.R, background.G, background.B);
+    {
+        if (!_disposed) _view.DefaultBackgroundColor = System.Drawing.Color.FromArgb(background.A, background.R, background.G, background.B);
+    }
 
     /// <summary>Replaces the page's document; the load is the new clean baseline.</summary>
     internal async Task<WebEditorSnapshot> LoadAsync(JsonObject doc, JsonObject options, JsonArray? picturePositions = null)
@@ -190,21 +195,27 @@ internal sealed class WebEditorSurface : Grid, IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed,this);
         var id = ++_nextRequest;
+        var generation = DocumentGeneration;
         var reply = new TaskCompletionSource<JsonObject>(TaskCreationOptions.RunContinuationsAsynchronously);
         _pending[id] = reply;
         payload["type"] = type;
         payload["id"] = id;
+        payload["documentGeneration"] = generation;
         try
         {
+            NoteEditorWindow.OpeningStage?.Invoke($"{type} request sent");
             Post(payload);
-            return await reply.Task.WaitAsync(TimeSpan.FromMilliseconds(timeoutMs));
+            var message = await reply.Task.WaitAsync(TimeSpan.FromMilliseconds(timeoutMs));
+            NoteEditorWindow.OpeningStage?.Invoke($"{type} reply continuation");
+            if (generation != DocumentGeneration) throw new OperationCanceledException("The editor document changed during the request.");
+            return message;
         }
         finally { _pending.Remove(id); }
     }
 
     private void OnWebMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
-        if (!WebEditorHost.IsEditorPage(e.Source)) return;
+        if (_disposed || !WebEditorHost.IsEditorPage(e.Source)) return;
         JsonObject message;
         try
         {
@@ -218,9 +229,13 @@ internal sealed class WebEditorSurface : Grid, IDisposable
 
         if (ScribDoc.Integer(message["replyTo"]) is { } id && _pending.Remove(id, out var reply))
         {
+            NoteEditorWindow.OpeningStage?.Invoke("browser reply received");
             reply.TrySetResult(message);
             return;
         }
+
+        if (ScribDoc.Text(message["type"]) != "ready" && ScribDoc.Integer(message["documentGeneration"]) is { } documentGeneration
+            && documentGeneration != DocumentGeneration) return;
 
         switch (ScribDoc.Text(message["type"]))
         {
@@ -267,15 +282,21 @@ internal sealed class WebEditorSurface : Grid, IDisposable
     /// for the page (Ctrl+S flushes the document first) would otherwise wait for nothing and save
     /// the previous snapshot.
     /// </summary>
-    private void AfterMessage(Action action) => Dispatcher.BeginInvoke(action, System.Windows.Threading.DispatcherPriority.Input);
+    private void AfterMessage(Action action)
+    {
+        var generation = DocumentGeneration;
+        Dispatcher.BeginInvoke(() => { if (!_disposed && generation == DocumentGeneration) action(); }, System.Windows.Threading.DispatcherPriority.Input);
+    }
 
     private void Accept(JsonObject snapshot)
     {
+        NoteEditorWindow.OpeningStage?.Invoke("snapshot processing");
         if (snapshot["doc"] is not JsonObject doc) return;
         RetainMedia(doc);
         var version = (long)(ScribDoc.Number(snapshot["version"]) ?? 0);
         Version = Math.Max(Version, version);
         Mirror = new WebEditorSnapshot(version, ScribDoc.Serialize(doc), ScribDocText.Plain(doc), ScribDocText.Ai(doc), snapshot["pictureLayout"] as JsonArray);
         SnapshotAccepted?.Invoke(Mirror);
+        NoteEditorWindow.OpeningStage?.Invoke("snapshot processed");
     }
 }
