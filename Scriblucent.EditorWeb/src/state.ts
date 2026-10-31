@@ -1,7 +1,7 @@
 import type { Editor } from '@tiptap/core';
 import type { Mark } from '@tiptap/pm/model';
 import { redoDepth, undoDepth } from '@tiptap/pm/history';
-import { imageState } from './images';
+import { imageState } from './pictures';
 import { listState } from './lists';
 import { blockTypeOf } from './styles';
 import { effectiveBold, tableState } from './tables';

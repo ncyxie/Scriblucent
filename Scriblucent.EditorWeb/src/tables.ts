@@ -7,6 +7,7 @@ import type { EditorView, NodeView, ViewMutationRecord } from '@tiptap/pm/view';
 import { FormattingStep, sameStructure } from './paragraphs';
 import { withFreshListIds } from './lists';
 import { noteOptions } from './options';
+import type { TableAction } from './protocol';
 
 export const DefaultColumnWidth = 160;
 export const MinimumColumnWidth = 40;
@@ -251,7 +252,7 @@ function setWidths(editor: Editor, ref: TableRef, widths: number[]): boolean {
 }
 
 /** Commands use the active row/column as the old menu did; only explicit cell actions use a range. */
-export function tableCommand(editor: Editor, name: string, args: Record<string, unknown> = {}): boolean {
+export function tableCommand(editor: Editor, name: TableAction, args: Record<string, unknown> = {}): boolean {
   if (name === 'insert') return insertTable(editor, Math.min(8, Number(args.rows) || 3), Math.min(8, Number(args.columns) || 3));
   if (name === 'pasteTable') {
     const grid = args.grid as string[][];

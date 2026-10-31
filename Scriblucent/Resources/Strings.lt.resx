@@ -1550,4 +1550,7 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="ExportRecoveryCopy" xml:space="preserve"><value>Eksportuoti atkūrimo kopiją</value></data>
   <data name="WebEditorUnresponsive" xml:space="preserve"><value>Užrašų rengyklė neatsako. Galite bandyti dar kartą arba eksportuoti paskutinį patvirtintą turinį.</value></data>
   <data name="RetryEditorAction" xml:space="preserve"><value>Bandyti dar kartą</value></data>
+  <data name="SimplifyNoteAction" xml:space="preserve"><value>Atidaryti supaprastinus formatavimą</value></data>
+  <data name="WebEditorLegacySimplifiable" xml:space="preserve"><value>Dalies šio užrašo formatavimo šioje versijoje redaguoti negalima, todėl jis rodomas tik skaitymui. Atidarykite jį supaprastinus formatavimą, kad galėtumėte redaguoti. Visas tekstas išliks, o pakeitus užrašą originalas liks jo redagavimo istorijoje.</value></data>
+  <data name="WebEditorSimplifyFailed" xml:space="preserve"><value>Šio užrašo nepavyko supaprastinti neprarandant teksto. Išsaugotas turinys nepakeistas.</value></data>
 </root>

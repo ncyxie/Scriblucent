@@ -114,7 +114,7 @@ internal static partial class Program
                 $"Counter is wrong: {counter}. Document: {Doc().ToJsonString()}");
             var aiText = (string)Call("GetEditorAiText")!;
             Require(aiText == "First words here\nSecond line", $"AI text is wrong: '{aiText}'.");
-            var export = (string)Call("GetContentTextForFileExport")!;
+            var export = (string)Call("ExportText")!;
             Require(export == "First words here\r\nSecond line", $"Text export is wrong: '{export}'.");
             Pass("counter, AI text and text export");
 

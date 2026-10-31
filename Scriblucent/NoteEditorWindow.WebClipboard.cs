@@ -22,7 +22,7 @@ public partial class NoteEditorWindow
         if (WebStateFlag("inTable") && ScribDoc.Flag(_webToolbarState?["table"]?["rectangular"]) == true
             && NoteTableData.TryReadGrid(clipboard, out var grid))
         {
-            _webEditor.Command("pasteGrid", new JsonObject { ["grid"] = JsonSerializerGrid(grid) });
+            _webEditor.Command(EditorCommand.PasteGrid, new JsonObject { ["grid"] = JsonSerializerGrid(grid) });
             return;
         }
         if ((mode ?? AppSettingsService.Load().DefaultPasteMode) == EditorPasteMode.KeepFormatting
@@ -46,7 +46,7 @@ public partial class NoteEditorWindow
         }
         var text = data.GetData(DataFormats.UnicodeText) as string ?? data.GetData(DataFormats.Text) as string;
         if (!string.IsNullOrEmpty(text))
-            _webEditor.Command("paste", new JsonObject { ["text"] = text });
+            _webEditor.Command(EditorCommand.Paste, new JsonObject { ["text"] = text });
     }
 
     /// <summary>Copy and cut from the context menu. The page cannot write the clipboard for a
@@ -58,7 +58,7 @@ public partial class NoteEditorWindow
         var generation = surface.DocumentGeneration;
         try
         {
-            var reply = await surface.RequestAsync("copySelection", new JsonObject());
+            var reply = await surface.RequestAsync(HostMessage.CopySelection, new JsonObject());
             if (!ReferenceEquals(_webEditor, surface) || generation != surface.DocumentGeneration) return;
             if (ScribDoc.Text(reply["image"]?["mediaId"]) is { } imageId) { await WebPictureActionAsync(cut ? "cut" : "copy", imageId); return; }
             var text = ScribDoc.Text(reply["text"]) ?? string.Empty;
@@ -90,7 +90,7 @@ public partial class NoteEditorWindow
                 CrashLog.Append("WebEditorCopy", error);
                 return;
             }
-            if (cut) SendWebEditorCommand("cutSelection", new JsonObject
+            if (cut) SendWebEditorCommand(EditorCommand.CutSelection, new JsonObject
             {
                 ["version"] = reply["version"]?.DeepClone(),
                 ["selection"] = reply["selection"]?.DeepClone()
@@ -118,13 +118,13 @@ public partial class NoteEditorWindow
                 else { attrs["src"] = id.ToString("N") + "-missing.png"; missing++; }
             }
             slice["content"] = doc["content"]!.DeepClone();
-            return ("pasteFragment", new JsonObject { ["slice"] = slice.DeepClone() }, missing);
+            return (EditorCommand.PasteFragment, new JsonObject { ["slice"] = slice.DeepClone() }, missing);
         });
 
     private async Task PasteWebHtmlAsync(string html)
         => await PasteWebContentAsync(async (surface, generation) =>
         {
-            var parsed = await surface.RequestAsync("parseClipboardHtml", new JsonObject { ["html"] = html });
+            var parsed = await surface.RequestAsync(HostMessage.ParseClipboardHtml, new JsonObject { ["html"] = html });
             if (parsed["doc"] is not JsonObject doc || parsed["sources"] is not JsonArray sources) throw new InvalidDataException("Clipboard HTML could not be read.");
             var missing = 0;
             foreach (var source in sources.OfType<JsonObject>())
@@ -144,7 +144,7 @@ public partial class NoteEditorWindow
                     attrs["width"] = size.Width; attrs["height"] = size.Height;
                 }
             }
-            return ("pasteDocument", new JsonObject { ["doc"] = doc.DeepClone() }, missing);
+            return (EditorCommand.PasteDocument, new JsonObject { ["doc"] = doc.DeepClone() }, missing);
         });
 
     private async Task PasteWebContentAsync(Func<WebEditorSurface, int, Task<(string Command, JsonObject Args, int Missing)>> prepare)
@@ -154,7 +154,7 @@ public partial class NoteEditorWindow
         bool Current() => !_isDisposed && ReferenceEquals(surface, _webEditor) && generation == surface.DocumentGeneration;
         try
         {
-            bookmark = await surface.RequestAsync("pictureInsertion", new JsonObject());
+            bookmark = await surface.RequestAsync(HostMessage.PictureInsertion, new JsonObject());
             var result = await prepare(surface, generation);
             if (!Current()) return;
             result.Args["bookmark"] = bookmark["bookmark"]?.DeepClone(); surface.Command(result.Command, result.Args);
@@ -162,7 +162,7 @@ public partial class NoteEditorWindow
         }
         catch (OperationCanceledException) { }
         catch (Exception error) { if (Current()) ShowWebPictureError(error); }
-        finally { if (bookmark is not null && Current()) surface.Command("cancelInsertion", new JsonObject { ["bookmark"] = bookmark["bookmark"]?.DeepClone() }); }
+        finally { if (bookmark is not null && Current()) surface.Command(EditorCommand.CancelInsertion, new JsonObject { ["bookmark"] = bookmark["bookmark"]?.DeepClone() }); }
     }
 
     // A paste is an explicit local import. Remote and blob URLs remain missing placeholders.

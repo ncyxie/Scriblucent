@@ -64,7 +64,7 @@ public class NotePreviewTests
         paragraph.Inlines.Add(new InlineUIContainer(new System.Windows.Controls.Image { Width = 40, Height = 30 }));
         paragraph.Inlines.Add(new Run(" after"));
         var flow = new FlowDocument(paragraph);
-        Assert.Equal(1, Count(NotePreviewService.Capture(flow, [], null, 720)));
+        Assert.Equal(1, Count(NotePreviewService.Capture(flow, [], 720)));
     });
 
     [Fact]
@@ -149,47 +149,6 @@ public class NotePreviewTests
         Assert.Equal((int)Math.Ceiling(244 * dpi), tile.Width);
         var layout = NotePreviewRaster.Layout(vm.Preview, (float)(190 * dpi), 3, (float)dpi);
         Assert.Equal(layout.Lines.Sum(l => l.Height), layout.Height, 3);
-    });
-
-    [Fact]
-    public void Image_touching_the_bottom_of_the_excerpt_is_excluded() => Sta(() =>
-    {
-        var flow = new FlowDocument(new Paragraph(new Run("Opening.")) { Margin = new Thickness(0) }) { FontSize = 14 };
-        var editor = new RichTextBox(flow) { Padding = new Thickness(0), BorderThickness = new Thickness(0) };
-        var window = new Window { Content = editor, Width = 500, Height = 300, ShowInTaskbar = false, Opacity = 0 };
-        window.Show(); editor.UpdateLayout();
-        try
-        {
-            var rect = flow.ContentStart.GetNextInsertionPosition(LogicalDirection.Forward)!.GetCharacterRect(LogicalDirection.Forward);
-            var image = Image(NoteImageWrapMode.None, rect.Bottom);
-            Assert.Equal(0, Count(NotePreviewService.Capture(flow, [image], editor, 500)));
-            image.Top -= .1;
-            Assert.Equal(1, Count(NotePreviewService.Capture(flow, [image], editor, 500)));
-        }
-        finally { window.Close(); }
-    });
-
-    [Fact]
-    public void Save_snapshot_is_scroll_independent_and_does_not_change_selection_or_flow() => Sta(() =>
-    {
-        var flow = new FlowDocument();
-        for (var i = 0; i < 150; i++) flow.Blocks.Add(new Paragraph(new Run("Paragraph " + i)) { Margin = new Thickness(0) });
-        var editor = new RichTextBox(flow) { Padding = new Thickness(0), BorderThickness = new Thickness(0) };
-        var window = new Window { Content = editor, Width = 500, Height = 300, ShowInTaskbar = false, Opacity = 0 };
-        window.Show(); editor.UpdateLayout();
-        try
-        {
-            var image = Image(NoteImageWrapMode.None, 30);
-            var before = new TextRange(flow.ContentStart, flow.ContentEnd).Text;
-            var first = NotePreviewService.Capture(flow, [image], editor, 500);
-            editor.ScrollToVerticalOffset(500); editor.UpdateLayout();
-            var offset = editor.VerticalOffset; var caret = editor.CaretPosition;
-            var second = NotePreviewService.Capture(flow, [image], editor, 500, new Point(0, offset));
-            Assert.Equal(first.Text, second.Text);
-            Assert.Equal(before, new TextRange(flow.ContentStart, flow.ContentEnd).Text);
-            Assert.Same(caret, editor.CaretPosition); Assert.Equal(offset, editor.VerticalOffset);
-        }
-        finally { window.Close(); }
     });
 
     [Fact]

@@ -1,6 +1,6 @@
 import type { Editor } from '@tiptap/core';
 import { Selection } from '@tiptap/pm/state';
-import { refreshPictures } from './images';
+import { refreshPictures } from './pictureView';
 import { refreshImageWrap } from './imageWrap';
 
 export interface OutputPage { width:number; height:number; title:string; showTitle:boolean }

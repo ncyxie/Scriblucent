@@ -35,9 +35,10 @@ let nextKey = 1;
 let results = new Map<number, number[]>();
 const pending = new Set<number>();
 let timer = 0;
-let send: (message: Record<string, unknown>) => void = () => {};
+type SpellRequest = { type: 'spellCheck'; generation: number; blocks: unknown[] };
+let send: (message: SpellRequest) => void = () => {};
 
-export const onSpellRequest = (handler: (message: Record<string, unknown>) => void) => { send = handler; };
+export const onSpellRequest = (handler: (message: SpellRequest) => void) => { send = handler; };
 
 function keyOf(node: PMNode): number {
   let key = keys.get(node);

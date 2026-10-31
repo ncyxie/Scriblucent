@@ -1,6 +1,7 @@
 import type { Editor, JSONContent } from '@tiptap/core';
 import { DOMParser, DOMSerializer, Fragment, Slice, type Node as PMNode } from '@tiptap/pm/model';
-import { captionText, pictureLayout } from './images';
+import { captionText } from './pictures';
+import { pictureLayout } from './pictureView';
 import { noteOptions } from './options';
 import { validatedDocument } from './documentValidation';
 

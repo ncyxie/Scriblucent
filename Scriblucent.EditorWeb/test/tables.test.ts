@@ -4,6 +4,7 @@ import { TextSelection } from '@tiptap/pm/state';
 import type { Editor, JSONContent } from '@tiptap/core';
 import { activeTable, clearCellSelection, columnWidths, effectiveBold, insertTable, pasteGrid, resizedWidths, tableClipboard, tableCommand, tableState, targetTableContext, validateTables } from '../src/tables';
 import { validatedDocument } from '../src/documentValidation';
+import type { TableAction } from '../src/protocol';
 import { doc, makeEditor, p, press, t } from './helpers';
 
 const cell = (text = '', attrs: Record<string, unknown> = {}, type = 'tableCell'): JSONContent => ({ type, attrs, content: [p(...(text ? [t(text)] : []))] });
@@ -53,7 +54,7 @@ describe('web tables', () => {
   ])('%s keeps a valid grid and is one undo step', (command, expected) => {
     const editor = setup(); position(editor);
     const before = editor.state.doc;
-    expect(tableCommand(editor, command as string)).toBe(true);
+    expect(tableCommand(editor, command as TableAction)).toBe(true);
     expect(texts(editor)).toEqual(expected);
     validateTables(editor.state.doc);
     editor.commands.undo(); expect(editor.state.doc.eq(before)).toBe(true);
@@ -72,7 +73,7 @@ describe('web tables', () => {
   });
 
   it('blocks movement at boundaries and replaces the final row/column/table with a paragraph', () => {
-    for (const command of ['deleteRow', 'deleteColumn', 'deleteTable']) {
+    for (const command of ['deleteRow', 'deleteColumn', 'deleteTable'] as const) {
       const editor = makeEditor(doc(table(row(cell('Only'))))); position(editor);
       expect(tableCommand(editor, 'moveRowUp')).toBe(false);
       expect(tableCommand(editor, 'moveColumnLeft')).toBe(false);
@@ -170,7 +171,7 @@ describe('web tables', () => {
     const editor = makeEditor(doc(table(row(cell('Span', { colspan: 2, colwidth: [200, 100] })), row(cell('A', { colwidth: [200] }), cell('B', { colwidth: [100] })))));
     position(editor); expect(tableState(editor.state)?.rectangular).toBe(false);
     const before = editor.state.doc;
-    for (const action of ['rowAbove', 'rowBelow', 'columnLeft', 'columnRight', 'duplicateRow', 'duplicateColumn', 'moveRowDown', 'moveColumnRight', 'deleteRow', 'deleteColumn']) expect(tableCommand(editor, action)).toBe(false);
+    for (const action of ['rowAbove', 'rowBelow', 'columnLeft', 'columnRight', 'duplicateRow', 'duplicateColumn', 'moveRowDown', 'moveColumnRight', 'deleteRow', 'deleteColumn'] as const) expect(tableCommand(editor, action)).toBe(false);
     expect(editor.state.doc.eq(before)).toBe(true); validateTables(editor.state.doc);
     tableCommand(editor, 'selectTable'); tableCommand(editor, 'shade', { value: '#FFF0DD' });
     validateTables(editor.state.doc); editor.destroy();

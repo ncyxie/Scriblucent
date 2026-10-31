@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { Slice } from '@tiptap/pm/model';
 import { compact } from '../src/compact';
 import { validatedDocument } from '../src/documentValidation';
-import { captionNumber, captionText, freshImageSlice, imageCommand, pictureAt, placePictureActions, resizeImage, validateImage } from '../src/images';
+import { captionNumber, captionText, freshImageSlice, imageCommand, pictureAt, validateImage } from '../src/pictures';
+import { placePictureActions } from '../src/pictureView';
+import { resizeImage } from '../src/pictureGesture';
 import { doc, makeEditor, p, t, press } from './helpers';
 
 const id = '127ad7cf-f9c9-4a46-9f3a-7e6bd9cd861a';

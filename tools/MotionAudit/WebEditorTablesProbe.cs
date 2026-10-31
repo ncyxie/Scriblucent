@@ -124,18 +124,28 @@ internal static partial class Program
 
             // DevTools mouse input does not activate a native workspace after clipboard/menu
             // operations. Establish the same focus a real click provides before pointer capture.
-            window.Activate(); surface.Focus(); Pump(180);
-            SelectCell(); var beforeResize = Widths()[0]!.GetValue<double>();
             JsonObject Divider() => JsonNode.Parse(JsonNode.Parse(Js("JSON.stringify((()=>{const c=document.querySelector('tr').children[0],r=c.getBoundingClientRect();return {x:r.right+1,y:r.top+12};})())"))!.GetValue<string>())!.AsObject();
             void Mouse(string type, double x, double y, bool down) => Wait(core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent", new JsonObject
             { ["type"] = type, ["x"] = x, ["y"] = y, ["button"] = type == "mouseMoved" ? "none" : "left", ["buttons"] = down ? 1 : 0, ["clickCount"] = type == "mouseMoved" ? 0 : 1 }.ToJsonString()));
-            var divider = Divider(); var x = (double)divider["x"]!; var y = (double)divider["y"]!;
-            Mouse("mouseMoved", x, y, false); Mouse("mousePressed", x, y, true); Mouse("mouseMoved", x + 35, y, true); Pump(80);
+            // Synthetic pointer input can miss while another app holds the foreground. A drag that
+            // never started is retried; one that started must resize exactly.
+            double beforeResize = 0, x = 0, y = 0;
+            var started = false;
+            for (var attempt = 0; attempt < 3 && !started; attempt++)
+            {
+                window.Activate(); surface.Focus(); Pump(180);
+                SelectCell(); beforeResize = Widths()[0]!.GetValue<double>();
+                var edge = Divider(); x = (double)edge["x"]!; y = (double)edge["y"]!;
+                Mouse("mouseMoved", x, y, false); Mouse("mousePressed", x, y, true); Mouse("mouseMoved", x + 35, y, true); Pump(80);
+                started = Js("document.body.classList.contains('table-resizing')") == "true";
+                if (!started) { Mouse("mouseReleased", x + 35, y, false); Pump(120); }
+            }
+            Require(started, "The divider drag never started after three attempts.");
             Require(Widths()[0]!.GetValue<double>() == beforeResize, "Resize preview entered the saved document before release.");
             Mouse("mouseReleased", x + 35, y, false); Pump(180);
             Require(Math.Abs(Widths()[0]!.GetValue<double>() - beforeResize - 35) < 2, "Interior divider did not resize the adjacent columns: " + Widths().ToJsonString());
             surface.Command("undo"); Pump(150); Require(Math.Abs(Widths()[0]!.GetValue<double>() - beforeResize) < .1, "Resize did not undo as one step.");
-            var cancelBaseline = Doc().ToJsonString(); divider = Divider(); x = (double)divider["x"]!; y = (double)divider["y"]!;
+            var cancelBaseline = Doc().ToJsonString(); var divider = Divider(); x = (double)divider["x"]!; y = (double)divider["y"]!;
             Mouse("mousePressed", x, y, true); Mouse("mouseMoved", x + 20, y, true); Key("Escape", "Escape", 27); Mouse("mouseReleased", x + 20, y, false);
             Require(Doc().ToJsonString() == cancelBaseline, "Escape persisted a cancelled resize.");
             Pass("real pointer divider resizing previews without editing, commits one undo step and cancels with Escape");

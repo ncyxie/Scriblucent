@@ -58,7 +58,9 @@ html, body {
 }
 
 .note-surface p { margin: 0; line-height: calc(var(--lh) * var(--note-line, 1.2207)); }
-.note-surface p, .note-surface h1, .note-surface h2, .note-surface h3 { position: relative; }
+/* A floating picture is placed against its paragraph. Only those paragraphs are positioned:
+   positioning every paragraph made scrolling a 1M-character note twice as slow. */
+.note-surface :is(p, h1, h2, h3):has(.note-picture:not([data-wrap="inline"])) { position: relative; }
 .note-picture { display: inline-block; vertical-align: bottom; font-size: 0; line-height: 0; user-select: none; }
 .note-picture:not([data-wrap="inline"]) { display: inline; position: static; }
 

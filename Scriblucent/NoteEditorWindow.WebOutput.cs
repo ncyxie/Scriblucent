@@ -10,9 +10,55 @@ using Scriblucent.Views;
 
 namespace Scriblucent;
 
+/// <summary>
+/// Everything that leaves the editor: PDF, print, RTF, plain text and note packages. The work is
+/// in NoteOutput (the page laid out for paper), PortableRichText and NoteFileService; this part
+/// asks for the path and the options and reports the result.
+/// </summary>
 public partial class NoteEditorWindow
 {
     private static readonly HashSet<Window> ActiveNoteOutputs = [];
+
+    private void ExportPdfButton_Click(object sender, RoutedEventArgs e) => _ = ExportWebPdfAsync();
+    private void ExportRtfMenuItem_Click(object sender, RoutedEventArgs e) => _ = ExportWebRichTextAsync();
+    private void ExportNotePackageMenuItem_Click(object sender, RoutedEventArgs e) => _ = ExportWebPackageAsync();
+    private void PrintButton_Click(object sender, RoutedEventArgs e) => _ = PrintWebNoteAsync();
+
+    /// <summary>Plain text, also for a note shown read-only, from its stored content.</summary>
+    private void ExportTextMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (!TryChooseExportPath("ExportTextDialogFilter", ".txt", out var path)) return;
+            NoteFileService.SavePlainText(path, ExportText());
+            ReportWebOutput(0, "ExportComplete");
+        }
+        catch (Exception error)
+        {
+            ModernMessageBox.Show(LocalizationService.GetString("FailedToExport") + "\n\n" + error.Message, LocalizationService.GetString("ExportError"), MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private string ExportText()
+    {
+        if (!FlushWebEditor()) throw new IOException(LocalizationService.GetString("WebEditorSnapshotUnavailable"));
+        return _protectedWebContent ? ProtectedWebEditorText()
+            : ScribDocText.Export(ScribDoc.Parse(_webEditor?.Mirror?.Content), _webEditor?.Mirror?.PictureLayout);
+    }
+
+    private bool TryChooseExportPath(string filterResourceKey, string defaultExtension, out string path)
+    {
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            AddExtension = true,
+            DefaultExt = defaultExtension,
+            FileName = NoteFileService.CreateSafeFileName(TitleTextBox.Text, LocalizationService.GetString("NewNoteTitle")),
+            Filter = LocalizationService.GetString(filterResourceKey),
+            Title = LocalizationService.GetString("Export")
+        };
+        path = dialog.ShowDialog(GetDialogOwnerWindow()) == true ? dialog.FileName : string.Empty;
+        return path.Length > 0;
+    }
     private CancellationTokenSource? _webOutputCancellation;
 
     private async Task RunWebOutputAsync(Func<NoteOutputSnapshot, CancellationToken, Task> operation)

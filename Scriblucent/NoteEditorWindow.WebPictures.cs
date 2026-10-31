@@ -59,7 +59,7 @@ public partial class NoteEditorWindow
             if (result.Document is null) throw new InvalidDataException(LocalizationService.GetString("WebEditorContentUnsupported"));
             surface.RetainMedia(result.Document);
             await Task.Run(() => ScribDocImages.Materialize(result.Document, result.Media ?? [], WebEditorHost.MediaDirectory));
-            return ("pasteDocument",new JsonObject {["doc"]=result.Document},0);
+            return (EditorCommand.PasteDocument,new JsonObject {["doc"]=result.Document},0);
         });
     }
 
@@ -99,12 +99,12 @@ public partial class NoteEditorWindow
                 && payload["attrs"] is JsonObject attrs && ScribDocImages.Valid(attrs) && _webEditor is { } surface)
             {
                 var generation = surface.DocumentGeneration;
-                var bookmark=await surface.RequestAsync("pictureInsertion",new JsonObject());
+                var bookmark=await surface.RequestAsync(HostMessage.PictureInsertion,new JsonObject());
                 var bytes = await Task.Run(()=>Convert.FromBase64String(ScribDoc.Text(payload["data"])!));
                 var id = Guid.NewGuid();
                 var file=await StoreWebPictureAsync(surface,generation,id,bytes); if(file is null) return;
                 attrs["mediaId"] = id.ToString(); attrs["src"] = file;
-                surface.Command("image", new JsonObject { ["action"] = "insert", ["attrs"] = attrs.DeepClone(),["bookmark"]=bookmark["bookmark"]?.DeepClone() });
+                surface.Command(EditorCommand.Image, new JsonObject { ["action"] = PictureAction.Insert, ["attrs"] = attrs.DeepClone(),["bookmark"]=bookmark["bookmark"]?.DeepClone() });
                 return;
             }
             if (TryExtractPngBytes(data) is { Length: > 0 } image) await InsertWebPictureAsync(bytes: image);
@@ -113,7 +113,7 @@ public partial class NoteEditorWindow
     }
 
     private void WebPictureCommand(string action, JsonObject? attributes = null, string? id = null)
-        => _webEditor?.Command("image", new JsonObject { ["action"] = action,
+        => _webEditor?.Command(EditorCommand.Image, new JsonObject { ["action"] = action,
             ["id"] = id ?? ScribDoc.Text(WebSelectedPicture?["mediaId"]), ["attrs"] = attributes });
 
     private async Task InsertWebPictureAsync(string? file = null, byte[]? bytes = null, int? at = null)
@@ -125,7 +125,7 @@ public partial class NoteEditorWindow
         InsertPictureButton.IsEnabled = false;
         try
         {
-            bookmark = await surface.RequestAsync("pictureInsertion", new JsonObject { ["at"] = at });
+            bookmark = await surface.RequestAsync(HostMessage.PictureInsertion, new JsonObject { ["at"] = at });
             if (file is null && bytes is null)
             {
                 var picker = new OpenFileDialog { Title = LocalizationService.GetString("InsertPicture"), Filter = LocalizationService.GetString("ImageOpenFileDialogFilter") };
@@ -141,13 +141,13 @@ public partial class NoteEditorWindow
             var (width, height) = NoteImageLoader.FitWithinBox(load.NaturalPixelWidth, load.NaturalPixelHeight, 400, 300);
             var attrs = ScribDocImages.Attributes(new NoteImageAttachment { Id = id, Width = width, Height = height,
                 Left = ScribDoc.Number(bookmark["x"]) ?? 0, Top = ScribDoc.Number(bookmark["y"]) ?? 0 }, stored);
-            surface.Command("image", new JsonObject { ["action"] = "insert", ["attrs"] = attrs, ["at"] = bookmark["at"]?.DeepClone(), ["bookmark"] = bookmark["bookmark"]?.DeepClone() });
+            surface.Command(EditorCommand.Image, new JsonObject { ["action"] = PictureAction.Insert, ["attrs"] = attrs, ["at"] = bookmark["at"]?.DeepClone(), ["bookmark"] = bookmark["bookmark"]?.DeepClone() });
         }
         catch (Exception error) { ShowWebPictureError(error); }
         finally {
             _isInsertingPicture = false; InsertPictureButton.IsEnabled = true;
             if (bookmark is not null && ReferenceEquals(_webEditor, surface) && generation == surface.DocumentGeneration)
-                surface.Command("cancelInsertion", new JsonObject { ["bookmark"] = bookmark["bookmark"]?.DeepClone() });
+                surface.Command(EditorCommand.CancelInsertion, new JsonObject { ["bookmark"] = bookmark["bookmark"]?.DeepClone() });
         }
     }
 
@@ -174,7 +174,7 @@ public partial class NoteEditorWindow
                     labels, DefaultCaptionLabels, label => ScribDocImages.Nodes(doc).Count(n => ScribDoc.Text(n["attrs"]?["caption"]?["label"]) == label) + 1, c is not null)
                 { Owner = GetDialogOwnerWindow() };
                 if (dialog.ShowDialog() != true || !Current()) return;
-                WebPictureCommand("update", new JsonObject { ["caption"] = dialog.ResultRemoved ? null : new JsonObject
+                WebPictureCommand(PictureAction.Update, new JsonObject { ["caption"] = dialog.ResultRemoved ? null : new JsonObject
                 { ["label"] = dialog.ResultLabel, ["text"] = dialog.ResultText, ["numbering"] = (int)dialog.ResultNumbering,
                     ["separator"] = dialog.ResultSeparator, ["position"] = (int)dialog.ResultPosition, ["excludeLabel"] = dialog.ResultExcludeLabel } }, id);
                 settings.CustomCaptionLabels = dialog.Labels.Where(l => !DefaultCaptionLabels.Contains(l)).ToList(); AppSettingsService.Save(settings);
@@ -184,7 +184,7 @@ public partial class NoteEditorWindow
             if (action is "copy" or "cut")
             {
                 if (source is null) return;
-                var selection = action=="cut" ? await surface.RequestAsync("copySelection",new JsonObject()) : null;
+                var selection = action=="cut" ? await surface.RequestAsync(HostMessage.CopySelection,new JsonObject()) : null;
                 var bytes = await File.ReadAllBytesAsync(source);
                 using var stream = new MemoryStream(bytes);
                 var frame = BitmapDecoder.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad).Frames[0];
@@ -195,7 +195,7 @@ public partial class NoteEditorWindow
                 if (!Current()) return;
                 Clipboard.SetDataObject(data, true);
                 if (selection is not null && ScribDoc.Text(selection["image"]?["mediaId"])==id)
-                    surface.Command("cutSelection",new JsonObject { ["version"]=selection["version"]?.DeepClone(),["selection"]=selection["selection"]?.DeepClone() });
+                    surface.Command(EditorCommand.CutSelection,new JsonObject { ["version"]=selection["version"]?.DeepClone(),["selection"]=selection["selection"]?.DeepClone() });
                 if (Current() && GetDialogOwnerWindow().IsActive) surface.Focus();
                 return;
             }
@@ -222,7 +222,7 @@ public partial class NoteEditorWindow
                     ScribDoc.Number(attrs["width"]) ?? 400, ScribDoc.Number(attrs["height"]) ?? 300);
                 update["width"] = size.Width; update["height"] = size.Height;
             }
-            WebPictureCommand("update", update, id);
+            WebPictureCommand(PictureAction.Update, update, id);
         }
         catch (Exception error) { ShowWebPictureError(error); }
     }
@@ -247,16 +247,16 @@ public partial class NoteEditorWindow
         var wrap = Item("TextWrap", () => { });
         foreach (var (key, value) in new[] { ("WrapInline", "inline"), ("WrapSquare", "square"), ("WrapTopAndBottom", "topBottom"), ("WrapNone", "inFront") })
         {
-            var item = Item(key, () => WebPictureCommand("update", new JsonObject { ["wrap"] = value }, id), wrap);
+            var item = Item(key, () => WebPictureCommand(PictureAction.Update, new JsonObject { ["wrap"] = value }, id), wrap);
             item.IsCheckable = true; item.IsChecked = (ScribDoc.Text(picture["wrap"]) ?? "inline") == value;
         }
         if ((ScribDoc.Text(picture["wrap"]) ?? "inline") != "inline")
-        { Item("BringForward", () => WebPictureCommand("forward", id: id)); Item("SendBackward", () => WebPictureCommand("backward", id: id)); }
-        var aspect = Item("LockAspectRatio", () => WebPictureCommand("lock", id: id)); aspect.IsCheckable = true; aspect.IsChecked = ScribDoc.Flag(picture["lockAspect"]) != false;
+        { Item("BringForward", () => WebPictureCommand(PictureAction.Forward, id: id)); Item("SendBackward", () => WebPictureCommand(PictureAction.Backward, id: id)); }
+        var aspect = Item("LockAspectRatio", () => WebPictureCommand(PictureAction.Lock, id: id)); aspect.IsCheckable = true; aspect.IsChecked = ScribDoc.Flag(picture["lockAspect"]) != false;
         menu.Items.Add(new Separator());
         foreach (var (key, action) in new[] { ("CopyImage", "copy"), ("CutImage", "cut"), ("ChangePicture", "change"), ("PaintImage", "paint"), (picture["caption"] is null ? "InsertCaption" : "EditCaption", "caption") })
             Item(key, () => _ = WebPictureActionAsync(action, id));
-        Item("DeleteImage", () => WebPictureCommand("delete", id: id)); return true;
+        Item("DeleteImage", () => WebPictureCommand(PictureAction.Delete, id: id)); return true;
     }
 
 

@@ -96,7 +96,7 @@ internal sealed class NoteOutput : IDisposable
                 ["padding-y"] = "0px"
             };
             await output.Surface.LoadAsync(ScribDoc.Parse(snapshot.Note.Content), options).WaitAsync(token);
-            var ready = await output.Surface.RequestAsync("prepareOutput", new JsonObject { ["width"] = page.ContentWidth, ["height"] = page.ContentHeight, ["title"] = snapshot.Note.Title, ["showTitle"] = title }, 45000);
+            var ready = await output.Surface.RequestAsync(HostMessage.PrepareOutput, new JsonObject { ["width"] = page.ContentWidth, ["height"] = page.ContentHeight, ["title"] = snapshot.Note.Title, ["showTitle"] = title }, 45000);
             token.ThrowIfCancellationRequested();
             if (ScribDoc.Text(ready["type"]) != "outputReady") throw new InvalidDataException(ScribDoc.Text(ready["error"]) ?? "The output page could not be prepared.");
             output.MissingPictures = ScribDoc.Integer(ready["missing"]) ?? 0;

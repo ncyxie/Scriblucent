@@ -168,8 +168,8 @@ internal sealed class WebEditorSurface : Grid, IDisposable
         _queued.Clear();
         Version = 0;
         Mirror = null;
-        var reply = await RequestAsync("load", new JsonObject { ["doc"] = doc, ["options"] = options, ["picturePositions"] = picturePositions });
-        if (ScribDoc.Text(reply["type"]) == "invalid") throw new System.IO.InvalidDataException("The editor rejected the stored document.");
+        var reply = await RequestAsync(HostMessage.Load, new JsonObject { ["doc"] = doc, ["options"] = options, ["picturePositions"] = picturePositions });
+        if (ScribDoc.Text(reply["type"]) == PageMessage.Invalid) throw new System.IO.InvalidDataException("The editor rejected the stored document.");
         Accept(reply);
         return Mirror!;
     }
@@ -178,14 +178,14 @@ internal sealed class WebEditorSurface : Grid, IDisposable
     internal async Task<WebEditorSnapshot> FlushAsync()
     {
         if (!IsReady) throw new InvalidOperationException("The editor is not ready to save.");
-        var reply = await RequestAsync("flush", new JsonObject());
+        var reply = await RequestAsync(HostMessage.Flush, new JsonObject());
         if (reply["doc"] is not JsonObject) throw new System.IO.InvalidDataException("The editor returned no document.");
         Accept(reply);
         return Mirror!;
     }
 
     internal void Command(string name, JsonObject? args = null)
-        => Post(new JsonObject { ["type"] = "command", ["name"] = name, ["args"] = args ?? new JsonObject() });
+        => Post(new JsonObject { ["type"] = HostMessage.Command, ["name"] = name, ["args"] = args ?? new JsonObject() });
 
     internal void Post(JsonObject message)
     {
@@ -198,7 +198,7 @@ internal sealed class WebEditorSurface : Grid, IDisposable
     {
         if (_disposed) return;
         _view.Focus();
-        Post(new JsonObject { ["type"] = "focus" });
+        Post(new JsonObject { ["type"] = HostMessage.Focus });
     }
 
     /// <summary>Posts a message and waits for the page's reply to it.</summary>
@@ -246,40 +246,40 @@ internal sealed class WebEditorSurface : Grid, IDisposable
             return;
         }
 
-        if (ScribDoc.Text(message["type"]) != "ready" && ScribDoc.Integer(message["documentGeneration"]) is { } documentGeneration
+        if (ScribDoc.Text(message["type"]) != PageMessage.Ready && ScribDoc.Integer(message["documentGeneration"]) is { } documentGeneration
             && documentGeneration != DocumentGeneration) return;
 
         switch (ScribDoc.Text(message["type"]))
         {
-            case "dropPhotos":
+            case PageMessage.DropPhotos:
                 var files = e.AdditionalObjects.OfType<CoreWebView2File>().Select(f => f.Path).ToArray();
                 var generation = DocumentGeneration;
                 AfterMessage(() => { if (generation == DocumentGeneration) PicturesDropped?.Invoke(files, ScribDoc.Integer(message["at"])); });
                 break;
-            case "ready":
+            case PageMessage.Ready:
                 _ready?.TrySetResult();
                 break;
-            case "changed":
+            case PageMessage.Changed:
                 Version = (long)(ScribDoc.Number(message["version"]) ?? Version);
                 DocumentChanged?.Invoke(Version);
                 break;
-            case "snapshot":
+            case PageMessage.Snapshot:
                 Accept(message);
                 break;
-            case "selection" when message["state"] is JsonObject state:
+            case PageMessage.Selection when message["state"] is JsonObject state:
                 SelectionStateChanged?.Invoke(state);
                 break;
-            case "contextmenu":
+            case PageMessage.ContextMenu:
                 // The page's client coordinates are this surface's DIPs (the view fills it).
                 AfterMessage(() => ContextMenuRequested?.Invoke(new Point(ScribDoc.Number(message["x"]) ?? 0, ScribDoc.Number(message["y"]) ?? 0), message));
                 break;
-            case "counts":
+            case PageMessage.Counts:
                 CountsReceived?.Invoke(ScribDoc.Integer(message["words"]) ?? 0, ScribDoc.Integer(message["characters"]) ?? 0, ScribDoc.Integer(message["lines"]) ?? 1);
                 break;
-            case "shortcut" when ScribDoc.Text(message["key"]) is { } key:
+            case PageMessage.Shortcut when ScribDoc.Text(message["key"]) is { } key:
                 AfterMessage(() => ShortcutInvoked?.Invoke(key));
                 break;
-            case "link" when ScribDoc.Text(message["href"]) is { } href:
+            case PageMessage.Link when ScribDoc.Text(message["href"]) is { } href:
                 AfterMessage(() => LinkActivated?.Invoke(href));
                 break;
             default:

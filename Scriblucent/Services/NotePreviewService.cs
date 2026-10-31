@@ -8,7 +8,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
-using Scriblucent.Controls;
 using Scriblucent.Models;
 using Scriblucent.Services.WebEditor;
 
@@ -79,7 +78,7 @@ internal static class NotePreviewService
         document.FontFamily = SafeFont(note.FontFamily);
         document.FontSize = double.IsFinite(note.FontSize) ? Math.Clamp(note.FontSize, 1, 300) : 14;
         var width = ResolveWidth(note.PreviewLayoutWidth);
-        return Complete(Capture(document, note.Images ?? [], null, width, wordWrap: note.IsWordWrapEnabled != false), hash);
+        return Complete(Capture(document, note.Images ?? [], width, wordWrap: note.IsWordWrapEnabled != false), hash);
     }
 
     internal static NotePreviewSnapshot Complete(NotePreviewSnapshot result, string hash)
@@ -95,7 +94,7 @@ internal static class NotePreviewService
     }
 
     internal static NotePreviewSnapshot Capture(FlowDocument document, IReadOnlyList<NoteImageAttachment> images,
-        RichTextBox? editor, double width, Point scrollOffset = default, bool wordWrap = true)
+        double width, bool wordWrap = true)
     {
         var text = new StringBuilder(MaxCharacters + 8);
         var positions = new List<Position>();
@@ -158,8 +157,7 @@ internal static class NotePreviewService
             else if (pointer.GetPointerContext(LogicalDirection.Forward) == TextPointerContext.EmbeddedElement)
             {
                 var element = pointer.GetAdjacentElement(LogicalDirection.Forward);
-                if (element is InlineNoteImageElement current) { Photo(pointer, current.ImageId); rawOffset++; }
-                else if (element is Image || element is Border { Tag: Guid }) { Photo(pointer); rawOffset++; }
+                if (element is Image || element is Border { Tag: Guid }) { Photo(pointer); rawOffset++; }
                 // Checkboxes and wrap spacers are UI containers too, but are not photographs.
             }
             else if (pointer.GetPointerContext(LogicalDirection.Forward) == TextPointerContext.ElementEnd
@@ -197,25 +195,7 @@ internal static class NotePreviewService
         }
         else if (floating.Length > 0)
         {
-            var lines = new List<(int Offset, Rect Rect)>();
-            if (editor is null || positions.Count == 0 || !positions[0].Pointer.HasValidLayout)
-                lines = NotePreviewSourceLayout.Measure(document, text.ToString(), positions, images, width, wordWrap);
-            else
-            {
-                TextPointer? nextLine = null;
-                Paragraph? finishedParagraph = null;
-                foreach (var position in positions)
-                {
-                    if (finishedParagraph is not null && ReferenceEquals(finishedParagraph, position.Pointer.Paragraph)) continue;
-                    if (nextLine is not null && position.Pointer.CompareTo(nextLine) < 0) continue;
-                    var rect = position.Pointer.GetCharacterRect(LogicalDirection.Forward);
-                    if (rect.IsEmpty || rect.Height <= 0 || !double.IsFinite(rect.Top)) continue;
-                    rect.Offset(scrollOffset.X - editor.Padding.Left, scrollOffset.Y - editor.Padding.Top);
-                    lines.Add((position.Offset, rect));
-                    nextLine = position.Pointer.GetLineStartPosition(1);
-                    if (nextLine is null) finishedParagraph = position.Pointer.Paragraph;
-                }
-            }
+            var lines = NotePreviewSourceLayout.Measure(document, text.ToString(), positions, images, width, wordWrap);
             if (lines.Count > 0)
             {
                 var excerptBottom = lines.Max(line => line.Rect.Bottom);

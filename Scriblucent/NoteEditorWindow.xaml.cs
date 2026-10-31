@@ -33,14 +33,6 @@ namespace Scriblucent
     public partial class NoteEditorWindow : Window, Scriblucent.Services.IHostedDocumentEditor
     {
         private bool _isHostedInTab;
-        // Last search/replace state for Find Next / Replace functionality
-        private string? _lastSearchQuery = null;
-        private string? _lastReplacementText = null;
-        private bool _lastFindMatchCase;
-        private bool _lastFindWholeWord;
-        private bool _lastFindWrapAround = true;
-        private bool _findBarOpen;
-        private DispatcherTimer? _findHighlightDebounceTimer;
 
         private bool _isSpellCheckEnabled;
         // "Ignore" (Word-style) is session-only, unlike "Add to Dictionary" which persists to
@@ -60,7 +52,6 @@ namespace Scriblucent
         private NoteDocument? _currentDocument;
         private bool _aiReviewNoticeDismissedWithoutDocument;
         private bool _isInsertingPicture;
-        private const int MaxEditHistoryEntries = 100;
 
         // Share one serialized worker adapter across editor tabs.
         private readonly ITextGenerationBackend _aiBackend = AiBackendHost.Shared;
@@ -145,13 +136,16 @@ namespace Scriblucent
             OpeningStage?.Invoke("preferences ready");
             InitializeAutoSave();
             UpdateCounter();
-            UpdateOnlineSearchAvailability();
             DataContextChanged += NoteEditorWindow_DataContextChanged;
             AttachEditorSettingsSource(DataContext as INotifyPropertyChanged);
             AiGenerationStateChanged += NoteEditorWindow_AiGenerationStateChanged;
             ApplyEditorTextLayout();
             UpdateEditorToolButtonStates();
             InitializeListToolbar();
+            FindBar.Editor = () => _protectedWebContent || _webEditorFailed || _webEditor is not { IsReady: true } surface ? null : surface;
+            FindBar.SelectionText = () => ScribDoc.Text(_webToolbarState?["selectionText"]);
+            FindBar.RevealRow = FindReplaceRow;
+            FindBar.OpenChanged += UpdateEditorToolButtonStates;
             RootGrid.PreviewKeyDown += RootGrid_PreviewKeyDown;
             Loaded += NoteEditorWindow_Loaded;
             RootGrid.Loaded += NoteEditorWindow_Loaded;
@@ -231,7 +225,7 @@ namespace Scriblucent
             var horizontalScrollbarAvailable = ResolveEditorScrollbarSettings().Horizontal;
             SetEditorToolButtonActive(WordWrapButton, _isWordWrapEnabled || !horizontalScrollbarAvailable);
             SetEditorToolButtonActive(FontButton, _isFontPanelOpen);
-            SetEditorToolButtonActive(SearchButton, _findBarOpen);
+            SetEditorToolButtonActive(SearchButton, FindBar.IsOpen);
             SetEditorToolButtonActive(TagsPanelToggleButton, _isTagsPanelOpen);
             SetEditorToolButtonActive(ZoomMenuButton, Math.Abs(_zoomLevel - 1.0) > 0.0001);
         }
@@ -491,7 +485,7 @@ namespace Scriblucent
             _ = disposeAiBackendSynchronously;
 
             StopAutoSaveTimer();
-            _findHighlightDebounceTimer?.Stop();
+            FindBar.Stop();
             Loaded -= NoteEditorWindow_Loaded;
             RootGrid.Loaded -= NoteEditorWindow_Loaded;
             RootGrid.PreviewKeyDown -= RootGrid_PreviewKeyDown;
@@ -603,291 +597,9 @@ namespace Scriblucent
             UpdateEditedIndicator();
         }
 
-        private void UpdateOnlineSearchAvailability()
-        {
-            // Online search was removed from note-editor chrome (v2).
-        }
+        private void SearchButton_Click(object sender, RoutedEventArgs e) => FindBar.Toggle();
 
-        private void SearchButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (_findBarOpen)
-                CloseFindBar();
-            else
-                OpenFindBar(focusReplace: false);
-        }
-
-        private void OpenFindBar(bool focusReplace)
-        {
-            var wasOpen = _findBarOpen;
-            if (!wasOpen)
-            {
-                FindMatchCaseToggle.IsChecked = _lastFindMatchCase;
-                FindWholeWordToggle.IsChecked = _lastFindWholeWord;
-                FindWrapAroundToggle.IsChecked = _lastFindWrapAround;
-                FindReplacementBox.Text = _lastReplacementText ?? string.Empty;
-                FindQueryBox.Text = ResolveInitialFindText() ?? string.Empty;
-                SetFindReplaceRowVisible(focusReplace);
-            }
-            else if (focusReplace)
-            {
-                SetFindReplaceRowVisible(true);
-            }
-
-            _findBarOpen = true;
-            FindReplaceBar.Visibility = Visibility.Visible;
-            UpdateFindBarButtons();
-            UpdateEditorToolButtonStates();
-            RefreshFindHighlights();
-            AnimateCollapsingRow(FindReplaceRow, FindReplaceBar, expand: true);
-
-            if (focusReplace)
-            {
-                FindReplacementBox.SelectAll();
-                FindReplacementBox.Focus();
-            }
-            else
-            {
-                FindQueryBox.SelectAll();
-                FindQueryBox.Focus();
-            }
-        }
-
-        private void CloseFindBar()
-        {
-            if (!_findBarOpen && FindReplaceBar.Visibility != Visibility.Visible)
-                return;
-
-            RememberFindState();
-            _findBarOpen = false;
-            _findHighlightDebounceTimer?.Stop();
-            UpdateEditorToolButtonStates();
-            ClearFindHighlights();
-            FindStatusText.Text = LocalizationService.GetString("FindReplaceEnterSearch");
-            AnimateCollapsingRow(
-                FindReplaceRow,
-                FindReplaceBar,
-                expand: false,
-                onCollapsed: () =>
-                {
-                    if (!_findBarOpen)
-                        FindReplaceBar.Visibility = Visibility.Collapsed;
-                });
-            _webEditor?.Focus();
-        }
-
-        private void SetFindReplaceRowVisible(bool visible)
-        {
-            FindReplaceToggle.IsChecked = visible;
-            FindReplaceReplaceRow.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
-        }
-
-        private void AnimateCollapsingRow(RowDefinition row, FrameworkElement content, bool expand,
-            Action? onCollapsed = null, Action? onExpanded = null)
-            => UiMotion.AnimateLayoutReveal(content, expand,
-                () => { if (expand) onExpanded?.Invoke(); else onCollapsed?.Invoke(); }, row: row);
-
-        private void RememberFindState()
-        {
-            _lastSearchQuery = FindQueryBox.Text;
-            _lastReplacementText = FindReplacementBox.Text;
-            _lastFindMatchCase = FindMatchCaseToggle.IsChecked == true;
-            _lastFindWholeWord = FindWholeWordToggle.IsChecked == true;
-            _lastFindWrapAround = FindWrapAroundToggle.IsChecked == true;
-        }
-
-        private void UpdateFindBarButtons()
-        {
-            var hasSearch = !string.IsNullOrEmpty(FindQueryBox.Text);
-            FindPreviousButton.IsEnabled = hasSearch;
-            FindNextButton.IsEnabled = hasSearch;
-            ReplaceButton.IsEnabled = hasSearch;
-            ReplaceAllButton.IsEnabled = hasSearch;
-        }
-
-        private void ScheduleFindHighlights()
-        {
-            _findHighlightDebounceTimer ??= new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) };
-            _findHighlightDebounceTimer.Stop();
-            _findHighlightDebounceTimer.Tick -= FindHighlightDebounceTimer_Tick;
-            _findHighlightDebounceTimer.Tick += FindHighlightDebounceTimer_Tick;
-            _findHighlightDebounceTimer.Start();
-        }
-
-        private void FindHighlightDebounceTimer_Tick(object? sender, EventArgs e)
-        {
-            _findHighlightDebounceTimer?.Stop();
-            if (_findBarOpen)
-                RefreshFindHighlights();
-        }
-
-        private void RefreshFindHighlights()
-        {
-            _findHighlightDebounceTimer?.Stop();
-            _ = RefreshWebFindAsync();
-        }
-
-        private void ApplyFindStatus(FindReplaceResult result)
-        {
-            if (result.ReplacedCount > 0 && result.MatchCount == 0)
-            {
-                FindStatusText.Text = string.Format(
-                    LocalizationService.GetString("FindReplaceReplacedCountFormat"),
-                    result.ReplacedCount);
-                return;
-            }
-
-            var prefix = result.ReplacedCount > 0
-                ? string.Format(LocalizationService.GetString("FindReplaceReplacedCountFormat"), result.ReplacedCount) + " - "
-                : string.Empty;
-
-            if (string.IsNullOrEmpty(FindQueryBox.Text))
-            {
-                FindStatusText.Text = LocalizationService.GetString("FindReplaceEnterSearch");
-                return;
-            }
-
-            if (result.MatchCount == 0)
-            {
-                FindStatusText.Text = prefix + LocalizationService.GetString("FindReplaceNoMatches");
-                return;
-            }
-
-            if (!result.Found)
-            {
-                FindStatusText.Text = prefix + string.Format(
-                    LocalizationService.GetString("FindReplaceMatchesFormat"),
-                    result.MatchCount);
-                return;
-            }
-
-            var key = result.Wrapped
-                ? "FindReplaceWrappedResultFormat"
-                : "FindReplaceResultFormat";
-            FindStatusText.Text = prefix + string.Format(
-                LocalizationService.GetString(key),
-                result.ActiveIndex + 1,
-                result.MatchCount);
-        }
-
-        private void FindQueryBox_TextChanged(object sender, TextChangedEventArgs e)
-        {
-            if (!_findBarOpen)
-                return;
-
-            _webFindReplaced = 0;
-            RememberFindState();
-            UpdateFindBarButtons();
-            ClearFindHighlights();
-            if (string.IsNullOrEmpty(FindQueryBox.Text))
-                RefreshFindHighlights();
-            else
-                ScheduleFindHighlights();
-        }
-
-        private void FindReplacementBox_TextChanged(object sender, TextChangedEventArgs e)
-        {
-            if (_findBarOpen)
-                RememberFindState();
-        }
-
-        private void FindOptions_Changed(object sender, RoutedEventArgs e)
-        {
-            if (!_findBarOpen || FindQueryBox == null)
-                return;
-
-            _webFindReplaced = 0;
-            RememberFindState();
-            RefreshFindHighlights();
-        }
-
-        private void FindReplaceToggle_Changed(object sender, RoutedEventArgs e)
-        {
-            if (!_findBarOpen || FindReplaceReplaceRow == null)
-                return;
-
-            FindReplaceReplaceRow.Visibility = FindReplaceToggle.IsChecked == true
-                ? Visibility.Visible
-                : Visibility.Collapsed;
-            AnimateCollapsingRow(FindReplaceRow, FindReplaceBar, expand: true);
-        }
-
-        private void FindQueryBox_PreviewKeyDown(object sender, KeyEventArgs e)
-        {
-            if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.Shift)
-            {
-                FindPreviousButton_Click(sender, e);
-                e.Handled = true;
-                return;
-            }
-
-            if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.None)
-            {
-                FindNextButton_Click(sender, e);
-                e.Handled = true;
-            }
-        }
-
-        private void FindReplacementBox_PreviewKeyDown(object sender, KeyEventArgs e)
-        {
-            if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.None)
-            {
-                ReplaceButton_Click(sender, e);
-                e.Handled = true;
-            }
-        }
-
-        private void FindPreviousButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (string.IsNullOrEmpty(FindQueryBox.Text)) return;
-            RememberFindState();
-            _ = WebFindStepAsync(FindQueryBox.Text, FindMatchCaseToggle.IsChecked == true, FindWholeWordToggle.IsChecked == true, FindWrapAroundToggle.IsChecked == true, -1);
-        }
-
-        private void FindNextButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (string.IsNullOrEmpty(FindQueryBox.Text)) return;
-            RememberFindState();
-            _ = WebFindStepAsync(FindQueryBox.Text, FindMatchCaseToggle.IsChecked == true, FindWholeWordToggle.IsChecked == true, FindWrapAroundToggle.IsChecked == true, 1);
-        }
-
-        private void ReplaceButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (string.IsNullOrEmpty(FindQueryBox.Text)) return;
-            RememberFindState();
-            _ = WebReplaceAsync(all: false);
-        }
-
-        private void ReplaceAllButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (string.IsNullOrEmpty(FindQueryBox.Text)) return;
-            RememberFindState();
-            _ = WebReplaceAsync(all: true);
-        }
-
-        private void CloseFindBarButton_Click(object sender, RoutedEventArgs e)
-            => CloseFindBar();
-
-        private bool TryHandleFindReplaceKey(KeyEventArgs e)
-        {
-            if (e.Handled) return false;
-            if (_findBarOpen && e.Key == Key.Escape && Keyboard.Modifiers == ModifierKeys.None) CloseFindBar();
-            else if (Keyboard.Modifiers == ModifierKeys.Control && e.Key is Key.F or Key.H) OpenFindBar(focusReplace: e.Key == Key.H);
-            else if (e.Key == Key.F3 && !string.IsNullOrWhiteSpace(_lastSearchQuery))
-                _ = WebFindStepAsync(_lastSearchQuery, _lastFindMatchCase, _lastFindWholeWord, _lastFindWrapAround, Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? -1 : 1);
-            else return false;
-            e.Handled = true;
-            return true;
-        }
-
-        private string? ResolveInitialFindText()
-        {
-            return ScribDoc.Text(_webToolbarState?["selectionText"]) ?? _lastSearchQuery;
-        }
-
-        private void RootGrid_PreviewKeyDown(object sender, KeyEventArgs e)
-        {
-            TryHandleFindReplaceKey(e);
-        }
+        private void RootGrid_PreviewKeyDown(object sender, KeyEventArgs e) => FindBar.HandleKey(e);
 
         private bool IsAnyAiConversionInProgress()
         {
@@ -1733,11 +1445,6 @@ namespace Scriblucent
                 target, 160);
         }
 
-        internal void ClearFindHighlights()
-        {
-            _webEditor?.Command("findClear");
-        }
-
         // Save data TO a NoteDocument
         public void SaveToDocument(NoteDocument document)
         {
@@ -1760,27 +1467,6 @@ namespace Scriblucent
             }
 
             return true;
-        }
-
-        private static void AppendEditHistoryVersion(
-            NoteDocument document,
-            string previousContent,
-            string? previousFormat = null)
-        {
-            document.EditHistory ??= new List<NoteEditHistoryEntry>();
-            document.EditHistory.Add(new NoteEditHistoryEntry
-            {
-                Timestamp = DateTime.UtcNow,
-                Content = previousContent,
-                Format = previousFormat,
-                Images = MainViewModel.CloneImageAttachments(document.Images, preserveIds: true)
-            });
-
-            if (document.EditHistory.Count > MaxEditHistoryEntries)
-            {
-                var overflow = document.EditHistory.Count - MaxEditHistoryEntries;
-                document.EditHistory.RemoveRange(0, overflow);
-            }
         }
 
         // Initialize auto-save timer
@@ -2118,90 +1804,12 @@ namespace Scriblucent
             AppSettingsService.Save(settings);
         }
 
-        // Check if auto-save is enabled
-        public bool IsAutoSaveEnabled() => _isAutoSaveEnabled;
-
         // Set the current document being edited
         public void SetCurrentDocument(NoteDocument document)
         {
             _currentDocument = document;
             ApplyAiReviewNoticeVisibility();
             MarkCurrentStateSaved();
-        }
-
-        private void ExportPdfButton_Click(object sender, RoutedEventArgs e)
-        {
-            _ = ExportWebPdfAsync();
-        }
-
-        private void ExportTextMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            ExportFile(
-                "ExportTextDialogFilter",
-                ".txt",
-                path => NoteFileService.SavePlainText(path, GetContentTextForFileExport()));
-        }
-
-        private void ExportRtfMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            _ = ExportWebRichTextAsync();
-        }
-
-        private void ExportNotePackageMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            _ = ExportWebPackageAsync();
-        }
-
-        private void ExportFile(string filterResourceKey, string defaultExtension, Action<string> saveAction)
-        {
-            try
-            {
-                if (!TryChooseExportPath(filterResourceKey, defaultExtension, out var path))
-                    return;
-
-                saveAction(path);
-
-                ModernMessageBox.Show(
-                    LocalizationService.GetString("ExportComplete"),
-                    LocalizationService.GetString("Success"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
-            }
-            catch (Exception ex)
-            {
-                ModernMessageBox.Show(
-                    $"{LocalizationService.GetString("FailedToExport")}\n\n{ex.Message}",
-                    LocalizationService.GetString("ExportError"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
-            }
-        }
-
-        private bool TryChooseExportPath(string filterResourceKey, string defaultExtension, out string path)
-        {
-            var fallbackTitle = LocalizationService.GetString("NewNoteTitle");
-            var dialog = new SaveFileDialog
-            {
-                AddExtension = true,
-                DefaultExt = defaultExtension,
-                FileName = NoteFileService.CreateSafeFileName(TitleTextBox.Text, fallbackTitle),
-                Filter = LocalizationService.GetString(filterResourceKey),
-                Title = LocalizationService.GetString("Export")
-            };
-
-            if (dialog.ShowDialog(GetDialogOwnerWindow()) == true)
-            {
-                path = dialog.FileName;
-                return true;
-            }
-
-            path = string.Empty;
-            return false;
-        }
-
-        private string GetContentTextForFileExport()
-        {
-            return WebEditorExportText();
         }
 
         private static List<string> ParseTags(string? rawTags)
@@ -2219,12 +1827,12 @@ namespace Scriblucent
 
         private void UndoButton_Click(object sender, RoutedEventArgs e)
         {
-            SendWebEditorCommand("undo");
+            SendWebEditorCommand(EditorCommand.Undo);
         }
 
         private void RedoButton_Click(object sender, RoutedEventArgs e)
         {
-            SendWebEditorCommand("redo");
+            SendWebEditorCommand(EditorCommand.Redo);
         }
 
         private void EditHistoryButton_Click(object sender, RoutedEventArgs e)
@@ -2367,23 +1975,16 @@ namespace Scriblucent
             if (isOpen)
                 FontPanel.Visibility = Visibility.Visible;
 
-            AnimateCollapsingRow(
-                FontPanelRow,
-                FontPanel,
-                isOpen,
-                () =>
+            UiMotion.AnimateLayoutReveal(FontPanel, isOpen, () =>
+            {
+                if (isOpen && _isFontPanelOpen)
                 {
-                    if (!_isFontPanelOpen)
-                        FontPanel.Visibility = Visibility.Collapsed;
-                },
-                onExpanded: () =>
-                {
-                    if (_isFontPanelOpen)
-                    {
-                        UiMotion.Clear(FontPanelRow, RowDefinition.HeightProperty);
-                        FontPanelRow.Height = GridLength.Auto;
-                    }
-                });
+                    UiMotion.Clear(FontPanelRow, RowDefinition.HeightProperty);
+                    FontPanelRow.Height = GridLength.Auto;
+                }
+                else if (!isOpen && !_isFontPanelOpen)
+                    FontPanel.Visibility = Visibility.Collapsed;
+            }, row: FontPanelRow);
         }
 
         private void TagsPanelToggleButton_Click(object sender, RoutedEventArgs e)
@@ -2491,7 +2092,7 @@ namespace Scriblucent
 
         private void InsertTableOfSize(int rows, int columns)
         {
-            WebTableCommand("insert", new System.Text.Json.Nodes.JsonObject { ["rows"] = rows, ["columns"] = columns });
+            WebTableCommand(TableAction.Insert, new System.Text.Json.Nodes.JsonObject { ["rows"] = rows, ["columns"] = columns });
         }
 
         private static void OpenButtonContextMenu(Button button)
@@ -2690,15 +2291,6 @@ namespace Scriblucent
             ApplyEditorTextLayout();
         }
 
-        internal sealed record FindReplaceResult(
-            bool Found,
-            int MatchCount,
-            int ActiveIndex,
-            bool Wrapped,
-            int ReplacedCount)
-        {
-            public static FindReplaceResult Empty { get; } = new(false, 0, -1, false, 0);
-        }
 
 
         private bool _windowMotionRegistered;

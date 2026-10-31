@@ -1,9 +1,6 @@
 using System.IO;
 using System.Text;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Documents;
-using System.Windows.Media;
 using Scriblucent.Models;
 using Scriblucent.Services;
 
@@ -19,7 +16,6 @@ public class EditorPasteTests
         data.SetData(DataFormats.Text, "Just words");
         Assert.False(EditorPaste.HasRichFormatting(data));
         Assert.Equal(EditorPaste.PasteAction.PlainText, EditorPaste.Resolve(EditorPasteMode.KeepFormatting, data));
-        Assert.True(EditorPaste.ApplyNoteLineSpacing(EditorPasteMode.TextOnly, data));
     }
 
     [Fact]
@@ -34,8 +30,6 @@ public class EditorPasteTests
         html.SetData(DataFormats.Html, "<html><body><b>Hello</b></body></html>");
         html.SetData(DataFormats.UnicodeText, "Hello");
         Assert.True(EditorPaste.HasRichFormatting(html));
-        Assert.True(EditorPaste.ApplyNoteLineSpacing(EditorPasteMode.KeepFormatting, rtf));
-        Assert.True(EditorPaste.ApplyNoteLineSpacing(EditorPasteMode.TextOnly, rtf));
     }
 
     [Fact]
@@ -53,7 +47,6 @@ public class EditorPasteTests
         Assert.False(EditorPaste.OffersTextPasteChoices(data));
         Assert.Equal(EditorPaste.PasteAction.Image, EditorPaste.Resolve(EditorPasteMode.KeepFormatting, data));
         Assert.Equal(EditorPaste.PasteAction.Image, EditorPaste.Resolve(EditorPasteMode.TextOnly, data));
-        Assert.False(EditorPaste.ApplyNoteLineSpacing(EditorPasteMode.KeepFormatting, data));
     }
 
     [Fact]
@@ -67,61 +60,5 @@ public class EditorPasteTests
         Assert.False(EditorPaste.IsPhoto(data));
         Assert.True(EditorPaste.OffersTextPasteChoices(data));
         Assert.Equal(EditorPaste.PasteAction.RichFragment, EditorPaste.Resolve(EditorPasteMode.KeepFormatting, data));
-    }
-
-    [Fact]
-    public void Text_only_paste_drops_the_source_font_and_keep_formatting_keeps_it() => RunSta(() =>
-    {
-        var source = new RichTextBox();
-        var paragraph = new Paragraph(new Run("Spaced"))
-        {
-            FontFamily = new FontFamily("Arial"),
-            FontSize = 22,
-            LineStackingStrategy = LineStackingStrategy.MaxHeight,
-            LineHeight = 48
-        };
-        source.Document.Blocks.Clear();
-        source.Document.Blocks.Add(paragraph);
-        using var stream = new MemoryStream();
-        new TextRange(source.Document.ContentStart, source.Document.ContentEnd).Save(stream, DataFormats.Rtf);
-        var data = new DataObject();
-        data.SetData(DataFormats.Rtf, Encoding.ASCII.GetString(stream.ToArray()));
-        data.SetData(DataFormats.UnicodeText, "Spaced");
-
-        var formatted = new RichTextBox { FontFamily = new FontFamily("Calibri"), FontSize = 14 };
-        formatted.Document.Blocks.Clear();
-        formatted.Document.Blocks.Add(new Paragraph());
-        formatted.CaretPosition = formatted.Document.ContentStart;
-        Assert.True(EditorPaste.TryPasteRich(formatted, data));
-        var pasted = formatted.Document.Blocks.OfType<Paragraph>()
-            .First(item => new TextRange(item.ContentStart, item.ContentEnd).Text.Contains("Spaced", StringComparison.Ordinal));
-        Assert.Contains("Arial", pasted.FontFamily.Source, StringComparison.OrdinalIgnoreCase);
-        Assert.True(Math.Abs(pasted.FontSize - 22) < 1 || pasted.Inlines.OfType<Run>().Any(run => Math.Abs(run.FontSize - 22) < 1));
-
-        var plain = new RichTextBox { FontFamily = new FontFamily("Calibri"), FontSize = 14 };
-        plain.Document.Blocks.Clear();
-        plain.Document.Blocks.Add(new Paragraph());
-        plain.CaretPosition = plain.Document.ContentStart;
-        plain.Selection.Text = EditorPaste.PlainText(data);
-        var plainParagraph = plain.Document.Blocks.OfType<Paragraph>().First();
-        Assert.DoesNotContain("Arial", plainParagraph.FontFamily.Source, StringComparison.OrdinalIgnoreCase);
-        Assert.True(plainParagraph.Inlines.OfType<Run>().All(run =>
-            run.ReadLocalValue(TextElement.FontFamilyProperty) == DependencyProperty.UnsetValue
-            || !run.FontFamily.Source.Contains("Arial", StringComparison.OrdinalIgnoreCase)));
-    });
-
-    private static void RunSta(Action scenario)
-    {
-        Exception? failure = null;
-        var thread = new Thread(() =>
-        {
-            try { scenario(); }
-            catch (Exception ex) { failure = ex; }
-        });
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        Assert.True(thread.Join(TimeSpan.FromSeconds(30)), "STA paste scenario timed out");
-        if (failure is not null)
-            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
     }
 }

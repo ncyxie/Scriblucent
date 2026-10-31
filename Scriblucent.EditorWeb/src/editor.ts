@@ -4,10 +4,10 @@ import { Selection, TextSelection, type SelectionBookmark } from '@tiptap/pm/sta
 import { compact } from './compact';
 import { validatedDocument } from './documentValidation';
 import { NoteRuleSettings, noteExtensions } from './extensions';
-import { clearFormatting, currentFontSize, setFontSize, steppedFontSize } from './keymap';
+import { clearFormatting, setFontSize } from './keymap';
 import { noteOptions, onFontLineRequest, setFontLines, type EditorOptions } from './options';
-import { FormattingStep, indentBlocks, rescaleIndents, setLineSpacing, withNoteLineSpacing } from './paragraphs';
-import { applyList, changeListLevel, moveListItems, normalizeLists, pasteListText, refreshListLayout, removeLists, runListEdit, setNumbering, toggleCheckbox, withFreshListIds, type ListKind } from './lists';
+import { FormattingStep, rescaleIndents, setLineSpacing, withNoteLineSpacing } from './paragraphs';
+import { applyList, changeListLevel, normalizeLists, pasteListText, refreshListLayout, removeLists, runListEdit, setNumbering, toggleCheckbox, withFreshListIds, type ListKind } from './lists';
 import { removeLink, selectLink, setLink } from './links';
 import { applyBlockType, runStyleEdit, type BlockType } from './styles';
 import { isSlashMenuOpen, onSlashLink } from './slashMenu';
@@ -17,15 +17,17 @@ import { clearFind, find, findStep, refreshFindHighlights, replaceAll, replaceMa
 import { applySpelling, misspelledWords, onSpellRequest, relayoutSpelling, resetSpelling, spellingAt } from './spell';
 import { perf } from './perf';
 import { toolbarState } from './state';
-import { imageCommand, imageState, onImageAction, targetImageContext, freshImageSlice, pictureLayout, anchorLegacyPictures, refreshPictures } from './images';
+import { anchorLegacyPictures, freshImageSlice, imageCommand, imageState, onImageAction, targetImageContext } from './pictures';
+import { pictureLayout, refreshPictures } from './pictureView';
 import { refreshImageWrap } from './imageWrap';
 import { ImageSlot, clipboardText, countDocument } from './text';
 import { clearCellSelection, pasteGrid, tableClipboard, tableCommand, targetTableContext, toggleTableBold } from './tables';
 import { prepareOutput, type OutputPage } from './output';
 import { selectionFragment, fragmentSlice, parseClipboardHtml } from './clipboard';
 import { loadDocument } from './documentLoad';
+import { isCommand, isPictureAction, isTableAction, type Command, type HostMessageName, type PageMessage } from './protocol';
 
-// Messages to and from the host (Scriblucent/Controls/WebEditorSurface.cs).
+// Messages from the host (Scriblucent/Controls/WebEditorSurface.cs); protocol.ts lists their names.
 type HostMessage =
   | { type: 'load'; id: number; documentGeneration?: number; doc: JSONContent; options: EditorOptions; picturePositions?: { id:string; x:number; y:number }[] }
   | { type: 'flush'; id: number }
@@ -42,6 +44,9 @@ type HostMessage =
   | { type: 'spellReset'; enabled: boolean }
   | { type: 'spellResults'; generation: number; results: { key: number; spans: number[] }[] };
 
+// Every message protocol.ts names has a shape here, and no other.
+true satisfies ([HostMessage['type']] extends [HostMessageName] ? [HostMessageName] extends [HostMessage['type']] ? true : false : false);
+
 interface WebView {
   postMessage(message: unknown): void;
   postMessageWithAdditionalObjects(message: unknown, objects: ArrayLike<File>): void;
@@ -50,7 +55,7 @@ interface WebView {
 
 const webview = (window as unknown as { chrome?: { webview?: WebView } }).chrome?.webview;
 let documentGeneration = 0;
-const post = (message: Record<string, unknown>) => webview?.postMessage({ ...message, documentGeneration });
+const post = (message: PageMessage) => webview?.postMessage({ ...message, documentGeneration });
 onImageAction(post);
 
 const IdleSnapshotMs = 400;
@@ -162,9 +167,9 @@ function scheduleCounts() {
   counterTimer = window.setTimeout(() => post({ type: 'counts', ...countDocument(editor.state.doc) }), CounterDelayMs);
 }
 
-function snapshot(): Record<string, unknown> {
+function snapshot() {
   reportedVersion = version;
-  return { type: 'snapshot', version, doc: compact(editor.getJSON(), editor.schema), pictureLayout: pictureLayout(editor) };
+  return { type: 'snapshot' as const, version, doc: compact(editor.getJSON(), editor.schema), pictureLayout: pictureLayout(editor) };
 }
 
 function sendSnapshot(replyTo?: number) {
@@ -224,7 +229,7 @@ function replaceDocument(doc: JSONContent | null) {
   editor.commands.focus('start');
 }
 
-function runCommand(name: string, args: Record<string, unknown>) {
+function runCommand(name: Command, args: Record<string, unknown>) {
   const value = args.value === undefined || args.value === null ? null : String(args.value);
   switch (name) {
     case 'cancelInsertion': insertionBookmarks.delete(Number(args.bookmark)); break;
@@ -233,31 +238,31 @@ function runCommand(name: string, args: Record<string, unknown>) {
         const selection = insertionBookmarks.get(Number(args.bookmark))?.resolve(editor.state.doc);
         insertionBookmarks.delete(Number(args.bookmark)); if (!selection) break; args.at = selection.from;
       }
-      imageCommand(editor, String(args.action), args); break;
+      if (isPictureAction(args.action)) imageCommand(editor, args.action, args);
+      else post({ type: 'unknownCommand', name: `image/${String(args.action)}` });
+      break;
     }
-    case 'table': tableCommand(editor, String(args.action), args); editor.commands.focus(undefined, { scrollIntoView: false }); break;
+    case 'table':
+      if (isTableAction(args.action)) tableCommand(editor, args.action, args);
+      else post({ type: 'unknownCommand', name: `table/${String(args.action)}` });
+      editor.commands.focus(undefined, { scrollIntoView: false });
+      break;
     case 'pasteGrid': pasteGrid(editor, args.grid as string[][]); editor.commands.focus(undefined, { scrollIntoView: false }); break;
     case 'bold': if (!toggleTableBold(editor)) formatting().toggleBold().run(); break;
     case 'italic': formatting().toggleItalic().run(); break;
     case 'underline': formatting().toggleUnderline().run(); break;
     case 'strike': formatting().toggleStrike().run(); break;
-    case 'subscript': formatting().toggleSubscript().run(); break;
-    case 'superscript': formatting().toggleSuperscript().run(); break;
-    case 'align': value ? formatting().setTextAlign(value).run() : formatting().unsetTextAlign().run(); break;
     case 'undo': editor.chain().focus().undo().run(); break;
     case 'redo': editor.chain().focus().redo().run(); break;
     case 'selectAll': editor.chain().focus().selectAll().run(); break;
     case 'fontFamily': value ? formatting().setFontFamily(value).run() : formatting().unsetFontFamily().run(); break;
     case 'fontSize': value ? setFontSize(editor, Number(value)) : formatting().unsetFontSize().run(); break;
-    case 'growFont': setFontSize(editor, steppedFontSize(currentFontSize(editor), 1)); break;
-    case 'shrinkFont': setFontSize(editor, steppedFontSize(currentFontSize(editor), -1)); break;
     case 'color': value ? formatting().setColor(value).run() : formatting().unsetColor().run(); break;
     case 'highlight': value ? formatting().setHighlight({ color: value }).run() : formatting().unsetHighlight().run(); break;
     case 'clearFormatting': clearFormatting(editor); break;
     case 'setBlockType': runStyleEdit(editor, tr => applyBlockType(tr, (value ?? 'paragraph') as BlockType)); editor.commands.focus(); break;
     case 'insertDivider': editor.chain().focus().setHorizontalRule().run(); break;
     case 'lineSpacing': setLineSpacing(editor, Number(args.value) || 1); editor.commands.focus(); break;
-    case 'indent': indentBlocks(editor, Number(args.direction) < 0 ? -1 : 1); editor.commands.focus(); break;
     case 'rescaleIndent': rescaleIndents(editor, Number(args.from), Number(args.to)); break;
     case 'toggleList':
     case 'setListStyle':
@@ -268,7 +273,6 @@ function runCommand(name: string, args: Record<string, unknown>) {
     case 'removeList': runListEdit(editor, removeLists); editor.commands.focus(); break;
     case 'listIndent': runListEdit(editor, tr => changeListLevel(tr, 1)); editor.commands.focus(); break;
     case 'listOutdent': runListEdit(editor, tr => changeListLevel(tr, -1)); editor.commands.focus(); break;
-    case 'moveListItems': runListEdit(editor, tr => moveListItems(tr, Number(args.direction) < 0 ? -1 : 1)); break;
     case 'restartNumbering': runListEdit(editor, tr => setNumbering(tr, 1)); editor.commands.focus(); break;
     case 'continueNumbering': runListEdit(editor, tr => setNumbering(tr, null)); editor.commands.focus(); break;
     case 'setListStart': runListEdit(editor, tr => setNumbering(tr, Math.max(1, Math.floor(Number(args.value) || 1)))); editor.commands.focus(); break;
@@ -286,9 +290,7 @@ function runCommand(name: string, args: Record<string, unknown>) {
     }
     case 'setLink': setLink(editor, String(args.href ?? ''), String(args.label ?? '')); break;
     case 'removeLink': removeLink(editor); editor.commands.focus(); break;
-    case 'insertText': editor.chain().focus().insertContent(String(args.text ?? '')).run(); break;
     case 'replaceDocument': replaceDocument((args.doc as JSONContent | undefined) ?? null); break;
-    case 'deleteSelection': if (!clearCellSelection(editor)) editor.chain().focus().deleteSelection().run(); break;
     case 'cutSelection':
       if (version === args.version && args.selection && editor.state.selection.eq(Selection.fromJSON(editor.state.doc, args.selection))) {
         if (!clearCellSelection(editor)) editor.chain().focus().deleteSelection().run();
@@ -318,7 +320,7 @@ function runCommand(name: string, args: Record<string, unknown>) {
       if (typeof args.html === 'string') editor.view.pasteHTML(args.html);
       else if (typeof args.text === 'string' && !pasteListText(editor, args.text)) editor.view.pasteText(args.text);
       break;
-    default: post({ type: 'unknownCommand', name });
+    default: name satisfies never;
   }
 }
 
@@ -435,7 +437,8 @@ webview?.addEventListener('message', event => {
       applyOptions(message.options);
       break;
     case 'command':
-      runCommand(message.name, message.args ?? {});
+      if (isCommand(message.name)) runCommand(message.name, message.args ?? {});
+      else post({ type: 'unknownCommand', name: message.name });
       break;
     case 'focus':
       editor?.commands.focus();

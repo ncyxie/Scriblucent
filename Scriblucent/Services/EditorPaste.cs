@@ -3,8 +3,6 @@ using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Windows;
-using System.Windows.Controls;
-using System.Windows.Documents;
 using Scriblucent.Models;
 
 namespace Scriblucent.Services;
@@ -47,36 +45,8 @@ internal static class EditorPaste
         return PasteAction.PlainText;
     }
 
-    /// <summary>Text pasted into a note takes the note's line spacing. A lone picture does not.</summary>
-    internal static bool ApplyNoteLineSpacing(EditorPasteMode mode, IDataObject data)
-        => Resolve(mode, data) != PasteAction.Image;
-
-    internal static bool TryPasteRich(RichTextBox editor, IDataObject data)
-    {
-        if (TryLoad(editor, data, DataFormats.Rtf, Encoding.ASCII))
-            return true;
-        return TryLoad(editor, data, DataFormats.Html, Encoding.UTF8);
-    }
-
     internal static string? PlainText(IDataObject data)
         => ReadText(data, DataFormats.UnicodeText) ?? ReadText(data, DataFormats.Text);
-
-    private static bool TryLoad(RichTextBox editor, IDataObject data, string format, Encoding encoding)
-    {
-        var text = ReadText(data, format);
-        if (string.IsNullOrEmpty(text))
-            return false;
-        try
-        {
-            using var stream = new MemoryStream(encoding.GetBytes(text));
-            editor.Selection.Load(stream, format);
-            return true;
-        }
-        catch (ArgumentException)
-        {
-            return false;
-        }
-    }
 
     private static bool HasText(IDataObject data)
         => !string.IsNullOrEmpty(PlainText(data));

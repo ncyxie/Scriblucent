@@ -22,7 +22,7 @@ public partial class NoteEditorWindow
     {
         args ??= new JsonObject();
         args["action"] = action;
-        SendWebEditorCommand("table", args);
+        SendWebEditorCommand(EditorCommand.Table, args);
     }
 
     private void OpenWebTableTools()
@@ -58,9 +58,9 @@ public partial class NoteEditorWindow
         menu.Items.Add(insertAnother);
         menu.Items.Add(new Separator());
         var layout = Group("TableLayout");
-        Item(layout, "TableFitToNote", "fit");
-        Item(layout, "TableDistributeColumns", "distribute");
-        var header = Item(menu, "TableHeaderRow", "header");
+        Item(layout, "TableFitToNote", TableAction.Fit);
+        Item(layout, "TableDistributeColumns", TableAction.Distribute);
+        var header = Item(menu, "TableHeaderRow", TableAction.Header);
         header.IsCheckable = true;
         header.IsChecked = ScribDoc.Flag(table["header"]) == true;
         var shading = Group("TableCellShading");
@@ -68,47 +68,47 @@ public partial class NoteEditorWindow
         {
             ("None", null), ("Gray", "rgba(128,128,128,0.176)"), ("Blue", "rgba(80,140,230,0.216)"),
             ("Green", "rgba(70,170,105,0.216)"), ("Yellow", "rgba(220,175,50,0.216)"), ("Red", "rgba(220,85,90,0.216)")
-        }) Item(shading, "TableShading" + key, "shade", value: value is null ? null : JsonValue.Create(value));
+        }) Item(shading, "TableShading" + key, TableAction.Shade, value: value is null ? null : JsonValue.Create(value));
         menu.Items.Add(new Separator());
         var insert = Group("TableInsert");
-        Item(insert, "TableInsertRowAbove", "rowAbove", rectangular);
-        Item(insert, "TableInsertRowBelow", "rowBelow", rectangular);
+        Item(insert, "TableInsertRowAbove", TableAction.RowAbove, rectangular);
+        Item(insert, "TableInsertRowBelow", TableAction.RowBelow, rectangular);
         insert.Items.Add(new Separator());
-        Item(insert, "TableInsertColumnLeft", "columnLeft", rectangular);
-        Item(insert, "TableInsertColumnRight", "columnRight", rectangular);
+        Item(insert, "TableInsertColumnLeft", TableAction.ColumnLeft, rectangular);
+        Item(insert, "TableInsertColumnRight", TableAction.ColumnRight, rectangular);
         var duplicate = Group("TableDuplicate");
-        Item(duplicate, "TableDuplicateRow", "duplicateRow", rectangular);
-        Item(duplicate, "TableDuplicateColumn", "duplicateColumn", rectangular);
+        Item(duplicate, "TableDuplicateRow", TableAction.DuplicateRow, rectangular);
+        Item(duplicate, "TableDuplicateColumn", TableAction.DuplicateColumn, rectangular);
         var move = Group("TableMove");
-        Item(move, "TableMoveRowUp", "moveRowUp", rectangular && row > 0);
-        Item(move, "TableMoveRowDown", "moveRowDown", rectangular && row < rows - 1);
+        Item(move, "TableMoveRowUp", TableAction.MoveRowUp, rectangular && row > 0);
+        Item(move, "TableMoveRowDown", TableAction.MoveRowDown, rectangular && row < rows - 1);
         move.Items.Add(new Separator());
-        Item(move, "TableMoveColumnLeft", "moveColumnLeft", rectangular && column > 0);
-        Item(move, "TableMoveColumnRight", "moveColumnRight", rectangular && column < columns - 1);
+        Item(move, "TableMoveColumnLeft", TableAction.MoveColumnLeft, rectangular && column > 0);
+        Item(move, "TableMoveColumnRight", TableAction.MoveColumnRight, rectangular && column < columns - 1);
         var clear = Group("TableClear");
-        Item(clear, "TableClearCell", "clearCell");
-        Item(clear, "TableClearRow", "clearRow");
-        Item(clear, "TableClearColumn", "clearColumn");
+        Item(clear, "TableClearCell", TableAction.ClearCell);
+        Item(clear, "TableClearRow", TableAction.ClearRow);
+        Item(clear, "TableClearColumn", TableAction.ClearColumn);
         var align = Group("TableAlign");
-        Item(align, "TableAlignLeft", "align", value: JsonValue.Create("left"));
-        Item(align, "TableAlignCenter", "align", value: JsonValue.Create("center"));
-        Item(align, "TableAlignRight", "align", value: JsonValue.Create("right"));
+        Item(align, "TableAlignLeft", TableAction.Align, value: JsonValue.Create("left"));
+        Item(align, "TableAlignCenter", TableAction.Align, value: JsonValue.Create("center"));
+        Item(align, "TableAlignRight", TableAction.Align, value: JsonValue.Create("right"));
         var select = Group("TableSelect");
-        Item(select, "TableSelectRow", "selectRow");
-        Item(select, "TableSelectColumn", "selectColumn");
-        Item(select, "TableSelectTable", "selectTable");
+        Item(select, "TableSelectRow", TableAction.SelectRow);
+        Item(select, "TableSelectColumn", TableAction.SelectColumn);
+        Item(select, "TableSelectTable", TableAction.SelectTable);
         var delete = Group("TableDelete");
-        Item(delete, "TableDeleteRow", "deleteRow", rectangular);
-        Item(delete, "TableDeleteColumn", "deleteColumn", rectangular);
+        Item(delete, "TableDeleteRow", TableAction.DeleteRow, rectangular);
+        Item(delete, "TableDeleteColumn", TableAction.DeleteColumn, rectangular);
         delete.Items.Add(new Separator());
-        Item(delete, "TableDeleteTable", "deleteTable");
+        Item(delete, "TableDeleteTable", TableAction.DeleteTable);
         menu.Items.Add(new Separator());
     }
 
     private void PasteWebTable()
     {
         if (TryGetClipboard() is not { } data || !NoteTableData.TryReadGrid(data, out var grid)) return;
-        WebTableCommand("pasteTable", new JsonObject { ["grid"] = JsonSerializerGrid(grid) });
+        WebTableCommand(TableAction.PasteTable, new JsonObject { ["grid"] = JsonSerializerGrid(grid) });
     }
 
     private static JsonArray JsonSerializerGrid(string[][] grid)

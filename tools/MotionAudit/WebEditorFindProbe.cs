@@ -59,7 +59,7 @@ internal static partial class Program
                 Wait(core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent", $"{{\"type\":\"keyUp\",\"modifiers\":{modifiers},\"key\":\"{key}\",\"code\":\"{code}\",\"windowsVirtualKeyCode\":{vk}}}"));
                 Pump(300);
             }
-            T Find<T>(string name) where T : class => (T)editor.FindName(name);
+            T Find<T>(string name) where T : class => (T)editor.FindBar.FindName(name);
             string Status() => Find<TextBlock>("FindStatusText").Text;
             void Click(string name) { Find<ButtonBase>(name).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); Pump(400); }
             string Selected() => JsonNode.Parse(Js("JSON.stringify((() => { const s = scriblucent.editor().state.selection; return [s.from, s.to]; })())"))!.GetValue<string>();
@@ -108,7 +108,7 @@ internal static partial class Program
             pass("Replace all, undone in one step");
 
             Key("Escape", "Escape", 27);
-            Require(!(bool)typeof(NoteEditorWindow).GetField("_findBarOpen", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(editor)!, "Escape did not close the bar.");
+            Require(!editor.FindBar.IsOpen, "Escape did not close the bar.");
             Require(Highlights() == 0, "Closing the bar left highlights.");
             Js("scriblucent.editor().commands.setTextSelection(1)"); Pump(150);
             Key("F3", "F3", 114);

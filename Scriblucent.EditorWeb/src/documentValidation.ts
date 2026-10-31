@@ -1,6 +1,6 @@
 import type { JSONContent } from '@tiptap/core';
 import type { Schema, Node } from '@tiptap/pm/model';
-import { validateImage } from './images';
+import { validateImage } from './pictures';
 import { validateTables } from './tables';
 
 /** ProseMirror ignores unknown attributes by design. Stored notes must never lose them silently. */

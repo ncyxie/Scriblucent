@@ -2,7 +2,7 @@ import type { Editor, JSONContent } from '@tiptap/core';
 import { EditorState, Selection } from '@tiptap/pm/state';
 import { validatedDocument } from './documentValidation';
 import { clearFind } from './find';
-import { resetPictureInteractions } from './images';
+import { resetPictureInteractions } from './pictureView';
 import { resetSpelling } from './spell';
 
 /** Keep the prepared editor/schema/view, but install a completely clean document state.

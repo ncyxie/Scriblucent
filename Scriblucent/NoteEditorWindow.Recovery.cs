@@ -27,10 +27,31 @@ public partial class NoteEditorWindow
         ClearContentButton.IsEnabled = enabled;
     }
 
-    private void ShowProtectedDocument(string message)
+    private void ShowProtectedDocument(string message, bool simplify = false)
     {
         _protectedWebContent = true;
-        ShowRecovery(message, retry: false);
+        ShowRecovery(message, retry: false, simplify);
+    }
+
+    /// <summary>Opens a read-only old note with the formatting the editor cannot hold left out.
+    /// Like any old note, it is stored as it was until it is edited.</summary>
+    private void SimplifyNote_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_protectedWebContent || _currentDocument is not { } note) return;
+        var result = LegacyNoteConverter.Convert(note, simplify: true);
+        if (result.Document is not { } doc)
+        {
+            RecoveryMessage.Text = LocalizationService.GetString("WebEditorSimplifyFailed");
+            SimplifyNoteButton.Visibility = Visibility.Collapsed;
+            return;
+        }
+        _protectedWebContent = false;
+        _webDocumentSimplified = true;
+        RecoveryPanel.Visibility = Visibility.Collapsed;
+        RecoveryPreview.Content = null;
+        SetContentToolsEnabled(true);
+        BeginWebEditorLoad(note, doc, result.Media);
+        StartPendingWebEditorLoad();
     }
 
     private void OnEditorFailed(bool unresponsive)
@@ -60,11 +81,12 @@ public partial class NoteEditorWindow
         ReportWorkspaceSaveFailure();
     }
 
-    private void ShowRecovery(string message, bool retry)
+    private void ShowRecovery(string message, bool retry, bool simplify = false)
     {
         if (_webEditor is not null) _webEditor.Visibility = Visibility.Collapsed;
         RecoveryMessage.Text = LocalizationService.GetString(message);
         RetryEditorButton.Visibility = retry ? Visibility.Visible : Visibility.Collapsed;
+        SimplifyNoteButton.Visibility = simplify ? Visibility.Visible : Visibility.Collapsed;
         RecoveryPanel.Visibility = Visibility.Visible;
         SetContentToolsEnabled(false);
         RecoveryPreview.Content = null;
@@ -77,7 +99,7 @@ public partial class NoteEditorWindow
             if (read.Document is { } doc)
                 flow = ScribDocFlowBuilder.BuildPortable(doc, WebEditorHost.MediaDirectory, _editorFontFamily, _editorFontSize, _lineSpacingMultiplier, _indentSize);
             else if (string.IsNullOrEmpty(note.ContentFormat) && LegacyNoteConverter.TryDecode(note.Content, out var bytes, out var encoding))
-                flow = LegacyNoteConverter.Load(bytes, encoding, note.FontFamily, note.FontSize);
+                flow = LegacyNoteConverter.Load(bytes, encoding, string.IsNullOrWhiteSpace(note.FontFamily) ? "Calibri" : note.FontFamily, note.FontSize);
             if (flow is not null)
             {
                 var viewer = new FlowDocumentScrollViewer { Document = flow, IsToolBarVisible = false, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
@@ -110,7 +132,7 @@ public partial class NoteEditorWindow
         try
         {
             var note = _recoverySnapshot?.Note ?? _currentDocument;
-            var read = NoteContentReader.Read(note);
+            var read = _webDocumentSimplified && !ScribDoc.IsScribDoc(note) ? LegacyNoteConverter.Convert(note, simplify: true) : NoteContentReader.Read(note);
             if (read.Document is not { } doc) return;
             if (_webEditor is { } old)
             {

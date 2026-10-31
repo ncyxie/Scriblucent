@@ -1551,4 +1551,7 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="ExportRecoveryCopy" xml:space="preserve"><value>Export recovery copy</value></data>
   <data name="WebEditorUnresponsive" xml:space="preserve"><value>The note editor is not responding. You can retry or export the last confirmed content.</value></data>
   <data name="RetryEditorAction" xml:space="preserve"><value>Retry</value></data>
+  <data name="SimplifyNoteAction" xml:space="preserve"><value>Open with simplified formatting</value></data>
+  <data name="WebEditorLegacySimplifiable" xml:space="preserve"><value>Some formatting in this note cannot be edited in this version, so it is shown read-only. Open it with simplified formatting to edit it. All of its text is kept, and the original stays in the note’s edit history once you change it.</value></data>
+  <data name="WebEditorSimplifyFailed" xml:space="preserve"><value>This note could not be simplified without losing text. Its saved content is unchanged.</value></data>
 </root>

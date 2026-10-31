@@ -200,6 +200,40 @@ public class LegacyNoteConversionTests
     });
 
     [Fact]
+    public void Simplifying_keeps_every_word_but_drops_formatting_the_editor_cannot_hold() => Sta(() =>
+    {
+        var framed = new Paragraph(new Run("Framed")) { BorderThickness = new Thickness(1), Background = Brushes.Yellow };
+        var semibold = new Paragraph(new Run("Semibold") { FontWeight = FontWeights.SemiBold });
+        semibold.Inlines.Add(new Run(" gradient") { Foreground = new LinearGradientBrush(Colors.Blue, Colors.Red, 0) });
+        semibold.Inlines.Add(new Floater(new Paragraph(new Run("aside"))));
+        var table = new Table { Margin = new Thickness(20) }; var row = new TableRow(); row.Cells.Add(new TableCell(new Paragraph(new Run("Cell"))));
+        var rows = new TableRowGroup(); rows.Rows.Add(row); table.RowGroups.Add(rows);
+        var list = new List(new ListItem(new Paragraph(new Run("Boxed")))) { MarkerStyle = TextMarkerStyle.Box };
+        var note = Stored(new FlowDocument(framed) { Blocks = { semibold, table, list } });
+        var original = note.Content;
+
+        Assert.Equal(NoteContentStatus.Unsupported, NoteContentReader.Read(note).Status);
+        var result = LegacyNoteConverter.Convert(note, simplify: true);
+        Assert.True(result.Status == NoteContentStatus.Ready, result.Reason);
+        var doc = result.Document!;
+        var text = ScribDocText.Plain(doc);
+        foreach (var word in new[] { "Framed", "Semibold", "gradient", "aside", "Cell", "Boxed" }) Assert.Contains(word, text);
+        var json = ScribDoc.Serialize(doc);
+        Assert.Contains("\"bold\"", json);
+        Assert.Contains("\"table\"", json);
+        Assert.Contains("\"square\"", json);
+        Assert.Equal(original, note.Content);
+    });
+
+    [Fact]
+    public void Simplifying_never_drops_pictures() => Sta(() =>
+    {
+        var result = LegacyNoteConverter.Convert(Stored(new FlowDocument(new Paragraph(new Run("Photo ￼")))), simplify: true);
+        Assert.Equal(NoteContentStatus.Unsupported, result.Status);
+        Assert.Equal(LegacyNoteConverter.PicturesReason, result.Reason);
+    });
+
+    [Fact]
     public void Empty_paragraph_typography_survives_conversion_without_synthetic_text() => Sta(() =>
     {
         var paragraph = new Paragraph { FontFamily = new FontFamily("Georgia"), FontSize = 32, FontWeight = FontWeights.Bold, FontStyle = FontStyles.Italic };

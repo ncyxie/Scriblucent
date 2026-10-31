@@ -21,7 +21,9 @@ internal sealed record NoteContentResult(NoteContentStatus Status, JsonObject? D
 }
 
 /// <summary>Reads legacy documents without an editor window or any live editing/layout machinery.
-/// Conversion is conservative: an unsupported element keeps the original editor and stored bytes.</summary>
+/// Conversion is conservative: formatting the editor cannot represent exactly makes the note
+/// read-only and keeps its stored bytes. When the owner chooses to simplify it, that formatting
+/// is dropped or approximated instead, but never text: the result is refused if any is lost.</summary>
 internal static class LegacyNoteConverter
 {
     internal static bool TryDecode(string content, out byte[] bytes, out string format)
@@ -83,24 +85,31 @@ internal static class LegacyNoteConverter
         return false;
     }
 
-    internal static NoteContentResult Convert(NoteDocument note)
+    /// <summary>The reason given for pictures the converter cannot place. Simplifying never
+    /// helps with these, because it would mean leaving the pictures out.</summary>
+    internal const string PicturesReason = "pictures";
+
+    internal static NoteContentResult Convert(NoteDocument note, bool simplify = false)
     {
         var content = note.Content ?? string.Empty;
         if (!TryDecode(content, out var bytes, out var format))
         {
             try { return NoteContentResult.Ready(LegacyPictures.Attach(ScribDoc.FromPlainText(content), note)); }
-            catch (Exception error) when (error is LegacyPictures.InvalidPictureException or FormatException) { return new(NoteContentStatus.Unsupported, null, "pictures"); }
+            catch (Exception error) when (error is LegacyPictures.InvalidPictureException or FormatException) { return new(NoteContentStatus.Unsupported, null, PicturesReason); }
         }
         try
         {
             var flow = Load(bytes, format, string.IsNullOrWhiteSpace(note.FontFamily) ? "Calibri" : note.FontFamily, note.FontSize);
-            var metadata = ReadMetadata(bytes, format);
-            var context = new Conversion(note, flow, metadata);
+            var metadata = ReadMetadata(bytes, format, simplify);
+            var context = new Conversion(note, flow, metadata, simplify);
             var blocks = context.Blocks(flow.Blocks);
+            var doc = ScribDoc.Doc(blocks.Count > 0 ? blocks.ToArray() : [ScribDoc.Paragraph(null)]);
+            if (simplify && !SameText(RunText(flow.ContentStart, flow.ContentEnd), DocumentText(doc)))
+                return new(NoteContentStatus.Unsupported, null, "simplified-text");
             var allMedia = (note.Images ?? []).Concat(context.EmbeddedPictures).ToArray();
-            return NoteContentResult.Ready(LegacyPictures.Attach(ScribDoc.Doc(blocks.Count > 0 ? blocks.ToArray() : [ScribDoc.Paragraph(null)]), note, context.EmbeddedPictures), allMedia);
+            return NoteContentResult.Ready(LegacyPictures.Attach(doc, note, context.EmbeddedPictures), allMedia);
         }
-        catch (LegacyPictures.InvalidPictureException) { return new(NoteContentStatus.Unsupported, null, "pictures"); }
+        catch (LegacyPictures.InvalidPictureException) { return new(NoteContentStatus.Unsupported, null, PicturesReason); }
         catch (UnsupportedContent error) { return new(NoteContentStatus.Unsupported, null, error.Message); }
         catch (Exception error) when (error is not OutOfMemoryException)
         {
@@ -109,7 +118,7 @@ internal static class LegacyNoteConverter
         }
     }
 
-    private static LegacyDocument.MetadataEntry[] ReadMetadata(byte[] bytes, string format)
+    private static LegacyDocument.MetadataEntry[] ReadMetadata(byte[] bytes, string format, bool simplify)
     {
         if (format != DataFormats.XamlPackage) return [];
         using var stream = new MemoryStream(bytes, writable: false);
@@ -117,40 +126,82 @@ internal static class LegacyNoteConverter
         var uri = new Uri("/Scriblucent/ListMetadata.json", UriKind.Relative);
         if (!package.PartExists(uri)) return [];
         using var part = package.GetPart(uri).GetStream();
-        var metadata = JsonSerializer.Deserialize<LegacyDocument.Metadata>(part);
-        if (metadata is not { Version: 1, Lists: not null }) throw new UnsupportedContent("list-metadata");
+        LegacyDocument.Metadata? metadata;
+        try { metadata = JsonSerializer.Deserialize<LegacyDocument.Metadata>(part); }
+        catch (JsonException) when (simplify) { return []; }
+        if (metadata is not { Version: 1, Lists: not null }) return simplify ? [] : throw new UnsupportedContent("list-metadata");
         return metadata.Lists;
     }
 
     private sealed class UnsupportedContent(string reason) : Exception(reason);
 
+    /// <summary>The text of every run, without list markers or other generated content.</summary>
+    private static string RunText(TextPointer start, TextPointer end)
+    {
+        var text = new StringBuilder();
+        for (var pointer = start; pointer is not null && pointer.CompareTo(end) < 0; pointer = pointer.GetNextContextPosition(LogicalDirection.Forward))
+            if (pointer.GetPointerContext(LogicalDirection.Forward) == TextPointerContext.Text) text.Append(pointer.GetTextInRun(LogicalDirection.Forward));
+        return text.ToString();
+    }
+
+    private static string DocumentText(JsonNode? node)
+    {
+        if (node is not JsonObject value) return string.Empty;
+        if (ScribDoc.Text(value["type"]) == "text") return ScribDoc.Text(value["text"]) ?? string.Empty;
+        return value["content"] is JsonArray content ? string.Concat(content.Select(DocumentText)) : string.Empty;
+    }
+
+    // Line breaks become paragraphs or hard breaks, and checkbox prefixes become checklist items.
+    private static bool SameText(string original, string converted)
+    {
+        static string Letters(string text) => new(text.Where(c => !char.IsWhiteSpace(c) && c is not '☐' and not '☑').ToArray());
+        return Letters(original) == Letters(converted);
+    }
+
     private sealed class Conversion
     {
         internal List<NoteImageAttachment> EmbeddedPictures { get; } = [];
         private readonly NoteDocument _note;
+        private readonly bool _simplify;
         private readonly Dictionary<DocumentList, LegacyDocument.MetadataEntry> _metadata = new();
         private readonly Dictionary<Guid, string> _logicalIds = new();
         private readonly Dictionary<DocumentList, string> _ids = new();
         private readonly Dictionary<JsonObject, string> _groups = new();
 
-        internal Conversion(NoteDocument note, FlowDocument flow, LegacyDocument.MetadataEntry[] metadata)
+        internal Conversion(NoteDocument note, FlowDocument flow, LegacyDocument.MetadataEntry[] metadata, bool simplify)
         {
             _note = note;
+            _simplify = simplify;
             var lists = LegacyDocument.Lists(flow.Blocks).ToArray();
             var seen = new HashSet<Guid>();
             var ordinals = new HashSet<int>();
             foreach (var entry in metadata)
             {
                 if (entry is null || entry.Ordinal < 0 || entry.Ordinal >= lists.Length || entry.Id == Guid.Empty
-                    || !seen.Add(entry.Id) || !ordinals.Add(entry.Ordinal)) throw new UnsupportedContent("list-metadata");
+                    || !seen.Add(entry.Id) || !ordinals.Add(entry.Ordinal)) { Simplify("list-metadata"); continue; }
                 _metadata[lists[entry.Ordinal]] = entry;
                 _logicalIds[entry.Id] = (entry.TypographyGroup ?? entry.Id).ToString();
             }
             for (var i = 0; i < lists.Length; i++)
                 _ids[lists[i]] = _metadata.TryGetValue(lists[i], out var entry) ? _logicalIds[entry.Id] : $"legacy-{i}";
-            if (metadata.Any(entry => entry.ContinuesFromId is { } id && !_logicalIds.ContainsKey(id)))
-                throw new UnsupportedContent("list-continuation");
+            if (metadata.Any(entry => entry?.ContinuesFromId is { } id && !_logicalIds.ContainsKey(id)))
+                Simplify("list-continuation");
         }
+
+        /// <summary>Formatting the editor cannot represent exactly: refused unless simplifying,
+        /// in which case the caller drops or approximates it.</summary>
+        private void Simplify(string reason)
+        {
+            if (!_simplify) throw new UnsupportedContent(reason);
+        }
+
+        private T Simplified<T>(string reason, T fallback)
+        {
+            Simplify(reason);
+            return fallback;
+        }
+
+        private static JsonObject TextParagraph(TextElement element) => ScribDoc.Paragraph(RunText(element.ContentStart, element.ContentEnd));
 
         internal List<JsonNode> Blocks(BlockCollection blocks)
         {
@@ -188,9 +239,12 @@ internal static class LegacyNoteConverter
                         else { result.Add(convertedList); _groups[convertedList] = _ids[list]; }
                         break;
                     case Table table:
-                        result.Add(ConvertTable(table));
+                        result.AddRange(ConvertTable(table));
                         break;
-                    default: throw new UnsupportedContent("blocks");
+                    default:
+                        Simplify("blocks");
+                        if (TextParagraph(block) is { } text && text["content"] is not null) result.Add(text);
+                        break;
                 }
             }
             return result;
@@ -207,7 +261,8 @@ internal static class LegacyNoteConverter
                 TextMarkerStyle.Decimal => "decimal", TextMarkerStyle.LowerLatin => "lowerAlpha", TextMarkerStyle.UpperLatin => "upperAlpha",
                 TextMarkerStyle.LowerRoman => "lowerRoman", TextMarkerStyle.UpperRoman => "upperRoman",
                 TextMarkerStyle.None when checklist => "check",
-                _ => throw new UnsupportedContent("list-style")
+                TextMarkerStyle.Box => Simplified("list-style", "square"),
+                _ => Simplified("list-style", "disc")
             };
             var ordered = list.MarkerStyle is TextMarkerStyle.Decimal or TextMarkerStyle.LowerLatin or TextMarkerStyle.UpperLatin or TextMarkerStyle.LowerRoman or TextMarkerStyle.UpperRoman;
             var attrs = new JsonObject { ["listStyle"] = style, ["explicitStyle"] = state?.ExplicitStyle ?? true };
@@ -216,7 +271,7 @@ internal static class LegacyNoteConverter
             if (margin > 0)
             {
                 var levels = Math.Round(margin / step);
-                if (Math.Abs(margin - levels * step) > .5 || levels > 8) throw new UnsupportedContent("list-indent");
+                if (Math.Abs(margin - levels * step) > .5 || levels > 8) { Simplify("list-indent"); levels = Math.Min(8, levels); }
                 attrs["indent"] = (int)levels;
             }
             if (ordered)
@@ -230,8 +285,9 @@ internal static class LegacyNoteConverter
             foreach (ListItem item in list.ListItems)
             {
                 CheckBlockValues(item.Padding, item.BorderThickness);
+                // Negative margins are read as zero.
                 if (new[] { item.Margin.Left, item.Margin.Right, item.Margin.Top, item.Margin.Bottom }.Any(v => Finite(v) < 0))
-                    throw new UnsupportedContent("list-item-margin");
+                    Simplify("list-item-margin");
                 var children = new List<JsonNode>();
                 var check = false;
                 foreach (Block child in item.Blocks)
@@ -247,9 +303,9 @@ internal static class LegacyNoteConverter
                     {
                         // Preserve structural traversal and metadata ordinals for nested lists.
                         if (child is DocumentList nested) { CheckBlock(nested); children.Add(List(nested)); }
-                        else if (child is Table table) { CheckBlock(table); children.Add(ConvertTable(table)); }
+                        else if (child is Table table) { CheckBlock(table); children.AddRange(ConvertTable(table)); }
                         else if (child is Section section) children.AddRange(Blocks(section.Blocks));
-                        else throw new UnsupportedContent("list-content");
+                        else { Simplify("list-content"); children.Add(TextParagraph(child)); }
                     }
                 }
                 if (children.Count == 0) children.Add(ScribDoc.Paragraph(null));
@@ -262,10 +318,11 @@ internal static class LegacyNoteConverter
             return Node(checklist ? "taskList" : ordered ? "orderedList" : "bulletList", items, attrs);
         }
 
-        private JsonObject ConvertTable(Table table)
+        /// <summary>The table, or when simplifying a grid the editor cannot hold, its cells' contents in order.</summary>
+        private List<JsonNode> ConvertTable(Table table)
         {
             if (new[] { table.Margin.Left, table.Margin.Top, table.Margin.Right, table.Margin.Bottom }.Any(v => Finite(v) != 0))
-                throw new UnsupportedContent("table-spacing");
+                Simplify("table-spacing");
             var rows = NoteTableData.Rows(table);
             var converted = new List<JsonNode>();
             for (var r = 0; r < rows.Length; r++)
@@ -281,12 +338,15 @@ internal static class LegacyNoteConverter
                     if (background is SolidColorBrush { Color.A: > 0 } brush
                         && !(header && cell.Background is null && brush.Color == System.Windows.Media.Color.FromArgb(32, 96, 128, 192)))
                         attrs["shading"] = Color(brush.Color);
-                    else if (background is not null and not SolidColorBrush) throw new UnsupportedContent("table-background");
+                    else if (background is not null and not SolidColorBrush) Simplify("table-background");
                     attrs["padding"] = Insets(cell.Padding);
                     attrs["borderWidths"] = Insets(cell.BorderThickness);
                     if (cell.BorderBrush is SolidColorBrush border) attrs["borderColor"] = Color(border.Color);
-                    else if (cell.BorderBrush is not null) throw new UnsupportedContent("table-border");
-                    else attrs["borderColor"] = "transparent";
+                    else
+                    {
+                        if (cell.BorderBrush is not null) Simplify("table-border");
+                        attrs["borderColor"] = "transparent";
+                    }
                     var blocks = Blocks(cell.Blocks);
                     if (blocks.Count == 0) blocks.Add(ScribDoc.Paragraph(null));
                     cells.Add(Node(header ? "tableHeader" : "tableCell", blocks, attrs));
@@ -294,13 +354,18 @@ internal static class LegacyNoteConverter
                 converted.Add(Node("tableRow", cells));
             }
             var result = Node("table", converted, new() { ["cellSpacing"] = table.CellSpacing });
-            if (!ScribDocTables.TryRead(result, out var grid)) throw new UnsupportedContent("table-grid");
-            if (table.Columns.Count > grid.Columns) throw new UnsupportedContent("table-columns");
+            if (!ScribDocTables.TryRead(result, out var grid))
+            {
+                Simplify("table-grid");
+                return converted.SelectMany(row => row["content"]!.AsArray()).SelectMany(cell => cell!["content"]!.AsArray())
+                    .Select(block => block!.DeepClone()).ToList();
+            }
+            if (table.Columns.Count > grid.Columns) Simplify("table-columns");
             var widths = Enumerable.Range(0, grid.Columns).Select(i => i < table.Columns.Count && table.Columns[i].Width.IsAbsolute
                 && table.Columns[i].Width.Value > 0 ? table.Columns[i].Width.Value : NoteTableData.DefaultColumnWidth).ToArray();
             foreach (var cell in grid.Cells)
                 ((JsonObject)cell.Node["attrs"]!)["colwidth"] = new JsonArray(widths.Skip(cell.Column).Take(cell.ColumnSpan).Select(w => (JsonNode?)JsonValue.Create(w)).ToArray());
-            return result;
+            return [result];
         }
 
         private static JsonArray Insets(Thickness value)
@@ -320,10 +385,16 @@ internal static class LegacyNoteConverter
                 if (PrimaryFamily(paragraph.FontFamily.Source) != PrimaryFamily(_note.FontFamily)) style["fontFamily"] = PrimaryFamily(paragraph.FontFamily.Source);
                 if (Math.Abs(paragraph.FontSize - _note.FontSize) > .01) style["fontSize"] = paragraph.FontSize.ToString("0.####", CultureInfo.InvariantCulture) + "px";
                 if (style.Count > 0) marks.Add(Node("textStyle", null, style));
-                if (paragraph.FontWeight == FontWeights.Bold && !HeaderAncestor(paragraph)) marks.Add(Node("bold", null));
-                else if (paragraph.FontWeight != FontWeights.Normal && !HeaderAncestor(paragraph)) throw new UnsupportedContent("font-weight");
-                if (paragraph.FontStyle == FontStyles.Italic) marks.Add(Node("italic", null));
-                else if (paragraph.FontStyle != FontStyles.Normal) throw new UnsupportedContent("font-style");
+                if (paragraph.FontWeight != FontWeights.Normal && !HeaderAncestor(paragraph))
+                {
+                    if (paragraph.FontWeight != FontWeights.Bold) Simplify("font-weight");
+                    if (Bold(paragraph.FontWeight)) marks.Add(Node("bold", null));
+                }
+                if (paragraph.FontStyle != FontStyles.Normal)
+                {
+                    if (paragraph.FontStyle != FontStyles.Italic) Simplify("font-style");
+                    marks.Add(Node("italic", null));
+                }
                 if (marks.Count > 0) attrs["emptyMarks"] = marks;
             }
             Add(attrs, "indent", Finite(paragraph.Margin.Left));
@@ -370,52 +441,57 @@ internal static class LegacyNoteConverter
                             for (DependencyObject? ancestor = inline; ancestor is Inline parent; ancestor = parent.Parent)
                                 if (parent is Hyperlink { NavigateUri: { } uri })
                                 {
-                                    if (!AllowedLink(uri)) throw new UnsupportedContent("link-target");
-                                    picture["marks"] = new JsonArray(Node("link", null, new JsonObject { ["href"] = uri.OriginalString }));
+                                    if (AllowedLink(uri)) picture["marks"] = new JsonArray(Node("link", null, new JsonObject { ["href"] = uri.OriginalString }));
+                                    else Simplify("link-target");
                                 }
                             target.Add(picture);
                         }
                         break;
                     case Span span:
-                        if (span is Hyperlink { NavigateUri: null }) throw new UnsupportedContent("link-target");
+                        if (span is Hyperlink { NavigateUri: null }) Simplify("link-target");
                         Inlines(span.Inlines, target, ref skip); break;
-                    default: throw new UnsupportedContent("inline-content");
+                    default:
+                        Simplify("inline-content");
+                        var plain = RunText(inline.ContentStart, inline.ContentEnd);
+                        if (plain.Length > 0) target.Add(new JsonObject { ["type"] = "text", ["text"] = plain });
+                        break;
                 }
             }
         }
 
         private JsonArray Marks(Run run)
         {
-            if (run.FontStretch != FontStretches.Normal || run.FlowDirection != FlowDirection.LeftToRight) throw new UnsupportedContent("text-direction-or-stretch");
+            if (run.FontStretch != FontStretches.Normal || run.FlowDirection != FlowDirection.LeftToRight) Simplify("text-direction-or-stretch");
             var marks = new JsonArray();
             void Mark(string name, JsonObject? attrs = null) => marks.Add(Node(name, null, attrs));
             var header = HeaderAncestor(run);
-            if (run.FontWeight == FontWeights.Bold)
+            if (run.FontWeight != FontWeights.Bold && run.FontWeight != FontWeights.Normal) Simplify("font-weight");
+            var bold = Bold(run.FontWeight);
+            if (bold && (!header || LocalWeight(run))) Mark("bold");
+            if (run.FontStyle != FontStyles.Normal)
             {
-                if (!header || LocalWeight(run)) Mark("bold");
+                if (run.FontStyle != FontStyles.Italic) Simplify("font-style");
+                Mark("italic");
             }
-            else if (run.FontWeight != FontWeights.Normal) throw new UnsupportedContent("font-weight");
-            if (run.FontStyle == FontStyles.Italic) Mark("italic");
-            else if (run.FontStyle != FontStyles.Normal) throw new UnsupportedContent("font-style");
             for (DependencyObject? element = run; element is Inline inline; element = inline.Parent)
             {
                 if (inline is Hyperlink link && link.NavigateUri is { } uri)
                 {
-                    if (!AllowedLink(uri)) throw new UnsupportedContent("link-target");
-                    Mark("link", new() { ["href"] = uri.OriginalString });
+                    if (AllowedLink(uri)) Mark("link", new() { ["href"] = uri.OriginalString });
+                    else Simplify("link-target");
                 }
                 foreach (var decoration in inline.TextDecorations ?? [])
                 {
-                    if (decoration.Pen is not null || decoration.PenOffset != 0) throw new UnsupportedContent("text-decoration");
-                    var type = decoration.Location switch { TextDecorationLocation.Underline => "underline", TextDecorationLocation.Strikethrough => "strike", _ => throw new UnsupportedContent("text-decoration") };
-                    if (!marks.OfType<JsonObject>().Any(m => ScribDoc.Text(m["type"]) == type)) Mark(type);
+                    if (decoration.Pen is not null || decoration.PenOffset != 0) Simplify("text-decoration");
+                    var type = decoration.Location switch { TextDecorationLocation.Underline => "underline", TextDecorationLocation.Strikethrough => "strike", _ => Simplified<string?>("text-decoration", null) };
+                    if (type is not null && !marks.OfType<JsonObject>().Any(m => ScribDoc.Text(m["type"]) == type)) Mark(type);
                 }
             }
             if (run.BaselineAlignment == BaselineAlignment.Subscript) Mark("subscript");
             else if (run.BaselineAlignment == BaselineAlignment.Superscript) Mark("superscript");
-            else if (run.BaselineAlignment != BaselineAlignment.Baseline) throw new UnsupportedContent("baseline");
+            else if (run.BaselineAlignment != BaselineAlignment.Baseline) Simplify("baseline");
             var style = new JsonObject();
-            if (header && run.FontWeight == FontWeights.Normal) style["fontWeight"] = "normal";
+            if (header && !bold) style["fontWeight"] = "normal";
             var family = PrimaryFamily(run.FontFamily.Source);
             if (family != PrimaryFamily(_note.FontFamily)) style["fontFamily"] = family;
             if (Math.Abs(run.FontSize - _note.FontSize) > .01) style["fontSize"] = run.FontSize.ToString("0.####", CultureInfo.InvariantCulture) + "px";
@@ -426,14 +502,14 @@ internal static class LegacyNoteConverter
             return marks;
         }
 
-        private static Color? SpecifiedBrush(TextElement element, DependencyProperty property)
+        private Color? SpecifiedBrush(TextElement element, DependencyProperty property)
         {
             for (DependencyObject? current = element; current is TextElement text; current = text.Parent)
             {
                 if (property == TextElement.BackgroundProperty && text is TableCell or TableRow or TableRowGroup or Table) break;
                 var value = text.ReadLocalValue(property);
                 if (value == DependencyProperty.UnsetValue || value is null) continue;
-                return value is SolidColorBrush brush ? brush.Color : throw new UnsupportedContent("text-brush");
+                return value is SolidColorBrush brush ? brush.Color : Simplified<Color?>("text-brush", null);
             }
             return null;
         }
@@ -454,23 +530,27 @@ internal static class LegacyNoteConverter
             return false;
         }
 
-        private static void CheckBlock(Block block)
+        // Block decoration the editor has no equivalent for: right margins, backgrounds, borders,
+        // padding and right-to-left blocks. Simplifying leaves it out.
+        private void CheckBlock(Block block)
         {
             // The old list engine's left padding is a calculated marker gutter, not authored spacing.
             CheckBlockValues(block is DocumentList ? new Thickness(0, block.Padding.Top, block.Padding.Right, block.Padding.Bottom) : block.Padding, block.BorderThickness);
             if (block.FlowDirection != FlowDirection.LeftToRight || Finite(block.Margin.Right) != 0
-                || block.Background is not null && block.Background is not SolidColorBrush { Color.A: 0 }) throw new UnsupportedContent("block-formatting");
+                || block.Background is not null && block.Background is not SolidColorBrush { Color.A: 0 }) Simplify("block-formatting");
             if (block is Section && new[] { block.Margin.Left, block.Margin.Top, block.Margin.Bottom }.Any(v => Finite(v) != 0))
-                throw new UnsupportedContent("section-spacing");
+                Simplify("section-spacing");
             if (block is DocumentList && (Finite(block.Margin.Left) < 0 || Finite(block.Margin.Top) != 0 || Finite(block.Margin.Bottom) != 0))
-                throw new UnsupportedContent("list-spacing");
+                Simplify("list-spacing");
         }
-        private static void CheckBlockValues(Thickness padding, Thickness border)
+        private void CheckBlockValues(Thickness padding, Thickness border)
         {
             if (new[] { padding.Left, padding.Right, padding.Top, padding.Bottom, border.Left, border.Right, border.Top, border.Bottom }.Any(v => Finite(v) != 0))
-                throw new UnsupportedContent("block-padding-or-border");
+                Simplify("block-padding-or-border");
         }
     }
+
+    private static bool Bold(FontWeight weight) => weight.ToOpenTypeWeight() >= FontWeights.SemiBold.ToOpenTypeWeight();
 
     private static IEnumerable<Run> Runs(InlineCollection inlines)
     {

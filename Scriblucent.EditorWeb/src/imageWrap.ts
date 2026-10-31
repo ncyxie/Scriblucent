@@ -29,8 +29,9 @@ const schedules = new WeakMap<EditorView, (immediate?:boolean) => void>();
 export function refreshImageWrap(view: EditorView, immediate=false) { schedules.get(view)?.(immediate); }
 
 /** Native floats consume rectangular exclusion bands; pictures remain at their authored offsets.
- * A cleared float per band avoids float-box collisions moving overlapping pictures themselves. */
-export function imageWrapPlugin(refreshChrome: (full?:boolean) => void = () => {}) {
+ * A cleared float per band avoids float-box collisions moving overlapping pictures themselves.
+ * In a note without pictures, typing does no wrap work once the last bands are cleared. */
+export function imageWrapPlugin(hasPictures: () => boolean, refreshChrome: (full?: boolean) => void) {
   return new Plugin<DecorationSet>({
     state: {
       init: () => DecorationSet.empty,
@@ -69,6 +70,7 @@ export function imageWrapPlugin(refreshChrome: (full?:boolean) => void = () => {
       };
       const layout = () => {
         frame = 0; if (destroyed) return;
+        if (!hasPictures() && signature === '[]') return;
         refreshChrome();
         const root = view.dom, zoom = noteOptions.zoom;
         const groups = new Map<HTMLElement,{ pos: number; width: number; rects: Exclusion[] }>();

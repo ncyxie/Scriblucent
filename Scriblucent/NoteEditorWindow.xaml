@@ -816,136 +816,7 @@
         </motion:LayoutRevealHost>
 
         <motion:LayoutRevealHost Grid.Row="3">
-        <Border x:Name="FindReplaceBar"
-                Margin="24,8,24,0"
-                Background="Transparent"
-                Visibility="Collapsed">
-            <StackPanel>
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" MinWidth="140"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <Border Grid.Column="0"
-                            Style="{StaticResource ChromeInsetFieldBorderStyle}"
-                            MinHeight="32"
-                            Margin="0,0,8,0">
-                        <TextBox x:Name="FindQueryBox"
-                                 Style="{StaticResource EmbeddedFieldTextBoxStyle}"
-                                 FontSize="{StaticResource Type.Control.Form}"
-                                 VerticalContentAlignment="Center"
-                                 ToolTip="{Binding [FindLabel], Source={StaticResource Loc}}"
-                                 TextChanged="FindQueryBox_TextChanged"
-                                 PreviewKeyDown="FindQueryBox_PreviewKeyDown"/>
-                    </Border>
-                    <TextBlock x:Name="FindStatusText"
-                               Grid.Column="1"
-                               MinWidth="88"
-                               Margin="0,0,8,0"
-                               VerticalAlignment="Center"
-                               FontSize="{StaticResource Type.Caption}"
-                               Foreground="{DynamicResource TextColorSecondary}"
-                               Text="{Binding [FindReplaceEnterSearch], Source={StaticResource Loc}}"/>
-                    <Grid Grid.Column="2" VerticalAlignment="Center">
-                    <Border Background="{DynamicResource InputSurface}"
-                            CornerRadius="{StaticResource Radius.Control}"
-                            Padding="8,6"
-                            behaviors:RoundedClipBehavior.IsEnabled="True"
-                            SnapsToDevicePixels="True">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Button x:Name="FindPreviousButton"
-                                    Style="{StaticResource EditorToolIconButtonStyle}"
-                                    Content="{icons:Icon Kind=ArrowUp, Size=14}"
-                                    ToolTip="{Binding [FindPrevious], Source={StaticResource Loc}}"
-                                    Click="FindPreviousButton_Click"/>
-                            <Button x:Name="FindNextButton"
-                                    Style="{StaticResource EditorToolIconButtonStyle}"
-                                    Content="{icons:Icon Kind=ArrowDown, Size=14}"
-                                    ToolTip="{Binding [FindNext], Source={StaticResource Loc}}"
-                                    Click="FindNextButton_Click"/>
-                            <ToggleButton x:Name="FindMatchCaseToggle"
-                                          Style="{StaticResource EditorToolIconToggleButtonStyle}"
-                                          Content="Aa"
-                                          FontSize="{StaticResource Type.Caption}"
-                                          ToolTip="{Binding [FindReplaceMatchCase], Source={StaticResource Loc}}"
-                                          Checked="FindOptions_Changed"
-                                          Unchecked="FindOptions_Changed"/>
-                            <ToggleButton x:Name="FindWholeWordToggle"
-                                          Style="{StaticResource EditorToolIconToggleButtonStyle}"
-                                          Content="ab"
-                                          FontSize="{StaticResource Type.Caption}"
-                                          ToolTip="{Binding [FindReplaceWholeWord], Source={StaticResource Loc}}"
-                                          Checked="FindOptions_Changed"
-                                          Unchecked="FindOptions_Changed"/>
-                            <ToggleButton x:Name="FindWrapAroundToggle"
-                                          Style="{StaticResource EditorToolIconToggleButtonStyle}"
-                                          IsChecked="True"
-                                          Content="{icons:Icon Kind=Refresh, Size=14}"
-                                          ToolTip="{Binding [FindReplaceWrapAround], Source={StaticResource Loc}}"
-                                          Checked="FindOptions_Changed"
-                                          Unchecked="FindOptions_Changed"/>
-                            <ToggleButton x:Name="FindReplaceToggle"
-                                          Style="{StaticResource EditorToolIconToggleButtonStyle}"
-                                          Content="{icons:Icon Kind=Swap, Size=14}"
-                                          ToolTip="{Binding [ReplaceLabel], Source={StaticResource Loc}}"
-                                          Checked="FindReplaceToggle_Changed"
-                                          Unchecked="FindReplaceToggle_Changed"/>
-                            <Button Style="{StaticResource EditorToolIconButtonStyle}"
-                                    Margin="0"
-                                    Content="{icons:Icon Kind=Close, Size=14}"
-                                    ToolTip="{Binding [Close], Source={StaticResource Loc}}"
-                                    Click="CloseFindBarButton_Click"/>
-                        </StackPanel>
-                    </Border>
-                    </Grid>
-                </Grid>
-                <Grid x:Name="FindReplaceReplaceRow" Visibility="Collapsed" Margin="0,8,0,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" MinWidth="140"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <Border Grid.Column="0"
-                            Style="{StaticResource ChromeInsetFieldBorderStyle}"
-                            MinHeight="32"
-                            Margin="0,0,8,0">
-                        <TextBox x:Name="FindReplacementBox"
-                                 Style="{StaticResource EmbeddedFieldTextBoxStyle}"
-                                 FontSize="{StaticResource Type.Control.Form}"
-                                 VerticalContentAlignment="Center"
-                                 ToolTip="{Binding [ReplaceLabel], Source={StaticResource Loc}}"
-                                 TextChanged="FindReplacementBox_TextChanged"
-                                 PreviewKeyDown="FindReplacementBox_PreviewKeyDown"/>
-                    </Border>
-                    <Grid Grid.Column="1" VerticalAlignment="Center">
-                    <Border Background="{DynamicResource InputSurface}"
-                            CornerRadius="{StaticResource Radius.Control}"
-                            Padding="8,6"
-                            behaviors:RoundedClipBehavior.IsEnabled="True"
-                            SnapsToDevicePixels="True">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Button x:Name="ReplaceButton"
-                                    Style="{StaticResource EditorToolButtonBaseStyle}"
-                                    Height="32"
-                                    Padding="16,0"
-                                    Margin="0,0,6,0"
-                                    FontSize="{StaticResource Type.Control.Toolbar}"
-                                    Content="{Binding [Replace], Source={StaticResource Loc}}"
-                                    Click="ReplaceButton_Click"/>
-                            <Button x:Name="ReplaceAllButton"
-                                    Style="{StaticResource EditorToolButtonBaseStyle}"
-                                    Height="32"
-                                    Padding="16,0"
-                                    Margin="0"
-                                    FontSize="{StaticResource Type.Control.Toolbar}"
-                                    Content="{Binding [ReplaceAll], Source={StaticResource Loc}}"
-                                    Click="ReplaceAllButton_Click"/>
-                        </StackPanel>
-                    </Border>
-                    </Grid>
-                </Grid>
-            </StackPanel>
-        </Border>
+            <controls:NoteFindBar x:Name="FindBar" Margin="24,8,24,0"/>
         </motion:LayoutRevealHost>
 
         <Border Grid.Row="4"
@@ -965,6 +836,7 @@
                             <TextBlock x:Name="RecoveryMessage" TextWrapping="Wrap" Foreground="{DynamicResource TextColorSecondary}" Margin="0,0,0,10"/>
                             <StackPanel Orientation="Horizontal">
                                 <Button x:Name="RetryEditorButton" Style="{StaticResource EditorToolButtonBaseStyle}" Padding="12,6" Margin="0,0,8,0" Click="RetryEditor_Click" Content="{Binding [RetryEditorAction], Source={StaticResource Loc}}"/>
+                                <Button x:Name="SimplifyNoteButton" Style="{StaticResource EditorToolButtonBaseStyle}" Padding="12,6" Margin="0,0,8,0" Click="SimplifyNote_Click" Content="{Binding [SimplifyNoteAction], Source={StaticResource Loc}}"/>
                                 <Button Style="{StaticResource EditorToolButtonBaseStyle}" Padding="12,6" Click="ExportRecovery_Click" Content="{Binding [ExportRecoveryCopy], Source={StaticResource Loc}}"/>
                             </StackPanel>
                         </StackPanel>

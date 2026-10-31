@@ -31,15 +31,14 @@ public partial class NoteEditorWindow
             _windowMotionRegistered = true;
         }
     }
-    private void PrintButton_Click(object sender, RoutedEventArgs e) => _ = PrintWebNoteAsync();
-    private void ListRemoveButton_Click(object sender, RoutedEventArgs e) => SendWebEditorCommand("removeList");
+    private void ListRemoveButton_Click(object sender, RoutedEventArgs e) => SendWebEditorCommand(EditorCommand.RemoveList);
     private void ClearContentButton_Click(object sender, RoutedEventArgs e)
     {
         if (_protectedWebContent || _webEditorFailed) return;
         if (ModernDialog.Show(GetDialogOwnerWindow(), LocalizationService.GetString("ClearContentTitle"),
             LocalizationService.GetString("ClearContentPrompt"), ModernDialogTone.Danger,
             LocalizationService.GetString("ClearContent"), LocalizationService.GetString("Cancel")) == ModernDialogResult.Primary)
-            SendWebEditorCommand("replaceDocument", new System.Text.Json.Nodes.JsonObject { ["doc"] = null });
+            SendWebEditorCommand(EditorCommand.ReplaceDocument, new System.Text.Json.Nodes.JsonObject { ["doc"] = null });
     }
 
     public void LoadFromDocument(NoteDocument document)
@@ -51,7 +50,7 @@ public partial class NoteEditorWindow
         try
         {
             _sessionIgnoredWords.Clear();
-            ClearFindHighlights();
+            FindBar.ClearHighlights();
             var settings = AppSettingsService.Load();
             TitleTextBox.Text = document.Title;
             TagsTextBox.Text = string.Join(", ", document.Tags.Where(t => !string.IsNullOrWhiteSpace(t)).Select(t => t.Trim()));

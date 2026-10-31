@@ -44,23 +44,23 @@ public partial class NoteEditorWindow
 
     private void BulletStylesButton_Click(object sender, RoutedEventArgs e) => OpenButtonContextMenu(BulletListButton);
     private void NumberStylesButton_Click(object sender, RoutedEventArgs e) => OpenButtonContextMenu(NumberedListButton);
-    private void ListIncreaseIndentButton_Click(object sender, RoutedEventArgs e) => SendWebEditorCommand("listIndent");
-    private void ListDecreaseIndentButton_Click(object sender, RoutedEventArgs e) => SendWebEditorCommand("listOutdent");
-    private void ListRestartMenuItem_Click(object sender, RoutedEventArgs e) => SendWebEditorCommand("restartNumbering");
-    private void ListContinueMenuItem_Click(object sender, RoutedEventArgs e) => SendWebEditorCommand("continueNumbering");
+    private void ListIncreaseIndentButton_Click(object sender, RoutedEventArgs e) => SendWebEditorCommand(EditorCommand.ListIndent);
+    private void ListDecreaseIndentButton_Click(object sender, RoutedEventArgs e) => SendWebEditorCommand(EditorCommand.ListOutdent);
+    private void ListRestartMenuItem_Click(object sender, RoutedEventArgs e) => SendWebEditorCommand(EditorCommand.RestartNumbering);
+    private void ListContinueMenuItem_Click(object sender, RoutedEventArgs e) => SendWebEditorCommand(EditorCommand.ContinueNumbering);
     private void ListStartingValueMenuItem_Click(object sender, RoutedEventArgs e) => ShowListStartingValue();
     private void BulletListButton_Click(object sender, RoutedEventArgs e)
-        => SendWebEditorCommand("toggleList", new JsonObject { ["kind"] = "bullet", ["style"] = WebListStyle(_lastBulletStyle) });
+        => SendWebEditorCommand(EditorCommand.ToggleList, new JsonObject { ["kind"] = "bullet", ["style"] = WebListStyle(_lastBulletStyle) });
     private void NumberedListButton_Click(object sender, RoutedEventArgs e)
-        => SendWebEditorCommand("toggleList", new JsonObject { ["kind"] = "number", ["style"] = WebListStyle(_lastNumberStyle) });
+        => SendWebEditorCommand(EditorCommand.ToggleList, new JsonObject { ["kind"] = "number", ["style"] = WebListStyle(_lastNumberStyle) });
     private void ChecklistButton_Click(object sender, RoutedEventArgs e)
-        => SendWebEditorCommand("toggleList", new JsonObject { ["kind"] = "check" });
+        => SendWebEditorCommand(EditorCommand.ToggleList, new JsonObject { ["kind"] = "check" });
 
     private void ApplyListStyle(TextMarkerStyle style)
     {
         var numbered = style is TextMarkerStyle.Decimal or TextMarkerStyle.LowerLatin or TextMarkerStyle.UpperLatin or TextMarkerStyle.LowerRoman or TextMarkerStyle.UpperRoman;
         if (numbered) _lastNumberStyle = style; else _lastBulletStyle = style;
-        SendWebEditorCommand("setListStyle", new JsonObject { ["kind"] = numbered ? "number" : "bullet", ["style"] = WebListStyle(style) });
+        SendWebEditorCommand(EditorCommand.SetListStyle, new JsonObject { ["kind"] = numbered ? "number" : "bullet", ["style"] = WebListStyle(style) });
     }
 
     private void ShowListStartingValue()
@@ -72,6 +72,6 @@ public partial class NoteEditorWindow
             LocalizationService.GetString("ListStartingValueInvalid"))
         { Owner = GetDialogOwnerWindow() };
         if (dialog.ShowDialog() == true && int.TryParse(dialog.InputText.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var value) && value > 0)
-            SendWebEditorCommand("setListStart", new JsonObject { ["value"] = value });
+            SendWebEditorCommand(EditorCommand.SetListStart, new JsonObject { ["value"] = value });
     }
 }

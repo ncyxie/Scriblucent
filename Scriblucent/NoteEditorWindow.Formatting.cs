@@ -7,6 +7,7 @@ using Scriblucent.Controls;
 using Scriblucent.Localization;
 using Scriblucent.Models;
 using Scriblucent.Services;
+using Scriblucent.Services.WebEditor;
 using Scriblucent.Views;
 
 namespace Scriblucent;
@@ -262,7 +263,7 @@ public partial class NoteEditorWindow
 
     private void ClearFormattingButton_Click(object sender, RoutedEventArgs e)
     {
-        SendWebEditorCommand("clearFormatting");
+        SendWebEditorCommand(EditorCommand.ClearFormatting);
     }
 
     private void LineSpacingBox_Changed(object sender, SelectionChangedEventArgs e)
@@ -271,7 +272,7 @@ public partial class NoteEditorWindow
             || !double.TryParse(item.Content?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var spacing)) return;
         var multiplier = NormalizeLineSpacingMultiplier(spacing);
         if (WebStateFlag("empty")) _lineSpacingMultiplier = multiplier;
-        SendWebEditorCommand("lineSpacing", new System.Text.Json.Nodes.JsonObject { ["value"] = multiplier });
+        SendWebEditorCommand(EditorCommand.LineSpacing, new System.Text.Json.Nodes.JsonObject { ["value"] = multiplier });
     }
 
     private void IndentSizeBox_Changed(object sender, SelectionChangedEventArgs e)
@@ -281,7 +282,7 @@ public partial class NoteEditorWindow
         var previous = _indentSize;
         _indentSize = NormalizeIndentSize(size);
         PostWebEditorOptions();
-        SendWebEditorCommand("rescaleIndent", new System.Text.Json.Nodes.JsonObject { ["from"] = previous, ["to"] = _indentSize });
+        SendWebEditorCommand(EditorCommand.RescaleIndent, new System.Text.Json.Nodes.JsonObject { ["from"] = previous, ["to"] = _indentSize });
         MarkEditorContentChanged();
     }
 
@@ -352,22 +353,22 @@ public partial class NoteEditorWindow
 
     private void ToggleBoldButton_Click(object sender, RoutedEventArgs e)
     {
-        SendWebEditorCommand("bold");
+        SendWebEditorCommand(EditorCommand.Bold);
     }
 
     private void ToggleItalicButton_Click(object sender, RoutedEventArgs e)
     {
-        SendWebEditorCommand("italic");
+        SendWebEditorCommand(EditorCommand.Italic);
     }
 
     private void ToggleUnderlineButton_Click(object sender, RoutedEventArgs e)
     {
-        SendWebEditorCommand("underline");
+        SendWebEditorCommand(EditorCommand.Underline);
     }
 
     private void ToggleStrikethroughButton_Click(object sender, RoutedEventArgs e)
     {
-        SendWebEditorCommand("strike");
+        SendWebEditorCommand(EditorCommand.Strike);
     }
 
     private void TextColorButton_Click(object sender, RoutedEventArgs e)

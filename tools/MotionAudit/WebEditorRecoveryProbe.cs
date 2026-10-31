@@ -79,6 +79,31 @@ internal static partial class Program
             Require(!service.Window.Sessions.Contains(a.Session), "The other failed tab could not close safely.");
             Require(ControlTree(service.Window).OfType<System.Windows.Controls.RichTextBox>().Any() == false, "An interactive native editor is still mounted.");
             Pass("failed tabs close safely and the workspace has no native editing surface");
+
+            // A bordered paragraph is formatting the editor cannot hold exactly.
+            var framed = new System.Windows.Documents.FlowDocument(new System.Windows.Documents.Paragraph(new System.Windows.Documents.Run("Framed old note")) { BorderThickness = new Thickness(1) });
+            string legacy;
+            using (var stream = new MemoryStream())
+            {
+                new System.Windows.Documents.TextRange(framed.ContentStart, framed.ContentEnd).Save(stream, DataFormats.XamlPackage);
+                legacy = Convert.ToBase64String(stream.ToArray());
+            }
+            var old = vm.AddNoteFromDocument(new NoteDocument { Title = "Old", Content = legacy });
+            service.OpenNote(old);
+            var oldSession = service.Window.Sessions.Single(s => s.Key.Id == old.Document.Id);
+            var oldEditor = (NoteEditorWindow)oldSession.Editor;
+            var simplify = (Button)oldEditor.FindName("SimplifyNoteButton");
+            Until(() => simplify.Visibility == Visibility.Visible, "An old note with unsupported formatting did not offer simplified formatting.");
+            Pump(150); CaptureScreen(service.Window, "simplify-offer.png");
+            simplify.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Until(() => oldEditor.WebEditorDocumentReady, "The simplified note did not open.");
+            Require(oldEditor.WebEditor!.IsVisible && oldEditor.WebEditor.Mirror!.PlainText.Contains("Framed old note"), "The simplified note lost its text or stayed hidden.");
+            Require(old.Document.Content == legacy && !oldEditor.WorkspaceDirty, "Opening a simplified note changed or dirtied it.");
+            oldEditor.WebEditor.Command("paste", new System.Text.Json.Nodes.JsonObject { ["text"] = "Edited " });
+            Wait(oldEditor.WebEditor.FlushAsync()); Pump(100);
+            Require(service.Window.SaveSession(oldSession, false) && old.Document.ContentFormat == ScribDoc.Format
+                && old.Document.EditHistory?.Any(entry => entry.Content == legacy) == true, "Saving a simplified note did not keep the original in edit history.");
+            Pass("an old note with unsupported formatting opens simplified, stays stored as it was until edited, then keeps its original in history");
             var previousBrowserFolder = Environment.GetEnvironmentVariable("WEBVIEW2_BROWSER_EXECUTABLE_FOLDER");
             var missingEditor = new NoteEditorWindow();
             try

@@ -114,7 +114,8 @@ export const NoteFormat = Extension.create({
   },
 });
 
-export { NoteImage, type ImageWrap } from './images';
+export { NoteImage } from './images';
+export type { ImageWrap } from './pictures';
 
 /** The family name alone is stored; rendering adds the symbol fallback every editor font had,
  * so symbols missing from the chosen font still show (as CreateEditorFontFamily did). */

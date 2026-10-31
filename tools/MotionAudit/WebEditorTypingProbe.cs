@@ -165,14 +165,14 @@ internal static partial class Program
             if (Wanted("typing")) Burst("spell-check off", false);
 
             // The find bar open on a common word (about one word in ten), as the user searches.
-            editor.GetType().GetMethod("OpenFindBar", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(editor, [false]);
-            ((TextBox)editor.FindName("FindQueryBox")).Text = "labas";
+            editor.FindBar.Open(focusReplace: false);
+            ((TextBox)editor.FindBar.FindName("FindQueryBox")).Text = "labas";
             Pump(1200);
-            Line($"find: {((TextBlock)editor.FindName("FindStatusText")).Text}, highlights {Js("document.querySelectorAll('.find-layer > div').length")}");
+            Line($"find: {((TextBlock)editor.FindBar.FindName("FindStatusText")).Text}, highlights {Js("document.querySelectorAll('.find-layer > div').length")}");
             if (Wanted("scroll")) Scroll("scroll, find highlights", Environment.GetEnvironmentVariable("SCRIBLUCENT_PROBE_PROFILE") == "find");
             editor.WebEditor.Focus(); Pump(200);
             if (Wanted("typing")) Burst("typing, find bar open", false);
-            Line($"find after typing: {((TextBlock)editor.FindName("FindStatusText")).Text}, highlights {Js("document.querySelectorAll('.find-layer > div').length")}");
+            Line($"find after typing: {((TextBlock)editor.FindBar.FindName("FindStatusText")).Text}, highlights {Js("document.querySelectorAll('.find-layer > div').length")}");
             File.WriteAllLines(Path.Combine(_output, "web-editor-typing.txt"), report);
         }
         finally

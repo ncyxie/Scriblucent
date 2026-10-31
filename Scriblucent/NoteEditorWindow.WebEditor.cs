@@ -27,6 +27,8 @@ public partial class NoteEditorWindow
     private WebEditorSurface? _webEditor;
     // A converted legacy note shown in the web editor stays stored as it was until it is edited.
     private bool _webDocumentWasLegacy;
+    // The owner chose to open an old note with simplified formatting; a retry reads it the same way.
+    private bool _webDocumentSimplified;
     private string? _webContentBaseline;
     private bool _protectedWebContent;
     private bool _isFlushingWebEditor;
@@ -52,16 +54,28 @@ public partial class NoteEditorWindow
         _webToolbarState = null;
         RecoveryPanel.Visibility = Visibility.Collapsed;
         SetContentToolsEnabled(true);
+        _webDocumentSimplified = false;
         var result = NoteContentReader.Read(document);
         if (result.Document is not { } doc)
         {
-            ShowProtectedDocument(result.Status == NoteContentStatus.Unreadable ? "WebEditorContentUnreadable" : "WebEditorContentUnsupported");
+            // Old notes the converter cannot read exactly can still be opened with simplified formatting.
+            if (string.IsNullOrEmpty(document.ContentFormat) && result.Status == NoteContentStatus.Unsupported && result.Reason != LegacyNoteConverter.PicturesReason)
+                ShowProtectedDocument("WebEditorLegacySimplifiable", simplify: true);
+            else
+                ShowProtectedDocument(result.Status == NoteContentStatus.Unreadable ? "WebEditorContentUnreadable" : "WebEditorContentUnsupported");
             return;
         }
+        BeginWebEditorLoad(document, doc, result.Media);
+    }
+
+    private void BeginWebEditorLoad(NoteDocument document, JsonObject doc, IReadOnlyList<NoteImageAttachment>? media)
+    {
         _webDocumentWasLegacy = !ScribDoc.IsScribDoc(document);
         _pendingWebDocument = doc;
-        _openingWebMedia = result.Media ?? document.Images;
+        _openingWebMedia = media ?? document.Images;
         EnterWebEditorSurface();
+        // A read-only note shown before in this editor hid the view.
+        _webEditor!.Visibility = Visibility.Visible;
     }
 
     private void StartPendingWebEditorLoad()
@@ -319,7 +333,7 @@ public partial class NoteEditorWindow
         }
         _webOptionsPending = false;
         _webEditor.SetBackground(WebEditorBackground());
-        _webEditor.Post(new JsonObject { ["type"] = "options", ["options"] = WebEditorOptions() });
+        _webEditor.Post(new JsonObject { ["type"] = HostMessage.Options, ["options"] = WebEditorOptions() });
     }
 
     /// <summary>A newer page version is an edit, whether it arrives as a change report or
@@ -330,8 +344,8 @@ public partial class NoteEditorWindow
         _lastSeenWebVersion = version;
         _editorChangeVersion++;
         UpdateEditedIndicator();
-        // Edits move the matches: the bar searches again shortly after, as it did before.
-        if (_findBarOpen) ScheduleFindHighlights();
+        // Edits move the matches: the bar searches again shortly after.
+        FindBar.DocumentChanged();
     }
 
     /// <summary>Brings the page's document into <see cref="WebEditorSurface.Mirror"/> before a
@@ -381,35 +395,14 @@ public partial class NoteEditorWindow
     private void SaveWebEditorDocument(NoteDocument document)
     {
         if (!FlushWebEditor()) throw new IOException(LocalizationService.GetString("WebEditorSnapshotUnavailable"));
-        var previousContent = document.Content ?? string.Empty;
-        var previousFormat = document.ContentFormat;
         var snapshot = _protectedWebContent ? null : _webEditor?.Mirror;
         var newFontFamily = _protectedWebContent ? document.FontFamily : GetPrimaryFontFamily(_editorFontFamily.Source);
         var newFontSize = _protectedWebContent ? document.FontSize : _editorFontSize;
         var typographyChanged = document.FontFamily != newFontFamily || !document.FontSize.Equals(newFontSize);
-        string newContent;
-        string? newFormat;
-        if (snapshot is null || (_webDocumentWasLegacy && previousFormat != ScribDoc.Format && snapshot.Content == _webContentBaseline && !typographyChanged))
-        {
-            // Opening a note never converts it: it is stored as it was until it is edited.
-            newContent = previousContent;
-            newFormat = previousFormat;
-        }
-        else
-        {
-            newContent = snapshot.Content;
-            newFormat = ScribDoc.Format;
-        }
-
+        var (newContent, newFormat) = NoteContentSave.Resolve(document, snapshot?.Content, _webContentBaseline, _webDocumentWasLegacy, typographyChanged);
+        var contentChanged = NoteContentSave.Apply(document, newContent, newFormat);
         var newTitle = TitleTextBox.Text;
         var newTags = ParseTags(TagsTextBox.Text);
-        var contentChanged = !string.Equals(previousContent, newContent, StringComparison.Ordinal) || previousFormat != newFormat;
-        if (contentChanged)
-        {
-            AppendEditHistoryVersion(document, previousContent, previousFormat);
-            if (previousFormat != ScribDoc.Format && newFormat == ScribDoc.Format)
-                document.SourceContentHash ??= NoteContentReader.Hash(previousContent);
-        }
 
         var changed = contentChanged
             || !string.Equals(document.Title ?? string.Empty, newTitle, StringComparison.Ordinal)
@@ -422,8 +415,6 @@ public partial class NoteEditorWindow
 
         document.Title = newTitle;
         document.Tags = newTags;
-        document.Content = newContent;
-        document.ContentFormat = newFormat;
         if (newFormat == ScribDoc.Format && snapshot is not null)
             document.Images = ScribDocImages.Attachments(ScribDoc.Parse(snapshot.Content), WebEditorHost.MediaDirectory, layout: snapshot.PictureLayout);
         document.FontFamily = newFontFamily;
@@ -455,20 +446,9 @@ public partial class NoteEditorWindow
     {
         if (_workspaceOwner is EditorWorkspaceWindow workspace && workspace.HandleEditorShortcut(name))
             return;
+        if (FindBar.HandleShortcut(name)) return;
         switch (name)
         {
-            case "ctrl+f":
-                OpenFindBar(focusReplace: false);
-                break;
-            case "ctrl+h":
-                OpenFindBar(focusReplace: true);
-                break;
-            case "f3" or "shift+f3" when !string.IsNullOrWhiteSpace(_lastSearchQuery):
-                _ = WebFindStepAsync(_lastSearchQuery!, _lastFindMatchCase, _lastFindWholeWord, _lastFindWrapAround, name == "shift+f3" ? -1 : 1);
-                break;
-            case "escape" when _findBarOpen:
-                CloseFindBar();
-                break;
             case "ctrl+v" or "shift+insert":
                 PasteIntoWebEditor(null);
                 break;
@@ -485,28 +465,32 @@ public partial class NoteEditorWindow
     {
         switch (ScribDoc.Text(message["type"]))
         {
-            case "zoom" when ScribDoc.Number(message["delta"]) is { } delta:
+            case PageMessage.Zoom when ScribDoc.Number(message["delta"]) is { } delta:
                 _zoomLevel = Math.Round(_zoomLevel + Math.Sign(delta) * 0.1, 1);
                 ApplyZoom();
                 break;
-            case "fontLines" when message["families"] is JsonArray families:
+            case PageMessage.FontLines when message["families"] is JsonArray families:
                 _webEditor?.Post(new JsonObject
                 {
-                    ["type"] = "options",
+                    ["type"] = HostMessage.Options,
                     ["options"] = new JsonObject { ["fontLines"] = WebFontLines(families.Select(family => ScribDoc.Text(family) ?? string.Empty)) }
                 });
                 break;
-            case "imageAction":
+            case PageMessage.ImageAction:
                 _ = WebPictureActionAsync(ScribDoc.Text(message["action"]) ?? "", ScribDoc.Text(message["id"]));
                 break;
-            case "slashLink":
+            case PageMessage.SlashLink:
                 _ = EditWebLinkAsync(existing: false);
                 break;
-            case "spellCheck":
+            case PageMessage.SpellCheck:
                 _ = CheckWebSpellingAsync(message);
                 break;
-            case "invalid":
+            case PageMessage.Invalid:
                 CrashLog.Append("WebEditorContent", new InvalidDataException(ScribDoc.Text(message["error"]) ?? "Invalid editor content."));
+                break;
+            // The protocol lists keep both sides in step; this only happens if they were bypassed.
+            case PageMessage.UnknownCommand:
+                CrashLog.Append("WebEditorCommand", new InvalidOperationException("The editor page does not know the command " + ScribDoc.Text(message["name"]) + "."));
                 break;
         }
     }
@@ -584,7 +568,7 @@ public partial class NoteEditorWindow
         }
         else
         {
-            SendWebEditorCommand("fontFamily", new JsonObject { ["value"] = GetPrimaryFontFamily(fontName) });
+            SendWebEditorCommand(EditorCommand.FontFamily, new JsonObject { ["value"] = GetPrimaryFontFamily(fontName) });
         }
         UpdateFontButtonText();
     }
@@ -599,7 +583,7 @@ public partial class NoteEditorWindow
         }
         else
         {
-            SendWebEditorCommand("fontSize", new JsonObject { ["value"] = size });
+            SendWebEditorCommand(EditorCommand.FontSize, new JsonObject { ["value"] = size });
         }
         UpdateFontButtonText();
     }
@@ -608,7 +592,7 @@ public partial class NoteEditorWindow
     /// (highlight translucent per theme); clearing returns to the theme's text and no highlight.</summary>
     private void ApplyWebSelectionColor(DependencyProperty property, Color? color)
     {
-        var name = property == TextElement.BackgroundProperty ? "highlight" : "color";
+        var name = property == TextElement.BackgroundProperty ? EditorCommand.Highlight : EditorCommand.Color;
         var value = color is null ? null : (ResolveSelectionColorBrush(property, color) as SolidColorBrush)?.Color;
         SendWebEditorCommand(name, new JsonObject { ["value"] = value is { } css ? Css(css) : null });
     }
@@ -631,15 +615,8 @@ public partial class NoteEditorWindow
         }
         _webEditor!.RetainMedia(result.Document);
         if (result.Media is not null || images is not null) ScribDocImages.Materialize(result.Document, result.Media ?? images!, WebEditorHost.MediaDirectory);
-        SendWebEditorCommand("replaceDocument", new JsonObject { ["doc"] = result.Document });
+        SendWebEditorCommand(EditorCommand.ReplaceDocument, new JsonObject { ["doc"] = result.Document });
         return true;
-    }
-
-    private string WebEditorExportText()
-    {
-        if (!FlushWebEditor()) throw new IOException(LocalizationService.GetString("WebEditorSnapshotUnavailable"));
-        if (_protectedWebContent) return ProtectedWebEditorText();
-        return ScribDocText.Export(ScribDoc.Parse(_webEditor?.Mirror?.Content),_webEditor?.Mirror?.PictureLayout);
     }
 
     private string WebEditorAiText()
@@ -682,67 +659,10 @@ public partial class NoteEditorWindow
     private void StyleBox_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (_isSyncingStyleBox || StyleBox.SelectedItem is not ComboBoxItem { Tag: string type }) return;
-        SendWebEditorCommand("setBlockType", new JsonObject { ["value"] = type });
+        SendWebEditorCommand(EditorCommand.SetBlockType, new JsonObject { ["value"] = type });
     }
 
-    private void InsertDividerButton_Click(object sender, RoutedEventArgs e) => SendWebEditorCommand("insertDivider");
-
-    private int _webFindGeneration;
-    /// <summary>What the last Replace replaced: the count after the edit keeps saying so.</summary>
-    private int _webFindReplaced;
-
-    private static JsonObject WebFindQuery(string query, bool matchCase, bool wholeWord)
-        => new() { ["query"] = query, ["matchCase"] = matchCase, ["wholeWord"] = wholeWord };
-
-    /// <summary>The bar's live count: the page searches and highlights; the latest search wins.</summary>
-    private async Task RefreshWebFindAsync()
-    {
-        if (_webEditor is not { IsReady: true } surface) return;
-        var generation = ++_webFindGeneration;
-        var query = FindQueryBox.Text ?? string.Empty;
-        if (query.Length == 0)
-        {
-            SendWebEditorCommand("findClear");
-            FindStatusText.Text = LocalizationService.GetString("FindReplaceEnterSearch");
-            return;
-        }
-        var reply = await surface.RequestAsync("find", WebFindQuery(query, FindMatchCaseToggle.IsChecked == true, FindWholeWordToggle.IsChecked == true));
-        if (generation != _webFindGeneration || !_findBarOpen) return;
-        ApplyFindStatus(new FindReplaceResult(false, ScribDoc.Integer(reply["count"]) ?? 0, -1, false, _webFindReplaced));
-    }
-
-    /// <summary>Next or previous match (the buttons, Enter, F3). With the bar closed nothing is
-    /// highlighted and the status stays as it is, as before.</summary>
-    private async Task WebFindStepAsync(string query, bool matchCase, bool wholeWord, bool wrap, int direction)
-    {
-        if (_webEditor is not { IsReady: true } surface || string.IsNullOrEmpty(query)) return;
-        ++_webFindGeneration;
-        _webFindReplaced = 0;
-        var payload = WebFindQuery(query, matchCase, wholeWord);
-        payload["direction"] = direction;
-        payload["wrap"] = wrap;
-        payload["highlight"] = _findBarOpen;
-        var reply = await surface.RequestAsync("findStep", payload);
-        if (!_findBarOpen) return;
-        ApplyFindStatus(new FindReplaceResult(ScribDoc.Flag(reply["found"]) == true, ScribDoc.Integer(reply["count"]) ?? 0,
-            ScribDoc.Integer(reply["index"]) ?? -1, ScribDoc.Flag(reply["wrapped"]) == true, 0));
-    }
-
-    /// <summary>Replace (only a selected match, not moving on) or Replace all (one undo step).</summary>
-    private async Task WebReplaceAsync(bool all)
-    {
-        if (_webEditor is not { IsReady: true } surface) return;
-        ++_webFindGeneration;
-        var payload = WebFindQuery(FindQueryBox.Text, FindMatchCaseToggle.IsChecked == true, FindWholeWordToggle.IsChecked == true);
-        payload["text"] = FindReplacementBox.Text ?? string.Empty;
-        var replaced = ScribDoc.Integer((await surface.RequestAsync(all ? "replaceAll" : "replaceMatch", payload))["replaced"]) ?? 0;
-        if (!all && replaced == 0) return;
-        _webFindReplaced = replaced;
-        var remaining = ScribDoc.Integer((await surface.RequestAsync("find", WebFindQuery(FindQueryBox.Text, FindMatchCaseToggle.IsChecked == true, FindWholeWordToggle.IsChecked == true)))["count"]) ?? 0;
-        if (_findBarOpen) ApplyFindStatus(new FindReplaceResult(false, all ? 0 : remaining, -1, false, replaced));
-        if (all) surface.Focus();
-        UpdateFindBarButtons();
-    }
+    private void InsertDividerButton_Click(object sender, RoutedEventArgs e) => SendWebEditorCommand(EditorCommand.InsertDivider);
 
     /// <summary>The link dialog for the web editor: a new link from the selected text (the full
     /// text, as the old editor's selection.Text), or the link at the caret, selected whole.</summary>
@@ -753,17 +673,17 @@ public partial class NoteEditorWindow
         string text;
         if (existing)
         {
-            var link = await surface.RequestAsync("selectLink", new JsonObject());
+            var link = await surface.RequestAsync(HostMessage.SelectLink, new JsonObject());
             text = ScribDoc.Text(link["text"]) ?? string.Empty;
             if (ScribDoc.Text(link["href"]) is { Length: > 0 } href && Uri.TryCreate(href, UriKind.Absolute, out var uri)) current = uri;
         }
         else
         {
-            text = ScribDoc.Text((await surface.RequestAsync("selectionText", new JsonObject()))["text"]) ?? string.Empty;
+            text = ScribDoc.Text((await surface.RequestAsync(HostMessage.SelectionText, new JsonObject()))["text"]) ?? string.Empty;
         }
         var dialog = new Scriblucent.Views.InsertHyperlinkDialog(text, ResolveNoteLinkOptions(), current) { Owner = GetDialogOwnerWindow() };
         if (dialog.ShowDialog() == true && dialog.ResultUri is { } result)
-            SendWebEditorCommand("setLink", new JsonObject { ["href"] = result.OriginalString, ["label"] = dialog.LinkText });
+            SendWebEditorCommand(EditorCommand.SetLink, new JsonObject { ["href"] = result.OriginalString, ["label"] = dialog.LinkText });
         else
             surface.Focus();
     }
@@ -782,13 +702,13 @@ public partial class NoteEditorWindow
         Item("LinkOpen", () => OnWebEditorLink(href));
         Item("LinkEdit", () => _ = EditWebLinkAsync(existing: true));
         Item("LinkCopyAddress", () => { try { Clipboard.SetText(href); } catch (System.Runtime.InteropServices.ExternalException) { } });
-        Item("LinkRemove", () => SendWebEditorCommand("removeLink"));
+        Item("LinkRemove", () => SendWebEditorCommand(EditorCommand.RemoveLink));
     }
 
     private bool WebSpellingEnabled() => _isSpellCheckEnabled && !string.IsNullOrEmpty(AppSettingsService.Load().SpellCheckLanguageKey);
 
     private void ResetWebSpelling()
-        => _webEditor?.Post(new JsonObject { ["type"] = "spellReset", ["enabled"] = WebSpellingEnabled() });
+        => _webEditor?.Post(new JsonObject { ["type"] = HostMessage.SpellReset, ["enabled"] = WebSpellingEnabled() });
 
     /// <summary>Checks the paragraphs the page sends with the same dictionary, custom words and
     /// words ignored in this note as before, off the UI thread, and sends the spans back.</summary>
@@ -808,7 +728,7 @@ public partial class NoteEditorWindow
         if (_isDisposed) return;
         surface.Post(new JsonObject
         {
-            ["type"] = "spellResults",
+            ["type"] = HostMessage.SpellResults,
             ["generation"] = message["generation"]?.DeepClone(),
             ["results"] = new JsonArray(results.Select(result => (JsonNode)new JsonObject
             {
@@ -853,7 +773,7 @@ public partial class NoteEditorWindow
                     Item("SpellCheckNoSuggestions", string.Empty, false, () => { });
                 foreach (var suggestion in suggestions)
                 {
-                    Item(suggestion, string.Empty, true, () => SendWebEditorCommand("replaceRange", new JsonObject
+                    Item(suggestion, string.Empty, true, () => SendWebEditorCommand(EditorCommand.ReplaceRange, new JsonObject
                     {
                         ["from"] = misspelled["from"]?.DeepClone(), ["to"] = misspelled["to"]?.DeepClone(), ["text"] = suggestion
                     }), localized: false);
@@ -898,21 +818,21 @@ public partial class NoteEditorWindow
                 if (clipboard is not null && NoteTableData.TryReadGrid(clipboard, out _))
                     Item("TablePasteAsTable", string.Empty, true, PasteWebTable);
                 menu.Items.Add(new Separator());
-                Item("SelectAll", "Ctrl+A", true, () => SendWebEditorCommand("selectAll"));
+                Item("SelectAll", "Ctrl+A", true, () => SendWebEditorCommand(EditorCommand.SelectAll));
 
                 // The list items (NoteEditorWindow.Lists.cs), for the selection's lists.
                 if (WebStateFlag("hasList"))
                 {
                     menu.Items.Add(new Separator());
                     if (WebStateFlag("allChecklist"))
-                        Item("ListToggleCheckbox", string.Empty, true, () => SendWebEditorCommand("toggleCheckbox"));
+                        Item("ListToggleCheckbox", string.Empty, true, () => SendWebEditorCommand(EditorCommand.ToggleCheckbox));
                     if (WebStateFlag("numbered"))
                     {
-                        Item("ListRestartNumbering", string.Empty, WebStateFlag("canRestart"), () => SendWebEditorCommand("restartNumbering"));
-                        Item("ListContinueNumbering", string.Empty, WebStateFlag("canContinue"), () => SendWebEditorCommand("continueNumbering"));
+                        Item("ListRestartNumbering", string.Empty, WebStateFlag("canRestart"), () => SendWebEditorCommand(EditorCommand.RestartNumbering));
+                        Item("ListContinueNumbering", string.Empty, WebStateFlag("canContinue"), () => SendWebEditorCommand(EditorCommand.ContinueNumbering));
                         Item("ListSetStartingValue", string.Empty, ScribDoc.Integer(_webToolbarState?["currentNumber"]) is not null, ShowListStartingValue);
                     }
-                    Item("ListRemove", string.Empty, true, () => SendWebEditorCommand("removeList"));
+                    Item("ListRemove", string.Empty, true, () => SendWebEditorCommand(EditorCommand.RemoveList));
                 }
                 if (ScribDoc.Text(info["linkHref"]) is { Length: > 0 } linkHref)
                     AddWebLinkMenuItems(menu, linkHref);
