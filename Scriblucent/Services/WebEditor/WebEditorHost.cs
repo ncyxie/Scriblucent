@@ -111,21 +111,12 @@ internal static class WebEditorHost
                 var width = int.TryParse(uri.Query.TrimStart('?'), out var requested) ? Math.Clamp(requested, 32, 8192) : 1024;
                 await ImageDecoders.WaitAsync();
                 if (isDisposed?.Invoke()==true) { ImageDecoders.Release(); return; }
-                MemoryStream stream;
-                try
-                {
-                    stream = await Task.Run(() =>
-                    {
-                        if (!NoteImageLoader.TryLoadFromFile(path, width / NoteImageLoader.DefaultDecodeHeadroom, 1, out var image, out var error) || image is null)
-                            throw new InvalidDataException(error);
-                        var png = new MemoryStream(); var encoder = new PngBitmapEncoder();
-                        encoder.Frames.Add(BitmapFrame.Create(image.DisplaySource)); encoder.Save(png); png.Position = 0; return png;
-                    });
-                }
+                (MemoryStream Stream, string ContentType) picture;
+                try { picture = await Task.Run(() => PictureResponse(path, width)); }
                 finally { ImageDecoders.Release(); }
-                if (isDisposed?.Invoke() == true) { stream.Dispose(); return; }
-                e.Response = core.Environment.CreateWebResourceResponse(stream, 200, "OK",
-                    "Content-Type: image/png\r\nCache-Control: private, max-age=31536000, immutable\r\nAccess-Control-Allow-Origin: https://editor.scriblucent\r\n");
+                if (isDisposed?.Invoke() == true) { picture.Stream.Dispose(); return; }
+                e.Response = core.Environment.CreateWebResourceResponse(picture.Stream, 200, "OK",
+                    $"Content-Type: {picture.ContentType}\r\nCache-Control: private, max-age=31536000, immutable\r\nAccess-Control-Allow-Origin: https://editor.scriblucent\r\n");
             }
             catch (Exception error) when (error is not OutOfMemoryException)
             {
@@ -134,6 +125,40 @@ internal static class WebEditorHost
                 CrashLog.Append("WebPictureDecode", error);
             }
         };
+    }
+
+    /// <summary>
+    /// A picture at the width the page asked for. A PNG or JPEG shown at or below its own size is
+    /// sent as stored, without decoding. A larger one is resized; a JPEG then stays a JPEG
+    /// (quality 95, a quarter of the PNG's size and far quicker to encode), a PNG stays lossless.
+    /// GIF, BMP, WebP and rotated JPEGs are always decoded, so they look as the old editor showed
+    /// them: the browser would animate a GIF and apply a rotation tag the old editor ignored.
+    /// </summary>
+    internal static (MemoryStream Stream, string ContentType) PictureResponse(string path, int width)
+    {
+        var bytes = File.ReadAllBytes(path);
+        var png = bytes.AsSpan().StartsWith(new byte[] { 0x89, 0x50, 0x4E, 0x47 });
+        var jpeg = bytes.AsSpan().StartsWith(new byte[] { 0xFF, 0xD8, 0xFF });
+        if (png || jpeg)
+        {
+            var frame = BitmapDecoder.Create(new MemoryStream(bytes, writable: false), BitmapCreateOptions.DelayCreation, BitmapCacheOption.None).Frames[0];
+            if (frame.PixelWidth <= width && (png || !Rotated(frame)))
+                return (new MemoryStream(bytes, writable: false), png ? "image/png" : "image/jpeg");
+        }
+        if (!NoteImageLoader.TryCreateDisplaySource(bytes, width / NoteImageLoader.DefaultDecodeHeadroom, 1, out var display, out _, out var error) || display is null)
+            throw new InvalidDataException(error);
+        BitmapEncoder encoder = jpeg ? new JpegBitmapEncoder { QualityLevel = 95 } : new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(display));
+        var stream = new MemoryStream();
+        encoder.Save(stream);
+        stream.Position = 0;
+        return (stream, jpeg ? "image/jpeg" : "image/png");
+    }
+
+    private static bool Rotated(BitmapFrame frame)
+    {
+        try { return frame.Metadata is BitmapMetadata metadata && metadata.GetQuery("/app1/ifd/{ushort=274}") is ushort orientation && orientation != 1; }
+        catch (Exception error) when (error is NotSupportedException or InvalidOperationException or ArgumentException) { return true; }
     }
 
     internal static bool IsEditorPage(string? uri)
