@@ -295,7 +295,8 @@ function pictureView(editor: Editor, initial: PMNode, getPos: () => number | und
     const fit=noteOptions.wordWrap || scope!==editor.view.dom ? Math.min(1,Math.max(16,fitWidth)/a.width) : 1;
     dom.dataset.side = a.side ?? 'left'; box.style.width = `${a.width*fit}px`; box.style.height = `${a.height*fit}px`;
     box.style.zIndex = a.wrap === 'inline' ? 'auto' : String(100 + Math.max(0,Number(a.zIndex ?? 0)));
-    const pixels = Math.min(8192, Math.max(128, Math.ceil(a.width * fit * noteOptions.zoom * (window.devicePixelRatio || 1) * 1.5 / 128) * 128));
+    const density=noteOptions.imageDpi>96 ? noteOptions.imageDpi/96 : noteOptions.zoom*(window.devicePixelRatio||1)*1.5;
+    const pixels = Math.min(8192, Math.max(128, Math.ceil(a.width * fit * density / 128) * 128));
     const src = MediaOrigin + encodeURIComponent(a.src) + '?' + pixels;
     if (!cancelGesture && img.getAttribute('src') !== src) { box.classList.remove('picture-missing'); img.src = src; }
     img.alt = box.classList.contains('picture-missing') ? noteOptions.menuStrings.imageMissing ?? 'Picture unavailable' : a.caption?.text ?? '';

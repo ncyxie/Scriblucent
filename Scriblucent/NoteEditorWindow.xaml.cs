@@ -1289,6 +1289,7 @@ namespace Scriblucent
         {
             if (_isDisposed) return;
             _isDisposed = true;
+            _webOutputCancellation?.Cancel();
             Animations.MotionPolicy.Changed -= OnWebMotionChanged;
             _webEditor?.Dispose();
             DropParkedSelection();
@@ -4803,6 +4804,7 @@ namespace Scriblucent
         // Print functionality
         private void PrintButton_Click(object sender, RoutedEventArgs e)
         {
+            if (UsesWebEditor) { _ = PrintWebNoteAsync(); return; }
             try
             {
                 // Create a PrintDialog
@@ -4810,12 +4812,9 @@ namespace Scriblucent
                 if (pd.ShowDialog() == true)
                 {
                     FlowDocument documentToPrint;
-                    if (UsesWebEditor)
-                        documentToPrint = WebEditorFlowDocument();
-                    else
-                        using (_tableLayout.UsePreferredWidths(ContentTextBox.Document))
-                            documentToPrint = CloneFlowDocument(ContentTextBox.Document)
-                                ?? throw new InvalidOperationException("Unable to create the print document.");
+                    using (_tableLayout.UsePreferredWidths(ContentTextBox.Document))
+                        documentToPrint = CloneFlowDocument(ContentTextBox.Document)
+                            ?? throw new InvalidOperationException("Unable to create the print document.");
                     documentToPrint.PagePadding = new Thickness(50);
                     documentToPrint.PageWidth = pd.PrintableAreaWidth;
                     documentToPrint.PageHeight = pd.PrintableAreaHeight;
@@ -6606,6 +6605,7 @@ namespace Scriblucent
 
         private void ExportPdfButton_Click(object sender, RoutedEventArgs e)
         {
+            if (UsesWebEditor) { _ = ExportWebPdfAsync(); return; }
             try
             {
                 var exported = ExportToPdf(TitleTextBox.Text);
@@ -6643,17 +6643,12 @@ namespace Scriblucent
 
         private void ExportRtfMenuItem_Click(object sender, RoutedEventArgs e)
         {
+            if (UsesWebEditor || _protectedWebContent && _currentDocument?.ContentFormat==ScribDoc.Format) { _ = ExportWebRichTextAsync(); return; }
             ExportFile(
                 "ExportRtfDialogFilter",
                 ".rtf",
                 path =>
                 {
-                    if (UsesWebEditor)
-                    {
-                        var flow = WebEditorFlowDocument();
-                        NoteFileService.SaveTextRange(path, new TextRange(flow.ContentStart, flow.ContentEnd), DataFormats.Rtf);
-                        return;
-                    }
                     using var tableWidths = _tableLayout.UsePreferredWidths(ContentTextBox.Document);
                     ClearSpellCheckDecorations();
                     var wrapState = _wrapLayout?.CaptureWrapState();
@@ -6673,6 +6668,7 @@ namespace Scriblucent
 
         private void ExportNotePackageMenuItem_Click(object sender, RoutedEventArgs e)
         {
+            if (UsesWebEditor || _protectedWebContent && _currentDocument?.ContentFormat==ScribDoc.Format) { _ = ExportWebPackageAsync(); return; }
             ExportFile(
                 "ExportNotePackageDialogFilter",
                 ".scribnote",
@@ -6834,17 +6830,23 @@ namespace Scriblucent
         // Backs NotePackage and PDF export - both must never carry spell-check squiggles into the
         // exported file, so clear before serializing and reapply right after (fire-and-forget;
         // dictionaries are normally already cached, so this is effectively instant).
-        private NoteDocument CreateExportNoteDocument()
+        private NoteDocument CreateExportNoteDocument(bool selfContained = true, bool flush = true)
         {
+            if (_protectedWebContent && _currentDocument is {} original)
+            {
+                var copy=EditorHosting.Clone(original);
+                copy.Title=TitleTextBox.Text;copy.Tags=ParseTags(TagsTextBox.Text);copy.EditHistory=[];
+                return copy;
+            }
             if (UsesWebEditor)
             {
-                if (!FlushWebEditor() || _webEditor?.Mirror is not { } snapshot) throw new IOException(LocalizationService.GetString("WebEditorSnapshotUnavailable"));
+                if (flush && !FlushWebEditor() || _webEditor?.Mirror is not { } snapshot) throw new IOException(LocalizationService.GetString("WebEditorSnapshotUnavailable"));
                 var exported = new NoteDocument { Title = TitleTextBox.Text, Content = snapshot.Content, ContentFormat = ScribDoc.Format,
                     Tags = ParseTags(TagsTextBox.Text), FontFamily = GetPrimaryFontFamily(ContentTextBox.FontFamily.Source), FontSize = ContentTextBox.FontSize,
                     IndentSize = _indentSize, IsWordWrapEnabled = _isWordWrapEnabled, IsEditorFontPanelOpen = _isFontPanelOpen,
                     IsEditorTagsPanelOpen = _isTagsPanelOpen, PreviewLayoutWidth = _currentDocument?.PreviewLayoutWidth,
                     CreatedAt = _currentDocument?.CreatedAt ?? DateTime.UtcNow, LastModified = DateTime.Now };
-                exported.Images = ScribDocImages.Attachments(ScribDoc.Parse(snapshot.Content), WebEditorHost.MediaDirectory, selfContained: true, layout: snapshot.PictureLayout);
+                exported.Images = ScribDocImages.Attachments(ScribDoc.Parse(snapshot.Content), WebEditorHost.MediaDirectory, selfContained: selfContained, layout: snapshot.PictureLayout);
                 return exported;
             }
             var cardPreview = CaptureCardPreview();
@@ -6883,7 +6885,7 @@ namespace Scriblucent
         private bool ExportToPdf(string title)
         {
             var exportDoc = new FlowDocument();
-            exportDoc.PageWidth = PdfPageWidth;  // A4 at 96 DPI
+            exportDoc.PageWidth = PdfPageWidth;  // Legacy Letter-sized print projection.
             exportDoc.PageHeight = PdfPageHeight;
             exportDoc.ColumnWidth = PdfPageWidth - (PdfPagePadding * 2);
             exportDoc.PagePadding = new Thickness(PdfPagePadding);
@@ -6953,7 +6955,7 @@ namespace Scriblucent
         private FlowDocument? CreatePdfContentDocument(NoteDocument exportNote)
         {
             return ScribDoc.IsScribDoc(exportNote)
-                ? ScribDocFlowBuilder.Build(ScribDoc.Parse(exportNote.Content), CreateEditorFontFamily(exportNote.FontFamily), exportNote.FontSize, _lineSpacingMultiplier, exportNote.IndentSize ?? _indentSize)
+                ? ScribDocFlowBuilder.BuildPortable(ScribDoc.Parse(exportNote.Content), WebEditorHost.MediaDirectory, CreateEditorFontFamily(exportNote.FontFamily), exportNote.FontSize, _lineSpacingMultiplier, exportNote.IndentSize ?? _indentSize)
                 : LoadFlowDocumentFromStoredContent(exportNote.Content);
         }
 
@@ -9973,6 +9975,9 @@ namespace Scriblucent
 
         private bool ImportNotePackageIntoEditor(NoteDocument document)
         {
+            if (UsesWebEditor && (document.ContentFormat == Services.WebEditor.ScribDoc.Format
+                || document.EditHistory.Any(h => h.Format == Services.WebEditor.ScribDoc.Format)))
+                Services.NotePackageMedia.Materialize(document, Services.WebEditor.WebEditorHost.MediaDirectory);
             if (_isWebEditorLoading)
             {
                 ShowStatusIndicator(LocalizationService.GetString("WebEditorStillOpening"));
@@ -10007,6 +10012,8 @@ namespace Scriblucent
             }
             if (_currentDocument is not null)
                 _currentDocument.SourceContentHash = document.SourceContentHash ?? NoteContentReader.Hash(document.Content);
+            if (UsesWebEditor && Services.NotePackageMedia.Missing(document, Services.WebEditor.WebEditorHost.MediaDirectory) > 0)
+                ShowStatusIndicator(LocalizationService.GetString("NotePasteMissingPictures"));
             return true;
         }
 

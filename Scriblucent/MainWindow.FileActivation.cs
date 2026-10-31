@@ -78,5 +78,11 @@ public partial class MainWindow
     }
 
     private void ImportNativeNote(string path, MainViewModel vm)
-        => OpenNoteEditor(vm.AddNoteFromDocument(NoteFileService.LoadNotePackage(path)));
+    {
+        var note = NoteFileService.LoadNotePackage(path);
+        OpenNoteEditor(vm.AddNoteFromDocument(note));
+        var missing = NotePackageMedia.Missing(note, MainViewModel.NotesMediaDirectory);
+        if (missing > 0) ModernDialog.ShowInfo(this, LocalizationService.GetString("ImportNotes"),
+            string.Format(LocalizationService.GetString("NoteImportMissingPictures"), missing));
+    }
 }

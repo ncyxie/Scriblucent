@@ -21,12 +21,16 @@ import { imageCommand, imageState, onImageAction, targetImageContext, freshImage
 import { refreshImageWrap } from './imageWrap';
 import { ImageSlot, clipboardText, countDocument } from './text';
 import { clearCellSelection, pasteGrid, tableClipboard, tableCommand, targetTableContext, toggleTableBold } from './tables';
+import { prepareOutput, type OutputPage } from './output';
+import { selectionFragment, fragmentSlice, parseClipboardHtml } from './clipboard';
 
 // Messages to and from the host (Scriblucent/Controls/WebEditorSurface.cs).
 type HostMessage =
   | { type: 'load'; id: number; doc: JSONContent; options: EditorOptions; picturePositions?: { id:string; x:number; y:number }[] }
   | { type: 'flush'; id: number }
   | { type: 'copySelection'; id: number }
+  | { type: 'parseClipboardHtml'; id: number; html:string }
+  | ({ type:'prepareOutput';id:number } & OutputPage)
   | { type: 'selectionText'; id: number }
   | { type: 'pictureInsertion'; id: number; at?: number }
   | { type: 'selectLink'; id: number }
@@ -194,6 +198,7 @@ function formatting() {
 /** Replaces the whole note as one undoable step (history restore, opening a file, clearing). */
 function replaceDocument(doc: JSONContent | null) {
   const content = doc ? validatedDocument(editor.schema, doc).content : editor.schema.topNodeType.createAndFill()!.content;
+  insertionBookmarks.clear();
   const tr = editor.state.tr.replaceWith(0, editor.state.doc.content.size, content);
   editor.view.dispatch(tr.setMeta(FormattingStep, true).scrollIntoView());
   editor.commands.focus('start');
@@ -269,6 +274,14 @@ function runCommand(name: string, args: Record<string, unknown>) {
         if (!clearCellSelection(editor)) editor.chain().focus().deleteSelection().run();
       }
       break;
+    case 'pasteFragment': {
+      const slice=freshImageSlice(withFreshListIds(withNoteLineSpacing(fragmentSlice(editor,args.slice))));
+      const tr=editor.state.tr;
+      const selection=insertionBookmarks.get(Number(args.bookmark))?.resolve(tr.doc);
+      insertionBookmarks.delete(Number(args.bookmark));if(!selection)break;
+      editor.view.dispatch(tr.setSelection(selection).replaceSelection(slice).setMeta(FormattingStep,true).scrollIntoView());
+      editor.commands.focus();break;
+    }
     case 'pasteDocument': {
       const doc = validatedDocument(editor.schema, args.doc as JSONContent);
       const slice = freshImageSlice(withFreshListIds(withNoteLineSpacing(new Slice(doc.content, 0, 0))));
@@ -331,12 +344,18 @@ webview?.addEventListener('message', event => {
         requestAnimationFrame(()=> { if (editor===current && !current.isDestroyed) { refreshImageWrap(current.view,true); sendSnapshot(message.id); } });
       } else sendSnapshot(message.id);
       break;
+    case 'parseClipboardHtml':
+      post({replyTo:message.id,type:'parsedClipboardHtml',...parseClipboardHtml(editor,message.html)});break;
     case 'copySelection': {
-      const { dom, text } = editor.view.serializeForClipboard(editor.state.selection.content());
+      const { text } = editor.view.serializeForClipboard(editor.state.selection.content());
       const grid = tableClipboard(editor.state);
-      post({ replyTo: message.id, type: 'clipboard', image:imageState(editor), text: grid ?? text, html: dom.innerHTML, grid, version, selection: editor.state.selection.toJSON() });
+      post({ replyTo: message.id, type: 'clipboard', image:imageState(editor), text: grid ?? text, ...selectionFragment(editor), grid, version, selection: editor.state.selection.toJSON() });
       break;
     }
+    case 'prepareOutput':
+      void prepareOutput(editor,message).then(result=>post({replyTo:message.id,type:'outputReady',...result}))
+        .catch(error=>post({replyTo:message.id,type:'invalid',error:String(error)}));
+      break;
     case 'pictureInsertion': {
       const at = Math.max(1, Math.min(editor.state.doc.content.size - 1, message.at ?? editor.state.selection.from));
       const $at = editor.state.doc.resolve(at);

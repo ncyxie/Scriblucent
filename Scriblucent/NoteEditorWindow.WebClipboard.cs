@@ -1,0 +1,189 @@
+using System.IO;
+using System.Text.Json.Nodes;
+using System.Windows;
+using Scriblucent.Controls;
+using Scriblucent.Models;
+using Scriblucent.Localization;
+using Scriblucent.Services;
+using Scriblucent.Services.WebEditor;
+
+namespace Scriblucent;
+
+public partial class NoteEditorWindow
+{
+    /// <summary>Ctrl+V, Shift+Insert and the menu's paste items: the old editor's paste rules
+    /// (photo, rich or plain text, the default paste mode, U+FFFC removed) applied to the page.</summary>
+    private void PasteIntoWebEditor(EditorPasteMode? mode)
+    {
+        if (_protectedWebContent || _webEditor is null || TryGetClipboard() is not { } clipboard) return;
+        if (clipboard.GetDataPresent(PictureClipboardFormat)) { _ = PasteWebPictureAsync(clipboard); return; }
+        if (clipboard.GetDataPresent(EditorTables.ClipboardGridFormat) && !EditorTables.TryReadGrid(clipboard, out _)) return;
+        // Read the custom format before sanitizing: it contains quoted tabs and newlines.
+        if (WebStateFlag("inTable") && ScribDoc.Flag(_webToolbarState?["table"]?["rectangular"]) == true
+            && EditorTables.TryReadGrid(clipboard, out var grid))
+        {
+            _webEditor.Command("pasteGrid", new JsonObject { ["grid"] = JsonSerializerGrid(grid) });
+            return;
+        }
+        if ((mode ?? AppSettingsService.Load().DefaultPasteMode) == EditorPasteMode.KeepFormatting
+            && clipboard.GetData(DocumentFragment.ClipboardFormat) is string fragment)
+        { _ = PasteWebFragmentAsync(fragment); return; }
+        var data = SanitizePasteDataObject(clipboard);
+        var action = EditorPaste.Resolve(mode ?? AppSettingsService.Load().DefaultPasteMode, data);
+        if (action == EditorPaste.PasteAction.RichFragment && data.GetData(DataFormats.Rtf) is string imageRtf && imageRtf.Contains("\\pict", StringComparison.Ordinal))
+        { _ = PasteWebRtfAsync(imageRtf); return; }
+        switch (action)
+        {
+            case EditorPaste.PasteAction.Image:
+                _ = PasteWebPictureAsync(data);
+                return;
+            case EditorPaste.PasteAction.RichFragment when ClipboardHtml.Fragment(data.GetData(DataFormats.Html) as string) is { Length: > 0 } html:
+                _ = PasteWebHtmlAsync(html);
+                return;
+            case EditorPaste.PasteAction.RichFragment when data.GetData(DataFormats.Rtf) is string rtf:
+                _ = PasteWebRtfAsync(rtf);
+                return;
+        }
+        var text = data.GetData(DataFormats.UnicodeText) as string ?? data.GetData(DataFormats.Text) as string;
+        if (!string.IsNullOrEmpty(text))
+            _webEditor.Command("paste", new JsonObject { ["text"] = text });
+    }
+
+    /// <summary>Copy and cut from the context menu. The page cannot write the clipboard for a
+    /// request that is not a key press, so it hands over the selection's text and HTML. Cut
+    /// removes the selection only once the clipboard holds it.</summary>
+    private async Task CopyFromWebEditorAsync(bool cut)
+    {
+        if (_webEditor is not { } surface) return;
+        var generation = surface.DocumentGeneration;
+        try
+        {
+            var reply = await surface.RequestAsync("copySelection", new JsonObject());
+            if (!ReferenceEquals(_webEditor, surface) || generation != surface.DocumentGeneration) return;
+            if (ScribDoc.Text(reply["image"]?["mediaId"]) is { } imageId) { await WebPictureActionAsync(cut ? "cut" : "copy", imageId); return; }
+            var text = ScribDoc.Text(reply["text"]) ?? string.Empty;
+            var html = ScribDoc.Text(reply["html"]) ?? string.Empty;
+            if (text.Length == 0 && html.Length == 0) return;
+            var slice = reply["slice"]?.DeepClone().AsObject() ?? throw new InvalidDataException("Missing clipboard selection.");
+            var directory = WebEditorHost.MediaDirectory;
+            var doc = DocumentFragment.Document(slice);
+            var note = new NoteDocument { Content = ScribDoc.Serialize(doc), ContentFormat = ScribDoc.Format, FontFamily = GetPrimaryFontFamily(ContentTextBox.FontFamily.Source), FontSize = ContentTextBox.FontSize, IndentSize = _indentSize };
+            using var snapshot = new NoteOutputSnapshot(note, WebEditorOptions(), directory);
+            var lineSpacing = ScribDoc.Number(snapshot.Options["lineSpacingMultiplier"]) ?? 1;
+            var fragment = await Task.Run(() => DocumentFragment.Capture(slice, directory));
+            // Portable HTML comes from the same projected selection, with real picture bytes.
+            html = await EmbedWebClipboardPicturesAsync(html);
+            var rtf = await PortableRichText.CreateAsync(doc, note, directory, reply["pictureLayout"] as JsonArray, lineSpacing, reply["captions"] as JsonObject);
+            if (!ReferenceEquals(_webEditor, surface) || generation != surface.DocumentGeneration) return;
+            var data = new DataObject();
+            data.SetText(text, TextDataFormat.UnicodeText);
+            data.SetData(DocumentFragment.ClipboardFormat, fragment.ToJsonString());
+            data.SetData(DataFormats.Rtf, rtf);
+            if (html.Length > 0) data.SetData(DataFormats.Html, ClipboardHtml.Wrap(html));
+            if (ScribDoc.Text(reply["grid"]) is { } grid) data.SetData(EditorTables.ClipboardGridFormat, grid);
+            try
+            {
+                Clipboard.SetDataObject(data, copy: true);
+            }
+            catch (System.Runtime.InteropServices.ExternalException error)
+            {
+                CrashLog.Append("WebEditorCopy", error);
+                return;
+            }
+            if (cut) TryWebEditorCommand("cutSelection", new JsonObject
+            {
+                ["version"] = reply["version"]?.DeepClone(),
+                ["selection"] = reply["selection"]?.DeepClone()
+            });
+            if (fragment["media"]!.AsObject().Any(pair => pair.Value is null)) ShowStatusIndicator(LocalizationService.GetString("NotePasteMissingPictures"));
+        }
+        catch (Exception error) { if (!_isDisposed) ShowWebPictureError(error); }
+    }
+
+    private async Task PasteWebFragmentAsync(string json)
+        => await PasteWebContentAsync(async (surface, generation) =>
+        {
+            var envelope = await Task.Run(() => DocumentFragment.Read(json));
+            var slice = envelope["slice"]!.AsObject(); var doc = DocumentFragment.Document(slice); var missing = 0;
+            foreach (var image in ScribDocImages.Nodes(doc))
+            {
+                var attrs = image["attrs"]!.AsObject(); var src = ScribDoc.Text(attrs["src"])!;
+                var id = Guid.NewGuid(); var data = ScribDoc.Text(envelope["media"]?[src]);
+                attrs["mediaId"] = id.ToString();
+                if (!string.IsNullOrEmpty(data))
+                {
+                    var bytes = await Task.Run(() => Convert.FromBase64String(data));
+                    attrs["src"] = await StoreWebPictureAsync(surface, generation, id, bytes) ?? throw new OperationCanceledException();
+                }
+                else { attrs["src"] = id.ToString("N") + "-missing.png"; missing++; }
+            }
+            slice["content"] = doc["content"]!.DeepClone();
+            return ("pasteFragment", new JsonObject { ["slice"] = slice.DeepClone() }, missing);
+        });
+
+    private async Task PasteWebHtmlAsync(string html)
+        => await PasteWebContentAsync(async (surface, generation) =>
+        {
+            var parsed = await surface.RequestAsync("parseClipboardHtml", new JsonObject { ["html"] = html });
+            if (parsed["doc"] is not JsonObject doc || parsed["sources"] is not JsonArray sources) throw new InvalidDataException("Clipboard HTML could not be read.");
+            var missing = 0;
+            foreach (var source in sources.OfType<JsonObject>())
+            {
+                var id = Guid.Parse(ScribDoc.Text(source["id"])!);
+                var attrs = ScribDocImages.Nodes(doc).Select(i => i["attrs"]!.AsObject()).First(a => ScribDoc.Text(a["mediaId"]) == id.ToString());
+                var bytes = await ReadClipboardPictureAsync(ScribDoc.Text(source["src"]) ?? "");
+                if (bytes is null) { missing++; continue; }
+                var loaded = await NoteImageLoader.TryLoadFromBytesAsync(bytes, 400, ResolveEditorDpiScale());
+                if (!loaded.Ok || loaded.Result is not { } image) { missing++; continue; }
+                var file = await StoreWebPictureAsync(surface, generation, id, image.Bytes) ?? throw new OperationCanceledException();
+                attrs["src"] = file;
+                // HTML without explicit dimensions follows the picture's natural aspect ratio.
+                if (ScribDoc.Flag(source["naturalSize"]) == true)
+                {
+                    var size = NoteImageLoader.FitWithinBox(image.NaturalPixelWidth, image.NaturalPixelHeight, 400, 300);
+                    attrs["width"] = size.Width; attrs["height"] = size.Height;
+                }
+            }
+            return ("pasteDocument", new JsonObject { ["doc"] = doc.DeepClone() }, missing);
+        });
+
+    private async Task PasteWebContentAsync(Func<WebEditorSurface, int, Task<(string Command, JsonObject Args, int Missing)>> prepare)
+    {
+        if (_webEditor is not { IsReady: true } surface || _protectedWebContent) return;
+        var generation = surface.DocumentGeneration; JsonObject? bookmark = null;
+        bool Current() => !_isDisposed && ReferenceEquals(surface, _webEditor) && generation == surface.DocumentGeneration;
+        try
+        {
+            bookmark = await surface.RequestAsync("pictureInsertion", new JsonObject());
+            var result = await prepare(surface, generation);
+            if (!Current()) return;
+            result.Args["bookmark"] = bookmark["bookmark"]?.DeepClone(); surface.Command(result.Command, result.Args);
+            if (result.Missing > 0) ShowStatusIndicator(LocalizationService.GetString("NotePasteMissingPictures"));
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception error) { if (Current()) ShowWebPictureError(error); }
+        finally { if (bookmark is not null && Current()) surface.Command("cancelInsertion", new JsonObject { ["bookmark"] = bookmark["bookmark"]?.DeepClone() }); }
+    }
+
+    // A paste is an explicit local import. Remote and blob URLs remain missing placeholders.
+    private static async Task<byte[]?> ReadClipboardPictureAsync(string source)
+    {
+        try
+        {
+            if (source.StartsWith("data:image/", StringComparison.OrdinalIgnoreCase))
+            {
+                var comma = source.IndexOf(',');
+                if (comma < 0 || !source[..comma].EndsWith(";base64", StringComparison.OrdinalIgnoreCase)) return null;
+                return Convert.FromBase64String(source[(comma + 1)..]);
+            }
+            if (Uri.TryCreate(source, UriKind.Absolute, out var uri) && uri.IsFile && !uri.IsUnc) return await File.ReadAllBytesAsync(uri.LocalPath);
+            if (source.StartsWith("https://media.scriblucent/", StringComparison.OrdinalIgnoreCase))
+            {
+                var name = Uri.UnescapeDataString(new Uri(source).AbsolutePath.TrimStart('/'));
+                if (NoteMediaStore.Resolve(WebEditorHost.MediaDirectory, name) is { } path && File.Exists(path)) return await File.ReadAllBytesAsync(path);
+            }
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException or FormatException or UriFormatException) { }
+        return null;
+    }
+}

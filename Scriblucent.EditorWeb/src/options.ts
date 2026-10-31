@@ -8,6 +8,8 @@ export interface EditorOptions {
   reducedMotion?: boolean;
   /** Optional pointer lighting follows the app's Full-mode decoration budget. */
   pointerLight?: boolean;
+  /** Output views request print-resolution pictures without changing original media. */
+  imageDpi?: number;
   indentSize?: number;
   /** Spaces that make one indent step in the note font (for the word counter). */
   indentSpaceCount?: number;
@@ -41,6 +43,7 @@ export const noteOptions: Required<Omit<EditorOptions, 'theme' | 'fontLines'>> =
   zoom: 1,
   reducedMotion: false,
   pointerLight: true,
+  imageDpi: 96,
   indentSize: 48,
   indentSpaceCount: 4,
   autoFormat: true,

@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Scriblucent.Services;
@@ -16,7 +15,7 @@ namespace Scriblucent.Controls;
 /// </summary>
 internal static class WebEditorSpare
 {
-    private static HwndSource? _parking;
+    private static WebEditorParkingHost? _parking;
     private static Grid? _parkingRoot;
     private static WebEditorSurface? _spare;
     private static bool _prepared;
@@ -58,18 +57,8 @@ internal static class WebEditorSpare
             // The browser makes a view only inside a shown window. This one is a plain native
             // window, not an app Window: off the screen, a tool window that never takes the focus,
             // so Alt+Tab and the taskbar never list it.
-            _parkingRoot = new Grid { Width = 800, Height = 600 };
-            _parking = new HwndSource(new HwndSourceParameters("Scriblucent editor spare")
-            {
-                WindowStyle = WsPopup,
-                ExtendedWindowStyle = WsExToolWindow | WsExNoActivate,
-                PositionX = -32000,
-                PositionY = -32000,
-                Width = 800,
-                Height = 600,
-            })
-            { RootVisual = _parkingRoot };
-            ShowWindow(_parking.Handle, SwShowNoActivate);
+            _parking = new WebEditorParkingHost("Scriblucent editor spare", 800, 600);
+            _parkingRoot = _parking.Root;
             PrepareWhenIdle();
             return;
         }
@@ -98,14 +87,6 @@ internal static class WebEditorSpare
             _parkingRoot!.Children.Remove(spare);
         }
     }
-
-    private const int WsPopup = unchecked((int)0x80000000);
-    private const int SwShowNoActivate = 4;
-    private const int WsExToolWindow = 0x80;
-    private const int WsExNoActivate = 0x08000000;
-
-    [System.Runtime.InteropServices.DllImport("user32.dll")]
-    private static extern bool ShowWindow(nint hwnd, int command);
 
     /// <summary>The ready spare, taken out of its parking window, or null when there is none
     /// yet (the caller makes its own view). Another spare follows when the app is idle.</summary>

@@ -125,6 +125,30 @@ html, body {
 
 .picture-selected .picture-handle { visibility: visible; pointer-events: auto; }
 
+/* Output uses the same browser layout, at physical paper width in an isolated view. */
+body.output-mode { width:var(--output-width); height:auto; overflow:visible; background:white; color:black; }
+.output-mode #editor { height:auto; overflow:visible; padding:0; }
+.output-mode .note-surface { zoom:1; width:100%; min-height:0; padding:0; color:black; background:white; }
+.output-mode :is(.picture-chrome,.picture-actions,.note-caret,.note-scrollbar,.find-layer,.spell-layer,.slash-menu) { display:none !important; }
+.output-mode .picture-caption { color:#4a4a4a; }
+.output-mode .picture-content { print-color-adjust:exact; }
+.output-pictures .picture-box { display:inline-flex; flex-direction:column; height:auto !important; break-inside:avoid; }
+.output-pictures .picture-content { display:block; height:var(--output-picture-height); flex-shrink:0; }
+.output-pictures .picture-caption { position:static; margin:8px 0 0; flex-shrink:0; }
+.output-pictures .picture-box[data-caption-position="above"] { flex-direction:column-reverse; }
+.output-pictures .picture-box[data-caption-position="above"] > .picture-caption { margin:0 0 8px; }
+.output-pictures .note-picture[data-wrap="inline"] { padding-block:0 !important; }
+.output-pictures .picture-wrap-band { break-inside:avoid; }
+.output-mode .output-title { font:600 24px/1.25 "Segoe UI",sans-serif; color:black; padding:0 0 14px; margin:0 0 24px; border-bottom:1px solid #ddd; overflow-wrap:anywhere; }
+.output-mode .note-surface .tableWrapper { width:100%; overflow:visible; }
+@media print {
+  html { height:auto; overflow:visible; background:white; }
+  .output-mode { width:auto; }
+  .output-mode :is(.note-picture,tr) { break-inside:avoid; }
+  .output-mode :is(h1,h2,h3,.output-title) { break-after:avoid; }
+  .output-mode p { orphans:2; widows:2; }
+}
+
 /* Named styles: Word-like headings in the note's font, a quote with an accent rule, code in the
    app's monospace font, and a divider. */
 .note-surface h1, .note-surface h2, .note-surface h3 {

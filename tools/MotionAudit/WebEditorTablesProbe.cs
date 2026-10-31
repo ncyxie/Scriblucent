@@ -122,6 +122,9 @@ internal static partial class Program
             surface.Command("undo"); Pump(120);
             Pass("native cell cut clears without removing structure; Ctrl+V fills a custom grid and both undo cleanly");
 
+            // DevTools mouse input does not activate a native workspace after clipboard/menu
+            // operations. Establish the same focus a real click provides before pointer capture.
+            window.Activate(); surface.Focus(); Pump(180);
             SelectCell(); var beforeResize = Widths()[0]!.GetValue<double>();
             JsonObject Divider() => JsonNode.Parse(JsonNode.Parse(Js("JSON.stringify((()=>{const c=document.querySelector('tr').children[0],r=c.getBoundingClientRect();return {x:r.right+1,y:r.top+12};})())"))!.GetValue<string>())!.AsObject();
             void Mouse(string type, double x, double y, bool down) => Wait(core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent", new JsonObject

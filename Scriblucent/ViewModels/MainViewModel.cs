@@ -3853,6 +3853,7 @@ public partial class MainViewModel : ViewModelBase
 
     public NoteCardViewModel AddNoteFromDocument(NoteDocument document, NoteCardViewModel? previewSource = null)
     {
+        MaterializeImportedNoteMedia(document);
         EnsureDocumentTypography(document);
         var note = CreateNoteCard(document);
         if (previewSource is not null)
@@ -3924,6 +3925,7 @@ public partial class MainViewModel : ViewModelBase
                 document,
                 string.IsNullOrWhiteSpace(document.Title) ? LocalizationService.GetString("NewNoteTitle") : document.Title);
             EnsureDocumentTypography(document);
+            MaterializeImportedNoteMedia(document);
         }
 
         var cards = documents.Select(CreateNoteCard).ToList();
@@ -3984,6 +3986,14 @@ public partial class MainViewModel : ViewModelBase
         {
             _notesBatchAddInProgress = false;
         }
+    }
+
+    private void MaterializeImportedNoteMedia(NoteDocument note)
+    {
+        if (note.ContentFormat != ScribDoc.Format && !note.EditHistory.Any(h => h.Format == ScribDoc.Format)) return;
+        if (!note.Images.Concat(note.EditHistory.SelectMany(h => h.Images ?? [])).Any(i => !string.IsNullOrEmpty(i.Data))) return;
+        var directory = WebEditorHost.MediaDirectoryOverride ?? (PersistenceDirectoryOverride is { } store ? Path.Combine(store, "NotesMedia") : NotesMediaDirectory);
+        NotePackageMedia.Materialize(note, directory);
     }
 
     private void OnNotesCollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)

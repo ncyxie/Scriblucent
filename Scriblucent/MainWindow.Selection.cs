@@ -74,7 +74,8 @@ public partial class MainWindow
         await DashboardSelectionDock.RunOperationAsync(async (token, progress) =>
         {
             var snapshots = await EditorWorkspace.CaptureExportSnapshotsAsync(keys, token);
-            await SelectionExportService.ExportArchiveAsync(snapshots, dialog.FileName, token, progress);
+            var warnings = await SelectionExportService.ExportArchiveAsync(snapshots, dialog.FileName, token, progress);
+            if (warnings.Count > 0) ModernDialog.ShowInfo(this, LocalizationService.GetString("SelectionExportComplete"), string.Join("\n\n",warnings));
         });
     }
 }

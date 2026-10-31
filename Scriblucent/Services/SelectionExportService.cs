@@ -67,10 +67,11 @@ internal static class SelectionExportService
         if (new[] { "CON", "PRN", "AUX", "NUL", "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9", "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9" }.Contains(stem, StringComparer.OrdinalIgnoreCase)) name = "_" + name;
         return name.Length > 140 ? name[..140].TrimEnd(' ', '.') : name;
     }
-    internal static Task ExportArchiveAsync(IReadOnlyList<DocumentExportSnapshot> documents, string path, CancellationToken cancellationToken, IProgress<string>? progress = null)
+    internal static Task<IReadOnlyList<string>> ExportArchiveAsync(IReadOnlyList<DocumentExportSnapshot> documents, string path, CancellationToken cancellationToken, IProgress<string>? progress = null)
         => Task.Run(async () =>
         {
             if (documents.Count == 0) throw new InvalidOperationException(LocalizationService.GetString("SelectionExportEmpty"));
+            var warnings = new List<string>();
             string stage = StagePath(path), scratch = Path.Combine(Path.GetTempPath(), "Scriblucent", "SelectionExport", Guid.NewGuid().ToString("N"));
             try
             {
@@ -84,7 +85,9 @@ internal static class SelectionExportService
                         var basename = SafeName(document.Title); string name = basename + document.Extension; int suffix = 2;
                         while (!used.Add(name)) name = $"{basename} ({suffix++}){document.Extension}";
                         progress?.Report($"{i + 1}/{documents.Count}: {document.Title}");
-                        var file = Path.Combine(scratch, name); WriteDocument(file, SelfContainedDocument(document), document.Extension);
+                        var file = Path.Combine(scratch, name); WriteDocument(file, document.Document, document.Extension, document.NoteMediaDirectory);
+                        if (document.Document is NoteDocument note && NotePackageMedia.Missing(note,document.NoteMediaDirectory) is > 0 and var missing)
+                            warnings.Add(name+": "+string.Format(LocalizationService.GetString("NoteOutputMissingPictures"),missing));
                         cancellationToken.ThrowIfCancellationRequested();
                         var entry = archive.CreateEntry(name, CompressionLevel.Fastest);
                         await using (var input = File.OpenRead(file))
@@ -94,22 +97,10 @@ internal static class SelectionExportService
                     }
                 }
                 cancellationToken.ThrowIfCancellationRequested(); File.Move(stage, path, true);
+                return (IReadOnlyList<string>)warnings;
             }
             finally { if (File.Exists(stage)) File.Delete(stage); if (Directory.Exists(scratch)) Directory.Delete(scratch, true); }
         }, cancellationToken);
-    private static object SelfContainedDocument(DocumentExportSnapshot snapshot)
-    {
-        if (snapshot.Document is not NoteDocument note || snapshot.NoteMediaDirectory is null) return snapshot.Document;
-        var copy = EditorHosting.Clone(note);
-        foreach (var image in copy.Images)
-        {
-            if (!string.IsNullOrEmpty(image.Data) || string.IsNullOrEmpty(image.DataFilePath)) continue;
-            var file = Path.Combine(snapshot.NoteMediaDirectory, Path.GetFileName(image.DataFilePath));
-            if (!File.Exists(file)) continue; // Same missing-media policy as ordinary note export.
-            image.Data = Convert.ToBase64String(File.ReadAllBytes(file)); image.DataFilePath = string.Empty;
-        }
-        return copy;
-    }
     internal static async Task<IReadOnlyList<string>> ExportDocumentAsync(object snapshot, string path, CancellationToken cancellationToken, Func<string, CancellationToken, Task>? printable = null)
     {
         var stage = StagePath(path); var extension = Path.GetExtension(path).ToLowerInvariant();
@@ -125,11 +116,11 @@ internal static class SelectionExportService
         finally { if (File.Exists(stage)) File.Delete(stage); }
     }
     private static string StagePath(string path) => Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, "." + Path.GetFileName(path) + "." + Guid.NewGuid().ToString("N") + ".tmp");
-    private static IReadOnlyList<string> WriteDocument(string path, object document, string extension)
+    private static IReadOnlyList<string> WriteDocument(string path, object document, string extension, string? noteMediaDirectory = null)
     {
         switch (document, extension)
         {
-            case (NoteDocument note, ".scribnote"): NoteFileService.SaveNotePackage(path, note); break;
+            case (NoteDocument note, ".scribnote"): NoteFileService.SaveNotePackage(path, note, noteMediaDirectory); break;
             case (MindMapDocument map, ".scribmap"): MindMapFileService.SaveScribmapFile(path, map); break;
             case (FlashcardSetDocument cards, ".scribflash"): FlashcardFileService.SaveScribFlashFile(path, cards); break;
             case (FlashcardSetDocument cards, ".csv"): FlashcardDelimitedFormat.SaveCsvFile(path, cards); break;

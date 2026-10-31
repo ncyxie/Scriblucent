@@ -1535,4 +1535,14 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   </data>
   <data name="PictureUnavailable" xml:space="preserve"><value>Paveikslėlis nepasiekiamas</value></data>
   <data name="PictureActions" xml:space="preserve"><value>Paveikslėlio veiksmai</value></data>
+  <data name="PdfOptionsTitle" xml:space="preserve"><value>Eksportuoti PDF</value></data>
+  <data name="PdfPaperSize" xml:space="preserve"><value>Popieriaus dydis</value></data>
+  <data name="PdfOrientation" xml:space="preserve"><value>Padėtis</value></data>
+  <data name="PdfPortrait" xml:space="preserve"><value>Stačia</value></data>
+  <data name="PdfLandscape" xml:space="preserve"><value>Gulsčia</value></data>
+  <data name="NoteOutputBusy" xml:space="preserve"><value>Eksportavimas arba spausdinimas jau vyksta.</value></data>
+  <data name="NoteOutputMissingPictures" xml:space="preserve"><value>Nepavyko įtraukti {0} paveikslėlių. Jų vietos pažymėtos eksportuotame dokumente.</value></data>
+  <data name="ExportPdfDialogFilter" xml:space="preserve"><value>PDF dokumentas (*.pdf)|*.pdf</value></data>
+  <data name="NotePasteMissingPictures" xml:space="preserve"><value>Kai kurių paveikslėlių nepavyko įklijuoti. Jų vietos pažymėtos pastaboje.</value></data>
+  <data name="NoteImportMissingPictures" xml:space="preserve"><value>Šiame pastabos pakete trūksta {0} paveikslėlių. Jų nuorodos išsaugotos.</value></data>
 </root>

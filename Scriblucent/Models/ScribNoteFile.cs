@@ -8,4 +8,6 @@ public sealed class ScribNoteFile
 {
     public int FormatVersion { get; set; } = 1;
     public NoteDocument Document { get; set; } = new();
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public Dictionary<string, string?>? Media { get; set; }
 }

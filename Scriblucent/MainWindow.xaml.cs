@@ -4403,6 +4403,8 @@ namespace Scriblucent
                         string message = string.Format(
                             LocalizationService.GetString("ImportSuccess"),
                             importedCount);
+                        var missing = imported.Sum(note => NotePackageMedia.Missing(note, MainViewModel.NotesMediaDirectory));
+                        if (missing > 0) message += "\n\n" + string.Format(LocalizationService.GetString("NoteImportMissingPictures"), missing);
                         ModernMessageBox.Show(
                             message,
                             LocalizationService.GetString("ImportNotes"),

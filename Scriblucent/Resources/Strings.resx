@@ -1536,4 +1536,14 @@ Please contact support if you'd like help recovering your notes.</value></data>
   </data>
   <data name="PictureUnavailable" xml:space="preserve"><value>Picture unavailable</value></data>
   <data name="PictureActions" xml:space="preserve"><value>Picture actions</value></data>
+  <data name="PdfOptionsTitle" xml:space="preserve"><value>Export PDF</value></data>
+  <data name="PdfPaperSize" xml:space="preserve"><value>Paper size</value></data>
+  <data name="PdfOrientation" xml:space="preserve"><value>Orientation</value></data>
+  <data name="PdfPortrait" xml:space="preserve"><value>Portrait</value></data>
+  <data name="PdfLandscape" xml:space="preserve"><value>Landscape</value></data>
+  <data name="NoteOutputBusy" xml:space="preserve"><value>An output operation is already in progress.</value></data>
+  <data name="NoteOutputMissingPictures" xml:space="preserve"><value>{0} picture(s) could not be included. Missing pictures are marked in the output.</value></data>
+  <data name="ExportPdfDialogFilter" xml:space="preserve"><value>PDF document (*.pdf)|*.pdf</value></data>
+  <data name="NotePasteMissingPictures" xml:space="preserve"><value>Some pictures could not be pasted. Their positions are marked in the note.</value></data>
+  <data name="NoteImportMissingPictures" xml:space="preserve"><value>{0} picture(s) are missing from this note package. Their references have been preserved.</value></data>
 </root>

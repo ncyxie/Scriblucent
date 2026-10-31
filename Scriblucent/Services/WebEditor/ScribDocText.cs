@@ -23,10 +23,10 @@ internal static partial class ScribDocText
 
     /// <summary>The .txt export: list markers after one tab per nesting level, pictures as
     /// spaces and CRLF line ends, as the old editor's plain-text export wrote them.</summary>
-    internal static string Export(JsonObject doc)
+    internal static string Export(JsonObject doc, JsonArray? layout = null)
     {
         var text = new StringBuilder();
-        AppendBlocks(doc["content"] as JsonArray, text, 0, ai: false, indent: "\t");
+        AppendBlocks(ScribDocPortable.Project(doc,layout)["content"] as JsonArray, text, 0, ai: false, indent: "\t");
         return text.ToString().TrimEnd('\n').Replace(ImageSlot, ' ').Replace("\n", "\r\n", StringComparison.Ordinal);
     }
 

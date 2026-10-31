@@ -186,7 +186,7 @@ internal sealed class WebEditorSurface : Grid, IDisposable
     }
 
     /// <summary>Posts a message and waits for the page's reply to it.</summary>
-    internal async Task<JsonObject> RequestAsync(string type, JsonObject payload)
+    internal async Task<JsonObject> RequestAsync(string type, JsonObject payload, int timeoutMs = 15000)
     {
         ObjectDisposedException.ThrowIf(_disposed,this);
         var id = ++_nextRequest;
@@ -197,7 +197,7 @@ internal sealed class WebEditorSurface : Grid, IDisposable
         try
         {
             Post(payload);
-            return await reply.Task.WaitAsync(TimeSpan.FromSeconds(15));
+            return await reply.Task.WaitAsync(TimeSpan.FromMilliseconds(timeoutMs));
         }
         finally { _pending.Remove(id); }
     }

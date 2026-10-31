@@ -19,6 +19,8 @@ public class AppSettings
     public bool LegacyMigrationConflictAcknowledged { get; set; }
 
     public string MeasurementUnitSystem { get; set; } = UnitSystemSystem;
+    public string? NotePdfPaper { get; set; }
+    public bool NotePdfLandscape { get; set; }
 
     // Null preserves the language's normal week layout for existing settings files.
     public DayOfWeek? CalendarFirstDayOfWeek { get; set; }

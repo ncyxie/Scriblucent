@@ -27,7 +27,13 @@ public partial class NoteEditorWindow
         foreach (var file in sources)
         {
             var path = NoteMediaStore.Resolve(WebEditorHost.MediaDirectory, file);
-            if (path is null || !File.Exists(path)) continue;
+            if (path is null || !File.Exists(path))
+            {
+                html = System.Text.RegularExpressions.Regex.Replace(html,
+                    "<img\\b[^>]*src=\"https://media\\.scriblucent/" + System.Text.RegularExpressions.Regex.Escape(file) + "\"[^>]*>",
+                    _ => "[" + System.Net.WebUtility.HtmlEncode(LocalizationService.GetString("PictureUnavailable")) + "]");
+                continue;
+            }
             var bytes = await File.ReadAllBytesAsync(path);
             var mime = Path.GetExtension(file).ToLowerInvariant() switch { ".jpg" or ".jpeg" => "image/jpeg", ".gif" => "image/gif",
                 ".bmp" => "image/bmp", ".webp" => "image/webp", _ => "image/png" };
@@ -47,20 +53,14 @@ public partial class NoteEditorWindow
 
     private async Task PasteWebRtfAsync(string rtf)
     {
-        if (_webEditor is not { } surface) return;
-        var generation = surface.DocumentGeneration;
-        try
-        {
-            var bookmark = await surface.RequestAsync("pictureInsertion", new JsonObject());
+        await PasteWebContentAsync(async(surface,generation)=>{
             var result = LegacyNoteConverter.Convert(new NoteDocument { Content = Convert.ToBase64String(System.Text.Encoding.ASCII.GetBytes(rtf)),
                 FontFamily = GetPrimaryFontFamily(ContentTextBox.FontFamily.Source), FontSize = ContentTextBox.FontSize });
-            if (result.Document is null) { ShowStatusIndicator(LocalizationService.GetString("WebEditorContentUnsupported")); return; }
+            if (result.Document is null) throw new InvalidDataException(LocalizationService.GetString("WebEditorContentUnsupported"));
             surface.RetainMedia(result.Document);
             await Task.Run(() => ScribDocImages.Materialize(result.Document, result.Media ?? [], WebEditorHost.MediaDirectory));
-            if (!ReferenceEquals(_webEditor, surface) || generation != surface.DocumentGeneration) return;
-            surface.Command("pasteDocument", new JsonObject { ["doc"] = result.Document, ["bookmark"] = bookmark["bookmark"]?.DeepClone() });
-        }
-        catch (Exception error) { ShowWebPictureError(error); }
+            return ("pasteDocument",new JsonObject {["doc"]=result.Document},0);
+        });
     }
 
     private void UpdateWebPictureToolbar()

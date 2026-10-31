@@ -9,7 +9,7 @@ namespace Scriblucent.Services;
 
 internal static class NoteFileService
 {
-    private const int CurrentScribNoteFormatVersion = 1;
+    private const int CurrentScribNoteFormatVersion = 2;
 
     private static readonly JsonSerializerOptions NotePackageJsonOptions = new()
     {
@@ -86,18 +86,24 @@ internal static class NoteFileService
         var file = JsonSerializer.Deserialize<ScribNoteFile>(json, NotePackageJsonOptions)
             ?? throw new InvalidDataException(LocalizationService.GetString("FailedToOpenFile"));
 
-        if (file.FormatVersion > CurrentScribNoteFormatVersion)
+        if (file.FormatVersion < 1 || file.FormatVersion > CurrentScribNoteFormatVersion)
             throw new InvalidOperationException(LocalizationService.GetString("NoteImportUnsupportedVersion"));
+
+        if (file.Document is null) throw new InvalidDataException(LocalizationService.GetString("FailedToOpenFile"));
+        if (file.FormatVersion == 2) NotePackageMedia.Restore(file);
 
         return file.Document
             ?? throw new InvalidDataException(LocalizationService.GetString("FailedToOpenFile"));
     }
 
-    public static void SaveNotePackage(string path, NoteDocument document)
+    public static void SaveNotePackage(string path, NoteDocument document, string? mediaDirectory = null, CancellationToken cancellationToken = default)
     {
-        var file = new ScribNoteFile { FormatVersion = CurrentScribNoteFormatVersion, Document = document };
+        cancellationToken.ThrowIfCancellationRequested();
+        var file = NotePackageMedia.Capture(document, mediaDirectory);
         var json = JsonSerializer.Serialize(file, NotePackageJsonOptions);
-        File.WriteAllText(path, json, new UTF8Encoding(false));
+        var stage = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try { File.WriteAllText(stage, json, new UTF8Encoding(false)); cancellationToken.ThrowIfCancellationRequested(); File.Move(stage, path, true); }
+        finally { if (File.Exists(stage)) File.Delete(stage); }
     }
 
     public static void SavePlainText(string path, string text)

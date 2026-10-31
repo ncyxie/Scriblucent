@@ -210,7 +210,7 @@ public partial class NoteEditorWindow
     {
         _protectedWebContent = true;
         if (_webEditor is not null) _webEditor.Visibility = Visibility.Collapsed;
-        var flow = ScribDocFlowBuilder.Build(doc, ContentTextBox.FontFamily, ContentTextBox.FontSize, _lineSpacingMultiplier, _indentSize, WebEditorHost.MediaDirectory);
+        var flow = ScribDocFlowBuilder.BuildPortable(doc, WebEditorHost.MediaDirectory, ContentTextBox.FontFamily, ContentTextBox.FontSize, _lineSpacingMultiplier, _indentSize);
         using (var stream = new MemoryStream())
         {
             new TextRange(flow.ContentStart, flow.ContentEnd).Save(stream, DataFormats.XamlPackage);
@@ -682,21 +682,11 @@ public partial class NoteEditorWindow
         return true;
     }
 
-    /// <summary>The page's current note as a FlowDocument, for print and RTF export.</summary>
-    private FlowDocument WebEditorFlowDocument()
-    {
-        if (!FlushWebEditor()) throw new IOException(LocalizationService.GetString("WebEditorSnapshotUnavailable"));
-        var doc = _protectedWebContent ? NoteContentReader.Read(_currentDocument!).Document
-            : ScribDoc.Parse(_webEditor?.Mirror?.Content);
-        if (doc is null) throw new InvalidDataException(LocalizationService.GetString("WebEditorContentUnreadable"));
-        return ScribDocFlowBuilder.Build(doc, ContentTextBox.FontFamily, ContentTextBox.FontSize, _lineSpacingMultiplier, _indentSize);
-    }
-
     private string WebEditorExportText()
     {
         if (!FlushWebEditor()) throw new IOException(LocalizationService.GetString("WebEditorSnapshotUnavailable"));
         if (_protectedWebContent) return ProtectedWebEditorText();
-        return ScribDocText.Export(ScribDoc.Parse(_webEditor?.Mirror?.Content));
+        return ScribDocText.Export(ScribDoc.Parse(_webEditor?.Mirror?.Content),_webEditor?.Mirror?.PictureLayout);
     }
 
     private string WebEditorAiText()
@@ -713,83 +703,6 @@ public partial class NoteEditorWindow
     {
         try { return Clipboard.GetDataObject(); }
         catch (System.Runtime.InteropServices.ExternalException) { return null; }
-    }
-
-    /// <summary>Ctrl+V, Shift+Insert and the menu's paste items: the old editor's paste rules
-    /// (photo, rich or plain text, the default paste mode, U+FFFC removed) applied to the page.</summary>
-    private void PasteIntoWebEditor(EditorPasteMode? mode)
-    {
-        if (_protectedWebContent || _webEditor is null || TryGetClipboard() is not { } clipboard) return;
-        if (clipboard.GetDataPresent(PictureClipboardFormat)) { _ = PasteWebPictureAsync(clipboard); return; }
-        if (clipboard.GetDataPresent(EditorTables.ClipboardGridFormat) && !EditorTables.TryReadGrid(clipboard, out _)) return;
-        // Read the custom format before sanitizing: it contains quoted tabs and newlines.
-        if (WebStateFlag("inTable") && ScribDoc.Flag(_webToolbarState?["table"]?["rectangular"]) == true
-            && EditorTables.TryReadGrid(clipboard, out var grid))
-        {
-            _webEditor.Command("pasteGrid", new JsonObject { ["grid"] = JsonSerializerGrid(grid) });
-            return;
-        }
-        var data = SanitizePasteDataObject(clipboard);
-        var action = EditorPaste.Resolve(mode ?? AppSettingsService.Load().DefaultPasteMode, data);
-        if (action == EditorPaste.PasteAction.RichFragment && data.GetData(DataFormats.Rtf) is string imageRtf && imageRtf.Contains("\\pict", StringComparison.Ordinal))
-        { _ = PasteWebRtfAsync(imageRtf); return; }
-        switch (action)
-        {
-            case EditorPaste.PasteAction.Image:
-                _ = PasteWebPictureAsync(data);
-                return;
-            case EditorPaste.PasteAction.RichFragment when ClipboardHtml.Fragment(data.GetData(DataFormats.Html) as string) is { Length: > 0 } html:
-                _webEditor.Command("paste", new JsonObject { ["html"] = html });
-                return;
-            case EditorPaste.PasteAction.RichFragment when data.GetData(DataFormats.Rtf) is string rtf:
-                var result = LegacyNoteConverter.Convert(new NoteDocument
-                {
-                    Content = Convert.ToBase64String(System.Text.Encoding.ASCII.GetBytes(rtf)),
-                    FontFamily = GetPrimaryFontFamily(ContentTextBox.FontFamily.Source), FontSize = ContentTextBox.FontSize
-                });
-                if (result.Document is { } doc) _webEditor.Command("pasteDocument", new JsonObject { ["doc"] = doc });
-                else ShowStatusIndicator(LocalizationService.GetString("WebEditorContentUnsupported"));
-                return;
-        }
-        var text = data.GetData(DataFormats.UnicodeText) as string ?? data.GetData(DataFormats.Text) as string;
-        if (!string.IsNullOrEmpty(text))
-            _webEditor.Command("paste", new JsonObject { ["text"] = text });
-    }
-
-    /// <summary>Copy and cut from the context menu. The page cannot write the clipboard for a
-    /// request that is not a key press, so it hands over the selection's text and HTML. Cut
-    /// removes the selection only once the clipboard holds it.</summary>
-    private async Task CopyFromWebEditorAsync(bool cut)
-    {
-        if (_webEditor is not { } surface) return;
-        var generation = surface.DocumentGeneration;
-        var reply = await surface.RequestAsync("copySelection", new JsonObject());
-        if (!ReferenceEquals(_webEditor, surface) || generation != surface.DocumentGeneration) return;
-        if (ScribDoc.Text(reply["image"]?["mediaId"]) is { } imageId) { await WebPictureActionAsync(cut ? "cut" : "copy", imageId); return; }
-        var text = ScribDoc.Text(reply["text"]) ?? string.Empty;
-        var html = ScribDoc.Text(reply["html"]) ?? string.Empty;
-        if (text.Length == 0 && html.Length == 0) return;
-        try { html = await EmbedWebClipboardPicturesAsync(html); }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
-        { CrashLog.Append("WebEditorCopyPicture", error); return; }
-        if (!ReferenceEquals(_webEditor, surface) || generation != surface.DocumentGeneration) return;
-        var data = new DataObject();
-        data.SetText(text, TextDataFormat.UnicodeText);
-        if (html.Length > 0) data.SetData(DataFormats.Html, ClipboardHtml.Wrap(html));
-        if (ScribDoc.Text(reply["grid"]) is { } grid) data.SetData(EditorTables.ClipboardGridFormat, grid);
-        try
-        {
-            Clipboard.SetDataObject(data, copy: true);
-        }
-        catch (System.Runtime.InteropServices.ExternalException error)
-        {
-            CrashLog.Append("WebEditorCopy", error);
-            return;
-        }
-        if (cut) TryWebEditorCommand("cutSelection", new JsonObject
-        {
-            ["version"] = reply["version"]?.DeepClone(), ["selection"] = reply["selection"]?.DeepClone()
-        });
     }
 
     private void OnWebMotionChanged()

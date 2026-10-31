@@ -16,11 +16,16 @@ internal static class ScribDocFlowBuilder
 {
     internal static FlowDocument Build(JsonObject doc) => Build(doc, null, 0);
 
+    internal static FlowDocument BuildPortable(JsonObject doc, string mediaDirectory, FontFamily? family = null, double size = 14,
+        double lineSpacing = 1, double indent = 48, JsonArray? layout = null, JsonObject? captions = null)
+        => Build(ScribDocPortable.Project(doc, layout, captions), family, size, lineSpacing, indent, mediaDirectory, portable: true);
+
     /// <summary>With the note's font, paragraphs get the WPF line height the old editor gave
     /// them: their own spacing, or the note's for those without one (as the page shows them),
     /// × the largest run size × that run font's own line.</summary>
-    internal static FlowDocument Build(JsonObject doc, FontFamily? family, double size, double noteLineSpacing = 1, double indentSize = 48, string? mediaDirectory = null)
+    internal static FlowDocument Build(JsonObject doc, FontFamily? family, double size, double noteLineSpacing = 1, double indentSize = 48, string? mediaDirectory = null, bool portable = false)
     {
+        _portable = portable;
         _mediaDirectory = mediaDirectory;
         _indentStep = Math.Max(24, indentSize);
         _fontSize = size > 0 ? size : 14;
@@ -102,6 +107,7 @@ internal static class ScribDocFlowBuilder
 
     /// <summary>The note's font size while a document is built: headings are sized from it.</summary>
     [ThreadStatic] private static double _fontSize;
+    [ThreadStatic] private static bool _portable;
 
     private static readonly FontFamily CodeFont = new("Consolas, Cascadia Mono, Courier New");
 
@@ -150,9 +156,9 @@ internal static class ScribDocFlowBuilder
             Margin = new Thickness(0, 3, 0, 3),
             Padding = new Thickness(10, 0, 0, 0),
             BorderThickness = new Thickness(3, 0, 0, 0),
-            BorderBrush = Application.Current?.TryFindResource("AccentPrimary") as Brush ?? new SolidColorBrush(Color.FromRgb(0x43, 0x5C, 0xEC)),
+            BorderBrush = !_portable ? Application.Current?.TryFindResource("AccentPrimary") as Brush ?? Brushes.RoyalBlue : Brushes.RoyalBlue,
         };
-        if (Application.Current?.TryFindResource("TextColorSecondary") is Brush secondary) section.Foreground = secondary;
+        if (!_portable && Application.Current?.TryFindResource("TextColorSecondary") is Brush secondary) section.Foreground = secondary;
         AddBlocks(section.Blocks, block["content"] as JsonArray);
         if (section.Blocks.Count == 0) section.Blocks.Add(new Paragraph { Margin = new Thickness(0) });
         return section;
@@ -228,8 +234,9 @@ internal static class ScribDocFlowBuilder
         {
             var bitmap = new System.Windows.Controls.Image { Source=image.DisplaySource, Width=ScribDoc.Number(a["width"]) ?? 200,
                 Height=ScribDoc.Number(a["height"]) ?? 150, Stretch=Stretch.Fill };
-            return new InlineUIContainer(new System.Windows.Controls.Border { Tag=id, Child=bitmap });
+            return new InlineUIContainer(bitmap) { Tag=id };
         }
+        if (_mediaDirectory is not null) return new Run("[" + Localization.LocalizationService.GetString("PictureUnavailable") + "]");
         return new Run(ScribDoc.Text(a["wrap"]) is null or "inline" ? ScribDocText.ImageSlot.ToString() : "") { Tag=id };
     }
 
@@ -275,7 +282,8 @@ internal static class ScribDocFlowBuilder
                 && Uri.TryCreate(href, UriKind.Absolute, out var uri):
                 // Coloured as the old editor coloured an inserted link (AccentPrimary).
                 var link = new Hyperlink(inline) { NavigateUri = uri, TextDecorations = null };
-                if (Application.Current?.TryFindResource("AccentPrimary") is Brush accent) link.Foreground = accent;
+                if (_portable) link.Foreground = Brushes.RoyalBlue;
+                else if (Application.Current?.TryFindResource("AccentPrimary") is Brush accent) link.Foreground = accent;
                 return link;
         }
         return inline;
@@ -357,7 +365,7 @@ internal static class ScribDocFlowBuilder
         if (!ScribDocTables.TryRead(block, out var grid)) return table;
         var group = new TableRowGroup();
         table.RowGroups.Add(group);
-        var headerBrush = Application.Current?.TryFindResource("AccentPrimary") is SolidColorBrush accent
+        var headerBrush = !_portable && Application.Current?.TryFindResource("AccentPrimary") is SolidColorBrush accent
             ? new SolidColorBrush(Color.FromArgb(32, accent.Color.R, accent.Color.G, accent.Color.B))
             : new SolidColorBrush(Color.FromArgb(32, 96, 128, 192));
         foreach (var rowNode in Children(block))
@@ -371,7 +379,7 @@ internal static class ScribDocFlowBuilder
                 var cell = new TableCell
                 {
                     BorderBrush = TryColor(ScribDoc.Text(attrs?["borderColor"])) is { } border ? new SolidColorBrush(border)
-                        : Application.Current?.TryFindResource("IconButtonBorder") as Brush ?? Brushes.Gray,
+                        : !_portable ? Application.Current?.TryFindResource("IconButtonBorder") as Brush ?? Brushes.Gray : Brushes.Gray,
                     BorderThickness = Insets(attrs?["borderWidths"], new Thickness(1)),
                     Padding = Insets(attrs?["padding"], new Thickness(6, 4, 6, 4)),
                     ColumnSpan = Math.Max(1, ScribDoc.Integer(attrs?["colspan"]) ?? 1),
