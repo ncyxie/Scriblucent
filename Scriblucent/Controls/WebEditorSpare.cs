@@ -112,6 +112,8 @@ internal static class WebEditorSpare
         _parkingRoot = _parking.Root;
     }
 
+    internal static bool IsParking(Visual? root) => root is not null && ReferenceEquals(root, _parkingRoot);
+
     internal static void ReleaseParking(WebEditorSurface surface)
     {
         if (ReferenceEquals(surface.Parent, _parkingRoot)) _parkingRoot?.Children.Remove(surface);

@@ -1,12 +1,15 @@
+using System.IO;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
 using Scriblucent.Services.WebEditor;
 using Scriblucent.Services;
+using Scriblucent.Animations;
 
 namespace Scriblucent.Controls;
 
@@ -20,7 +23,7 @@ internal sealed record WebEditorSnapshot(long Version, string Content, string Pl
 /// (<see cref="FlushAsync"/>); <see cref="Mirror"/> holds the last full report. Commands from the
 /// toolbar are posted to the page, which applies them as undoable editor transactions.
 /// </summary>
-internal sealed class WebEditorSurface : Grid, IDisposable
+internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionParticipant
 {
     private readonly Dictionary<string,IDisposable> _mediaLeases = new(StringComparer.OrdinalIgnoreCase);
     private bool _disposed;
@@ -34,6 +37,7 @@ internal sealed class WebEditorSurface : Grid, IDisposable
     public void Dispose()
     {
         if (_disposed) return; _disposed=true; DocumentGeneration++;
+        CompositionTarget.Rendering -= AwaitWindowFrame;
         _ready?.TrySetCanceled();
         try { _view.Dispose(); }
         finally {
@@ -53,9 +57,146 @@ internal sealed class WebEditorSurface : Grid, IDisposable
     private Task? _initialization;
     private int _nextRequest;
 
+    // The view is a native child window: WPF cannot fade, clip or zoom it with its window, and it
+    // draws on its own schedule. While the window enters or leaves, a picture of the page stands in.
+    private Image? _still;
+    private bool _enteringAsPicture;
+    private bool _leaving;
+    private bool _widthFrozen;
+    // Set once the page has its document, so a picture shows the note.
+    private TaskCompletionSource _documentShown = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    private void ShowStill(BitmapSource picture)
+    {
+        _still = new Image { Source = picture, Stretch = Stretch.Fill };
+        // Drawn pixel for pixel, so it is as sharp as the live page that replaces it.
+        RenderOptions.SetBitmapScalingMode(_still, BitmapScalingMode.NearestNeighbor);
+        // A click while the window is still entering brings the live editor at once.
+        _still.PreviewMouseDown += (_, _) => EnterLive();
+        Children.Add(_still);
+    }
+
+    private void RemoveStill()
+    {
+        if (_still is null) return;
+        Children.Remove(_still);
+        _still = null;
+    }
+
+    async Task IWindowMotionParticipant.BeforeRevealAsync()
+    {
+        if (_disposed || _failed || _still is not null) return;
+        try
+        {
+            await _documentShown.Task.WaitAsync(TimeSpan.FromMilliseconds(150));
+            // The window is still off the screen, so the view may show now: no frame of it can appear alone.
+            if (_awaitingWindowFrame)
+            {
+                CompositionTarget.Rendering -= AwaitWindowFrame;
+                _awaitingWindowFrame = false;
+                UpdateViewVisibility();
+            }
+            if (_disposed || !_view.IsVisible || _view.Handle == IntPtr.Zero) return;
+            await RequestAsync(HostMessage.Painted, new JsonObject(), 320);
+            if (_disposed || _still is not null || WindowPicture.Take(_view.Handle) is not { } picture || WindowPicture.IsBlank(picture)) return;
+            ShowStill(picture);
+            _enteringAsPicture = true;
+            UpdateViewVisibility();
+        }
+        catch (Exception error) when (error is TimeoutException or OperationCanceledException or IOException or ObjectDisposedException) { }
+    }
+
+    void IWindowMotionParticipant.MotionStarting()
+    {
+        // The page keeps its final width, so the zoom does not re-wrap its lines on every frame,
+        // whether they show or wait beneath the entrance picture.
+        if (_disposed || _view.ActualWidth <= 0) return;
+        _widthFrozen = true;
+        Post(new JsonObject { ["type"] = HostMessage.FreezeWidth, ["width"] = _view.ActualWidth });
+    }
+
+    void IWindowMotionParticipant.MotionFinished()
+    {
+        if (_enteringAsPicture) EnterLive();
+        if (!_widthFrozen) return;
+        _widthFrozen = false;
+        Post(new JsonObject { ["type"] = HostMessage.FreezeWidth, ["width"] = null });
+    }
+
+    /// <summary>The live view takes over from the entrance picture, which stays beneath it for
+    /// two frames so the view's first frame never shows anything else.</summary>
+    private void EnterLive()
+    {
+        if (!_enteringAsPicture) return;
+        _enteringAsPicture = false;
+        UpdateViewVisibility();
+        var frames = 0;
+        void Frame(object? sender, EventArgs e)
+        {
+            if (++frames < 2 && !_disposed) return;
+            CompositionTarget.Rendering -= Frame;
+            if (!_leaving) RemoveStill();
+        }
+        CompositionTarget.Rendering += Frame;
+    }
+
+    Task IWindowMotionParticipant.FreezeAsync()
+    {
+        if (_disposed || _failed || _leaving || _view.Handle == IntPtr.Zero || !_view.IsVisible && !_enteringAsPicture) return Task.CompletedTask;
+        _leaving = true;
+        // Windows draws the view's current content (about 12 ms); asking the browser takes 45-60 ms,
+        // which would hold the close back. Closing during the entrance keeps the entrance picture.
+        if (!_enteringAsPicture)
+        {
+            RemoveStill();
+            if (WindowPicture.Take(_view.Handle) is { } picture) ShowStill(picture);
+        }
+        // Without a picture the area shows the note's background, still better than a hard rectangle.
+        UpdateViewVisibility();
+        return Task.CompletedTask;
+    }
+
+    void IWindowMotionParticipant.Thaw()
+    {
+        if (!_leaving) return;
+        _leaving = false;
+        _enteringAsPicture = false;
+        RemoveStill();
+        UpdateViewVisibility();
+    }
+
+    // The view is a native child window: a newly shown window would display it a frame or two
+    // before drawing anything around it. It waits until its window has drawn with it.
+    private bool _awaitingWindowFrame;
+    private int _windowFrames;
+
+    private void UpdateViewVisibility()
+    {
+        if (!_disposed) _view.Visibility = IsReady && !_awaitingWindowFrame && !_enteringAsPicture && !_leaving ? Visibility.Visible : Visibility.Hidden;
+    }
+
+    private void OnSourceChanged(object sender, SourceChangedEventArgs e)
+    {
+        if (_disposed || e.NewSource is null || WebEditorSpare.IsParking(e.NewSource.RootVisual)) return;
+        if (!_awaitingWindowFrame) CompositionTarget.Rendering += AwaitWindowFrame;
+        _awaitingWindowFrame = true;
+        _windowFrames = 0;
+        UpdateViewVisibility();
+    }
+
+    private void AwaitWindowFrame(object? sender, EventArgs e)
+    {
+        // Rendering runs before each frame: by the second one the window has drawn the editor's surroundings.
+        if (!_disposed && (!IsVisible || ActualWidth <= 0 || ++_windowFrames < 2)) return;
+        CompositionTarget.Rendering -= AwaitWindowFrame;
+        _awaitingWindowFrame = false;
+        UpdateViewVisibility();
+    }
+
     internal WebEditorSurface()
     {
         Children.Add(_view);
+        PresentationSource.AddSourceChangedHandler(this, OnSourceChanged);
         System.Windows.Automation.AutomationProperties.SetName(_view, "Note text");
     }
 
@@ -143,7 +284,7 @@ internal sealed class WebEditorSurface : Grid, IDisposable
         await _ready.Task;
         foreach (var message in _queued) core.PostWebMessageAsJson(message);
         _queued.Clear();
-        _view.Visibility = Visibility.Visible;
+        UpdateViewVisibility();
     }
 
     /// <summary>A background tab's view gives back memory; the active one runs normally.</summary>
@@ -168,9 +309,11 @@ internal sealed class WebEditorSurface : Grid, IDisposable
         _queued.Clear();
         Version = 0;
         Mirror = null;
+        if (_documentShown.Task.IsCompleted) _documentShown = new(TaskCreationOptions.RunContinuationsAsynchronously);
         var reply = await RequestAsync(HostMessage.Load, new JsonObject { ["doc"] = doc, ["options"] = options, ["picturePositions"] = picturePositions });
         if (ScribDoc.Text(reply["type"]) == PageMessage.Invalid) throw new System.IO.InvalidDataException("The editor rejected the stored document.");
         Accept(reply);
+        _documentShown.TrySetResult();
         return Mirror!;
     }
 
@@ -321,4 +464,63 @@ internal sealed class WebEditorSurface : Grid, IDisposable
         _pending.Clear(); _queued.Clear();
         Dispatcher.BeginInvoke(() => { if (!_disposed) Failed?.Invoke(unresponsive); });
     }
+}
+
+/// <summary>A window's current pixels, drawn by Windows itself, including browser content.</summary>
+internal static class WindowPicture
+{
+    /// <summary>True when every sampled pixel has one color: nothing has been drawn yet.</summary>
+    internal static bool IsBlank(BitmapSource picture)
+    {
+        var width = picture.PixelWidth;
+        var row = new int[width];
+        int? first = null;
+        for (var y = picture.PixelHeight / 8; y < picture.PixelHeight; y += Math.Max(1, picture.PixelHeight / 8))
+        {
+            picture.CopyPixels(new Int32Rect(0, y, width, 1), row, width * 4, 0);
+            foreach (var pixel in row)
+            {
+                first ??= pixel;
+                if (pixel != first) return false;
+            }
+        }
+        return true;
+    }
+
+    private const uint RenderFullContent = 2;
+
+    internal static BitmapSource? Take(IntPtr window)
+    {
+        if (!GetWindowRect(window, out var bounds) || bounds.Right <= bounds.Left || bounds.Bottom <= bounds.Top) return null;
+        var screen = GetDC(IntPtr.Zero);
+        var memory = CreateCompatibleDC(screen);
+        var bitmap = CreateCompatibleBitmap(screen, bounds.Right - bounds.Left, bounds.Bottom - bounds.Top);
+        var previous = SelectObject(memory, bitmap);
+        try
+        {
+            if (!PrintWindow(window, memory, RenderFullContent)) return null;
+            var picture = System.Windows.Interop.Imaging.CreateBitmapSourceFromHBitmap(bitmap, IntPtr.Zero, Int32Rect.Empty, BitmapSizeOptions.FromEmptyOptions());
+            picture.Freeze();
+            return picture;
+        }
+        finally
+        {
+            SelectObject(memory, previous);
+            DeleteObject(bitmap);
+            DeleteDC(memory);
+            ReleaseDC(IntPtr.Zero, screen);
+        }
+    }
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct Rect32 { public int Left, Top, Right, Bottom; }
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr window, out Rect32 rect);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool PrintWindow(IntPtr window, IntPtr dc, uint flags);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern IntPtr GetDC(IntPtr window);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern int ReleaseDC(IntPtr window, IntPtr dc);
+    [System.Runtime.InteropServices.DllImport("gdi32.dll")] private static extern IntPtr CreateCompatibleDC(IntPtr dc);
+    [System.Runtime.InteropServices.DllImport("gdi32.dll")] private static extern IntPtr CreateCompatibleBitmap(IntPtr dc, int width, int height);
+    [System.Runtime.InteropServices.DllImport("gdi32.dll")] private static extern IntPtr SelectObject(IntPtr dc, IntPtr item);
+    [System.Runtime.InteropServices.DllImport("gdi32.dll")] private static extern bool DeleteObject(IntPtr item);
+    [System.Runtime.InteropServices.DllImport("gdi32.dll")] private static extern bool DeleteDC(IntPtr dc);
 }

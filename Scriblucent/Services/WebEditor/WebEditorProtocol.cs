@@ -24,6 +24,8 @@ internal static class HostMessage
     internal const string Focus = "focus";
     internal const string SpellReset = "spellReset";
     internal const string SpellResults = "spellResults";
+    internal const string FreezeWidth = "freezeWidth";
+    internal const string Painted = "painted";
 }
 
 /// <summary>Messages the page sends to the app, other than replies to requests.</summary>

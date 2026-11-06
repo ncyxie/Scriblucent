@@ -115,7 +115,7 @@ public sealed class EditorWorkspaceService
 
     private void Present(EditorWorkspaceWindow window)
     {
-        if (!window.IsVisible) window.Show();
+        if (!window.IsVisible) WindowReveal.Show(window);
         if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
         window.Activate();
     }

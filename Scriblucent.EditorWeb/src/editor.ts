@@ -42,7 +42,9 @@ type HostMessage =
   | { type: 'command'; name: string; args: Record<string, unknown> }
   | { type: 'focus' }
   | { type: 'spellReset'; enabled: boolean }
-  | { type: 'spellResults'; generation: number; results: { key: number; spans: number[] }[] };
+  | { type: 'spellResults'; generation: number; results: { key: number; spans: number[] }[] }
+  | { type: 'freezeWidth'; width: number | null }
+  | { type: 'painted'; id: number };
 
 // Every message protocol.ts names has a shape here, and no other.
 true satisfies ([HostMessage['type']] extends [HostMessageName] ? [HostMessageName] extends [HostMessage['type']] ? true : false : false);
@@ -439,6 +441,22 @@ webview?.addEventListener('message', event => {
     case 'command':
       if (isCommand(message.name)) runCommand(message.name, message.args ?? {});
       else post({ type: 'unknownCommand', name: message.name });
+      break;
+    case 'painted': {
+      // Answered once the page has drawn a frame with the pictures in view, so a picture of the view
+      // shows the note whole. A slow picture holds the answer back for a quarter second at most.
+      const shown = [...editor.view.dom.querySelectorAll<HTMLImageElement>('img.picture-content')].filter(img => {
+        const box = img.getBoundingClientRect();
+        return box.bottom > 0 && box.top < innerHeight && box.width > 0;
+      });
+      const decoded = Promise.allSettled(shown.map(img => img.decode()));
+      const answer = () => requestAnimationFrame(() => requestAnimationFrame(() => post({ replyTo: message.id, type: 'painted' })));
+      void Promise.race([decoded, new Promise(done => setTimeout(done, 250))]).then(answer);
+      break;
+    }
+    case 'freezeWidth':
+      // While its window zooms in, the page keeps its final width: the view resizes, the lines do not re-wrap.
+      document.getElementById('editor')!.style.width = message.width ? `${message.width}px` : '';
       break;
     case 'focus':
       editor?.commands.focus();

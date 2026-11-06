@@ -139,6 +139,10 @@ public static class WindowContentEnterHelper
         if (state.IsClosed || state.IsExitAnimating)
             return;
 
+        // A window kept off the screen until it is drawn enters as it appears, not while hidden.
+        if (Scriblucent.Services.WindowReveal.WhenShown(window, () => TryPlayEnter(window, state, attempt)))
+            return;
+
         if (ResolveMotionRoot(window, state) is not { } root)
         {
             CompleteEnter(window, state);
@@ -199,11 +203,16 @@ public static class WindowContentEnterHelper
         BeginExitAnimation(window, state, root);
     }
 
-    private static void BeginExitAnimation(Window window, WindowMotionState state, FrameworkElement root)
+    private static async void BeginExitAnimation(Window window, WindowMotionState state, FrameworkElement root)
     {
         state.IsExitAnimating = true;
         state.IsEnterAnimating = false;
         state.AfterEnterCallbacks.Clear();
+
+        // Native content (the note editor) cannot fade with the window: a picture of it does.
+        await WindowMotion.FreezeParticipantsAsync(root);
+        if (state.IsClosed)
+            return;
 
         UiMotion.AnimateWindowContentExit(
             root,

@@ -119,6 +119,7 @@ public partial class NoteEditorWindow
             WindowMotion.SetRole(editorBorder, WindowMotionRole.Chrome);
     }
 
+    private static readonly TimeSpan SpareAfterEntrance = TimeSpan.FromMilliseconds(600);
     private const double WebEditorInset = 5;
     private const double WebEditorTextLeft = 22.8;
     private const double WebEditorTextTop = 13.2;
@@ -169,7 +170,9 @@ public partial class NoteEditorWindow
         if (!_protectedWebContent && (_workspaceActive || _workspaceOwner is null))
             surface.Focus();
         OpeningStage?.Invoke("editor interactive");
-        WebEditorSpare.Schedule(TimeSpan.Zero);
+        // The next spare view starts its own browser page: it waits until this window has
+        // entered, or its work would stutter the entrance.
+        WebEditorSpare.Schedule(SpareAfterEntrance);
     }
 
     /// <summary>The first explicitly spaced paragraph supplies the note's line spacing;
