@@ -521,7 +521,8 @@ public partial class NoteEditorWindow
         SetEditorToolButtonActive(StrikethroughButton, WebStateFlag("strike"));
         UndoButton.IsEnabled = WebStateFlag("canUndo");
         RedoButton.IsEnabled = WebStateFlag("canRedo");
-        EditorToolbarReveal.SetVisible(ClearFormattingSlot, WebStateFlag("hasFormatting"));
+        // A selected picture has no text or list to act on: only its own tools show.
+        EditorToolbarReveal.SetVisible(ClearFormattingSlot, WebStateFlag("hasFormatting") && WebSelectedPicture is null);
         // Named styles: the box shows the selection's style (none when it is mixed).
         StyleToolsGroup.Visibility = InsertDividerButton.Visibility = Visibility.Visible;
         SyncStyleBox(ScribDoc.Text(state["blockType"]));
@@ -530,7 +531,8 @@ public partial class NoteEditorWindow
         var listStyle = ScribDoc.Text(state["listStyle"]);
         ListRemoveButton.IsEnabled = ListDecreaseIndentButton.IsEnabled = hasList;
         ListIncreaseIndentButton.IsEnabled = hasList && WebStateFlag("canIndent");
-        EditorToolbarReveal.SetVisible(ListActionsSlot, hasList);
+        EditorToolbarReveal.SetVisible(ListActionsSlot, hasList && WebSelectedPicture is null);
+        UpdateSelectionToolsGroup();
         SetEditorToolButtonActive(BulletListButton, listStyle is "disc" or "circle" or "square");
         SetEditorToolButtonActive(NumberedListButton, listStyle is "decimal" or "lowerAlpha" or "upperAlpha" or "lowerRoman" or "upperRoman");
         SetEditorToolButtonActive(ChecklistButton, listStyle == "check");

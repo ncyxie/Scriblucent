@@ -169,6 +169,7 @@
     <SolidColorBrush x:Key="AccentPrimaryForeground" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="AccentPrimarySubtle" Color="#242A52"/>
     <SolidColorBrush x:Key="AccentPrimarySubtleForeground" Color="#B4BBF8"/>
+    <SolidColorBrush x:Key="AccentPrimarySubtleHover" Color="#30386D"/>
 
     <SolidColorBrush x:Key="AccentDanger" Color="#EF4444"/>
     <SolidColorBrush x:Key="AccentDangerHover" Color="#DC2626"/>

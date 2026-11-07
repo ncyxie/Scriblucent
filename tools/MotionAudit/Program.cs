@@ -120,6 +120,7 @@ internal static partial class Program
                     else if (args.Contains("--web-editor-startup")) ProbeWebEditorStartup();
                     else if (args.Contains("--web-editor-motion")) ProbeNoteMotion();
                     else if (args.Contains("--web-editor-real-open")) ProbeRealNoteOpen();
+                    else if (args.Contains("--note-toolbar-fit")) ProbeNoteToolbarFit();
                     else if (args.Contains("--calendar-week-start")) ProbeCalendarWeekStart();
                     else if (args.Contains("--dashboard-chrome-regressions")) ProbeDashboardChromeRegressions();
                     else if (args.Contains("--dashboard-loading-geometry")) ProbeLoadingGeometry(args.Contains("--dark") ? "Dark" : "Light");

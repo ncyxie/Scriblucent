@@ -67,9 +67,7 @@ public partial class NoteEditorWindow
     {
         var picture = WebSelectedPicture;
         EditorToolbarReveal.SetVisible(CaptionActionsSlot, picture is not null);
-        var key = picture?["caption"] is null ? "InsertCaption" : "EditCaption";
-        CaptionActionText.Text = LocalizationService.GetString(key);
-        InsertCaptionButton.ToolTip = LocalizationService.GetString(key);
+        InsertCaptionButton.ToolTip = LocalizationService.GetString(picture?["caption"] is null ? "InsertCaption" : "EditCaption");
     }
 
     private async void OnWebPicturesDropped(string[] files, int? at)

@@ -1150,6 +1150,7 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="ListApply" xml:space="preserve"><value>Taikyti</value></data>
   <data name="EditorListGroup" xml:space="preserve"><value>Sąrašai:</value></data>
   <data name="EditorInsertGroup" xml:space="preserve"><value>Įterpti:</value></data>
+  <data name="EditorSelectionGroup" xml:space="preserve"><value>Pasirinkta:</value></data>
   <data name="ListStartingValueInvalid" xml:space="preserve"><value>Įveskite sveikąjį skaičių nuo 1 iki 2 147 483 647.</value></data>
   <data name="EditCaption" xml:space="preserve"><value>Keisti antraštę</value></data>
   <data name="MotionFull" xml:space="preserve"><value>Visos</value></data>

@@ -2238,7 +2238,9 @@ namespace Scriblucent
 
         private void UpdateInsertCaptionAvailability()
         {
-            if (InsertCaptionButton is not null) UpdateWebPictureToolbar();
+            if (InsertCaptionButton is null) return;
+            UpdateWebPictureToolbar();
+            UpdateSelectionToolsGroup();
         }
 
         private void InsertCaptionButton_Click(object sender, RoutedEventArgs e)

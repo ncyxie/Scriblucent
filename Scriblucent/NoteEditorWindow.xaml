@@ -8,7 +8,7 @@
         Height="600"
         Width="980"
         MinHeight="520"
-        MinWidth="860"
+        MinWidth="910"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource WorkspaceBackdrop}"
         UseLayoutRounding="True"
@@ -28,6 +28,16 @@
             <Setter Property="Height" Value="32"/>
             <Setter Property="Margin" Value="0,0,4,0"/>
             <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}"/>
+        </Style>
+        <!-- Tools for the selected text, list or picture, which appear only while it is selected:
+             accent-tinted, as the delete action is danger-tinted, so they read as the selection's own. -->
+        <Style x:Key="EditorContextToolButtonStyle" TargetType="Button" BasedOn="{StaticResource EditorFormattingToolButtonStyle}">
+            <Setter Property="controls:SurfaceMaterial.Kind" Value="Tinted"/>
+            <Setter Property="Background" Value="{DynamicResource AccentPrimarySubtle}"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentPrimarySubtleForeground}"/>
+            <Setter Property="controls:InteractionSurface.HighlightEdge" Value="{DynamicResource AccentPrimary}"/>
+            <Setter Property="controls:InteractionSurface.HoverBackground" Value="{DynamicResource AccentPrimarySubtleHover}"/>
+            <Setter Property="controls:InteractionSurface.PressedBackground" Value="{DynamicResource AccentPrimarySubtleHover}"/>
         </Style>
         <Style x:Key="EditorSplitMainButtonStyle" TargetType="Button" BasedOn="{StaticResource EditorFormattingToolButtonStyle}">
             <Setter Property="Template">
@@ -365,11 +375,7 @@
         <Border x:Name="FontPanel" Margin="24,6,24,0" Style="{StaticResource CommandSurfaceBorderStyle}" Padding="10,6" Visibility="Collapsed">
             <StackPanel>
                 <Grid x:Name="FormattingToolbarRow" Margin="0,0,0,6">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <WrapPanel Margin="0">
+                    <WrapPanel Margin="0" x:Name="FormattingGroups">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0" x:Name="FontToolsGroup">
                             <TextBlock Text="{Binding [FontLabel], Source={StaticResource Loc}}"
                                 Foreground="{DynamicResource TextColorSecondary}"
@@ -494,33 +500,94 @@
                                 </Button.ContextMenu>
                             </Button>
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0" x:Name="SpacingToolsGroup">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0" x:Name="InsertToolsGroup">
                             <Border Width="1" Height="20" Margin="12,0,12,0" Background="{DynamicResource SidebarSeparator}" />
-                            <TextBlock Text="{Binding [SpacingLabel], Source={StaticResource Loc}}"
-                                Margin="{StaticResource Field.InlineLabelMargin}"
-                                VerticalAlignment="Center"
+                            <TextBlock Text="{Binding [EditorInsertGroup], Source={StaticResource Loc}}"
+                                Foreground="{DynamicResource TextColorSecondary}"
                                 FontWeight="SemiBold"
-                                Foreground="{DynamicResource TextColorSecondary}"/>
-                            <ComboBox behaviors:DropdownChoiceWidthBehavior.IsEnabled="True" x:Name="LineSpacingBox"
-                                Style="{StaticResource EditorFontComboBoxStyle}"
-                                SelectionChanged="LineSpacingBox_Changed"
+                                VerticalAlignment="Center"
+                                Margin="0,0,8,0"/>
+                            <Grid VerticalAlignment="Center" Margin="0,0,6,0">
+                                <Button x:Name="InsertTableButton"
+                                    Focusable="True"
+                                    Content="{icons:Icon Kind=Table, Size=15}"
+                                    Width="32"
+                                    Height="32"
+                                    Margin="0"
+                                    Style="{StaticResource EditorToolButtonBaseStyle}"
+                                    ToolTip="{Binding [InsertTable], Source={StaticResource Loc}}"
+                                    Click="InsertTableButton_Click"/>
+                                <Popup x:Name="TableSizePickerPopup" Opened="TableSizePickerPopup_Opened"
+                                    PlacementTarget="{Binding ElementName=InsertTableButton}"
+                                    Placement="Bottom"
+                                    HorizontalOffset="-28"
+                                    VerticalOffset="-24"
+                                    StaysOpen="False"
+                                    AllowsTransparency="True"
+                                    PopupAnimation="None">
+                                    <Border Padding="32" ClipToBounds="False">
+                                        <Grid HorizontalAlignment="Left" UseLayoutRounding="True" SnapsToDevicePixels="True">
+                                            <controls:BakedElevationLayer Kind="PopupCard"/>
+                                            <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Raised" Background="{DynamicResource CardBackground}"
+                                                BorderBrush="{DynamicResource PopupBorder}"
+                                                BorderThickness="1"
+                                                CornerRadius="{StaticResource Radius.Card}"
+                                                SnapsToDevicePixels="True">
+                                                <StackPanel Margin="10">
+                                                    <TextBlock x:Name="TableSizePickerLabel"
+                                                        Text="{Binding [InsertTable], Source={StaticResource Loc}}"
+                                                        FontWeight="SemiBold"
+                                                        Foreground="{DynamicResource TextColorSecondary}"
+                                                        Margin="0,0,0,8"/>
+                                                    <controls:TableSizePicker x:Name="TableSizePickerGrid"
+                                                        SelectionChanged="TableSizePicker_SelectionChanged"
+                                                        InsertRequested="TableSizePicker_InsertRequested"
+                                                        DismissRequested="TableSizePicker_DismissRequested"/>
+                                                </StackPanel>
+                                            </controls:SurfaceMaterialBorder>
+                                        </Grid>
+                                    </Border>
+                                </Popup>
+                            </Grid>
+                            <Button x:Name="InsertPictureButton"
+                                Content="{icons:Icon Kind=Image, Size=15}"
+                                Width="32"
+                                Height="32"
+                                Margin="0,0,4,0"
+                                Style="{StaticResource EditorFormattingToolButtonStyle}"
+                                ToolTip="{Binding [InsertPicture], Source={StaticResource Loc}}"
+                                Click="InsertPictureButton_Click"/>
+                            <Button x:Name="InsertLinkButton"
+                                Content="{icons:Icon Kind=Link, Size=15}"
+                                Width="32"
+                                Height="32"
+                                Margin="0,0,4,0"
+                                Style="{StaticResource EditorFormattingToolButtonStyle}"
+                                ToolTip="{Binding [InsertLink], Source={StaticResource Loc}}"
+                                Click="InsertLinkButton_Click"/>
+                            <Button x:Name="InsertDividerButton"
+                                Content="{icons:Icon Kind=Minus, Size=15}"
+                                Width="32"
+                                Height="32"
+                                Margin="0,0,4,0"
+                                Visibility="Collapsed"
+                                Style="{StaticResource EditorFormattingToolButtonStyle}"
+                                ToolTip="{Binding [InsertDivider], Source={StaticResource Loc}}"
+                                AutomationProperties.Name="{Binding [InsertDivider], Source={StaticResource Loc}}"
+                                Click="InsertDividerButton_Click"/>
+                            <Button x:Name="InsertSketchButton"
+                                Content="{icons:Icon Kind=Pen, Size=15}"
+                                Width="32"
+                                Height="32"
                                 Margin="0"
-                                ToolTip="{Binding [SpacingLabel], Source={StaticResource Loc}}"
-                                AutomationProperties.Name="{Binding [SpacingLabel], Source={StaticResource Loc}}">
-                                <ComboBoxItem Content="1.0" />
-                                <ComboBoxItem Content="1.15" />
-                                <ComboBoxItem Content="1.5" />
-                                <ComboBoxItem Content="2.0" />
-                            </ComboBox>
+                                Style="{StaticResource EditorFormattingToolButtonStyle}"
+                                ToolTip="{Binding [Sketch], Source={StaticResource Loc}}"
+                                Click="InsertSketchButton_Click"/>
                         </StackPanel>
                     </WrapPanel>
                 </Grid>
                 <Grid x:Name="StructureToolbarRow">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <WrapPanel>
+                    <WrapPanel x:Name="StructureGroups">
                         <!-- The paragraph's style leads the paragraph tools (web editor only). -->
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0" x:Name="StyleToolsGroup" Visibility="Collapsed">
                             <TextBlock Text="{Binding [BlockStyleLabel], Source={StaticResource Loc}}"
@@ -655,161 +722,81 @@
                                 <ComboBoxItem Content="1.5 in" Tag="144" />
                             </ComboBox>
                         </StackPanel>
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0" x:Name="SpacingToolsGroup">
                             <Border Width="1" Height="20" Margin="10,0,10,0" Background="{DynamicResource SidebarSeparator}" />
-                            <TextBlock Text="{Binding [EditorInsertGroup], Source={StaticResource Loc}}"
-                                Foreground="{DynamicResource TextColorSecondary}"
+                            <TextBlock Text="{Binding [SpacingLabel], Source={StaticResource Loc}}"
+                                Margin="{StaticResource Field.InlineLabelMargin}"
+                                VerticalAlignment="Center"
+                                FontWeight="SemiBold"
+                                Foreground="{DynamicResource TextColorSecondary}"/>
+                            <ComboBox behaviors:DropdownChoiceWidthBehavior.IsEnabled="True" x:Name="LineSpacingBox"
+                                Style="{StaticResource EditorFontComboBoxStyle}"
+                                SelectionChanged="LineSpacingBox_Changed"
+                                Margin="0"
+                                ToolTip="{Binding [SpacingLabel], Source={StaticResource Loc}}"
+                                AutomationProperties.Name="{Binding [SpacingLabel], Source={StaticResource Loc}}">
+                                <ComboBoxItem Content="1.0" />
+                                <ComboBoxItem Content="1.15" />
+                                <ComboBoxItem Content="1.5" />
+                                <ComboBoxItem Content="2.0" />
+                            </ComboBox>
+                        </StackPanel>
+                        <!-- The selection's own tools, for formatted text, a list or a picture: one group,
+                             last in the row so nothing moves as it changes, shown only while it has tools. -->
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0" x:Name="SelectionToolsGroup" Visibility="Collapsed">
+                            <Border Width="1" Height="20" Margin="10,0,10,0" Background="{DynamicResource SidebarSeparator}" />
+                            <TextBlock Text="{Binding [EditorSelectionGroup], Source={StaticResource Loc}}"
+                                Foreground="{DynamicResource AccentPrimarySubtleForeground}"
                                 FontWeight="SemiBold"
                                 VerticalAlignment="Center"
                                 Margin="0,0,8,0"/>
-                            <Grid VerticalAlignment="Center" Margin="0,0,6,0">
-                                <Button x:Name="InsertTableButton"
-                                    Focusable="True"
-                                    Content="{icons:Icon Kind=Table, Size=15}"
-                                    Width="32"
-                                    Height="32"
-                                    Margin="0"
-                                    Style="{StaticResource EditorToolButtonBaseStyle}"
-                                    ToolTip="{Binding [InsertTable], Source={StaticResource Loc}}"
-                                    Click="InsertTableButton_Click"/>
-                                <Popup x:Name="TableSizePickerPopup" Opened="TableSizePickerPopup_Opened"
-                                    PlacementTarget="{Binding ElementName=InsertTableButton}"
-                                    Placement="Bottom"
-                                    HorizontalOffset="-28"
-                                    VerticalOffset="-24"
-                                    StaysOpen="False"
-                                    AllowsTransparency="True"
-                                    PopupAnimation="None">
-                                    <Border Padding="32" ClipToBounds="False">
-                                        <Grid HorizontalAlignment="Left" UseLayoutRounding="True" SnapsToDevicePixels="True">
-                                            <controls:BakedElevationLayer Kind="PopupCard"/>
-                                            <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Raised" Background="{DynamicResource CardBackground}"
-                                                BorderBrush="{DynamicResource PopupBorder}"
-                                                BorderThickness="1"
-                                                CornerRadius="{StaticResource Radius.Card}"
-                                                SnapsToDevicePixels="True">
-                                                <StackPanel Margin="10">
-                                                    <TextBlock x:Name="TableSizePickerLabel"
-                                                        Text="{Binding [InsertTable], Source={StaticResource Loc}}"
-                                                        FontWeight="SemiBold"
-                                                        Foreground="{DynamicResource TextColorSecondary}"
-                                                        Margin="0,0,0,8"/>
-                                                    <controls:TableSizePicker x:Name="TableSizePickerGrid"
-                                                        SelectionChanged="TableSizePicker_SelectionChanged"
-                                                        InsertRequested="TableSizePicker_InsertRequested"
-                                                        DismissRequested="TableSizePicker_DismissRequested"/>
-                                                </StackPanel>
-                                            </controls:SurfaceMaterialBorder>
-                                        </Grid>
-                                    </Border>
-                                </Popup>
-                            </Grid>
-                            <Button x:Name="InsertPictureButton"
-                                Content="{icons:Icon Kind=Image, Size=15}"
-                                Width="32"
-                                Height="32"
-                                Margin="0,0,4,0"
-                                Style="{StaticResource EditorFormattingToolButtonStyle}"
-                                ToolTip="{Binding [InsertPicture], Source={StaticResource Loc}}"
-                                Click="InsertPictureButton_Click"/>
-                            <Button x:Name="InsertLinkButton"
-                                Content="{icons:Icon Kind=Link, Size=15}"
-                                Width="32"
-                                Height="32"
-                                Margin="0,0,4,0"
-                                Style="{StaticResource EditorFormattingToolButtonStyle}"
-                                ToolTip="{Binding [InsertLink], Source={StaticResource Loc}}"
-                                Click="InsertLinkButton_Click"/>
-                            <Button x:Name="InsertDividerButton"
-                                Content="{icons:Icon Kind=Minus, Size=15}"
-                                Width="32"
-                                Height="32"
-                                Margin="0,0,4,0"
-                                Visibility="Collapsed"
-                                Style="{StaticResource EditorFormattingToolButtonStyle}"
-                                ToolTip="{Binding [InsertDivider], Source={StaticResource Loc}}"
-                                AutomationProperties.Name="{Binding [InsertDivider], Source={StaticResource Loc}}"
-                                Click="InsertDividerButton_Click"/>
-                            <Button x:Name="InsertSketchButton"
-                                Content="{icons:Icon Kind=Pen, Size=15}"
-                                Width="32"
-                                Height="32"
-                                Margin="0"
-                                Style="{StaticResource EditorFormattingToolButtonStyle}"
-                                ToolTip="{Binding [Sketch], Source={StaticResource Loc}}"
-                                Click="InsertSketchButton_Click"/>
+                            <StackPanel Orientation="Horizontal" x:Name="SelectionToolSlots">
+                                <Border x:Name="ClearFormattingSlot" Width="0" Height="32" Visibility="Collapsed" IsEnabled="False" ClipToBounds="True">
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Width="36">
+                                        <Button Content="{icons:Icon Kind=Clear, Size=15}"
+                                            Style="{StaticResource EditorContextToolButtonStyle}"
+                                            ToolTip="{Binding [ClearFormatting], Source={StaticResource Loc}}"
+                                            Click="ClearFormattingButton_Click"
+                                            x:Name="ClearFormattingButton"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border x:Name="ListActionsSlot" Width="0" Height="32" Visibility="Collapsed" IsEnabled="False" ClipToBounds="True">
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Width="108">
+                                        <Button x:Name="ListDecreaseIndentButton"
+                                            Content="{icons:Icon Kind=IndentDecrease, Size=16}"
+                                            Style="{StaticResource EditorContextToolButtonStyle}"
+                                            ToolTip="{Binding [ListDecreaseIndent], Source={StaticResource Loc}}"
+                                            Click="ListDecreaseIndentButton_Click"/>
+                                        <Button x:Name="ListIncreaseIndentButton"
+                                            Content="{icons:Icon Kind=IndentIncrease, Size=16}"
+                                            Style="{StaticResource EditorContextToolButtonStyle}"
+                                            ToolTip="{Binding [ListIncreaseIndent], Source={StaticResource Loc}}"
+                                            Click="ListIncreaseIndentButton_Click"/>
+                                        <Button x:Name="ListRemoveButton"
+                                            Content="{icons:Icon Kind=Close, Size=12}"
+                                            Style="{StaticResource EditorContextToolButtonStyle}"
+                                            FontSize="{StaticResource Type.BlockTitle}"
+                                            IsEnabled="False"
+                                            ToolTip="{Binding [ListRemove], Source={StaticResource Loc}}"
+                                            Click="ListRemoveButton_Click"/>
+                                    </StackPanel>
+                                </Border>
+                                <Border x:Name="CaptionActionsSlot" Width="0" Height="32" Visibility="Collapsed" IsEnabled="False" ClipToBounds="True">
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Width="72">
+                                        <Button Content="{icons:Icon Kind=Pen, Size=15}"
+                                            Style="{StaticResource EditorContextToolButtonStyle}"
+                                            ToolTip="{Binding [PaintImage], Source={StaticResource Loc}}"
+                                            Click="PaintSelectedImage_Click"/>
+                                        <Button x:Name="InsertCaptionButton"
+                                            Content="{icons:Icon Kind=Tag, Size=15}"
+                                            Style="{StaticResource EditorContextToolButtonStyle}"
+                                            ToolTip="{Binding [InsertCaption], Source={StaticResource Loc}}"
+                                            Click="InsertCaptionButton_Click"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
                         </StackPanel>
                     </WrapPanel>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal">
-                        <Border x:Name="ClearFormattingSlot" Width="0" Height="32" Visibility="Collapsed" ClipToBounds="True">
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Width="60">
-                                <Border Width="1" Height="20" Background="{DynamicResource SidebarSeparator}" Margin="12,0,12,0" />
-                                <Button Content="{icons:Icon Kind=Clear, Size=15}"
-                                    Width="32"
-                                    Height="32"
-                                    Margin="0"
-                                    Style="{StaticResource EditorFormattingToolButtonStyle}"
-                                    ToolTip="{Binding [ClearFormatting], Source={StaticResource Loc}}"
-                                    Click="ClearFormattingButton_Click"
-                                    x:Name="ClearFormattingButton"/>
-                            </StackPanel>
-                        </Border>
-                        <Border x:Name="ListActionsSlot" Width="0" Height="32" Visibility="Collapsed" ClipToBounds="True">
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Width="136">
-                                <Border Width="1" Height="20" Background="{DynamicResource SidebarSeparator}" Margin="12,0,12,0" />
-                                <Button x:Name="ListDecreaseIndentButton"
-                                    Content="{icons:Icon Kind=IndentDecrease, Size=16}"
-                                    Width="32"
-                                    Height="32"
-                                    Margin="0,0,4,0"
-                                    Style="{StaticResource EditorFormattingToolButtonStyle}"
-                                    ToolTip="{Binding [ListDecreaseIndent], Source={StaticResource Loc}}"
-                                    Click="ListDecreaseIndentButton_Click"/>
-                                <Button x:Name="ListIncreaseIndentButton"
-                                    Content="{icons:Icon Kind=IndentIncrease, Size=16}"
-                                    Width="32"
-                                    Height="32"
-                                    Style="{StaticResource EditorFormattingToolButtonStyle}"
-                                    ToolTip="{Binding [ListIncreaseIndent], Source={StaticResource Loc}}"
-                                    Click="ListIncreaseIndentButton_Click"
-                                    Margin="0,0,4,0"/>
-                                <Button x:Name="ListRemoveButton"
-                                    AutomationProperties.Name="{Binding [ListRemove], Source={StaticResource Loc}}"
-                                    Content="{icons:Icon Kind=Close, Size=12}"
-                                    Width="32"
-                                    Height="32"
-                                    Margin="4,0,0,0"
-                                    Style="{StaticResource EditorFormattingToolButtonStyle}"
-                                    FontSize="{StaticResource Type.BlockTitle}"
-                                    IsEnabled="False"
-                                    ToolTip="{Binding [ListRemove], Source={StaticResource Loc}}"
-                                    Click="ListRemoveButton_Click"/>
-                            </StackPanel>
-                        </Border>
-                        <Border x:Name="CaptionActionsSlot" Width="0" Height="32" Visibility="Collapsed" ClipToBounds="True">
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" Width="202">
-                                <Border Width="1" Height="20" Background="{DynamicResource SidebarSeparator}" Margin="12,0,12,0" />
-                                <Button Content="{icons:Icon Kind=Pen, Size=15}" Width="32" Height="32" Margin="0,0,6,0"
-                                        Style="{StaticResource EditorFormattingToolButtonStyle}"
-                                        ToolTip="{Binding [PaintImage], Source={StaticResource Loc}}"
-                                        AutomationProperties.Name="{Binding [PaintImage], Source={StaticResource Loc}}"
-                                        Click="PaintSelectedImage_Click"/>
-                                <Button x:Name="InsertCaptionButton"
-                                    Width="136"
-                                    Height="32"
-                                    Margin="0"
-                                    Visibility="Visible"
-                                    Style="{StaticResource EditorFormattingToolButtonStyle}"
-                                    ToolTip="{Binding [InsertCaption], Source={StaticResource Loc}}"
-                                    Click="InsertCaptionButton_Click">
-                                    <StackPanel Orientation="Horizontal">
-                                        <icons:AppIcon Kind="Tag" Width="15" Height="15" Margin="0,0,6,0" />
-                                        <TextBlock x:Name="CaptionActionText" Text="{Binding [InsertCaption], Source={StaticResource Loc}}" VerticalAlignment="Center" />
-                                    </StackPanel>
-                                </Button>
-                            </StackPanel>
-                        </Border>
-                    </StackPanel>
                 </Grid>
             </StackPanel>
         </Border>

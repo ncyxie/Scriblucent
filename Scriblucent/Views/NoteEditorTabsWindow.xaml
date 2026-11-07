@@ -7,7 +7,7 @@
         xmlns:motion="clr-namespace:Scriblucent.Animations"
         Title="{Binding [WorkspaceWindowTitle], Source={StaticResource Loc}}"
         Height="780"
-        Width="1080" MinWidth="860" MinHeight="650"
+        Width="1080" MinWidth="910" MinHeight="650"
         WindowStartupLocation="CenterOwner"
         Icon="/Scriblucent;component/logo.ico"
         TextOptions.TextFormattingMode="Ideal"

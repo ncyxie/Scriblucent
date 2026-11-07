@@ -85,6 +85,8 @@ internal static partial class Program
             Pass("legacy table opens formatted; opening and metadata saves preserve original bytes");
 
             SelectCell(); var baseline = Doc().ToJsonString();
+            // Tables follow the page however narrow it gets, below the window's own minimum too.
+            window.MinWidth = 0;
             var wide = double.Parse(Js("document.querySelector('table').getBoundingClientRect().width"), System.Globalization.CultureInfo.InvariantCulture);
             window.Width = 670; Pump(300);
             var narrow = double.Parse(Js("document.querySelector('table').getBoundingClientRect().width"), System.Globalization.CultureInfo.InvariantCulture);

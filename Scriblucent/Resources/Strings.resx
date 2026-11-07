@@ -1151,6 +1151,7 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="ListApply" xml:space="preserve"><value>Apply</value></data>
   <data name="EditorListGroup" xml:space="preserve"><value>Lists:</value></data>
   <data name="EditorInsertGroup" xml:space="preserve"><value>Insert:</value></data>
+  <data name="EditorSelectionGroup" xml:space="preserve"><value>Selection:</value></data>
   <data name="ListStartingValueInvalid" xml:space="preserve"><value>Enter a whole number from 1 to 2,147,483,647.</value></data>
   <data name="EditCaption" xml:space="preserve"><value>Edit caption</value></data>
   <data name="MotionFull" xml:space="preserve"><value>Full</value></data>

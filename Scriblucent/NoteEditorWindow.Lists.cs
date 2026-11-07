@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Controls;
 using Scriblucent.Localization;
+using Scriblucent.Services;
 using Scriblucent.Services.WebEditor;
 using Scriblucent.Views;
 
@@ -12,12 +13,19 @@ public partial class NoteEditorWindow
 {
     private TextMarkerStyle _lastBulletStyle = TextMarkerStyle.Disc;
     private TextMarkerStyle _lastNumberStyle = TextMarkerStyle.Decimal;
+    // The formatting toolbar's two rows each stay on one line.
+    private ToolbarRowFit? _toolbarFit;
 
     private void InitializeListToolbar()
     {
+        _toolbarFit = new(FormattingGroups, StructureGroups);
         FontPanel.Loaded += (_, _) => { UpdateInsertCaptionAvailability(); UpdateFormattingToolbarState(); };
         NumberedListButton.ContextMenu.Opened += (_, _) => UpdateNumberingMenuState();
     }
+
+    /// <summary>The selection's group shows while any of its tools does; call it once every slot is set.</summary>
+    internal void UpdateSelectionToolsGroup()
+        => EditorToolbarReveal.SetGroupVisible(SelectionToolsGroup, SelectionToolSlots.Children.OfType<Border>());
 
     internal static string WebListStyle(TextMarkerStyle style) => style switch
     {
