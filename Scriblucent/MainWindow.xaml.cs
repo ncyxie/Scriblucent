@@ -317,7 +317,10 @@ namespace Scriblucent
         }
 
         private void CompleteSidebarAnimation()
-            => DashboardShadowSuspender.TryResume(SidebarAnimationShadowScope);
+        {
+            EndSidebarSlide();
+            DashboardShadowSuspender.TryResume(SidebarAnimationShadowScope);
+        }
 
         private void OnNotesDashboardReady(object? sender, EventArgs e)
         {
@@ -944,6 +947,8 @@ namespace Scriblucent
 
             if (SidebarChromeElement is not null)
             {
+                // A reversal starts a new slide over the cards the last one had on screen.
+                EndSidebarSlide();
                 SuspendDashboardShadowsForSidebarAnimation();
                 UiMotion.AnimateSidebarChrome(
                     SidebarChromeElement,
@@ -961,22 +966,45 @@ namespace Scriblucent
         }
 
         /// <summary>
-        /// The sidebar slides over a stage that keeps its layout; the dashboard is re-laid out
-        /// only when the column width is committed (once per animation), and its cards glide
-        /// from their old slots to the new ones like any other dashboard reflow.
+        /// The dashboard is laid out beside the sidebar's edge on every frame of its slide. Cards
+        /// stay in their cells until a row gains or loses a column; that frame's cards glide from
+        /// their old slots to the new ones, like any other dashboard reflow.
         /// </summary>
-        private void CommitSidebarLayout(Action commitWidth)
+        private void CommitSidebarLayout(double width, Action commitWidth)
         {
             if (DataContext is MainViewModel { IsActiveDashboardReady: true } vm
                 && ResolveDashboardMotionScope(vm.ActiveDashboard) is { } scope)
             {
-                PrepareMutation(scope);
-                commitWidth();
-                CompleteMutation(scope);
-                return;
+                if (_sidebarSlideGrids is null)
+                {
+                    var engine = EnsureDashboardMotionEngine(scope);
+                    _sidebarSlideGrids = engine.VisibleReflowGrids();
+                    _sidebarSlideCards = engine.CacheCardsOnScreen();
+                }
+                // The dashboard narrows by as much as the sidebar widens.
+                var delta = SidebarColumnElement.Width.Value - width;
+                if (_sidebarSlideGrids.Any(grid => DashboardMotionEngine.ChangesRows(grid, delta)))
+                {
+                    PrepareMutation(scope);
+                    commitWidth();
+                    CompleteMutation(scope);
+                    return;
+                }
             }
 
             commitWidth();
+        }
+
+        // The grids on screen as a slide starts, so its frames do not walk the dashboard's tree,
+        // and the cards held as textures while it moves them.
+        private IReadOnlyList<DashboardVirtualizedCardGrid>? _sidebarSlideGrids;
+        private IReadOnlyList<FrameworkElement> _sidebarSlideCards = [];
+
+        private void EndSidebarSlide()
+        {
+            DashboardMotionEngine.ReleaseCards(_sidebarSlideCards);
+            _sidebarSlideCards = [];
+            _sidebarSlideGrids = null;
         }
 
         private static void EnsureExpandedSectionsNotClipped(MainViewModel vm)

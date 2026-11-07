@@ -117,7 +117,7 @@ public class MotionCoherenceTests
     [Theory]
     [InlineData(64, 232)]
     [InlineData(232, 64)]
-    public void Sidebar_push_and_viewport_resize_stay_together_with_twenty_thousand_virtual_cards(double from, double to) => Sta(() =>
+    public void Sidebar_and_viewport_resize_together_with_twenty_thousand_virtual_cards(double from, double to) => Sta(() =>
     {
         var root = new Grid(); var column = new ColumnDefinition { Width = new(from) };
         root.ColumnDefinitions.Add(column); root.ColumnDefinitions.Add(new());
@@ -132,19 +132,17 @@ public class MotionCoherenceTests
         viewer.Content = virtualHost;
         var content = new Grid { Name = "SidebarContentStage", Children = { viewer } }; Grid.SetColumn(content, 1);
         root.Children.Add(content); root.Children.Add(sidebar); using var host = new Host(root);
-        // The viewport is laid out once at its widest (the narrower sidebar slot) and slid with
-        // the edge, so no frame re-measures the twenty thousand card grid.
-        var slideWidth = root.ActualWidth - Math.Min(from, to);
+        // The viewport is laid out beside the edge on every frame, and stays virtualized while
+        // the twenty thousand card grid resizes with it.
         UiMotion.AnimateSidebarChrome(sidebar, column, from, to);
-        root.UpdateLayout(); Assert.Equal(slideWidth, content.ActualWidth, 4);
         var seek = SidebarTestClock.Pause(sidebar);
         foreach (var ms in new[] { 0, 45, 90, 130, 190, 259 })
         {
             seek(ms); root.UpdateLayout();
             var edge = ((RectangleGeometry)sidebar.Clip).Rect.Width;
-            Assert.Equal(Math.Min(from, to), column.Width.Value, 4);
+            Assert.Equal(edge, column.Width.Value, 4);
             Assert.InRange(Math.Abs(content.TranslatePoint(new(), root).X - edge), 0, 1);
-            Assert.Equal(slideWidth, content.ActualWidth, 4);
+            Assert.Equal(root.ActualWidth - edge, content.ActualWidth, 4);
             Assert.InRange(Tree(cards).OfType<ContentPresenter>().Count(), 1, 100);
         }
         MotionPolicy.Configure(MotionPreference.Off, false); root.UpdateLayout();

@@ -139,13 +139,13 @@ public class MotionFifthPassTests
         var completed = 0;
         UiMotion.AnimateSidebarChrome(f.Sidebar, f.Column, 64, 232, onComplete: () => completed++);
         SeekSidebar(f.Sidebar, 130); var visible = ((RectangleGeometry)f.Sidebar.Clip).Rect.Width;
-        // The column holds the narrow slot for the whole slide; the stage is translated to the edge.
+        // The column follows the edge on every frame, so the stage is laid out beside it.
         f.Root.UpdateLayout();
-        Assert.InRange(visible, 110, 190); Assert.Equal(64, f.Column.Width.Value); Assert.Equal(0, commits);
+        Assert.InRange(visible, 110, 190); Assert.Equal(visible, f.Column.Width.Value, 5); Assert.True(commits > 0);
         Assert.Equal(visible, f.Content.TranslatePoint(new(), f.Root).X, 5);
         UiMotion.AnimateSidebarChrome(f.Sidebar, f.Column, visible, 64, onComplete: () => completed++);
         SeekSidebar(f.Sidebar, 0); f.Root.UpdateLayout(); Assert.Equal(visible, ((RectangleGeometry)f.Sidebar.Clip).Rect.Width, 5);
-        Assert.Equal(visible, f.Content.TranslatePoint(new(), f.Root).X, 5); Assert.Equal(0, commits); Assert.Equal(0, completed);
+        Assert.Equal(visible, f.Content.TranslatePoint(new(), f.Root).X, 5); Assert.Equal(0, completed);
         MotionPolicy.Configure(MotionPreference.Reduced, false);
         Assert.Equal(64, ((RectangleGeometry)f.Sidebar.Clip).Rect.Width); Assert.Equal(0, f.Label.Opacity);
         Assert.Equal(0, UiMotion.ChannelTranslate(f.Content, MotionChannel.Layout).X); Assert.Equal(1, completed);

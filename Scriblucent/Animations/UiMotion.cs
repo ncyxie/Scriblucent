@@ -529,7 +529,7 @@ public static class UiMotion
     public static void AnimateSidebarChrome(
         FrameworkElement sidebarChrome, ColumnDefinition column, double fromWidth,
         double targetWidth, int durationMs = SidebarResizeMs, Action? onComplete = null,
-        Action<Action>? commitLayout = null)
+        Action<double, Action>? commitLayout = null)
     {
         SidebarResizeMotion.Animate(sidebarChrome, column, fromWidth, targetWidth, durationMs, onComplete, commitLayout);
     }

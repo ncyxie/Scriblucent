@@ -1515,6 +1515,35 @@ public sealed class DashboardMotionEngine
             grid.SyncLayoutForMotion();
     }
 
+    /// <summary>
+    /// Holds each card on screen as a texture while the dashboard resizes around it: cards keep
+    /// their size, so a frame only moves them. Hand the result to <see cref="ReleaseCards"/>.
+    /// </summary>
+    internal IReadOnlyList<FrameworkElement> CacheCardsOnScreen()
+    {
+        if (_dashboardRoot is null) return [];
+        var cards = DashboardMotionCardCatalog.EnumerateLayoutRoots(_dashboardRoot, _scope).Where(card => card.IsVisible).ToList();
+        foreach (var card in cards) UiMotion.BeginMotionPrep(card, suppressEffect: true);
+        return cards;
+    }
+
+    internal static void ReleaseCards(IReadOnlyList<FrameworkElement> cards)
+    {
+        foreach (var card in cards) UiMotion.EndMotionPrep(card);
+    }
+
+    /// <summary>The card grids on screen, for a caller that asks about them on every frame of a resize.</summary>
+    internal IReadOnlyList<DashboardVirtualizedCardGrid> VisibleReflowGrids() => GetReflowGrids().Where(grid => grid.IsVisible).ToList();
+
+    /// <summary>Whether widening a grid by <paramref name="delta"/> (narrowing it, when negative)
+    /// moves its cards to other rows.</summary>
+    internal static bool ChangesRows(DashboardVirtualizedCardGrid grid, double delta)
+    {
+        var metrics = ResolveGridReflowMetrics(grid);
+        return !metrics.IsListLayout && grid.ActualWidth > 0
+            && Math.Max(1, (int)Math.Floor((grid.ActualWidth + delta) / metrics.CellWidth)) != metrics.PerRow;
+    }
+
     private IEnumerable<DashboardVirtualizedCardGrid> GetReflowGrids()
     {
         if (_ungroupedItemsControl is DashboardVirtualizedCardGrid primary)

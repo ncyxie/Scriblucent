@@ -102,6 +102,7 @@ internal static partial class Program
                     else if (args.Contains("--focus-ring-placement")) ProbeFocusRingPlacement();
                     else if (args.Contains("--automation-cost")) ProbeAutomationCost();
                     else if (args.Contains("--sidebar-frames")) ProbeSidebarFrames();
+                    else if (args.Contains("--sidebar-film")) ProbeSidebarFilm();
                     else if (args.Contains("--interaction-frames")) ProbeInteractionFrames();
                     else if (args.Contains("--web-editor-frames")) ProbeWebEditorFrames();
                     else if (args.Contains("--web-editor-workspace")) ProbeWebEditorWorkspace(args.Contains("--quick"));

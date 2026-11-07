@@ -123,13 +123,13 @@ public class SidebarLoadTests
             window.Show(); window.UpdateLayout();
             UiMotion.AnimateSidebarChrome(sidebar, column, from, to);
             var seek = SidebarTestClock.Pause(sidebar);
-            // The column is committed once at the narrower endpoint for the whole slide;
-            // eased ticks inside the starting pixel must not move the visible edge either.
+            // The column follows the edge; eased ticks inside the starting pixel move neither
+            // the visible edge nor the column, so they lay nothing out.
             foreach (var ms in new[] { 0, 1, 2, 3, 4 })
             {
                 seek(ms);
                 window.UpdateLayout();
-                Assert.Equal(Math.Min(from, to), column.Width.Value);
+                Assert.Equal(from, column.Width.Value);
                 Assert.Equal(from, SidebarResizeMotion.VisibleWidth(sidebar, 0));
             }
             MotionPolicy.Configure(MotionPreference.Off, false); window.UpdateLayout();
