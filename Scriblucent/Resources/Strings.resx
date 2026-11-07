@@ -1613,4 +1613,15 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="Callout_bug" xml:space="preserve"><value>Bug</value></data>
   <data name="Callout_example" xml:space="preserve"><value>Example</value></data>
   <data name="Callout_quote" xml:space="preserve"><value>Quote</value></data>
+  <data name="ImportFilesMode" xml:space="preserve"><value>Files</value></data>
+  <data name="ImportFilesIntro" xml:space="preserve"><value>Choose note files to add to your library. Original files are left unchanged.</value></data>
+  <data name="ChooseImportFiles" xml:space="preserve"><value>Choose files…</value></data>
+  <data name="ImportFilesResult" xml:space="preserve"><value>Imported: {0} · Skipped: {1} · Failed: {2}</value></data>
+  <data name="CustomTableSize" xml:space="preserve"><value>Custom size…</value></data>
+  <data name="TableRows" xml:space="preserve"><value>Rows</value></data>
+  <data name="TableColumns" xml:space="preserve"><value>Columns</value></data>
+  <data name="TableSizeLimits" xml:space="preserve"><value>1–100 rows, 1–20 columns.</value></data>
+  <data name="TableSizeHelp" xml:space="preserve"><value>Table size limits</value></data>
+  <data name="TableSizeInvalid" xml:space="preserve"><value>Enter whole numbers within these limits.</value></data>
+  <data name="ImportNoFiles" xml:space="preserve"><value>No files selected</value></data>
 </root>

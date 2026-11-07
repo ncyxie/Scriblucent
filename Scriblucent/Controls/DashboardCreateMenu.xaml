@@ -31,20 +31,6 @@
             <!-- Inset inside the scroll content: ScrollViewer.Padding clips the shadow at its inner edge. -->
             <StackPanel x:Name="ActionPanel" Margin="16" Visibility="Collapsed"
                         IsHitTestVisible="False" IsEnabled="False" behaviors:CommandLightBehavior.IsScope="True">
-                <!-- A second import, such as a vault from another app; shown when its label is set. -->
-                <Grid x:Name="SourceImportRow" Margin="0,0,0,8" Opacity="0" Visibility="Collapsed">
-                    <Grid.RenderTransform><TranslateTransform Y="8"/></Grid.RenderTransform>
-                    <controls:BakedElevationLayer Kind="Button" Opacity="0.14" IsHitTestVisible="False"/>
-                    <Button x:Name="SourceImportAction" Style="{StaticResource ActionStyle}" Click="SourceImportAction_Click" KeyboardNavigation.TabIndex="4"
-                            AutomationProperties.Name="{Binding SourceImportLabel, RelativeSource={RelativeSource AncestorType=controls:DashboardCreateMenu}}">
-                        <Grid>
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                            <icons:AppIcon Kind="Import" Width="18" Height="18" VerticalAlignment="Center"/>
-                            <TextBlock Grid.Column="1" Margin="10,0,0,0" TextWrapping="Wrap" VerticalAlignment="Center"
-                                       Text="{Binding SourceImportLabel, RelativeSource={RelativeSource AncestorType=controls:DashboardCreateMenu}}"/>
-                        </Grid>
-                    </Button>
-                </Grid>
                 <Grid x:Name="ImportRow" Margin="0,0,0,8" Opacity="0">
                     <Grid.RenderTransform><TranslateTransform Y="8"/></Grid.RenderTransform>
                     <controls:BakedElevationLayer Kind="Button" Opacity="0.14" IsHitTestVisible="False"/>

@@ -253,7 +253,11 @@ function setWidths(editor: Editor, ref: TableRef, widths: number[]): boolean {
 
 /** Commands use the active row/column as the old menu did; only explicit cell actions use a range. */
 export function tableCommand(editor: Editor, name: TableAction, args: Record<string, unknown> = {}): boolean {
-  if (name === 'insert') return insertTable(editor, Math.min(8, Number(args.rows) || 3), Math.min(8, Number(args.columns) || 3));
+  if (name === 'insert') {
+    const rows = Number(args.rows ?? 3), columns = Number(args.columns ?? 3);
+    if (!Number.isInteger(rows) || !Number.isInteger(columns) || rows < 1 || rows > 100 || columns < 1 || columns > 20) return false;
+    return insertTable(editor, rows, columns);
+  }
   if (name === 'pasteTable') {
     const grid = args.grid as string[][];
     return validGrid(grid) && insertTable(editor, grid.length, grid[0].length, grid);

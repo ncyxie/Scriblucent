@@ -540,8 +540,6 @@
                         QuickAddLabel="{Binding [QuickAddNote], Source={StaticResource Loc}}"
                         QuickAddCommand="{Binding QuickAddDashboardItemCommand}"
                         ImportLabel="{Binding [ImportNotes], Source={StaticResource Loc}}"
-                        SourceImportLabel="{Binding [ObsidianImport], Source={StaticResource Loc}}"
-                        SourceImportRequested="ObsidianImport_Click"
                         CreateIcon="Notes" CreateRequested="CreateNoteButton_Click"
                         ImportRequested="ImportButton_Click"/>
     </Grid>

@@ -540,9 +540,11 @@
                                                         Foreground="{DynamicResource TextColorSecondary}"
                                                         Margin="0,0,0,8"/>
                                                     <controls:TableSizePicker x:Name="TableSizePickerGrid"
+                                                        HorizontalAlignment="Left"
                                                         SelectionChanged="TableSizePicker_SelectionChanged"
                                                         InsertRequested="TableSizePicker_InsertRequested"
                                                         DismissRequested="TableSizePicker_DismissRequested"/>
+                                                    <Button Content="{Binding [CustomTableSize], Source={StaticResource Loc}}" Style="{StaticResource EditorToolButtonBaseStyle}" HorizontalAlignment="Stretch" Margin="0,8,0,0" Padding="10,6" Click="CustomTableSize_Click"/>
                                                 </StackPanel>
                                             </controls:SurfaceMaterialBorder>
                                         </Grid>

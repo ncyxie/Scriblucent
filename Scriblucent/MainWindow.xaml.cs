@@ -4359,115 +4359,12 @@ namespace Scriblucent
                 ?? (placementTarget as Button)?.Tag as NoteGroupViewModel;
         }
 
-        /// <summary>Imports an Obsidian vault: notes, folders as groups, tags, links and pictures.</summary>
-        internal void ObsidianImport_Click(object sender, RoutedEventArgs e)
-        {
-            CollapseTopSearchPanel();
-            UiMotion.ClosePopup(SortNotesPopupElement);
-            UiMotion.ClosePopup(TagsFilterPopup);
-            if (DataContext is not MainViewModel vm) return;
-            new Views.ObsidianImportDialog(vm) { Owner = this }.ShowDialog();
-        }
-
         internal void ImportButton_Click(object sender, RoutedEventArgs e)
         {
             CollapseTopSearchPanel();
             UiMotion.ClosePopup(SortNotesPopupElement);
             UiMotion.ClosePopup(TagsFilterPopup);
-
-            var openFileDialog = new Microsoft.Win32.OpenFileDialog
-            {
-                Multiselect = true,
-                Filter = LocalizationService.GetString("SupportedFormats"),
-                Title = LocalizationService.GetString("SelectFilesToImport")
-            };
-
-            if (openFileDialog.ShowDialog() != true)
-                return;
-
-            try
-            {
-                int importedCount = 0;
-                var imported = new List<NoteDocument>();
-
-                if (DataContext is MainViewModel vm)
-                {
-                    foreach (var filePath in openFileDialog.FileNames)
-                    {
-                        try
-                        {
-                            NoteDocument newDocument;
-                            if (NoteFileService.IsNotePackagePath(filePath))
-                            {
-                                newDocument = NoteFileService.ReadNotePackage(filePath);
-                            }
-                            else if (string.Equals(Path.GetExtension(filePath), ".md", StringComparison.OrdinalIgnoreCase))
-                            {
-                                newDocument = Scriblucent.Services.Import.ObsidianImport.ConvertFile(filePath, vm.NotesMediaPath);
-                                var preferred = AppSettingsService.Load();
-                                newDocument.FontFamily = string.IsNullOrWhiteSpace(preferred.PreferredFontFamily) ? "Calibri" : preferred.PreferredFontFamily;
-                                newDocument.FontSize = preferred.PreferredFontSize > 0 ? preferred.PreferredFontSize : 14;
-                                newDocument.IndentSize = preferred.PreferredIndentSize > 0 ? preferred.PreferredIndentSize : 48;
-                                newDocument.IsWordWrapEnabled = preferred.IsEditorWordWrapEnabled;
-                            }
-                            else
-                            {
-                                string content = NoteFileService.LoadEditorContentFromFile(filePath);
-                                if (string.IsNullOrWhiteSpace(content))
-                                    continue;
-
-                                var settings = AppSettingsService.Load();
-                                newDocument = new NoteDocument
-                                {
-                                    Title = Path.GetFileNameWithoutExtension(filePath),
-                                    Content = content,
-                                    SourceContentHash = NoteContentReader.Hash(content),
-                                    Tags = new List<string>(),
-                                    FontFamily = string.IsNullOrWhiteSpace(settings.PreferredFontFamily) ? "Calibri" : settings.PreferredFontFamily,
-                                    FontSize = settings.PreferredFontSize > 0 ? settings.PreferredFontSize : 14,
-                                    IndentSize = settings.PreferredIndentSize > 0 ? settings.PreferredIndentSize : 48,
-                                    IsWordWrapEnabled = settings.IsEditorWordWrapEnabled
-                                };
-                            }
-
-                            imported.Add(newDocument);
-                            importedCount++;
-                        }
-                        catch (Exception ex)
-                        {
-                            ModernMessageBox.Show(
-                                $"{LocalizationService.GetString("ImportError")}\n{Path.GetFileName(filePath)}\n\n{ex.Message}",
-                                LocalizationService.GetString("Error"),
-                                MessageBoxButton.OK,
-                                MessageBoxImage.Error);
-                        }
-                    }
-
-                    vm.AddImportedNotes(imported);
-
-                    if (importedCount > 0)
-                    {
-                        string message = string.Format(
-                            LocalizationService.GetString("ImportSuccess"),
-                            importedCount);
-                        var missing = imported.Sum(note => NotePackageMedia.Missing(note, MainViewModel.NotesMediaDirectory));
-                        if (missing > 0) message += "\n\n" + string.Format(LocalizationService.GetString("NoteImportMissingPictures"), missing);
-                        ModernMessageBox.Show(
-                            message,
-                            LocalizationService.GetString("ImportNotes"),
-                            MessageBoxButton.OK,
-                            MessageBoxImage.Information);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                ModernMessageBox.Show(
-                    $"{LocalizationService.GetString("ImportError")}\n\n{ex.Message}",
-                    LocalizationService.GetString("Error"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
-            }
+            if (DataContext is MainViewModel vm) new Views.NoteImportDialog(vm) { Owner = this }.ShowDialog();
         }
         internal void ImportMindMapButton_Click(object sender, RoutedEventArgs e)
         {

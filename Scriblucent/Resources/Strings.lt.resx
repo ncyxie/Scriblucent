@@ -1612,4 +1612,15 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="Callout_bug" xml:space="preserve"><value>Klaida</value></data>
   <data name="Callout_example" xml:space="preserve"><value>Pavyzdys</value></data>
   <data name="Callout_quote" xml:space="preserve"><value>Citata</value></data>
+  <data name="ImportFilesMode" xml:space="preserve"><value>Failai</value></data>
+  <data name="ImportFilesIntro" xml:space="preserve"><value>Pasirinkite užrašų failus bibliotekai papildyti. Pradiniai failai nekeičiami.</value></data>
+  <data name="ChooseImportFiles" xml:space="preserve"><value>Pasirinkti failus…</value></data>
+  <data name="ImportFilesResult" xml:space="preserve"><value>Importuota: {0} · Praleista: {1} · Nepavyko: {2}</value></data>
+  <data name="CustomTableSize" xml:space="preserve"><value>Pasirinktinis dydis…</value></data>
+  <data name="TableRows" xml:space="preserve"><value>Eilutės</value></data>
+  <data name="TableColumns" xml:space="preserve"><value>Stulpeliai</value></data>
+  <data name="TableSizeLimits" xml:space="preserve"><value>1–100 eilučių, 1–20 stulpelių.</value></data>
+  <data name="TableSizeHelp" xml:space="preserve"><value>Lentelės dydžio ribos</value></data>
+  <data name="TableSizeInvalid" xml:space="preserve"><value>Įveskite sveikuosius skaičius nurodytose ribose.</value></data>
+  <data name="ImportNoFiles" xml:space="preserve"><value>Nepasirinkta failų</value></data>
 </root>

@@ -1,10 +1,10 @@
-<Window x:Class="Scriblucent.Views.ObsidianImportDialog"
+<Window x:Class="Scriblucent.Views.NoteImportDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:Scriblucent.Controls"
         xmlns:icons="clr-namespace:Scriblucent.Icons"
         xmlns:behaviors="clr-namespace:Scriblucent.Behaviors"
-        Title="{Binding [ObsidianImport], Source={StaticResource Loc}}"
+        Title="{Binding [ImportNotes], Source={StaticResource Loc}}"
         Width="560"
         Height="640"
         WindowStartupLocation="CenterOwner"
@@ -20,7 +20,7 @@
     <controls:OverlayDialogShell MaxCardWidth="520"
                                   CardPadding="20">
         <controls:OverlayDialogShell.Header>
-            <TextBlock Text="{Binding [ObsidianImport], Source={StaticResource Loc}}"
+            <TextBlock Text="{Binding [ImportNotes], Source={StaticResource Loc}}"
                        FontSize="{StaticResource Type.DialogTitle}"
                        FontWeight="SemiBold"
                        Foreground="{DynamicResource TextColor}"
@@ -29,8 +29,26 @@
 
         <controls:OverlayDialogShell.Body>
             <StackPanel>
+                <StackPanel x:Name="ModePanel" Orientation="Horizontal" Margin="0,0,0,16">
+                    <RadioButton x:Name="FilesMode" GroupName="ImportSource" Style="{StaticResource SortOptionRadioButtonStyle}" Content="{Binding [ImportFilesMode], Source={StaticResource Loc}}" IsChecked="True" Checked="Mode_Checked" Margin="0,0,18,0"/>
+                    <RadioButton x:Name="VaultMode" GroupName="ImportSource" Style="{StaticResource SortOptionRadioButtonStyle}" Content="Obsidian" Checked="Mode_Checked"/>
+                </StackPanel>
+                <StackPanel x:Name="FilesPanel">
+                    <TextBlock Text="{Binding [ImportFilesIntro], Source={StaticResource Loc}}" Style="{StaticResource FormHelperTextStyle}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                    <Border Style="{StaticResource ContentInsetBorderStyle}" Padding="4" Height="156">
+                        <Grid>
+                        <ListBox x:Name="FilesList" Background="Transparent" BorderThickness="0" ItemContainerStyle="{StaticResource StateListBoxItemStyle}" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" ToolTip="{Binding FullPath}" Margin="4"/></DataTemplate></ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBlock Text="{Binding [ImportNoFiles], Source={StaticResource Loc}}" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                            <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource FormHelperTextStyle}"><Style.Triggers><DataTrigger Binding="{Binding HasItems, ElementName=FilesList}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                        </TextBlock>
+                        </Grid>
+                    </Border>
+                    <Button x:Name="ChooseFilesButton" Content="{Binding [ChooseImportFiles], Source={StaticResource Loc}}" Style="{StaticResource DialogSecondaryButtonStyle}" HorizontalAlignment="Left" Padding="14,7" Margin="0,10,0,0" Click="ChooseFiles_Click"/>
+                </StackPanel>
                 <!-- Choosing a vault: the ones Obsidian knows, or any folder. -->
-                <StackPanel x:Name="ChoosePanel">
+                <StackPanel x:Name="ChoosePanel" Visibility="Collapsed">
                     <TextBlock Text="{Binding [ObsidianImportIntro], Source={StaticResource Loc}}"
                                Style="{StaticResource FormHelperTextStyle}"
                                TextWrapping="Wrap"
@@ -98,7 +116,7 @@
                                 Background="{DynamicResource AccentPrimary}" Width="0"/>
                     </Border>
                     <ScrollViewer x:Name="ReportScroll" MaxHeight="210" Margin="0,12,0,0"
-                                  VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                  Style="{StaticResource RoundedContentScrollViewerStyle}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                                   Visibility="Collapsed">
                         <TextBlock x:Name="ReportText"
                                    Style="{StaticResource FormHelperTextStyle}"

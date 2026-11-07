@@ -1,65 +1,17 @@
-using System.Collections.ObjectModel;
 using System.IO;
 using System.Text;
 using System.Windows;
-using System.Windows.Input;
-using Scriblucent.Animations;
-using Scriblucent.Controls;
 using Scriblucent.Localization;
 using Scriblucent.Models;
 using Scriblucent.Services.Import;
-using Scriblucent.ViewModels;
 
 namespace Scriblucent.Views;
 
-/// <summary>
-/// Imports an Obsidian vault: pick one of the vaults Obsidian knows (or any folder), see what the
-/// import will do, import with progress, then read what changed form, and undo it if wanted.
-/// </summary>
-public partial class ObsidianImportDialog : Window
+public partial class NoteImportDialog
 {
-    private enum Stage { Choosing, Importing, Done }
-
-    private readonly OverlayDialogAnimator _overlayAnimator;
-    private readonly MainViewModel _viewModel;
-    private readonly ObservableCollection<ObsidianVaultInfo> _vaults = [];
-    private CancellationTokenSource? _work;
-    private ObsidianVault? _vault;
-    private ObsidianImportResult? _imported;
-    private Stage _stage;
-
-    public ObsidianImportDialog(MainViewModel viewModel)
-    {
-        _viewModel = viewModel;
-        InitializeComponent();
-        _overlayAnimator = ((OverlayDialogShell)Content).BindAnimator(this);
-        Scriblucent.Services.WindowThemeService.Register(this);
-        foreach (var vault in ObsidianVault.Known()) _vaults.Add(vault);
-        VaultList.ItemsSource = _vaults;
-        _vaults.CollectionChanged += (_, _) => UpdateNoVaults();
-        UpdateNoVaults();
-        Loaded += Dialog_Loaded;
-        Closed += (_, _) => _work?.Cancel();
-    }
-
-    protected override void OnSourceInitialized(EventArgs e)
-    {
-        base.OnSourceInitialized(e);
-        OverlayDialogBoundsHelper.Apply(this);
-    }
-
-    private void Dialog_Loaded(object sender, RoutedEventArgs e)
-    {
-        OverlayDialogBoundsHelper.Apply(this);
-        UiMotion.ConfigurePopupsForWindow(this);
-        _overlayAnimator.BeginOpen();
-        if (_vaults.Count > 0) VaultList.SelectedIndex = 0;
-        else ChooseFolderButton.Focus();
-    }
-
     private void VaultList_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
-        if (_stage == Stage.Choosing && VaultList.SelectedItem is ObsidianVaultInfo vault) _ = PreviewAsync(vault.Path);
+        if (_vaultMode && _stage == Stage.Choosing && VaultList.SelectedItem is ObsidianVaultInfo vault) _ = PreviewAsync(vault.Path);
     }
 
     private void ChooseFolder_Click(object sender, RoutedEventArgs e)
@@ -111,7 +63,7 @@ public partial class ObsidianImportDialog : Window
                 var opened = ObsidianVault.Open(folder, work.Token);
                 return (opened, ObsidianImport.Run(opened, library, groups, mediaDirectory: null, cancellation: work.Token));
             }, work.Token);
-            if (work != _work) return;
+            if (work != _work || !_vaultMode || work.IsCancellationRequested) return;
             _vault = vault;
             ShowPreview(vault, preview);
         }
@@ -174,6 +126,7 @@ public partial class ObsidianImportDialog : Window
         var media = _viewModel.NotesMediaPath;
         var progress = new Progress<double>(value =>
         {
+            if (_work != work || _stage != Stage.Importing) return;
             ProgressFill.Width = Math.Max(0, ProgressTrack.ActualWidth * value);
             StatusText.Text = string.Format(LocalizationService.GetString("ObsidianImporting"), (int)Math.Round(value * 100));
         });
@@ -191,6 +144,13 @@ public partial class ObsidianImportDialog : Window
             ValidationText.Show(string.Format(LocalizationService.GetString("ObsidianFailed"), error.Message));
             return;
         }
+        if (work.IsCancellationRequested)
+        {
+            ObsidianImport.Discard(result, media);
+            SetStage(Stage.Choosing);
+            if (IsVisible && VaultList.SelectedItem is ObsidianVaultInfo selected) _ = PreviewAsync(selected.Path);
+            return;
+        }
         var updated = _viewModel.ApplyVaultImport(result);
         _imported = result;
         SetStage(Stage.Done);
@@ -202,65 +162,4 @@ public partial class ObsidianImportDialog : Window
         SecondaryButton.Visibility = result.Added.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void SetStage(Stage stage)
-    {
-        _stage = stage;
-        ValidationText.Hide();
-        ChoosePanel.Visibility = stage == Stage.Choosing ? Visibility.Visible : Visibility.Collapsed;
-        ProgressTrack.Visibility = stage == Stage.Importing ? Visibility.Visible : Visibility.Collapsed;
-        ProgressFill.Width = 0;
-        if (stage == Stage.Importing) { ReportScroll.Visibility = Visibility.Collapsed; SetDetail(string.Empty); }
-        SecondaryButton.Visibility = Visibility.Visible;
-        SecondaryButton.IsEnabled = true;
-        SecondaryButton.Content = LocalizationService.GetString(stage == Stage.Done ? "ObsidianUndo" : "Cancel");
-        PrimaryButton.Content = LocalizationService.GetString(stage == Stage.Done ? "Close" : "Import");
-        PrimaryButton.IsEnabled = stage == Stage.Done;
-    }
-
-    private void Primary_Click(object sender, RoutedEventArgs e)
-    {
-        if (_stage == Stage.Done) { BeginCloseAnimation(true); return; }
-        if (_stage == Stage.Choosing) _ = ImportAsync();
-    }
-
-    private void Secondary_Click(object sender, RoutedEventArgs e)
-    {
-        switch (_stage)
-        {
-            case Stage.Importing:
-                _work?.Cancel();
-                break;
-            case Stage.Done when _imported is { } imported:
-                var moved = _viewModel.TrashImportedNotes(imported.BatchId);
-                if (moved == 0) return;
-                StatusText.Text = string.Format(LocalizationService.GetString("ObsidianUndone"), moved);
-                SetDetail(string.Empty);
-                ReportScroll.Visibility = Visibility.Collapsed;
-                SecondaryButton.IsEnabled = false;
-                break;
-            default:
-                BeginCloseAnimation(false);
-                break;
-        }
-    }
-
-    protected override void OnKeyDown(KeyEventArgs e)
-    {
-        base.OnKeyDown(e);
-        if (e.Key == Key.Escape && _stage != Stage.Importing)
-        {
-            BeginCloseAnimation(_stage == Stage.Done);
-            e.Handled = true;
-        }
-    }
-
-    private void BeginCloseAnimation(bool accepted)
-    {
-        _work?.Cancel();
-        _overlayAnimator.BeginClose(() =>
-        {
-            DialogResult = accepted;
-            Close();
-        });
-    }
 }

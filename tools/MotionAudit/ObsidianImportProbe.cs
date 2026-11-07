@@ -269,7 +269,7 @@ internal static partial class Program
         var menu = new Scriblucent.Controls.DashboardCreateMenu
         {
             CreateLabel = LocalizationService.GetString("NewNoteAction"), QuickAddLabel = LocalizationService.GetString("QuickAddNote"),
-            ImportLabel = LocalizationService.GetString("ImportNotes"), SourceImportLabel = LocalizationService.GetString("ObsidianImport")
+            ImportLabel = LocalizationService.GetString("ImportNotes")
         };
         var dashboard = new Window { DataContext = vm, Width = 900, Height = 700, Left = 60, Top = 60, WindowStartupLocation = WindowStartupLocation.Manual,
             Content = new Grid { Background = (Brush)Application.Current.FindResource("WindowBackground"), Children = { menu } } };
@@ -284,12 +284,18 @@ internal static partial class Program
             menu.IsOpen = false; Pump(300);
 
             WriteFixtureVault(root);
-            var dialog = new Scriblucent.Views.ObsidianImportDialog(vm) { Owner = dashboard };
-            dialog.Show(); Pump(700);
-            var vaults = (System.Collections.ObjectModel.ObservableCollection<ObsidianVaultInfo>)typeof(Scriblucent.Views.ObsidianImportDialog)
+            var dialog = new Scriblucent.Views.NoteImportDialog(vm) { Owner = dashboard };
+            dialog.Show(); Pump(650);
+            Require(((System.Windows.Controls.RadioButton)dialog.FindName("FilesMode")).IsChecked == true, "Files is not the default mode.");
+            CaptureScreen(dialog, "import-files-" + theme + ".png");
+            ((System.Windows.Controls.RadioButton)dialog.FindName("VaultMode")).IsChecked = true; Pump(700);
+            var vaults = (System.Collections.ObjectModel.ObservableCollection<ObsidianVaultInfo>)typeof(Scriblucent.Views.NoteImportDialog)
                 .GetField("_vaults", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(dialog)!;
             vaults.Insert(0, new ObsidianVaultInfo(root, "Fixture vault", DateTime.Now));
             ((ListBox)dialog.FindName("VaultList")).SelectedIndex = 0;
+            ((RadioButton)dialog.FindName("FilesMode")).IsChecked = true; Pump(150);
+            Require(!((Button)dialog.FindName("PrimaryButton")).IsEnabled, "A stale vault preview enabled file import.");
+            ((RadioButton)dialog.FindName("VaultMode")).IsChecked = true;
             var status = (TextBlock)dialog.FindName("StatusText");
             var clock = Stopwatch.StartNew();
             while (status.Text == LocalizationService.GetString("ObsidianReading") && clock.ElapsedMilliseconds < 5000) Pump(50);
@@ -301,7 +307,7 @@ internal static partial class Program
             }
             Console.WriteLine("preview: " + status.Text + " | " + ((TextBlock)dialog.FindName("DetailText")).Text);
             Shot("preview");
-            typeof(Scriblucent.Views.ObsidianImportDialog).GetMethod("Primary_Click", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(dialog, [dialog, new RoutedEventArgs()]);
+            typeof(Scriblucent.Views.NoteImportDialog).GetMethod("Primary_Click", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(dialog, [dialog, new RoutedEventArgs()]);
             clock.Restart();
             while (vm.Notes.Count == 0 && clock.ElapsedMilliseconds < 10000) Pump(50);
             Pump(600);
@@ -310,6 +316,39 @@ internal static partial class Program
             Require(vm.Notes.Count == 8, $"The dialog imported {vm.Notes.Count} notes.");
             Console.WriteLine("PASS the import dialog previews, imports and reports");
             dialog.Close(); Pump(300);
+            var filesDialog = new Scriblucent.Views.NoteImportDialog(vm) { Owner = dashboard }; filesDialog.Show(); Pump(200);
+            var textFile = Path.Combine(root, "extra.txt"); File.WriteAllText(textFile, "File import text");
+            typeof(Scriblucent.Views.NoteImportDialog).GetField("_files", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(filesDialog, new[] { textFile });
+            typeof(Scriblucent.Views.NoteImportDialog).GetMethod("Primary_Click", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(filesDialog, [filesDialog, new RoutedEventArgs()]);
+            clock.Restart(); while (vm.Notes.Count < 9 && clock.ElapsedMilliseconds < 10000) Pump(50);
+            Require(vm.Notes.Count == 9, "File mode did not import its selected files.");
+            CaptureScreen(filesDialog, "import-files-done-" + theme + ".png"); filesDialog.Close(); Pump(100);
+            var editor = new Scriblucent.NoteEditorWindow(); editor.LoadFromDocument(new NoteDocument { Title = "Custom table" }); editor.Show();
+            clock.Restart(); while (!editor.WebEditorDocumentReady && clock.ElapsedMilliseconds < 15000) Pump(50);
+            Require(editor.WebEditorDocumentReady, "Custom table editor did not open.");
+            var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+            timer.Tick += (_, _) => {
+                timer.Stop(); var size = Application.Current.Windows.OfType<Scriblucent.Views.InsertTableDialog>().Single();
+                Require(!((Scriblucent.Controls.InlineValidationPresenter)size.FindName("ValidationText")).IsError, "Default sizes triggered an opening error.");
+                var help = (Button)size.FindName("HelpButton");
+                help.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Pump(100);
+                var helpPopup = (System.Windows.Controls.Primitives.Popup)typeof(Scriblucent.Views.InsertTableDialog).GetField("_help", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(size)!;
+                Require(helpPopup.IsOpen, "Size help did not open.");
+                help.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Require(!helpPopup.IsOpen, "Size help did not toggle closed.");
+                ((TextBox)size.FindName("RowsBox")).Text = "100"; ((TextBox)size.FindName("ColumnsBox")).Text = "20";
+                Pump(200); CaptureScreen(size, "custom-table-" + theme + ".png");
+                ((Button)size.FindName("ConfirmButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            };
+            timer.Start(); var watch = Stopwatch.StartNew();
+            typeof(Scriblucent.NoteEditorWindow).GetMethod("CustomTableSize_Click", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(editor, [editor, new RoutedEventArgs()]);
+            Pump(500); Require(editor.FlushWebEditor(), "Custom table did not flush.");
+            var content = System.Text.Json.Nodes.JsonNode.Parse(editor.WebEditor!.Mirror!.Content)!["content"]!.AsArray();
+            var table = content.First(node => node?["type"]?.ToString() == "table")!;
+            Require(table["content"]!.AsArray().Count == 100 && table["content"]![0]!["content"]!.AsArray().Count == 20, "Custom dimensions were changed.");
+            Console.WriteLine("PASS file mode and maximum custom table insert; dialog plus insertion " + watch.ElapsedMilliseconds + " ms");
+            editor.DisposeHostedEditor(); WindowContentEnterHelper.AllowImmediateClose(editor); editor.Close();
+
         }
         finally
         {

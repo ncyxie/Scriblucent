@@ -11,6 +11,17 @@ namespace Scriblucent;
 public partial class NoteEditorWindow
 {
     private bool? _tableToolsContext;
+    private void CustomTableSize_Click(object sender, RoutedEventArgs e)
+    {
+        TableSizePickerPopup.IsOpen = false;
+        var surface = _webEditor;
+        var generation = surface?.DocumentGeneration;
+        var dialog = new Views.InsertTableDialog(TableSizePickerGrid.Rows, TableSizePickerGrid.Columns) { Owner = GetDialogOwnerWindow() };
+        if (dialog.ShowDialog() == true && !_isDisposed && ReferenceEquals(surface, _webEditor)
+            && surface is { IsReady: true } && surface.DocumentGeneration == generation)
+            InsertTableOfSize(dialog.Rows, dialog.Columns);
+        else InsertTableButton.Focus();
+    }
     private void UpdateTableToolsState()
     {
         var inside = WebStateFlag("inTable");

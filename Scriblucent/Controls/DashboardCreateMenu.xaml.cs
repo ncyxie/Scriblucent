@@ -18,31 +18,24 @@ public partial class DashboardCreateMenu : UserControl
         new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, OpenChanged));
     public static readonly DependencyProperty CreateLabelProperty = DependencyProperty.Register(nameof(CreateLabel), typeof(string), typeof(DashboardCreateMenu), new PropertyMetadata(""));
     public static readonly DependencyProperty ImportLabelProperty = DependencyProperty.Register(nameof(ImportLabel), typeof(string), typeof(DashboardCreateMenu), new PropertyMetadata(""));
-    public static readonly DependencyProperty SourceImportLabelProperty = DependencyProperty.Register(nameof(SourceImportLabel), typeof(string), typeof(DashboardCreateMenu),
-        new PropertyMetadata("", (target, _) => ((DashboardCreateMenu)target).UpdateSourceImportRow()));
     public static readonly DependencyProperty CreateIconProperty = DependencyProperty.Register(nameof(CreateIcon), typeof(AppIconKind), typeof(DashboardCreateMenu), new PropertyMetadata(AppIconKind.Plus));
     public static readonly DependencyProperty QuickAddLabelProperty = DependencyProperty.Register(nameof(QuickAddLabel), typeof(string), typeof(DashboardCreateMenu), new PropertyMetadata(""));
     public static readonly DependencyProperty QuickAddCommandProperty = DependencyProperty.Register(nameof(QuickAddCommand), typeof(ICommand), typeof(DashboardCreateMenu));
     public static readonly RoutedEvent CreateRequestedEvent = EventManager.RegisterRoutedEvent(nameof(CreateRequested), RoutingStrategy.Bubble, typeof(RoutedEventHandler), typeof(DashboardCreateMenu));
     public static readonly RoutedEvent ImportRequestedEvent = EventManager.RegisterRoutedEvent(nameof(ImportRequested), RoutingStrategy.Bubble, typeof(RoutedEventHandler), typeof(DashboardCreateMenu));
-    public static readonly RoutedEvent SourceImportRequestedEvent = EventManager.RegisterRoutedEvent(nameof(SourceImportRequested), RoutingStrategy.Bubble, typeof(RoutedEventHandler), typeof(DashboardCreateMenu));
     public bool IsOpen { get => (bool)GetValue(IsOpenProperty); set => SetValue(IsOpenProperty, value); }
     public string CreateLabel { get => (string)GetValue(CreateLabelProperty); set => SetValue(CreateLabelProperty, value); }
     public string ImportLabel { get => (string)GetValue(ImportLabelProperty); set => SetValue(ImportLabelProperty, value); }
-    /// <summary>A second import action (a vault from another app); its row shows only when this is set.</summary>
-    public string SourceImportLabel { get => (string)GetValue(SourceImportLabelProperty); set => SetValue(SourceImportLabelProperty, value); }
     public AppIconKind CreateIcon { get => (AppIconKind)GetValue(CreateIconProperty); set => SetValue(CreateIconProperty, value); }
     public string QuickAddLabel { get => (string)GetValue(QuickAddLabelProperty); set => SetValue(QuickAddLabelProperty, value); }
     public ICommand? QuickAddCommand { get => (ICommand?)GetValue(QuickAddCommandProperty); set => SetValue(QuickAddCommandProperty, value); }
     public event RoutedEventHandler CreateRequested { add => AddHandler(CreateRequestedEvent, value); remove => RemoveHandler(CreateRequestedEvent, value); }
     public event RoutedEventHandler ImportRequested { add => AddHandler(ImportRequestedEvent, value); remove => RemoveHandler(ImportRequestedEvent, value); }
-    public event RoutedEventHandler SourceImportRequested { add => AddHandler(SourceImportRequestedEvent, value); remove => RemoveHandler(SourceImportRequestedEvent, value); }
     private Window? _observedWindow;
     private DispatcherOperation? _focusOperation;
     private bool _snap, _keyboardToggle;
     internal Button CreateButton => CreateAction;
     internal Button ImportButton => ImportAction;
-    internal Button SourceImportButton => SourceImportAction;
     internal Button QuickAddButton => QuickAddAction;
     internal Button LauncherButton => ToggleAction;
 
@@ -98,25 +91,11 @@ public partial class DashboardCreateMenu : UserControl
         CloseImmediately();
         RaiseEvent(new RoutedEventArgs(ImportRequestedEvent, this));
     }
-    private void SourceImportAction_Click(object sender, RoutedEventArgs e)
-    {
-        CloseImmediately();
-        RaiseEvent(new RoutedEventArgs(SourceImportRequestedEvent, this));
-    }
-
-    private void UpdateSourceImportRow()
-    {
-        if (SourceImportRow is not null)
-            SourceImportRow.Visibility = string.IsNullOrEmpty(SourceImportLabel) ? Visibility.Collapsed : Visibility.Visible;
-    }
-
     /// <summary>The rows from the launcher upward, as they show.</summary>
-    private Grid[] Rows => string.IsNullOrEmpty(SourceImportLabel)
-        ? [CreateRow, QuickAddRow, ImportRow] : [CreateRow, QuickAddRow, ImportRow, SourceImportRow];
+    private Grid[] Rows => [CreateRow, QuickAddRow, ImportRow];
 
     /// <summary>The actions from the top of the menu down.</summary>
-    private Button[] Actions => string.IsNullOrEmpty(SourceImportLabel)
-        ? [ImportAction, QuickAddAction, CreateAction] : [SourceImportAction, ImportAction, QuickAddAction, CreateAction];
+    private Button[] Actions => [ImportAction, QuickAddAction, CreateAction];
 
     private void Present(bool animate)
     {

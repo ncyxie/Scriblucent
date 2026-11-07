@@ -217,3 +217,23 @@ describe('web tables', () => {
     expect(resizedWidths([20, 20], 1, 50, 700)).toEqual([20, 20]);
   });
 });
+
+ describe('custom table sizes', () => {
+  it('creates the requested size beyond the quick grid, and undoes in one step', () => {
+    const editor = makeEditor(doc(p(t('Keep'))));
+    expect(tableCommand(editor, 'insert', { rows: 12, columns: 9 })).toBe(true);
+    expect(tableState(editor.state)).toMatchObject({ rows: 12, columns: 9 });
+    editor.commands.undo(); expect(editor.state.doc.childCount).toBe(1);
+    editor.commands.redo(); expect(tableState(editor.state)?.rows).toBe(12); editor.destroy();
+  });
+  it.each([[0, 3], [101, 3], [3, 21], [1.5, 3], [NaN, 3], [Infinity, 3], [3, -1]])('rejects invalid dimensions %s ? %s without editing', (rows, columns) => {
+    const editor = makeEditor(doc(p(t('Keep')))), before = editor.getJSON();
+    expect(tableCommand(editor, 'insert', { rows, columns })).toBe(false);
+    expect(editor.getJSON()).toEqual(before); editor.destroy();
+  });
+  it('supports the maximum creation size', () => {
+    const editor = makeEditor(doc(p()));
+    expect(tableCommand(editor, 'insert', { rows: 100, columns: 20 })).toBe(true);
+    expect(tableState(editor.state)).toMatchObject({ rows: 100, columns: 20 }); editor.destroy();
+  });
+});
