@@ -136,31 +136,45 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
     private void ShowLive()
     {
         UpdateViewVisibility();
+        // A picture taken since, for another entrance, close or dialog, stays.
+        AfterTwoFrames(() => { if (!_frozen && !_enteringAsPicture) RemoveStill(); });
+    }
+
+    /// <summary>Runs <paramref name="action"/> once WPF has drawn two more frames, so whatever it
+    /// drew before is on the screen.</summary>
+    private Task AfterTwoFrames(Action action)
+    {
+        var done = new TaskCompletionSource();
         var frames = 0;
         void Frame(object? sender, EventArgs e)
         {
             if (++frames < 2 && !_disposed) return;
             CompositionTarget.Rendering -= Frame;
-            // A picture taken since, for another entrance, close or dialog, stays.
-            if (!_frozen && !_enteringAsPicture) RemoveStill();
+            action();
+            done.TrySetResult();
         }
         CompositionTarget.Rendering += Frame;
+        return done.Task;
     }
 
     Task IWindowMotionParticipant.FreezeAsync()
     {
         if (_disposed || _failed || _frozen || _view.Handle == IntPtr.Zero || !_view.IsVisible && !_enteringAsPicture) return Task.CompletedTask;
         _frozen = true;
+        // During the entrance its picture already stands in.
+        if (_enteringAsPicture) return Task.CompletedTask;
         // Windows draws the view's current content (about 12 ms); asking the browser takes 45-60 ms,
-        // which would hold the close or dialog back. During the entrance its picture stays.
-        if (!_enteringAsPicture)
+        // which would hold the close or dialog back.
+        RemoveStill();
+        if (WindowPicture.Take(_view.Handle) is not { } picture)
         {
-            RemoveStill();
-            if (WindowPicture.Take(_view.Handle) is { } picture) ShowStill(picture);
+            // Without a picture the area shows the note's background, still better than a hard rectangle.
+            UpdateViewVisibility();
+            return Task.CompletedTask;
         }
-        // Without a picture the area shows the note's background, still better than a hard rectangle.
-        UpdateViewVisibility();
-        return Task.CompletedTask;
+        // The view gives way once its picture is drawn beneath it, never leaving the area empty for a frame.
+        ShowStill(picture);
+        return AfterTwoFrames(() => { if (_frozen) UpdateViewVisibility(); });
     }
 
     void IWindowMotionParticipant.Thaw()

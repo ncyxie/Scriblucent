@@ -258,12 +258,14 @@ internal static partial class Program
                     // A dialog over the note: the editor shows, blurred, behind its dim layer.
                     var scale = PresentationSource.FromVisual(opened)!.CompositionTarget!.TransformToDevice;
                     var bounds = new Rect(opened.Left * scale.M11, opened.Top * scale.M22, opened.ActualWidth * scale.M11, opened.ActualHeight * scale.M22);
-                    var closing = new List<(long At, byte[] Pixels)>();
-                    var camera = new Thread(() =>
+                    List<(long At, byte[] Pixels)> opening = [], closing = [];
+                    Thread Camera(List<(long At, byte[] Pixels)> film, int ms) => new(() =>
                     {
                         var clock = Stopwatch.StartNew();
-                        while (clock.ElapsedMilliseconds < 700) { closing.Add((clock.ElapsedMilliseconds, NoteMotionNative.Strip())); Thread.Sleep(1); }
+                        while (clock.ElapsedMilliseconds < ms) { film.Add((clock.ElapsedMilliseconds, NoteMotionNative.Strip())); Thread.Sleep(1); }
                     }) { IsBackground = true };
+                    var camera = Camera(closing, 700);
+                    var openingCamera = Camera(opening, 800);
                     var shot = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) };
                     shot.Tick += (_, _) =>
                     {
@@ -274,16 +276,20 @@ internal static partial class Program
                             ((Button)dialog.FindName("PrimaryButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                     };
                     shot.Start();
+                    openingCamera.Start();
                     ModernDialog.ShowInfo(opened, "Probe dialog", "The note shows, blurred, behind this dialog.");
                     // The live editor returns in place of its picture, with no empty frame between.
                     foreach (var at in Enumerable.Range(1, 15).Select(i => i * 20)) { Pump(20); NoteMotionNative.Capture(bounds, Path.Combine(_output, $"dialog-closed-{at:000}ms.png")); }
-                    camera.Join();
-                    byte[]? shown = null;
-                    foreach (var (at, pixels) in closing)
+                    camera.Join(); openingCamera.Join();
+                    foreach (var (film, name) in new[] { (opening, "open"), (closing, "close") })
                     {
-                        if (shown is not null && pixels.AsSpan().SequenceEqual(shown)) continue;
-                        shown = pixels;
-                        NoteMotionNative.SaveStrip(pixels, Path.Combine(_output, $"strip-dialog-{at:0000}ms.png"));
+                        byte[]? shown = null;
+                        foreach (var (at, pixels) in film)
+                        {
+                            if (shown is not null && pixels.AsSpan().SequenceEqual(shown)) continue;
+                            shown = pixels;
+                            NoteMotionNative.SaveStrip(pixels, Path.Combine(_output, $"strip-dialog-{name}-{at:0000}ms.png"));
+                        }
                     }
                     var frozen = typeof(Scriblucent.Controls.WebEditorSurface).GetField("_frozen", BindingFlags.NonPublic | BindingFlags.Instance)!;
                     static Scriblucent.Controls.WebEditorSurface? Surface(DependencyObject node)
@@ -303,8 +309,95 @@ internal static partial class Program
     }
 }
 
+internal static partial class Program
+{
+    /// <summary>Dialogs opening over a note, filmed every few milliseconds through the note's middle,
+    /// with the owner's own settings and theme: the note dims and blurs without a dark flash.</summary>
+    private static void ProbeNoteDialogFilm()
+    {
+        var store = Path.Combine(_output, "store"); Directory.CreateDirectory(store);
+        var source = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Scriblucent");
+        var settings = System.Text.Json.JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(Path.Combine(source, "settings.json")))!;
+        settings.EnableAutoSave = false; settings.EnableAiFeatures = false;
+        AppSettingsService.SettingsDirectoryOverride = store;
+        typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, settings);
+        var light = Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 1) is int value && value != 0;
+        var theme = settings.Theme == "System" ? light ? "Light" : "Dark" : settings.Theme;
+        ThemeManager.SetTheme(theme); LoadNativeControlResources(theme);
+        var window = new MainWindow(settings) { Width = 1400, Height = 950, ShowInTaskbar = false };
+        _app.MainWindow = window;
+        var vm = (MainViewModel)window.DataContext; vm.PersistenceDirectoryOverride = store;
+        try
+        {
+            window.Show(); window.Activate();
+            WaitLoading(() => vm.IsActiveDashboardReady, 15000);
+            Pump(2000);
+            var body = string.Join(Environment.NewLine, Enumerable.Range(0, 60).Select(i => $"Paragraph {i}: an ordinary line of note text, long enough to wrap across the editor at its usual width."));
+            window.OpenNoteEditor(vm.AddNoteFromDocument(new NoteDocument { Title = "Dialog film", Content = body }));
+            Pump(2500);
+            var opened = window.EditorWorkspace.Window!;
+            NoteMotionNative.BringToForeground(opened); Pump(400);
+            var picture = new System.Windows.Media.Imaging.RenderTargetBitmap(320, 200, 96, 96, PixelFormats.Pbgra32);
+            var drawing = new DrawingVisual(); using (var dc = drawing.RenderOpen()) dc.DrawRectangle(Brushes.SteelBlue, null, new Rect(0, 0, 320, 200));
+            picture.Render(drawing);
+            var png = new System.Windows.Media.Imaging.PngBitmapEncoder(); png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(picture));
+            using var pngBytes = new MemoryStream(); png.Save(pngBytes);
+            var dialogs = new (string Name, Action Show, Action Close)[]
+            {
+                ("message", () => ModernDialog.ShowInfo(opened, "Probe dialog", "The note shows, blurred, behind this dialog."),
+                    () => { if (_app.Windows.OfType<Scriblucent.Views.ModernMessageDialog>().FirstOrDefault(w => w.IsVisible) is { } d)
+                        ((Button)d.FindName("PrimaryButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); }),
+                ("sketch", () => new Scriblucent.Views.SketchDialog(pngBytes.ToArray()) { Owner = opened }.ShowDialog(),
+                    () => _app.Windows.OfType<Scriblucent.Views.SketchDialog>().FirstOrDefault()?.Close()),
+                ("save", () => new Microsoft.Win32.SaveFileDialog { FileName = "probe.txt" }.ShowDialog(opened),
+                    NoteMotionNative.CloseNativeDialog),
+            };
+            foreach (var (name, show, close) in dialogs)
+            {
+                var film = new List<(long At, byte[] Pixels)>();
+                var camera = new Thread(() =>
+                {
+                    var clock = Stopwatch.StartNew();
+                    while (clock.ElapsedMilliseconds < 900) { film.Add((clock.ElapsedMilliseconds, NoteMotionNative.Strip())); Thread.Sleep(1); }
+                }) { IsBackground = true };
+                var closer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1100) };
+                closer.Tick += (_, _) => { closer.Stop(); close(); };
+                closer.Start(); camera.Start();
+                show();
+                camera.Join(); Pump(800);
+                byte[]? shown = null;
+                foreach (var (at, pixels) in film)
+                {
+                    if (shown is not null && pixels.AsSpan().SequenceEqual(shown)) continue;
+                    shown = pixels;
+                    NoteMotionNative.SaveStrip(pixels, Path.Combine(_output, $"strip-{name}-{at:0000}ms.png"));
+                }
+                Console.WriteLine($"{name}: {film.Count} frames filmed");
+            }
+            opened.Close(); RespondToWorkspaceDialogs(ModernDialogResult.Primary, ModernDialogResult.Primary); Pump(800);
+        }
+        finally { CloseLoadingWindow(window); }
+    }
+}
+
 internal static class NoteMotionNative
 {
+    private delegate bool EnumWindowsProc(IntPtr window, IntPtr parameter);
+    [DllImport("user32.dll")] private static extern bool EnumThreadWindows(uint thread, EnumWindowsProc callback, IntPtr parameter);
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern int GetClassName(IntPtr window, System.Text.StringBuilder name, int size);
+    [DllImport("user32.dll")] private static extern bool PostMessage(IntPtr window, uint message, IntPtr wParam, IntPtr lParam);
+
+    /// <summary>Closes this thread's open Windows common dialog, as its Cancel would.</summary>
+    internal static void CloseNativeDialog()
+    {
+        EnumThreadWindows(GetCurrentThreadId(), (window, _) =>
+        {
+            var name = new System.Text.StringBuilder(64); GetClassName(window, name, name.Capacity);
+            if (name.ToString() == "#32770") PostMessage(window, 0x0010, IntPtr.Zero, IntPtr.Zero);
+            return true;
+        }, IntPtr.Zero);
+    }
+
     [StructLayout(LayoutKind.Sequential)] internal struct Rect32 { public int Left, Top, Right, Bottom; }
     [DllImport("user32.dll")] internal static extern bool GetWindowRect(IntPtr window, out Rect32 rect);
     [DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
