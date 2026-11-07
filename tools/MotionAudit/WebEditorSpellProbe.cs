@@ -107,6 +107,29 @@ internal static partial class Program
             window.Topmost = false;
             pass("squiggles under exactly the misspelled words");
 
+            bool UnderlinesMatch() => Js("""
+                (() => {
+                  const text = document.querySelector('.note-surface p').firstChild;
+                  const expected = ['mispeled','wrod','nnote'].flatMap(word => {
+                    const start=text.textContent.indexOf(word), range=document.createRange();
+                    range.setStart(text,start);range.setEnd(text,start+word.length);
+                    return Array.from(range.getClientRects()).filter(r=>r.width>0);
+                  });
+                  const pieces=Array.from(document.querySelectorAll('.spell-block > div')).map(e=>e.getBoundingClientRect());
+                  return expected.length===pieces.length && expected.every(r=>pieces.some(p=>Math.abs(p.left-r.left)<1 && Math.abs(p.top-(r.bottom-3))<1 && Math.abs(p.width-r.width)<1));
+                })()
+                """) == "true";
+            Pump(250); Require(UnderlinesMatch(), "Initial underline geometry does not match the words.");
+            Js("document.getElementById('editor').style.width='200px'"); Pump(350);
+            Require(UnderlinesMatch(), "Underlines stayed at old positions after a host-only width change.");
+            Js("document.getElementById('editor').style.width=''"); Pump(350);
+            Require(UnderlinesMatch(), "Underlines stayed at old positions after releasing a frozen width.");
+            var originalWidth = window.Width; window.MinWidth = 0; window.Width = 600; Pump(350);
+            Require(UnderlinesMatch(), "Underlines stayed at old positions after resizing the window.");
+            window.Width = originalWidth; Pump(350);
+            Require(UnderlinesMatch(), "Underlines did not recover after expanding the window.");
+            pass("underline geometry follows host width, frozen-width release, window shrink and expansion");
+
             var spelling = RightClick("wrod");
             Require(spelling.Items.OfType<MenuItem>().First().Header as string == "word", "The first suggestion for 'wrod' is not 'word'.");
             Choose(spelling, "word");

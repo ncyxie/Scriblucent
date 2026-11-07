@@ -173,6 +173,8 @@ class SquiggleLayer {
   private drawing = false;
   private queued = false;
   private range: { from: number; to: number } | null = null;
+  private layoutFrame = 0;
+  private settleFrame = 0;
 
   constructor(private readonly editor: Editor) {
     this.layer = document.createElement('div');
@@ -181,7 +183,25 @@ class SquiggleLayer {
     editor.view.dom.parentElement?.appendChild(this.layer);
   }
 
-  destroy() { this.layer.remove(); }
+  destroy() {
+    cancelAnimationFrame(this.layoutFrame);
+    cancelAnimationFrame(this.settleFrame);
+    this.layer.remove();
+  }
+
+  /** Discard old geometry now; measure after responsive tables and width transitions settle. */
+  invalidateLayout() {
+    if (this.layoutFrame || this.settleFrame || !enabled) return;
+    this.layer.replaceChildren();
+    this.drawn.clear(); this.queue = []; this.range = null;
+    this.layoutFrame = requestAnimationFrame(() => {
+      this.layoutFrame = 0;
+      this.settleFrame = requestAnimationFrame(() => {
+        this.settleFrame = 0;
+        if (!this.editor.isDestroyed) this.rebuild();
+      });
+    });
+  }
 
   /** Everything again (a reset, or the text moved: font, size, zoom, width). */
   rebuild() {
@@ -205,6 +225,7 @@ class SquiggleLayer {
 
   /** Keeps the paragraphs near the viewport drawn: the rest go, the missing ones are queued. */
   ensure() {
+    if (this.layoutFrame || this.settleFrame) return;
     if (!enabled || this.editor.isDestroyed) {
       if (this.drawn.size) { this.layer.replaceChildren(); this.drawn.clear(); }
       this.queue = [];
@@ -377,7 +398,7 @@ export const NoteSpelling = Extension.create({
         scheduleSpelling(editor);
       }, ScrollSettleMs);
     };
-    const onResize = () => layers.get(editor)?.rebuild();
+    const onResize = () => layers.get(editor)?.invalidateLayout();
     return [
       new Plugin({
         view: () => {
@@ -385,10 +406,24 @@ export const NoteSpelling = Extension.create({
           layers.set(editor, layer);
           window.addEventListener('scroll', onScroll, { passive: true, capture: true });
           window.addEventListener('resize', onResize);
+          // A host width can change without a window resize (including freezeWidth release).
+          // Ignore height-only changes: typing must keep the incremental drawing path.
+          const widths = new WeakMap<Element, number>();
+          const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(entries => {
+            for (const entry of entries) {
+              const previous = widths.get(entry.target);
+              widths.set(entry.target, entry.contentRect.width);
+              if (previous !== undefined && Math.abs(previous - entry.contentRect.width) > 0.1) onResize();
+            }
+          });
+          observer?.observe(editor.view.dom);
+          if (editor.view.dom.parentElement) observer?.observe(editor.view.dom.parentElement);
           return {
             update: (view, previous) => { if (view.state.doc !== previous.doc) layer.changed(); },
             destroy: () => {
               layer.destroy();
+              observer?.disconnect();
+              clearTimeout(settle);
               window.removeEventListener('scroll', onScroll, { capture: true });
               window.removeEventListener('resize', onResize);
             },
@@ -404,5 +439,5 @@ export const NoteSpelling = Extension.create({
 
 /** The note's font, size, zoom or wrap changed: squiggles are drawn again where the text is now. */
 export function relayoutSpelling(editor: Editor) {
-  requestAnimationFrame(() => layers.get(editor)?.rebuild());
+  layers.get(editor)?.invalidateLayout();
 }
