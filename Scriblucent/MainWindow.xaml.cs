@@ -982,7 +982,7 @@ namespace Scriblucent
                     _sidebarSlideCards = engine.CacheCardsOnScreen();
                 }
                 // The dashboard narrows by as much as the sidebar widens.
-                var delta = SidebarColumnElement.Width.Value - width;
+                var delta = (SidebarColumnElement?.Width.Value ?? width) - width;
                 if (_sidebarSlideGrids.Any(grid => DashboardMotionEngine.ChangesRows(grid, delta)))
                 {
                     PrepareMutation(scope);
