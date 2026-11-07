@@ -115,7 +115,7 @@ internal static partial class Program
                         && l.BoundingBox.Bottom < letter.BoundingBox.Top - .5 && l.BoundingBox.Top > letter.BoundingBox.Bottom + .5), mode + ": text overlaps a picture caption.");
         }
         checks.Add("PASS picture/caption groups at page boundaries in all wrap modes"); Console.WriteLine(checks[^1]);
-        JsonObject Cell(string text, int span = 1) => new() { ["type"] = "tableCell", ["attrs"] = new JsonObject { ["colspan"] = span }, ["content"] = new JsonArray(P(text)) };
+        JsonObject Cell(string text, int span = 1) => new() { ["type"] = "tableCell", ["attrs"] = new JsonObject { ["colspan"] = span, ["colwidth"] = new JsonArray(Enumerable.Range(0, span).Select(_ => (JsonNode)JsonValue.Create(1200)!).ToArray()) }, ["content"] = new JsonArray(P(text)) };
         var table = new JsonObject
         {
             ["type"] = "table",
@@ -137,7 +137,7 @@ internal static partial class Program
         foreach (var (name, doc) in cases)
         {
             var note = new NoteDocument { Title = "NO_PRINT_HEADER", ContentFormat = ScribDoc.Format, Content = ScribDoc.Serialize(doc), Images = ScribDocImages.Attachments(doc, WebEditorHost.MediaDirectory) };
-            using var snapshot = new NoteOutputSnapshot(note, new JsonObject(), WebEditorHost.MediaDirectory);
+            using var snapshot = new NoteOutputSnapshot(note, new JsonObject { ["wordWrap"] = name != "tables" }, WebEditorHost.MediaDirectory);
             var clock = System.Diagnostics.Stopwatch.StartNew();
             using var output = Wait(NoteOutput.PrepareAsync(snapshot, page, false, CancellationToken.None));
             var path = Path.Combine(_output, name + ".pdf"); Wait(output.SavePdfAsync(path, page, CancellationToken.None));
@@ -150,6 +150,7 @@ internal static partial class Program
             Require(!text.Contains("NO_PRINT_HEADER"), "Ordinary print projection included a PDF title header.");
             if (name == "tables")
             {
+                Require(Wait(output.Surface.Core!.ExecuteScriptAsync("Array.from(document.querySelectorAll('table')).every(t=>t.getBoundingClientRect().right<=document.body.clientWidth+1)")) == "true", "Unwrapped oversized tables did not fit the printed page.");
                 Require(text.Contains("MERGED_CELL") && text.Contains("TABLE_END"), "PDF lost merged/nested table content.");
                 Require(text.Contains("\u0104\u010d\u0119\u0117\u012f\u0161\u0173\u016b\u017e") && text.Contains("\u03a9") && text.Contains("\u6f22\u5b57"), "PDF lost Unicode text.");
                 var rtf = Wait(PortableRichText.CreateAsync(doc, note, WebEditorHost.MediaDirectory));

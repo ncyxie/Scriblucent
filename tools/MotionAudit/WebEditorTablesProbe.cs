@@ -98,11 +98,14 @@ internal static partial class Program
             Pass("viewport shrink/grow restores preferred widths without an edit");
             surface.Post(new JsonObject { ["type"] = "options", ["options"] = new JsonObject { ["wordWrap"] = false } });
             window.Width = 670; Pump(250);
-            Require(Js("document.querySelector('table').getBoundingClientRect().right <= innerWidth - 8") == "true", "Tables exceed the viewport with word wrap disabled.");
+            Require(Js("document.querySelector('table').getBoundingClientRect().width > innerWidth && document.getElementById('editor').scrollWidth > document.getElementById('editor').clientWidth") == "true", "Unwrapped tables should retain their preferred width and scroll horizontally.");
+            Js("scriblucent.editor().commands.insertContent('W'.repeat(180))"); Pump(180);
+            Require(Js("(() => {const c=document.querySelector('td,th'),r=document.createRange();r.selectNodeContents(c.querySelector('p'));return Array.from(r.getClientRects()).every(x=>x.right<=c.getBoundingClientRect().right+1 && x.left>=c.getBoundingClientRect().left-1);})()") == "true", "Unwrapped cell text escaped the table.");
+            surface.Command("undo"); Pump(120);
             surface.Post(new JsonObject { ["type"] = "options", ["options"] = new JsonObject { ["wordWrap"] = true } });
             window.Width = 1100; Pump(180);
             Require(Doc().ToJsonString() == baseline, "Word wrap changed saved table widths.");
-            Pass("tables fit the viewport with word wrap both on and off");
+            Pass("tables fit with wrapping and retain their widths with horizontal scrolling without wrapping");
 
             ClickMenu("TableDuplicateRow");
             Require(FirstTable()["content"]!.AsArray().Count == 3, "Native duplicate menu did not add a row.");

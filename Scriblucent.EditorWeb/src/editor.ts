@@ -21,7 +21,7 @@ import { anchorLegacyPictures, freshImageSlice, imageCommand, imageState, onImag
 import { pictureLayout, refreshPictures } from './pictureView';
 import { refreshImageWrap } from './imageWrap';
 import { ImageSlot, clipboardText, countDocument } from './text';
-import { clearCellSelection, pasteGrid, tableClipboard, tableCommand, targetTableContext, toggleTableBold } from './tables';
+import { refreshTables, tableResizeCursor, clearCellSelection, pasteGrid, tableClipboard, tableCommand, targetTableContext, toggleTableBold } from './tables';
 import { prepareOutput, type OutputPage } from './output';
 import { selectionFragment, fragmentSlice, parseClipboardHtml } from './clipboard';
 import { loadDocument } from './documentLoad';
@@ -213,9 +213,11 @@ function applyOptions(options: EditorOptions) {
   document.body.classList.toggle('no-wrap', noteOptions.wordWrap === false);
   document.body.classList.toggle('reduced-motion', noteOptions.reducedMotion === true);
   document.body.classList.toggle('no-pointer-light', !noteOptions.pointerLight);
+  root.setProperty('--table-resize-cursor', tableResizeCursor(root.getPropertyValue('--rim-body') || '#435cec', root.getPropertyValue('--background') || '#ffffff'));
   scrollbars.refresh();
   if (editor && !loading) {
     refreshPictures(editor);
+    refreshTables(editor);
     scheduleCounts();
     refreshListLayout();
     if (noteOptions.spellCheck !== spelling) resetSpelling(editor, noteOptions.spellCheck);

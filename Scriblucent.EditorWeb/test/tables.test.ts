@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CellSelection, TableMap } from '@tiptap/pm/tables';
 import { TextSelection } from '@tiptap/pm/state';
 import type { Editor, JSONContent } from '@tiptap/core';
-import { activeTable, clearCellSelection, columnWidths, effectiveBold, insertTable, pasteGrid, resizedWidths, tableClipboard, tableCommand, tableState, targetTableContext, validateTables } from '../src/tables';
+import { activeTable, clearCellSelection, columnWidths, effectiveBold, insertTable, pasteGrid, resizedWidths, tableResizeCursor, tableClipboard, tableCommand, tableState, targetTableContext, validateTables } from '../src/tables';
 import { validatedDocument } from '../src/documentValidation';
 import type { TableAction } from '../src/protocol';
 import { doc, makeEditor, p, press, t } from './helpers';
@@ -236,4 +236,15 @@ describe('web tables', () => {
     expect(tableCommand(editor, 'insert', { rows: 100, columns: 20 })).toBe(true);
     expect(tableState(editor.state)).toMatchObject({ rows: 100, columns: 20 }); editor.destroy();
   });
+});
+
+it('unwrapped outer-edge resizing can grow beyond the viewport', () => {
+  expect(resizedWidths([200, 100], 2, 1000, Infinity)).toEqual([200 * 1300 / 300, 100 * 1300 / 300]);
+  expect(resizedWidths([200, 100], 2, 1000, 600)).toEqual([400, 200]);
+});
+it('resize cursors carry the supplied palette with a contrasting outline', () => {
+  const light = tableResizeCursor('#435cec', '#ffffff'), dark = tableResizeCursor('#99aaff', '#292929');
+  expect(decodeURIComponent(light)).toContain('stroke="#435cec"');
+  expect(decodeURIComponent(light)).toContain('stroke="#ffffff"');
+  expect(dark).not.toBe(light); expect(light).toContain('16 16, col-resize');
 });

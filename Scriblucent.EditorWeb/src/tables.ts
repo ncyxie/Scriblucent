@@ -12,6 +12,17 @@ import type { TableAction } from './protocol';
 export const DefaultColumnWidth = 160;
 export const MinimumColumnWidth = 40;
 
+/** Use the editor palette rather than the Windows cursor theme on a different surface. */
+export function tableResizeCursor(foreground: string, background: string): string {
+  const path = 'M3 16h26M3 16l5-5M3 16l5 5M29 16l-5-5M29 16l-5 5M13 9v14M19 9v14';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="${path}" stroke="${background}" stroke-width="4"/><path d="${path}" stroke="${foreground}" stroke-width="2"/></g></svg>`;
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}") 16 16, col-resize`;
+}
+
+export function refreshTables(editor: Editor): void {
+  editor.view.dom.querySelectorAll('.tableWrapper').forEach(element => views.get(element)?.layout());
+}
+
 interface TableRef { table: PMNode; pos: number; start: number; map: TableMap; row: number; column: number; cell: number }
 
 /** The nearest table, including when a cell range rather than text is selected. */
@@ -269,7 +280,9 @@ export function tableCommand(editor: Editor, name: TableAction, args: Record<str
   if (name === 'deleteTable') return deleteTable(editor);
   if (name === 'fit' || name === 'distribute') {
     const dom = editor.view.nodeDOM(ref.pos) as HTMLElement | null;
-    const available = Math.max(1, (dom?.clientWidth || widths.reduce((a, b) => a + b, 0)) - table.attrs.cellSpacing * (widths.length + 1));
+    const style = getComputedStyle(editor.view.dom);
+    const viewport = (editor.view.dom.parentElement?.clientWidth ?? 0) / (noteOptions.zoom || 1) - parseFloat(style.paddingLeft || '0') - parseFloat(style.paddingRight || '0');
+    const available = Math.max(1, (viewport || dom?.clientWidth || widths.reduce((a, b) => a + b, 0)) - table.attrs.cellSpacing * (widths.length + 1));
     const total = widths.reduce((a, b) => a + b, 0);
     return setWidths(editor, ref, name === 'fit' ? widths.map(w => w * available / total) : widths.map(() => total / widths.length));
   }
@@ -434,7 +447,8 @@ class ResponsiveTableView implements NodeView {
   layout() {
     const widths = this.preview ?? columnWidths(this.node), total = widths.reduce((a, b) => a + b, 0);
     const spacing = this.node.attrs.cellSpacing, gaps = spacing * (widths.length + 1);
-    const factor = this.dom.clientWidth > 0 ? Math.min(1, Math.max(1, this.dom.clientWidth - gaps) / total) : 1;
+    const fit = noteOptions.wordWrap !== false || document.body.classList.contains('output-mode');
+    const factor = fit && this.dom.clientWidth > 0 ? Math.min(1, Math.max(1, this.dom.clientWidth - gaps) / total) : 1;
     while (this.colgroup.children.length > widths.length) this.colgroup.lastChild!.remove();
     widths.forEach((width, i) => {
       const col = this.colgroup.children[i] as HTMLTableColElement | undefined ?? this.colgroup.appendChild(document.createElement('col'));
@@ -476,7 +490,8 @@ function resizing(editor: Editor): Plugin {
   };
   const move = (event: MouseEvent) => {
     if (!drag) return;
-    const maximum = Math.max(1, drag.table.dom.clientWidth - drag.table.node.attrs.cellSpacing * (drag.original.length + 1));
+    const maximum = noteOptions.wordWrap === false ? Infinity
+      : Math.max(1, drag.table.dom.clientWidth - drag.table.node.attrs.cellSpacing * (drag.original.length + 1));
     drag.preview = resizedWidths(drag.original, drag.divider, (event.clientX - drag.start) / drag.ratio, maximum);
     drag.table.preview = drag.preview; drag.table.schedule(); event.preventDefault();
   };

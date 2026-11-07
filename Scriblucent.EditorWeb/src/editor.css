@@ -259,15 +259,18 @@ body.output-mode { width:var(--output-width); height:auto; overflow:visible; bac
 
 /* Tables. */
 .note-surface table { border-collapse: collapse; table-layout: fixed; margin: 4px 0; }
-.note-surface td, .note-surface th { position: relative; border: 1px solid var(--table-border, rgba(127, 127, 127, 0.5)); padding: 4px 6px; vertical-align: top; overflow-wrap: anywhere; min-width: 0; }
+.note-surface td, .note-surface th { position: relative; border: 1px solid var(--table-border, rgba(127, 127, 127, 0.5)); padding: 4px 6px; vertical-align: top; white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
+.note-surface :is(td,th) pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .note-surface th { font-weight: bold; background: var(--table-header, rgba(127, 127, 127, 0.12)); }
 .note-surface .selectedCell::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: color-mix(in srgb, var(--selection) 55%, transparent); border: 1px solid var(--link); }
 .note-surface .tableWrapper { position: relative; min-width: 0; width: calc((100vw - 8px) / var(--note-zoom) - var(--padding-x) * 2); max-width: 100%; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
 .note-surface .tableWrapper::-webkit-scrollbar { height: 6px; }
 .note-surface .tableWrapper::-webkit-scrollbar-thumb { border-radius: 3px; background: var(--scroll-thumb); }
-.note-surface .table-resize-guide { position: absolute; top: 4px; bottom: 4px; width: 2px; border-radius: 2px; background: var(--link); pointer-events: none; transform: translateX(-1px); }
-.note-surface.resize-cursor, body.table-resizing, body.table-resizing * { cursor: col-resize !important; }
+.no-wrap .note-surface .tableWrapper { width: max-content; max-width: none; overflow: visible; }
+.note-surface .table-resize-guide { position: absolute; top: 4px; bottom: 4px; width: 2px; border-radius: 2px; background: linear-gradient(var(--rim-top,var(--link)),var(--rim-body,var(--link)),var(--rim-bottom,var(--link))); pointer-events: none; transform: translateX(-1px); }
+.note-surface.resize-cursor, body.table-resizing, body.table-resizing * { cursor: var(--table-resize-cursor,col-resize) !important; }
 body.table-resizing { user-select: none; }
+.output-mode.no-wrap .note-surface .tableWrapper { width: 100%; max-width: 100%; }
 
 /* Scrollbars are drawn by scrollbar.ts (the old editor's bars), so the browser's are hidden; the
    note keeps an 8 px strip for them, as the old editor's column did. */

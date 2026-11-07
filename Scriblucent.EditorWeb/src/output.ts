@@ -3,6 +3,7 @@ import { Selection } from '@tiptap/pm/state';
 import { refreshPictures } from './pictureView';
 import { refreshImageWrap } from './imageWrap';
 import { mathReady } from './math';
+import { refreshTables } from './tables';
 
 export interface OutputPage { width:number; height:number; title:string; showTitle:boolean }
 const frame=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
@@ -14,6 +15,7 @@ export async function prepareOutput(editor:Editor,page:OutputPage) {
   editor.view.dispatch(editor.state.tr.setSelection(Selection.atStart(editor.state.doc)).setMeta('addToHistory',false));
   document.body.classList.add('output-mode');
   document.documentElement.style.setProperty('--output-width',`${page.width}px`);
+  refreshTables(editor);
   document.title=page.title;
   const heading=document.createElement('header');heading.className='output-title';heading.textContent=page.title;
   if (page.showTitle && page.title.trim()) document.body.insertBefore(heading,document.getElementById('editor'));
