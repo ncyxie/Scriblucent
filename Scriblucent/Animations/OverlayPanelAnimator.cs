@@ -107,6 +107,7 @@ public sealed class OverlayPanelAnimator
         _host.Visibility = Visibility.Visible;
         _host.IsHitTestVisible = true;
         _backdropOwner = backdropOwner ?? Window.GetWindow(_host);
+        Cover();
         ConfigureScrim(null);
         BeginPanelMotionPrep();
         _motionHost.IsHitTestVisible = reversing;
@@ -306,6 +307,7 @@ public sealed class OverlayPanelAnimator
         ClearBackdrop();
         EndPanelMotionPrep();
         ResumeBackground();
+        Uncover();
         _isClosing = false;
         _entrySettled?.TrySetResult();
         afterHidden?.Invoke();
@@ -340,7 +342,7 @@ public sealed class OverlayPanelAnimator
             {
                 CancelBackdropRequest();
                 _host.Visibility = Visibility.Collapsed; PrepareClosedState(); ClearBackdrop();
-                EndPanelMotionPrep(); ResumeBackground(); _isClosing = false;
+                EndPanelMotionPrep(); ResumeBackground(); Uncover(); _isClosing = false;
                 _entrySettled?.TrySetResult(); afterHidden?.Invoke();
             }, cache: true, instant: instant);
     }
@@ -441,6 +443,23 @@ public sealed class OverlayPanelAnimator
         if (_dimLayer is { } dim)
             SurfaceMotion.Stop(dim);
         if (_backdropImage is { } image) SurfaceMotion.Stop(image);
+    }
+
+    // The window the scrim covers, while it does.
+    private Window? _covered;
+
+    private void Cover()
+    {
+        if (_covered is not null || _backdropOwner is not { } owner) return;
+        _covered = owner;
+        WindowMotion.Cover(owner);
+    }
+
+    private void Uncover()
+    {
+        if (_covered is not { } owner) return;
+        _covered = null;
+        WindowMotion.Uncover(owner);
     }
 
     private void ResumeBackground()

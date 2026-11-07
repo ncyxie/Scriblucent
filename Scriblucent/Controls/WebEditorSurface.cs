@@ -58,10 +58,11 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
     private int _nextRequest;
 
     // The view is a native child window: WPF cannot fade, clip or zoom it with its window, and it
-    // draws on its own schedule. While the window enters or leaves, a picture of the page stands in.
+    // draws on its own schedule; nor can WPF draw over it or into a picture of its window. While
+    // the window enters or leaves, or a dialog covers it, a picture of the page stands in.
     private Image? _still;
     private bool _enteringAsPicture;
-    private bool _leaving;
+    private bool _frozen;
     private bool _widthFrozen;
     // Set once the page has its document, so a picture shows the note.
     private TaskCompletionSource _documentShown = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -123,29 +124,35 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
         Post(new JsonObject { ["type"] = HostMessage.FreezeWidth, ["width"] = null });
     }
 
-    /// <summary>The live view takes over from the entrance picture, which stays beneath it for
-    /// two frames so the view's first frame never shows anything else.</summary>
     private void EnterLive()
     {
         if (!_enteringAsPicture) return;
         _enteringAsPicture = false;
+        ShowLive();
+    }
+
+    /// <summary>The live view takes over from its picture, which stays beneath it for two frames
+    /// so the view's first frame never shows anything else.</summary>
+    private void ShowLive()
+    {
         UpdateViewVisibility();
         var frames = 0;
         void Frame(object? sender, EventArgs e)
         {
             if (++frames < 2 && !_disposed) return;
             CompositionTarget.Rendering -= Frame;
-            if (!_leaving) RemoveStill();
+            // A picture taken since, for another entrance, close or dialog, stays.
+            if (!_frozen && !_enteringAsPicture) RemoveStill();
         }
         CompositionTarget.Rendering += Frame;
     }
 
     Task IWindowMotionParticipant.FreezeAsync()
     {
-        if (_disposed || _failed || _leaving || _view.Handle == IntPtr.Zero || !_view.IsVisible && !_enteringAsPicture) return Task.CompletedTask;
-        _leaving = true;
+        if (_disposed || _failed || _frozen || _view.Handle == IntPtr.Zero || !_view.IsVisible && !_enteringAsPicture) return Task.CompletedTask;
+        _frozen = true;
         // Windows draws the view's current content (about 12 ms); asking the browser takes 45-60 ms,
-        // which would hold the close back. Closing during the entrance keeps the entrance picture.
+        // which would hold the close or dialog back. During the entrance its picture stays.
         if (!_enteringAsPicture)
         {
             RemoveStill();
@@ -158,11 +165,10 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
 
     void IWindowMotionParticipant.Thaw()
     {
-        if (!_leaving) return;
-        _leaving = false;
+        if (!_frozen) return;
+        _frozen = false;
         _enteringAsPicture = false;
-        RemoveStill();
-        UpdateViewVisibility();
+        ShowLive();
     }
 
     // The view is a native child window: a newly shown window would display it a frame or two
@@ -172,7 +178,7 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
 
     private void UpdateViewVisibility()
     {
-        if (!_disposed) _view.Visibility = IsReady && !_awaitingWindowFrame && !_enteringAsPicture && !_leaving ? Visibility.Visible : Visibility.Hidden;
+        if (!_disposed) _view.Visibility = IsReady && !_awaitingWindowFrame && !_enteringAsPicture && !_frozen ? Visibility.Visible : Visibility.Hidden;
     }
 
     private void OnSourceChanged(object sender, SourceChangedEventArgs e)

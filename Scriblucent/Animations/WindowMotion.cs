@@ -23,10 +23,11 @@ internal interface IWindowMotionParticipant
     /// <summary>The entrance has ended or was interrupted.</summary>
     void MotionFinished();
 
-    /// <summary>Before the window leaves: a picture of the live content takes its place.</summary>
+    /// <summary>Before the window leaves, or while a dialog covers it: a picture of the live content
+    /// takes its place, which fades and blurs with the window.</summary>
     Task FreezeAsync();
 
-    /// <summary>The window stays after all: the live content returns.</summary>
+    /// <summary>The window stays, or the dialog has gone: the live content returns.</summary>
     void Thaw();
 }
 
@@ -123,6 +124,26 @@ public static class WindowMotion
                 move.Y = offset;
             }
         }
+    }
+
+    // Windows covered by dialogs, and how many cover each.
+    private static readonly ConditionalWeakTable<Window, StrongBox<int>> Covered = new();
+
+    /// <summary>A dialog covers the window: native content stands still as a picture, which the
+    /// dialog's dim layer can draw over and its blurred backdrop can show.</summary>
+    internal static void Cover(Window window)
+    {
+        var count = Covered.GetValue(window, _ => new());
+        if (count.Value++ == 0 && window.Content is DependencyObject root)
+            foreach (var participant in Participants(root)) participant.FreezeAsync();
+    }
+
+    /// <summary>The dialog has gone: once no other covers the window, its live content returns.</summary>
+    internal static void Uncover(Window window)
+    {
+        if (!Covered.TryGetValue(window, out var count) || count.Value == 0 || --count.Value > 0) return;
+        if (window.Content is DependencyObject root)
+            foreach (var participant in Participants(root)) participant.Thaw();
     }
 
     internal static void Prepare(FrameworkElement root)

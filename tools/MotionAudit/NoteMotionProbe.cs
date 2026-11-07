@@ -253,6 +253,47 @@ internal static partial class Program
                     previous = pixels;
                     NoteMotionNative.SaveStrip(pixels, Path.Combine(_output, $"strip-{run}-{at:0000}ms.png"));
                 }
+                if (run == "first" && window.EditorWorkspace.Window is { } opened)
+                {
+                    // A dialog over the note: the editor shows, blurred, behind its dim layer.
+                    var scale = PresentationSource.FromVisual(opened)!.CompositionTarget!.TransformToDevice;
+                    var bounds = new Rect(opened.Left * scale.M11, opened.Top * scale.M22, opened.ActualWidth * scale.M11, opened.ActualHeight * scale.M22);
+                    var closing = new List<(long At, byte[] Pixels)>();
+                    var camera = new Thread(() =>
+                    {
+                        var clock = Stopwatch.StartNew();
+                        while (clock.ElapsedMilliseconds < 700) { closing.Add((clock.ElapsedMilliseconds, NoteMotionNative.Strip())); Thread.Sleep(1); }
+                    }) { IsBackground = true };
+                    var shot = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(900) };
+                    shot.Tick += (_, _) =>
+                    {
+                        shot.Stop();
+                        NoteMotionNative.Capture(bounds, Path.Combine(_output, "dialog-open.png"));
+                        camera.Start();
+                        if (_app.Windows.OfType<Scriblucent.Views.ModernMessageDialog>().FirstOrDefault(w => w.IsVisible) is { } dialog)
+                            ((Button)dialog.FindName("PrimaryButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                    };
+                    shot.Start();
+                    ModernDialog.ShowInfo(opened, "Probe dialog", "The note shows, blurred, behind this dialog.");
+                    // The live editor returns in place of its picture, with no empty frame between.
+                    foreach (var at in Enumerable.Range(1, 15).Select(i => i * 20)) { Pump(20); NoteMotionNative.Capture(bounds, Path.Combine(_output, $"dialog-closed-{at:000}ms.png")); }
+                    camera.Join();
+                    byte[]? shown = null;
+                    foreach (var (at, pixels) in closing)
+                    {
+                        if (shown is not null && pixels.AsSpan().SequenceEqual(shown)) continue;
+                        shown = pixels;
+                        NoteMotionNative.SaveStrip(pixels, Path.Combine(_output, $"strip-dialog-{at:0000}ms.png"));
+                    }
+                    var frozen = typeof(Scriblucent.Controls.WebEditorSurface).GetField("_frozen", BindingFlags.NonPublic | BindingFlags.Instance)!;
+                    static Scriblucent.Controls.WebEditorSurface? Surface(DependencyObject node)
+                    {
+                        if (node is Scriblucent.Controls.WebEditorSurface found) return found;
+                        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++) if (Surface(VisualTreeHelper.GetChild(node, i)) is { } inner) return inner;
+                        return null;
+                    }
+                    Console.WriteLine("editor live after the dialog: " + (Surface(opened) is { } surface && !(bool)frozen.GetValue(surface)!));
+                }
                 window.EditorWorkspace.Window?.Close();
                 RespondToWorkspaceDialogs(ModernDialogResult.Primary, ModernDialogResult.Primary);
                 Pump(1500);
