@@ -39,6 +39,22 @@ public class NoteDocument
     public List<NoteEditHistoryEntry> EditHistory { get; set; } = new();
     public bool IsDeleted { get; set; } = false;
     public DateTime? DeletedAt { get; set; }
+    /// <summary>Where an imported note came from, so importing again can update it.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public NoteImportOrigin? ImportOrigin { get; set; }
+}
+
+/// <summary>An imported note's source, as the import last read it.</summary>
+public class NoteImportOrigin
+{
+    /// <summary>The source file: "obsidian:" + the vault folder + "|" + the note's path in it.</summary>
+    public string Source { get; set; } = string.Empty;
+    /// <summary>The source file's SHA-256 when it was imported: unchanged files are skipped.</summary>
+    public string FileHash { get; set; } = string.Empty;
+    /// <summary>The note's content as imported: content that differs was edited in Scriblucent.</summary>
+    public string ContentHash { get; set; } = string.Empty;
+    /// <summary>The import that added the note; undoing that import moves the note to Trash.</summary>
+    public Guid BatchId { get; set; }
 }
 
 /// <summary>

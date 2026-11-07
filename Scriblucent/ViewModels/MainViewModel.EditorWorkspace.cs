@@ -97,6 +97,7 @@ public partial class MainViewModel
         snapshot.Schedules = note.Document.Schedules;
         snapshot.ScheduledAt = note.Document.ScheduledAt;
         snapshot.ScheduleNote = note.Document.ScheduleNote;
+        snapshot.ImportOrigin = note.Document.ImportOrigin;
         var previous = EditorHosting.Clone(note.Document);
         CopyNote(snapshot, note.Document);
         if (!TrySaveNotes()) { CopyNote(previous, note.Document); return false; }

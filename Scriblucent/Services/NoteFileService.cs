@@ -180,6 +180,8 @@ internal static class NoteFileService
         document.ScheduledAt = null;
         document.ScheduleNote = string.Empty;
         document.Schedules = new List<NoteScheduleEntry>();
+        // A package is a copy: it is not the vault note another import may update.
+        document.ImportOrigin = null;
     }
 
     public static string CreateSafeFileName(string title, string fallback)

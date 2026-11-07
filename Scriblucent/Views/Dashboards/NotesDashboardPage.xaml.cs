@@ -31,6 +31,8 @@ public partial class NotesDashboardPage : UserControl
         => Host?.CreateNoteButton_Click(sender, e);
     private void ImportButton_Click(object sender, RoutedEventArgs e)
         => Host?.ImportButton_Click(sender, e);
+    private void ObsidianImport_Click(object sender, RoutedEventArgs e)
+        => Host?.ObsidianImport_Click(sender, e);
     private void MoveCalendarDownButton_Click(object sender, RoutedEventArgs e)
         => Host?.MoveCalendarDownButton_Click(sender, e);
     private void MoveCalendarUpButton_Click(object sender, RoutedEventArgs e)

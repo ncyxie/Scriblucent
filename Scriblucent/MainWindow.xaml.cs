@@ -4359,6 +4359,16 @@ namespace Scriblucent
                 ?? (placementTarget as Button)?.Tag as NoteGroupViewModel;
         }
 
+        /// <summary>Imports an Obsidian vault: notes, folders as groups, tags, links and pictures.</summary>
+        internal void ObsidianImport_Click(object sender, RoutedEventArgs e)
+        {
+            CollapseTopSearchPanel();
+            UiMotion.ClosePopup(SortNotesPopupElement);
+            UiMotion.ClosePopup(TagsFilterPopup);
+            if (DataContext is not MainViewModel vm) return;
+            new Views.ObsidianImportDialog(vm) { Owner = this }.ShowDialog();
+        }
+
         internal void ImportButton_Click(object sender, RoutedEventArgs e)
         {
             CollapseTopSearchPanel();
@@ -4390,6 +4400,15 @@ namespace Scriblucent
                             if (NoteFileService.IsNotePackagePath(filePath))
                             {
                                 newDocument = NoteFileService.ReadNotePackage(filePath);
+                            }
+                            else if (string.Equals(Path.GetExtension(filePath), ".md", StringComparison.OrdinalIgnoreCase))
+                            {
+                                newDocument = Scriblucent.Services.Import.ObsidianImport.ConvertFile(filePath, vm.NotesMediaPath);
+                                var preferred = AppSettingsService.Load();
+                                newDocument.FontFamily = string.IsNullOrWhiteSpace(preferred.PreferredFontFamily) ? "Calibri" : preferred.PreferredFontFamily;
+                                newDocument.FontSize = preferred.PreferredFontSize > 0 ? preferred.PreferredFontSize : 14;
+                                newDocument.IndentSize = preferred.PreferredIndentSize > 0 ? preferred.PreferredIndentSize : 48;
+                                newDocument.IsWordWrapEnabled = preferred.IsEditorWordWrapEnabled;
                             }
                             else
                             {

@@ -1,0 +1,223 @@
+using System.IO;
+using System.Text.Json.Nodes;
+using Scriblucent.Models;
+using Scriblucent.Services.Import;
+using Scriblucent.Services.WebEditor;
+
+namespace Scriblucent.Tests;
+
+public class ObsidianImportTests
+{
+    private sealed class Links(params string[] notes) : IMarkdownContext
+    {
+        public bool NewLineBreaks { get; init; } = true;
+        public Dictionary<string, Guid> Ids { get; } = notes.ToDictionary(n => n, _ => Guid.NewGuid(), StringComparer.OrdinalIgnoreCase);
+        public Guid? ResolveNote(string target) => Ids.TryGetValue(target.EndsWith(".md") ? target[..^3] : target, out var id) ? id : null;
+        public JsonObject? Picture(string target, double? width, double? height, out bool found)
+        {
+            found = target != "missing.png";
+            if (!found) return null;
+            return new JsonObject { ["mediaId"] = Guid.NewGuid().ToString(), ["src"] = "picture.png", ["width"] = width ?? 100, ["height"] = height ?? 50 };
+        }
+    }
+
+    private static MarkdownNote Convert(string markdown, IMarkdownContext? context = null) => MarkdownScribDoc.Convert(markdown, context ?? new Links());
+
+    private static JsonArray Blocks(MarkdownNote note) => note.Doc["content"]!.AsArray();
+    private static string Type(JsonNode? node) => ScribDoc.Text(node?["type"])!;
+    private static IEnumerable<JsonObject> All(JsonNode? node)
+    {
+        if (node is not JsonObject obj) yield break;
+        yield return obj;
+        foreach (var child in obj["content"] as JsonArray ?? []) foreach (var inner in All(child)) yield return inner;
+    }
+    private static string[] Marks(JsonObject text) => (text["marks"] as JsonArray ?? []).Select(m => Type(m)).ToArray();
+    private static JsonObject TextNode(MarkdownNote note, string text) => All(note.Doc).First(n => Type(n) == "text" && ScribDoc.Text(n["text"]) == text);
+
+    [Fact]
+    public void Headings_and_emphasis_become_the_editors_nodes_and_marks()
+    {
+        var note = Convert("# One\n#### Four\n\n**bold** *italic* ~~gone~~ ==marked== `code`");
+        Assert.Equal(1, ScribDoc.Integer(Blocks(note)[0]!["attrs"]!["level"]));
+        Assert.Equal(3, ScribDoc.Integer(Blocks(note)[1]!["attrs"]!["level"]));
+        Assert.Equal(["bold"], Marks(TextNode(note, "bold")));
+        Assert.Equal(["italic"], Marks(TextNode(note, "italic")));
+        Assert.Equal(["strike"], Marks(TextNode(note, "gone")));
+        Assert.Equal(["highlight"], Marks(TextNode(note, "marked")));
+        Assert.Equal(["code"], Marks(TextNode(note, "code")));
+    }
+
+    [Fact]
+    public void Lists_checklists_and_nesting_follow_the_editors_list_styles()
+    {
+        var note = Convert("- a\n  - b\n- [ ] todo\n- [x] done\n\n3. three\n4. four");
+        var blocks = Blocks(note);
+        Assert.Equal("bulletList", Type(blocks[0]));
+        Assert.Equal("disc", ScribDoc.Text(blocks[0]!["attrs"]!["listStyle"]));
+        var nested = All(blocks[0]).Skip(1).First(n => Type(n) == "bulletList");
+        Assert.Equal("circle", ScribDoc.Text(nested["attrs"]!["listStyle"]));
+        // A run of checklist items is its own checklist.
+        Assert.Equal("taskList", Type(blocks[1]));
+        var items = blocks[1]!["content"]!.AsArray();
+        Assert.Equal([false, true], items.Select(i => ScribDoc.Flag(i!["attrs"]!["checked"]) == true));
+        Assert.Equal("orderedList", Type(blocks[2]));
+        Assert.Equal(3, ScribDoc.Integer(blocks[2]!["attrs"]!["start"]));
+        Assert.All(All(note.Doc).Where(n => Type(n) is "listItem" or "taskItem"), item => Assert.Equal("paragraph", Type(item["content"]![0])));
+    }
+
+    [Fact]
+    public void Links_between_notes_resolve_to_internal_links()
+    {
+        var links = new Links("Target", "Other");
+        var note = Convert("[[Target]] [[Other|shown]] [[Target#Part]] [md](Other.md) [[Nowhere]] [web](https://example.com)", links);
+        Assert.Equal($"scriblucent-note://{links.Ids["Target"]:D}", ScribDoc.Text(TextNode(note, "Target")["marks"]![0]!["attrs"]!["href"]));
+        Assert.Equal($"scriblucent-note://{links.Ids["Other"]:D}", ScribDoc.Text(TextNode(note, "shown")["marks"]![0]!["attrs"]!["href"]));
+        Assert.Equal($"scriblucent-note://{links.Ids["Target"]:D}", ScribDoc.Text(TextNode(note, "Target > Part")["marks"]![0]!["attrs"]!["href"]));
+        Assert.Equal($"scriblucent-note://{links.Ids["Other"]:D}", ScribDoc.Text(TextNode(note, "md")["marks"]![0]!["attrs"]!["href"]));
+        Assert.Empty(Marks(All(note.Doc).First(n => Type(n) == "text" && ScribDoc.Text(n["text"])!.Contains("Nowhere"))));
+        Assert.Equal("https://example.com", ScribDoc.Text(TextNode(note, "web")["marks"]![0]!["attrs"]!["href"]));
+        Assert.Equal(["Nowhere"], note.BrokenLinks);
+        Assert.Contains(MarkdownScribDoc.Simplification.HeadingLink, note.Simplified);
+    }
+
+    [Fact]
+    public void Pictures_embed_with_their_size_and_missing_ones_are_reported()
+    {
+        var note = Convert("![[photo.png|300]] ![alt](photo.png) ![[missing.png]] ![[doc.pdf]]");
+        var images = All(note.Doc).Where(n => Type(n) == "image").ToList();
+        Assert.Equal(2, images.Count);
+        Assert.Equal(300, ScribDoc.Number(images[0]["attrs"]!["width"]));
+        Assert.Equal(["missing.png"], note.MissingFiles);
+        Assert.Contains(MarkdownScribDoc.Simplification.Attachment, note.Simplified);
+    }
+
+    [Fact]
+    public void Tables_keep_their_header_alignment_and_shape()
+    {
+        var note = Convert("| a | b |\n|---|:-:|\n| 1 | [[X\\|y]] |\n| 2 |");
+        var table = Blocks(note)[0]!.AsObject();
+        Assert.Equal("table", Type(table));
+        var rows = table["content"]!.AsArray();
+        Assert.All(rows[0]!["content"]!.AsArray(), cell => Assert.Equal("tableHeader", Type(cell)));
+        Assert.All(rows, row => Assert.Equal(2, row!["content"]!.AsArray().Count));
+        Assert.Equal("center", ScribDoc.Text(rows[1]!["content"]![1]!["content"]![0]!["attrs"]!["textAlign"]));
+        Assert.Equal("y", ScribDoc.Text(All(rows[1]).First(n => Type(n) == "text" && ScribDoc.Text(n["text"]) == "y")["text"]));
+    }
+
+    [Fact]
+    public void Front_matter_gives_tags_aliases_and_dates_and_the_rest_a_table()
+    {
+        var note = Convert("---\ntags: [project, \"#work\"]\naliases:\n  - Alt\ncreated: 2024-03-05 10:20\nstatus: done\n---\nText #inline and #2024 and `#code`");
+        Assert.Equal(["project", "work", "inline"], note.Tags);
+        Assert.Equal(["Alt"], note.Aliases);
+        Assert.Equal(new DateTime(2024, 3, 5, 10, 20, 0), note.Created);
+        Assert.Equal("table", Type(Blocks(note)[0]));
+        Assert.Contains(MarkdownScribDoc.Simplification.Properties, note.Simplified);
+    }
+
+    [Fact]
+    public void Obsidian_only_syntax_takes_the_nearest_form()
+    {
+        var note = Convert("> [!warning] Careful\n> body\n\nSee %%hidden%% this ^abc123\n\n$x^2$\n\n```dataview\nlist\n```\n\nNote[^1]\n\n[^1]: The footnote.");
+        var quote = Blocks(note)[0]!;
+        Assert.Equal("blockquote", Type(quote));
+        Assert.Equal(["bold"], Marks(TextNode(note, "Careful")));
+        Assert.DoesNotContain(All(note.Doc), n => ScribDoc.Text(n["text"])?.Contains("hidden") == true || ScribDoc.Text(n["text"])?.Contains("^abc123") == true);
+        Assert.Equal(["code"], Marks(TextNode(note, "x^2")));
+        Assert.Contains(All(note.Doc), n => Type(n) == "codeBlock" && ScribDoc.Text(n["attrs"]?["language"]) == "dataview");
+        Assert.Equal("orderedList", Type(Blocks(note)[^1]));
+        Assert.Equal(["callout", "footnote", "math", "query"], note.Simplified.Where(s => s is "callout" or "footnote" or "math" or "query"));
+    }
+
+    [Fact]
+    public void A_single_line_break_follows_the_vaults_setting()
+    {
+        Assert.Contains(All(Convert("one\ntwo").Doc), n => Type(n) == "hardBreak");
+        Assert.DoesNotContain(All(Convert("one\ntwo", new Links { NewLineBreaks = false }).Doc), n => Type(n) == "hardBreak");
+    }
+
+    [Fact]
+    public void Code_takes_no_other_mark_and_text_nodes_never_repeat_marks()
+    {
+        var note = Convert("**bold `code` more**");
+        Assert.Equal(["code"], Marks(TextNode(note, "code")));
+        var texts = All(note.Doc).Where(n => Type(n) == "text").ToList();
+        Assert.All(texts, t => Assert.NotEqual(0, ScribDoc.Text(t["text"])!.Length));
+    }
+
+    // ---- the vault ----
+
+    private sealed class TempVault : IDisposable
+    {
+        public string Root { get; } = Path.Combine(Path.GetTempPath(), "scriblucent-vault-" + Guid.NewGuid().ToString("N"));
+        public TempVault() { Directory.CreateDirectory(Path.Combine(Root, ".obsidian")); }
+        public void Write(string relative, string text) { var path = Path.Combine(Root, relative); Directory.CreateDirectory(Path.GetDirectoryName(path)!); File.WriteAllText(path, text); }
+        public void WriteBytes(string relative, byte[] bytes) { var path = Path.Combine(Root, relative); Directory.CreateDirectory(Path.GetDirectoryName(path)!); File.WriteAllBytes(path, bytes); }
+        public void Dispose() { try { Directory.Delete(Root, true); } catch (IOException) { } }
+    }
+
+    private static readonly byte[] Png = System.Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAAD0lEQVR4nGP4z8Dwn4EBAAj+Af9IxWaQAAAAAElFTkSuQmCC");
+
+    [Fact]
+    public void Vault_links_prefer_the_nearest_note_and_aliases_resolve()
+    {
+        using var vault = new TempVault();
+        vault.Write("A/Note.md", "a");
+        vault.Write("B/Note.md", "b");
+        vault.Write("B/From.md", "[[Note]] [[Nick]] [[A/Note]]");
+        vault.Write("Long/Path/Aliased.md", "---\naliases: [Nick]\n---\nx");
+        vault.Write(".obsidian/hidden.md", "not a note");
+        var opened = ObsidianVault.Open(vault.Root);
+        Assert.Equal(4, opened.Notes.Count);
+        var from = opened.Notes.Single(n => n.RelativePath == "B/From.md");
+        Assert.Equal("B/Note.md", opened.ResolveNote("Note", from)!.RelativePath);
+        Assert.Equal("A/Note.md", opened.ResolveNote("A/Note", from)!.RelativePath);
+        Assert.Equal("Long/Path/Aliased.md", opened.ResolveNote("Nick", from)!.RelativePath);
+        Assert.Null(opened.ResolveNote("Nope", from));
+    }
+
+    [Fact]
+    public void Import_groups_folders_stores_pictures_and_imports_again_without_duplicates()
+    {
+        using var vault = new TempVault();
+        var media = Path.Combine(vault.Root, "..", "media-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            vault.Write("Projects/2024/Plan.md", "# Plan\n![[pic.png]] [[Notes]]");
+            vault.Write("Notes.md", "plain");
+            vault.WriteBytes("attachments/pic.png", Png);
+            var first = ObsidianImport.Run(ObsidianVault.Open(vault.Root), [], new Dictionary<string, Guid>(), media);
+            Assert.Equal(2, first.Added.Count);
+            var plan = first.Added.Single(a => a.Source.Name == "Plan").Document;
+            Assert.Equal(first.Groups["Projects / 2024"], plan.GroupId);
+            Assert.Single(plan.Images);
+            Assert.True(File.Exists(Path.Combine(media, plan.Images[0].DataFilePath)));
+            var notes = first.Added.Select(a => a.Document).ToList();
+            Assert.Contains($"scriblucent-note://{notes.Single(n => n.Title == "Notes").Id:D}", plan.Content);
+
+            // Unchanged files are skipped; a changed one updates; a note edited here keeps its edits.
+            vault.Write("Notes.md", "plain, changed");
+            var again = ObsidianImport.Run(ObsidianVault.Open(vault.Root), notes, first.Groups, media);
+            Assert.Empty(again.Added);
+            Assert.Equal(1, again.Unchanged);
+            Assert.Equal(notes.Single(n => n.Title == "Notes").Id, Assert.Single(again.Updated).Document.Id);
+
+            notes.Single(n => n.Title == "Notes").Content = "edited in Scriblucent";
+            var kept = ObsidianImport.Run(ObsidianVault.Open(vault.Root), notes, first.Groups, media);
+            Assert.Empty(kept.Updated);
+            Assert.Equal(["Notes"], kept.KeptEdits);
+        }
+        finally { try { Directory.Delete(media, true); } catch (IOException) { } }
+    }
+
+    [Fact]
+    public void A_preview_stores_no_pictures()
+    {
+        using var vault = new TempVault();
+        vault.Write("Note.md", "![[pic.png]]");
+        vault.WriteBytes("pic.png", Png);
+        var preview = ObsidianImport.Run(ObsidianVault.Open(vault.Root), [], new Dictionary<string, Guid>(), mediaDirectory: null);
+        Assert.Equal(1, preview.Pictures);
+        Assert.Empty(preview.StoredFiles);
+    }
+}

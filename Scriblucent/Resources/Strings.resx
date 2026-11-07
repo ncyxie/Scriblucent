@@ -598,7 +598,7 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="SelectFilesToImport" xml:space="preserve"><value>Select files to import</value></data>
   <data name="ImportSuccess" xml:space="preserve"><value>Successfully imported {0} note(s)</value></data>
   <data name="ImportError" xml:space="preserve"><value>Error importing file:</value></data>
-  <data name="SupportedFormats" xml:space="preserve"><value>Supported note files (*.scribnote;*.notecard;*.rtf;*.txt)|*.scribnote;*.notecard;*.rtf;*.txt|Scriblucent note (*.scribnote)|*.scribnote|Legacy note package (*.notecard)|*.notecard|Rich Text Format (*.rtf)|*.rtf|Text Files (*.txt)|*.txt|All files (*.*)|*.*</value></data>
+  <data name="SupportedFormats" xml:space="preserve"><value>Supported note files (*.scribnote;*.notecard;*.md;*.rtf;*.txt)|*.scribnote;*.notecard;*.md;*.rtf;*.txt|Markdown (*.md)|*.md|Scriblucent note (*.scribnote)|*.scribnote|Legacy note package (*.notecard)|*.notecard|Rich Text Format (*.rtf)|*.rtf|Text Files (*.txt)|*.txt|All files (*.*)|*.*</value></data>
   <data name="InsertPicture" xml:space="preserve"><value>Insert picture</value></data>
   <data name="FailedToInsertPicture" xml:space="preserve"><value>Failed to insert picture:</value></data>
   <data name="DeleteImage" xml:space="preserve"><value>Delete image</value></data>
@@ -1555,4 +1555,36 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="SimplifyNoteAction" xml:space="preserve"><value>Open with simplified formatting</value></data>
   <data name="WebEditorLegacySimplifiable" xml:space="preserve"><value>Some formatting in this note cannot be edited in this version, so it is shown read-only. Open it with simplified formatting to edit it. All of its text is kept, and the original stays in the note’s edit history once you change it.</value></data>
   <data name="WebEditorSimplifyFailed" xml:space="preserve"><value>This note could not be simplified without losing text. Its saved content is unchanged.</value></data>
+  <data name="ObsidianImport" xml:space="preserve"><value>Import from Obsidian</value></data>
+  <data name="ObsidianImportIntro" xml:space="preserve"><value>Choose a vault. Its notes, folders, tags, links and pictures come over, and the vault itself is not changed.</value></data>
+  <data name="ObsidianNoVaults" xml:space="preserve"><value>No Obsidian vaults were found on this computer. Choose a vault's folder instead.</value></data>
+  <data name="ObsidianChooseFolder" xml:space="preserve"><value>Choose folder…</value></data>
+  <data name="ObsidianNotAVault" xml:space="preserve"><value>This folder has no Markdown notes.</value></data>
+  <data name="ObsidianReading" xml:space="preserve"><value>Reading the vault…</value></data>
+  <data name="ObsidianPreviewCounts" xml:space="preserve"><value>Notes: {0}   Folders: {1}   Pictures: {2}</value></data>
+  <data name="ObsidianPreviewAgain" xml:space="preserve"><value>Imported before. New: {0}   Changed: {1}   Unchanged: {2}</value></data>
+  <data name="ObsidianPreviewKept" xml:space="preserve"><value>Notes you edited in Scriblucent keep your edits: {0}</value></data>
+  <data name="ObsidianPreviewNothing" xml:space="preserve"><value>Everything in this vault is already imported and up to date.</value></data>
+  <data name="ObsidianSimplifiedHeading" xml:space="preserve"><value>Shown in a simpler form</value></data>
+  <data name="ObsidianBrokenLinks" xml:space="preserve"><value>Links to notes that are not in the vault stay as text: {0}</value></data>
+  <data name="ObsidianMissingFiles" xml:space="preserve"><value>Pictures that were not found: {0}</value></data>
+  <data name="ObsidianNoteCount" xml:space="preserve"><value>{0} (1 note)</value></data>
+  <data name="ObsidianImporting" xml:space="preserve"><value>Importing… {0}%</value></data>
+  <data name="ObsidianDone" xml:space="preserve"><value>Notes added: {0}</value></data>
+  <data name="ObsidianUndo" xml:space="preserve"><value>Undo import</value></data>
+  <data name="ObsidianUndone" xml:space="preserve"><value>Moved to Trash: {0}. You can restore them from there.</value></data>
+  <data name="ObsidianFailed" xml:space="preserve"><value>The vault could not be read: {0}</value></data>
+  <data name="ObsidianSimplified_callout" xml:space="preserve"><value>Callouts became quotes led by their title</value></data>
+  <data name="ObsidianSimplified_embedded-note" xml:space="preserve"><value>Embedded notes became links to them</value></data>
+  <data name="ObsidianSimplified_footnote" xml:space="preserve"><value>Footnotes are listed at the end of their note</value></data>
+  <data name="ObsidianSimplified_math" xml:space="preserve"><value>Math is kept as its source text</value></data>
+  <data name="ObsidianSimplified_html" xml:space="preserve"><value>HTML was simplified to text</value></data>
+  <data name="ObsidianSimplified_heading-link" xml:space="preserve"><value>Links to a heading open its note</value></data>
+  <data name="ObsidianSimplified_properties" xml:space="preserve"><value>Other properties became a table at the top of the note</value></data>
+  <data name="ObsidianSimplified_remote-picture" xml:space="preserve"><value>Online pictures became links</value></data>
+  <data name="ObsidianSimplified_attachment" xml:space="preserve"><value>Attachments other than pictures stay in the vault</value></data>
+  <data name="ObsidianSimplified_query" xml:space="preserve"><value>Dataview, Mermaid and other queries are kept as code</value></data>
+  <data name="ObsidianSimplified_unsupported-picture" xml:space="preserve"><value>Pictures in formats the editor cannot show (such as SVG) stay as their name</value></data>
+  <data name="ObsidianNoteCountMany" xml:space="preserve"><value>{0} ({1} notes)</value></data>
+  <data name="ObsidianDoneUpdated" xml:space="preserve"><value>Notes added: {0}   Updated: {1}</value></data>
 </root>

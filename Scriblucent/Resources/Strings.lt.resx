@@ -568,7 +568,7 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="SelectFilesToImport" xml:space="preserve"><value>Pasirinkite importuotinus failus</value></data>
   <data name="ImportSuccess" xml:space="preserve"><value>Sėkmingai importuota {0} užrašai(-ų)</value></data>
   <data name="ImportError" xml:space="preserve"><value>Klaida importuojant failą:</value></data>
-  <data name="SupportedFormats" xml:space="preserve"><value>Palaikomi užrašų failai (*.scribnote;*.notecard;*.rtf;*.txt)|*.scribnote;*.notecard;*.rtf;*.txt|Scriblucent užrašas (*.scribnote)|*.scribnote|Senas užrašo paketas (*.notecard)|*.notecard|Rich Text Format (*.rtf)|*.rtf|Tekstiniai failai (*.txt)|*.txt|Visi failai (*.*)|*.*</value></data>
+  <data name="SupportedFormats" xml:space="preserve"><value>Palaikomi užrašų failai (*.scribnote;*.notecard;*.md;*.rtf;*.txt)|*.scribnote;*.notecard;*.md;*.rtf;*.txt|Markdown (*.md)|*.md|Scriblucent užrašas (*.scribnote)|*.scribnote|Senas užrašo paketas (*.notecard)|*.notecard|Rich Text Format (*.rtf)|*.rtf|Tekstiniai failai (*.txt)|*.txt|Visi failai (*.*)|*.*</value></data>
   <data name="InsertPicture" xml:space="preserve"><value>Įterpti paveikslėlį</value></data>
   <data name="FailedToInsertPicture" xml:space="preserve"><value>Nepavyko įterpti paveikslėlio:</value></data>
   <data name="DeleteImage" xml:space="preserve"><value>Ištrinti paveikslėlį</value></data>
@@ -1554,4 +1554,36 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="SimplifyNoteAction" xml:space="preserve"><value>Atidaryti supaprastinus formatavimą</value></data>
   <data name="WebEditorLegacySimplifiable" xml:space="preserve"><value>Dalies šio užrašo formatavimo šioje versijoje redaguoti negalima, todėl jis rodomas tik skaitymui. Atidarykite jį supaprastinus formatavimą, kad galėtumėte redaguoti. Visas tekstas išliks, o pakeitus užrašą originalas liks jo redagavimo istorijoje.</value></data>
   <data name="WebEditorSimplifyFailed" xml:space="preserve"><value>Šio užrašo nepavyko supaprastinti neprarandant teksto. Išsaugotas turinys nepakeistas.</value></data>
+  <data name="ObsidianImport" xml:space="preserve"><value>Importuoti iš Obsidian</value></data>
+  <data name="ObsidianImportIntro" xml:space="preserve"><value>Pasirinkite saugyklą. Bus perkelti jos užrašai, aplankai, žymos, nuorodos ir paveikslėliai, o pati saugykla liks nepakeista.</value></data>
+  <data name="ObsidianNoVaults" xml:space="preserve"><value>Šiame kompiuteryje Obsidian saugyklų nerasta. Pasirinkite saugyklos aplanką.</value></data>
+  <data name="ObsidianChooseFolder" xml:space="preserve"><value>Pasirinkti aplanką…</value></data>
+  <data name="ObsidianNotAVault" xml:space="preserve"><value>Šiame aplanke nėra Markdown užrašų.</value></data>
+  <data name="ObsidianReading" xml:space="preserve"><value>Skaitoma saugykla…</value></data>
+  <data name="ObsidianPreviewCounts" xml:space="preserve"><value>Užrašų: {0}   Aplankų: {1}   Paveikslėlių: {2}</value></data>
+  <data name="ObsidianPreviewAgain" xml:space="preserve"><value>Importuota anksčiau. Naujų: {0}   Pakeistų: {1}   Nepakeistų: {2}</value></data>
+  <data name="ObsidianPreviewKept" xml:space="preserve"><value>Užrašai, kuriuos redagavote Scriblucent, išlaiko jūsų pakeitimus: {0}</value></data>
+  <data name="ObsidianPreviewNothing" xml:space="preserve"><value>Viskas šioje saugykloje jau importuota ir atnaujinta.</value></data>
+  <data name="ObsidianSimplifiedHeading" xml:space="preserve"><value>Rodoma paprastesne forma</value></data>
+  <data name="ObsidianBrokenLinks" xml:space="preserve"><value>Nuorodos į saugykloje nesančius užrašus lieka tekstu: {0}</value></data>
+  <data name="ObsidianMissingFiles" xml:space="preserve"><value>Nerasti paveikslėliai: {0}</value></data>
+  <data name="ObsidianNoteCount" xml:space="preserve"><value>{0} (užrašų: 1)</value></data>
+  <data name="ObsidianImporting" xml:space="preserve"><value>Importuojama… {0}%</value></data>
+  <data name="ObsidianDone" xml:space="preserve"><value>Pridėta užrašų: {0}</value></data>
+  <data name="ObsidianUndo" xml:space="preserve"><value>Atšaukti importą</value></data>
+  <data name="ObsidianUndone" xml:space="preserve"><value>Į šiukšlinę perkelta: {0}. Iš ten juos galite atkurti.</value></data>
+  <data name="ObsidianFailed" xml:space="preserve"><value>Nepavyko perskaityti saugyklos: {0}</value></data>
+  <data name="ObsidianSimplified_callout" xml:space="preserve"><value>Išskirti blokai tapo citatomis su paryškinta antrašte</value></data>
+  <data name="ObsidianSimplified_embedded-note" xml:space="preserve"><value>Įterpti užrašai tapo nuorodomis į juos</value></data>
+  <data name="ObsidianSimplified_footnote" xml:space="preserve"><value>Išnašos pateikiamos užrašo pabaigoje</value></data>
+  <data name="ObsidianSimplified_math" xml:space="preserve"><value>Formulės paliktos kaip pradinis tekstas</value></data>
+  <data name="ObsidianSimplified_html" xml:space="preserve"><value>HTML supaprastintas iki teksto</value></data>
+  <data name="ObsidianSimplified_heading-link" xml:space="preserve"><value>Nuorodos į antraštę atveria jos užrašą</value></data>
+  <data name="ObsidianSimplified_properties" xml:space="preserve"><value>Kitos savybės tapo lentele užrašo viršuje</value></data>
+  <data name="ObsidianSimplified_remote-picture" xml:space="preserve"><value>Internetiniai paveikslėliai tapo nuorodomis</value></data>
+  <data name="ObsidianSimplified_attachment" xml:space="preserve"><value>Priedai, kurie nėra paveikslėliai, lieka saugykloje</value></data>
+  <data name="ObsidianSimplified_query" xml:space="preserve"><value>Dataview, Mermaid ir kitos užklausos paliktos kaip kodas</value></data>
+  <data name="ObsidianSimplified_unsupported-picture" xml:space="preserve"><value>Paveikslėliai, kurių formato redaktorius negali rodyti (pvz., SVG), lieka jų pavadinimu</value></data>
+  <data name="ObsidianNoteCountMany" xml:space="preserve"><value>{0} (užrašų: {1})</value></data>
+  <data name="ObsidianDoneUpdated" xml:space="preserve"><value>Pridėta užrašų: {0}   Atnaujinta: {1}</value></data>
 </root>

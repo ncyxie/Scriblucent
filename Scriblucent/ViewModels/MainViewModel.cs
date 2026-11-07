@@ -3928,6 +3928,12 @@ public partial class MainViewModel : ViewModelBase
             MaterializeImportedNoteMedia(document);
         }
 
+        AddNoteCards(documents);
+    }
+
+    /// <summary>Adds prepared notes in one batch: one save, one regrouping, one reflow.</summary>
+    private void AddNoteCards(IReadOnlyList<NoteDocument> documents)
+    {
         var cards = documents.Select(CreateNoteCard).ToList();
         var addedIds = documents.Select(document => document.Id).ToList();
 
