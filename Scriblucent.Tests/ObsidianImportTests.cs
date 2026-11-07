@@ -21,7 +21,13 @@ public class ObsidianImportTests
         }
     }
 
-    private static MarkdownNote Convert(string markdown, IMarkdownContext? context = null) => MarkdownScribDoc.Convert(markdown, context ?? new Links());
+    // Every converted note is a document the app itself accepts (ScribDoc's own check).
+    private static MarkdownNote Convert(string markdown, IMarkdownContext? context = null)
+    {
+        var note = MarkdownScribDoc.Convert(markdown, context ?? new Links());
+        Assert.True(ScribDoc.TryParse(ScribDoc.Serialize(note.Doc), out _), "The converted note is not a valid document: " + ScribDoc.Serialize(note.Doc));
+        return note;
+    }
 
     private static JsonArray Blocks(MarkdownNote note) => note.Doc["content"]!.AsArray();
     private static string Type(JsonNode? node) => ScribDoc.Text(node?["type"])!;
@@ -39,7 +45,7 @@ public class ObsidianImportTests
     {
         var note = Convert("# One\n#### Four\n\n**bold** *italic* ~~gone~~ ==marked== `code`");
         Assert.Equal(1, ScribDoc.Integer(Blocks(note)[0]!["attrs"]!["level"]));
-        Assert.Equal(3, ScribDoc.Integer(Blocks(note)[1]!["attrs"]!["level"]));
+        Assert.Equal(4, ScribDoc.Integer(Blocks(note)[1]!["attrs"]!["level"]));
         Assert.Equal(["bold"], Marks(TextNode(note, "bold")));
         Assert.Equal(["italic"], Marks(TextNode(note, "italic")));
         Assert.Equal(["strike"], Marks(TextNode(note, "gone")));
@@ -116,17 +122,23 @@ public class ObsidianImportTests
     }
 
     [Fact]
-    public void Obsidian_only_syntax_takes_the_nearest_form()
+    public void Obsidian_only_syntax_takes_the_editors_form()
     {
-        var note = Convert("> [!warning] Careful\n> body\n\nSee %%hidden%% this ^abc123\n\n$x^2$\n\n```dataview\nlist\n```\n\nNote[^1]\n\n[^1]: The footnote.");
-        var quote = Blocks(note)[0]!;
-        Assert.Equal("blockquote", Type(quote));
-        Assert.Equal(["bold"], Marks(TextNode(note, "Careful")));
+        var note = Convert("> [!warning] Careful\n> body\n\n> [!faq]-\n> folded\n\nSee %%hidden%% this ^abc123\n\n$x^2$ and\n\n$$\n\\frac{a}{b}\n$$\n\n```dataview\nlist\n```\n\nNote[^1]\n\n[^1]: The footnote.");
+        var callout = Blocks(note)[0]!;
+        Assert.Equal("callout", Type(callout));
+        Assert.Equal("warning", ScribDoc.Text(callout["attrs"]!["kind"]));
+        Assert.Equal("Careful", ScribDoc.Text(callout["attrs"]!["title"]));
+        Assert.Equal("body", ScribDoc.Text(All(callout).First(n => Type(n) == "text")["text"]));
+        // An alias names its kind; a callout without a title shows its kind's name.
+        Assert.Equal("question", ScribDoc.Text(Blocks(note)[1]!["attrs"]!["kind"]));
+        Assert.Null(Blocks(note)[1]!["attrs"]!["title"]);
         Assert.DoesNotContain(All(note.Doc), n => ScribDoc.Text(n["text"])?.Contains("hidden") == true || ScribDoc.Text(n["text"])?.Contains("^abc123") == true);
-        Assert.Equal(["code"], Marks(TextNode(note, "x^2")));
+        Assert.Contains(All(note.Doc), n => Type(n) == "mathInline" && ScribDoc.Text(n["attrs"]!["latex"]) == "x^2");
+        Assert.Contains(All(note.Doc), n => Type(n) == "mathBlock" && ScribDoc.Text(n["attrs"]!["latex"]) == "\\frac{a}{b}");
         Assert.Contains(All(note.Doc), n => Type(n) == "codeBlock" && ScribDoc.Text(n["attrs"]?["language"]) == "dataview");
         Assert.Equal("orderedList", Type(Blocks(note)[^1]));
-        Assert.Equal(["callout", "footnote", "math", "query"], note.Simplified.Where(s => s is "callout" or "footnote" or "math" or "query"));
+        Assert.Equal(["footnote", "query"], note.Simplified);
     }
 
     [Fact]

@@ -61,6 +61,7 @@ internal static class ScribDocImages
         {
             var type = ScribDoc.Text(node["type"]);
             if (type == "text") offset += ScribDoc.Text(node["text"])?.Length ?? 0;
+            if (type == "mathInline") offset++;
             if (type == "image" && node["attrs"] is JsonObject a)
             {
                 var c = a["caption"] as JsonObject;

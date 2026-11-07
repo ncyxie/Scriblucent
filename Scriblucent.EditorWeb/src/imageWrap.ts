@@ -1,6 +1,7 @@
 import { Plugin } from '@tiptap/pm/state';
 import { Decoration, DecorationSet, type EditorView } from '@tiptap/pm/view';
 import { noteOptions } from './options';
+import { TextBlockSelector } from './textBlocks';
 
 export interface Exclusion { left: number; top: number; right: number; bottom: number; full: boolean }
 export interface WrapBand { top: number; bottom: number; left: number; right: number }
@@ -85,7 +86,7 @@ export function imageWrapPlugin(hasPictures: () => boolean, refreshChrome: (full
           }
           const bounds = scope.getBoundingClientRect(), style = getComputedStyle(scope);
           const box = picture.querySelector<HTMLElement>('.picture-box')!.getBoundingClientRect();
-          const paragraph = picture.closest<HTMLElement>('p,h1,h2,h3')!.getBoundingClientRect();
+          const paragraph = picture.closest<HTMLElement>(TextBlockSelector)!.getBoundingClientRect();
           const originX = bounds.left / zoom + parseFloat(style.paddingLeft), originY = bounds.top / zoom + parseFloat(style.paddingTop);
           const caption = picture.querySelector<HTMLElement>('.picture-caption');
           const cr = caption && !caption.hidden ? caption.getBoundingClientRect() : null;

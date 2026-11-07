@@ -110,6 +110,8 @@ internal static class ScribDocFlowBuilder
     [ThreadStatic] private static bool _portable;
 
     private static readonly FontFamily CodeFont = new("Consolas, Cascadia Mono, Courier New");
+    /// <summary>Formulas in a card show their source in Windows' math font.</summary>
+    private static readonly FontFamily MathFont = new("Cambria Math, Cambria, Times New Roman");
 
     /// <summary>A paragraph the note's line spacing leaves alone (a divider, a code block).</summary>
     private const string FixedLine = "fixed-line";
@@ -120,6 +122,11 @@ internal static class ScribDocFlowBuilder
         "heading" => BuildHeading(block),
         "blockquote" => BuildQuote(block),
         "codeBlock" => BuildCode(block),
+        "callout" => BuildCallout(block),
+        "mathBlock" => new Paragraph(new Run(ScribDoc.Text(Attrs(block)?["latex"]) ?? string.Empty))
+        {
+            Margin = new Thickness(0, 4, 0, 4), TextAlignment = TextAlignment.Center, FontFamily = MathFont, FontStyle = FontStyles.Italic
+        },
         "horizontalRule" => new Paragraph
         {
             Margin = new Thickness(0, 6, 0, 6),
@@ -136,13 +143,17 @@ internal static class ScribDocFlowBuilder
         _ => null
     };
 
-    /// <summary>Heading 1-3 as the page shows them: the note's font, bold, 1.6/1.35/1.15 times its size.</summary>
+    /// <summary>Heading 1-6 as the page shows them: the note's font, bold, at the page's sizes
+    /// (editor.css); the sixth in the secondary text colour.</summary>
+    private static readonly double[] HeadingScale = [1.6, 1.35, 1.15, 1.05, 1, 0.9];
+
     private static Paragraph BuildHeading(JsonObject block)
     {
         var paragraph = BuildParagraph(block);
-        var level = Math.Clamp(ScribDoc.Integer(Attrs(block)?["level"]) ?? 1, 1, 3);
+        var level = Math.Clamp(ScribDoc.Integer(Attrs(block)?["level"]) ?? 1, 1, 6);
         var size = _fontSize > 0 ? _fontSize : 14;
-        paragraph.FontSize = size * (level == 1 ? 1.6 : level == 2 ? 1.35 : 1.15);
+        paragraph.FontSize = size * HeadingScale[level - 1];
+        if (level == 6 && !_portable && Application.Current?.TryFindResource("TextColorSecondary") is Brush secondary) paragraph.Foreground = secondary;
         paragraph.FontWeight = FontWeights.Bold;
         paragraph.Margin = new Thickness(paragraph.Margin.Left, size * 0.5, 0, size * 0.15);
         return paragraph;
@@ -161,6 +172,25 @@ internal static class ScribDocFlowBuilder
         if (!_portable && Application.Current?.TryFindResource("TextColorSecondary") is Brush secondary) section.Foreground = secondary;
         AddBlocks(section.Blocks, block["content"] as JsonArray);
         if (section.Blocks.Count == 0) section.Blocks.Add(new Paragraph { Margin = new Thickness(0) });
+        return section;
+    }
+
+    /// <summary>A callout: a box tinted in its kind's colour, its title in that colour above its blocks.</summary>
+    private static Section BuildCallout(JsonObject block)
+    {
+        var kind = ScribDoc.Text(Attrs(block)?["kind"]);
+        var color = ScribDocCallouts.Color(kind);
+        var section = new Section
+        {
+            Margin = new Thickness(0, 4, 0, 4),
+            Padding = new Thickness(10, 6, 10, 6),
+            Background = new SolidColorBrush(Color.FromArgb(26, color.R, color.G, color.B)),
+        };
+        section.Blocks.Add(new Paragraph(new Run(ScribDocCallouts.Title(ScribDoc.Text(Attrs(block)?["title"]), kind)))
+        {
+            Margin = new Thickness(0, 0, 0, 2), FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(color)
+        });
+        AddBlocks(section.Blocks, block["content"] as JsonArray);
         return section;
     }
 
@@ -231,6 +261,8 @@ internal static class ScribDocFlowBuilder
                 return new LineBreak();
             case "image":
                 return Picture(node);
+            case "mathInline":
+                return new Run(ScribDoc.Text(Attrs(node)?["latex"]) ?? string.Empty) { FontFamily = MathFont, FontStyle = FontStyles.Italic };
             default:
                 return null;
         }

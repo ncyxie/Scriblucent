@@ -20,7 +20,16 @@ const result = await build({
 for (const file of ['index.html', 'editor.css'])
   await copyFile(new URL(`src/${file}`, import.meta.url), new URL(file, out));
 
-const packages = new Set();
+// KaTeX loads beside the page the first time a note shows a formula (math.ts): its script, its
+// stylesheet and the woff2 fonts the stylesheet names first (Chromium never asks for the others).
+const katex = new URL('node_modules/katex/dist/', import.meta.url);
+await mkdir(new URL('katex/fonts/', out), { recursive: true });
+for (const file of ['katex.min.js', 'katex.min.css'])
+  await copyFile(new URL(file, katex), new URL(`katex/${file}`, out));
+for (const font of (await readdir(new URL('fonts/', katex))).filter(name => name.endsWith('.woff2')))
+  await copyFile(new URL(`fonts/${font}`, katex), new URL(`katex/fonts/${font}`, out));
+
+const packages = new Set(['katex']);
 for (const input of Object.keys(result.metafile.inputs)) {
   const match = input.match(/node_modules\/((?:@[^/]+\/)?[^/]+)/);
   if (match) packages.add(match[1]);
@@ -34,4 +43,4 @@ for (const name of [...packages].sort()) {
   sections.push(`${name} ${manifest.version} (${manifest.license})\n\n${text}`);
 }
 await writeFile(new URL('THIRD-PARTY-LICENSES.txt', out),
-  `Third-party software bundled in the Scriblucent note editor page (editor.js)\n\n${sections.join('\n\n' + '-'.repeat(72) + '\n\n')}\n`);
+  `Third-party software bundled in the Scriblucent note editor page (editor.js and katex/)\n\n${sections.join('\n\n' + '-'.repeat(72) + '\n\n')}\n`);

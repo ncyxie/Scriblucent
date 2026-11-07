@@ -1505,6 +1505,15 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="BlockStyleHeading3" xml:space="preserve">
     <value>Heading 3</value>
   </data>
+  <data name="BlockStyleHeading4" xml:space="preserve">
+    <value>Heading 4</value>
+  </data>
+  <data name="BlockStyleHeading5" xml:space="preserve">
+    <value>Heading 5</value>
+  </data>
+  <data name="BlockStyleHeading6" xml:space="preserve">
+    <value>Heading 6</value>
+  </data>
   <data name="BlockStyleQuote" xml:space="preserve">
     <value>Quote</value>
   </data>
@@ -1574,10 +1583,8 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="ObsidianUndo" xml:space="preserve"><value>Undo import</value></data>
   <data name="ObsidianUndone" xml:space="preserve"><value>Moved to Trash: {0}. You can restore them from there.</value></data>
   <data name="ObsidianFailed" xml:space="preserve"><value>The vault could not be read: {0}</value></data>
-  <data name="ObsidianSimplified_callout" xml:space="preserve"><value>Callouts became quotes led by their title</value></data>
   <data name="ObsidianSimplified_embedded-note" xml:space="preserve"><value>Embedded notes became links to them</value></data>
   <data name="ObsidianSimplified_footnote" xml:space="preserve"><value>Footnotes are listed at the end of their note</value></data>
-  <data name="ObsidianSimplified_math" xml:space="preserve"><value>Math is kept as its source text</value></data>
   <data name="ObsidianSimplified_html" xml:space="preserve"><value>HTML was simplified to text</value></data>
   <data name="ObsidianSimplified_heading-link" xml:space="preserve"><value>Links to a heading open its note</value></data>
   <data name="ObsidianSimplified_properties" xml:space="preserve"><value>Other properties became a table at the top of the note</value></data>
@@ -1587,4 +1594,23 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="ObsidianSimplified_unsupported-picture" xml:space="preserve"><value>Pictures in formats the editor cannot show (such as SVG) stay as their name</value></data>
   <data name="ObsidianNoteCountMany" xml:space="preserve"><value>{0} ({1} notes)</value></data>
   <data name="ObsidianDoneUpdated" xml:space="preserve"><value>Notes added: {0}   Updated: {1}</value></data>
+  <data name="SlashCallout" xml:space="preserve"><value>Callout</value></data>
+  <data name="SlashFormula" xml:space="preserve"><value>Formula</value></data>
+  <data name="SlashInlineFormula" xml:space="preserve"><value>Inline formula</value></data>
+  <data name="CalloutKindTip" xml:space="preserve"><value>Callout type</value></data>
+  <data name="FormulaEmpty" xml:space="preserve"><value>Formula</value></data>
+  <data name="FormulaPlaceholder" xml:space="preserve"><value>LaTeX, e.g. x^2 + y^2 = z^2</value></data>
+  <data name="Callout_note" xml:space="preserve"><value>Note</value></data>
+  <data name="Callout_abstract" xml:space="preserve"><value>Abstract</value></data>
+  <data name="Callout_info" xml:space="preserve"><value>Info</value></data>
+  <data name="Callout_todo" xml:space="preserve"><value>To do</value></data>
+  <data name="Callout_tip" xml:space="preserve"><value>Tip</value></data>
+  <data name="Callout_success" xml:space="preserve"><value>Success</value></data>
+  <data name="Callout_question" xml:space="preserve"><value>Question</value></data>
+  <data name="Callout_warning" xml:space="preserve"><value>Warning</value></data>
+  <data name="Callout_failure" xml:space="preserve"><value>Failure</value></data>
+  <data name="Callout_danger" xml:space="preserve"><value>Danger</value></data>
+  <data name="Callout_bug" xml:space="preserve"><value>Bug</value></data>
+  <data name="Callout_example" xml:space="preserve"><value>Example</value></data>
+  <data name="Callout_quote" xml:space="preserve"><value>Quote</value></data>
 </root>

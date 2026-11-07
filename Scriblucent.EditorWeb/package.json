@@ -34,7 +34,9 @@
     "@tiptap/extension-text-style": "3.32.0",
     "@tiptap/extension-underline": "3.32.0",
     "@tiptap/extensions": "3.32.0",
-    "@tiptap/pm": "3.32.0"
+    "@tiptap/pm": "3.32.0",
+    "katex": "0.19.1",
+    "lucide": "1.59.0"
   },
   "devDependencies": {
     "esbuild": "0.28.2",

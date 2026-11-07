@@ -5,6 +5,7 @@ import { refreshImageWrap } from './imageWrap';
 import { noteOptions } from './options';
 import { startPictureGesture } from './pictureGesture';
 import { MediaOrigin, captionText, imageCommand, type ImageCaption } from './pictures';
+import { TextBlockSelector } from './textBlocks';
 
 /** How a picture looks in the note: the image, its caption, handles and action buttons. */
 
@@ -195,7 +196,7 @@ export function pictureView(editor: Editor, initial: PMNode, getPos: () => numbe
     // Pictures shrink to fit the note (or their table cell) when words wrap.
     const scope = dom.closest<HTMLElement>('td,th') ?? editor.view.dom;
     const style = getComputedStyle(scope), available = scope.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-    const fitWidth = a.wrap === 'inline' ? dom.closest<HTMLElement>('p,h1,h2,h3')?.clientWidth || available : available;
+    const fitWidth = a.wrap === 'inline' ? dom.closest<HTMLElement>(TextBlockSelector)?.clientWidth || available : available;
     const fit = noteOptions.wordWrap || scope !== editor.view.dom ? Math.min(1, Math.max(16, fitWidth) / a.width) : 1;
     box.style.width = `${a.width * fit}px`;
     box.style.height = `${a.height * fit}px`;
@@ -230,7 +231,7 @@ export function pictureView(editor: Editor, initial: PMNode, getPos: () => numbe
     // A floating picture stays inside the note horizontally and below its paragraph's top.
     let x = Number(a.offsetX ?? 0), y = Number(a.offsetY ?? 0);
     if (dom.isConnected && a.wrap !== 'inline') {
-      const parent = dom.closest('p,h1,h2,h3')!.getBoundingClientRect(), root = scope.getBoundingClientRect();
+      const parent = dom.closest(TextBlockSelector)!.getBoundingClientRect(), root = scope.getBoundingClientRect();
       const left = (parent.left - root.left) / noteOptions.zoom - parseFloat(style.paddingLeft);
       const top = (parent.top - root.top) / noteOptions.zoom - parseFloat(style.paddingTop);
       if (noteOptions.wordWrap || scope !== editor.view.dom) x = Math.max(-left, Math.min(x, available - a.width * fit - left));
@@ -282,7 +283,7 @@ export function pictureView(editor: Editor, initial: PMNode, getPos: () => numbe
   let observedWidth = -1, captionHeight = -1;
   const observer = new ResizeObserver(() => {
     if (destroyed || editor.isDestroyed) return;
-    const container = node.attrs.wrap === 'inline' ? dom.closest<HTMLElement>('p,h1,h2,h3') : dom.closest<HTMLElement>('td,th') ?? editor.view.dom;
+    const container = node.attrs.wrap === 'inline' ? dom.closest<HTMLElement>(TextBlockSelector) : dom.closest<HTMLElement>('td,th') ?? editor.view.dom;
     const width = container?.clientWidth ?? 0, height = caption.getBoundingClientRect().height;
     if (width === observedWidth && height === captionHeight) return;
     observedWidth = width;

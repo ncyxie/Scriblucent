@@ -113,7 +113,7 @@ internal static partial class Program
             editor.WebEditor.Command("paste", new JsonObject { ["html"] = "<h5>Pasted</h5><blockquote><p>quoted</p></blockquote><pre><code>y = 2</code></pre><hr><p>tail</p>" });
             Pump(400);
             var shape = Shape();
-            Require(shape.Contains("h3", StringComparison.Ordinal) && shape.Split(',').Count(part => part == "blockquote") == 2
+            Require(shape.Split(',').Contains("h5") && shape.Split(',').Count(part => part == "blockquote") == 2
                 && shape.Split(',').Count(part => part == "codeBlock") == 2 && shape.Split(',').Count(part => part == "horizontalRule") == 2,
                 $"Pasted HTML lost its headings, quotes, code or rules: {shape}.");
             pass("pasted HTML keeps headings (h5 as Heading 3), quotes, code and rules");

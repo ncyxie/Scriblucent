@@ -7,19 +7,19 @@ import { noteOptions } from './options';
 import { FormattingStep } from './paragraphs';
 
 /**
- * Named styles (Word's Normal, Heading 1-3 and Quote; Notion's code block and divider) and the
- * Markdown a user types to get them: "# ", "## ", "### ", "> ", ``` and --- with Enter, and
+ * Named styles (Word's Normal, Heading 1-6 and Quote; Notion's code block and divider) and the
+ * Markdown a user types to get them: "# " to "###### ", "> ", ``` and --- with Enter, and
  * **bold**, *italic*, _italic_, ~~strike~~ and `code` as the closing mark is typed. Typed
  * Markdown follows the app's setting, and the first undo (or Backspace) leaves the typed text.
  */
 
-export type BlockType = 'paragraph' | 'heading1' | 'heading2' | 'heading3' | 'quote' | 'codeBlock';
+export type BlockType = 'paragraph' | 'heading1' | 'heading2' | 'heading3' | 'heading4' | 'heading5' | 'heading6' | 'quote' | 'codeBlock';
 
 const isQuote = (node: PMNode) => node.type.name === 'blockquote';
 const isCell = (node: PMNode) => node.type.spec.tableRole === 'cell' || node.type.spec.tableRole === 'header_cell';
 
 function typeOf(node: PMNode, inQuote: boolean): BlockType {
-  if (node.type.name === 'heading') return `heading${Math.min(3, Math.max(1, Number(node.attrs.level) || 1))}` as BlockType;
+  if (node.type.name === 'heading') return `heading${Math.min(6, Math.max(1, Number(node.attrs.level) || 1))}` as BlockType;
   if (node.type.name === 'codeBlock') return 'codeBlock';
   return inQuote ? 'quote' : 'paragraph';
 }
@@ -143,6 +143,9 @@ const BlockStarts: [RegExp, BlockType][] = [
   [/^#$/, 'heading1'],
   [/^##$/, 'heading2'],
   [/^###$/, 'heading3'],
+  [/^####$/, 'heading4'],
+  [/^#####$/, 'heading5'],
+  [/^######$/, 'heading6'],
   [/^>$/, 'quote'],
 ];
 
@@ -186,6 +189,21 @@ function typedMarkdown(editor: Editor, from: number, to: number, text: string): 
   }
 
   const typed = before + text;
+  // $formula$: the closing $ makes it a formula (not after a space, so prices stay text).
+  if (text === '$' && state.schema.nodes.mathInline) {
+    const formula = /(?:^|[^$\\\p{L}\p{N}])\$([^$\s](?:[^$]*[^$\s])?)\$$/u.exec(typed);
+    if (formula) {
+      const latex = formula[1];
+      return typeThenConvert(editor, from, to, text, tr => {
+        const end = from + 1;
+        const start = end - latex.length - 2;
+        if (start < $from.start()) return false;
+        tr.replaceWith(start, end, state.schema.nodes.mathInline.create({ latex }));
+        return true;
+      });
+    }
+  }
+
   for (const { pattern, mark: markName, size, close } of InlineMarks) {
     if (text !== close) continue;
     const match = pattern.exec(typed);

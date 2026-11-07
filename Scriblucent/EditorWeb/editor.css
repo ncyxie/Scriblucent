@@ -60,7 +60,7 @@ html, body {
 .note-surface p { margin: 0; line-height: calc(var(--lh) * var(--note-line, 1.2207)); }
 /* A floating picture is placed against its paragraph. Only those paragraphs are positioned:
    positioning every paragraph made scrolling a 1M-character note twice as slow. */
-.note-surface :is(p, h1, h2, h3):has(.note-picture:not([data-wrap="inline"])) { position: relative; }
+.note-surface :is(p, h1, h2, h3, h4, h5, h6):has(.note-picture:not([data-wrap="inline"])) { position: relative; }
 .note-picture { display: inline-block; vertical-align: bottom; font-size: 0; line-height: 0; user-select: none; }
 .note-picture:not([data-wrap="inline"]) { display: inline; position: static; }
 
@@ -147,13 +147,14 @@ body.output-mode { width:var(--output-width); height:auto; overflow:visible; bac
   html { height:auto; overflow:visible; background:white; }
   .output-mode { width:auto; }
   .output-mode :is(.note-picture,tr) { break-inside:avoid; }
-  .output-mode :is(h1,h2,h3,.output-title) { break-after:avoid; }
+  .output-mode :is(h1,h2,h3,h4,h5,h6,.output-title) { break-after:avoid; }
   .output-mode p { orphans:2; widows:2; }
 }
 
 /* Named styles: Word-like headings in the note's font, a quote with an accent rule, code in the
-   app's monospace font, and a divider. */
-.note-surface h1, .note-surface h2, .note-surface h3 {
+   app's monospace font, and a divider. Headings 4-6 step down to the text's own size; the last
+   is told apart by its colour. */
+.note-surface :is(h1, h2, h3, h4, h5, h6) {
   font-weight: bold;
   line-height: calc(var(--lh) * var(--note-line, 1.2207));
   margin: 0.5em 0 0.15em;
@@ -161,6 +162,9 @@ body.output-mode { width:var(--output-width); height:auto; overflow:visible; bac
 .note-surface h1 { font-size: 1.6em; }
 .note-surface h2 { font-size: 1.35em; }
 .note-surface h3 { font-size: 1.15em; }
+.note-surface h4 { font-size: 1.05em; }
+.note-surface h5 { font-size: 1em; }
+.note-surface h6 { font-size: 0.9em; color: var(--text-secondary, inherit); }
 .note-surface > :first-child { margin-top: 0; }
 .note-surface blockquote {
   margin: 0.25em 0;
@@ -312,6 +316,107 @@ body.table-resizing { user-select: none; }
   user-select: none;
 }
 .slash-menu[hidden] { display: none; }
+/* Menus arrive as the app's popups (UiMotion.AnimatePopupOpen): a 120 ms fade (ease-out sine)
+   while rising 6 px and growing from 96% over 180 ms (ease-in-out sine). */
+.slash-menu.menu-opening {
+  animation: note-menu-fade 120ms cubic-bezier(0.61, 1, 0.88, 1) both, note-menu-rise 180ms cubic-bezier(0.37, 0, 0.63, 1) both;
+}
+@keyframes note-menu-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes note-menu-rise { from { transform: translateY(6px) scale(0.96); } to { transform: none; } }
+/* Menus scroll with the app's scrollbar: thin, rounded, in the theme's colours. */
+.slash-menu::-webkit-scrollbar, .note-math-source::-webkit-scrollbar { width: 12px; }
+.slash-menu::-webkit-scrollbar-track, .note-math-source::-webkit-scrollbar-track { background: transparent; }
+.slash-menu::-webkit-scrollbar-thumb, .note-math-source::-webkit-scrollbar-thumb {
+  border: 4px solid transparent;
+  border-radius: 6px;
+  background: var(--scroll-thumb, rgba(127, 127, 127, 0.6)) padding-box;
+}
+.slash-menu::-webkit-scrollbar-thumb:hover, .note-math-source::-webkit-scrollbar-thumb:hover { background-color: var(--scroll-thumb-hover, rgba(127, 127, 127, 0.75)); }
+.slash-menu::-webkit-scrollbar-thumb:active, .note-math-source::-webkit-scrollbar-thumb:active { background-color: var(--scroll-thumb-pressed, rgba(127, 127, 127, 0.9)); }
+.slash-menu::-webkit-scrollbar-button, .note-math-source::-webkit-scrollbar-button { display: none; height: 0; }
+
+/* Callouts: Obsidian's kinds and colours, tinted behind the text, the title in the kind's colour. */
+.note-surface .note-callout {
+  --callout: 68, 138, 255;
+  margin: 0.4em 0;
+  padding: 0.55em 0.85em 0.6em;
+  border-radius: 8px;
+  background: rgba(var(--callout), 0.1);
+  print-color-adjust: exact;
+}
+.note-callout[data-callout="abstract"], .note-callout[data-callout="tip"] { --callout: 0, 175, 172; }
+.note-callout[data-callout="info"], .note-callout[data-callout="todo"] { --callout: 8, 109, 221; }
+.note-callout[data-callout="success"] { --callout: 8, 160, 70; }
+.note-callout[data-callout="question"], .note-callout[data-callout="warning"] { --callout: 230, 118, 0; }
+.note-callout[data-callout="failure"], .note-callout[data-callout="danger"], .note-callout[data-callout="bug"] { --callout: 225, 52, 60; }
+.note-callout[data-callout="example"] { --callout: 120, 82, 238; }
+.note-callout[data-callout="quote"] { --callout: 140, 140, 140; }
+.note-callout-title {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  margin-bottom: 0.2em;
+  color: rgb(var(--callout));
+  font-weight: 600;
+  user-select: none;
+}
+.note-callout-icon {
+  all: unset;
+  display: inline-flex;
+  padding: 2px;
+  margin-left: -2px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.note-callout-icon:hover { background: rgba(var(--callout), 0.16); }
+.note-callout-icon svg, .note-callout-swatch svg { width: 1.05em; height: 1.05em; }
+.note-callout-heading {
+  all: unset;
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+}
+.note-callout-heading::placeholder { color: rgb(var(--callout)); opacity: 1; }
+.note-callout-body > :first-child { margin-top: 0; }
+.note-callout-body > :last-child { margin-bottom: 0; }
+.note-callout-menu .slash-item { gap: 10px; }
+.note-callout-swatch { display: inline-flex; color: rgb(var(--callout, 68, 138, 255)); }
+.note-callout-menu [data-callout] { --callout: 68, 138, 255; }
+.note-callout-menu [data-callout="abstract"], .note-callout-menu [data-callout="tip"] { --callout: 0, 175, 172; }
+.note-callout-menu [data-callout="info"], .note-callout-menu [data-callout="todo"] { --callout: 8, 109, 221; }
+.note-callout-menu [data-callout="success"] { --callout: 8, 160, 70; }
+.note-callout-menu [data-callout="question"], .note-callout-menu [data-callout="warning"] { --callout: 230, 118, 0; }
+.note-callout-menu [data-callout="failure"], .note-callout-menu [data-callout="danger"], .note-callout-menu [data-callout="bug"] { --callout: 225, 52, 60; }
+.note-callout-menu [data-callout="example"] { --callout: 120, 82, 238; }
+.note-callout-menu [data-callout="quote"] { --callout: 140, 140, 140; }
+
+/* Formulas: drawn by KaTeX; the source shows while it loads, and in place while it is edited. */
+.note-math { cursor: default; border-radius: 4px; }
+.note-math-inline { padding: 0 1px; }
+.note-math-block { display: block; margin: 0.4em 0; padding: 0.3em 0.5em; text-align: center; overflow-x: auto; overflow-y: hidden; }
+.note-math.selected, .note-math:hover { background: var(--menu-hover, rgba(127, 127, 127, 0.12)); }
+.note-math.selected { outline: 2px solid var(--link); outline-offset: 1px; }
+.note-math-rendered.empty, .note-math-rendered.error { color: var(--text-secondary, inherit); font-style: italic; }
+.note-math-rendered .katex-display { margin: 0; }
+.note-math-source {
+  font-family: Consolas, "Cascadia Mono", monospace;
+  font-size: 0.93em;
+  color: inherit;
+  /* The editor hides the browser's caret where it draws its own; a field shows its own caret. */
+  caret-color: var(--foreground) !important;
+  background: var(--code-background, rgba(127, 127, 127, 0.12));
+  border: 1px solid var(--table-border, rgba(127, 127, 127, 0.45));
+  border-radius: 6px;
+  padding: 2px 6px;
+  outline: none;
+  transition: border-color 0.12s ease;
+}
+.note-math-source:focus { border-color: var(--link); }
+.note-math.editing, .note-math.editing:hover { background: none; outline: none; }
+.note-callout-heading { caret-color: var(--foreground) !important; }
+.note-math-block .note-math-source { display: block; width: 100%; box-sizing: border-box; margin-bottom: 0.4em; resize: none; text-align: left; }
+.output-mode .note-math { background: none; outline: none; }
 .slash-item {
   min-height: 36px;
   box-sizing: border-box;

@@ -25,6 +25,8 @@ import { clearCellSelection, pasteGrid, tableClipboard, tableCommand, targetTabl
 import { prepareOutput, type OutputPage } from './output';
 import { selectionFragment, fragmentSlice, parseClipboardHtml } from './clipboard';
 import { loadDocument } from './documentLoad';
+import { mathReady } from './math';
+import { mathTextSlice } from './mathPaste';
 import { isCommand, isPictureAction, isTableAction, type Command, type HostMessageName, type PageMessage } from './protocol';
 
 // Messages from the host (Scriblucent/Controls/WebEditorSurface.cs); protocol.ts lists their names.
@@ -64,6 +66,10 @@ const IdleSnapshotMs = 400;
 const CounterDelayMs = 150;
 // Keys that belong to the app: workspace, find, and paste (which runs the app's paste rules).
 const ForwardedShortcuts = new Set(['ctrl+s', 'ctrl+w', 'ctrl+f', 'ctrl+h', 'ctrl+tab', 'ctrl+shift+tab', 'f3', 'shift+f3', 'ctrl+v', 'shift+insert', 'ctrl+c', 'ctrl+x', 'ctrl+insert', 'shift+delete']);
+// In a field of the page's own (a formula's source, a callout's title) the clipboard keys and Esc
+// are that field's: the app pasting into the note there would replace the formula being edited.
+const FieldKeys = new Set(['ctrl+v', 'shift+insert', 'ctrl+c', 'ctrl+x', 'ctrl+insert', 'shift+delete']);
+const inField = (event: Event) => event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement;
 
 let editor: Editor;
 const insertionBookmarks = new Map<number, SelectionBookmark>();
@@ -320,10 +326,19 @@ function runCommand(name: Command, args: Record<string, unknown>) {
     case 'paste':
       editor.commands.focus();
       if (typeof args.html === 'string') editor.view.pasteHTML(args.html);
-      else if (typeof args.text === 'string' && !pasteListText(editor, args.text)) editor.view.pasteText(args.text);
+      else if (typeof args.text === 'string' && !pasteFormulaText(args.text) && !pasteListText(editor, args.text)) editor.view.pasteText(args.text);
       break;
     default: name satisfies never;
   }
+}
+
+/** Plain text with $...$ formulas pastes them as formulas (with the Markdown setting, outside code). */
+function pasteFormulaText(text: string): boolean {
+  if (!noteOptions.markdownShortcuts || editor.state.selection.$from.parent.type.spec.code) return false;
+  const slice = mathTextSlice(editor.schema, text);
+  if (!slice) return false;
+  editor.view.dispatch(editor.state.tr.replaceSelection(slice).setMeta(FormattingStep, true).scrollIntoView());
+  return true;
 }
 
 function contextMenuAt(x: number, y: number, pos?: number) {
@@ -449,7 +464,7 @@ webview?.addEventListener('message', event => {
         const box = img.getBoundingClientRect();
         return box.bottom > 0 && box.top < innerHeight && box.width > 0;
       });
-      const decoded = Promise.allSettled(shown.map(img => img.decode()));
+      const decoded = Promise.allSettled([...shown.map(img => img.decode()), mathReady(editor.state.doc)]);
       const answer = () => requestAnimationFrame(() => requestAnimationFrame(() => post({ replyTo: message.id, type: 'painted' })));
       void Promise.race([decoded, new Promise(done => setTimeout(done, 250))]).then(answer);
       break;
@@ -485,10 +500,11 @@ window.addEventListener('keydown', event => {
   if (event.key === 'Control') document.body.classList.add('ctrl-held');
   if (event.key === 'Alt') document.body.classList.remove('ctrl-held');
   const name = keyName(event);
-  if (ForwardedShortcuts.has(name)) {
+  const field = inField(event);
+  if (ForwardedShortcuts.has(name) && !(field && FieldKeys.has(name))) {
     event.preventDefault();
     post({ type: 'shortcut', key: name });
-  } else if (event.key === 'Escape' && !event.ctrlKey && !isSlashMenuOpen()) {
+  } else if (event.key === 'Escape' && !event.ctrlKey && !isSlashMenuOpen() && !field) {
     post({ type: 'shortcut', key: 'escape' });
   } else if (event.key === 'ContextMenu' || name === 'shift+f10') {
     event.preventDefault();

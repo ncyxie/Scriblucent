@@ -6,6 +6,9 @@ import { applyList } from './lists';
 import { noteOptions } from './options';
 import { FormattingStep } from './paragraphs';
 import { applyBlockType, type BlockType } from './styles';
+import { placeMenu } from './menuPlacement';
+import { wrapInCallout } from './callout';
+import { insertFormula } from './math';
 
 /**
  * The / menu (as in Notion): "/" typed at the start of a line or after a space opens a list of
@@ -27,10 +30,16 @@ const Items: Item[] = [
   { id: 'heading1', fallback: 'Heading 1', keywords: 'h1 title', apply: block('heading1') },
   { id: 'heading2', fallback: 'Heading 2', keywords: 'h2 subtitle', apply: block('heading2') },
   { id: 'heading3', fallback: 'Heading 3', keywords: 'h3', apply: block('heading3') },
+  { id: 'heading4', fallback: 'Heading 4', keywords: 'h4', apply: block('heading4') },
+  { id: 'heading5', fallback: 'Heading 5', keywords: 'h5', apply: block('heading5') },
+  { id: 'heading6', fallback: 'Heading 6', keywords: 'h6', apply: block('heading6') },
   { id: 'bullet', fallback: 'Bulleted list', keywords: 'bullets unordered ul', apply: tr => applyList(tr, 'bullet', noteOptions.lastBulletStyle, { toggle: false, explicit: false }) },
   { id: 'number', fallback: 'Numbered list', keywords: 'numbers ordered ol', apply: tr => applyList(tr, 'number', noteOptions.lastNumberStyle, { toggle: false, explicit: false }) },
   { id: 'check', fallback: 'Checklist', keywords: 'todo task checkbox', apply: tr => applyList(tr, 'check', null, { toggle: false, explicit: true }) },
   { id: 'quote', fallback: 'Quote', keywords: 'blockquote citation', apply: block('quote') },
+  { id: 'callout', fallback: 'Callout', keywords: 'admonition note tip warning info box', apply: tr => wrapInCallout(tr) },
+  { id: 'formula', fallback: 'Formula', keywords: 'math equation latex katex block', apply: tr => insertFormula(tr, true) },
+  { id: 'inlineFormula', fallback: 'Inline formula', keywords: 'math equation latex katex inline', apply: tr => insertFormula(tr, false) },
   { id: 'code', fallback: 'Code block', keywords: 'code pre monospace', apply: block('codeBlock') },
   { id: 'divider', fallback: 'Divider', keywords: 'rule line hr separator', apply: insertDivider },
   { id: 'link', fallback: 'Link', keywords: 'url hyperlink web note', apply: () => true },
@@ -87,6 +96,7 @@ function render(menu: HTMLElement, view: EditorView, state: SlashState) {
   if (!state.open) { menu.hidden = true; return; }
   const items = matches(state.query);
   if (!items.length) { menu.hidden = true; return; }
+  const opening = menu.hidden === true;
   menu.replaceChildren(...items.map((item, i) => {
     const row = document.createElement('div');
     row.className = i === state.index % items.length ? 'slash-item active' : 'slash-item';
@@ -95,13 +105,7 @@ function render(menu: HTMLElement, view: EditorView, state: SlashState) {
     return row;
   }));
   menu.hidden = false;
-  const host = menu.parentElement!;
-  const box = host.getBoundingClientRect();
-  const at = view.coordsAtPos(state.from);
-  const height = menu.offsetHeight;
-  const below = at.bottom + 4 + height <= window.innerHeight;
-  menu.style.left = `${Math.max(4, Math.min(at.left - box.left + host.scrollLeft, host.scrollLeft + host.clientWidth - menu.offsetWidth - 4))}px`;
-  menu.style.top = `${(below ? at.bottom + 4 : at.top - height - 4) - box.top + host.scrollTop}px`;
+  placeMenu(menu, menu.parentElement!, view.coordsAtPos(state.from), opening);
   menu.querySelector('.active')?.scrollIntoView({ block: 'nearest' });
 }
 

@@ -2,6 +2,7 @@ import type { Editor } from '@tiptap/core';
 import { Selection } from '@tiptap/pm/state';
 import { refreshPictures } from './pictureView';
 import { refreshImageWrap } from './imageWrap';
+import { mathReady } from './math';
 
 export interface OutputPage { width:number; height:number; title:string; showTitle:boolean }
 const frame=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
@@ -23,6 +24,7 @@ export async function prepareOutput(editor:Editor,page:OutputPage) {
     if (factor<1) tr.setNodeMarkup(pos,undefined,{...node.attrs,width:node.attrs.width*factor,height:node.attrs.height*factor});
   });
   if (tr.docChanged) editor.view.dispatch(tr.setMeta('addToHistory',false));
+  await mathReady(editor.state.doc);
   await document.fonts.ready;refreshPictures(editor);await frame();await frame();
   // Print the image and caption as one physical box. Absolute captions can otherwise
   // fragment independently from their image when Chromium moves it to the next page.

@@ -65,7 +65,7 @@ internal static class ScribDoc
                 || Text(obj["type"]) is not { } name || !MarkTypes.Contains(name) || obj["attrs"] is not null and not JsonObject
                 || obj.Any(pair => pair.Key is not ("type" or "attrs"))
                 || obj["attrs"] is JsonObject markAttrs && !KnownAttributes(name, markAttrs, true))) return false;
-            if (array.Count > 0 && type is not ("text" or "hardBreak" or "image")) return false;
+            if (array.Count > 0 && type is not ("text" or "hardBreak" or "image" or "mathInline")) return false;
         }
         if (node["content"] is { } children && (children is not JsonArray list
             || list.Any(child => child is not JsonObject obj || !ValidNode(obj, depth + 1)))) return false;
@@ -74,8 +74,9 @@ internal static class ScribDoc
         bool Blocks() => content.All(child => BlockTypes.Contains(Text(child?["type"]) ?? ""));
         return type switch
         {
-            "doc" or "blockquote" or "tableCell" or "tableHeader" => content.Count > 0 && Blocks(),
-            "paragraph" or "heading" => All("text", "hardBreak", "image"),
+            "doc" or "blockquote" or "callout" or "tableCell" or "tableHeader" => content.Count > 0 && Blocks(),
+            "paragraph" or "heading" => All("text", "hardBreak", "image", "mathInline"),
+            "mathInline" or "mathBlock" => content.Count == 0 && Text(node["attrs"]?["latex"]) is not null,
             "codeBlock" => All("text") && content.All(child => child?["marks"] is not JsonArray { Count: > 0 }),
             "bulletList" or "orderedList" => content.Count > 0 && All("listItem"),
             "taskList" => content.Count > 0 && All("taskItem"),
@@ -105,15 +106,18 @@ internal static class ScribDoc
             "table" => "cellSpacing",
             "tableCell" or "tableHeader" => "colspan rowspan colwidth align shading padding borderWidths borderColor",
             "image" => "mediaId src width height lockAspect wrap side offsetX offsetY zIndex caption",
+            "callout" => "kind title", "mathInline" or "mathBlock" => "latex",
             _ => ""
         }).Split(' ', StringSplitOptions.RemoveEmptyEntries);
         return attributes.All(pair => allowed.Contains(pair.Key));
     }
 
     private static readonly HashSet<string> NodeTypes = ["doc", "paragraph", "text", "hardBreak", "heading", "blockquote", "codeBlock", "horizontalRule",
-        "bulletList", "orderedList", "taskList", "listItem", "taskItem", "table", "tableRow", "tableCell", "tableHeader", "image"];
+        "bulletList", "orderedList", "taskList", "listItem", "taskItem", "table", "tableRow", "tableCell", "tableHeader", "image",
+        "callout", "mathInline", "mathBlock"];
     private static readonly HashSet<string> MarkTypes = ["bold", "italic", "underline", "strike", "subscript", "superscript", "textStyle", "highlight", "link", "code"];
-    private static readonly HashSet<string> BlockTypes = ["paragraph", "heading", "blockquote", "codeBlock", "horizontalRule", "bulletList", "orderedList", "taskList", "table"];
+    private static readonly HashSet<string> BlockTypes = ["paragraph", "heading", "blockquote", "codeBlock", "horizontalRule", "bulletList", "orderedList", "taskList", "table",
+        "callout", "mathBlock"];
 
     internal static string Serialize(JsonNode doc) => Canonicalize(doc)?.ToJsonString() ?? "null";
 

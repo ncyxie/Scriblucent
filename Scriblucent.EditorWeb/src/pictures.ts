@@ -4,6 +4,7 @@ import { NodeSelection } from '@tiptap/pm/state';
 import { FormattingStep } from './paragraphs';
 import { noteOptions } from './options';
 import type { PictureAction } from './protocol';
+import { TextBlockSelector } from './textBlocks';
 
 /** Pictures: the stored attributes, the commands that change them, and their captions. */
 
@@ -135,7 +136,7 @@ function updatePicture(editor: Editor, image: Picture, changes: Record<string, u
   if (attrs.wrap === image.node.attrs.wrap) tr.setNodeMarkup(image.pos, undefined, attrs);
   else {
     const box = editor.view.dom.querySelector<HTMLElement>(`[data-picture-id="${image.node.attrs.mediaId}"] .picture-box`);
-    const paragraph = box?.closest('p,h1,h2,h3')?.getBoundingClientRect(), rect = box?.getBoundingClientRect();
+    const paragraph = box?.closest(TextBlockSelector)?.getBoundingClientRect(), rect = box?.getBoundingClientRect();
     let destination = editor.state.doc.resolve(image.pos).start();
     if (attrs.wrap === 'inline' && box && rect) {
       // Inline at the text under the picture's top-left corner.
@@ -184,7 +185,7 @@ export function freshImageSlice(slice: Slice): Slice {
 export function anchorLegacyPictures(editor: Editor, positions: { id: string; x: number; y: number }[]) {
   const root = editor.view.dom.getBoundingClientRect(), style = getComputedStyle(editor.view.dom), zoom = noteOptions.zoom;
   const left = root.left + parseFloat(style.paddingLeft) * zoom, top = root.top + parseFloat(style.paddingTop) * zoom;
-  const paragraphs = Array.from(editor.view.dom.querySelectorAll<HTMLElement>('p,h1,h2,h3')).filter(p => !p.closest('td,th'))
+  const paragraphs = Array.from(editor.view.dom.querySelectorAll<HTMLElement>(TextBlockSelector)).filter(p => !p.closest('td,th'))
     .map(dom => ({ rect: dom.getBoundingClientRect(), pos: editor.view.posAtDOM(dom, 0) }));
   if (!paragraphs.length) return;
   const tr = editor.state.tr;

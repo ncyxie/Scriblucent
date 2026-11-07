@@ -605,6 +605,9 @@
                                 <ComboBoxItem Tag="heading1" Content="{Binding [BlockStyleHeading1], Source={StaticResource Loc}}" />
                                 <ComboBoxItem Tag="heading2" Content="{Binding [BlockStyleHeading2], Source={StaticResource Loc}}" />
                                 <ComboBoxItem Tag="heading3" Content="{Binding [BlockStyleHeading3], Source={StaticResource Loc}}" />
+                                <ComboBoxItem Tag="heading4" Content="{Binding [BlockStyleHeading4], Source={StaticResource Loc}}" />
+                                <ComboBoxItem Tag="heading5" Content="{Binding [BlockStyleHeading5], Source={StaticResource Loc}}" />
+                                <ComboBoxItem Tag="heading6" Content="{Binding [BlockStyleHeading6], Source={StaticResource Loc}}" />
                                 <ComboBoxItem Tag="quote" Content="{Binding [BlockStyleQuote], Source={StaticResource Loc}}" />
                                 <ComboBoxItem Tag="codeBlock" Content="{Binding [BlockStyleCode], Source={StaticResource Loc}}" />
                             </ComboBox>

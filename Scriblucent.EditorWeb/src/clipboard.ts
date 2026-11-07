@@ -4,12 +4,14 @@ import { captionText } from './pictures';
 import { pictureLayout } from './pictureView';
 import { noteOptions } from './options';
 import { validatedDocument } from './documentValidation';
+import { HeadingScale } from './textBlocks';
+import { markPastedFormulas } from './mathPaste';
 
 /** Copy inherited note typography explicitly so a fragment keeps its appearance elsewhere. */
 export function selectionFragment(editor: Editor) {
   const inherit = (node: PMNode, size=noteOptions.fontSize): PMNode => {
     if(node.type.name==='codeBlock')return node; // Its schema deliberately excludes text marks.
-    if(node.type.name==='heading')size*=node.attrs.level===1?1.6:node.attrs.level===2?1.35:1.15;
+    if(node.type.name==='heading')size*=HeadingScale[Math.min(6,Math.max(1,node.attrs.level))-1];
     if (node.isText || node.type.name === 'image') {
       const style = node.marks.find(m => m.type.name === 'textStyle');
       const code=node.marks.some(m=>m.type.name==='code');
@@ -62,6 +64,7 @@ export function fragmentSlice(editor: Editor, value: unknown): Slice {
 /** Parse HTML without loading its image URLs. Native code imports only embedded/local bytes. */
 export function parseClipboardHtml(editor:Editor,html:string) {
   const template=document.createElement('template');template.innerHTML=html;const body=template.content;
+  markPastedFormulas(body, noteOptions.markdownShortcuts);
   const sources: {id:string;src:string;naturalSize:boolean}[]=[];
   body.querySelectorAll('script,style,iframe,object,embed,link,meta').forEach(n=>n.remove());
   for(const picture of body.querySelectorAll<HTMLElement>('[data-note-picture]')) picture.removeAttribute('data-note-picture');

@@ -58,8 +58,7 @@ internal static partial class MarkdownScribDoc
     /// <summary>The kinds of content <see cref="MarkdownNote.Simplified"/> names.</summary>
     internal static class Simplification
     {
-        internal const string Callout = "callout", EmbeddedNote = "embedded-note", Footnote = "footnote", Math = "math",
-            Html = "html", HeadingLink = "heading-link", Properties = "properties", RemotePicture = "remote-picture",
+        internal const string EmbeddedNote = "embedded-note", Footnote = "footnote", Html = "html", HeadingLink = "heading-link", Properties = "properties", RemotePicture = "remote-picture",
             Attachment = "attachment", Query = "query", UnsupportedPicture = "unsupported-picture";
     }
 
@@ -117,7 +116,10 @@ internal static partial class MarkdownScribDoc
     [GeneratedRegex(@"^[ \t]{0,3}(?:>[ \t]?)*[ \t]*(?<fence>`{3,}|~{3,})")]
     private static partial Regex Fence();
 
-    /// <summary>Callouts become a quote led by their title in bold; comments and block ids go.</summary>
+    // Private-use characters no note contains: a callout's kind and title, through Markdig.
+    private const char CalloutMark = '\uE000', CalloutSeparator = '\uE001';
+
+    /// <summary>Callouts are marked for Blocks; comments and block ids go.</summary>
     private static string Prepare(string body, ISet<string> simplified)
     {
         var output = new StringBuilder(body.Length);
@@ -140,11 +142,10 @@ internal static partial class MarkdownScribDoc
             var callout = CalloutLine().Match(line);
             if (callout.Success)
             {
-                simplified.Add(Simplification.Callout);
-                var title = callout.Groups["title"].Value.Trim();
-                if (title.Length == 0) { var kind = callout.Groups["kind"].Value; title = char.ToUpperInvariant(kind[0]) + kind[1..].ToLowerInvariant(); }
+                // A line of its own that marks the quote as a callout (read back in Blocks).
                 var prefix = callout.Groups["prefix"].Value;
-                output.Append(prefix).Append("**").Append(title).Append("**\n").Append(prefix.TrimEnd()).Append('\n');
+                output.Append(prefix).Append(CalloutMark).Append(callout.Groups["kind"].Value).Append(CalloutSeparator)
+                    .Append(callout.Groups["title"].Value.Trim()).Append(CalloutMark).Append('\n').Append(prefix.TrimEnd()).Append('\n');
                 continue;
             }
             output.Append(line).Append('\n');
@@ -224,17 +225,23 @@ internal static partial class MarkdownScribDoc
                         blocks.Add(Node("paragraph", Inlines(paragraph.Inline)));
                         break;
                     case HeadingBlock heading:
-                        blocks.Add(Node("heading", Inlines(heading.Inline), new JsonObject { ["level"] = Math.Clamp(heading.Level, 1, 3) }));
+                        blocks.Add(Node("heading", Inlines(heading.Inline), new JsonObject { ["level"] = Math.Clamp(heading.Level, 1, 6) }));
                         break;
                     case ThematicBreakBlock:
                         blocks.Add(Node("horizontalRule"));
+                        break;
+                    case QuoteBlock quote when Callout(quote) is { } callout:
+                        var content = Blocks(quote, listDepth);
+                        content.RemoveAt(0);
+                        var calloutAttrs = new JsonObject { ["kind"] = ScribDocCallouts.Kind(callout.Kind) };
+                        if (callout.Title.Length > 0) calloutAttrs["title"] = callout.Title;
+                        blocks.Add(Node("callout", NonEmpty(content), calloutAttrs));
                         break;
                     case QuoteBlock quote:
                         blocks.Add(Node("blockquote", NonEmpty(Blocks(quote, listDepth))));
                         break;
                     case MathBlock math:
-                        Simplified.Add(Simplification.Math);
-                        blocks.Add(Code(math.Lines.ToString(), "latex"));
+                        blocks.Add(Node("mathBlock", null, new JsonObject { ["latex"] = math.Lines.ToString().Trim() }));
                         break;
                     case FencedCodeBlock fenced:
                         var language = fenced.Info?.Trim();
@@ -268,6 +275,18 @@ internal static partial class MarkdownScribDoc
                 }
             }
             return blocks;
+        }
+
+        /// <summary>The kind and title of a quote Prepare marked as a callout.</summary>
+        private static (string Kind, string Title)? Callout(QuoteBlock quote)
+        {
+            if (quote.FirstOrDefault() is not ParagraphBlock { Inline: { } inline }) return null;
+            var text = new StringBuilder();
+            foreach (var literal in inline.FindDescendants<LiteralInline>()) text.Append(literal.Content.ToString());
+            var marked = text.ToString();
+            if (marked.Length < 2 || marked[0] != CalloutMark || marked[^1] != CalloutMark) return null;
+            var parts = marked[1..^1].Split(CalloutSeparator, 2);
+            return (parts[0], parts.Length > 1 ? parts[1].Trim() : string.Empty);
         }
 
         private static JsonObject Code(string text, string? language)
@@ -392,8 +411,7 @@ internal static partial class MarkdownScribDoc
                     AddText(code.Content, output, code: true);
                     break;
                 case MathInline math:
-                    Simplified.Add(Simplification.Math);
-                    AddText(math.Content.ToString(), output, code: true);
+                    if (math.Content.ToString().Trim() is { Length: > 0 } latex) output.Add(Node("mathInline", null, new JsonObject { ["latex"] = latex }));
                     break;
                 case LineBreakInline lineBreak:
                     if (lineBreak.IsHard || context.NewLineBreaks) output.Add(Node("hardBreak"));

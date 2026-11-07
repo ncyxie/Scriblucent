@@ -5,6 +5,7 @@ import { FormattingStep } from './paragraphs';
 import { refreshImageWrap } from './imageWrap';
 import { imageCommand } from './pictures';
 import { noteOptions } from './options';
+import { TextBlockSelector } from './textBlocks';
 
 /** Dragging a picture to move it, and its eight handles to resize it. */
 
@@ -105,7 +106,7 @@ export function startPictureGesture(host: GestureHost, event: PointerEvent, hand
   // A floating picture moves itself, relative to its paragraph.
   const project = () => {
     if (start.wrap === 'inline') return;
-    const parent = dom.closest('p,h1,h2,h3')!.getBoundingClientRect();
+    const parent = dom.closest(TextBlockSelector)!.getBoundingClientRect();
     const left = handle ? startRect.left + size.dx * zoom() - (viewport.scrollLeft - scrollStartX) : x - grabX * zoom();
     const top = handle ? startRect.top + size.dy * zoom() - (viewport.scrollTop - scrollStartY) : y - grabY * zoom();
     box.style.left = `${(left - parent.left) / zoom()}px`;
@@ -174,7 +175,7 @@ export function startPictureGesture(host: GestureHost, event: PointerEvent, hand
   const floatingAnchor = () => {
     const hit = editor.view.domAtPos(Math.max(1, Math.min(drop, editor.state.doc.content.size - 1))).node;
     const scope = (hit instanceof Element ? hit : hit.parentElement)?.closest('td,th') ?? editor.view.dom;
-    const paragraphs = Array.from(scope.querySelectorAll<HTMLElement>('p,h1,h2,h3')).filter(p => (p.closest('td,th') ?? editor.view.dom) === scope);
+    const paragraphs = Array.from(scope.querySelectorAll<HTMLElement>(TextBlockSelector)).filter(p => (p.closest('td,th') ?? editor.view.dom) === scope);
     if (!paragraphs.length) return drop;
     const above = start.caption?.position === 1 ? caption.getBoundingClientRect().height + 8 * zoom() : 0;
     const top = y - grabY * zoom() - (start.wrap === 'inFront' ? 0 : 24 * zoom()) - above;

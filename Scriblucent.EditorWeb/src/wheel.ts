@@ -70,6 +70,8 @@ export function smoothWheel(scroller: HTMLElement) {
 
   scroller.addEventListener('wheel', event => {
     if (event.ctrlKey) return;
+    // A menu or a field of the page's own scrolls itself (the / menu, a callout's kinds, a formula's source).
+    if (event.target instanceof Element && event.target.closest('.slash-menu, .note-math-source')) return;
     const unit = event.deltaMode === 1 ? 1 / 3 : event.deltaMode === 2 ? 1 / ViewportPerNotch : 1 / 100;
     const sideways = event.shiftKey || Math.abs(event.deltaX) > Math.abs(event.deltaY);
     const notches = (sideways && !event.shiftKey ? event.deltaX : event.deltaY || event.deltaX) * unit;

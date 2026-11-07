@@ -1504,6 +1504,15 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="BlockStyleHeading3" xml:space="preserve">
     <value>Antraštė 3</value>
   </data>
+  <data name="BlockStyleHeading4" xml:space="preserve">
+    <value>Antraštė 4</value>
+  </data>
+  <data name="BlockStyleHeading5" xml:space="preserve">
+    <value>Antraštė 5</value>
+  </data>
+  <data name="BlockStyleHeading6" xml:space="preserve">
+    <value>Antraštė 6</value>
+  </data>
   <data name="BlockStyleQuote" xml:space="preserve">
     <value>Citata</value>
   </data>
@@ -1573,10 +1582,8 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="ObsidianUndo" xml:space="preserve"><value>Atšaukti importą</value></data>
   <data name="ObsidianUndone" xml:space="preserve"><value>Į šiukšlinę perkelta: {0}. Iš ten juos galite atkurti.</value></data>
   <data name="ObsidianFailed" xml:space="preserve"><value>Nepavyko perskaityti saugyklos: {0}</value></data>
-  <data name="ObsidianSimplified_callout" xml:space="preserve"><value>Išskirti blokai tapo citatomis su paryškinta antrašte</value></data>
   <data name="ObsidianSimplified_embedded-note" xml:space="preserve"><value>Įterpti užrašai tapo nuorodomis į juos</value></data>
   <data name="ObsidianSimplified_footnote" xml:space="preserve"><value>Išnašos pateikiamos užrašo pabaigoje</value></data>
-  <data name="ObsidianSimplified_math" xml:space="preserve"><value>Formulės paliktos kaip pradinis tekstas</value></data>
   <data name="ObsidianSimplified_html" xml:space="preserve"><value>HTML supaprastintas iki teksto</value></data>
   <data name="ObsidianSimplified_heading-link" xml:space="preserve"><value>Nuorodos į antraštę atveria jos užrašą</value></data>
   <data name="ObsidianSimplified_properties" xml:space="preserve"><value>Kitos savybės tapo lentele užrašo viršuje</value></data>
@@ -1586,4 +1593,23 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="ObsidianSimplified_unsupported-picture" xml:space="preserve"><value>Paveikslėliai, kurių formato redaktorius negali rodyti (pvz., SVG), lieka jų pavadinimu</value></data>
   <data name="ObsidianNoteCountMany" xml:space="preserve"><value>{0} (užrašų: {1})</value></data>
   <data name="ObsidianDoneUpdated" xml:space="preserve"><value>Pridėta užrašų: {0}   Atnaujinta: {1}</value></data>
+  <data name="SlashCallout" xml:space="preserve"><value>Išskirtas blokas</value></data>
+  <data name="SlashFormula" xml:space="preserve"><value>Formulė</value></data>
+  <data name="SlashInlineFormula" xml:space="preserve"><value>Formulė eilutėje</value></data>
+  <data name="CalloutKindTip" xml:space="preserve"><value>Bloko tipas</value></data>
+  <data name="FormulaEmpty" xml:space="preserve"><value>Formulė</value></data>
+  <data name="FormulaPlaceholder" xml:space="preserve"><value>LaTeX, pvz., x^2 + y^2 = z^2</value></data>
+  <data name="Callout_note" xml:space="preserve"><value>Pastaba</value></data>
+  <data name="Callout_abstract" xml:space="preserve"><value>Santrauka</value></data>
+  <data name="Callout_info" xml:space="preserve"><value>Informacija</value></data>
+  <data name="Callout_todo" xml:space="preserve"><value>Užduotis</value></data>
+  <data name="Callout_tip" xml:space="preserve"><value>Patarimas</value></data>
+  <data name="Callout_success" xml:space="preserve"><value>Pavyko</value></data>
+  <data name="Callout_question" xml:space="preserve"><value>Klausimas</value></data>
+  <data name="Callout_warning" xml:space="preserve"><value>Įspėjimas</value></data>
+  <data name="Callout_failure" xml:space="preserve"><value>Nepavyko</value></data>
+  <data name="Callout_danger" xml:space="preserve"><value>Pavojus</value></data>
+  <data name="Callout_bug" xml:space="preserve"><value>Klaida</value></data>
+  <data name="Callout_example" xml:space="preserve"><value>Pavyzdys</value></data>
+  <data name="Callout_quote" xml:space="preserve"><value>Citata</value></data>
 </root>

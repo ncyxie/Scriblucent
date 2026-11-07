@@ -32,6 +32,8 @@ import { NoteSpelling } from './spell';
 import { NoteStyles } from './styles';
 import { NoteSlashMenu } from './slashMenu';
 import { NoteSmoothCaret } from './caret';
+import { NoteCallout } from './callout';
+import { MathBlock, MathInline } from './math';
 
 /**
  * Keeps only the listed shortcuts of an extension. The editor's keys follow the RichTextBox
@@ -67,15 +69,15 @@ export function noteExtensions(): AnyExtension[] {
     onlyShortcuts(Underline, ['Mod-u', 'Mod-U']),
     onlyShortcuts(Strike, []),
     onlyShortcuts(HardBreak, ['Shift-Enter']),
-    // Named styles (Word's Normal, Heading 1-3, Quote; Notion's code and divider). Their typing
+    // Named styles (Word's Normal, Heading 1-6, Quote; Notion's code and divider). Their typing
     // rules are ours (NoteStyles); TipTap's Ctrl+Alt+digit keys would fire on Lithuanian AltGr.
-    onlyShortcuts(Heading, []).extend({
-      addNodeView: () => patchingBlockView,
-      parseHTML() {
-        return [...(this.parent?.() ?? []), ...[4, 5, 6].map(level => ({ tag: `h${level}`, attrs: { level: 3 } }))];
-      },
-    }).configure({ levels: [1, 2, 3] }),
+    onlyShortcuts(Heading, []).extend({ addNodeView: () => patchingBlockView }).configure({ levels: [1, 2, 3, 4, 5, 6] }),
     onlyShortcuts(Blockquote, ['Backspace']),
+    // Callouts: a tinted box with an icon and title, as in Obsidian.
+    NoteCallout.configure({}).extend({ priority: 150 }),
+    // Formulas in LaTeX, drawn with KaTeX (loaded with the first formula a note shows).
+    MathInline,
+    MathBlock,
     onlyShortcuts(CodeBlock, ['Backspace', 'Enter', 'ArrowUp', 'ArrowDown']),
     HorizontalRule,
     onlyShortcuts(Code, []),

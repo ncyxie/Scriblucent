@@ -62,6 +62,13 @@ internal static partial class ScribDocText
             case "horizontalRule":
                 target.Append("---\n");
                 break;
+            case "callout":
+                target.Append(ScribDocCallouts.Title(ScribDoc.Text(block["attrs"]?["title"]), ScribDoc.Text(block["attrs"]?["kind"]))).Append('\n');
+                AppendBlocks(block["content"] as JsonArray, target, depth, ai, indent);
+                break;
+            case "mathBlock":
+                target.Append("$$").Append(ScribDoc.Text(block["attrs"]?["latex"])).Append("$$\n");
+                break;
             case "bulletList":
             case "orderedList":
             case "taskList":
@@ -161,6 +168,9 @@ internal static partial class ScribDocText
                     break;
                 case "hardBreak":
                     target.Append('\n');
+                    break;
+                case "mathInline":
+                    target.Append('$').Append(ScribDoc.Text(node["attrs"]?["latex"])).Append('$');
                     break;
                 case "image":
                     target.Append(ImageSlot);
