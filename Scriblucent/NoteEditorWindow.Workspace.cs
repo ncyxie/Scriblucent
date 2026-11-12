@@ -76,6 +76,7 @@ public partial class NoteEditorWindow
             _workspaceCaptureFingerprint = null;
         }
         _workspaceActive = active;
+        if (!active) _noteAudio?.Stop();
         _webEditor?.SetActive(active);
         if (active) UpdateEditedIndicator();
     }

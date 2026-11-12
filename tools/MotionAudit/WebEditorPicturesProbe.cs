@@ -19,7 +19,7 @@ using System.Windows.Threading;
 
 internal static partial class Program
 {
-    private static void ProbeWebEditorPictures()
+    private static void ProbeWebEditorPictures(bool upgradeOnly = false)
     {
         var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
@@ -61,6 +61,7 @@ internal static partial class Program
             var placement = JsonNode.Parse(JsonNode.Parse(Js($"JSON.stringify((()=>{{const root=document.querySelector('.note-surface'),r=root.getBoundingClientRect(),s=getComputedStyle(root),b=document.querySelector('[data-picture-id=\"{floating.Id}\"] .picture-box').getBoundingClientRect();return {{x:b.left-r.left-parseFloat(s.paddingLeft),y:b.top-r.top-parseFloat(s.paddingTop)}}}})())"))!.GetValue<string>())!;
             Require(Math.Abs((double)placement["x"]!-floating.Left)<1&&Math.Abs((double)placement["y"]!-floating.Top)<1,"Legacy floating picture moved during paragraph anchoring: "+placement);
             Pass("legacy inline image and caption open; local bounded decoding; opening/metadata saves retain original bytes");
+            if (upgradeOnly) { VerifyOlderPictureNote(vm, service, (JsonObject)ScribDocImages.Nodes(Doc()).First()["attrs"]!.DeepClone(), Pass); return; }
             Command("update", new JsonObject { ["width"] = 300, ["height"] = 200 });
             Require(window.SaveSession(session, false) && note.Document.ContentFormat == ScribDoc.Format, "Picture resize did not migrate safely.");
             Require(note.Document.EditHistory.Any(h => h.Content == original && h.Images?.Any(i=>i.Id==image.Id)==true), "Original picture/history metadata was not preserved.");
@@ -103,7 +104,7 @@ internal static partial class Program
             secondPicture["offsetX"] = 300; secondPicture["offsetY"] = 120; secondPicture["caption"]!["text"] = "Second";
             stacked["content"]![0]!["content"]!.AsArray().Insert(1,new JsonObject { ["type"]="image",["attrs"]=secondPicture });
             surface.Command("replaceDocument",new JsonObject { ["doc"]=stacked }); Pump(250);
-            Require(Js("[...document.querySelectorAll('.note-picture')].every(p=>{const b=p.querySelector('.picture-box').getBoundingClientRect(),r=p.closest('p').getBoundingClientRect(),a=scriblucent.editor().getJSON().content[0].content.find(n=>n.type==='image'&&n.attrs.mediaId===p.dataset.pictureId).attrs;return Math.abs(b.left-r.left-a.offsetX)<1&&Math.abs(b.top-r.top-a.offsetY)<1})") == "true", "Overlapping pictures moved away from their authored offsets.");
+            Require(Js("[...document.querySelectorAll('.note-picture')].every(p=>{const b=p.querySelector('.picture-box').getBoundingClientRect(),r=p.closest('p').getBoundingClientRect(),a=scriblucent.editor().getJSON().content[0].content.find(n=>n.type==='image'&&n.attrs.mediaId===p.dataset.pictureId).attrs;return Math.abs(b.left-r.left-a.offsetX)<1&&Math.abs(b.top-r.top-a.offsetY)<1})") == "true", "Overlapping pictures moved away from their paragraph offsets.");
             Require(Js("[...document.querySelectorAll('.picture-caption')].map(c=>c.textContent).join('|')") == "\"Figure 1: First|Figure 2: Second\"", "Captions did not number by visual order.");
             Require(Collisions()=="0","Overlapping pictures left text inside their exclusion area.");
             var preferred=ScribDoc.Serialize(Doc());window.Width=650;Pump(200);
@@ -166,6 +167,7 @@ internal static partial class Program
             var start=Point(".picture-content",60,60);var target=Point(".note-surface p:nth-of-type(2)",30,8);
             Mouse("mousePressed",start[0],start[1],true);Mouse("mouseMoved",target[0],target[1],true);Pump(120);
             Require(Js("!!document.querySelector('.picture-drag-ghost')")=="true","Inline picture drag did not retain flow with a pointer ghost.");
+            Require(Js("!!document.querySelector('.picture-drop-marker')")=="true","Inline picture drag lost its text insertion marker.");
             Mouse("mouseReleased",target[0],target[1],false);Pump(180);
             Require(Js("!document.querySelector('.picture-drag-ghost') && [...document.querySelectorAll('.picture-box')].every(b=>!b.style.opacity)")=="true","Inline picture drag left stale chrome or dimming.");
             Require(!ScribDocImages.Nodes(Doc()["content"]![0]).Any() && ScribDocImages.Nodes(Doc()).Count()==1,"Inline picture did not move to its target paragraph.");
@@ -173,9 +175,11 @@ internal static partial class Program
             var beforeMove=ScribDoc.Serialize(Doc());start=Point(".picture-content",60,60);target=Point(".note-surface p:nth-of-type(3)",250,65);
             Mouse("mousePressed",start[0],start[1],true);Mouse("mouseMoved",target[0],target[1],true);Pump(150);
             Require(Collisions()=="0","Live floating-picture drag left text underneath the picture.");
+            Require(Js("!document.querySelector('.picture-drop-marker')")=="true","Floating picture drag still shows a paragraph placement marker.");
             Mouse("mouseReleased",target[0],target[1],false);Pump(200);
             Require(ScribDoc.Serialize(Doc())!=beforeMove && Collisions()=="0","Floating-picture drop did not reanchor with readable text.");
-            Pass("real inline and floating drags preserve flow, reanchor paragraphs and clean up the pointer ghost");
+            Pass("real inline and floating drags preserve flow, reattach paragraphs and clean up the pointer ghost");
+            VerifyFollowingPictures(surface, dragAttrs, Pass);
             var cellAttrs=(JsonObject)dragAttrs.DeepClone();cellAttrs["wrap"]="square";cellAttrs["offsetX"]=10;cellAttrs["offsetY"]=30;
             var cellParagraph = new JsonObject { ["type"]="paragraph",["content"]=new JsonArray(new JsonObject { ["type"]="image",["attrs"]=cellAttrs },
                 new JsonObject { ["type"]="text",["text"]=string.Concat(Enumerable.Repeat("Cell text stays readable. ",30)) }) };
@@ -186,6 +190,11 @@ internal static partial class Program
             var cellDoc=ScribDoc.Serialize(Doc());window.Width=650;Pump(180);window.Width=1100;Pump(180);
             Require(Collisions()=="0" && ScribDoc.Serialize(Doc())==cellDoc,"Table picture fitting changed authored content or clipped text.");
             Pass("table-cell pictures keep their exclusion inside the cell while resizing the window");
+            Js("window.cellPictureOffset=()=>{const b=document.querySelector('.picture-box').getBoundingClientRect(),c=document.querySelector('td').getBoundingClientRect();return b.top-c.top};window.cellPictureBefore=window.cellPictureOffset();window.tablePictureTop=document.querySelector('.picture-box').getBoundingClientRect().top;const e=scriblucent.editor(),p=e.schema.nodes.paragraph.create(null,e.schema.text('Text before the table.'));window.tablePrefix=p.nodeSize*4;e.view.dispatch(e.state.tr.insert(0,Array(4).fill(p)))"); Pump(200);
+            Require(Js("Math.abs(window.cellPictureOffset()-window.cellPictureBefore)<1 && document.querySelector('.picture-box').getBoundingClientRect().top>window.tablePictureTop+20") == "true", "A floating picture did not follow its table cell when text was added above the table.");
+            Js("(() => {const e=scriblucent.editor();e.view.dispatch(e.state.tr.delete(0,window.tablePrefix))})()"); Pump(150);
+            Require(Js("Math.abs(window.cellPictureOffset()-window.cellPictureBefore)<1") == "true", "Removing text above the table detached its floating picture.");
+            Pass("floating pictures stay attached to their table cell while surrounding text changes");
             Js("scriblucent.editor().commands.selectAll()");surface.Focus();Key("c","KeyC",67,2);
             Require(Clipboard.GetData(DataFormats.Html) is string copiedHtml && copiedHtml.Contains("src=\"data:image/png;base64,"),"Mixed text/picture clipboard HTML depended on an app-private image URL.");
             Pass("mixed text and pictures copy with embedded original bytes for other applications");
@@ -248,6 +257,7 @@ internal static partial class Program
             for(var i=0;i<15;i++) { Wait(core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent","{\"type\":\"mouseWheel\",\"x\":600,\"y\":300,\"deltaX\":0,\"deltaY\":120}"));Pump(35); }
             Pump(250);File.WriteAllText(Path.Combine(_output,"pictures-scroll-performance.json"),JsonNode.Parse(Js("JSON.stringify(scriblucent.perf.stop())"))!.GetValue<string>());
             Pass($"50-photo note: only {decoded} nearby pictures decoded initially; real wheel scrolling measured");
+            VerifyOlderPictureNote(vm, service, dragAttrs, Pass);
         }
         finally
         {
@@ -256,5 +266,53 @@ internal static partial class Program
             File.WriteAllLines(Path.Combine(_output, "web-editor-pictures.txt"), checks);
             if (previousClipboard is not null) try { Clipboard.SetDataObject(previousClipboard,true); } catch { }
         }
+    }
+
+    private static void VerifyOlderPictureNote(MainViewModel vm, EditorWorkspaceService service, JsonObject sourceAttrs, Action<string> pass)
+    {
+        var window = service.Window!;
+        var oldAttrs = (JsonObject)sourceAttrs.DeepClone(); oldAttrs["positioning"] = "canvas"; oldAttrs["wrap"] = "square"; oldAttrs["offsetX"] = 80; oldAttrs["offsetY"] = 200; oldAttrs["caption"] = null;
+        var oldContent = ScribDoc.Serialize(ScribDoc.Doc([ScribDoc.Paragraph("A preceding paragraph"), new JsonObject { ["type"] = "paragraph", ["content"] = new JsonArray(new JsonObject { ["type"] = "image", ["attrs"] = oldAttrs }, new JsonObject { ["type"] = "text", ["text"] = "Text beside an older floating picture" }) }]));
+        Require(ScribDoc.TryParse(oldContent, out _), "The older web-note fixture is invalid.");
+        var olderNote = vm.AddNoteFromDocument(new NoteDocument { Title = "Older floating coordinates", Content = oldContent, ContentFormat = ScribDoc.Format });
+        service.OpenNote(olderNote); var olderSession = window.Sessions.Single(s => s.Key.Id == olderNote.Document.Id); var olderEditor = (NoteEditorWindow)olderSession.Editor;
+        var opening = System.Diagnostics.Stopwatch.StartNew(); while (!olderEditor.WebEditorDocumentReady && opening.ElapsedMilliseconds < 15000) Pump(25);
+        Require(olderEditor.WebEditorDocumentReady, "The older web note did not finish opening.");
+        Require(!olderSession.Editor.WorkspaceDirty, "Coordinate normalization dirtied an older web note.");
+        Require(Wait(olderEditor.WebEditor!.Core!.ExecuteScriptAsync("(() => {const b=document.querySelector('.picture-box').getBoundingClientRect(),r=document.querySelector('.note-surface').getBoundingClientRect(),s=getComputedStyle(document.querySelector('.note-surface'));return Math.abs(b.left-r.left-parseFloat(s.paddingLeft)-80)<1&&Math.abs(b.top-r.top-parseFloat(s.paddingTop)-200)<1})()")) == "true", "A canvas-format note changed its visible picture placement when reattached.");
+        ((TextBox)olderEditor.FindName("TitleTextBox")).Text = "Older picture retitled";
+        Require(window.SaveSession(olderSession, false) && olderNote.Document.Content == oldContent, "A title-only save rewrote old picture coordinates.");
+        olderEditor.WebEditor!.Command("image", new JsonObject { ["action"] = "update", ["id"] = ScribDoc.Text(oldAttrs["mediaId"]), ["attrs"] = new JsonObject { ["width"] = 215 } }); Pump(150);
+        Require(window.SaveSession(olderSession, false) && olderNote.Document.Content != oldContent && olderNote.Document.EditHistory.Any(h => h.Content == oldContent), "Editing an upgraded picture lost its original history.");
+        Require(ScribDocImages.Nodes(ScribDoc.Parse(olderNote.Document.Content)).All(n => ScribDoc.Text(n["attrs"]?["positioning"]) is null), "Edited notes still contain canvas positioning.");
+        pass("canvas-format notes retain placement and original bytes on open/title-only save, then preserve their original in history when edited");
+    }
+
+    private static void VerifyFollowingPictures(WebEditorSurface surface, JsonObject imageAttrs, Action<string> pass)
+    {
+        string Js(string script) => Wait(surface.Core!.ExecuteScriptAsync(script));
+        foreach (var zoom in new[] { 1d, 1.5 })
+        foreach (var wrap in new[] { "square", "topBottom", "inFront" })
+        {
+            var attrs = (JsonObject)imageAttrs.DeepClone(); attrs["wrap"] = wrap; attrs["positioning"] = null;
+            attrs["offsetX"] = 80; attrs["offsetY"] = 200; attrs["width"] = 180; attrs["height"] = 120; attrs["caption"] = null;
+            var doc = ScribDoc.Doc([ScribDoc.Paragraph("Text before the attached paragraph."),
+                new JsonObject { ["type"] = "paragraph", ["content"] = new JsonArray(new JsonObject { ["type"] = "image", ["attrs"] = attrs },
+                    new JsonObject { ["type"] = "text", ["text"] = string.Concat(Enumerable.Repeat("Text stays readable around the picture. ", 15)) }) }, ScribDoc.Paragraph("Text afterwards.")]);
+            surface.Post(new JsonObject { ["type"] = "options", ["options"] = new JsonObject { ["zoom"] = zoom, ["wordWrap"] = true } });
+            surface.Command("replaceDocument", new JsonObject { ["doc"] = doc }); Pump(200);
+            Js("window.pictureOffset=()=>{const b=document.querySelector('.picture-box').getBoundingClientRect(),r=document.querySelector('.note-surface').getBoundingClientRect();return b.top-r.top};window.initialPictureY=window.pictureOffset()");
+            Js("(() => {const e=scriblucent.editor(),p=e.schema.nodes.paragraph.create(null,e.schema.text('Added text above.'));window.addedPicturePrefix=p.nodeSize*20;e.view.dispatch(e.state.tr.insert(0,Array(20).fill(p)));})()"); Pump(200);
+            Require(Js("window.pictureOffset()>window.initialPictureY+100") == "true", "A floating picture did not follow its paragraph: " + wrap);
+            Js("(() => {const e=scriblucent.editor();e.view.dispatch(e.state.tr.delete(0,window.addedPicturePrefix));})()"); Pump(200);
+            Require(Js("Math.abs(window.pictureOffset()-window.initialPictureY)<1") == "true", "Deleting the added text did not restore the picture position: " + wrap);
+            var saved = Wait(surface.FlushAsync()).Content;
+            surface.Command("replaceDocument", new JsonObject { ["doc"] = ScribDoc.Parse(saved) }); Pump(150);
+            Require(Js("Math.abs(window.pictureOffset()-window.initialPictureY)<1") == "true", "Reopening changed a paragraph-relative picture: " + wrap);
+            Js("document.querySelector('#editor').scrollTop=80"); Pump(100);
+            Require(Js("Math.abs(window.pictureOffset()-window.initialPictureY)<1") == "true", "Scrolling changed the picture's document placement.");
+        }
+        surface.Post(new JsonObject { ["type"] = "options", ["options"] = new JsonObject { ["zoom"] = 1 } }); Pump(100);
+        pass("Square, Top/Bottom and In Front pictures follow their paragraphs through text insertion/deletion, scrolling, zoom and reopening");
     }
 }

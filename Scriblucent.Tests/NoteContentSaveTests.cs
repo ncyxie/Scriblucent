@@ -10,6 +10,19 @@ public class NoteContentSaveTests
     private static NoteDocument OldNote() => new() { Content = "b2xkIHJ0Zg==", ContentFormat = null };
 
     [Fact]
+    public void Picture_coordinate_normalization_is_not_a_content_edit_and_does_not_hide_later_undo()
+    {
+        var original = "old paragraph picture coordinates";
+        var note = new NoteDocument { Content = original, ContentFormat = ScribDoc.Format };
+        var unchanged = NoteContentSave.Resolve(note, Opened, Opened, false, false, original);
+        Assert.Equal(original, unchanged.Content);
+        var edited = NoteContentSave.Resolve(note, "edited", Opened, false, false, original);
+        NoteContentSave.Apply(note, edited.Content, edited.Format);
+        var undone = NoteContentSave.Resolve(note, Opened, Opened, false, false, original);
+        Assert.Equal(Opened, undone.Content);
+    }
+
+    [Fact]
     public void An_old_note_opened_without_changes_keeps_its_stored_content()
     {
         var note = OldNote();

@@ -31,7 +31,7 @@ public partial class NoteEditorWindow
         {
             if (!TryChooseExportPath("ExportTextDialogFilter", ".txt", out var path)) return;
             NoteFileService.SavePlainText(path, ExportText());
-            ReportWebOutput(0, "ExportComplete");
+            ReportWebOutput(0, "ExportComplete", attachments: _webEditor?.Mirror is { } textSnapshot && ScribDocFiles.Attachments(ScribDoc.Parse(textSnapshot.Content)).Count > 0);
         }
         catch (Exception error)
         {
@@ -106,7 +106,7 @@ public partial class NoteEditorWindow
         var doc = ScribDoc.Parse(snapshot.Note.Content);
         var rtf = await PortableRichText.CreateAsync(doc, snapshot.Note, snapshot.MediaDirectory, snapshot.PictureLayout, ScribDoc.Number(snapshot.Options["lineSpacingMultiplier"]) ?? 1);
         token.ThrowIfCancellationRequested(); await Task.Run(() => PortableRichText.Write(path, rtf, token), token);
-        ReportWebOutput(CountMissingPictures(snapshot), "ExportComplete");
+        ReportWebOutput(CountMissingPictures(snapshot), "ExportComplete", attachments: snapshot.Note.Attachments.Count > 0);
     });
 
     private Task ExportWebPackageAsync() => RunWebOutputAsync(async (snapshot, token) =>
@@ -117,10 +117,11 @@ public partial class NoteEditorWindow
     });
 
     private static int CountMissingPictures(NoteOutputSnapshot snapshot) => NotePackageMedia.Missing(snapshot.Note, snapshot.MediaDirectory);
-    private void ReportWebOutput(int missing, string message)
+    private void ReportWebOutput(int missing, string message, bool attachments = false)
     {
         if (_isDisposed) return;
         var text = LocalizationService.GetString(message);
+        if (attachments) text += "\n\n" + LocalizationService.GetString("NoteAttachmentExportNotice");
         if (missing > 0) text += "\n\n" + string.Format(LocalizationService.GetString("NoteOutputMissingPictures"), missing);
         ModernMessageBox.Show(text, LocalizationService.GetString("Success"), MessageBoxButton.OK, missing > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
     }

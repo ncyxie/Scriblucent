@@ -401,15 +401,15 @@ export function tableClipboard(state: EditorState): string | null {
 }
 
 /** Match the native adjacent-divider and proportional outer-edge resize rules. */
-export function resizedWidths(original: number[], divider: number, delta: number, maximum: number): number[] {
+export function resizedWidths(original: number[], divider: number, delta: number, maximum: number, minimumWidth = MinimumColumnWidth): number[] {
   const widths = [...original], total = widths.reduce((a, b) => a + b, 0);
   if (divider === widths.length) {
-    const minimum = Math.min(MinimumColumnWidth, ...widths), lower = minimum / Math.min(...widths) * total;
+    const minimum = Math.min(minimumWidth, ...widths), lower = minimum / Math.min(...widths) * total;
     const desired = Math.max(lower, Math.min(maximum, total + delta));
     return widths.map(w => w * desired / total);
   }
   const left = divider - 1, right = divider;
-  const minimum = Math.min(MinimumColumnWidth, widths[left], widths[right]);
+  const minimum = Math.min(minimumWidth, widths[left], widths[right]);
   const change = Math.max(minimum - widths[left], Math.min(widths[right] - minimum, delta));
   widths[left] += change; widths[right] -= change;
   return widths;
@@ -447,7 +447,7 @@ class ResponsiveTableView implements NodeView {
   layout() {
     const widths = this.preview ?? columnWidths(this.node), total = widths.reduce((a, b) => a + b, 0);
     const spacing = this.node.attrs.cellSpacing, gaps = spacing * (widths.length + 1);
-    const fit = noteOptions.wordWrap !== false || document.body.classList.contains('output-mode');
+    const fit = noteOptions.wordWrap !== false || !!this.dom.closest('[data-note-column],.note-callout-body,[data-toggle-body]') || document.body.classList.contains('output-mode');
     const factor = fit && this.dom.clientWidth > 0 ? Math.min(1, Math.max(1, this.dom.clientWidth - gaps) / total) : 1;
     while (this.colgroup.children.length > widths.length) this.colgroup.lastChild!.remove();
     widths.forEach((width, i) => {
@@ -490,7 +490,7 @@ function resizing(editor: Editor): Plugin {
   };
   const move = (event: MouseEvent) => {
     if (!drag) return;
-    const maximum = noteOptions.wordWrap === false ? Infinity
+    const maximum = noteOptions.wordWrap === false && !drag.table.dom.closest('[data-note-column],.note-callout-body,[data-toggle-body]') ? Infinity
       : Math.max(1, drag.table.dom.clientWidth - drag.table.node.attrs.cellSpacing * (drag.original.length + 1));
     drag.preview = resizedWidths(drag.original, drag.divider, (event.clientX - drag.start) / drag.ratio, maximum);
     drag.table.preview = drag.preview; drag.table.schedule(); event.preventDefault();

@@ -41,7 +41,7 @@ public partial class InsertHyperlinkDialog : Window
 
         if (initialUri is not null)
         {
-            if (initialUri.Scheme == InternalNoteScheme && Guid.TryParse(initialUri.Host, out var noteId)
+            if (initialUri.Scheme == InternalNoteScheme && string.IsNullOrEmpty(initialUri.Fragment) && Guid.TryParse(initialUri.Host, out var noteId)
                 && _noteOptions.FirstOrDefault(option => option.Document.Id == noteId) is { } linkedNote)
             {
                 NoteModeRadioButton.IsChecked = true;
@@ -180,6 +180,9 @@ public partial class InsertHyperlinkDialog : Window
 
         if (!Uri.TryCreate(candidate, UriKind.Absolute, out var parsed))
             return false;
+
+        if (parsed.Scheme == InternalNoteScheme && Guid.TryParse(parsed.Host, out _) && (string.IsNullOrEmpty(parsed.Fragment) || Guid.TryParse(parsed.Fragment.TrimStart('#'), out _)))
+        { uri = parsed; return true; }
 
         if (parsed.Scheme != Uri.UriSchemeHttp && parsed.Scheme != Uri.UriSchemeHttps && parsed.Scheme != Uri.UriSchemeMailto)
             return false;

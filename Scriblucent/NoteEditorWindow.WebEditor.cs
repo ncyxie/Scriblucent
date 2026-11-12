@@ -30,6 +30,7 @@ public partial class NoteEditorWindow
     // The owner chose to open an old note with simplified formatting; a retry reads it the same way.
     private bool _webDocumentSimplified;
     private string? _webContentBaseline;
+    private string? _webContentBeforePictureConversion;
     private bool _protectedWebContent;
     private bool _isFlushingWebEditor;
     private bool _isWebEditorLoading;
@@ -51,6 +52,7 @@ public partial class NoteEditorWindow
         _protectedWebContent = false;
         _webEditorFailed = false;
         _webContentBaseline = null;
+        _webContentBeforePictureConversion = null;
         _webToolbarState = null;
         RecoveryPanel.Visibility = Visibility.Collapsed;
         SetContentToolsEnabled(true);
@@ -96,7 +98,12 @@ public partial class NoteEditorWindow
         // corners, so it stays clear of them. The page's padding restores the text inset.
         _webEditor.Margin = new Thickness(WebEditorInset);
         _webEditor.DocumentChanged += OnWebEditorChanged;
-        _webEditor.SnapshotAccepted += snapshot => OnWebEditorChanged(snapshot.Version);
+        _webEditor.SnapshotAccepted += snapshot =>
+        {
+            if (snapshot.Version == 0 && _webContentBeforePictureConversion is not null) _webContentBaseline = snapshot.Content;
+            OnWebEditorChanged(snapshot.Version);
+            if (_noteAudioSource is { } source && !snapshot.Content.Contains("\"src\":\"" + source + "\"", StringComparison.Ordinal)) { _noteAudio?.Stop(); _noteAudioSource = null; }
+        };
         _webEditor.CountsReceived += (words, characters, lines) =>
         {
             _webCounts = (words, characters, lines);
@@ -107,10 +114,11 @@ public partial class NoteEditorWindow
         _webEditor.ShortcutInvoked += OnWebEditorShortcut;
         _webEditor.LinkActivated += OnWebEditorLink;
         _webEditor.MessageReceived += OnWebEditorMessage;
-        _webEditor.PicturesDropped += OnWebPicturesDropped;
+        _webEditor.FilesDropped += OnWebFilesDropped;
         _webEditor.Failed += OnEditorFailed;
         // The caret, wheel and scrollbar animations follow the motion setting as it changes.
         Animations.MotionPolicy.Changed += OnWebMotionChanged;
+        LocalizationService.CultureChanged += OnWebCultureChanged;
         if (_webEditor.Parent is null) EditorSurface.Children.Add(_webEditor);
         RecoveryPanel.Visibility = Visibility.Collapsed;
         // The view ignores WPF opacity and transforms, so the editor row sits out of the tab
@@ -130,6 +138,8 @@ public partial class NoteEditorWindow
         _isWebEditorLoading = true;
         _lastSeenWebVersion = 0;
         var openingFields = GetEditorSnapshot();
+        _webContentBeforePictureConversion = ScribDocImages.Nodes(doc).Any(n => ScribDoc.Text(n["attrs"]?["wrap"]) is "square" or "topBottom" or "inFront"
+            && ScribDoc.Text(n["attrs"]?["positioning"]) == "canvas") ? _currentDocument?.Content : null;
         try
         {
             await surface.InitializeAsync(WebEditorBackground()).WaitAsync(TimeSpan.FromSeconds(15));
@@ -163,6 +173,7 @@ public partial class NoteEditorWindow
             _isWebEditorLoading = false;
         }
         if (_isDisposed || _webEditorFailed) return;
+        if (_pendingBlock is { } block) NavigateToBlock(block);
         if (_webOptionsPending) PostWebEditorOptions();
         if (!_retryingEditor && GetEditorSnapshot() == openingFields) MarkCurrentStateSaved();
         else UpdateEditedIndicator();
@@ -222,6 +233,8 @@ public partial class NoteEditorWindow
             SurfaceMaterialKind.Neutral, TryFindResource("SurfaceMaterialIsDark") is true, ResourceColor("EditorToolActiveForeground", selection)).Colors;
         return new JsonObject
         {
+            ["noteId"] = _currentDocument?.Id.ToString(),
+            ["audioVolume"] = AppSettingsService.Load().FlashcardAudioVolumePercent,
             ["fontFamily"] = GetPrimaryFontFamily(_editorFontFamily.Source),
             ["fontSize"] = _editorFontSize,
             ["indentSize"] = _indentSize,
@@ -275,6 +288,43 @@ public partial class NoteEditorWindow
                 ["callout_quote"] = LocalizationService.GetString("Callout_quote"),
                 ["divider"] = LocalizationService.GetString("SlashDivider"),
                 ["link"] = LocalizationService.GetString("SlashLink"),
+                ["toggle"] = LocalizationService.GetString("NoteToggleSection"),
+                ["toggleHeading1"] = LocalizationService.GetString("NoteToggleHeading1"),
+                ["toggleHeading2"] = LocalizationService.GetString("NoteToggleHeading2"),
+                ["toggleHeading3"] = LocalizationService.GetString("NoteToggleHeading3"),
+                ["columns"] = LocalizationService.GetString("NoteColumns"),
+                ["blockOptions"] = LocalizationService.GetString("NoteBlockOptions"),
+                ["attachment"] = LocalizationService.GetString("NoteAttachFile"),
+                ["expandSection"] = LocalizationService.GetString("NoteExpandSection"),
+                ["collapseSection"] = LocalizationService.GetString("NoteCollapseSection"),
+                ["unwrapSection"] = LocalizationService.GetString("NoteRemoveSection"),
+                ["sectionStyle"] = LocalizationService.GetString("NoteSectionStyle"),
+                ["addColumn"] = LocalizationService.GetString("NoteAddColumn"),
+                ["flattenColumns"] = LocalizationService.GetString("NoteStackColumns"),
+                ["resizeColumns"] = LocalizationService.GetString("NoteResizeColumns"),
+                ["resizeColumnLayout"] = LocalizationService.GetString("NoteResizeColumnLayout"),
+                ["fitColumns"] = LocalizationService.GetString("NoteFitColumns"),
+                ["moveColumnLeft"] = LocalizationService.GetString("NoteMoveColumnLeft"),
+                ["moveColumnRight"] = LocalizationService.GetString("NoteMoveColumnRight"),
+                ["removeColumn"] = LocalizationService.GetString("NoteRemoveColumn"),
+                ["preview"] = LocalizationService.GetString("NotePreview"),
+                ["saveCopy"] = LocalizationService.GetString("NoteSaveCopy"),
+                ["openExternal"] = LocalizationService.GetString("NoteOpenExternal"),
+                ["play"] = LocalizationService.GetString("NotePlay"),
+                ["pause"] = LocalizationService.GetString("NotePause"),
+                ["restart"] = LocalizationService.GetString("NoteRestart"),
+                ["volume"] = LocalizationService.GetString("NoteVolume"),
+                ["emoji"] = LocalizationService.GetString("NoteEmoji"),
+                ["calloutImage"] = LocalizationService.GetString("NoteCalloutImage"),
+                ["calloutTint"] = LocalizationService.GetString("NoteCalloutTint"),
+                ["calloutTitleColor"] = LocalizationService.GetString("NoteCalloutTitleColor"),
+                ["resetStyle"] = LocalizationService.GetString("NoteResetStyle"),
+                ["previousPage"] = LocalizationService.GetString("NotePreviousPage"),
+                ["nextPage"] = LocalizationService.GetString("NoteNextPage"),
+                ["zoomOut"] = LocalizationService.GetString("NoteZoomOut"),
+                ["zoomIn"] = LocalizationService.GetString("NoteZoomIn"),
+                ["attachmentUnavailable"] = LocalizationService.GetString("NoteAttachmentUnavailable"),
+                ["attachmentCannotPlay"] = LocalizationService.GetString("NoteAttachmentCannotPlay"),
             },
             // The font's own line, as WPF lays it out (Chromium rounds the font metrics apart).
             ["lineSpacing"] = _editorFontFamily.LineSpacing,
@@ -361,6 +411,8 @@ public partial class NoteEditorWindow
         _webEditor.Post(new JsonObject { ["type"] = HostMessage.Options, ["options"] = WebEditorOptions() });
     }
 
+    private void OnWebCultureChanged(object? sender, EventArgs e) => PostWebEditorOptions();
+
     /// <summary>A newer page version is an edit, whether it arrives as a change report or
     /// inside a document snapshot (a hidden tab's report can trail its snapshot).</summary>
     private void OnWebEditorChanged(long version)
@@ -424,7 +476,7 @@ public partial class NoteEditorWindow
         var newFontFamily = _protectedWebContent ? document.FontFamily : GetPrimaryFontFamily(_editorFontFamily.Source);
         var newFontSize = _protectedWebContent ? document.FontSize : _editorFontSize;
         var typographyChanged = document.FontFamily != newFontFamily || !document.FontSize.Equals(newFontSize);
-        var (newContent, newFormat) = NoteContentSave.Resolve(document, snapshot?.Content, _webContentBaseline, _webDocumentWasLegacy, typographyChanged);
+        var (newContent, newFormat) = NoteContentSave.Resolve(document, snapshot?.Content, _webContentBaseline, _webDocumentWasLegacy, typographyChanged, _webContentBeforePictureConversion);
         var contentChanged = NoteContentSave.Apply(document, newContent, newFormat);
         var newTitle = TitleTextBox.Text;
         var newTags = ParseTags(TagsTextBox.Text);
@@ -441,7 +493,10 @@ public partial class NoteEditorWindow
         document.Title = newTitle;
         document.Tags = newTags;
         if (newFormat == ScribDoc.Format && snapshot is not null)
+        {
             document.Images = ScribDocImages.Attachments(ScribDoc.Parse(snapshot.Content), WebEditorHost.MediaDirectory, layout: snapshot.PictureLayout);
+            document.Attachments = ScribDocFiles.Attachments(ScribDoc.Parse(snapshot.Content));
+        }
         document.FontFamily = newFontFamily;
         document.FontSize = newFontSize;
         document.IndentSize = _indentSize;
@@ -490,6 +545,11 @@ public partial class NoteEditorWindow
     {
         switch (ScribDoc.Text(message["type"]))
         {
+            case PageMessage.NoteAction: _ = HandleNoteActionAsync(message); break;
+            case PageMessage.BlockLink when ScribDoc.Text(message["href"]) is { } href:
+                try { Clipboard.SetText(href); } catch (System.Runtime.InteropServices.ExternalException error) { CrashLog.Append("CopyBlockLink", error); }
+                break;
+            case PageMessage.BlockMissing: ShowStatusIndicator(LocalizationService.GetString("NoteBlockMissing")); break;
             case PageMessage.Zoom when ScribDoc.Number(message["delta"]) is { } delta:
                 _zoomLevel = Math.Round(_zoomLevel + Math.Sign(delta) * 0.1, 1);
                 ApplyZoom();
@@ -846,6 +906,8 @@ public partial class NoteEditorWindow
                     Item("TablePasteAsTable", string.Empty, true, PasteWebTable);
                 menu.Items.Add(new Separator());
                 Item("SelectAll", "Ctrl+A", true, () => SendWebEditorCommand(EditorCommand.SelectAll));
+                menu.Items.Add(new Separator());
+                Item("NoteCopyBlockLink", string.Empty, true, () => SendWebEditorCommand(EditorCommand.BlockLink));
 
                 // The list items (NoteEditorWindow.Lists.cs), for the selection's lists.
                 if (WebStateFlag("hasList"))
@@ -865,6 +927,8 @@ public partial class NoteEditorWindow
                     AddWebLinkMenuItems(menu, linkHref);
             }
         }
+        menu.Items.Add(new Separator());
+        menu.Items.Add(BuildNoteInsertMenu());
         // The point is added to the style's own offsets, which take back its shadow margin.
         menu.HorizontalOffset += at.X;
         menu.VerticalOffset += at.Y;

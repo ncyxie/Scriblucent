@@ -68,8 +68,14 @@ internal static class EditorHosting
         var copy = CopyScalarProperties(source);
         copy.Tags = source.Tags is null ? [] : [.. source.Tags];
         copy.Images = source.Images?.Select(CopyScalarProperties).ToList() ?? [];
+        copy.Attachments = source.Attachments?.Select(f => f.Clone()).ToList() ?? [];
         copy.Schedules = source.Schedules?.Select(CopyScalarProperties).ToList() ?? [];
         copy.EditHistory = source.EditHistory?.Select(CopyScalarProperties).ToList() ?? [];
+        foreach (var history in copy.EditHistory)
+        {
+            history.Images = history.Images?.Select(CopyScalarProperties).ToList();
+            history.Attachments = history.Attachments?.Select(f => f.Clone()).ToList();
+        }
         return copy;
     }
     private static T CopyScalarProperties<T>(T source) where T : new()

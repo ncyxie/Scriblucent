@@ -58,6 +58,7 @@ public partial class MainViewModel
                 }
                 NoteContentSave.Apply(document, update.Document.Content, ScribDoc.Format);
                 document.Images = update.Document.Images;
+                document.Attachments = update.Document.Attachments;
                 document.Tags = update.Document.Tags;
                 document.LastModified = update.Document.LastModified;
                 document.SearchablePreview = null;

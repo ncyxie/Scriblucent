@@ -4,8 +4,9 @@ import type { NodeView } from '@tiptap/pm/view';
 import { refreshImageWrap } from './imageWrap';
 import { noteOptions } from './options';
 import { startPictureGesture } from './pictureGesture';
-import { MediaOrigin, captionText, imageCommand, type ImageCaption } from './pictures';
+import { MediaOrigin, captionText, imageCommand, anchorFloatingPictures, type ImageCaption } from './pictures';
 import { TextBlockSelector } from './textBlocks';
+import { editHandleSvg } from './editHandles';
 
 /** How a picture looks in the note: the image, its caption, handles and action buttons. */
 
@@ -14,12 +15,13 @@ type Layout = { id: string | undefined; x: number; y: number }[];
 
 /** The live pictures of each editor, so work for pictures is skipped in notes without any. */
 const renderers = new WeakMap<Editor, Set<() => void>>();
+type PictureViewState = { needsConversion: () => boolean; caption: () => [string, ImageCaption] | null };
+const pictureViews = new WeakMap<Editor, Set<PictureViewState>>();
 /** The selected picture's button placement, which follows scrolling. */
 const selectedPlacers = new WeakMap<Editor, () => void>();
 const gestureCancels = new WeakMap<Editor, Set<() => void>>();
 const gestureLayouts = new WeakMap<Editor, Layout>();
 const pendingRefresh = new WeakSet<Editor>();
-let nextHandle = 0;
 
 const Handles = ['TL', 'T', 'TR', 'R', 'BR', 'B', 'BL', 'L'] as const;
 const HandlePaths: Record<string, string> = { TL: 'M3 11H11V3', TR: 'M19 11H11V3', BR: 'M19 11H11V19', BL: 'M3 11H11V19',
@@ -51,8 +53,10 @@ export function refreshPictures(editor: Editor) {
 export function refreshPictureChrome(editor: Editor, renumber = true) {
   if (!pictureCount(editor)) return;
   if (!renumber) { selectedPlacers.get(editor)?.(); return; }
+  const views = [...pictureViews.get(editor) ?? []];
+  if (views.some(view => view.needsConversion())) anchorFloatingPictures(editor);
   const captions = new Map<string, ImageCaption>();
-  editor.state.doc.descendants(n => { if (n.type.name === 'image' && n.attrs.caption) captions.set(n.attrs.mediaId, n.attrs.caption); });
+  for (const view of views) { const caption = view.caption(); if (caption) captions.set(...caption); }
   const top = (picture: HTMLElement) => picture.querySelector('.picture-box')!.getBoundingClientRect().top;
   const pictures = Array.from(editor.view.dom.querySelectorAll<HTMLElement>('.note-picture')).sort((a, b) => top(a) - top(b));
   const counts = new Map<string, number>();
@@ -167,11 +171,8 @@ export function pictureView(editor: Editor, initial: PMNode, getPos: () => numbe
 
   for (const handle of Handles) {
     const grip = element('span', `picture-handle handle-${handle}`);
-    const gradient = 'picture-handle-' + (++nextHandle);
     grip.dataset.handle = handle;
-    grip.innerHTML = `<svg viewBox="0 0 22 22" aria-hidden="true"><defs><linearGradient id="${gradient}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="22">`
-      + '<stop offset="0" stop-color="var(--rim-top,var(--link))"/><stop offset=".42" stop-color="var(--rim-body,var(--link))"/><stop offset="1" stop-color="var(--rim-bottom,var(--link))"/></linearGradient></defs>'
-      + `<path class="handle-contrast" d="${HandlePaths[handle]}"/><path class="handle-accent" d="${HandlePaths[handle]}" stroke="url(#${gradient})"/></svg>`;
+    grip.innerHTML = editHandleSvg(HandlePaths[handle]);
     grip.addEventListener('pointerdown', event => startGesture(event, handle));
     chrome.append(grip);
   }
@@ -192,9 +193,10 @@ export function pictureView(editor: Editor, initial: PMNode, getPos: () => numbe
     const a = node.attrs;
     dom.dataset.pictureId = a.mediaId;
     dom.dataset.wrap = a.wrap;
+    dom.dataset.positioning = a.positioning ?? '';
     dom.dataset.side = a.side ?? 'left';
     // Pictures shrink to fit the note (or their table cell) when words wrap.
-    const scope = dom.closest<HTMLElement>('td,th') ?? editor.view.dom;
+    const scope = dom.closest<HTMLElement>('td,th,[data-note-column],.note-callout-body,[data-toggle-body]') ?? editor.view.dom;
     const style = getComputedStyle(scope), available = scope.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
     const fitWidth = a.wrap === 'inline' ? dom.closest<HTMLElement>(TextBlockSelector)?.clientWidth || available : available;
     const fit = noteOptions.wordWrap || scope !== editor.view.dom ? Math.min(1, Math.max(16, fitWidth) / a.width) : 1;
@@ -276,6 +278,11 @@ export function pictureView(editor: Editor, initial: PMNode, getPos: () => numbe
   box.addEventListener('pointerdown', event => startGesture(event));
 
   const cancelForLoad = () => cancelGesture?.();
+  const pictureState: PictureViewState = {
+    needsConversion: () => node.attrs.wrap !== 'inline' && node.attrs.positioning === 'canvas' && !!box.getClientRects().length,
+    caption: () => node.attrs.caption ? [node.attrs.mediaId, node.attrs.caption] : null,
+  };
+  register(pictureViews, editor, pictureState);
   register(gestureCancels, editor, cancelForLoad);
   register(renderers, editor, render);
 
@@ -283,7 +290,7 @@ export function pictureView(editor: Editor, initial: PMNode, getPos: () => numbe
   let observedWidth = -1, captionHeight = -1;
   const observer = new ResizeObserver(() => {
     if (destroyed || editor.isDestroyed) return;
-    const container = node.attrs.wrap === 'inline' ? dom.closest<HTMLElement>(TextBlockSelector) : dom.closest<HTMLElement>('td,th') ?? editor.view.dom;
+    const container = node.attrs.wrap === 'inline' ? dom.closest<HTMLElement>(TextBlockSelector) : dom.closest<HTMLElement>('td,th,[data-note-column],.note-callout-body,[data-toggle-body]') ?? editor.view.dom;
     const width = container?.clientWidth ?? 0, height = caption.getBoundingClientRect().height;
     if (width === observedWidth && height === captionHeight) return;
     observedWidth = width;
@@ -319,6 +326,7 @@ export function pictureView(editor: Editor, initial: PMNode, getPos: () => numbe
       cancelGesture?.();
       gestureCancels.get(editor)?.delete(cancelForLoad);
       renderers.get(editor)?.delete(render);
+      pictureViews.get(editor)?.delete(pictureState);
       if (selectedPlacers.get(editor) === placeActions) selectedPlacers.delete(editor);
       cancelAnimationFrame(lightFrame);
       buttons.remove();

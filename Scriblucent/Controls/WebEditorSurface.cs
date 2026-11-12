@@ -33,7 +33,7 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
         if (!_disposed && !_mediaLeases.ContainsKey(file)) _mediaLeases[file]=NoteMediaStore.Retain(WebEditorHost.MediaDirectory,file);
     }
     internal void RetainMedia(JsonObject doc)
-    { foreach (var image in ScribDocImages.Nodes(doc)) if (ScribDoc.Text(image["attrs"]?["src"]) is { } file) RetainMedia(file); }
+    { foreach (var file in ScribDocFiles.FileNames(doc)) RetainMedia(file); }
     public void Dispose()
     {
         if (_disposed) return; _disposed=true; DocumentGeneration++;
@@ -235,7 +235,7 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
     internal CoreWebView2? Core => _disposed ? null : _view.CoreWebView2;
 
     internal event Action<long>? DocumentChanged;
-    internal event Action<string[], int?>? PicturesDropped;
+    internal event Action<string[], int?>? FilesDropped;
     internal event Action<JsonObject>? SelectionStateChanged;
     /// <summary>A context menu request at a point in the surface's own coordinates (DIPs).</summary>
     internal event Action<Point, JsonObject>? ContextMenuRequested;
@@ -414,10 +414,10 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
 
         switch (ScribDoc.Text(message["type"]))
         {
-            case PageMessage.DropPhotos:
+            case PageMessage.DropFiles:
                 var files = e.AdditionalObjects.OfType<CoreWebView2File>().Select(f => f.Path).ToArray();
                 var generation = DocumentGeneration;
-                AfterMessage(() => { if (generation == DocumentGeneration) PicturesDropped?.Invoke(files, ScribDoc.Integer(message["at"])); });
+                AfterMessage(() => { if (generation == DocumentGeneration) FilesDropped?.Invoke(files, ScribDoc.Integer(message["at"])); });
                 break;
             case PageMessage.Ready:
                 _ready?.TrySetResult();

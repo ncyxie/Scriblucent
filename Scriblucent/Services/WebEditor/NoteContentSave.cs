@@ -15,10 +15,13 @@ internal static class NoteContentSave
 
     /// <summary>The content and format to store: the editor's content, or the stored content
     /// when an old note was opened and nothing in it was changed.</summary>
-    internal static (string Content, string? Format) Resolve(NoteDocument note, string? editorContent, string? openedContent, bool openedOldNote, bool typographyChanged)
+    internal static (string Content, string? Format) Resolve(NoteDocument note, string? editorContent, string? openedContent, bool openedOldNote, bool typographyChanged,
+        string? contentBeforeNormalization = null)
     {
         var unchangedOldNote = openedOldNote && note.ContentFormat != ScribDoc.Format && editorContent == openedContent && !typographyChanged;
-        return editorContent is null || unchangedOldNote ? (note.Content ?? string.Empty, note.ContentFormat) : (editorContent, ScribDoc.Format);
+        var unchangedNormalization = contentBeforeNormalization is not null && note.Content == contentBeforeNormalization
+            && editorContent == openedContent && !typographyChanged;
+        return editorContent is null || unchangedOldNote || unchangedNormalization ? (note.Content ?? string.Empty, note.ContentFormat) : (editorContent, ScribDoc.Format);
     }
 
     /// <summary>Stores the content, recording the previous version first. Returns whether it changed.</summary>
@@ -42,7 +45,8 @@ internal static class NoteContentSave
             Timestamp = DateTime.UtcNow,
             Content = content,
             Format = format,
-            Images = MainViewModel.CloneImageAttachments(note.Images, preserveIds: true)
+            Images = MainViewModel.CloneImageAttachments(note.Images, preserveIds: true),
+            Attachments = note.Attachments.Select(a => a.Clone()).ToList()
         });
         var original = history.FindLastIndex(entry => entry.Format != ScribDoc.Format);
         while (history.Count > MaxHistoryEntries)

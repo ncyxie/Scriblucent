@@ -119,6 +119,9 @@ internal static class ScribDocFlowBuilder
     private static Block? BuildBlock(JsonObject block) => ScribDoc.Text(block["type"]) switch
     {
         "paragraph" => BuildParagraph(block),
+        "toggleTitle" => BuildParagraph(block),
+        "toggle" or "toggleBody" or "columns" or "column" => BuildContainer(block),
+        "attachment" => new Paragraph(new Run("[" + (ScribDoc.Text(Attrs(block)?["name"]) ?? "Attachment") + "]")) { Margin = new Thickness(0, 4, 0, 4) },
         "heading" => BuildHeading(block),
         "blockquote" => BuildQuote(block),
         "codeBlock" => BuildCode(block),
@@ -146,6 +149,25 @@ internal static class ScribDocFlowBuilder
     /// <summary>Heading 1-6 as the page shows them: the note's font, bold, at the page's sizes
     /// (editor.css); the sixth in the secondary text colour.</summary>
     private static readonly double[] HeadingScale = [1.6, 1.35, 1.15, 1.05, 1, 0.9];
+
+    private static Section BuildContainer(JsonObject block)
+    {
+        var section = new Section { Margin = new Thickness(0) };
+        var content = block["content"] as JsonArray;
+        if (ScribDoc.Text(block["type"]) == "toggle" && content?.FirstOrDefault() is JsonObject summary)
+        {
+            if (ScribDoc.Integer(Attrs(block)?["level"]) is > 0 and var level)
+            {
+                var heading = (JsonObject)summary.DeepClone(); heading["type"] = "heading"; heading["attrs"] = new JsonObject { ["level"] = level };
+                section.Blocks.Add(BuildHeading(heading));
+            }
+            else section.Blocks.Add(BuildParagraph(summary));
+            foreach (var child in content.Skip(1).OfType<JsonObject>()) if (BuildBlock(child) is { } nested) section.Blocks.Add(nested);
+        }
+        else AddBlocks(section.Blocks, content);
+        if (section.Blocks.Count == 0) section.Blocks.Add(new Paragraph());
+        return section;
+    }
 
     private static Paragraph BuildHeading(JsonObject block)
     {
@@ -180,6 +202,7 @@ internal static class ScribDocFlowBuilder
     {
         var kind = ScribDoc.Text(Attrs(block)?["kind"]);
         var color = ScribDocCallouts.Color(kind);
+        if (ScribDoc.Text(Attrs(block)?["tint"]) is { } tint) color = (Color)ColorConverter.ConvertFromString(tint);
         var section = new Section
         {
             Margin = new Thickness(0, 4, 0, 4),
@@ -188,7 +211,8 @@ internal static class ScribDocFlowBuilder
         };
         section.Blocks.Add(new Paragraph(new Run(ScribDocCallouts.Title(ScribDoc.Text(Attrs(block)?["title"]), kind)))
         {
-            Margin = new Thickness(0, 0, 0, 2), FontWeight = FontWeights.SemiBold, Foreground = new SolidColorBrush(color)
+            Margin = new Thickness(0, 0, 0, 2), FontWeight = FontWeights.SemiBold,
+            Foreground = new SolidColorBrush(ScribDoc.Text(Attrs(block)?["titleColor"]) is { } titleColor ? (Color)ColorConverter.ConvertFromString(titleColor) : color)
         });
         AddBlocks(section.Blocks, block["content"] as JsonArray);
         return section;

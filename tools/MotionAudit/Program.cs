@@ -107,12 +107,14 @@ internal static partial class Program
                     else if (args.Contains("--obsidian-dialog")) ProbeObsidianDialog();
                     else if (args.Contains("--editor-blocks")) ProbeEditorBlocks();
                     else if (args.Contains("--interaction-frames")) ProbeInteractionFrames();
+                    else if (args.Contains("--web-editor-structure")) ProbeWebEditorStructure();
                     else if (args.Contains("--web-editor-frames")) ProbeWebEditorFrames();
                     else if (args.Contains("--web-editor-workspace")) ProbeWebEditorWorkspace(args.Contains("--quick"));
                     else if (args.Contains("--web-editor-recovery")) ProbeWebEditorRecovery();
                     else if (args.Contains("--web-editor-toolbar")) ProbeWebEditorToolbar();
                     else if (args.Contains("--web-editor-output")) ProbeWebEditorOutput();
                     else if (args.Contains("--web-editor-pictures")) ProbeWebEditorPictures();
+                    else if (args.Contains("--web-editor-picture-upgrade")) ProbeWebEditorPictures(upgradeOnly: true);
                     else if (args.Contains("--web-editor-tables")) ProbeWebEditorTables();
                     else if (args.Contains("--web-editor-lists")) ProbeWebEditorLists();
                     else if (args.Contains("--web-editor-links")) ProbeWebEditorLinks();

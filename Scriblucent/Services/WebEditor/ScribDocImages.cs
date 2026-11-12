@@ -27,6 +27,7 @@ internal static class ScribDocImages
             if (a[key] is not null && ScribDoc.Number(a[key]) is null) return false;
         if (a["lockAspect"] is not null && ScribDoc.Flag(a["lockAspect"]) is null) return false;
         if (a["side"] is not null && ScribDoc.Text(a["side"]) is not ("left" or "right")) return false;
+        if (a["positioning"] is not null && ScribDoc.Text(a["positioning"]) != "canvas") return false;
         if (a["caption"] is { } caption)
         {
             if (caption is not JsonObject c || c.Any(p => !new[] { "label", "text", "numbering", "separator", "position", "excludeLabel" }.Contains(p.Key))

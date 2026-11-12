@@ -5,6 +5,7 @@ import { Transform } from '@tiptap/pm/transform';
 import { FormattingStep } from './paragraphs';
 import { blockText } from './text';
 import { visiblePositions } from './viewport';
+import { revealBlock } from './containers';
 
 /**
  * Find and replace with the old editor's rules (PerformFind, PerformReplace, PerformReplaceAll):
@@ -93,6 +94,8 @@ export function findStep(editor: Editor, query: FindQuery, direction: 1 | -1, wr
   }
   if (index >= 0) {
     const match = matches[index];
+    const dom = editor.view.domAtPos(match.from).node;
+    revealBlock(dom instanceof Element ? dom : dom.parentElement);
     editor.view.dispatch(editor.state.tr.setSelection(TextSelection.create(editor.state.doc, match.from, match.to)).scrollIntoView());
     found.doc = editor.state.doc;
   }

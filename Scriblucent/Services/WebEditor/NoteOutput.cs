@@ -40,6 +40,9 @@ internal sealed class NoteOutputSnapshot : IDisposable
             var refs = ScribDocImages.Attachments(doc, mediaDirectory);
             foreach (var image in refs) image.Data = Note.Images.FirstOrDefault(i => i.Id == image.Id)?.Data ?? "";
             Note.Images = refs;
+            var files = ScribDocFiles.Attachments(doc);
+            foreach (var file in files) file.Data = Note.Attachments.FirstOrDefault(f => f.Id == file.Id)?.Data;
+            Note.Attachments = files;
             var fontLines = Options["fontLines"] as JsonObject;
             if (fontLines is null) Options["fontLines"] = fontLines = new JsonObject();
             void Fonts(JsonObject node)
@@ -55,6 +58,8 @@ internal sealed class NoteOutputSnapshot : IDisposable
             Fonts(doc);
         }
         foreach (var file in Note.Images.Concat(Note.EditHistory.SelectMany(h => h.Images ?? [])).Select(i => i.DataFilePath).Where(f => !string.IsNullOrEmpty(f)).Distinct(StringComparer.OrdinalIgnoreCase))
+            _leases.Add(NoteMediaStore.Retain(mediaDirectory, file));
+        foreach (var file in ScribDocFiles.All(Note).Select(f => f.DataFilePath).Where(f => !string.IsNullOrEmpty(f)).Distinct(StringComparer.OrdinalIgnoreCase))
             _leases.Add(NoteMediaStore.Retain(mediaDirectory, file));
     }
     public void Dispose() { foreach (var lease in _leases) lease.Dispose(); _leases.Clear(); }

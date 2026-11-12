@@ -1,5 +1,7 @@
 /** Note-level settings the app sends with every load and options change. */
 export interface EditorOptions {
+  noteId?: string;
+  audioVolume?: number;
   fontFamily?: string;
   fontSize?: number;
   lineSpacing?: number;
@@ -36,6 +38,8 @@ export interface EditorOptions {
 }
 
 export const noteOptions: Required<Omit<EditorOptions, 'theme' | 'fontLines'>> = {
+  noteId: '',
+  audioVolume: 100,
   fontFamily: 'Calibri',
   fontSize: 14,
   lineSpacing: 1.2207,

@@ -60,6 +60,36 @@ internal static class NoteMediaStore
     internal static string FileName(Guid id, byte[] bytes)
         => id.ToString("N") + "-" + Convert.ToHexString(SHA256.HashData(bytes))[..16] + Extension(bytes);
 
+    internal static string PutFile(string directory, Guid id, string source)
+    {
+        Directory.CreateDirectory(directory);
+        var extension = Path.GetExtension(source).ToLowerInvariant();
+        if (extension.Length > 16 || extension.Any(c => c != '.' && !char.IsAsciiLetterOrDigit(c))) extension = ".bin";
+        using var input = File.OpenRead(source);
+        var file = id.ToString("N") + "-" + Convert.ToHexString(SHA256.HashData(input))[..16] + extension;
+        var destination = Path.Combine(directory, file);
+        if (File.Exists(destination)) return file;
+        var temporary = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try { input.Position = 0; using (var output = File.Create(temporary)) input.CopyTo(output); File.Move(temporary, destination, false); }
+        finally { if (File.Exists(temporary)) File.Delete(temporary); }
+        return file;
+    }
+
+    internal static void RestoreFile(string directory, string file, byte[] bytes)
+    {
+        var path = Resolve(directory, file) ?? throw new InvalidDataException("Invalid attachment filename.");
+        Directory.CreateDirectory(directory);
+        if (File.Exists(path))
+        {
+            using var existing = File.OpenRead(path);
+            if (!SHA256.HashData(existing).SequenceEqual(SHA256.HashData(bytes))) throw new InvalidDataException("Conflicting attachment bytes.");
+            return;
+        }
+        var temporary = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try { File.WriteAllBytes(temporary, bytes); File.Move(temporary, path, false); }
+        finally { if (File.Exists(temporary)) File.Delete(temporary); }
+    }
+
     private static string Extension(byte[] bytes)
     {
         if (bytes.AsSpan().StartsWith(new byte[] { 0x89, 0x50, 0x4E, 0x47 })) return ".png";

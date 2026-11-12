@@ -113,9 +113,8 @@ export function startPictureGesture(host: GestureHost, event: PointerEvent, hand
     box.style.top = `${(top - parent.top) / zoom()}px`;
   };
 
-  const marker = document.createElement('span');
-  marker.className = 'picture-drop-marker';
-  document.body.append(marker);
+  const marker = start.wrap === 'inline' && !handle ? document.createElement('span') : null;
+  if (marker) { marker.className = 'picture-drop-marker'; document.body.append(marker); }
   try { target.setPointerCapture(event.pointerId); } catch { /* Synthetic probe events have no capture. */ }
 
   const tick = (time: number) => {
@@ -143,8 +142,10 @@ export function startPictureGesture(host: GestureHost, event: PointerEvent, hand
         box.style.visibility = visibility;
         if (hit) {
           drop = start.wrap === 'inline' ? hit.pos : editor.state.doc.resolve(hit.pos).start();
-          const rect = editor.view.coordsAtPos(drop);
-          marker.style.cssText = `left:${rect.left}px;top:${rect.top}px;height:${Math.max(16, rect.bottom - rect.top)}px`;
+          if (marker) {
+            const rect = editor.view.coordsAtPos(drop);
+            marker.style.cssText = `left:${rect.left}px;top:${rect.top}px;height:${Math.max(16, rect.bottom - rect.top)}px`;
+          }
         }
       }
       project();
@@ -207,7 +208,7 @@ export function startPictureGesture(host: GestureHost, event: PointerEvent, hand
 
   const finish = (commit: boolean) => {
     cancelAnimationFrame(frame);
-    marker.remove();
+    marker?.remove();
     ghost?.remove();
     box.style.opacity = '';
     host.releaseLayout();

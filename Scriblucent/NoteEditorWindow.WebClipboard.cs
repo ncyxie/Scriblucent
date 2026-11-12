@@ -105,6 +105,13 @@ public partial class NoteEditorWindow
         {
             var envelope = await Task.Run(() => DocumentFragment.Read(json));
             var slice = envelope["slice"]!.AsObject(); var doc = DocumentFragment.Document(slice); var missing = 0;
+            foreach (var file in ScribDocFiles.Attachments(doc))
+            {
+                var data = ScribDoc.Text(envelope["media"]?[file.DataFilePath]);
+                if (data is null) { missing++; continue; }
+                await Task.Run(() => NoteMediaStore.RestoreFile(WebEditorHost.MediaDirectory, file.DataFilePath, Convert.FromBase64String(data)));
+                if (!_isDisposed && generation == surface.DocumentGeneration) surface.RetainMedia(file.DataFilePath);
+            }
             foreach (var image in ScribDocImages.Nodes(doc))
             {
                 var attrs = image["attrs"]!.AsObject(); var src = ScribDoc.Text(attrs["src"])!;

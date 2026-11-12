@@ -17,7 +17,7 @@ import { clearFind, find, findStep, refreshFindHighlights, replaceAll, replaceMa
 import { applySpelling, misspelledWords, onSpellRequest, relayoutSpelling, resetSpelling, spellingAt } from './spell';
 import { perf } from './perf';
 import { toolbarState } from './state';
-import { anchorLegacyPictures, freshImageSlice, imageCommand, imageState, onImageAction, targetImageContext } from './pictures';
+import { anchorFloatingPictures, freshImageSlice, imageCommand, imageState, onImageAction, targetImageContext } from './pictures';
 import { pictureLayout, refreshPictures } from './pictureView';
 import { refreshImageWrap } from './imageWrap';
 import { ImageSlot, clipboardText, countDocument } from './text';
@@ -28,10 +28,15 @@ import { loadDocument } from './documentLoad';
 import { mathReady } from './math';
 import { mathTextSlice } from './mathPaste';
 import { isCommand, isPictureAction, isTableAction, type Command, type HostMessageName, type PageMessage } from './protocol';
+import { blockLink, goToBlock, freshBlockSlice } from './anchors';
+import { insertContainer } from './containers';
+import { wrapInCallout } from './callout';
+import { insertFormula } from './math';
+import { onNoteAction, audioState, insertAttachment } from './attachments';
 
 // Messages from the host (Scriblucent/Controls/WebEditorSurface.cs); protocol.ts lists their names.
 type HostMessage =
-  | { type: 'load'; id: number; documentGeneration?: number; doc: JSONContent; options: EditorOptions; picturePositions?: { id:string; x:number; y:number }[] }
+  | { type: 'load'; id: number; documentGeneration?: number; doc: JSONContent; options: EditorOptions; picturePositions?: { id:string; x:number; y:number }[] | null }
   | { type: 'flush'; id: number }
   | { type: 'copySelection'; id: number }
   | { type: 'parseClipboardHtml'; id: number; html:string }
@@ -61,6 +66,7 @@ const webview = (window as unknown as { chrome?: { webview?: WebView } }).chrome
 let documentGeneration = 0;
 const post = (message: PageMessage) => webview?.postMessage({ ...message, documentGeneration });
 onImageAction(post);
+onNoteAction(post);
 
 const IdleSnapshotMs = 400;
 const CounterDelayMs = 150;
@@ -115,14 +121,14 @@ function createEditor(doc: JSONContent | undefined): Editor {
       clipboardTextSerializer: (_slice, view) => clipboardText(view.state.doc, view.state.selection.from, view.state.selection.to),
       transformPastedText: text => text.split(ImageSlot).join(' '),
       transformPastedHTML: html => html.split(ImageSlot).join(' '),
-      transformPasted: slice => freshImageSlice(withFreshListIds(withNoteLineSpacing(slice))),
+      transformPasted: slice => freshBlockSlice(freshImageSlice(withFreshListIds(withNoteLineSpacing(slice)))),
       // Dropped text follows the app's paste mode; native file access stays in C#.
       handleDrop: (view, event, _slice, moved) => {
         const data = (event as DragEvent).dataTransfer;
         if (moved || !data) return false;
         if (data.files.length) {
           const at = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos ?? view.state.selection.from;
-          webview?.postMessageWithAdditionalObjects({ type: 'dropPhotos', at, documentGeneration }, data.files); return true;
+          webview?.postMessageWithAdditionalObjects({ type: 'dropFiles', at, documentGeneration }, data.files); return true;
         }
         if (!noteOptions.pasteTextOnly || !data.types.includes('text/html')) return false;
         const at = view.posAtCoords({ left: (event as DragEvent).clientX, top: (event as DragEvent).clientY });
@@ -199,6 +205,8 @@ function queueSelectionState() {
 
 function applyOptions(options: EditorOptions) {
   const spelling = noteOptions.spellCheck;
+  const contextChanged = options.noteId !== undefined && options.noteId !== noteOptions.noteId
+    || options.menuStrings !== undefined && JSON.stringify(options.menuStrings) !== JSON.stringify(noteOptions.menuStrings);
   Object.assign(noteOptions, Object.fromEntries(Object.entries(options)
     .filter(([key, value]) => key !== 'theme' && key !== 'fontLines' && value !== undefined && value !== null)));
   if (options.fontLines) setFontLines(options.fontLines);
@@ -215,6 +223,7 @@ function applyOptions(options: EditorOptions) {
   document.body.classList.toggle('no-pointer-light', !noteOptions.pointerLight);
   root.setProperty('--table-resize-cursor', tableResizeCursor(root.getPropertyValue('--rim-body') || '#435cec', root.getPropertyValue('--background') || '#ffffff'));
   scrollbars.refresh();
+  if (contextChanged) document.dispatchEvent(new Event('note-options'));
   if (editor && !loading) {
     refreshPictures(editor);
     refreshTables(editor);
@@ -242,6 +251,26 @@ function replaceDocument(doc: JSONContent | null) {
 function runCommand(name: Command, args: Record<string, unknown>) {
   const value = args.value === undefined || args.value === null ? null : String(args.value);
   switch (name) {
+    case 'insertBlock': {
+      const tr = editor.state.tr, kind = String(args.kind ?? '');
+      const changed = kind === 'callout' ? wrapInCallout(tr)
+        : kind === 'formula' || kind === 'inlineFormula' ? insertFormula(tr, kind === 'formula')
+        : kind === 'toggle' || kind === 'columns' ? insertContainer(tr, kind, Number(args.level) || 0) : false;
+      if (changed) { editor.view.dispatch(tr.setMeta(FormattingStep, true).scrollIntoView()); editor.view.focus(); }
+      break;
+    }
+    case 'audioState': audioState(String(args.src ?? ''), args.playing === true, typeof args.volume === 'number' ? args.volume : undefined); break;
+    case 'attachment': {
+      const selection = insertionBookmarks.get(Number(args.bookmark))?.resolve(editor.state.doc);
+      insertionBookmarks.delete(Number(args.bookmark));
+      if (selection) editor.view.dispatch(editor.state.tr.setSelection(selection));
+      const { bookmark: _bookmark, ...attrs } = args;
+      insertAttachment(editor, attrs); break;
+    }
+    case 'calloutStyle': { const pos = Number(args.pos), node = editor.state.doc.nodeAt(pos); if (node?.type.name === 'callout') editor.view.dispatch(editor.state.tr.setNodeAttribute(pos, String(args.attribute), args.value).setMeta(FormattingStep, true)); break; }
+    case 'container': { const tr = editor.state.tr; if (insertContainer(tr, args.kind === 'columns' ? 'columns' : 'toggle', Number(args.level) || 0)) editor.view.dispatch(tr.scrollIntoView()); break; }
+    case 'blockLink': { const href = blockLink(editor); if (href) post({ type: 'blockLink', href }); break; }
+    case 'goToBlock': if (!goToBlock(editor, String(args.id))) post({ type: 'blockMissing' }); break;
     case 'cancelInsertion': insertionBookmarks.delete(Number(args.bookmark)); break;
     case 'image': {
       if (args.action === 'insert' && args.bookmark !== undefined) {
@@ -307,7 +336,7 @@ function runCommand(name: Command, args: Record<string, unknown>) {
       }
       break;
     case 'pasteFragment': {
-      const slice=freshImageSlice(withFreshListIds(withNoteLineSpacing(fragmentSlice(editor,args.slice))));
+      const slice=freshBlockSlice(freshImageSlice(withFreshListIds(withNoteLineSpacing(fragmentSlice(editor,args.slice)))));
       const tr=editor.state.tr;
       const selection=insertionBookmarks.get(Number(args.bookmark))?.resolve(tr.doc);
       insertionBookmarks.delete(Number(args.bookmark));if(!selection)break;
@@ -316,7 +345,7 @@ function runCommand(name: Command, args: Record<string, unknown>) {
     }
     case 'pasteDocument': {
       const doc = validatedDocument(editor.schema, args.doc as JSONContent);
-      const slice = freshImageSlice(withFreshListIds(withNoteLineSpacing(new Slice(doc.content, 0, 0))));
+      const slice = freshBlockSlice(freshImageSlice(withFreshListIds(withNoteLineSpacing(new Slice(doc.content, 0, 0)))));
       const tr = editor.state.tr;
       if (args.bookmark !== undefined) {
         const selection = insertionBookmarks.get(Number(args.bookmark))?.resolve(tr.doc);
@@ -365,9 +394,8 @@ webview?.addEventListener('message', event => {
       clearTimeout(idleTimer); clearTimeout(counterTimer); cancelAnimationFrame(selectionFrame);
       selectionFrame = 0; changePosted = false;
       insertionBookmarks.clear();
-      loadDocument(editor, message.doc);
+      loadDocument(editor, message.doc, () => applyOptions(message.options));
       perf.mark('document state installed');
-      applyOptions(message.options);
       resetScroll();
       normalizeLoadedLists();
       perf.mark('options and normalization applied');
@@ -377,13 +405,12 @@ webview?.addEventListener('message', event => {
       const finish = () => {
         if (generation !== documentGeneration || editor.isDestroyed) return;
         try {
-          if (message.picturePositions?.length) {
-            anchorLegacyPictures(editor, message.picturePositions);
-            refreshImageWrap(editor.view, true);
-          }
+          anchorFloatingPictures(editor, message.picturePositions);
+          refreshImageWrap(editor.view, true);
           perf.mark('wrap positioned');
           editor.view.dom.style.visibility = '';
           editor.setEditable(editableAfterLoad, false);
+          document.dispatchEvent(new Event('note-options'));
           loading = false;
           sendSnapshot(message.id);
           perf.mark('snapshot sent');
@@ -396,7 +423,9 @@ webview?.addEventListener('message', event => {
           });
         } catch (error) { editor.setEditable(editableAfterLoad, false); loading = false; post({ type:'invalid', replyTo:message.id, error:String(error) }); }
       };
-      if (message.picturePositions?.length) {
+      let canvasPictures = false;
+      editor.state.doc.descendants(n => { if (n.type.name === 'image' && n.attrs.wrap !== 'inline' && n.attrs.positioning === 'canvas') canvasPictures = true; });
+      if (message.picturePositions?.length || canvasPictures) {
         editor.view.dom.style.visibility = 'hidden';
         cancelLoadFrame = afterLayout(finish);
       } else finish();
@@ -476,7 +505,10 @@ webview?.addEventListener('message', event => {
       document.getElementById('editor')!.style.width = message.width ? `${message.width}px` : '';
       break;
     case 'focus':
-      editor?.commands.focus();
+      // Native menus return focus after their action. A formula or callout field opened by
+      // that action already owns it; focusing the surface again would immediately close it.
+      if (!(document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement)
+        || !editor.view.dom.contains(document.activeElement)) editor?.commands.focus();
       break;
     case 'spellReset':
       noteOptions.spellCheck = message.enabled;
@@ -499,6 +531,7 @@ function keyName(event: KeyboardEvent): string {
 // Workspace, find and paste keys belong to the app, not the page.
 window.addEventListener('keydown', event => {
   if (event.isComposing) return;
+  if (event.key === 'Escape' && document.querySelector('.structural-menu:not([hidden]),.note-callout-menu')) return;
   if (event.key === 'Control') document.body.classList.add('ctrl-held');
   if (event.key === 'Alt') document.body.classList.remove('ctrl-held');
   const name = keyName(event);
@@ -549,6 +582,11 @@ const resetScroll = smoothWheel(scroller);
 const scrollbars = noteScrollbars(scroller, () => document.hasFocus() && !!editor?.view.hasFocus());
 onSlashLink(() => post({ type: 'slashLink' }));
 editor = createEditor(undefined);
+document.addEventListener('note-layout', () => {
+  if (loading || editor.isDestroyed) return;
+  refreshPictures(editor); refreshTables(editor); refreshImageWrap(editor.view, true);
+  relayoutSpelling(editor); refreshFindHighlights(editor);
+});
 // For probes and diagnostics (DevTools in Debug builds).
 Object.assign(window, { scriblucent: { editor: () => editor, perf, misspelled: () => misspelledWords(editor) } });
 post({ type: 'ready' });

@@ -11,7 +11,6 @@ import { TextBlockSelector } from './textBlocks';
 export const MediaOrigin = 'https://media.scriblucent/';
 /** Space kept between a wrapped picture and the text around it. */
 export const ImageGap = 24;
-
 export type ImageWrap = 'inline' | 'square' | 'topBottom' | 'inFront';
 export interface ImageCaption { label: string; text: string; numbering: number; separator: string; position: number; excludeLabel: boolean }
 export type Picture = { node: PMNode; pos: number };
@@ -39,6 +38,7 @@ export function validateImage(attrs: Record<string, unknown>) {
     if (attrs[name] != null && (typeof attrs[name] !== 'number' || !Number.isFinite(attrs[name]))) throw new Error('Invalid picture position');
   }
   if (attrs.lockAspect != null && typeof attrs.lockAspect !== 'boolean') throw new Error('Invalid aspect lock');
+  if (attrs.positioning != null && attrs.positioning !== 'canvas') throw new Error('Invalid picture positioning');
   if (attrs.side != null && !['left', 'right'].includes(String(attrs.side))) throw new Error('Invalid picture side');
   if (attrs.caption != null) {
     const c = attrs.caption as ImageCaption;
@@ -100,6 +100,7 @@ function insertPicture(editor: Editor, args: Record<string, unknown>) {
   validateImage(attrs);
   if (pictureAt(editor, String(attrs.mediaId))) return null;
   if (attrs.wrap !== 'inline') {
+    attrs.positioning = null;
     // A new floating picture goes in front of the others.
     let highest = -1;
     tr.doc.descendants(n => { if (n.type.name === 'image' && n.attrs.wrap !== 'inline') highest = Math.max(highest, Number(n.attrs.zIndex ?? 0)); });
@@ -179,27 +180,39 @@ export function freshImageSlice(slice: Slice): Slice {
   return new Slice(Fragment.fromArray(content), slice.openStart, slice.openEnd);
 }
 
-/** Old floating pictures have page coordinates. Each is anchored once to the paragraph above
- * it on the real page; choosing an anchor above the picture's wrap band keeps the wrapping from
- * moving that anchor itself. */
-export function anchorLegacyPictures(editor: Editor, positions: { id: string; x: number; y: number }[]) {
-  const root = editor.view.dom.getBoundingClientRect(), style = getComputedStyle(editor.view.dom), zoom = noteOptions.zoom;
-  const left = root.left + parseFloat(style.paddingLeft) * zoom, top = root.top + parseFloat(style.paddingTop) * zoom;
-  const paragraphs = Array.from(editor.view.dom.querySelectorAll<HTMLElement>(TextBlockSelector)).filter(p => !p.closest('td,th'))
-    .map(dom => ({ rect: dom.getBoundingClientRect(), pos: editor.view.posAtDOM(dom, 0) }));
-  if (!paragraphs.length) return;
-  const tr = editor.state.tr;
-  for (const position of positions) {
-    const image = pictureAt(editor, position.id);
-    if (!image || image.node.attrs.wrap === 'inline') continue;
-    const caption = editor.view.dom.querySelector<HTMLElement>(`[data-picture-id="${position.id}"] .picture-caption`);
-    const above = image.node.attrs.caption?.position === 1 && caption ? caption.getBoundingClientRect().height / zoom + 8 : 0;
-    const before = top + (position.y - ImageGap - above) * zoom;
-    const paragraph = paragraphs.filter(p => p.rect.top <= before + .5).at(-1) ?? paragraphs[0];
-    const attrs = { ...image.node.attrs, offsetX: position.x - (paragraph.rect.left - left) / zoom, offsetY: position.y - (paragraph.rect.top - top) / zoom };
-    const at = tr.mapping.map(image.pos);
-    tr.delete(at, at + 1);
-    tr.insert(tr.mapping.map(paragraph.pos), editor.schema.nodes.image.create(attrs, null, image.node.marks));
-  }
+/** Convert page/canvas coordinates to paragraph offsets without moving the visible picture. */
+export function anchorFloatingPictures(editor: Editor, positions?: { id: string; x: number; y: number }[] | null) {
+  const supplied = new Map((positions ?? []).map(p => [p.id, p])), tr = editor.state.tr;
+  const root = editor.view.dom, zoom = noteOptions.zoom, rootRect = root.getBoundingClientRect(), rootStyle = getComputedStyle(root);
+  const scopeSelector = 'td,th,[data-note-column],.note-callout-body,[data-toggle-body]';
+  const scopes = new Map<HTMLElement, { originX: number; originY: number; width: number; paragraphs: { pos: number; rect: DOMRect }[] }>();
+  editor.state.doc.descendants((node, pos) => {
+    if (node.type.name !== 'image' || node.attrs.wrap === 'inline') return;
+    const position = supplied.get(node.attrs.mediaId);
+    if (!position && node.attrs.positioning !== 'canvas') return;
+    const picture = editor.view.dom.querySelector<HTMLElement>(`[data-picture-id="${node.attrs.mediaId}"]`);
+    const box = picture?.querySelector<HTMLElement>('.picture-box');
+    if (!picture || !box || !box.getClientRects().length) return;
+    const scope = picture.closest<HTMLElement>(scopeSelector) ?? root;
+    let layout = scopes.get(scope);
+    if (!layout) {
+      const rect = scope.getBoundingClientRect(), style = getComputedStyle(scope);
+      layout = { originX: rect.left / zoom + scope.clientLeft + parseFloat(style.paddingLeft),
+        originY: rect.top / zoom + scope.clientTop + parseFloat(style.paddingTop),
+        width: scope.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight),
+        paragraphs: Array.from(scope.querySelectorAll<HTMLElement>(TextBlockSelector)).filter(p => (p.closest(scopeSelector) ?? root) === scope)
+          .map(p => ({ pos: editor.view.posAtDOM(p, 0), rect: p.getBoundingClientRect() })) };
+      scopes.set(scope, layout);
+    }
+    if (!layout.paragraphs.length) return;
+    const caption = picture.querySelector<HTMLElement>('.picture-caption'), above = node.attrs.caption?.position === 1 && caption ? caption.getBoundingClientRect().height / zoom + 8 : 0;
+    let x = position ? rootRect.left / zoom + parseFloat(rootStyle.paddingLeft) + position.x : layout.originX + Math.max(0, node.attrs.offsetX);
+    const y = position ? rootRect.top / zoom + parseFloat(rootStyle.paddingTop) + position.y : layout.originY + Math.max(above, node.attrs.offsetY);
+    if (noteOptions.wordWrap || scope !== root) x = Math.max(layout.originX, Math.min(x, layout.originX + layout.width - parseFloat(box.style.width)));
+    const paragraph = layout.paragraphs.filter(p => p.rect.top / zoom <= y - ImageGap - above + .5).at(-1) ?? layout.paragraphs[0];
+    const attrs = { ...node.attrs, positioning: null, offsetX: x - paragraph.rect.left / zoom, offsetY: y - paragraph.rect.top / zoom };
+    const at = tr.mapping.map(pos); tr.delete(at, at + 1);
+    tr.insert(tr.mapping.map(paragraph.pos), node.type.create(attrs, null, node.marks));
+  });
   if (tr.docChanged) editor.view.dispatch(tr.setMeta('noteLoad', true).setMeta('addToHistory', false));
 }

@@ -10,6 +10,7 @@ import {
 import { noteOptions } from './options';
 import { FormattingStep } from './paragraphs';
 import { placeMenu } from './menuPlacement';
+import { noteAction } from './attachments';
 
 /**
  * Callouts (as in Obsidian): a tinted box led by its kind's icon and a title, holding any blocks.
@@ -57,6 +58,7 @@ export const NoteCallout = Node.create({
 
   addAttributes() {
     return {
+      ...Object.fromEntries(['icon', 'iconSrc', 'tint', 'titleColor'].map(key => [key, { default: null, parseHTML: (e: HTMLElement) => e.getAttribute(`data-${key.toLowerCase()}`), renderHTML: (a: Record<string, unknown>) => a[key] ? { [`data-${key.toLowerCase()}`]: a[key] } : {} }])),
       kind: {
         default: 'note',
         parseHTML: element => calloutKind(element.getAttribute('data-callout')),
@@ -148,6 +150,7 @@ class CalloutView implements NodeView {
   private readonly iconButton: HTMLButtonElement;
   private readonly titleInput: HTMLInputElement;
   private menu: HTMLElement | null = null;
+  private iconSignature = '';
 
   constructor(private node: PMNode, private readonly view: EditorView, private readonly getPos: () => number | undefined) {
     this.dom = document.createElement('div');
@@ -172,12 +175,21 @@ class CalloutView implements NodeView {
     this.contentDOM.className = 'note-callout-body';
     this.dom.append(header, this.contentDOM);
     this.render();
+    document.addEventListener('note-options', this.optionsChanged);
   }
 
   private render() {
     const kind = calloutKind(this.node.attrs.kind);
     this.dom.dataset.callout = kind;
-    this.iconButton.replaceChildren(icon(kind));
+    this.dom.dataset.blockId = this.node.attrs.blockId ?? '';
+    this.dom.style.background = this.node.attrs.tint ? `color-mix(in srgb,${this.node.attrs.tint} 13%,transparent)` : '';
+    this.titleInput.style.color = this.node.attrs.titleColor ? `color-mix(in srgb,${this.node.attrs.titleColor} 75%,var(--foreground))` : '';
+    const signature = JSON.stringify([kind, this.node.attrs.icon, this.node.attrs.iconSrc]);
+    if (this.iconSignature !== signature) {
+      this.iconSignature = signature;
+      if (this.node.attrs.iconSrc) { const img = document.createElement('img'); img.src = `https://media.scriblucent/${encodeURIComponent(this.node.attrs.iconSrc)}?64`; img.alt = ''; this.iconButton.replaceChildren(img); }
+      else this.iconButton.replaceChildren(this.node.attrs.icon ? document.createTextNode(this.node.attrs.icon) : icon(kind));
+    }
     this.iconButton.title = noteOptions.menuStrings?.calloutKind ?? 'Callout type';
     this.titleInput.placeholder = kindLabel(kind);
     if (document.activeElement !== this.titleInput) this.titleInput.value = this.node.attrs.title ?? '';
@@ -209,24 +221,36 @@ class CalloutView implements NodeView {
     const menu = document.createElement('div');
     menu.className = 'slash-menu note-callout-menu';
     menu.setAttribute('role', 'listbox');
+    menu.addEventListener('keydown', event => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.closeMenu(); this.iconButton.focus(); } });
     const current = calloutKind(this.node.attrs.kind);
     for (const kind of CalloutKinds) {
       const row = document.createElement('div');
       row.className = kind === current ? 'slash-item active' : 'slash-item';
       row.dataset.callout = kind;
+      row.tabIndex = 0; row.setAttribute('role', 'option'); row.setAttribute('aria-selected', String(kind === current));
       const swatch = document.createElement('span');
       swatch.className = 'note-callout-swatch';
       swatch.append(icon(kind));
       row.append(swatch, document.createTextNode(kindLabel(kind)));
       row.addEventListener('mousedown', event => { event.preventDefault(); this.closeMenu(); if (kind !== current) this.setAttrs({ kind }); });
+      row.addEventListener('keydown', event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); this.closeMenu(); if (kind !== current) this.setAttrs({ kind }); this.iconButton.focus(); } });
       menu.append(row);
     }
+    const emoji = document.createElement('input'); emoji.className = 'callout-emoji'; emoji.placeholder = noteOptions.menuStrings?.emoji ?? 'Emoji icon'; emoji.value = this.node.attrs.icon ?? ''; emoji.maxLength = 32;
+    emoji.addEventListener('change', () => this.setAttrs({ icon: emoji.value.trim() || null, iconSrc: null })); menu.append(emoji);
+    for (const [key, fallback, attribute] of [['calloutImage', 'Choose an image icon', 'iconSrc'], ['calloutTint', 'Background color', 'tint'], ['calloutTitleColor', 'Title color', 'titleColor']]) {
+      const row = document.createElement('button'); row.type = 'button'; row.className = 'slash-item'; row.textContent = noteOptions.menuStrings?.[key] ?? fallback;
+      row.onmousedown = event => { event.preventDefault(); const pos = this.getPos(); this.closeMenu(); if (pos !== undefined) noteAction('calloutStyle', { pos, attribute }); }; menu.append(row);
+    }
+    const reset = document.createElement('button'); reset.type = 'button'; reset.className = 'slash-item'; reset.textContent = noteOptions.menuStrings?.resetStyle ?? 'Reset appearance';
+    reset.onmousedown = e => { e.preventDefault(); this.setAttrs({ icon: null, iconSrc: null, tint: null, titleColor: null }); this.closeMenu(); }; menu.append(reset);
     const host = this.view.dom.parentElement!;
     host.append(menu);
     placeMenu(menu, host, this.iconButton.getBoundingClientRect(), true);
     menu.querySelector('.active')?.scrollIntoView({ block: 'nearest' });
     this.menu = menu;
-    setTimeout(() => document.addEventListener('mousedown', this.outside, true));
+    document.addEventListener('keydown', this.escapeKey);
+    setTimeout(() => { if (this.menu === menu) document.addEventListener('mousedown', this.outside, true); });
   }
 
   private readonly outside = (event: MouseEvent) => {
@@ -238,7 +262,10 @@ class CalloutView implements NodeView {
     this.menu?.remove();
     this.menu = null;
     document.removeEventListener('mousedown', this.outside, true);
+    document.removeEventListener('keydown', this.escapeKey);
   }
+
+  private readonly escapeKey = (event: KeyboardEvent) => { if (this.menu && event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); this.closeMenu(); this.iconButton.focus(); } };
 
   update(node: PMNode): boolean {
     if (node.type !== this.node.type) return false;
@@ -256,5 +283,6 @@ class CalloutView implements NodeView {
     return !this.contentDOM.contains(mutation.target);
   }
 
-  destroy() { this.closeMenu(); }
+  private readonly optionsChanged = () => { this.closeMenu(); this.render(); };
+  destroy() { document.removeEventListener('note-options', this.optionsChanged); this.closeMenu(); }
 }

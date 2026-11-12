@@ -54,6 +54,7 @@ internal static partial class ScribDocText
         {
             case "paragraph":
             case "heading":
+            case "toggleTitle":
             case "codeBlock":
                 // A code block's text keeps its own line breaks.
                 AppendInlines(block["content"] as JsonArray, target, ai);
@@ -61,6 +62,9 @@ internal static partial class ScribDocText
                 break;
             case "horizontalRule":
                 target.Append("---\n");
+                break;
+            case "attachment":
+                target.Append('[').Append(ScribDoc.Text(block["attrs"]?["name"]) ?? "Attachment").Append("]\n");
                 break;
             case "callout":
                 target.Append(ScribDocCallouts.Title(ScribDoc.Text(block["attrs"]?["title"]), ScribDoc.Text(block["attrs"]?["kind"]))).Append('\n');

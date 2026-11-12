@@ -475,9 +475,11 @@ namespace Scriblucent
             if (_isDisposed) return;
             _isDisposed = true;
             _webOutputCancellation?.Cancel();
+            _noteAudio?.Dispose(); _noteAudio = null;
             _recoverySnapshot?.Dispose();
             _recoverySnapshot = null;
             Animations.MotionPolicy.Changed -= OnWebMotionChanged;
+            LocalizationService.CultureChanged -= OnWebCultureChanged;
             if (_webEditor is not null) WebEditorSpare.ReleaseParking(_webEditor);
             _webEditor?.Dispose();
 
@@ -2059,6 +2061,9 @@ namespace Scriblucent
             }
 
             mainWindow.OpenNoteById(mainViewModel, targetId);
+            if (Guid.TryParse(uri.Fragment.TrimStart('#'), out var blockId)
+                && mainWindow.EditorWorkspace.Window?.Sessions.FirstOrDefault(s => s.Key.Id == targetId)?.Editor is NoteEditorWindow targetEditor)
+                targetEditor.NavigateToBlock(blockId);
         }
         private void InsertTableButton_Click(object sender, RoutedEventArgs e)
         {
@@ -2067,6 +2072,7 @@ namespace Scriblucent
 
         private void OpenTableSizePicker()
         {
+            TableSizePickerPopup.PlacementTarget = InsertTableButton.IsVisible ? InsertTableButton : InsertMenuButton;
             TableSizePickerGrid.Select(DefaultInsertedTableRows, DefaultInsertedTableColumns, animate: false);
             TableSizePickerPopup.IsOpen = true;
         }

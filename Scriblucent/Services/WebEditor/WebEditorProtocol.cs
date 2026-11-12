@@ -31,6 +31,9 @@ internal static class HostMessage
 /// <summary>Messages the page sends to the app, other than replies to requests.</summary>
 internal static class PageMessage
 {
+    internal const string BlockLink = "blockLink";
+    internal const string BlockMissing = "blockMissing";
+    internal const string NoteAction = "noteAction";
     internal const string Ready = "ready";
     internal const string Changed = "changed";
     internal const string Snapshot = "snapshot";
@@ -44,7 +47,7 @@ internal static class PageMessage
     internal const string SlashLink = "slashLink";
     internal const string SpellCheck = "spellCheck";
     internal const string ImageAction = "imageAction";
-    internal const string DropPhotos = "dropPhotos";
+    internal const string DropFiles = "dropFiles";
     internal const string Invalid = "invalid";
     internal const string UnknownCommand = "unknownCommand";
 }
@@ -52,6 +55,13 @@ internal static class PageMessage
 /// <summary>Editing commands, sent in a <see cref="HostMessage.Command"/> message.</summary>
 internal static class EditorCommand
 {
+    internal const string InsertBlock = "insertBlock";
+    internal const string Container = "container";
+    internal const string BlockLink = "blockLink";
+    internal const string GoToBlock = "goToBlock";
+    internal const string Attachment = "attachment";
+    internal const string AudioState = "audioState";
+    internal const string CalloutStyle = "calloutStyle";
     internal const string CancelInsertion = "cancelInsertion";
     internal const string Image = "image";
     internal const string Table = "table";

@@ -1552,10 +1552,10 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="PdfPortrait" xml:space="preserve"><value>Portrait</value></data>
   <data name="PdfLandscape" xml:space="preserve"><value>Landscape</value></data>
   <data name="NoteOutputBusy" xml:space="preserve"><value>An output operation is already in progress.</value></data>
-  <data name="NoteOutputMissingPictures" xml:space="preserve"><value>{0} picture(s) could not be included. Missing pictures are marked in the output.</value></data>
+  <data name="NoteOutputMissingPictures" xml:space="preserve"><value>{0} media file(s) could not be included. Their references have been preserved.</value></data>
   <data name="ExportPdfDialogFilter" xml:space="preserve"><value>PDF document (*.pdf)|*.pdf</value></data>
   <data name="NotePasteMissingPictures" xml:space="preserve"><value>Some pictures could not be pasted. Their positions are marked in the note.</value></data>
-  <data name="NoteImportMissingPictures" xml:space="preserve"><value>{0} picture(s) are missing from this note package. Their references have been preserved.</value></data>
+  <data name="NoteImportMissingPictures" xml:space="preserve"><value>{0} media file(s) are missing from this note package. Their references have been preserved.</value></data>
   <data name="WebEditorUnconfirmedChanges" xml:space="preserve"><value>The most recent edits may not have reached the recovery copy before the editor stopped.</value></data>
   <data name="WebEditorProcessFailed" xml:space="preserve"><value>The note editor stopped. Your saved note is unchanged. You can retry or export the last confirmed content.</value></data>
   <data name="ExportRecoveryCopy" xml:space="preserve"><value>Export recovery copy</value></data>
@@ -1624,4 +1624,47 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="TableSizeHelp" xml:space="preserve"><value>Table size limits</value></data>
   <data name="TableSizeInvalid" xml:space="preserve"><value>Enter whole numbers within these limits.</value></data>
   <data name="ImportNoFiles" xml:space="preserve"><value>No files selected</value></data>
+  <data name="NoteBlockMissing" xml:space="preserve"><value>This block is no longer available.</value></data>
+  <data name="NoteCopyBlockLink" xml:space="preserve"><value>Copy link to block</value></data>
+  <data name="NoteToggleSection" xml:space="preserve"><value>Collapsible section</value></data>
+  <data name="NoteToggleHeading1" xml:space="preserve"><value>Collapsible heading 1</value></data>
+  <data name="NoteToggleHeading2" xml:space="preserve"><value>Collapsible heading 2</value></data>
+  <data name="NoteToggleHeading3" xml:space="preserve"><value>Collapsible heading 3</value></data>
+  <data name="NoteColumns" xml:space="preserve"><value>Two columns</value></data>
+  <data name="NoteAttachFile" xml:space="preserve"><value>Attach a file</value></data>
+  <data name="NoteAttachmentMissing" xml:space="preserve"><value>The attachment file is missing.</value></data>
+  <data name="NoteAttachmentCannotPlay" xml:space="preserve"><value>This file cannot be played here. Save a copy or open it in another app.</value></data>
+  <data name="NoteAttachmentUnavailable" xml:space="preserve"><value>Preview unavailable. You can still save or open the original file.</value></data>
+  <data name="NoteOpenAttachmentPrompt" xml:space="preserve"><value>Open this attachment in its associated application?</value></data>
+  <data name="NoteExpandSection" xml:space="preserve"><value>Expand section</value></data>
+  <data name="NoteCollapseSection" xml:space="preserve"><value>Collapse section</value></data>
+  <data name="NoteRemoveSection" xml:space="preserve"><value>Remove section</value></data>
+  <data name="NoteSectionStyle" xml:space="preserve"><value>Section style</value></data>
+  <data name="NoteAddColumn" xml:space="preserve"><value>Add column</value></data>
+  <data name="NoteStackColumns" xml:space="preserve"><value>Stack content</value></data>
+  <data name="NoteResizeColumns" xml:space="preserve"><value>Resize columns</value></data>
+  <data name="NoteResizeColumnLayout" xml:space="preserve"><value>Resize column layout</value></data>
+  <data name="NoteFitColumns" xml:space="preserve"><value>Fit to editor</value></data>
+  <data name="NoteMoveColumnLeft" xml:space="preserve"><value>Move column left</value></data>
+  <data name="NoteMoveColumnRight" xml:space="preserve"><value>Move column right</value></data>
+  <data name="NoteRemoveColumn" xml:space="preserve"><value>Merge column into its neighbor</value></data>
+  <data name="NotePreview" xml:space="preserve"><value>Preview</value></data>
+  <data name="NoteSaveCopy" xml:space="preserve"><value>Save a copy</value></data>
+  <data name="NoteOpenExternal" xml:space="preserve"><value>Open in another app</value></data>
+  <data name="NotePlay" xml:space="preserve"><value>Play</value></data>
+  <data name="NotePause" xml:space="preserve"><value>Pause</value></data>
+  <data name="NoteRestart" xml:space="preserve"><value>Restart</value></data>
+  <data name="NoteVolume" xml:space="preserve"><value>Volume</value></data>
+  <data name="NoteEmoji" xml:space="preserve"><value>Emoji icon</value></data>
+  <data name="NoteCalloutImage" xml:space="preserve"><value>Choose an image icon</value></data>
+  <data name="NoteCalloutTint" xml:space="preserve"><value>Background color</value></data>
+  <data name="NoteCalloutTitleColor" xml:space="preserve"><value>Title color</value></data>
+  <data name="NoteResetStyle" xml:space="preserve"><value>Reset appearance</value></data>
+  <data name="NotePreviousPage" xml:space="preserve"><value>Previous page</value></data>
+  <data name="NoteNextPage" xml:space="preserve"><value>Next page</value></data>
+  <data name="NoteZoomOut" xml:space="preserve"><value>Zoom out</value></data>
+  <data name="NoteZoomIn" xml:space="preserve"><value>Zoom in</value></data>
+  <data name="NoteAttachmentExportNotice" xml:space="preserve"><value>Attachments appear as filenames in this format. Export a Scriblucent note (.scribnote) to include the original files.</value></data>
+  <data name="NoteAnyFileFilter" xml:space="preserve"><value>Files (*.*)|*.*</value></data>
+  <data name="NoteBlockOptions" xml:space="preserve"><value>Block options</value></data>
 </root>

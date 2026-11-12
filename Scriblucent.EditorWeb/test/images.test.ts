@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Slice } from '@tiptap/pm/model';
 import { compact } from '../src/compact';
 import { validatedDocument } from '../src/documentValidation';
-import { captionNumber, captionText, freshImageSlice, imageCommand, pictureAt, validateImage } from '../src/pictures';
+import { captionNumber, captionText, freshImageSlice, imageCommand, pictureAt, validateImage, anchorFloatingPictures } from '../src/pictures';
 import { placePictureActions } from '../src/pictureView';
 import { resizeImage } from '../src/pictureGesture';
 import { doc, makeEditor, p, t, press } from './helpers';
@@ -128,7 +128,7 @@ describe('pictures', () => {
 
   it.each([{ src: '../picture.png' },{ src: 'https://example.com/picture.png' },{ width: -1 },{ height: NaN },{ offsetX: Infinity },
     { wrap: 'mystery' },{ caption: 'lost metadata' },{ caption: { label: 'Figure' } },{ side: 'middle' },{ lockAspect: 'false' },
-    { width: null },{mediaId:'00000000-0000-0000-0000-000000000000'},{mediaId:'not-a-guid'}])('rejects unsafe or damaged picture data: %j', override => {
+    { width: null },{positioning:'unknown'},{mediaId:'00000000-0000-0000-0000-000000000000'},{mediaId:'not-a-guid'}])('rejects unsafe or damaged picture data: %j', override => {
     expect(() => validateImage({ ...attrs(), ...override })).toThrow();
     const editor = makeEditor(doc(p(t('Safe'))));
     expect(() => validatedDocument(editor.schema, doc(p({ type: 'image', attrs: { ...attrs(), ...override } })))).toThrow(); editor.destroy();
@@ -142,5 +142,19 @@ describe('pictures', () => {
     expect(pictureAt(editor,id)!.node.marks[0].attrs.href).toBe('https://example.com');
     expect(()=>validatedDocument(editor.schema,doc(p({type:'image',attrs:attrs()},{type:'image',attrs:attrs()})))).toThrow();
     editor.destroy();
+  });
+  it('keeps new floating pictures paragraph-relative and preserves their offsets on copy', () => {
+    const e = makeEditor(doc(p(t('Before')), p(t('After')))); e.commands.setTextSelection(10);
+    imageCommand(e, 'insert', { attrs: { ...attrs(), wrap: 'square', offsetX: 80, offsetY: 250 } });
+    expect(pictureAt(e)!.node.attrs).toMatchObject({ positioning: null, offsetX: 80, offsetY: 250 });
+    const copied = freshImageSlice(e.state.selection.content()).content.firstChild!;
+    expect(copied.attrs).toMatchObject({ positioning: null, offsetX: 80, offsetY: 250 });
+    e.commands.undo(); expect(pictureAt(e, id)).toBeNull();
+    e.commands.redo(); expect(pictureAt(e, id)!.node.attrs.positioning).toBeNull(); e.destroy();
+  });
+  it('accepts the native load message with no legacy picture positions', () => {
+    const e = makeEditor(doc(p(t('A normal note'))));
+    expect(() => anchorFloatingPictures(e, null)).not.toThrow();
+    expect(e.commands.undo()).toBe(false); e.destroy();
   });
 });

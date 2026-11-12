@@ -1,7 +1,7 @@
 // Bundles the editor page into Scriblucent/EditorWeb, which the app ships and serves to WebView2,
 // with the license texts of exactly the packages that end up in the bundle.
 import { build } from 'esbuild';
-import { copyFile, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 
 const out = new URL('../Scriblucent/EditorWeb/', import.meta.url);
 const path = url => decodeURIComponent(url.pathname).replace(/^\/([A-Za-z]:)/, '$1');
@@ -17,8 +17,14 @@ const result = await build({
   metafile: true,
   outfile: path(new URL('editor.js', out)),
 });
-for (const file of ['index.html', 'editor.css'])
+for (const file of ['index.html', 'editor.css', 'preview.html', 'preview.css'])
   await copyFile(new URL(`src/${file}`, import.meta.url), new URL(file, out));
+// The PDF engine is a separate entry point. Ordinary note views never parse or load it.
+await build({ entryPoints: ['src/preview.ts'], bundle: true, minify: true, format: 'esm', target: 'chrome120', legalComments: 'none', outfile: path(new URL('preview.js', out)) });
+const pdf = new URL('node_modules/pdfjs-dist/', import.meta.url);
+await mkdir(new URL('pdfjs/', out), { recursive: true });
+await copyFile(new URL('build/pdf.worker.min.mjs', pdf), new URL('pdfjs/pdf.worker.min.mjs', out));
+for (const folder of ['cmaps', 'standard_fonts', 'wasm']) await cp(new URL(folder, pdf), new URL(`pdfjs/${folder}`, out), { recursive: true });
 
 // KaTeX loads beside the page the first time a note shows a formula (math.ts): its script, its
 // stylesheet and the woff2 fonts the stylesheet names first (Chromium never asks for the others).
@@ -29,7 +35,7 @@ for (const file of ['katex.min.js', 'katex.min.css'])
 for (const font of (await readdir(new URL('fonts/', katex))).filter(name => name.endsWith('.woff2')))
   await copyFile(new URL(`fonts/${font}`, katex), new URL(`katex/fonts/${font}`, out));
 
-const packages = new Set(['katex']);
+const packages = new Set(['katex', 'pdfjs-dist']);
 for (const input of Object.keys(result.metafile.inputs)) {
   const match = input.match(/node_modules\/((?:@[^/]+\/)?[^/]+)/);
   if (match) packages.add(match[1]);
@@ -43,4 +49,4 @@ for (const name of [...packages].sort()) {
   sections.push(`${name} ${manifest.version} (${manifest.license})\n\n${text}`);
 }
 await writeFile(new URL('THIRD-PARTY-LICENSES.txt', out),
-  `Third-party software bundled in the Scriblucent note editor page (editor.js and katex/)\n\n${sections.join('\n\n' + '-'.repeat(72) + '\n\n')}\n`);
+  `Third-party software bundled in the Scriblucent note editor and attachment previews\n\n${sections.join('\n\n' + '-'.repeat(72) + '\n\n')}\n`);

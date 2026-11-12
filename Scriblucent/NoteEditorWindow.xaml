@@ -276,13 +276,15 @@
                                         <MenuItem Header="{Binding [ExportText], Source={StaticResource Loc}}"
                                                   Click="ExportTextMenuItem_Click"/>
                                     </MenuItem>
-                                    <MenuItem Header="{Binding [InsertPicture], Source={StaticResource Loc}}"
-                                              Click="InsertPictureButton_Click"/>
-                                    <MenuItem Header="{Binding [InsertSketch], Source={StaticResource Loc}}"
-                                              Click="InsertSketchButton_Click"/>
                                 </ContextMenu>
                             </Button.ContextMenu>
                         </Button>
+                        <Button x:Name="InsertMenuButton"
+                                Content="{icons:Icon Plus}"
+                                Style="{StaticResource EditorToolIconButtonStyle}"
+                                ToolTip="{Binding [EditorInsertGroup], Source={StaticResource Loc}}"
+                                AutomationProperties.Name="{Binding [EditorInsertGroup], Source={StaticResource Loc}}"
+                                Click="InsertMenuButton_Click"/>
                         <Border Width="1"
                                 Height="22"
                                 Margin="2,0,8,0"

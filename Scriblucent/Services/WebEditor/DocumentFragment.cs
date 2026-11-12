@@ -10,9 +10,8 @@ internal static class DocumentFragment
     internal static JsonObject Capture(JsonObject slice, string directory)
     {
         var media = new JsonObject();
-        foreach (var image in ScribDocImages.Nodes(Document(slice)))
+        foreach (var file in ScribDocFiles.FileNames(Document(slice)))
         {
-            var file = ScribDoc.Text(image["attrs"]?["src"])!;
             var path = NoteMediaStore.Resolve(directory, file);
             media[file] = path is not null && File.Exists(path) ? Convert.ToBase64String(File.ReadAllBytes(path)) : null;
         }
@@ -27,9 +26,8 @@ internal static class DocumentFragment
         foreach (var key in new[] { "openStart", "openEnd" })
             if (slice[key] is not null && (ScribDoc.Integer(slice[key]) is not { } depth || depth < 0 || depth > 64))
                 throw new InvalidDataException("Invalid clipboard selection depth.");
-        foreach (var image in ScribDocImages.Nodes(Document(slice)))
+        foreach (var file in ScribDocFiles.FileNames(Document(slice)))
         {
-            var file = ScribDoc.Text(image["attrs"]?["src"])!;
             if (!media.ContainsKey(file) || NoteMediaStore.Resolve("media", file) is null) throw new InvalidDataException("Invalid clipboard picture.");
             if (media[file] is { } bytes) _ = Convert.FromBase64String(ScribDoc.Text(bytes) ?? throw new InvalidDataException("Invalid clipboard bytes."));
         }

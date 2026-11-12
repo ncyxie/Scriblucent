@@ -44,6 +44,7 @@ public partial class NoteEditorWindow
     public void LoadFromDocument(NoteDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
+        _noteAudio?.Stop(); _noteAudioSource = null;
         OpeningStage?.Invoke("native document load");
         _isLoadingDocument = true;
         _currentDocument = document;
@@ -103,6 +104,7 @@ public partial class NoteEditorWindow
             FontSize = _editorFontSize,
             IndentSize = _indentSize,
             Images = ScribDocImages.Attachments(ScribDoc.Parse(snapshot.Content), WebEditorHost.MediaDirectory, selfContained: selfContained, layout: snapshot.PictureLayout),
+            Attachments = ScribDocFiles.Attachments(ScribDoc.Parse(snapshot.Content)),
             IsWordWrapEnabled = _isWordWrapEnabled,
             IsEditorFontPanelOpen = _isFontPanelOpen,
             IsEditorTagsPanelOpen = _isTagsPanelOpen,

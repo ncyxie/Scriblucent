@@ -317,6 +317,8 @@ body.table-resizing { user-select: none; }
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16), 0 1px 3px rgba(0, 0, 0, 0.10);
   font: 14px "Segoe UI Variable Text", "Segoe UI", sans-serif;
   user-select: none;
+  box-sizing: border-box;
+  overflow-x: hidden;
 }
 .slash-menu[hidden] { display: none; }
 /* Menus arrive as the app's popups (UiMotion.AnimatePopupOpen): a 120 ms fade (ease-out sine)
@@ -418,6 +420,91 @@ body.table-resizing { user-select: none; }
 .note-math-source:focus { border-color: var(--link); }
 .note-math.editing, .note-math.editing:hover { background: none; outline: none; }
 .note-callout-heading { caret-color: var(--foreground) !important; }
+
+/* Structural blocks use the same quiet chrome as pictures and tables. Controls stay out of
+   the reading flow until the block is hovered or keyboard focus enters it. */
+.note-toggle { position:relative; margin:8px 0; padding:2px 0 2px var(--toggle-gutter,28px); min-width:0; }
+.toggle-disclosure { position:absolute; left:0; top:0; display:grid; place-items:center; width:24px; height:24px; padding:0; border:0; border-radius:7px; color:var(--text-secondary); background:transparent; cursor:pointer; transition:background 120ms; }
+.toggle-disclosure svg { width:var(--disclosure-size,14px); height:var(--disclosure-size,14px); stroke-width:1.8; transform:rotate(90deg); transition:transform 160ms ease; }
+.toggle-disclosure:hover { background:var(--selection); color:var(--link); }
+.folded > .toggle-disclosure svg { transform:rotate(0); }
+.note-toggle > .toggle-content > [data-toggle-title] { min-height:1.25em; padding-right:28px; font-weight:600; line-height:calc(var(--lh) * var(--note-line,1.2207)); }
+.note-toggle[data-level="1"] > .toggle-content > [data-toggle-title] { font-size:1.6em; }
+.note-toggle[data-level="2"] > .toggle-content > [data-toggle-title] { font-size:1.35em; }
+.note-toggle[data-level="3"] > .toggle-content > [data-toggle-title] { font-size:1.15em; }
+.note-toggle[data-level="4"] > .toggle-content > [data-toggle-title] { font-size:1.05em; }
+.note-toggle[data-level="6"] > .toggle-content > [data-toggle-title] { font-size:.9em; }
+.note-toggle [data-toggle-body] { margin-top:6px; }
+.note-toggle.folded > div > [data-toggle-body] { display:none; }
+.container-actions { display:flex; gap:4px; }
+:is(.container-actions,.column-tools) :is(button,select) { border:1px solid var(--menu-border); border-radius:7px; padding:4px 8px; background:var(--menu-background); color:var(--menu-foreground); font:inherit; cursor:pointer; }
+:is(.container-actions,.column-tools) button:hover { background:var(--selection); color:var(--link); }
+.note-columns { position:relative; margin:10px 0; padding-left:24px; box-sizing:border-box; width:var(--columns-width,auto); max-width:100%; min-width:0; white-space:normal; }
+.column-content { display:grid; gap:24px; min-width:0; }
+[data-note-column] { position:relative; min-width:0; overflow-wrap:anywhere; white-space:normal; }
+.column-tools button { padding:3px 6px; }
+.column-divider { position:absolute; top:0; height:28px; width:22px; margin-left:-11px; padding:0; border:0; border-radius:6px; background:transparent; cursor:col-resize; opacity:0; transition:opacity 140ms ease-out; }
+.note-columns:is(.column-controls-visible,.resizing-columns) > .column-divider, .column-divider:is(:hover,:focus) { opacity:1; }
+.column-divider:is(:hover,:focus-visible) { background:var(--selection); }
+.column-divider.resizing-divider { height:100%; background:transparent; }
+.column-divider.resizing-divider::before { content:''; position:absolute; top:2px; bottom:2px; width:1px; left:10px; border-radius:1px; background:var(--rim-body,var(--link)); opacity:.45; pointer-events:none; }
+.column-divider svg { position:absolute; top:3px; left:0; width:22px; height:22px; fill:none; stroke-linecap:round; stroke-linejoin:round; pointer-events:none; }
+.column-divider .handle-contrast { stroke-width:5; }
+.column-divider .handle-accent { stroke-width:3; }
+.column-divider:focus-visible { outline:2px solid var(--rim-body,var(--link)); outline-offset:1px; }
+body.columns-resizing, body.columns-resizing * { cursor:col-resize !important; user-select:none; }
+.stacked-columns > .column-content { display:flex; flex-direction:column; gap:16px; }
+.stacked-columns > .column-divider:not(.column-edge) { display:none; }
+.no-wrap :is([data-note-column],[data-toggle-body],.note-callout-body) { white-space:normal; }
+.no-wrap .note-surface :is([data-note-column],[data-toggle-body],.note-callout-body) .tableWrapper { width:100%; max-width:100%; overflow-x:auto; }
+.no-wrap .note-columns { width:var(--columns-width,calc((100vw - 8px) / var(--note-zoom) - var(--padding-x) * 2)); max-width:none; }
+.no-wrap :is([data-note-column],[data-toggle-body],.note-callout-body,td,th) .note-columns { width:var(--columns-width,100%); max-width:100%; }
+:is([data-toggle-body],.note-callout-body) { display:flow-root; }
+.output-mode .note-toggle.folded > div > [data-toggle-body] { display:block; }
+.output-mode :is(.container-actions,.column-tools,.column-divider,.toggle-disclosure) { display:none !important; }
+.output-mode .note-toggle { padding-left:0; }
+.output-mode .note-columns { padding-left:0; width:min(var(--columns-width,100%),100%); max-width:100%; }
+.output-mode .note-toggle [data-toggle-title] { padding-right:0; }
+.structural-menu[hidden] { display:none !important; }
+.structural-menu { display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; gap:4px; min-width:210px; max-width:300px; opacity:1; font:13px "Segoe UI",sans-serif; }
+.structural-menu > button { text-align:left; background:transparent; border:0; padding:8px 10px; }
+.structural-menu > select { padding:7px 9px; }
+.structural-menu .column-tools { position:static; opacity:1; display:flex; align-items:center; justify-content:flex-end; gap:4px; }
+.structural-menu .column-tools::before { content:attr(data-column); margin-right:auto; padding-left:10px; color:var(--text-secondary); font-weight:600; }
+.structural-menu .column-tools button { border:0; width:30px; height:30px; }
+.structural-menu-trigger { position:absolute; top:0; right:0; width:24px; height:24px; padding:0; border:0; border-radius:7px; background:transparent; color:var(--text-secondary); font:18px/1 "Segoe UI",sans-serif; cursor:pointer; opacity:0; transition:opacity 120ms; }
+.column-menu-trigger { left:0; right:auto; }
+.column-menu-trigger:focus { opacity:1; }
+.note-toggle:hover > .structural-menu-trigger, .note-columns:is(.column-controls-visible,.resizing-columns) > .structural-menu-trigger, .structural-menu-trigger:is(:hover,:focus-visible,[aria-expanded="true"]) { opacity:1; }
+.structural-menu-trigger:hover { background:var(--selection); color:var(--link); }
+.output-mode .structural-menu-trigger { display:none; }
+.reduced-motion :is(.toggle-disclosure,.container-actions) { transition:none; }
+.note-callout-icon img { width:1.15em; height:1.15em; object-fit:contain; border-radius:3px; }
+.callout-emoji { box-sizing:border-box; width:calc(100% - 12px); margin:6px; padding:7px 9px; border:1px solid var(--menu-border); border-radius:7px; background:var(--background); color:var(--foreground); font:inherit; }
+.note-callout-menu { width:280px; max-width:calc(100vw - 12px); overflow-x:hidden; }
+.note-callout-menu .slash-item { box-sizing:border-box; min-width:0; max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+.note-callout-menu .note-callout-swatch { flex-shrink:0; }
+.note-callout-menu button.slash-item { box-sizing:border-box; border:0; background:transparent; color:inherit; width:calc(100% - 4px); text-align:left; font:inherit; }
+.note-attachment { display:flex; flex-wrap:wrap; align-items:center; gap:10px; width:fit-content; min-width:min(100%,240px); max-width:min(100%,440px); box-sizing:border-box; padding:10px 12px; margin:8px 0; border:1px solid var(--menu-border); border-radius:12px; background:linear-gradient(var(--action-top,var(--menu-background)),var(--action-body,var(--menu-background)) 42%,var(--action-bottom,var(--menu-background))); box-shadow:inset 0 1px var(--action-edge,transparent); font:13px/1.4 "Segoe UI",sans-serif; white-space:normal; user-select:none; transition:border-color 160ms ease-out; }
+.note-attachment:hover { border-color:color-mix(in srgb,var(--rim-body,var(--link)) 35%,var(--menu-border)); }
+.note-attachment.ProseMirror-selectednode { outline:2px solid var(--rim-body,var(--link)); outline-offset:1px; }
+.attachment-kind { display:grid; place-items:center; flex:0 0 36px; height:40px; border-radius:9px; color:var(--link); background:linear-gradient(145deg,color-mix(in srgb,var(--link) 15%,transparent),color-mix(in srgb,var(--link) 5%,transparent)); }
+.attachment-kind svg { width:22px; height:22px; stroke-width:1.6; }
+.attachment-description { display:flex; flex-direction:column; gap:2px; min-width:0; flex:1 1 0; }
+.attachment-description strong { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; font-weight:600; }
+.attachment-description span { color:var(--text-secondary); font-size:12px; }
+.attachment-actions { display:flex; align-items:center; flex-shrink:0; margin-left:auto; }
+.note-attachment button { display:grid; place-items:center; flex-shrink:0; width:30px; height:30px; padding:0; border:0; border-radius:8px; background:transparent; color:var(--action-foreground,var(--foreground)); cursor:pointer; }
+.note-attachment .attachment-menu-trigger { position:static; opacity:1; font-size:20px; }
+.note-attachment button:hover { background:var(--selection); color:var(--link); }
+.note-attachment button svg { width:16px; height:16px; vertical-align:middle; }
+.note-attachment button:focus-visible { outline:2px solid var(--rim-body,var(--link)); outline-offset:-2px; }
+.attachment-menu > button { display:flex; align-items:center; gap:10px; }
+.attachment-menu > button svg { width:16px; height:16px; flex-shrink:0; }
+.attachment-menu :is(button,input):focus-visible { outline:2px solid var(--rim-body,var(--link)); outline-offset:-2px; }
+.attachment-volume-row { display:flex; align-items:center; gap:12px; padding:8px 10px; color:var(--menu-foreground); }
+.attachment-volume { min-width:0; flex:1; width:90px; accent-color:var(--link); }
+.output-mode .note-attachment :is(.attachment-actions,.attachment-menu) { display:none; }
 .note-math-block .note-math-source { display: block; width: 100%; box-sizing: border-box; margin-bottom: 0.4em; resize: none; text-align: left; }
 .output-mode .note-math { background: none; outline: none; }
 .slash-item {

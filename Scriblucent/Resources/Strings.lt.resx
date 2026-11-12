@@ -1551,10 +1551,10 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="PdfPortrait" xml:space="preserve"><value>Stačia</value></data>
   <data name="PdfLandscape" xml:space="preserve"><value>Gulsčia</value></data>
   <data name="NoteOutputBusy" xml:space="preserve"><value>Eksportavimas arba spausdinimas jau vyksta.</value></data>
-  <data name="NoteOutputMissingPictures" xml:space="preserve"><value>Nepavyko įtraukti {0} paveikslėlių. Jų vietos pažymėtos eksportuotame dokumente.</value></data>
+  <data name="NoteOutputMissingPictures" xml:space="preserve"><value>Nepavyko įtraukti {0} medijos failų. Jų nuorodos išsaugotos.</value></data>
   <data name="ExportPdfDialogFilter" xml:space="preserve"><value>PDF dokumentas (*.pdf)|*.pdf</value></data>
   <data name="NotePasteMissingPictures" xml:space="preserve"><value>Kai kurių paveikslėlių nepavyko įklijuoti. Jų vietos pažymėtos pastaboje.</value></data>
-  <data name="NoteImportMissingPictures" xml:space="preserve"><value>Šiame pastabos pakete trūksta {0} paveikslėlių. Jų nuorodos išsaugotos.</value></data>
+  <data name="NoteImportMissingPictures" xml:space="preserve"><value>Šiame užrašo pakete trūksta {0} medijos failų. Jų nuorodos išsaugotos.</value></data>
   <data name="WebEditorUnconfirmedChanges" xml:space="preserve"><value>Paskutiniai pakeitimai galėjo nepasiekti atkūrimo kopijos prieš sustojant rengyklei.</value></data>
   <data name="WebEditorProcessFailed" xml:space="preserve"><value>Užrašų rengyklė nustojo veikti. Išsaugotas užrašas nepakeistas. Galite bandyti dar kartą arba eksportuoti paskutinį patvirtintą turinį.</value></data>
   <data name="ExportRecoveryCopy" xml:space="preserve"><value>Eksportuoti atkūrimo kopiją</value></data>
@@ -1623,4 +1623,47 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="TableSizeHelp" xml:space="preserve"><value>Lentelės dydžio ribos</value></data>
   <data name="TableSizeInvalid" xml:space="preserve"><value>Įveskite sveikuosius skaičius nurodytose ribose.</value></data>
   <data name="ImportNoFiles" xml:space="preserve"><value>Nepasirinkta failų</value></data>
+  <data name="NoteBlockMissing" xml:space="preserve"><value>Šio bloko nebėra.</value></data>
+  <data name="NoteCopyBlockLink" xml:space="preserve"><value>Kopijuoti nuorodą į bloką</value></data>
+  <data name="NoteToggleSection" xml:space="preserve"><value>Suskleidžiama skiltis</value></data>
+  <data name="NoteToggleHeading1" xml:space="preserve"><value>Suskleidžiama antraštė 1</value></data>
+  <data name="NoteToggleHeading2" xml:space="preserve"><value>Suskleidžiama antraštė 2</value></data>
+  <data name="NoteToggleHeading3" xml:space="preserve"><value>Suskleidžiama antraštė 3</value></data>
+  <data name="NoteColumns" xml:space="preserve"><value>Du stulpeliai</value></data>
+  <data name="NoteAttachFile" xml:space="preserve"><value>Pridėti failą</value></data>
+  <data name="NoteAttachmentMissing" xml:space="preserve"><value>Priedo failo nerasta.</value></data>
+  <data name="NoteAttachmentCannotPlay" xml:space="preserve"><value>Šio failo čia paleisti nepavyko. Išsaugokite kopiją arba atverkite kita programa.</value></data>
+  <data name="NoteAttachmentUnavailable" xml:space="preserve"><value>Peržiūra negalima. Vis tiek galite išsaugoti arba atverti pradinį failą.</value></data>
+  <data name="NoteOpenAttachmentPrompt" xml:space="preserve"><value>Atverti šį priedą jam priskirta programa?</value></data>
+  <data name="NoteExpandSection" xml:space="preserve"><value>Išskleisti skiltį</value></data>
+  <data name="NoteCollapseSection" xml:space="preserve"><value>Suskleisti skiltį</value></data>
+  <data name="NoteRemoveSection" xml:space="preserve"><value>Pašalinti skiltį</value></data>
+  <data name="NoteSectionStyle" xml:space="preserve"><value>Skilties stilius</value></data>
+  <data name="NoteAddColumn" xml:space="preserve"><value>Pridėti stulpelį</value></data>
+  <data name="NoteStackColumns" xml:space="preserve"><value>Išdėstyti turinį vienu stulpeliu</value></data>
+  <data name="NoteResizeColumns" xml:space="preserve"><value>Keisti stulpelių plotį</value></data>
+  <data name="NoteMoveColumnLeft" xml:space="preserve"><value>Perkelti stulpelį kairėn</value></data>
+  <data name="NoteMoveColumnRight" xml:space="preserve"><value>Perkelti stulpelį dešinėn</value></data>
+  <data name="NoteRemoveColumn" xml:space="preserve"><value>Sujungti stulpelį su gretimu</value></data>
+  <data name="NotePreview" xml:space="preserve"><value>Peržiūrėti</value></data>
+  <data name="NoteSaveCopy" xml:space="preserve"><value>Išsaugoti kopiją</value></data>
+  <data name="NoteOpenExternal" xml:space="preserve"><value>Atverti kita programa</value></data>
+  <data name="NotePlay" xml:space="preserve"><value>Paleisti</value></data>
+  <data name="NotePause" xml:space="preserve"><value>Pristabdyti</value></data>
+  <data name="NoteRestart" xml:space="preserve"><value>Paleisti iš naujo</value></data>
+  <data name="NoteVolume" xml:space="preserve"><value>Garsumas</value></data>
+  <data name="NoteEmoji" xml:space="preserve"><value>Jaustuko piktograma</value></data>
+  <data name="NoteCalloutImage" xml:space="preserve"><value>Pasirinkti paveikslėlio piktogramą</value></data>
+  <data name="NoteCalloutTint" xml:space="preserve"><value>Fono spalva</value></data>
+  <data name="NoteCalloutTitleColor" xml:space="preserve"><value>Antraštės spalva</value></data>
+  <data name="NoteResetStyle" xml:space="preserve"><value>Atkurti išvaizdą</value></data>
+  <data name="NotePreviousPage" xml:space="preserve"><value>Ankstesnis puslapis</value></data>
+  <data name="NoteNextPage" xml:space="preserve"><value>Kitas puslapis</value></data>
+  <data name="NoteZoomOut" xml:space="preserve"><value>Mažinti</value></data>
+  <data name="NoteZoomIn" xml:space="preserve"><value>Didinti</value></data>
+  <data name="NoteAttachmentExportNotice" xml:space="preserve"><value>Šiuo formatu priedai pateikiami kaip failų pavadinimai. Eksportuokite „Scriblucent“ užrašą (.scribnote), kad pridėtumėte pradinius failus.</value></data>
+  <data name="NoteAnyFileFilter" xml:space="preserve"><value>Failai (*.*)|*.*</value></data>
+  <data name="NoteBlockOptions" xml:space="preserve"><value>Bloko parinktys</value></data>
+  <data name="NoteResizeColumnLayout" xml:space="preserve"><value>Keisti stulpelių išdėstymo plotį</value></data>
+  <data name="NoteFitColumns" xml:space="preserve"><value>Pritaikyti prie redaktoriaus</value></data>
 </root>

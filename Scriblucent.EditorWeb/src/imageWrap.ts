@@ -76,7 +76,8 @@ export function imageWrapPlugin(hasPictures: () => boolean, refreshChrome: (full
         const root = view.dom, zoom = noteOptions.zoom;
         const groups = new Map<HTMLElement,{ pos: number; width: number; rects: Exclusion[] }>();
         for (const picture of root.querySelectorAll<HTMLElement>('.note-picture[data-wrap="square"],.note-picture[data-wrap="topBottom"]')) {
-          const scope = picture.closest<HTMLElement>('td,th') ?? root;
+          if (picture.dataset.positioning === 'canvas') continue; // Wait for coordinate conversion on load.
+          const scope = picture.closest<HTMLElement>('td,th,[data-note-column],.note-callout-body,[data-toggle-body]') ?? root;
           let group = groups.get(scope);
           if (!group) {
             const style = getComputedStyle(scope);
@@ -91,7 +92,6 @@ export function imageWrapPlugin(hasPictures: () => boolean, refreshChrome: (full
           const caption = picture.querySelector<HTMLElement>('.picture-caption');
           const cr = caption && !caption.hidden ? caption.getBoundingClientRect() : null;
           group.rects.push({ left: box.left / zoom - originX - 24, right: box.right / zoom - originX + 24,
-            // A paragraph-anchored exclusion never changes the text before its anchor.
             top: Math.max(picture.dataset.gesture ? 0 : paragraph.top / zoom - originY, Math.min(box.top,cr?.top ?? box.top) / zoom - originY - 24),
             bottom: Math.max(box.bottom,cr?.bottom ?? box.bottom) / zoom - originY + 24, full: picture.dataset.wrap === 'topBottom' });
         }

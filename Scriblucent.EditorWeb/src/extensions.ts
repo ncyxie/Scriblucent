@@ -34,6 +34,9 @@ import { NoteSlashMenu } from './slashMenu';
 import { NoteSmoothCaret } from './caret';
 import { NoteCallout } from './callout';
 import { MathBlock, MathInline } from './math';
+import { NoteToggle, ToggleTitle, ToggleBody, NoteColumn, NoteColumns } from './containers';
+import { BlockAnchors } from './anchors';
+import { NoteAttachment } from './attachments';
 
 /**
  * Keeps only the listed shortcuts of an extension. The editor's keys follow the RichTextBox
@@ -62,6 +65,7 @@ export const NoteRuleSettings = { enableInputRules: false, enablePasteRules: ['l
 export function noteExtensions(): AnyExtension[] {
   return [
     Document,
+    BlockAnchors, NoteToggle, ToggleTitle, ToggleBody, NoteColumn, NoteColumns, NoteAttachment,
     onlyShortcuts(Paragraph, []).extend({ addNodeView: () => patchingBlockView }),
     Text,
     onlyShortcuts(Bold, ['Mod-b', 'Mod-B']),
@@ -109,7 +113,7 @@ export function noteExtensions(): AnyExtension[] {
     onlyShortcuts(Highlight, []).configure({ multicolor: true }),
     onlyShortcuts(Subscript, []),
     onlyShortcuts(Superscript, []),
-    onlyShortcuts(TextAlign, []).configure({ types: ['paragraph', 'heading'] }),
+    onlyShortcuts(TextAlign, []).configure({ types: ['paragraph', 'heading', 'toggleTitle'] }),
     Dropcursor,
     Gapcursor,
     UndoRedo.configure({ newGroupDelay: UndoGroupMs }),

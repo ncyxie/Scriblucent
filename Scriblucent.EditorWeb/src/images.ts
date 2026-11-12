@@ -34,6 +34,7 @@ export const NoteImage = Node.create({
   addAttributes: () => ({
     mediaId: { default: null }, src: { default: null }, width: { default: 200 }, height: { default: 150 },
     lockAspect: { default: true }, wrap: { default: 'inline' }, side: { default: null },
+    positioning: { default: null },
     offsetX: { default: 0 }, offsetY: { default: 0 }, zIndex: { default: 0 }, caption: { default: null },
   }),
   parseHTML: () => [{ tag: 'span[data-note-picture]', getAttrs: element => {

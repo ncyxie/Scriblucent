@@ -19,6 +19,7 @@ public class NoteDocument
     public NotePreviewSnapshot? CardPreview { get; set; }
     public double? PreviewLayoutWidth { get; set; }
     public List<NoteImageAttachment> Images { get; set; } = new();
+    public List<NoteFileAttachment> Attachments { get; set; } = new();
     public List<string> Tags { get; set; } = new();
     public string FontFamily { get; set; } = "Calibri";
     public double FontSize { get; set; } = 14;
@@ -112,4 +113,18 @@ public class NoteEditHistoryEntry
     public string? Format { get; set; }
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public List<NoteImageAttachment>? Images { get; set; }
+    public List<NoteFileAttachment>? Attachments { get; set; }
+}
+
+/// <summary>Original, immutable file bytes; the editor stores only this local reference.</summary>
+public class NoteFileAttachment
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public string DataFilePath { get; set; } = string.Empty;
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Data { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string Mime { get; set; } = "application/octet-stream";
+    public long Size { get; set; }
+    public NoteFileAttachment Clone() => (NoteFileAttachment)MemberwiseClone();
 }

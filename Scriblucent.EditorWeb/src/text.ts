@@ -136,6 +136,7 @@ export function clipboardText(doc: PMNode, from: number, to: number): string {
       return false;
     }
     if (node.type.name === 'horizontalRule') { lines.push('---'); return false; }
+    if (node.type.name === 'attachment') { lines.push(`[${node.attrs.name}]`); return false; }
     if (!node.isTextblock) return true;
     const prefix = prefixOf(node, pos);
     const continuation = prefix.replace(/[^\t].*$/, '');

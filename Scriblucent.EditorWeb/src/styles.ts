@@ -18,7 +18,8 @@ export type BlockType = 'paragraph' | 'heading1' | 'heading2' | 'heading3' | 'he
 const isQuote = (node: PMNode) => node.type.name === 'blockquote';
 const isCell = (node: PMNode) => node.type.spec.tableRole === 'cell' || node.type.spec.tableRole === 'header_cell';
 
-function typeOf(node: PMNode, inQuote: boolean): BlockType {
+function typeOf(node: PMNode, inQuote: boolean, parent?: PMNode): BlockType {
+  if (node.type.name === 'toggleTitle' && parent && parent.attrs.level > 0) return `heading${parent.attrs.level}` as BlockType;
   if (node.type.name === 'heading') return `heading${Math.min(6, Math.max(1, Number(node.attrs.level) || 1))}` as BlockType;
   if (node.type.name === 'codeBlock') return 'codeBlock';
   return inQuote ? 'quote' : 'paragraph';
@@ -36,7 +37,7 @@ export function blockTypeOf(state: EditorState, limit = 5000): BlockType | null 
       if (!(pos < to && pos + child.nodeSize > from)) return;
       if (child.isTextblock) {
         seen++;
-        const type = typeOf(child, inQuote);
+        const type = typeOf(child, inQuote, node);
         found = found === undefined ? type : found === type ? found : null;
       } else if (!child.isLeaf) {
         walk(child, pos + 1, isCell(child) ? false : inQuote || isQuote(child));
@@ -48,19 +49,19 @@ export function blockTypeOf(state: EditorState, limit = 5000): BlockType | null 
     const $from = state.selection.$from;
     let inQuote = false;
     for (let depth = $from.depth; depth > 0; depth--) if (isQuote($from.node(depth))) inQuote = true;
-    found = $from.parent.isTextblock ? typeOf($from.parent, inQuote) : null;
+    found = $from.parent.isTextblock ? typeOf($from.parent, inQuote, $from.depth > 1 ? $from.node(-1) : undefined) : null;
   }
   return found ?? null;
 }
 
 /** A text block's content as another kind of text block: a code block holds plain text only. */
 function convert(schema: Schema, node: PMNode, target: BlockType): PMNode {
-  const keep = { lineHeight: node.attrs.lineHeight ?? null, indent: node.attrs.indent ?? null, textAlign: node.attrs.textAlign ?? null };
+  const keep = { blockId: node.attrs.blockId ?? null, lineHeight: node.attrs.lineHeight ?? null, indent: node.attrs.indent ?? null, textAlign: node.attrs.textAlign ?? null };
   if (target === 'codeBlock') {
     if (node.type.name === 'codeBlock') return node;
     let text = '';
     node.forEach(child => { text += child.isText ? child.text : child.type.name === 'hardBreak' ? '\n' : ''; });
-    return schema.nodes.codeBlock.create(null, text ? schema.text(text) : null);
+    return schema.nodes.codeBlock.create({ blockId: node.attrs.blockId }, text ? schema.text(text) : null);
   }
   let content = node.content;
   if (node.type.name === 'codeBlock') {
@@ -92,12 +93,16 @@ export function applyBlockType(tr: Transaction, type: BlockType): boolean {
   const textType: BlockType = type === 'quote' ? 'paragraph' : type;
   const rebuild = (node: PMNode, contentStart: number): PMNode => {
     let changed = false;
+    let attrs = node.attrs;
     const children: PMNode[] = [];
     node.forEach((child, offset) => {
       const pos = contentStart + offset;
       let next = child;
       if (pos < to && pos + child.nodeSize > from) {
-        if (child.isTextblock) next = type === 'quote' && child.type.name !== 'codeBlock' ? child : convert(schema, child, textType);
+        if (child.type.name === 'toggleTitle') {
+          if (type.startsWith('heading') || type === 'paragraph') { attrs = { ...node.attrs, level: type === 'paragraph' ? 0 : Number(type.slice(-1)) }; changed ||= attrs.level !== node.attrs.level; }
+        }
+        else if (child.isTextblock) next = type === 'quote' && child.type.name !== 'codeBlock' ? child : convert(schema, child, textType);
         else if (!child.isLeaf) next = rebuild(child, pos + 1);
       }
       if (next !== child) changed = true;
@@ -105,7 +110,7 @@ export function applyBlockType(tr: Transaction, type: BlockType): boolean {
     });
     if (!changed) return node;
     const content = Fragment.fromArray(children);
-    return node.type.validContent(content) ? node.copy(content) : node;
+    return node.type.validContent(content) ? node.type.create(attrs, content, node.marks) : node;
   };
   const before = tr.doc;
   const rebuilt = rebuild(before, 0);

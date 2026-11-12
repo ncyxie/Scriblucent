@@ -36,7 +36,7 @@ export const NoteFormat = Extension.create({
         },
       },
       {
-        types: ['paragraph', 'heading'],
+        types: ['paragraph', 'heading', 'toggleTitle'],
         attributes: {
           emptyMarks: { default: null, parseHTML: () => null, renderHTML: () => ({}) },
           // A multiple of the font's own line (1, 1.15, 1.5, 2), as the WPF editor's spacing.

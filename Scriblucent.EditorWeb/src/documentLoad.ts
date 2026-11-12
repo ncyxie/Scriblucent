@@ -7,7 +7,7 @@ import { resetSpelling } from './spell';
 
 /** Keep the prepared editor/schema/view, but install a completely clean document state.
  * EditorState.create also recreates plugin views, clearing caret, wrap and slash-menu caches. */
-export function loadDocument(editor: Editor, content: JSONContent) {
+export function loadDocument(editor: Editor, content: JSONContent, beforeInstall?: () => void) {
   // Validate before touching the previous document: unsupported content must never erase it.
   const doc = validatedDocument(editor.schema, content);
   resetPictureInteractions(editor);
@@ -18,5 +18,6 @@ export function loadDocument(editor: Editor, content: JSONContent) {
   const block = selection.$from.parent;
   const storedMarks = block.content.size === 0 && block.attrs.emptyMarks
     ? block.attrs.emptyMarks.map((mark: unknown) => editor.schema.markFromJSON(mark)) : null;
+  beforeInstall?.();
   editor.view.updateState(EditorState.create({ schema: editor.schema, doc, plugins: editor.state.plugins, selection, storedMarks }));
 }

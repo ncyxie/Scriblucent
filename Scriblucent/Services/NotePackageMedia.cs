@@ -9,7 +9,8 @@ internal static class NotePackageMedia
 {
     internal static int Missing(NoteDocument note, string? directory)
         => note.Images.Concat(note.EditHistory.SelectMany(h => h.Images ?? [])).Count(i => string.IsNullOrEmpty(i.Data)
-            && (NoteMediaStore.Resolve(directory, i.DataFilePath) is not { } path || !File.Exists(path)));
+            && (NoteMediaStore.Resolve(directory, i.DataFilePath) is not { } path || !File.Exists(path)))
+            + ScribDocFiles.All(note).Count(f => f.Data is null && (NoteMediaStore.Resolve(directory, f.DataFilePath) is not { } path || !File.Exists(path)));
     internal static ScribNoteFile Capture(NoteDocument source, string? directory)
     {
         var note = EditorHosting.Clone(source);
@@ -18,7 +19,23 @@ internal static class NotePackageMedia
         note.Images = Collect(note.Content, note.ContentFormat, note.Images);
         foreach (var history in note.EditHistory)
             history.Images = Collect(history.Content, history.Format, history.Images ?? []);
+        note.Attachments = CollectFiles(note.Content, note.ContentFormat, note.Attachments);
+        foreach (var history in note.EditHistory) history.Attachments = CollectFiles(history.Content, history.Format, history.Attachments ?? []);
         return new ScribNoteFile { FormatVersion = modern ? 2 : 1, Document = note, Media = modern ? media : null };
+
+        List<NoteFileAttachment> CollectFiles(string content, string? format, List<NoteFileAttachment> saved)
+        {
+            var files = format == ScribDoc.Format ? ScribDocFiles.Attachments(ScribDoc.Parse(content)) : saved;
+            foreach (var file in files)
+            {
+                var inline = saved.FirstOrDefault(f => f.Id == file.Id)?.Data;
+                var path = NoteMediaStore.Resolve(directory, file.DataFilePath);
+                var data = inline ?? (path is not null && File.Exists(path) ? Convert.ToBase64String(File.ReadAllBytes(path)) : null);
+                if (media.TryGetValue(file.DataFilePath, out var previous) && previous is not null && data is not null && previous != data) throw new InvalidDataException("Conflicting attachment bytes.");
+                media[file.DataFilePath] = data; file.Data = null;
+            }
+            return files;
+        }
 
         List<NoteImageAttachment> Collect(string content, string? format, List<NoteImageAttachment> images)
         {
@@ -73,6 +90,20 @@ internal static class NotePackageMedia
             if (data is not null) _ = Convert.FromBase64String(data);
             image.Data = data ?? "";
         }
+        package.Document.Attachments = RestoreFiles(package.Document.Content, package.Document.ContentFormat);
+        foreach (var history in package.Document.EditHistory) history.Attachments = RestoreFiles(history.Content, history.Format);
+
+        List<NoteFileAttachment> RestoreFiles(string content, string? format)
+        {
+            var files = format == ScribDoc.Format ? ScribDocFiles.Attachments(ScribDoc.Parse(content)) : [];
+            foreach (var file in files)
+            {
+                if (!media.TryGetValue(file.DataFilePath, out var data)) throw new InvalidDataException("An attachment is absent from the media manifest.");
+                if (data is not null) _ = Convert.FromBase64String(data);
+                file.Data = data;
+            }
+            return files;
+        }
 
         void RestoreReferences(string content, string? format, List<NoteImageAttachment> images)
         {
@@ -92,6 +123,11 @@ internal static class NotePackageMedia
         var missing = Write(note.Content, note.ContentFormat, note.Images, content => note.Content = content);
         foreach (var history in note.EditHistory)
             missing += Write(history.Content, history.Format, history.Images ?? [], content => history.Content = content);
+        foreach (var file in ScribDocFiles.All(note))
+        {
+            if (file.Data is not null) { NoteMediaStore.RestoreFile(directory, file.DataFilePath, Convert.FromBase64String(file.Data)); file.Data = null; }
+            if (NoteMediaStore.Resolve(directory, file.DataFilePath) is not { } path || !File.Exists(path)) missing++;
+        }
         return missing;
 
         int Write(string content, string? format, List<NoteImageAttachment> images, Action<string> update)

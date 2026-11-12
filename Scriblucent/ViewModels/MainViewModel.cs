@@ -3997,7 +3997,8 @@ public partial class MainViewModel : ViewModelBase
     private void MaterializeImportedNoteMedia(NoteDocument note)
     {
         if (note.ContentFormat != ScribDoc.Format && !note.EditHistory.Any(h => h.Format == ScribDoc.Format)) return;
-        if (!note.Images.Concat(note.EditHistory.SelectMany(h => h.Images ?? [])).Any(i => !string.IsNullOrEmpty(i.Data))) return;
+        if (!note.Images.Concat(note.EditHistory.SelectMany(h => h.Images ?? [])).Any(i => !string.IsNullOrEmpty(i.Data))
+            && !ScribDocFiles.All(note).Any(f => f.Data is not null)) return;
         var directory = WebEditorHost.MediaDirectoryOverride ?? (PersistenceDirectoryOverride is { } store ? Path.Combine(store, "NotesMedia") : NotesMediaDirectory);
         NotePackageMedia.Materialize(note, directory);
     }
@@ -4423,6 +4424,7 @@ public partial class MainViewModel : ViewModelBase
             CardPreview = noteCard.Document.CardPreview,
             PreviewLayoutWidth = noteCard.Document.PreviewLayoutWidth,
             Images = CloneImageAttachments(noteCard.Document.Images, preserveIds: noteCard.Document.ContentFormat == ScribDoc.Format),
+            Attachments = noteCard.Document.Attachments.Select(f => f.Clone()).ToList(),
             Tags = noteCard.Document.Tags?.ToList() ?? new List<string>(), // Copy tags if they exist
             FontFamily = noteCard.Document.FontFamily,
             FontSize = noteCard.Document.FontSize,
@@ -4434,6 +4436,8 @@ public partial class MainViewModel : ViewModelBase
             GroupId = noteCard.Document.GroupId
         };
 
+        if (duplicateDocument.ContentFormat == ScribDoc.Format)
+            duplicateDocument.Content = ScribDocBlocks.Duplicate(duplicateDocument.Content, noteCard.Document.Id, duplicateDocument.Id);
         RememberDashboardCopies(DashboardMotionScope.Notes, [noteCard.Document.Id], [duplicateDocument.Id]);
         AddNoteFromDocument(duplicateDocument, noteCard);
     }
@@ -5355,6 +5359,7 @@ public partial class MainViewModel : ViewModelBase
         var referenced = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var vm in Notes)
         {
+            foreach (var file in ScribDocFiles.All(vm.Document)) referenced.Add(file.DataFilePath);
             foreach (var image in vm.Document.Images.Concat((vm.Document.EditHistory ?? []).SelectMany(v => v.Images ?? [])))
             {
                 if (!string.IsNullOrEmpty(image.DataFilePath))
@@ -5364,6 +5369,7 @@ public partial class MainViewModel : ViewModelBase
 
         foreach (var vm in TrashedNotes)
         {
+            foreach (var file in ScribDocFiles.All(vm.Document)) referenced.Add(file.DataFilePath);
             foreach (var image in vm.Document.Images.Concat((vm.Document.EditHistory ?? []).SelectMany(v => v.Images ?? [])))
             {
                 if (!string.IsNullOrEmpty(image.DataFilePath))
@@ -5407,6 +5413,7 @@ public partial class MainViewModel : ViewModelBase
         var shared = Notes.Concat(TrashedNotes).Where(n => n.Document.Id != document.Id)
             .SelectMany(n => n.Document.Images.Concat((n.Document.EditHistory ?? []).SelectMany(h => h.Images ?? [])))
             .Select(i => i.DataFilePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        shared.UnionWith(Notes.Concat(TrashedNotes).Where(n => n.Document.Id != document.Id).SelectMany(n => ScribDocFiles.All(n.Document)).Select(f => f.DataFilePath));
         foreach (var image in document.Images.Concat((document.EditHistory ?? []).SelectMany(h => h.Images ?? [])))
         {
             if (string.IsNullOrEmpty(image.DataFilePath) || shared.Contains(image.DataFilePath) || NoteMediaStore.IsRetained(NotesMediaDirectory,image.DataFilePath))
@@ -5421,6 +5428,12 @@ public partial class MainViewModel : ViewModelBase
             catch
             {
             }
+        }
+        foreach (var file in ScribDocFiles.All(document))
+        {
+            if (shared.Contains(file.DataFilePath) || NoteMediaStore.IsRetained(NotesMediaDirectory, file.DataFilePath)) continue;
+            try { if (NoteMediaStore.Resolve(NotesMediaDirectory, file.DataFilePath) is { } path) File.Delete(path); }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
         }
     }
 
@@ -6951,6 +6964,7 @@ public partial class MainViewModel : ViewModelBase
                 CardPreview = note.Document.CardPreview,
                 PreviewLayoutWidth = note.Document.PreviewLayoutWidth,
                 Images = CloneImageAttachments(note.Document.Images, preserveIds: note.Document.ContentFormat == ScribDoc.Format),
+                Attachments = note.Document.Attachments.Select(f => f.Clone()).ToList(),
                 Tags = note.Document.Tags?.ToList() ?? new List<string>(),
                 FontFamily = note.Document.FontFamily,
                 FontSize = note.Document.FontSize,
@@ -6963,6 +6977,9 @@ public partial class MainViewModel : ViewModelBase
             })
             .ToList();
         RememberDashboardCopies(DashboardMotionScope.Notes, selectedNotes.Select(item => item.Document.Id), duplicates.Select(item => item.Id));
+        for (var i = 0; i < duplicates.Count; i++)
+            if (duplicates[i].ContentFormat == ScribDoc.Format)
+                duplicates[i].Content = ScribDocBlocks.Duplicate(duplicates[i].Content, selectedNotes[i].Document.Id, duplicates[i].Id);
         TraceDuplicateStage("cloneDocuments");
 
         if (duplicates.Count == 0)
@@ -9532,6 +9549,7 @@ public partial class MainViewModel : ViewModelBase
                 writer.Write(doc.ContentFormat ?? string.Empty);
                 writer.Write(doc.SourceContentHash ?? string.Empty);
                 writer.Write(doc.Images?.Count ?? 0);
+                writer.Write(doc.Attachments?.Count ?? 0);
                 writer.Write(doc.GroupId.HasValue);
                 if (doc.GroupId is { } groupId) { groupId.TryWriteBytes(guid); writer.Write(guid); }
                 writer.Write(doc.IsPinned);

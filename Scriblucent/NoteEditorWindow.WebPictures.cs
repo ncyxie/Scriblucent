@@ -70,16 +70,6 @@ public partial class NoteEditorWindow
         InsertCaptionButton.ToolTip = LocalizationService.GetString(picture?["caption"] is null ? "InsertCaption" : "EditCaption");
     }
 
-    private async void OnWebPicturesDropped(string[] files, int? at)
-    {
-        var surface = _webEditor; var generation = surface?.DocumentGeneration;
-        foreach (var file in files)
-        {
-            if (!ReferenceEquals(surface, _webEditor) || surface?.DocumentGeneration != generation) break;
-            await InsertWebPictureAsync(file, at: at);
-        }
-    }
-
     private async Task OpenWebSketchAsync()
     {
         var surface = _webEditor; var generation = surface?.DocumentGeneration;
