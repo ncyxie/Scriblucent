@@ -101,5 +101,9 @@ public enum AppIconKind
     Ban,
     Cut,
     GripVertical,
-    ChevronLeft
+    ChevronLeft,
+    PanelLeft,
+    PanelLeftClose,
+    MoreHorizontal,
+    Files
 }

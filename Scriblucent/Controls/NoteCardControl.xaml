@@ -27,6 +27,39 @@
              Drop="OnDrop"
              MouseEnter="OnMouseEnter" MouseLeave="OnMouseLeave">
     <UserControl.Resources>
+        <!-- How many pages a card holds: quiet metadata in its footer, a surface only under the pointer. -->
+        <Style x:Key="NoteSubpagesChipStyle" TargetType="Button">
+            <Setter Property="FocusVisualStyle" Value="{StaticResource ButtonKeyboardFocusStyle}"/>
+            <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
+            <Setter Property="behaviors:ButtonPressMotionBehavior.IsEnabled" Value="True"/>
+            <Setter Property="behaviors:ButtonPressMotionBehavior.MotionHostName" Value="ChipSurface"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextColorSecondary}"/>
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="Padding" Value="7,0"/>
+            <Setter Property="Margin" Value="8,10,-7,0"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="VerticalAlignment" Value="Bottom"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <controls:InteractionSurface x:Name="ChipSurface" Role="Compact"
+                                controls:SurfaceMaterial.Kind="{TemplateBinding controls:SurfaceMaterial.Kind}"
+                                HoverBackground="{DynamicResource IconButtonHoverBackground}" PressedBackground="{DynamicResource IconButtonPressedBackground}"
+                                Background="{TemplateBinding Background}" CornerRadius="{StaticResource Radius.Chip}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </controls:InteractionSurface>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding SubpageCount}" Value="0">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
         <Style x:Key="NoteDashboardListingMenuButtonStyle" TargetType="Button">
             <Setter Property="FocusVisualStyle" Value="{StaticResource ButtonKeyboardFocusStyle}"/>
             <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
@@ -149,18 +182,34 @@
 
 
             </Grid>
+            <!-- The page's place (when it is a subpage) above its preview; the preview takes only
+                 the whole lines that fit below it. -->
+            <Grid Grid.Row="1"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions><TextBlock Text="{Binding ParentPath}" FontSize="11" Margin="0,4,0,0" Foreground="{DynamicResource TextColorSecondary}" TextTrimming="CharacterEllipsis"><TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding ParentPath}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
             <controls:NotePreviewPresenter x:Name="ContentPreview"
                        Grid.Row="1"
                        Margin="0,4,0,0"
-                       HasTags="{Binding HasTags}"
+                       HasTags="{Binding HasFooter}"
                        TextBrush="{DynamicResource TextColor}"
                        ChipBackground="{DynamicResource TagChipBackground}"
-                       ChipForeground="{DynamicResource TagChipForeground}"/>
-            <controls:SurfaceMaterialBorder Grid.Row="2"
-                    Style="{StaticResource DashboardTagChipStyle}">
-                <TextBlock Text="{Binding TagsDisplay}"
-                           Style="{StaticResource DashboardTagTextStyle}"/>
-            </controls:SurfaceMaterialBorder>
+                       ChipForeground="{DynamicResource TagChipForeground}"/></Grid>
+            <!-- The card's footer: its tags, and how many pages it holds (quiet, on the right). -->
+            <Grid Grid.Row="2">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <controls:SurfaceMaterialBorder Style="{StaticResource DashboardTagChipStyle}">
+                    <TextBlock Text="{Binding TagsDisplay}"
+                               Style="{StaticResource DashboardTagTextStyle}"/>
+                </controls:SurfaceMaterialBorder>
+                <Button x:Name="SubpagesButton" Grid.Column="1" Style="{StaticResource NoteSubpagesChipStyle}" Click="SubpagesButton_Click"
+                        ToolTip="{Binding [Subpages], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [Subpages], Source={StaticResource Loc}}">
+                    <StackPanel Orientation="Horizontal">
+                        <icons:AppIcon Kind="Files" Width="13" Height="13" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding SubpageCount}" Margin="5,0,0,0" VerticalAlignment="Center" FontSize="{StaticResource Type.Caption}"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
         </Grid>
         </controls:SurfaceMaterialBorder>
     </Grid>

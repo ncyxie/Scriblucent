@@ -89,7 +89,8 @@ internal static class SkiaCardRenderer
         var tagsLayout = tags.Length > 0
             ? SkiaTextLayout.Layout(tags, textWidth, bodyTypeface, 12f * scale, 1, fontManager, shaperFactory)
             : null;
-        var previewMaxLines = tags.Length > 0 ? 2 : 3;
+        var subpages = vm.SubpageCount;
+        var previewMaxLines = Math.Max(1,(tags.Length > 0 || subpages > 0 ? 2 : 3) - (vm.ParentPath.Length > 0 ? 1 : 0));
 
         var previewLayout = NotePreviewRaster.Layout(vm.Document.CardPreview ?? new Models.NotePreviewSnapshot { Text = preview }, textWidth, previewMaxLines, scale);
 
@@ -140,20 +141,64 @@ internal static class SkiaCardRenderer
 
         PaintLayout(canvas, titleLayout, contentX, contentY, colors.Title, scale);
         contentY += 32 * scale;
+        if (vm.ParentPath.Length > 0)
+        {
+            var pathLayout = SkiaTextLayout.Layout(vm.ParentPath,textWidth,bodyTypeface,11f*scale,1,fontManager,shaperFactory);
+            PaintLayout(canvas,pathLayout,contentX,contentY,colors.Text.WithAlpha(155),scale); contentY += 18*scale;
+        }
 
         PaintLayout(canvas, previewLayout, contentX, contentY, colors.Text, scale, colors.TagBackground, colors.TagText, colors.Dark);
         contentY += previewLayout.Height;
 
+        // The footer, as the live card lays it out (NoteCardControl): the tags chip, and on the
+        // right the count of subpages, a 24-high chip of the Files glyph and the number, inset 7
+        // with its padding hanging past the content edge so its glyphs end on that edge.
+        var footerBottom = cardRect.Bottom - (CardPaddingDip + 1) * scale;
+        var tagsWidth = textWidth;
+        if (subpages > 0)
+        {
+            var countLayout = SkiaTextLayout.Layout(subpages.ToString(System.Globalization.CultureInfo.CurrentCulture), textWidth, bodyTypeface, 12f * scale, 1, fontManager, shaperFactory);
+            var countWidth = countLayout.Lines.Count > 0 ? countLayout.Lines[0].Width : 0;
+            var chipWidth = (7 + 13 + 5 + 7) * scale + countWidth;
+            var chipRight = contentX + textWidth + 7 * scale;
+            var chipTop = footerBottom - 24 * scale;
+            var glyphX = chipRight - chipWidth + 7 * scale;
+            PaintGlyph(canvas, SubpageGlyphData, SKRect.Create(glyphX, chipTop + 5.5f * scale, 13 * scale, 13 * scale), colors.Secondary);
+            PaintLayout(canvas, countLayout, glyphX + 18 * scale, chipTop + (24 * scale - countLayout.Height) / 2, colors.Secondary, scale);
+            tagsWidth = textWidth - chipWidth - scale;
+        }
+
         if (tagsLayout is not null)
         {
-            contentY = cardRect.Bottom - (CardPaddingDip + 1) * scale - tagsLayout.Height - 8 * scale;
-            var chipRect = SKRect.Create(contentX, contentY, textWidth, tagsLayout.Height + 8 * scale);
+            contentY = footerBottom - tagsLayout.Height - 8 * scale;
+            var chipRect = SKRect.Create(contentX, contentY, tagsWidth, tagsLayout.Height + 8 * scale);
             using var chip = new SKPaint { Color = colors.TagBackground, IsAntialias = true };
             SurfaceMaterialRaster.Draw(canvas, chipRect, 7 * scale, 7 * scale, chip, colors.Dark, scale);
             PaintLayout(canvas, tagsLayout, contentX + 8 * scale, contentY + 4 * scale, colors.TagText, scale);
         }
 
         return bitmap;
+    }
+
+    /// <summary>The Files glyph's path data, read on the UI thread with the card's colours.</summary>
+    internal static string? SubpageGlyphData;
+
+    /// <summary>A Lucide glyph in a frame, drawn as AppIcon draws it (optical growth below 18,
+    /// centred, the Y-up data mirrored).</summary>
+    private static void PaintGlyph(SKCanvas canvas, string? data, SKRect frame, SKColor color)
+    {
+        if (SkiaMindMapRenderer.GetIconPath(data ?? string.Empty) is not { } path) return;
+        var bounds = path.Bounds;
+        if (bounds.Width <= 0 || bounds.Height <= 0) return;
+        var minSize = Math.Min(frame.Width, frame.Height);
+        var growth = minSize < 18 ? Math.Min(1.15f, 18 / minSize) : 1;
+        var glyphScale = minSize / Math.Max(bounds.Width, bounds.Height) * growth;
+        canvas.Save();
+        canvas.Translate(frame.MidX - bounds.MidX * glyphScale, frame.MidY + bounds.MidY * glyphScale);
+        canvas.Scale(glyphScale, -glyphScale);
+        using var paint = new SKPaint { Color = color, IsAntialias = true };
+        canvas.DrawPath(path, paint);
+        canvas.Restore();
     }
 
     internal static void PaintLayout(SKCanvas canvas, SkiaTextLayout layout, float x, float y, SKColor color, float scale,
@@ -238,5 +283,6 @@ internal readonly record struct CardRenderColors(
     SKColor Text,
     SKColor TagBackground,
     SKColor TagText,
-    bool Dark = false);
+    bool Dark = false,
+    SKColor Secondary = default);
 

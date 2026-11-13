@@ -5,7 +5,7 @@
  */
 
 /** Messages from the app. Their fields are typed in editor.ts. */
-export const HostMessages = ['load', 'flush', 'copySelection', 'parseClipboardHtml', 'prepareOutput', 'selectionText',
+export const HostMessages = ['pageNavigation', 'load', 'flush', 'copySelection', 'parseClipboardHtml', 'prepareOutput', 'selectionText',
   'pictureInsertion', 'selectLink', 'find', 'findStep', 'replaceMatch', 'replaceAll', 'options', 'command', 'focus',
   'spellReset', 'spellResults', 'freezeWidth', 'painted'] as const;
 

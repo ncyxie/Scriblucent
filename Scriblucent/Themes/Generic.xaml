@@ -94,7 +94,12 @@
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type controls:FeatureWindowShell}">
                     <Grid x:Name="FeatureRoot" Background="{TemplateBinding Background}">
-                        <Grid x:Name="MotionStage" Margin="{StaticResource Workspace.FrameInset}" RenderTransformOrigin="0.5,0.35">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <ContentPresenter x:Name="SidePresenter" Grid.Column="0" Content="{TemplateBinding Side}"/>
+                        <Grid x:Name="MotionStage" Grid.Column="1" Margin="{StaticResource Workspace.FrameInset}" RenderTransformOrigin="0.5,0.35">
                             <controls:StageShadowLayer x:Name="WorkspaceShadow"/>
                             <controls:SurfaceMaterialBorder x:Name="StageFace" Style="{StaticResource WorkspaceFrameStyle}">
                                 <Grid>

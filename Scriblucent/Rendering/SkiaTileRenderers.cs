@@ -522,7 +522,7 @@ internal sealed class NotesTileRenderer : SkiaTileRenderer
         var doc = vm.Document;
         // Document fields and the generation counter only. Content parses a FlowDocument and
         // must not run on the scroll path that asks for this signature.
-        return $"{ThemeManager.CurrentTheme}|surface-v2|preview-v1|{doc.Title}|{doc.LastModified.Ticks}|{vm.ContentGeneration}|{vm.TagsDisplay}|{doc.IsPinned}|{vm.HasSchedule}";
+        return $"{ThemeManager.CurrentTheme}|surface-v2|preview-v1|{doc.Title}|{doc.LastModified.Ticks}|{vm.ContentGeneration}|{vm.ParentPath}|{vm.SubpageCount}|{vm.TagsDisplay}|{doc.IsPinned}|{vm.HasSchedule}";
     }
 
     private CardRenderColors ResolveColors()
@@ -542,6 +542,9 @@ internal sealed class NotesTileRenderer : SkiaTileRenderer
         var text = Get("TextColor", System.Windows.Media.Color.FromRgb(60, 60, 60));
         var tagBackground = Get("TagChipBackground", System.Windows.Media.Color.FromRgb(245, 247, 251));
         var tagText = Get("TagChipForeground", System.Windows.Media.Color.FromRgb(74, 93, 128));
+        var secondary = Get("TextColorSecondary", System.Windows.Media.Color.FromRgb(110, 110, 120));
+        // The footer's page glyph, read where the theme is (the icon pack's data is a control's).
+        SkiaCardRenderer.SubpageGlyphData ??= new MahApps.Metro.IconPacks.PackIconLucide { Kind = MahApps.Metro.IconPacks.PackIconLucideKind.Files }.Data;
 
         _colors = new CardRenderColors(
             ToSkia(background),
@@ -549,7 +552,7 @@ internal sealed class NotesTileRenderer : SkiaTileRenderer
             ToSkia(title),
             ToSkia(text),
             ToSkia(tagBackground),
-            ToSkia(tagText), Dark: SurfaceMaterialRaster.ResourceDark);
+            ToSkia(tagText), Dark: SurfaceMaterialRaster.ResourceDark, Secondary: ToSkia(secondary));
         _colorsKey = theme;
         return _colors;
     }

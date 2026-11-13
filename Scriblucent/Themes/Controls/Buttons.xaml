@@ -799,6 +799,28 @@
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
     </Style>
 
+    <!-- A page's place among its parents, above its title: quiet text links that wash on hover. -->
+    <Style x:Key="PageCrumbButtonStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
+        <Setter Property="controls:InteractionSurface.Role" Value="Compact"/>
+        <Setter Property="controls:InteractionSurface.HoverBackground" Value="{DynamicResource IconButtonHoverBackground}"/>
+        <Setter Property="controls:InteractionSurface.PressedBackground" Value="{DynamicResource IconButtonPressedBackground}"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextColorSecondary}"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="MinHeight" Value="24"/>
+        <Setter Property="MinWidth" Value="0"/>
+        <Setter Property="Padding" Value="6,2"/>
+        <Setter Property="FontSize" Value="{StaticResource Type.Meta}"/>
+        <Setter Property="ContentTemplate">
+            <Setter.Value>
+                <DataTemplate>
+                    <TextBlock Text="{Binding}" MaxWidth="180" TextTrimming="CharacterEllipsis"/>
+                </DataTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="InlineActionButtonStyle" TargetType="Button" BasedOn="{StaticResource DialogSecondaryButtonStyle}">
         <Setter Property="MinHeight" Value="{StaticResource Control.Height.Inline}"/>
         <Setter Property="MinWidth" Value="0"/>

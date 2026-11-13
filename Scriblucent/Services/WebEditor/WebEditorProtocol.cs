@@ -7,6 +7,7 @@ namespace Scriblucent.Services.WebEditor;
 /// <summary>Messages the app sends to the page.</summary>
 internal static class HostMessage
 {
+    internal const string PageNavigation = "pageNavigation";
     internal const string Load = "load";
     internal const string Flush = "flush";
     internal const string CopySelection = "copySelection";

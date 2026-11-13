@@ -518,3 +518,13 @@ body.columns-resizing, body.columns-resizing * { cursor:col-resize !important; u
   cursor: default;
 }
 .slash-item.active { background: var(--menu-hover, rgba(127, 127, 127, 0.15)); }
+
+/* The note's subpages, below its text: a quiet heading over rows like the editor's menus. */
+.page-navigation { margin: 28px var(--padding-x) 12px; padding-top: 12px; border-top: 1px solid var(--table-border, rgba(127, 127, 127, 0.35)); max-width: 680px; }
+.page-navigation[hidden] { display: none; }
+.page-navigation h3 { margin: 0 0 6px 10px; font: 600 12px "Segoe UI", sans-serif; color: var(--text-secondary, inherit); }
+.page-navigation .page-link { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; box-sizing: border-box; border: 0; border-radius: 10px; padding: 8px 10px; text-align: left; background: transparent; color: var(--foreground); font: 14px "Segoe UI", sans-serif; cursor: pointer; }
+.page-navigation .page-link span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.page-navigation .page-link svg { width: 16px; height: 16px; flex: none; opacity: 0.68; }
+.page-navigation .page-link.quiet { color: var(--text-secondary, inherit); }
+.page-navigation .page-link:hover, .page-navigation .page-link:focus-visible { background: var(--menu-hover, rgba(127, 127, 127, 0.15)); outline: none; }

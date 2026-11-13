@@ -32,7 +32,7 @@ public partial class NoteImportDialog
     private void ChooseFiles_Click(object sender, RoutedEventArgs e)
     {
         var picker = new Microsoft.Win32.OpenFileDialog { Multiselect = true,
-            Filter = LocalizationService.GetString("SupportedFormats"), Title = LocalizationService.GetString("SelectFilesToImport") };
+            Filter = LocalizationService.GetString("SupportedFormats") + "|Scriblucent pages (*.zip)|*.zip", Title = LocalizationService.GetString("SelectFilesToImport") };
         if (picker.ShowDialog(this) != true) return;
         _files = picker.FileNames.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         FilesList.ItemsSource = _files.Select(path => new { Name = Path.GetFileName(path), FullPath = path }).ToArray();
@@ -55,7 +55,14 @@ public partial class NoteImportDialog
         try
         {
             var settings = AppSettingsService.Load();
-            var result = await Task.Run(() => NoteFileImport.Prepare(_files, settings, progress, work.Token), work.Token);
+            var archives = _files.Where(f => Path.GetExtension(f).Equals(".zip", StringComparison.OrdinalIgnoreCase)).ToArray();
+            if (archives.Length > 0)
+            {
+                var pages = await Task.Run(() => archives.SelectMany(f => NoteBranchArchive.Read(f, work.Token)).ToList(), work.Token);
+                work.Token.ThrowIfCancellationRequested(); _viewModel.AddPageArchive(pages);
+                if (archives.Length == _files.Length) { SetStage(Stage.Done); StatusText.Text = string.Format(LocalizationService.GetString("ImportFilesResult"), pages.Count, 0, 0); return; }
+            }
+            var result = await Task.Run(() => NoteFileImport.Prepare(_files.Where(f => !archives.Contains(f)).ToArray(), settings, progress, work.Token), work.Token);
             work.Token.ThrowIfCancellationRequested();
             _viewModel.AddImportedNotes(result.Notes);
             SetStage(Stage.Done);

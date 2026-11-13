@@ -1666,4 +1666,16 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="NoteBlockOptions" xml:space="preserve"><value>Bloko parinktys</value></data>
   <data name="NoteResizeColumnLayout" xml:space="preserve"><value>Keisti stulpelių išdėstymo plotį</value></data>
   <data name="NoteFitColumns" xml:space="preserve"><value>Pritaikyti prie redaktoriaus</value></data>
-</root>
+  <data name="CardsView" xml:space="preserve"><value>Kortelės</value></data>
+  <data name="PagesView" xml:space="preserve"><value>Puslapiai</value></data>
+  <data name="NewPage" xml:space="preserve"><value>Naujas puslapis</value></data>
+  <data name="ShowPages" xml:space="preserve"><value>Rodyti puslapius</value></data>
+  <data name="HidePages" xml:space="preserve"><value>Slėpti puslapius</value></data>
+  <data name="Subpages" xml:space="preserve"><value>Antriniai puslapiai</value></data>
+  <data name="NewSubpage" xml:space="preserve"><value>Naujas antrinis puslapis</value></data>
+  <data name="MoveTo" xml:space="preserve"><value>Perkelti į…</value></data>
+  <data name="MoveToTopLevel" xml:space="preserve"><value>Perkelti į pagrindinį lygį</value></data>
+  <data name="ExportWithSubpages" xml:space="preserve"><value>Eksportuoti su antriniais puslapiais…</value></data>
+  <data name="ViewAllSubpages" xml:space="preserve"><value>Rodyti visus ({0})</value></data>
+  <data name="PageTrashConfirm" xml:space="preserve"><value>Perkelti šią šaką ({0} puslapių) į šiukšlinę?</value></data>
+<data name="PageChoose" xml:space="preserve"><value>Pasirinkite puslapį</value></data><data name="PagePin" xml:space="preserve"><value>Prisegti naršyklę (reikia platesnio lango)</value></data><data name="PageMoveGroup" xml:space="preserve"><value>Grupė</value></data></root>

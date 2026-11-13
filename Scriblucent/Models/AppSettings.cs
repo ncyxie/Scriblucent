@@ -29,6 +29,9 @@ public class AppSettings
         => preference is { } day && Enum.IsDefined(day)
             ? day : System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat.FirstDayOfWeek;
 
+    public bool NoteNavigatorPinned { get; set; }
+    public HashSet<Guid> ExpandedNotePages { get; set; } = new();
+
     public string NoteSortOptionKey { get; set; } = "last-modified-desc";
     public Dictionary<string, HashSet<Guid>> CollapsedDashboardGroups { get; set; } = new();
 

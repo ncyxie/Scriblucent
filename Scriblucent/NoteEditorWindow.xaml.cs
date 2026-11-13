@@ -121,6 +121,7 @@ namespace Scriblucent
         {
             OpeningStage?.Invoke("native constructor");
             InitializeComponent();
+            AttachPageNavigation();
             OpeningStage?.Invoke("native XAML ready");
             FontButton.ToolTipOpening += FontButton_ToolTipOpening;
             var groundedQuestionPlanner = new GroundedQuestionPlanner();

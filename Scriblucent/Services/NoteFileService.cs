@@ -155,6 +155,7 @@ internal static class NoteFileService
     public static void NormalizeImportedDocument(NoteDocument document, string fallbackTitle)
     {
         document.Id = Guid.NewGuid();
+        document.ParentNoteId = null;
         document.Title = string.IsNullOrWhiteSpace(document.Title)
             ? fallbackTitle
             : document.Title.Trim();

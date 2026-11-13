@@ -38,4 +38,15 @@ public class FeatureWindowShell : Control
         get => GetValue(FooterProperty);
         set => SetValue(FooterProperty, value);
     }
+
+    public static readonly DependencyProperty SideProperty =
+        DependencyProperty.Register(nameof(Side), typeof(object), typeof(FeatureWindowShell));
+
+    /// <summary>A panel beside the workspace frame, flush with the window's edge, as the main
+    /// window's sidebar sits beside its stage. Windows without one keep the frame alone.</summary>
+    public object Side
+    {
+        get => GetValue(SideProperty);
+        set => SetValue(SideProperty, value);
+    }
 }

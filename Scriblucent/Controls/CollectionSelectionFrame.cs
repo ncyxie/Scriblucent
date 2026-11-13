@@ -38,6 +38,9 @@ public sealed class CollectionSelectionFrame : ContentControl
     // Editable forms retain their own field/button feedback instead of washing the entire container.
     public static readonly DependencyProperty IsHoverTintEnabledProperty = DependencyProperty.Register(nameof(IsHoverTintEnabled), typeof(bool), typeof(CollectionSelectionFrame), new PropertyMetadata(true, HoverTintChanged));
     public bool IsHoverTintEnabled { get => (bool)GetValue(IsHoverTintEnabledProperty); set => SetValue(IsHoverTintEnabledProperty, value); }
+    // Cards rise under the pointer; rows of a list stay in line and answer with their own surface.
+    public static readonly DependencyProperty IsHoverLiftEnabledProperty = DependencyProperty.Register(nameof(IsHoverLiftEnabled), typeof(bool), typeof(CollectionSelectionFrame), new PropertyMetadata(true, HoverTintChanged));
+    public bool IsHoverLiftEnabled { get => (bool)GetValue(IsHoverLiftEnabledProperty); set => SetValue(IsHoverLiftEnabledProperty, value); }
     private static void HoverTintChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var frame = (CollectionSelectionFrame)d;
@@ -200,7 +203,7 @@ public sealed class CollectionSelectionFrame : ContentControl
     private void PlayHover(bool hover, bool animate)
     {
         var translate = UiMotion.ChannelTranslate(this, MotionChannel.Interaction);
-        double lift = hover && MotionPolicy.ExpressiveExtras ? UiMotion.CardHoverLiftY : 0;
+        double lift = hover && MotionPolicy.ExpressiveExtras && IsHoverLiftEnabled ? UiMotion.CardHoverLiftY : 0;
         if (!animate || !MotionPolicy.Enabled || !hover && translate.Y == 0
             && !NativeSurfaceMotion.IsRunning(this, MotionChannel.Interaction) && (_face is null || !SurfaceLight.HasHighlight(_face)))
         { ResetHover(); return; }

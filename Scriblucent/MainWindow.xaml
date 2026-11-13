@@ -101,64 +101,15 @@
 			</Setter>
 		</Style>
 
-		<Style x:Key="SidebarActionButtonStyle" TargetType="Button">
-			<Setter Property="FocusVisualStyle" Value="{StaticResource CardButtonKeyboardFocusStyle}"/>
-            <Setter Property="behaviors:CommandLightBehavior.Role" Value="Navigation"/>
-      <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
-			<Setter Property="behaviors:ButtonPressMotionBehavior.IsEnabled" Value="True"/>
-			<Setter Property="behaviors:ButtonPressMotionBehavior.MotionHostName" Value="SidebarButtonBorder"/>
-			<Setter Property="OverridesDefaultStyle" Value="True"/>
-			<Setter Property="Cursor" Value="Hand"/>
-			<Setter Property="Margin" Value="0,0,0,6"/>
-			<Setter Property="Padding" Value="0,8"/>
-			<Setter Property="Background" Value="Transparent"/>
-			<Setter Property="BorderBrush" Value="Transparent"/>
-			<Setter Property="BorderThickness" Value="0"/>
-			<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-			<Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
-			<Setter Property="FontFamily" Value="{StaticResource FontFamily.UI}"/>
-			<Setter Property="Template">
-				<Setter.Value>
-					<ControlTemplate TargetType="Button">
-						<Grid>
-							<controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Tinted" x:Name="ActiveIndicator"
-									Background="{DynamicResource SelectionBackground}"
-									BorderBrush="Transparent"
-									BorderThickness="0"
-									CornerRadius="{StaticResource Radius.Card}"
-									Opacity="0"/>
-							<controls:InteractionSurface controls:SurfaceMaterial.Kind="{TemplateBinding controls:SurfaceMaterial.Kind}" controls:SurfaceMaterial.Foreground="{TemplateBinding Foreground}" x:Name="SidebarButtonBorder" Role="Compact"
-                                    HoverBackground="{DynamicResource IconButtonHoverBackground}"
-                                    PressedBackground="{DynamicResource IconButtonPressedBackground}"
-                                    HighlightWash="{DynamicResource ControlHoverSurfaceWash}"
-                                    HighlightEdge="{DynamicResource ControlHoverSurfaceEdge}"
-									Background="{TemplateBinding Background}"
-									BorderBrush="Transparent"
-									BorderThickness="0"
-									CornerRadius="{StaticResource Radius.Card}"
-									Padding="{TemplateBinding Padding}">
-								<ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-												  VerticalAlignment="Center"/>
-							</controls:InteractionSurface>
-						</Grid>
-						<ControlTemplate.Triggers>
-						</ControlTemplate.Triggers>
-					</ControlTemplate>
-				</Setter.Value>
-			</Setter>
+		<!-- The shared sidebar row (Themes/Controls/Sidebar.xaml); here it also rests while the
+		     dashboard is choosing several items. -->
+		<Style x:Key="SidebarActionButtonStyle" TargetType="Button" BasedOn="{StaticResource SidebarButtonStyle}">
             <Style.Triggers>
 				<DataTrigger Binding="{Binding DataContext.IsMassSelectMode, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
 					<Setter Property="IsEnabled" Value="False"/>
 					<Setter Property="Opacity" Value="0.55"/>
 				</DataTrigger>
 			</Style.Triggers>
-		</Style>
-
-		<Style x:Key="SidebarLabelTextStyle" TargetType="TextBlock">
-			<Setter Property="motion:SidebarResizeMotion.IsLabel" Value="True"/>
-            <Setter Property="Margin" Value="4,0,0,0"/>
-			<Setter Property="VerticalAlignment" Value="Center"/>
-			<Setter Property="TextTrimming" Value="CharacterEllipsis"/>
 		</Style>
 
 		<Style x:Key="SidebarNotesDashboardButtonStyle" TargetType="Button" BasedOn="{StaticResource SidebarActionButtonStyle}">
@@ -381,9 +332,7 @@
 							  VerticalScrollBarVisibility="Auto"
 							  HorizontalScrollBarVisibility="Disabled">
 					<StackPanel>
-						<Separator Margin="8,12,8,12" HorizontalAlignment="Left"
-								   Background="{DynamicResource SidebarSeparator}"
-								   Opacity="1"/>
+						<Separator Style="{StaticResource SidebarSeparatorStyle}"/>
 						<Grid behaviors:SidebarNavMotionBehavior.IsGroupHost="True" behaviors:CommandLightBehavior.IsScope="True">
                             <Canvas IsHitTestVisible="False">
                                 <controls:SidebarSelectionSurface x:Name="SidebarSelectionPlate" Visibility="Collapsed"
@@ -455,9 +404,7 @@
 						</Button>
                             </StackPanel>
                         </Grid>
-                        <Separator Margin="8,12,8,12" HorizontalAlignment="Left"
-								   Background="{DynamicResource SidebarSeparator}"
-								   Opacity="1"/>
+                        <Separator Style="{StaticResource SidebarSeparatorStyle}"/>
 
 						<Button Style="{StaticResource SidebarActionButtonStyle}"
 								Click="SidebarTrashButton_Click"
@@ -650,13 +597,13 @@
 								ToolTip="{Binding [Search], Source={StaticResource Loc}}"
 								Click="TopSearchButton_Click"/>
 
-						<Button x:Name="SortNotesButton"
+						<StackPanel Grid.Column="2" Orientation="Horizontal"><Button Content="{icons:Icon Notes}" Style="{StaticResource TopBarIconButtonStyle}" Click="PageNavigator_Click" ToolTip="{Binding [PagesView],Source={StaticResource Loc}}" Visibility="{Binding IsNotesView,Converter={StaticResource BoolToVis}}" Margin="0,0,8,0"/><Button x:Name="SortNotesButton"
 								Grid.Column="2"
                              Style="{StaticResource TopBarIconButtonStyle}"
 								Content="{icons:Icon Sort}"
 								Margin="0,0,8,0"
 								ToolTip="{Binding ActiveSortButtonText}"
-								Click="SortNotesButton_Click"/>
+								Click="SortNotesButton_Click"/></StackPanel>
 
 						<Button x:Name="TagsFilterButton"
 							 Grid.Column="3"

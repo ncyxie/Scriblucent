@@ -222,6 +222,7 @@ public partial class NoteCardControl : UserControl
 
     private void PreviewPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
     {
+        if (args.PropertyName == nameof(NoteCardViewModel.ParentPath)) { if (IsBitmapMode) ApplyBitmapMode(); return; }
         if (args.PropertyName != nameof(NoteCardViewModel.Content)) return;
         if (IsBitmapMode) ApplyBitmapMode();
         else RebuildContentPreview(DataContext as NoteCardViewModel);
@@ -249,7 +250,7 @@ public partial class NoteCardControl : UserControl
         }
 
         // Don't open the editor when the three-dot menu button was clicked
-        if (MenuButton.IsMouseOver)
+        if (MenuButton.IsMouseOver || SubpagesButton.IsMouseOver)
             return;
 
         // Don't open the editor when the mass-select checkbox was clicked

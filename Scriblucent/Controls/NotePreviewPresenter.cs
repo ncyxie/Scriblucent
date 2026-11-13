@@ -52,7 +52,12 @@ public sealed class NotePreviewPresenter : FrameworkElement
         var width = double.IsFinite(availableSize.Width) ? Math.Max(1, availableSize.Width) : 190;
         if (Preview is null) return new Size(width, 0);
         var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-        var layout = Layout((float)(width * dpi), HasTags ? 2 : 3, (float)dpi);
+        // Only whole lines: offered less room than its lines need (a path above it, a footer
+        // below), it asks for the lines that fit rather than be cut through a line.
+        var lines = HasTags ? 2 : 3;
+        if (double.IsFinite(availableSize.Height))
+            lines = Math.Max(1, Math.Min(lines, (int)Math.Floor((availableSize.Height + .1) / NotePreviewRaster.LineHeight)));
+        var layout = Layout((float)(width * dpi), lines, (float)dpi);
         return new Size(width, Math.Ceiling(layout.Height) / dpi);
     }
     protected override void OnRender(DrawingContext context)

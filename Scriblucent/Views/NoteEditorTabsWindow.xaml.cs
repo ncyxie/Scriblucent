@@ -54,6 +54,7 @@ public partial class EditorWorkspaceWindow : Window
     public EditorWorkspaceWindow()
     {
         InitializeComponent();
+        InitializePages();
         WindowThemeService.Register(this);
         PreviewKeyDown += Workspace_PreviewKeyDown;
         EditorTabs.SelectionChanged += (_, _) => { if (!_isDraggingTab && !_reorderingTabs) ShowSelectedEditor(IsLoaded); };
@@ -238,7 +239,7 @@ public partial class EditorWorkspaceWindow : Window
         if (!_tabsByDocumentId.TryGetValue(key, out var state)) return true;
         if (askConfirmation && !ConfirmSessionClose(state.Session)) return false;
         if (ReferenceEquals(_dragTab, state.TabItem)) EndTabDrag();
-        if (!_isWindowClosing && _tabsByDocumentId.Count == 1)
+        if (!_isWindowClosing && _tabsByDocumentId.Count == 1 && !KeepPagesWorkspace)
         {
             _skipCloseConfirmation = true;
             Close();
@@ -263,7 +264,8 @@ public partial class EditorWorkspaceWindow : Window
         _configuredPopups.Remove(state.Session);
         _tabsByDocumentId.Remove(state.DocumentId);
         EditorTabs.Items.Remove(state.TabItem);
-        if (!_isWindowClosing && EditorTabs.Items.Count == 0) { _skipCloseConfirmation = true; Close(); return; }
+        if (!_isWindowClosing && EditorTabs.Items.Count == 0 && !KeepPagesWorkspace) { _skipCloseConfirmation = true; Close(); return; }
+        if(EditorTabs.Items.Count==0 && KeepPagesWorkspace)NoPageState.Visibility=Visibility.Visible;
         ShowSelectedEditor(false);
     }
 
@@ -301,6 +303,8 @@ public partial class EditorWorkspaceWindow : Window
         host.Content = state.HostedContent;
         NoteEditorWindow.OpeningStage?.Invoke("hosted content attached");
         _activeSession = state.Session;
+        NoPageState.Visibility=Visibility.Collapsed;
+        if(_pagesOpen && state.Session.Key.Kind==EditorDocumentKind.Note) PagesTree.Reveal(state.Session.Key.Id);
         state.Session.Editor.SetWorkspaceActive(true);
         NoteEditorWindow.OpeningStage?.Invoke("session activated");
         if (_configuredPopups.Add(state.Session))

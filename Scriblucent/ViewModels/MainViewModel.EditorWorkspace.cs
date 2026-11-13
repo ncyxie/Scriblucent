@@ -76,7 +76,7 @@ public partial class MainViewModel
         if (_dashboardLoadFailures.Contains(DashboardNotes)) return false;
         // Existing dashboard writes may already be queued. Let them settle before the confirmed
         // editor write so an older snapshot cannot overwrite the newly saved document.
-        FlushPendingNotesSaveBeforeExit(TimeSpan.FromSeconds(10));
+        FlushPendingNotesSaveBeforeExit(TimeSpan.FromSeconds(10), queueLatest: false);
         if (_notesWriteInFlight || _notesWritePending || _saveNotesQueued) return false;
         try
         {
@@ -84,6 +84,7 @@ public partial class MainViewModel
             if (signature == _lastSavedNotesSignature) return true;
             AtomicFileWriter.Write(GetNotesFilePath(), stream => JsonSerializer.Serialize(stream, BuildNotesStoreSnapshot(), StoreJsonOptions));
             _lastSavedNotesSignature = signature;
+            NotifyPageTreeChanged();
             return true;
         }
         catch { return false; }
@@ -93,6 +94,7 @@ public partial class MainViewModel
     {
         // The editor owns a working copy; dashboard-owned structure remains authoritative.
         snapshot.GroupId = note.Document.GroupId;
+        snapshot.ParentNoteId = note.Document.ParentNoteId;
         snapshot.IsPinned = note.Document.IsPinned;
         snapshot.Schedules = note.Document.Schedules;
         snapshot.ScheduledAt = note.Document.ScheduledAt;
@@ -102,6 +104,7 @@ public partial class MainViewModel
         CopyNote(snapshot, note.Document);
         if (!TrySaveNotes()) { CopyNote(previous, note.Document); return false; }
         note.NotifyContentChanged();
+        NotifyPageTreeChanged();
         RefreshTagFiltersAfterNoteEdit();
         return true;
     }

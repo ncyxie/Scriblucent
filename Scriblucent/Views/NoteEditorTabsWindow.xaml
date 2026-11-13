@@ -151,25 +151,31 @@
                                     UseLayoutRounding="True">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <Button x:Name="ScrollTabsLeft" Grid.Column="0" Width="32" Height="32" Margin="0,0,4,0"
+                                <!-- The pages beside the documents: the + button's mirror at the strip's other end. -->
+                                <Button x:Name="PagesToggle" Grid.Column="0" Width="32" Height="32" Margin="0,0,6,0"
+                                    Style="{StaticResource ToolbarIconButtonStyle}" Content="{icons:Icon PanelLeft}"
+                                    Click="PagesToggle_Click" ToolTip="{Binding [ShowPages], Source={StaticResource Loc}}"
+                                    AutomationProperties.Name="{Binding [ShowPages], Source={StaticResource Loc}}"/>
+                                <Button x:Name="ScrollTabsLeft" Grid.Column="1" Width="32" Height="32" Margin="0,0,4,0"
                                     Style="{StaticResource ToolbarIconButtonStyle}" Content="{icons:Icon ChevronLeft}"
                                     Visibility="Collapsed" ToolTip="{Binding [ScrollTabsLeft], Source={StaticResource Loc}}"
                                     AutomationProperties.Name="{Binding [ScrollTabsLeft], Source={StaticResource Loc}}"/>
-                                <ScrollViewer x:Name="TabHeaderScrollViewer" Grid.Column="1"
+                                <ScrollViewer x:Name="TabHeaderScrollViewer" Grid.Column="2"
                                     behaviors:RoundedClipBehavior.IsEnabled="True" behaviors:RoundedClipBehavior.CornerRadius="10,10,0,0"
                                     HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled">
                                     <StackPanel x:Name="HeaderPanel" IsItemsHost="True" Orientation="Horizontal"
                                         Background="Transparent" ClipToBounds="False" KeyboardNavigation.TabIndex="1"/>
                                 </ScrollViewer>
-                                <Button x:Name="ScrollTabsRight" Grid.Column="2" Width="32" Height="32" Margin="4,0,0,0"
+                                <Button x:Name="ScrollTabsRight" Grid.Column="3" Width="32" Height="32" Margin="4,0,0,0"
                                     Style="{StaticResource ToolbarIconButtonStyle}" Content="{icons:Icon ChevronRight}"
                                     Visibility="Collapsed" ToolTip="{Binding [ScrollTabsRight], Source={StaticResource Loc}}"
                                     AutomationProperties.Name="{Binding [ScrollTabsRight], Source={StaticResource Loc}}"/>
-                                <Button Grid.Column="3" Width="32" Height="32" Margin="6,0,0,0"
+                                <Button Grid.Column="4" Width="32" Height="32" Margin="6,0,0,0"
                                     Style="{StaticResource ToolbarIconButtonStyle}" Content="{icons:Icon Plus}"
                                     Click="NewDocument_Click" ToolTip="{Binding [WorkspaceNewDocument], Source={StaticResource Loc}}"/>
                             </Grid>
@@ -199,14 +205,90 @@
         </Style>
     </Window.Resources>
     <controls:FeatureWindowShell>
-        <controls:FeatureWindowShell.Body><Grid>
-        <TabControl x:Name="EditorTabs"
-                    behaviors:CommandLightBehavior.IsScope="True"
-                    Style="{StaticResource EditorTabControlStyle}"
-                    behaviors:TabSelectionPlateBehavior.IsEnabled="True"
-                    ItemContainerStyle="{StaticResource EditorTabItemStyle}"/>
-
-    </Grid>
+        <!-- The pages beside the workspace, as the main window's sidebar sits beside its stage:
+             on the sidebar's surface, flush with the window's edge. Its width opens and closes
+             (NoteEditorTabsWindow.Pages.cs); a window too narrow for it shows it as a sheet. -->
+        <controls:FeatureWindowShell.Side>
+            <Border x:Name="PagesSide" Width="0" ClipToBounds="True" Background="{DynamicResource SidebarBackground}">
+                <Border x:Name="PagesHost" Width="272" HorizontalAlignment="Left">
+                    <!-- The editor window's sidebar, built as the main window's from the same parts
+                         (Themes/Controls/Sidebar.xaml): its 8 padding, a header row as its Menu row,
+                         lines between blocks, and an action row closing it. The header row sits on
+                         the tab strip's centre line. -->
+                    <Grid x:Name="PagesPanel" Margin="8,22,8,14">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <Button x:Name="PagesHide" Style="{StaticResource SidebarButtonStyle}" Margin="0,0,0,10" Click="PagesHide_Click"
+                                ToolTip="{Binding [HidePages], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [HidePages], Source={StaticResource Loc}}">
+                            <Grid VerticalAlignment="Center">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="48"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <icons:AppIcon Kind="PanelLeftClose" Style="{StaticResource SidebarNavIconStyle}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                <TextBlock Grid.Column="1" Style="{StaticResource SidebarLabelTextStyle}" Text="{Binding [PagesView], Source={StaticResource Loc}}" FontWeight="SemiBold"/>
+                            </Grid>
+                        </Button>
+                        <Separator Grid.Row="1" Style="{StaticResource SidebarSeparatorStyle}" HorizontalAlignment="Stretch"/>
+                        <!-- A field on the navigation fill is the canvas field (InputSurface), as the dashboard's search. -->
+                        <Border x:Name="PagesSearchField" Grid.Row="2" Style="{StaticResource ChromeFieldBorderStyle}" Margin="0,0,0,8">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <icons:AppIcon Kind="Search" Width="14" Height="14" Margin="{StaticResource Field.InlineLabelMargin}" VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextColorSecondary}"/>
+                                <TextBox x:Name="PagesSearch" Grid.Column="1" Style="{StaticResource EmbeddedFieldTextBoxStyle}"
+                                         TextChanged="PagesSearch_TextChanged" AutomationProperties.Name="{Binding [Search], Source={StaticResource Loc}}"/>
+                                <TextBlock x:Name="PagesSearchHint" Grid.Column="1" Text="{Binding [Search], Source={StaticResource Loc}}" Margin="2,0,0,0"
+                                           VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource TextColorSecondary}"/>
+                            </Grid>
+                        </Border>
+                        <controls:NotePagesView x:Name="PagesTree" Grid.Row="3"/>
+                        <!-- While several pages are chosen: how many, and what can be done with them. -->
+                        <DockPanel x:Name="PagesSelectionBar" Grid.Row="4" Margin="16,8,0,0" Visibility="Collapsed">
+                            <Button DockPanel.Dock="Right" Style="{StaticResource ToolbarIconButtonStyle}" Width="32" Height="32"
+                                    Content="{icons:Icon Delete}" ToolTip="{Binding [Delete], Source={StaticResource Loc}}" Click="PagesTrashSelected_Click"/>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource ToolbarIconButtonStyle}" Width="32" Height="32" Margin="0,0,6,0"
+                                    Content="{icons:Icon Duplicate}" ToolTip="{Binding [Duplicate], Source={StaticResource Loc}}" Click="PagesDuplicateSelected_Click"/>
+                            <TextBlock x:Name="PagesSelectionCount" VerticalAlignment="Center" Foreground="{DynamicResource TextColorSecondary}"/>
+                        </DockPanel>
+                        <Separator Grid.Row="5" Style="{StaticResource SidebarSeparatorStyle}" HorizontalAlignment="Stretch"/>
+                        <Button x:Name="PagesNew" Grid.Row="6" Style="{StaticResource SidebarButtonStyle}" Margin="0" Click="PagesNew_Click"
+                                ToolTip="{Binding [NewPage], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [NewPage], Source={StaticResource Loc}}">
+                            <Grid VerticalAlignment="Center">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="48"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <icons:AppIcon Kind="Plus" Style="{StaticResource SidebarNavIconStyle}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                <TextBlock Grid.Column="1" Style="{StaticResource SidebarLabelTextStyle}" Text="{Binding [NewPage], Source={StaticResource Loc}}"/>
+                            </Grid>
+                        </Button>
+                    </Grid>
+                </Border>
+            </Border>
+        </controls:FeatureWindowShell.Side>
+        <controls:FeatureWindowShell.Body>
+            <Grid x:Name="WorkspaceGrid">
+                <Border x:Name="NoPageState" Visibility="Collapsed">
+                    <TextBlock Text="{Binding [PageChoose], Source={StaticResource Loc}}" Foreground="{DynamicResource TextColorSecondary}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="{StaticResource Type.SectionTitle}"/>
+                </Border>
+                <TabControl x:Name="EditorTabs"
+                            behaviors:CommandLightBehavior.IsScope="True"
+                            Style="{StaticResource EditorTabControlStyle}"
+                            behaviors:TabSelectionPlateBehavior.IsEnabled="True"
+                            ItemContainerStyle="{StaticResource EditorTabItemStyle}"/>
+            </Grid>
         </controls:FeatureWindowShell.Body>
     </controls:FeatureWindowShell>
 </Window>

@@ -1,0 +1,77 @@
+using System.Text.Json.Nodes;
+using System.Windows;
+using System.Windows.Controls;
+using Scriblucent.Models;
+using Scriblucent.ViewModels;
+using Scriblucent.Services;
+using Scriblucent.Localization;
+
+namespace Scriblucent;
+
+public partial class NoteEditorWindow
+{
+    private MainViewModel? PageViewModel => (Application.Current?.MainWindow as MainWindow)?.DataContext as MainViewModel;
+    private void AttachPageNavigation()
+    {
+        if (PageViewModel is { } vm) WeakEventManager<MainViewModel,EventArgs>.AddHandler(vm,nameof(vm.PageTreeChanged),PageNavigationChanged);
+    }
+    private void PageNavigationChanged(object? sender, EventArgs e) => RefreshPageNavigation();
+    private void RefreshPageNavigation()
+    {
+        if (_isDisposed || _currentDocument is null || PageViewModel is not { } vm) return;
+        var index = vm.PageHierarchy(); var id = _currentDocument.Id;
+        if (!index.Notes.ContainsKey(id)) return;
+        PageBreadcrumbs.Children.Clear();
+        var ancestors = index.Ancestors(id); PageBreadcrumbs.Visibility = ancestors.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        // Quiet text links (PageCrumbButtonStyle) between quiet separators.
+        void Link(string title, Action action)
+        {
+            var button = new Button { Content = title, ToolTip = title };
+            button.SetResourceReference(StyleProperty,"PageCrumbButtonStyle");
+            button.Click += (_,_) => action(); PageBreadcrumbs.Children.Add(button);
+        }
+        void Separator()
+        {
+            var mark = new TextBlock { Text = "\u203a", VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(1,0,1,0) };
+            mark.SetResourceReference(TextBlock.ForegroundProperty,"TextColorSecondary");
+            PageBreadcrumbs.Children.Add(mark);
+        }
+        Link(LocalizationService.GetString("NotesDashboard"), () => { (Application.Current.MainWindow as MainWindow)?.EditorWorkspace.ShowPageNavigator(id); });
+        if (ancestors.Count > 3)
+        {
+            Separator();
+            var overflow = new Button { Content = "\u2026", ToolTip = string.Join(" / ",ancestors.Take(ancestors.Count-3).Select(n => n.Title)) };
+            overflow.SetResourceReference(StyleProperty,"PageCrumbButtonStyle");
+            overflow.Click += (_,_) => {
+                var menu = new ContextMenu();
+                foreach (var ancestor in ancestors.Take(ancestors.Count-3))
+                { var item = new MenuItem { Header = ancestor.Title }; item.Click += (_,_) => (Application.Current.MainWindow as MainWindow)?.OpenNoteById(vm,ancestor.Id); menu.Items.Add(item); }
+                overflow.ContextMenu = menu; menu.PlacementTarget = overflow; menu.IsOpen = true;
+            };
+            PageBreadcrumbs.Children.Add(overflow);
+        }
+        foreach (var parent in ancestors.TakeLast(3))
+        {
+            Separator();
+            var host = Application.Current.MainWindow as MainWindow;
+            Link(host?.EditorWorkspace.CurrentTitle(new(EditorDocumentKind.Note,parent.Id),parent.Title) ?? parent.Title, () => host?.OpenNoteById(vm,parent.Id));
+        }
+        PageBreadcrumbs.ToolTip = string.Join(" / ",ancestors.Select(n => n.Title));
+        var children = vm.OrderedPages().Where(n => n.ParentNoteId == id).ToList();
+        _webEditor?.Post(new JsonObject { ["type"] = "pageNavigation", ["noteId"] = id.ToString(), ["documentGeneration"] = _webEditor.DocumentGeneration,
+            ["label"] = LocalizationService.GetString("Subpages"), ["create"] = LocalizationService.GetString("NewSubpage"),
+            ["all"] = string.Format(LocalizationService.GetString("ViewAllSubpages"),children.Count), ["count"] = children.Count,
+            ["pages"] = new JsonArray(children.Take(5).Select(n => (JsonNode)new JsonObject { ["id"] = n.Id.ToString(), ["title"] = n.Title }).ToArray()) });
+    }
+    private void NewSubpage()
+    {
+        if (_currentDocument is null || PageViewModel is not { } vm || Application.Current.MainWindow is not MainWindow host) return;
+        try { host.EditorWorkspace.OpenNote(vm.CreateSubpage(_currentDocument.Id)); }
+        catch (System.IO.IOException error) { ModernDialog.ShowError(GetDialogOwnerWindow(),LocalizationService.GetString("Error"),error.Message); }
+    }
+    private void AllSubpages()
+    {
+        if (_currentDocument is null || PageViewModel is not { } vm) return;
+        (Application.Current.MainWindow as MainWindow)?.EditorWorkspace.ShowPageNavigator(_currentDocument.Id);
+    }
+}

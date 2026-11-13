@@ -117,7 +117,7 @@ internal static class SkiaMindMapRenderer
             FromArgb(text.Color), scale);
         canvas.Restore();
     }
-    private static SKPath? GetIconPath(string data)
+    internal static SKPath? GetIconPath(string data)
     {
         lock (IconPathGate)
         {

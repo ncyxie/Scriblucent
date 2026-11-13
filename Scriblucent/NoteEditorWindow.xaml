@@ -90,7 +90,7 @@
 
         <Border x:Name="EditorChrome" Grid.Row="0" motion:WindowMotion.Role="Chrome"
                 Style="{StaticResource EditorChromeStyle}">
-            <Grid behaviors:EditorHeaderLayoutBehavior.IsEnabled="True">
+            <StackPanel><StackPanel x:Name="PageBreadcrumbs" Orientation="Horizontal" Visibility="Collapsed" Margin="-6,0,0,4"/><Grid behaviors:EditorHeaderLayoutBehavior.IsEnabled="True">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" MinWidth="260"/>
                     <ColumnDefinition Width="Auto"/>
@@ -345,7 +345,7 @@
                 </Border>
                 </Grid>
             </Grid>
-        </Border>
+        </StackPanel></Border>
 
         <motion:LayoutRevealHost Grid.Row="1">
         <Border x:Name="TagsPanel"

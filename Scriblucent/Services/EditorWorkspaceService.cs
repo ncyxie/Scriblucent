@@ -24,6 +24,13 @@ public sealed class EditorWorkspaceService
         _viewModel = viewModel;
         _openNote = openNote ?? (_ => { });
     }
+    public async void ShowPageNavigator(Guid? revealNoteId = null)
+    {
+        ViewModel.EnsureEditorStoreLoaded(EditorDocumentKind.Note);
+        var window=EnsureWindow(); Present(window);
+        while (!ViewModel.IsNotesDashboardReady && !ViewModel.NotesEditorLoadFailed && !window.IsCloseApproved) await Task.Delay(30);
+        if (!window.IsCloseApproved && !ViewModel.NotesEditorLoadFailed) window.ShowPageNavigator(revealNoteId);
+    }
     public EditorWorkspaceWindow? Window => _window;
 
     internal DocumentExportSnapshot CaptureExportSnapshot(EditorDocumentKey key)

@@ -26,6 +26,7 @@ import { prepareOutput, type OutputPage } from './output';
 import { selectionFragment, fragmentSlice, parseClipboardHtml } from './clipboard';
 import { loadDocument } from './documentLoad';
 import { mathReady } from './math';
+import { createElement, FileText, PanelLeft, Plus, type IconNode } from 'lucide';
 import { mathTextSlice } from './mathPaste';
 import { isCommand, isPictureAction, isTableAction, type Command, type HostMessageName, type PageMessage } from './protocol';
 import { blockLink, goToBlock, freshBlockSlice } from './anchors';
@@ -36,6 +37,7 @@ import { onNoteAction, audioState, insertAttachment } from './attachments';
 
 // Messages from the host (Scriblucent/Controls/WebEditorSurface.cs); protocol.ts lists their names.
 type HostMessage =
+  | { type:'pageNavigation'; noteId:string; documentGeneration:number; label:string; create:string; all:string;count:number;pages:{id:string;title:string}[] }
   | { type: 'load'; id: number; documentGeneration?: number; doc: JSONContent; options: EditorOptions; picturePositions?: { id:string; x:number; y:number }[] | null }
   | { type: 'flush'; id: number }
   | { type: 'copySelection'; id: number }
@@ -384,6 +386,24 @@ webview?.addEventListener('message', event => {
   const message = event.data as HostMessage;
   try {
   switch (message.type) {
+    case 'pageNavigation': {
+      if (message.documentGeneration !== documentGeneration) break;
+      let nav = document.getElementById('page-navigation');
+      if (!nav) { nav = document.createElement('nav'); nav.id = 'page-navigation'; nav.className = 'page-navigation'; document.getElementById('editor')!.append(nav); }
+      nav.replaceChildren(); nav.hidden = message.count === 0;
+      // The note's subpages as rows of the editor's menus: a page icon, its title; then the rest and a new one.
+      const heading = document.createElement('h3'); heading.textContent = message.label; nav.append(heading);
+      const button = (label:string, action:string, icon:IconNode, pageId?:string) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = action === 'openSubpage' ? 'page-link' : 'page-link quiet';
+        const mark = createElement(icon); mark.setAttribute('aria-hidden', 'true');
+        const text = document.createElement('span'); text.textContent = label;
+        b.append(mark, text); b.onclick = () => post({type:'noteAction',action,pageId}); nav!.append(b);
+      };
+      for (const page of message.pages) button(page.title,'openSubpage',FileText,page.id);
+      if (message.count > 5) button(message.all,'allSubpages',PanelLeft);
+      button(message.create,'newSubpage',Plus);
+      break;
+    }
     case 'load': {
       perf.mark('load received');
       const generation = documentGeneration = message.documentGeneration ?? documentGeneration + 1;

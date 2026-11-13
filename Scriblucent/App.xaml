@@ -16,6 +16,7 @@
                 <ResourceDictionary Source="Themes/Controls/Chrome.xaml"/>
                 <ResourceDictionary Source="Themes/Controls/Calendar.xaml"/>
                 <ResourceDictionary Source="Themes/Controls/Buttons.xaml"/>
+                <ResourceDictionary Source="Themes/Controls/Sidebar.xaml"/>
                 <ResourceDictionary Source="Themes/Controls/Dashboard.xaml"/>
                 <ResourceDictionary Source="Themes/Controls/Quiz.xaml"/>
             </ResourceDictionary.MergedDictionaries>
@@ -35,6 +36,9 @@
             <ContextMenu x:Key="NoteCardContextMenu" behaviors:ItemReorderBehavior.MenuActions="True"
                          DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
                 <MenuItem Header="{Binding [Open], Source={StaticResource Loc}}" Click="OnNoteCardMenuOpen"/>
+                <MenuItem Header="{Binding [NewSubpage], Source={StaticResource Loc}}" Click="OnNoteCardNewSubpage"/>
+                <MenuItem Header="{Binding [MoveTo], Source={StaticResource Loc}}" Click="OnNoteCardMovePage"/>
+                <MenuItem Header="{Binding [ExportWithSubpages], Source={StaticResource Loc}}" Click="OnNoteCardExportBranch"/>
                 <MenuItem Header="{Binding [SelectMultiple], Source={StaticResource Loc}}" Click="OnNoteCardMenuSelectMultiple"/>
                 <MenuItem Header="{Binding [Info], Source={StaticResource Loc}}" Click="OnNoteCardMenuInfo"/>
                 <Separator/>

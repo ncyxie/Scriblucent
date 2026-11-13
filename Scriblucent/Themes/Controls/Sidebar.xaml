@@ -1,0 +1,85 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:controls="clr-namespace:Scriblucent.Controls"
+                    xmlns:behaviors="clr-namespace:Scriblucent.Behaviors"
+                    xmlns:motion="clr-namespace:Scriblucent.Animations">
+    <!--
+      The app's sidebar, shared by every window that has one: the main window's navigation and
+      the editor window's pages. One button, one label, one separator, so both read as one thing.
+    -->
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/Scriblucent;component/Themes/Tokens.xaml"/>
+    </ResourceDictionary.MergedDictionaries>
+
+    <!-- A sidebar row: an icon in a 48 column and its label, on the sidebar's hover and press
+         surfaces, inside the sidebar's pointer light. -->
+    <Style x:Key="SidebarButtonStyle" TargetType="Button">
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource CardButtonKeyboardFocusStyle}"/>
+        <Setter Property="behaviors:CommandLightBehavior.Role" Value="Navigation"/>
+        <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
+        <Setter Property="behaviors:ButtonPressMotionBehavior.IsEnabled" Value="True"/>
+        <Setter Property="behaviors:ButtonPressMotionBehavior.MotionHostName" Value="SidebarButtonBorder"/>
+        <Setter Property="OverridesDefaultStyle" Value="True"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Margin" Value="0,0,0,6"/>
+        <Setter Property="Padding" Value="0,8"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
+        <Setter Property="FontFamily" Value="{StaticResource FontFamily.UI}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Grid>
+                        <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Tinted" x:Name="ActiveIndicator"
+                                Background="{DynamicResource SelectionBackground}"
+                                BorderBrush="Transparent"
+                                BorderThickness="0"
+                                CornerRadius="{StaticResource Radius.Card}"
+                                Opacity="0"/>
+                        <controls:InteractionSurface controls:SurfaceMaterial.Kind="{TemplateBinding controls:SurfaceMaterial.Kind}" controls:SurfaceMaterial.Foreground="{TemplateBinding Foreground}" x:Name="SidebarButtonBorder" Role="Compact"
+                                HoverBackground="{DynamicResource IconButtonHoverBackground}"
+                                PressedBackground="{DynamicResource IconButtonPressedBackground}"
+                                HighlightWash="{DynamicResource ControlHoverSurfaceWash}"
+                                HighlightEdge="{DynamicResource ControlHoverSurfaceEdge}"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="Transparent"
+                                BorderThickness="0"
+                                CornerRadius="{StaticResource Radius.Card}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                              VerticalAlignment="Center"/>
+                        </controls:InteractionSurface>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="SidebarLabelTextStyle" TargetType="TextBlock">
+        <Setter Property="motion:SidebarResizeMotion.IsLabel" Value="True"/>
+        <Setter Property="Margin" Value="4,0,0,0"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+    </Style>
+
+    <!-- Between a sidebar's blocks: a 1px line (stroke contract H). -->
+    <Style x:Key="SidebarSeparatorStyle" TargetType="Separator">
+        <Setter Property="Margin" Value="8,12,8,12"/>
+        <Setter Property="HorizontalAlignment" Value="Left"/>
+        <Setter Property="Background" Value="{DynamicResource SidebarSeparator}"/>
+        <Setter Property="Opacity" Value="1"/>
+    </Style>
+
+    <!-- A page in the pages sidebar: the sidebar row at a tree's density. Rows sit 2 apart and
+         are not keyboard stops themselves (the list moves between them). -->
+    <Style x:Key="SidebarTreeRowButtonStyle" TargetType="Button" BasedOn="{StaticResource SidebarButtonStyle}">
+        <Setter Property="Margin" Value="0"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="Focusable" Value="False"/>
+        <!-- The size the main sidebar's labels take from their window (lists set their own). -->
+        <Setter Property="FontSize" Value="{x:Static SystemFonts.MessageFontSize}"/>
+    </Style>
+</ResourceDictionary>

@@ -43,6 +43,7 @@ public partial class NoteEditorWindow
         formulas.Items.Add(Block("SlashInlineFormula", "inlineFormula"));
         formulas.Items.Add(Block("SlashFormula", "formula"));
         return [
+            Item("NewSubpage", NewSubpage),
             Item("InsertTable", OpenTableSizePicker),
             Item("InsertPicture", () => _ = InsertWebPictureAsync()),
             Item("InsertSketch", () => _ = OpenWebSketchAsync()),
@@ -85,6 +86,10 @@ public partial class NoteEditorWindow
 
     private async Task HandleNoteActionAsync(JsonObject message)
     {
+        if (ScribDoc.Text(message["action"]) == "newSubpage") { NewSubpage(); return; }
+        if (ScribDoc.Text(message["action"]) == "allSubpages") { AllSubpages(); return; }
+        if (ScribDoc.Text(message["action"]) == "openSubpage" && Guid.TryParse(ScribDoc.Text(message["pageId"]), out var pageId))
+        { if (PageViewModel is { } vm && Application.Current.MainWindow is MainWindow host) host.OpenNoteById(vm,pageId); return; }
         if (_webEditor is not { IsReady: true } surface || _isDisposed) return;
         var generation = surface.DocumentGeneration;
         var action = ScribDoc.Text(message["action"]);

@@ -173,6 +173,7 @@ public partial class NoteEditorWindow
             _isWebEditorLoading = false;
         }
         if (_isDisposed || _webEditorFailed) return;
+        RefreshPageNavigation();
         if (_pendingBlock is { } block) NavigateToBlock(block);
         if (_webOptionsPending) PostWebEditorOptions();
         if (!_retryingEditor && GetEditorSnapshot() == openingFields) MarkCurrentStateSaved();

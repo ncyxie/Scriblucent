@@ -133,7 +133,8 @@ public partial class MainViewModel
         else ReconcileManualOrder(destination.Scope);
         if (!order.Move(ids, destination.Id, after) && sameGroup) return false;
         foreach (var item in moving.Select(DashboardOrderItem.From))
-            if (item.Group != destination.Group) item.SetGroup(destination.Group);
+            if (item.Group != destination.Group)
+            { if (item.Item is NoteCardViewModel note) AssignPageGroup(note.Document,destination.Group); else item.SetGroup(destination.Group); }
         switch (destination.Scope)
         {
             case DashboardMotionScope.Flashcards: _selectedFlashcardSortOptionKey = SortManual; NormalizeFlashcardSetGroups(); break;

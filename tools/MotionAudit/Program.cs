@@ -78,6 +78,7 @@ internal static partial class Program
                     else if (args.Contains("--flashcard-layout")) ProbeFlashcardLayout(args.Contains("--quick"));
                     else if (args.Contains("--note-image-preview")) ProbeNoteImagePreview(args.Contains("--baseline"));
                     else if (args.Contains("--dashboard-toolbar-motion")) ProbeDashboardToolbarMotion(args.Contains("--dark") ? "Dark" : "Light");
+                    else if (args.Contains("--page-navigator")) ProbePageNavigator();
                     else if (args.Contains("--dashboard-toolbar")) ProbeDashboardToolbar(args.Contains("--dark") ? "Dark" : "Light");
                     else if (args.Contains("--ordering-settings")) ProbeSettingsOrderingOnly(args.Contains("--dark") ? "Dark" : "Light");
                     else if (args.Contains("--manual-order")) ProbeManualOrder(args.FirstOrDefault(a => a.StartsWith("--case="))?["--case=".Length..], args.Contains("--editors-only"));
@@ -106,6 +107,7 @@ internal static partial class Program
                     else if (args.Contains("--obsidian-import")) ProbeObsidianImport();
                     else if (args.Contains("--obsidian-dialog")) ProbeObsidianDialog();
                     else if (args.Contains("--editor-blocks")) ProbeEditorBlocks();
+                    else if (args.Contains("--page-tree-look")) ProbePageTreeLook();
                     else if (args.Contains("--interaction-frames")) ProbeInteractionFrames();
                     else if (args.Contains("--web-editor-structure")) ProbeWebEditorStructure();
                     else if (args.Contains("--web-editor-frames")) ProbeWebEditorFrames();
@@ -196,7 +198,7 @@ internal static partial class Program
     {
         _app.Resources.MergedDictionaries.Clear();
         foreach (var path in new[] { "Tokens", theme + "Theme", "Generic", "Controls/Shared", "Controls/Chrome",
-            "Controls/Calendar", "Controls/Buttons", "Controls/Dashboard", "Controls/Quiz" })
+            "Controls/Calendar", "Controls/Buttons", "Controls/Sidebar", "Controls/Dashboard", "Controls/Quiz" })
             _app.Resources.MergedDictionaries.Add(new ResourceDictionary
             { Source = new Uri($"pack://application:,,,/Scriblucent;component/Themes/{path}.xaml") });
         _app.Resources["NoteCardContextMenu"] = new ContextMenu();

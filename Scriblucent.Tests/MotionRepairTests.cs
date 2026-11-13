@@ -58,7 +58,7 @@ public class MotionRepairTests
         internal Host(FrameworkElement content, string theme = "Light")
         {
             Window = new Window { Width = 760, Height = 580, Content = content, Opacity = 0, IsHitTestVisible = false, ShowActivated = false, ShowInTaskbar = false };
-            foreach (var name in new[] { "Tokens", theme + "Theme", "Generic", "Controls/Shared", "Controls/Chrome", "Controls/Buttons", "Controls/Dashboard", "Controls/Calendar", "Controls/Quiz" })
+            foreach (var name in new[] { "Tokens", theme + "Theme", "Generic", "Controls/Shared", "Controls/Chrome", "Controls/Buttons", "Controls/Sidebar", "Controls/Dashboard", "Controls/Calendar", "Controls/Quiz" })
                 Window.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri($"pack://application:,,,/Scriblucent;component/Themes/{name}.xaml") });
             Window.Resources["Loc"] = new Labels();
             Window.Show(); Window.UpdateLayout(); Pump(40);

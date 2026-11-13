@@ -77,6 +77,20 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
         Children.Add(_still);
     }
 
+    /// <summary>
+    /// While the room around the frozen page changes (a panel opening beside it), its picture keeps
+    /// the size it was taken at, at the top left: the page gains or loses room at its edge instead of
+    /// stretching, and reflows once, when it is live again.
+    /// </summary>
+    internal void AnchorStill()
+    {
+        if (_still is null || ActualWidth <= 0 || ActualHeight <= 0) return;
+        _still.Width = ActualWidth;
+        _still.Height = ActualHeight;
+        _still.HorizontalAlignment = HorizontalAlignment.Left;
+        _still.VerticalAlignment = VerticalAlignment.Top;
+    }
+
     private void RemoveStill()
     {
         if (_still is null) return;

@@ -741,6 +741,7 @@ public partial class MainViewModel : ViewModelBase
             ((BulkObservableCollection<NoteCardViewModel>)TrashedNotes)
                 .AddRange(trashedDocs.Select(CreateNoteCard));
         }
+        _pageTreeNeedsRepairSave = NoteHierarchy.Repair(result.Docs.Concat(result.TrashedDocs ?? []));
         PurgeExpiredTrashedNotes();
         NotifyTrashChanged(refreshItems: TrashedNotes.Count < 10_000);
 
@@ -4413,33 +4414,9 @@ public partial class MainViewModel : ViewModelBase
 
     private void DuplicateNote(NoteCardViewModel noteCard)
     {
-        // Create a copy of the document with new ID and timestamps
-        var duplicateDocument = new NoteDocument
-        {
-            Title = $"{noteCard.Document.Title} (Copy)",
-            Content = noteCard.Document.Content,
-            ContentFormat = noteCard.Document.ContentFormat,
-            SourceContentHash = noteCard.Document.SourceContentHash,
-            SearchablePreview = noteCard.Document.SearchablePreview,
-            CardPreview = noteCard.Document.CardPreview,
-            PreviewLayoutWidth = noteCard.Document.PreviewLayoutWidth,
-            Images = CloneImageAttachments(noteCard.Document.Images, preserveIds: noteCard.Document.ContentFormat == ScribDoc.Format),
-            Attachments = noteCard.Document.Attachments.Select(f => f.Clone()).ToList(),
-            Tags = noteCard.Document.Tags?.ToList() ?? new List<string>(), // Copy tags if they exist
-            FontFamily = noteCard.Document.FontFamily,
-            FontSize = noteCard.Document.FontSize,
-            IndentSize = noteCard.Document.IndentSize,
-            IsWordWrapEnabled = noteCard.Document.IsWordWrapEnabled,
-            CreatedAt = DateTime.Now,
-            LastModified = DateTime.Now,
-            IsPinned = noteCard.Document.IsPinned,
-            GroupId = noteCard.Document.GroupId
-        };
-
-        if (duplicateDocument.ContentFormat == ScribDoc.Format)
-            duplicateDocument.Content = ScribDocBlocks.Duplicate(duplicateDocument.Content, noteCard.Document.Id, duplicateDocument.Id);
-        RememberDashboardCopies(DashboardMotionScope.Notes, [noteCard.Document.Id], [duplicateDocument.Id]);
-        AddNoteFromDocument(duplicateDocument, noteCard);
+        try { DuplicatePageBranch(noteCard.Document.Id); }
+        catch (Exception error) when (error is IOException or InvalidOperationException)
+        { if (Application.Current?.MainWindow is Window owner) MessageBox.Show(owner,error.Message); else throw; }
     }
 
     internal static List<NoteImageAttachment> CloneImageAttachments(IEnumerable<NoteImageAttachment>? source, bool preserveIds = false)
@@ -4703,6 +4680,8 @@ public partial class MainViewModel : ViewModelBase
 
     private void RequestDeleteNote(NoteCardViewModel noteCard)
     {
+        if (noteCard is not null && PageHierarchy().Children(noteCard.Document.Id).Count > 0)
+        { if (ConfirmPageTrash(PageHierarchy().Branch(noteCard.Document.Id).Count)) TrashPageBranch(noteCard.Document.Id); return; }
         if (noteCard is null) return;
         if (EditorRemovalGuard?.Invoke(new[] { new EditorDocumentKey(EditorDocumentKind.Note, noteCard.Document.Id) }) == false) return;
         if (MotionHost is not null)
@@ -4867,14 +4846,7 @@ public partial class MainViewModel : ViewModelBase
     /// group still exists, or just lands ungrouped otherwise (same as any lone note).</summary>
     public void RestoreNote(NoteCardViewModel noteCard)
     {
-        if (!TrashedNotes.Remove(noteCard))
-            return;
-
-        noteCard.Document.IsDeleted = false;
-        noteCard.Document.DeletedAt = null;
-        Notes.Add(noteCard);
-        ApplyNotesDeleteReaction();
-        NotifyTrashChanged();
+        RestorePageBranch(noteCard);
     }
 
     public void RestoreFlashcardSet(FlashcardSetViewModel set)
@@ -4936,11 +4908,10 @@ public partial class MainViewModel : ViewModelBase
     /// (unlike the regular move-to-trash delete, which no longer prompts since it's undoable).</summary>
     public void PurgeNotePermanently(NoteCardViewModel noteCard)
     {
-        if (TrashedNotes.Remove(noteCard))
-        {
-            QueueSaveNotes();
-            NotifyTrashChanged();
-        }
+        var ids = PageHierarchy(true).Branch(noteCard.Document.Id).Where(n => n.IsDeleted).Select(n => n.Id).ToHashSet();
+        if (ids.Count > 1 && !ConfirmPageTrash(ids.Count)) return;
+        RemoveManyFromObservableCollection(TrashedNotes,TrashedNotes.Where(n => ids.Contains(n.Document.Id)).ToList());
+        QueueSaveNotes(); NotifyTrashChanged();
     }
 
     public void PurgeFlashcardSetPermanently(FlashcardSetViewModel set)
@@ -5195,7 +5166,10 @@ public partial class MainViewModel : ViewModelBase
 
         if (notes.Count > 0)
         {
-            RemoveManyFromObservableCollection(TrashedNotes, notes);
+            var index = PageHierarchy(true);
+            var ids = notes.SelectMany(n => index.Branch(n.Document.Id)).Where(n => n.IsDeleted).Select(n => n.Id).ToHashSet();
+            if (ids.Count > notes.Count && !ConfirmPageTrash(ids.Count)) return;
+            RemoveManyFromObservableCollection(TrashedNotes, TrashedNotes.Where(n => ids.Contains(n.Document.Id)).ToList());
             QueueSaveNotes();
             changed = true;
         }
@@ -5345,6 +5319,9 @@ public partial class MainViewModel : ViewModelBase
         if (PersistenceDirectoryOverride is null)
             foreach (var note in expired) DeleteNoteMediaFiles(note.Document);
         RemoveManyFromObservableCollection(TrashedNotes, expired);
+        var expiredIds = expired.Select(n => n.Document.Id).ToHashSet();
+        foreach (var survivor in Notes.Concat(TrashedNotes))
+            if (survivor.Document.ParentNoteId is Guid parent && expiredIds.Contains(parent)) survivor.Document.ParentNoteId = null;
 
         QueueSaveNotes();
         NotifyTrashChanged(refreshItems: TrashedNotes.Count < 10_000);
@@ -5637,8 +5614,8 @@ public partial class MainViewModel : ViewModelBase
 
         void CommitGroup()
         {
-            draggedNote.Document.GroupId = finalGroupId;
-            targetNote.Document.GroupId = finalGroupId;
+            AssignPageGroup(draggedNote.Document, finalGroupId);
+            AssignPageGroup(targetNote.Document, finalGroupId);
             EnsureGroupMetadata(finalGroupId);
 
             draggedNote.NotifyGroupChanged();
@@ -5673,7 +5650,7 @@ public partial class MainViewModel : ViewModelBase
         var noteId = draggedNote.Document.Id;
         void CommitMove()
         {
-            draggedNote.Document.GroupId = targetGroup.GroupId;
+            AssignPageGroup(draggedNote.Document, targetGroup.GroupId);
             EnsureGroupMetadata(targetGroup.GroupId);
             draggedNote.NotifyGroupChanged();
             NormalizeGroups();
@@ -5697,7 +5674,7 @@ public partial class MainViewModel : ViewModelBase
         var noteId = note.Document.Id;
         void CommitMove()
         {
-            note.Document.GroupId = null;
+            AssignPageGroup(note.Document, null);
             note.NotifyGroupChanged();
             NormalizeGroups();
             RebuildGroups();
@@ -5757,8 +5734,7 @@ public partial class MainViewModel : ViewModelBase
         var notesInGroup = Notes.Where(n => n.Document.GroupId == group.GroupId).ToList();
         if (deleteNotes)
         {
-            foreach (var note in notesInGroup)
-                Notes.Remove(note);
+            if (!TrashPageBranches(notesInGroup.Select(n => n.Document.Id).ToHashSet())) return;
         }
         else
         {
@@ -6717,6 +6693,10 @@ public partial class MainViewModel : ViewModelBase
 
     private void DeleteSelectedNotesBatch()
     {
+        var tree = PageHierarchy();
+        var expandedIds = GetMassSelectedNotes().SelectMany(n => tree.Branch(n.Document.Id)).Select(n => n.Id).ToHashSet();
+        if (expandedIds.Count > GetMassSelectedNotes().Count)
+        { if (ConfirmPageTrash(expandedIds.Count)) TrashPageBranches(expandedIds); return; }
         if (EditorRemovalGuard?.Invoke(GetMassSelectedNotes().Select(item => new EditorDocumentKey(EditorDocumentKind.Note, item.Document.Id)).ToArray()) == false) return;
         var traceDelete = _massSelectedNoteIds.Count >= 1_000 && ScrollPerfDiag.Enabled;
         var stageStartedAt = traceDelete ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
@@ -6938,101 +6918,13 @@ public partial class MainViewModel : ViewModelBase
 
     private void DuplicateSelectedScriblucent()
     {
-        var duplicateTimer = _massSelectedNoteIds.Count >= 1000 && ScrollPerfDiag.Enabled
-            ? System.Diagnostics.Stopwatch.StartNew()
-            : null;
-        long previousStageMs = 0;
-        void TraceDuplicateStage(string stage)
-        {
-            if (duplicateTimer is null)
-                return;
-
-            var elapsedMs = duplicateTimer.ElapsedMilliseconds;
-            ScrollPerfDiag.Log($"duplicateStage\tstage={stage}\tselected={_massSelectedNoteIds.Count}\tnotes={Notes.Count}\tdeltaMs={elapsedMs - previousStageMs}\ttotalMs={elapsedMs}");
-            previousStageMs = elapsedMs;
-        }
-
-        var selectedNotes = GetMassSelectedNotes();
-        var duplicates = selectedNotes
-            .Select(note => new NoteDocument
-            {
-                Title = $"{note.Document.Title} (Copy)",
-                Content = note.Document.Content,
-                ContentFormat = note.Document.ContentFormat,
-                SourceContentHash = note.Document.SourceContentHash,
-                SearchablePreview = note.Document.SearchablePreview,
-                CardPreview = note.Document.CardPreview,
-                PreviewLayoutWidth = note.Document.PreviewLayoutWidth,
-                Images = CloneImageAttachments(note.Document.Images, preserveIds: note.Document.ContentFormat == ScribDoc.Format),
-                Attachments = note.Document.Attachments.Select(f => f.Clone()).ToList(),
-                Tags = note.Document.Tags?.ToList() ?? new List<string>(),
-                FontFamily = note.Document.FontFamily,
-                FontSize = note.Document.FontSize,
-                IndentSize = note.Document.IndentSize,
-                IsWordWrapEnabled = note.Document.IsWordWrapEnabled,
-                CreatedAt = DateTime.Now,
-                LastModified = DateTime.Now,
-                GroupId = note.Document.GroupId,
-                IsPinned = note.Document.IsPinned
-            })
-            .ToList();
-        RememberDashboardCopies(DashboardMotionScope.Notes, selectedNotes.Select(item => item.Document.Id), duplicates.Select(item => item.Id));
-        for (var i = 0; i < duplicates.Count; i++)
-            if (duplicates[i].ContentFormat == ScribDoc.Format)
-                duplicates[i].Content = ScribDocBlocks.Duplicate(duplicates[i].Content, selectedNotes[i].Document.Id, duplicates[i].Id);
-        TraceDuplicateStage("cloneDocuments");
-
-        if (duplicates.Count == 0)
-            return;
-
-        var cards = new List<NoteCardViewModel>(duplicates.Count);
-        for (var i = 0; i < duplicates.Count; i++)
-        {
-            var card = CreateNoteCard(duplicates[i]);
-            card.CopyCachedContentPreviewFrom(selectedNotes[i]);
-            cards.Add(card);
-        }
-        var addedIds = duplicates.Select(document => document.Id).ToList();
-        TraceDuplicateStage("createCards");
-        const int BulkDuplicateThreshold = 128;
-        var useBulkUpdate = cards.Count >= BulkDuplicateThreshold;
-        // The motion engine animates at most eight visible enters in a bulk add. Tracking all
-        // 10,000 IDs still makes it inspect every one during layout and reflow. Keep candidates
-        // from both ends: recent-first sorting puts the newest copies at the latter end, while
-        // other sorts may surface copies from the earlier end.
-        var motionIds = addedIds.Count > BulkDuplicateThreshold
-            ? addedIds.Take(64).Concat(addedIds.TakeLast(64)).ToList()
-            : addedIds;
-
-        _notesBatchAddInProgress = true;
-        try
-        {
-            MotionHost?.BeginBatchMutation(DashboardMotionScope.Notes);
-            foreach (var id in motionIds)
-                MotionHost?.RegisterBatchItemAdd(DashboardMotionScope.Notes, id);
-            TraceDuplicateStage("captureMotion");
-
-            if (useBulkUpdate)
-            {
-                // One Reset lets the sorted WPF view rebuild once for a large batch.
-                ((BulkObservableCollection<NoteCardViewModel>)Notes).AddRange(cards);
-            }
-            else
-            {
-                foreach (var card in cards)
-                    Notes.Add(card);
-            }
-            TraceDuplicateStage("addToWpfView");
-
-            SaveNotes();
-            TraceDuplicateStage("queueSave");
-            CompleteNotesBatchAdd(motionIds, useBulkUpdate);
-            TraceDuplicateStage("rebuildGroupsAndScheduleMotion");
-        }
-        finally
-        {
-            _notesBatchAddInProgress = false;
-        }
+        var tree = PageHierarchy();
+        var selected = GetMassSelectedNotes().SelectMany(n => tree.Branch(n.Document.Id)).DistinctBy(n => n.Id).ToList();
+        var copies = NoteBranchCopy.Copy(selected.Select(CapturePageDraft).ToList());
+        var selectedIds = selected.Select(n => n.Id).ToHashSet();
+        var roots = selected.Where(n => n.ParentNoteId is null || !selectedIds.Contains(n.ParentNoteId.Value)).Select(n => n.Id).ToHashSet();
+        for (var i = 0; i < copies.Count; i++) if (roots.Contains(selected[i].Id)) copies[i].Title += " (Copy)";
+        CommitPageBatch(copies); NotifyPageTreeChanged();
     }
 
     private void CompleteNotesBatchAdd(IReadOnlyList<Guid> addedIds, bool useBulkUpdate)
@@ -7512,7 +7404,7 @@ public partial class MainViewModel : ViewModelBase
             {
                 Id = note.Document.Id,
                 GetGroupId = () => note.Document.GroupId,
-                SetGroupId = value => note.Document.GroupId = value,
+                SetGroupId = value => AssignPageGroup(note.Document,value),
                 GetIsPinned = () => note.Document.IsPinned,
                 SetIsPinned = value => note.Document.IsPinned = value,
                 SetLastModified = value => note.Document.LastModified = value,
@@ -9161,6 +9053,7 @@ public partial class MainViewModel : ViewModelBase
 
     private void NotifyNotesChanged()
     {
+        NotifyPageTreeChanged();
         OnPropertyChanged(nameof(HasNotes));
         OnPropertyChanged(nameof(HasGroups));
         OnPropertyChanged(nameof(HasUngroupedNotes));
@@ -9368,6 +9261,7 @@ public partial class MainViewModel : ViewModelBase
     /// </summary>
     public void SaveNotes()
     {
+        NotifyPageTreeChanged();
         if (_dashboardLoadFailures.Contains(DashboardNotes))
             return;
         if (_notesWriteInFlight)
@@ -9460,16 +9354,14 @@ public partial class MainViewModel : ViewModelBase
     /// ReadNotesFromDisk misreports as file corruption. Pumps the dispatcher (Dispatcher.PushFrame)
     /// so that continuation - and any not-yet-started QueueSaveNotes callback - actually gets a
     /// chance to run, bounded so a stuck write can never hang shutdown.</summary>
-    public void FlushPendingNotesSaveBeforeExit(TimeSpan timeout)
+    public void FlushPendingNotesSaveBeforeExit(TimeSpan timeout, bool queueLatest = true)
     {
-        SaveNotes();
+        if (queueLatest) SaveNotes();
 
         if (!_saveNotesQueued && !_notesWriteInFlight && !_notesWritePending)
             return;
 
-        var dispatcher = Application.Current?.Dispatcher;
-        if (dispatcher is null)
-            return;
+        var dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
 
         var deadline = DateTime.UtcNow + timeout;
         var frame = new DispatcherFrame();
@@ -9550,6 +9442,8 @@ public partial class MainViewModel : ViewModelBase
                 writer.Write(doc.SourceContentHash ?? string.Empty);
                 writer.Write(doc.Images?.Count ?? 0);
                 writer.Write(doc.Attachments?.Count ?? 0);
+                writer.Write(doc.ParentNoteId.HasValue);
+                if (doc.ParentNoteId is { } parentId) { parentId.TryWriteBytes(guid); writer.Write(guid); }
                 writer.Write(doc.GroupId.HasValue);
                 if (doc.GroupId is { } groupId) { groupId.TryWriteBytes(guid); writer.Write(guid); }
                 writer.Write(doc.IsPinned);
@@ -9987,6 +9881,7 @@ public partial class MainViewModel : ViewModelBase
         RefreshCalendarScheduledNotes();
         Scriblucent.Services.StartupProbe.Mark("completeRecent");
         MarkNotesDashboardReady();
+        if (_pageTreeNeedsRepairSave) { _pageTreeNeedsRepairSave = false; _lastSavedNotesSignature = string.Empty; QueueSaveNotes(); }
         SweepOrphanMediaFiles();
     }
 
@@ -10119,7 +10014,7 @@ public partial class MainViewModel : ViewModelBase
             _removeNoteFromGroupAction ??= RemoveFromGroup,
             _duplicateNoteAction ??= DuplicateNote,
             _toggleNotePinAction ??= TogglePin
-            );
+            ) { ResolveParentPath = () => PagePath(doc.Id), ResolveSubpageCount = () => PageHierarchy().Children(doc.Id).Count };
     }
 
     private NoteGroupData EnsureGroupMetadata(Guid groupId) => EnsureGroupMetadata(_groupMetadata, groupId);

@@ -45,6 +45,8 @@ public class NoteCardViewModel : ViewModelBase
     }
 
     public bool HasTags => Document.Tags?.Count > 0;
+    /// <summary>The card's footer holds its tags and its count of subpages; the preview gives it a line.</summary>
+    public bool HasFooter => HasTags || SubpageCount > 0;
 
     public bool HasSchedule => Document.ScheduledAt.HasValue || (Document.Schedules?.Count ?? 0) > 0;
 
@@ -88,6 +90,12 @@ public class NoteCardViewModel : ViewModelBase
 
     internal void NotifyTitleChanged() => OnPropertyChanged(nameof(Title));
 
+    internal Func<string>? ResolveParentPath { get; set; }
+    internal Func<int>? ResolveSubpageCount { get; set; }
+    public int SubpageCount { get; private set; }
+    private string _parentPath = "";
+    public string ParentPath => _parentPath;
+    internal void NotifyParentPathChanged() { SubpageCount=ResolveSubpageCount?.Invoke()??0; OnPropertyChanged(nameof(SubpageCount)); OnPropertyChanged(nameof(HasFooter)); _parentPath = Document.ParentNoteId is null ? "" : ResolveParentPath?.Invoke() ?? ""; OnPropertyChanged(nameof(ParentPath)); }
     public string Title => Document.Title;
 
     /// <summary>Bumped when the note body changes so tile signatures invalidate without reading
@@ -237,6 +245,7 @@ public class NoteCardViewModel : ViewModelBase
         OnPropertyChanged(nameof(Content));
         OnPropertyChanged(nameof(HasPictures));
         OnPropertyChanged(nameof(HasTags));
+        OnPropertyChanged(nameof(HasFooter));
         OnPropertyChanged(nameof(HasSchedule));
         OnPropertyChanged(nameof(TagsDisplay));
         OnPropertyChanged(nameof(TagsSearchText));

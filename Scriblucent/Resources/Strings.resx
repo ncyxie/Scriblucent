@@ -1667,4 +1667,16 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="NoteAttachmentExportNotice" xml:space="preserve"><value>Attachments appear as filenames in this format. Export a Scriblucent note (.scribnote) to include the original files.</value></data>
   <data name="NoteAnyFileFilter" xml:space="preserve"><value>Files (*.*)|*.*</value></data>
   <data name="NoteBlockOptions" xml:space="preserve"><value>Block options</value></data>
-</root>
+  <data name="CardsView" xml:space="preserve"><value>Cards</value></data>
+  <data name="PagesView" xml:space="preserve"><value>Pages</value></data>
+  <data name="NewPage" xml:space="preserve"><value>New page</value></data>
+  <data name="ShowPages" xml:space="preserve"><value>Show pages</value></data>
+  <data name="HidePages" xml:space="preserve"><value>Hide pages</value></data>
+  <data name="Subpages" xml:space="preserve"><value>Subpages</value></data>
+  <data name="NewSubpage" xml:space="preserve"><value>New subpage</value></data>
+  <data name="MoveTo" xml:space="preserve"><value>Move to…</value></data>
+  <data name="MoveToTopLevel" xml:space="preserve"><value>Move to top level</value></data>
+  <data name="ExportWithSubpages" xml:space="preserve"><value>Export with subpages…</value></data>
+  <data name="ViewAllSubpages" xml:space="preserve"><value>View all ({0})</value></data>
+  <data name="PageTrashConfirm" xml:space="preserve"><value>Move this branch ({0} pages) to Trash?</value></data>
+<data name="PageChoose" xml:space="preserve"><value>Choose a page to start writing</value></data><data name="PagePin" xml:space="preserve"><value>Pin navigator (requires a wider window)</value></data><data name="PageMoveGroup" xml:space="preserve"><value>Group</value></data></root>
