@@ -49,7 +49,7 @@ public partial class MainViewModel
                     ungrouped = owner.QuizzesView.Cast<QuizViewModel>();
                     groupsFirst = owner.IsQuizDashboardGroupsFirst; break;
                 default:
-                    grouped = owner.NoteGroups.SelectMany(group => group.Notes).Where(owner.MatchesSearch);
+                    grouped = owner.NoteGroups.SelectMany(group => group.Notes).Where(owner.ShowsOnDashboard);
                     ungrouped = owner.NotesView.Cast<NoteCardViewModel>();
                     groupsFirst = owner.IsGroupsFirst; break;
             }

@@ -5986,8 +5986,19 @@ public partial class MainViewModel : ViewModelBase
         if (note.Document.GroupId.HasValue)
             return false;
 
-        return MatchesSearch(note);
+        return ShowsOnDashboard(note);
     }
+
+    /// <summary>Whether a note has a card on the dashboard. As Notion's workspace (and its gallery
+    /// views) lists only top-level pages, a subpage lives inside its parent and in the pages
+    /// panel, not beside it; a search or tag filter shows every match, at any depth.</summary>
+    private bool ShowsOnDashboard(NoteCardViewModel note)
+        => MatchesSearch(note) && (note.Document.ParentNoteId is null || _selectedTags.Count > 0 || !string.IsNullOrWhiteSpace(SearchQuery));
+
+    /// <summary><see cref="ShowsOnDashboard(NoteCardViewModel)"/> for the off-thread rebuild,
+    /// which runs only without a text search.</summary>
+    private static bool ShowsOnDashboard(NoteCardViewModel note, HashSet<string> selectedTags)
+        => MatchesSelectedTags(note, selectedTags) && (note.Document.ParentNoteId is null || selectedTags.Count > 0);
 
     /// <summary>Tag-only subset of <see cref="MatchesSearch"/> - never touches
     /// <see cref="NoteCardViewModel.Content"/>, which lazily builds a WPF FlowDocument and is
@@ -8884,7 +8895,7 @@ public partial class MainViewModel : ViewModelBase
         var plans = new List<NoteGroupPlan>();
         foreach (var group in grouped)
         {
-            var visibleNotes = SortNotesBy(group.Where(n => MatchesSelectedTags(n, selectedTags)), sortOptionKey, manual);
+            var visibleNotes = SortNotesBy(group.Where(n => ShowsOnDashboard(n, selectedTags)), sortOptionKey, manual);
             if (visibleNotes.Count == 0)
                 continue;
 
@@ -8932,7 +8943,7 @@ public partial class MainViewModel : ViewModelBase
         var desiredGroups = new List<NoteGroupViewModel>();
         foreach (var group in grouped)
         {
-            var visibleNotes = SortNotes(group.Where(MatchesSearch));
+            var visibleNotes = SortNotes(group.Where(ShowsOnDashboard));
             if (visibleNotes.Count == 0)
                 continue;
 

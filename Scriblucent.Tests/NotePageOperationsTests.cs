@@ -35,6 +35,32 @@ public class NotePageOperationsTests
         thread.SetApartmentState(ApartmentState.STA); thread.Start(); Assert.True(thread.Join(TimeSpan.FromSeconds(40)));
         if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
     }
+    [Fact] public void Dashboard_lists_top_level_pages_while_search_and_tags_reach_every_depth() => Run((vm,_) =>
+    {
+        // Notion-like: the workspace lists top-level pages; a subpage lives inside its parent.
+        var root = vm.CreateNoteForEditor(); root.Document.Title = "Root";
+        var child = vm.CreateSubpage(root.Document.Id); child.Document.Title = "Needle child"; child.Document.Tags = ["biology"];
+        bool Card(NoteCardViewModel note) => vm.NotesView.Cast<NoteCardViewModel>().Contains(note);
+        Assert.True(Card(root)); Assert.False(Card(child));
+
+        var shows = typeof(MainViewModel).GetMethod("ShowsOnDashboard", BindingFlags.Instance | BindingFlags.NonPublic, [typeof(NoteCardViewModel)])!;
+        var showsOffThread = typeof(MainViewModel).GetMethod("ShowsOnDashboard", BindingFlags.Static | BindingFlags.NonPublic, [typeof(NoteCardViewModel), typeof(HashSet<string>)])!;
+        Assert.False((bool)showsOffThread.Invoke(null, [child, new HashSet<string>()])!);
+        Assert.True((bool)showsOffThread.Invoke(null, [child, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "biology" }])!);
+        vm.SearchQuery = "Needle"; Assert.True((bool)shows.Invoke(vm, [child])!);
+        vm.SearchQuery = ""; Assert.False((bool)shows.Invoke(vm, [child])!);
+
+        // Moved to the top level it gets its card; nested again it leaves the grid.
+        Assert.True(vm.MovePage(child.Document.Id, null)); Assert.True(Card(child));
+        Assert.True(vm.MovePage(child.Document.Id, root.Document.Id)); Assert.False(Card(child));
+
+        // In a group, the same: the group's cards are its top-level pages.
+        var group = Guid.NewGuid();
+        Assert.True(vm.MovePage(root.Document.Id, null, group));
+        var cards = vm.NoteGroups.Single(g => g.GroupId == group).Notes;
+        Assert.Contains(root, cards); Assert.DoesNotContain(child, cards);
+    });
+
     [Fact] public void Moving_branch_persists_group_and_parent_and_editor_save_cannot_undo_move() => Run((vm,_) =>
     {
         var root = vm.CreateNoteForEditor(); var child = vm.CreateSubpage(root.Document.Id); var grandchild = vm.CreateSubpage(child.Document.Id);
