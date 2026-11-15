@@ -50,11 +50,15 @@
                     </Grid>
                     <Grid Margin="{TemplateBinding FaceMargin}">
                         <controls:CollectionSelectionToggle x:Name="PART_Toggle" Visibility="Collapsed" Margin="{TemplateBinding SelectionInset}"
-                            HorizontalAlignment="Right" VerticalAlignment="Top" AutomationProperties.Name="{TemplateBinding SelectionLabel}"/>
+                            HorizontalAlignment="{TemplateBinding SelectionHorizontalAlignment}" VerticalAlignment="{TemplateBinding SelectionVerticalAlignment}"
+                            AutomationProperties.Name="{TemplateBinding SelectionLabel}"/>
                     </Grid>
                 </Grid>
                 <ControlTemplate.Triggers>
                     <Trigger Property="IsSelecting" Value="True"><Setter TargetName="PART_Toggle" Property="Visibility" Value="Visible"/></Trigger>
+                    <Trigger Property="IsCompactSelection" Value="True">
+                        <Setter TargetName="PART_Toggle" Property="LayoutTransform"><Setter.Value><ScaleTransform ScaleX="0.72727" ScaleY="0.72727"/></Setter.Value></Setter>
+                    </Trigger>
                 </ControlTemplate.Triggers>
             </ControlTemplate>
         </Setter.Value></Setter>

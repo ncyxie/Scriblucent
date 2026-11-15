@@ -37,7 +37,13 @@ public partial class EditorWorkspaceWindow
     {
         PagesTree.PageOpened += _ => { if (_pagesSheet) ClosePages(remember: false); };
         PagesTree.SelectionChanged += UpdatePagesSelection;
-        PagesHost.PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape && _pagesSheet) { ClosePages(remember: false); e.Handled = true; } };
+        // Escape first ends choosing several pages, then puts the floating card away.
+        PagesHost.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key != Key.Escape) return;
+            if (PagesTree.Navigator is { IsActive: true } choosing) { choosing.End(); e.Handled = true; }
+            else if (_pagesSheet) { ClosePages(remember: false); e.Handled = true; }
+        };
         // Pages left beside the documents come back beside them, but only where there is room
         // for that: a new window never opens with a sheet over its document.
         Loaded += (_, _) =>
@@ -439,16 +445,7 @@ public partial class EditorWorkspaceWindow
         PagesTree.Navigator?.End();
     }
 
-    private void PagesTrashSelected_Click(object sender, RoutedEventArgs e)
-    {
-        if (DataContext is not MainViewModel vm) return;
-        var pages = SelectedBranches(vm);
-        if (pages.Count == 0) return;
-        if (ModernDialog.ConfirmDanger(this, LocalizationService.GetString("Delete"),
-                string.Format(LocalizationService.GetString("PageTrashConfirm"), pages.Count), LocalizationService.GetString("Delete")))
-            vm.TrashPageBranches(pages.Select(n => n.Id).ToHashSet());
-        PagesTree.Navigator?.End();
-    }
+    private void PagesTrashSelected_Click(object sender, RoutedEventArgs e) => PagesTree.TrashSelection();
 
     private static IWindowMotionParticipant? FindNativePage(DependencyObject root)
     {

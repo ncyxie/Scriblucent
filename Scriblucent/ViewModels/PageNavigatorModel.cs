@@ -22,6 +22,9 @@ internal sealed class PageNavigatorModel(MainViewModel library) : ICollectionSel
         public System.Windows.Media.Brush? GroupBrush { get; private set; }
         // Contents keep clear of the list's floating scrollbar on the right; surfaces span it.
         public System.Windows.Thickness Indent => new(Math.Min(Depth,12)*16,0,14,0);
+        /// <summary>Where the row's checkbox stands while choosing: centred in the icon column, at its depth.</summary>
+        // The compact checkbox (32 scaled by 16/22) centred on the icon column's centre (24).
+        public System.Windows.Thickness SelectionInset => new(Math.Min(Depth,12)*16+24-32*(16.0/22)/2,0,0,0);
         /// <summary>A group after the first is set apart by the sidebar's line between blocks.</summary>
         public bool SeparatorBefore { get; private set; }
         public System.Windows.Visibility ChevronVisibility => Children > 0 ? System.Windows.Visibility.Visible : System.Windows.Visibility.Hidden;

@@ -131,6 +131,15 @@ public partial class NotePagesView : UserControl
         if (_vm is null || (sender as FrameworkElement)?.DataContext is not Row row) return;
         // Chosen, not focused: the focus rim belongs to keyboard travel, as on the app's buttons.
         Rows.SelectedItem = row;
+        // While choosing several pages a click anywhere on a page toggles it; Ctrl or Shift
+        // starts choosing (or extends it) instead of opening the page.
+        var shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift); var ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
+        if (!row.IsGroup && !_picker && _model is { } model && (model.IsActive || shift || ctrl))
+        {
+            if (!model.IsActive) model.Begin();
+            model.Toggle(row.Page.Id, shift, ctrl);
+            return;
+        }
         Open(row);
     }
 
@@ -147,8 +156,10 @@ public partial class NotePagesView : UserControl
         var chevron = content.FindName("Chevron") as FrameworkElement;
         var count = content.FindName("Count") as FrameworkElement;
         var actions = content.FindName("Actions") as FrameworkElement;
-        var acting = hovered && !_picker && !row.IsGroup;
-        var folding = row.IsGroup ? hovered || !row.Expanded : hovered && row.Children > 0;
+        // While several pages are being chosen, a hover reveals nothing: the checkbox is the row's control.
+        var choosing = _model?.IsActive == true && !row.IsGroup;
+        var acting = hovered && !_picker && !row.IsGroup && !choosing;
+        var folding = row.IsGroup ? hovered || !row.Expanded : hovered && row.Children > 0 && !choosing;
         var tracks = new List<(FrameworkElement Element, double To)>();
         if (icon is not null) tracks.Add((icon, folding ? 0 : 1));
         if (chevron is not null) tracks.Add((chevron, folding ? 1 : 0));
@@ -276,7 +287,7 @@ public partial class NotePagesView : UserControl
             _vm.SavePagePreferences(); Refresh();
             if (focus is Guid id) { Rows.SelectedItem = Rows.Items.Cast<Row>().FirstOrDefault(r => r.Page.Id == id); Rows.ScrollIntoView(Rows.SelectedItem); }
         }
-        else if (!_picker && e.Key == Key.Delete) Trash(row.Page.Id);
+        else if (!_picker && e.Key == Key.Delete) { if (_model?.IsActive == true) TrashSelection(); else Trash(row.Page.Id); }
         else return;
         e.Handled = true;
     }
@@ -346,6 +357,19 @@ public partial class NotePagesView : UserControl
         if (ModernDialog.ConfirmDanger(Window.GetWindow(this), LocalizationService.GetString("Delete"),
                 string.Format(LocalizationService.GetString("PageTrashConfirm"), count), LocalizationService.GetString("Delete")))
             _vm.TrashPageBranch(id);
+    }
+    /// <summary>The chosen pages (with their subpages) to the trash, once confirmed. Choosing
+    /// ends only when they go; cancelled, the choice stays as it was.</summary>
+    internal void TrashSelection()
+    {
+        if (_vm is null || _model is not { IsActive: true } model) return;
+        var index = _vm.PageHierarchy();
+        var pages = model.Selected.SelectMany(index.Branch).DistinctBy(n => n.Id).ToList();
+        if (pages.Count == 0) return;
+        if (!ModernDialog.ConfirmDanger(Window.GetWindow(this), LocalizationService.GetString("Delete"),
+                string.Format(LocalizationService.GetString("PageTrashConfirm"), pages.Count), LocalizationService.GetString("Delete"))) return;
+        _vm.TrashPageBranches(pages.Select(n => n.Id).ToHashSet());
+        model.End();
     }
     private void ShowError(Exception error) => ModernDialog.ShowError(Window.GetWindow(this), LocalizationService.GetString("Error"), error.Message);
     private void OpenMenu(object sender, ContextMenuEventArgs e)

@@ -58,6 +58,14 @@ public sealed class CollectionSelectionFrame : ContentControl
     public Thickness FaceMargin => (Thickness)GetValue(FaceMarginProperty);
     public static readonly DependencyProperty SelectionInsetProperty = DependencyProperty.Register(nameof(SelectionInset), typeof(Thickness), typeof(CollectionSelectionFrame), new PropertyMetadata(new Thickness(0, 12, 12, 0)));
     public Thickness SelectionInset { get => (Thickness)GetValue(SelectionInsetProperty); set => SetValue(SelectionInsetProperty, value); }
+    // Cards take the checkbox in their top-right corner; a list row takes it where its icon sits.
+    public static readonly DependencyProperty SelectionHorizontalAlignmentProperty = DependencyProperty.Register(nameof(SelectionHorizontalAlignment), typeof(HorizontalAlignment), typeof(CollectionSelectionFrame), new PropertyMetadata(HorizontalAlignment.Right));
+    public HorizontalAlignment SelectionHorizontalAlignment { get => (HorizontalAlignment)GetValue(SelectionHorizontalAlignmentProperty); set => SetValue(SelectionHorizontalAlignmentProperty, value); }
+    public static readonly DependencyProperty SelectionVerticalAlignmentProperty = DependencyProperty.Register(nameof(SelectionVerticalAlignment), typeof(VerticalAlignment), typeof(CollectionSelectionFrame), new PropertyMetadata(VerticalAlignment.Top));
+    public VerticalAlignment SelectionVerticalAlignment { get => (VerticalAlignment)GetValue(SelectionVerticalAlignmentProperty); set => SetValue(SelectionVerticalAlignmentProperty, value); }
+    // A row's checkbox stands where a 16 icon was: the card's box (22), scaled to 16.
+    public static readonly DependencyProperty IsCompactSelectionProperty = DependencyProperty.Register(nameof(IsCompactSelection), typeof(bool), typeof(CollectionSelectionFrame), new PropertyMetadata(false));
+    public bool IsCompactSelection { get => (bool)GetValue(IsCompactSelectionProperty); set => SetValue(IsCompactSelectionProperty, value); }
     private ICollectionSelectionScope? _observed;
     private CollectionSelectionToggle? _toggle;
     private CollectionSelectionFeedback? _feedback;

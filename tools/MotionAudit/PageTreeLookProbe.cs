@@ -212,6 +212,49 @@ internal static partial class Program
                 typeof(Scriblucent.Controls.NotePagesView).GetMethod("ShowRowDetails", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(tree, [rowButton, false, false]);
                 typeof(Scriblucent.Behaviors.CommandLightBehavior).GetMethod("PreviewPointer", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, [list, point, false]);
 
+                // Choosing several pages: each checkbox stands centred where its row's icon was, and a
+                // hovered row shows no actions over it.
+                {
+                    var model = tree.Navigator!;
+                    model.Begin(cell.Id); model.Toggle(organelles.Id); Pump(500);
+                    foreach (var (id, name) in new[] { (cell.Id, "Cell biology"), (organelles.Id, "Organelles") })
+                    {
+                        var r = list.Items.Cast<PageNavigatorModel.Row>().First(x => x.Page.Id == id);
+                        var it = (System.Windows.Controls.ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(r);
+                        var btn = Scriblucent.Controls.CollectionSelectionFrame.Descendants(it).OfType<System.Windows.Controls.Button>().First(b => b.Name == "RowButton");
+                        var box = Scriblucent.Controls.CollectionSelectionFrame.Descendants(it).OfType<Scriblucent.Controls.CollectionSelectionToggle>().First();
+                        var boxCentre = box.TranslatePoint(new Point(box.ActualWidth / 2, box.ActualHeight / 2), btn);
+                        var iconCentre = new Point(Math.Min(r.Depth, 12) * 16 + 24, btn.ActualHeight / 2);
+                        var boxFace = Scriblucent.Controls.CollectionSelectionFrame.Descendants(box).OfType<System.Windows.Controls.Border>().First(e => e.Name == "SelectionBox");
+                        var faceSize = boxFace.TransformToVisual(btn).TransformBounds(new Rect(boxFace.RenderSize)).Size;
+                        Console.WriteLine($"select '{name}': checkbox centre {boxCentre.X:0.#},{boxCentre.Y:0.#}; icon column centre {iconCentre.X:0.#},{iconCentre.Y:0.#}; box {faceSize.Width:0.#}x{faceSize.Height:0.#}");
+                        if (Math.Abs(faceSize.Width - 16) > .6) throw new Exception($"The row's checkbox is {faceSize.Width:0.#} wide; a row's icon is 16.");
+                        if (Math.Abs(boxCentre.X - iconCentre.X) > .6 || Math.Abs(boxCentre.Y - iconCentre.Y) > .6)
+                            throw new Exception($"The checkbox of '{name}' is not centred where its icon was.");
+                    }
+                    // While choosing, a click anywhere on a page toggles it and opens nothing.
+                    var tabs = (System.Windows.Controls.TabControl)editor.FindName("EditorTabs"); var tabCount = tabs.Items.Count;
+                    var membranes = list.Items.Cast<PageNavigatorModel.Row>().First(x => x.Title == "Membranes");
+                    var membranesItem = (System.Windows.Controls.ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(membranes);
+                    Scriblucent.Controls.CollectionSelectionFrame.Descendants(membranesItem).OfType<System.Windows.Controls.Button>().First(b => b.Name == "RowButton")
+                        .RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Pump(300);
+                    if (!model.Contains(membranes.Page.Id) || tabs.Items.Count != tabCount) throw new Exception("A click on a page while choosing did not toggle it (or opened it).");
+                    Console.WriteLine($"select: a click toggled '{membranes.Title}' (now {model.Count} chosen, tabs unchanged)");
+                    // Delete, then Cancel: the choice stays.
+                    RespondToWorkspaceDialogs(ModernDialogResult.None);
+                    tree.TrashSelection(); Pump(600);
+                    if (!model.IsActive || model.Count != 3 || vm.Notes.All(n => n.Document.Id != membranes.Page.Id)) throw new Exception("Cancelling the delete dropped the choice (or deleted).");
+                    Console.WriteLine($"select: delete cancelled, still choosing {model.Count}");
+                    typeof(Scriblucent.Controls.NotePagesView).GetMethod("ShowRowDetails", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(tree, [rowButton, true, false]);
+                    face.AnimateState(true, false, false); Pump(300);
+                    var acts = (FrameworkElement)((FrameworkElement)rowButton.Content).FindName("Actions");
+                    if (acts.IsVisible && acts.Opacity > 0) throw new Exception("A hovered row shows its actions while pages are being chosen.");
+                    Shot(editor, "select");
+                    face.AnimateState(false, false, false);
+                    typeof(Scriblucent.Controls.NotePagesView).GetMethod("ShowRowDetails", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(tree, [rowButton, false, false]);
+                    model.End(); Pump(300);
+                }
+
                 // Keyboard focus on a group's label and on a page, each also under the pointer:
                 // the focus rim must trace the same contour the hover surface fills.
                 foreach (var (target, name) in new[] { (Guid.Empty, "focus-group"), (cell.Id, "focus-page") })

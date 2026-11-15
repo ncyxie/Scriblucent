@@ -91,7 +91,9 @@
         <!-- A page: its icon (the fold chevron while hovered, if it has subpages), its title, and
              either its folded count or, while hovered, its actions. -->
         <DataTemplate x:Key="PageRowTemplate">
-            <local:CollectionSelectionFrame ItemId="{Binding Page.Id}" SelectionLabel="{Binding Title}" IsHoverLiftEnabled="False" IsHoverTintEnabled="False">
+            <!-- While choosing several pages, the checkbox takes the page icon's place at the row's depth. -->
+            <local:CollectionSelectionFrame x:Name="Frame" ItemId="{Binding Page.Id}" SelectionLabel="{Binding Title}" IsHoverLiftEnabled="False" IsHoverTintEnabled="False"
+                                            SelectionInset="{Binding SelectionInset}" SelectionHorizontalAlignment="Left" SelectionVerticalAlignment="Center" IsCompactSelection="True">
                 <Grid>
                 <!-- The open page's plate at rest: the row's own, so it scrolls with the row. -->
                 <local:SidebarSelectionSurface x:Name="RestPlate" Visibility="Collapsed" IsHitTestVisible="False"
@@ -105,20 +107,23 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <Border x:Name="IconSlot">
-                            <icons:AppIcon x:Name="PageIcon" Kind="Notes" Style="{DynamicResource SidebarNavIconStyle}"
-                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
-                        </Border>
-                        <Button x:Name="Chevron" Style="{StaticResource PageMiniButtonStyle}" Opacity="0"
-                                Visibility="{Binding ChevronVisibility}" Click="ExpandRow">
-                            <icons:AppIcon Kind="ChevronDown" Width="12" Height="12" RenderTransformOrigin=".5,.5"
-                                           b:SectionChevronMotionBehavior.IsExpanded="{Binding Expanded}"/>
-                        </Button>
+                        <Grid x:Name="IconColumn">
+                            <Border x:Name="IconSlot">
+                                <icons:AppIcon x:Name="PageIcon" Kind="Notes" Style="{DynamicResource SidebarNavIconStyle}"
+                                               Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                            </Border>
+                            <Button x:Name="Chevron" Style="{StaticResource PageMiniButtonStyle}" Opacity="0"
+                                    Visibility="{Binding ChevronVisibility}" Click="ExpandRow">
+                                <icons:AppIcon Kind="ChevronDown" Width="12" Height="12" RenderTransformOrigin=".5,.5"
+                                               b:SectionChevronMotionBehavior.IsExpanded="{Binding Expanded}"/>
+                            </Button>
+                        </Grid>
                         <TextBlock x:Name="PageTitle" Grid.Column="1" Text="{Binding Title}" ToolTip="{Binding Path}" Style="{DynamicResource SidebarLabelTextStyle}"/>
                         <Grid Grid.Column="2" Margin="6,0,0,0">
                             <TextBlock x:Name="Count" Text="{Binding FoldedCount}" FontSize="{DynamicResource Type.Caption}"
                                        HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,5,0"
                                        Foreground="{DynamicResource TextColorSecondary}"/>
+                            <Border x:Name="ActionsHost">
                             <StackPanel x:Name="Actions" Orientation="Horizontal" Opacity="0" Visibility="Collapsed">
                                 <Button Style="{StaticResource PageMiniButtonStyle}" Click="RowMore"
                                         ToolTip="{Binding [MassSelectMoreActions], Source={x:Static localization:LocalizationProvider.Instance}}">
@@ -129,12 +134,18 @@
                                     <icons:AppIcon Kind="Plus" Width="14" Height="14"/>
                                 </Button>
                             </StackPanel>
+                            </Border>
                         </Grid>
                     </Grid>
                 </Button>
                 </Grid>
             </local:CollectionSelectionFrame>
             <DataTemplate.Triggers>
+                <!-- Choosing: the checkbox stands where the icon was; a page's own actions wait. -->
+                <DataTrigger Binding="{Binding IsSelecting, ElementName=Frame}" Value="True">
+                    <Setter TargetName="IconColumn" Property="Visibility" Value="Hidden"/>
+                    <Setter TargetName="ActionsHost" Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
                 <DataTrigger Binding="{Binding IsCurrent}" Value="True">
                     <Setter TargetName="RestPlate" Property="Visibility" Value="Visible"/>
                     <Setter TargetName="PageTitle" Property="FontWeight" Value="SemiBold"/>
