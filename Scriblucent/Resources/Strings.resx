@@ -1683,6 +1683,9 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="ViewAllSubpages" xml:space="preserve"><value>View all ({0})</value></data>
   <data name="PageTrashConfirm" xml:space="preserve"><value>Move this branch ({0} pages) to Trash?</value></data>
   <data name="NoPagesInside" xml:space="preserve"><value>No pages inside</value></data>
+  <data name="OpenInNewTab" xml:space="preserve"><value>Open in new tab</value></data>
+  <data name="PageIconMenu" xml:space="preserve"><value>Icon…</value></data>
+  <data name="DefaultIcon" xml:space="preserve"><value>Default</value></data>
   <data name="PageSaveFailed" xml:space="preserve"><value>The pages could not be saved. Your library has not been changed.</value></data>
   <data name="PageCopyFailed" xml:space="preserve"><value>“{0}” could not be copied: its content is damaged.</value></data>
   <data name="PageCopySuffix" xml:space="preserve"><value> (Copy)</value></data>

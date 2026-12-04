@@ -1682,6 +1682,9 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="ViewAllSubpages" xml:space="preserve"><value>Rodyti visus ({0})</value></data>
   <data name="PageTrashConfirm" xml:space="preserve"><value>Perkelti šią šaką ({0} puslapių) į šiukšlinę?</value></data>
   <data name="NoPagesInside" xml:space="preserve"><value>Viduje puslapių nėra</value></data>
+  <data name="OpenInNewTab" xml:space="preserve"><value>Atidaryti naujame skirtuke</value></data>
+  <data name="PageIconMenu" xml:space="preserve"><value>Ikona…</value></data>
+  <data name="DefaultIcon" xml:space="preserve"><value>Numatytoji</value></data>
   <data name="PageSaveFailed" xml:space="preserve"><value>Puslapių nepavyko išsaugoti. Jūsų biblioteka nepakeista.</value></data>
   <data name="PageCopyFailed" xml:space="preserve"><value>„{0}“ nepavyko nukopijuoti: jo turinys pažeistas.</value></data>
   <data name="PageCopySuffix" xml:space="preserve"><value> (kopija)</value></data>

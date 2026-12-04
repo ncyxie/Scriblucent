@@ -139,6 +139,15 @@ public sealed class EditorWorkspaceService
         NoteEditorWindow.OpeningStage?.Invoke("workspace presented");
     }
 
+    /// <summary>A note in a new tab behind the one in front (the window shown if it was not).</summary>
+    public void OpenNoteInBackground(NoteCardViewModel note)
+    {
+        if (note.Document.Id == Guid.Empty) note.Document.Id = Guid.NewGuid();
+        var window = EnsureWindow();
+        window.OpenOrFocusNote(note, ViewModel, background: true);
+        if (!window.IsVisible) Present(window);
+    }
+
     public void OpenFlashcards(FlashcardSetDocument document, bool draft = false)
     {
         if (document.Id == Guid.Empty) document.Id = Guid.NewGuid();

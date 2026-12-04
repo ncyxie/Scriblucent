@@ -1,0 +1,306 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using Scriblucent;
+using Scriblucent.Animations;
+using Scriblucent.Controls;
+using Scriblucent.Controls.PageTree;
+using Scriblucent.Localization;
+using Scriblucent.Models;
+using Scriblucent.Services;
+using Scriblucent.ViewModels;
+
+internal static partial class Program
+{
+    /// <summary>
+    /// The new pages tree used as a person uses it, with real (posted) input on a small library:
+    /// hover, fold, open, open behind, choose a range, keys, rename in place, every kind of drop,
+    /// auto-unfold, cancel, undo, the menu and the icon card, search. Each step checks what came
+    /// of it (rows, tabs, the library) and leaves a picture. `--dark` for the dark theme.
+    /// </summary>
+    private static void ProbePageTreeScenarios()
+    {
+        var theme = Environment.GetCommandLineArgs().Contains("--dark") ? "Dark" : "Light";
+        var store = Path.Combine(_output, "scenario-" + Guid.NewGuid().ToString("N")[..8]); Directory.CreateDirectory(store);
+        var biology = Guid.NewGuid(); var exams = Guid.NewGuid();
+        var notes = new List<NoteDocument>();
+        NoteDocument Page(string title, NoteDocument? parent = null, Guid? group = null)
+        {
+            var note = new NoteDocument { Title = title, ParentNoteId = parent?.Id, GroupId = parent?.GroupId ?? group, Content = "<p>A few lines.</p>" };
+            notes.Add(note); return note;
+        }
+        var cell = Page("Cell biology", group: biology);
+        var organelles = Page("Organelles", cell); Page("Mitochondria", organelles); Page("Ribosomes", organelles);
+        var membranes = Page("Membranes", cell);
+        var genetics = Page("Genetics", group: biology); Page("Mendel's laws", genetics);
+        var plan = Page("Exam plan", group: exams); Page("Week 1", plan); Page("Week 2", plan);
+        var reading = Page("Reading list"); var journal = Page("Journal"); Page("November", journal); var ideas = Page("Ideas");
+        File.WriteAllText(Path.Combine(store, "notes.json"), JsonSerializer.Serialize(new NotesStoreData
+        {
+            Notes = notes,
+            Groups = [new NoteGroupData { GroupId = biology, Name = "Biology", NameVersion = 1, SortOrder = 0, BackgroundColor = "#FF4F8A6B" },
+                      new NoteGroupData { GroupId = exams, Name = "Exam prep", NameVersion = 1, SortOrder = 1 }]
+        }));
+        var settings = new AppSettings { Theme = theme, LastView = "Notes", EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false, NoteNavigatorPinned = false };
+        AppSettingsService.SettingsDirectoryOverride = store;
+        typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, settings);
+        ThemeManager.SetTheme(theme); LoadNativeControlResources(theme); LocalizationService.SetCulture("en"); MotionPolicy.Configure(MotionPreference.Full, false);
+        var main = new MainWindow(settings) { Width = 900, Height = 700, Left = 700, Top = 20, WindowStartupLocation = WindowStartupLocation.Manual };
+        _app.MainWindow = main;
+        var vm = (MainViewModel)main.DataContext; vm.PersistenceDirectoryOverride = store;
+        var failures = new List<string>();
+        void Check(bool ok, string what) { Console.WriteLine((ok ? "  ok   " : "  FAIL ") + what); if (!ok) failures.Add(what); }
+
+        main.Show();
+        var loading = (FrameworkElement)main.FindName("DashboardLoadingLayer");
+        WaitLoading(() => vm.IsActiveDashboardReady && loading.Visibility == Visibility.Collapsed, 30000); Pump(800);
+        vm.SelectedSortOptionKey = "title-asc"; Pump(300);
+
+        // The tree as the pages panel holds it: 272 wide, the sidebar's fill, its 8 padding.
+        var tree = new PageTreeView { DataContext = vm };
+        var host = new Window
+        {
+            Width = 288, Height = 760, Left = 20, Top = 20, WindowStartupLocation = WindowStartupLocation.Manual, WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize,
+            Content = new Border { Padding = new Thickness(8), Child = tree }, ShowInTaskbar = false,
+        };
+        ((Border)host.Content).SetResourceReference(Border.BackgroundProperty, "SidebarBackground");
+        host.Show(); Pump(900);
+        var list = (ListBox)tree.FindName("List");
+        var model = tree.Model!;
+        var input = new PostedInput(Pump);
+        var shots = 0;
+        void Shot(string name)
+        {
+            NoteMotionNative.BringToForeground(host); Pump(450);
+            NoteMotionNative.GetWindowRect(new WindowInteropHelper(host).Handle, out var r);
+            NoteMotionNative.Capture(new Rect(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top), Path.Combine(_output, $"tree-{++shots:D2}-{name}-{theme.ToLowerInvariant()}.png"));
+        }
+        string Shape() => string.Join(" | ", model.Rows.Select(r => r.Kind switch
+        {
+            PageRowKind.FavoritesHeader or PageRowKind.Group => "#" + r.Title + (r.Expanded ? "" : "+"),
+            PageRowKind.Favorite => "*" + r.Title,
+            PageRowKind.Empty => new string('.', r.Depth) + "(empty)",
+            _ => new string('.', r.Depth) + r.Title + (r.ChildCount > 0 && !r.Expanded ? "+" : ""),
+        }));
+        PageRow Row(string title, PageRowKind kind = PageRowKind.Page) => model.Rows.First(r => r.Kind == kind && r.Title == title);
+        FrameworkElement Face(PageRow row)
+        {
+            list.ScrollIntoView(row); list.UpdateLayout();
+            var item = (ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(row);
+            var body = (ContentPresenter)item.Template.FindName("Body", item);
+            return (FrameworkElement)VisualTreeHelper.GetChild(body, 0);
+        }
+        // A point on a row: x from its left (negative: from its right), y as a fraction of its height.
+        Point At(PageRow row, double x = 120, double fy = .5)
+        {
+            var face = Face(row);
+            return face.TranslatePoint(new Point(x < 0 ? face.ActualWidth + x : x, face.ActualHeight * fy), list);
+        }
+        FrameworkElement Part(PageRow row, string name)
+        {
+            Face(row);
+            return CollectionSelectionFrame.Descendants(Face(row)).OfType<FrameworkElement>().First(e => e.Name == name);
+        }
+        T Template<T>(string name) where T : class => (T)list.Template.FindName(name, list);
+        int Tabs() => main.EditorWorkspace.Window is { } editor ? ((TabControl)editor.FindName("EditorTabs")).Items.Count : 0;
+        string FrontTab() => main.EditorWorkspace.Window is { } editor && ((TabControl)editor.FindName("EditorTabs")).SelectedItem is TabItem { ToolTip: string tip } ? tip : "";
+        bool Visible(FrameworkElement element) => element.Visibility == Visibility.Visible && element.IsVisible;
+        Button? HoverFace() => new[] { Template<Button>("FaceA"), Template<Button>("FaceB") }.FirstOrDefault(f => f.Visibility == Visibility.Visible);
+        void KeepEditorAside() { if (main.EditorWorkspace.Window is { } editor && editor.Left < 400) { editor.Left = 700; editor.Top = 60; editor.Width = 900; editor.Height = 650; } Pump(200); }
+
+        try
+        {
+            Console.WriteLine("Rows:");
+            Check(Shape() == "#Biology | Cell biology+ | Genetics+ | #Exam prep | Exam plan+ | #Ungrouped | Ideas | Journal+ | Reading list",
+                "the tree lists sections in order, pages by title, folded counts (" + Shape() + ")");
+            Shot("rest");
+
+            Console.WriteLine("Hover:");
+            input.Move(list, At(Row("Cell biology")), steps: 4); Pump(400);
+            var face = HoverFace();
+            var faceTop = face is null ? double.NaN : Canvas.GetTop(face);
+            var rowTop = Face(Row("Cell biology")).TranslatePoint(new Point(), Template<Canvas>("Under")).Y;
+            Check(face is not null && Math.Abs(faceTop - rowTop) < 1, $"a hovered row shows the sidebar's face over it (face top {faceTop:0.#}, row top {rowTop:0.#})");
+            var icon = Part(Row("Cell biology"), "Icon");
+            Check(icon.Opacity < .1, $"its icon gives way to the fold chevron (icon opacity {icon.Opacity:0.##})");
+            Shot("hover");
+            input.Move(list, At(Row("Genetics")), steps: 3); Pump(400);
+            Check(icon.Opacity > .6, $"leaving, the icon comes back ({icon.Opacity:0.##})");
+
+            Console.WriteLine("Fold:");
+            input.Move(list, At(Row("Cell biology"), 24), steps: 3); Pump(250);
+            input.Click(list, At(Row("Cell biology"), 24), 500);
+            Check(Row("Cell biology").Expanded && model.Rows.Any(r => r.Title == "Organelles"), "the chevron unfolds a page (" + Shape() + ")");
+            Check(Tabs() == 0, "the chevron does not open the page");
+            input.Move(list, At(Row("Membranes"), 16 + 24), steps: 3); Pump(250);
+            input.Click(list, At(Row("Membranes"), 16 + 24), 500);
+            Check(model.Rows.Any(r => r.Kind == PageRowKind.Empty && r.Id == membranes.Id), "an unfolded page without subpages says so (" + Shape() + ")");
+            input.Move(list, new Point(140, list.ActualHeight - 20), steps: 3); Pump(400);
+            Shot("unfolded");
+            input.Click(list, At(Row("Membranes"), 16 + 24), 400);
+            Check(!model.Rows.Any(r => r.Kind == PageRowKind.Empty), "folded again, the line goes");
+
+            Console.WriteLine("Open:");
+            Guid? opened = null; tree.PageOpened += id => opened = id;
+            input.Click(list, At(Row("Genetics")), 1500); KeepEditorAside();
+            Check(Tabs() == 1 && FrontTab() == "Genetics" && opened == genetics.Id, $"a click opens the page in its tab (tabs {Tabs()}, front '{FrontTab()}')");
+            Check(Row("Genetics").IsCurrent, "its row shows it is open");
+            Shot("open");
+            input.Modifiers = ModifierKeys.Control;
+            input.Click(list, At(Row("Exam plan")), 1200);
+            input.Modifiers = ModifierKeys.None;
+            Check(Tabs() == 2 && FrontTab() == "Genetics", $"Ctrl+click opens a tab behind (tabs {Tabs()}, front '{FrontTab()}')");
+            input.MiddleClick(list, At(Row("Ideas")), 1200);
+            Check(Tabs() == 3 && FrontTab() == "Genetics", $"a middle click opens a tab behind (tabs {Tabs()}, front '{FrontTab()}')");
+            Check(Row("Genetics").IsCurrent && !Row("Ideas").IsCurrent, "the open page stays the one in front");
+
+            Console.WriteLine("Choose:");
+            input.Modifiers = ModifierKeys.Shift;
+            input.Click(list, At(Row("Ideas")), 500);
+            input.Modifiers = ModifierKeys.None;
+            var chosen = model.Selected.Select(id => vm.FindNoteById(id)!.Document.Title).Order().ToList();
+            Check(model.IsSelecting && chosen.SequenceEqual(["Exam plan", "Genetics", "Ideas"]), "Shift+click chooses the range from the open page (" + string.Join(", ", chosen) + ")");
+            Check(PageTreeView.GetIsChoosing(list), "rows show their checkboxes");
+            Shot("choosing");
+            input.Click(list, At(Row("Exam plan")), 400);
+            Check(!model.Selected.Contains(plan.Id), "while choosing a click toggles a page");
+            input.Key(list, Key.Escape, 300);
+            Check(!model.IsSelecting && model.Selected.Count == 0, "Escape stops choosing");
+
+            Console.WriteLine("Keys:");
+            input.Key(list, Key.Home, 300);
+            var rim = Template<Border>("KeyRim");
+            Check(Visible(rim), "keys show their rim");
+            input.Key(list, Key.Down, 250);
+            Check(Math.Abs(Canvas.GetTop(rim) - Face(Row("Cell biology")).TranslatePoint(new Point(), Template<Canvas>("Over")).Y) < 1, "Down moves it a row");
+            input.Key(list, Key.Left, 400);
+            Check(!Row("Cell biology").Expanded, "Left folds");
+            input.Key(list, Key.Right, 400);
+            Check(Row("Cell biology").Expanded, "Right unfolds");
+            input.Key(list, Key.Right, 400);
+            Check(Math.Abs(Canvas.GetTop(rim) - Face(Row("Membranes")).TranslatePoint(new Point(), Template<Canvas>("Over")).Y) < 1, "Right again steps into the first subpage");
+            input.Key(list, Key.Down, 250);
+            Check(Math.Abs(Canvas.GetTop(rim) - Face(Row("Organelles")).TranslatePoint(new Point(), Template<Canvas>("Over")).Y) < 1, "Down goes on to the next");
+            Shot("keys");
+            input.Key(list, Key.Enter, 1500); KeepEditorAside();
+            Check(FrontTab() == "Organelles" && Row("Organelles").IsCurrent, $"Enter opens it (front '{FrontTab()}')");
+
+            Console.WriteLine("Rename:");
+            Keyboard.Focus(list); input.Key(list, Key.F2, 400);
+            var box = Template<Canvas>("Over").Children.OfType<Border>().Select(b => b.Child).OfType<TextBox>().FirstOrDefault();
+            Check(box is { IsKeyboardFocusWithin: true } && box.SelectionLength == "Organelles".Length, "F2 puts a field over the title, all chosen");
+            if (box is not null)
+            {
+                input.Type(box, "Organelles of the cell", 30); Shot("rename");
+                input.Key(box, Key.Enter, 500);
+            }
+            Check(vm.FindNoteById(organelles.Id)!.Document.Title == "Organelles of the cell" && model.Rows.Any(r => r.Title == "Organelles of the cell"), "Enter renames the page");
+            input.Key(list, Key.F2, 400);
+            box = Template<Canvas>("Over").Children.OfType<Border>().Select(b => b.Child).OfType<TextBox>().FirstOrDefault();
+            if (box is not null) { input.Type(box, "Nope", 30); input.Key(box, Key.Escape, 400); }
+            Check(vm.FindNoteById(organelles.Id)!.Document.Title == "Organelles of the cell", "Escape leaves the title as it was");
+
+            Console.WriteLine("Drops:");
+            var cbefore = Shape();
+            input.Drag(list, At(Row("Ideas")), At(Row("Genetics"), 140, .5), steps: 14, settle: 30, beforeRelease: () =>
+            {
+                Pump(250);
+                var tint = HoverFace();
+                Check(tint is not null && Math.Abs(Canvas.GetTop(tint) - Face(Row("Genetics")).TranslatePoint(new Point(), Template<Canvas>("Under")).Y) < 1 && !Visible(Template<Border>("DropLine")),
+                    "over a page's middle: its row tints, no line");
+                Shot("drop-into");
+            });
+            Pump(500);
+            Check(vm.FindNoteById(ideas.Id)!.Document.ParentNoteId == genetics.Id, "dropped there it becomes a subpage (" + Shape() + ")");
+            Check(Row("Genetics").Expanded, "and its new parent unfolds");
+
+            input.Drag(list, At(Row("Reading list")), At(Row("Exam plan"), 140, .12), steps: 14, settle: 30, beforeRelease: () =>
+            {
+                Pump(250);
+                var line = Template<Border>("DropLine");
+                var top = Face(Row("Exam plan")).TranslatePoint(new Point(), Template<Canvas>("Over")).Y;
+                Check(Visible(line) && Canvas.GetTop(line) < top && Canvas.GetTop(line) > top - 10, $"over its top third: a line in the gap above (line {Canvas.GetTop(line):0.#}, row {top:0.#})");
+                Shot("drop-line");
+            });
+            Pump(500);
+            var readingDoc = vm.FindNoteById(reading.Id)!.Document;
+            var examRoots = model.Rows.SkipWhile(r => r.Title != "Exam prep").Skip(1).TakeWhile(r => !r.IsHeader).Where(r => r.Depth == 0).Select(r => r.Title).ToList();
+            Check(readingDoc.GroupId == exams && readingDoc.ParentNoteId is null && examRoots.Take(2).SequenceEqual(["Reading list", "Exam plan"]),
+                "dropped there it goes before that page, in its group (" + string.Join(", ", examRoots) + ")");
+            Check(vm.SelectedSortOptionKey == "manual", $"a reorder sets the order to manual ({vm.SelectedSortOptionKey})");
+            Keyboard.Focus(list);
+            input.Modifiers = ModifierKeys.Control; input.Key(list, Key.Z, 600); input.Modifiers = ModifierKeys.None;
+            readingDoc = vm.FindNoteById(reading.Id)!.Document;
+            Check(readingDoc.GroupId is null && vm.SelectedSortOptionKey == "title-asc", $"Ctrl+Z puts it back, sort and all (group {readingDoc.GroupId}, sort {vm.SelectedSortOptionKey})");
+
+            // To Favorites: carried to the top, the section shows itself to take it (not before:
+            // the rows under the pointer stay where they are).
+            input.Move(list, At(Row("Journal")), steps: 2); input.Down(); input.Move(list, At(Row("Journal"), 140, .9), steps: 3, settle: 60); Pump(300);
+            Check(model.Rows.FirstOrDefault()?.Kind == PageRowKind.Group, "carrying a page does not move the rows under it");
+            input.Move(list, new Point(140, 10), steps: 12, settle: 30); Pump(300);
+            Check(model.Rows.FirstOrDefault()?.Kind == PageRowKind.FavoritesHeader, "carried to the top, Favorites shows itself to take it");
+            input.Move(list, At(Row("Favorites", PageRowKind.FavoritesHeader)), steps: 10, settle: 30); Pump(250);
+            Check(Visible(Template<Border>("DropLine")), "over Favorites: a line under it");
+            Shot("drop-favorite");
+            input.Up(); Pump(600);
+            Check(vm.FindNoteById(journal.Id)!.Document.IsPinned && model.Rows.Any(r => r.Kind == PageRowKind.Favorite && r.Title == "Journal"), "dropped there it is a favourite (" + Shape() + ")");
+            Check(model.Rows.Any(r => r.Kind == PageRowKind.Page && r.Title == "Journal"), "and stays in its place in the tree");
+            input.Drag(list, At(Row("Journal", PageRowKind.Favorite)), At(Row("Genetics"), 140, .5), steps: 14, settle: 30);
+            Pump(600);
+            Check(!vm.FindNoteById(journal.Id)!.Document.IsPinned && vm.FindNoteById(journal.Id)!.Document.ParentNoteId is null, "a favourite carried out is no longer one, and does not move");
+            Check(model.Rows.All(r => r.Kind is not (PageRowKind.FavoritesHeader or PageRowKind.Favorite)), "Favorites, empty, goes (" + Shape() + ")");
+
+            // Held over a folded page, it unfolds; Escape puts everything back.
+            input.Move(list, At(Row("Membranes")), steps: 2); input.Down(); input.Move(list, At(Row("Membranes"), 140, .9), steps: 3, settle: 40);
+            input.Move(list, At(Row("Exam plan"), 140, .5), steps: 12, settle: 30); Pump(900);
+            Check(Row("Exam plan").Expanded, "held over a folded page, it unfolds");
+            Shot("auto-unfold");
+            input.Key(list, Key.Escape, 300); input.Up(); Pump(400);
+            Check(vm.FindNoteById(membranes.Id)!.Document.ParentNoteId == cell.Id && model.Rows.All(r => r.Kind != PageRowKind.FavoritesHeader), "Escape cancels the carry");
+            input.Drag(list, At(Row("Cell biology")), At(Row("Membranes"), 140, .5), steps: 14, settle: 30); Pump(400);
+            Check(vm.FindNoteById(cell.Id)!.Document.ParentNoteId is null, "a page cannot go into its own subpage");
+
+            Console.WriteLine("Menu:");
+            input.RightClick(list, At(Row("Genetics")), 500);
+            var menu = PresentationSource.CurrentSources.OfType<HwndSource>().Select(s => s.RootVisual).Where(v => v is not null)
+                .SelectMany(v => CollectionSelectionFrame.Descendants(v!)).OfType<ContextMenu>().FirstOrDefault(m => m.IsOpen);
+            Check(menu is not null && menu.Items.OfType<MenuItem>().Select(i => i.Header as string).SequenceEqual(
+                ["Open in new tab", "New subpage", "Add to favorites", "Icon…", "Rename", "Move to…", "Duplicate", "Export with subpages…", "Select items", "Delete"]),
+                "a right click opens the page's menu (" + string.Join(", ", menu?.Items.OfType<MenuItem>().Select(i => i.Header) ?? []) + ")");
+            Shot("menu");
+            if (menu?.Items.OfType<MenuItem>().FirstOrDefault(i => i.Header as string == "Icon…") is { } iconItem)
+            {
+                input.Move(iconItem, new Point(30, 10)); Pump(120); input.Click(iconItem, new Point(30, 10), 600);
+            }
+            var star = PresentationSource.CurrentSources.OfType<HwndSource>().Select(s => s.RootVisual).Where(v => v is not null)
+                .SelectMany(v => CollectionSelectionFrame.Descendants(v!)).OfType<Button>().FirstOrDefault(b => b.ToolTip as string == "Star" && b.IsVisible);
+            Check(star is not null, "Icon… opens a card of icons");
+            if (star is not null) { Shot("icons"); input.Move(star, new Point(16, 16)); Pump(120); input.Click(star, new Point(16, 16), 500); }
+            Check(vm.FindNoteById(genetics.Id)!.Document.Icon == "Star" && Row("Genetics").Icon == "Star", "choosing one gives the page that icon");
+
+            Console.WriteLine("Search:");
+            tree.Search("mito"); Pump(300);
+            Check(Shape() == "#Biology | Cell biology | .Organelles of the cell | ..Mitochondria", "search lists matches with their ancestors (" + Shape() + ")");
+            Shot("search");
+            tree.Search(""); Pump(300);
+            Check(model.Rows.Any(r => r.Title == "Reading list") && Row("Cell biology").Expanded, "clearing it brings the tree back (" + Shape() + ")");
+            input.Move(list, new Point(140, list.ActualHeight - 10), steps: 2); Pump(300);
+            Shot("end");
+        }
+        finally
+        {
+            Console.WriteLine(failures.Count == 0 ? "All scenarios pass." : $"{failures.Count} failed:\n  " + string.Join("\n  ", failures));
+            host.Close();
+        }
+        if (failures.Count > 0) throw new Exception($"{failures.Count} page tree scenarios failed.");
+    }
+}

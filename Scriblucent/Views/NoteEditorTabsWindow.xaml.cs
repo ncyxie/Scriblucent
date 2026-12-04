@@ -85,10 +85,12 @@ public partial class EditorWorkspaceWindow : Window
         return true;
     }
 
-    public void OpenOrFocusNote(NoteCardViewModel note, object? sharedDataContext, bool animateContent = true)
+    /// <summary>Opens a note in its tab (or brings its tab forward). <paramref name="background"/>:
+    /// a new tab waits behind the one in front, as a browser's Ctrl+click.</summary>
+    public void OpenOrFocusNote(NoteCardViewModel note, object? sharedDataContext, bool animateContent = true, bool background = false)
     {
         var key = new EditorDocumentKey(EditorDocumentKind.Note, note.Document.Id);
-        if (FocusDocument(key)) return;
+        if (background ? _tabsByDocumentId.ContainsKey(key) : FocusDocument(key)) return;
         var editor = new NoteEditorWindow { DataContext = sharedDataContext };
         editor.EnableTabMode();
         var working = EditorHosting.Clone(note.Document);
@@ -106,10 +108,10 @@ public partial class EditorWorkspaceWindow : Window
                 return true;
             }
         };
-        AddSession(session, animateContent);
+        AddSession(session, animateContent, background);
     }
 
-    internal void AddSession(EditorSession session, bool animate = true)
+    internal void AddSession(EditorSession session, bool animate = true, bool background = false)
     {
         var icon = new AppIcon { Kind = session.Icon, Style = (Style)FindResource("EditorTabIconStyle") };
         var title = new TextBlock { Style = (Style)FindResource("EditorTabTitleStyle") };
@@ -140,9 +142,10 @@ public partial class EditorWorkspaceWindow : Window
         void Insert()
         {
             _reorderingTabs = true;
-            try { EditorTabs.Items.Add(tab); EditorTabs.SelectedItem = tab; }
+            var behind = background && _activeSession is not null;
+            try { EditorTabs.Items.Add(tab); if (!behind) EditorTabs.SelectedItem = tab; }
             finally { _reorderingTabs = false; }
-            ShowHostedContent(state, animate && IsLoaded);
+            if (!behind) ShowHostedContent(state, animate && IsLoaded);
         }
         if (IsLoaded) Insert();
         else { RoutedEventHandler? loaded = null; loaded = (_, _) => { Loaded -= loaded; Insert(); }; Loaded += loaded; }

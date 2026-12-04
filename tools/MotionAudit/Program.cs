@@ -81,6 +81,7 @@ internal static partial class Program
                     else if (args.Contains("--page-navigator")) ProbePageNavigator();
                     else if (args.Contains("--input-fidelity")) ProbeInputFidelity();
                     else if (args.Contains("--page-tree-perf")) ProbePageTreePerf();
+                    else if (args.Contains("--page-tree-scenarios")) ProbePageTreeScenarios();
                     else if (args.Contains("--dashboard-toolbar")) ProbeDashboardToolbar(args.Contains("--dark") ? "Dark" : "Light");
                     else if (args.Contains("--ordering-settings")) ProbeSettingsOrderingOnly(args.Contains("--dark") ? "Dark" : "Light");
                     else if (args.Contains("--manual-order")) ProbeManualOrder(args.FirstOrDefault(a => a.StartsWith("--case="))?["--case=".Length..], args.Contains("--editors-only"));
