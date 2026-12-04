@@ -114,6 +114,29 @@ public class PageTreeModelTests
         Assert.All(events, e => Assert.Equal(NotifyCollectionChangedAction.Remove, e.Action));
     }
 
+    [Fact] public void Within_the_drawn_rows_a_change_is_told_as_rows_replaced_in_place()
+    {
+        var (library, tree, _) = Build();
+        tree.Attach();
+        tree.Drawn = () => (0, 3);
+        var events = new List<NotifyCollectionChangedEventArgs>();
+        tree.Rows.CollectionChanged += (_, e) => events.Add(e);
+        foreach (var expanded in new[] { true, false })
+        {
+            events.Clear();
+            var before = tree.Rows.Count;
+            tree.SetExpanded(Row(tree, "Cells"), expanded);
+            var plain = new PageTreeModel(library); plain.Attach();
+            Assert.Equal(Shape(plain), Shape(tree));
+            Assert.Equal(tree.Rows.Count, tree.Rows.Distinct().Count());
+            Assert.Contains(events, e => e.Action == NotifyCollectionChangedAction.Replace);
+            // Rows leave and arrive only past the drawn ones and the list's reserve of 8.
+            var past = Math.Min(3 + 8, Math.Min(before, tree.Rows.Count));
+            Assert.All(events.Where(e => e.Action != NotifyCollectionChangedAction.Replace),
+                e => Assert.True(Math.Max(e.NewStartingIndex, e.OldStartingIndex) >= past, $"{e.Action} at {Math.Max(e.NewStartingIndex, e.OldStartingIndex)}"));
+        }
+    }
+
     [Fact] public void A_row_tells_only_of_what_changed_on_it()
     {
         var (library, tree, page) = Build();

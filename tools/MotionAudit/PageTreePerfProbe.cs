@@ -262,17 +262,29 @@ internal static partial class Program
             var finds = new[] { "b", "bi", "bio", "biol", "biolo" }.Select(q => Time("move search", () => PageMoveDestinations.Search(allPlaces, q))).ToList();
             Report("move dialog: search keystroke", finds, cpuBudget: 16);
 
-            // The pointer travelling down the rows, a move each frame.
+            // The pointer travelling down the rows, a move each frame. The tree's own work is what
+            // runs as the move passes through the window to the list (its handlers, and any
+            // ancestor's), timed apart from the frames that draw the hover face's motion after it
+            // (the sidebar button's, ported: design, as the panel's easing open is).
             list = List();
-            var moves = new List<Timing>();
-            input.Move(list, new Point(120, 8));
+            var moves = new List<Timing>(); var handled = new List<double>();
+            var routed = new Stopwatch(); var routing = false;
+            MouseEventHandler enter = (_, _) => { routing = true; routed.Restart(); };
+            MouseEventHandler leave = (_, _) => { if (routing) { routing = false; handled.Add(routed.Elapsed.TotalMilliseconds); } };
+            window.AddHandler(UIElement.PreviewMouseMoveEvent, enter, true);
+            list.AddHandler(UIElement.PreviewMouseMoveEvent, leave, true);
+            input.Move(list, new Point(120, 8)); handled.Clear();
             for (var y = 12.0; y < Math.Min(list.ActualHeight - 8, 520); y += 9)
             {
                 var at = y;
                 moves.Add(Time("move", () => input.Move(list, new Point(120, at), 1, 0), 0));
                 Pump(16);
             }
-            Report("pointer move over rows", moves, cpuBudget: 1);
+            window.RemoveHandler(UIElement.PreviewMouseMoveEvent, enter);
+            list.RemoveHandler(UIElement.PreviewMouseMoveEvent, leave);
+            Report("pointer move over rows, with its frames", moves);
+            mark(FormattableString.Invariant($"{size,6} {"pointer move over rows, tree's work",-34} median={Median(handled),7:F2}ms max={(handled.Count > 0 ? handled.Max() : 0),7:F2}ms ({handled.Count} moves)"));
+            budget("pointer move over rows, tree's work", Median(handled), 1);
 
             // The wheel: frames while scrolling.
             var intervals = new List<double>(); var last = Stopwatch.GetTimestamp();

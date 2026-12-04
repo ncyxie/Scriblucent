@@ -20,7 +20,7 @@ namespace Scriblucent.Controls.PageTree;
 public partial class PageTreeView : UserControl
 {
     /// <summary>Set on the list while several pages are being chosen: rows show their checkboxes.</summary>
-    public static readonly DependencyProperty IsChoosingProperty = DependencyProperty.RegisterAttached("IsChoosing", typeof(bool), typeof(PageTreeView), new PropertyMetadata(false));
+    public static readonly DependencyProperty IsChoosingProperty = DependencyProperty.RegisterAttached("IsChoosing", typeof(bool), typeof(PageTreeView), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.Inherits));
     public static bool GetIsChoosing(DependencyObject target) => (bool)target.GetValue(IsChoosingProperty);
     public static void SetIsChoosing(DependencyObject target, bool value) => target.SetValue(IsChoosingProperty, value);
 
@@ -43,6 +43,7 @@ public partial class PageTreeView : UserControl
     public PageTreeView()
     {
         InitializeComponent();
+        List.ItemTemplate = PageRowFace.Template;
         DataContextChanged += (_, _) => Bind();
         IsVisibleChanged += (_, _) => FollowVisibility();
         List.Loaded += (_, _) => FindParts();
@@ -71,6 +72,7 @@ public partial class PageTreeView : UserControl
         _model = _vm is null ? null : new PageTreeModel(_vm);
         if (_model is null) return;
         _model.Invalidated += QueueRefresh; _model.SelectionChanged += ChoosingChanged;
+        _model.Drawn = DrawnRows;
         foreach (var (id, title) in _liveTitles) _model.SetLiveTitle(id, title);
         List.ItemsSource = _model.Rows;
         FollowVisibility();
@@ -197,6 +199,21 @@ public partial class PageTreeView : UserControl
         if (_panel is not null && _panel.IsLoaded) return _panel;
         if (_items is null || VisualTreeHelper.GetChildrenCount(_items) == 0) return null;
         return _panel = VisualTreeHelper.GetChild(_items, 0) as VirtualizingStackPanel;
+    }
+
+    /// <summary>The rows the list has drawn, as (first, end): the model keeps their containers
+    /// through a change (a container dropped and another built costs far more than one reused).</summary>
+    private (int First, int End) DrawnRows()
+    {
+        if (Panel() is not { Children.Count: > 0 } panel) return (0, 0);
+        int first = int.MaxValue, end = 0;
+        foreach (UIElement child in panel.Children)
+        {
+            var index = List.ItemContainerGenerator.IndexFromContainer(child);
+            if (index < 0) continue;
+            first = Math.Min(first, index); end = Math.Max(end, index + 1);
+        }
+        return first == int.MaxValue ? (0, 0) : (first, end);
     }
 
     private ListBoxItem? Container(PageRow row) => List.ItemContainerGenerator.ContainerFromItem(row) as ListBoxItem;
@@ -472,26 +489,7 @@ public partial class PageTreeView : UserControl
     private void ShowError(Exception error) => ModernDialog.ShowError(Window.GetWindow(this), Localization.LocalizationService.GetString("Error"), error.Message);
 }
 
-/// <summary>Sections, pages and the empty line each with their own row.</summary>
-public sealed class PageRowTemplateSelector : DataTemplateSelector
-{
-    public DataTemplate? Page { get; set; }
-    public DataTemplate? Header { get; set; }
-    public DataTemplate? Empty { get; set; }
-    public override DataTemplate? SelectTemplate(object item, DependencyObject container) => item is PageRow row
-        ? row.IsHeader ? Header : row.Kind == PageRowKind.Empty ? Empty : Page : null;
-}
 
-/// <summary>A row's depth as its indent (16 a level, up to 12); "Label": where its label starts.</summary>
-public sealed class PageIndentConverter : IValueConverter
-{
-    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
-    {
-        var indent = Math.Min(value is int depth ? depth : 0, 12) * 16;
-        return parameter as string == "Label" ? new Thickness(indent + 48, 0, 14, 0) : new Thickness(indent, 0, 14, 0);
-    }
-    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
-}
 
 /// <summary>A page's own icon (an <see cref="AppIconKind"/> name), or the page default.</summary>
 public sealed class PageIconConverter : IValueConverter

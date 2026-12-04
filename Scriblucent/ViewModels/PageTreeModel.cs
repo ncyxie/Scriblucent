@@ -372,11 +372,37 @@ internal sealed class PageTreeModel
     /// <summary>Rows changed beyond which the list is told of one replacement.</summary>
     internal const int LargeChange = 96;
 
+    /// <summary>The rows the list has drawn, as (first, end): set by the view. A list drops the
+    /// drawn row of each row taken out and builds one for each row put in, so within these the
+    /// change is told as rows replaced in place (each drawn row kept, shown another row); rows
+    /// leave and arrive only past them.</summary>
+    internal Func<(int First, int End)>? Drawn { get; set; }
+
+    /// <summary>Most rows told as replaced in place in one change (beyond, as before).</summary>
+    internal const int MostReplaced = 160;
+
     private void Apply()
     {
+        int start = 0;
+        while (start < Rows.Count && start < _next.Count && ReferenceEquals(Rows[start], _next[start])) start++;
+        if (Drawn?.Invoke() is var (first, end) && end > first && start < end)
+        {
+            // Through the drawn rows (and a few past, the list's own reserve), row for row.
+            var through = Math.Min(Math.Min(end + 8, Rows.Count), _next.Count);
+            if (through - start <= MostReplaced && start >= first - MostReplaced)
+            {
+                for (; start < through; start++)
+                    if (!ReferenceEquals(Rows[start], _next[start])) Rows[start] = _next[start];
+                while (start < Rows.Count && start < _next.Count && ReferenceEquals(Rows[start], _next[start])) start++;
+            }
+        }
+        ApplyFrom(start);
+    }
+
+    private void ApplyFrom(int start)
+    {
         // Same rows at both ends stay; only the middle is replaced, row by row (never a reset).
-        int start = 0, oldEnd = Rows.Count, newEnd = _next.Count;
-        while (start < oldEnd && start < newEnd && ReferenceEquals(Rows[start], _next[start])) start++;
+        int oldEnd = Rows.Count, newEnd = _next.Count;
         while (oldEnd > start && newEnd > start && ReferenceEquals(Rows[oldEnd - 1], _next[newEnd - 1])) { oldEnd--; newEnd--; }
         // A row moved within the middle (search narrowing, a reorder) is taken out and put back.
         // A change too large for that (a search reaching thousands of pages, a wide branch

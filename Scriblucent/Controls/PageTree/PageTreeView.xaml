@@ -14,11 +14,6 @@
          chevron, its actions) is shared: two of each, laid over the row hovered and the row just
          left, so moving the pointer costs the same with ten pages or twenty thousand. -->
     <UserControl.Resources>
-        <converters:GroupAccentConverter x:Key="GroupAccentConverter"/>
-        <local:PageIndentConverter x:Key="Indent"/>
-        <local:PageIconConverter x:Key="IconKind"/>
-        <local:GroupColorConverter x:Key="GroupColor"/>
-
         <!-- A small action over a row: the fold chevron, more, add. -->
         <Style x:Key="PageMiniButtonStyle" TargetType="Button">
             <Setter Property="OverridesDefaultStyle" Value="True"/>
@@ -93,110 +88,14 @@
             </controls:CollectionSelectionToggle>
         </DataTemplate>
 
-        <!-- A page (or its Favorites shortcut): its icon, title and folded count. -->
-        <DataTemplate x:Key="PageRowTemplate">
-            <Grid x:Name="Row" Height="32" Background="Transparent">
-                <!-- The open page's plate at rest: the row's own, so it scrolls with the row. -->
-                <controls:SidebarSelectionSurface x:Name="RestPlate" Visibility="Collapsed" IsHitTestVisible="False"
-                                                  PaintedWidth="{Binding ActualWidth, RelativeSource={RelativeSource Self}}"
-                                                  Fill="{DynamicResource ControlHoverSurfaceWash}" Edge="{DynamicResource ControlHoverSurfaceEdge}"/>
-                <Grid x:Name="Content" Margin="{Binding Depth, Converter={StaticResource Indent}}" RenderTransformOrigin=".5,.5">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="48"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <icons:AppIcon x:Name="Icon" Kind="{Binding Icon, Converter={StaticResource IconKind}}" Style="{DynamicResource SidebarNavIconStyle}"
-                                   Foreground="{DynamicResource TextColor}"/>
-                    <ContentPresenter x:Name="Check" Content="{Binding}" Visibility="Collapsed"/>
-                    <TextBlock x:Name="Title" Grid.Column="1" Text="{Binding Title}" Style="{DynamicResource SidebarLabelTextStyle}"/>
-                    <TextBlock x:Name="Count" Grid.Column="2" Text="{Binding FoldedCount}" FontSize="{DynamicResource Type.Caption}"
-                               VerticalAlignment="Center" Margin="6,0,5,0" Foreground="{DynamicResource TextColorSecondary}"/>
-                </Grid>
-            </Grid>
-            <DataTemplate.Triggers>
-                <DataTrigger Binding="{Binding IsCurrent}" Value="True">
-                    <Setter TargetName="RestPlate" Property="Visibility" Value="Visible"/>
-                    <Setter TargetName="Title" Property="FontWeight" Value="SemiBold"/>
-                    <Setter TargetName="Icon" Property="Opacity" Value="1"/>
-                </DataTrigger>
-                <!-- Choosing: the checkbox stands where the icon was. -->
-                <DataTrigger Binding="{Binding (local:PageTreeView.IsChoosing), RelativeSource={RelativeSource AncestorType=ListBox}}" Value="True">
-                    <Setter TargetName="Icon" Property="Visibility" Value="Hidden"/>
-                    <Setter TargetName="Check" Property="Visibility" Value="Visible"/>
-                    <Setter TargetName="Check" Property="ContentTemplate" Value="{StaticResource CheckTemplate}"/>
-                </DataTrigger>
-            </DataTemplate.Triggers>
-        </DataTemplate>
-
-        <!-- A section: Favorites or a group, a quiet label in its colour; its chevron shows while hovered or folded. -->
-        <DataTemplate x:Key="HeaderRowTemplate">
-            <Grid x:Name="Row" Height="32" Background="Transparent">
-                <Grid x:Name="Content" Margin="0,0,14,0" RenderTransformOrigin=".5,.5">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="48"/>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <Border x:Name="GroupDot" Width="8" Height="8" CornerRadius="4">
-                            <Border.Background>
-                                <MultiBinding Converter="{StaticResource GroupAccentConverter}">
-                                    <Binding Path="GroupColor" Converter="{StaticResource GroupColor}"/>
-                                    <Binding Path="Tag" RelativeSource="{RelativeSource AncestorType=UserControl}"/>
-                                </MultiBinding>
-                            </Border.Background>
-                        </Border>
-                        <Border x:Name="PlainDot" Width="8" Height="8" CornerRadius="4" Opacity=".55" Visibility="Collapsed"
-                                Background="{DynamicResource TextColorSecondary}"/>
-                        <icons:AppIcon x:Name="Star" Kind="Star" Width="14" Height="14" Visibility="Collapsed"
-                                       Foreground="{DynamicResource TextColorSecondary}"/>
-                    </Grid>
-                    <TextBlock Grid.Column="1" Text="{Binding Title}" FontWeight="SemiBold" Style="{DynamicResource SidebarLabelTextStyle}"
-                               Foreground="{DynamicResource TextColorSecondary}"/>
-                    <Border x:Name="Chevron" Grid.Column="2" Width="20" Height="20" Margin="4,0,0,0" HorizontalAlignment="Left" Opacity="0">
-                        <icons:AppIcon Kind="ChevronDown" Width="12" Height="12" RenderTransformOrigin=".5,.5" Foreground="{DynamicResource TextColorSecondary}"
-                                       b:SectionChevronMotionBehavior.IsExpanded="{Binding Expanded}"/>
-                    </Border>
-                    <TextBlock x:Name="Count" Grid.Column="3" Text="{Binding FoldedCount}" FontSize="{DynamicResource Type.Caption}"
-                               VerticalAlignment="Center" Margin="0,0,6,0" Foreground="{DynamicResource TextColorSecondary}"/>
-                </Grid>
-            </Grid>
-            <DataTemplate.Triggers>
-                <!-- Folded, a section says so with its chevron. -->
-                <DataTrigger Binding="{Binding Expanded}" Value="False">
-                    <Setter TargetName="Chevron" Property="Opacity" Value="1"/>
-                </DataTrigger>
-                <DataTrigger Binding="{Binding GroupColor}" Value="{x:Null}">
-                    <Setter TargetName="GroupDot" Property="Visibility" Value="Collapsed"/>
-                    <Setter TargetName="PlainDot" Property="Visibility" Value="Visible"/>
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Kind}" Value="FavoritesHeader">
-                    <Setter TargetName="GroupDot" Property="Visibility" Value="Collapsed"/>
-                    <Setter TargetName="PlainDot" Property="Visibility" Value="Collapsed"/>
-                    <Setter TargetName="Star" Property="Visibility" Value="Visible"/>
-                </DataTrigger>
-            </DataTemplate.Triggers>
-        </DataTemplate>
-
-        <!-- Under an unfolded page without subpages: a faint line saying so. -->
-        <DataTemplate x:Key="EmptyRowTemplate">
-            <Grid Height="32" Background="Transparent">
-                <TextBlock Margin="{Binding Depth, Converter={StaticResource Indent}, ConverterParameter=Label}" Text="{Binding Title}"
-                           Style="{DynamicResource SidebarLabelTextStyle}" Foreground="{DynamicResource TextColorSecondary}" Opacity=".75"/>
-            </Grid>
-        </DataTemplate>
-
-        <local:PageRowTemplateSelector x:Key="RowTemplates" Page="{StaticResource PageRowTemplate}"
-                                       Header="{StaticResource HeaderRowTemplate}" Empty="{StaticResource EmptyRowTemplate}"/>
+        <!-- The rows themselves are built in code (PageRowFace): a recycled row only sets what differs. -->
     </UserControl.Resources>
 
     <!-- The list holds keyboard focus but draws none of its own: the rim shows on the row keys reach. -->
-    <ListBox x:Name="List" BorderThickness="0" Background="Transparent" FocusVisualStyle="{x:Null}"
+    <local:PageTreeList x:Name="List" BorderThickness="0" Background="Transparent" FocusVisualStyle="{x:Null}"
              Foreground="{DynamicResource TextColor}" FontFamily="{DynamicResource FontFamily.UI}" FontSize="{x:Static SystemFonts.MessageFontSize}"
              b:CommandLightBehavior.IsScope="True"
-             ItemContainerStyle="{StaticResource RowContainerStyle}" ItemTemplateSelector="{StaticResource RowTemplates}"
+             ItemContainerStyle="{StaticResource RowContainerStyle}"
              ScrollViewer.CanContentScroll="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
              VirtualizingPanel.ScrollUnit="Pixel" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
              VirtualizingPanel.CacheLength="0.5,0.5" VirtualizingPanel.CacheLengthUnit="Page"
@@ -241,5 +140,5 @@
                 </Grid>
             </ControlTemplate>
         </ListBox.Template>
-    </ListBox>
+    </local:PageTreeList>
 </UserControl>

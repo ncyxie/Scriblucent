@@ -162,6 +162,19 @@ internal static partial class Program
             input.MiddleClick(list, At(Row("Ideas")), 1200);
             Check(Tabs() == 3 && FrontTab() == "Genetics", $"a middle click opens a tab behind (tabs {Tabs()}, front '{FrontTab()}')");
             Check(Row("Genetics").IsCurrent && !Row("Ideas").IsCurrent, "the open page stays the one in front");
+            // Hovered and left, a row's own parts come back as they were: the open page's icon at
+            // full strength, a folded section's chevron still showing.
+            input.Move(list, At(Row("Genetics")), steps: 3); Pump(400);
+            input.Move(list, At(Row("Reading list")), steps: 3); Pump(600);
+            var openIcon = Part(Row("Genetics"), "Icon").Opacity;
+            Check(openIcon > .95, $"hovered and left, the open page's icon is back at full strength ({openIcon:0.##})");
+            input.Click(list, At(Row("Exam prep", PageRowKind.Group)), 500);
+            input.Move(list, At(Row("Exam prep", PageRowKind.Group)), steps: 3); Pump(400);
+            input.Move(list, At(Row("Reading list")), steps: 3); Pump(600);
+            var folded = Part(Row("Exam prep", PageRowKind.Group), "Chevron").Opacity;
+            Check(!Row("Exam prep", PageRowKind.Group).Expanded && folded > .95, $"hovered and left, a folded section's chevron still shows ({folded:0.##})");
+            input.Click(list, At(Row("Exam prep", PageRowKind.Group)), 500);
+            Check(Row("Exam prep", PageRowKind.Group).Expanded, "a click on the section unfolds it again");
 
             Console.WriteLine("Choose:");
             input.Modifiers = ModifierKeys.Shift;
