@@ -478,7 +478,7 @@ internal static partial class Program
             Shot("peek");
             input.Move(List(), new Point(120, 120), steps: 6); Pump(300);
             Check(Open() && Peeking(), "the pointer on the card keeps it");
-            Check(tree.IsKeyboardFocusWithin, "and the card takes the keyboard once the pointer is on it");
+            Check(tree.IsKeyboardFocusWithin, $"and the card takes the keyboard once the pointer is on it (keyboard on {Keyboard.FocusedElement?.GetType().Name ?? "nothing"})");
             var stage = (FrameworkElement)window.FindName("WorkspaceGrid");
             input.Move(stage, new Point(stage.ActualWidth - 100, stage.ActualHeight / 2)); Pump(100);
             Check(Open(), "leaving, it waits a moment");

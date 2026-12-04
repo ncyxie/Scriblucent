@@ -58,6 +58,41 @@ public partial class PageTreeView : UserControl
         List.SizeChanged += (_, _) => { EndGlide(); PlaceOverlays(); };
     }
 
+    // ---- A title's tooltip ----------------------------------------------------------------------
+
+    /// <summary>A title cut short shows in full, and a page's place along with it; a favorite,
+    /// listed flat, shows its place even when its title fits. Otherwise there is nothing to add,
+    /// and no tooltip opens (nor while carrying pages or renaming one).</summary>
+    internal void TitleTipOpening(TextBlock title, PageRow row, ToolTipEventArgs e)
+    {
+        var cut = IsCut(title);
+        var path = row.IsPage && row.ParentId is not null && _model is not null ? _model.PathOf(row.Id) : "";
+        if (_drag is not null || _renaming is not null || (!cut && !(row.Kind == PageRowKind.Favorite && path.Length > 0)))
+        {
+            e.Handled = true;
+            return;
+        }
+        var tip = new StackPanel { MaxWidth = 360 };
+        tip.Children.Add(new TextBlock { Text = title.Text, TextWrapping = TextWrapping.Wrap });
+        if (path.Length > 0)
+        {
+            var place = new TextBlock { Text = path, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) };
+            place.SetResourceReference(TextBlock.ForegroundProperty, "TextColorSecondary");
+            tip.Children.Add(place);
+        }
+        title.ToolTip = tip;
+    }
+
+    /// <summary>Whether a title's text is wider than the room it has (its ellipsis shows).</summary>
+    private static bool IsCut(TextBlock title)
+    {
+        if (title.ActualWidth <= 0 || title.Text.Length == 0) return false;
+        var text = new FormattedText(title.Text, CultureInfo.CurrentUICulture, title.FlowDirection,
+            new Typeface(title.FontFamily, title.FontStyle, title.FontWeight, title.FontStretch), title.FontSize, Brushes.Black,
+            null, TextOptions.GetTextFormattingMode(title), VisualTreeHelper.GetDpi(title).PixelsPerDip);
+        return text.WidthIncludingTrailingWhitespace > title.ActualWidth + .5;
+    }
+
     // ---- The library, while shown ------------------------------------------------------------
 
     private void Bind()

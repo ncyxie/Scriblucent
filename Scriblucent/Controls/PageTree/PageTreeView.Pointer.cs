@@ -30,6 +30,8 @@ public partial class PageTreeView
         public bool ShowsTools;
         /// <summary>The row's own parts this slot dimmed (given back when it leaves).</summary>
         public readonly List<FrameworkElement> Dimmed = [];
+        /// <summary>The row's title, kept clear of the actions while they show.</summary>
+        public FrameworkElement? Narrowed;
         public FrameworkElement? Pressed;
     }
 
@@ -113,7 +115,17 @@ public partial class PageTreeView
             if (folds) Fade(slot.Chevron, 1);
             Fade(slot.Actions, 1);
             if (folds && Part<FrameworkElement>(item, "Icon") is { } icon) { slot.Dimmed.Add(icon); Fade(icon, 0); }
-            if (Part<FrameworkElement>(item, "Count") is { } count) { slot.Dimmed.Add(count); Fade(count, 0); }
+            var room = 0.0;
+            if (Part<FrameworkElement>(item, "Count") is { } count) { slot.Dimmed.Add(count); Fade(count, 0); room = count.ActualWidth + count.Margin.Left + count.Margin.Right; }
+            // The actions stand where the count was, and are wider: the title ends before them
+            // (cut short, its ellipsis shows clear of them, not under them).
+            slot.Actions.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            if (Part<FrameworkElement>(item, "Title") is { } title && slot.Actions.DesiredSize.Width > room)
+            {
+                var margin = title.Margin;
+                title.Margin = new Thickness(margin.Left, margin.Top, slot.Actions.DesiredSize.Width - room, margin.Bottom);
+                slot.Narrowed = title;
+            }
         }
         else if (row.IsHeader && Part<FrameworkElement>(item, "Chevron") is { } chevron)
         { slot.Dimmed.Add(chevron); Fade(chevron, 1); }
@@ -145,6 +157,7 @@ public partial class PageTreeView
         slot.Tools.Visibility = Visibility.Collapsed; slot.ShowsTools = false;
         foreach (var part in slot.Dimmed) part.ClearValue(OpacityProperty);
         slot.Dimmed.Clear();
+        slot.Narrowed?.ClearValue(MarginProperty); slot.Narrowed = null;
     }
 
     /// <summary>The opacity an element has of its own (its style and triggers), apart from ours.</summary>

@@ -41,7 +41,7 @@ internal static partial class Program
         var cell = Page("Cell biology", group: biology);
         var organelles = Page("Organelles", cell); Page("Mitochondria", organelles); Page("Ribosomes", organelles);
         var membranes = Page("Membranes", cell);
-        var genetics = Page("Genetics", group: biology); Page("Mendel's laws", genetics);
+        var genetics = Page("Genetics", group: biology); var mendel = Page("Mendel's laws", genetics);
         var plan = Page("Exam plan", group: exams); Page("Week 1", plan); Page("Week 2", plan);
         var reading = Page("Reading list"); var journal = Page("Journal"); Page("November", journal); var ideas = Page("Ideas");
         File.WriteAllText(Path.Combine(store, "notes.json"), JsonSerializer.Serialize(new NotesStoreData
@@ -299,6 +299,48 @@ internal static partial class Program
             Check(star is not null, "Icon… opens a card of icons");
             if (star is not null) { Shot("icons"); input.Move(star, new Point(16, 16)); Pump(120); input.Click(star, new Point(16, 16), 500); }
             Check(vm.FindNoteById(genetics.Id)!.Document.Icon == "Star" && Row("Genetics").Icon == "Star", "choosing one gives the page that icon");
+
+            Console.WriteLine("Tooltips:");
+            ToolTip? OpenTip() => PresentationSource.CurrentSources.OfType<HwndSource>().Select(s => s.RootVisual).Where(v => v is not null)
+                .SelectMany(v => CollectionSelectionFrame.Descendants(v!)).OfType<ToolTip>().FirstOrDefault(t => t.IsOpen);
+            string TipText(ToolTip? tip) => tip is null ? "none" : string.Join(" | ", CollectionSelectionFrame.Descendants(tip).OfType<TextBlock>().Select(b => b.Text));
+            string Rest(PageRow row, string? shot = null)
+            {
+                input.Move(list, At(row), steps: 3); Pump(1500);
+                var tip = OpenTip();
+                if (shot is not null && tip is not null && PresentationSource.FromVisual(tip) is HwndSource tipSource)
+                {
+                    // The tooltip is a window of its own: the picture takes it with the tree.
+                    NoteMotionNative.GetWindowRect(new WindowInteropHelper(host).Handle, out var h);
+                    NoteMotionNative.GetWindowRect(tipSource.Handle, out var t);
+                    var left = Math.Min(h.Left, t.Left); var top = Math.Min(h.Top, t.Top);
+                    NoteMotionNative.Capture(new Rect(left, top, Math.Max(h.Right, t.Right) - left, Math.Max(h.Bottom, t.Bottom) - top),
+                        Path.Combine(_output, $"tree-{++shots:D2}-{shot}-{theme.ToLowerInvariant()}.png"));
+                }
+                var text = TipText(tip);
+                input.Move(list, new Point(140, list.ActualHeight - 10), steps: 2); Pump(400);
+                return text;
+            }
+            const string longTitle = "Organelles of the cell, and how each of them keeps it alive";
+            vm.RenamePage(organelles.Id, longTitle); Pump(400);
+            input.Move(list, At(Row(longTitle)), steps: 3); Pump(400);
+            var longLabel = Part(Row(longTitle), "Title");
+            var titleEnd = longLabel.TranslatePoint(new Point(longLabel.ActualWidth, 0), list).X;
+            var shownActions = Template<Canvas>("Over").Children.OfType<Grid>().Where(g => g.Visibility == Visibility.Visible)
+                .SelectMany(g => CollectionSelectionFrame.Descendants(g)).OfType<StackPanel>().FirstOrDefault(p => p.Orientation == Orientation.Horizontal);
+            var actionsStart = shownActions?.TranslatePoint(new Point(), list).X ?? double.NaN;
+            Check(titleEnd <= actionsStart + .5, $"hovered, a long title ends before the row's actions (title ends {titleEnd:0.#}, actions start {actionsStart:0.#})");
+            var cutTip = Rest(Row(longTitle), "tooltip");
+            Check(longLabel.Margin.Right == 0, $"left, the title has its room back (right margin {longLabel.Margin.Right:0.#})");
+            Check(cutTip == longTitle + " | Cell biology", $"resting on a title cut short shows it in full, with its place ({cutTip})");
+            var shortTip = Rest(Row("Ideas"));
+            Check(shortTip == "none", $"a title that fits shows no tooltip ({shortTip})");
+            vm.RenamePage(organelles.Id, "Organelles of the cell"); Pump(300);
+            vm.SetFavorite(mendel.Id, true); Pump(400);
+            var favoriteTip = Rest(Row("Mendel's laws", PageRowKind.Favorite));
+            Check(favoriteTip == "Mendel's laws | Genetics", $"a favorite, listed flat, shows its place ({favoriteTip})");
+            vm.SetFavorite(mendel.Id, false); Pump(400);
+            Check(OpenTip() is null && model.Rows.All(r => r.Kind != PageRowKind.Favorite), "the pointer gone, no tooltip stays");
 
             Console.WriteLine("Search:");
             tree.Search("mito"); Pump(300);

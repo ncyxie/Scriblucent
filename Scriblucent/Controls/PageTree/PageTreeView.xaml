@@ -49,7 +49,6 @@
             <Setter Property="Margin" Value="0,5"/>
             <Setter Property="Focusable" Value="False"/>
             <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-            <Setter Property="AutomationProperties.Name" Value="{Binding Title}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
@@ -58,24 +57,15 @@
                                 <RowDefinition Height="Auto"/>
                                 <RowDefinition Height="*"/>
                             </Grid.RowDefinitions>
-                            <!-- Between sections, the sidebar's line between blocks. -->
+                            <!-- Between sections, the sidebar's line between blocks. The row's face
+                                 shows it, sets the row's margin and names it for assistive technology
+                                 (no bindings here: a reused row would subscribe to its row again). -->
                             <Separator x:Name="SectionLine" Style="{DynamicResource SidebarSeparatorStyle}" HorizontalAlignment="Stretch" Visibility="Collapsed"/>
                             <ContentPresenter x:Name="Body" Grid.Row="1"/>
                         </Grid>
-                        <ControlTemplate.Triggers>
-                            <DataTrigger Binding="{Binding SeparatorBefore}" Value="True">
-                                <Setter TargetName="SectionLine" Property="Visibility" Value="Visible"/>
-                            </DataTrigger>
-                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
-            <Style.Triggers>
-                <!-- After a line, a row starts right below it, as the sidebar's rows do. -->
-                <DataTrigger Binding="{Binding SeparatorBefore}" Value="True">
-                    <Setter Property="Margin" Value="0,0,0,5"/>
-                </DataTrigger>
-            </Style.Triggers>
         </Style>
 
         <!-- The checkbox that stands in a page's icon while several pages are chosen (made only then). -->

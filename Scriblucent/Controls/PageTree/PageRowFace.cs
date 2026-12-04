@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
@@ -44,6 +45,21 @@ internal sealed class PageRowFace : Grid
         return style;
     }
 
+    /// <summary>A title's tooltip until it opens: the tree then shows the full title, and a
+    /// page's place, only where they are not already in sight (see PageTreeView.TitleTipOpening);
+    /// otherwise none opens.</summary>
+    internal const string TitleTip = "";
+
+    // A tooltip's opening is told to its own element only (it does not rise): the face passes it to
+    // its tree, which knows the page's place.
+    private void TitleTipOpening(object sender, ToolTipEventArgs e)
+    {
+        DependencyObject? at = this;
+        while (at is not null and not PageTreeView) at = VisualTreeHelper.GetParent(at);
+        if (at is PageTreeView tree && _row is { } row) tree.TitleTipOpening((TextBlock)sender, row, e);
+        else e.Handled = true;
+    }
+
     private PageRow? _row;
     private PageParts? _page;
     private HeaderParts? _header;
@@ -68,6 +84,7 @@ internal sealed class PageRowFace : Grid
         var kind = row is null ? Kind.None : row.IsHeader ? Kind.Header : row.Kind == PageRowKind.Empty ? Kind.Empty : Kind.Page;
         Use(kind);
         if (row is null) return;
+        ShowInList(row, null);
         switch (kind)
         {
             case Kind.Page: ShowPage(row, null); break;
@@ -79,12 +96,46 @@ internal sealed class PageRowFace : Grid
     private void RowChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (!ReferenceEquals(sender, _row) || _row is not { } row) return;
+        ShowInList(row, e.PropertyName);
         if (row.IsHeader) ShowHeader(row, e.PropertyName);
         else if (row.Kind == PageRowKind.Empty) ShowEmpty(row);
         else ShowPage(row, e.PropertyName);
     }
 
     private enum Kind { None, Page, Header, Empty }
+
+    // The face follows its row in code; its parts take no data of their own. Each part group holds
+    // none (a value of its own), so a reused row's new data stops at the face instead of passing
+    // through every part (the checkbox is given its row as content).
+    private static readonly object? NoData = null;
+
+    // ---- The row's place in the list ----------------------------------------------------------
+
+    private static readonly Thickness Spaced = new(0, 5, 0, 5), BelowLine = new(0, 0, 0, 5);
+    private ListBoxItem? _item;
+    private FrameworkElement? _line;
+
+    /// <summary>What the row's container shows of it: its name to assistive technology, and,
+    /// starting a section after the first, the sidebar's line above it (the row then starting
+    /// right below the line, as the sidebar's rows do).</summary>
+    private void ShowInList(PageRow row, string? changed)
+    {
+        if (_item is null)
+        {
+            // The face is the content of the container's "Body" presenter.
+            _item = (TemplatedParent as FrameworkElement)?.TemplatedParent as ListBoxItem;
+            _line = _item?.Template?.FindName("SectionLine", _item) as FrameworkElement;
+            if (_item is null) return;
+            changed = null;
+        }
+        if (changed is null or nameof(PageRow.Title)) AutomationProperties.SetName(_item, row.Title);
+        if (changed is null or nameof(PageRow.SeparatorBefore))
+        {
+            var line = row.SeparatorBefore;
+            _item.Margin = line ? BelowLine : Spaced;
+            if (_line is not null) _line.Visibility = line ? Visibility.Visible : Visibility.Collapsed;
+        }
+    }
 
     /// <summary>Only the shown kind's parts are visible and carry their names (the tree and its
     /// probes find a row's parts by name).</summary>
@@ -94,7 +145,7 @@ internal sealed class PageRowFace : Grid
         if (kind == Kind.Header) _header ??= new HeaderParts(this);
         if (kind == Kind.Empty && _empty is null)
         {
-            _empty = new TextBlock { Opacity = .75 };
+            _empty = new TextBlock { Opacity = .75, DataContext = NoData };
             _empty.SetResourceReference(StyleProperty, "SidebarLabelTextStyle");
             _empty.SetResourceReference(TextBlock.ForegroundProperty, "TextColorSecondary");
             Children.Add(_empty);
@@ -147,7 +198,7 @@ internal sealed class PageRowFace : Grid
         public PageParts(PageRowFace face)
         {
             _face = face;
-            Content = new Grid { RenderTransformOrigin = new Point(.5, .5) };
+            Content = new Grid { RenderTransformOrigin = new Point(.5, .5), DataContext = NoData };
             Content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(48) });
             Content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             Content.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -155,7 +206,8 @@ internal sealed class PageRowFace : Grid
             _iconCurrent ??= Shown(typeof(AppIcon), 1, _iconAtRest);
             Icon = new AppIcon { Name = "Icon", Style = _iconAtRest };
             Icon.SetResourceReference(AppIcon.ForegroundProperty, "TextColor");
-            Title = new TextBlock { Name = "Title" };
+            Title = new TextBlock { Name = "Title", ToolTip = TitleTip };
+            Title.ToolTipOpening += face.TitleTipOpening;
             Title.SetResourceReference(StyleProperty, "SidebarLabelTextStyle");
             SetColumn(Title, 1);
             Count = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 5, 0) };
@@ -181,7 +233,7 @@ internal sealed class PageRowFace : Grid
         {
             if (current && _plate is null)
             {
-                _plate = new SidebarSelectionSurface { Name = "RestPlate", IsHitTestVisible = false };
+                _plate = new SidebarSelectionSurface { Name = "RestPlate", IsHitTestVisible = false, DataContext = NoData };
                 _plate.SetResourceReference(SidebarSelectionSurface.FillProperty, "ControlHoverSurfaceWash");
                 _plate.SetResourceReference(SidebarSelectionSurface.EdgeProperty, "ControlHoverSurfaceEdge");
                 _plate.SetBinding(SidebarSelectionSurface.PaintedWidthProperty, new Binding(nameof(ActualWidth)) { RelativeSource = RelativeSource.Self });
@@ -244,7 +296,7 @@ internal sealed class PageRowFace : Grid
         public HeaderParts(PageRowFace face)
         {
             _face = face;
-            Content = new Grid { Margin = new Thickness(0, 0, 14, 0), RenderTransformOrigin = new Point(.5, .5) };
+            Content = new Grid { Margin = new Thickness(0, 0, 14, 0), RenderTransformOrigin = new Point(.5, .5), DataContext = NoData };
             Content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(48) });
             Content.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             Content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -256,7 +308,8 @@ internal sealed class PageRowFace : Grid
             Star = new AppIcon { Name = "Star", Kind = AppIconKind.Star, Width = 14, Height = 14, Visibility = Visibility.Collapsed };
             Star.SetResourceReference(AppIcon.ForegroundProperty, "TextColorSecondary");
             marker.Children.Add(GroupDot); marker.Children.Add(PlainDot); marker.Children.Add(Star);
-            Title = new TextBlock { FontWeight = FontWeights.SemiBold };
+            Title = new TextBlock { FontWeight = FontWeights.SemiBold, ToolTip = TitleTip };
+            Title.ToolTipOpening += face.TitleTipOpening;
             Title.SetResourceReference(StyleProperty, "SidebarLabelTextStyle");
             Title.SetResourceReference(TextBlock.ForegroundProperty, "TextColorSecondary");
             SetColumn(Title, 1);
