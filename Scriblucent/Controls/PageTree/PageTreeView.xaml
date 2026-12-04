@@ -194,7 +194,7 @@
 
     <!-- The list holds keyboard focus but draws none of its own: the rim shows on the row keys reach. -->
     <ListBox x:Name="List" BorderThickness="0" Background="Transparent" FocusVisualStyle="{x:Null}"
-             Foreground="{DynamicResource TextColor}" FontFamily="{StaticResource FontFamily.UI}" FontSize="{x:Static SystemFonts.MessageFontSize}"
+             Foreground="{DynamicResource TextColor}" FontFamily="{DynamicResource FontFamily.UI}" FontSize="{x:Static SystemFonts.MessageFontSize}"
              b:CommandLightBehavior.IsScope="True"
              ItemContainerStyle="{StaticResource RowContainerStyle}" ItemTemplateSelector="{StaticResource RowTemplates}"
              ScrollViewer.CanContentScroll="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled"

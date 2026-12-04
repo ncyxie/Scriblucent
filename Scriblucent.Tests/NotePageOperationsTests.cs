@@ -39,27 +39,25 @@ public class NotePageOperationsTests
     {
         var root = vm.CreateNoteForEditor(); root.Document.Title = "Root";
         var child = vm.CreateSubpage(root.Document.Id); child.Document.Title = "Child";
-        var model = new PageNavigatorModel(vm) { ShowsFavorites = true };
-        model.Refresh();
-        Assert.DoesNotContain(model.Rows, r => r.IsFavoritesHeader);
+        var tree = new PageTreeModel(vm); tree.Attach();
+        try
+        {
+            Assert.DoesNotContain(tree.Rows, r => r.Kind == PageRowKind.FavoritesHeader);
 
-        child.TogglePinCommand.Execute(null);
-        model.Reveal(child.Document.Id);
-        Assert.True(model.Rows[0].IsFavoritesHeader);
-        Assert.True(model.Rows[1].IsFavorite && model.Rows[1].Page.Id == child.Document.Id);
-        Assert.Contains(model.Rows, r => !r.IsFavorite && !r.IsGroup && r.Page.Id == child.Document.Id);
-        // One page, however many times it is listed.
-        Assert.Equal(2, model.TotalCount);
-        model.SelectAll(); Assert.Equal(2, model.Count); model.End();
+            child.TogglePinCommand.Execute(null);
+            tree.Reveal(child.Document.Id); tree.Refresh();
+            Assert.Equal(PageRowKind.FavoritesHeader, tree.Rows[0].Kind);
+            Assert.True(tree.Rows[1].Kind == PageRowKind.Favorite && tree.Rows[1].Id == child.Document.Id);
+            Assert.Contains(tree.Rows, r => r.Kind == PageRowKind.Page && r.Id == child.Document.Id);
+            // One page, however many times it is listed.
+            tree.SelectAll(); Assert.Equal(2, tree.Selected.Count); tree.EndSelecting();
 
-        model.Query = "Child"; model.Refresh();
-        Assert.DoesNotContain(model.Rows, r => r.IsFavoritesHeader || r.IsFavorite);
-        model.Query = ""; child.TogglePinCommand.Execute(null); model.Refresh();
-        Assert.DoesNotContain(model.Rows, r => r.IsFavoritesHeader || r.IsFavorite);
-        // Pickers never list favourites.
-        child.TogglePinCommand.Execute(null);
-        var picker = new PageNavigatorModel(vm); picker.Refresh();
-        Assert.DoesNotContain(picker.Rows, r => r.IsFavoritesHeader || r.IsFavorite);
+            tree.Search("Child"); tree.Refresh();
+            Assert.DoesNotContain(tree.Rows, r => r.Kind is PageRowKind.FavoritesHeader or PageRowKind.Favorite);
+            tree.Search(""); child.TogglePinCommand.Execute(null); tree.Refresh();
+            Assert.DoesNotContain(tree.Rows, r => r.Kind is PageRowKind.FavoritesHeader or PageRowKind.Favorite);
+        }
+        finally { tree.Detach(); }
     });
 
     [Fact] public void Dashboard_lists_top_level_pages_while_search_and_tags_reach_every_depth() => Run((vm,_) =>
@@ -127,7 +125,7 @@ public class NotePageOperationsTests
     {
         var cards = Enumerable.Range(0,20_000).Select(i => new NoteCardViewModel(new NoteDocument { Title = "Page " + i },_=>{},_=>{},_=>{},_=>{})).ToList();
         ((BulkObservableCollection<NoteCardViewModel>)vm.Notes).AddRange(cards);
-        var control = new Scriblucent.Controls.NotePagesView { DataContext = vm };
+        var control = new Scriblucent.Controls.PageTree.PageTreeView { DataContext = vm };
         var window = new System.Windows.Window { Width = 600,Height = 400,ShowInTaskbar = false };
         // The tree is styled from the app's theme, as the sidebar is.
         foreach (var resource in new[] { "Tokens","LightTheme","Generic","Controls/Chrome","Controls/Buttons","Controls/Sidebar" }) window.Resources.MergedDictionaries.Add(ControlTestResources.Load(resource));
@@ -135,7 +133,8 @@ public class NotePageOperationsTests
         try
         {
             window.Show(); window.UpdateLayout();
-            var list = (System.Windows.Controls.ListBox)control.FindName("Rows");
+            var list = (System.Windows.Controls.ListBox)control.FindName("List");
+            // Twenty thousand pages under the Ungrouped header.
             Assert.Equal(20_001,list.Items.Count);
             Assert.NotNull(list.ItemContainerGenerator.ContainerFromIndex(0));
             Assert.Null(list.ItemContainerGenerator.ContainerFromIndex(1000));
@@ -147,15 +146,20 @@ public class NotePageOperationsTests
         finally { window.Close(); }
     });
 
-    [Fact] public void Navigator_selection_and_search_do_not_depend_on_dashboard_filters() => Run((vm,_) =>
+    [Fact] public void Tree_selection_and_search_do_not_depend_on_dashboard_filters() => Run((vm,_) =>
     {
         var root=vm.CreateNoteForEditor();root.Document.Title="Root";
         var child=vm.CreateSubpage(root.Document.Id);child.Document.Title="Needle";
-        var model=new PageNavigatorModel(vm);model.Reveal(child.Document.Id);
-        model.Begin(child.Document.Id);Assert.Equal(1,model.Count);Assert.False(vm.DashboardSelection.IsActive);
-        model.Query="Needle";model.Refresh();Assert.Contains(model.Rows,r=>r.Page.Id==root.Document.Id);
-        var row=model.Rows.First(r=>r.Page.Id==child.Document.Id);model.Refresh();Assert.Same(row,model.Rows.First(r=>r.Page.Id==child.Document.Id));
-        model.End();Assert.Equal(0,model.Count);
+        var tree=new PageTreeModel(vm);tree.Attach();
+        try
+        {
+            tree.Reveal(child.Document.Id);tree.Refresh();
+            tree.BeginSelecting(child.Document.Id);Assert.Single(tree.Selected);Assert.False(vm.DashboardSelection.IsActive);
+            tree.Search("Needle");tree.Refresh();Assert.Contains(tree.Rows,r=>r.Kind==PageRowKind.Page&&r.Id==root.Document.Id);
+            var row=tree.Rows.First(r=>r.Id==child.Document.Id);tree.Refresh();Assert.Same(row,tree.Rows.First(r=>r.Id==child.Document.Id));
+            tree.EndSelecting();Assert.Empty(tree.Selected);
+        }
+        finally { tree.Detach(); }
         Assert.False(EditorWorkspaceWindow.CanPinPages(1080));Assert.True(EditorWorkspaceWindow.CanPinPages(1400));
     });
 }

@@ -1678,7 +1678,6 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="Subpages" xml:space="preserve"><value>Subpages</value></data>
   <data name="NewSubpage" xml:space="preserve"><value>New subpage</value></data>
   <data name="MoveTo" xml:space="preserve"><value>Move to…</value></data>
-  <data name="MoveToTopLevel" xml:space="preserve"><value>Move to top level</value></data>
   <data name="PageMoveTitle" xml:space="preserve"><value>Move “{0}” to…</value></data>
   <data name="PageMoveTitleMany" xml:space="preserve"><value>Move {0} pages to…</value></data>
   <data name="PageMoveTopLevel" xml:space="preserve"><value>Top level</value></data>
@@ -1697,4 +1696,4 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="PageSaveFailed" xml:space="preserve"><value>The pages could not be saved. Your library has not been changed.</value></data>
   <data name="PageCopyFailed" xml:space="preserve"><value>“{0}” could not be copied: its content is damaged.</value></data>
   <data name="PageCopySuffix" xml:space="preserve"><value> (Copy)</value></data>
-<data name="PageChoose" xml:space="preserve"><value>Choose a page to start writing</value></data><data name="PagePin" xml:space="preserve"><value>Pin navigator (requires a wider window)</value></data><data name="PageMoveGroup" xml:space="preserve"><value>Group</value></data></root>
+<data name="PageChoose" xml:space="preserve"><value>Choose a page to start writing</value></data></root>
