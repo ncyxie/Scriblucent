@@ -132,8 +132,20 @@ public partial class MainViewModel
     }
 
     /// <summary>Asks before pages go to the trash, in the window they were chosen in.</summary>
-    internal static bool ConfirmPageTrash(Window? owner, int count) => owner is null ||
-        ModernDialog.ConfirmDanger(owner, LocalizationService.GetString("Delete"), string.Format(LocalizationService.GetString("PageTrashConfirm"), count), LocalizationService.GetString("Delete"));
+    /// <param name="count">Every page that goes, subpages included.</param>
+    /// <param name="chosen">The pages chosen (each with its subpages).</param>
+    internal static bool ConfirmPageTrash(Window? owner, int count, int chosen = 1)
+    {
+        if (owner is null) return true;
+        var message = (chosen, count) switch
+        {
+            (<= 1, <= 1) => LocalizationService.GetString("PageTrashConfirmOne"),
+            (<= 1, _) => string.Format(LocalizationService.GetString("PageTrashConfirm"), count),
+            _ when count <= chosen => string.Format(LocalizationService.GetString("PageTrashConfirmPages"), chosen),
+            _ => string.Format(LocalizationService.GetString("PageTrashConfirmPagesWithSubpages"), chosen, count)
+        };
+        return ModernDialog.ConfirmDanger(owner, LocalizationService.GetString("Delete"), message, LocalizationService.GetString("Delete"));
+    }
 
     private bool ConfirmPageTrash(int count) => ConfirmPageTrash(Application.Current?.MainWindow, count);
 

@@ -80,7 +80,7 @@ internal sealed class PageTreeModel
     internal static readonly Guid FavoritesId = new("5f0a7c2e-0d1b-4c3a-9e6f-fa7a0b1e5ce1");
     private readonly IPageTreeSource _source;
 
-    public ObservableCollection<PageRow> Rows { get; } = [];
+    public PageRowCollection Rows { get; } = [];
     public string Query { get; private set; } = "";
     public Guid? CurrentId { get; private set; }
     /// <summary>While a page is carried, Favorites shows itself even empty, to take it.</summary>
@@ -318,9 +318,31 @@ internal sealed class PageTreeModel
         }
     }
 
+    // ---- Titles as their open tabs show them ---------------------------------------------------
+
+    private readonly Dictionary<Guid, string> _liveTitles = [];
+
+    /// <summary>A page's title as its open tab shows it, typed but not yet saved (null when the
+    /// tab closes): its rows follow at once, as the tab does.</summary>
+    public void SetLiveTitle(Guid id, string? title)
+    {
+        if (title is null) { if (!_liveTitles.Remove(id)) return; }
+        else if (_liveTitles.TryGetValue(id, out var known) && known == title) return;
+        else _liveTitles[id] = title;
+        var shown = TitleOf(id, _index.Notes.TryGetValue(id, out var page) ? page.Title : null);
+        foreach (var kind in (ReadOnlySpan<PageRowKind>)[PageRowKind.Page, PageRowKind.Favorite])
+            if (_rows.TryGetValue((kind, id), out var row)) row.Title = shown;
+    }
+
+    private string TitleOf(Guid id, string? saved)
+    {
+        var title = _liveTitles.TryGetValue(id, out var live) ? live : saved;
+        return string.IsNullOrWhiteSpace(title) ? Localization.LocalizationService.GetString("Untitled") : title;
+    }
+
     private void Fill(PageRow row, NoteDocument page, int depth)
     {
-        row.Title = string.IsNullOrWhiteSpace(page.Title) ? Localization.LocalizationService.GetString("Untitled") : page.Title;
+        row.Title = TitleOf(page.Id, page.Title);
         row.Icon = page.Icon; row.Depth = depth; row.ParentId = page.ParentNoteId; row.GroupId = page.GroupId;
         row.SeparatorBefore = false;
     }
@@ -347,6 +369,9 @@ internal sealed class PageTreeModel
         _matches = shown; _matchedQuery = Query;
     }
 
+    /// <summary>Rows changed beyond which the list is told of one replacement.</summary>
+    internal const int LargeChange = 96;
+
     private void Apply()
     {
         // Same rows at both ends stay; only the middle is replaced, row by row (never a reset).
@@ -354,8 +379,15 @@ internal sealed class PageTreeModel
         while (start < oldEnd && start < newEnd && ReferenceEquals(Rows[start], _next[start])) start++;
         while (oldEnd > start && newEnd > start && ReferenceEquals(Rows[oldEnd - 1], _next[newEnd - 1])) { oldEnd--; newEnd--; }
         // A row moved within the middle (search narrowing, a reorder) is taken out and put back.
-        for (var i = oldEnd - 1; i >= start; i--) Rows.RemoveAt(i);
-        for (var i = start; i < newEnd; i++) Rows.Insert(i, _next[i]);
+        // A change too large for that (a search reaching thousands of pages, a wide branch
+        // unfolded) is told as one replacement: each insert or removal costs the list a walk of
+        // its items, so row by row grows with the square of the rows.
+        if ((oldEnd - start) + (newEnd - start) > LargeChange) { Rows.ReplaceAll(_next); }
+        else
+        {
+            for (var i = oldEnd - 1; i >= start; i--) Rows.RemoveAt(i);
+            for (var i = start; i < newEnd; i++) Rows.Insert(i, _next[i]);
+        }
         if (_rows.Count > Rows.Count * 4 + 256)
         {
             // Pages long gone: their rows let go.
@@ -570,5 +602,19 @@ internal sealed class PageTreeModel
                 return _source.TreeSetFavorite(primary, false);
         }
         return false;
+    }
+}
+
+/// <summary>The tree's rows; a large change can be made at once, told as one reset.</summary>
+internal sealed class PageRowCollection : ObservableCollection<PageRow>
+{
+    public void ReplaceAll(IEnumerable<PageRow> rows)
+    {
+        CheckReentrancy();
+        Items.Clear();
+        foreach (var row in rows) Items.Add(row);
+        OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs(nameof(Count)));
+        OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs("Item[]"));
+        OnCollectionChanged(new System.Collections.Specialized.NotifyCollectionChangedEventArgs(System.Collections.Specialized.NotifyCollectionChangedAction.Reset));
     }
 }

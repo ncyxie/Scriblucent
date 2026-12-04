@@ -46,7 +46,7 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
             _pending.Clear(); _queued.Clear();
         }
     }
-    private WebView2 _view = new() { Visibility = Visibility.Hidden };
+    private WebView2 _view = new SteadyWebView2 { Visibility = Visibility.Hidden };
     // The profile is still held by a browser that is shutting down (a just-closed instance).
     private const int ProfileBusyHResult = unchecked((int)0x800700AA);
     private const int ProfileBusyAttempts = 8;
@@ -283,7 +283,7 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
                 WebEditorHost.ResetEnvironment();
                 Children.Remove(_view);
                 _view.Dispose();
-                _view = new WebView2 { Visibility = Visibility.Hidden };
+                _view = new SteadyWebView2 { Visibility = Visibility.Hidden };
                 Children.Add(_view);
                 await Task.Delay(400);
             }

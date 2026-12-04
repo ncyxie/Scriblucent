@@ -67,6 +67,7 @@ public partial class PageTreeView
             Workspace?.OpenNote(page);
             Reveal(page.Document.Id);
             PageOpened?.Invoke(page.Document.Id);
+            Workspace?.Window?.FocusPageTitle(page.Document.Id);
         }
         catch (System.IO.IOException error) { ShowError(error); }
     }
@@ -75,7 +76,7 @@ public partial class PageTreeView
     private bool Trash(IReadOnlyCollection<Guid> pages)
     {
         if (_vm is null || pages.Count == 0) return false;
-        if (!MainViewModel.ConfirmPageTrash(Window.GetWindow(this), _vm.PageBranchCount(pages))) return false;
+        if (!MainViewModel.ConfirmPageTrash(Window.GetWindow(this), _vm.PageBranchCount(pages), pages.Count)) return false;
         var done = _vm.TreeTrash(pages);
         Refresh();
         return done;

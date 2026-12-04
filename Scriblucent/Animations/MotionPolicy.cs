@@ -44,8 +44,11 @@ public static class MotionPolicy
     internal static int StaggerDelay(int requested) => ExpressiveExtras ? requested : 0;
     internal static event Action? DecorationBudgetChanged;
     public static bool BackdropBlur => !SystemParameters.HighContrast && _transparencyEnabled;
-    internal static bool LightweightRendering => (RenderCapability.Tier >> 16) < 2 || SystemParameters.IsRemoteSession
+    // The tier and a remote session are read once and kept (motion asks on every pointer move
+    // and frame); their own events clear them.
+    internal static bool LightweightRendering => (_limitedDevice ??= (RenderCapability.Tier >> 16) < 2 || SystemParameters.IsRemoteSession)
         || RenderOptions.ProcessRenderMode == RenderMode.SoftwareOnly;
+    private static bool? _limitedDevice;
     internal static event Action? BackdropChanged;
     private static bool _transparencyEnabled = ReadTransparencyPreference();
     private static bool ReadTransparencyPreference()
@@ -62,7 +65,13 @@ public static class MotionPolicy
     static MotionPolicy()
     {
         SystemParameters.StaticPropertyChanged += SystemChanged;
-        RenderCapability.TierChanged += (_, _) => NotifyQualityChanged();
+        RenderCapability.TierChanged += (_, _) => { _limitedDevice = null; NotifyQualityChanged(); };
+        Microsoft.Win32.SystemEvents.SessionSwitch += (_, e) =>
+        {
+            if (e.Reason is not (Microsoft.Win32.SessionSwitchReason.RemoteConnect or Microsoft.Win32.SessionSwitchReason.RemoteDisconnect
+                or Microsoft.Win32.SessionSwitchReason.ConsoleConnect or Microsoft.Win32.SessionSwitchReason.ConsoleDisconnect)) return;
+            Application.Current?.Dispatcher.BeginInvoke(() => { _limitedDevice = null; NotifyQualityChanged(); });
+        };
         Microsoft.Win32.SystemEvents.UserPreferenceChanged += (_, _) =>
         {
             Application.Current?.Dispatcher.BeginInvoke(() =>

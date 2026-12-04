@@ -128,6 +128,19 @@ internal static partial class Program
             if (tailMs > 0) Pump(tailMs);
             return new Timing(name, settle, (ThreadCycles() - c) / _cyclesPerMs);
         }
+        // Until the first frame with the result is laid out and drawn (the motion that follows,
+        // the panel's width easing open, is design and not counted).
+        Timing FirstFrame(string name, Action action, int tailMs = 0)
+        {
+            var c = ThreadCycles(); var clock = Stopwatch.StartNew();
+            action();
+            var frame = new DispatcherFrame();
+            Dispatcher.CurrentDispatcher.BeginInvoke(() => frame.Continue = false, DispatcherPriority.Loaded);
+            Dispatcher.PushFrame(frame);
+            var result = new Timing(name, clock.Elapsed.TotalMilliseconds, (ThreadCycles() - c) / _cyclesPerMs);
+            if (tailMs > 0) Pump(tailMs);
+            return result;
+        }
         void Report(string name, IReadOnlyList<Timing> runs, double? settleBudget = null, double? cpuBudget = null)
         {
             var settle = Median(runs.Select(r => r.SettleMs)); var cpu = Median(runs.Select(r => r.CpuMs));
@@ -171,15 +184,17 @@ internal static partial class Program
         try
         {
             // Docked: the toggle opens and closes the panel.
-            var openDocked = new List<Timing>(); var closeDocked = new List<Timing>();
+            var openDocked = new List<Timing>(); var closeDocked = new List<Timing>(); var openDockedFrame = new List<Timing>();
             for (var i = 0; i < 5; i++)
             {
                 // The toggle opens the pages through the app's main window, not hosted here: what it calls.
-                openDocked.Add(Time("open", () => window.ShowPageNavigator(), 500));
+                if (i % 2 == 0) openDocked.Add(Time("open", () => window.ShowPageNavigator(), 500));
+                else openDockedFrame.Add(FirstFrame("open", () => window.ShowPageNavigator(), 500));
                 if (!Open()) throw new Exception("The toggle did not open the pages.");
                 closeDocked.Add(Time("close", () => input.Click(toggle, Middle(toggle)), 500));
             }
-            Report("open panel, docked", openDocked, settleBudget: size >= 20000 ? 40 : 15);
+            Report("open panel, docked (with motion)", openDocked);
+            Report("open panel, docked, first frame", openDockedFrame, settleBudget: size >= 20000 ? 40 : 15);
             Report("close panel, docked", closeDocked);
             window.ShowPageNavigator(); Pump(600);
             var list = List();
@@ -207,18 +222,30 @@ internal static partial class Program
 
             // Fold and unfold the widest page by keyboard.
             var wideRow = RowFor(wide.Document.Id) ?? throw new Exception("No row for the widest page.");
-            list = List(); list.SelectedItem = wideRow.DataContext; Keyboard.Focus(list); SettleUi();
-            var folds = new List<Timing>(); var unfolds = new List<Timing>();
-            input.Key(list, Key.Right); Pump(200);
-            for (var i = 0; i < 5; i++)
+            var tree = (Scriblucent.Controls.PageTree.PageTreeView)window.FindName("PagesTree");
+            list = List();
+            var folds = new List<Timing>(); var unfolds = new List<Timing>(); var unfoldsMotion = new List<Timing>();
+            // Keys reach the list as posted messages, processed without settling (the first frame
+            // is what is timed; the children's stagger after it is design, reported apart).
+            var keys = new PostedInput(_ =>
             {
-                list.SelectedItem = list.Items.Cast<object>().First(r => RowId(r) == wide.Document.Id); Keyboard.Focus(list); SettleUi();
-                folds.Add(Time("fold", () => input.Key(list, Key.Left), 300));
-                list.SelectedItem = list.Items.Cast<object>().First(r => RowId(r) == wide.Document.Id); Keyboard.Focus(list); SettleUi();
-                unfolds.Add(Time("unfold", () => input.Key(list, Key.Right), 300));
+                var handled = new DispatcherFrame();
+                Dispatcher.CurrentDispatcher.BeginInvoke(() => handled.Continue = false, DispatcherPriority.Background);
+                Dispatcher.PushFrame(handled);
+            });
+            tree.FocusRow(wide.Document.Id); SettleUi();
+            input.Key(list, Key.Right); Pump(200);
+            for (var i = 0; i < 6; i++)
+            {
+                tree.FocusRow(wide.Document.Id); SettleUi();
+                folds.Add(FirstFrame("fold", () => keys.Key(list, Key.Left), 300));
+                tree.FocusRow(wide.Document.Id); SettleUi();
+                if (i % 2 == 0) unfolds.Add(FirstFrame("unfold", () => keys.Key(list, Key.Right), 300));
+                else unfoldsMotion.Add(Time("unfold", () => keys.Key(list, Key.Right), 300));
             }
-            Report("fold a page (Left)", folds, cpuBudget: 8);
-            Report("unfold a page (Right)", unfolds, cpuBudget: 8);
+            Report("fold a page (Left), first frame", folds, cpuBudget: 8);
+            Report("unfold a page (Right), first frame", unfolds, cpuBudget: 8);
+            Report("unfold, with the stagger", unfoldsMotion);
 
             // Search: each keystroke, its work counted until the list has settled after any delay.
             input.Click(search, new Point(20, search.ActualHeight / 2)); Pump(100);
@@ -263,15 +290,17 @@ internal static partial class Program
 
             // Floating: a narrow window opens the panel as a card above the page.
             window.Width = 1080; Pump(800);
-            var openFloating = new List<Timing>();
+            var openFloating = new List<Timing>(); var openFloatingFrame = new List<Timing>();
             for (var i = 0; i < 5; i++)
             {
-                openFloating.Add(Time("open", () => window.ShowPageNavigator(), 500));
+                if (i % 2 == 0) openFloating.Add(Time("open", () => window.ShowPageNavigator(), 500));
+                else openFloatingFrame.Add(FirstFrame("open", () => window.ShowPageNavigator(), 500));
                 if (!Open()) throw new Exception("The toggle did not open the floating pages.");
                 input.Key(List(), Key.Escape); Pump(500);
                 if (Open()) { input.Click(toggle, Middle(toggle)); Pump(500); }
             }
-            Report("open panel, floating", openFloating, settleBudget: size >= 20000 ? 40 : 15);
+            Report("open panel, floating (with motion)", openFloating);
+            Report("open panel, floating, first frame", openFloatingFrame, settleBudget: size >= 20000 ? 40 : 15);
         }
         finally { window.Close(); Pump(300); }
     }

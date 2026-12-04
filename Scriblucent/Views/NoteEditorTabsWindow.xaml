@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:Scriblucent.Controls"
+        xmlns:pagetree="clr-namespace:Scriblucent.Controls.PageTree"
         xmlns:behaviors="clr-namespace:Scriblucent.Behaviors"
         xmlns:icons="clr-namespace:Scriblucent.Icons"
         xmlns:motion="clr-namespace:Scriblucent.Animations"
@@ -210,7 +211,7 @@
              (NoteEditorTabsWindow.Pages.cs); a window too narrow for it shows it as a sheet. -->
         <controls:FeatureWindowShell.Side>
             <Border x:Name="PagesSide" Width="0" ClipToBounds="True" Background="{DynamicResource SidebarBackground}">
-                <Border x:Name="PagesHost" Width="272" HorizontalAlignment="Left">
+                <Border x:Name="PagesHost" Width="272" HorizontalAlignment="Left" Visibility="Collapsed">
                     <!-- The editor window's sidebar, built as the main window's from the same parts
                          (Themes/Controls/Sidebar.xaml): its 8 padding, a header row as its Menu row,
                          lines between blocks, and an action row closing it. The header row sits on
@@ -252,7 +253,7 @@
                                            VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource TextColorSecondary}"/>
                             </Grid>
                         </Border>
-                        <controls:NotePagesView x:Name="PagesTree" Grid.Row="3"/>
+                        <pagetree:PageTreeView x:Name="PagesTree" Grid.Row="3"/>
                         <!-- While several pages are chosen: how many, and what can be done with them. -->
                         <DockPanel x:Name="PagesSelectionBar" Grid.Row="4" Margin="16,8,0,0" Visibility="Collapsed">
                             <Button DockPanel.Dock="Right" Style="{StaticResource ToolbarIconButtonStyle}" Width="32" Height="32"

@@ -71,6 +71,7 @@ public partial class PageTreeView : UserControl
         _model = _vm is null ? null : new PageTreeModel(_vm);
         if (_model is null) return;
         _model.Invalidated += QueueRefresh; _model.SelectionChanged += ChoosingChanged;
+        foreach (var (id, title) in _liveTitles) _model.SetLiveTitle(id, title);
         List.ItemsSource = _model.Rows;
         FollowVisibility();
     }
@@ -155,10 +156,38 @@ public partial class PageTreeView : UserControl
         QueuePlate();
     }
 
+    /// <summary>No page in front (no document, or one that is not a page): no row shows as open.</summary>
+    internal void ClearCurrent()
+    {
+        _pendingReveal = null;
+        if (_model is null || _model.CurrentId is null) return;
+        _model.SetCurrent(null);
+        QueuePlate();
+    }
+
     /// <summary>Keyboard to the list itself (no rim until keys move it).</summary>
     internal void FocusList() => Dispatcher.BeginInvoke(() => { if (List.IsVisible) Keyboard.Focus(List); }, DispatcherPriority.ApplicationIdle);
 
     internal void EndChoosing() => _model?.EndSelecting();
+
+    private readonly Dictionary<Guid, string> _liveTitles = [];
+
+    /// <summary>A page's title as its open tab shows it (null once the tab closes).</summary>
+    internal void SetLiveTitle(Guid id, string? title)
+    {
+        if (title is null) _liveTitles.Remove(id); else _liveTitles[id] = title;
+        _model?.SetLiveTitle(id, title);
+    }
+
+    /// <summary>Escape, in its order: a carry is cancelled, then a rename, then choosing ends.
+    /// False when the tree had nothing to give up (the panel may then put itself away).</summary>
+    internal bool Escape()
+    {
+        if (_drag is not null) { CancelDrag(); return true; }
+        if (_renaming is not null) { EndRename(commit: false); return true; }
+        if (_model?.IsSelecting == true) { _model.EndSelecting(); return true; }
+        return false;
+    }
 
     // ---- Rows on screen ----------------------------------------------------------------------
 
@@ -387,6 +416,14 @@ public partial class PageTreeView : UserControl
         if (_model is null) return null;
         if (_keyRow is not null && _model.Rows.Contains(_keyRow)) return _keyRow;
         return _keyRow = (_model.CurrentId is Guid id ? _model.RowOf(PageRowKind.Page, id) : null) ?? _model.Rows.FirstOrDefault(r => r.Kind != PageRowKind.Empty);
+    }
+
+    /// <summary>The keyboard on a page's row (the list focused), as arrows would leave it.</summary>
+    internal void FocusRow(Guid id)
+    {
+        if (_model?.RowOf(PageRowKind.Page, id) is not { } row) return;
+        FocusList();
+        SetKeyRow(row);
     }
 
     private void MoveKey(int delta)

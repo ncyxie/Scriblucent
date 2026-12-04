@@ -310,27 +310,31 @@ public class VirtualizingWrapPanel : VirtualizingPanelBase
 
     private void UpdateItemSizesCache(NotifyCollectionChangedEventArgs e)
     {
+        // The cache follows the items change by change. A change it cannot follow (a reset, a
+        // range past its end after an earlier reset) drops it: measuring rebuilds it to the
+        // items' count (see MeasureOverride), instead of an index error mid-collection-change.
+        var cache = itemSizesCache;
+        int oldCount = e.OldItems?.Count ?? 0, newCount = e.NewItems?.Count ?? 0;
         switch (e.Action)
         {
-            case NotifyCollectionChangedAction.Remove:
-                int removeIndex = e.OldStartingIndex;
-                itemSizesCache.RemoveAt(removeIndex);
-                break;
-            case NotifyCollectionChangedAction.Replace:
-                int replaceIndex = e.OldStartingIndex;
-                itemSizesCache[replaceIndex] = default;
-                break;
-            case NotifyCollectionChangedAction.Add:
-                int addIndex = e.NewStartingIndex;
-                itemSizesCache.Insert(addIndex, default);
-                break;
-            case NotifyCollectionChangedAction.Move:
-                int oldIndex = e.OldStartingIndex;
-                int newIndex = e.NewStartingIndex;
-                var itemSize = itemSizesCache[oldIndex];
-                itemSizesCache.RemoveAt(oldIndex);
-                itemSizesCache.Insert(newIndex, itemSize);
-                break;
+            case NotifyCollectionChangedAction.Remove when e.OldStartingIndex >= 0 && e.OldStartingIndex + oldCount <= cache.Count:
+                cache.RemoveRange(e.OldStartingIndex, oldCount);
+                return;
+            case NotifyCollectionChangedAction.Replace when e.OldStartingIndex >= 0 && e.OldStartingIndex + oldCount <= cache.Count && oldCount == newCount:
+                for (var i = 0; i < oldCount; i++) cache[e.OldStartingIndex + i] = default;
+                return;
+            case NotifyCollectionChangedAction.Add when e.NewStartingIndex >= 0 && e.NewStartingIndex <= cache.Count:
+                cache.InsertRange(e.NewStartingIndex, Enumerable.Repeat(default(Size), newCount));
+                return;
+            case NotifyCollectionChangedAction.Move when oldCount == 1 && e.OldStartingIndex >= 0 && e.OldStartingIndex < cache.Count
+                                                         && e.NewStartingIndex >= 0 && e.NewStartingIndex < cache.Count:
+                var itemSize = cache[e.OldStartingIndex];
+                cache.RemoveAt(e.OldStartingIndex);
+                cache.Insert(e.NewStartingIndex, itemSize);
+                return;
+            default:
+                itemSizesCache = [];
+                return;
         }
     }
 
@@ -1103,7 +1107,8 @@ public class VirtualizingWrapPanel : VirtualizingPanelBase
             return itemSizeProvider.GetSizeForItem(items[itemIndex]);
         }
 
-        var cachedItemSize = itemSizesCache[itemIndex];
+        // Dropped after a change it could not follow, the cache is rebuilt by the next measure.
+        var cachedItemSize = itemIndex < itemSizesCache.Count ? itemSizesCache[itemIndex] : default;
 
         if (cachedItemSize != default)
         {

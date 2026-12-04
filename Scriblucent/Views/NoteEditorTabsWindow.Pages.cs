@@ -19,36 +19,59 @@ namespace Scriblucent;
 /// </summary>
 public partial class EditorWorkspaceWindow
 {
-    private const double PagesWidth = 272;
     private const double EditorMinimumWidth = 910;
     private const double SheetBleed = 32;
     private const double WindowCornerRadius = 8;
-    private bool _pagesOpen, _pagesSheet, _pagesMoving;
+    private bool _pagesOpen, _pagesSheet, _pagesMoving, _pagesPeek;
     private Grid? _pagesSheetCard, _pagesSheetRoot;
     private Popup? _pagesPopup;
     private Border? _pagesSheetFace;
     private IInputElement? _pagesReturnFocus;
-    private bool KeepPagesWorkspace => _pagesOpen;
+    // The document in front when the panel took the keyboard: it is given back only to that one.
+    private EditorSession? _pagesReturnSession;
+    private bool KeepPagesWorkspace => _pagesOpen && !_pagesPeek;
+
+    /// <summary>The panel's width, as people last left it (220 to 420).</summary>
+    private double PagesWidth => (DataContext as MainViewModel)?.PagesPanelWidth ?? 272;
 
     /// <summary>Whether a window this wide shows the pages beside the workspace (else as a sheet).</summary>
-    internal static bool CanPinPages(double availableWidth) => availableWidth >= EditorMinimumWidth + PagesWidth;
+    internal static bool CanPinPages(double availableWidth, double panelWidth = 272) => availableWidth >= EditorMinimumWidth + panelWidth;
 
     private void InitializePages()
     {
         PagesTree.PageOpened += _ => { if (_pagesSheet) ClosePages(remember: false); };
         PagesTree.SelectionChanged += UpdatePagesSelection;
-        // Escape first ends choosing several pages, then puts the floating card away.
+        // Escape gives things up one at a time: a carry, a rename, choosing several pages, the
+        // search, and last the floating card itself.
         PagesHost.PreviewKeyDown += (_, e) =>
         {
             if (e.Key != Key.Escape) return;
-            if (PagesTree.Navigator is { IsActive: true } choosing) { choosing.End(); e.Handled = true; }
+            if (PagesTree.Escape()) e.Handled = true;
+            else if (PagesSearch.Text.Length > 0) { PagesSearch.Clear(); Keyboard.Focus(PagesTree); PagesTree.FocusList(); e.Handled = true; }
             else if (_pagesSheet) { ClosePages(remember: false); e.Handled = true; }
         };
+        InitializePagesWidth();
+        // Page icons chosen in the tree show on their tabs.
+        DataContextChanged += (_, e) =>
+        {
+            if (e.OldValue is MainViewModel before) before.PageIconChanged -= IconChanged;
+            if (e.NewValue is MainViewModel after) after.PageIconChanged += IconChanged;
+        };
+        if (DataContext is MainViewModel current) current.PageIconChanged += IconChanged;
+        Closed += (_, _) => { if (DataContext is MainViewModel vm) vm.PageIconChanged -= IconChanged; };
+        InitializePeek();
+        // Another app in front puts the floating card away (a dialog of this app's own does not).
+        Deactivated += (_, _) => Dispatcher.BeginInvoke(() =>
+        {
+            // A window of no documents is there for its pages: they stay until put away.
+            if (_pagesSheet && EditorTabs.Items.Count > 0 && !ForegroundIsOurs()) ClosePages(remember: false);
+        }, System.Windows.Threading.DispatcherPriority.Background);
+        _searchPause.Tick += (_, _) => { _searchPause.Stop(); PagesTree.Search(PagesSearch.Text); };
         // Pages left beside the documents come back beside them, but only where there is room
         // for that: a new window never opens with a sheet over its document.
         Loaded += (_, _) =>
         {
-            if (AppSettingsService.Load().NoteNavigatorPinned && CanPinPages(ActualWidth) && Application.Current.MainWindow is MainWindow main)
+            if (AppSettingsService.Load().NoteNavigatorPinned && CanPinPages(ActualWidth, PagesWidth) && Application.Current.MainWindow is MainWindow main)
                 main.EditorWorkspace.ShowPageNavigator();
         };
         SizeChanged += (_, _) => { if (_pagesOpen) PlacePages(animate: false); PlaceSheet(); };
@@ -79,6 +102,18 @@ public partial class EditorWorkspaceWindow
             : new Thickness(8, 22, 8, 14);
     }
 
+    private void IconChanged(object? sender, Guid id) => PageIconChanged(id);
+
+    /// <summary>A page just made: once its tab is in front and settled, its title takes the
+    /// keyboard, chosen (from the native page too, which would otherwise keep it).</summary>
+    internal void FocusPageTitle(Guid id) => Dispatcher.BeginInvoke(() =>
+    {
+        if (!_tabsByDocumentId.TryGetValue(new EditorDocumentKey(EditorDocumentKind.Note, id), out var state) || !ReferenceEquals(_activeSession, state.Session)
+            || state.Session.Editor is not NoteEditorWindow note) return;
+        TakeKeyboardFromPage();
+        note.FocusTitleForTyping();
+    }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+
     private void PutSheetAway()
     {
         if (_pagesSheet) ClosePages(remember: false);
@@ -103,6 +138,7 @@ public partial class EditorWorkspaceWindow
         _pagesPopup = null; _pagesSheetRoot = null; _pagesSheetCard = null; _pagesSheetFace = null;
         if (PagesSide.Child is null) PagesSide.Child = PagesHost;
         DressPages(floating: false);
+        HidePagesIfAway();
     }
 
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern IntPtr GetFocus();
@@ -115,9 +151,42 @@ public partial class EditorWorkspaceWindow
     /// list, in the sheet too, while the window stays the active one.</summary>
     private void TakeKeyboardFromPage()
     {
-        if (System.Windows.Interop.HwndSource.FromHwnd(GetFocus()) is not null) return;
+        // Nothing of this thread has the keyboard (the window not active): there is no page
+        // focus to take back, and none to give back later.
+        var focus = GetFocus();
+        if (focus != IntPtr.Zero && System.Windows.Interop.HwndSource.FromHwnd(focus) is not null) return;
+        _pageHadKeyboard = focus != IntPtr.Zero;
         Keyboard.Focus(this);
     }
+
+    // The keyboard was taken from a note's text (native: WPF holds no element of it to return to).
+    private bool _pageHadKeyboard;
+
+    /// <summary>The panel gone, the keyboard goes back where it was: the note's text, or the
+    /// element that had it. Never while another app is in front (it would take its focus).</summary>
+    private void ReturnKeyboard(bool panelHadKeyboard)
+    {
+        var toPage = _pageHadKeyboard; _pageHadKeyboard = false;
+        var withClick = _keyboardGoesWithClick; _keyboardGoesWithClick = false;
+        // A click passed on beside the card (a tab, a strip button) takes the keyboard itself.
+        if (!IsActive || withClick) return;
+        if (ReferenceEquals(_activeSession, _pagesReturnSession))
+        {
+            if (toPage && _activeSession?.Editor is NoteEditorWindow page) { page.FocusText(); return; }
+            if (_pagesReturnFocus is UIElement { IsVisible: true, IsEnabled: true } focus && !PagesHost.IsAncestorOf(focus)) { Keyboard.Focus(focus); return; }
+        }
+        // Another document came to the front meanwhile (a page chosen, a tab switched), or the
+        // old place is gone: if the keyboard is still with the pages going away, the document
+        // in front takes it, as a tab chosen does.
+        if (!panelHadKeyboard && !PagesHost.IsKeyboardFocusWithin && !ReferenceEquals(Keyboard.FocusedElement, this)) return;
+        if (_activeSession?.Editor is NoteEditorWindow note) note.FocusText();
+        else if (_activeSession?.FocusTarget is UIElement { IsVisible: true, IsEnabled: true } target) Keyboard.Focus(target);
+        else _activeSession?.Content.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+    }
+
+    // A click beside the floating card is passed on to what it was meant for, which takes the
+    // keyboard with it.
+    private bool _keyboardGoesWithClick;
 
     /// <summary>The sheet is ordered as this window's own: above it, below its dialogs and below
     /// other apps, not always on top as a popup would be.</summary>
@@ -171,6 +240,7 @@ public partial class EditorWorkspaceWindow
         _pagesPopup.VerticalOffset = -rise;
         _pagesPopup.HorizontalOffset = shift;
         _pagesSheetCard.Margin = new Thickness(SheetInset.Left, rise + SheetInset.Top, SheetBleed, 0);
+        PagesHost.Width = PagesWidth;
         _pagesSheetFace.Height = Math.Max(120, bottom - SheetInset.Bottom - (side.Y + SheetInset.Top) - 2);
         _pagesSheetRoot.Height = Math.Max(0, bottom - (side.Y - rise));
         _pagesSheetRoot.Width = Math.Max(SheetInset.Left + PagesWidth + 2 + SheetBleed, right - (side.X + shift));
@@ -200,31 +270,70 @@ public partial class EditorWorkspaceWindow
     public void ShowPageNavigator(Guid? revealNoteId = null)
     {
         if (DataContext is not MainViewModel vm) return;
-        if (!ReferenceEquals(PagesTree.DataContext, vm)) PagesTree.DataContext = vm;
-        var current = revealNoteId ?? (_activeSession?.Key.Kind == EditorDocumentKind.Note ? _activeSession.Key.Id : null);
-        if (current is Guid id) PagesTree.Reveal(id);
+        HoldTreeLibrary(vm);
         NoPageState.Visibility = EditorTabs.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        if (_pagesOpen) return;
-        _pagesReturnFocus = Keyboard.FocusedElement;
+        if (_pagesPeek) { Pin(); RevealCurrent(revealNoteId); return; }
+        if (_pagesOpen) { RevealCurrent(revealNoteId); return; }
+        _pagesReturnFocus = Keyboard.FocusedElement; _pagesReturnSession = _activeSession; _pageHadKeyboard = false;
         _pagesOpen = true;
+        PagesHost.Width = PagesWidth;
+        PagesHost.Visibility = Visibility.Visible;
+        RevealCurrent(revealNoteId);
         // Only pages kept beside the documents are remembered; a sheet is passing.
-        if (CanPinPages(ActualWidth)) Remember(true);
+        if (CanPinPages(ActualWidth, PagesWidth)) Remember(true);
         UpdatePagesToggle();
         PlacePages(animate: true);
     }
 
+    /// <summary>The tree's library, held as its own: inherited, it would be lost for a moment each
+    /// time the panel moves between the side and the floating card, and the tree rebuilt.</summary>
+    private void HoldTreeLibrary(MainViewModel vm)
+    {
+        if (!ReferenceEquals(PagesTree.ReadLocalValue(DataContextProperty), vm)) PagesTree.DataContext = vm;
+    }
+
+    /// <summary>The page in front (or the one asked for) shown in the tree.</summary>
+    private void RevealCurrent(Guid? id = null)
+    {
+        var current = id ?? (_activeSession?.Key.Kind == EditorDocumentKind.Note ? _activeSession.Key.Id : null);
+        if (current is Guid page) PagesTree.Reveal(page);
+        else PagesTree.ClearCurrent();
+    }
+
     private void PagesToggle_Click(object sender, RoutedEventArgs e)
     {
+        if (_pagesPeek) { Pin(); return; }
         if (_pagesOpen) ClosePages(remember: true);
         else if (Application.Current.MainWindow is MainWindow main) main.EditorWorkspace.ShowPageNavigator();
     }
 
-    private void PagesHide_Click(object sender, RoutedEventArgs e) => ClosePages(remember: true);
+    // A peek's card lies over the toggle, its own Pages button where the toggle is: clicked
+    // there, it does what the toggle would (keeps the peek).
+    private void PagesHide_Click(object sender, RoutedEventArgs e)
+    {
+        if (_pagesPeek) { Pin(); return; }
+        ClosePages(remember: true);
+    }
 
     private void PagesNew_Click(object sender, RoutedEventArgs e)
     {
         if (Application.Current.MainWindow is not MainWindow main) return;
-        if (_pagesSheet) ClosePages(remember: false);
+        // The tree is showing, so the library is loaded: the page opens at once, its title ready
+        // to type, and only then does a floating card go (a window of no documents would
+        // otherwise close under it).
+        if (DataContext is MainViewModel { IsNotesDashboardReady: true } vm)
+        {
+            try
+            {
+                var page = vm.CreateNoteForEditor();
+                main.EditorWorkspace.OpenNote(page);
+                if (_pagesSheet) ClosePages(remember: false);
+                FocusPageTitle(page.Document.Id);
+            }
+            catch (System.IO.IOException error) { ModernDialog.ShowError(this, LocalizationService.GetString("Error"), error.Message); }
+            return;
+        }
+        if (_pagesSheet && EditorTabs.Items.Count > 0) ClosePages(remember: false);
         main.EditorWorkspace.Create(EditorDocumentKind.Note);
     }
 
@@ -232,16 +341,23 @@ public partial class EditorWorkspaceWindow
     private void UpdatePagesToggle()
     {
         if (EditorTabs.Template?.FindName("PagesToggle", EditorTabs) is not Button toggle) return;
-        if (toggle.Content is Scriblucent.Icons.AppIcon icon) icon.Kind = _pagesOpen ? Scriblucent.Icons.AppIconKind.PanelLeftClose : Scriblucent.Icons.AppIconKind.PanelLeft;
-        var label = LocalizationService.GetString(_pagesOpen ? "HidePages" : "ShowPages");
+        // A peek is not yet open: the toggle still offers to open (and so keep) the pages.
+        var open = _pagesOpen && !_pagesPeek;
+        if (toggle.Content is Scriblucent.Icons.AppIcon icon) icon.Kind = open ? Scriblucent.Icons.AppIconKind.PanelLeftClose : Scriblucent.Icons.AppIconKind.PanelLeft;
+        var label = LocalizationService.GetString(open ? "HidePages" : "ShowPages");
         toggle.ToolTip = label; System.Windows.Automation.AutomationProperties.SetName(toggle, label);
     }
 
     private void PagesSearch_TextChanged(object sender, TextChangedEventArgs e)
     {
         PagesSearchHint.Visibility = PagesSearch.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-        PagesTree.Search(PagesSearch.Text);
+        // Typing waits for a pause (an emptied field answers at once).
+        _searchPause.Stop();
+        if (PagesSearch.Text.Length == 0) PagesTree.Search("");
+        else _searchPause.Start();
     }
+
+    private readonly System.Windows.Threading.DispatcherTimer _searchPause = new() { Interval = TimeSpan.FromMilliseconds(120) };
 
     private static void Remember(bool open)
     {
@@ -254,11 +370,21 @@ public partial class EditorWorkspaceWindow
     private void ClosePages(bool remember)
     {
         if (!_pagesOpen) return;
-        _pagesOpen = false;
-        if (remember) Remember(false);
+        var peeking = _pagesPeek;
+        var hadKeyboard = PagesHost.IsKeyboardFocusWithin || ReferenceEquals(Keyboard.FocusedElement, this);
+        // Only the docked panel is remembered: putting away a floating card (or a peek) leaves
+        // the next wide window's choice as it was.
+        if (remember && !_pagesSheet) Remember(false);
+        _pagesOpen = false; _pagesPeek = false; StopPeekWatch();
+        PagesTree.EndChoosing();
+        _searchPause.Stop();
+        if (PagesSearch.Text.Length > 0) PagesSearch.Clear();
         UpdatePagesToggle();
         PlacePages(animate: true);
-        if (_pagesReturnFocus is UIElement { IsVisible: true, IsEnabled: true } focus) Keyboard.Focus(focus);
+        // A peek that never had the keyboard leaves it be.
+        if (!peeking || hadKeyboard) ReturnKeyboard(hadKeyboard); else _pageHadKeyboard = false;
+        // A window holding no documents was there for its pages: with them gone, so is it.
+        if (!peeking && !_isWindowClosing && EditorTabs.Items.Count == 0) { _skipCloseConfirmation = true; Close(); }
     }
 
     /// <summary>Puts the pages where the window has room for them: beside the workspace, as a
@@ -266,11 +392,11 @@ public partial class EditorWorkspaceWindow
     private async void PlacePages(bool animate)
     {
         if (_pagesMoving) return;
-        var docked = _pagesOpen && CanPinPages(ActualWidth);
+        var docked = _pagesOpen && !_pagesPeek && CanPinPages(ActualWidth, PagesWidth);
         var sheet = _pagesOpen && !docked;
         if (sheet != _pagesSheet) ShowAsSheet(sheet, animate);
         var target = docked ? PagesWidth : 0;
-        if (Math.Abs(PagesSide.Width - target) < .5) return;
+        if (Math.Abs(PagesSide.Width - target) < .5) { HidePagesIfAway(); return; }
         if (!animate || !MotionPolicy.Spatial || !IsLoaded)
         {
             PagesSide.Width = target;
@@ -304,7 +430,7 @@ public partial class EditorWorkspaceWindow
                 native?.Thaw();
                 _pagesMoving = false;
                 // The window may have changed size, or the panel been toggled, while it moved.
-                var wanted = _pagesOpen && CanPinPages(ActualWidth) ? PagesWidth : 0;
+                var wanted = _pagesOpen && !_pagesPeek && CanPinPages(ActualWidth, PagesWidth) ? PagesWidth : 0;
                 if (Math.Abs(PagesSide.Width - wanted) > .5 || _pagesSheet != (_pagesOpen && wanted == 0)) PlacePages(animate: false);
             });
     }
@@ -313,6 +439,13 @@ public partial class EditorWorkspaceWindow
     {
         PagesHost.Opacity = 1;
         if (PagesHost.RenderTransform is TranslateTransform drift) drift.X = 0;
+        HidePagesIfAway();
+    }
+
+    /// <summary>Put away, the panel is collapsed: the tree in it stops listening and working.</summary>
+    private void HidePagesIfAway()
+    {
+        if (!_pagesOpen && !_pagesSheet && PagesSide.Width < .5 && ReferenceEquals(PagesSide.Child, PagesHost)) PagesHost.Visibility = Visibility.Collapsed;
     }
 
     /// <summary>The same panel, moved between the window's side and a sheet over the workspace.
@@ -366,11 +499,26 @@ public partial class EditorWorkspaceWindow
             // The page beside it is native and tells the app nothing of its clicks, so the
             // sheet catches them itself, invisibly (it is the one surface above that page).
             var away = new Border { Margin = new Thickness(0, SheetBleed, 0, 0), Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0)) };
-            away.MouseDown += (_, e) => { e.Handled = true; ClosePages(remember: false); };
+            away.MouseDown += (_, e) =>
+            {
+                e.Handled = true;
+                var at = away.PointToScreen(e.GetPosition(away));
+                // With no documents the card is all the window holds: a click beside it still
+                // reaches what it was meant for (the strip's +), and the card stays for it.
+                if (EditorTabs.Items.Count == 0) { PassClickOn(at, e.ChangedButton); return; }
+                // What takes the click (a tab, a strip button) takes the keyboard with it.
+                if (e.ChangedButton == MouseButton.Left && ClickTarget(at) is not null) _keyboardGoesWithClick = true;
+                ClosePages(remember: false);
+                PassClickOn(at, e.ChangedButton);
+            };
             _pagesSheetRoot = new Grid { ClipToBounds = true, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
             _pagesSheetRoot.Children.Add(away);
             _pagesSheetRoot.Children.Add(_pagesSheetCard);
             _pagesSheetRoot.SizeChanged += (_, _) => ClipSheet();
+            // A peek takes the keyboard only once the pointer comes onto the card.
+            _pagesSheetCard.MouseMove += (_, _) => { if (PointerMovedSincePeek()) PeekTakesKeyboard(); };
+            _pagesSheetCard.PreviewMouseDown += (_, _) => { PeekTakesKeyboard(); HoldPeek(); };
+            _pagesSheetCard.PreviewTextInput += (_, _) => HoldPeek();
             _pagesPopup = new Popup
             {
                 // It stays while the app works with it (dialogs, menus); this window decides
@@ -396,7 +544,7 @@ public partial class EditorWorkspaceWindow
         PlaceSheet();
         // Over the note, the keyboard belongs to the pages: arrows move through them, Escape puts
         // them away, and nothing typed lands in the note hidden beneath.
-        if (animate) { TakeKeyboardFromPage(); PagesTree.FocusList(); }
+        if (animate && !_pagesPeek) { TakeKeyboardFromPage(); PagesTree.FocusList(); }
         // Placed again once the window has settled, so it never opens off the window's edge.
         Dispatcher.BeginInvoke(PlaceSheet, System.Windows.Threading.DispatcherPriority.Loaded);
         if (!animate && _pagesSheetCard is { } still)
@@ -426,24 +574,13 @@ public partial class EditorWorkspaceWindow
 
     private void UpdatePagesSelection()
     {
-        var selection = PagesTree.Navigator;
-        var active = selection?.IsActive == true;
+        var selection = PagesTree.Model;
+        var active = selection?.IsSelecting == true;
         PagesSelectionBar.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
-        PagesSelectionCount.Text = active ? string.Format(LocalizationService.GetString("MassSelectSelectedCount"), selection!.Count) : string.Empty;
+        PagesSelectionCount.Text = active ? string.Format(LocalizationService.GetString("MassSelectSelectedCount"), selection!.Selected.Count) : string.Empty;
     }
 
-    private List<Scriblucent.Models.NoteDocument> SelectedBranches(MainViewModel vm)
-    {
-        var index = vm.PageHierarchy();
-        return PagesTree.Navigator?.Selected.SelectMany(index.Branch).DistinctBy(n => n.Id).ToList() ?? [];
-    }
-
-    private void PagesDuplicateSelected_Click(object sender, RoutedEventArgs e)
-    {
-        if (DataContext is not MainViewModel vm) return;
-        vm.AddNavigatorCopies(SelectedBranches(vm));
-        PagesTree.Navigator?.End();
-    }
+    private void PagesDuplicateSelected_Click(object sender, RoutedEventArgs e) => PagesTree.DuplicateSelection();
 
     private void PagesTrashSelected_Click(object sender, RoutedEventArgs e) => PagesTree.TrashSelection();
 

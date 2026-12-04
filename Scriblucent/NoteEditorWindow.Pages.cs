@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using Scriblucent.Models;
 using Scriblucent.ViewModels;
 using Scriblucent.Services;
@@ -24,10 +25,22 @@ public partial class NoteEditorWindow
         PageBreadcrumbs.Children.Clear();
         var ancestors = index.Ancestors(id); PageBreadcrumbs.Visibility = ancestors.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         // Quiet text links (PageCrumbButtonStyle) between quiet separators.
-        void Link(string title, Action action)
+        void Link(string title, Action action, string? icon = null)
         {
-            var button = new Button { Content = title, ToolTip = title };
+            // A page with an icon of its own shows it before its title, as in the tree and its tab.
+            object content = title;
+            if (icon is not null && Enum.TryParse<Scriblucent.Icons.AppIconKind>(icon, out var kind))
+            {
+                var row = new StackPanel { Orientation = Orientation.Horizontal };
+                var glyph = new Scriblucent.Icons.AppIcon { Kind = kind, Width = 12, Height = 12, Margin = new Thickness(0, 0, 4, 0), VerticalAlignment = VerticalAlignment.Center };
+                glyph.SetBinding(Control.ForegroundProperty, new System.Windows.Data.Binding(nameof(Control.Foreground)) { RelativeSource = new System.Windows.Data.RelativeSource(System.Windows.Data.RelativeSourceMode.FindAncestor, typeof(Button), 1) });
+                row.Children.Add(glyph); row.Children.Add(new TextBlock { Text = title, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 180, TextTrimming = TextTrimming.CharacterEllipsis });
+                content = row;
+            }
+            var button = new Button { Content = content, ToolTip = title };
             button.SetResourceReference(StyleProperty,"PageCrumbButtonStyle");
+            // The style draws its content as text; with an icon the content is drawn as it is.
+            if (content is not string) button.ContentTemplate = null;
             button.Click += (_,_) => action(); PageBreadcrumbs.Children.Add(button);
         }
         void Separator()
@@ -54,7 +67,7 @@ public partial class NoteEditorWindow
         {
             Separator();
             var host = Application.Current.MainWindow as MainWindow;
-            Link(host?.EditorWorkspace.CurrentTitle(new(EditorDocumentKind.Note,parent.Id),parent.Title) ?? parent.Title, () => host?.OpenNoteById(vm,parent.Id));
+            Link(host?.EditorWorkspace.CurrentTitle(new(EditorDocumentKind.Note,parent.Id),parent.Title) ?? parent.Title, () => host?.OpenNoteById(vm,parent.Id), parent.Icon);
         }
         PageBreadcrumbs.ToolTip = string.Join(" / ",ancestors.Select(n => n.Title));
         var children = vm.OrderedPages().Where(n => n.ParentNoteId == id).ToList();
@@ -63,10 +76,20 @@ public partial class NoteEditorWindow
             ["all"] = string.Format(LocalizationService.GetString("ViewAllSubpages"),children.Count), ["count"] = children.Count,
             ["pages"] = new JsonArray(children.Take(5).Select(n => (JsonNode)new JsonObject { ["id"] = n.Id.ToString(), ["title"] = n.Title }).ToArray()) });
     }
+    /// <summary>The keyboard to the note's text.</summary>
+    internal void FocusText() { if (!_isDisposed) _webEditor?.Focus(); }
+
+    /// <summary>A new page's title, chosen, so typing names it.</summary>
+    internal void FocusTitleForTyping()
+    {
+        if (_isDisposed) return;
+        Keyboard.Focus(TitleTextBox); TitleTextBox.SelectAll();
+    }
+
     private void NewSubpage()
     {
         if (_currentDocument is null || PageViewModel is not { } vm || Application.Current.MainWindow is not MainWindow host) return;
-        try { host.EditorWorkspace.OpenNote(vm.CreateSubpage(_currentDocument.Id)); }
+        try { var page = vm.CreateSubpage(_currentDocument.Id); host.EditorWorkspace.OpenNote(page); host.EditorWorkspace.Window?.FocusPageTitle(page.Document.Id); }
         catch (System.IO.IOException error) { ModernDialog.ShowError(GetDialogOwnerWindow(),LocalizationService.GetString("Error"),error.Message); }
     }
     private void AllSubpages()

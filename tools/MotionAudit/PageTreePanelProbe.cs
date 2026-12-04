@@ -1,0 +1,477 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Text.Json;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using Scriblucent;
+using Scriblucent.Animations;
+using Scriblucent.Controls;
+using Scriblucent.Controls.PageTree;
+using Scriblucent.Icons;
+using Scriblucent.Localization;
+using Scriblucent.Models;
+using Scriblucent.Services;
+using Scriblucent.ViewModels;
+
+internal static partial class Program
+{
+    /// <summary>
+    /// The pages panel in the real editor window, used as a person uses it (posted input): docked
+    /// and floating, its width, peek, clicks beside the card, another app in front, what is
+    /// remembered, a window of no documents, Escape's order, choosing with the selection bar,
+    /// a new subpage's title, page icons on tabs and crumbs, delete with its dialog, and the tree
+    /// asleep while the panel is away. `--dark` for the dark theme.
+    /// </summary>
+    private static void ProbePageTreePanel()
+    {
+        var theme = Environment.GetCommandLineArgs().Contains("--dark") ? "Dark" : "Light";
+        var store = Path.Combine(_output, "panel-" + Guid.NewGuid().ToString("N")[..8]); Directory.CreateDirectory(store);
+        var biology = Guid.NewGuid(); var exams = Guid.NewGuid();
+        var notes = new List<NoteDocument>();
+        NoteDocument Page(string title, NoteDocument? parent = null, Guid? group = null)
+        {
+            var note = new NoteDocument { Title = title, ParentNoteId = parent?.Id, GroupId = parent?.GroupId ?? group, Content = "<p>A few lines.</p>" };
+            notes.Add(note); return note;
+        }
+        var cell = Page("Cell biology", group: biology);
+        var organelles = Page("Organelles", cell); var mito = Page("Mitochondria", organelles); Page("Ribosomes", organelles);
+        Page("Membranes", cell);
+        var genetics = Page("Genetics", group: biology); Page("Mendel's laws", genetics);
+        var plan = Page("Exam plan", group: exams); Page("Week 1", plan); Page("Week 2", plan);
+        var reading = Page("Reading list"); var journal = Page("Journal"); Page("November", journal); var ideas = Page("Ideas");
+        File.WriteAllText(Path.Combine(store, "notes.json"), JsonSerializer.Serialize(new NotesStoreData
+        {
+            Notes = notes,
+            Groups = [new NoteGroupData { GroupId = biology, Name = "Biology", NameVersion = 1, SortOrder = 0, BackgroundColor = "#FF4F8A6B" },
+                      new NoteGroupData { GroupId = exams, Name = "Exam prep", NameVersion = 1, SortOrder = 1 }]
+        }));
+        var settings = new AppSettings { Theme = theme, LastView = "Notes", EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false, NoteNavigatorPinned = false };
+        AppSettingsService.SettingsDirectoryOverride = store;
+        typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, settings);
+        ThemeManager.SetTheme(theme); LoadNativeControlResources(theme); LocalizationService.SetCulture("en"); MotionPolicy.Configure(MotionPreference.Full, false);
+        var main = new MainWindow(settings) { Width = 900, Height = 700, Left = 900, Top = 20, WindowStartupLocation = WindowStartupLocation.Manual };
+        _app.MainWindow = main;
+        var vm = (MainViewModel)main.DataContext; vm.PersistenceDirectoryOverride = store;
+        var failures = new List<string>();
+        var skipped = new List<string>();
+        void Check(bool ok, string what) { Console.WriteLine((ok ? "  ok   " : "  FAIL ") + what); if (!ok) failures.Add(what); }
+
+        main.Show();
+        var loading = (FrameworkElement)main.FindName("DashboardLoadingLayer");
+        WaitLoading(() => vm.IsActiveDashboardReady && loading.Visibility == Visibility.Collapsed, 30000); Pump(800);
+        vm.SelectedSortOptionKey = "title-asc"; Pump(300);
+
+        main.EditorWorkspace.ShowPageNavigator(); Pump(1500);
+        var window = main.EditorWorkspace.Window ?? throw new Exception("No editor window.");
+        window.WindowStartupLocation = WindowStartupLocation.Manual; window.Left = 10; window.Top = 10; window.Width = 1400; window.Height = 820; Pump(900);
+        var input = new PostedInput(Pump);
+        T Field<T>(string name) => (T)typeof(EditorWorkspaceWindow).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
+        bool Open() => Field<bool>("_pagesOpen"); bool Floating() => Field<bool>("_pagesSheet"); bool Peeking() => Field<bool>("_pagesPeek");
+        var tree = (PageTreeView)window.FindName("PagesTree");
+        var side = (Border)window.FindName("PagesSide"); var host = (Border)window.FindName("PagesHost");
+        var search = (TextBox)window.FindName("PagesSearch");
+        var tabs = (TabControl)window.FindName("EditorTabs");
+        Button Toggle() => (Button)tabs.Template.FindName("PagesToggle", tabs);
+        var model = tree.Model!;
+        ListBox List() => (ListBox)tree.FindName("List");
+        var shots = 0;
+        void Shot(string name)
+        {
+            NoteMotionNative.BringToForeground(window); Pump(450);
+            NoteMotionNative.GetWindowRect(new WindowInteropHelper(window).Handle, out var r);
+            NoteMotionNative.Capture(new Rect(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top), Path.Combine(_output, $"panel-{++shots:D2}-{name}-{theme.ToLowerInvariant()}.png"));
+        }
+        PageRow Row(string title, PageRowKind kind = PageRowKind.Page) => model.Rows.First(r => r.Kind == kind && r.Title == title);
+        FrameworkElement Face(PageRow row)
+        {
+            var list = List(); list.ScrollIntoView(row); list.UpdateLayout();
+            var item = (ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(row);
+            var body = (ContentPresenter)item.Template.FindName("Body", item);
+            return (FrameworkElement)VisualTreeHelper.GetChild(body, 0);
+        }
+        Point At(PageRow row, double x = 120, double fy = .5)
+        {
+            var face = Face(row);
+            return face.TranslatePoint(new Point(x < 0 ? face.ActualWidth + x : x, face.ActualHeight * fy), List());
+        }
+        string FrontTab() => tabs.SelectedItem is TabItem { ToolTip: string tip } ? tip : "";
+        TabItem Tab(string title) => tabs.Items.OfType<TabItem>().First(t => t.ToolTip as string == title);
+        EditorSession? Session(Guid id) => window.Sessions.FirstOrDefault(s => s.Key.Id == id);
+        NoteEditorWindow? Note(Guid id) => Session(id)?.Editor as NoteEditorWindow;
+        static Point Middle(FrameworkElement e) => new(e.ActualWidth / 2, e.ActualHeight / 2);
+        static bool IsWithin(DependencyObject node, DependencyObject ancestor)
+        {
+            for (DependencyObject? n = node; n is not null; n = n is Visual ? VisualTreeHelper.GetParent(n) : LogicalTreeHelper.GetParent(n))
+                if (ReferenceEquals(n, ancestor)) return true;
+            return false;
+        }
+        bool Remembered() => AppSettingsService.Load().NoteNavigatorPinned;
+        UIElement Away() => (UIElement)((Grid)Field<Grid>("_pagesSheetRoot")).Children[0];
+        // A click where a person would click: on whatever window is at that point on screen.
+        // A modal confirmation: a timer (running inside its loop) pictures it and answers yes.
+        var answered = new HashSet<Window>();
+        Func<bool> AnswerNextDialog(string shot)
+        {
+            Window? dialog = null;
+            var answer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+            var waited = 0;
+            answer.Tick += (_, _) =>
+            {
+                waited += 100;
+                dialog ??= Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.IsVisible && w != window && w != main && w.Owner is not null && w.IsActive && !answered.Contains(w));
+                if (dialog is null) { if (waited > 6000) answer.Stop(); return; }
+                answer.Stop(); answered.Add(dialog);
+                Pump(300);
+                NoteMotionNative.GetWindowRect(new WindowInteropHelper(window).Handle, out var r);
+                NoteMotionNative.Capture(new Rect(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top), Path.Combine(_output, $"panel-{++shots:D2}-{shot}-{theme.ToLowerInvariant()}.png"));
+                // Its primary choice (Delete, Save), pressed as a person's click would press it.
+                if (dialog.FindName("PrimaryButton") is Button { IsVisible: true } yes
+                    && System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(yes)?.GetPattern(System.Windows.Automation.Peers.PatternInterface.Invoke)
+                        is System.Windows.Automation.Provider.IInvokeProvider press) press.Invoke();
+                else dialog.Close();
+            };
+            answer.Start();
+            return () => dialog is not null;
+        }
+        void ClickThrough(FrameworkElement target, UIElement topmost, int settle = 600)
+        {
+            var screen = target.PointToScreen(Middle(target));
+            input.Click(topmost, topmost.PointFromScreen(screen), settle);
+        }
+
+        // Never stuck: a modal window left up for 10 s is a failure, and is closed.
+        var modalFor = 0;
+        var watchdog = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+        watchdog.Tick += (_, _) =>
+        {
+            modalFor = System.Windows.Interop.ComponentDispatcher.IsThreadModal ? modalFor + 500 : 0;
+            if (modalFor < 10000) return;
+            modalFor = 0;
+            foreach (var stuck in Application.Current.Windows.OfType<Window>().Where(w => w.IsVisible && w != window && w != main && w.Owner is not null).ToList())
+            { failures.Add("a dialog was left open: " + stuck.Title); stuck.Close(); }
+        };
+        watchdog.Start();
+        try
+        {
+            Console.WriteLine("Docked:");
+            Check(Open() && !Floating() && Math.Abs(side.ActualWidth - vm.PagesPanelWidth) < 1, $"a wide window keeps the pages beside the documents ({side.ActualWidth:0} wide)");
+            Check(model.IsAttached, "the open tree listens to the library");
+            Check(((FrameworkElement)window.FindName("NoPageState")).Visibility == Visibility.Visible, "with no document open, the stage says to choose a page");
+            Shot("docked-empty");
+
+            input.Click(List(), At(Row("Genetics")), 1800);
+            Check(tabs.Items.Count == 1 && FrontTab() == "Genetics" && Open(), $"a row opens its page beside the panel (tabs {tabs.Items.Count}, front '{FrontTab()}')");
+            var tabIcon = CollectionSelectionFrame.Descendants(Tab("Genetics")).OfType<AppIcon>().First();
+            Check(tabIcon.Kind == AppIconKind.Notes, $"a page without an icon of its own shows the notes icon on its tab ({tabIcon.Kind})");
+            vm.TreeSetIcon(genetics.Id, nameof(AppIconKind.Star)); Pump(300);
+            Check(tabIcon.Kind == AppIconKind.Star, $"an icon chosen in the tree shows on the page's tab ({tabIcon.Kind})");
+            vm.TreeSetIcon(organelles.Id, nameof(AppIconKind.Lightbulb)); Pump(200);
+            Shot("docked-open");
+
+            Console.WriteLine("New subpage:");
+            input.Move(List(), At(Row("Genetics")), steps: 3); Pump(350);
+            var add = CollectionSelectionFrame.Descendants((Canvas)List().Template.FindName("Over", List())).OfType<Button>()
+                .FirstOrDefault(b => b.ToolTip as string == LocalizationService.GetString("NewSubpage") && b.IsVisible);
+            Check(add is not null, "a hovered row offers + for a subpage");
+            if (add is not null) { input.Move(add, Middle(add), steps: 2); Pump(150); input.Click(add, Middle(add), 2200); }
+            var made = vm.Notes.FirstOrDefault(n => n.Document.ParentNoteId == genetics.Id && n.Document.Title != "Mendel's laws");
+            var title = made is null ? null : Note(made.Document.Id)?.FindName("TitleTextBox") as TextBox;
+            Check(made is not null && Session(made.Document.Id) is not null && Equals(tabs.SelectedItem, tabs.Items.OfType<TabItem>().Last()), "+ makes a subpage and opens it in front");
+            Check(title is { IsKeyboardFocused: true } && title.SelectionLength == title.Text.Length && title.Text.Length > 0,
+                $"its title is chosen, ready to type over (focused {title?.IsKeyboardFocused}, chosen {title?.SelectionLength}/{title?.Text.Length})");
+            Check(Row("Genetics").Expanded && made is not null && model.Rows.Any(r => r.Id == made.Document.Id && r.IsCurrent), "its parent unfolds, its row is the open one");
+            if (title is not null) { input.Type(title, "Linkage", 20); Pump(400); }
+            Check(made is not null && model.Rows.Any(r => r.Id == made.Document.Id && r.Title == "Linkage"), "its row reads the title as it is typed, as its tab does");
+            Shot("new-subpage");
+
+            Console.WriteLine("Crumbs:");
+            input.Click(List(), At(Row("Cell biology"), 24), 500);
+            input.Click(List(), At(Row("Organelles"), 16 + 24), 500);
+            input.Click(List(), At(Row("Mitochondria")), 2200);
+            var crumbs = Note(mito.Id)?.FindName("PageBreadcrumbs") as Panel;
+            var crumbIcons = crumbs is null ? [] : CollectionSelectionFrame.Descendants(crumbs).OfType<AppIcon>().Select(i => i.Kind).ToList();
+            Check(crumbIcons.Contains(AppIconKind.Lightbulb), $"a parent's own icon shows in the page's crumbs (front '{FrontTab()}', editor {Note(mito.Id) is not null}, crumbs {crumbs?.Children.Count}, visible {crumbs?.IsVisible}, icons {string.Join(", ", crumbIcons)})");
+            Shot("crumbs");
+
+            Console.WriteLine("Search:");
+            input.Click(search, new Point(30, search.ActualHeight / 2), 200);
+            input.Type(search, "mito", 20); Pump(60);
+            var during = model.Rows.Count;
+            Pump(400);
+            Check(model.Rows.All(r => r.IsHeader || r.Title is "Cell biology" or "Organelles" or "Mitochondria") && model.Rows.Any(r => r.Title == "Mitochondria"),
+                $"typing narrows the tree to matches and their way down ({string.Join(", ", model.Rows.Select(r => r.Title))})");
+            Shot("search");
+            input.Key(search, Key.Escape, 300);
+            Check(search.Text.Length == 0 && model.Rows.Any(r => r.Title == "Reading list") && Open(), "Escape in the search clears it first, the panel stays");
+            input.Type(search, "week", 20); Pump(400);
+
+            Console.WriteLine("Width:");
+            var grip = CollectionSelectionFrame.Descendants(host).OfType<Border>().First(b => b.Cursor == Cursors.SizeWE);
+            var before = side.ActualWidth;
+            input.Move(grip, Middle(grip), steps: 2); Pump(250);
+            var line = CollectionSelectionFrame.Descendants(host).OfType<Border>().First(b => b.Width == 2 && !b.IsHitTestVisible);
+            Check(line.Opacity > .5, "the panel's edge shows a line under the pointer");
+            input.Drag(grip, Middle(grip), new Point(grip.ActualWidth / 2 + 60, grip.ActualHeight / 2), steps: 10, settle: 30); Pump(500);
+            Check(Math.Abs(side.ActualWidth - (before + 60)) < 2 && Math.Abs(vm.PagesPanelWidth - (before + 60)) < 2, $"dragging the edge widens the panel ({before:0} → {side.ActualWidth:0})");
+            Check(Math.Abs(AppSettingsService.Load().PagesPanelWidth - (before + 60)) < 2, "the width is remembered");
+            input.Drag(grip, Middle(grip), new Point(grip.ActualWidth / 2 + 400, grip.ActualHeight / 2), steps: 10, settle: 30); Pump(500);
+            Check(Math.Abs(side.ActualWidth - 420) < 1, $"no wider than 420 ({side.ActualWidth:0})");
+            input.Drag(grip, Middle(grip), new Point(grip.ActualWidth / 2 - 600, grip.ActualHeight / 2), steps: 10, settle: 30); Pump(500);
+            Check(Math.Abs(side.ActualWidth - 220) < 1, $"no narrower than 220 ({side.ActualWidth:0})");
+            Shot("narrow");
+            input.Drag(grip, Middle(grip), new Point(grip.ActualWidth / 2 + 52, grip.ActualHeight / 2), steps: 10, settle: 30); Pump(500);
+            input.Move(List(), new Point(120, 200), steps: 3); Pump(300);
+            Check(line.Opacity < .1, "the line goes with the pointer");
+
+            Console.WriteLine("Choosing:");
+            search.Clear(); Pump(300);
+            input.Modifiers = ModifierKeys.Shift; input.Click(List(), At(Row("Ideas")), 500); input.Modifiers = ModifierKeys.None;
+            var bar = (FrameworkElement)window.FindName("PagesSelectionBar");
+            var count = (TextBlock)window.FindName("PagesSelectionCount");
+            Check(model.IsSelecting && bar.IsVisible && count.Text.Contains(model.Selected.Count.ToString()), $"Shift+click chooses a range and the bar shows its count ('{count.Text}')");
+            Shot("choosing");
+            var copies = vm.Notes.Count;
+            Button BarButton(string key) => CollectionSelectionFrame.Descendants(bar).OfType<Button>().First(b => b.ToolTip as string == LocalizationService.GetString(key));
+            var duplicate = BarButton("Duplicate");
+            input.Click(duplicate, Middle(duplicate), 800);
+            Check(vm.Notes.Count > copies && !model.IsSelecting && !bar.IsVisible, $"the bar's Duplicate copies the chosen pages and choosing ends ({copies} → {vm.Notes.Count})");
+            var copyRows = model.Rows.Where(r => r.IsPage && r.Title.EndsWith(LocalizationService.GetString("PageCopySuffix"))).ToList();
+            Check(copyRows.Count > 0, $"the copies are in the tree ({copyRows.Count})");
+            if (copyRows.Count > 0)
+            {
+                // Exactly the copies: the menu's Select on the first, then a click on each of the rest.
+                input.RightClick(List(), At(copyRows[0]), 500);
+                var menu = PresentationSource.CurrentSources.OfType<HwndSource>().Select(src => src.RootVisual).Where(v => v is not null)
+                    .SelectMany(v => CollectionSelectionFrame.Descendants(v!)).OfType<ContextMenu>().FirstOrDefault(m => m.IsOpen);
+                var select = menu?.Items.OfType<MenuItem>().FirstOrDefault(i => i.Header as string == LocalizationService.GetString("SelectMultiple"));
+                if (select is not null) { input.Move(select, new Point(30, 10)); Pump(100); input.Click(select, new Point(30, 10), 500); }
+                foreach (var copy in copyRows.Skip(1)) input.Click(List(), At(copy), 250);
+                var trashed = model.Selected.ToList();
+                Check(trashed.Count == copyRows.Count && copyRows.All(r => model.Selected.Contains(r.Id)), $"the menu's Select, then clicks, choose exactly those pages ({trashed.Count} of {copyRows.Count})");
+                var asked = AnswerNextDialog("bar-delete-dialog");
+                // One of them is open with a title typed and not saved: the app asks about that too.
+                if (trashed.Any(id => Session(id)?.IsDirty == true))
+                    window.Dispatcher.BeginInvoke(() => AnswerNextDialog("bar-delete-unsaved"), System.Windows.Threading.DispatcherPriority.Background);
+                var delete = BarButton("Delete");
+                input.Click(delete, Middle(delete), 1200);
+                Check(asked() && trashed.All(id => vm.FindNoteById(id) is null) && !model.IsSelecting, $"the bar's Delete asks, then trashes the chosen pages ({trashed.Count})");
+            }
+            input.Modifiers = ModifierKeys.Shift; input.Click(List(), At(Row("Reading list")), 500); input.Modifiers = ModifierKeys.None;
+            Check(model.IsSelecting, "choosing again");
+
+            Console.WriteLine("Away and back:");
+            input.Click(Toggle(), Middle(Toggle()), 900);
+            Check(!Open() && side.ActualWidth < 1 && !Remembered(), "the toggle puts the docked panel away, and that is remembered");
+            Check(!model.IsSelecting, "putting it away ends choosing");
+            Check(!model.IsAttached && host.Visibility != Visibility.Visible, "away, the tree stops listening");
+            var rowsAway = model.Rows.Count;
+            vm.CreateSubpage(reading.Id); Pump(300);
+            Check(model.Rows.Count == rowsAway, "a change in the library while it is away costs the tree nothing");
+            input.Click(Toggle(), Middle(Toggle()), 900);
+            Check(Open() && Remembered() && model.Rows.Any(r => r.Title == "Reading list" && r.ChildCount == 1), "opened again it is up to date, and that is remembered");
+
+            Console.WriteLine("Escape:");
+            input.Modifiers = ModifierKeys.Shift; input.Click(List(), At(Row("Ideas")), 500); input.Modifiers = ModifierKeys.None;
+            Keyboard.Focus(List()); input.Key(List(), Key.F2, 400);
+            input.Key(List(), Key.Escape, 300);
+            Check(model.IsSelecting && Open(), "Escape first gives up a rename, nothing more");
+            input.Key(List(), Key.Escape, 300);
+            Check(!model.IsSelecting && Open(), "then choosing");
+            input.Key(List(), Key.Escape, 300);
+            Check(Open() && !Floating(), "docked, Escape leaves the panel be");
+
+            Console.WriteLine("Delete:");
+            input.Key(List(), Key.Home, 200);
+            tree.FocusRow(ideas.Id); Pump(300);
+            var dialogShown = AnswerNextDialog("delete-dialog");
+            input.Key(List(), Key.Delete, 900);
+            Check(dialogShown(), "Delete asks first");
+            Check(vm.FindNoteById(ideas.Id) is null && model.Rows.All(r => r.Title != "Ideas"), "confirmed, the page goes to the trash");
+            Keyboard.Focus(List());
+            input.Modifiers = ModifierKeys.Control; input.Key(List(), Key.Z, 800); input.Modifiers = ModifierKeys.None;
+            Check(vm.FindNoteById(ideas.Id) is not null && model.Rows.Any(r => r.Title == "Ideas"), "Ctrl+Z brings it back");
+
+            Console.WriteLine("Floating:");
+            window.Width = 1080; Pump(900);
+            Check(Open() && Floating(), "a narrow window floats the panel as a card");
+            Check(Remembered(), "floating changes nothing remembered");
+            Check(tree.IsKeyboardFocusWithin || Keyboard.FocusedElement is null || !Note(mito.Id)!.IsKeyboardFocusWithin, "the card has the keyboard");
+            Shot("floating");
+            var hide = (Button)window.FindName("PagesHide");
+            input.Click(hide, Middle(hide), 900);
+            Check(!Open() && Remembered(), $"the card's own Pages button puts it away and leaves the docked choice remembered (open {Open()}, remembered {Remembered()})");
+            window.ShowPageNavigator(); Pump(900);
+            Check(ReferenceEquals(tree.Model, model), "moving between the side and the card keeps the same tree (no rebuild)");
+            Check(Open() && Floating() && List().IsVisible && host.IsVisible && model.IsAttached,
+                $"shown again, the card holds the tree (open {Open()}, floating {Floating()}, list {List().IsVisible}, host {host.Visibility}/{host.IsVisible}, attached {model.IsAttached}, rows {model.Rows.Count})");
+            Shot("floating-again");
+            input.Click(List(), At(Row("Journal"), 120), 50);
+            Pump(1800);
+            Check(!Open() && FrontTab() == "Journal", $"a page chosen in the card opens and the card goes (front '{FrontTab()}')");
+
+            window.ShowPageNavigator(); Pump(900);
+            Check(Open() && Floating(), $"(shown again after a page was chosen: open {Open()}, floating {Floating()}, active {window.IsActive}, tabs {tabs.Items.Count})");
+            // A tab the card does not cover (one under it is the card's to click).
+            var cardFace = Field<Grid>("_pagesSheetCard")!;
+            var beside = tabs.Items.OfType<TabItem>().Where(t => !ReferenceEquals(t, tabs.SelectedItem))
+                .FirstOrDefault(t => !new Rect(cardFace.RenderSize).Contains(cardFace.PointFromScreen(t.PointToScreen(Middle(t)))));
+            if (beside is null) Check(false, "(a tab beside the card to click)");
+            else
+            {
+                var besideTitle = beside.ToolTip as string;
+                ClickThrough(beside, Away(), 900);
+                Check(!Open() && FrontTab() == besideTitle, $"a click on a tab beside the card goes to the tab and puts the card away (open {Open()}, front '{FrontTab()}', clicked '{besideTitle}')");
+            }
+
+            window.ShowPageNavigator(); Pump(900);
+            Keyboard.Focus(List());
+            input.Key(List(), Key.F2, 400); input.Key(List(), Key.Escape, 300);
+            Check(Open(), "floating, Escape first gives up a rename");
+            input.Key(List(), Key.Escape, 600);
+            Check(!Open(), "then puts the card away");
+
+            Console.WriteLine("Another app:");
+            window.ShowPageNavigator(); Pump(900);
+            Check(Open() && Floating(), $"(shown: open {Open()}, floating {Floating()}, active {window.IsActive})");
+            Process? other = null;
+            try
+            {
+                // A small window of another app, on this (private) desktop only: started directly,
+                // so it inherits this desktop, and used only once found here.
+                other = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "winver.exe")) { UseShellExecute = false });
+                var found = IntPtr.Zero;
+                for (var i = 0; i < 40 && found == IntPtr.Zero; i++) { Pump(100); found = WindowOnThisDesktop(other!.Id); }
+                if (found == IntPtr.Zero) Check(true, "(no other app window appeared here: skipped)");
+                else
+                {
+                    var moved = BringOtherToFront(found); Pump(900);
+                    if (!moved && window.IsActive) { Console.WriteLine("  SKIP another app could not come in front on this private desktop: not checked here"); skipped.Add("another app in front"); }
+                    else Check(!Open(), $"another app in front puts the card away (window active {window.IsActive})");
+                }
+            }
+            finally { try { other?.Kill(); } catch (InvalidOperationException) { } other?.Dispose(); }
+            NoteMotionNative.BringToForeground(window); Pump(400);
+            window.ShowPageNavigator(); Pump(900);
+            var own = new Window { Width = 300, Height = 200, Left = 400, Top = 300, ShowInTaskbar = false, Owner = window, WindowStartupLocation = WindowStartupLocation.Manual };
+            own.Show(); own.Activate(); Pump(700);
+            Check(Open(), "a window of this app's own in front leaves it");
+            own.Close(); Pump(400);
+            window.Width = 1400; Pump(900);
+            Check(Open() && !Floating(), "widened again, it docks");
+
+            Console.WriteLine("Peek:");
+            input.Click(Toggle(), Middle(Toggle()), 900);
+            Check(!Open() && !Remembered(), "(put away)");
+            var focusBefore = Keyboard.FocusedElement;
+            input.Move(Toggle(), Middle(Toggle()), steps: 3); Pump(150);
+            Check(!Open(), "a pointer passing over the toggle does nothing yet");
+            Pump(350);
+            Check(Open() && Peeking() && Floating(), "resting on it, the card peeks out");
+            Pump(200);
+            Check(!tree.IsKeyboardFocusWithin && ReferenceEquals(Keyboard.FocusedElement, focusBefore), $"a peek leaves the keyboard where it was (before {focusBefore?.GetType().Name}, now {Keyboard.FocusedElement?.GetType().Name})");
+            Shot("peek");
+            input.Move(List(), new Point(120, 120), steps: 6); Pump(300);
+            Check(Open() && Peeking(), "the pointer on the card keeps it");
+            Check(tree.IsKeyboardFocusWithin, "and the card takes the keyboard once the pointer is on it");
+            var stage = (FrameworkElement)window.FindName("WorkspaceGrid");
+            input.Move(stage, new Point(stage.ActualWidth - 100, stage.ActualHeight / 2)); Pump(100);
+            Check(Open(), "leaving, it waits a moment");
+            Pump(500);
+            Check(!Open() && !Remembered(), "then it goes, nothing remembered");
+            // The strip just right of the closed panel's edge, beside the stage.
+            var edgeAt = side.TranslatePoint(new Point(side.ActualWidth, 0), window).X;
+            input.Move(window, new Point(edgeAt + 4, window.ActualHeight / 2), steps: 6); Pump(500);
+            Check(Open() && Peeking(), "resting at the window's left edge, it peeks too");
+            // Over the toggle the peek's card lies, its own Pages button in the toggle's place:
+            // that is what a click there meets.
+            var peekCard = Field<Grid>("_pagesSheetCard")!;
+            var toggleOnCard = peekCard.PointFromScreen(Toggle().PointToScreen(Middle(Toggle())));
+            input.Move(peekCard, toggleOnCard, steps: 4); Pump(150);
+            Check(peekCard.InputHitTest(toggleOnCard) is DependencyObject onCard && IsWithin(onCard, (Button)window.FindName("PagesHide")), "the peek's card has its Pages button where the toggle is");
+            input.Click(peekCard, toggleOnCard, 900);
+            Check(Open() && !Peeking() && !Floating() && Remembered(), "clicking the toggle's place while it peeks keeps it, docked, remembered");
+
+            Console.WriteLine("No documents:");
+            foreach (var key in window.Sessions.Select(s => s.Key).ToList()) { AnswerNextDialog("unsaved"); window.CloseDocument(key); Pump(200); }
+            Pump(900);
+            Check(window.IsVisible && tabs.Items.Count == 0 && ((FrameworkElement)window.FindName("NoPageState")).IsVisible, "closing every tab keeps the window for its pages");
+            Check(model.CurrentId is null && !model.Rows.Any(r => r.IsCurrent), "with no page open, no row shows as open");
+            window.Width = 1080; Pump(900);
+            Check(Open() && Floating(), "(narrow: the card floats)");
+            var stageEmpty = (FrameworkElement)window.FindName("WorkspaceGrid");
+            var awayLayer = Away();
+            input.Click(awayLayer, awayLayer.PointFromScreen(stageEmpty.PointToScreen(new Point(stageEmpty.ActualWidth - 120, stageEmpty.ActualHeight / 2))), 700);
+            Check(Open() && window.IsVisible, "with no documents, a click beside the card leaves it (it is all the window holds)");
+            Shot("no-documents-floating");
+            var newPage = (Button)window.FindName("PagesNew");
+            input.Click(newPage, Middle(newPage), 2200);
+            var fresh = window.Sessions.FirstOrDefault();
+            var freshTitle = (fresh?.Editor as NoteEditorWindow)?.FindName("TitleTextBox") as TextBox;
+            Check(window.IsVisible && tabs.Items.Count == 1 && !Open(), $"the panel's New page opens a page in this window and the card goes (tabs {tabs.Items.Count}, open {Open()})");
+            Check(freshTitle is { IsKeyboardFocused: true } && freshTitle.SelectionLength == freshTitle.Text.Length, "its title is ready to type over");
+            window.Width = 1400; Pump(900);
+            window.ShowPageNavigator(); Pump(900);
+            foreach (var key in window.Sessions.Select(s => s.Key).ToList()) { AnswerNextDialog("unsaved"); window.CloseDocument(key); Pump(200); }
+            Pump(700);
+            Check(window.IsVisible && tabs.Items.Count == 0, "(no documents again, pages open)");
+            input.Click(Toggle(), Middle(Toggle()), 900);
+            Check(!window.IsVisible, "putting the pages away then closes the window");
+        }
+        catch (Exception error) { failures.Add("stopped: " + error.Message); Console.WriteLine(error); }
+        finally
+        {
+            Console.WriteLine(failures.Count == 0 ? "All panel scenarios pass." : $"{failures.Count} failed:\n  " + string.Join("\n  ", failures));
+            if (skipped.Count > 0) Console.WriteLine("Not checked here: " + string.Join(", ", skipped));
+            Console.Out.Flush();
+            // Whatever the window asks as it closes (unsaved changes), it is told to go on.
+            if (window.IsVisible) { AnswerNextDialog("closing"); window.Close(); Pump(500); }
+            watchdog.Stop();
+        }
+        if (failures.Count > 0) throw new Exception($"{failures.Count} page panel scenarios failed.");
+    }
+
+    [DllImport("user32.dll")] private static extern IntPtr GetThreadDesktop(uint thread);
+    [DllImport("kernel32.dll")] private static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll")] private static extern bool EnumDesktopWindows(IntPtr desktop, EnumWindowsProc callback, IntPtr data);
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(IntPtr window);
+    private delegate bool EnumWindowsProc(IntPtr window, IntPtr data);
+    [StructLayout(LayoutKind.Sequential)] private struct NativePt { public int X, Y; }
+    [DllImport("user32.dll")] private static extern IntPtr WindowFromPoint(NativePt point);
+    [DllImport("user32.dll")] private static extern bool AttachThreadInput(uint attach, uint to, bool join);
+    [DllImport("user32.dll")] private static extern bool BringWindowToTop(IntPtr window);
+
+    /// <summary>Another app's window brought in front as a person's click on it would: the
+    /// foreground lock is lifted by sharing input with the window in front for the moment.</summary>
+    private static bool BringOtherToFront(IntPtr other)
+    {
+        var front = GetWindowThreadProcessId(GetForegroundWindow(), out _);
+        var current = GetCurrentThreadId();
+        AttachThreadInput(current, front, true);
+        try { BringWindowToTop(other); SetForegroundWindow(other); }
+        finally { AttachThreadInput(current, front, false); }
+        return GetForegroundWindow() == other;
+    }
+
+    /// <summary>A visible top-level window of that process on this thread's desktop, if any.</summary>
+    private static IntPtr WindowOnThisDesktop(int processId)
+    {
+        var found = IntPtr.Zero;
+        EnumDesktopWindows(GetThreadDesktop(GetCurrentThreadId()), (w, _) =>
+        {
+            GetWindowThreadProcessId(w, out var pid);
+            if (pid == processId && IsWindowVisible(w)) { found = w; return false; }
+            return true;
+        }, IntPtr.Zero);
+        return found;
+    }
+}

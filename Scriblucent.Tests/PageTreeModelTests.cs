@@ -167,6 +167,42 @@ public class PageTreeModelTests
         Assert.DoesNotContain(page["Cells"].Id, library.ExpandedNotePages);
     }
 
+    [Fact] public void A_title_typed_in_an_open_tab_shows_on_its_rows_until_the_tab_closes()
+    {
+        var (library, tree, page) = Build();
+        page["Genetics"].IsPinned = true; library.Changed();
+        tree.Attach();
+        tree.SetLiveTitle(page["Genetics"].Id, "Heredity");
+        Assert.Equal("Heredity", Row(tree, "Heredity").Title);
+        Assert.Equal("Heredity", Row(tree, "Heredity", PageRowKind.Favorite).Title);
+        // Rows rebuilt (a fold, a change in the library) keep it.
+        library.Changed(); tree.Refresh();
+        Assert.Contains(tree.Rows, r => r.Kind == PageRowKind.Page && r.Title == "Heredity");
+        tree.SetLiveTitle(page["Genetics"].Id, null);
+        Assert.Contains(tree.Rows, r => r.Kind == PageRowKind.Page && r.Title == "Genetics");
+        Assert.DoesNotContain(tree.Rows, r => r.Title == "Heredity");
+    }
+
+    [Fact] public void A_large_change_is_told_as_one_reset_and_small_ones_row_by_row()
+    {
+        var library = new Library();
+        var big = library.Add("Big");
+        for (var i = 0; i < PageTreeModel.LargeChange + 20; i++) library.Add($"Child {i:D3}", big);
+        library.Add("Tail");
+        var tree = new PageTreeModel(library);
+        tree.Attach();
+        var events = new List<NotifyCollectionChangedAction>();
+        tree.Rows.CollectionChanged += (_, e) => events.Add(e.Action);
+        tree.SetExpanded(Row(tree, "Big"), true);
+        Assert.Equal([NotifyCollectionChangedAction.Reset], events);
+        Assert.Equal(PageTreeModel.LargeChange + 20, tree.Rows.Count(r => r.Depth == 1));
+        Assert.Equal("Tail", tree.Rows[^1].Title);
+        events.Clear();
+        tree.SetExpanded(Row(tree, "Child 000"), true);
+        Assert.Equal([NotifyCollectionChangedAction.Add], events);
+        Assert.Equal(PageRowKind.Empty, tree.Rows[At(tree, "Child 000") + 1].Kind);
+    }
+
     [Fact] public void Favorites_lead_as_flat_shortcuts_and_only_the_tree_row_is_current()
     {
         var (library, tree, page) = Build();

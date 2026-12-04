@@ -37,6 +37,8 @@ public static class FieldFocusRingBehavior
         public FieldFocusRingAdorner? Adorner;
         public Window? Window;
         public ScrollChangedEventHandler? ScrollHandler;
+        public Rect? Placed;
+        public AdornerLayer? Layer;
     }
 
     private static readonly DependencyProperty StateProperty = DependencyProperty.RegisterAttached(
@@ -203,6 +205,20 @@ public static class FieldFocusRingBehavior
         state.Adorner = null;
     }
 
+    /// <summary>Where the field sits in its adorner layer, its corners carried there (null when
+    /// it cannot be said).</summary>
+    private static Rect? Placement(FrameworkElement element, State state)
+    {
+        try
+        {
+            // The layer sits beside the field's content (in their AdornerDecorator), not above it.
+            if (state.Layer is not { } layer || PresentationSource.FromVisual(layer) is null) state.Layer = layer = AdornerLayer.GetAdornerLayer(element);
+            if (layer is null) return null;
+            return element.TransformToVisual(layer).TransformBounds(new Rect(element.RenderSize));
+        }
+        catch (InvalidOperationException) { return null; }
+    }
+
     private static void TryUpdateAdorner(FrameworkElement element)
     {
         try
@@ -295,7 +311,13 @@ public static class FieldFocusRingBehavior
                 if (element is null || state.Adorner is null || !element.IsLoaded)
                     continue;
 
-                // Re-arrange so ancestor RenderTransforms (window enter/exit lift) apply each frame.
+                // Re-arrange so ancestor RenderTransforms (window enter/exit lift) apply each frame,
+                // but only when the field has moved: an arrange is a whole layout pass of its
+                // window (with a WebView beside it, a native reposition too), and animations
+                // elsewhere (a hover fading) must not pay for one every frame.
+                var placed = Placement(element, state);
+                if (placed is not null && state.Placed == placed) continue;
+                state.Placed = placed;
                 TryUpdateAdorner(element);
             }
         }

@@ -1681,6 +1681,9 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="ExportWithSubpages" xml:space="preserve"><value>Eksportuoti su antriniais puslapiais…</value></data>
   <data name="ViewAllSubpages" xml:space="preserve"><value>Rodyti visus ({0})</value></data>
   <data name="PageTrashConfirm" xml:space="preserve"><value>Perkelti šią šaką ({0} puslapių) į šiukšlinę?</value></data>
+  <data name="PageTrashConfirmOne" xml:space="preserve"><value>Perkelti šį puslapį į šiukšlinę?</value></data>
+  <data name="PageTrashConfirmPages" xml:space="preserve"><value>Perkelti pasirinktus puslapius ({0}) į šiukšlinę?</value></data>
+  <data name="PageTrashConfirmPagesWithSubpages" xml:space="preserve"><value>Perkelti pasirinktus puslapius ({0}) su antriniais puslapiais (iš viso {1}) į šiukšlinę?</value></data>
   <data name="NoPagesInside" xml:space="preserve"><value>Viduje puslapių nėra</value></data>
   <data name="OpenInNewTab" xml:space="preserve"><value>Atidaryti naujame skirtuke</value></data>
   <data name="PageIconMenu" xml:space="preserve"><value>Ikona…</value></data>

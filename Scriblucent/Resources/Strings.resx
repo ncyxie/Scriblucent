@@ -1682,6 +1682,9 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="ExportWithSubpages" xml:space="preserve"><value>Export with subpages…</value></data>
   <data name="ViewAllSubpages" xml:space="preserve"><value>View all ({0})</value></data>
   <data name="PageTrashConfirm" xml:space="preserve"><value>Move this branch ({0} pages) to Trash?</value></data>
+  <data name="PageTrashConfirmOne" xml:space="preserve"><value>Move this page to Trash?</value></data>
+  <data name="PageTrashConfirmPages" xml:space="preserve"><value>Move {0} pages to Trash?</value></data>
+  <data name="PageTrashConfirmPagesWithSubpages" xml:space="preserve"><value>Move {0} pages and their subpages ({1} pages in all) to Trash?</value></data>
   <data name="NoPagesInside" xml:space="preserve"><value>No pages inside</value></data>
   <data name="OpenInNewTab" xml:space="preserve"><value>Open in new tab</value></data>
   <data name="PageIconMenu" xml:space="preserve"><value>Icon…</value></data>

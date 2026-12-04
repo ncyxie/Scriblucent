@@ -25,6 +25,7 @@ public partial class EditorWorkspaceWindow : Window
         public required Button CloseButton { get; init; }
         public required Action StateHandler { get; init; }
         public required RoutedEventHandler CloseClickHandler { get; init; }
+        public required AppIcon TabIcon { get; init; }
     }
     private readonly Dictionary<EditorDocumentKey, EditorTabState> _tabsByDocumentId = new();
     internal IReadOnlyList<EditorSession> Sessions => _tabsByDocumentId.Values.Select(state => state.Session).ToArray();
@@ -113,7 +114,7 @@ public partial class EditorWorkspaceWindow : Window
 
     internal void AddSession(EditorSession session, bool animate = true, bool background = false)
     {
-        var icon = new AppIcon { Kind = session.Icon, Style = (Style)FindResource("EditorTabIconStyle") };
+        var icon = new AppIcon { Kind = TabIconKind(session), Style = (Style)FindResource("EditorTabIconStyle") };
         var title = new TextBlock { Style = (Style)FindResource("EditorTabTitleStyle") };
         var close = new Button { Style = (Style)FindResource("EditorTabCloseButtonStyle"),
             Content = new AppIcon { Kind = AppIconKind.Close, Width = 10, Height = 10 } };
@@ -129,6 +130,8 @@ public partial class EditorWorkspaceWindow : Window
             var text = string.IsNullOrWhiteSpace(session.Editor.WorkspaceTitle) ? Localization.LocalizationService.GetString("Untitled") : session.Editor.WorkspaceTitle;
             title.Text = text + (session.IsDirty ? "  •" : "");
             tab.ToolTip = text;
+            // The page's row in the tree reads as its tab does.
+            if (session.Key.Kind == EditorDocumentKind.Note) PagesTree.SetLiveTitle(session.Key.Id, text);
             System.Windows.Automation.AutomationProperties.SetName(tab, text);
         }
         Action update = Update;
@@ -136,7 +139,7 @@ public partial class EditorWorkspaceWindow : Window
         RoutedEventHandler closeHandler = (_, e) => { e.Handled = true; CloseTab(session.Key); };
         close.Click += closeHandler;
         var state = new EditorTabState { Session = session, TabItem = tab, TitleTextBlock = title, CloseButton = close,
-            StateHandler = update, CloseClickHandler = closeHandler };
+            StateHandler = update, CloseClickHandler = closeHandler, TabIcon = icon };
         _tabsByDocumentId.Add(session.Key, state);
         Update();
         void Insert()
@@ -149,6 +152,18 @@ public partial class EditorWorkspaceWindow : Window
         }
         if (IsLoaded) Insert();
         else { RoutedEventHandler? loaded = null; loaded = (_, _) => { Loaded -= loaded; Insert(); }; Loaded += loaded; }
+    }
+
+    /// <summary>A tab's icon: its kind of document's, or a page's own icon when it has one.</summary>
+    private AppIconKind TabIconKind(EditorSession session)
+        => session.Key.Kind == EditorDocumentKind.Note && DataContext is MainViewModel vm && vm.FindNoteById(session.Key.Id)?.Document.Icon is string name
+           && Enum.TryParse<AppIconKind>(name, out var own) ? own : session.Icon;
+
+    /// <summary>A page's icon changed (from the tree): its tab follows.</summary>
+    internal void PageIconChanged(Guid id)
+    {
+        if (_tabsByDocumentId.TryGetValue(new EditorDocumentKey(EditorDocumentKind.Note, id), out var state))
+            state.TabIcon.Kind = TabIconKind(state.Session);
     }
 
     internal bool SaveSession(EditorSession session, bool manual)
@@ -255,6 +270,7 @@ public partial class EditorWorkspaceWindow : Window
     private void FinishCloseTab(EditorTabState state)
     {
         state.Session.Editor.WorkspaceStateChanged -= state.StateHandler;
+        if (state.Session.Key.Kind == EditorDocumentKind.Note) PagesTree.SetLiveTitle(state.Session.Key.Id, null);
         state.CloseButton.Click -= state.CloseClickHandler;
         state.TabItem.PreviewMouseLeftButtonDown -= TabItem_PreviewMouseLeftButtonDown;
         state.TabItem.PreviewMouseMove -= TabItem_PreviewMouseMove;
@@ -268,7 +284,7 @@ public partial class EditorWorkspaceWindow : Window
         _tabsByDocumentId.Remove(state.DocumentId);
         EditorTabs.Items.Remove(state.TabItem);
         if (!_isWindowClosing && EditorTabs.Items.Count == 0 && !KeepPagesWorkspace) { _skipCloseConfirmation = true; Close(); return; }
-        if(EditorTabs.Items.Count==0 && KeepPagesWorkspace)NoPageState.Visibility=Visibility.Visible;
+        if (EditorTabs.Items.Count == 0 && KeepPagesWorkspace) { NoPageState.Visibility = Visibility.Visible; PagesTree.ClearCurrent(); }
         ShowSelectedEditor(false);
     }
 
@@ -307,7 +323,7 @@ public partial class EditorWorkspaceWindow : Window
         NoteEditorWindow.OpeningStage?.Invoke("hosted content attached");
         _activeSession = state.Session;
         NoPageState.Visibility=Visibility.Collapsed;
-        if(_pagesOpen && state.Session.Key.Kind==EditorDocumentKind.Note) PagesTree.Reveal(state.Session.Key.Id);
+        if (_pagesOpen) RevealCurrent();
         state.Session.Editor.SetWorkspaceActive(true);
         NoteEditorWindow.OpeningStage?.Invoke("session activated");
         if (_configuredPopups.Add(state.Session))
