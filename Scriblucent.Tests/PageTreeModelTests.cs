@@ -1,0 +1,394 @@
+using System.Collections.Specialized;
+using Scriblucent.Models;
+using Scriblucent.Services;
+using Scriblucent.ViewModels;
+
+namespace Scriblucent.Tests;
+
+/// <summary>The pages tree's rules, apart from the screen: what is listed and how, what changes
+/// when, keyboard targets, choosing, and every row of the drop table.</summary>
+public class PageTreeModelTests
+{
+    /// <summary>A small library the tree reads, with what the tree asked of it.</summary>
+    private sealed class Library : IPageTreeSource
+    {
+        public readonly List<NoteDocument> Pages = [];
+        public readonly List<PageTreeGroup> Groups = [];
+        public readonly List<Guid> FavoriteOrder = [];
+        public readonly List<string> Calls = [];
+        public int HierarchyReads;
+        public long Version { get; private set; } = 1;
+        public event EventHandler<PageTreeChangedEventArgs>? PageTreeChanged;
+        long IPageTreeSource.PageTreeVersion => Version;
+        public NoteHierarchy PageHierarchy(bool trash = false) { HierarchyReads++; return new NoteHierarchy(Pages); }
+        public Comparison<NoteDocument> PageSiblingOrder() => (a, b) => string.CompareOrdinal(a.Title, b.Title);
+        public IReadOnlyList<PageTreeGroup> PageGroups() => [.. Groups, new PageTreeGroup(null, "Ungrouped", null)];
+        public IReadOnlyList<NoteDocument> FavoritePages() => Pages.Where(p => p.IsPinned).OrderBy(p => FavoriteOrder.IndexOf(p.Id) is var i and >= 0 ? i : int.MaxValue).ToList();
+        public HashSet<Guid> ExpandedNotePages { get; } = [];
+        public bool FavoritesFolded { get; set; }
+        public int Saves;
+        public void SavePagePreferences() => Saves++;
+        public bool TreeMove(Guid id, Guid? parent, Guid? group = null, Guid? anchor = null, bool after = false, IReadOnlySet<Guid>? selection = null)
+        {
+            Calls.Add($"move {Title(id)} to {(parent is Guid p ? Title(p) : "top")} group {group?.ToString()[..4] ?? "none"} anchor {(anchor is Guid a ? Title(a) : "none")} {(after ? "after" : "before")} selection {selection?.Count ?? 0}");
+            return true;
+        }
+        public bool TreeSetFavorite(Guid id, bool favorite, Guid? anchor = null, bool after = false)
+        {
+            Calls.Add($"{(favorite ? "favorite" : "unfavorite")} {Title(id)} anchor {(anchor is Guid a ? Title(a) : "none")} {(after ? "after" : "before")}");
+            return true;
+        }
+        public string Title(Guid id) => Pages.First(p => p.Id == id).Title;
+        public void Changed(params Guid[] pages) { Version++; PageTreeChanged?.Invoke(this, new PageTreeChangedEventArgs(Version, pages.Length == 0 ? null : pages)); }
+        public NoteDocument Add(string title, NoteDocument? parent = null, Guid? group = null, bool pinned = false)
+        {
+            var page = new NoteDocument { Title = title, ParentNoteId = parent?.Id, GroupId = parent?.GroupId ?? group, IsPinned = pinned };
+            Pages.Add(page); return page;
+        }
+    }
+
+    private static readonly Guid Biology = Guid.NewGuid(), Exams = Guid.NewGuid();
+
+    /// <summary>Biology: Cells (Membranes, Organelles (Ribosomes)), Genetics. Exams: Plan. Ungrouped: Ideas.</summary>
+    private static (Library Library, PageTreeModel Tree, Dictionary<string, NoteDocument> Page) Build()
+    {
+        var library = new Library();
+        library.Groups.Add(new PageTreeGroup(Biology, "Biology", "#FF336699"));
+        library.Groups.Add(new PageTreeGroup(Exams, "Exams", null));
+        var cells = library.Add("Cells", group: Biology);
+        var membranes = library.Add("Membranes", cells);
+        var organelles = library.Add("Organelles", cells);
+        var ribosomes = library.Add("Ribosomes", organelles);
+        var genetics = library.Add("Genetics", group: Biology);
+        var plan = library.Add("Plan", group: Exams);
+        var ideas = library.Add("Ideas");
+        var tree = new PageTreeModel(library);
+        var pages = library.Pages.ToDictionary(p => p.Title);
+        return (library, tree, pages);
+    }
+
+    private static string Shape(PageTreeModel tree) => string.Join(" | ", tree.Rows.Select(r => r.Kind switch
+    {
+        PageRowKind.FavoritesHeader => "*" + r.Title,
+        PageRowKind.Favorite => "*" + r.Title,
+        PageRowKind.Group => (r.SeparatorBefore ? "— " : "") + "#" + r.Title + (r.Expanded ? "" : $"({r.FoldedCount})"),
+        PageRowKind.Empty => new string('.', r.Depth) + "(empty)",
+        _ => new string('.', r.Depth) + r.Title + (r.ChildCount > 0 && !r.Expanded ? $"({r.FoldedCount})" : ""),
+    }));
+
+    private static PageRow Row(PageTreeModel tree, string title, PageRowKind kind = PageRowKind.Page) => tree.Rows.First(r => r.Kind == kind && r.Title == title);
+    private static int At(PageTreeModel tree, string title, PageRowKind kind = PageRowKind.Page) => tree.Rows.IndexOf(Row(tree, title, kind));
+
+    [Fact] public void Lists_sections_in_order_with_folded_counts_and_lines_between()
+    {
+        var (_, tree, _) = Build();
+        tree.Attach();
+        Assert.Equal("#Biology | Cells(2) | Genetics | — #Exams | Plan | — #Ungrouped | Ideas", Shape(tree));
+    }
+
+    [Fact] public void Unfolding_lists_the_subpages_and_an_unfolded_page_without_any_says_so()
+    {
+        var (library, tree, page) = Build();
+        tree.Attach();
+        tree.SetExpanded(Row(tree, "Cells"), true);
+        tree.SetExpanded(Row(tree, "Membranes"), true);
+        Assert.Equal("#Biology | Cells | .Membranes | ..(empty) | .Organelles(1) | Genetics | — #Exams | Plan | — #Ungrouped | Ideas", Shape(tree));
+        Assert.Equal(2, library.Saves);
+        Assert.Contains(page["Cells"].Id, library.ExpandedNotePages);
+    }
+
+    [Fact] public void Folding_and_unfolding_change_the_list_by_exactly_the_rows_that_come_and_go()
+    {
+        var (_, tree, _) = Build();
+        tree.Attach();
+        var kept = tree.Rows.ToList();
+        var events = new List<NotifyCollectionChangedEventArgs>();
+        tree.Rows.CollectionChanged += (_, e) => events.Add(e);
+        tree.SetExpanded(Row(tree, "Cells"), true);
+        Assert.Equal(2, events.Count);
+        Assert.All(events, e => Assert.Equal(NotifyCollectionChangedAction.Add, e.Action));
+        Assert.All(kept, row => Assert.Contains(row, tree.Rows));
+        events.Clear();
+        tree.SetExpanded(Row(tree, "Cells"), false);
+        Assert.Equal(2, events.Count);
+        Assert.All(events, e => Assert.Equal(NotifyCollectionChangedAction.Remove, e.Action));
+    }
+
+    [Fact] public void A_row_tells_only_of_what_changed_on_it()
+    {
+        var (library, tree, page) = Build();
+        tree.Attach();
+        var row = Row(tree, "Genetics");
+        var told = new List<string?>();
+        row.PropertyChanged += (_, e) => told.Add(e.PropertyName);
+        page["Genetics"].Title = "Heredity"; library.Changed();
+        tree.Refresh();
+        Assert.Same(row, Row(tree, "Heredity"));
+        Assert.Equal(["Title"], told);
+    }
+
+    [Fact] public void Closed_it_hears_nothing_and_opened_it_reads_the_library_once()
+    {
+        var (library, tree, page) = Build();
+        var invalidated = 0;
+        tree.Invalidated += () => invalidated++;
+        tree.Attach(); tree.Detach();
+        var reads = library.HierarchyReads;
+        page["Plan"].Title = "Revision plan"; library.Changed();
+        Assert.Equal(0, invalidated); Assert.Equal(reads, library.HierarchyReads);
+        tree.Attach();
+        Assert.Equal(reads + 1, library.HierarchyReads);
+        Assert.Contains(tree.Rows, r => r.Title == "Revision plan");
+    }
+
+    [Fact] public void A_page_saved_alone_moves_among_its_siblings_without_reading_the_library_again()
+    {
+        var (library, tree, page) = Build();
+        tree.Attach();
+        var reads = library.HierarchyReads;
+        page["Cells"].Title = "Zoology"; library.Changed(page["Cells"].Id);
+        tree.Refresh();
+        Assert.Equal(reads, library.HierarchyReads);
+        Assert.Equal("#Biology | Genetics | Zoology(2) | — #Exams | Plan | — #Ungrouped | Ideas", Shape(tree));
+    }
+
+    [Fact] public void Search_lists_matches_with_their_ancestors_unfolded_and_restores_the_folds_after()
+    {
+        var (library, tree, page) = Build();
+        page["Plan"].IsPinned = true; library.Changed();
+        tree.Attach();
+        Assert.StartsWith("*Favorites", Shape(tree));
+        tree.Search("ribo");
+        Assert.Equal("#Biology | Cells | .Organelles | ..Ribosomes", Shape(tree));
+        tree.Search("ribos");
+        Assert.Equal("#Biology | Cells | .Organelles | ..Ribosomes", Shape(tree));
+        tree.Search("");
+        Assert.Equal("*Favorites | *Plan | — #Biology | Cells(2) | Genetics | — #Exams | Plan | — #Ungrouped | Ideas", Shape(tree));
+        Assert.DoesNotContain(page["Cells"].Id, library.ExpandedNotePages);
+    }
+
+    [Fact] public void Favorites_lead_as_flat_shortcuts_and_only_the_tree_row_is_current()
+    {
+        var (library, tree, page) = Build();
+        page["Organelles"].IsPinned = true; page["Plan"].IsPinned = true; library.FavoriteOrder.AddRange([page["Plan"].Id, page["Organelles"].Id]);
+        library.Changed();
+        tree.Attach();
+        tree.SetCurrent(page["Plan"].Id);
+        Assert.Equal("*Favorites | *Plan | *Organelles | — #Biology | Cells(2) | Genetics | — #Exams | Plan | — #Ungrouped | Ideas", Shape(tree));
+        Assert.False(Row(tree, "Plan", PageRowKind.Favorite).IsCurrent);
+        Assert.True(Row(tree, "Plan").IsCurrent);
+        Assert.Equal("", Row(tree, "Organelles", PageRowKind.Favorite).FoldedCount);
+
+        tree.SetExpanded(Row(tree, "Favorites", PageRowKind.FavoritesHeader), false);
+        Assert.True(library.FavoritesFolded);
+        Assert.StartsWith("*Favorites | — #Biology", Shape(tree));
+    }
+
+    [Fact] public void Revealing_a_page_unfolds_the_way_to_it_and_its_section()
+    {
+        var (_, tree, page) = Build();
+        tree.Attach();
+        tree.SetExpanded(Row(tree, "Biology", PageRowKind.Group), false);
+        var row = tree.Reveal(page["Ribosomes"].Id);
+        Assert.NotNull(row);
+        Assert.Equal("#Biology | Cells | .Membranes | .Organelles | ..Ribosomes | Genetics | — #Exams | Plan | — #Ungrouped | Ideas", Shape(tree));
+        Assert.Equal(2, tree.Reveal(page["Cells"].Id, unfold: true)!.ChildCount);
+    }
+
+    [Fact] public void Choosing_by_range_covers_the_tree_rows_between_and_ends_cleanly()
+    {
+        var (library, tree, page) = Build();
+        page["Ideas"].IsPinned = true; library.Changed();
+        tree.Attach(); tree.SetExpanded(Row(tree, "Cells"), true);
+        var changes = 0; tree.SelectionChanged += () => changes++;
+        tree.ToggleSelected(page["Membranes"].Id);
+        Assert.True(tree.IsSelecting);
+        tree.SelectRange(page["Plan"].Id);
+        Assert.Equal(new[] { "Genetics", "Membranes", "Organelles", "Plan" }, tree.Selected.Select(library.Title).Order());
+        Assert.False(Row(tree, "Ideas", PageRowKind.Favorite).IsSelected);
+        Assert.True(Row(tree, "Organelles").IsSelected);
+        tree.EndSelecting();
+        Assert.False(tree.IsSelecting); Assert.Empty(tree.Selected);
+        Assert.DoesNotContain(tree.Rows, r => r.IsSelected);
+        Assert.Equal(3, changes);
+
+        tree.SelectAll();
+        Assert.Equal(tree.Rows.Count(r => r.Kind == PageRowKind.Page), tree.Selected.Count);
+        library.Pages.Remove(page["Plan"]); library.Changed(); tree.Refresh();
+        Assert.DoesNotContain(page["Plan"].Id, tree.Selected);
+    }
+
+    [Fact] public void Right_unfolds_then_steps_in_and_Left_folds_then_steps_out()
+    {
+        var (library, tree, page) = Build();
+        page["Plan"].IsPinned = true; library.Changed();
+        tree.Attach();
+        var cells = Row(tree, "Cells");
+        Assert.Same(cells, tree.Right(cells)); Assert.True(cells.Expanded);
+        Assert.Same(Row(tree, "Membranes"), tree.Right(cells));
+        var membranes = Row(tree, "Membranes");
+        Assert.Same(membranes, tree.Right(membranes));
+        Assert.Contains(tree.Rows, r => r.Kind == PageRowKind.Empty);
+        Assert.Same(membranes, tree.Right(membranes));
+        Assert.Same(membranes, tree.Left(membranes)); Assert.False(membranes.Expanded);
+        Assert.Same(cells, tree.Left(membranes));
+        Assert.Same(cells, tree.Left(cells)); Assert.False(cells.Expanded);
+        Assert.Same(Row(tree, "Biology", PageRowKind.Group), tree.Left(cells));
+        Assert.Same(Row(tree, "Favorites", PageRowKind.FavoritesHeader), tree.Left(Row(tree, "Plan", PageRowKind.Favorite)));
+    }
+
+    // ---- The drop table, row by row ----------------------------------------------------------
+
+    private static (Library, PageTreeModel, Dictionary<string, NoteDocument>) Unfolded()
+    {
+        var (library, tree, page) = Build();
+        page["Plan"].IsPinned = true; library.Changed();
+        tree.Attach(); tree.SetExpanded(Row(tree, "Cells"), true);
+        return (library, tree, page);
+    }
+
+    [Fact] public void Drop_on_the_top_third_of_a_page_goes_before_it_at_its_level()
+    {
+        var (_, tree, page) = Unfolded();
+        var drop = tree.ResolveDrop(At(tree, "Organelles"), .1, [page["Ideas"].Id], false);
+        Assert.Equal(PageDropKind.Before, drop.Kind); Assert.False(drop.LineBelow); Assert.Equal(1, drop.LineDepth);
+        Assert.Equal(page["Cells"].Id, drop.Parent); Assert.Equal(page["Organelles"].Id, drop.Anchor); Assert.False(drop.After);
+        Assert.True(drop.ShowsLine); Assert.False(drop.TintsRow);
+    }
+
+    [Fact] public void Drop_on_the_bottom_third_of_a_page_goes_after_it_at_its_level()
+    {
+        var (_, tree, page) = Unfolded();
+        var drop = tree.ResolveDrop(At(tree, "Genetics"), .9, [page["Ideas"].Id], false);
+        Assert.Equal(PageDropKind.After, drop.Kind); Assert.True(drop.LineBelow); Assert.Equal(0, drop.LineDepth);
+        Assert.Null(drop.Parent); Assert.Equal(Biology, drop.Group); Assert.Equal(page["Genetics"].Id, drop.Anchor); Assert.True(drop.After);
+    }
+
+    [Fact] public void Drop_below_an_unfolded_page_becomes_its_first_subpage()
+    {
+        var (_, tree, page) = Unfolded();
+        var drop = tree.ResolveDrop(At(tree, "Cells"), .9, [page["Ideas"].Id], false);
+        Assert.Equal(PageDropKind.Before, drop.Kind); Assert.True(drop.LineBelow); Assert.Equal(1, drop.LineDepth);
+        Assert.Equal(page["Cells"].Id, drop.Parent); Assert.Equal(page["Membranes"].Id, drop.Anchor);
+    }
+
+    [Fact] public void Drop_on_the_middle_of_a_page_makes_it_a_subpage_and_tints_that_row()
+    {
+        var (library, tree, page) = Unfolded();
+        var at = At(tree, "Genetics");
+        var drop = tree.ResolveDrop(at, .5, [page["Ideas"].Id], false);
+        Assert.Equal(PageDropKind.Nest, drop.Kind); Assert.True(drop.TintsRow); Assert.False(drop.ShowsLine); Assert.Equal(at, drop.RowIndex);
+        Assert.Equal(page["Genetics"].Id, drop.Parent);
+        Assert.True(tree.ApplyDrop(drop, [page["Ideas"].Id]));
+        Assert.Equal("move Ideas to Genetics group " + Biology.ToString()[..4] + " anchor none before selection 0", library.Calls.Single());
+        Assert.Contains(page["Genetics"].Id, library.ExpandedNotePages);
+    }
+
+    [Fact] public void Drop_on_a_group_header_goes_to_the_top_of_that_group()
+    {
+        var (_, tree, page) = Unfolded();
+        var drop = tree.ResolveDrop(At(tree, "Exams", PageRowKind.Group), .5, [page["Genetics"].Id], false);
+        Assert.Equal(PageDropKind.GroupTop, drop.Kind); Assert.True(drop.LineBelow); Assert.Equal(0, drop.LineDepth);
+        Assert.Null(drop.Parent); Assert.Equal(Exams, drop.Group); Assert.Equal(page["Plan"].Id, drop.Anchor); Assert.False(drop.After);
+    }
+
+    [Fact] public void Drop_below_the_last_row_stays_in_the_last_group()
+    {
+        var (_, tree, page) = Unfolded();
+        var drop = tree.ResolveDrop(-1, .5, [page["Genetics"].Id], false);
+        Assert.Equal(PageDropKind.After, drop.Kind); Assert.Equal(tree.Rows.Count - 1, drop.RowIndex); Assert.True(drop.LineBelow); Assert.Equal(0, drop.LineDepth);
+        Assert.Null(drop.Group); Assert.Equal(page["Ideas"].Id, drop.Anchor); Assert.True(drop.After);
+    }
+
+    [Fact] public void Drop_on_the_empty_line_makes_it_a_subpage_of_the_page_above()
+    {
+        var (_, tree, page) = Unfolded();
+        tree.SetExpanded(Row(tree, "Membranes"), true);
+        var empty = tree.Rows.IndexOf(tree.Rows.First(r => r.Kind == PageRowKind.Empty));
+        var drop = tree.ResolveDrop(empty, .5, [page["Ideas"].Id], false);
+        Assert.Equal(PageDropKind.Nest, drop.Kind); Assert.Equal(empty - 1, drop.RowIndex); Assert.Equal(page["Membranes"].Id, drop.Parent);
+    }
+
+    [Fact] public void Drop_on_Favorites_places_a_favourite_with_a_line()
+    {
+        var (library, tree, page) = Unfolded();
+        var header = tree.ResolveDrop(At(tree, "Favorites", PageRowKind.FavoritesHeader), .5, [page["Ideas"].Id], false);
+        Assert.Equal(PageDropKind.Favorite, header.Kind); Assert.True(header.LineBelow); Assert.Equal(page["Plan"].Id, header.Anchor); Assert.False(header.After);
+        var lower = tree.ResolveDrop(At(tree, "Plan", PageRowKind.Favorite), .7, [page["Ideas"].Id, page["Genetics"].Id], false);
+        Assert.Equal(PageDropKind.Favorite, lower.Kind); Assert.True(lower.LineBelow); Assert.True(lower.After);
+        Assert.True(tree.ApplyDrop(lower, [page["Ideas"].Id, page["Genetics"].Id]));
+        Assert.Equal(["favorite Ideas anchor Plan after", "favorite Genetics anchor Ideas after"], library.Calls);
+    }
+
+    [Fact] public void Dragged_out_of_Favorites_a_page_is_unfavourited_and_within_it_reordered()
+    {
+        var (library, tree, page) = Unfolded();
+        page["Ideas"].IsPinned = true; library.FavoriteOrder.AddRange([page["Plan"].Id, page["Ideas"].Id]); library.Changed(); tree.Refresh();
+        var outside = tree.ResolveDrop(At(tree, "Genetics"), .5, [page["Plan"].Id], true);
+        Assert.Equal(PageDropKind.Unfavorite, outside.Kind); Assert.False(outside.ShowsLine); Assert.False(outside.TintsRow);
+        Assert.True(tree.ApplyDrop(outside, [page["Plan"].Id]));
+        Assert.Equal("unfavorite Plan anchor none before", library.Calls.Single());
+        var within = tree.ResolveDrop(At(tree, "Ideas", PageRowKind.Favorite), .8, [page["Plan"].Id], true);
+        Assert.Equal(PageDropKind.Favorite, within.Kind); Assert.Equal(page["Ideas"].Id, within.Anchor); Assert.True(within.After);
+        Assert.Equal(PageDropKind.None, tree.ResolveDrop(At(tree, "Plan", PageRowKind.Favorite), .5, [page["Plan"].Id], true).Kind);
+    }
+
+    [Fact] public void Nothing_happens_dropping_a_page_on_itself_or_inside_its_own_subpages()
+    {
+        var (_, tree, page) = Unfolded();
+        foreach (var target in new[] { "Cells", "Membranes", "Organelles" })
+            foreach (var fraction in new[] { .1, .5, .9 })
+                Assert.Equal(PageDropKind.None, tree.ResolveDrop(At(tree, target), fraction, [page["Cells"].Id], false).Kind);
+        var group = tree.ResolveDrop(At(tree, "Biology", PageRowKind.Group), .5, [page["Cells"].Id], false);
+        Assert.Equal(PageDropKind.None, group.Kind);
+    }
+
+    [Fact] public void Carrying_a_page_shows_Favorites_even_empty_to_take_it()
+    {
+        var (_, tree, _) = Build();
+        tree.Attach();
+        Assert.DoesNotContain(tree.Rows, r => r.Kind == PageRowKind.FavoritesHeader);
+        tree.SetCarrying(true);
+        Assert.Equal(PageRowKind.FavoritesHeader, tree.Rows[0].Kind);
+        Assert.True(tree.Rows[1].SeparatorBefore);
+        tree.SetCarrying(false);
+        Assert.DoesNotContain(tree.Rows, r => r.Kind == PageRowKind.FavoritesHeader);
+    }
+
+    [Fact] public void The_sibling_order_matches_the_dashboard_sort_for_every_sort()
+    {
+        Exception? failure = null;
+        var thread = new Thread(() =>
+        {
+            try
+            {
+                var random = new Random(3);
+                var vm = new MainViewModel(new AppSettings { EnableAutoSave = false, EnableAiFeatures = false }, false, false);
+                var docs = Enumerable.Range(0, 300).Select(i => new NoteDocument
+                {
+                    Title = ((char)('a' + random.Next(6))).ToString() + random.Next(100),
+                    LastModified = new DateTime(2026, 1, 1).AddMinutes(random.Next(5000)),
+                    CreatedAt = new DateTime(2025, 1, 1).AddMinutes(random.Next(5000)),
+                    IsPinned = random.Next(10) == 0,
+                }).ToList();
+                var cards = docs.Select(d => new NoteCardViewModel(d, _ => { }, _ => { }, _ => { }, _ => { })).ToList();
+                ((BulkObservableCollection<NoteCardViewModel>)vm.Notes).AddRange(cards);
+                foreach (var key in new[] { "last-modified-desc", "last-modified-asc", "created-at-desc", "created-at-asc", "title-asc", "title-desc" })
+                {
+                    vm.SelectedSortOptionKey = key;
+                    var position = vm.OrderedPages().Select((page, i) => (page.Id, i)).ToDictionary(p => p.Id, p => p.i);
+                    var sorted = docs.ToList(); sorted.Sort(vm.PageSiblingOrder());
+                    // Pages may trade places only when tied on every key the dashboard sorts by.
+                    var inversions = sorted.Zip(sorted.Skip(1)).Where(p => position[p.First.Id] > position[p.Second.Id]
+                        && !(p.First.IsPinned == p.Second.IsPinned && p.First.Title == p.Second.Title && p.First.LastModified == p.Second.LastModified && p.First.CreatedAt == p.Second.CreatedAt))
+                        .Select(p => $"{p.First.Title} before {p.Second.Title}").ToList();
+                    Assert.True(inversions.Count == 0, key + ": " + string.Join(", ", inversions.Take(5)));
+                }
+            }
+            catch (Exception error) { failure = error; }
+        });
+        thread.SetApartmentState(ApartmentState.STA);
+        thread.Start(); Assert.True(thread.Join(TimeSpan.FromSeconds(40)));
+        if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
+    }
+}
