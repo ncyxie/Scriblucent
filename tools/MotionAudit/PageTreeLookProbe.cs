@@ -276,6 +276,66 @@ internal static partial class Program
                     surface.AnimateState(false, false, false);
                 }
             }
+            // Favorites by dragging, as people do: into an empty Favorites (it shows while a page is
+            // carried), onto a favourite, and a favourite carried back out. The page never moves.
+            {
+                var tree = (Scriblucent.Controls.NotePagesView)editor.FindName("PagesTree");
+                var model = tree.Navigator!;
+                var apply = typeof(Scriblucent.Controls.NotePagesView).GetMethod("ApplyDrop", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                PageNavigatorModel.Row Find(Func<PageNavigatorModel.Row, bool> match) => model.Rows.First(match);
+                var gen = vm.Notes.Single(n => n.Document.Title == "Genetics").Document;
+                var examPlan = vm.Notes.Single(n => n.Document.Title == "Exam plan").Document;
+                var parentBefore = gen.ParentNoteId; var groupBefore = gen.GroupId;
+                model.ShowsFavoritesDropZone = true; model.Refresh(); Pump(300);
+                if (!model.Rows[0].IsFavoritesHeader) throw new Exception("An empty Favorites does not show itself while a page is carried.");
+                apply.Invoke(tree, [gen.Id, false, Find(r => r.IsFavoritesHeader), 10.0, 32.0]);
+                model.ShowsFavoritesDropZone = false; Pump(600);
+                if (!gen.IsPinned) throw new Exception("A page dropped on Favorites did not become a favourite.");
+                // Over Favorites the sign is a line where the page will go, never a frame round a row.
+                var dropFor = typeof(Scriblucent.Controls.NotePagesView).GetMethod("DropFor", BindingFlags.Instance | BindingFlags.NonPublic)!;
+                Thickness Rim(Guid id, bool fromFavorites, PageNavigatorModel.Row row, double y) { var plan = dropFor.Invoke(tree, [id, fromFavorites, row, y, 32.0])!; return (Thickness)plan.GetType().GetProperty("Rim")!.GetValue(plan)!; }
+                var underHeader = Rim(examPlan.Id, false, Find(r => r.IsFavoritesHeader), 16);
+                var aboveFavorite = Rim(examPlan.Id, false, Find(r => r.IsFavorite && r.Page.Id == gen.Id), 6);
+                var belowFavorite = Rim(examPlan.Id, false, Find(r => r.IsFavorite && r.Page.Id == gen.Id), 26);
+                Console.WriteLine($"favorites drop sign: header {underHeader}, upper half {aboveFavorite}, lower half {belowFavorite}");
+                if (underHeader != new Thickness(0, 0, 0, 2) || aboveFavorite != new Thickness(0, 2, 0, 0) || belowFavorite != new Thickness(0, 0, 0, 2))
+                    throw new Exception("The sign over Favorites is not a line where the page will go.");
+                apply.Invoke(tree, [examPlan.Id, false, Find(r => r.IsFavorite && r.Page.Id == gen.Id), 26.0, 32.0]); Pump(600);
+                if (!examPlan.IsPinned || examPlan.ParentNoteId is not null) throw new Exception("A page dropped on a favourite was not made a favourite (or was nested).");
+                string Order() => string.Join(", ", model.Rows.Where(r => r.IsFavorite).Select(r => r.Title));
+                if (Order() != "Genetics, Exam plan") throw new Exception("A page dropped below a favourite did not land below it: " + Order());
+                // A favourite carried above another moves there.
+                apply.Invoke(tree, [examPlan.Id, true, Find(r => r.IsFavorite && r.Page.Id == gen.Id), 6.0, 32.0]); Pump(600);
+                if (Order() != "Exam plan, Genetics") throw new Exception("Reordering Favorites by dragging failed: " + Order());
+                Console.WriteLine("favorites order after the drops: " + Order());
+                apply.Invoke(tree, [gen.Id, true, Find(r => !r.IsGroup && !r.IsFavorite && r.Title == "Cell biology"), 16.0, 32.0]); Pump(600);
+                if (gen.IsPinned || gen.ParentNoteId != parentBefore || gen.GroupId != groupBefore) throw new Exception("A favourite carried out of Favorites did not leave it (or the page moved).");
+                if (examPlan.IsPinned) vm.Notes.Single(n => n.Document.Id == examPlan.Id).TogglePinCommand.Execute(null); Pump(600);
+                Console.WriteLine("favorites drag: into empty Favorites, onto a favourite and back out, pages left in place");
+            }
+            // Favorites: two pages pinned lead the panel, each also in its place in the tree.
+            {
+                var favorites = new[] { "Organelles", "Exam plan" }.Select(t => vm.Notes.Single(n => n.Document.Title == t)).ToList();
+                foreach (var card in favorites) card.TogglePinCommand.Execute(null);
+                Pump(900);
+                var tree = (Scriblucent.Controls.NotePagesView)editor.FindName("PagesTree");
+                var rows = ((System.Windows.Controls.ListBox)tree.FindName("Rows")).Items.Cast<PageNavigatorModel.Row>().ToList();
+                Console.WriteLine("favorites: " + string.Join(", ", rows.Take(4).Select(r => (r.IsFavoritesHeader ? "[header] " : r.IsFavorite ? "[fav] " : "") + r.Title)));
+                if (!rows[0].IsFavoritesHeader || !rows[1].IsFavorite || !rows[2].IsFavorite || !rows[3].IsGroup || !rows[3].SeparatorBefore)
+                    throw new Exception("Favorites do not lead the pages panel, set apart from the groups.");
+                Shot(editor, "favorites");
+                // The sign while a page is carried below the first favourite: a line in the gap.
+                {
+                    var list = (System.Windows.Controls.ListBox)tree.FindName("Rows");
+                    var first = (System.Windows.Controls.ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(rows[1]);
+                    var line = (System.Windows.Controls.Border)first.Template.FindName("DropLine", first);
+                    line.VerticalAlignment = VerticalAlignment.Bottom; line.Margin = new Thickness(10, 0, 10, -6); line.Visibility = Visibility.Visible;
+                    Pump(300); Shot(editor, "favorites-drop");
+                    line.Visibility = Visibility.Collapsed;
+                }
+                foreach (var card in favorites) card.TogglePinCommand.Execute(null);
+                Pump(600);
+            }
             var mitochondria = notes.Single(n => n.Title == "Mitochondria");
             window.EditorWorkspace.OpenNote(vm.Notes.Single(n => n.Document.Id == mitochondria.Id)); Pump(2000);
             Shot(editor, "breadcrumb");

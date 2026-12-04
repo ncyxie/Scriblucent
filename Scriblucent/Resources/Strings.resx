@@ -1669,6 +1669,9 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="NoteBlockOptions" xml:space="preserve"><value>Block options</value></data>
   <data name="CardsView" xml:space="preserve"><value>Cards</value></data>
   <data name="PagesView" xml:space="preserve"><value>Pages</value></data>
+  <data name="Favorites" xml:space="preserve"><value>Favorites</value></data>
+  <data name="AddToFavorites" xml:space="preserve"><value>Add to favorites</value></data>
+  <data name="RemoveFromFavorites" xml:space="preserve"><value>Remove from favorites</value></data>
   <data name="NewPage" xml:space="preserve"><value>New page</value></data>
   <data name="ShowPages" xml:space="preserve"><value>Show pages</value></data>
   <data name="HidePages" xml:space="preserve"><value>Hide pages</value></data>
@@ -1679,4 +1682,8 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="ExportWithSubpages" xml:space="preserve"><value>Export with subpages…</value></data>
   <data name="ViewAllSubpages" xml:space="preserve"><value>View all ({0})</value></data>
   <data name="PageTrashConfirm" xml:space="preserve"><value>Move this branch ({0} pages) to Trash?</value></data>
+  <data name="NoPagesInside" xml:space="preserve"><value>No pages inside</value></data>
+  <data name="PageSaveFailed" xml:space="preserve"><value>The pages could not be saved. Your library has not been changed.</value></data>
+  <data name="PageCopyFailed" xml:space="preserve"><value>“{0}” could not be copied: its content is damaged.</value></data>
+  <data name="PageCopySuffix" xml:space="preserve"><value> (Copy)</value></data>
 <data name="PageChoose" xml:space="preserve"><value>Choose a page to start writing</value></data><data name="PagePin" xml:space="preserve"><value>Pin navigator (requires a wider window)</value></data><data name="PageMoveGroup" xml:space="preserve"><value>Group</value></data></root>

@@ -64,6 +64,9 @@
                             <Separator x:Name="GroupLine" Style="{DynamicResource SidebarSeparatorStyle}" HorizontalAlignment="Stretch" Visibility="Collapsed"/>
                             <ContentPresenter Grid.Row="1"/>
                             <Border x:Name="Surface" Grid.Row="1" CornerRadius="{DynamicResource Radius.Card}" BorderThickness="2" BorderBrush="Transparent" IsHitTestVisible="False"/>
+                            <!-- Where a carried page will go between rows: a straight line in the gap. -->
+                            <Border x:Name="DropLine" Grid.Row="1" Height="2" CornerRadius="1" Margin="10,0" Visibility="Collapsed" IsHitTestVisible="False"
+                                    Background="{DynamicResource AccentRimBrush}"/>
                         </Grid>
                         <ControlTemplate.Triggers>
                             <DataTrigger Binding="{Binding SeparatorBefore}" Value="True">
@@ -178,6 +181,8 @@
                         </Border>
                         <Border x:Name="PlainDot" Width="8" Height="8" CornerRadius="4" Opacity=".55" Visibility="Collapsed"
                                 Background="{DynamicResource TextColorSecondary}"/>
+                        <icons:AppIcon x:Name="FavoritesStar" Kind="Star" Width="14" Height="14" Visibility="Collapsed"
+                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
                     </Grid>
                     <TextBlock Grid.Column="1" Text="{Binding Title}" FontWeight="SemiBold" Style="{DynamicResource SidebarLabelTextStyle}"/>
                     <Border x:Name="Chevron" Grid.Column="2" Width="20" Height="20" Margin="4,0,0,0" HorizontalAlignment="Left" Opacity="0">
@@ -194,13 +199,20 @@
                     <Setter TargetName="GroupDot" Property="Visibility" Value="Collapsed"/>
                     <Setter TargetName="PlainDot" Property="Visibility" Value="Visible"/>
                 </DataTrigger>
+                <!-- Favorites heads its section with a star where a group shows its colour. -->
+                <DataTrigger Binding="{Binding IsFavoritesHeader}" Value="True">
+                    <Setter TargetName="GroupDot" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="PlainDot" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="FavoritesStar" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
 
         <local:PageRowTemplateSelector x:Key="RowTemplateSelector" Page="{StaticResource PageRowTemplate}" Group="{StaticResource GroupRowTemplate}"/>
     </UserControl.Resources>
 
-    <ListBox x:Name="Rows" BorderThickness="0" Background="Transparent" Foreground="{DynamicResource TextColor}"
+    <!-- The list holds keyboard focus but draws none of its own: its rows show where focus is. -->
+    <ListBox x:Name="Rows" BorderThickness="0" Background="Transparent" Foreground="{DynamicResource TextColor}" FocusVisualStyle="{x:Null}"
              b:CommandLightBehavior.IsScope="True"
              ItemContainerStyle="{StaticResource PageRowItemStyle}" ItemTemplateSelector="{StaticResource RowTemplateSelector}"
              ScrollViewer.CanContentScroll="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled"

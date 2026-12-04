@@ -35,6 +35,33 @@ public class NotePageOperationsTests
         thread.SetApartmentState(ApartmentState.STA); thread.Start(); Assert.True(thread.Join(TimeSpan.FromSeconds(40)));
         if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
     }
+    [Fact] public void Favorites_lead_the_pages_with_the_pinned_pages_also_in_their_place() => Run((vm,_) =>
+    {
+        var root = vm.CreateNoteForEditor(); root.Document.Title = "Root";
+        var child = vm.CreateSubpage(root.Document.Id); child.Document.Title = "Child";
+        var model = new PageNavigatorModel(vm) { ShowsFavorites = true };
+        model.Refresh();
+        Assert.DoesNotContain(model.Rows, r => r.IsFavoritesHeader);
+
+        child.TogglePinCommand.Execute(null);
+        model.Reveal(child.Document.Id);
+        Assert.True(model.Rows[0].IsFavoritesHeader);
+        Assert.True(model.Rows[1].IsFavorite && model.Rows[1].Page.Id == child.Document.Id);
+        Assert.Contains(model.Rows, r => !r.IsFavorite && !r.IsGroup && r.Page.Id == child.Document.Id);
+        // One page, however many times it is listed.
+        Assert.Equal(2, model.TotalCount);
+        model.SelectAll(); Assert.Equal(2, model.Count); model.End();
+
+        model.Query = "Child"; model.Refresh();
+        Assert.DoesNotContain(model.Rows, r => r.IsFavoritesHeader || r.IsFavorite);
+        model.Query = ""; child.TogglePinCommand.Execute(null); model.Refresh();
+        Assert.DoesNotContain(model.Rows, r => r.IsFavoritesHeader || r.IsFavorite);
+        // Pickers never list favourites.
+        child.TogglePinCommand.Execute(null);
+        var picker = new PageNavigatorModel(vm); picker.Refresh();
+        Assert.DoesNotContain(picker.Rows, r => r.IsFavoritesHeader || r.IsFavorite);
+    });
+
     [Fact] public void Dashboard_lists_top_level_pages_while_search_and_tags_reach_every_depth() => Run((vm,_) =>
     {
         // Notion-like: the workspace lists top-level pages; a subpage lives inside its parent.

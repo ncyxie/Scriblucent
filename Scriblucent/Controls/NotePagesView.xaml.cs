@@ -33,7 +33,9 @@ public partial class NotePagesView : UserControl
     /// <summary>Keyboard focus to the list itself (not a row: no focus rim until keys move it).</summary>
     internal void FocusList() => Dispatcher.BeginInvoke(() => { if (Rows.IsVisible) Keyboard.Focus(Rows); }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
     internal void Search(string query) { _pickerQuery=query; if(_model is not null) { _model.Query=query; Refresh(); } }
-    internal void Reveal(Guid id) { _revealId=id; if(_model is not null) { _model.Reveal(id); var row=_model.Rows.FirstOrDefault(r=>r.Page.Id==id); if(row is not null) Rows.ScrollIntoView(row); } }
+    internal void Reveal(Guid id) { _revealId=id; if(_model is not null) { _model.Reveal(id); if(TreeRow(id) is { } row) Rows.ScrollIntoView(row); } }
+    /// <summary>A page's row in the tree (a favourite is listed twice; its place is the tree's).</summary>
+    private Row? TreeRow(Guid id) => _model?.Rows.FirstOrDefault(r => r.Page.Id == id && !r.IsFavorite && !r.IsGroup) ?? _model?.Rows.FirstOrDefault(r => r.Page.Id == id && !r.IsGroup);
     public NotePagesView() : this(false) { }
     internal NotePagesView(bool picker)
     {
@@ -44,7 +46,7 @@ public partial class NotePagesView : UserControl
     private void Attach()
     {
         Detach(); _vm = DataContext as MainViewModel; if (_vm is null) return;
-        if(!ReferenceEquals(_boundLibrary,_vm)) { _boundLibrary=_vm;_model = new PageNavigatorModel(_vm) { Excluded=_excluded, Query=_pickerQuery };_model.Changed += () => { SelectionChanged?.Invoke(); QueuePlate(); }; } Rows.ItemsSource=_model!.Rows;
+        if(!ReferenceEquals(_boundLibrary,_vm)) { _boundLibrary=_vm;_model = new PageNavigatorModel(_vm) { Excluded=_excluded, Query=_pickerQuery, ShowsFavorites=!_picker };_model.Changed += () => { SelectionChanged?.Invoke(); QueuePlate(); }; } Rows.ItemsSource=_model!.Rows;
         CollectionSelectionFrame.SetSelection(Rows,_picker ? null : _model);
         _vm.PageTreeChanged += Changed; _vm.PropertyChanged += PropertyChanged; Refresh(); if(_revealId is Guid id) _model.Reveal(id);
         if (FindScroll(Rows) is { } viewer)
@@ -110,7 +112,13 @@ public partial class NotePagesView : UserControl
         if (_picker) { Pick?.Invoke(row.Page.Id); return; }
         if (Application.Current.MainWindow is MainWindow host && _vm is not null) { host.OpenNoteById(_vm,row.Page.Id); _model?.Reveal(row.Page.Id); PageOpened?.Invoke(row.Page.Id); }
     }
-    private void PointerDown(object sender, MouseButtonEventArgs e) { _start = e.GetPosition(this); _drag = At(e.OriginalSource as DependencyObject) is { IsGroup:false } row ? row.Page.Id : null; }
+    private void PointerDown(object sender, MouseButtonEventArgs e)
+    {
+        _start = e.GetPosition(this);
+        var row = At(e.OriginalSource as DependencyObject);
+        _drag = row is { IsGroup:false } page ? page.Page.Id : null;
+        _dragFromFavorites = row?.IsFavorite == true;
+    }
     private void PointerMove(object sender, MouseEventArgs e)
     {
         if (_picker || _drag is not Guid id || e.LeftButton != MouseButtonState.Pressed || (e.GetPosition(this)-_start).Length < 6) return;
@@ -118,8 +126,16 @@ public partial class NotePagesView : UserControl
         var viewer = FindScroll(Rows);
         using var scroll = viewer is null ? null : new Scriblucent.Behaviors.ItemDragScroll(viewer,_ => { });
         _dragScroll = scroll;
-        try { DragDrop.DoDragDrop(Rows, new DataObject("Scriblucent.Page",id), DragDropEffects.Move); }
-        finally { _dragScroll = null; ClearDrop(); }
+        var data = new DataObject(PageFormat, id);
+        if (_dragFromFavorites) data.SetData(FromFavoritesFormat, true);
+        // While a page is carried, Favorites shows itself (empty if need be) to take it.
+        if (!_dragFromFavorites && _model is { ShowsFavorites: true } model) { model.ShowsFavoritesDropZone = true; model.Refresh(); }
+        try { DragDrop.DoDragDrop(Rows, data, DragDropEffects.Move); }
+        finally
+        {
+            _dragScroll = null; ClearDrop();
+            if (_model is { ShowsFavoritesDropZone: true } shown) { shown.ShowsFavoritesDropZone = false; shown.Refresh(); }
+        }
     }
     private void PointerUp(object sender, MouseButtonEventArgs e) => _drag = null;
 
@@ -222,10 +238,10 @@ public partial class NotePagesView : UserControl
         if (_picker || _model is null || !IsLoaded) return;
         _plate ??= Rows.Template?.FindName("CurrentPlate", Rows) as FrameworkElement;
         if (_plate is null || VisualTreeHelper.GetParent(_plate) is not FrameworkElement layer) return;
-        var row = _model.Rows.FirstOrDefault(r => r.IsCurrent);
+        var row = _model.Rows.FirstOrDefault(r => r.IsCurrent && !r.IsFavorite) ?? _model.Rows.FirstOrDefault(r => r.IsCurrent);
         var previous = _plateFor; _plateFor = row?.Page.Id;
         if (row is null || previous is not Guid from || from == row.Page.Id || !MotionPolicy.Spatial) { EndGlide(); return; }
-        var start = _model.Rows.FirstOrDefault(r => r.Page.Id == from) is { } old ? RowFace(old) : null;
+        var start = TreeRow(from) is { } old ? RowFace(old) : null;
         var end = RowFace(row);
         EndGlide();
         if (start is not { IsVisible: true } || end is not { IsVisible: true } || end.ActualHeight <= 0) return;
@@ -285,7 +301,7 @@ public partial class NotePagesView : UserControl
             else
             { if (row.Expanded) _vm.ExpandedNotePages.Remove(row.Page.Id); else focus = row.Page.ParentNoteId; }
             _vm.SavePagePreferences(); Refresh();
-            if (focus is Guid id) { Rows.SelectedItem = Rows.Items.Cast<Row>().FirstOrDefault(r => r.Page.Id == id); Rows.ScrollIntoView(Rows.SelectedItem); }
+            if (focus is Guid id) { Rows.SelectedItem = TreeRow(id); Rows.ScrollIntoView(Rows.SelectedItem); }
         }
         else if (!_picker && e.Key == Key.Delete) { if (_model?.IsActive == true) TrashSelection(); else Trash(row.Page.Id); }
         else return;
@@ -297,44 +313,98 @@ public partial class NotePagesView : UserControl
         for (var i=0;i<VisualTreeHelper.GetChildrenCount(element);i++) if (FindScroll(VisualTreeHelper.GetChild(element,i)) is { } found) return found;
         return null;
     }
+    private Border? _dropLine;
     private void ClearDrop()
     {
+        if (_dropLine is not null) { _dropLine.Visibility = Visibility.Collapsed; _dropLine = null; }
         if (_dropSurface is not null) { _dropSurface.ClearValue(Border.BorderBrushProperty); _dropSurface.ClearValue(Border.BorderThicknessProperty); _dropSurface = null; }
     }
+    private const string PageFormat = "Scriblucent.Page", FromFavoritesFormat = "Scriblucent.PageFromFavorites";
+    private bool _dragFromFavorites;
+    private enum DropKind { None, Favorite, Unfavorite, Nest, Before, After, GroupTop, Top }
+    private readonly record struct DropPlan(DropKind Kind, Thickness Rim, Guid? Anchor = null, bool After = false);
+
+    /// <summary>What a carried page does where it would land. Favorites holds shortcuts, as in
+    /// Notion's sidebar: a page dropped into it becomes a favourite and a favourite carried out of
+    /// it stops being one; either way the page itself stays where it is. Elsewhere the page moves:
+    /// into a page, beside it (its upper or lower edge), or to a group's top level.</summary>
+    private DropPlan DropFor(Guid id, bool fromFavorites, Row? row, double y, double height)
+    {
+        if (_vm is null) return new(DropKind.None, default);
+        // Favorites is a list: the page goes in at a line, above or below the favourite under the
+        // pointer (first, under the header), and a favourite carried within it moves to that line.
+        if (row is { IsFavoritesHeader: true }) return new(DropKind.Favorite, new Thickness(0, 0, 0, 2), FirstFavorite(), false);
+        if (row is { IsFavorite: true })
+        {
+            if (row.Page.Id == id) return new(DropKind.None, default);
+            var below = y >= height / 2;
+            return new(DropKind.Favorite, below ? new Thickness(0, 0, 0, 2) : new Thickness(0, 2, 0, 0), row.Page.Id, below);
+        }
+        if (fromFavorites) return new(DropKind.Unfavorite, default);
+        var edge = row is not null && (y < 11 || y > height - 11);
+        Guid? parent = row is null || row.IsGroup ? null : edge ? row.Page.ParentNoteId : row.Page.Id;
+        if (row?.Page.Id == id || !_vm.PageHierarchy().CanMove(id, parent)) return new(DropKind.None, default);
+        var kind = row is null ? DropKind.Top : row.IsGroup ? DropKind.GroupTop : !edge ? DropKind.Nest : y < 11 ? DropKind.Before : DropKind.After;
+        return new(kind, edge ? new Thickness(0, y < 11 ? 2 : 0, 0, y < 11 ? 0 : 2) : new Thickness(2));
+    }
+    private Guid? FirstFavorite() => _model?.Rows.FirstOrDefault(r => r.IsFavorite)?.Page.Id;
+    private List<Guid> ShownFavorites() => _model?.Rows.Where(r => r.IsFavorite).Select(r => r.Page.Id).ToList() ?? [];
+
+    private void ApplyDrop(Guid id, bool fromFavorites, Row? row, double y, double height)
+    {
+        if (_vm is null) return;
+        var selected = _model?.Selected.ToHashSet() ?? [];
+        var drop = DropFor(id, fromFavorites, row, y, height); var kind = drop.Kind;
+        switch (kind)
+        {
+            case DropKind.Favorite:
+                var shown = ShownFavorites();
+                SetFavorite(id, true);
+                _vm.PlaceFavorite(id, shown, drop.Anchor, drop.After); break;
+            case DropKind.Unfavorite: SetFavorite(id, false); break;
+            case DropKind.GroupTop: _vm.MovePage(id, null, row!.Page.GroupId, selection: selected); break;
+            case DropKind.Top: _vm.MovePage(id, null, selection: selected); break;
+            case DropKind.Nest: _vm.MovePage(id, row!.Page.Id, row.Page.GroupId, null, false, selected); _vm.ExpandedNotePages.Add(row.Page.Id); break;
+            case DropKind.Before or DropKind.After:
+                _vm.MovePage(id, row!.Page.ParentNoteId, row.Page.GroupId, row.Page.Id, kind == DropKind.After, selected); break;
+            default: return;
+        }
+        Refresh();
+    }
+
     private void DragOverRow(object sender, DragEventArgs e)
     {
         e.Effects = DragDropEffects.None;
-        if (_vm is null || !e.Data.GetDataPresent("Scriblucent.Page")) return;
-        var id = (Guid)e.Data.GetData("Scriblucent.Page"); var row = At(e.OriginalSource as DependencyObject);
+        if (_vm is null || !e.Data.GetDataPresent(PageFormat)) return;
+        var id = (Guid)e.Data.GetData(PageFormat); var row = At(e.OriginalSource as DependencyObject);
         ClearDrop();
         var container = row is null ? null : Rows.ItemContainerGenerator.ContainerFromItem(row) as ListBoxItem;
         var y = container is null ? 20 : e.GetPosition(container).Y;
-        var edge = container is not null && (y < 11 || y > container.ActualHeight-11);
-        var parent = row?.IsGroup == true ? null : edge ? row?.Page.ParentNoteId : row?.Page.Id;
-        if (row?.Page.Id != id && _vm.PageHierarchy().CanMove(id,parent))
+        var (kind, rim, _, _) = DropFor(id, e.Data.GetDataPresent(FromFavoritesFormat), row, y, container?.ActualHeight ?? 40);
+        if (kind != DropKind.None)
         {
             e.Effects = DragDropEffects.Move;
-            _dropSurface = container?.Template.FindName("Surface",container) as Border;
-            if (_dropSurface is not null) { _dropSurface.SetResourceReference(Border.BorderBrushProperty,"AccentRimBrush"); _dropSurface.BorderThickness = edge ? new Thickness(0,y<11?2:0,0,y<11?0:2) : new Thickness(2); }
+            // Between rows (a line above or below): a straight line centred in the gap. Into a row: its frame.
+            var line = rim.Left == 0 && rim.Right == 0 && (rim.Top > 0) != (rim.Bottom > 0);
+            if (line && container?.Template.FindName("DropLine",container) is Border dropLine)
+            {
+                _dropLine = dropLine;
+                dropLine.VerticalAlignment = rim.Top > 0 ? VerticalAlignment.Top : VerticalAlignment.Bottom;
+                dropLine.Margin = rim.Top > 0 ? new Thickness(10, -6, 10, 0) : new Thickness(10, 0, 10, -6);
+                dropLine.Visibility = Visibility.Visible;
+            }
+            else if (rim != default && container?.Template.FindName("Surface",container) is Border surface)
+            { _dropSurface = surface; surface.SetResourceReference(Border.BorderBrushProperty,"AccentRimBrush"); surface.BorderThickness = rim; }
         }
         e.Handled = true;
     }
     private void DropRow(object sender, DragEventArgs e)
     {
-        if (_vm is null || !e.Data.GetDataPresent("Scriblucent.Page")) return;
-        var id = (Guid)e.Data.GetData("Scriblucent.Page"); var row = At(e.OriginalSource as DependencyObject);
-        var selected = _model?.Selected.ToHashSet() ?? [];
-        if(row?.IsGroup == true) { _vm.MovePage(id,null,row.Page.GroupId,selection:selected); Refresh();e.Handled=true;return; }
-        if (row is null) _vm.MovePage(id,null, selection:selected);
-        else
-        {
-            var container = Rows.ItemContainerGenerator.ContainerFromItem(row) as FrameworkElement;
-            var y = container is null ? 20 : e.GetPosition(container).Y;
-            var edge = container is not null && (y < 11 || y > container.ActualHeight-11);
-            _vm.MovePage(id,edge ? row.Page.ParentNoteId : row.Page.Id,row.Page.GroupId,edge ? row.Page.Id : null,y > 20,selected);
-            _vm.ExpandedNotePages.Add(row.Page.Id);
-        }
-        Refresh(); e.Handled = true;
+        if (_vm is null || !e.Data.GetDataPresent(PageFormat)) return;
+        var id = (Guid)e.Data.GetData(PageFormat); var row = At(e.OriginalSource as DependencyObject);
+        var container = row is null ? null : Rows.ItemContainerGenerator.ContainerFromItem(row) as FrameworkElement;
+        ApplyDrop(id, e.Data.GetDataPresent(FromFavoritesFormat), row, container is null ? 20 : e.GetPosition(container).Y, container?.ActualHeight ?? 40);
+        e.Handled = true;
     }
     private void Rename(NoteDocument page)
     {
@@ -371,6 +441,12 @@ public partial class NotePagesView : UserControl
         _vm.TrashPageBranches(pages.Select(n => n.Id).ToHashSet());
         model.End();
     }
+    /// <summary>Favourites are the pinned pages (the dashboard keeps them first too).</summary>
+    private void SetFavorite(Guid id, bool favorite)
+    {
+        if (_vm?.Notes.FirstOrDefault(n => n.Document.Id == id) is { } card && card.Document.IsPinned != favorite)
+            card.TogglePinCommand.Execute(null);
+    }
     private void ShowError(Exception error) => ModernDialog.ShowError(Window.GetWindow(this), LocalizationService.GetString("Error"), error.Message);
     private void OpenMenu(object sender, ContextMenuEventArgs e)
     {
@@ -383,6 +459,8 @@ public partial class NotePagesView : UserControl
         menu.Items.Clear();
         void Add(string key, Action action) { var item = new MenuItem { Header = LocalizationService.GetString(key) }; item.Click += (_,_) => { try { action(); } catch (Exception error) when (error is System.IO.IOException or InvalidOperationException) { ShowError(error); } }; menu.Items.Add(item); }
         Add("NewSubpage",() => { var page = _vm.CreateSubpage(row.Page.Id); if (Application.Current.MainWindow is MainWindow host) host.EditorWorkspace.OpenNote(page); });
+        var favorite = row.Page.IsPinned;
+        Add(favorite ? "RemoveFromFavorites" : "AddToFavorites", () => SetFavorite(row.Page.Id, !favorite));
         Add("SelectMultiple",() => _model!.Begin(row.Page.Id));
         Add("RenameApply",() => Rename(row.Page));
         Add("MoveTo",() => ShowMovePicker(_vm,row.Page.Id,Window.GetWindow(this)));

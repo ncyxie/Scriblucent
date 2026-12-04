@@ -13,9 +13,9 @@ public partial class NoteEditorWindow
     private MainViewModel? PageViewModel => (Application.Current?.MainWindow as MainWindow)?.DataContext as MainViewModel;
     private void AttachPageNavigation()
     {
-        if (PageViewModel is { } vm) WeakEventManager<MainViewModel,EventArgs>.AddHandler(vm,nameof(vm.PageTreeChanged),PageNavigationChanged);
+        if (PageViewModel is { } vm) WeakEventManager<MainViewModel,PageTreeChangedEventArgs>.AddHandler(vm,nameof(vm.PageTreeChanged),PageNavigationChanged);
     }
-    private void PageNavigationChanged(object? sender, EventArgs e) => RefreshPageNavigation();
+    private void PageNavigationChanged(object? sender, PageTreeChangedEventArgs e) => RefreshPageNavigation();
     private void RefreshPageNavigation()
     {
         if (_isDisposed || _currentDocument is null || PageViewModel is not { } vm) return;

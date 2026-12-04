@@ -38,6 +38,9 @@ public class NoteDocument
     public string ScheduleNote { get; set; } = string.Empty;
     public List<NoteScheduleEntry> Schedules { get; set; } = new();
     public bool IsPinned { get; set; } = false;
+    /// <summary>The page's own icon in the pages tree, its tab and its breadcrumb: an
+    /// <see cref="Scriblucent.Icons.AppIconKind"/> name, or null for the default page icon.</summary>
+    public string? Icon { get; set; }
     public List<NoteEditHistoryEntry> EditHistory { get; set; } = new();
     public bool IsDeleted { get; set; } = false;
     public DateTime? DeletedAt { get; set; }

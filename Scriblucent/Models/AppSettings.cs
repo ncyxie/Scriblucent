@@ -31,6 +31,12 @@ public class AppSettings
 
     public bool NoteNavigatorPinned { get; set; }
     public HashSet<Guid> ExpandedNotePages { get; set; } = new();
+    /// <summary>The order of the pages panel's Favorites (pinned pages), as people arrange it.</summary>
+    public List<Guid> FavoritePageOrder { get; set; } = new();
+    /// <summary>Whether the pages panel's Favorites section is folded away.</summary>
+    public bool FavoritesFolded { get; set; }
+    /// <summary>The pages panel's width, as people drag it (docked and floating alike).</summary>
+    public double PagesPanelWidth { get; set; } = 272;
 
     public string NoteSortOptionKey { get; set; } = "last-modified-desc";
     public Dictionary<string, HashSet<Guid>> CollapsedDashboardGroups { get; set; } = new();

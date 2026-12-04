@@ -3391,6 +3391,8 @@ public partial class MainViewModel : ViewModelBase
             OnPropertyChanged(nameof(ActiveSortButtonText));
             ApplyFilters();
             SaveAppSettings();
+            // The pages tree lists siblings in the dashboard's order.
+            NotifyPageTreeChanged();
         }
     }
 
@@ -4456,6 +4458,8 @@ public partial class MainViewModel : ViewModelBase
             noteCard.NotifyPinChanged,
             ApplyNotePinSort,
             SaveNotes);
+        // Pinned pages are the pages panel's Favorites.
+        NotifyPageTreeChanged();
     }
 
     public void ToggleFlashcardSetPin(FlashcardSetViewModel set)
@@ -6929,13 +6933,7 @@ public partial class MainViewModel : ViewModelBase
 
     private void DuplicateSelectedScriblucent()
     {
-        var tree = PageHierarchy();
-        var selected = GetMassSelectedNotes().SelectMany(n => tree.Branch(n.Document.Id)).DistinctBy(n => n.Id).ToList();
-        var copies = NoteBranchCopy.Copy(selected.Select(CapturePageDraft).ToList());
-        var selectedIds = selected.Select(n => n.Id).ToHashSet();
-        var roots = selected.Where(n => n.ParentNoteId is null || !selectedIds.Contains(n.ParentNoteId.Value)).Select(n => n.Id).ToHashSet();
-        for (var i = 0; i < copies.Count; i++) if (roots.Contains(selected[i].Id)) copies[i].Title += " (Copy)";
-        CommitPageBatch(copies); NotifyPageTreeChanged();
+        DuplicatePages(GetMassSelectedNotes().Select(n => n.Document.Id).ToList());
     }
 
     private void CompleteNotesBatchAdd(IReadOnlyList<Guid> addedIds, bool useBulkUpdate)
@@ -7417,7 +7415,7 @@ public partial class MainViewModel : ViewModelBase
                 GetGroupId = () => note.Document.GroupId,
                 SetGroupId = value => AssignPageGroup(note.Document,value),
                 GetIsPinned = () => note.Document.IsPinned,
-                SetIsPinned = value => note.Document.IsPinned = value,
+                SetIsPinned = value => { note.Document.IsPinned = value; NotifyPageTreeChanged(); },
                 SetLastModified = value => note.Document.LastModified = value,
                 Tags = note.Document.Tags,
                 NotifyChanged = note.NotifyContentChanged

@@ -1668,6 +1668,9 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="NoteFitColumns" xml:space="preserve"><value>Pritaikyti prie redaktoriaus</value></data>
   <data name="CardsView" xml:space="preserve"><value>Kortelės</value></data>
   <data name="PagesView" xml:space="preserve"><value>Puslapiai</value></data>
+  <data name="Favorites" xml:space="preserve"><value>Mėgstami</value></data>
+  <data name="AddToFavorites" xml:space="preserve"><value>Pridėti prie mėgstamų</value></data>
+  <data name="RemoveFromFavorites" xml:space="preserve"><value>Pašalinti iš mėgstamų</value></data>
   <data name="NewPage" xml:space="preserve"><value>Naujas puslapis</value></data>
   <data name="ShowPages" xml:space="preserve"><value>Rodyti puslapius</value></data>
   <data name="HidePages" xml:space="preserve"><value>Slėpti puslapius</value></data>
@@ -1678,4 +1681,8 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="ExportWithSubpages" xml:space="preserve"><value>Eksportuoti su antriniais puslapiais…</value></data>
   <data name="ViewAllSubpages" xml:space="preserve"><value>Rodyti visus ({0})</value></data>
   <data name="PageTrashConfirm" xml:space="preserve"><value>Perkelti šią šaką ({0} puslapių) į šiukšlinę?</value></data>
+  <data name="NoPagesInside" xml:space="preserve"><value>Viduje puslapių nėra</value></data>
+  <data name="PageSaveFailed" xml:space="preserve"><value>Puslapių nepavyko išsaugoti. Jūsų biblioteka nepakeista.</value></data>
+  <data name="PageCopyFailed" xml:space="preserve"><value>„{0}“ nepavyko nukopijuoti: jo turinys pažeistas.</value></data>
+  <data name="PageCopySuffix" xml:space="preserve"><value> (kopija)</value></data>
 <data name="PageChoose" xml:space="preserve"><value>Pasirinkite puslapį</value></data><data name="PagePin" xml:space="preserve"><value>Prisegti naršyklę (reikia platesnio lango)</value></data><data name="PageMoveGroup" xml:space="preserve"><value>Grupė</value></data></root>

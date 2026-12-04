@@ -7,26 +7,110 @@ namespace Scriblucent.ViewModels;
 
 public partial class MainViewModel
 {
-    public event EventHandler? PageTreeChanged;
+    /// <summary>Raised when something the pages tree shows has changed: a page's place, title,
+    /// group, pin or icon, the order pages sort in, the groups, or Favorites' order. A note's text
+    /// saved alone raises nothing (unless the tree sorts by when pages were changed).</summary>
+    public event EventHandler<PageTreeChangedEventArgs>? PageTreeChanged;
+    /// <summary>Counts every change the tree is told of, so a reader can tell whether it is current.</summary>
+    internal long PageTreeVersion { get; private set; }
     private NoteHierarchy? _pageIndex;
     private bool _pageTreeNeedsRepairSave;
-    private bool _parentPathsQueued;
-    private void NotifyPageTreeChanged()
+    private bool _parentPathsQueued, _parentPathsAll;
+    private readonly HashSet<Guid> _parentPathsChanged = [];
+    /// <summary>The tree's signature in two parts: every page's own hash combined by exclusive-or
+    /// (so one page saved alone is swapped in place), and the rest (count, sort, groups).</summary>
+    private (int Pages, int Others)? _pageTreeSignature;
+    private bool _pageTreeCheckHeld;
+
+    /// <summary>What the tree shows of one page.</summary>
+    private int PageTreeHash(NoteDocument page)
     {
-        _pageIndex = null; PageTreeChanged?.Invoke(this, EventArgs.Empty);
+        var hash = new HashCode();
+        hash.Add(page.Id); hash.Add(page.ParentNoteId); hash.Add(page.GroupId); hash.Add(page.Title, StringComparer.Ordinal);
+        hash.Add(page.IsPinned); hash.Add(page.Icon, StringComparer.Ordinal);
+        switch (_selectedSortOptionKey)
+        {
+            case SortManual: case SortTitleAsc: case SortTitleDesc: break;
+            case SortCreatedAtDesc: case SortCreatedAtAsc: hash.Add(page.CreatedAt); break;
+            default: hash.Add(page.LastModified); break;
+        }
+        return hash.ToHashCode();
+    }
+
+    private (int Pages, int Others) PageTreeSignature()
+    {
+        var pages = 0;
+        foreach (var card in Notes) pages ^= PageTreeHash(card.Document);
+        var rest = new HashCode();
+        rest.Add(Notes.Count); rest.Add(_selectedSortOptionKey); rest.Add(_manualOrderRevision);
+        foreach (var group in NoteGroups) { rest.Add(group.GroupId); rest.Add(group.Name); rest.Add(group.BackgroundColor); }
+        return (pages, rest.ToHashCode());
+    }
+
+    /// <summary>After a save or a dashboard change: tells the tree only if something it shows changed.</summary>
+    private void NotifyPageTreeChanged() => CheckPageTree();
+
+    private void CheckPageTree(bool force = false, IReadOnlyCollection<Guid>? pages = null)
+    {
+        if (_pageTreeCheckHeld && !force) return;
+        var signature = PageTreeSignature();
+        if (!force && signature == _pageTreeSignature) return;
+        _pageTreeSignature = signature;
+        RaisePageTreeChanged(pages);
+    }
+
+    private void RaisePageTreeChanged(IReadOnlyCollection<Guid>? pages)
+    {
+        // A page saved from its editor keeps its place (the editor never moves it): the index stands.
+        if (pages is null) _pageIndex = null;
+        PageTreeVersion++;
+        PageTreeChanged?.Invoke(this, new PageTreeChangedEventArgs(PageTreeVersion, pages));
+        // Cards show where they sit (their parents' titles): those under a changed page update.
+        if (pages is null) _parentPathsAll = true; else _parentPathsChanged.UnionWith(pages);
         if (_parentPathsQueued) return; _parentPathsQueued = true;
         System.Windows.Threading.Dispatcher.CurrentDispatcher.BeginInvoke(() =>
         {
             _parentPathsQueued = false;
-            foreach (var card in Notes) card.NotifyParentPathChanged();
+            var all = _parentPathsAll; var only = _parentPathsChanged.ToArray();
+            _parentPathsAll = false; _parentPathsChanged.Clear();
+            if (all) { foreach (var card in Notes) card.NotifyParentPathChanged(); return; }
+            var index = PageHierarchy();
+            foreach (var id in only.Where(index.Notes.ContainsKey).SelectMany(index.Branch).Select(n => n.Id).Distinct())
+                FindNoteById(id)?.NotifyParentPathChanged();
         }, System.Windows.Threading.DispatcherPriority.Background);
     }
+
+    /// <summary>A note saved from its editor: the tree hears of it only if what it shows of that one
+    /// page changed (its title, or its place when pages sort by change), without looking at every
+    /// other page.</summary>
+    private void PageSavedFromEditor(NoteDocument before, NoteDocument after)
+    {
+        var old = PageTreeHash(before); var now = PageTreeHash(after);
+        if (old == now) return;
+        if (_pageTreeSignature is { } signature) _pageTreeSignature = (signature.Pages ^ old ^ now, signature.Others);
+        RaisePageTreeChanged([after.Id]);
+    }
+
     internal HashSet<Guid> ExpandedNotePages => _settings.ExpandedNotePages ??= new();
+    /// <summary>The pages panel's own preferences, saved apart from the library: what is unfolded,
+    /// Favorites' order (only pages still pinned), whether Favorites is folded, the panel's width.</summary>
     internal void SavePagePreferences()
     {
-        var settings = AppSettingsService.Load(); 
-        settings.ExpandedNotePages = new(_settings.ExpandedNotePages); AppSettingsService.Save(settings);
+        var pinned = Notes.Where(n => n.Document.IsPinned).Select(n => n.Document.Id).ToHashSet();
+        _settings.FavoritePageOrder = FavoritePageOrder.Where(pinned.Contains).Distinct().ToList();
+        var settings = AppSettingsService.Load();
+        settings.ExpandedNotePages = new(_settings.ExpandedNotePages);
+        settings.FavoritePageOrder = new(_settings.FavoritePageOrder);
+        settings.FavoritesFolded = _settings.FavoritesFolded;
+        settings.PagesPanelWidth = _settings.PagesPanelWidth;
+        AppSettingsService.Save(settings);
     }
+    internal bool FavoritesFolded { get => _settings.FavoritesFolded; set => _settings.FavoritesFolded = value; }
+    /// <summary>The pages panel's width, within what it may be dragged to.</summary>
+    internal double PagesPanelWidth { get => Math.Clamp(_settings.PagesPanelWidth is > 0 and var w ? w : 272, 220, 420); set => _settings.PagesPanelWidth = Math.Clamp(value, 220, 420); }
+    internal List<Guid> FavoritePageOrder => _settings.FavoritePageOrder ??= new();
+    /// <summary>The old tree's placement of a favourite (it passed what it showed): now <see cref="SetFavorite"/>.</summary>
+    internal void PlaceFavorite(Guid id, IReadOnlyList<Guid> shown, Guid? anchor, bool after) => SetFavorite(id, true, anchor, after);
     internal NoteHierarchy PageHierarchy(bool trash = false) => trash ? new(Notes.Select(n => n.Document).Concat(TrashedNotes.Select(n => n.Document)))
         : _pageIndex is { } cached && cached.Notes.Count == Notes.Count ? cached : _pageIndex = new(Notes.Select(n => n.Document));
     internal IEnumerable<NoteDocument> OrderedPages() => SortNotes(Notes).Select(n => n.Document);
@@ -40,36 +124,7 @@ public partial class MainViewModel
         CommitPageBatch([document]); var page = Notes.First(n => n.Document.Id == document.Id);
         ExpandedNotePages.Add(parent); SaveNotes(); RebuildGroups(); NotifyPageTreeChanged(); return page;
     }
-    internal bool MovePage(Guid id, Guid? parent, Guid? group = null, Guid? anchor = null, bool after = false, IReadOnlySet<Guid>? selection = null)
-    {
-        var index = PageHierarchy();
-        var selected = selection is { Count: > 0 } && selection.Contains(id) ? selection : new HashSet<Guid> { id };
-        var roots = selected.Where(n => index.Notes.ContainsKey(n) && !index.Ancestors(n).Any(p => selected.Contains(p.Id))).ToHashSet();
-        if (roots.Count == 0 || roots.Any(n => !index.CanMove(n,parent))) return false;
-        var branch = roots.SelectMany(index.Branch).DistinctBy(n => n.Id).ToList(); var previous = branch.Select(n => (n, n.ParentNoteId, n.GroupId)).ToList();
-        var oldOrder = _noteManualOrder.Ids.ToArray(); var oldSort = _selectedSortOptionKey;
-        if (parent is Guid p) group = index.Notes[p].GroupId;
-        foreach (var root in roots) index.Notes[root].ParentNoteId = parent; foreach (var page in branch) page.GroupId = group;
-        if (anchor is Guid target) { EnsureManualOrder(DashboardMotionScope.Notes); _noteManualOrder.Move(roots, target, after); _selectedSortOptionKey = SortManual; }
-        if (!TrySaveNotes())
-        {
-            foreach (var (n, oldParent, oldGroup) in previous) { n.ParentNoteId = oldParent; n.GroupId = oldGroup; }
-            _noteManualOrder.Set(oldOrder); _selectedSortOptionKey = oldSort; return false;
-        }
-        var affected = branch.Select(n => n.Id).ToHashSet();
-        foreach (var card in Notes.Where(n => affected.Contains(n.Document.Id))) card.NotifyGroupChanged();
-        _manualOrderRevision++; RefreshManualOrder(DashboardMotionScope.Notes); SaveAppSettings(); NotifyPageTreeChanged(); return true;
-    }
-    internal void DuplicatePageBranch(Guid id, Func<NoteDocument, NoteDocument>? capture = null)
-    {
-        var branch = new NoteHierarchy(OrderedPages()).Branch(id); if (branch.Count == 0) return;
-        var copies = NoteBranchCopy.Copy(branch.Select(n => capture?.Invoke(n) ?? CapturePageDraft(n)).ToList());
-        RememberDashboardCopies(DashboardMotionScope.Notes,branch.Select(n => n.Id),copies.Select(n => n.Id));
-        copies[0].Title += " (Copy)";
-        CommitPageBatch(copies); NotifyPageTreeChanged();
-    }
-    internal void AddNavigatorCopies(IReadOnlyList<NoteDocument> pages)
-    { CommitPageBatch(NoteBranchCopy.Copy(pages.Select(CapturePageDraft).ToList())); }
+    internal void AddNavigatorCopies(IReadOnlyList<NoteDocument> pages) => DuplicatePages(pages.Select(p => p.Id).ToList());
     internal bool TrashPageBranch(Guid id)
     {
         var ids = PageHierarchy().Branch(id).Select(n => n.Id).ToHashSet();
@@ -121,7 +176,7 @@ public partial class MainViewModel
             if (!TrySaveNotes())
             {
                 RemoveManyFromObservableCollection(Notes,cards); _noteManualOrder.Set(oldOrder);
-                throw new System.IO.IOException("The pages could not be saved. Your library has not been changed.");
+                throw new System.IO.IOException(LocalizationService.GetString("PageSaveFailed"));
             }
         }
         finally { _notesBatchAddInProgress = false; }
@@ -129,8 +184,6 @@ public partial class MainViewModel
     }
 
 
-    private bool ConfirmPageTrash(int count) => Application.Current?.MainWindow is not Window window ||
-        ModernDialog.ConfirmDanger(window,LocalizationService.GetString("Delete"),string.Format(LocalizationService.GetString("PageTrashConfirm"),count),LocalizationService.GetString("Delete"));
     internal NoteDocument CapturePageDraft(NoteDocument note) => Application.Current?.MainWindow is MainWindow host && host.EditorWorkspace.Window?.Sessions.Any(s => s.Key == new EditorDocumentKey(EditorDocumentKind.Note,note.Id)) == true
         ? (NoteDocument)host.EditorWorkspace.CaptureExportSnapshot(new(EditorDocumentKind.Note,note.Id)).Document : note;
     private void AssignPageGroup(NoteDocument note, Guid? group)

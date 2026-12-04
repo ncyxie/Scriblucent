@@ -96,15 +96,21 @@ public partial class MainViewModel
         snapshot.GroupId = note.Document.GroupId;
         snapshot.ParentNoteId = note.Document.ParentNoteId;
         snapshot.IsPinned = note.Document.IsPinned;
+        snapshot.Icon = note.Document.Icon;
         snapshot.Schedules = note.Document.Schedules;
         snapshot.ScheduledAt = note.Document.ScheduledAt;
         snapshot.ScheduleNote = note.Document.ScheduleNote;
         snapshot.ImportOrigin = note.Document.ImportOrigin;
         var previous = EditorHosting.Clone(note.Document);
         CopyNote(snapshot, note.Document);
-        if (!TrySaveNotes()) { CopyNote(previous, note.Document); return false; }
+        // Only this page changed: the tree compares it alone rather than every page.
+        bool saved;
+        _pageTreeCheckHeld = true;
+        try { saved = TrySaveNotes(); }
+        finally { _pageTreeCheckHeld = false; }
+        if (!saved) { CopyNote(previous, note.Document); return false; }
         note.NotifyContentChanged();
-        NotifyPageTreeChanged();
+        PageSavedFromEditor(previous, note.Document);
         RefreshTagFiltersAfterNoteEdit();
         return true;
     }
