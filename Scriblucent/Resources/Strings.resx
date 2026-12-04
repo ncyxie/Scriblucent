@@ -1679,6 +1679,11 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="NewSubpage" xml:space="preserve"><value>New subpage</value></data>
   <data name="MoveTo" xml:space="preserve"><value>Move to…</value></data>
   <data name="MoveToTopLevel" xml:space="preserve"><value>Move to top level</value></data>
+  <data name="PageMoveTitle" xml:space="preserve"><value>Move “{0}” to…</value></data>
+  <data name="PageMoveTitleMany" xml:space="preserve"><value>Move {0} pages to…</value></data>
+  <data name="PageMoveTopLevel" xml:space="preserve"><value>Top level</value></data>
+  <data name="PageMoveNoMatches" xml:space="preserve"><value>No place matches</value></data>
+  <data name="PageMoveFailed" xml:space="preserve"><value>The pages could not be moved there.</value></data>
   <data name="ExportWithSubpages" xml:space="preserve"><value>Export with subpages…</value></data>
   <data name="ViewAllSubpages" xml:space="preserve"><value>View all ({0})</value></data>
   <data name="PageTrashConfirm" xml:space="preserve"><value>Move this branch ({0} pages) to Trash?</value></data>

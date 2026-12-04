@@ -1678,6 +1678,11 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="NewSubpage" xml:space="preserve"><value>Naujas antrinis puslapis</value></data>
   <data name="MoveTo" xml:space="preserve"><value>Perkelti į…</value></data>
   <data name="MoveToTopLevel" xml:space="preserve"><value>Perkelti į pagrindinį lygį</value></data>
+  <data name="PageMoveTitle" xml:space="preserve"><value>Perkelti „{0}“ į…</value></data>
+  <data name="PageMoveTitleMany" xml:space="preserve"><value>Perkelti puslapius ({0}) į…</value></data>
+  <data name="PageMoveTopLevel" xml:space="preserve"><value>Viršutinis lygis</value></data>
+  <data name="PageMoveNoMatches" xml:space="preserve"><value>Tokios vietos nėra</value></data>
+  <data name="PageMoveFailed" xml:space="preserve"><value>Puslapių nepavyko ten perkelti.</value></data>
   <data name="ExportWithSubpages" xml:space="preserve"><value>Eksportuoti su antriniais puslapiais…</value></data>
   <data name="ViewAllSubpages" xml:space="preserve"><value>Rodyti visus ({0})</value></data>
   <data name="PageTrashConfirm" xml:space="preserve"><value>Perkelti šią šaką ({0} puslapių) į šiukšlinę?</value></data>

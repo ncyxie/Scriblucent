@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Controls;
-using Scriblucent.Controls;
 using Scriblucent.Models;
 using Scriblucent.Services;
 using Scriblucent.ViewModels;
@@ -16,7 +15,7 @@ public partial class App
     private void OnNoteCardMovePage(object sender, RoutedEventArgs e)
     {
         if (sender is MenuItem { DataContext: NoteCardViewModel card } && MainWindow is MainWindow host && host.DataContext is MainViewModel vm)
-            NotePagesView.ShowMovePicker(vm,card.Document.Id,host);
+            Views.PageMoveDialog.Show(vm, [card.Document.Id], host);
     }
     private async void OnNoteCardExportBranch(object sender, RoutedEventArgs e)
     {

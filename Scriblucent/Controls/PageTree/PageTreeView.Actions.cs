@@ -35,7 +35,14 @@ public partial class PageTreeView
         Add(favorite ? "RemoveFromFavorites" : "AddToFavorites", () => { vm.TreeSetFavorite(row.Id, !favorite); Refresh(); });
         Add("PageIconMenu", () => Later(() => PickIcon(row)));
         Add("RenameApply", () => Later(() => BeginRename(row)));
-        Add("MoveTo", () => NotePagesView.ShowMovePicker(vm, row.Id, Window.GetWindow(this)));
+        // A chosen page moves with the others chosen; any other page, alone.
+        Add("MoveTo", () => Later(() =>
+        {
+            var chosen = Model is { IsSelecting: true } tree && tree.Selected.Contains(row.Id);
+            var pages = chosen ? Model!.Selected.ToList() : [row.Id];
+            // Moved, the chosen pages are done with, as after the bar's actions.
+            if (Views.PageMoveDialog.Show(vm, pages, Window.GetWindow(this)) && chosen) EndChoosing();
+        }));
         Add("Duplicate", () => { vm.DuplicatePages([row.Id]); Refresh(); });
         Add("ExportWithSubpages", () => Export(row));
         menu.Items.Add(new Separator());

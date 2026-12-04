@@ -427,4 +427,58 @@ public class PageTreeModelTests
         thread.Start(); Assert.True(thread.Join(TimeSpan.FromSeconds(40)));
         if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
     }
+
+    // ---- Move to… -----------------------------------------------------------------------------
+
+    private static string Places(IEnumerable<PageMoveDestination> places)
+        => string.Join(" | ", places.Select(d => d.IsGroup ? "#" + d.Title : d.FullPath));
+
+    [Fact]
+    public void Move_lists_each_group_top_then_its_pages_in_tree_order_with_their_paths()
+    {
+        var (library, _, page) = Build();
+        var places = PageMoveDestinations.For(library, [page["Ideas"].Id]);
+        // Ideas is at Ungrouped's top level: that place is not offered (nothing would change).
+        Assert.Equal("#Biology | Biology / Cells | Biology / Cells / Membranes | Biology / Cells / Organelles | Biology / Cells / Organelles / Ribosomes | Biology / Genetics | #Exams | Exams / Plan",
+            Places(places));
+        var ribosomes = places.Single(p => p.Title == "Ribosomes");
+        Assert.Equal((page["Ribosomes"].Id, (Guid?)Biology, "Biology / Cells / Organelles"), (ribosomes.Parent!.Value, ribosomes.Group, ribosomes.Path));
+        Assert.True(places.First().IsGroup && places.First().Parent is null && places.First().Group == Biology);
+    }
+
+    [Fact]
+    public void Move_never_offers_the_page_its_subpages_or_where_it_already_is()
+    {
+        var (library, _, page) = Build();
+        var places = Places(PageMoveDestinations.For(library, [page["Organelles"].Id]));
+        Assert.DoesNotContain("Organelles", places);
+        Assert.DoesNotContain("Ribosomes", places);
+        // Its parent (Cells) is where it is: not offered. Biology's top level is.
+        Assert.Equal("#Biology | Biology / Cells / Membranes | Biology / Genetics | #Exams | Exams / Plan | #Ungrouped | Ungrouped / Ideas", places);
+    }
+
+    [Fact]
+    public void Move_of_several_pages_leaves_out_all_their_branches_and_offers_both_places_they_came_from()
+    {
+        var (library, _, page) = Build();
+        // Ribosomes is under Organelles, so it goes with it; Plan comes from elsewhere.
+        var places = Places(PageMoveDestinations.For(library, [page["Organelles"].Id, page["Ribosomes"].Id, page["Plan"].Id]));
+        Assert.Equal("#Biology | Biology / Cells | Biology / Cells / Membranes | Biology / Genetics | #Exams | #Ungrouped | Ungrouped / Ideas", places);
+        Assert.Empty(PageMoveDestinations.For(library, [Guid.NewGuid()]));
+    }
+
+    [Fact]
+    public void Move_search_matches_every_word_in_title_or_path_any_case_titles_first()
+    {
+        var (library, _, page) = Build();
+        var all = PageMoveDestinations.For(library, [page["Ideas"].Id]);
+        Assert.Same(all, PageMoveDestinations.Search(all, "   "));
+        Assert.Equal("Biology / Cells / Organelles / Ribosomes", Places(PageMoveDestinations.Search(all, "ribo")));
+        // "cells" names Cells itself first, then the pages under it (by their path).
+        Assert.Equal("Biology / Cells | Biology / Cells / Membranes | Biology / Cells / Organelles | Biology / Cells / Organelles / Ribosomes",
+            Places(PageMoveDestinations.Search(all, "CELLS")));
+        Assert.Equal("Biology / Cells / Organelles | Biology / Cells / Organelles / Ribosomes", Places(PageMoveDestinations.Search(all, "bio organ")));
+        Assert.Equal("#Exams | Exams / Plan", Places(PageMoveDestinations.Search(all, "exams")));
+        Assert.Empty(PageMoveDestinations.Search(all, "nothing like it"));
+    }
 }

@@ -254,6 +254,14 @@ internal static partial class Program
             Report("search keystroke", keystrokes, cpuBudget: 16);
             search.Text = ""; Pump(400);
 
+            // Move to…: listing every place a page may go, and narrowing it as a person types.
+            var moving = new[] { deep.Document.Id };
+            var listings = Enumerable.Range(0, 3).Select(_ => Time("move list", () => PageMoveDestinations.For(vm, moving))).ToList();
+            Report("move dialog: list its places", listings, cpuBudget: size >= 20000 ? 40 : 15);
+            var allPlaces = PageMoveDestinations.For(vm, moving);
+            var finds = new[] { "b", "bi", "bio", "biol", "biolo" }.Select(q => Time("move search", () => PageMoveDestinations.Search(allPlaces, q))).ToList();
+            Report("move dialog: search keystroke", finds, cpuBudget: 16);
+
             // The pointer travelling down the rows, a move each frame.
             list = List();
             var moves = new List<Timing>();

@@ -142,6 +142,41 @@ internal static partial class Program
             answer.Start();
             return () => dialog is not null;
         }
+        // A modal dialog driven step by step from inside its own loop, as a person would use it.
+        Func<bool> DriveNextDialog(Action<Window> drive)
+        {
+            Window? dialog = null;
+            var wait = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+            var waited = 0;
+            wait.Tick += (_, _) =>
+            {
+                waited += 100;
+                dialog ??= Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.IsVisible && w != window && w != main && w.Owner is not null && w.IsActive && !answered.Contains(w));
+                if (dialog is null) { if (waited > 6000) wait.Stop(); return; }
+                wait.Stop(); answered.Add(dialog);
+                Pump(600);
+                try { drive(dialog); }
+                catch (Exception error) { failures.Add("dialog stopped: " + error.Message); Console.WriteLine(error); }
+                finally { if (dialog.IsVisible) { Pump(400); if (dialog.IsVisible) dialog.Close(); } }
+            };
+            wait.Start();
+            return () => dialog is not null;
+        }
+        void DialogShot(string name)
+        {
+            NoteMotionNative.GetWindowRect(new WindowInteropHelper(window).Handle, out var r);
+            NoteMotionNative.Capture(new Rect(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top), Path.Combine(_output, $"panel-{++shots:D2}-{name}-{theme.ToLowerInvariant()}.png"));
+        }
+        // A row's menu, then one of its entries, by the pointer.
+        void MenuChoose(PageRow row, string key)
+        {
+            input.RightClick(List(), At(row), 500);
+            var menu = PresentationSource.CurrentSources.OfType<HwndSource>().Select(src => src.RootVisual).Where(v => v is not null)
+                .SelectMany(v => CollectionSelectionFrame.Descendants(v!)).OfType<ContextMenu>().FirstOrDefault(m => m.IsOpen);
+            var item = menu?.Items.OfType<MenuItem>().FirstOrDefault(i => i.Header as string == LocalizationService.GetString(key))
+                ?? throw new InvalidOperationException("no menu entry " + key);
+            input.Move(item, new Point(30, 10)); Pump(100); input.Click(item, new Point(30, 10), 300);
+        }
         void ClickThrough(FrameworkElement target, UIElement topmost, int settle = 600)
         {
             var screen = target.PointToScreen(Middle(target));
@@ -299,6 +334,68 @@ internal static partial class Program
             Keyboard.Focus(List());
             input.Modifiers = ModifierKeys.Control; input.Key(List(), Key.Z, 800); input.Modifiers = ModifierKeys.None;
             Check(vm.FindNoteById(ideas.Id) is not null && model.Rows.Any(r => r.Title == "Ideas"), "Ctrl+Z brings it back");
+
+            Console.WriteLine("Move:");
+            {
+                var biologyGroup = vm.NoteGroups.First(g => g.Name == "Biology").GroupId;
+                var moveSearch = (TextBox?)null; var moveList = (ListBox?)null;
+                IReadOnlyList<PageMoveDestination> Places() => moveList!.Items.OfType<PageMoveDestination>().ToList();
+                var asked = DriveNextDialog(dialog =>
+                {
+                    moveSearch = (TextBox)dialog.FindName("SearchBox"); moveList = (ListBox)dialog.FindName("Places");
+                    Check(moveSearch.IsKeyboardFocused, "the Move dialog opens with its search ready");
+                    Check(Places().Count > 0 && Places()[0].IsGroup && Places().All(p => p.Parent != ideas.Id), $"it lists the places (first a group's top level), never the page itself ({Places().Count})");
+                    Check(!Places().Any(p => p.IsGroup && p.Group is null), "and not where the page already is (Ungrouped's top level)");
+                    DialogShot("move");
+                    input.Type(moveSearch, "jour", 60); Pump(400);
+                    Check(Places().Count == 2 && Places()[0].Title == "Journal" && Places()[1].Title == "November" && moveList.SelectedIndex == 0,
+                        $"typing narrows it to matches, titles first: {string.Join(", ", Places().Select(p => p.FullPath))}");
+                    DialogShot("move-search");
+                    input.Key(moveSearch, Key.Down, 150); Check(moveList.SelectedIndex == 1, "Down reaches the next place");
+                    input.Key(moveSearch, Key.Up, 150); Check(moveList.SelectedIndex == 0, "Up comes back");
+                    input.Key(moveSearch, Key.Enter, 900);
+                });
+                MenuChoose(Row("Ideas"), "MoveTo");
+                Pump(900);
+                Check(asked(), "the row's menu Move to… asks where");
+                Check(vm.FindNoteById(ideas.Id)?.Document.ParentNoteId == journal.Id, "Enter moves the page under the place reached");
+                var ideasRow = model.Rows.FirstOrDefault(r => r.Kind == PageRowKind.Page && r.Title == "Ideas");
+                Check(ideasRow is not null && ideasRow.Depth == Row("Journal").Depth + 1, "its new parent unfolds: the page shows where it went");
+                Keyboard.Focus(List());
+                input.Modifiers = ModifierKeys.Control; input.Key(List(), Key.Z, 800); input.Modifiers = ModifierKeys.None;
+                Check(vm.FindNoteById(ideas.Id)?.Document.ParentNoteId is null, "Ctrl+Z puts it back");
+
+                asked = DriveNextDialog(dialog =>
+                {
+                    moveSearch = (TextBox)dialog.FindName("SearchBox"); moveList = (ListBox)dialog.FindName("Places");
+                    input.Type(moveSearch, "zzzz", 40); Pump(400);
+                    Check(Places().Count == 0 && ((FrameworkElement)dialog.FindName("NothingFound")).IsVisible, "a search that finds nothing says so");
+                    input.Key(moveSearch, Key.Enter, 300);
+                    Check(dialog.IsVisible, "and Enter then does nothing");
+                    input.Key(moveSearch, Key.Escape, 700);
+                    Check(!dialog.IsVisible, "Escape closes it");
+                });
+                MenuChoose(Row("Ideas"), "MoveTo"); Pump(900);
+                Check(asked() && vm.FindNoteById(ideas.Id)?.Document.ParentNoteId is null && vm.FindNoteById(ideas.Id)?.Document.GroupId is null, "closed, nothing moved");
+
+                asked = DriveNextDialog(dialog =>
+                {
+                    moveSearch = (TextBox)dialog.FindName("SearchBox"); moveList = (ListBox)dialog.FindName("Places");
+                    input.Type(moveSearch, "biology", 40); Pump(400);
+                    var top = Places().FirstOrDefault(p => p.IsGroup && p.Title == "Biology");
+                    Check(top is not null, "a group's top level is found by its name");
+                    if (top is null) return;
+                    var container = (FrameworkElement)moveList.ItemContainerGenerator.ContainerFromItem(top);
+                    input.Move(container, Middle(container), steps: 3); Pump(150);
+                    input.Click(container, Middle(container), 900);
+                });
+                MenuChoose(Row("Ideas"), "MoveTo"); Pump(900);
+                var moved = vm.FindNoteById(ideas.Id)?.Document;
+                Check(asked() && moved?.ParentNoteId is null && moved?.GroupId == biologyGroup, "a click on a place moves the page there (Biology's top level)");
+                Keyboard.Focus(List());
+                input.Modifiers = ModifierKeys.Control; input.Key(List(), Key.Z, 800); input.Modifiers = ModifierKeys.None;
+                Check(vm.FindNoteById(ideas.Id)?.Document.GroupId is null, "and Ctrl+Z puts it back");
+            }
 
             Console.WriteLine("Floating:");
             window.Width = 1080; Pump(900);
