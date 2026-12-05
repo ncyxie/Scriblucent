@@ -84,7 +84,10 @@ internal static class SkiaCardRenderer
         Func<SKTypeface, SKShaper> shaperFactory = GetShaper;
 
         // The menu slot becomes the selection slot while picking, matching the live header.
-        var titleLayout = SkiaTextLayout.Layout(title, textWidth - 36 * scale, titleTypeface, 14.5f * scale, 1, fontManager, shaperFactory);
+        var favorite = vm.Document.IsPinned;
+        var scheduled = vm.HasSchedule;
+        var markersWidth = TitleMarkersWidth(favorite, scheduled, false) * scale;
+        var titleLayout = SkiaTextLayout.Layout(title, textWidth - 36 * scale - markersWidth, titleTypeface, 14.5f * scale, 1, fontManager, shaperFactory);
 
         var tagsLayout = tags.Length > 0
             ? SkiaTextLayout.Layout(tags, textWidth, bodyTypeface, 12f * scale, 1, fontManager, shaperFactory)
@@ -139,7 +142,8 @@ internal static class SkiaCardRenderer
         var contentX = (CardMarginDip + CardPaddingDip + 1) * scale;
         var contentY = (CardMarginDip + CardPaddingDip + 1) * scale;
 
-        PaintLayout(canvas, titleLayout, contentX, contentY, colors.Title, scale);
+        var titleX = PaintTitleMarkers(canvas, contentX, contentY + titleLayout.Height / 2, favorite, scheduled, false, colors.Title, scale);
+        PaintLayout(canvas, titleLayout, titleX, contentY, colors.Title, scale);
         contentY += 32 * scale;
         if (vm.ParentPath.Length > 0)
         {
@@ -182,16 +186,43 @@ internal static class SkiaCardRenderer
 
     /// <summary>The Files glyph's path data, read on the UI thread with the card's colours.</summary>
     internal static string? SubpageGlyphData;
+    /// <summary>A favourite's star, the tree's own (read on the UI thread, where the theme is).</summary>
+    internal static string? StarGlyphData;
+    /// <summary>A scheduled item's calendar, the live card's own.</summary>
+    internal static string? CalendarGlyphData;
+
+    /// <summary>
+    /// The favourite star and schedule calendar that lead a card's title, placed as the live
+    /// card's AppIcons render them, measured: a 14 icon lays out 14.4 wide and its outline's ink
+    /// reaches 16.56; a 13 one 12.8 and 14.72. Each sits 6.4 before the next, its ink centred
+    /// on its box and on the title's line, so swapping the card for its tile doesn't move them.
+    /// Returns where the title starts.
+    /// </summary>
+    internal static float PaintTitleMarkers(SKCanvas canvas, float x, float lineMiddle, bool favorite, bool scheduled, bool smallCalendar, SKColor color, float scale)
+    {
+        void Mark(string? data, float box, float ink)
+        {
+            var middle = x + box / 2 * scale;
+            PaintGlyph(canvas, data, SKRect.Create(middle - ink / 2 * scale, lineMiddle - ink / 2 * scale, ink * scale, ink * scale), color, growSmall: false);
+            x += (box + 6.4f) * scale;
+        }
+        if (favorite) Mark(StarGlyphData, 14.4f, 16.56f);
+        if (scheduled) Mark(CalendarGlyphData, smallCalendar ? 12.8f : 14.4f, smallCalendar ? 14.72f : 16.56f);
+        return x;
+    }
+
+    internal static float TitleMarkersWidth(bool favorite, bool scheduled, bool smallCalendar)
+        => (favorite ? 20.8f : 0) + (scheduled ? (smallCalendar ? 19.2f : 20.8f) : 0);
 
     /// <summary>A Lucide glyph in a frame, drawn as AppIcon draws it (optical growth below 18,
     /// centred, the Y-up data mirrored).</summary>
-    private static void PaintGlyph(SKCanvas canvas, string? data, SKRect frame, SKColor color)
+    internal static void PaintGlyph(SKCanvas canvas, string? data, SKRect frame, SKColor color, bool growSmall = true)
     {
         if (SkiaMindMapRenderer.GetIconPath(data ?? string.Empty) is not { } path) return;
         var bounds = path.Bounds;
         if (bounds.Width <= 0 || bounds.Height <= 0) return;
         var minSize = Math.Min(frame.Width, frame.Height);
-        var growth = minSize < 18 ? Math.Min(1.15f, 18 / minSize) : 1;
+        var growth = growSmall && minSize < 18 ? Math.Min(1.15f, 18 / minSize) : 1;
         var glyphScale = minSize / Math.Max(bounds.Width, bounds.Height) * growth;
         canvas.Save();
         canvas.Translate(frame.MidX - bounds.MidX * glyphScale, frame.MidY + bounds.MidY * glyphScale);

@@ -522,7 +522,7 @@ internal sealed class NotesTileRenderer : SkiaTileRenderer
         var doc = vm.Document;
         // Document fields and the generation counter only. Content parses a FlowDocument and
         // must not run on the scroll path that asks for this signature.
-        return $"{ThemeManager.CurrentTheme}|surface-v2|preview-v1|{doc.Title}|{doc.LastModified.Ticks}|{vm.ContentGeneration}|{vm.ParentPath}|{vm.SubpageCount}|{vm.TagsDisplay}|{doc.IsPinned}|{vm.HasSchedule}";
+        return $"{ThemeManager.CurrentTheme}|surface-v3|preview-v1|{doc.Title}|{doc.LastModified.Ticks}|{vm.ContentGeneration}|{vm.ParentPath}|{vm.SubpageCount}|{vm.TagsDisplay}|{doc.IsPinned}|{vm.HasSchedule}";
     }
 
     private CardRenderColors ResolveColors()
@@ -545,6 +545,8 @@ internal sealed class NotesTileRenderer : SkiaTileRenderer
         var secondary = Get("TextColorSecondary", System.Windows.Media.Color.FromRgb(110, 110, 120));
         // The footer's page glyph, read where the theme is (the icon pack's data is a control's).
         SkiaCardRenderer.SubpageGlyphData ??= new MahApps.Metro.IconPacks.PackIconLucide { Kind = MahApps.Metro.IconPacks.PackIconLucideKind.Files }.Data;
+        SkiaCardRenderer.StarGlyphData ??= new MahApps.Metro.IconPacks.PackIconLucide { Kind = MahApps.Metro.IconPacks.PackIconLucideKind.Star }.Data;
+        SkiaCardRenderer.CalendarGlyphData ??= new MahApps.Metro.IconPacks.PackIconLucide { Kind = MahApps.Metro.IconPacks.PackIconLucideKind.Calendar }.Data;
 
         _colors = new CardRenderColors(
             ToSkia(background),
@@ -655,7 +657,7 @@ internal sealed class ListingTileRenderer : SkiaTileRenderer
         var scheduled = _spec.HasSchedule(viewModel);
         var title = _spec.Title(viewModel);
 
-        var titleMaxWidth = _spec.CardWidthDip * scale - padding * 2 - (ai ? 30f * scale : 0) - (pinned ? 16f * scale : 0) - (scheduled ? 15f * scale : 0) - 20f * scale;
+        var titleMaxWidth = _spec.CardWidthDip * scale - padding * 2 - (ai ? 30f * scale : 0) - SkiaCardRenderer.TitleMarkersWidth(pinned, scheduled, true) * scale - 20f * scale;
 
         var titleLayout = SkiaTextLayout.Layout(title, titleMaxWidth, titleTypeface, _spec.TitleSize * scale, 1, fontManager, shaperFactory);
         var titleX = x;
@@ -674,21 +676,9 @@ internal sealed class ListingTileRenderer : SkiaTileRenderer
             titleX = x + badgeSize + 6f * scale;
         }
 
-        SkiaCardRenderer.PaintLayout(canvas, titleLayout, titleX, y, colors.Text, scale);
-
-        // Pin / schedule markers trailing the title.
-        var markerX = titleX + Math.Min(titleLayout.MaxIntrinsicWidth, titleMaxWidth) + 6f * scale;
-        if (pinned)
-        {
-            using var marker = new SKPaint { Color = colors.Text, IsAntialias = true, Style = SKPaintStyle.Fill };
-            DrawPinGlyph(canvas, markerX, y + 3f * scale, 11f * scale, colors.Text);
-            markerX += 15f * scale;
-        }
-
-        if (scheduled)
-        {
-            DrawScheduleGlyph(canvas, markerX, y + 3f * scale, 12f * scale, colors.Text);
-        }
+        // Skia's 16 title line is a dip taller above the ink than WPF's: the live icons sit that much lower.
+        var markerX = SkiaCardRenderer.PaintTitleMarkers(canvas, titleX, y + titleLayout.Height / 2 + 1f * scale, pinned, scheduled, true, colors.Text, scale);
+        SkiaCardRenderer.PaintLayout(canvas, titleLayout, markerX, y, colors.Text, scale);
 
         y += titleLayout.Height + 6f * scale;
 
@@ -771,43 +761,7 @@ internal sealed class ListingTileRenderer : SkiaTileRenderer
         var scheduled = _spec.HasSchedule(viewModel);
         var ai = _spec.IsAi(viewModel);
         var due = _spec.HasDueChip(viewModel);
-        return $"{ThemeManager.CurrentTheme}|surface-v2|{_spec.Title(viewModel)}|{_spec.CountLine(viewModel)}|{_spec.Tags(viewModel)}|{pinned}|{scheduled}|{ai}|{due}";
-    }
-
-    private static void DrawPinGlyph(SKCanvas canvas, float x, float y, float size, SKColor color)
-    {
-        using var paint = new SKPaint { Color = color, IsAntialias = true, Style = SKPaintStyle.Fill };
-        using var path = new SKPathBuilder();
-        var s = size;
-        path.MoveTo(x + s * 0.5f, y);
-        path.LineTo(x + s * 0.5f, y + s * 0.65f);
-        path.LineTo(x + s, y + s * 0.65f);
-        path.LineTo(x + s * 0.5f, y + s);
-        path.LineTo(x, y + s * 0.65f);
-        path.LineTo(x + s * 0.5f, y + s * 0.65f);
-        path.LineTo(x + s * 0.5f, y);
-        path.Close();
-        canvas.DrawPath(path.Detach(), paint);
-    }
-
-    private static void DrawScheduleGlyph(SKCanvas canvas, float x, float y, float size, SKColor color)
-    {
-        using var paint = new SKPaint { Color = color, IsAntialias = true, Style = SKPaintStyle.Fill };
-        using var path = new SKPathBuilder();
-        var s = size;
-        path.MoveTo(x + s * 0.5f, y + s * 0.12f);
-        path.LineTo(x + s * 0.5f, y);
-        path.LineTo(x + s * 0.38f, y);
-        path.LineTo(x + s * 0.38f, y + s * 0.25f);
-        path.LineTo(x + s * 0.62f, y + s * 0.25f);
-        path.LineTo(x + s * 0.62f, y);
-        path.LineTo(x + s * 0.5f, y);
-        path.Close();
-        canvas.DrawPath(path.Detach(), paint);
-        using var face = new SKPaint { Color = color, IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.4f * size / 12f };
-        canvas.DrawOval(new SKRect(x, y + s * 0.15f, x + s, y + s * 0.95f), face);
-        using var hand = new SKPaint { Color = color, IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.1f * size / 12f, StrokeCap = SKStrokeCap.Round };
-        canvas.DrawLine(x + s * 0.5f, y + s * 0.45f, x + s * 0.68f, y + s * 0.62f, hand);
+        return $"{ThemeManager.CurrentTheme}|surface-v3|{_spec.Title(viewModel)}|{_spec.CountLine(viewModel)}|{_spec.Tags(viewModel)}|{pinned}|{scheduled}|{ai}|{due}";
     }
 
     private string ResolveFontFamily()
@@ -830,6 +784,8 @@ internal sealed class ListingTileRenderer : SkiaTileRenderer
         var theme = (ThemeManager.CurrentTheme ?? string.Empty) + "|surface-v2|" + SurfaceMaterialRaster.ResourceDark;
         if (_colorsByTheme.TryGetValue(theme, out var cached))
             return cached;
+        SkiaCardRenderer.StarGlyphData ??= new MahApps.Metro.IconPacks.PackIconLucide { Kind = MahApps.Metro.IconPacks.PackIconLucideKind.Star }.Data;
+        SkiaCardRenderer.CalendarGlyphData ??= new MahApps.Metro.IconPacks.PackIconLucide { Kind = MahApps.Metro.IconPacks.PackIconLucideKind.Calendar }.Data;
 
         System.Windows.Media.Color Get(string key, System.Windows.Media.Color fallback)
         {

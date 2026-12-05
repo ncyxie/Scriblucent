@@ -481,7 +481,7 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="InfoLabelCreated" xml:space="preserve"><value>Sukurta</value></data>
   <data name="InfoLabelModified" xml:space="preserve"><value>Keista</value></data>
   <data name="InfoLabelGroup" xml:space="preserve"><value>Grupė</value></data>
-  <data name="InfoLabelPinned" xml:space="preserve"><value>Prisegta</value></data>
+  <data name="InfoLabelPinned" xml:space="preserve"><value>Mėgstamas</value></data>
   <data name="InfoLabelScheduled" xml:space="preserve"><value>Suplanuota</value></data>
   <data name="InfoLabelTags" xml:space="preserve"><value>Žymės</value></data>
   <data name="InfoLabelWords" xml:space="preserve"><value>Žodžiai</value></data>
@@ -530,8 +530,8 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="SortByFlashcardCardsDesc" xml:space="preserve"><value>Daugiausia kortelių</value></data>
   <data name="SortByFlashcardCardsAsc" xml:space="preserve"><value>Mažiausiai kortelių</value></data>
   <data name="SortButtonFormat" xml:space="preserve"><value>Rikiavimas: {0}</value></data>
-  <data name="Pin" xml:space="preserve"><value>Prisegti</value></data>
-  <data name="Unpin" xml:space="preserve"><value>Atsegti</value></data>
+  <data name="Pin" xml:space="preserve"><value>Pridėti prie mėgstamų</value></data>
+  <data name="Unpin" xml:space="preserve"><value>Pašalinti iš mėgstamų</value></data>
   <data name="Duplicate" xml:space="preserve"><value>Dubliuoti</value></data>
   <data name="FindReplaceTitle" xml:space="preserve"><value>Rasti / Pakeisti</value></data>
   <data name="FindLabel" xml:space="preserve"><value>Rasti:</value></data>
@@ -608,7 +608,7 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="SketchStrokeWidth" xml:space="preserve"><value>Dydis</value></data>
   <data name="SketchBackground" xml:space="preserve"><value>Fonas</value></data>
   <data name="SketchBackgroundTransparent" xml:space="preserve"><value>Permatomas</value></data>
-  <data name="ReplaceFromFile" xml:space="preserve"><value>Pakeisti iš failo...</value></data>
+  <data name="ReplaceFromFile" xml:space="preserve"><value>Pakeisti iš failo…</value></data>
   <data name="CloseTab" xml:space="preserve"><value>Uždaryti skirtuką</value></data>
   <data name="OpenInTab" xml:space="preserve"><value>Atidaryti skirtuke</value></data>
   <data name="NewTab" xml:space="preserve"><value>Naujas skirtukas</value></data>
@@ -620,7 +620,7 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="EditedIndicator" xml:space="preserve"><value>Redaguota</value></data>
   <data name="TabCloseWarning" xml:space="preserve"><value>Šis skirtukas turi neiššaugotus pakeitimus. Uždaryti vis tiek?</value></data>
   <data name="SelectMultiple" xml:space="preserve"><value>Pasirinkti elementus</value></data>
-  <data name="CalendarAssignMenu" xml:space="preserve"><value>Priskirti kalendoriui...</value></data>
+  <data name="CalendarAssignMenu" xml:space="preserve"><value>Priskirti kalendoriui…</value></data>
   <data name="CalendarAssignTitle" xml:space="preserve"><value>Užrašo planavimas</value></data>
   <data name="CalendarAssignHint" xml:space="preserve"><value>Pridėkite vieną ar kelias priminimo datas šiam užrašui.</value></data>
   <data name="CalendarDateTime" xml:space="preserve"><value>Data ir laikas</value></data>
@@ -646,8 +646,8 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="MassSelectAddTags" xml:space="preserve"><value>Pridėti žymes</value></data>
   <data name="MassSelectDeleteSelected" xml:space="preserve"><value>Ištrinti pažymėtus</value></data>
   <data name="MassSelectGroupSelected" xml:space="preserve"><value>Sugrupuoti pažymėtus</value></data>
-  <data name="MassSelectPinSelected" xml:space="preserve"><value>Prisegti pažymėtus</value></data>
-  <data name="MassSelectUnpinSelected" xml:space="preserve"><value>Atsegti pažymėtus</value></data>
+  <data name="MassSelectPinSelected" xml:space="preserve"><value>Pridėti prie mėgstamų</value></data>
+  <data name="MassSelectUnpinSelected" xml:space="preserve"><value>Pašalinti iš mėgstamų</value></data>
   <data name="MassSelectDuplicateSelected" xml:space="preserve"><value>Dubliuoti pažymėtus</value></data>
   <data name="MassSelectAddTagsTitle" xml:space="preserve"><value>Pridėti žymes pažymėtiems elementams</value></data>
   <data name="MassSelectAddTagsPrompt" xml:space="preserve"><value>Įveskite žymes atskirtas kableliais (pvz.: darbas, skubu):</value></data>
@@ -1423,7 +1423,7 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="ReorderHandleHint" xml:space="preserve"><value>Vilkite norėdami pakeisti tvarką arba spustelėkite perkėlimo parinktims</value></data>
   <data name="ReorderEarlier" xml:space="preserve"><value>Perkelti anksčiau</value></data>
   <data name="ReorderLater" xml:space="preserve"><value>Perkelti vėliau</value></data>
-  <data name="ReorderSelectionScope" xml:space="preserve"><value>Norėdami perkelti kartu, pasirinkite elementus iš vienos grupės ir tos pačios prisegtų elementų srities.</value></data>
+  <data name="ReorderSelectionScope" xml:space="preserve"><value>Norėdami perkelti kartu, pasirinkite elementus iš vienos grupės: tik mėgstamus arba tik kitus.</value></data>
   <data name="CalendarWeekStartsOn" xml:space="preserve"><value>Pirmoji kalendoriaus savaitės diena</value></data>
   <data name="CalendarWeekStartDefault" xml:space="preserve"><value>Pagal programos kalbą</value></data>
   <data name="CalendarWeekStartDescription" xml:space="preserve"><value>Taikoma skydelių kalendoriams ir priminimų datos parinkimui.</value></data>

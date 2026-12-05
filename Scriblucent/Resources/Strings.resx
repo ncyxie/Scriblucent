@@ -481,7 +481,7 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="InfoLabelCreated" xml:space="preserve"><value>Created</value></data>
   <data name="InfoLabelModified" xml:space="preserve"><value>Modified</value></data>
   <data name="InfoLabelGroup" xml:space="preserve"><value>Group</value></data>
-  <data name="InfoLabelPinned" xml:space="preserve"><value>Pinned</value></data>
+  <data name="InfoLabelPinned" xml:space="preserve"><value>Favorite</value></data>
   <data name="InfoLabelScheduled" xml:space="preserve"><value>Scheduled</value></data>
   <data name="InfoLabelTags" xml:space="preserve"><value>Tags</value></data>
   <data name="InfoLabelWords" xml:space="preserve"><value>Words</value></data>
@@ -560,8 +560,8 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="SortByFlashcardCardsDesc" xml:space="preserve"><value>Most cards</value></data>
   <data name="SortByFlashcardCardsAsc" xml:space="preserve"><value>Fewest cards</value></data>
   <data name="SortButtonFormat" xml:space="preserve"><value>Sort: {0}</value></data>
-  <data name="Pin" xml:space="preserve"><value>Pin</value></data>
-  <data name="Unpin" xml:space="preserve"><value>Unpin</value></data>
+  <data name="Pin" xml:space="preserve"><value>Add to favorites</value></data>
+  <data name="Unpin" xml:space="preserve"><value>Remove from favorites</value></data>
   <data name="Duplicate" xml:space="preserve"><value>Duplicate</value></data>
   <data name="FindReplaceTitle" xml:space="preserve"><value>Find / Replace</value></data>
   <data name="FindLabel" xml:space="preserve"><value>Find:</value></data>
@@ -638,7 +638,7 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="SketchStrokeWidth" xml:space="preserve"><value>Size</value></data>
   <data name="SketchBackground" xml:space="preserve"><value>Background</value></data>
   <data name="SketchBackgroundTransparent" xml:space="preserve"><value>Transparent</value></data>
-  <data name="ReplaceFromFile" xml:space="preserve"><value>Replace from file...</value></data>
+  <data name="ReplaceFromFile" xml:space="preserve"><value>Replace from file…</value></data>
   <data name="CloseTab" xml:space="preserve"><value>Close Tab</value></data>
   <data name="OpenInTab" xml:space="preserve"><value>Open in Tab</value></data>
   <data name="NewTab" xml:space="preserve"><value>New Tab</value></data>
@@ -650,7 +650,7 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="EditedIndicator" xml:space="preserve"><value>Edited</value></data>
   <data name="TabCloseWarning" xml:space="preserve"><value>This tab has unsaved changes. Close anyway?</value></data>
   <data name="SelectMultiple" xml:space="preserve"><value>Select items</value></data>
-  <data name="CalendarAssignMenu" xml:space="preserve"><value>Schedule in calendar...</value></data>
+  <data name="CalendarAssignMenu" xml:space="preserve"><value>Schedule in calendar…</value></data>
   <data name="CalendarAssignTitle" xml:space="preserve"><value>Schedule note</value></data>
   <data name="CalendarAssignHint" xml:space="preserve"><value>Add one or more reminder dates for this note.</value></data>
   <data name="CalendarDateTime" xml:space="preserve"><value>Date and time</value></data>
@@ -676,8 +676,8 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="MassSelectAddTags" xml:space="preserve"><value>Add tags</value></data>
   <data name="MassSelectDeleteSelected" xml:space="preserve"><value>Delete selected</value></data>
   <data name="MassSelectGroupSelected" xml:space="preserve"><value>Group selected</value></data>
-  <data name="MassSelectPinSelected" xml:space="preserve"><value>Pin selected</value></data>
-  <data name="MassSelectUnpinSelected" xml:space="preserve"><value>Unpin selected</value></data>
+  <data name="MassSelectPinSelected" xml:space="preserve"><value>Add to favorites</value></data>
+  <data name="MassSelectUnpinSelected" xml:space="preserve"><value>Remove from favorites</value></data>
   <data name="MassSelectDuplicateSelected" xml:space="preserve"><value>Duplicate selected</value></data>
   <data name="MassSelectAddTagsTitle" xml:space="preserve"><value>Add tags to selected items</value></data>
   <data name="MassSelectAddTagsPrompt" xml:space="preserve"><value>Enter tags separated by commas (example: work, urgent):</value></data>
@@ -1424,7 +1424,7 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="ReorderHandleHint" xml:space="preserve"><value>Drag to reorder, or click for move options</value></data>
   <data name="ReorderEarlier" xml:space="preserve"><value>Move earlier</value></data>
   <data name="ReorderLater" xml:space="preserve"><value>Move later</value></data>
-  <data name="ReorderSelectionScope" xml:space="preserve"><value>Select items from one group and pinned section to move them together.</value></data>
+  <data name="ReorderSelectionScope" xml:space="preserve"><value>To move items together, choose them from one group, either all favorites or none.</value></data>
   <data name="CalendarWeekStartsOn" xml:space="preserve"><value>Calendar week starts on</value></data>
   <data name="CalendarWeekStartDefault" xml:space="preserve"><value>Follow app language</value></data>
   <data name="CalendarWeekStartDescription" xml:space="preserve"><value>Applies to dashboard calendars and reminder date pickers.</value></data>
