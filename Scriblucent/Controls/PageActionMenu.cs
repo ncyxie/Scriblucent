@@ -21,6 +21,9 @@ internal interface IPageActionHost
 
     /// <summary>After a shared action changed the library.</summary>
     void Changed();
+
+    /// <summary>Runs long work (an export), showing its progress where this view can.</summary>
+    Task RunOperationAsync(Func<CancellationToken, IProgress<string>, Task> work);
 }
 
 /// <summary>
@@ -98,6 +101,79 @@ internal static class PageActionMenu
         {
             ShowError(owner, error);
         }
+    }
+
+    // ---- Chosen pages ----------------------------------------------------------------------------
+
+    /// <summary>The menu for chosen pages, from <see cref="PageActionCatalog.SelectionMenu"/>.
+    /// <paramref name="placement"/> are the view's own items, after Move to.</summary>
+    internal static ContextMenu BuildSelection(MainViewModel vm, IPageActionHost host, IReadOnlyCollection<Guid> chosen, IEnumerable<object>? placement = null)
+    {
+        var menu = new ContextMenu();
+        var ids = chosen.ToList();
+        var pages = vm.Notes.Where(n => chosen.Contains(n.Document.Id)).ToList();
+        foreach (var group in PageActionCatalog.SelectionMenu())
+        {
+            if (menu.Items.Count > 0) menu.Items.Add(new Separator());
+            foreach (var action in group)
+            {
+                var item = new MenuItem { Header = LocalizationService.GetString(PageActionCatalog.HeaderKey(action)), IsEnabled = action switch
+                {
+                    PageSelectionAction.AddToFavorites => pages.Any(p => !p.Document.IsPinned),
+                    PageSelectionAction.RemoveFromFavorites => pages.Any(p => p.Document.IsPinned),
+                    _ => pages.Count > 0,
+                } };
+                item.Click += (_, _) => Application.Current.Dispatcher.BeginInvoke(() => RunSelection(vm, host, action, ids), DispatcherPriority.Input);
+                menu.Items.Add(item);
+            }
+            if (group.Contains(PageSelectionAction.MoveTo) && placement is not null)
+                foreach (var own in placement) menu.Items.Add(own);
+        }
+        return menu;
+    }
+
+    internal static async void RunSelection(MainViewModel vm, IPageActionHost host, PageSelectionAction action, IReadOnlyList<Guid> ids)
+    {
+        var owner = host.DialogOwner;
+        try
+        {
+            switch (action)
+            {
+                case PageSelectionAction.MoveTo: Views.PageMoveDialog.Show(vm, ids, owner); break;
+                case PageSelectionAction.AddToFavorites: vm.SetFavorites(ids, true); break;
+                case PageSelectionAction.RemoveFromFavorites: vm.SetFavorites(ids, false); break;
+                case PageSelectionAction.Rename: RenamePages(vm, ids, owner); break;
+                case PageSelectionAction.AddTags:
+                    var dialog = new Views.SimpleInputDialog(LocalizationService.GetString("MassSelectAddTagsTitle"), LocalizationService.GetString("MassSelectAddTagsPrompt"));
+                    if (owner is { IsVisible: true }) dialog.Owner = owner;
+                    if (dialog.ShowDialog() == true) vm.AddTagsToPages(ids, dialog.InputText);
+                    break;
+                case PageSelectionAction.Export:
+                    var picker = new Microsoft.Win32.SaveFileDialog { Title = LocalizationService.GetString("SelectionExportSelected"), Filter = "ZIP (*.zip)|*.zip", DefaultExt = ".zip",
+                        FileName = "Scriblucent - " + LocalizationService.GetString("SelectionExportSuffix"), OverwritePrompt = true };
+                    if (picker.ShowDialog(owner) != true) return;
+                    await host.RunOperationAsync((token, _) => vm.ExportPagesAsync(ids, picker.FileName, token));
+                    return;
+            }
+            host.Changed();
+        }
+        catch (Exception error) when (error is System.IO.IOException or InvalidOperationException or UnauthorizedAccessException)
+        {
+            ShowError(owner, error);
+        }
+    }
+
+    /// <summary>New names for chosen pages, as their open tabs show them now.</summary>
+    private static void RenamePages(MainViewModel vm, IReadOnlyList<Guid> ids, Window? owner)
+    {
+        var workspace = Dashboard()?.EditorWorkspace;
+        var targets = vm.OrderedPages().Where(p => ids.Contains(p.Id))
+            .Select(p => new Services.RenameTarget(p.Id, workspace?.CurrentTitle(new(Services.EditorDocumentKind.Note, p.Id), p.Title) ?? p.Title)).ToArray();
+        if (targets.Length == 0) return;
+        var dialog = new Views.BulkRenameDialog(targets);
+        if (owner is { IsVisible: true }) dialog.Owner = owner;
+        if (dialog.ShowDialog() != true || dialog.Changes.Count == 0) return;
+        vm.RenamePages(dialog.Changes.Select(change => (change.Id, change.After)).ToArray());
     }
 
     private static MainWindow? Dashboard() => Application.Current?.MainWindow as MainWindow;

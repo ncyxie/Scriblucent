@@ -33,8 +33,12 @@ public partial class MainWindow
     }
     private ContextMenu BuildDashboardSelectionMenu()
     {
+        if (DataContext is not MainViewModel vm) return new ContextMenu();
+        // Pages: the same menu as the pages tree's selection, with the dashboard's grouping.
+        if (vm.ActiveDashboard == DashboardNotes)
+            return PageActionMenu.BuildSelection(vm, this, vm.SelectedDashboardExportKeys().Select(key => key.Id).ToList(),
+                [Item("MassSelectGroupSelected", vm.GroupSelectedNotesCommand), Item("MassSelectUngroupSelected", vm.RemoveSelectedFromGroupsCommand)]);
         var menu = new ContextMenu();
-        if (DataContext is not MainViewModel vm) return menu;
         var rename = new MenuItem { Header = LocalizationService.GetString("RenameSelected") };
         rename.Click += (_, _) => RenameDashboardSelection(); menu.Items.Add(rename);
         menu.Items.Add(new Separator());
@@ -49,7 +53,8 @@ public partial class MainWindow
         var export = new MenuItem { Header = LocalizationService.GetString("SelectionExportSelected") };
         export.Click += async (_, _) => await ExportDashboardSelectionAsync(); menu.Items.Add(export);
         return menu;
-        void Add(string key, ICommand command) => menu.Items.Add(new MenuItem { Header = LocalizationService.GetString(key), Command = command });
+        void Add(string key, ICommand command) => menu.Items.Add(Item(key, command));
+        static MenuItem Item(string key, ICommand command) => new() { Header = LocalizationService.GetString(key), Command = command };
     }
     private void RenameDashboardSelection()
     {

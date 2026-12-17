@@ -10,6 +10,9 @@ internal enum PageAction
     Delete,
 }
 
+/// <summary>What can be done to several chosen pages at once.</summary>
+internal enum PageSelectionAction { MoveTo, AddToFavorites, RemoveFromFavorites, Rename, AddTags, Export }
+
 /// <summary>
 /// A page's menu, one list for both views: the dashboard's card and the pages tree's row offer the
 /// same actions, named the same, in the same order, so neither drifts from the other.
@@ -53,6 +56,27 @@ internal static class PageActionCatalog
         PageAction.ReplaceFromFile => "ReplaceFromFile",
         PageAction.Select => "SelectMultiple",
         PageAction.Delete => "Delete",
+        _ => throw new ArgumentOutOfRangeException(nameof(action)),
+    };
+
+    /// <summary>What can be done to chosen pages, from the dashboard's selection bar or the pages
+    /// tree's: the same list, in the same order. The dashboard adds its grouping after Move to.</summary>
+    internal static IReadOnlyList<IReadOnlyList<PageSelectionAction>> SelectionMenu() =>
+    [
+        [PageSelectionAction.MoveTo],
+        [PageSelectionAction.AddToFavorites, PageSelectionAction.RemoveFromFavorites],
+        [PageSelectionAction.Rename, PageSelectionAction.AddTags],
+        [PageSelectionAction.Export],
+    ];
+
+    internal static string HeaderKey(PageSelectionAction action) => action switch
+    {
+        PageSelectionAction.MoveTo => "MoveTo",
+        PageSelectionAction.AddToFavorites => "MassSelectPinSelected",
+        PageSelectionAction.RemoveFromFavorites => "MassSelectUnpinSelected",
+        PageSelectionAction.Rename => "RenameSelected",
+        PageSelectionAction.AddTags => "MassSelectAddTags",
+        PageSelectionAction.Export => "SelectionExportSelected",
         _ => throw new ArgumentOutOfRangeException(nameof(action)),
     };
 

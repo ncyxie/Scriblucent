@@ -247,6 +247,29 @@ public class PageActionsTests
         Assert.Null(adapter.CanNest([new QuizViewModel(new QuizDocument())], new QuizViewModel(new QuizDocument())));
     });
 
+    [Fact] public void Chosen_pages_become_favourites_get_tags_and_export_with_their_subpages_from_either_view() => Run((vm, folder) =>
+    {
+        var a = vm.CreateNoteForEditor(); var b = vm.CreateNoteForEditor(); var under = vm.CreateSubpage(a.Document.Id); var deeper = vm.CreateSubpage(under.Document.Id);
+        Assert.True(vm.SetFavorite(b.Document.Id, true)); var before = vm.FavoritePageOrder.ToList();
+        Assert.True(vm.SetFavorites([a.Document.Id, b.Document.Id, under.Document.Id], true));
+        Assert.All(new[] { a, b, under }, p => Assert.True(p.Document.IsPinned)); Assert.Equal(b.Document.Id, vm.FavoritePages().First().Id);
+        Assert.False(vm.SetFavorites([a.Document.Id], true));
+        Assert.True(vm.UndoPageStep()); Assert.False(a.Document.IsPinned); Assert.False(under.Document.IsPinned); Assert.True(b.Document.IsPinned);
+        vm.SavePagePreferences(); Assert.Equal(before, vm.FavoritePageOrder);
+
+        Assert.Equal(2, vm.AddTagsToPages([a.Document.Id, b.Document.Id], "biology, Cells; biology"));
+        Assert.Equal(["biology", "Cells"], a.Document.Tags); Assert.Equal(0, vm.AddTagsToPages([a.Document.Id], "BIOLOGY"));
+
+        var path = Path.Combine(folder, "chosen.zip");
+        // Its awaits come back to this thread: it keeps turning while the archive is written.
+        var export = vm.ExportPagesAsync([under.Document.Id, a.Document.Id], path, CancellationToken.None);
+        var frame = new DispatcherFrame(); export.ContinueWith(_ => frame.Continue = false, TaskScheduler.Default);
+        Dispatcher.PushFrame(frame); export.GetAwaiter().GetResult();
+        Assert.Equal(new[] { a, under, deeper }.Select(p => p.Document.Id).Order(), NoteBranchArchive.Read(path, CancellationToken.None).Select(p => p.Id).Order());
+        Assert.Equal(["MoveTo", "MassSelectPinSelected", "MassSelectUnpinSelected", "RenameSelected", "MassSelectAddTags", "SelectionExportSelected"],
+            PageActionCatalog.SelectionMenu().SelectMany(g => g).Select(PageActionCatalog.HeaderKey));
+    });
+
     [Fact] public void What_is_done_to_chosen_cards_is_one_step() => Run((vm, _) =>
     {
         var a = vm.CreateNoteForEditor(); var b = vm.CreateNoteForEditor(); var c = vm.CreateNoteForEditor();

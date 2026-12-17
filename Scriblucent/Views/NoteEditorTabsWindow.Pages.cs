@@ -584,6 +584,8 @@ public partial class EditorWorkspaceWindow
 
     private void PagesTrashSelected_Click(object sender, RoutedEventArgs e) => PagesTree.TrashSelection();
 
+    private void PagesSelectionMore_Click(object sender, RoutedEventArgs e) => PagesTree.OpenSelectionMenu((FrameworkElement)sender);
+
     private static IWindowMotionParticipant? FindNativePage(DependencyObject root)
     {
         if (root is IWindowMotionParticipant participant) return participant;

@@ -5410,6 +5410,8 @@ public partial class MainViewModel : ViewModelBase
     {
         if (!IsMassSelectMode || string.IsNullOrWhiteSpace(tagsInput))
             return 0;
+        if (ResolveMassSelectMotionScope() == DashboardMotionScope.Notes)
+            return AddTagsToPages(_massSelectedNoteIds.ToList(), tagsInput);
 
         var tags = tagsInput
             .Split([',', ';', '|'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
@@ -6694,7 +6696,7 @@ public partial class MainViewModel : ViewModelBase
             _ => DashboardMotionScope.Notes
         };
 
-    private void PinSelectedNotes() => TakeSelectionStep(PinSelectedNotesCore);
+    private void PinSelectedNotes() { if (ResolveMassSelectMotionScope() == DashboardMotionScope.Notes) SetFavorites(_massSelectedNoteIds.ToList(), true); else PinSelectedNotesCore(); }
     private void PinSelectedNotesCore()
     {
         var changed = false;
@@ -6715,7 +6717,7 @@ public partial class MainViewModel : ViewModelBase
         SaveActiveMassSelectDashboard();
     }
 
-    private void UnpinSelectedNotes() => TakeSelectionStep(UnpinSelectedNotesCore);
+    private void UnpinSelectedNotes() { if (ResolveMassSelectMotionScope() == DashboardMotionScope.Notes) SetFavorites(_massSelectedNoteIds.ToList(), false); else UnpinSelectedNotesCore(); }
     private void UnpinSelectedNotesCore()
     {
         var changed = false;

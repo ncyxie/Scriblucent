@@ -22,6 +22,8 @@ public partial class MainWindow : IPageActionHost
     bool IPageActionHost.IsDashboard => true;
     // The dashboard follows the library on its own.
     void IPageActionHost.Changed() { }
+    // With the selection bar's progress and its cancel.
+    Task IPageActionHost.RunOperationAsync(Func<CancellationToken, IProgress<string>, Task> work) => DashboardSelectionDock.RunOperationAsync(work);
 
     bool IPageActionHost.RunOwn(PageAction action, NoteCardViewModel page, FrameworkElement target)
     {

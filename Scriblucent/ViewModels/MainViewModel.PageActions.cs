@@ -354,9 +354,52 @@ public partial class MainViewModel
     internal void DuplicatePageBranch(Guid id, Func<NoteDocument, NoteDocument>? capture = null) => DuplicatePages([id], capture);
 
     /// <summary>A page and its subpages as one archive, as their open editors show them.</summary>
-    internal async Task ExportPageBranchAsync(Guid id, string path)
+    internal Task ExportPageBranchAsync(Guid id, string path) => ExportPagesAsync([id], path, CancellationToken.None);
+
+    /// <summary>Chosen pages with their subpages, as the dashboard orders them: one archive that
+    /// comes back with its pages under the same parents.</summary>
+    internal async Task ExportPagesAsync(IReadOnlyCollection<Guid> ids, string path, CancellationToken token)
     {
-        var pages = new NoteHierarchy(OrderedPages()).Branch(id).Select(CapturePageDraft).ToList();
-        await NoteBranchArchive.ExportAsync(pages, path, NotesMediaDirectory, CancellationToken.None);
+        var index = new NoteHierarchy(OrderedPages()); var chosen = ids.ToHashSet();
+        var pages = OrderedPages().Where(p => chosen.Contains(p.Id) && !index.Ancestors(p.Id).Any(a => chosen.Contains(a.Id)))
+            .SelectMany(p => index.Branch(p.Id)).DistinctBy(p => p.Id).Select(CapturePageDraft).ToList();
+        if (pages.Count == 0) return;
+        await NoteBranchArchive.ExportAsync(pages, path, NotesMediaDirectory, token);
+    }
+
+    // ---- Chosen pages ---------------------------------------------------------------------------
+
+    /// <summary>Chosen pages in or out of Favorites, as one step. New favorites go last, in the
+    /// dashboard's order.</summary>
+    internal bool SetFavorites(IReadOnlyCollection<Guid> ids, bool favorite)
+    {
+        var chosen = ids.ToHashSet();
+        var pages = Notes.Where(n => chosen.Contains(n.Document.Id) && n.Document.IsPinned != favorite).ToList();
+        if (pages.Count == 0) return false;
+        var order = OrderedPages().Select(p => p.Id).Where(id => pages.Any(n => n.Document.Id == id)).ToList();
+        TakePageStep(() =>
+        {
+            foreach (var page in pages) { page.Document.IsPinned = favorite; page.NotifyPinChanged(); }
+            if (favorite) _settings.FavoritePageOrder = FavoritePageOrder.Concat(order).Distinct().ToList();
+            ApplyNotePinSort(); SaveNotes(); SavePagePreferences(); CheckPageTree(force: true);
+        });
+        return true;
+    }
+
+    /// <summary>Tags added to chosen pages (comma-separated); how many pages gained one.</summary>
+    internal int AddTagsToPages(IReadOnlyCollection<Guid> ids, string input)
+    {
+        var tags = (input ?? "").Split([',', ';', '|'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var affected = 0;
+        foreach (var page in Notes.Where(n => ids.Contains(n.Document.Id)))
+        {
+            var added = tags.Where(tag => !page.Document.Tags.Any(existing => string.Equals(existing, tag, StringComparison.OrdinalIgnoreCase))).ToList();
+            if (added.Count == 0) continue;
+            page.Document.Tags.AddRange(added); page.Document.LastModified = DateTime.Now; page.NotifyContentChanged(); affected++;
+        }
+        if (affected == 0) return 0;
+        SaveNotes(); RefreshAvailableTags(); ApplyFilters(); NotifyNotesChanged(); NotifyPageTreeChanged();
+        return affected;
     }
 }

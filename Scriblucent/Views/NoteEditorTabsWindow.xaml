@@ -256,7 +256,10 @@
                         <pagetree:PageTreeView x:Name="PagesTree" Grid.Row="3"/>
                         <!-- While several pages are chosen: how many, and what can be done with them. -->
                         <DockPanel x:Name="PagesSelectionBar" Grid.Row="4" Margin="16,8,0,0" Visibility="Collapsed">
-                            <Button DockPanel.Dock="Right" Style="{StaticResource ToolbarIconButtonStyle}" Width="32" Height="32"
+                            <Button x:Name="PagesSelectionMore" DockPanel.Dock="Right" Style="{StaticResource ToolbarIconButtonStyle}" Width="32" Height="32"
+                                    Content="{icons:Icon MoreVertical}" ToolTip="{Binding [MassSelectMoreActions], Source={StaticResource Loc}}"
+                                    AutomationProperties.Name="{Binding [MassSelectMoreActions], Source={StaticResource Loc}}" Click="PagesSelectionMore_Click"/>
+                            <Button DockPanel.Dock="Right" Style="{StaticResource ToolbarIconButtonStyle}" Width="32" Height="32" Margin="0,0,6,0"
                                     Content="{icons:Icon Delete}" ToolTip="{Binding [Delete], Source={StaticResource Loc}}" Click="PagesTrashSelected_Click"/>
                             <Button DockPanel.Dock="Right" Style="{StaticResource ToolbarIconButtonStyle}" Width="32" Height="32" Margin="0,0,6,0"
                                     Content="{icons:Icon Duplicate}" ToolTip="{Binding [Duplicate], Source={StaticResource Loc}}" Click="PagesDuplicateSelected_Click"/>

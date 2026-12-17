@@ -28,6 +28,14 @@ public partial class PageTreeView : IPageActionHost
     Window? IPageActionHost.DialogOwner => Window.GetWindow(this);
     bool IPageActionHost.IsDashboard => false;
     void IPageActionHost.Changed() => Refresh();
+    Task IPageActionHost.RunOperationAsync(Func<CancellationToken, IProgress<string>, Task> work) => work(CancellationToken.None, new Progress<string>());
+
+    /// <summary>The selection bar's ⋯: what can be done to the chosen pages, as on the dashboard.</summary>
+    internal void OpenSelectionMenu(FrameworkElement button)
+    {
+        if (_vm is not { } vm || _model is not { IsSelecting: true } model || model.Selected.Count == 0) return;
+        UiMotion.OpenContextMenu(PageActionMenu.BuildSelection(vm, this, model.Selected.ToList()), button, PlacementMode.Top);
+    }
 
     bool IPageActionHost.RunOwn(PageAction action, NoteCardViewModel page, FrameworkElement target)
     {

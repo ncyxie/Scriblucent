@@ -164,7 +164,8 @@ internal static partial class Program
             try { edit(dialog); }
             catch (Exception error) { failure = error; RemainingCall(dialog, "CancelClick", dialog, new RoutedEventArgs()); }
         };
-        timer.Start(); try { open(); } finally { timer.Stop(); }
+        // A page menu opens its dialog once the menu has closed: wait for it a moment.
+        timer.Start(); try { open(); for (var waited = 0; !found && waited < 3000; waited += 50) Pump(50); } finally { timer.Stop(); }
         Require(found, "Shared rename dialog was not offered.");
         if (failure is not null) throw new InvalidOperationException("Rename interaction failed.", failure);
     }

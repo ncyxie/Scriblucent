@@ -311,6 +311,33 @@ internal static partial class Program
             var words = new[] { L("Pin"), L("Unpin"), L("MassSelectPinSelected"), L("MassSelectUnpinSelected"), L("InfoLabelPinned") };
             Check(words.All(w => !w.Contains("pin", StringComparison.OrdinalIgnoreCase)), "favourites are called favourites everywhere (" + string.Join(" / ", words) + ")");
 
+            Console.WriteLine("One selection bar:");
+            input.RightClick(List(), At(Row("Recipes")), 500);
+            if (OpenMenu()?.Items.OfType<MenuItem>().FirstOrDefault(i => i.Header as string == L("SelectMultiple")) is { } choose)
+            { input.Move(choose, new Point(30, 10)); Pump(120); input.Click(choose, new Point(30, 10), 600); }
+            input.Click(List(), At(Row("Errands")), 500);
+            var more = (Button)window.FindName("PagesSelectionMore");
+            input.Click(more, new Point(16, 16), 600);
+            var treeBar = Read(OpenMenu());
+            Pump(300); if (OpenMenu() is { } barMenu) { SaveControlCapture((FrameworkElement)window.Content, "tree-selection-bar"); SaveControlCapture(barMenu, "tree-selection-menu"); }
+            var expectedBar = string.Join(", |, ", new[] { new[] { "MoveTo" }, ["MassSelectPinSelected", "MassSelectUnpinSelected"], ["RenameSelected", "MassSelectAddTags"], ["SelectionExportSelected"] }
+                .Select(g => string.Join(", ", g.Select(L))));
+            Check(model.Selected.Count == 2 && more.IsVisible && treeBar == expectedBar, $"the tree's selection bar has the page actions under its ⋯ ({model.Selected.Count} chosen: {treeBar})");
+            if (OpenMenu()?.Items.OfType<MenuItem>().FirstOrDefault(i => i.Header as string == L("MassSelectPinSelected")) is { } favour)
+            { input.Move(favour, new Point(30, 10)); Pump(120); input.Click(favour, new Point(30, 10), 900); }
+            var madeBoth = vm.FindNoteById(recipes.Id)!.Document.IsPinned && vm.FindNoteById(errands.Id)!.Document.IsPinned;
+            Keyboard.Focus(List()); Pump(200); input.Modifiers = ModifierKeys.Control; input.Key(List(), Key.Z, 1200); input.Modifiers = ModifierKeys.None;
+            Check(madeBoth && !vm.FindNoteById(recipes.Id)!.Document.IsPinned && !vm.FindNoteById(errands.Id)!.Document.IsPinned, $"its Add to favorites makes both favourites, one Ctrl+Z takes both back (made {madeBoth})");
+            model.EndSelecting(); Pump(300);
+            vm.DashboardSelection.Begin(recipes.Id); vm.DashboardSelection.Toggle(errands.Id); Pump(400);
+            var dock = (CollectionSelectionDock)main.FindName("DashboardSelectionDock");
+            var dockMore = (Button)dock.FindName("MoreButton");
+            input.Click(dockMore, new Point(dockMore.ActualWidth / 2, dockMore.ActualHeight / 2), 600);
+            var dashboardBar = Read(OpenMenu()); CloseMenu();
+            var withoutOwn = dashboardBar.Replace(", " + L("MassSelectGroupSelected"), "").Replace(", " + L("MassSelectUngroupSelected"), "").Replace(", |, " + L("EditorClearSelection"), "");
+            Check(withoutOwn == treeBar, $"the dashboard's bar has the same, with its grouping ({dashboardBar})");
+            vm.DashboardSelection.End(); Pump(400);
+
             Console.WriteLine("A press is a press:");
             PressIsAPress(plans.Id, "Plans", genetics.Id);
 
