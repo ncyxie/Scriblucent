@@ -278,7 +278,7 @@ public partial class NoteCardControl : UserControl
 
         // Only proceed if both exist
         if (viewModel != null && mainWindow != null)
-            mainWindow.OpenNoteEditor(viewModel);
+            mainWindow.OpenDashboardItem(viewModel, MainWindow.OpensBehind);
     }
 
     private void OnPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)

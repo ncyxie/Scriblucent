@@ -23,6 +23,7 @@ public sealed class CollectionSelectionFrame : ContentControl
         Unloaded += (_, _) => { MotionPolicy.Changed -= MotionChanged; DragSourceDimming.Changed -= SyncDragDimming; ClearDragDimming(); Unobserve(); SetFace(null); ResetHover(); };
         DataContextChanged += (_, _) => SyncDragDimming();
         SizeChanged += (_, _) => UpdateGeometry();
+        RequestBringIntoView += (_, e) => { if (_staysPut) e.Handled = true; };
     }
     // Dashboard scope follows the collection through recycling; editors supply their own scope.
     public static readonly DependencyProperty SelectionProperty = DependencyProperty.RegisterAttached(nameof(Selection), typeof(ICollectionSelectionScope), typeof(CollectionSelectionFrame), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.Inherits, Changed));
@@ -141,9 +142,41 @@ public sealed class CollectionSelectionFrame : ContentControl
     {
         base.OnPreviewMouseLeftButtonDown(e);
         if (Selection is not { CanSelect: true } selection || EditorSelectionInput.IsInteractive(e.OriginalSource as DependencyObject, this)) return;
-        bool modified = Keyboard.Modifiers.HasFlag(ModifierKeys.Control) || Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
-        if (!selection.IsActive && !modified) return;
+        // A card that opens keeps Ctrl+click for itself (it opens behind); elsewhere Ctrl chooses.
+        bool modified = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) || Keyboard.Modifiers.HasFlag(ModifierKeys.Control) && !selection.OpensItems;
+        if (!selection.IsActive && !modified)
+        {
+            if (selection.OpensItems) TakePointerFocus();
+            return;
+        }
         SelectFromPointer(); Focus(); e.Handled = true;
+    }
+    /// <summary>The card pressed is the one keys act on and a range starts from. It stays where it
+    /// is: a list that scrolled to show it whole would move it from under the pointer.</summary>
+    internal void TakePointerFocus()
+    {
+        Selection?.Anchor(ItemId);
+        _staysPut = true;
+        try { Focus(); }
+        finally { _staysPut = false; }
+    }
+    private bool _staysPut;
+    private static readonly DependencyPropertyKey ShowsKeyboardFocusKey = DependencyProperty.RegisterReadOnly(nameof(ShowsKeyboardFocus), typeof(bool), typeof(CollectionSelectionFrame), new PropertyMetadata(false));
+    public static readonly DependencyProperty ShowsKeyboardFocusProperty = ShowsKeyboardFocusKey.DependencyProperty;
+    /// <summary>Reached by keyboard, a card that opens shows the focus rim (a press shows none).</summary>
+    public bool ShowsKeyboardFocus => (bool)GetValue(ShowsKeyboardFocusProperty);
+    protected override void OnGotKeyboardFocus(KeyboardFocusChangedEventArgs e)
+    {
+        base.OnGotKeyboardFocus(e);
+        if (!ReferenceEquals(e.OriginalSource, this) || Selection is not { OpensItems: true } selection
+            || InputManager.Current.MostRecentInputDevice is not KeyboardDevice) return;
+        selection.Anchor(ItemId);
+        SetValue(ShowsKeyboardFocusKey, true);
+    }
+    protected override void OnLostKeyboardFocus(KeyboardFocusChangedEventArgs e)
+    {
+        base.OnLostKeyboardFocus(e);
+        SetValue(ShowsKeyboardFocusKey, false);
     }
     protected override void OnPreviewMouseLeftButtonUp(MouseButtonEventArgs e)
     {

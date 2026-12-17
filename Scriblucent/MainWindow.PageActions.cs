@@ -28,8 +28,8 @@ public partial class MainWindow : IPageActionHost
         if (DataContext is not MainViewModel vm) return true;
         switch (action)
         {
-            case PageAction.Open: OpenNoteEditor(page); return true;
-            case PageAction.OpenInNewTab: EditorWorkspace.OpenNoteInBackground(page); return true;
+            case PageAction.Open: OpenDashboardItem(page); return true;
+            case PageAction.OpenInNewTab: OpenDashboardItem(page, background: true); return true;
             case PageAction.NewSubpage: EditorWorkspace.OpenNote(vm.CreateSubpage(page.Document.Id)); return true;
             case PageAction.Icon:
                 // Under the card's title, where the tree shows it under the row's icon.
@@ -40,7 +40,7 @@ public partial class MainWindow : IPageActionHost
                     catch (System.IO.IOException error) { PageActionMenu.ShowError(this, error); }
                 }, below: false);
                 return true;
-            case PageAction.Rename: RenamePage(vm, page); return true;
+            case PageAction.Rename: RenameDashboardItem(vm, page); return true;
             case PageAction.Select: vm.DashboardSelection.Begin(page.Document.Id); return true;
             case PageAction.ReplaceFromFile: ReplaceNoteFromFile(page); return true;
             // A leaf card fades out as the dashboard deletes; a page with subpages asks first.
@@ -54,19 +54,6 @@ public partial class MainWindow : IPageActionHost
         for (; element is not null; element = VisualTreeHelper.GetParent(element))
             if (element is T found) return found;
         return null;
-    }
-
-    /// <summary>One page's name, in the rename dialog the selection uses.</summary>
-    private void RenamePage(MainViewModel vm, NoteCardViewModel page)
-    {
-        var id = page.Document.Id;
-        var dialog = new BulkRenameDialog([new RenameTarget(id, EditorWorkspace.CurrentTitle(new(EditorDocumentKind.Note, id), page.Title))]) { Owner = this };
-        if (dialog.ShowDialog() != true || dialog.Changes.FirstOrDefault(change => change.Id == id) is not { } change) return;
-        if (!vm.TreeRename(id, change.After))
-        {
-            ModernDialog.ShowError(this, LocalizationService.GetString("Error"), LocalizationService.GetString("RenameSaveFailed")); return;
-        }
-        EditorWorkspace.ApplyRenamedTitles(EditorDocumentKind.Note, dialog.Changes);
     }
 
     /// <summary>A note's content from a file (a note package, RTF or text), then opened.</summary>

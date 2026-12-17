@@ -27,7 +27,7 @@ internal static partial class Program
     /// behind, Shift picks a range), the same keys, one meaning for a drop onto a page, one undo
     /// for both, one name for favourites. Posted input where Windows lets it be posted; the
     /// dashboard's drag is the system's own loop, so its drop is raised as the probe of manual
-    /// order raises it. `--dark` for the dark theme.
+    /// order raises it. `--dark` for the dark theme; `--pages` and `--kinds` for half of it each.
     /// </summary>
     private static void ProbeConsistency()
     {
@@ -127,6 +127,14 @@ internal static partial class Program
             }
             throw new Exception($"{name}'s card never came in reach (its middle at {last}, over it {over?.GetType().Name ?? "nothing"} {(over as FrameworkElement)?.Name}, {Over(main.PointToScreen(last))}).");
         }
+        // How far the outline (chosen, or reached by keyboard) is from the card's own edge.
+        double OutlineOff(CollectionSelectionFrame frame)
+        {
+            var face = ControlTree(frame).OfType<Border>().Where(b => b.Name == frame.FaceName).OrderByDescending(b => b.IsVisible).First();
+            var edge = face.TransformToAncestor(frame).TransformBounds(new Rect(face.RenderSize)); var drawn = frame.FaceMargin;
+            return new[] { drawn.Left - edge.Left, drawn.Top - edge.Top, frame.ActualWidth - drawn.Right - edge.Right, frame.ActualHeight - drawn.Bottom - edge.Bottom }.Max(Math.Abs);
+        }
+        CollectionSelectionFrame[] Shown() => ControlTree(Dashboard()).OfType<CollectionSelectionFrame>().Where(f => f.IsVisible && f.ItemId != Guid.Empty).ToArray();
         static Point Middle(FrameworkElement e) => new(e.ActualWidth / 2, e.ActualHeight / 2);
         PageRow Row(string title, PageRowKind kind = PageRowKind.Page) => model.Rows.First(r => r.Kind == kind && r.Title == title);
         Point At(PageRow row, double x = 120)
@@ -154,6 +162,8 @@ internal static partial class Program
             if (parts.Count > 0 && parts[^1] == "|") parts.RemoveAt(parts.Count - 1);
             return string.Join(", ", parts);
         }
+        // The two halves can run side by side: `--pages` (cards and rows of pages), `--kinds` (the other dashboards).
+        bool pagesOnly = Environment.GetCommandLineArgs().Contains("--pages"), kindsOnly = Environment.GetCommandLineArgs().Contains("--kinds");
         void CloseMenu() { if (OpenMenu() is { } open) { open.IsOpen = false; Pump(300); } }
         string Expected(bool dashboard, bool grouped) => string.Join(", ", new[]
         {
@@ -192,7 +202,7 @@ internal static partial class Program
         // A modal dialog: a timer running inside its loop notes it and answers (primary or close).
         var answered = new HashSet<Window>();
         Window? answeredOwner = null;
-        Func<bool> AnswerNextDialog(bool primary)
+        Func<bool> AnswerNextDialog(bool primary, string? name = null)
         {
             Window? dialog = null; answeredOwner = null;
             var answer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
@@ -204,7 +214,8 @@ internal static partial class Program
                 if (dialog is null) { if (waited > 4000) answer.Stop(); return; }
                 answer.Stop(); answered.Add(dialog); answeredOwner = dialog.Owner;
                 Pump(300);
-                if (primary && dialog.FindName("PrimaryButton") is Button { IsVisible: true } yes
+                if (name is not null && dialog.FindName("NameBox") is TextBox box) { box.Text = name; Pump(300); }
+                if (primary && (dialog.FindName("PrimaryButton") ?? dialog.FindName("ApplyButton")) is Button { IsVisible: true } yes
                     && System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(yes)?.GetPattern(System.Windows.Automation.Peers.PatternInterface.Invoke)
                         is System.Windows.Automation.Provider.IInvokeProvider press) press.Invoke();
                 else dialog.Close();
@@ -261,6 +272,7 @@ internal static partial class Program
             System.Diagnostics.Process.GetCurrentProcess().Kill();
         }) { IsBackground = true };
         deadline.Start();
+        if (kindsOnly) goto kinds;
         try
         {
             Console.WriteLine("One menu:");
@@ -310,6 +322,14 @@ internal static partial class Program
             input.Key(Card(ideas.Id), Key.Escape, 500);
             if (vm.DashboardSelection.IsActive) { vm.DashboardSelection.End(); Pump(400); }
 
+            if (ControlTree(main).OfType<Button>().FirstOrDefault(b => b.IsVisible && b.Tag is NoteCardViewModel n && !HasTab(n.Document.Id)) is { Tag: NoteCardViewModel recent } strip)
+            {
+                front = FrontTab();
+                input.Modifiers = ModifierKeys.Control; input.Click(strip, Middle(strip), 1500); input.Modifiers = ModifierKeys.None;
+                Check(HasTab(recent.Document.Id) && FrontTab() == front, $"Ctrl+click on a recent page opens it behind (front '{FrontTab()}')");
+            }
+            else Console.WriteLine("  (no recent page in view to try)");
+
             Console.WriteLine("Keys on the dashboard:");
             Card(genetics.Id).Focus(); Pump(200);
             input.Key(Card(genetics.Id), Key.Enter, 1500);
@@ -318,14 +338,21 @@ internal static partial class Program
             Card(journal.Id).Focus(); Pump(200);
             input.Modifiers = ModifierKeys.Control; input.Key(Card(journal.Id), Key.Enter, 1500); input.Modifiers = ModifierKeys.None;
             Check(HasTab(journal.Id) && FrontTab() == front, $"Ctrl+Enter on a card opens it behind (front '{FrontTab()}')");
-            Card(ideas.Id).Focus(); Pump(200);
+            Card(ideas.Id).Focus(); Pump(200); SaveControlCapture(Dashboard(), $"focus-notes-{theme}");
             var renameAsked = AnswerNextDialog(primary: false);
             input.Key(Card(ideas.Id), Key.F2, 1200);
             Check(renameAsked(), "F2 on a card renames it");
             Card(ideas.Id).Focus(); Pump(200);
             var trashAsked = AnswerNextDialog(primary: true);
-            input.Key(Card(ideas.Id), Key.Delete, 1500);
-            Check(trashAsked() && vm.FindNoteById(ideas.Id) is null && model.Rows.All(r => r.Title != "Ideas"), "Delete on a card asks, then trashes the page (the tree follows)");
+            var since = System.Diagnostics.Stopwatch.StartNew(); long gone = -1, followed = -1;
+            input.Key(Card(ideas.Id), Key.Delete, 50);
+            while (since.ElapsedMilliseconds < 5000 && followed < 0)
+            {
+                Pump(20);
+                if (gone < 0 && vm.FindNoteById(ideas.Id) is null) gone = since.ElapsedMilliseconds;
+                if (gone >= 0 && model.Rows.All(r => r.Title != "Ideas")) followed = since.ElapsedMilliseconds;
+            }
+            Check(trashAsked() && gone >= 0 && followed >= 0 && followed - gone < 700, $"Delete on a card asks, then trashes the page, and the tree follows (asked {trashAsked()}, gone at {gone} ms, off the tree at {followed} ms)");
 
             Console.WriteLine("One undo:");
             var trashed = vm.FindNoteById(ideas.Id) is null;
@@ -467,10 +494,11 @@ internal static partial class Program
             Check(askedTrash() && vm.FindNoteById(errands.Id) is null, "Delete, on a row, asks, then trashes the page");
         }
         catch (Exception error) { failures.Add("stopped: " + error.Message); Console.WriteLine(error); }
+    kinds:
         try
         {
             // ---- The other dashboards' cards answer a press the same way ---------------------------
-            foreach (var kind in new[] { "Flashcards", "Quizzes", "MindMaps" })
+            foreach (var kind in pagesOnly ? [] : new[] { "Flashcards", "Quizzes", "MindMaps" })
             {
                 Console.WriteLine($"A press is a press, on {kind}:");
                 (kind == "Flashcards" ? vm.ShowFlashcardsCommand : kind == "Quizzes" ? vm.ShowQuizzesCommand : vm.ShowMindMapsCommand).Execute(null);
@@ -490,6 +518,51 @@ internal static partial class Program
                 Pump(1200); vm.SelectedSortOptionKey = "title-asc"; Pump(600);
                 input.Click(Card(ids[1]), Middle(Card(ids[1])), 2000);
                 Check(FrontTab() == $"{kind} 02", $"a click opens the card (front '{FrontTab()}')");
+                var before = Tabs();
+                input.Modifiers = ModifierKeys.Control; input.Click(Card(ids[3]), Middle(Card(ids[3])), 1500); input.Modifiers = ModifierKeys.None;
+                Check(HasTab(ids[3]) && Tabs() == before + 1 && FrontTab() == $"{kind} 02" && !vm.DashboardSelection.IsActive, $"Ctrl+click opens it behind (front '{FrontTab()}')");
+                input.MiddleClick(Card(ids[4]), Middle(Card(ids[4])), 1500);
+                Check(HasTab(ids[4]) && Tabs() == before + 2 && FrontTab() == $"{kind} 02", $"a middle click opens it behind (front '{FrontTab()}')");
+                var behind = window.Sessions.First(s => s.Key.Id == ids[3]);
+                tabs.SelectedItem = tabs.Items.OfType<TabItem>().First(t => t.ToolTip as string == $"{kind} 04"); Pump(1500);
+                Check(behind.Content is FrameworkElement { IsVisible: true, ActualHeight: > 200 }, "a tab opened behind shows its document when chosen");
+                input.Modifiers = ModifierKeys.Shift; input.Click(Card(ids[6]), Middle(Card(ids[6])), 600); input.Modifiers = ModifierKeys.None;
+                Check(vm.DashboardSelection.Count == 3 && ids.Skip(4).Take(3).All(vm.DashboardSelection.Contains), $"Shift+click picks from the card last pressed ({vm.DashboardSelection.Count} chosen)");
+                input.Key(Card(ids[6]), Key.Escape, 600);
+                Check(!vm.DashboardSelection.IsActive, "Escape stops choosing");
+                Card(ids[7]).Focus(); Pump(200);
+                input.Modifiers = ModifierKeys.Control; input.Key(Card(ids[7]), Key.Enter, 1500); input.Modifiers = ModifierKeys.None;
+                Check(HasTab(ids[7]) && FrontTab() == $"{kind} 04", $"Ctrl+Enter opens it behind (front '{FrontTab()}')");
+                var renamed = AnswerNextDialog(primary: true, name: $"{kind} 08 renamed");
+                input.Key(Card(ids[7]), Key.F2, 2000);
+                Check(renamed() && Card(ids[7]).SelectionLabel == $"{kind} 08 renamed" && window.Sessions.First(s => s.Key.Id == ids[7]).Editor.WorkspaceTitle == $"{kind} 08 renamed",
+                    $"F2 renames it, and its tab ('{Card(ids[7]).SelectionLabel}')");
+                Card(ids[8]).Focus(); Pump(200);
+                var deleted = AnswerNextDialog(primary: true);
+                input.Key(Card(ids[8]), Key.Delete, 2500);
+                Check(deleted() && Find(ids[8]) is null, "Delete asks, then trashes it");
+                // The keyboard falls back to the window when its card goes.
+                input.Modifiers = ModifierKeys.Control; input.Key((FrameworkElement)(Keyboard.FocusedElement ?? main), Key.A, 600); input.Modifiers = ModifierKeys.None;
+                Check(vm.DashboardSelection.Count == 11, $"Ctrl+A chooses every card, a card just gone ({vm.DashboardSelection.Count} chosen)");
+                Check(Shown().All(f => OutlineOff(f) < 1.5), $"a chosen card's outline sits on its edge (off by {string.Join(", ", Shown().Select(f => OutlineOff(f).ToString("0")))})");
+                vm.DashboardSelection.End(); Pump(500);
+                // A card half out of view, pressed, stays under the pointer.
+                var list = Scroller(); var half = Card(ids[9]);
+                list.ScrollToVerticalOffset(list.VerticalOffset + half.TranslatePoint(new Point(0, half.ActualHeight * 0.6), list).Y); Pump(900);
+                var at = list.VerticalOffset; var partly = half.TranslatePoint(new Point(), list).Y < -20;
+                input.Modifiers = ModifierKeys.Control; input.Click(half, new Point(half.ActualWidth / 2, half.ActualHeight * 0.85), 1200); input.Modifiers = ModifierKeys.None;
+                Check(partly && HasTab(ids[9]) && Math.Abs(list.VerticalOffset - at) < 1, $"a card half out of view does not move when pressed (scrolled {list.VerticalOffset - at:0}, cut off {partly})");
+                list.ScrollToVerticalOffset(0); Pump(600);
+                // Tab goes from a card through its own buttons to the next card, which shows it has the keyboard.
+                var first = Card(ids[1]); first.Focus(); Pump(200); var stops = new List<string>(); CollectionSelectionFrame? next = null;
+                while (next is null && stops.Count < 6)
+                {
+                    input.Key((FrameworkElement)(Keyboard.FocusedElement ?? main), Key.Tab, 300);
+                    stops.Add(Keyboard.FocusedElement?.GetType().Name ?? "nothing"); next = Keyboard.FocusedElement as CollectionSelectionFrame;
+                }
+                Pump(300); if (kind == "Flashcards") SaveControlCapture(Dashboard(), $"focus-{kind}-{theme}");
+                Check(next is { ShowsKeyboardFocus: true } && !ReferenceEquals(next, first) && OutlineOff(next) < 1.5 && !stops.Contains(nameof(DashboardTileHost)),
+                    $"Tab reaches the next card, outlined on its edge ({string.Join(" → ", stops)}, off by {(next is null ? -1 : OutlineOff(next)):0})");
                 PressIsAPress(ids[0], $"{kind} 01", ids[2]);
             }
         }

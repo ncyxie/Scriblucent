@@ -146,6 +146,11 @@ public partial class MindMapsDashboardPage : UserControl
 
     private MainWindow? Host => Window.GetWindow(this) as MainWindow;
 
+    private void OpenItemInNewTabMenuItem_Click(object sender, RoutedEventArgs e)
+        => Host?.OpenItemInNewTabMenuItem_Click(sender, e);
+    private void RenameItemMenuItem_Click(object sender, RoutedEventArgs e)
+        => Host?.RenameItemMenuItem_Click(sender, e);
+
     private void CreateMindMapButton_Click(object sender, RoutedEventArgs e)
         => Host?.CreateMindMapButton_Click(sender, e);
     private void DashboardGroupBorder_PreviewDragLeave(object sender, DragEventArgs e)

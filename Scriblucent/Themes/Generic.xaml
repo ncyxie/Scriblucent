@@ -47,6 +47,8 @@
                     <ContentPresenter x:Name="Body" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
                     <Grid Margin="{TemplateBinding FaceMargin}" IsHitTestVisible="False">
                         <controls:CollectionSelectionFeedback x:Name="PART_Feedback"/>
+                        <Border x:Name="FocusRim" Visibility="Collapsed" BorderThickness="2" BorderBrush="{DynamicResource AccentRimBrush}"
+                            CornerRadius="{Binding CornerRadius, ElementName=PART_Feedback}"/>
                     </Grid>
                     <Grid Margin="{TemplateBinding FaceMargin}">
                         <controls:CollectionSelectionToggle x:Name="PART_Toggle" Visibility="Collapsed" Margin="{TemplateBinding SelectionInset}"
@@ -55,6 +57,7 @@
                     </Grid>
                 </Grid>
                 <ControlTemplate.Triggers>
+                    <Trigger Property="ShowsKeyboardFocus" Value="True"><Setter TargetName="FocusRim" Property="Visibility" Value="Visible"/></Trigger>
                     <Trigger Property="IsSelecting" Value="True"><Setter TargetName="PART_Toggle" Property="Visibility" Value="Visible"/></Trigger>
                     <Trigger Property="IsCompactSelection" Value="True">
                         <Setter TargetName="PART_Toggle" Property="LayoutTransform"><Setter.Value><ScaleTransform ScaleX="0.72727" ScaleY="0.72727"/></Setter.Value></Setter>
@@ -72,6 +75,8 @@
     <!-- Scroll-tile host for dashboard listing cards: the Skia tile covers the live template
          during smooth-scroll sessions (see DashboardTileHost / SkiaCardTileCache). -->
     <Style TargetType="{x:Type controls:DashboardTileHost}">
+        <!-- Paint for its card: the card itself (or its button) takes the keyboard. -->
+        <Setter Property="Focusable" Value="False"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type controls:DashboardTileHost}">

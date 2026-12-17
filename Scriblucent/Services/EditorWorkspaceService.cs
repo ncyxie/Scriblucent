@@ -120,8 +120,17 @@ public sealed class EditorWorkspaceService
         return window;
     }
 
-    private void Present(EditorWorkspaceWindow window)
+    /// <summary>An open document comes to the front; asked for behind, it stays where it is.</summary>
+    private bool AlreadyOpen(EditorWorkspaceWindow window, EditorDocumentKey key, bool background)
     {
+        if (background ? !window.Sessions.Any(session => session.Key == key) : !window.FocusDocument(key)) return false;
+        Present(window, background);
+        return true;
+    }
+
+    private void Present(EditorWorkspaceWindow window, bool background = false)
+    {
+        if (background && window.IsVisible) return;
         if (!window.IsVisible) WindowReveal.Show(window);
         if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
         window.Activate();
@@ -145,16 +154,16 @@ public sealed class EditorWorkspaceService
         if (note.Document.Id == Guid.Empty) note.Document.Id = Guid.NewGuid();
         var window = EnsureWindow();
         window.OpenOrFocusNote(note, ViewModel, background: true);
-        if (!window.IsVisible) Present(window);
+        Present(window, background: true);
     }
 
-    public void OpenFlashcards(FlashcardSetDocument document, bool draft = false)
+    public void OpenFlashcards(FlashcardSetDocument document, bool draft = false, bool background = false)
     {
         if (document.Id == Guid.Empty) document.Id = Guid.NewGuid();
         ViewModel.EnsureEditorStoreLoaded(EditorDocumentKind.Flashcards);
         var window = EnsureWindow();
         var key = new EditorDocumentKey(EditorDocumentKind.Flashcards, document.Id);
-        if (window.FocusDocument(key)) { Present(window); return; }
+        if (AlreadyOpen(window, key, background)) return;
         var working = EditorHosting.Clone(document);
         var editor = new FlashcardsPreviewWindow(working.Cards,
             ViewModel.Notes.Select(n => new FlashcardsPreviewWindow.FlashcardNoteLinkOption(n.Document.Id, n.Document.Title)),
@@ -170,7 +179,7 @@ public sealed class EditorWorkspaceService
             ViewModel.SaveFlashcardSets();
             saved.NotifyChanged();
         };
-        Open(window, key, editor, draft, () =>
+        Open(window, key, editor, draft, background, () =>
         {
             // Read structural metadata from the dashboard so pin/schedule/group changes survive.
             var baseline = ViewModel.FlashcardSets.FirstOrDefault(s => s.Document.Id == key.Id)?.Document ?? working;
@@ -180,16 +189,16 @@ public sealed class EditorWorkspaceService
             editor.MarkCurrentStateAutoSaved();
             return true;
         });
-        Present(window);
+        Present(window, background);
     }
 
-    public void OpenQuiz(QuizDocument document, bool draft = false)
+    public void OpenQuiz(QuizDocument document, bool draft = false, bool background = false)
     {
         if (document.Id == Guid.Empty) document.Id = Guid.NewGuid();
         ViewModel.EnsureEditorStoreLoaded(EditorDocumentKind.Quiz);
         var window = EnsureWindow();
         var key = new EditorDocumentKey(EditorDocumentKind.Quiz, document.Id);
-        if (window.FocusDocument(key)) { Present(window); return; }
+        if (AlreadyOpen(window, key, background)) return;
         var working = EditorHosting.Clone(document);
         Func<bool>? save = null;
         var editor = new QuizPreviewWindow(working,
@@ -204,7 +213,7 @@ public sealed class EditorWorkspaceService
             ViewModel.SaveQuizzes();
             saved.NotifyChanged();
         };
-        save = Open(window, key, editor, draft, () =>
+        save = Open(window, key, editor, draft, background, () =>
         {
             var baseline = ViewModel.Quizzes.FirstOrDefault(s => s.Document.Id == key.Id)?.Document ?? working;
             var snapshot = EditorHosting.Clone(editor.ToDocument(baseline));
@@ -212,16 +221,16 @@ public sealed class EditorWorkspaceService
             editor.MarkCurrentStateAutoSaved();
             return true;
         });
-        Present(window);
+        Present(window, background);
     }
 
-    public void OpenMindMap(MindMapDocument document, bool draft = false)
+    public void OpenMindMap(MindMapDocument document, bool draft = false, bool background = false)
     {
         if (document.Id == Guid.Empty) document.Id = Guid.NewGuid();
         ViewModel.EnsureEditorStoreLoaded(EditorDocumentKind.MindMap);
         var window = EnsureWindow();
         var key = new EditorDocumentKey(EditorDocumentKind.MindMap, document.Id);
-        if (window.FocusDocument(key)) { Present(window); return; }
+        if (AlreadyOpen(window, key, background)) return;
         var working = EditorHosting.Clone(document);
         var editor = new MindMapPreviewWindow(working.Root,
             ViewModel.Notes.Select(n => new MindMapPreviewWindow.MindMapNoteLinkOption(n.Document.Id, n.Document.Title)),
@@ -236,7 +245,7 @@ public sealed class EditorWorkspaceService
             ViewModel.SaveMindMaps();
             saved.NotifyChanged();
         };
-        Open(window, key, editor, draft, () =>
+        Open(window, key, editor, draft, background, () =>
         {
             var baseline = ViewModel.MindMaps.FirstOrDefault(s => s.Document.Id == key.Id)?.Document ?? working;
             var snapshot = EditorHosting.Clone(editor.ToDocument(baseline));
@@ -245,17 +254,17 @@ public sealed class EditorWorkspaceService
             editor.MarkCurrentStateAutoSaved();
             return true;
         });
-        Present(window);
+        Present(window, background);
     }
 
     private static Func<bool> Open(EditorWorkspaceWindow window, EditorDocumentKey key,
-        IHostedDocumentEditor editor, bool draft, Func<bool> persist)
+        IHostedDocumentEditor editor, bool draft, bool background, Func<bool> persist)
     {
         EditorSession? session = null;
         bool Save() => session is not null && window.SaveSession(session, manual: true);
         var content = editor.AttachToWorkspace(window, Save, () => window.CloseDocument(key));
         session = new EditorSession { Key = key, Editor = editor, Content = content, Save = persist, IsDraft = draft };
-        window.AddSession(session);
+        window.AddSession(session, background: background);
         return Save;
     }
 

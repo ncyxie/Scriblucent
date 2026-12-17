@@ -62,7 +62,19 @@ public class BulkRenameTests
             for (int i = 0; i < 3; i++) vm.QuickAddDashboardItemCommand.Execute(null);
             PumpUntil(() => !new[] { "_saveNotesQueued", "_notesWriteInFlight", "_notesWritePending" }.Any(name => (bool)typeof(MainViewModel).GetField(name, flags)!.GetValue(vm)!));
             vm.DashboardSelection.SelectAll();
+            var ids = vm.SelectedDashboardExportKeys().Select(key => key.Id).ToArray();
+            // A range starts at the card last pressed or reached; with none, it is the card itself.
+            vm.DashboardSelection.End(); vm.DashboardSelection.Toggle(ids[1], range: true); Assert.Equal(1, vm.DashboardSelection.Count);
+            vm.DashboardSelection.End(); vm.DashboardSelection.Anchor(ids[0]); Assert.False(vm.DashboardSelection.IsActive);
+            vm.DashboardSelection.Toggle(ids[2], range: true); Assert.Equal(3, vm.DashboardSelection.Count);
+            // One item by itself is renamed without choosing it.
+            vm.DashboardSelection.End();
+            object one = kind switch { EditorDocumentKind.Note => vm.Notes.Single(n => n.Document.Id == ids[1]), EditorDocumentKind.Flashcards => vm.FlashcardSets.Single(s => s.Document.Id == ids[1]),
+                EditorDocumentKind.MindMap => vm.MindMaps.Single(m => m.Document.Id == ids[1]), _ => vm.Quizzes.Single(q => q.Document.Id == ids[1]) };
+            Assert.True(vm.TryRenameDashboardItem(one, new(ids[1], "", "Alone"))); Assert.False(vm.DashboardSelection.IsActive);
+            vm.DashboardSelection.SelectAll();
             var targets = vm.SelectedDashboardRenameTargets(); Assert.Equal(3, targets.Count);
+            Assert.Equal(ids[1], Assert.Single(targets, target => target.Name == "Alone").Id);
             var plan = BulkRename.Preview(targets, new(BulkRenameMode.Numbered, "", "Chosen", "", "", 3));
             Assert.True(vm.TryRenameDashboardSelection(plan));
             Assert.Equal(plan.Select(change => change.After).Order(), vm.SelectedDashboardRenameTargets().Select(target => target.Name).Order());

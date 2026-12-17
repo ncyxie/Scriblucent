@@ -23,11 +23,13 @@ public partial class MainWindow
     }
     private void DashboardSelection_PreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (DataContext is not MainViewModel vm || e.OriginalSource is not DependencyObject source
-            || !ReferenceEquals(CollectionSelectionFrame.GetSelection(source), vm.DashboardSelection)) return;
+        // The keyboard falls back to the window when its card goes (trashed, or scrolled away).
+        if (DataContext is not MainViewModel vm || e.OriginalSource is not DependencyObject source || IsDashboardCovered
+            || !ReferenceEquals(source, this) && !ReferenceEquals(CollectionSelectionFrame.GetSelection(source), vm.DashboardSelection)) return;
         if (DashboardSelectionDock.HandleOperationKey(e)) return;
-        if (vm.DashboardSelection.IsActive)
-            EditorSelectionInput.HandleKey(e, vm.DashboardSelection, () => DeleteSelectedMassButton_Click(this, new RoutedEventArgs()));
+        if (vm.DashboardSelection.IsActive
+            && EditorSelectionInput.HandleKey(e, vm.DashboardSelection, () => DeleteSelectedMassButton_Click(this, new RoutedEventArgs()))) return;
+        DashboardItemKeyDown(vm, e);
     }
     private ContextMenu BuildDashboardSelectionMenu()
     {

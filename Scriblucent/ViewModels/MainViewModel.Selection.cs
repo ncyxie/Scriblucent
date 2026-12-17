@@ -12,6 +12,8 @@ public partial class MainViewModel
 
     internal IReadOnlyList<RenameTarget> SelectedDashboardRenameTargets() => _dashboardSelectionScope?.RenameTargets() ?? [];
     internal bool TryRenameDashboardSelection(IReadOnlyList<RenameChange> changes) => _dashboardSelectionScope?.Rename(changes) ?? false;
+    /// <summary>One item of the dashboard in front, chosen or not.</summary>
+    internal bool TryRenameDashboardItem(object item, RenameChange change) => ((DashboardSelectionScope)DashboardSelection).Rename([change], item);
 
     private sealed class DashboardSelectionScope(MainViewModel owner) : ICollectionSelectionScope
     {
@@ -85,12 +87,14 @@ public partial class MainViewModel
             _items = null;
             return Items.Where(pair => Contains(pair.Key)).Select(pair => new RenameTarget(pair.Key, TitleState(Document(pair.Value)).Title)).ToArray();
         }
-        internal bool Rename(IReadOnlyList<RenameChange> changes)
+        internal bool Rename(IReadOnlyList<RenameChange> changes, object? only = null)
         {
-            if (!IsActive || changes.Count == 0) return false;
+            if (!IsActive && only is null || changes.Count == 0) return false;
+            if (!IsActive) owner._massSelectDashboard = owner.ActiveDashboard;
             if (changes.Any(change => string.IsNullOrWhiteSpace(change.After))) return false;
             var names = changes.ToDictionary(change => change.Id, change => change.After.Trim());
-            var selected = Items.Where(pair => Contains(pair.Key) && names.ContainsKey(pair.Key)).Select(pair => (pair.Key, Item: pair.Value, Doc: Document(pair.Value))).ToArray();
+            var items = only is null ? Items.Where(pair => Contains(pair.Key)) : [new(Id(only), only)];
+            var selected = items.Where(pair => names.ContainsKey(pair.Key)).Select(pair => (pair.Key, Item: pair.Value, Doc: Document(pair.Value))).ToArray();
             if (selected.Length != names.Count) return false;
             var previous = selected.ToDictionary(pair => pair.Key, pair => TitleState(pair.Doc));
             var modified = DateTime.Now;
@@ -140,6 +144,8 @@ public partial class MainViewModel
                 case QuizViewModel quiz: owner.SetQuizSelectedState(quiz, selected, false); break;
             }
         }
+        public bool OpensItems => true;
+        public void Anchor(Guid id) { if (!IsActive) _anchor = id; }
         public void Begin(Guid? initial = null)
         {
             if (!CanSelect) return;
@@ -152,7 +158,7 @@ public partial class MainViewModel
         {
             StatusText = string.Empty;
             if (!CanSelect) return;
-            if (!IsActive) Begin();
+            if (!IsActive) { var from = _anchor; Begin(); _anchor = from; }
             if (!Items.TryGetValue(id, out var item))
             { _items = null; if (!Items.TryGetValue(id, out item)) return; }
             if (range && _anchor is Guid anchor && Items.ContainsKey(anchor))

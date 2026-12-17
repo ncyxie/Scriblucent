@@ -187,6 +187,8 @@ namespace Scriblucent
             StateChanged += MainWindow_StateChanged;
             DataContextChanged += MainWindow_DataContextChanged;
             PreviewKeyDown += DashboardSelection_PreviewKeyDown;
+            SidebarContentStage.PreviewMouseDown += DashboardItem_MiddleDown;
+            SidebarContentStage.PreviewMouseUp += DashboardItem_MiddleUp;
             InitializeShellViewModel();
             InitializeUpdateNotifications();
             Scriblucent.Services.StartupProbe.Mark("windowShellVm");
@@ -2442,14 +2444,7 @@ namespace Scriblucent
             if (DataContext is not MainViewModel vm)
                 return;
 
-            var confirmed = ModernDialog.ConfirmDanger(
-                this,
-                LocalizationService.GetString("DeleteQuiz"),
-                string.Format(LocalizationService.GetString("DeleteQuizConfirmationFormat"), quiz.Title),
-                LocalizationService.GetString("Confirm"));
-
-            if (confirmed)
-                vm.RequestDeleteQuiz(quiz);
+            DeleteDashboardItem(vm, quiz);
         }
 
         internal void OpenQuizMenuItem_Click(object sender, RoutedEventArgs e)
@@ -2513,14 +2508,7 @@ namespace Scriblucent
             if (DataContext is not MainViewModel vm)
                 return;
 
-            var confirmed = ModernDialog.ConfirmDanger(
-                this,
-                LocalizationService.GetString("DeleteFlashcardSet"),
-                string.Format(LocalizationService.GetString("DeleteFlashcardSetConfirmationFormat"), set.Title),
-                LocalizationService.GetString("Confirm"));
-
-            if (confirmed)
-                vm.RequestDeleteFlashcardSet(set);
+            DeleteDashboardItem(vm, set);
         }
 
         internal void DuplicateFlashcardSetMenuItem_Click(object sender, RoutedEventArgs e)
@@ -2581,25 +2569,10 @@ namespace Scriblucent
                 vm.ToggleMindMapPin(mindMapVm);
         }
 
-        internal async void DeleteMindMapMenuItem_Click(object sender, RoutedEventArgs e)
+        internal void DeleteMindMapMenuItem_Click(object sender, RoutedEventArgs e)
         {
-            if (sender is not MenuItem menuItem || menuItem.DataContext is not MindMapViewModel mindMapVm)
-                return;
-
-            var confirmed = ModernDialog.ConfirmDanger(
-                this,
-                LocalizationService.GetString("DeleteMindMap"),
-                string.Format(
-                    LocalizationService.GetString("DeleteMindMapConfirmationFormat"),
-                    mindMapVm.Title),
-                LocalizationService.GetString("Confirm"));
-
-            if (!confirmed)
-                return;
-
-            // Delete the mind map
-            if (DataContext is MainViewModel vm)
-                vm.RequestDeleteMindMap(mindMapVm);
+            if (sender is MenuItem { DataContext: MindMapViewModel mindMapVm } && DataContext is MainViewModel vm)
+                DeleteDashboardItem(vm, mindMapVm);
         }
 
         internal void RemoveMindMapFromGroupMenuItem_Click(object sender, RoutedEventArgs e)
@@ -2632,25 +2605,25 @@ namespace Scriblucent
         internal void RecentNoteButton_Click(object sender, RoutedEventArgs e)
         {
             if (sender is Button btn && btn.Tag is NoteCardViewModel noteVm)
-                OpenNoteEditor(noteVm);
+                OpenDashboardItem(noteVm, OpensBehind);
         }
 
         internal void RecentFlashcardSetButton_Click(object sender, RoutedEventArgs e)
         {
-            if (DataContext is MainViewModel vm && sender is Button { Tag: FlashcardSetViewModel set })
-                OpenFlashcardSetEditor(vm, set);
+            if (sender is Button { Tag: FlashcardSetViewModel set })
+                OpenDashboardItem(set, OpensBehind);
         }
 
         internal void RecentMindMapButton_Click(object sender, RoutedEventArgs e)
         {
             if (sender is Button { Tag: MindMapViewModel mindMap })
-                OpenMindMapEditor(mindMap);
+                OpenDashboardItem(mindMap, OpensBehind);
         }
 
         internal void RecentQuizButton_Click(object sender, RoutedEventArgs e)
         {
-            if (DataContext is MainViewModel vm && sender is Button { Tag: QuizViewModel quiz })
-                OpenQuizEditor(vm, quiz);
+            if (sender is Button { Tag: QuizViewModel quiz })
+                OpenDashboardItem(quiz, OpensBehind);
         }
 
         private void OpenFlashcardSetSchedule(FlashcardSetViewModel flashcardSet)
@@ -3381,21 +3354,8 @@ namespace Scriblucent
                 return;
             }
 
-            switch (listing)
-            {
-                case FlashcardSetViewModel flashcardSet when DataContext is MainViewModel vm:
-                    OpenFlashcardSetEditor(vm, flashcardSet);
-                    e.Handled = true;
-                    break;
-                case MindMapViewModel mindMap:
-                    OpenMindMapEditor(mindMap);
-                    e.Handled = true;
-                    break;
-                case QuizViewModel quiz when DataContext is MainViewModel vm:
-                    OpenQuizEditor(vm, quiz);
-                    e.Handled = true;
-                    break;
-            }
+            OpenDashboardItem(listing, OpensBehind);
+            e.Handled = true;
         }
 
         internal void DashboardListing_PreviewDragEnter(object sender, DragEventArgs e)
