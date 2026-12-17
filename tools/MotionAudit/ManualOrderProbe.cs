@@ -69,9 +69,9 @@ internal static partial class Program
     }
     private static void RoutedReorder(ItemsControl list, IReadOnlyList<object> moving, object anchor, bool after, string? capture = null, bool cancel = false, bool centre = false)
     {
-        list.UpdateLayout();
+        // A grid just scrolled to makes its cards over the next frames.
+        WaitLoading(() => { list.UpdateLayout(); return list.ItemContainerGenerator.ContainerFromItem(anchor) is FrameworkElement { IsVisible: true }; }, 4000);
         var container = (FrameworkElement)list.ItemContainerGenerator.ContainerFromItem(anchor)!;
-        Require(container is not null && container.IsVisible, "The destination was not realized.");
         bool vertical = ItemReorderBehavior.GetKind(list) is ItemReorderKind.DashboardGroups or ItemReorderKind.QuizQuestions or ItemReorderKind.QuizOptions
             || list is DashboardVirtualizedCardGrid { Layout: DashboardCardGridLayout.VerticalList };
         var bounds = container!.TransformToAncestor(list).TransformBounds(new Rect(container.RenderSize));
@@ -121,6 +121,34 @@ internal static partial class Program
             unfinished.Add($"{containerNow.GetType().Name} visible={containerNow.IsVisible}, offset={offset.X}/{offset.Y}, animated={offset.HasAnimatedProperties}, attached={ReferenceEquals(containerNow.RenderTransform, running.GetType().GetProperty("Group")!.GetValue(running))}");
         }
         Require(unfinished.Count == 0, "Unfinished reorder: " + string.Join("; ", unfinished));
+    }
+    /// <summary>A card carried over another's middle lights it, with no insertion line, and dropped there becomes its subpage.</summary>
+    private static void RoutedNesting(MainViewModel model, ItemsControl list, NoteCardViewModel moving, NoteCardViewModel onto, string capture)
+    {
+        FrameworkElement Container(object item) => (FrameworkElement)list.ItemContainerGenerator.ContainerFromItem(item);
+        DropTargetSurface Glow(object item) => ControlTree(Container(item)).OfType<DropTargetSurface>().First(glow => glow.Name == "DropGlow");
+        bool Marker() => ReorderState(list).GetType().GetField("_adorner", ReorderFlags)!.GetValue(ReorderState(list)) is not null;
+        var container = Container(onto); var data = ReorderData(list, [moving]);
+        var bounds = container.TransformToAncestor(list).TransformBounds(new Rect(container.RenderSize));
+        Point At(double along) => new(bounds.Left + bounds.Width * along, bounds.Top + bounds.Height / 2);
+        DragEventArgs Over(double along) => ReorderEvent(list, container, data, At(along), DragDrop.PreviewDragOverEvent);
+        foreach (var along in new[] { .30, .70 })
+            Require(Over(along) is { Handled: true, Effects: DragDropEffects.Move } && Marker() && !DashboardDropGlowVisual.IsAtActiveState(Glow(onto)), "The card's side did not offer the place beside it.");
+        foreach (var along in new[] { .36, .5, .64 })
+            Require(Over(along) is { Handled: true, Effects: DragDropEffects.Move } && !Marker() && DashboardDropGlowVisual.IsAtActiveState(Glow(onto)), "The card's middle did not light up to take the page.");
+        Pump(220); SaveControlCapture((FrameworkElement)VisualTreeHelper.GetChild(Window.GetWindow(list)!, 0), capture);
+        Require(Glow(onto).Opacity > .9, "The card that takes the page is not visibly lit.");
+        Over(.30); Pump(220);
+        Require(Glow(onto).Opacity < .1, "The card stayed lit after the pointer left its middle."); Over(.5);
+        int count = list.Items.Count;
+        Require(ReorderEvent(list, container, data, At(.5), DragDrop.PreviewDropEvent) is { Handled: true, Effects: DragDropEffects.Move }, "The drop into a page did not commit.");
+        Pump(500);
+        Require(moving.Document.ParentNoteId == onto.Document.Id && list.Items.Count == count - 1 && !list.Items.Contains(moving) && !ItemReorderBehavior.IsInsertionActive && Glow(onto).Opacity < .1,
+            "The page did not go into the card it was dropped on, or left its marks behind.");
+        // The cards have closed up since: it stands elsewhere, perhaps in another container.
+        container = Container(onto); bounds = container.TransformToAncestor(list).TransformBounds(new Rect(container.RenderSize));
+        Require(ReorderEvent(list, container, ReorderData(list, [onto]), At(.5), DragDrop.PreviewDragOverEvent).Effects == DragDropEffects.None, "A page was offered to itself.");
+        ReorderState(list).GetType().GetMethod("Clear", ReorderFlags)!.Invoke(ReorderState(list), null);
     }
     private static void ProbeDashboardOrder(string theme, MotionPreference mode, List<string> report)
     {
@@ -198,14 +226,23 @@ internal static partial class Program
                 RoutedReorder(ungrouped, [moving], anchor, false);
                 Require(ungrouped.Items.IndexOf(moving) + 1 == ungrouped.Items.IndexOf(anchor) && model.DashboardSortKey(scope) == MainViewModel.SortManual,
                     "Ungrouped insertion or Manual activation failed.");
+                // One card on another's middle: a page goes into it, anything else beside it (at the very centre, either side). Never a group.
+                var dropped = visible[^2]; var onto = visible[^4];
+                if (scope == DashboardMotionScope.Notes) RoutedNesting(model, ungrouped, (NoteCardViewModel)dropped, (NoteCardViewModel)onto, $"order-{theme}-{mode}-nesting");
+                else RoutedReorder(ungrouped, [dropped], onto, true, centre: true);
+                Require(MainViewModel.DashboardOrderItem.From(dropped).Group is null && MainViewModel.DashboardOrderItem.From(onto).Group is null
+                    && (scope == DashboardMotionScope.Notes || Math.Abs(ungrouped.Items.IndexOf(dropped) - ungrouped.Items.IndexOf(onto)) == 1),
+                    $"A card dropped on another's middle made a group or missed its place: {kind}, dropped at {ungrouped.Items.IndexOf(dropped)}, onto at {ungrouped.Items.IndexOf(onto)}, groups {MainViewModel.DashboardOrderItem.From(dropped).Group?.ToString() ?? "none"}/{MainViewModel.DashboardOrderItem.From(onto).Group?.ToString() ?? "none"}.");
                 model.DashboardSelection.Begin(MainViewModel.DashboardOrderItem.From(visible[0]).Id);
                 model.DashboardSelection.Toggle(MainViewModel.DashboardOrderItem.From(visible[1]).Id);
                 Require(model.DashboardDragItems(visible[0]).Count == 2, "Dashboard dragging did not include its selection.");
                 var selectedBlock = model.DashboardDragItems(visible[0]);
                 RoutedReorder(ungrouped, selectedBlock, moving, true, centre: true);
-                Require(ungrouped.Items.IndexOf(selectedBlock[0]) == ungrouped.Items.IndexOf(moving) + 1
-                    && ungrouped.Items.IndexOf(selectedBlock[1]) == ungrouped.Items.IndexOf(moving) + 2,
-                    "A centre drop split the selected block or fell through to single-card grouping.");
+                // At the very centre either side is right; the block stays whole, next to the card.
+                int blockAt = ungrouped.Items.IndexOf(selectedBlock[0]), cardAt = ungrouped.Items.IndexOf(moving);
+                Require(ungrouped.Items.IndexOf(selectedBlock[1]) == blockAt + 1 && (blockAt == cardAt + 1 || blockAt + 2 == cardAt)
+                    && selectedBlock.All(item => MainViewModel.DashboardOrderItem.From(item).Group is null),
+                    $"A centre drop split the selected block or grouped it: {kind}, block at {blockAt}, card at {cardAt}.");
                 model.DashboardSelection.End();
                 if (_pointerControls)
                 {
@@ -225,9 +262,9 @@ internal static partial class Program
                         return $"{point}: {window.InputHitTest(point)?.GetType().Name ?? "null"}";
                     })));
                     ProbeReorderPointer(ungrouped, hitCards[1], hitCards[0], $"pointer-{theme}-{mode}-dashboard-{kind}");
-                    ProbeReorderPointer(ungrouped, hitCards[1], hitCards[0], $"pointer-{theme}-{mode}-dashboard-{kind}-group", grouping: true);
+                    ProbeReorderPointer(ungrouped, hitCards[1], hitCards[0], $"pointer-{theme}-{mode}-dashboard-{kind}-centre", centre: true);
                     ProbeDragScrolling(ungrouped, scroll, (CollectionSelectionDock)window.FindName("DashboardSelectionDock"), model.DashboardSelection, $"drag-scroll-{theme}-{mode}-{kind}");
-                    report.Add($"{theme}/{mode}/{kind}: native mouse insertion, centre-drop grouping and single/block outside-window drag scrolling passed; pointer restored.");
+                    report.Add($"{theme}/{mode}/{kind}: native mouse insertion, centre drops and single/block outside-window drag scrolling passed; pointer restored.");
                 }
                 report.Add($"{theme}/{mode}/{kind}: 1,000-item real library, nested routed insertion, group-container order, cancellation, selected block and bounded realization passed.");
             }
@@ -542,7 +579,7 @@ internal static partial class Program
             if (_pointerControls) SetCursorPos(geometryPointer.X, geometryPointer.Y);
         }
     }
-    private static void ProbeReorderPointer(ItemsControl list, object moving, object anchor, string capture, bool grouping = false, bool cancel = false, bool recycle = false)
+    private static void ProbeReorderPointer(ItemsControl list, object moving, object anchor, string capture, bool centre = false, bool cancel = false, bool recycle = false)
     {
         var window = Window.GetWindow(list)!; var handle = new WindowInteropHelper(window).Handle;
         var previousWindow = GetForegroundWindow(); GetCursorPos(out var previous);
@@ -556,7 +593,7 @@ internal static partial class Program
         var start = grip is not null ? grip.PointToScreen(new Point(grip.ActualWidth / 2, grip.ActualHeight / 2))
             : source.PointToScreen(new Point(source.ActualWidth * .4, source.ActualHeight * .5));
         bool vertical = ItemReorderBehavior.GetKind(list) is ItemReorderKind.QuizQuestions or ItemReorderKind.AiTools;
-        var end = target.PointToScreen(grouping ? new Point(target.ActualWidth / 2, target.ActualHeight / 2)
+        var end = target.PointToScreen(centre ? new Point(target.ActualWidth / 2, target.ActualHeight / 2)
             : vertical ? new Point(target.ActualWidth / 2, 3) : new Point(3, target.ActualHeight / 2));
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
         using var releaseWatchdog = new System.Threading.Timer(_ => mouse_event(4, 0, 0, 0, UIntPtr.Zero), null, flashcards ? 6000 : 3000, System.Threading.Timeout.Infinite);
@@ -624,9 +661,9 @@ internal static partial class Program
                 foreach (var host in ControlTree(source).OfType<DashboardTileHost>()) host.RefreshScrollPaint();
             mouse_event(2, 0, 0, 0, UIntPtr.Zero); Pump(30);
             timer.Start(); Pump(flashcards ? 2000 : 950); Pump(250); window.UpdateLayout();
-            if (grouping)
-                WaitLoading(() => MainViewModel.DashboardOrderItem.From(moving).Group is Guid id && MainViewModel.DashboardOrderItem.From(anchor).Group == id);
-            Require(realDrag && (cancel ? originalOrder.SequenceEqual(list.Items.Cast<object>()) : grouping || list.Items.IndexOf(moving) + 1 == list.Items.IndexOf(anchor)),
+            bool nests = centre && moving is NoteCardViewModel;
+            if (nests) WaitLoading(() => ((NoteCardViewModel)moving).Document.ParentNoteId == ((NoteCardViewModel)anchor).Document.Id);
+            Require(realDrag && (cancel ? originalOrder.SequenceEqual(list.Items.Cast<object>()) : nests || list.Items.IndexOf(moving) == list.Items.IndexOf(anchor) + (centre ? 1 : -1)),
                 $"Actual pointer dragging did not commit its destination: started={realDrag}, source={list.Items.IndexOf(moving)}, anchor={list.Items.IndexOf(anchor)}; {string.Join("; ", events)}");
             Require(!ItemReorderBehavior.IsDragging && !ItemReorderBehavior.IsInsertionActive, "Actual pointer release retained drag state.");
             Require(Mouse.Captured is null, $"The drag retained mouse capture: {Mouse.Captured}.");

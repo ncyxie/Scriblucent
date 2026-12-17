@@ -182,7 +182,7 @@ public class PageActionsTests
     [Fact] public void Taking_a_page_out_of_a_group_of_two_is_undone_with_the_group_and_its_name() => Run((vm, _) =>
     {
         var a = vm.CreateNoteForEditor(); var b = vm.CreateNoteForEditor(); var under = vm.CreateSubpage(a.Document.Id);
-        Assert.True(vm.TryGroupNotes(a, b)); var group = Assert.Single(vm.NoteGroups); var id = group.GroupId;
+        DashboardGroups.Make(vm, DashboardMotionScope.Notes, a.Document.Id, b.Document.Id); var group = Assert.Single(vm.NoteGroups); var id = group.GroupId;
         Assert.True(vm.RenameGroup(group, "Biology"));
         vm.RemoveFromGroup(b);
         Assert.Null(b.Document.GroupId);
@@ -197,7 +197,7 @@ public class PageActionsTests
     [Fact] public void A_card_deleted_from_a_group_of_two_comes_back_to_it() => Run((vm, _) =>
     {
         var a = vm.CreateNoteForEditor(); var b = vm.CreateNoteForEditor();
-        Assert.True(vm.TryGroupNotes(a, b)); Assert.True(vm.RenameGroup(vm.NoteGroups[0], "Biology")); var id = vm.NoteGroups[0].GroupId;
+        DashboardGroups.Make(vm, DashboardMotionScope.Notes, a.Document.Id, b.Document.Id); Assert.True(vm.RenameGroup(vm.NoteGroups[0], "Biology")); var id = vm.NoteGroups[0].GroupId;
         a.DeleteCommand.Execute(null);
         Assert.DoesNotContain(a, vm.Notes); Assert.Null(b.Document.GroupId); Assert.Empty(vm.NoteGroups);
         Assert.True(vm.UndoPageStep());
@@ -209,7 +209,7 @@ public class PageActionsTests
     public void Disbanding_a_group_is_undone(bool deletePages) => Run((vm, _) =>
     {
         var a = vm.CreateNoteForEditor(); var b = vm.CreateNoteForEditor();
-        Assert.True(vm.TryGroupNotes(a, b)); Assert.True(vm.RenameGroup(vm.NoteGroups[0], "Biology")); var id = vm.NoteGroups[0].GroupId;
+        DashboardGroups.Make(vm, DashboardMotionScope.Notes, a.Document.Id, b.Document.Id); Assert.True(vm.RenameGroup(vm.NoteGroups[0], "Biology")); var id = vm.NoteGroups[0].GroupId;
         vm.DisbandGroup(vm.NoteGroups[0], deletePages);
         Assert.Empty(vm.NoteGroups); Assert.Equal(!deletePages, vm.Notes.Contains(a));
         Assert.True(vm.UndoPageStep());
@@ -226,8 +226,25 @@ public class PageActionsTests
         Assert.True(vm.UndoPageStep()); Assert.Equal("ABC", Shown()); Assert.Equal("title-asc", vm.SelectedSortOptionKey);
         Assert.True(vm.RedoPageStep()); Assert.Equal("CAB", Shown());
         // A sort chosen since is left alone by a step that did not change it.
-        vm.SelectedSortOptionKey = "title-desc"; Assert.True(vm.TryGroupNotes(pages[0], pages[1])); vm.SelectedSortOptionKey = "title-asc";
+        vm.SelectedSortOptionKey = "title-desc"; DashboardGroups.Make(vm, DashboardMotionScope.Notes, pages[0].Document.Id, pages[1].Document.Id); vm.SelectedSortOptionKey = "title-asc";
         Assert.True(vm.UndoPageStep()); Assert.Equal("title-asc", vm.SelectedSortOptionKey); Assert.Equal("ABC", Shown());
+    });
+
+    [Fact] public void A_card_dropped_on_a_cards_middle_becomes_its_subpage_and_leaves_no_group_of_one() => Run((vm, _) =>
+    {
+        var a = vm.CreateNoteForEditor(); var b = vm.CreateNoteForEditor(); var target = vm.CreateNoteForEditor(); var under = vm.CreateSubpage(a.Document.Id);
+        DashboardGroups.Make(vm, DashboardMotionScope.Notes, a.Document.Id, b.Document.Id); var group = a.Document.GroupId;
+        var adapter = vm.CreateDashboardReorderAdapter(groups: false);
+        Assert.True(adapter.CanNest([a], target)); Assert.False(adapter.CanNest([a], under)); Assert.False(adapter.CanNest([a], a));
+        Assert.False(adapter.Nest([a], under)); Assert.Null(a.Document.ParentNoteId);
+        Assert.True(adapter.Nest([a], target));
+        Assert.Equal(target.Document.Id, a.Document.ParentNoteId); Assert.Null(a.Document.GroupId); Assert.Null(under.Document.GroupId);
+        Assert.Null(b.Document.GroupId); Assert.Empty(vm.NoteGroups); Assert.Contains(target.Document.Id, vm.ExpandedNotePages);
+        Assert.Equal([b, target], vm.NotesView.Cast<NoteCardViewModel>().ToHashSet());
+        Assert.True(vm.UndoPageStep()); Assert.Null(a.Document.ParentNoteId); Assert.Equal(group, a.Document.GroupId); Assert.Equal(group, b.Document.GroupId); Assert.Equal(2, Assert.Single(vm.NoteGroups).Notes.Count);
+        // While choosing, and for the other dashboards, a card has no middle.
+        vm.DashboardSelection.Begin(a.Document.Id); Assert.Null(adapter.CanNest([a], target)); vm.DashboardSelection.End();
+        Assert.Null(adapter.CanNest([new QuizViewModel(new QuizDocument())], new QuizViewModel(new QuizDocument())));
     });
 
     [Fact] public void What_is_done_to_chosen_cards_is_one_step() => Run((vm, _) =>

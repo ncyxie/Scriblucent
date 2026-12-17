@@ -184,7 +184,23 @@ public partial class MainViewModel
         : new(this, "dashboard-items", DashboardDragItems,
             (moving, target) => moving.Count > 0 && DashboardOrderItem.From(moving[0]) is var first
                 && DashboardOrderItem.From(target) is var destination && first.Scope == destination.Scope && first.Pinned == destination.Pinned,
-            TryReorderDashboard, () => IsActiveDashboardReady);
+            TryReorderDashboard, () => IsActiveDashboardReady, CanNestPages, TryNestPages);
+
+    /// <summary>Only a page takes others into it. While choosing, its card has no middle: a chosen
+    /// block is put between cards.</summary>
+    private bool? CanNestPages(IReadOnlyList<object> moving, object target)
+        => IsMassSelectMode || target is not NoteCardViewModel parent ? null
+            : PageHierarchy() is var index && moving.All(item => item is NoteCardViewModel page && index.CanMove(page.Document.Id, parent.Document.Id));
+
+    /// <summary>Pages dropped on a page's card become its subpages, and it stands open in the tree.</summary>
+    internal bool TryNestPages(IReadOnlyList<object> moving, object target)
+    {
+        if (CanNestPages(moving, target) != true) return false;
+        var pages = moving.Cast<NoteCardViewModel>().Select(page => page.Document.Id).ToHashSet(); var parent = ((NoteCardViewModel)target).Document.Id;
+        if (!MovePage(pages.First(), parent, selection: pages)) return false;
+        if (ExpandedNotePages.Add(parent)) { SavePagePreferences(); NotifyPageTreeChanged(); }
+        return true;
+    }
 
     internal static bool IsDashboardGroup(object item) => item is NoteGroupViewModel or FlashcardSetGroupViewModel or MindMapGroupViewModel or QuizGroupViewModel;
     internal bool TryReorderDashboardGroups(IReadOnlyList<object> moving, object target, bool after)

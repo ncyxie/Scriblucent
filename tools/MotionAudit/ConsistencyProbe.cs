@@ -440,6 +440,16 @@ internal static partial class Program
             Keyboard.Focus(List()); Pump(200);
             input.Modifiers = ModifierKeys.Control; input.Key(List(), Key.Z, 1200); input.Modifiers = ModifierKeys.None;
             Check(dropped && vm.FindNoteById(reading.Id)?.Document.ParentNoteId is null && Find(reading.Id) is not null, "Ctrl+Z in the tree takes back a drop made on the dashboard");
+            // The side of a card, in a group too: beside it, as in the tree, and taken back like any step.
+            var geneticsCard = vm.FindNoteById(genetics.Id)!; Card(genetics.Id);
+            var groupGrid = ControlTree(Dashboard()).OfType<ItemsControl>().First(l => ItemReorderBehavior.GetKind(l) == ItemReorderKind.DashboardItems && l.Items.Contains(geneticsCard));
+            target = (FrameworkElement)groupGrid.ItemContainerGenerator.ContainerFromItem(geneticsCard);
+            bounds = target.TransformToAncestor(groupGrid).TransformBounds(new Rect(target.RenderSize));
+            var side = new Point(bounds.Left + bounds.Width * .2, bounds.Top + bounds.Height / 2); data = ReorderData(groupGrid, [readingCard]);
+            ReorderEvent(groupGrid, target, data, side, DragDrop.PreviewDragOverEvent); ReorderEvent(groupGrid, target, data, side, DragDrop.PreviewDropEvent); Pump(800);
+            var beside = Of(reading)!.GroupId == biology && Of(reading)!.ParentNoteId is null && groupGrid.Items.IndexOf(readingCard) == groupGrid.Items.IndexOf(geneticsCard) - 1;
+            Card(genetics.Id).Focus(); Undo();
+            Check(beside && Of(reading)!.GroupId is null, $"a card dropped on a card's side goes beside it, into its group, and back (beside {beside})");
         }
         catch (Exception error) { failures.Add("stopped: " + error.Message); Console.WriteLine(error); }
         // Whatever stopped it, the menu's actions start from a plain dashboard.

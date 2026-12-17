@@ -1494,56 +1494,6 @@ public partial class MainViewModel : ViewModelBase
             .Max() + 1;
     }
 
-    public bool TryGroupFlashcardSets(FlashcardSetViewModel draggedSet, FlashcardSetViewModel targetSet)
-    {
-        if (draggedSet is null || targetSet is null || ReferenceEquals(draggedSet, targetSet))
-            return false;
-
-        var targetGroupId = targetSet.Document.GroupId ?? draggedSet.Document.GroupId ?? Guid.NewGuid();
-        if (draggedSet.Document.GroupId == targetGroupId && targetSet.Document.GroupId == targetGroupId)
-            return false;
-
-        var movingIds = BuildGroupMergeMoveIds(
-            draggedSet.Document.Id,
-            targetSet.Document.Id,
-            draggedSet.Document.GroupId,
-            targetSet.Document.GroupId,
-            targetGroupId);
-
-        void CommitGroup()
-        {
-            EnsureFlashcardSetGroupMetadata(targetGroupId);
-
-            foreach (var set in new[] { draggedSet, targetSet })
-            {
-                if (set.Document.GroupId == targetGroupId)
-                    continue;
-
-                set.Document.GroupId = targetGroupId;
-                set.NotifyChanged();
-            }
-
-            NormalizeFlashcardSetGroups();
-            RebuildFlashcardSetGroups();
-            ApplyFlashcardFilters();
-            SaveFlashcardSets();
-        }
-
-        if (TryRequestGroupMergeMove(DashboardMotionScope.Flashcards, movingIds, CommitGroup))
-            return true;
-
-        CommitGroup();
-        return true;
-    }
-
-    public bool TryReorderFlashcardSetsWithinGroup(FlashcardSetViewModel dragged, FlashcardSetViewModel target, bool placeAfter)
-    {
-        var first = DashboardOrderItem.From(dragged);
-        var other = DashboardOrderItem.From(target);
-        return first.Group.HasValue && first.Group == other.Group
-            && TryReorderDashboard([dragged], target, placeAfter);
-    }
-
     public bool TryMoveFlashcardSetToGroup(FlashcardSetViewModel draggedSet, FlashcardSetGroupViewModel targetGroup)
     {
         if (draggedSet.Document.GroupId == targetGroup.GroupId)
@@ -2121,56 +2071,6 @@ public partial class MainViewModel : ViewModelBase
         map.Document.GroupId = group.GroupId;
         SaveMindMaps();
         RebuildMindMapGroups();
-    }
-
-    public bool TryGroupMindMaps(MindMapViewModel draggedMap, MindMapViewModel targetMap)
-    {
-        if (draggedMap is null || targetMap is null || ReferenceEquals(draggedMap, targetMap))
-            return false;
-
-        var targetGroupId = targetMap.Document.GroupId ?? draggedMap.Document.GroupId ?? Guid.NewGuid();
-        if (draggedMap.Document.GroupId == targetGroupId && targetMap.Document.GroupId == targetGroupId)
-            return false;
-
-        var movingIds = BuildGroupMergeMoveIds(
-            draggedMap.Document.Id,
-            targetMap.Document.Id,
-            draggedMap.Document.GroupId,
-            targetMap.Document.GroupId,
-            targetGroupId);
-
-        void CommitGroup()
-        {
-            EnsureMindMapGroupMetadata(targetGroupId);
-
-            foreach (var map in new[] { draggedMap, targetMap })
-            {
-                if (map.Document.GroupId == targetGroupId)
-                    continue;
-
-                map.Document.GroupId = targetGroupId;
-                map.NotifyChanged();
-            }
-
-            NormalizeMindMapGroups();
-            RebuildMindMapGroups();
-            ApplyMindMapFilters();
-            SaveMindMaps();
-        }
-
-        if (TryRequestGroupMergeMove(DashboardMotionScope.MindMaps, movingIds, CommitGroup))
-            return true;
-
-        CommitGroup();
-        return true;
-    }
-
-    public bool TryReorderMindMapsWithinGroup(MindMapViewModel dragged, MindMapViewModel target, bool placeAfter)
-    {
-        var first = DashboardOrderItem.From(dragged);
-        var other = DashboardOrderItem.From(target);
-        return first.Group.HasValue && first.Group == other.Group
-            && TryReorderDashboard([dragged], target, placeAfter);
     }
 
     public bool TryMoveMindMapToGroup(MindMapViewModel draggedMap, MindMapGroupViewModel targetGroup)
@@ -2964,56 +2864,6 @@ public partial class MainViewModel : ViewModelBase
             .Select(group => group.SortOrder ?? -1)
             .DefaultIfEmpty(-1)
             .Max() + 1;
-    }
-
-    public bool TryGroupQuizzes(QuizViewModel draggedQuiz, QuizViewModel targetQuiz)
-    {
-        if (draggedQuiz is null || targetQuiz is null || ReferenceEquals(draggedQuiz, targetQuiz))
-            return false;
-
-        var targetGroupId = targetQuiz.Document.GroupId ?? draggedQuiz.Document.GroupId ?? Guid.NewGuid();
-        if (draggedQuiz.Document.GroupId == targetGroupId && targetQuiz.Document.GroupId == targetGroupId)
-            return false;
-
-        var movingIds = BuildGroupMergeMoveIds(
-            draggedQuiz.Document.Id,
-            targetQuiz.Document.Id,
-            draggedQuiz.Document.GroupId,
-            targetQuiz.Document.GroupId,
-            targetGroupId);
-
-        void CommitGroup()
-        {
-            EnsureQuizGroupMetadata(targetGroupId);
-
-            foreach (var quiz in new[] { draggedQuiz, targetQuiz })
-            {
-                if (quiz.Document.GroupId == targetGroupId)
-                    continue;
-
-                quiz.Document.GroupId = targetGroupId;
-                quiz.NotifyChanged();
-            }
-
-            NormalizeQuizGroups();
-            RebuildQuizGroups();
-            ApplyQuizFilters();
-            SaveQuizzes();
-        }
-
-        if (TryRequestGroupMergeMove(DashboardMotionScope.Quizzes, movingIds, CommitGroup))
-            return true;
-
-        CommitGroup();
-        return true;
-    }
-
-    public bool TryReorderQuizzesWithinGroup(QuizViewModel dragged, QuizViewModel target, bool placeAfter)
-    {
-        var first = DashboardOrderItem.From(dragged);
-        var other = DashboardOrderItem.From(target);
-        return first.Group.HasValue && first.Group == other.Group
-            && TryReorderDashboard([dragged], target, placeAfter);
     }
 
     public bool TryMoveQuizToGroup(QuizViewModel draggedQuiz, QuizGroupViewModel targetGroup)
@@ -5597,54 +5447,6 @@ public partial class MainViewModel : ViewModelBase
         SaveActiveMassSelectDashboard();
         RefreshActiveMassSelectDashboard();
         return affected;
-    }
-
-    public bool TryGroupNotes(NoteCardViewModel draggedNote, NoteCardViewModel targetNote)
-    {
-        if (ReferenceEquals(draggedNote, targetNote))
-            return false;
-
-        var targetGroupId = targetNote.Document.GroupId;
-        var finalGroupId = targetGroupId ?? draggedNote.Document.GroupId ?? Guid.NewGuid();
-
-        if (draggedNote.Document.GroupId == finalGroupId && targetNote.Document.GroupId == finalGroupId)
-            return false;
-
-        var movingIds = BuildGroupMergeMoveIds(
-            draggedNote.Document.Id,
-            targetNote.Document.Id,
-            draggedNote.Document.GroupId,
-            targetNote.Document.GroupId,
-            finalGroupId);
-
-        void CommitGroup()
-        {
-            AssignPageGroup(draggedNote.Document, finalGroupId);
-            AssignPageGroup(targetNote.Document, finalGroupId);
-            EnsureGroupMetadata(finalGroupId);
-
-            draggedNote.NotifyGroupChanged();
-            targetNote.NotifyGroupChanged();
-
-            NormalizeGroups();
-            RebuildGroups();
-            _notesView.Refresh();
-            SaveNotes();
-        }
-
-        if (TryRequestGroupMergeMove(DashboardMotionScope.Notes, movingIds, () => TakePageStep(CommitGroup)))
-            return true;
-
-        TakePageStep(CommitGroup);
-        return true;
-    }
-
-    public bool TryReorderNotesWithinGroup(NoteCardViewModel draggedNote, NoteCardViewModel targetNote, bool placeAfter)
-    {
-        var first = DashboardOrderItem.From(draggedNote);
-        var other = DashboardOrderItem.From(targetNote);
-        return first.Group.HasValue && first.Group == other.Group
-            && TryReorderDashboard([draggedNote], targetNote, placeAfter);
     }
 
     public bool TryMoveNoteToGroup(NoteCardViewModel draggedNote, NoteGroupViewModel targetGroup)
@@ -9189,24 +8991,6 @@ public partial class MainViewModel : ViewModelBase
         return true;
     }
 
-    private static List<Guid> BuildGroupMergeMoveIds(
-        Guid draggedId,
-        Guid targetId,
-        Guid? draggedGroupId,
-        Guid? targetGroupId,
-        Guid finalGroupId)
-    {
-        if (!targetGroupId.HasValue && !draggedGroupId.HasValue)
-            return [draggedId, targetId];
-
-        var movingIds = new List<Guid>(2);
-        if (draggedGroupId != finalGroupId)
-            movingIds.Add(draggedId);
-        if (targetGroupId != finalGroupId)
-            movingIds.Add(targetId);
-        return movingIds;
-    }
-
     private bool TryRequestItemMove(DashboardMotionScope scope, Guid itemId, Action commitMove)
     {
         if (MotionHost is null)
@@ -9217,19 +9001,6 @@ public partial class MainViewModel : ViewModelBase
         return true;
     }
 
-    private bool TryRequestGroupMergeMove(
-        DashboardMotionScope scope,
-        IReadOnlyList<Guid> movingIds,
-        Action commitGroup)
-    {
-        if (MotionHost is null)
-            return false;
-
-        // GroupSlide Loaded enter is the single pop; do not ScheduleGroupCardEnter again.
-        AwaitPageStep(scope);
-        MotionHost.RequestItemMoveBatch(scope, movingIds, commitGroup);
-        return true;
-    }
     // Persistence: save/load notes to a local JSON file
     private string GetNotesFilePath()
     {

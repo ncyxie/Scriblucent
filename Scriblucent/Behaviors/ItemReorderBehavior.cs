@@ -67,7 +67,7 @@ public static class ItemReorderBehavior
     {
         public IReadOnlySet<object> ItemSet { get; } = Items.ToHashSet();
     }
-    private sealed record Destination(FrameworkElement Container, object Item, bool After, Rect Bounds, bool Vertical, double? MarkerX = null);
+    private sealed record Destination(FrameworkElement Container, object Item, bool After, Rect Bounds, bool Vertical, double? MarkerX = null, bool Into = false);
 
     private sealed class State : IDisposable
     {
@@ -87,7 +87,6 @@ public static class ItemReorderBehavior
             return _adapter is not null && ReferenceEquals(_adapter.Owner, payload.Adapter.Owner) && _adapter.Kind == payload.Adapter.Kind;
         }
         private ScrollContentPresenter? _flashcardViewport;
-        private bool _groupingAllowed;
         private Guid? _selectionPress;
         private bool _suppressUp;
         public State(ItemsControl list)
@@ -160,8 +159,8 @@ public static class ItemReorderBehavior
             if (items.Count == 0) { _source = null; _item = null; return; }
             var payload = new Payload(_adapter, items);
             var data = new DataObject(); data.SetData(DataFormat, payload);
-            // Legacy centre grouping carries one item. A selected block must never
-            // fall through to it and silently move only the card under the pointer.
+            // A group's own frame takes one item. A selected block must never fall through
+            // to it and silently move only the card under the pointer.
             if (GetKind(_list) == ItemReorderKind.DashboardItems && items.Count == 1) data.SetData(_item.GetType(), _item);
             var source = _source;
             var preview = items.Count > 1 || GetKind(_list) is ItemReorderKind.QuizQuestions or ItemReorderKind.DashboardGroups
@@ -224,16 +223,15 @@ public static class ItemReorderBehavior
             if (_destination is null)
             {
                 ClearPreview();
-                if (!_groupingAllowed) { args.Handled = true; args.Effects = DragDropEffects.None; }
+                args.Handled = true; args.Effects = DragDropEffects.None;
                 return;
             }
-            if (Window.GetWindow(_list) is MainWindow main) main.ClearAllDragDropVisuals();
+            if (Window.GetWindow(_list) is MainWindow main) main.ClearAllDropZoneBorderVisuals();
             ShowPreview();
             args.Effects = DragDropEffects.Move; args.Handled = true;
         }
         private Destination? Resolve(Point point, Payload payload)
         {
-            _groupingAllowed = false;
             bool flashcards = GetKind(_list) == ItemReorderKind.Flashcards;
             var viewport = flashcards ? FlashcardViewport() : Rect.Empty;
             if (flashcards && !viewport.Contains(point)) return null;
@@ -254,11 +252,12 @@ public static class ItemReorderBehavior
                     if (visible.IsEmpty || visible.Width <= 0 || visible.Height <= 0) continue;
                 }
                 if (payload.ItemSet.Contains(item)) { if (rect.Contains(point)) return null; continue; }
-                if (payload.Items.Count == 1 && GetKind(_list) == ItemReorderKind.DashboardItems && rect.Contains(point))
+                // As in the pages tree: the middle third of a page takes what is dropped into it,
+                // the thirds beside it place it before or after. Where it cannot go in, nothing.
+                if (rect.Contains(point) && _adapter!.CanNest(payload.Items, item) is bool nests)
                 {
-                    var relative = vertical ? point.Y - rect.Top : point.X - rect.Left;
-                    var extent = vertical ? rect.Height : rect.Width;
-                    if (relative > 24 && relative < extent - 24) { _groupingAllowed = true; return null; }
+                    var along = vertical ? (point.Y - rect.Top) / rect.Height : (point.X - rect.Left) / rect.Width;
+                    if (along is >= 1 / 3.0 and <= 2 / 3.0) return nests ? new(container, item, false, rect, vertical, Into: true) : null;
                 }
                 bool after = vertical ? point.Y >= rect.Top + rect.Height / 2 : point.X >= rect.Left + rect.Width / 2;
                 var dx = vertical ? Math.Max(rect.Left - point.X, Math.Max(0, point.X - rect.Right)) : Math.Abs(point.X - (after ? rect.Right : rect.Left));
@@ -312,11 +311,10 @@ public static class ItemReorderBehavior
             if (args.Data.GetData(DataFormat) is not Payload payload || _adapter is null) return;
             if (!ReferenceEquals(_adapter.Owner, payload.Adapter.Owner) || _adapter.Kind != payload.Adapter.Kind) return;
             var destination = Resolve(args.GetPosition(_list), payload);
-            var grouping = _groupingAllowed;
             Clear();
-            if (destination is null) { if (!grouping) { args.Handled = true; args.Effects = DragDropEffects.None; } return; }
-            args.Handled = true;
-            args.Effects = ReorderMotion.Commit(_list, () => _adapter.CanDrop(payload.Adapter, payload.Items, destination.Item)
+            args.Handled = true; args.Effects = DragDropEffects.None;
+            if (destination is null) return;
+            args.Effects = ReorderMotion.Commit(_list, () => destination.Into ? _adapter.Nest(payload.Items, destination.Item) : _adapter.CanDrop(payload.Adapter, payload.Items, destination.Item)
                 && _adapter.Move(payload.Items, destination.Item, destination.After), payload.ItemSet) ? DragDropEffects.Move : DragDropEffects.None;
         }
         private void Leave(object sender, DragEventArgs args)
@@ -327,6 +325,13 @@ public static class ItemReorderBehavior
         private void ShowPreview()
         {
             if (_destination is null) { ClearPreview(); return; }
+            if (_destination.Into)
+            {
+                ClearMarker();
+                NoteCardControl.ShowDropGlow(VisualDescendants(_destination.Container).OfType<NoteCardControl>().FirstOrDefault());
+                return;
+            }
+            NoteCardControl.ClearDropGlowOwner();
             _layer ??= AdornerLayer.GetAdornerLayer(_list);
             if (_layer is null) return;
             if (_adorner is null) { _adorner = new InsertionAdorner(_list); _layer.Add(_adorner); }
@@ -396,7 +401,8 @@ public static class ItemReorderBehavior
             int index = after ? last + 1 : first - 1;
             return (moving, index >= 0 && index < _list.Items.Count && _adapter.CanDrop(_adapter, moving, _list.Items[index]) ? _list.Items[index] : null);
         }
-        private void ClearPreview() { if (_adorner is not null) _layer?.Remove(_adorner); _adorner = null; }
+        private void ClearPreview() { ClearMarker(); NoteCardControl.ClearDropGlowOwner(); }
+        private void ClearMarker() { if (_adorner is not null) _layer?.Remove(_adorner); _adorner = null; }
         internal void Clear() { ClearPreview(); _destination = null; if (ReferenceEquals(_previewState, this)) _previewState = null; }
         private void Unloaded(object sender, RoutedEventArgs args) { Clear(); _adapter = null; _source = null; _item = null; _flashcardViewport = null; _layer = null; }
         public void Dispose()

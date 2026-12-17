@@ -47,10 +47,6 @@ public partial class NotesDashboardPage : UserControl
         => Host?.MoveUngroupedDownButton_Click(sender, e);
     private void MoveUngroupedUpButton_Click(object sender, RoutedEventArgs e)
         => Host?.MoveUngroupedUpButton_Click(sender, e);
-    private void NotesScrollViewer_PreviewDragLeave(object sender, DragEventArgs e)
-        => Host?.NotesScrollViewer_PreviewDragLeave(sender, e);
-    private void NotesScrollViewer_PreviewDragOver(object sender, DragEventArgs e)
-        => Host?.NotesScrollViewer_PreviewDragOver(sender, e);
     private void NotesScrollViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
         => Host?.NotesScrollViewer_PreviewMouseWheel(sender, e);
     private void RecentNoteButton_Click(object sender, RoutedEventArgs e)

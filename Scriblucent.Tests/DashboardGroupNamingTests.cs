@@ -89,18 +89,18 @@ public class DashboardGroupNamingTests
                     case DashboardMotionScope.Flashcards:
                         var fa = new FlashcardSetViewModel(new FlashcardSetDocument()); var fb = new FlashcardSetViewModel(new FlashcardSetDocument());
                         model.FlashcardSets.Add(fa); model.FlashcardSets.Add(fb);
-                        Assert.True(model.TryGroupFlashcardSets(fa, fb)); return fb.Document.GroupId!.Value;
+                        DashboardGroups.Make(model, scope, fa.Document.Id, fb.Document.Id); return fb.Document.GroupId!.Value;
                     case DashboardMotionScope.MindMaps:
                         var ma = new MindMapViewModel(new MindMapDocument()); var mb = new MindMapViewModel(new MindMapDocument());
                         model.MindMaps.Add(ma); model.MindMaps.Add(mb);
-                        Assert.True(model.TryGroupMindMaps(ma, mb)); return mb.Document.GroupId!.Value;
+                        DashboardGroups.Make(model, scope, ma.Document.Id, mb.Document.Id); return mb.Document.GroupId!.Value;
                     case DashboardMotionScope.Quizzes:
                         var qa = new QuizViewModel(new QuizDocument()); var qb = new QuizViewModel(new QuizDocument());
                         model.Quizzes.Add(qa); model.Quizzes.Add(qb);
-                        Assert.True(model.TryGroupQuizzes(qa, qb)); return qb.Document.GroupId!.Value;
+                        DashboardGroups.Make(model, scope, qa.Document.Id, qb.Document.Id); return qb.Document.GroupId!.Value;
                     default:
                         var na = model.AddNoteFromDocument(new NoteDocument()); var nb = model.AddNoteFromDocument(new NoteDocument());
-                        Assert.True(model.TryGroupNotes(na, nb)); return nb.Document.GroupId!.Value;
+                        DashboardGroups.Make(model, scope, na.Document.Id, nb.Document.Id); return nb.Document.GroupId!.Value;
                 }
             }
             var first = AddPair(); var second = AddPair();

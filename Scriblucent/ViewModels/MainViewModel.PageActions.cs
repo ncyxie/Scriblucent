@@ -77,6 +77,8 @@ public partial class MainViewModel
         if (parent is Guid p) group = index.Notes[p].GroupId;
         foreach (var root in roots) index.Notes[root].ParentNoteId = parent;
         foreach (var page in branch) page.GroupId = group;
+        // A group is of two or more, wherever the move was made.
+        NormalizeGroups();
         if (anchor is Guid target) { EnsureManualOrder(DashboardMotionScope.Notes); _noteManualOrder.Move(roots, target, after); _selectedSortOptionKey = SortManual; }
         var change = Difference(before, CapturePages());
         if (!TrySaveNotes())

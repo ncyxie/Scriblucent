@@ -107,9 +107,6 @@
                                       Style="{StaticResource DashboardListingScrollViewerStyle}"
                                       VerticalScrollBarVisibility="Auto"
                                       Background="Transparent"
-                                      PreviewDragOver="DashboardScrollViewer_PreviewDragOver"
-                                      PreviewDragLeave="DashboardScrollViewer_PreviewDragLeave"
-                                      Drop="DashboardScrollViewer_Drop"
                                       HorizontalScrollBarVisibility="Disabled">
                             <Grid Margin="{StaticResource Shell.DashboardScrollClearance}">
                                 <Grid.RowDefinitions>
@@ -432,11 +429,7 @@
                                                                                 behaviors:CardSurfaceMotionBehavior.ShadowElementName="GroupedMindMapCardBorder"
                                                                                 PreviewMouseLeftButtonDown="DashboardListing_PreviewMouseLeftButtonDown"
                                                                                 MouseMove="DashboardListing_PreviewMouseMove"
-        MouseLeftButtonUp="DashboardListing_MouseLeftButtonUp"
-        DragEnter="DashboardListing_PreviewDragEnter"
-        DragOver="DashboardListing_PreviewDragOver"
-        DragLeave="DashboardListing_PreviewDragLeave"
-        Drop="DashboardListing_PreviewDrop">
+        MouseLeftButtonUp="DashboardListing_MouseLeftButtonUp">
                                                                             <Border.ContextMenu>
                                                                                 <ContextMenu behaviors:ItemReorderBehavior.MenuActions="True" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
                                                                                     <MenuItem Header="{Binding [Open], Source={StaticResource Loc}}"
@@ -649,11 +642,7 @@
                                                             behaviors:CardSurfaceMotionBehavior.ShadowElementName="MindMapCardBorder"
                                                             PreviewMouseLeftButtonDown="DashboardListing_PreviewMouseLeftButtonDown"
                                                             MouseMove="DashboardListing_PreviewMouseMove"
-                                                            MouseLeftButtonUp="DashboardListing_MouseLeftButtonUp"
-                                                            DragEnter="DashboardListing_PreviewDragEnter"
-                                                            DragOver="DashboardListing_PreviewDragOver"
-                                                            DragLeave="DashboardListing_PreviewDragLeave"
-                                                            Drop="DashboardListing_PreviewDrop">
+                                                            MouseLeftButtonUp="DashboardListing_MouseLeftButtonUp">
                                                         <Border.ContextMenu>
                                                             <ContextMenu behaviors:ItemReorderBehavior.MenuActions="True" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
                                                             <MenuItem Header="{Binding [Open], Source={StaticResource Loc}}"

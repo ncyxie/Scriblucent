@@ -31,11 +31,6 @@ namespace Scriblucent
     {
         private const int WmSettingChange = 0x001A;
 
-        private const double DragScrollEdgeThreshold = 64;
-        private const double DragScrollStep = 18;
-        private const double DashboardDragScrollEdgeThreshold = 96;
-        private const double DashboardDragScrollMinStep = 16;
-        private const double DashboardDragScrollMaxStep = 46;
         private const double TopSearchExpandedWidth = 320;
         private bool _isTopSearchPanelOpen;
         private const double ClearSearchButtonWidth = 22;
@@ -63,7 +58,6 @@ namespace Scriblucent
         private bool _dashboardLayoutRefreshQueued;
         private EditorWorkspaceService? _editorWorkspace;
         public EditorWorkspaceService EditorWorkspace => _editorWorkspace ??= new EditorWorkspaceService(this);
-        private Point _dashboardListingDragStart;
         /// <summary>The set, quiz or map whose card the button went down on, and where in the window;
         /// null once let go or dragged. Only a card's own press opens or drags it.</summary>
         private (object Listing, Point InWindow)? _dashboardListingPress;
@@ -74,10 +68,6 @@ namespace Scriblucent
         private readonly Dictionary<Border, CornerRadius> _dropZoneOriginalCornerRadius = new();
         private readonly Dictionary<Border, Brush?> _dropZoneOriginalBackgrounds = new();
         private Border? _activeGroupDropBorder;
-        private WeakReference<FrameworkElement>? _listingDropGlowHost;
-        private DispatcherTimer? _dashboardDragScrollTimer;
-        private ScrollViewer? _dashboardDragScrollViewer;
-        private Point _dashboardDragScrollPosition;
 
 
         private FrameworkElement? NotesDashboardPageElement => NotesDashboardView;
@@ -1410,107 +1400,6 @@ namespace Scriblucent
                 });
         }
 
-        internal void NotesScrollViewer_PreviewDragOver(object sender, DragEventArgs e)
-        {
-            if (Scriblucent.Behaviors.ItemReorderBehavior.IsDragging) return;
-            if (!IsNoteDragInProgress || sender is not ScrollViewer scrollViewer)
-                return;
-
-            if (e.Data.GetData(typeof(NoteCardViewModel)) is not NoteCardViewModel draggedNote)
-                return;
-
-            var cursorPosition = e.GetPosition(scrollViewer);
-
-            if (cursorPosition.Y < DragScrollEdgeThreshold)
-            {
-                scrollViewer.ScrollToVerticalOffset(Math.Max(0, scrollViewer.VerticalOffset - DragScrollStep));
-            }
-            else if (cursorPosition.Y > scrollViewer.ViewportHeight - DragScrollEdgeThreshold)
-            {
-                scrollViewer.ScrollToVerticalOffset(Math.Min(scrollViewer.ScrollableHeight, scrollViewer.VerticalOffset + DragScrollStep));
-            }
-        }
-
-        internal void NotesScrollViewer_PreviewDragLeave(object sender, DragEventArgs e)
-        {
-            if (DashboardDragGhost.IsNoteDropGlowSyncActive)
-                NoteCardControl.ClearDropGlowOwner();
-        }
-
-        internal void SyncNoteDropGlowDuringDrag(
-            NoteCardViewModel? draggedNote,
-            NoteCardControl? dragSource)
-        {
-            if (Scriblucent.Behaviors.ItemReorderBehavior.IsInsertionActive) { NoteCardControl.ClearDropGlowOwner(); return; }
-            if (draggedNote is null)
-                return;
-
-            if (NotesScrollViewer is null)
-            {
-                NoteCardControl.ClearDropGlowOwner();
-                return;
-            }
-
-            if (!DashboardDragGhost.TryGetCursorScreenPoint(out var screenPoint))
-            {
-                NoteCardControl.ClearDropGlowOwner();
-                return;
-            }
-
-            NoteCardControl.SyncDropGlowAtScreenPoint(
-                NotesScrollViewer,
-                screenPoint,
-                draggedNote,
-                dragSource);
-        }
-
-        internal void SyncDashboardListingDropVisualDuringDrag(
-            object? draggedListing,
-            FrameworkElement? dragSource)
-        {
-            if (Scriblucent.Behaviors.ItemReorderBehavior.IsInsertionActive) { ClearDashboardListingDropVisuals(); return; }
-            if (draggedListing is null)
-                return;
-
-            if (DataContext is MainViewModel { IsMassSelectMode: true })
-            {
-                ClearDashboardListingDropVisuals();
-                return;
-            }
-
-            var scrollViewer = ResolveActiveDashboardScrollViewer();
-            if (scrollViewer is null)
-            {
-                ClearDashboardListingDropVisuals();
-                return;
-            }
-
-            if (!DashboardDragGhost.TryGetCursorScreenPoint(out var screenPoint))
-            {
-                ClearDashboardListingDropVisuals();
-                return;
-            }
-
-            FrameworkElement? dropTarget = null;
-            ForEachDashboardListing(scrollViewer, candidate =>
-            {
-                if (ReferenceEquals(candidate, dragSource)
-                    || candidate.Tag is not { } targetListing
-                    || !CanDropListingOnTarget(draggedListing, targetListing)
-                    || !IsScreenPointWithinElement(candidate, screenPoint))
-                {
-                    return;
-                }
-
-                dropTarget = candidate;
-            });
-
-            if (dropTarget is null)
-                ClearDashboardListingDropVisuals();
-            else
-                SetDashboardListingDropVisual(dropTarget, true);
-        }
-
         private ScrollViewer? ResolveActiveDashboardScrollViewer()
         {
             if (DataContext is not MainViewModel vm)
@@ -1526,143 +1415,11 @@ namespace Scriblucent
             };
         }
 
-        private void ClearDashboardListingDropVisuals()
-        {
-            ClearListingDropGlow();
-        }
-
-        private void ClearAllDropZoneBorderVisuals()
+        internal void ClearAllDropZoneBorderVisuals()
         {
             ClearGroupDropVisual(animate: false);
             foreach (var border in _dropZoneOriginalBorderBrushes.Keys.ToList())
                 RestoreDropZoneBorderVisual(border);
-        }
-
-        private static void ForEachDashboardListing(DependencyObject root, Action<FrameworkElement> visit)
-        {
-            if (root is FrameworkElement { Tag: FlashcardSetViewModel or MindMapViewModel or QuizViewModel } element)
-                visit(element);
-
-            var childCount = VisualTreeHelper.GetChildrenCount(root);
-            for (var i = 0; i < childCount; i++)
-                ForEachDashboardListing(VisualTreeHelper.GetChild(root, i), visit);
-        }
-
-        private static bool CanDropListingOnTarget(object draggedListing, object targetListing)
-        {
-            return draggedListing switch
-            {
-                FlashcardSetViewModel dragged when targetListing is FlashcardSetViewModel target
-                    => !ReferenceEquals(dragged, target),
-                MindMapViewModel dragged when targetListing is MindMapViewModel target
-                    => !ReferenceEquals(dragged, target),
-                QuizViewModel dragged when targetListing is QuizViewModel target
-                    => !ReferenceEquals(dragged, target),
-                _ => false
-            };
-        }
-
-        private static bool IsScreenPointWithinElement(FrameworkElement element, Point screenPoint)
-        {
-            if (!element.IsVisible || element.ActualWidth <= 0 || element.ActualHeight <= 0)
-                return false;
-
-            if (PresentationSource.FromVisual(element) is null)
-                return false;
-
-            try
-            {
-                var local = element.PointFromScreen(screenPoint);
-                var margin = element.Margin;
-                return local.X >= -margin.Left
-                    && local.Y >= -margin.Top
-                    && local.X <= element.ActualWidth + margin.Right
-                    && local.Y <= element.ActualHeight + margin.Bottom;
-            }
-            catch
-            {
-                return false;
-            }
-        }
-
-        internal void DashboardScrollViewer_PreviewDragOver(object sender, DragEventArgs e)
-        {
-            if (Scriblucent.Behaviors.ItemReorderBehavior.IsDragging) return;
-            if (sender is not ScrollViewer scrollViewer || !HasDashboardListingDragData(e))
-                return;
-
-            StartDashboardDragAutoScroll(scrollViewer, e);
-        }
-
-        internal void DashboardScrollViewer_PreviewDragLeave(object sender, DragEventArgs e)
-        {
-            if (ReferenceEquals(sender, _dashboardDragScrollViewer))
-                StopDashboardDragAutoScroll();
-        }
-
-        internal void DashboardScrollViewer_Drop(object sender, DragEventArgs e)
-        {
-            if (ReferenceEquals(sender, _dashboardDragScrollViewer))
-                StopDashboardDragAutoScroll();
-        }
-
-        private void StartDashboardDragAutoScroll(ScrollViewer scrollViewer, DragEventArgs e)
-        {
-            _dashboardDragScrollViewer = scrollViewer;
-            _dashboardDragScrollPosition = e.GetPosition(scrollViewer);
-
-            _dashboardDragScrollTimer ??= new DispatcherTimer(
-                TimeSpan.FromMilliseconds(16),
-                DispatcherPriority.Render,
-                (_, _) => TickDashboardDragAutoScroll(),
-                Dispatcher);
-
-            if (!_dashboardDragScrollTimer.IsEnabled)
-                _dashboardDragScrollTimer.Start();
-        }
-
-        private void TickDashboardDragAutoScroll()
-        {
-            if (_dashboardDragScrollViewer is null)
-            {
-                StopDashboardDragAutoScroll();
-                return;
-            }
-
-            AutoScrollDuringDrag(_dashboardDragScrollViewer, _dashboardDragScrollPosition);
-        }
-
-        private void StopDashboardDragAutoScroll()
-        {
-            _dashboardDragScrollTimer?.Stop();
-            _dashboardDragScrollViewer = null;
-        }
-
-        private static void AutoScrollDuringDrag(ScrollViewer scrollViewer, Point cursorPosition)
-        {
-            if (cursorPosition.Y < DashboardDragScrollEdgeThreshold)
-            {
-                var step = GetDashboardDragScrollStep(DashboardDragScrollEdgeThreshold - cursorPosition.Y);
-                scrollViewer.ScrollToVerticalOffset(Math.Max(0, scrollViewer.VerticalOffset - step));
-            }
-            else if (cursorPosition.Y > scrollViewer.ViewportHeight - DashboardDragScrollEdgeThreshold)
-            {
-                var step = GetDashboardDragScrollStep(cursorPosition.Y - (scrollViewer.ViewportHeight - DashboardDragScrollEdgeThreshold));
-                scrollViewer.ScrollToVerticalOffset(Math.Min(scrollViewer.ScrollableHeight, scrollViewer.VerticalOffset + step));
-            }
-        }
-
-        private static double GetDashboardDragScrollStep(double edgeDistance)
-        {
-            var factor = Math.Clamp(edgeDistance / DashboardDragScrollEdgeThreshold, 0, 1);
-            return DashboardDragScrollMinStep + ((DashboardDragScrollMaxStep - DashboardDragScrollMinStep) * factor);
-        }
-
-        private static bool HasDashboardListingDragData(DragEventArgs e)
-        {
-            return e.Data.GetDataPresent(typeof(FlashcardSetViewModel))
-                   || e.Data.GetDataPresent(typeof(MindMapViewModel))
-                   || e.Data.GetDataPresent(typeof(QuizViewModel));
         }
 
         internal void NotesScrollViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
@@ -3283,51 +3040,14 @@ namespace Scriblucent
 
         internal void DashboardListing_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
-            _dashboardListingDragStart = sender is IInputElement inputElement
-                ? e.GetPosition(inputElement)
-                : e.GetPosition(this);
             _dashboardListingPress = ResolveDashboardListingFromElement(sender as FrameworkElement) is { } listing ? (listing, e.GetPosition(null)) : null;
         }
 
         internal void DashboardListing_PreviewMouseMove(object sender, MouseEventArgs e)
         {
-            if (Scriblucent.Behaviors.ItemReorderBehavior.IsDragging) return;
-            if (DataContext is MainViewModel { IsMassSelectMode: true })
-                return;
-
-            if (sender is not FrameworkElement element)
-                return;
-
-            if (e.LeftButton != MouseButtonState.Pressed)
-            {
+            // Let go somewhere else, or carried (the list drags it), the press is over.
+            if (e.LeftButton != MouseButtonState.Pressed || DashboardDragGhost.IsCarried(_dashboardListingPress?.InWindow, e))
                 _dashboardListingPress = null;
-                return;
-            }
-
-            if (IsWithinListingContextMenuButton(e.OriginalSource as DependencyObject))
-                return;
-
-            var listing = ResolveDashboardListingFromElement(element);
-            if (listing is null)
-                return;
-
-            if (_dashboardListingPress is not { } press || !ReferenceEquals(press.Listing, listing) || !DashboardDragGhost.IsCarried(press.InWindow, e))
-                return;
-
-            _dashboardListingPress = null;
-            try
-            {
-                DashboardDragGhost.Execute(
-                    element,
-                    CreateDashboardListingDataObject(listing),
-                    DragDropEffects.Move,
-                    _dashboardListingDragStart);
-                e.Handled = true;
-            }
-            finally
-            {
-                StopDashboardDragAutoScroll();
-            }
         }
 
         internal void DashboardListing_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
@@ -3358,67 +3078,6 @@ namespace Scriblucent
             e.Handled = true;
         }
 
-        internal void DashboardListing_PreviewDragEnter(object sender, DragEventArgs e)
-        {
-            if (DataContext is MainViewModel { IsMassSelectMode: true })
-            {
-                e.Effects = DragDropEffects.None;
-                e.Handled = true;
-                return;
-            }
-
-            var canDrop = CanDropDashboardListing(sender, e);
-            if (!DashboardDragGhost.IsListingDropVisualSyncActive)
-                SetDashboardListingDropVisual(sender as DependencyObject, canDrop);
-            e.Effects = canDrop ? DragDropEffects.Move : DragDropEffects.None;
-            e.Handled = true;
-        }
-
-        internal void DashboardListing_PreviewDragOver(object sender, DragEventArgs e)
-        {
-            if (DataContext is MainViewModel { IsMassSelectMode: true })
-            {
-                e.Effects = DragDropEffects.None;
-                e.Handled = true;
-                return;
-            }
-
-            var canDrop = CanDropDashboardListing(sender, e);
-            if (!DashboardDragGhost.IsListingDropVisualSyncActive)
-                SetDashboardListingDropVisual(sender as DependencyObject, canDrop);
-            e.Effects = canDrop ? DragDropEffects.Move : DragDropEffects.None;
-            e.Handled = true;
-        }
-
-        internal void DashboardListing_PreviewDragLeave(object sender, DragEventArgs e)
-        {
-            if (!DashboardDragGhost.IsListingDropVisualSyncActive)
-                SetDashboardListingDropVisual(sender as DependencyObject, false);
-            e.Handled = true;
-        }
-
-        internal void DashboardListing_PreviewDrop(object sender, DragEventArgs e)
-        {
-            if (DataContext is MainViewModel { IsMassSelectMode: true })
-            {
-                e.Effects = DragDropEffects.None;
-                e.Handled = true;
-                return;
-            }
-
-            try
-            {
-                if (sender is not FrameworkElement targetElement)
-                    return;
-
-                TryHandleDashboardListingDrop(targetElement.Tag, e, targetElement);
-            }
-            finally
-            {
-                SetDashboardListingDropVisual(sender as DependencyObject, false);
-            }
-        }
-
         internal void DashboardGroupBorder_PreviewDragOver(object sender, DragEventArgs e)
         {
             var canDrop = CanDropDashboardListingOnGroup(sender, e);
@@ -3427,14 +3086,6 @@ namespace Scriblucent
                 SetDropZoneBorderVisual(ResolveGroupDropZoneBorder(sender as DependencyObject), true);
                 e.Effects = DragDropEffects.Move;
                 e.Handled = true;
-                return;
-            }
-
-            if (FindDashboardListingElementFromDragEvent(e) is FrameworkElement listingElement
-                && CanDropDashboardListing(listingElement, e))
-            {
-                SetDropZoneBorderVisual(ResolveGroupDropZoneBorder(sender as DependencyObject), false);
-                e.Effects = DragDropEffects.Move;
                 return;
             }
 
@@ -3454,10 +3105,6 @@ namespace Scriblucent
             try
             {
                 if (DataContext is not MainViewModel vm || sender is not FrameworkElement targetElement)
-                    return;
-
-                if (FindDashboardListingElementFromDragEvent(e) is FrameworkElement listingElement
-                    && CanDropDashboardListing(listingElement, e))
                     return;
 
                 var changed = targetElement.Tag switch
@@ -3503,14 +3150,6 @@ namespace Scriblucent
                 return;
             }
 
-            if (FindDashboardListingElementFromDragEvent(e) is FrameworkElement listingElement
-                && CanDropDashboardListing(listingElement, e))
-            {
-                SetDropZoneBorderVisual(ResolveUngroupedDropZoneBorder(sender as DependencyObject), false);
-                e.Effects = DragDropEffects.Move;
-                return;
-            }
-
             SetDropZoneBorderVisual(ResolveUngroupedDropZoneBorder(sender as DependencyObject), false);
             e.Effects = DragDropEffects.None;
             e.Handled = true;
@@ -3534,10 +3173,6 @@ namespace Scriblucent
                 }
 
                 if (DataContext is not MainViewModel vm)
-                    return;
-
-                if (FindDashboardListingElementFromDragEvent(e) is FrameworkElement listingElement
-                    && TryHandleDashboardListingDrop(listingElement.Tag, e, listingElement))
                     return;
 
                 var changed = false;
@@ -3576,28 +3211,6 @@ namespace Scriblucent
                    || e.Data.GetData(typeof(QuizViewModel)) is QuizViewModel { Document.GroupId: not null };
         }
 
-        private static DataObject CreateDashboardListingDataObject(object listing)
-        {
-            var data = new DataObject();
-            switch (listing)
-            {
-                case FlashcardSetViewModel flashcardSet:
-                    data.SetData(typeof(FlashcardSetViewModel), flashcardSet);
-                    break;
-                case MindMapViewModel mindMap:
-                    data.SetData(typeof(MindMapViewModel), mindMap);
-                    break;
-                case QuizViewModel quiz:
-                    data.SetData(typeof(QuizViewModel), quiz);
-                    break;
-                default:
-                    data.SetData(listing.GetType(), listing);
-                    break;
-            }
-
-            return data;
-        }
-
         private static object? ResolveDashboardListingFromElement(FrameworkElement? element)
         {
             if (element?.Tag is FlashcardSetViewModel or MindMapViewModel or QuizViewModel)
@@ -3610,77 +3223,6 @@ namespace Scriblucent
                 QuizViewModel quiz => quiz,
                 _ => null
             };
-        }
-
-        private bool TryHandleDashboardListingDrop(object? target, DragEventArgs e, FrameworkElement? targetElement = null)
-        {
-            var draggedListing = ResolveDashboardDraggedListing(e.Data);
-            var placeAfter = targetElement is not null && e.GetPosition(targetElement).X >= targetElement.ActualWidth / 2;
-            var handled = TryApplyDashboardListingDrop(draggedListing, target, placeAfter);
-
-            if (handled)
-            {
-                e.Effects = DragDropEffects.Move;
-                e.Handled = true;
-            }
-
-            return handled;
-        }
-
-        private bool TryApplyDashboardListingDrop(object? draggedListing, object? target, bool placeAfter)
-        {
-            if (DataContext is not MainViewModel vm)
-                return false;
-
-            return target switch
-            {
-                FlashcardSetViewModel flashcardTarget
-                    when draggedListing is FlashcardSetViewModel dragged
-                         && !ReferenceEquals(dragged, flashcardTarget)
-                    => (dragged.Document.GroupId.HasValue && dragged.Document.GroupId == flashcardTarget.Document.GroupId
-                        ? vm.TryReorderFlashcardSetsWithinGroup(dragged, flashcardTarget, placeAfter)
-                        : vm.TryGroupFlashcardSets(dragged, flashcardTarget)) || true,
-                MindMapViewModel mindMapTarget
-                    when draggedListing is MindMapViewModel dragged
-                         && !ReferenceEquals(dragged, mindMapTarget)
-                    => (dragged.Document.GroupId.HasValue && dragged.Document.GroupId == mindMapTarget.Document.GroupId
-                        ? vm.TryReorderMindMapsWithinGroup(dragged, mindMapTarget, placeAfter)
-                        : vm.TryGroupMindMaps(dragged, mindMapTarget)) || true,
-                QuizViewModel quizTarget
-                    when draggedListing is QuizViewModel dragged
-                         && !ReferenceEquals(dragged, quizTarget)
-                    => (dragged.Document.GroupId.HasValue && dragged.Document.GroupId == quizTarget.Document.GroupId
-                        ? vm.TryReorderQuizzesWithinGroup(dragged, quizTarget, placeAfter)
-                        : vm.TryGroupQuizzes(dragged, quizTarget)) || true,
-                _ => false
-            };
-        }
-
-        private static object? ResolveDashboardDraggedListing(IDataObject data)
-        {
-            return data.GetData(typeof(FlashcardSetViewModel))
-                   ?? data.GetData(typeof(MindMapViewModel))
-                   ?? data.GetData(typeof(QuizViewModel));
-        }
-
-        private FrameworkElement? FindDashboardListingElementFromDragEvent(DragEventArgs e)
-        {
-            var hit = VisualTreeHelper.HitTest(this, e.GetPosition(this))?.VisualHit;
-            return FindDashboardListingElement(hit)
-                   ?? FindDashboardListingElement(e.OriginalSource as DependencyObject);
-        }
-
-        private static FrameworkElement? FindDashboardListingElement(DependencyObject? source)
-        {
-            while (source != null)
-            {
-                if (source is FrameworkElement { Tag: FlashcardSetViewModel or MindMapViewModel or QuizViewModel } element)
-                    return element;
-
-                source = GetElementParent(source);
-            }
-
-            return null;
         }
 
         private static bool CanDropDashboardListingOnGroup(object sender, DragEventArgs e)
@@ -3832,196 +3374,8 @@ namespace Scriblucent
                 ?? (contextMenu?.PlacementTarget as Button)?.Tag;
         }
 
-        private static bool CanDropDashboardListing(object sender, DragEventArgs e)
-        {
-            return sender switch
-            {
-                FrameworkElement { Tag: FlashcardSetViewModel target }
-                    => e.Data.GetData(typeof(FlashcardSetViewModel)) is FlashcardSetViewModel dragged && !ReferenceEquals(dragged, target),
-                FrameworkElement { Tag: MindMapViewModel target }
-                    => e.Data.GetData(typeof(MindMapViewModel)) is MindMapViewModel dragged && !ReferenceEquals(dragged, target),
-                FrameworkElement { Tag: QuizViewModel target }
-                    => e.Data.GetData(typeof(QuizViewModel)) is QuizViewModel dragged && !ReferenceEquals(dragged, target),
-                _ => false
-            };
-        }
-
-        private void SetDashboardListingDropVisual(DependencyObject? source, bool isActive)
-        {
-            if (source is not FrameworkElement listingElement)
-                return;
-
-            if (!isActive)
-            {
-                if (_listingDropGlowHost?.TryGetTarget(out var host) == true
-                    && ReferenceEquals(host, listingElement))
-                {
-                    ClearListingDropGlow();
-                }
-
-                return;
-            }
-
-            if (_listingDropGlowHost?.TryGetTarget(out var current) == true
-                && ReferenceEquals(current, listingElement))
-            {
-                return;
-            }
-
-            ClearListingDropGlow();
-
-            if (EnsureListingDropGlowOverlay(listingElement) is { } glow)
-            {
-                DashboardDropGlowVisual.AnimateToActive(glow);
-                _listingDropGlowHost = new WeakReference<FrameworkElement>(listingElement);
-            }
-        }
-
-        private void ClearListingDropGlow()
-        {
-            if (_listingDropGlowHost?.TryGetTarget(out var host) == true
-                && FindListingDropGlowOverlay(host) is { } glow)
-            {
-                DashboardDropGlowVisual.Reset(glow);
-            }
-
-            _listingDropGlowHost = null;
-        }
-
-        private static Border? EnsureListingDropGlowOverlay(FrameworkElement listingElement)
-        {
-            UnwrapLegacyListingGlowShell(listingElement);
-
-            var existing = FindListingDropGlowOverlay(listingElement);
-            if (existing is not null && IsListingGlowOverlayHosted(existing))
-                return existing;
-
-            if (existing is not null)
-            {
-                DashboardDropGlowVisual.Reset(existing);
-                if (existing.Parent is Panel panel)
-                    panel.Children.Remove(existing);
-            }
-
-            var cardBorder = FindDashboardListingCardBorder(listingElement);
-            if (cardBorder is null)
-                return null;
-
-            return TryCreateCardBorderListingGlow(cardBorder);
-        }
-
-        private static Border? TryCreateCardBorderListingGlow(Border cardBorder)
-        {
-            if (cardBorder.Child is Grid { Tag: var hostTag } existingHost
-                && string.Equals(hostTag as string, DashboardDropGlowVisual.ListingGlowOverlayHostTag, StringComparison.Ordinal)
-                && FindListingDropGlowInTree(existingHost) is { } hostedGlow)
-            {
-                return hostedGlow;
-            }
-
-            var content = cardBorder.Child;
-            if (content is null)
-                return null;
-
-            var host = new Grid
-            {
-                Tag = DashboardDropGlowVisual.ListingGlowOverlayHostTag
-            };
-
-            cardBorder.Child = null;
-            host.Children.Add(content);
-
-            var glow = CreateListingDropGlowBorder(cardBorder);
-            glow.HorizontalAlignment = HorizontalAlignment.Stretch;
-            glow.VerticalAlignment = VerticalAlignment.Stretch;
-            host.Children.Add(glow);
-
-            cardBorder.Child = host;
-            return glow;
-        }
-
-        private static void UnwrapLegacyListingGlowShell(FrameworkElement listingElement)
-        {
-            if (listingElement is not Border outerBorder
-                || outerBorder.Child is not Grid { Tag: var tag } host
-                || !string.Equals(tag as string, "DashboardListingDropGlowHost", StringComparison.Ordinal))
-            {
-                return;
-            }
-
-            Border? innerCard = null;
-            foreach (var child in host.Children)
-            {
-                if (child is Border { Tag: var childTag } border
-                    && !string.Equals(childTag as string, DashboardDropGlowVisual.ListingGlowTag, StringComparison.Ordinal))
-                {
-                    innerCard = border;
-                    break;
-                }
-            }
-
-            if (innerCard is null)
-                return;
-
-            if (FindListingDropGlowInTree(host) is { } glow)
-            {
-                DashboardDropGlowVisual.Reset(glow);
-                host.Children.Remove(glow);
-            }
-
-            var margin = innerCard.Margin;
-            outerBorder.Padding = new Thickness(margin.Left, margin.Top, margin.Right, margin.Bottom);
-            innerCard.Margin = new Thickness(0);
-            outerBorder.Child = innerCard;
-        }
-
-        private static Border CreateListingDropGlowBorder(Border cardBorder)
-        {
-            var glow = new DropTargetSurface
-            {
-                Surface = cardBorder,
-                Tag = DashboardDropGlowVisual.ListingGlowTag,
-                Background = Brushes.Transparent,
-                BorderBrush = DashboardDropGlowVisual.DropBorderBrush,
-                BorderThickness = new Thickness(0),
-                CornerRadius = cardBorder.CornerRadius,
-                Opacity = 0,
-                IsHitTestVisible = false
-            };
-            Panel.SetZIndex(glow, 50);
-            return glow;
-        }
-
-        private static Border? FindListingDropGlowOverlay(FrameworkElement listingElement)
-            => FindListingDropGlowInTree(listingElement);
-
-        private static Border? FindListingDropGlowInTree(DependencyObject root)
-        {
-            if (root is Border { Tag: var tag } border
-                && string.Equals(tag as string, DashboardDropGlowVisual.ListingGlowTag, StringComparison.Ordinal))
-            {
-                return border;
-            }
-
-            var childCount = VisualTreeHelper.GetChildrenCount(root);
-            for (var i = 0; i < childCount; i++)
-            {
-                if (FindListingDropGlowInTree(VisualTreeHelper.GetChild(root, i)) is { } glow)
-                    return glow;
-            }
-
-            return null;
-        }
-
-        private static bool IsListingGlowOverlayHosted(Border glow)
-        {
-            return VisualTreeHelper.GetParent(glow) is Grid { Tag: var tag }
-                && string.Equals(tag as string, DashboardDropGlowVisual.ListingGlowOverlayHostTag, StringComparison.Ordinal);
-        }
-
         internal void ClearAllDragDropVisuals()
         {
-            ClearDashboardListingDropVisuals();
             ClearAllDropZoneBorderVisuals();
             NoteCardControl.ClearDropGlowOwner();
         }
@@ -4180,25 +3534,6 @@ namespace Scriblucent
             return TryFindResource("NoteCardSelectionBorder") as Brush
                 ?? TryFindResource("MindMapSelectedBorderBrush") as Brush
                 ?? new SolidColorBrush(Color.FromRgb(74, 110, 224));
-        }
-
-        private static Border? FindDashboardListingCardBorder(DependencyObject source)
-        {
-            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(source); i++)
-            {
-                var child = VisualTreeHelper.GetChild(source, i);
-                if (child is Border border
-                    && border.BorderThickness.Left > 0
-                    && border.CornerRadius.TopLeft >= 10
-                    && border.Padding.Left >= 8)
-                    return border;
-
-                var nested = FindDashboardListingCardBorder(child);
-                if (nested is not null)
-                    return nested;
-            }
-
-            return null;
         }
 
         private static void AnimateBorderThickness(Border border, Thickness to, int durationMs)

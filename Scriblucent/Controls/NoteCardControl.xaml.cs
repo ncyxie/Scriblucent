@@ -18,7 +18,6 @@ public partial class NoteCardControl : UserControl
 {
     private static WeakReference<NoteCardControl>? _dropGlowOwner;
 
-    private Point _dragStart;
     /// <summary>Where in the window the button went down on this card; null when it did not (or
     /// when that press became a drag). Only a card's own press opens or drags it.</summary>
     private Point? _pressedInWindow;
@@ -283,7 +282,6 @@ public partial class NoteCardControl : UserControl
 
     private void OnPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        _dragStart = e.GetPosition(this);
         _pressedInWindow = e.GetPosition(null);
     }
 
@@ -301,208 +299,9 @@ public partial class NoteCardControl : UserControl
 
     private void OnMouseMove(object sender, MouseEventArgs e)
     {
-        if (Window.GetWindow(this) is MainWindow { DataContext: MainViewModel { IsMassSelectMode: true } })
-            return;
-
-        if (e.LeftButton != MouseButtonState.Pressed)
-        {
-            // Let go somewhere else, the press is over.
+        // Let go somewhere else, or carried (the list drags it), the press is over.
+        if (e.LeftButton != MouseButtonState.Pressed || DashboardDragGhost.IsCarried(_pressedInWindow, e))
             _pressedInWindow = null;
-            return;
-        }
-
-        if (DataContext is not NoteCardViewModel draggedNote)
-            return;
-
-        if (MenuButton.IsMouseOver)
-            return;
-
-        if (!DashboardDragGhost.IsCarried(_pressedInWindow, e))
-            return;
-
-        _pressedInWindow = null;
-        MainWindow.SetNoteDragInProgress(true);
-        try
-        {
-            DashboardDragGhost.Execute(
-                this,
-                new DataObject(typeof(NoteCardViewModel), draggedNote),
-                DragDropEffects.Move,
-                _dragStart);
-        }
-        finally
-        {
-            MainWindow.SetNoteDragInProgress(false);
-        }
-    }
-
-    private void OnDragOver(object sender, DragEventArgs e)
-    {
-        if (DashboardDragGhost.IsActiveDragSource(this))
-        {
-            ResetDropGlow();
-            e.Effects = DragDropEffects.None;
-            e.Handled = true;
-            return;
-        }
-
-        if (Window.GetWindow(this) is MainWindow { DataContext: MainViewModel { IsMassSelectMode: true } })
-        {
-            e.Effects = DragDropEffects.None;
-            e.Handled = true;
-            return;
-        }
-
-        if (DataContext is not NoteCardViewModel target)
-        {
-            ResetDropGlow();
-            e.Effects = DragDropEffects.None;
-            e.Handled = true;
-            return;
-        }
-
-        var dragged = e.Data.GetData(typeof(NoteCardViewModel)) as NoteCardViewModel;
-        var canDrop = dragged is not null && !ReferenceEquals(dragged, target);
-
-        if (!DashboardDragGhost.IsNoteDropGlowSyncActive)
-        {
-            if (canDrop)
-                SetDropGlowOwner(this);
-            else if (_dropGlowOwner?.TryGetTarget(out var owner) == true && ReferenceEquals(owner, this))
-                ResetDropGlow();
-        }
-
-        e.Effects = canDrop ? DragDropEffects.Move : DragDropEffects.None;
-        e.Handled = true;
-    }
-
-    private void OnDragEnter(object sender, DragEventArgs e)
-    {
-        if (DashboardDragGhost.IsActiveDragSource(this))
-            ResetDropGlow();
-    }
-
-    private void OnDragLeave(object sender, DragEventArgs e)
-    {
-        ReleaseDropGlowOwnership();
-        ResetDropGlowVisual();
-    }
-
-    private void OnDrop(object sender, DragEventArgs e)
-    {
-        try
-        {
-            if (Window.GetWindow(this) is MainWindow { DataContext: MainViewModel { IsMassSelectMode: true } })
-                return;
-
-            if (DataContext is not NoteCardViewModel targetNote)
-                return;
-
-            var draggedNote = e.Data.GetData(typeof(NoteCardViewModel)) as NoteCardViewModel;
-            var mainWindow = Window.GetWindow(this) as MainWindow;
-            var mainVm = mainWindow?.DataContext as MainViewModel;
-            if (draggedNote is null || mainVm is null)
-                return;
-
-            var sameGroup = draggedNote.Document.GroupId.HasValue
-                && draggedNote.Document.GroupId == targetNote.Document.GroupId;
-
-            var changed = false;
-            if (sameGroup)
-            {
-                var dropPosition = e.GetPosition(this);
-                var placeAfter = dropPosition.X >= (ActualWidth / 2d);
-                changed = mainVm.TryReorderNotesWithinGroup(draggedNote, targetNote, placeAfter);
-            }
-            else
-            {
-                changed = mainVm.TryGroupNotes(draggedNote, targetNote);
-            }
-
-            e.Handled = true;
-        }
-        finally
-        {
-            ResetDropGlowVisual();
-            SetDropGlowSuppressed(false);
-        }
-    }
-
-    private bool CanAcceptDrop(DragEventArgs e)
-    {
-        if (Window.GetWindow(this) is MainWindow { DataContext: MainViewModel { IsMassSelectMode: true } })
-            return false;
-
-        if (DataContext is not NoteCardViewModel target)
-            return false;
-
-        var dragged = e.Data.GetData(typeof(NoteCardViewModel)) as NoteCardViewModel;
-        return dragged is not null && !ReferenceEquals(dragged, target);
-    }
-
-    internal static void SyncDropGlowAtScreenPoint(
-        DependencyObject? searchRoot,
-        Point screenPoint,
-        NoteCardViewModel? draggedNote,
-        NoteCardControl? dragSource)
-    {
-        if (searchRoot is null || draggedNote is null)
-            return;
-
-        if (Window.GetWindow(searchRoot) is MainWindow { DataContext: MainViewModel { IsMassSelectMode: true } })
-        {
-            ClearDropGlowOwner();
-            return;
-        }
-
-        NoteCardControl? glowTarget = null;
-        ForEachNoteCard(searchRoot, candidate =>
-        {
-            if (ReferenceEquals(candidate, dragSource)
-                || candidate.DataContext is not NoteCardViewModel targetNote
-                || ReferenceEquals(targetNote, draggedNote)
-                || !IsScreenPointWithinCard(candidate, screenPoint))
-            {
-                return;
-            }
-
-            glowTarget = candidate;
-        });
-
-        SetDropGlowOwner(glowTarget);
-    }
-
-    private static void ForEachNoteCard(DependencyObject root, Action<NoteCardControl> visit)
-    {
-        if (root is NoteCardControl card)
-            visit(card);
-
-        var childCount = VisualTreeHelper.GetChildrenCount(root);
-        for (var i = 0; i < childCount; i++)
-            ForEachNoteCard(VisualTreeHelper.GetChild(root, i), visit);
-    }
-
-    private static bool IsScreenPointWithinCard(NoteCardControl card, Point screenPoint)
-    {
-        if (!card.IsVisible || card.ActualWidth <= 0 || card.ActualHeight <= 0)
-            return false;
-
-        if (PresentationSource.FromVisual(card) is null)
-            return false;
-
-        try
-        {
-            var local = card.PointFromScreen(screenPoint);
-            var margin = card.Margin;
-            return local.X >= -margin.Left
-                && local.Y >= -margin.Top
-                && local.X <= card.ActualWidth + margin.Right
-                && local.Y <= card.ActualHeight + margin.Bottom;
-        }
-        catch
-        {
-            return false;
-        }
     }
 
     internal static void ClearDropGlowOwner()
@@ -519,7 +318,8 @@ public partial class NoteCardControl : UserControl
         ResetDropGlowVisual();
     }
 
-    private static void SetDropGlowOwner(NoteCardControl? owner)
+    /// <summary>The one card that would take what is dragged, lit; null, none.</summary>
+    internal static void ShowDropGlow(NoteCardControl? owner)
     {
         if (owner is null)
         {

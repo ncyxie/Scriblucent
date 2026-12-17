@@ -20,10 +20,6 @@
              PreviewMouseLeftButtonDown="OnPreviewMouseLeftButtonDown"
              PreviewMouseRightButtonUp="OnPreviewMouseRightButtonUp"
              MouseMove="OnMouseMove"
-             DragEnter="OnDragEnter"
-             DragLeave="OnDragLeave"
-             DragOver="OnDragOver"
-             Drop="OnDrop"
              MouseEnter="OnMouseEnter" MouseLeave="OnMouseLeave">
     <UserControl.Resources>
         <!-- How many pages a card holds: quiet metadata in its footer, a surface only under the pointer. -->

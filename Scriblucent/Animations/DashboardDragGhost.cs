@@ -31,22 +31,12 @@ public static class DashboardDragGhost
     private static WeakReference<FrameworkElement>? _activeDragSource;
     private static object? _activeDragItem;
     private static DragGhostWindow? _activeGhostWindow;
-    private static NoteCardViewModel? _activeDraggedNote;
-    private static NoteCardControl? _activeNoteDragSource;
-    private static object? _activeDraggedListing;
-    private static FrameworkElement? _activeListingDragSource;
     private static readonly List<CardShadowLayer> HiddenShadowPlates = new();
 
     public static bool IsActiveDragSource(FrameworkElement element)
         => DragSourceDimming.IsSource(element)
             || _activeDragSource?.TryGetTarget(out var source) == true
                 && ReferenceEquals(source, element) && ReferenceEquals(element.DataContext, _activeDragItem);
-
-    public static bool IsNoteDropGlowSyncActive => _activeDraggedNote is not null;
-
-    public static bool IsListingDropVisualSyncActive => _activeDraggedListing is not null;
-
-    public static NoteCardControl? ActiveNoteDragSource => _activeNoteDragSource;
 
     public static bool TryGetCursorScreenPoint(out Point screenPoint)
     {
@@ -99,17 +89,6 @@ public static class DashboardDragGhost
             }
             _activeDragSource = new WeakReference<FrameworkElement>(dragSource);
             _activeDragItem = dragSource.DataContext;
-            if (dragSource is NoteCardControl { DataContext: NoteCardViewModel draggedNote } noteDragSource)
-            {
-                _activeDraggedNote = draggedNote;
-                _activeNoteDragSource = noteDragSource;
-            }
-            else if (ResolveListingDragPayload(dragSource) is { } draggedListing)
-            {
-                _activeDraggedListing = draggedListing;
-                _activeListingDragSource = dragSource;
-            }
-
             dragSource.UpdateLayout();
             ResetRestVisualState(dragSource);
 
@@ -145,22 +124,6 @@ public static class DashboardDragGhost
             _activeGhostWindow = ghostWindow;
 
             var cursorApplied = false;
-            var syncDropVisualsOnRender = _activeDraggedNote is not null || _activeDraggedListing is not null;
-
-            void SyncDropVisualsNow()
-            {
-                if (owner is not MainWindow mainWindow)
-                    return;
-
-                if (_activeDraggedNote is not null)
-                    mainWindow.SyncNoteDropGlowDuringDrag(_activeDraggedNote, _activeNoteDragSource);
-
-                if (_activeDraggedListing is not null)
-                    mainWindow.SyncDashboardListingDropVisualDuringDrag(_activeDraggedListing, _activeListingDragSource);
-            }
-
-            void OnRendering(object? sender, EventArgs e)
-                => SyncDropVisualsNow();
 
             void OnGiveFeedback(object sender, GiveFeedbackEventArgs e)
             {
@@ -187,8 +150,6 @@ public static class DashboardDragGhost
             dragSource.QueryContinueDrag += OnQueryContinueDrag;
             dragSource.DataContextChanged += OnSourceReused;
             dragSource.Unloaded += OnSourceUnloaded;
-            if (syncDropVisualsOnRender)
-                RenderTransitionClock.AddFrameObserver(OnRendering);
 
             try
             {
@@ -199,7 +160,6 @@ public static class DashboardDragGhost
                     sourceDimming = new DragSourceDimming(owner, _activeDragItem,
                         dragSource is NoteCardControl ? NoteSourceOpacityDuringDrag : ListingSourceOpacityDuringDrag);
                 else DimDragSource(dragSource);
-                SyncDropVisualsNow();
 
                 result = DragDrop.DoDragDrop(dragSource, data, allowedEffects);
                 return result;
@@ -210,8 +170,6 @@ public static class DashboardDragGhost
                 dragSource.QueryContinueDrag -= OnQueryContinueDrag;
                 dragSource.DataContextChanged -= OnSourceReused;
                 dragSource.Unloaded -= OnSourceUnloaded;
-                if (syncDropVisualsOnRender)
-                    RenderTransitionClock.RemoveFrameObserver(OnRendering);
                 if (sourceDimming is not null) sourceDimming.Dispose();
                 else RestoreDragSource(dragSource);
             }
@@ -228,10 +186,6 @@ public static class DashboardDragGhost
             sourceDimming?.Dispose();
             _activeDragSource = null;
             _activeDragItem = null;
-            _activeDraggedNote = null;
-            _activeNoteDragSource = null;
-            _activeDraggedListing = null;
-            _activeListingDragSource = null;
             RestoreShadowPlates();
             ForceCloseActiveGhost(ghostWindow);
 
@@ -241,20 +195,6 @@ public static class DashboardDragGhost
                 mainWindow.EnsureActiveListingDashboardInteractive();
             }
         }
-    }
-
-    private static object? ResolveListingDragPayload(FrameworkElement element)
-    {
-        if (element.Tag is FlashcardSetViewModel or MindMapViewModel or QuizViewModel)
-            return element.Tag;
-
-        return element.DataContext switch
-        {
-            FlashcardSetViewModel flashcardSet => flashcardSet,
-            MindMapViewModel mindMap => mindMap,
-            QuizViewModel quiz => quiz,
-            _ => null
-        };
     }
 
     private static void ForceCloseActiveGhost(DragGhostWindow? ghostWindow = null)

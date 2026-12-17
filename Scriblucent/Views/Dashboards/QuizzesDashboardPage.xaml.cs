@@ -36,24 +36,10 @@ public partial class QuizzesDashboardPage : UserControl
         => Host?.DashboardGroupMenuButton_Click(sender, e);
     private void DashboardListing_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         => Host?.DashboardListing_MouseLeftButtonUp(sender, e);
-    private void DashboardListing_PreviewDragEnter(object sender, DragEventArgs e)
-        => Host?.DashboardListing_PreviewDragEnter(sender, e);
-    private void DashboardListing_PreviewDragLeave(object sender, DragEventArgs e)
-        => Host?.DashboardListing_PreviewDragLeave(sender, e);
-    private void DashboardListing_PreviewDragOver(object sender, DragEventArgs e)
-        => Host?.DashboardListing_PreviewDragOver(sender, e);
-    private void DashboardListing_PreviewDrop(object sender, DragEventArgs e)
-        => Host?.DashboardListing_PreviewDrop(sender, e);
     private void DashboardListing_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         => Host?.DashboardListing_PreviewMouseLeftButtonDown(sender, e);
     private void DashboardListing_PreviewMouseMove(object sender, MouseEventArgs e)
         => Host?.DashboardListing_PreviewMouseMove(sender, e);
-    private void DashboardScrollViewer_Drop(object sender, DragEventArgs e)
-        => Host?.DashboardScrollViewer_Drop(sender, e);
-    private void DashboardScrollViewer_PreviewDragLeave(object sender, DragEventArgs e)
-        => Host?.DashboardScrollViewer_PreviewDragLeave(sender, e);
-    private void DashboardScrollViewer_PreviewDragOver(object sender, DragEventArgs e)
-        => Host?.DashboardScrollViewer_PreviewDragOver(sender, e);
     private void DashboardUngroupedDropZone_DragLeave(object sender, DragEventArgs e)
         => Host?.DashboardUngroupedDropZone_DragLeave(sender, e);
     private void DashboardUngroupedDropZone_DragOver(object sender, DragEventArgs e)
