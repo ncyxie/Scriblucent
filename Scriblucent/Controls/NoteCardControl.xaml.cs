@@ -230,7 +230,7 @@ public partial class NoteCardControl : UserControl
 
     private void PreviewPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
     {
-        if (args.PropertyName == nameof(NoteCardViewModel.ParentPath)) { if (IsBitmapMode) ApplyBitmapMode(); return; }
+        if (args.PropertyName is nameof(NoteCardViewModel.ParentPath) or nameof(NoteCardViewModel.PageIcon)) { if (IsBitmapMode) ApplyBitmapMode(); return; }
         if (args.PropertyName != nameof(NoteCardViewModel.Content)) return;
         if (IsBitmapMode) ApplyBitmapMode();
         else RebuildContentPreview(DataContext as NoteCardViewModel);

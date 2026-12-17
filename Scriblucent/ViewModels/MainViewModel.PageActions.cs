@@ -320,7 +320,7 @@ public partial class MainViewModel
             card.Document.Icon = previous;
             throw new IOException(LocalizationService.GetString("PageSaveFailed"));
         }
-        PageIconChanged?.Invoke(this, id);
+        card.NotifyIconChanged(); PageIconChanged?.Invoke(this, id);
         NotifyPageTreeChanged();
         RecordPageStep(() => SetPageIcon(id, previous), () => SetPageIcon(id, icon));
         return true;

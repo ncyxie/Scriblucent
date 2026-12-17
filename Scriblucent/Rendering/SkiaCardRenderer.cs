@@ -86,7 +86,8 @@ internal static class SkiaCardRenderer
         // The menu slot becomes the selection slot while picking, matching the live header.
         var favorite = vm.Document.IsPinned;
         var scheduled = vm.HasSchedule;
-        var markersWidth = TitleMarkersWidth(favorite, scheduled, false) * scale;
+        var icon = PageIconData(vm.Document.Icon);
+        var markersWidth = (TitleMarkersWidth(favorite, scheduled, false) + (icon is null ? 0 : 20.8f)) * scale;
         var titleLayout = SkiaTextLayout.Layout(title, textWidth - 36 * scale - markersWidth, titleTypeface, 14.5f * scale, 1, fontManager, shaperFactory);
 
         var tagsLayout = tags.Length > 0
@@ -142,7 +143,7 @@ internal static class SkiaCardRenderer
         var contentX = (CardMarginDip + CardPaddingDip + 1) * scale;
         var contentY = (CardMarginDip + CardPaddingDip + 1) * scale;
 
-        var titleX = PaintTitleMarkers(canvas, contentX, contentY + titleLayout.Height / 2, favorite, scheduled, false, colors.Title, scale);
+        var titleX = PaintTitleMarkers(canvas, contentX, contentY + titleLayout.Height / 2, favorite, scheduled, false, colors.Title, scale, icon);
         PaintLayout(canvas, titleLayout, titleX, contentY, colors.Title, scale);
         contentY += 32 * scale;
         if (vm.ParentPath.Length > 0)
@@ -198,7 +199,7 @@ internal static class SkiaCardRenderer
     /// on its box and on the title's line, so swapping the card for its tile doesn't move them.
     /// Returns where the title starts.
     /// </summary>
-    internal static float PaintTitleMarkers(SKCanvas canvas, float x, float lineMiddle, bool favorite, bool scheduled, bool smallCalendar, SKColor color, float scale)
+    internal static float PaintTitleMarkers(SKCanvas canvas, float x, float lineMiddle, bool favorite, bool scheduled, bool smallCalendar, SKColor color, float scale, string? pageIcon = null)
     {
         void Mark(string? data, float box, float ink)
         {
@@ -208,8 +209,16 @@ internal static class SkiaCardRenderer
         }
         if (favorite) Mark(StarGlyphData, 14.4f, 16.56f);
         if (scheduled) Mark(CalendarGlyphData, smallCalendar ? 12.8f : 14.4f, smallCalendar ? 14.72f : 16.56f);
+        if (pageIcon is not null) Mark(pageIcon, 14.4f, 16.56f);
         return x;
     }
+
+    /// <summary>A page's own icon's glyph (an <see cref="Icons.AppIconKind"/> name), from the icon
+    /// pack's data, readable from the render threads; null for none.</summary>
+    internal static string? PageIconData(string? name)
+        => Enum.TryParse<Icons.AppIconKind>(name, out var kind) && kind != Icons.AppIconKind.None
+           && MahApps.Metro.IconPacks.PackIconDataFactory<MahApps.Metro.IconPacks.PackIconLucideKind>.DataIndex.Value.TryGetValue(Icons.AppIconKindMap.ToLucide(kind), out var data)
+            ? data : null;
 
     internal static float TitleMarkersWidth(bool favorite, bool scheduled, bool smallCalendar)
         => (favorite ? 20.8f : 0) + (scheduled ? (smallCalendar ? 19.2f : 20.8f) : 0);

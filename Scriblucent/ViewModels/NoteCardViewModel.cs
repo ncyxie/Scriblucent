@@ -52,6 +52,11 @@ public class NoteCardViewModel : ViewModelBase
 
     public bool IsPinned => Document.IsPinned;
 
+    /// <summary>The page's own icon, as the pages tree shows it; None for the default.</summary>
+    public Icons.AppIconKind PageIcon => Enum.TryParse<Icons.AppIconKind>(Document.Icon, out var kind) ? kind : Icons.AppIconKind.None;
+    public bool HasPageIcon => PageIcon != Icons.AppIconKind.None;
+    public void NotifyIconChanged() { OnPropertyChanged(nameof(PageIcon)); OnPropertyChanged(nameof(HasPageIcon)); }
+
     public DateTime? DeletedAt => Document.DeletedAt;
 
     public string TagsDisplay

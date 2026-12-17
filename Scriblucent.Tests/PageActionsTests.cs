@@ -270,6 +270,32 @@ public class PageActionsTests
             PageActionCatalog.SelectionMenu().SelectMany(g => g).Select(PageActionCatalog.HeaderKey));
     });
 
+    [Fact] public void A_pages_icon_reaches_its_card_and_its_scroll_tile() => Run((vm, _) =>
+    {
+        var page = vm.CreateNoteForEditor(); var told = new List<string?>();
+        page.PropertyChanged += (_, e) => told.Add(e.PropertyName);
+        Assert.False(page.HasPageIcon); var plain = Scriblucent.Rendering.SkiaTileRenderers.Notes.BuildSignature(page);
+        using var plainTile = Scriblucent.Rendering.SkiaTileRenderers.Notes.Render(page, 1, 0, out double _);
+        // Columns of the title row with ink: the icon adds its own before the title.
+        static int Lead(SkiaSharp.SKBitmap tile)
+        {
+            var top = (int)(Scriblucent.Rendering.SkiaCardRenderer.CardMarginDip + Scriblucent.Rendering.SkiaCardRenderer.CardPaddingDip);
+            var face = tile.GetPixel(tile.Width / 2, top + 70); var columns = 0;
+            for (var x = top; x < tile.Width - top - 40; x++)
+                if (Enumerable.Range(top - 2, 22).Any(y => { var p = tile.GetPixel(x, y); return Math.Abs(p.Red - face.Red) + Math.Abs(p.Green - face.Green) + Math.Abs(p.Blue - face.Blue) > 90; })) columns++;
+            return columns;
+        }
+        Assert.True(vm.SetPageIcon(page.Document.Id, nameof(Scriblucent.Icons.AppIconKind.Star)));
+        Assert.Equal(Scriblucent.Icons.AppIconKind.Star, page.PageIcon); Assert.True(page.HasPageIcon); Assert.Contains(nameof(page.PageIcon), told);
+        Assert.NotEqual(plain, Scriblucent.Rendering.SkiaTileRenderers.Notes.BuildSignature(page));
+        Assert.NotNull(Scriblucent.Rendering.SkiaCardRenderer.PageIconData("Star"));
+        // The tile draws the icon first in the title row, and the title after it.
+        using (var tile = Scriblucent.Rendering.SkiaTileRenderers.Notes.Render(page, 1, 0, out double _)) Assert.True(Lead(tile) > Lead(plainTile) + 10, $"ink {Lead(tile)} vs {Lead(plainTile)} columns");
+        told.Clear(); Assert.True(vm.UndoPageStep());
+        Assert.False(page.HasPageIcon); Assert.Contains(nameof(page.HasPageIcon), told);
+        Assert.Equal(plain, Scriblucent.Rendering.SkiaTileRenderers.Notes.BuildSignature(page));
+    });
+
     [Fact] public void What_is_done_to_chosen_cards_is_one_step() => Run((vm, _) =>
     {
         var a = vm.CreateNoteForEditor(); var b = vm.CreateNoteForEditor(); var c = vm.CreateNoteForEditor();
