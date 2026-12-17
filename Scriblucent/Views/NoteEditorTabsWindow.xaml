@@ -6,6 +6,7 @@
         xmlns:behaviors="clr-namespace:Scriblucent.Behaviors"
         xmlns:icons="clr-namespace:Scriblucent.Icons"
         xmlns:motion="clr-namespace:Scriblucent.Animations"
+        xmlns:views="clr-namespace:Scriblucent.Views"
         Title="{Binding [WorkspaceWindowTitle], Source={StaticResource Loc}}"
         Height="780"
         Width="1080" MinWidth="910" MinHeight="650"
@@ -205,6 +206,7 @@
             </Setter>
         </Style>
     </Window.Resources>
+    <Grid>
     <controls:FeatureWindowShell>
         <!-- The pages beside the workspace, as the main window's sidebar sits beside its stage:
              on the sidebar's surface, flush with the window's edge. Its width opens and closes
@@ -295,4 +297,8 @@
             </Grid>
         </controls:FeatureWindowShell.Body>
     </controls:FeatureWindowShell>
+    <!-- A page's schedule, asked for from the pages tree: over this window, which always sits
+         above the dashboard that owns it. -->
+    <views:NoteSchedulePanel x:Name="SchedulePanel" Visibility="Collapsed" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Panel.ZIndex="200"/>
+    </Grid>
 </Window>

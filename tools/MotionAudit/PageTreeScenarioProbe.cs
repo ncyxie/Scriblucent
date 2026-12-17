@@ -267,6 +267,15 @@ internal static partial class Program
             input.Up(); Pump(600);
             Check(vm.FindNoteById(journal.Id)!.Document.IsPinned && model.Rows.Any(r => r.Kind == PageRowKind.Favorite && r.Title == "Journal"), "dropped there it is a favourite (" + Shape() + ")");
             Check(model.Rows.Any(r => r.Kind == PageRowKind.Page && r.Title == "Journal"), "and stays in its place in the tree");
+            // Carried there again, it says it is there already, and its row there lights.
+            input.Move(list, At(Row("Journal")), steps: 2); input.Down(); input.Move(list, At(Row("Journal"), 140, .9), steps: 3, settle: 60);
+            input.Move(list, At(Row("Favorites", PageRowKind.FavoritesHeader)), steps: 12, settle: 30); Pump(300);
+            var already = ControlTree(tree).OfType<TextBlock>().FirstOrDefault(t => t.Name == "AlreadyFavorite");
+            Check(already is { IsVisible: true } && already.Text == LocalizationService.GetString("PageAlreadyFavorite"), $"carried to Favorites again, it says it is in Favorites already ('{already?.Text}', shown {already?.IsVisible})");
+            Shot("drop-already-favorite");
+            input.Move(list, At(Row("Genetics"), 140, .5), steps: 8, settle: 30); Pump(200);
+            Check(already is { IsVisible: false }, "carried away from Favorites, it no longer says so");
+            input.Key(list, Key.Escape, 300); input.Up(); Pump(400);
             input.Drag(list, At(Row("Journal", PageRowKind.Favorite)), At(Row("Genetics"), 140, .5), steps: 14, settle: 30);
             Pump(600);
             Check(!vm.FindNoteById(journal.Id)!.Document.IsPinned && vm.FindNoteById(journal.Id)!.Document.ParentNoteId is null, "a favourite carried out is no longer one, and does not move");

@@ -584,6 +584,23 @@ public partial class EditorWorkspaceWindow
 
     private void PagesTrashSelected_Click(object sender, RoutedEventArgs e) => PagesTree.TrashSelection();
 
+    /// <summary>A page's schedule, over this window, in front. The floating pages (a popup, above
+    /// anything inside the window) step aside for it and come back when it closes.</summary>
+    internal void ShowSchedule(MainViewModel vm, NoteCardViewModel page)
+    {
+        if (_pagesSheet && _pagesOpen)
+        {
+            ClosePages(remember: false);
+            void Back(object? sender, EventArgs e)
+            {
+                SchedulePanel.Hidden -= Back;
+                if (!_pagesOpen && IsLoaded) ShowPageNavigator(page.Document.Id);
+            }
+            SchedulePanel.Hidden += Back;
+        }
+        SchedulePanel.ShowAnimated(vm, page);
+    }
+
     private void PagesSelectionMore_Click(object sender, RoutedEventArgs e) => PagesTree.OpenSelectionMenu((FrameworkElement)sender);
 
     private static IWindowMotionParticipant? FindNativePage(DependencyObject root)

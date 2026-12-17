@@ -258,9 +258,12 @@ public partial class NoteSchedulePanel : UserControl
         if (ComposerHeading is not null) ComposerHeading.Text = Scriblucent.Localization.LocalizationService.GetString(_editingEntry is null ? "CalendarNewReminder" : "CalendarEditReminderHeading");
     }
 
+    /// <summary>Put away (saved, cancelled or closed), once it has gone.</summary>
+    public event EventHandler? Hidden;
+
     public void HideAnimated()
     {
-        _overlayAnimator.Hide();
+        _overlayAnimator.Hide(() => Hidden?.Invoke(this, EventArgs.Empty));
     }
 
     private void OverlayDim_MouseDown(object sender, MouseButtonEventArgs e)

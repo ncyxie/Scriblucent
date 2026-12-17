@@ -302,6 +302,11 @@ public partial class PageTreeView
         public Behaviors.ItemDragScroll? Scroll;
         public DispatcherTimer? Unfold;
         public PageRow? UnfoldRow;
+        /// <summary>Every carried page is a favorite already: said on the ghost over Favorites.</summary>
+        public bool AllFavorite;
+        public TextBlock? AlreadyFavorite;
+        public TextBlock? Count;
+        public double Width;
     }
 
     private Carrying? _drag;
@@ -324,7 +329,11 @@ public partial class PageTreeView
         }
         var ghost = Ghost(press.Row, pages.Count, press.Bounds.Width);
         _over.Children.Add(ghost);
-        _drag = new Carrying { Pages = pages, FromFavorites = fromFavorites, Ghost = ghost, Grip = press.At - press.Bounds.TopLeft };
+        var grid = (Grid)ghost.Child;
+        _drag = new Carrying { Pages = pages, FromFavorites = fromFavorites, Ghost = ghost, Grip = press.At - press.Bounds.TopLeft,
+            AllFavorite = !fromFavorites && pages.All(id => _vm?.FindNoteById(id)?.Document.IsPinned == true),
+            AlreadyFavorite = grid.Children.OfType<TextBlock>().FirstOrDefault(t => t.Name == "AlreadyFavorite"),
+            Count = grid.Children.OfType<TextBlock>().FirstOrDefault(t => t.Name == "Count"), Width = ghost.Width };
         if (_viewer is not null)
             _drag.Scroll = new Behaviors.ItemDragScroll(_viewer, screen => { if (_drag is not null) DragTo(List.PointFromScreen(screen)); });
         Dispatcher.BeginInvoke(() => { if (_drag is not null) DragTo(Mouse.GetPosition(List)); }, DispatcherPriority.Loaded);
@@ -340,16 +349,21 @@ public partial class PageTreeView
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var icon = new AppIcon { Kind = row.Icon is string name && Enum.TryParse<AppIconKind>(name, out var kind) ? kind : AppIconKind.Notes };
         icon.SetResourceReference(StyleProperty, "SidebarNavIconStyle"); icon.SetResourceReference(ForegroundProperty, "TextColor");
-        var title = new TextBlock { Text = row.Title };
+        var title = new TextBlock { Text = row.Title, TextTrimming = TextTrimming.CharacterEllipsis };
         title.SetResourceReference(StyleProperty, "SidebarLabelTextStyle"); title.SetResourceReference(ForegroundProperty, "TextColor");
         Grid.SetColumn(title, 1);
         grid.Children.Add(icon); grid.Children.Add(title);
         if (count > 1)
         {
-            var more = new TextBlock { Text = count.ToString(), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 12, 0) };
+            var more = new TextBlock { Name = "Count", Text = count.ToString(), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 12, 0) };
             more.SetResourceReference(TextBlock.FontSizeProperty, "Type.Caption"); more.SetResourceReference(ForegroundProperty, "TextColorSecondary");
             Grid.SetColumn(more, 2); grid.Children.Add(more);
         }
+        // Over Favorites, a page already in it says so (DragTo shows it).
+        var already = new TextBlock { Name = "AlreadyFavorite", Text = LocalizationService.GetString("PageAlreadyFavorite"), VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(6, 0, 12, 0), Visibility = Visibility.Collapsed };
+        already.SetResourceReference(TextBlock.FontSizeProperty, "Type.Caption"); already.SetResourceReference(ForegroundProperty, "TextColorSecondary");
+        Grid.SetColumn(already, 2); grid.Children.Add(already);
         var ghost = new Border { Child = grid, Width = Math.Min(width, 220), Height = 32, Opacity = .8, IsHitTestVisible = false };
         ghost.SetResourceReference(Border.BackgroundProperty, "IconButtonHoverBackground");
         ghost.SetResourceReference(Border.CornerRadiusProperty, "Radius.Card");
@@ -369,14 +383,24 @@ public partial class PageTreeView
         // The carried row trails the pointer, below and to its right, so the row it is over (and
         // the line or tint on it) stays in sight.
         var at = List.TranslatePoint(new Point(point.X + 14, point.Y + 12), _over);
-        Canvas.SetLeft(drag.Ghost, at.X); Canvas.SetTop(drag.Ghost, at.Y);
+        Canvas.SetTop(drag.Ghost, at.Y);
         PageDrop drop = PageDrop.None;
         if (RowAt(point, gaps: true) is { } hit) drop = _model.ResolveDrop(_model.Rows.IndexOf(hit.Row), hit.Fraction, drag.Pages, drag.FromFavorites);
         else if (_model.Rows.Count > 0 && Bounds(_model.Rows[^1]) is { } last && point.Y >= last.Bottom)
             drop = _model.ResolveDrop(-1, 0, drag.Pages, drag.FromFavorites);
         else if (drag.FromFavorites) drop = new PageDrop(PageDropKind.Unfavorite);
         drag.Drop = drop;
-        ShowDrop(drop);
+        // Carried over Favorites when it is there already: said on the ghost, and its row there lit.
+        var already = drag.AllFavorite && drop.Kind == PageDropKind.Favorite;
+        if (drag.AlreadyFavorite is { } note && (note.Visibility == Visibility.Visible) != already)
+        {
+            note.Visibility = already ? Visibility.Visible : Visibility.Collapsed;
+            if (drag.Count is { } count) count.Visibility = already ? Visibility.Collapsed : Visibility.Visible;
+            drag.Ghost.Width = already ? Math.Max(drag.Width, 260) : drag.Width;
+        }
+        ShowDrop(drop, already ? _model.Rows.FirstOrDefault(r => r.Kind == PageRowKind.Favorite && r.Id == drag.Pages[0]) : null);
+        // Kept inside the panel, so all it says can be read.
+        Canvas.SetLeft(drag.Ghost, Math.Max(0, Math.Min(at.X, List.ActualWidth - drag.Ghost.Width - 8)));
         // Held over a folded page, it unfolds to take the page among its subpages.
         var folded = drop.Kind == PageDropKind.Nest && drop.RowIndex >= 0 && _model.Rows[drop.RowIndex] is { Kind: PageRowKind.Page, Expanded: false, ChildCount: > 0 } row ? row : null;
         if (!ReferenceEquals(folded, drag.UnfoldRow))
@@ -399,7 +423,7 @@ public partial class PageTreeView
 
     /// <summary>The one sign of where carried pages land: a line in the gap, indented to where
     /// they will sit, or the row they go into, tinted as hovered. Nothing where they cannot go.</summary>
-    private void ShowDrop(PageDrop drop)
+    private void ShowDrop(PageDrop drop, PageRow? lit = null)
     {
         if (_model is null || _dropLine is null || _over is null) return;
         var row = drop.RowIndex >= 0 && drop.RowIndex < _model.Rows.Count ? _model.Rows[drop.RowIndex] : null;
@@ -414,6 +438,8 @@ public partial class PageTreeView
         }
         else _dropLine.Visibility = Visibility.Collapsed;
         if (drop.TintsRow && row is not null) ShowHover(row, animate: true, tools: false);
+        // A page already in Favorites: its row there, lit as hovered, beside the line.
+        else if (lit is not null) ShowHover(lit, animate: true, tools: false);
         else HideHover(animate: true);
     }
 

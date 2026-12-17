@@ -84,13 +84,10 @@ internal static class PageActionMenu
                     Dashboard()?.ShowNoteInfo(page, owner);
                     return;
                 case PageAction.Schedule:
-                    // The schedule panel is the dashboard's: it comes forward with it open.
-                    if (Dashboard() is { } dashboard)
-                    {
-                        if (dashboard.WindowState == WindowState.Minimized) dashboard.WindowState = WindowState.Normal;
-                        dashboard.Activate();
-                        dashboard.OpenNoteSchedule(page);
-                    }
+                    // Over the window it was asked from: the editor always sits above the dashboard
+                    // that owns it, so the dashboard's own panel would open out of sight.
+                    if (owner is EditorWorkspaceWindow editor) editor.ShowSchedule(vm, page);
+                    else Dashboard()?.OpenNoteSchedule(page);
                     return;
                 default:
                     return;

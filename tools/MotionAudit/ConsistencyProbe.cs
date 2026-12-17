@@ -584,8 +584,12 @@ internal static partial class Program
                 Check(infoShown() && answeredOwner == (onDashboard ? (Window)main : window), $"Info, on a {where}, shows over its own window ({answeredOwner?.GetType().Name ?? "none"})");
 
                 On(errands.Id, "Errands", "CalendarAssignMenu"); Pump(900);
-                Check(schedule?.IsVisible == true, $"Schedule in calendar…, on a {where}, opens the dashboard's schedule panel");
-                (schedule as Scriblucent.Views.NoteSchedulePanel)?.HideAnimated(); Pump(700);
+                // Over the window it was asked from: the editor sits above the dashboard that owns it.
+                var asked = (Scriblucent.Views.NoteSchedulePanel)(onDashboard ? schedule : (FrameworkElement)window.FindName("SchedulePanel"));
+                var other = (FrameworkElement)(onDashboard ? (FrameworkElement)window.FindName("SchedulePanel") : schedule);
+                Check(asked.IsVisible && !other.IsVisible && asked.ActualWidth > 300, $"Schedule in calendar…, on a {where}, opens the schedule over its own window");
+                if (!onDashboard) SaveControlCapture((FrameworkElement)window.Content, $"schedule-over-editor-{theme}");
+                asked.HideAnimated(); Pump(700);
 
                 On(plans.Id, "Plans", "RemoveFromGroup"); Pump(700);
                 Check(Doc(plans.Id).GroupId is null, $"Remove from group, on a {where}, takes it out of its group");

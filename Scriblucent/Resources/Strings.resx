@@ -677,6 +677,7 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="MassSelectDeleteSelected" xml:space="preserve"><value>Delete selected</value></data>
   <data name="MassSelectGroupSelected" xml:space="preserve"><value>Group selected</value></data>
   <data name="MassSelectPinSelected" xml:space="preserve"><value>Add to favorites</value></data>
+  <data name="PageAlreadyFavorite" xml:space="preserve"><value>Already in Favorites</value></data>
   <data name="MassSelectUnpinSelected" xml:space="preserve"><value>Remove from favorites</value></data>
   <data name="MassSelectDuplicateSelected" xml:space="preserve"><value>Duplicate selected</value></data>
   <data name="MassSelectAddTagsTitle" xml:space="preserve"><value>Add tags to selected items</value></data>

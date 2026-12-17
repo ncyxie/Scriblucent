@@ -647,6 +647,7 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="MassSelectDeleteSelected" xml:space="preserve"><value>Ištrinti pažymėtus</value></data>
   <data name="MassSelectGroupSelected" xml:space="preserve"><value>Sugrupuoti pažymėtus</value></data>
   <data name="MassSelectPinSelected" xml:space="preserve"><value>Pridėti prie mėgstamų</value></data>
+  <data name="PageAlreadyFavorite" xml:space="preserve"><value>Jau tarp mėgstamų</value></data>
   <data name="MassSelectUnpinSelected" xml:space="preserve"><value>Pašalinti iš mėgstamų</value></data>
   <data name="MassSelectDuplicateSelected" xml:space="preserve"><value>Dubliuoti pažymėtus</value></data>
   <data name="MassSelectAddTagsTitle" xml:space="preserve"><value>Pridėti žymes pažymėtiems elementams</value></data>

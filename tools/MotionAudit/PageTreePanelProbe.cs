@@ -436,6 +436,18 @@ internal static partial class Program
             input.Key(List(), Key.Escape, 600);
             Check(!Open(), "then puts the card away");
 
+            Console.WriteLine("A page's schedule, from the floating card:");
+            window.ShowPageNavigator(); Pump(900);
+            var scheduled = model.Rows.First(r => r.Kind == PageRowKind.Page);
+            MenuChoose(scheduled, "CalendarAssignMenu"); Pump(900);
+            var schedulePanel = (Scriblucent.Views.NoteSchedulePanel)window.FindName("SchedulePanel");
+            var dashboardPanel = (FrameworkElement)Application.Current.Windows.OfType<MainWindow>().First().FindName("NoteSchedulePanelControl");
+            Check(schedulePanel.IsVisible && !dashboardPanel.IsVisible && !Open(), $"it opens over this window, in front, the card stepping aside (shown {schedulePanel.IsVisible}, card {Open()})");
+            DialogShot("schedule-from-card");
+            schedulePanel.HideAnimated(); Pump(1200);
+            Check(!schedulePanel.IsVisible && Open() && Floating(), $"closed, the card comes back (card {Open()}, floating {Floating()})");
+            input.Key(List(), Key.Escape, 600);
+
             Console.WriteLine("Another app:");
             window.ShowPageNavigator(); Pump(900);
             Check(Open() && Floating(), $"(shown: open {Open()}, floating {Floating()}, active {window.IsActive})");
