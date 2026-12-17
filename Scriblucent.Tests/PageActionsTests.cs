@@ -101,7 +101,7 @@ public class PageActionsTests
     {
         vm.SelectedSortOptionKey = "last-modified-desc";
         var first = vm.CreateNoteForEditor(); var second = vm.CreateNoteForEditor(); var child = vm.CreateSubpage(first.Document.Id);
-        Assert.True(vm.TreeMove(child.Document.Id, null, anchor: second.Document.Id, after: true));
+        Assert.True(vm.MovePage(child.Document.Id, null, anchor: second.Document.Id, after: true));
         Assert.Null(child.Document.ParentNoteId); Assert.Equal("manual", vm.SelectedSortOptionKey);
 
         Assert.True(vm.UndoPageStep());
@@ -116,7 +116,7 @@ public class PageActionsTests
     [Fact] public void Nesting_a_whole_selection_is_undone_as_one_step() => Run((vm, _) =>
     {
         var target = vm.CreateNoteForEditor(); var a = vm.CreateNoteForEditor(); var b = vm.CreateNoteForEditor(); var under = vm.CreateSubpage(a.Document.Id);
-        Assert.True(vm.TreeMove(a.Document.Id, target.Document.Id, selection: new HashSet<Guid> { a.Document.Id, b.Document.Id, under.Document.Id }));
+        Assert.True(vm.MovePage(a.Document.Id, target.Document.Id, selection: new HashSet<Guid> { a.Document.Id, b.Document.Id, under.Document.Id }));
         Assert.Equal(target.Document.Id, a.Document.ParentNoteId); Assert.Equal(target.Document.Id, b.Document.ParentNoteId);
         Assert.Equal(a.Document.Id, under.Document.ParentNoteId);
         Assert.True(vm.UndoPageStep());
@@ -127,7 +127,7 @@ public class PageActionsTests
     {
         var root = vm.CreateNoteForEditor(); var child = vm.CreateSubpage(root.Document.Id); var other = vm.CreateNoteForEditor();
         Assert.Equal(2, vm.PageBranchCount([root.Document.Id]));
-        Assert.True(vm.TreeTrash([root.Document.Id]));
+        Assert.True(vm.TrashPages([root.Document.Id]));
         Assert.DoesNotContain(root, vm.Notes); Assert.DoesNotContain(child, vm.Notes); Assert.Contains(other, vm.Notes);
         Assert.True(vm.UndoPageStep());
         Assert.Contains(root, vm.Notes); Assert.Contains(child, vm.Notes); Assert.Equal(root.Document.Id, child.Document.ParentNoteId);
@@ -143,7 +143,7 @@ public class PageActionsTests
         Assert.True(vm.SetFavorite(c.Document.Id, true));
         Assert.Equal([b.Document.Id, a.Document.Id, c.Document.Id], vm.FavoritePages().Select(p => p.Id));
 
-        Assert.True(vm.TreeSetFavorite(a.Document.Id, false));
+        Assert.True(vm.SetFavorite(a.Document.Id, false));
         Assert.False(a.Document.IsPinned);
         Assert.Equal([b.Document.Id, c.Document.Id], vm.FavoritePages().Select(p => p.Id));
         Assert.DoesNotContain(a.Document.Id, vm.FavoritePageOrder);
@@ -156,11 +156,11 @@ public class PageActionsTests
     [Fact] public void Renames_and_icons_from_the_tree_are_undone() => Run((vm, _) =>
     {
         var page = vm.CreateNoteForEditor(); page.Document.Title = "Draft";
-        Assert.False(vm.TreeRename(page.Document.Id, "   "));
-        Assert.False(vm.TreeRename(page.Document.Id, "Draft"));
-        Assert.True(vm.TreeRename(page.Document.Id, "  Final  "));
+        Assert.False(vm.RenamePage(page.Document.Id, "   "));
+        Assert.False(vm.RenamePage(page.Document.Id, "Draft"));
+        Assert.True(vm.RenamePage(page.Document.Id, "  Final  "));
         Assert.Equal("Final", page.Document.Title);
-        Assert.True(vm.TreeSetIcon(page.Document.Id, "Lightbulb"));
+        Assert.True(vm.SetPageIcon(page.Document.Id, "Lightbulb"));
         Assert.Equal("Lightbulb", page.Document.Icon);
 
         Assert.True(vm.UndoPageStep()); Assert.Null(page.Document.Icon);
@@ -171,18 +171,104 @@ public class PageActionsTests
     [Fact] public void Undo_keeps_the_last_fifty_steps_and_a_new_step_drops_what_could_be_redone() => Run((vm, _) =>
     {
         var page = vm.CreateNoteForEditor();
-        for (var i = 0; i < 55; i++) Assert.True(vm.TreeRename(page.Document.Id, "Title " + i));
+        for (var i = 0; i < 55; i++) Assert.True(vm.RenamePage(page.Document.Id, "Title " + i));
         var undone = 0; while (vm.UndoPageStep()) undone++;
         Assert.Equal(50, undone); Assert.Equal("Title 4", page.Document.Title);
         Assert.True(vm.RedoPageStep());
-        Assert.True(vm.TreeRename(page.Document.Id, "Fresh"));
+        Assert.True(vm.RenamePage(page.Document.Id, "Fresh"));
         Assert.False(vm.CanRedoPageStep);
+    });
+
+    [Fact] public void Taking_a_page_out_of_a_group_of_two_is_undone_with_the_group_and_its_name() => Run((vm, _) =>
+    {
+        var a = vm.CreateNoteForEditor(); var b = vm.CreateNoteForEditor(); var under = vm.CreateSubpage(a.Document.Id);
+        Assert.True(vm.TryGroupNotes(a, b)); var group = Assert.Single(vm.NoteGroups); var id = group.GroupId;
+        Assert.True(vm.RenameGroup(group, "Biology"));
+        vm.RemoveFromGroup(b);
+        Assert.Null(b.Document.GroupId);
+        Assert.True(vm.UndoPageStep());
+        Assert.Equal([id, id, id], new[] { a, b, under }.Select(n => n.Document.GroupId!.Value)); Assert.Equal("Biology", Assert.Single(vm.NoteGroups).Name);
+        Assert.True(vm.RedoPageStep()); Assert.Null(b.Document.GroupId);
+        Assert.True(vm.UndoPageStep());
+        Assert.True(vm.UndoPageStep()); Assert.Null(a.Document.GroupId); Assert.Null(under.Document.GroupId); Assert.Empty(vm.NoteGroups);
+        Assert.False(vm.CanUndoPageStep);
+    });
+
+    [Fact] public void A_card_deleted_from_a_group_of_two_comes_back_to_it() => Run((vm, _) =>
+    {
+        var a = vm.CreateNoteForEditor(); var b = vm.CreateNoteForEditor();
+        Assert.True(vm.TryGroupNotes(a, b)); Assert.True(vm.RenameGroup(vm.NoteGroups[0], "Biology")); var id = vm.NoteGroups[0].GroupId;
+        a.DeleteCommand.Execute(null);
+        Assert.DoesNotContain(a, vm.Notes); Assert.Null(b.Document.GroupId); Assert.Empty(vm.NoteGroups);
+        Assert.True(vm.UndoPageStep());
+        Assert.Contains(a, vm.Notes); Assert.Equal(id, a.Document.GroupId); Assert.Equal(id, b.Document.GroupId); Assert.Equal("Biology", Assert.Single(vm.NoteGroups).Name);
+        Assert.True(vm.RedoPageStep()); Assert.DoesNotContain(a, vm.Notes); Assert.Null(b.Document.GroupId);
+    });
+
+    [Theory] [InlineData(false)] [InlineData(true)]
+    public void Disbanding_a_group_is_undone(bool deletePages) => Run((vm, _) =>
+    {
+        var a = vm.CreateNoteForEditor(); var b = vm.CreateNoteForEditor();
+        Assert.True(vm.TryGroupNotes(a, b)); Assert.True(vm.RenameGroup(vm.NoteGroups[0], "Biology")); var id = vm.NoteGroups[0].GroupId;
+        vm.DisbandGroup(vm.NoteGroups[0], deletePages);
+        Assert.Empty(vm.NoteGroups); Assert.Equal(!deletePages, vm.Notes.Contains(a));
+        Assert.True(vm.UndoPageStep());
+        Assert.Contains(a, vm.Notes); Assert.Contains(b, vm.Notes); Assert.Equal(id, a.Document.GroupId); Assert.Equal("Biology", Assert.Single(vm.NoteGroups).Name);
+    });
+
+    [Fact] public void Cards_reordered_on_the_dashboard_go_back_with_the_sort_they_were_in() => Run((vm, _) =>
+    {
+        vm.SelectedSortOptionKey = "title-asc";
+        var pages = new[] { "A", "B", "C" }.Select(title => { var page = vm.CreateNoteForEditor(); Assert.True(vm.RenamePage(page.Document.Id, title)); return page; }).ToArray();
+        string Shown() => string.Concat(vm.NotesView.Cast<NoteCardViewModel>().Select(n => n.Document.Title));
+        Assert.Equal("ABC", Shown());
+        Assert.True(vm.TryReorderDashboard([pages[2]], pages[0], false)); Assert.Equal("CAB", Shown()); Assert.Equal("manual", vm.SelectedSortOptionKey);
+        Assert.True(vm.UndoPageStep()); Assert.Equal("ABC", Shown()); Assert.Equal("title-asc", vm.SelectedSortOptionKey);
+        Assert.True(vm.RedoPageStep()); Assert.Equal("CAB", Shown());
+        // A sort chosen since is left alone by a step that did not change it.
+        vm.SelectedSortOptionKey = "title-desc"; Assert.True(vm.TryGroupNotes(pages[0], pages[1])); vm.SelectedSortOptionKey = "title-asc";
+        Assert.True(vm.UndoPageStep()); Assert.Equal("title-asc", vm.SelectedSortOptionKey); Assert.Equal("ABC", Shown());
+    });
+
+    [Fact] public void What_is_done_to_chosen_cards_is_one_step() => Run((vm, _) =>
+    {
+        var a = vm.CreateNoteForEditor(); var b = vm.CreateNoteForEditor(); var c = vm.CreateNoteForEditor();
+        typeof(MainViewModel).GetField("_isNotesDashboardReady", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.SetValue(vm, true);
+        var old = new DateTime(2026, 1, 1); foreach (var page in new[] { a, b, c }) page.Document.LastModified = old;
+        void Choose() { vm.DashboardSelection.Begin(); vm.DashboardSelection.SelectAll(); Assert.Equal(3, vm.DashboardSelection.Count); }
+        Choose(); vm.PinSelectedNotesCommand.Execute(null); Assert.All(vm.Notes, n => Assert.True(n.Document.IsPinned));
+        // A page edited since keeps its newer date.
+        var edited = DateTime.Now.AddMinutes(5); b.Document.LastModified = edited;
+        Assert.True(vm.UndoPageStep()); Assert.All(vm.Notes, n => Assert.False(n.Document.IsPinned));
+        Assert.Equal(old, a.Document.LastModified); Assert.Equal(edited, b.Document.LastModified);
+
+        Choose(); vm.GroupSelectedNotesCommand.Execute(null); Assert.Single(vm.NoteGroups); Assert.Equal(3, vm.NoteGroups[0].Notes.Count);
+        Choose(); vm.RemoveSelectedFromGroupsCommand.Execute(null); Assert.Empty(vm.NoteGroups);
+        Assert.True(vm.UndoPageStep()); Assert.Equal(3, Assert.Single(vm.NoteGroups).Notes.Count);
+        Assert.True(vm.UndoPageStep()); Assert.Empty(vm.NoteGroups);
+
+        Choose(); var names = vm.SelectedDashboardRenameTargets();
+        Assert.True(vm.TryRenameDashboardSelection(names.Select((n, i) => new RenameChange(n.Id, n.Name, "Chapter " + i)).ToArray()));
+        Assert.True(vm.UndoPageStep()); Assert.Equal(names.Select(n => n.Name).Order(), vm.Notes.Select(n => n.Document.Title).Order());
+
+        Choose(); vm.DeleteSelectedNotesCommand.Execute(null); Assert.Empty(vm.Notes);
+        Assert.True(vm.UndoPageStep()); Assert.Equal(3, vm.Notes.Count);
+        Assert.False(vm.CanUndoPageStep);
+    });
+
+    [Fact] public void A_favourite_back_from_the_trash_keeps_its_place() => Run((vm, _) =>
+    {
+        var pages = Enumerable.Range(0, 3).Select(_ => vm.CreateNoteForEditor()).ToArray();
+        foreach (var page in pages) Assert.True(vm.SetFavorite(page.Document.Id, true));
+        var order = vm.FavoritePages().Select(p => p.Id).ToArray();
+        Assert.True(vm.TrashPages([order[0]])); vm.SavePagePreferences();
+        Assert.True(vm.UndoPageStep()); Assert.Equal(order, vm.FavoritePages().Select(p => p.Id));
     });
 
     [Fact] public void A_step_whose_pages_are_gone_is_dropped() => Run((vm, _) =>
     {
         var target = vm.CreateNoteForEditor(); var page = vm.CreateNoteForEditor();
-        Assert.True(vm.TreeMove(page.Document.Id, target.Document.Id));
+        Assert.True(vm.MovePage(page.Document.Id, target.Document.Id));
         Assert.True(vm.TrashPageBranch(target.Document.Id));
         Assert.False(vm.UndoPageStep());
         Assert.False(vm.CanUndoPageStep);

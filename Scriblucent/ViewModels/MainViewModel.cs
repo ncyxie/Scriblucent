@@ -4685,21 +4685,22 @@ public partial class MainViewModel : ViewModelBase
     private void RequestDeleteNote(NoteCardViewModel noteCard)
     {
         if (noteCard is not null && PageHierarchy().Children(noteCard.Document.Id).Count > 0)
-        { if (ConfirmPageTrash(PageHierarchy().Branch(noteCard.Document.Id).Count)) TrashPageBranch(noteCard.Document.Id); return; }
+        { if (ConfirmPageTrash(PageHierarchy().Branch(noteCard.Document.Id).Count)) TrashPages([noteCard.Document.Id]); return; }
         if (noteCard is null) return;
         if (EditorRemovalGuard?.Invoke(new[] { new EditorDocumentKey(EditorDocumentKind.Note, noteCard.Document.Id) }) == false) return;
+        // The step is the whole of it: the page gone, and what its going changed (a group of one).
+        PageLayout? before = null;
+        void Commit() { before = CapturePages(); CommitDeleteNote(noteCard); }
+        void React() { ApplyNotesDeleteReaction(); if (before is not null) RecordPageTrash(before, new HashSet<Guid> { noteCard.Document.Id }); }
         if (MotionHost is not null)
         {
-            MotionHost.RequestDelete(
-                DashboardMotionScope.Notes,
-                noteCard.Document.Id,
-                () => CommitDeleteNote(noteCard),
-                ApplyNotesDeleteReaction);
+            AwaitPageStep(DashboardMotionScope.Notes);
+            MotionHost.RequestDelete(DashboardMotionScope.Notes, noteCard.Document.Id, Commit, React);
             return;
         }
 
-        CommitDeleteNote(noteCard);
-        ApplyNotesDeleteReaction();
+        Commit();
+        React();
     }
 
     public void RequestDeleteFlashcardSet(FlashcardSetViewModel set)
@@ -4850,7 +4851,7 @@ public partial class MainViewModel : ViewModelBase
     /// group still exists, or just lands ungrouped otherwise (same as any lone note).</summary>
     public void RestoreNote(NoteCardViewModel noteCard)
     {
-        RestorePageBranch(noteCard);
+        RestorePages([noteCard]);
     }
 
     public void RestoreFlashcardSet(FlashcardSetViewModel set)
@@ -5631,10 +5632,10 @@ public partial class MainViewModel : ViewModelBase
             SaveNotes();
         }
 
-        if (TryRequestGroupMergeMove(DashboardMotionScope.Notes, movingIds, CommitGroup))
+        if (TryRequestGroupMergeMove(DashboardMotionScope.Notes, movingIds, () => TakePageStep(CommitGroup)))
             return true;
 
-        CommitGroup();
+        TakePageStep(CommitGroup);
         return true;
     }
 
@@ -5663,10 +5664,10 @@ public partial class MainViewModel : ViewModelBase
             SaveNotes();
         }
 
-        if (TryRequestItemMove(DashboardMotionScope.Notes, noteId, CommitMove))
+        if (TryRequestItemMove(DashboardMotionScope.Notes, noteId, () => TakePageStep(CommitMove)))
             return true;
 
-        CommitMove();
+        TakePageStep(CommitMove);
         return true;
     }
 
@@ -5686,10 +5687,10 @@ public partial class MainViewModel : ViewModelBase
             SaveNotes();
         }
 
-        if (TryRequestItemMove(DashboardMotionScope.Notes, noteId, CommitMove))
+        if (TryRequestItemMove(DashboardMotionScope.Notes, noteId, () => TakePageStep(CommitMove)))
             return;
 
-        CommitMove();
+        TakePageStep(CommitMove);
     }
 
     public bool TryDropToUngrouped(NoteCardViewModel draggedNote)
@@ -5736,23 +5737,33 @@ public partial class MainViewModel : ViewModelBase
     public void DisbandGroup(NoteGroupViewModel group, bool deleteNotes)
     {
         var notesInGroup = Notes.Where(n => n.Document.GroupId == group.GroupId).ToList();
-        if (deleteNotes)
+        if (!deleteNotes)
         {
-            if (!TrashPageBranches(notesInGroup.Select(n => n.Document.Id).ToHashSet())) return;
-        }
-        else
-        {
-            foreach (var note in notesInGroup)
+            TakePageStep(() =>
             {
-                note.Document.GroupId = null;
-                note.NotifyGroupChanged();
-            }
+                foreach (var note in notesInGroup)
+                {
+                    note.Document.GroupId = null;
+                    note.NotifyGroupChanged();
+                }
+                Remove();
+            });
+            return;
         }
 
-        _groupMetadata.Remove(group.GroupId);
-        NormalizeGroups();
-        RebuildGroups();
-        SaveNotes();
+        var ids = notesInGroup.Select(n => n.Document.Id).ToHashSet();
+        var before = CapturePages();
+        if (!TrashPageBranches(ids)) return;
+        Remove();
+        RecordPageTrash(before, ids);
+
+        void Remove()
+        {
+            _groupMetadata.Remove(group.GroupId);
+            NormalizeGroups();
+            RebuildGroups();
+            SaveNotes();
+        }
     }
 
     private bool _isSidebarExpanded = false;
@@ -6711,7 +6722,7 @@ public partial class MainViewModel : ViewModelBase
         var tree = PageHierarchy();
         var expandedIds = GetMassSelectedNotes().SelectMany(n => tree.Branch(n.Document.Id)).Select(n => n.Id).ToHashSet();
         if (expandedIds.Count > GetMassSelectedNotes().Count)
-        { if (ConfirmPageTrash(expandedIds.Count)) TrashPageBranches(expandedIds); return; }
+        { if (ConfirmPageTrash(expandedIds.Count)) TrashPages(expandedIds); return; }
         if (EditorRemovalGuard?.Invoke(GetMassSelectedNotes().Select(item => new EditorDocumentKey(EditorDocumentKind.Note, item.Document.Id)).ToArray()) == false) return;
         var traceDelete = _massSelectedNoteIds.Count >= 1_000 && ScrollPerfDiag.Enabled;
         var stageStartedAt = traceDelete ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;
@@ -6738,13 +6749,13 @@ public partial class MainViewModel : ViewModelBase
         }
         TraceStage("clearSelection");
 
+        PageLayout? before = null;
+        void Commit() { before = CapturePages(); CommitRemoveNotesBatch(notes); }
+        void React() { ApplyNotesDeleteReaction(); if (before is not null) RecordPageTrash(before, notes.Select(note => note.Document.Id).ToHashSet()); }
         if (MotionHost is not null && notes.Count <= MassDeleteAnimatedMax)
         {
-            MotionHost.RequestDeleteBatch(
-                DashboardMotionScope.Notes,
-                notes.Select(note => note.Document.Id).ToList(),
-                () => CommitRemoveNotesBatch(notes),
-                ApplyNotesDeleteReaction);
+            AwaitPageStep(DashboardMotionScope.Notes);
+            MotionHost.RequestDeleteBatch(DashboardMotionScope.Notes, notes.Select(note => note.Document.Id).ToList(), Commit, React);
             return;
         }
 
@@ -6753,9 +6764,9 @@ public partial class MainViewModel : ViewModelBase
         var animateLayout = notes.Count <= 256;
         if (animateLayout)
             MotionHost?.PrepareMutation(DashboardMotionScope.Notes);
-        CommitRemoveNotesBatch(notes);
+        Commit();
         TraceStage("commit");
-        ApplyNotesDeleteReaction();
+        React();
         TraceStage("reaction");
         if (animateLayout)
             MotionHost?.CompleteMutation(DashboardMotionScope.Notes);
@@ -6793,7 +6804,8 @@ public partial class MainViewModel : ViewModelBase
         NotifyTrashChanged(refreshItems: notes.Count < 10_000);
     }
 
-    private void RemoveSelectedFromGroups()
+    private void RemoveSelectedFromGroups() => TakeSelectionStep(RemoveSelectedFromGroupsCore);
+    private void RemoveSelectedFromGroupsCore()
     {
         if (!CanUngroupSelectedNotes())
             return;
@@ -6856,11 +6868,19 @@ public partial class MainViewModel : ViewModelBase
         if (MotionHost is not null)
         {
             // GroupSlide Loaded enter is the single pop; do not ScheduleGroupCardEnter again.
-            MotionHost.RequestItemMoveBatch(scope, movingIds, CommitGroup);
+            AwaitPageStep(scope);
+            MotionHost.RequestItemMoveBatch(scope, movingIds, () => TakeSelectionStep(CommitGroup));
             return;
         }
 
-        CommitGroup();
+        TakeSelectionStep(CommitGroup);
+    }
+
+    /// <summary>A change to the chosen items: pages', as one step that can be undone.</summary>
+    private void TakeSelectionStep(Action change)
+    {
+        if (ResolveMassSelectMotionScope() == DashboardMotionScope.Notes) TakePageStep(change);
+        else change();
     }
 
     private DashboardMotionScope ResolveMassSelectMotionScope()
@@ -6872,7 +6892,8 @@ public partial class MainViewModel : ViewModelBase
             _ => DashboardMotionScope.Notes
         };
 
-    private void PinSelectedNotes()
+    private void PinSelectedNotes() => TakeSelectionStep(PinSelectedNotesCore);
+    private void PinSelectedNotesCore()
     {
         var changed = false;
         foreach (var item in GetSelectedGroupableDocuments().Where(item => !item.IsPinned))
@@ -6892,7 +6913,8 @@ public partial class MainViewModel : ViewModelBase
         SaveActiveMassSelectDashboard();
     }
 
-    private void UnpinSelectedNotes()
+    private void UnpinSelectedNotes() => TakeSelectionStep(UnpinSelectedNotesCore);
+    private void UnpinSelectedNotesCore()
     {
         var changed = false;
         foreach (var item in GetSelectedGroupableDocuments().Where(item => item.IsPinned))
@@ -9190,6 +9212,7 @@ public partial class MainViewModel : ViewModelBase
         if (MotionHost is null)
             return false;
 
+        AwaitPageStep(scope);
         MotionHost.RequestItemMove(scope, itemId, commitMove);
         return true;
     }
@@ -9203,6 +9226,7 @@ public partial class MainViewModel : ViewModelBase
             return false;
 
         // GroupSlide Loaded enter is the single pop; do not ScheduleGroupCardEnter again.
+        AwaitPageStep(scope);
         MotionHost.RequestItemMoveBatch(scope, movingIds, commitGroup);
         return true;
     }
@@ -10022,7 +10046,7 @@ public partial class MainViewModel : ViewModelBase
             _deleteNoteAction ??= RequestDeleteNote,
             _removeNoteFromGroupAction ??= RemoveFromGroup,
             _duplicateNoteAction ??= DuplicateNote,
-            _toggleNotePinAction ??= TogglePin
+            _toggleNotePinAction ??= ToggleFavorite
             ) { ResolveParentPath = () => PagePath(doc.Id), ResolveSubpageCount = () => PageHierarchy().Children(doc.Id).Count };
     }
 

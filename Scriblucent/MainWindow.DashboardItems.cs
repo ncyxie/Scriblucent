@@ -45,8 +45,8 @@ public partial class MainWindow
         var (key, title) = target;
         var dialog = new BulkRenameDialog([new RenameTarget(key.Id, EditorWorkspace.CurrentTitle(key, title))]) { Owner = this };
         if (dialog.ShowDialog() != true || dialog.Changes.FirstOrDefault(change => change.Id == key.Id) is not { } change) return;
-        // A page's new name is a step the pages tree can undo.
-        if (!(key.Kind == EditorDocumentKind.Note ? vm.TreeRename(key.Id, change.After) : vm.TryRenameDashboardItem(item, change)))
+        // A page's new name can be undone.
+        if (!(key.Kind == EditorDocumentKind.Note ? vm.RenamePage(key.Id, change.After) : vm.TryRenameDashboardItem(item, change)))
         {
             ModernDialog.ShowError(this, LocalizationService.GetString("Error"), LocalizationService.GetString("RenameSaveFailed")); return;
         }
@@ -115,15 +115,29 @@ public partial class MainWindow
     private bool IsDashboardCovered => new UIElement[] { SettingsPanelControl, AboutPanelControl, NoteSchedulePanelControl, TrashPanelControl }
         .Any(panel => panel.Visibility == Visibility.Visible);
 
+    private static bool InTextField(KeyEventArgs e)
+    {
+        for (var p = e.OriginalSource as DependencyObject; p is not null; p = EditorSelectionInput.Parent(p))
+            if (p is System.Windows.Controls.Primitives.TextBoxBase or PasswordBox or ComboBox) return true;
+        return false;
+    }
+
     /// <summary>The tree's keys, on the card with the keyboard (its own buttons and fields keep theirs).</summary>
     private void DashboardItemKeyDown(MainViewModel vm, KeyEventArgs e)
     {
         var modifiers = Keyboard.Modifiers;
         if (e.Key == Key.A && modifiers == ModifierKeys.Control)
         {
-            for (var p = e.OriginalSource as DependencyObject; p is not null; p = EditorSelectionInput.Parent(p))
-                if (p is System.Windows.Controls.Primitives.TextBoxBase or PasswordBox or ComboBox) return;
+            if (InTextField(e)) return;
             vm.DashboardSelection.SelectAll(); e.Handled = true; return;
+        }
+        // One history with the pages tree. Its steps are pages': elsewhere they would change out of sight.
+        if (e.Key is Key.Z or Key.Y && modifiers is ModifierKeys.Control or (ModifierKeys.Control | ModifierKeys.Shift) && vm.ActiveDashboard == "Notes")
+        {
+            if (InTextField(e)) return;
+            try { if (e.Key == Key.Y || modifiers.HasFlag(ModifierKeys.Shift)) vm.RedoPageStep(); else vm.UndoPageStep(); }
+            catch (System.IO.IOException error) { PageActionMenu.ShowError(this, error); }
+            e.Handled = true; return;
         }
         if (e.OriginalSource is not CollectionSelectionFrame card || Identify(card.DataContext) is null) return;
         switch (e.Key)

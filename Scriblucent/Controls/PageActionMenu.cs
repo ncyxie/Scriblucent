@@ -63,7 +63,7 @@ internal static class PageActionMenu
             switch (action)
             {
                 case PageAction.Favorite:
-                    vm.TreeSetFavorite(id, !page.Document.IsPinned);
+                    vm.SetFavorite(id, !page.Document.IsPinned);
                     break;
                 case PageAction.MoveTo:
                     Views.PageMoveDialog.Show(vm, [id], owner);

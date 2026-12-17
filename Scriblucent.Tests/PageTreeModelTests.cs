@@ -28,12 +28,12 @@ public class PageTreeModelTests
         public bool FavoritesFolded { get; set; }
         public int Saves;
         public void SavePagePreferences() => Saves++;
-        public bool TreeMove(Guid id, Guid? parent, Guid? group = null, Guid? anchor = null, bool after = false, IReadOnlySet<Guid>? selection = null)
+        public bool MovePage(Guid id, Guid? parent, Guid? group = null, Guid? anchor = null, bool after = false, IReadOnlySet<Guid>? selection = null)
         {
             Calls.Add($"move {Title(id)} to {(parent is Guid p ? Title(p) : "top")} group {group?.ToString()[..4] ?? "none"} anchor {(anchor is Guid a ? Title(a) : "none")} {(after ? "after" : "before")} selection {selection?.Count ?? 0}");
             return true;
         }
-        public bool TreeSetFavorite(Guid id, bool favorite, Guid? anchor = null, bool after = false)
+        public bool SetFavorite(Guid id, bool favorite, Guid? anchor = null, bool after = false)
         {
             Calls.Add($"{(favorite ? "favorite" : "unfavorite")} {Title(id)} anchor {(anchor is Guid a ? Title(a) : "none")} {(after ? "after" : "before")}");
             return true;

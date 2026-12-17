@@ -109,8 +109,6 @@ public partial class MainViewModel
     /// <summary>The pages panel's width, within what it may be dragged to.</summary>
     internal double PagesPanelWidth { get => Math.Clamp(_settings.PagesPanelWidth is > 0 and var w ? w : 272, 220, 420); set => _settings.PagesPanelWidth = Math.Clamp(value, 220, 420); }
     internal List<Guid> FavoritePageOrder => _settings.FavoritePageOrder ??= new();
-    /// <summary>The old tree's placement of a favourite (it passed what it showed): now <see cref="SetFavorite"/>.</summary>
-    internal void PlaceFavorite(Guid id, IReadOnlyList<Guid> shown, Guid? anchor, bool after) => SetFavorite(id, true, anchor, after);
     internal NoteHierarchy PageHierarchy(bool trash = false) => trash ? new(Notes.Select(n => n.Document).Concat(TrashedNotes.Select(n => n.Document)))
         : _pageIndex is { } cached && cached.Notes.Count == Notes.Count ? cached : _pageIndex = new(Notes.Select(n => n.Document));
     internal IEnumerable<NoteDocument> OrderedPages() => SortNotes(Notes).Select(n => n.Document);
@@ -130,9 +128,10 @@ public partial class MainViewModel
         var ids = PageHierarchy().Branch(id).Select(n => n.Id).ToHashSet();
         return TrashPageBranches(ids);
     }
-    private bool RestorePageBranch(NoteCardViewModel card)
+    /// <summary>Back from the trash, each with its subpages and the pages it was under.</summary>
+    private bool RestorePages(IReadOnlyCollection<NoteCardViewModel> chosen)
     {
-        var index = PageHierarchy(true); var restore = index.Branch(card.Document.Id).Concat(index.Ancestors(card.Document.Id)).Select(n => n.Id).ToHashSet();
+        var index = PageHierarchy(true); var restore = chosen.SelectMany(card => index.Branch(card.Document.Id).Concat(index.Ancestors(card.Document.Id))).Select(n => n.Id).ToHashSet();
         var cards = TrashedNotes.Where(n => restore.Contains(n.Document.Id)).ToList();
         var timestamps = cards.ToDictionary(n => n.Document.Id,n => n.Document.DeletedAt);
         var groups = cards.ToDictionary(n => n.Document.Id,n => n.Document.GroupId);

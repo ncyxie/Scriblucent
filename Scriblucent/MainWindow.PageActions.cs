@@ -36,7 +36,7 @@ public partial class MainWindow : IPageActionHost
                 var card = Ancestor<NoteCardControl>(target) ?? target;
                 PageIconCard.Show(card, 12, 40, kind =>
                 {
-                    try { vm.TreeSetIcon(page.Document.Id, kind?.ToString()); }
+                    try { vm.SetPageIcon(page.Document.Id, kind?.ToString()); }
                     catch (System.IO.IOException error) { PageActionMenu.ShowError(this, error); }
                 }, below: false);
                 return true;

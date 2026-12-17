@@ -116,7 +116,7 @@ public partial class PageMoveDialog : Window
     {
         if (_closing) return;
         var selection = _pages.Count > 1 ? _pages.ToHashSet() : null;
-        if (!_vm.TreeMove(_pages[0], place.Parent, place.Group, selection: selection))
+        if (!_vm.MovePage(_pages[0], place.Parent, place.Group, selection: selection))
         {
             ModernDialog.ShowError(this, LocalizationService.GetString("Error"), LocalizationService.GetString("PageMoveFailed"));
             return;

@@ -75,7 +75,7 @@ public partial class PageTreeView : IPageActionHost
     {
         if (_vm is null || pages.Count == 0) return false;
         if (!MainViewModel.ConfirmPageTrash(Window.GetWindow(this), _vm.PageBranchCount(pages), pages.Count)) return false;
-        var done = _vm.TreeTrash(pages);
+        var done = _vm.TrashPages(pages);
         Refresh();
         return done;
     }
@@ -139,7 +139,7 @@ public partial class PageTreeView : IPageActionHost
         _renameField = null;
         if (commit && _vm is not null)
         {
-            try { _vm.TreeRename(row.Id, box.Text); }
+            try { _vm.RenamePage(row.Id, box.Text); }
             catch (System.IO.IOException error) { ShowError(error); }
             Refresh();
         }
@@ -155,7 +155,7 @@ public partial class PageTreeView : IPageActionHost
         var indent = row.Kind == PageRowKind.Page ? Math.Min(row.Depth, 12) * 16 : 0;
         PageIconCard.Show(face, indent + 8, 2, kind =>
         {
-            try { vm.TreeSetIcon(row.Id, kind?.ToString()); Refresh(); }
+            try { vm.SetPageIcon(row.Id, kind?.ToString()); Refresh(); }
             catch (System.IO.IOException error) { ShowError(error); }
         });
     }

@@ -16,9 +16,9 @@ public sealed class PageTreeChangedEventArgs(long version, IReadOnlyCollection<G
 }
 
 /// <summary>
-/// The pages tree's actions, each in one place for the tree, its menu and the dashboard alike.
-/// Those taken in the tree (<c>Tree…</c>) can be undone there (Ctrl+Z) and redone (Ctrl+Shift+Z),
-/// as in Notion: the last fifty, for this session.
+/// What can be done to pages, each in one place for the pages tree, its menu and the dashboard
+/// alike. Whichever of them it was done in, either can undo it (Ctrl+Z) and redo it
+/// (Ctrl+Shift+Z): the last fifty steps, for this session.
 /// </summary>
 public partial class MainViewModel
 {
@@ -33,19 +33,25 @@ public partial class MainViewModel
     private void RecordPageStep(Func<bool> undo, Func<bool> redo)
     {
         if (_replayingPageStep) return;
+        _pageStepAwaited = null;
         _pageUndo.Add(new PageStep(undo, redo));
         if (_pageUndo.Count > PageStepLimit) _pageUndo.RemoveAt(0);
         _pageRedo.Clear();
     }
 
-    /// <summary>Takes back the last action taken in the tree. False when there is none, or when it
-    /// can no longer be taken back (its pages are gone): then it is dropped.</summary>
+    /// <summary>When a page change was asked for that the dashboard makes only once its cards have
+    /// moved out of the way. Until it is made, undo waits: it would take back the one before.</summary>
+    private long? _pageStepAwaited;
+    private void AwaitPageStep(DashboardMotionScope scope) { if (scope == DashboardMotionScope.Notes) _pageStepAwaited = Environment.TickCount64; }
+
+    /// <summary>Takes back the last change to pages. False when there is none, or when it can no
+    /// longer be taken back (its pages are gone): then it is dropped.</summary>
     internal bool UndoPageStep() => Replay(_pageUndo, _pageRedo, step => step.Undo());
     internal bool RedoPageStep() => Replay(_pageRedo, _pageUndo, step => step.Redo());
 
     private bool Replay(List<PageStep> from, List<PageStep> to, Func<PageStep, bool> run)
     {
-        if (from.Count == 0) return false;
+        if (from.Count == 0 || _pageStepAwaited is long since && Environment.TickCount64 - since < 3000) return false;
         var step = from[^1]; from.RemoveAt(from.Count - 1);
         bool done;
         _replayingPageStep = true;
@@ -61,57 +67,103 @@ public partial class MainViewModel
     /// <paramref name="parent"/>, or to a group's top level. With an anchor, beside it: the pages
     /// are then in manual order, the dashboard's too.</summary>
     internal bool MovePage(Guid id, Guid? parent, Guid? group = null, Guid? anchor = null, bool after = false, IReadOnlySet<Guid>? selection = null)
-        => MovePageCore(id, parent, group, anchor, after, selection) is not null;
-
-    /// <summary>The same, taken in the tree: it can be undone there.</summary>
-    internal bool TreeMove(Guid id, Guid? parent, Guid? group = null, Guid? anchor = null, bool after = false, IReadOnlySet<Guid>? selection = null)
-    {
-        var chosen = selection?.ToHashSet();
-        if (MovePageCore(id, parent, group, anchor, after, chosen) is not { } before) return false;
-        RecordPageStep(() => RestorePagePlaces(before), () => MovePageCore(id, parent, group, anchor, after, chosen) is not null);
-        return true;
-    }
-
-    /// <summary>Where moved pages stood, and the order and sort they were in.</summary>
-    private sealed record PagePlaces(IReadOnlyList<(Guid Id, Guid? Parent, Guid? Group)> Pages, Guid[] Order, string Sort);
-
-    private PagePlaces? MovePageCore(Guid id, Guid? parent, Guid? group, Guid? anchor, bool after, IReadOnlySet<Guid>? selection)
     {
         var index = PageHierarchy();
         var selected = selection is { Count: > 0 } && selection.Contains(id) ? selection : new HashSet<Guid> { id };
         var roots = selected.Where(n => index.Notes.ContainsKey(n) && !index.Ancestors(n).Any(p => selected.Contains(p.Id))).ToHashSet();
-        if (roots.Count == 0 || roots.Any(n => !index.CanMove(n, parent))) return null;
+        if (roots.Count == 0 || roots.Any(n => !index.CanMove(n, parent))) return false;
         var branch = roots.SelectMany(index.Branch).DistinctBy(n => n.Id).ToList();
-        var before = new PagePlaces(branch.Select(n => (n.Id, n.ParentNoteId, n.GroupId)).ToList(), _noteManualOrder.Ids.ToArray(), _selectedSortOptionKey);
+        var before = CapturePages();
         if (parent is Guid p) group = index.Notes[p].GroupId;
         foreach (var root in roots) index.Notes[root].ParentNoteId = parent;
         foreach (var page in branch) page.GroupId = group;
         if (anchor is Guid target) { EnsureManualOrder(DashboardMotionScope.Notes); _noteManualOrder.Move(roots, target, after); _selectedSortOptionKey = SortManual; }
+        var change = Difference(before, CapturePages());
         if (!TrySaveNotes())
         {
-            PutPagePlaces(before);
-            return null;
+            ApplyPages(change.Before, change.After);
+            return false;
         }
         AfterPagePlacesChanged(branch.Select(n => n.Id));
-        return before;
+        RecordPageChange(change);
+        return true;
     }
 
-    private void PutPagePlaces(PagePlaces places)
+    // ---- What a change to pages changed ---------------------------------------------------------
+
+    /// <summary>Where a page stands, and what a change of place or favourite touches with it.</summary>
+    private readonly record struct PagePlace(Guid Id, Guid? Parent, Guid? Group, bool Pinned, DateTime Modified)
     {
-        var index = PageHierarchy();
-        foreach (var (id, parent, group) in places.Pages)
-            if (index.Notes.TryGetValue(id, out var page)) { page.ParentNoteId = parent; page.GroupId = group; }
-        _noteManualOrder.Set(places.Order); _selectedSortOptionKey = places.Sort;
+        internal static PagePlace Of(NoteDocument page) => new(page.Id, page.ParentNoteId, page.GroupId, page.IsPinned, page.LastModified);
+        /// <summary>A date alone is no change: saving a page's text moves it.</summary>
+        internal bool Same(PagePlace other) => this with { Modified = other.Modified } == other;
     }
 
-    private bool RestorePagePlaces(PagePlaces places)
+    /// <summary>Every page's place, and the order, sort, groups and favourites around them. The
+    /// order and sort are null where a change left them alone.</summary>
+    private sealed record PageLayout(IReadOnlyList<PagePlace> Pages, IReadOnlyList<Guid>? Order, string? Sort, IReadOnlyDictionary<Guid, NoteGroupData?> Groups, IReadOnlyList<Guid>? Favorites);
+    private sealed record PageChange(PageLayout Before, PageLayout After);
+
+    private PageLayout CapturePages() => new(Notes.Select(n => PagePlace.Of(n.Document)).ToArray(), _noteManualOrder.Ids, _selectedSortOptionKey,
+        _groupMetadata.ToDictionary(g => g.Key, g => (NoteGroupData?)g.Value), FavoritePageOrder.ToArray());
+
+    /// <summary>Only what differs, on each side: a group of two that lost a page is gone, its other
+    /// page too. Pages no longer in the library (trashed) are kept on the side they were on.</summary>
+    private static PageChange Difference(PageLayout before, PageLayout after)
+    {
+        var now = after.Pages.ToDictionary(p => p.Id);
+        var was = before.Pages.Where(p => !now.TryGetValue(p.Id, out var at) || !at.Same(p)).ToArray();
+        var became = was.Where(p => now.ContainsKey(p.Id)).Select(p => now[p.Id]).ToArray();
+        var order = !before.Order!.SequenceEqual(after.Order!); var sort = before.Sort != after.Sort; var favorites = !before.Favorites!.SequenceEqual(after.Favorites!);
+        var groups = before.Groups.Keys.Union(after.Groups.Keys).Where(id => before.Groups.ContainsKey(id) != after.Groups.ContainsKey(id)).ToArray();
+        PageLayout Side(PageLayout side, PagePlace[] pages) => new(pages, order ? side.Order : null, sort ? side.Sort : null,
+            groups.ToDictionary(id => id, id => side.Groups.GetValueOrDefault(id)), favorites ? side.Favorites : null);
+        return new(Side(before, was), Side(after, became));
+    }
+
+    /// <summary>A change to pages, as one step that can be undone.</summary>
+    private void TakePageStep(Action change)
+    {
+        if (_replayingPageStep) { change(); return; }
+        var before = CapturePages();
+        change();
+        _pageStepAwaited = null;
+        RecordPageChange(Difference(before, CapturePages()));
+    }
+
+    private void RecordPageChange(PageChange change)
+    {
+        if (change.Before is { Pages.Count: 0, Order: null, Sort: null, Favorites: null }) return;
+        RecordPageStep(() => PutPages(change.Before, change.After), () => PutPages(change.After, change.Before));
+    }
+
+    private void ApplyPages(PageLayout to, PageLayout from)
+    {
+        var index = PageHierarchy(); var left = from.Pages.ToDictionary(p => p.Id, p => p.Modified);
+        foreach (var place in to.Pages)
+        {
+            if (!index.Notes.TryGetValue(place.Id, out var page)) continue;
+            page.ParentNoteId = place.Parent; page.GroupId = place.Group; page.IsPinned = place.Pinned;
+            // Its date goes back with it, unless the page was edited since.
+            if (left.TryGetValue(place.Id, out var modified) && page.LastModified == modified) page.LastModified = place.Modified;
+        }
+        if (to.Order is not null) _noteManualOrder.Set(to.Order);
+        if (to.Sort is not null) _selectedSortOptionKey = to.Sort;
+        foreach (var (id, data) in to.Groups) if (data is null) _groupMetadata.Remove(id); else _groupMetadata[id] = data;
+        if (to.Favorites is not null) _settings.FavoritePageOrder = to.Favorites.ToList();
+    }
+
+    private bool PutPages(PageLayout to, PageLayout from)
     {
         var index = PageHierarchy();
-        if (places.Pages.Any(p => !index.Notes.ContainsKey(p.Id))) return false;
-        var now = new PagePlaces(places.Pages.Select(p => (p.Id, index.Notes[p.Id].ParentNoteId, index.Notes[p.Id].GroupId)).ToList(), _noteManualOrder.Ids.ToArray(), _selectedSortOptionKey);
-        PutPagePlaces(places);
-        if (!TrySaveNotes()) { PutPagePlaces(now); return false; }
-        AfterPagePlacesChanged(places.Pages.Select(p => p.Id));
+        if (to.Pages.Any(p => !index.Notes.ContainsKey(p.Id))) return false;
+        ApplyPages(to, from);
+        if (!TrySaveNotes()) { ApplyPages(from, to); return false; }
+        if (to.Favorites is not null || to.Pages.Any(p => p.Pinned)) SavePagePreferences();
+        var affected = to.Pages.Select(p => p.Id).ToHashSet();
+        foreach (var card in Notes.Where(n => affected.Contains(n.Document.Id))) card.NotifyPinChanged();
+        AfterPagePlacesChanged(affected);
+        RefreshRecentNotes(); NotifyNotesChanged();
         return true;
     }
 
@@ -149,17 +201,38 @@ public partial class MainViewModel
 
     private bool ConfirmPageTrash(int count) => ConfirmPageTrash(Application.Current?.MainWindow, count);
 
-    /// <summary>Pages and their subpages to the trash, taken in the tree: undone, they come back.</summary>
-    internal bool TreeTrash(IReadOnlyCollection<Guid> pages)
+    /// <summary>Pages and their subpages to the trash: undone, they come back where they were.</summary>
+    internal bool TrashPages(IReadOnlyCollection<Guid> pages)
     {
         var index = PageHierarchy();
         var ids = pages.Where(index.Notes.ContainsKey).SelectMany(index.Branch).Select(n => n.Id).ToHashSet();
         if (ids.Count == 0) return false;
-        var roots = ids.Where(id => index.Notes[id].ParentNoteId is not Guid parent || !ids.Contains(parent)).ToList();
+        var before = CapturePages();
         if (!TrashPageBranches(ids)) return false;
-        RecordPageStep(() => roots.All(id => TrashedNotes.FirstOrDefault(n => n.Document.Id == id) is { } card && RestorePageBranch(card)),
-            () => TrashPageBranches(PageHierarchy() is var now ? roots.Where(now.Notes.ContainsKey).SelectMany(now.Branch).Select(n => n.Id).ToHashSet() : []));
+        RecordPageTrash(before, ids);
         return true;
+    }
+
+    /// <summary>These pages went to the trash, and with them perhaps the group of one left behind.</summary>
+    private void RecordPageTrash(PageLayout before, IReadOnlySet<Guid> trashed)
+    {
+        var change = Difference(before, CapturePages());
+        // Favorites forget a page while it is in the trash: its place among them comes back too.
+        if (before.Pages.Any(p => p.Pinned && trashed.Contains(p.Id))) change = change with { Before = change.Before with { Favorites = before.Favorites } };
+        RecordPageStep(() =>
+        {
+            var cards = TrashedNotes.Where(n => trashed.Contains(n.Document.Id)).ToList();
+            var back = cards.Select(n => n.Document.Id).ToHashSet();
+            // A page whose parent stayed behind is one of those chosen: all of them, or nothing.
+            if (change.Before.Pages.Any(p => trashed.Contains(p.Id) && !back.Contains(p.Id) && (p.Parent is not Guid parent || !trashed.Contains(parent)))) return false;
+            // Its group first, or the pages would make a new one without its name and colour.
+            foreach (var (id, data) in change.Before.Groups) if (data is not null) _groupMetadata[id] = data;
+            if (!RestorePages(cards)) { foreach (var (id, data) in change.Before.Groups) if (data is not null) _groupMetadata.Remove(id); return false; }
+            var index = PageHierarchy();
+            var places = change.Before with { Pages = change.Before.Pages.Where(p => index.Notes.ContainsKey(p.Id)).ToArray() };
+            return (places.Favorites is null || places.Favorites.SequenceEqual(FavoritePageOrder)) && places.Pages.All(p => PagePlace.Of(index.Notes[p.Id]).Same(p)) && places.Groups.All(g => ReferenceEquals(_groupMetadata.GetValueOrDefault(g.Key), g.Value))
+                || PutPages(places, change.After);
+        }, () => TrashPageBranches(PageHierarchy() is var now ? trashed.Where(now.Notes.ContainsKey).SelectMany(now.Branch).Select(n => n.Id).ToHashSet() : []));
     }
 
     // ---- Favorites ----------------------------------------------------------------------------
@@ -180,6 +253,7 @@ public partial class MainViewModel
     internal bool SetFavorite(Guid id, bool favorite, Guid? anchor = null, bool after = false)
     {
         if (FindNoteById(id) is not { } card) return false;
+        var was = card.Document.IsPinned; var previous = FavoritePageOrder.ToList();
         if (card.Document.IsPinned != favorite) TogglePin(card);
         if (favorite)
         {
@@ -190,54 +264,49 @@ public partial class MainViewModel
         }
         SavePagePreferences();
         CheckPageTree(force: true);
-        return true;
-    }
-
-    /// <summary>The same, taken in the tree: it can be undone there.</summary>
-    internal bool TreeSetFavorite(Guid id, bool favorite, Guid? anchor = null, bool after = false)
-    {
-        if (FindNoteById(id) is not { } card) return false;
-        var was = card.Document.IsPinned; var order = FavoritePageOrder.ToList();
-        if (!SetFavorite(id, favorite, anchor, after)) return false;
         RecordPageStep(() =>
         {
             if (FindNoteById(id) is not { } now) return false;
             if (now.Document.IsPinned != was) TogglePin(now);
-            _settings.FavoritePageOrder = order; SavePagePreferences(); CheckPageTree(force: true);
+            _settings.FavoritePageOrder = previous; SavePagePreferences(); CheckPageTree(force: true);
             return true;
         }, () => SetFavorite(id, favorite, anchor, after));
         return true;
     }
 
+    /// <summary>A card's star: the page in or out of Favorites.</summary>
+    private void ToggleFavorite(NoteCardViewModel card) => SetFavorite(card.Document.Id, !card.Document.IsPinned);
+
     // ---- Rename and icon ----------------------------------------------------------------------
 
     /// <summary>A page's new title, saved, on its card and on its open tab. Empty or unchanged
     /// titles are ignored (false).</summary>
-    internal bool RenamePage(Guid id, string title)
+    internal bool RenamePage(Guid id, string title) => RenamePages([(id, title)]);
+
+    internal bool RenamePages(IReadOnlyCollection<(Guid Id, string Title)> titles)
     {
-        title = title.Trim();
-        if (FindNoteById(id) is not { } card || title.Length == 0 || title == card.Document.Title) return false;
-        var previous = card.Document.Title; card.Document.Title = title;
+        var asked = titles.Select(t => t.Id).ToHashSet();
+        var cards = Notes.Where(n => asked.Contains(n.Document.Id)).ToDictionary(n => n.Document.Id);
+        var changes = titles.Where(t => cards.ContainsKey(t.Id)).Select(t => new RenameChange(t.Id, cards[t.Id].Document.Title, t.Title.Trim()))
+            .Where(c => c.After.Length > 0 && c.After != c.Before).ToArray();
+        if (changes.Length == 0) return false;
+        foreach (var change in changes) cards[change.Id].Document.Title = change.After;
         if (!TrySaveNotes())
         {
-            card.Document.Title = previous;
+            foreach (var change in changes) cards[change.Id].Document.Title = change.Before;
             throw new IOException(LocalizationService.GetString("PageSaveFailed"));
         }
-        card.NotifyTitleChanged();
-        if (Application.Current?.MainWindow is MainWindow host)
-            host.EditorWorkspace.ApplyRenamedTitles(EditorDocumentKind.Note, [new RenameChange(id, previous, title)]);
-        NotifyPageTreeChanged();
+        foreach (var change in changes) cards[change.Id].NotifyTitleChanged();
+        if (Application.Current?.MainWindow is MainWindow host) host.EditorWorkspace.ApplyRenamedTitles(EditorDocumentKind.Note, changes);
+        // In order of title, a card goes to its new place.
+        if (_selectedSortOptionKey.StartsWith("title", StringComparison.Ordinal)) RefreshManualOrder(DashboardMotionScope.Notes);
+        RefreshRecentNotes(); NotifyPageTreeChanged();
+        RecordPageRename(changes);
         return true;
     }
 
-    internal bool TreeRename(Guid id, string title)
-    {
-        var previous = FindNoteById(id)?.Document.Title;
-        if (previous is null || !RenamePage(id, title)) return false;
-        var now = title.Trim();
-        RecordPageStep(() => RenamePage(id, previous), () => RenamePage(id, now));
-        return true;
-    }
+    private void RecordPageRename(IReadOnlyCollection<RenameChange> changes)
+        => RecordPageStep(() => RenamePages(changes.Select(c => (c.Id, c.Before)).ToArray()), () => RenamePages(changes.Select(c => (c.Id, c.After)).ToArray()));
 
     /// <summary>A page's own icon (an <see cref="Icons.AppIconKind"/> name), or null for the default.</summary>
     internal bool SetPageIcon(Guid id, string? icon)
@@ -251,20 +320,12 @@ public partial class MainViewModel
         }
         PageIconChanged?.Invoke(this, id);
         NotifyPageTreeChanged();
+        RecordPageStep(() => SetPageIcon(id, previous), () => SetPageIcon(id, icon));
         return true;
     }
 
     /// <summary>A page's icon changed: its tab and breadcrumb show it.</summary>
     internal event EventHandler<Guid>? PageIconChanged;
-
-    internal bool TreeSetIcon(Guid id, string? icon)
-    {
-        if (FindNoteById(id) is not { } card) return false;
-        var previous = card.Document.Icon;
-        if (!SetPageIcon(id, icon)) return false;
-        RecordPageStep(() => SetPageIcon(id, previous), () => SetPageIcon(id, icon));
-        return true;
-    }
 
     // ---- Duplicate and export -----------------------------------------------------------------
 

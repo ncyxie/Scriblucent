@@ -66,7 +66,8 @@ internal static partial class Program
         _app.MainWindow = main;
         var vm = (MainViewModel)main.DataContext; vm.PersistenceDirectoryOverride = store;
         var failures = new List<string>();
-        void Check(bool ok, string what) { Console.WriteLine((ok ? "  ok   " : "  FAIL ") + what); if (!ok) failures.Add(what); }
+        long turned = Environment.TickCount64, progressed = turned;
+        void Check(bool ok, string what) { System.Threading.Volatile.Write(ref progressed, Environment.TickCount64); Console.WriteLine((ok ? "  ok   " : "  FAIL ") + what); if (!ok) failures.Add(what); }
         string L(string key) => LocalizationService.GetString(key);
 
         main.Show();
@@ -264,12 +265,30 @@ internal static partial class Program
             Console.WriteLine($"60 rounds in {clock.Elapsed.TotalSeconds:0} s, {failures.Count} failed."); watchdog.Stop(); window.Close(); main.Close();
             if (failures.Count > 0) throw new Exception($"{failures.Count} rounds failed."); return;
         }
-        // Whatever else holds the thread, the probe ends and says so.
+        // A freeze explains itself: no turn of the window's thread for 25 s, or no check for 90 s,
+        // and every thread's stack is recorded (dotnet-trace, if installed), then the probe ends.
+        var beat = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(250) };
+        beat.Tick += (_, _) => System.Threading.Volatile.Write(ref turned, Environment.TickCount64); beat.Start();
+        var self = System.Diagnostics.Process.GetCurrentProcess();
         var deadline = new System.Threading.Thread(() =>
         {
-            System.Threading.Thread.Sleep(TimeSpan.FromMinutes(8));
-            Console.WriteLine("  FAIL the probe was still running after 8 minutes; ended."); Console.Out.Flush();
-            System.Diagnostics.Process.GetCurrentProcess().Kill();
+            var started = Environment.TickCount64; string? why = null;
+            while (why is null)
+            {
+                System.Threading.Thread.Sleep(1000); var now = Environment.TickCount64;
+                why = now - System.Threading.Volatile.Read(ref turned) > 25_000 ? "the window's thread stood still for 25 s" : now - System.Threading.Volatile.Read(ref progressed) > 90_000 ? "nothing was checked for 90 s"
+                    : now - started > 480_000 ? "the probe was still running after 8 minutes" : null;
+            }
+            self.Refresh(); var spent = self.TotalProcessorTime; System.Threading.Thread.Sleep(2000); self.Refresh();
+            Console.WriteLine($"  FAIL {why}; ended (busy {(self.TotalProcessorTime - spent).TotalSeconds / 2:0.0} of a core)."); Console.Out.Flush();
+            try
+            {
+                var tool = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".dotnet", "tools", "dotnet-trace.exe");
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(tool, $"collect -p {self.Id} --profile dotnet-sampled-thread-time --duration 00:00:03 --format Speedscope -o \"{Path.Combine(_output, "freeze.nettrace")}\"")
+                    { CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardInput = true })?.WaitForExit(60_000);
+            }
+            catch (Exception error) { Console.WriteLine("  (no stacks: " + error.Message + ")"); Console.Out.Flush(); }
+            self.Kill();
         }) { IsBackground = true };
         deadline.Start();
         if (kindsOnly) goto kinds;
@@ -368,6 +387,38 @@ internal static partial class Program
             Card(genetics.Id).Focus(); Pump(200);
             input.Modifiers = ModifierKeys.Control; input.Key(Card(genetics.Id), Key.Z, 1200); input.Modifiers = ModifierKeys.None;
             Check(favored && !vm.FindNoteById(reading.Id)!.Document.IsPinned, "Ctrl+Z on the dashboard takes back a favourite made in the tree");
+            NoteDocument? Of(NoteDocument page) => vm.FindNoteById(page.Id)?.Document;
+            void Undo(bool redo = false)
+            {
+                input.Modifiers = redo ? ModifierKeys.Control | ModifierKeys.Shift : ModifierKeys.Control;
+                input.Key((FrameworkElement)(Keyboard.FocusedElement ?? main), Key.Z, 1200); input.Modifiers = ModifierKeys.None;
+            }
+            input.Key(Card(genetics.Id), Key.Escape, 100); Card(genetics.Id).Focus(); Pump(200);
+            Undo(redo: true); Check(Of(reading)!.IsPinned, "and Ctrl+Shift+Z makes it again"); Undo();
+            input.RightClick(Card(genetics.Id), Middle(Card(genetics.Id)), 500);
+            if (OpenMenu()?.Items.OfType<MenuItem>().FirstOrDefault(i => i.Header as string == L("RemoveFromGroup")) is { } leave)
+            { input.Move(leave, new Point(30, 10)); Pump(120); input.Click(leave, new Point(30, 10), 1500); }
+            var left = Of(genetics)!.GroupId is null; main.Activate(); Card(genetics.Id).Focus(); Pump(200); Undo();
+            Check(left && Of(genetics)!.GroupId == biology, $"a page taken out of its group goes back to it (out {left})");
+            var naming = AnswerNextDialog(primary: true, name: "Genetics, renamed"); Card(genetics.Id).Focus(); input.Key(Card(genetics.Id), Key.F2, 2000);
+            var called = Of(genetics)!.Title; Undo(); var firstUndo = Of(genetics)!.Title;
+            Check(naming() && called == "Genetics, renamed" && firstUndo == "Genetics" && Card(genetics.Id).SelectionLabel == "Genetics" && HasTab(genetics.Id)
+                && window.Sessions.First(s => s.Key.Id == genetics.Id).Editor.WorkspaceTitle == "Genetics", $"a new name is taken back, on the card and its tab ('{called}' → '{firstUndo}')");
+            // Chosen cards, deleted from the selection bar's key, come back in one step.
+            input.Modifiers = ModifierKeys.Shift; input.Click(Card(errands.Id), Middle(Card(errands.Id)), 500); input.Modifiers = ModifierKeys.None;
+            if (vm.DashboardSelection.Count > 1) vm.DashboardSelection.Clear();
+            foreach (var page in new[] { errands, recipes }) if (!vm.DashboardSelection.Contains(page.Id)) input.Click(Card(page.Id), Middle(Card(page.Id)), 400);
+            var chosen = vm.DashboardSelection.Count; var sure = AnswerNextDialog(primary: true);
+            input.Key(Card(errands.Id), Key.Delete, 2500); var both = Of(errands) is null && Of(recipes) is null;
+            Undo();
+            Check(chosen == 2 && sure() && both && Of(errands) is not null && Of(recipes) is not null && model.Rows.Any(r => r.Title == "Recipes"), $"two chosen cards, deleted, come back in one step (chosen {chosen}, gone {both})");
+            if (vm.DashboardSelection.IsActive) { vm.DashboardSelection.End(); Pump(400); }
+            // Asked for while a card is still leaving, undo does not take back the step before.
+            vm.SetFavorite(plans.Id, true); Pump(600);
+            Card(recipes.Id).Focus(); vm.FindNoteById(recipes.Id)!.DeleteCommand.Execute(null); Pump(60); Undo();
+            Check(Of(plans)!.IsPinned, "undo while a card is leaving never takes back the step before it"); if (Of(recipes) is null) Undo();
+            Check(Of(recipes) is not null, "and takes back the card's leaving after it"); Undo();
+            Check(!Of(plans)!.IsPinned && Find(recipes.Id) is not null, "then the step before");
 
             Console.WriteLine("One meaning for a drop:");
             var readingCard = vm.FindNoteById(reading.Id)!; var journalCard = vm.FindNoteById(journal.Id)!;

@@ -118,6 +118,13 @@ public partial class MainViewModel
     internal bool TryReorderDashboard(IReadOnlyList<object> moving, object target, bool after)
     {
         if (!CanReorderDashboard(moving, target)) return false;
+        if (DashboardOrderItem.From(target).Scope != DashboardMotionScope.Notes) return ReorderDashboard(moving, target, after);
+        bool done = false;
+        TakePageStep(() => done = ReorderDashboard(moving, target, after));
+        return done;
+    }
+    private bool ReorderDashboard(IReadOnlyList<object> moving, object target, bool after)
+    {
         var destination = DashboardOrderItem.From(target);
         var entries = SortedDashboardOrderItems(destination.Scope).Select(DashboardOrderItem.From).ToArray();
         var live = entries.Select(item => item.Item).ToHashSet();

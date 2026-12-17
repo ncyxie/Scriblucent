@@ -11,7 +11,12 @@ public partial class MainViewModel
     internal IReadOnlyList<EditorDocumentKey> SelectedDashboardExportKeys() => _dashboardSelectionScope?.ExportKeys() ?? [];
 
     internal IReadOnlyList<RenameTarget> SelectedDashboardRenameTargets() => _dashboardSelectionScope?.RenameTargets() ?? [];
-    internal bool TryRenameDashboardSelection(IReadOnlyList<RenameChange> changes) => _dashboardSelectionScope?.Rename(changes) ?? false;
+    internal bool TryRenameDashboardSelection(IReadOnlyList<RenameChange> changes)
+    {
+        if (_dashboardSelectionScope?.Rename(changes) != true) return false;
+        if (ResolveMassSelectMotionScope() == DashboardMotionScope.Notes) RecordPageRename(changes);
+        return true;
+    }
     /// <summary>One item of the dashboard in front, chosen or not.</summary>
     internal bool TryRenameDashboardItem(object item, RenameChange change) => ((DashboardSelectionScope)DashboardSelection).Rename([change], item);
 

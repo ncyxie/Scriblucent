@@ -609,9 +609,9 @@ internal sealed class PageTreeModel
             case PageDropKind.Before:
             case PageDropKind.After:
             case PageDropKind.GroupTop:
-                return _source.TreeMove(primary, drop.Parent, drop.Group, drop.Anchor, drop.After, selection);
+                return _source.MovePage(primary, drop.Parent, drop.Group, drop.Anchor, drop.After, selection);
             case PageDropKind.Nest:
-                if (!_source.TreeMove(primary, drop.Parent, drop.Group, null, false, selection)) return false;
+                if (!_source.MovePage(primary, drop.Parent, drop.Group, null, false, selection)) return false;
                 if (drop.Parent is Guid parent && _source.ExpandedNotePages.Add(parent)) _source.SavePagePreferences();
                 return true;
             case PageDropKind.Favorite:
@@ -619,13 +619,13 @@ internal sealed class PageTreeModel
                 Guid? anchor = drop.Anchor; var after = drop.After; var done = false;
                 foreach (var id in carried)
                 {
-                    done |= _source.TreeSetFavorite(id, true, anchor, after);
+                    done |= _source.SetFavorite(id, true, anchor, after);
                     anchor = id; after = true;
                 }
                 return done;
             }
             case PageDropKind.Unfavorite:
-                return _source.TreeSetFavorite(primary, false);
+                return _source.SetFavorite(primary, false);
         }
         return false;
     }

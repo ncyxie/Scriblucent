@@ -207,9 +207,9 @@ internal static partial class Program
             Check(tabs.Items.Count == 1 && FrontTab() == "Genetics" && Open(), $"a row opens its page beside the panel (tabs {tabs.Items.Count}, front '{FrontTab()}')");
             var tabIcon = CollectionSelectionFrame.Descendants(Tab("Genetics")).OfType<AppIcon>().First();
             Check(tabIcon.Kind == AppIconKind.Notes, $"a page without an icon of its own shows the notes icon on its tab ({tabIcon.Kind})");
-            vm.TreeSetIcon(genetics.Id, nameof(AppIconKind.Star)); Pump(300);
+            vm.SetPageIcon(genetics.Id, nameof(AppIconKind.Star)); Pump(300);
             Check(tabIcon.Kind == AppIconKind.Star, $"an icon chosen in the tree shows on the page's tab ({tabIcon.Kind})");
-            vm.TreeSetIcon(organelles.Id, nameof(AppIconKind.Lightbulb)); Pump(200);
+            vm.SetPageIcon(organelles.Id, nameof(AppIconKind.Lightbulb)); Pump(200);
             Shot("docked-open");
 
             Console.WriteLine("New subpage:");
