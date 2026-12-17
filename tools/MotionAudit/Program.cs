@@ -206,7 +206,6 @@ internal static partial class Program
             "Controls/Calendar", "Controls/Buttons", "Controls/Sidebar", "Controls/Dashboard", "Controls/Quiz" })
             _app.Resources.MergedDictionaries.Add(new ResourceDictionary
             { Source = new Uri($"pack://application:,,,/Scriblucent;component/Themes/{path}.xaml") });
-        _app.Resources["NoteCardContextMenu"] = new ContextMenu();
         _app.Resources["BooleanToVisibilityConverter"] = new BooleanToVisibilityConverter();
         _app.Resources["Loc"] = Scriblucent.Localization.LocalizationProvider.Instance;
         _app.Resources["BrandLogoSvg"] = new Uri($"pack://application:,,,/Scriblucent;component/Assets/brand-logo-{(theme == "Dark" ? "light" : "dark")}.svg");

@@ -16,7 +16,6 @@
              TextOptions.TextRenderingMode="ClearType"
              Opacity="1"
              AllowDrop="True"
-             ContextMenu="{StaticResource NoteCardContextMenu}"
              DataContextChanged="OnDataContextChanged"
              PreviewMouseLeftButtonDown="OnPreviewMouseLeftButtonDown"
              PreviewMouseRightButtonUp="OnPreviewMouseRightButtonUp"
@@ -176,7 +175,6 @@
                         HorizontalAlignment="Right"
                         VerticalAlignment="Top"
                         Style="{StaticResource NoteDashboardListingMenuButtonStyle}"
-                        ContextMenu="{StaticResource NoteCardContextMenu}"
                         Click="OnMenuButtonClick">
                 </Button>
 

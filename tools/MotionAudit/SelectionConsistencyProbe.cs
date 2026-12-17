@@ -225,10 +225,8 @@ internal static partial class Program
                 var frame = ControlTree(page).OfType<CollectionSelectionFrame>().First(item => item.IsVisible);
                 if (kind == EditorDocumentKind.Note)
                 {
-                    // MotionAudit substitutes the App-owned shared note menu. The declaration
-                    // is verified from production XAML; the real frame's entry is tested here.
-                    var source = System.Xml.Linq.XDocument.Load(Path.Combine(Environment.CurrentDirectory, "Scriblucent", "App.xaml"));
-                    Require(source.Descendants().Any(element => element.Name.LocalName == "MenuItem" && (string?)element.Attribute("Click") == "OnNoteCardMenuSelectMultiple"), "Notes lost its production context selection declaration.");
+                    // A note card's menu is the page menu, built as it opens; its Select entry is the catalog's.
+                    Require(PageActionCatalog.Menu(grouped: false, onDashboard: true).Any(group => group.Contains(PageAction.Select)), "Notes lost the page menu's Select items.");
                     vm.DashboardSelection.Begin(frame.ItemId);
                 }
                 else

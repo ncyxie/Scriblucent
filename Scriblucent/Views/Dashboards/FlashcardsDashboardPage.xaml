@@ -438,8 +438,6 @@
                                                                             <Border.ContextMenu>
                                                                                 <ContextMenu behaviors:ItemReorderBehavior.MenuActions="True" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
                                                                                     <MenuItem Header="{Binding [Open], Source={StaticResource Loc}}" Click="OpenFlashcardSetMenuItem_Click"/>
-                                                                                    <MenuItem Header="{Binding [SelectMultiple], Source={StaticResource Loc}}" Click="StartDashboardMassSelectMenuItem_Click"/>
-                                                                                    <MenuItem Header="{Binding [Info], Source={StaticResource Loc}}" Click="FlashcardSetInfoMenuItem_Click"/>
                                                                                     <Separator/>
                                                                                     <MenuItem Header="{Binding [Pin], Source={StaticResource Loc}}"
                                                                                               Click="ToggleFlashcardSetPinMenuItem_Click"
@@ -447,10 +445,13 @@
                                                                                     <MenuItem Header="{Binding [Unpin], Source={StaticResource Loc}}"
                                                                                               Click="ToggleFlashcardSetPinMenuItem_Click"
                                                                                               Visibility="{Binding Document.IsPinned, Converter={StaticResource BoolToVis}}"/>
-                                                                                    <MenuItem Header="{Binding [CalendarAssignMenu], Source={StaticResource Loc}}" Click="ScheduleFlashcardSetMenuItem_Click"/>
                                                                                     <MenuItem Header="{Binding [RemoveFromGroup], Source={StaticResource Loc}}" Click="RemoveFlashcardSetFromGroupMenuItem_Click"/>
-                                                                                    <Separator/>
                                                                                     <MenuItem Header="{Binding [Duplicate], Source={StaticResource Loc}}" Click="DuplicateFlashcardSetMenuItem_Click"/>
+                                                                                    <Separator/>
+                                                                                    <MenuItem Header="{Binding [Info], Source={StaticResource Loc}}" Click="FlashcardSetInfoMenuItem_Click"/>
+                                                                                    <MenuItem Header="{Binding [CalendarAssignMenu], Source={StaticResource Loc}}" Click="ScheduleFlashcardSetMenuItem_Click"/>
+                                                                                    <Separator/>
+                                                                                    <MenuItem Header="{Binding [SelectMultiple], Source={StaticResource Loc}}" Click="StartDashboardMassSelectMenuItem_Click"/>
                                                                                     <Separator/>
                                                                                     <MenuItem Header="{Binding [DeleteFlashcardSet], Source={StaticResource Loc}}" Click="DeleteFlashcardSetMenuItem_Click"/>
                                                                                 </ContextMenu>
@@ -666,10 +667,6 @@
 															<ContextMenu behaviors:ItemReorderBehavior.MenuActions="True" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
                                                                 <MenuItem Header="{Binding [Open], Source={StaticResource Loc}}"
                                                                           Click="OpenFlashcardSetMenuItem_Click"/>
-                                                                <MenuItem Header="{Binding [SelectMultiple], Source={StaticResource Loc}}"
-                                                                          Click="StartDashboardMassSelectMenuItem_Click"/>
-                                                                <MenuItem Header="{Binding [Info], Source={StaticResource Loc}}"
-                                                                          Click="FlashcardSetInfoMenuItem_Click"/>
                                                                 <Separator/>
                                                                 <MenuItem Header="{Binding [Pin], Source={StaticResource Loc}}"
                                                                           Click="ToggleFlashcardSetPinMenuItem_Click"
@@ -677,14 +674,19 @@
                                                                 <MenuItem Header="{Binding [Unpin], Source={StaticResource Loc}}"
                                                                           Click="ToggleFlashcardSetPinMenuItem_Click"
                                                                           Visibility="{Binding Document.IsPinned, Converter={StaticResource BoolToVis}}"/>
-                                                                <MenuItem Header="{Binding [CalendarAssignMenu], Source={StaticResource Loc}}"
-                                                                          Click="ScheduleFlashcardSetMenuItem_Click"/>
                                                                 <MenuItem Header="{Binding [RemoveFromGroup], Source={StaticResource Loc}}"
                                                                           Visibility="{Binding Document.GroupId, Converter={StaticResource NullToVisibilityConverter}}"
                                                                           Click="RemoveFlashcardSetFromGroupMenuItem_Click"/>
-                                                                <Separator/>
                                                                 <MenuItem Header="{Binding [Duplicate], Source={StaticResource Loc}}"
                                                                           Click="DuplicateFlashcardSetMenuItem_Click"/>
+                                                                <Separator/>
+                                                                <MenuItem Header="{Binding [Info], Source={StaticResource Loc}}"
+                                                                          Click="FlashcardSetInfoMenuItem_Click"/>
+                                                                <MenuItem Header="{Binding [CalendarAssignMenu], Source={StaticResource Loc}}"
+                                                                          Click="ScheduleFlashcardSetMenuItem_Click"/>
+                                                                <Separator/>
+                                                                <MenuItem Header="{Binding [SelectMultiple], Source={StaticResource Loc}}"
+                                                                          Click="StartDashboardMassSelectMenuItem_Click"/>
                                                                 <Separator/>
 																<MenuItem Header="{Binding [DeleteFlashcardSet], Source={StaticResource Loc}}"
 																		  Click="DeleteFlashcardSetMenuItem_Click"/>

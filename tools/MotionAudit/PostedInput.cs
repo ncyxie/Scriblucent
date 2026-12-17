@@ -86,18 +86,49 @@ internal sealed class PostedInput
             if (_reader is not null) return;
             _reader = Read;
             var target = Marshal.GetFunctionPointerForDelegate(_reader);
-            foreach (var name in new[] { "GetCursorPos", "GetPhysicalCursorPos" })
-            {
-                var entry = GetProcAddress(GetModuleHandle("user32.dll"), name);
-                if (entry == IntPtr.Zero) continue;
-                // mov rax, target; jmp rax
-                var jump = new byte[12]; jump[0] = 0x48; jump[1] = 0xB8;
-                BitConverter.GetBytes(target.ToInt64()).CopyTo(jump, 2); jump[10] = 0xFF; jump[11] = 0xE0;
-                VirtualProtect(entry, (UIntPtr)jump.Length, 0x40, out var old);
-                Marshal.Copy(jump, 0, entry, jump.Length);
-                VirtualProtect(entry, (UIntPtr)jump.Length, old, out _);
-                FlushInstructionCache(GetCurrentProcess(), entry, (UIntPtr)jump.Length);
-            }
+            foreach (var name in new[] { "GetCursorPos", "GetPhysicalCursorPos" }) Redirect("user32.dll", name, target);
+        }
+
+        /// <summary>In this process only, a system function answers with one of ours.</summary>
+        public static void Redirect(string module, string name, IntPtr target)
+        {
+            var entry = GetProcAddress(GetModuleHandle(module), name);
+            if (entry == IntPtr.Zero) return;
+            // mov rax, target; jmp rax
+            var jump = new byte[12]; jump[0] = 0x48; jump[1] = 0xB8;
+            BitConverter.GetBytes(target.ToInt64()).CopyTo(jump, 2); jump[10] = 0xFF; jump[11] = 0xE0;
+            VirtualProtect(entry, (UIntPtr)jump.Length, 0x40, out var old);
+            Marshal.Copy(jump, 0, entry, jump.Length);
+            VirtualProtect(entry, (UIntPtr)jump.Length, old, out _);
+            FlushInstructionCache(GetCurrentProcess(), entry, (UIntPtr)jump.Length);
+        }
+    }
+
+    /// <summary>
+    /// Windows' own drag loop waits for a real button, which no one holds here: it would spin for
+    /// good. In this process only, a drag ends as it begins, cancelled, and is counted.
+    /// </summary>
+    public static int SystemDrags => DragStub.Count;
+    public static void EndSystemDragsAtOnce() => DragStub.Install();
+
+    private static class DragStub
+    {
+        [UnmanagedFunctionPointer(CallingConvention.Winapi)] private delegate int Dragger(IntPtr data, IntPtr source, int allowed, IntPtr effect);
+        private static Dragger? _dragger;
+        public static int Count;
+
+        private static int Drag(IntPtr data, IntPtr source, int allowed, IntPtr effect)
+        {
+            Count++;
+            if (effect != IntPtr.Zero) Marshal.WriteInt32(effect, 0);
+            return 0x00040101; // DRAGDROP_S_CANCEL
+        }
+
+        public static void Install()
+        {
+            if (_dragger is not null) return;
+            _dragger = Drag;
+            VirtualCursor.Redirect("ole32.dll", "DoDragDrop", Marshal.GetFunctionPointerForDelegate(_dragger));
         }
     }
 

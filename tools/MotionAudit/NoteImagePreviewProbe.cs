@@ -167,7 +167,6 @@ internal static partial class Program
         {
             LoadNativeControlResources(theme); LocalizationService.SetCulture(language);
             MotionPolicy.Configure(MotionPreference.Off, false);
-            _app.Resources["NoteCardContextMenu"] = new ContextMenu();
             NoteImageAttachment Photo(NoteImageWrapMode mode, double top = 0) => new()
                 { Width = 120, Height = 90, Top = top, WrapMode = mode };
             NoteCardViewModel Card(string title, string text, bool tags, params NoteImageAttachment[] photos)

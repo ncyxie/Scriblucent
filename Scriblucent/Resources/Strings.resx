@@ -454,7 +454,7 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="UngroupedNotes" xml:space="preserve"><value>Notes</value></data>
   <data name="UngroupedItems" xml:space="preserve"><value>Ungrouped</value></data>
   <data name="GroupTitleFormat" xml:space="preserve"><value>Group {0}</value></data>
-  <data name="RemoveFromGroup" xml:space="preserve"><value>Remove from Group</value></data>
+  <data name="RemoveFromGroup" xml:space="preserve"><value>Remove from group</value></data>
   <data name="RenameGroup" xml:space="preserve"><value>Rename Group</value></data>
   <data name="RenameGroupPrompt" xml:space="preserve"><value>Enter a new group name:</value></data>
   <data name="GroupBackgroundColor" xml:space="preserve"><value>Group colour</value></data>

@@ -30,15 +30,7 @@ internal static partial class Program
         foreach (var mode in new[] { MotionPreference.Full, MotionPreference.Reduced, MotionPreference.Off })
         {
             if (only is not null && only != $"{theme}/{mode}") continue;
-            LoadNativeControlResources(theme); ThemeManager.SetTheme(theme); LocalizationService.SetCulture(theme == "Light" ? "en" : "lt");
-            // Other audit scenes use an empty note-menu placeholder. This probe
-            // needs the real menu declarations, without invoking App event handlers.
-            var appMarkup = XDocument.Load("Scriblucent/App.xaml");
-            XNamespace xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
-            var noteMenu = new XElement(appMarkup.Descendants().Single(element => (string?)element.Attribute(xaml + "Key") == "NoteCardContextMenu"));
-            noteMenu.Attribute(xaml + "Key")!.Remove();
-            foreach (var click in noteMenu.Descendants().Attributes("Click").ToArray()) click.Remove();
-            _app.Resources["NoteCardContextMenu"] = (ContextMenu)Fragment(noteMenu, appMarkup.Root!);
+            ThemeManager.SetTheme(theme); LoadNativeControlResources(theme); LocalizationService.SetCulture(theme == "Light" ? "en" : "lt");
             if (!editorsOnly) ProbeDashboardOrder(theme, mode, report);
             if (editorsOnly)
             {
@@ -267,16 +259,23 @@ internal static partial class Program
     }
     private static void ProbeReorderMenus(ItemsControl list)
     {
-        var container = ItemReorderBehavior.Realized(list).First();
+        // A recycled container waiting to be reused shows no item, and has no place to move from.
+        var container = ItemReorderBehavior.Realized(list).First(element => list.ItemContainerGenerator.ItemFromContainer(element) != DependencyProperty.UnsetValue);
         var owners = ControlTree(container).OfType<FrameworkElement>().Where(element => element.ContextMenu is not null).ToArray();
-        var primary = owners.First(element => ItemReorderBehavior.GetMenuActions(element.ContextMenu!));
-        var menu = primary.ContextMenu!;
+        FrameworkElement primary;
+        ContextMenu menu;
+        // A note card builds its page menu as it opens: the same one, built here.
+        if (owners.FirstOrDefault(element => ItemReorderBehavior.GetMenuActions(element.ContextMenu!)) is { } declared) { primary = declared; menu = declared.ContextMenu!; }
+        else if (ControlTree(container).OfType<NoteCardControl>().FirstOrDefault() is { DataContext: NoteCardViewModel page } card
+            && Window.GetWindow(card) is MainWindow { DataContext: MainViewModel vm } host)
+        { primary = card; menu = PageActionMenu.Build(vm, host, page, card); }
+        else throw new InvalidOperationException("The real item has no menu with reorder actions.");
         ItemReorderBehavior.PrepareContextMenu(menu, primary);
         int count = menu.Items.Count;
         ItemReorderBehavior.PrepareContextMenu(menu, primary);
         Require(menu.Items.Count == count && menu.Items.OfType<MenuItem>().Count(item =>
             Equals(item.Header, LocalizationService.GetString("ReorderEarlier")) || Equals(item.Header, LocalizationService.GetString("ReorderLater"))) == 2,
-            "The real item menu lost or duplicated its reorder actions.");
+            $"The real item menu lost or duplicated its reorder actions ({primary.GetType().Name} of {primary.DataContext?.GetType().Name ?? "nothing"}, {count} then {menu.Items.Count}: {string.Join(", ", menu.Items.OfType<MenuItem>().Select(item => item.Header))}).");
         ItemReorderBehavior.PrepareContextMenu(menu, new Border());
         Require(menu.Items.Count < count, "A shared menu retained commands from its previous list owner.");
         ItemReorderBehavior.PrepareContextMenu(menu, primary);

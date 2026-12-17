@@ -64,7 +64,9 @@ namespace Scriblucent
         private EditorWorkspaceService? _editorWorkspace;
         public EditorWorkspaceService EditorWorkspace => _editorWorkspace ??= new EditorWorkspaceService(this);
         private Point _dashboardListingDragStart;
-        private bool _suppressDashboardListingOpen;
+        /// <summary>The set, quiz or map whose card the button went down on, and where in the window;
+        /// null once let go or dragged. Only a card's own press opens or drags it.</summary>
+        private (object Listing, Point InWindow)? _dashboardListingPress;
         private const double UngroupedDropZoneCornerRadius = 16;
 
         private readonly Dictionary<Border, Brush?> _dropZoneOriginalBorderBrushes = new();
@@ -2706,7 +2708,8 @@ namespace Scriblucent
                 OpenQuizSchedule(quizVm);
         }
 
-        public void ShowNoteInfo(NoteCardViewModel note)
+        /// <param name="owner">The window it was asked from (the editor's, from its pages); the dashboard by default.</param>
+        public void ShowNoteInfo(NoteCardViewModel note, Window? owner = null)
         {
             var schedules = GetNoteSchedules(note.Document);
             var content = note.Content ?? string.Empty;
@@ -2727,7 +2730,7 @@ namespace Scriblucent
                 (InfoText("InfoLabelId"), note.Document.Id.ToString())
             };
 
-            ShowItemInfoDialog(note.Title, rows.Take(8), rows.Skip(8));
+            ShowItemInfoDialog(note.Title, rows.Take(8), rows.Skip(8), owner);
         }
 
         private void ShowFlashcardSetInfo(FlashcardSetViewModel set)
@@ -2809,7 +2812,8 @@ namespace Scriblucent
         private void ShowItemInfoDialog(
             string itemTitle,
             IEnumerable<(string Label, string Value)> primaryRows,
-            IEnumerable<(string Label, string Value)> advancedRows)
+            IEnumerable<(string Label, string Value)> advancedRows,
+            Window? owner = null)
         {
             var title = string.IsNullOrWhiteSpace(itemTitle)
                 ? LocalizationService.GetString("Info")
@@ -2817,7 +2821,7 @@ namespace Scriblucent
 
             var dialog = new ItemInfoDialog(title, primaryRows, advancedRows)
             {
-                Owner = this
+                Owner = owner ?? this
             };
             dialog.ShowDialog();
         }
@@ -3309,6 +3313,7 @@ namespace Scriblucent
             _dashboardListingDragStart = sender is IInputElement inputElement
                 ? e.GetPosition(inputElement)
                 : e.GetPosition(this);
+            _dashboardListingPress = ResolveDashboardListingFromElement(sender as FrameworkElement) is { } listing ? (listing, e.GetPosition(null)) : null;
         }
 
         internal void DashboardListing_PreviewMouseMove(object sender, MouseEventArgs e)
@@ -3321,7 +3326,10 @@ namespace Scriblucent
                 return;
 
             if (e.LeftButton != MouseButtonState.Pressed)
+            {
+                _dashboardListingPress = null;
                 return;
+            }
 
             if (IsWithinListingContextMenuButton(e.OriginalSource as DependencyObject))
                 return;
@@ -3330,13 +3338,10 @@ namespace Scriblucent
             if (listing is null)
                 return;
 
-            var current = e.GetPosition(element);
-            var delta = current - _dashboardListingDragStart;
-            if (Math.Abs(delta.X) < SystemParameters.MinimumHorizontalDragDistance
-                && Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance)
+            if (_dashboardListingPress is not { } press || !ReferenceEquals(press.Listing, listing) || !DashboardDragGhost.IsCarried(press.InWindow, e))
                 return;
 
-            _suppressDashboardListingOpen = true;
+            _dashboardListingPress = null;
             try
             {
                 DashboardDragGhost.Execute(
@@ -3354,9 +3359,11 @@ namespace Scriblucent
 
         internal void DashboardListing_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
         {
-            if (_suppressDashboardListingOpen)
+            var listing = ResolveDashboardListingFromElement(sender as FrameworkElement);
+            var pressedHere = listing is not null && ReferenceEquals(_dashboardListingPress?.Listing, listing);
+            _dashboardListingPress = null;
+            if (!pressedHere)
             {
-                _suppressDashboardListingOpen = false;
                 e.Handled = true;
                 return;
             }
@@ -3367,7 +3374,6 @@ namespace Scriblucent
             if (CollectionSelectionToggle.IsSelectionToggle(e.OriginalSource as DependencyObject))
                 return;
 
-            var listing = ResolveDashboardListingFromElement(sender as FrameworkElement);
             if (DataContext is MainViewModel { IsMassSelectMode: true } massSelectVm)
             {
                 // The shared frame owns body selection and modifier ranges.

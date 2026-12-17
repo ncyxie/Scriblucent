@@ -828,4 +828,32 @@
         <Setter Property="FontSize" Value="{StaticResource Type.Control.Inline}"/>
         <Setter Property="controls:InteractionSurface.Role" Value="Compact"/>
     </Style>
+
+    <!-- A small action over a page row (the fold chevron, more, add) and the page icon card's choices. -->
+    <Style x:Key="PageMiniButtonStyle" TargetType="Button">
+        <Setter Property="OverridesDefaultStyle" Value="True"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Width" Value="24"/>
+        <Setter Property="Height" Value="24"/>
+        <Setter Property="Padding" Value="0"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextColorSecondary}"/>
+        <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
+        <Setter Property="behaviors:ButtonPressMotionBehavior.IsEnabled" Value="True"/>
+        <Setter Property="behaviors:ButtonPressMotionBehavior.MotionHostName" Value="MiniSurface"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <controls:InteractionSurface x:Name="MiniSurface" Role="Compact"
+                                                 controls:SurfaceMaterial.Kind="{TemplateBinding controls:SurfaceMaterial.Kind}"
+                                                 HoverBackground="{DynamicResource IconButtonHoverBackground}"
+                                                 PressedBackground="{DynamicResource IconButtonPressedBackground}"
+                                                 Background="{TemplateBinding Background}" CornerRadius="7">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </controls:InteractionSurface>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
 </ResourceDictionary>

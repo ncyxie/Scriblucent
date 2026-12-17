@@ -58,6 +58,20 @@ public static class DashboardDragGhost
         return true;
     }
 
+    /// <summary>
+    /// Whether a pressed pointer has been carried far enough to mean a drag, from where it was
+    /// pressed in the window (<c>GetPosition(null)</c>): a list gliding under a pointer held still
+    /// moves the card, not the pointer, and stays a click. Null, nothing here was pressed (the
+    /// button went down elsewhere and was carried over), so nothing here is dragged.
+    /// </summary>
+    internal static bool IsCarried(Point? pressedInWindow, MouseEventArgs e)
+    {
+        if (pressedInWindow is not { } pressed) return false;
+        var carried = e.GetPosition(null) - pressed;
+        return Math.Abs(carried.X) >= SystemParameters.MinimumHorizontalDragDistance
+            || Math.Abs(carried.Y) >= SystemParameters.MinimumVerticalDragDistance;
+    }
+
     public static DragDropEffects Execute(
         FrameworkElement dragSource,
         DataObject data,

@@ -441,9 +441,6 @@
                                                                                 <ContextMenu behaviors:ItemReorderBehavior.MenuActions="True" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
                                                                                     <MenuItem Header="{Binding [Open], Source={StaticResource Loc}}"
                   Click="OpenMindMapMenuItem_Click"/>
-                                                                                    <MenuItem Header="{Binding [SelectMultiple], Source={StaticResource Loc}}"
-                  Click="StartDashboardMassSelectMenuItem_Click"/>
-                                                                                    <MenuItem Header="{Binding [Info], Source={StaticResource Loc}}" Click="MindMapInfoMenuItem_Click"/>
                                                                                     <Separator/>
                                                                                     <MenuItem Header="{Binding [Pin], Source={StaticResource Loc}}"
                                                                                               Click="ToggleMindMapPinMenuItem_Click"
@@ -451,13 +448,17 @@
                                                                                     <MenuItem Header="{Binding [Unpin], Source={StaticResource Loc}}"
                                                                                               Click="ToggleMindMapPinMenuItem_Click"
                                                                                               Visibility="{Binding Document.IsPinned, Converter={StaticResource BoolToVis}}"/>
-                                                                                    <MenuItem Header="{Binding [CalendarAssignMenu], Source={StaticResource Loc}}" Click="ScheduleMindMapMenuItem_Click"/>
                                                                                     <MenuItem Header="{Binding [RemoveFromGroup], Source={StaticResource Loc}}"
                                                                                               Visibility="{Binding Document.GroupId, Converter={StaticResource NullToVisibilityConverter}}"
                                                                                               Click="RemoveMindMapFromGroupMenuItem_Click"/>
-                                                                                    <Separator/>
                                                                                     <MenuItem Header="{Binding [Duplicate], Source={StaticResource Loc}}"
                   Click="DuplicateMindMapMenuItem_Click"/>
+                                                                                    <Separator/>
+                                                                                    <MenuItem Header="{Binding [Info], Source={StaticResource Loc}}" Click="MindMapInfoMenuItem_Click"/>
+                                                                                    <MenuItem Header="{Binding [CalendarAssignMenu], Source={StaticResource Loc}}" Click="ScheduleMindMapMenuItem_Click"/>
+                                                                                    <Separator/>
+                                                                                    <MenuItem Header="{Binding [SelectMultiple], Source={StaticResource Loc}}"
+                  Click="StartDashboardMassSelectMenuItem_Click"/>
                                                                                     <Separator/>
                                                                                     <MenuItem Header="{Binding [Delete], Source={StaticResource Loc}}"
                   Click="DeleteMindMapMenuItem_Click"/>
@@ -655,9 +656,6 @@
                                                             <ContextMenu behaviors:ItemReorderBehavior.MenuActions="True" DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
                                                             <MenuItem Header="{Binding [Open], Source={StaticResource Loc}}"
                   Click="OpenMindMapMenuItem_Click"/>
-                                                            <MenuItem Header="{Binding [SelectMultiple], Source={StaticResource Loc}}"
-                  Click="StartDashboardMassSelectMenuItem_Click"/>
-                                                                <MenuItem Header="{Binding [Info], Source={StaticResource Loc}}" Click="MindMapInfoMenuItem_Click"/>
                                                                 <Separator/>
                                                                 <MenuItem Header="{Binding [Pin], Source={StaticResource Loc}}"
                                                                           Click="ToggleMindMapPinMenuItem_Click"
@@ -665,13 +663,17 @@
                                                                 <MenuItem Header="{Binding [Unpin], Source={StaticResource Loc}}"
                                                                           Click="ToggleMindMapPinMenuItem_Click"
                                                                           Visibility="{Binding Document.IsPinned, Converter={StaticResource BoolToVis}}"/>
-                                                                <MenuItem Header="{Binding [CalendarAssignMenu], Source={StaticResource Loc}}" Click="ScheduleMindMapMenuItem_Click"/>
                                                                 <MenuItem Header="{Binding [RemoveFromGroup], Source={StaticResource Loc}}"
                                                                           Visibility="{Binding Document.GroupId, Converter={StaticResource NullToVisibilityConverter}}"
                                                                           Click="RemoveMindMapFromGroupMenuItem_Click"/>
-                                                                <Separator/>
                                                                 <MenuItem Header="{Binding [Duplicate], Source={StaticResource Loc}}"
                   Click="DuplicateMindMapMenuItem_Click"/>
+                                                                <Separator/>
+                                                                <MenuItem Header="{Binding [Info], Source={StaticResource Loc}}" Click="MindMapInfoMenuItem_Click"/>
+                                                                <MenuItem Header="{Binding [CalendarAssignMenu], Source={StaticResource Loc}}" Click="ScheduleMindMapMenuItem_Click"/>
+                                                                <Separator/>
+                                                            <MenuItem Header="{Binding [SelectMultiple], Source={StaticResource Loc}}"
+                  Click="StartDashboardMassSelectMenuItem_Click"/>
                                                                 <Separator/>
                                                                 <MenuItem Header="{Binding [Delete], Source={StaticResource Loc}}"
                   Click="DeleteMindMapMenuItem_Click"/>

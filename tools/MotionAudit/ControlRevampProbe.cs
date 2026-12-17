@@ -73,7 +73,6 @@ internal static partial class Program
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
         var dictionary = new XElement(source.Descendants(wpf + "ResourceDictionary").First());
         dictionary.Element(wpf + "ResourceDictionary.MergedDictionaries")?.Remove();
-        dictionary.Elements().Where(e => (string?)e.Attribute(x + "Key") == "NoteCardContextMenu").Remove();
         var wrapper = new XElement(wpf + "Grid", new XElement(wpf + "Grid.Resources", dictionary));
         var parsed = Fragment(wrapper, source.Root!);
         _app.Resources.MergedDictionaries.Add(parsed.Resources);

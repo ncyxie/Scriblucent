@@ -31,6 +31,14 @@ internal static partial class Program
     /// </summary>
     private static void ProbeConsistency()
     {
+        static string Over(Point screen)
+        {
+            var handle = WindowFromPoint(new CursorPoint { X = (int)screen.X, Y = (int)screen.Y });
+            var root = HwndSource.FromHwnd(handle)?.RootVisual as FrameworkElement;
+            return $"window {(root as Window)?.Title ?? root?.GetType().Name ?? handle.ToString()} of {(root?.Parent as FrameworkElement)?.GetType().Name ?? "no one"}, {(root is null ? "" : string.Join('/', ControlTree(root).Skip(1).Take(4).Select(v => v.GetType().Name)))}";
+        }
+        static bool Uncovered(Window window, Point screen)
+            => WindowFromPoint(new CursorPoint { X = (int)screen.X, Y = (int)screen.Y }) == new WindowInteropHelper(window).Handle;
         var theme = Environment.GetCommandLineArgs().Contains("--dark") ? "Dark" : "Light";
         var store = Path.Combine(_output, "consistency-" + Guid.NewGuid().ToString("N")[..8]); Directory.CreateDirectory(store);
         var biology = Guid.NewGuid();
@@ -43,6 +51,8 @@ internal static partial class Program
         var cell = Page("Cell biology", group: biology); Page("Organelles", cell);
         var genetics = Page("Genetics", group: biology);
         var reading = Page("Reading list"); var journal = Page("Journal"); Page("November", journal); var ideas = Page("Ideas");
+        // Pages for the menu's actions, apart from the ones the other checks count on.
+        var errands = Page("Errands"); var plans = Page("Plans", group: biology); var recipes = Page("Recipes");
         File.WriteAllText(Path.Combine(store, "notes.json"), JsonSerializer.Serialize(new NotesStoreData
         {
             Notes = notes,
@@ -52,7 +62,7 @@ internal static partial class Program
         AppSettingsService.SettingsDirectoryOverride = store;
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, settings);
         ThemeManager.SetTheme(theme); LoadNativeControlResources(theme); LocalizationService.SetCulture("en"); MotionPolicy.Configure(MotionPreference.Full, false);
-        var main = new MainWindow(settings) { Width = 900, Height = 760, Left = 980, Top = 20, WindowStartupLocation = WindowStartupLocation.Manual };
+        var main = new MainWindow(settings) { Width = 725, Height = 860, Left = 1192, Top = 10, WindowStartupLocation = WindowStartupLocation.Manual };
         _app.MainWindow = main;
         var vm = (MainViewModel)main.DataContext; vm.PersistenceDirectoryOverride = store;
         var failures = new List<string>();
@@ -64,12 +74,13 @@ internal static partial class Program
         WaitLoading(() => vm.IsActiveDashboardReady && loading.Visibility == Visibility.Collapsed, 30000); Pump(800);
         vm.SelectedSortOptionKey = "title-asc"; Pump(400);
 
-        // The editor beside it, its pages panel docked, one page open.
+        // The editor beside it (never over it: a covered card takes no clicks), its pages panel
+        // docked, one page open.
         main.OpenNoteEditor(vm.FindNoteById(cell.Id)!); Pump(1500);
         var window = main.EditorWorkspace.Window ?? throw new Exception("No editor window.");
-        window.WindowStartupLocation = WindowStartupLocation.Manual; window.Left = 10; window.Top = 10; window.Width = 1300; window.Height = 800; Pump(600);
+        window.WindowStartupLocation = WindowStartupLocation.Manual; window.Left = 5; window.Top = 10; window.Width = 1182; window.Height = 860; Pump(600);
         window.ShowPageNavigator(); Pump(1000);
-        var input = new PostedInput(Pump);
+        var input = new PostedInput(Pump); PostedInput.EndSystemDragsAtOnce();
         var tree = (PageTreeView)window.FindName("PagesTree");
         var model = tree.Model!;
         var tabs = (TabControl)window.FindName("EditorTabs");
@@ -85,13 +96,36 @@ internal static partial class Program
             Dashboard().UpdateLayout();
             return ControlTree(Dashboard()).OfType<CollectionSelectionFrame>().FirstOrDefault(f => f.IsVisible && f.ItemId == id);
         }
-        // A card in reach, as a person scrolls to it before pointing at it.
+        ScrollViewer Scroller() => ControlTree(Dashboard()).OfType<ScrollViewer>().First(v => v.IsVisible && v.ViewportHeight > 200);
+        // Cards far from view are not built: looked for from the top down, as a person would.
+        CollectionSelectionFrame? Find(Guid id)
+        {
+            if (CardOf(id) is { } near) return near;
+            var scroller = Scroller();
+            for (var offset = 0d; ; offset += scroller.ViewportHeight * 0.6)
+            {
+                scroller.ScrollToVerticalOffset(offset); Pump(300);
+                if (CardOf(id) is { } found) return found;
+                if (offset >= scroller.ScrollableHeight) return null;
+            }
+        }
+        // A card in reach, as a person scrolls to it and waits for the list to stop before pointing
+        // at it: still, and what the pointer would meet at its middle.
         CollectionSelectionFrame Card(Guid id)
         {
-            var card = CardOf(id) ?? throw new Exception($"No card on the dashboard for {vm.FindNoteById(id)?.Document.Title ?? id.ToString()}.");
-            var top = card.TranslatePoint(new Point(), main).Y;
-            if (top < 60 || top + card.ActualHeight > main.ActualHeight - 40) { card.BringIntoView(); Pump(700); card = CardOf(id) ?? card; }
-            return card;
+            var name = vm.FindNoteById(id)?.Document.Title ?? id.ToString();
+            var last = new Point(double.NaN, double.NaN); object? over = null;
+            for (var tries = 0; tries < 40; tries++)
+            {
+                var card = Find(id) ?? throw new Exception($"No card on the dashboard for {name}.");
+                var at = card.TranslatePoint(Middle(card), main);
+                over = main.InputHitTest(at);
+                var reached = over is Visual hit && (ReferenceEquals(hit, card) || card.IsAncestorOf(hit)) && Uncovered(main, main.PointToScreen(at));
+                if (reached && (at - last).Length < 0.5) return card;
+                if (!reached && tries % 8 == 0) card.BringIntoView();
+                last = at; Pump(100);
+            }
+            throw new Exception($"{name}'s card never came in reach (its middle at {last}, over it {over?.GetType().Name ?? "nothing"} {(over as FrameworkElement)?.Name}, {Over(main.PointToScreen(last))}).");
         }
         static Point Middle(FrameworkElement e) => new(e.ActualWidth / 2, e.ActualHeight / 2);
         PageRow Row(string title, PageRowKind kind = PageRowKind.Page) => model.Rows.First(r => r.Kind == kind && r.Title == title);
@@ -129,11 +163,38 @@ internal static partial class Program
             L("SelectMultiple"), "|", L("Delete")
         }.Where(part => part is not null));
 
+        // The list gliding under a pointer held still is no drag; the pointer moving is, and only
+        // from a press on that card. The first card is opened by a click; the second never is.
+        void PressIsAPress(Guid opened, string title, Guid other)
+        {
+            var scroller = Scroller();
+            scroller.ScrollToVerticalOffset(0); Pump(700);
+            var pressed = Card(opened); var drags = PostedInput.SystemDrags;
+            input.Move(pressed, Middle(pressed)); input.Down();
+            var offset = scroller.VerticalOffset;
+            for (var step = 1; step <= 8; step++) { scroller.ScrollToVerticalOffset(offset + 5 * step); Pump(30); }
+            var glided = scroller.VerticalOffset - offset;
+            input.Up(1500);
+            Check(glided > 20 && PostedInput.SystemDrags == drags && FrontTab() == title,
+                $"a click while the list glides {glided:0} under the pointer opens the card, and drags nothing ({PostedInput.SystemDrags - drags} drags, front '{FrontTab()}')");
+            scroller.ScrollToVerticalOffset(0); Pump(700);
+            pressed = Card(other); drags = PostedInput.SystemDrags;
+            var beside = Enumerable.Range(1, 60).SelectMany(d => new[] { new Point(-d, Middle(pressed).Y), new Point(pressed.ActualWidth + d, Middle(pressed).Y), new Point(Middle(pressed).X, pressed.ActualHeight + d) })
+                .First(p => main.InputHitTest(pressed.TranslatePoint(p, main)) is Visual hit && Dashboard().IsAncestorOf(hit)
+                    && !ControlTree(Dashboard()).OfType<FrameworkElement>().Any(c => c is NoteCardControl or CollectionSelectionFrame or DashboardTileHost && (ReferenceEquals(c, hit) || c.IsAncestorOf(hit))));
+            input.Move(pressed, beside); input.Down(); input.Move(pressed, Middle(pressed), 6); input.Up(600);
+            Check(PostedInput.SystemDrags == drags && FrontTab() == title, $"a press beside a card, carried onto it, neither drags nor opens it ({PostedInput.SystemDrags - drags} drags, front '{FrontTab()}')");
+            pressed = Card(other); var start = Middle(pressed); drags = PostedInput.SystemDrags;
+            input.Move(pressed, start); input.Down(); input.Move(pressed, new Point(start.X + 24, start.Y), 4); input.Up(600);
+            Check(PostedInput.SystemDrags > drags && FrontTab() == title, $"carrying the pressed pointer across a card drags it, and does not open it ({PostedInput.SystemDrags - drags} drags, front '{FrontTab()}')");
+        }
+
         // A modal dialog: a timer running inside its loop notes it and answers (primary or close).
         var answered = new HashSet<Window>();
+        Window? answeredOwner = null;
         Func<bool> AnswerNextDialog(bool primary)
         {
-            Window? dialog = null;
+            Window? dialog = null; answeredOwner = null;
             var answer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
             var waited = 0;
             answer.Tick += (_, _) =>
@@ -141,7 +202,7 @@ internal static partial class Program
                 waited += 100;
                 dialog ??= Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.IsVisible && w != window && w != main && w.Owner is not null && !answered.Contains(w));
                 if (dialog is null) { if (waited > 4000) answer.Stop(); return; }
-                answer.Stop(); answered.Add(dialog);
+                answer.Stop(); answered.Add(dialog); answeredOwner = dialog.Owner;
                 Pump(300);
                 if (primary && dialog.FindName("PrimaryButton") is Button { IsVisible: true } yes
                     && System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(yes)?.GetPattern(System.Windows.Automation.Peers.PatternInterface.Invoke)
@@ -149,9 +210,57 @@ internal static partial class Program
                 else dialog.Close();
             };
             answer.Start();
-            return () => dialog is not null;
+            // Asked, it stops waiting: one that never came must not answer a later one's dialog.
+            return () => { answer.Stop(); return dialog is not null; };
         }
 
+        // A dialog nothing answers would hold the probe forever: one left open 8 s is noted and closed.
+        var seen = new Dictionary<Window, DateTime>();
+        var watchdog = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+        watchdog.Tick += (_, _) =>
+        {
+            foreach (var open in Application.Current.Windows.OfType<Window>().Where(w => w.IsVisible && w != window && w != main).ToList())
+            {
+                if (!seen.TryGetValue(open, out var since)) { seen[open] = DateTime.Now; continue; }
+                if (DateTime.Now - since < TimeSpan.FromSeconds(8)) continue;
+                seen.Remove(open);
+                Check(false, $"a dialog nobody expected was left open ({open.GetType().Name} '{open.Title}')");
+                open.Close();
+            }
+        };
+        watchdog.Start();
+        // `--icon-loop`: only the icon card, asked for from a row again and again.
+        if (Environment.GetCommandLineArgs().Contains("--icon-loop"))
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            for (var n = 1; n <= 60; n++)
+            {
+                Console.WriteLine($"  round {n} at {clock.Elapsed.TotalSeconds:0.0} s: menu"); Console.Out.Flush();
+                input.RightClick(List(), At(Row("Errands")), 500);
+                if (OpenMenu()?.Items.OfType<MenuItem>().FirstOrDefault(i => i.Header as string == L("PageIconMenu")) is not { } ask) { Check(false, $"round {n}: no menu"); continue; }
+                input.Move(ask, new Point(30, 10)); Pump(120); input.Click(ask, new Point(30, 10), 900);
+                Console.WriteLine("    icon card"); Console.Out.Flush();
+                var popup = PresentationSource.CurrentSources.OfType<HwndSource>().Select(s => s.RootVisual).OfType<FrameworkElement>()
+                    .Select(v => v.Parent ?? LogicalTreeHelper.GetParent(v)).OfType<System.Windows.Controls.Primitives.Popup>().FirstOrDefault(p => p.IsOpen && p.Child is Border { Child: Grid });
+                var pick = popup is null ? null : ControlTree(popup.Child).OfType<Button>().Skip(n % 6).FirstOrDefault();
+                if (pick is null) { Check(false, $"round {n}: no icon card"); continue; }
+                input.Move(pick, new Point(16, 16)); Pump(120);
+                Console.WriteLine("    choosing"); Console.Out.Flush();
+                input.Click(pick, new Point(16, 16), 600);
+                var got = vm.FindNoteById(errands.Id)!.Document.Icon;
+                if (got != Scriblucent.Icons.MindMapNodeIconCatalog.PickerKinds[n % 6].ToString()) Check(false, $"round {n}: the icon is {got ?? "none"}");
+            }
+            Console.WriteLine($"60 rounds in {clock.Elapsed.TotalSeconds:0} s, {failures.Count} failed."); watchdog.Stop(); window.Close(); main.Close();
+            if (failures.Count > 0) throw new Exception($"{failures.Count} rounds failed."); return;
+        }
+        // Whatever else holds the thread, the probe ends and says so.
+        var deadline = new System.Threading.Thread(() =>
+        {
+            System.Threading.Thread.Sleep(TimeSpan.FromMinutes(8));
+            Console.WriteLine("  FAIL the probe was still running after 8 minutes; ended."); Console.Out.Flush();
+            System.Diagnostics.Process.GetCurrentProcess().Kill();
+        }) { IsBackground = true };
+        deadline.Start();
         try
         {
             Console.WriteLine("One menu:");
@@ -171,6 +280,9 @@ internal static partial class Program
             var words = new[] { L("Pin"), L("Unpin"), L("MassSelectPinSelected"), L("MassSelectUnpinSelected"), L("InfoLabelPinned") };
             Check(words.All(w => !w.Contains("pin", StringComparison.OrdinalIgnoreCase)), "favourites are called favourites everywhere (" + string.Join(" / ", words) + ")");
 
+            Console.WriteLine("A press is a press:");
+            PressIsAPress(plans.Id, "Plans", genetics.Id);
+
             Console.WriteLine("Clicks on the dashboard:");
             var before = Tabs(); var front = FrontTab();
             input.Modifiers = ModifierKeys.Control;
@@ -182,6 +294,8 @@ internal static partial class Program
             before = Tabs();
             input.MiddleClick(Card(ideas.Id), Middle(Card(ideas.Id)), 1500);
             Check(HasTab(ideas.Id) && Tabs() == before + 1 && FrontTab() == front, $"a middle click on a card opens it behind (tabs {before}→{Tabs()}, front '{FrontTab()}')");
+            // Away from a card a middle click scrolls the list, until Escape.
+            main.Activate(); input.Key(main, Key.Escape, 600);
             input.Modifiers = ModifierKeys.Shift;
             input.Click(Card(ideas.Id), Middle(Card(ideas.Id)), 500);
             input.Click(Card(reading.Id), Middle(Card(reading.Id)), 500);
@@ -218,7 +332,7 @@ internal static partial class Program
             if (!trashed) { vm.TrashPageBranch(ideas.Id); Pump(600); }
             Keyboard.Focus(List()); Pump(200);
             input.Modifiers = ModifierKeys.Control; input.Key(List(), Key.Z, 1200); input.Modifiers = ModifierKeys.None;
-            Check(vm.FindNoteById(ideas.Id) is not null && CardOf(ideas.Id) is not null, "Ctrl+Z in the tree brings back a page trashed on the dashboard");
+            Check(vm.FindNoteById(ideas.Id) is not null && Find(ideas.Id) is not null, "Ctrl+Z in the tree brings back a page trashed on the dashboard");
             input.RightClick(List(), At(Row("Reading list")), 500);
             if (OpenMenu()?.Items.OfType<MenuItem>().FirstOrDefault(i => i.Header as string == L("AddToFavorites")) is { } favorite)
             { input.Move(favorite, new Point(30, 10)); Pump(120); input.Click(favorite, new Point(30, 10), 600); }
@@ -230,6 +344,7 @@ internal static partial class Program
 
             Console.WriteLine("One meaning for a drop:");
             var readingCard = vm.FindNoteById(reading.Id)!; var journalCard = vm.FindNoteById(journal.Id)!;
+            Card(journal.Id);
             var grid = ControlTree(Dashboard()).OfType<ItemsControl>().First(l => ItemReorderBehavior.GetKind(l) == ItemReorderKind.DashboardItems && l.Items.Contains(journalCard));
             grid.UpdateLayout();
             var target = (FrameworkElement)grid.ItemContainerGenerator.ContainerFromItem(journalCard);
@@ -242,16 +357,147 @@ internal static partial class Program
             Pump(800);
             var nested = vm.FindNoteById(reading.Id)?.Document;
             var dropped = nested?.ParentNoteId == journal.Id;
-            Check(nested?.ParentNoteId == journal.Id && CardOf(reading.Id) is null && model.Rows.Any(r => r.Title == "Reading list" && r.ParentId == journal.Id),
+            Check(nested?.ParentNoteId == journal.Id && Find(reading.Id) is null && model.Rows.Any(r => r.Title == "Reading list" && r.ParentId == journal.Id),
                 $"a card dropped on a card's middle becomes its subpage, as in the tree (parent {(nested?.ParentNoteId == journal.Id ? "Journal" : nested?.ParentNoteId?.ToString() ?? "none")}, group {nested?.GroupId?.ToString() ?? "none"})");
             Keyboard.Focus(List()); Pump(200);
             input.Modifiers = ModifierKeys.Control; input.Key(List(), Key.Z, 1200); input.Modifiers = ModifierKeys.None;
-            Check(dropped && vm.FindNoteById(reading.Id)?.Document.ParentNoteId is null && CardOf(reading.Id) is not null, "Ctrl+Z in the tree takes back a drop made on the dashboard");
+            Check(dropped && vm.FindNoteById(reading.Id)?.Document.ParentNoteId is null && Find(reading.Id) is not null, "Ctrl+Z in the tree takes back a drop made on the dashboard");
+        }
+        catch (Exception error) { failures.Add("stopped: " + error.Message); Console.WriteLine(error); }
+        // Whatever stopped it, the menu's actions start from a plain dashboard.
+        input.Modifiers = ModifierKeys.None; CloseMenu();
+        if (vm.DashboardSelection.IsActive) { vm.DashboardSelection.End(); Pump(400); }
+        try
+        {
+            // ---- Each item of the page menu, chosen as a person chooses it, in both views ----------
+            Console.WriteLine("The menu's actions:");
+            void Choose(string key)
+            {
+                var item = OpenMenu()?.Items.OfType<MenuItem>().FirstOrDefault(i => i.IsVisible && i.Header as string == L(key))
+                    ?? throw new Exception($"No '{L(key)}' in the menu.");
+                input.Move(item, new Point(30, 10)); Pump(120); input.Click(item, new Point(30, 10), 900);
+            }
+            void OnCard(Guid id, string key) { input.RightClick(Card(id), Middle(Card(id)), 500); Choose(key); }
+            void OnRow(string title, string key) { input.RightClick(List(), At(Row(title)), 500); Choose(key); }
+            NoteDocument Doc(Guid id) => vm.FindNoteById(id)!.Document;
+            int Children(Guid id) => vm.Notes.Count(n => n.Document.ParentNoteId == id);
+            System.Windows.Controls.Primitives.Popup? IconCard() => PresentationSource.CurrentSources.OfType<HwndSource>()
+                .Select(s => s.RootVisual).OfType<FrameworkElement>().Select(v => v.Parent ?? LogicalTreeHelper.GetParent(v)).OfType<System.Windows.Controls.Primitives.Popup>()
+                .FirstOrDefault(p => p.IsOpen && p.Child is Border { Child: Grid });
+            var schedule = (FrameworkElement)main.FindName("NoteSchedulePanelControl");
+
+            foreach (var onDashboard in new[] { true, false })
+            {
+                var where = onDashboard ? "card" : "row";
+                void On(Guid id, string title, string key) { if (onDashboard) OnCard(id, key); else OnRow(title, key); }
+                Console.WriteLine(onDashboard ? " on a card:" : " on a row:");
+
+                var before = Tabs();
+                On(errands.Id, "Errands", "Open");
+                Check(FrontTab() == "Errands", $"Open, on a {where}, opens the page in front (front '{FrontTab()}')");
+                var front = FrontTab();
+                On(recipes.Id, "Recipes", "OpenInNewTab");
+                Check(HasTab(recipes.Id) && FrontTab() == front, $"Open in new tab, on a {where}, opens it behind (front '{FrontTab()}')");
+                var kids = Children(errands.Id);
+                On(errands.Id, "Errands", "NewSubpage");
+                Check(Children(errands.Id) == kids + 1, $"New subpage, on a {where}, adds a page under it ({kids}→{Children(errands.Id)})");
+
+                On(errands.Id, "Errands", "AddToFavorites"); Pump(300);
+                var made = Doc(errands.Id).IsPinned;
+                On(errands.Id, "Errands", "RemoveFromFavorites"); Pump(300);
+                Check(made && !Doc(errands.Id).IsPinned, $"Add to / Remove from favorites, on a {where}, set and clear the favourite");
+
+                On(errands.Id, "Errands", "PageIconMenu"); Pump(400);
+                var card = IconCard();
+                var choice = onDashboard ? 0 : 1;
+                var pick = card is null ? null : ControlTree(card.Child).OfType<Button>().Skip(choice).FirstOrDefault();
+                if (pick is not null) { input.Move(pick, new Point(16, 16)); Pump(120); input.Click(pick, new Point(16, 16), 600); }
+                Check(pick is not null && Doc(errands.Id).Icon == Scriblucent.Icons.MindMapNodeIconCatalog.PickerKinds[choice].ToString(),
+                    $"Icon…, on a {where}, offers the icon card and sets the page's icon ({Doc(errands.Id).Icon ?? "none"})");
+
+                if (onDashboard)
+                {
+                    var renamed = AnswerNextDialog(primary: false);
+                    On(errands.Id, "Errands", "RenameApply"); Pump(600);
+                    Check(renamed() && answeredOwner == main, "Rename, on a card, asks for the name over the dashboard");
+                }
+                else
+                {
+                    OnRow("Errands", "RenameApply"); Pump(400);
+                    var field = Keyboard.FocusedElement as TextBox;
+                    Check(field is not null && tree.IsAncestorOf(field) && field.Text == "Errands", "Rename, on a row, edits the name in place");
+                    if (field is not null) { input.Key(field, Key.Escape, 300); }
+                }
+
+                var moveAsked = AnswerNextDialog(primary: false);
+                On(errands.Id, "Errands", "MoveTo"); Pump(600);
+                Check(moveAsked() && answeredOwner == (onDashboard ? (Window)main : window), $"Move to…, on a {where}, asks where over its own window");
+
+                var copies = vm.Notes.Count(n => n.Document.Title.StartsWith("Errands") && n.Document.Id != errands.Id && n.Document.ParentNoteId is null);
+                On(errands.Id, "Errands", "Duplicate"); Pump(600);
+                var copiesNow = vm.Notes.Count(n => n.Document.Title.StartsWith("Errands") && n.Document.Id != errands.Id && n.Document.ParentNoteId is null);
+                Check(copiesNow == copies + 1, $"Duplicate, on a {where}, copies the page ({copies}→{copiesNow})");
+
+                var infoShown = AnswerNextDialog(primary: false);
+                On(errands.Id, "Errands", "Info"); Pump(600);
+                Check(infoShown() && answeredOwner == (onDashboard ? (Window)main : window), $"Info, on a {where}, shows over its own window ({answeredOwner?.GetType().Name ?? "none"})");
+
+                On(errands.Id, "Errands", "CalendarAssignMenu"); Pump(900);
+                Check(schedule?.IsVisible == true, $"Schedule in calendar…, on a {where}, opens the dashboard's schedule panel");
+                (schedule as Scriblucent.Views.NoteSchedulePanel)?.HideAnimated(); Pump(700);
+
+                On(plans.Id, "Plans", "RemoveFromGroup"); Pump(700);
+                Check(Doc(plans.Id).GroupId is null, $"Remove from group, on a {where}, takes it out of its group");
+                vm.MovePage(plans.Id, parent: null, group: biology); Pump(500);
+
+                On(recipes.Id, "Recipes", "SelectMultiple"); Pump(500);
+                var choosing = onDashboard ? vm.DashboardSelection.IsActive && vm.DashboardSelection.Contains(recipes.Id) : model.IsSelecting && model.Selected.Contains(recipes.Id);
+                Check(choosing, $"Select items, on a {where}, starts choosing with that page");
+                if (onDashboard) { vm.DashboardSelection.End(); } else model.EndSelecting();
+                Pump(400);
+            }
+
+            var leaf = recipes.Id;
+            // Open in a tab, the page's editor asks before it closes.
+            var closeAsked = AnswerNextDialog(primary: true);
+            OnCard(leaf, "Delete"); Pump(1500);
+            Check(vm.FindNoteById(leaf) is null, $"Delete, on a card, trashes the page (asked first: {closeAsked()})");
+            var askedTrash = AnswerNextDialog(primary: true);
+            OnRow("Errands", "Delete"); Pump(1200);
+            Check(askedTrash() && vm.FindNoteById(errands.Id) is null, "Delete, on a row, asks, then trashes the page");
+        }
+        catch (Exception error) { failures.Add("stopped: " + error.Message); Console.WriteLine(error); }
+        try
+        {
+            // ---- The other dashboards' cards answer a press the same way ---------------------------
+            foreach (var kind in new[] { "Flashcards", "Quizzes", "MindMaps" })
+            {
+                Console.WriteLine($"A press is a press, on {kind}:");
+                (kind == "Flashcards" ? vm.ShowFlashcardsCommand : kind == "Quizzes" ? vm.ShowQuizzesCommand : vm.ShowMindMapsCommand).Execute(null);
+                WaitLoading(() => vm.ActiveDashboard == kind && vm.IsActiveDashboardReady && loading.Visibility == Visibility.Collapsed, 30000); Pump(800);
+                var ids = new List<Guid>();
+                for (var n = 1; n <= 12; n++)
+                {
+                    var id = Guid.NewGuid(); ids.Add(id); var title = $"{kind} {n:00}";
+                    var saved = kind switch
+                    {
+                        "Flashcards" => vm.CommitEditorFlashcards(new FlashcardSetDocument { Id = id, Title = title, Cards = [new FlashcardItem { Question = "Cell?", Answer = "Unit of life." }] }),
+                        "Quizzes" => vm.CommitEditorQuiz(new QuizDocument { Id = id, Title = title }),
+                        _ => vm.CommitEditorMindMap(new MindMapDocument { Id = id, Title = title, Root = new MindMapNode { Text = title, NodeShape = "Rounded" } })
+                    };
+                    if (!saved) throw new Exception($"{title} was not saved.");
+                }
+                Pump(1200); vm.SelectedSortOptionKey = "title-asc"; Pump(600);
+                input.Click(Card(ids[1]), Middle(Card(ids[1])), 2000);
+                Check(FrontTab() == $"{kind} 02", $"a click opens the card (front '{FrontTab()}')");
+                PressIsAPress(ids[0], $"{kind} 01", ids[2]);
+            }
         }
         catch (Exception error) { failures.Add("stopped: " + error.Message); Console.WriteLine(error); }
         finally
         {
             Console.WriteLine(failures.Count == 0 ? "All consistency checks pass." : $"{failures.Count} differ:\n  " + string.Join("\n  ", failures));
+            watchdog.Stop();
             window.Close(); main.Close();
         }
         if (failures.Count > 0) throw new Exception($"{failures.Count} consistency checks differ.");

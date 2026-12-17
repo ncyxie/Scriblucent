@@ -19,7 +19,9 @@ public partial class NoteCardControl : UserControl
     private static WeakReference<NoteCardControl>? _dropGlowOwner;
 
     private Point _dragStart;
-    private bool _suppressOpenOnMouseUp;
+    /// <summary>Where in the window the button went down on this card; null when it did not (or
+    /// when that press became a drag). Only a card's own press opens or drags it.</summary>
+    private Point? _pressedInWindow;
     private CardTileRequestLease? _tileRequest;
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<System.Windows.Media.Imaging.BitmapSource, System.Windows.Media.Imaging.CroppedBitmap> ScrollFaces = new();
     internal static System.Windows.Media.Imaging.BitmapSource CropScrollTile(System.Windows.Media.Imaging.BitmapSource source)
@@ -71,6 +73,13 @@ public partial class NoteCardControl : UserControl
 
         // Use PreviewMouseLeftButtonUp so clicks inside child controls still trigger opening the editor
         PreviewMouseLeftButtonUp += NoteCardControl_PreviewMouseLeftButtonUp;
+        // The menu key opens the page menu under ⋯, as its click does.
+        ContextMenuOpening += (_, e) =>
+        {
+            e.Handled = true;
+            if (Window.GetWindow(this) is not MainWindow { DataContext: MainViewModel { IsMassSelectMode: true } })
+                OpenContextMenu(MenuButton, PlacementMode.Bottom);
+        };
         Loaded += OnCardLoaded;
         Unloaded += OnUnloaded;
         IsVisibleChanged += (_, e) =>
@@ -243,11 +252,10 @@ public partial class NoteCardControl : UserControl
 
     private void NoteCardControl_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
-        if (_suppressOpenOnMouseUp)
-        {
-            _suppressOpenOnMouseUp = false;
+        var pressedHere = _pressedInWindow is not null;
+        _pressedInWindow = null;
+        if (!pressedHere)
             return;
-        }
 
         // Don't open the editor when the three-dot menu button was clicked
         if (MenuButton.IsMouseOver || SubpagesButton.IsMouseOver)
@@ -276,6 +284,7 @@ public partial class NoteCardControl : UserControl
     private void OnPreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         _dragStart = e.GetPosition(this);
+        _pressedInWindow = e.GetPosition(null);
     }
 
     private void OnPreviewMouseRightButtonUp(object sender, MouseButtonEventArgs e)
@@ -296,7 +305,11 @@ public partial class NoteCardControl : UserControl
             return;
 
         if (e.LeftButton != MouseButtonState.Pressed)
+        {
+            // Let go somewhere else, the press is over.
+            _pressedInWindow = null;
             return;
+        }
 
         if (DataContext is not NoteCardViewModel draggedNote)
             return;
@@ -304,13 +317,10 @@ public partial class NoteCardControl : UserControl
         if (MenuButton.IsMouseOver)
             return;
 
-        var currentPosition = e.GetPosition(this);
-        var delta = currentPosition - _dragStart;
-        if (Math.Abs(delta.X) < SystemParameters.MinimumHorizontalDragDistance
-            && Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance)
+        if (!DashboardDragGhost.IsCarried(_pressedInWindow, e))
             return;
 
-        _suppressOpenOnMouseUp = true;
+        _pressedInWindow = null;
         MainWindow.SetNoteDragInProgress(true);
         try
         {
@@ -587,6 +597,8 @@ public partial class NoteCardControl : UserControl
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
+        // Reused for another page while pressed, that page was not what was pressed.
+        _pressedInWindow = null;
         if (IsBitmapMode)
             return;
 
@@ -615,12 +627,10 @@ public partial class NoteCardControl : UserControl
             OpenContextMenu(button, PlacementMode.Bottom);
     }
 
-    private void OpenContextMenu(UIElement placementTarget, PlacementMode placement)
+    /// <summary>The page menu the pages tree shows too, built as it opens.</summary>
+    private void OpenContextMenu(FrameworkElement placementTarget, PlacementMode placement)
     {
-        if (ContextMenu == null)
-            return;
-
-        ContextMenu.DataContext = DataContext;
-        UiMotion.OpenContextMenu(ContextMenu, placementTarget, placement);
+        if (DataContext is NoteCardViewModel page && Window.GetWindow(this) is MainWindow host)
+            host.OpenPageMenu(page, placementTarget, placement);
     }
 }

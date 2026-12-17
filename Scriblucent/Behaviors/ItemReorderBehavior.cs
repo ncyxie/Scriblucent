@@ -74,6 +74,7 @@ public static class ItemReorderBehavior
         private readonly ItemsControl _list;
         private ItemReorderAdapter? _adapter;
         private Point _start;
+        private Point _pressedInWindow;
         private FrameworkElement? _source;
         private object? _item;
         private InsertionAdorner? _adorner;
@@ -139,7 +140,7 @@ public static class ItemReorderBehavior
                 if (!HandlesOnly && Window.GetWindow(_list)?.DataContext is MainViewModel { IsMassSelectMode: true }) args.Handled = true;
                 return;
             }
-            _source = container; _item = item; _start = args.GetPosition(container);
+            _source = container; _item = item; _start = args.GetPosition(container); _pressedInWindow = args.GetPosition(null);
             if (!HandlesOnly && Window.GetWindow(_list)?.DataContext is MainViewModel { IsMassSelectMode: true } model
                 && model.DashboardSelection.Contains(MainViewModel.DashboardOrderItem.From(item).Id))
             { _selectionPress = MainViewModel.DashboardOrderItem.From(item).Id; args.Handled = true; }
@@ -154,8 +155,7 @@ public static class ItemReorderBehavior
         private void Move(object sender, MouseEventArgs args)
         {
             if (_dragging || _source is null || _item is null || args.LeftButton != MouseButtonState.Pressed || _adapter?.IsEnabled != true) return;
-            var delta = args.GetPosition(_source) - _start;
-            if (Math.Abs(delta.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(delta.Y) < SystemParameters.MinimumVerticalDragDistance) return;
+            if (!DashboardDragGhost.IsCarried(_pressedInWindow, args)) return;
             var items = _adapter.DraggedItems(_item);
             if (items.Count == 0) { _source = null; _item = null; return; }
             var payload = new Payload(_adapter, items);
