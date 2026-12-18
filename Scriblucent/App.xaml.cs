@@ -125,6 +125,7 @@ public partial class App : Application
             typeof(Window),
             FrameworkElement.LoadedEvent,
             new RoutedEventHandler(OnWindowLoaded));
+        Scriblucent.Behaviors.ContextMenuWorkArea.Register();
 
         base.OnStartup(e);
 

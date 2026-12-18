@@ -48,6 +48,8 @@ internal static partial class Program
             Scriblucent.Services.WebEditor.WebEditorHost.MediaDirectoryOverride = Path.Combine(_output, "media");
             if (args.Contains("--software")) RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
             _app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+            // As the app does at startup: menus kept on the screen.
+            Scriblucent.Behaviors.ContextMenuWorkArea.Register();
             OverlayBackdropCapture.Measured += value => MaterialMeasurements.Add(value);
             LoadResources("Dark");
             Scriblucent.Rendering.SkiaBackdropBlur.BeginWarmup();

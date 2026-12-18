@@ -360,6 +360,74 @@ internal static partial class Program
             Check(model.Rows.Any(r => r.Title == "Reading list") && Row("Cell biology").Expanded, "clearing it brings the tree back (" + Shape() + ")");
             input.Move(list, new Point(140, list.ActualHeight - 10), steps: 2); Pump(300);
             Shot("end");
+
+            Console.WriteLine("A list that scrolls:");
+            host.Height = 300; Pump(600);
+            var viewer = Template<ScrollViewer>("Viewer");
+            Check(viewer.ScrollableHeight > 0, $"(the list scrolls: {viewer.ScrollableHeight:0} to scroll)");
+            input.Move(list, At(Row("Cell biology")), steps: 4, settle: 30); Pump(400);
+            var bar = (ScrollBar)viewer.Template.FindName("PART_VerticalScrollBar", viewer);
+            var plate = HoverFace();
+            var faceRight = plate is null ? double.NaN : plate.TranslatePoint(new Point(plate.ActualWidth, 0), list).X;
+            var barLeft = bar.TranslatePoint(new Point(), list).X;
+            Check(plate is not null && faceRight <= barLeft + .5, $"a hovered row ends before the scroll bar (row ends {faceRight:0.#}, bar starts {barLeft:0.#})");
+            Shot("scrolling-hover");
+            host.Height = 760; Pump(600);
+
+            Console.WriteLine("Menus on the screen:");
+            Scriblucent.Behaviors.ContextMenuWorkArea.Register();
+            var work = SystemParameters.WorkArea;
+            // A menu taller than the screen: held to the work area, it scrolls.
+            var tall = new ContextMenu { PlacementTarget = list, Placement = PlacementMode.Bottom };
+            for (var n = 1; n <= 80; n++) tall.Items.Add(new MenuItem { Header = $"Item {n}" });
+            tall.IsOpen = true; Pump(900);
+            var tallTop = tall.PointToScreen(new Point(32, 32)); var tallBottom = tall.PointToScreen(new Point(32, tall.ActualHeight - 32));
+            var tallScroller = ControlTree(tall).OfType<ScrollViewer>().FirstOrDefault();
+            NoteMotionNative.Capture(new Rect(work.Left, work.Top, work.Width * VisualTreeHelper.GetDpi(list).DpiScaleX, work.Height * VisualTreeHelper.GetDpi(list).DpiScaleY), Path.Combine(_output, "tall-menu.png"));
+            Console.WriteLine($"  (tall menu: actual {tall.ActualWidth:0}x{tall.ActualHeight:0}, max {tall.MaxHeight:0}, offset {tall.VerticalOffset:0})");
+            var dpiY = VisualTreeHelper.GetDpi(list).DpiScaleY;
+            Check(tallTop.Y / dpiY >= work.Top - 1 && tallBottom.Y / dpiY <= work.Bottom + 1 && tallBottom.Y / dpiY - tallTop.Y / dpiY >= work.Height - 40 && tallScroller is { ScrollableHeight: > 0 },
+                $"a menu taller than the screen fits it and scrolls (card {tallTop.Y / dpiY:0}–{tallBottom.Y / dpiY:0}, work {work.Top:0}–{work.Bottom:0}, scrolls {tallScroller?.ScrollableHeight:0})");
+            // The keys still walk the menu, the highlighted item kept in view, and wrap round.
+            var tallItems = tall.Items.OfType<MenuItem>().ToList();
+            ((MenuItem)tall.Items[0]).Focus(); Pump(100);
+            for (var k = 0; k < 40; k++) input.Key(tall, Key.Down, 20);
+            Pump(300);
+            var at40 = tallItems.FindIndex(i => i.IsHighlighted);
+            var at40Item = at40 >= 0 ? tallItems[at40] : null;
+            var at40Bottom = at40Item is null ? double.NaN : at40Item.PointToScreen(new Point(0, at40Item.ActualHeight)).Y / dpiY;
+            Check(at40 == 40 && at40Bottom <= work.Bottom + 1, $"Down walks a long menu, keeping the item in view (on item {at40 + 1}, its bottom {at40Bottom:0})");
+            tallItems[0].Focus(); Pump(200);
+            input.Key(tall, Key.Up, 300);
+            var wrapped = tallItems.FindIndex(i => i.IsHighlighted);
+            var wrappedBottom = wrapped >= 0 ? tallItems[wrapped].PointToScreen(new Point(0, tallItems[wrapped].ActualHeight)).Y / dpiY : double.NaN;
+            Check(wrapped == tallItems.Count - 1 && wrappedBottom <= work.Bottom + 1, $"Up from the first item wraps to the last, scrolled into view (on item {wrapped + 1}, its bottom {wrappedBottom:0})");
+            if (tallScroller is not null) { tallScroller.ScrollToEnd(); Pump(200); }
+            var last = (MenuItem)tall.Items[^1];
+            Check(last.IsVisible && last.PointToScreen(new Point(0, last.ActualHeight)).Y / dpiY <= work.Bottom + 1, "its last item can be scrolled to");
+            tall.IsOpen = false; Pump(300);
+            // A row's menu asked for at the bottom of the screen stays on it.
+            host.Top = work.Bottom - host.Height; Pump(600);
+            var lowRow = model.Rows.Last(r => r.IsPage);
+            input.RightClick(list, At(lowRow), 900);
+            var low = PresentationSource.CurrentSources.OfType<HwndSource>().Select(s => s.RootVisual).Where(v => v is not null)
+                .SelectMany(v => CollectionSelectionFrame.Descendants(v!)).OfType<ContextMenu>().FirstOrDefault(m => m.IsOpen);
+            if (low is not null)
+            {
+                var lowBottom = low.PointToScreen(new Point(32, low.ActualHeight - 32)).Y / dpiY;
+                var lowScroller = ControlTree(low).OfType<ScrollViewer>().FirstOrDefault();
+                var lowItems = low.Items.OfType<MenuItem>().Where(i => i.IsVisible && i.IsEnabled).ToList();
+                input.Key(low, Key.Down, 150);
+                for (var k = 0; k < lowItems.Count; k++) input.Key(low, Key.Down, 60);
+                Pump(200);
+                var lowAt = lowItems.FindIndex(i => i.IsHighlighted);
+                Check(lowAt == 0, $"a row's menu: Down once per item comes back round to the first ({(lowAt >= 0 ? lowItems[lowAt].Header : "none")})");
+                Check(lowBottom <= work.Bottom + 1 && lowScroller is { ScrollableHeight: < .5 },
+                    $"a row's menu opened at the bottom of the screen stays on it, whole (ends {lowBottom:0}, work ends {work.Bottom:0}, left to scroll {lowScroller?.ScrollableHeight:0})");
+                low.IsOpen = false; Pump(300);
+            }
+            else Check(false, "a row's menu opened at the bottom of the screen");
+            host.Top = 20; Pump(300);
         }
         finally
         {

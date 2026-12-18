@@ -182,9 +182,11 @@ internal static partial class Program
                 Same("label size", headerLabel.FontSize, 12); Same("row height", rowGrid.ActualHeight, 32);
                 Same("row icon x", X(topIcon), X(headerIcon)); Same("row label x", X(topLabel), X(headerLabel)); Same("row label size", topLabel.FontSize, 12);
                 Same("separator x", X(line), 16); Same("separator thickness", line.ActualHeight, .8); Same("separator right inset", panel.ActualWidth - X(line) - line.ActualWidth, 16);
-                Same("row x", X(rowGrid), X(header)); Same("row width", rowGrid.ActualWidth, header.ActualWidth);
+                Same("row x", X(rowGrid), X(header)); // While the list scrolls, its rows end before the scroll bar's gutter (10), never under the bar.
+                var listScrolls = Scriblucent.Controls.CollectionSelectionFrame.Descendants(list).OfType<System.Windows.Controls.ScrollViewer>().First().ComputedVerticalScrollBarVisibility == Visibility.Visible;
+                Same(listScrolls ? "row width, beside the scroll bar" : "row width", rowGrid.ActualWidth, header.ActualWidth - (listScrolls ? 10 : 0));
                 foreach (var groupLine in Scriblucent.Controls.CollectionSelectionFrame.Descendants(list).OfType<System.Windows.Controls.Separator>().Where(l => l.IsVisible))
-                    Same("group line right inset", panel.ActualWidth - X(groupLine) - groupLine.ActualWidth, 16);
+                    Same("group line right inset", panel.ActualWidth - X(groupLine) - groupLine.ActualWidth, 16 + (listScrolls ? 10 : 0));
                 // The header row on the tab strip's centre line.
                 var tabs = (System.Windows.Controls.TabControl)editor.FindName("EditorTabs");
                 var toggle = (FrameworkElement)tabs.Template.FindName("PagesToggle", tabs);

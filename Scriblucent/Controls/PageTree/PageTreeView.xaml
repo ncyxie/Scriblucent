@@ -76,8 +76,8 @@
                     <ScrollViewer x:Name="Viewer" Focusable="False" Padding="0"
                                   CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}"
                                   VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <!-- The bar floats over the rows' edge (it hides at rest), so rows and lines
-                             keep the sidebar's full width whether the list scrolls or not. -->
+                        <!-- The bar hides at rest; while the list can scroll, the rows end before it,
+                             so a row's plate and its buttons are never under it. -->
                         <ScrollViewer.Template>
                             <ControlTemplate TargetType="ScrollViewer">
                                 <Grid Background="{TemplateBinding Background}">
@@ -87,6 +87,11 @@
                                                Minimum="0" Maximum="{TemplateBinding ScrollableHeight}" Value="{TemplateBinding VerticalOffset}"
                                                ViewportSize="{TemplateBinding ViewportHeight}" Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"/>
                                 </Grid>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="ComputedVerticalScrollBarVisibility" Value="Visible">
+                                        <Setter TargetName="PART_ScrollContentPresenter" Property="Margin" Value="0,0,10,0"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
                             </ControlTemplate>
                         </ScrollViewer.Template>
                         <ItemsPresenter x:Name="Items"/>

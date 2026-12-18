@@ -490,7 +490,9 @@ internal static partial class Program
             void Choose(string key)
             {
                 var item = OpenMenu()?.Items.OfType<MenuItem>().FirstOrDefault(i => i.IsVisible && i.Header as string == L(key))
-                    ?? throw new Exception($"No '{L(key)}' in the menu.");
+                    ?? throw new Exception($"No '{L(key)}' in the menu. Open menus: " + string.Join(" / ", PresentationSource.CurrentSources.OfType<HwndSource>()
+                        .Select(s => s.RootVisual).Where(v => v is not null).SelectMany(v => CollectionSelectionFrame.Descendants(v!)).OfType<ContextMenu>()
+                        .Select(m => $"[{m.IsOpen} on {m.PlacementTarget?.GetType().Name}: " + string.Join(", ", m.Items.OfType<MenuItem>().Select(i => $"{i.Header}{(i.IsVisible ? "" : "(hidden)")}")) + "]")) + $"; keyboard on {Keyboard.FocusedElement?.GetType().Name}");
                 input.Move(item, new Point(30, 10)); Pump(120); input.Click(item, new Point(30, 10), 900);
             }
             void OnCard(Guid id, string key) { input.RightClick(Card(id), Middle(Card(id)), 500); Choose(key); }

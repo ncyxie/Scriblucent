@@ -189,8 +189,12 @@
                                                 Padding="4"
                                                 behaviors:RoundedClipBehavior.IsEnabled="True"
                                                 SnapsToDevicePixels="True">
-                                            <StackPanel IsItemsHost="True"
-                                                        KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                                            <!-- Scrolls only when held to the screen's work area (ContextMenuWorkArea). -->
+                                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                                          CanContentScroll="False" Focusable="False" Padding="0">
+                                                <StackPanel IsItemsHost="True"
+                                                            KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                                            </ScrollViewer>
                                         </Border>
                                     </controls:SurfaceMaterialBorder>
                                 </Grid>
