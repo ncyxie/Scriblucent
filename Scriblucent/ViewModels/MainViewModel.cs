@@ -4227,7 +4227,10 @@ public partial class MainViewModel : ViewModelBase
             IsWordWrapEnabled = template.WordWrap
         };
         if (quickAdd) TrackQuickAdd(EditorDocumentKind.Note, document.Id);
-        return AddNoteFromDocument(document);
+        var created = AddNoteFromDocument(document);
+        // A new page is a step of its own: undo takes it back, not the change before it.
+        RecordPagesAdded([document.Id]);
+        return created;
     }
 
     private void EnsureDocumentTypography(NoteDocument document)

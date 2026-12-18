@@ -310,6 +310,22 @@ internal static partial class Program
             if (star is not null) { Shot("icons"); input.Move(star, new Point(16, 16)); Pump(120); input.Click(star, new Point(16, 16), 500); }
             Check(vm.FindNoteById(genetics.Id)!.Document.Icon == "Star" && Row("Genetics").Icon == "Star", "choosing one gives the page that icon");
 
+            // Duplicate, then Ctrl+Z: the copy goes, and the icon given just before stays.
+            var before = vm.Notes.Count;
+            input.RightClick(list, At(Row("Genetics")), 500);
+            var again = PresentationSource.CurrentSources.OfType<HwndSource>().Select(s => s.RootVisual).Where(v => v is not null)
+                .SelectMany(v => CollectionSelectionFrame.Descendants(v!)).OfType<ContextMenu>().FirstOrDefault(m => m.IsOpen);
+            if (again?.Items.OfType<MenuItem>().FirstOrDefault(i => i.Header as string == "Duplicate") is { } duplicate)
+            {
+                input.Move(duplicate, new Point(30, 10)); Pump(120); input.Click(duplicate, new Point(30, 10), 600);
+            }
+            var copies = vm.Notes.Count - before;
+            Check(copies > 0 && model.Rows.Any(r => r.Title.StartsWith("Genetics") && r.Title != "Genetics"), $"Duplicate adds a copy beside it ({copies} pages)");
+            Keyboard.Focus(list);
+            input.Modifiers = ModifierKeys.Control; input.Key(list, Key.Z, 600); input.Modifiers = ModifierKeys.None;
+            Check(vm.Notes.Count == before && model.Rows.All(r => !r.Title.StartsWith("Genetics") || r.Title == "Genetics") && vm.FindNoteById(genetics.Id)!.Document.Icon == "Star",
+                $"Ctrl+Z takes the copy back, not the icon before it ({vm.Notes.Count - before} extra, icon {vm.FindNoteById(genetics.Id)!.Document.Icon})");
+
             Console.WriteLine("Tooltips:");
             ToolTip? OpenTip() => PresentationSource.CurrentSources.OfType<HwndSource>().Select(s => s.RootVisual).Where(v => v is not null)
                 .SelectMany(v => CollectionSelectionFrame.Descendants(v!)).OfType<ToolTip>().FirstOrDefault(t => t.IsOpen);

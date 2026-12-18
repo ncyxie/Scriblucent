@@ -11,6 +11,13 @@ namespace Scriblucent.Tests;
 [Collection("Layout reveal")]
 public class PageActionsTests
 {
+    /// <summary>The pages made to set a test up are steps too: forgotten, the test's own steps are all there is.</summary>
+    private static void Settled(MainViewModel vm)
+    {
+        foreach (var name in new[] { "_pageUndo", "_pageRedo" })
+            ((System.Collections.IList)typeof(MainViewModel).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(vm)!).Clear();
+    }
+
     private static void Run(Action<MainViewModel, string> test)
     {
         Exception? failure = null;
@@ -100,7 +107,7 @@ public class PageActionsTests
     [Fact] public void A_move_in_the_tree_is_undone_with_its_order_and_sort_and_redone() => Run((vm, _) =>
     {
         vm.SelectedSortOptionKey = "last-modified-desc";
-        var first = vm.CreateNoteForEditor(); var second = vm.CreateNoteForEditor(); var child = vm.CreateSubpage(first.Document.Id);
+        var first = vm.CreateNoteForEditor(); var second = vm.CreateNoteForEditor(); var child = vm.CreateSubpage(first.Document.Id); Settled(vm);
         Assert.True(vm.MovePage(child.Document.Id, null, anchor: second.Document.Id, after: true));
         Assert.Null(child.Document.ParentNoteId); Assert.Equal("manual", vm.SelectedSortOptionKey);
 
@@ -181,7 +188,7 @@ public class PageActionsTests
 
     [Fact] public void Taking_a_page_out_of_a_group_of_two_is_undone_with_the_group_and_its_name() => Run((vm, _) =>
     {
-        var a = vm.CreateNoteForEditor(); var b = vm.CreateNoteForEditor(); var under = vm.CreateSubpage(a.Document.Id);
+        var a = vm.CreateNoteForEditor(); var b = vm.CreateNoteForEditor(); var under = vm.CreateSubpage(a.Document.Id); Settled(vm);
         DashboardGroups.Make(vm, DashboardMotionScope.Notes, a.Document.Id, b.Document.Id); var group = Assert.Single(vm.NoteGroups); var id = group.GroupId;
         Assert.True(vm.RenameGroup(group, "Biology"));
         vm.RemoveFromGroup(b);
@@ -303,7 +310,7 @@ public class PageActionsTests
 
     [Fact] public void What_is_done_to_chosen_cards_is_one_step() => Run((vm, _) =>
     {
-        var a = vm.CreateNoteForEditor(); var b = vm.CreateNoteForEditor(); var c = vm.CreateNoteForEditor();
+        var a = vm.CreateNoteForEditor(); var b = vm.CreateNoteForEditor(); var c = vm.CreateNoteForEditor(); Settled(vm);
         typeof(MainViewModel).GetField("_isNotesDashboardReady", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.SetValue(vm, true);
         var old = new DateTime(2026, 1, 1); foreach (var page in new[] { a, b, c }) page.Document.LastModified = old;
         void Choose() { vm.DashboardSelection.Begin(); vm.DashboardSelection.SelectAll(); Assert.Equal(3, vm.DashboardSelection.Count); }
@@ -338,7 +345,7 @@ public class PageActionsTests
 
     [Fact] public void A_step_whose_pages_are_gone_is_dropped() => Run((vm, _) =>
     {
-        var target = vm.CreateNoteForEditor(); var page = vm.CreateNoteForEditor();
+        var target = vm.CreateNoteForEditor(); var page = vm.CreateNoteForEditor(); Settled(vm);
         Assert.True(vm.MovePage(page.Document.Id, target.Document.Id));
         Assert.True(vm.TrashPageBranch(target.Document.Id));
         Assert.False(vm.UndoPageStep());
@@ -365,5 +372,69 @@ public class PageActionsTests
         Assert.Equal(272, vm.PagesPanelWidth);
         vm.PagesPanelWidth = 900; Assert.Equal(420, vm.PagesPanelWidth);
         vm.PagesPanelWidth = 10; Assert.Equal(220, vm.PagesPanelWidth);
+    });
+
+    [Fact] public void A_new_page_and_a_copy_are_steps_of_their_own_and_undo_never_passes_over_them() => Run((vm, _) =>
+    {
+        var root = vm.CreateNoteForEditor(); var other = vm.CreateNoteForEditor(); Settled(vm);
+        Assert.True(vm.MovePage(other.Document.Id, root.Document.Id));
+        var child = vm.CreateSubpage(root.Document.Id);
+        // Undo takes the new subpage back to the trash, not the move made before it.
+        Assert.True(vm.UndoPageStep());
+        Assert.Null(vm.FindNoteById(child.Document.Id)); Assert.Contains(vm.TrashedNotes, n => n.Document.Id == child.Document.Id);
+        Assert.Equal(root.Document.Id, other.Document.ParentNoteId);
+        Assert.True(vm.RedoPageStep()); Assert.NotNull(vm.FindNoteById(child.Document.Id));
+
+        var copies = vm.DuplicatePages([root.Document.Id]);
+        var copy = Assert.Single(copies); var count = vm.Notes.Count;
+        Assert.True(vm.UndoPageStep());
+        Assert.Null(vm.FindNoteById(copy)); Assert.Equal(count - 3, vm.Notes.Count); // the copy, with its two subpages
+        Assert.True(vm.RedoPageStep()); Assert.NotNull(vm.FindNoteById(copy)); Assert.Equal(count, vm.Notes.Count);
+        Assert.Equal(root.Document.Id, other.Document.ParentNoteId);
+    });
+
+    [Fact] public void Tags_added_to_chosen_pages_are_one_step() => Run((vm, _) =>
+    {
+        var a = vm.CreateNoteForEditor(); var b = vm.CreateNoteForEditor(); a.Document.Tags = ["biology"]; Settled(vm);
+        Assert.Equal(2, vm.AddTagsToPages([a.Document.Id, b.Document.Id], "Biology, exam"));
+        Assert.Equal(["biology", "exam"], a.Document.Tags); Assert.Equal(["Biology", "exam"], b.Document.Tags);
+        Assert.True(vm.UndoPageStep());
+        Assert.Equal(["biology"], a.Document.Tags); Assert.Empty(b.Document.Tags);
+        Assert.True(vm.RedoPageStep()); Assert.Equal(["Biology", "exam"], b.Document.Tags);
+    });
+
+    [Fact] public void Several_pages_carried_onto_Favorites_are_one_step() => Run((vm, _) =>
+    {
+        var a = vm.CreateNoteForEditor(); var b = vm.CreateNoteForEditor(); var c = vm.CreateNoteForEditor(); Settled(vm);
+        Assert.True(vm.SetFavorite(a.Document.Id, true));
+        vm.AsOnePageStep(() => { vm.SetFavorite(b.Document.Id, true, a.Document.Id, true); vm.SetFavorite(c.Document.Id, true, b.Document.Id, true); });
+        Assert.Equal([a.Document.Id, b.Document.Id, c.Document.Id], vm.FavoritePages().Select(p => p.Id));
+        Assert.True(vm.UndoPageStep());
+        Assert.Equal([a.Document.Id], vm.FavoritePages().Select(p => p.Id));
+        Assert.True(vm.UndoPageStep()); Assert.Empty(vm.FavoritePages()); Assert.False(vm.CanUndoPageStep);
+        Assert.True(vm.RedoPageStep()); Assert.True(vm.RedoPageStep());
+        Assert.Equal([a.Document.Id, b.Document.Id, c.Document.Id], vm.FavoritePages().Select(p => p.Id));
+    });
+
+    [Fact] public void A_favourite_change_that_changes_nothing_is_no_step() => Run((vm, _) =>
+    {
+        var a = vm.CreateNoteForEditor(); Settled(vm);
+        Assert.True(vm.SetFavorite(a.Document.Id, false));
+        Assert.False(vm.CanUndoPageStep);
+        Assert.True(vm.SetFavorite(a.Document.Id, true)); Assert.True(vm.CanUndoPageStep);
+        Assert.True(vm.UndoPageStep()); Assert.False(a.Document.IsPinned); Assert.False(vm.CanUndoPageStep);
+    });
+
+    [Fact] public void An_undo_that_could_not_be_saved_stays_to_be_tried_again() => Run((vm, _) =>
+    {
+        Settled(vm);
+        var failing = true; var undone = 0;
+        var step = typeof(MainViewModel).GetNestedType("PageStep", BindingFlags.NonPublic)!;
+        var made = Activator.CreateInstance(step, new Func<bool>(() => failing ? throw new IOException("disk") : ++undone > 0), new Func<bool>(() => true))!;
+        ((System.Collections.IList)typeof(MainViewModel).GetField("_pageUndo", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(vm)!).Add(made);
+        Assert.Throws<IOException>(() => vm.UndoPageStep());
+        Assert.True(vm.CanUndoPageStep);
+        failing = false;
+        Assert.True(vm.UndoPageStep()); Assert.Equal(1, undone); Assert.True(vm.CanRedoPageStep);
     });
 }

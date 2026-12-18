@@ -20,10 +20,14 @@ internal interface IPageTreeSource
     /// <summary>Favorites, in order.</summary>
     IReadOnlyList<NoteDocument> FavoritePages();
     HashSet<Guid> ExpandedNotePages { get; }
+    /// <summary>The groups folded in the tree (Guid.Empty: Ungrouped), remembered.</summary>
+    HashSet<Guid> FoldedPageGroups { get; }
     bool FavoritesFolded { get; set; }
     void SavePagePreferences();
     bool MovePage(Guid id, Guid? parent, Guid? group = null, Guid? anchor = null, bool after = false, IReadOnlySet<Guid>? selection = null);
     bool SetFavorite(Guid id, bool favorite, Guid? anchor = null, bool after = false);
+    /// <summary>Several changes undone and redone as one.</summary>
+    void AsOneStep(Action change);
 }
 
 public partial class MainViewModel : IPageTreeSource
@@ -63,6 +67,7 @@ public partial class MainViewModel : IPageTreeSource
     IReadOnlyList<PageTreeGroup> IPageTreeSource.PageGroups() => PageGroups();
     IReadOnlyList<NoteDocument> IPageTreeSource.FavoritePages() => FavoritePages();
     HashSet<Guid> IPageTreeSource.ExpandedNotePages => ExpandedNotePages;
+    HashSet<Guid> IPageTreeSource.FoldedPageGroups => FoldedPageGroups;
     bool IPageTreeSource.FavoritesFolded { get => FavoritesFolded; set => FavoritesFolded = value; }
     /// <summary>From the tree, folding and unfolding saves once things are quiet: never while a
     /// person is moving through it.</summary>
@@ -77,4 +82,5 @@ public partial class MainViewModel : IPageTreeSource
     long IPageTreeSource.PageTreeVersion => PageTreeVersion;
     bool IPageTreeSource.MovePage(Guid id, Guid? parent, Guid? group, Guid? anchor, bool after, IReadOnlySet<Guid>? selection) => MovePage(id, parent, group, anchor, after, selection);
     bool IPageTreeSource.SetFavorite(Guid id, bool favorite, Guid? anchor, bool after) => SetFavorite(id, favorite, anchor, after);
+    void IPageTreeSource.AsOneStep(Action change) => AsOnePageStep(change);
 }

@@ -92,6 +92,7 @@ public partial class MainViewModel
     }
 
     internal HashSet<Guid> ExpandedNotePages => _settings.ExpandedNotePages ??= new();
+    internal HashSet<Guid> FoldedPageGroups => _settings.FoldedPageGroups ??= new();
     /// <summary>The pages panel's own preferences, saved apart from the library: what is unfolded,
     /// Favorites' order (only pages still pinned), whether Favorites is folded, the panel's width.</summary>
     internal void SavePagePreferences()
@@ -102,6 +103,7 @@ public partial class MainViewModel
         settings.ExpandedNotePages = new(_settings.ExpandedNotePages);
         settings.FavoritePageOrder = new(_settings.FavoritePageOrder);
         settings.FavoritesFolded = _settings.FavoritesFolded;
+        settings.FoldedPageGroups = new(FoldedPageGroups);
         settings.PagesPanelWidth = _settings.PagesPanelWidth;
         AppSettingsService.Save(settings);
     }
@@ -115,12 +117,15 @@ public partial class MainViewModel
     internal string PagePath(Guid id) => string.Join(" / ", PageHierarchy().AncestorTail(id).Select(n => n.Title));
     internal NoteCardViewModel CreateSubpage(Guid parent)
     {
-        var owner = Notes.First(n => n.Document.Id == parent);
+        // Gone since it was asked for (trashed from another view): said, not a fault.
+        var owner = Notes.FirstOrDefault(n => n.Document.Id == parent) ?? throw new System.IO.IOException(LocalizationService.GetString("PageGone"));
         var template = GetCachedNoteTemplate();
         var document = new NoteDocument { Title = LocalizationService.GetString("NewNoteTitle"), ParentNoteId = parent, GroupId = owner.Document.GroupId,
             FontFamily = template.FontFamily, FontSize = template.FontSize, IndentSize = template.IndentSize, IsWordWrapEnabled = template.WordWrap };
         CommitPageBatch([document]); var page = Notes.First(n => n.Document.Id == document.Id);
-        ExpandedNotePages.Add(parent); SaveNotes(); RebuildGroups(); NotifyPageTreeChanged(); return page;
+        ExpandedNotePages.Add(parent); SaveNotes(); RebuildGroups(); NotifyPageTreeChanged();
+        RecordPagesAdded([document.Id]);
+        return page;
     }
     internal void AddNavigatorCopies(IReadOnlyList<NoteDocument> pages) => DuplicatePages(pages.Select(p => p.Id).ToList());
     internal bool TrashPageBranch(Guid id)

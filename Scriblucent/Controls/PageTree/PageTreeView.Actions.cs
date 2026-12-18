@@ -116,7 +116,8 @@ public partial class PageTreeView : IPageActionHost
         List.ScrollIntoView(row);
         List.UpdateLayout();
         if (Bounds(row) is not { } bounds) return;
-        var box = new TextBox { Text = _model.Page(row.Id)?.Title ?? row.Title, VerticalContentAlignment = VerticalAlignment.Center };
+        // From the title as its tab shows it (typed there, perhaps not yet saved), else as saved.
+        var box = new TextBox { Text = _model.LiveTitleOf(row.Id) ?? _model.Page(row.Id)?.Title ?? row.Title, VerticalContentAlignment = VerticalAlignment.Center };
         box.SetResourceReference(StyleProperty, "EmbeddedFieldTextBoxStyle");
         var field = new Border { Child = box, Height = 26, Padding = new Thickness(4, 0, 4, 0), BorderThickness = new Thickness(1) };
         field.SetResourceReference(Border.BackgroundProperty, "InputSurface");

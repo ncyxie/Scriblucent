@@ -1694,6 +1694,7 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="PageIconMenu" xml:space="preserve"><value>Ikona…</value></data>
   <data name="DefaultIcon" xml:space="preserve"><value>Numatytoji</value></data>
   <data name="PageSaveFailed" xml:space="preserve"><value>Puslapių nepavyko išsaugoti. Jūsų biblioteka nepakeista.</value></data>
+  <data name="PageGone" xml:space="preserve"><value>Šio puslapio jūsų bibliotekoje nebėra.</value></data>
   <data name="PageCopyFailed" xml:space="preserve"><value>„{0}“ nepavyko nukopijuoti: jo turinys pažeistas.</value></data>
   <data name="PageCopySuffix" xml:space="preserve"><value> (kopija)</value></data>
 <data name="PageChoose" xml:space="preserve"><value>Pasirinkite puslapį</value></data></root>

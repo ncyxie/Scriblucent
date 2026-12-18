@@ -25,6 +25,7 @@ public class PageTreeModelTests
         public IReadOnlyList<PageTreeGroup> PageGroups() => [.. Groups, new PageTreeGroup(null, "Ungrouped", null)];
         public IReadOnlyList<NoteDocument> FavoritePages() => Pages.Where(p => p.IsPinned).OrderBy(p => FavoriteOrder.IndexOf(p.Id) is var i and >= 0 ? i : int.MaxValue).ToList();
         public HashSet<Guid> ExpandedNotePages { get; } = [];
+        public HashSet<Guid> FoldedPageGroups { get; } = [];
         public bool FavoritesFolded { get; set; }
         public int Saves;
         public void SavePagePreferences() => Saves++;
@@ -38,6 +39,7 @@ public class PageTreeModelTests
             Calls.Add($"{(favorite ? "favorite" : "unfavorite")} {Title(id)} anchor {(anchor is Guid a ? Title(a) : "none")} {(after ? "after" : "before")}");
             return true;
         }
+        public void AsOneStep(Action change) => change();
         public string Title(Guid id) => Pages.First(p => p.Id == id).Title;
         public void Changed(params Guid[] pages) { Version++; PageTreeChanged?.Invoke(this, new PageTreeChangedEventArgs(Version, pages.Length == 0 ? null : pages)); }
         public NoteDocument Add(string title, NoteDocument? parent = null, Guid? group = null, bool pinned = false)
@@ -197,6 +199,8 @@ public class PageTreeModelTests
         tree.Attach();
         tree.SetLiveTitle(page["Genetics"].Id, "Heredity");
         Assert.Equal("Heredity", Row(tree, "Heredity").Title);
+        // A rename starts from it, not from the saved title.
+        Assert.Equal("Heredity", tree.LiveTitleOf(page["Genetics"].Id));
         Assert.Equal("Heredity", Row(tree, "Heredity", PageRowKind.Favorite).Title);
         // Rows rebuilt (a fold, a change in the library) keep it.
         library.Changed(); tree.Refresh();
@@ -204,6 +208,7 @@ public class PageTreeModelTests
         tree.SetLiveTitle(page["Genetics"].Id, null);
         Assert.Contains(tree.Rows, r => r.Kind == PageRowKind.Page && r.Title == "Genetics");
         Assert.DoesNotContain(tree.Rows, r => r.Title == "Heredity");
+        Assert.Null(tree.LiveTitleOf(page["Genetics"].Id));
     }
 
     [Fact] public void A_large_change_is_told_as_one_reset_and_small_ones_row_by_row()
@@ -241,6 +246,18 @@ public class PageTreeModelTests
         tree.SetExpanded(Row(tree, "Favorites", PageRowKind.FavoritesHeader), false);
         Assert.True(library.FavoritesFolded);
         Assert.StartsWith("*Favorites | — #Biology", Shape(tree));
+    }
+
+    [Fact] public void A_folded_group_is_remembered_for_the_next_tree()
+    {
+        var (library, tree, _) = Build();
+        tree.Attach();
+        tree.SetExpanded(Row(tree, "Biology", PageRowKind.Group), false);
+        Assert.Contains(Biology, library.FoldedPageGroups);
+        var next = new PageTreeModel(library); next.Attach();
+        Assert.False(Row(next, "Biology", PageRowKind.Group).Expanded);
+        next.SetExpanded(Row(next, "Biology", PageRowKind.Group), true);
+        Assert.Empty(library.FoldedPageGroups);
     }
 
     [Fact] public void Revealing_a_page_unfolds_the_way_to_it_and_its_section()

@@ -184,12 +184,10 @@ internal sealed class PageTreeModel
 
     // ---- Folding, search, current page ---------------------------------------------------------
 
-    private readonly HashSet<Guid> _foldedGroups = [];
-
     public bool IsExpanded(PageRow row) => row.Kind switch
     {
         PageRowKind.Page => _source.ExpandedNotePages.Contains(row.Id) || Query.Length > 0,
-        PageRowKind.Group => !_foldedGroups.Contains(row.Id) || Query.Length > 0,
+        PageRowKind.Group => !_source.FoldedPageGroups.Contains(row.Id) || Query.Length > 0,
         PageRowKind.FavoritesHeader => !_source.FavoritesFolded,
         _ => false,
     };
@@ -202,8 +200,8 @@ internal sealed class PageTreeModel
                 if (expanded ? !_source.ExpandedNotePages.Add(row.Id) : !_source.ExpandedNotePages.Remove(row.Id)) return;
                 _source.SavePagePreferences(); break;
             case PageRowKind.Group:
-                if (expanded ? !_foldedGroups.Remove(row.Id) : !_foldedGroups.Add(row.Id)) return;
-                break;
+                if (expanded ? !_source.FoldedPageGroups.Remove(row.Id) : !_source.FoldedPageGroups.Add(row.Id)) return;
+                _source.SavePagePreferences(); break;
             case PageRowKind.FavoritesHeader:
                 if (_source.FavoritesFolded == !expanded) return;
                 _source.FavoritesFolded = !expanded; _source.SavePagePreferences(); break;
@@ -243,7 +241,7 @@ internal sealed class PageTreeModel
         foreach (var ancestor in _index.Ancestors(id)) changed |= _source.ExpandedNotePages.Add(ancestor.Id);
         if (unfold) changed |= _source.ExpandedNotePages.Add(id);
         var root = _index.Ancestors(id).FirstOrDefault() ?? page;
-        changed |= _foldedGroups.Remove(GroupKey(root.GroupId));
+        changed |= _source.FoldedPageGroups.Remove(GroupKey(root.GroupId));
         if (changed) _source.SavePagePreferences();
         Refresh();
         return RowOf(PageRowKind.Page, id);
@@ -333,6 +331,9 @@ internal sealed class PageTreeModel
         foreach (var kind in (ReadOnlySpan<PageRowKind>)[PageRowKind.Page, PageRowKind.Favorite])
             if (_rows.TryGetValue((kind, id), out var row)) row.Title = shown;
     }
+
+    /// <summary>A page's title as its open tab shows it now (typed, perhaps not yet saved), or null.</summary>
+    public string? LiveTitleOf(Guid id) => _liveTitles.GetValueOrDefault(id);
 
     private string TitleOf(Guid id, string? saved)
     {
@@ -617,11 +618,15 @@ internal sealed class PageTreeModel
             case PageDropKind.Favorite:
             {
                 Guid? anchor = drop.Anchor; var after = drop.After; var done = false;
-                foreach (var id in carried)
+                // Several carried at once are one step: one Ctrl+Z takes them all back out.
+                _source.AsOneStep(() =>
                 {
-                    done |= _source.SetFavorite(id, true, anchor, after);
-                    anchor = id; after = true;
-                }
+                    foreach (var id in carried)
+                    {
+                        done |= _source.SetFavorite(id, true, anchor, after);
+                        anchor = id; after = true;
+                    }
+                });
                 return done;
             }
             case PageDropKind.Unfavorite:

@@ -30,9 +30,13 @@ public partial class MainViewModel
     internal bool CanUndoPageStep => _pageUndo.Count > 0;
     internal bool CanRedoPageStep => _pageRedo.Count > 0;
 
+    /// <summary>Inside a step being taken as one (<see cref="TakePageStep"/>): what it does is that
+    /// step's, recorded with it, not steps of its own.</summary>
+    private int _pageStepDepth;
+
     private void RecordPageStep(Func<bool> undo, Func<bool> redo)
     {
-        if (_replayingPageStep) return;
+        if (_replayingPageStep || _pageStepDepth > 0) return;
         _pageStepAwaited = null;
         _pageUndo.Add(new PageStep(undo, redo));
         if (_pageUndo.Count > PageStepLimit) _pageUndo.RemoveAt(0);
@@ -56,6 +60,8 @@ public partial class MainViewModel
         bool done;
         _replayingPageStep = true;
         try { done = run(step); }
+        // Not saved (the library left as it was): the step stays, to be tried again.
+        catch { from.Add(step); throw; }
         finally { _replayingPageStep = false; }
         if (done) to.Add(step);
         return done;
@@ -126,9 +132,11 @@ public partial class MainViewModel
     /// <summary>A change to pages, as one step that can be undone.</summary>
     private void TakePageStep(Action change)
     {
-        if (_replayingPageStep) { change(); return; }
+        if (_replayingPageStep || _pageStepDepth > 0) { change(); return; }
         var before = CapturePages();
-        change();
+        _pageStepDepth++;
+        try { change(); }
+        finally { _pageStepDepth--; }
         _pageStepAwaited = null;
         RecordPageChange(Difference(before, CapturePages()));
     }
@@ -264,6 +272,9 @@ public partial class MainViewModel
             order.Insert(at, id);
             _settings.FavoritePageOrder = order;
         }
+        // Already so (a favourite dropped where it was, or one not in Favorites taken out): no step,
+        // or undo would seem to do nothing.
+        if (was == favorite && FavoritePageOrder.SequenceEqual(previous)) return true;
         SavePagePreferences();
         CheckPageTree(force: true);
         RecordPageStep(() =>
@@ -348,7 +359,20 @@ public partial class MainViewModel
             if (roots.Contains(branch[i].Id)) { copies[i].Title += LocalizationService.GetString("PageCopySuffix"); created.Add(copies[i].Id); }
         RememberDashboardCopies(DashboardMotionScope.Notes, branch.Select(n => n.Id), copies.Select(n => n.Id));
         CommitPageBatch(copies); NotifyPageTreeChanged();
+        RecordPagesAdded(copies.Select(n => n.Id));
         return created;
+    }
+
+    /// <summary>New pages (made or copied) as one step. Undone, they go to the trash (with any
+    /// subpages made under them since), where redo takes them back from; without it, undo would
+    /// pass over them and take back the change before.</summary>
+    private void RecordPagesAdded(IEnumerable<Guid> added)
+    {
+        var ids = added.ToHashSet();
+        if (ids.Count == 0) return;
+        RecordPageStep(
+            () => PageHierarchy() is var now && ids.Where(now.Notes.ContainsKey).SelectMany(now.Branch).Select(n => n.Id).ToHashSet() is { Count: > 0 } live && TrashPageBranches(live),
+            () => TrashedNotes.Where(n => ids.Contains(n.Document.Id)).ToList() is { Count: > 0 } back && RestorePages(back));
     }
 
     internal void DuplicatePageBranch(Guid id, Func<NoteDocument, NoteDocument>? capture = null) => DuplicatePages([id], capture);
@@ -391,15 +415,32 @@ public partial class MainViewModel
     {
         var tags = (input ?? "").Split([',', ';', '|'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-        var affected = 0;
-        foreach (var page in Notes.Where(n => ids.Contains(n.Document.Id)))
-        {
-            var added = tags.Where(tag => !page.Document.Tags.Any(existing => string.Equals(existing, tag, StringComparison.OrdinalIgnoreCase))).ToList();
-            if (added.Count == 0) continue;
-            page.Document.Tags.AddRange(added); page.Document.LastModified = DateTime.Now; page.NotifyContentChanged(); affected++;
-        }
-        if (affected == 0) return 0;
-        SaveNotes(); RefreshAvailableTags(); ApplyFilters(); NotifyNotesChanged(); NotifyPageTreeChanged();
-        return affected;
+        var changes = Notes.Where(n => ids.Contains(n.Document.Id))
+            .Select(page => (page.Document.Id, Tags: tags.Where(tag => !page.Document.Tags.Any(existing => string.Equals(existing, tag, StringComparison.OrdinalIgnoreCase))).ToArray()))
+            .Where(change => change.Tags.Length > 0).ToArray();
+        if (!PutPageTags(changes, add: true)) return 0;
+        RecordPageStep(() => PutPageTags(changes, add: false), () => PutPageTags(changes, add: true));
+        return changes.Length;
     }
+
+    /// <summary>Tags added to pages, or (undone) taken off them again.</summary>
+    private bool PutPageTags(IReadOnlyList<(Guid Id, string[] Tags)> changes, bool add)
+    {
+        var any = false;
+        foreach (var (id, tags) in changes)
+        {
+            if (FindNoteById(id) is not { } page) continue;
+            var own = page.Document.Tags;
+            if (add) own.AddRange(tags.Where(tag => !own.Any(existing => string.Equals(existing, tag, StringComparison.OrdinalIgnoreCase))));
+            else own.RemoveAll(existing => tags.Contains(existing, StringComparer.OrdinalIgnoreCase));
+            page.Document.LastModified = DateTime.Now; page.NotifyContentChanged(); any = true;
+        }
+        if (!any) return false;
+        SaveNotes(); RefreshAvailableTags(); ApplyFilters(); NotifyNotesChanged(); NotifyPageTreeChanged();
+        return true;
+    }
+
+    /// <summary>Several changes to pages, undone and redone together (several pages carried onto
+    /// Favorites at once).</summary>
+    internal void AsOnePageStep(Action change) => TakePageStep(change);
 }

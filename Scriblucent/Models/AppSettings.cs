@@ -35,6 +35,8 @@ public class AppSettings
     public List<Guid> FavoritePageOrder { get; set; } = new();
     /// <summary>Whether the pages panel's Favorites section is folded away.</summary>
     public bool FavoritesFolded { get; set; }
+    /// <summary>The pages tree's folded groups (Guid.Empty: Ungrouped), kept as Notion keeps its sections.</summary>
+    public HashSet<Guid>? FoldedPageGroups { get; set; }
     /// <summary>The pages panel's width, as people drag it (docked and floating alike).</summary>
     public double PagesPanelWidth { get; set; } = 272;
 

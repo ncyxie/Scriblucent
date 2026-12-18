@@ -1695,6 +1695,7 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="PageIconMenu" xml:space="preserve"><value>Icon…</value></data>
   <data name="DefaultIcon" xml:space="preserve"><value>Default</value></data>
   <data name="PageSaveFailed" xml:space="preserve"><value>The pages could not be saved. Your library has not been changed.</value></data>
+  <data name="PageGone" xml:space="preserve"><value>This page is no longer in your library.</value></data>
   <data name="PageCopyFailed" xml:space="preserve"><value>“{0}” could not be copied: its content is damaged.</value></data>
   <data name="PageCopySuffix" xml:space="preserve"><value> (Copy)</value></data>
 <data name="PageChoose" xml:space="preserve"><value>Choose a page to start writing</value></data></root>
