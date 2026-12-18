@@ -347,12 +347,6 @@ internal static partial class Program
             Check(shortTip == "none", $"a title that fits shows no tooltip ({shortTip})");
             vm.RenamePage(organelles.Id, "Organelles of the cell"); Pump(300);
             vm.SetFavorite(mendel.Id, true); Pump(400);
-            {
-                FrameworkElement? StarOn(PageRow row) => CollectionSelectionFrame.Descendants(Face(row)).OfType<FrameworkElement>().FirstOrDefault(e => e.Name == "Star");
-                var rowStar = StarOn(Row("Mendel's laws")); var shortcutStar = StarOn(Row("Mendel's laws", PageRowKind.Favorite));
-                Check(rowStar is { IsVisible: true } && shortcutStar is not { IsVisible: true }, $"a favourite's row in the tree carries the star, its Favorites shortcut not (row {rowStar?.IsVisible}, shortcut {shortcutStar?.IsVisible})");
-                Shot("favorite-star");
-            }
             var favoriteTip = Rest(Row("Mendel's laws", PageRowKind.Favorite));
             Check(favoriteTip == "Mendel's laws | Genetics", $"a favorite, listed flat, shows its place ({favoriteTip})");
             vm.SetFavorite(mendel.Id, false); Pump(400);

@@ -172,7 +172,6 @@ internal sealed class PageRowFace : Grid
         if (changed is null or nameof(PageRow.Icon)) parts.Icon.Kind = row.Icon is { } name && Enum.TryParse<AppIconKind>(name, out var kind) ? kind : AppIconKind.Notes;
         if (changed is null or nameof(PageRow.Depth)) parts.Content.Margin = Indent(row.Depth);
         if (changed is null or nameof(PageRow.FoldedCount) or nameof(PageRow.ChildCount) or nameof(PageRow.Expanded)) parts.Count.Text = row.FoldedCount;
-        if (changed is null or nameof(PageRow.IsFavorite)) parts.Star.Visibility = row.IsFavorite ? Visibility.Visible : Visibility.Collapsed;
         if (changed is null or nameof(PageRow.IsCurrent)) parts.ShowCurrent(row.IsCurrent);
         if (changed is null) parts.ShowChoosing(PageTreeView.GetIsChoosing(this), row);
     }
@@ -185,15 +184,13 @@ internal sealed class PageRowFace : Grid
     }
 
     /// <summary>A page's parts: the open page's plate (made the first time it is needed), the
-    /// icon (or, while choosing, a checkbox in its place), the title, the Favorites star and the
-    /// folded count.</summary>
+    /// icon (or, while choosing, a checkbox in its place), the title and the folded count.</summary>
     private sealed class PageParts
     {
         private readonly PageRowFace _face;
         public readonly Grid Content;
         public readonly AppIcon Icon;
         public readonly TextBlock Title;
-        public readonly AppIcon Star;
         public readonly TextBlock Count;
         private SidebarSelectionSurface? _plate;
         private ContentPresenter? _check;
@@ -205,7 +202,6 @@ internal sealed class PageRowFace : Grid
             Content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(48) });
             Content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             Content.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            Content.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             _iconAtRest ??= (Style)face.FindResource("SidebarNavIconStyle");
             _iconCurrent ??= Shown(typeof(AppIcon), 1, _iconAtRest);
             Icon = new AppIcon { Name = "Icon", Style = _iconAtRest };
@@ -214,15 +210,11 @@ internal sealed class PageRowFace : Grid
             Title.ToolTipOpening += face.TitleTipOpening;
             Title.SetResourceReference(StyleProperty, "SidebarLabelTextStyle");
             SetColumn(Title, 1);
-            // The Favorites header's star, smaller: the page is among Favorites.
-            Star = new AppIcon { Name = "Star", Kind = AppIconKind.Star, Width = 12, Height = 12, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Visibility = Visibility.Collapsed };
-            Star.SetResourceReference(AppIcon.ForegroundProperty, "TextColorSecondary");
-            SetColumn(Star, 2);
             Count = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 5, 0) };
             Count.SetResourceReference(TextBlock.FontSizeProperty, "Type.Caption");
             Count.SetResourceReference(TextBlock.ForegroundProperty, "TextColorSecondary");
-            SetColumn(Count, 3);
-            Content.Children.Add(Icon); Content.Children.Add(Title); Content.Children.Add(Star); Content.Children.Add(Count);
+            SetColumn(Count, 2);
+            Content.Children.Add(Icon); Content.Children.Add(Title); Content.Children.Add(Count);
             face.Children.Add(Content);
         }
 
