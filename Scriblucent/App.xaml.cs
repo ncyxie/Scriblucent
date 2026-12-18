@@ -20,6 +20,8 @@ public partial class App : Application
 
     protected override void OnStartup(StartupEventArgs e)
     {
+        // First, before any control reads it: a tooltip's stay that cannot stop the window's timers.
+        Scriblucent.Behaviors.ToolTipDuration.Apply();
         LocalizationService.SetCulture(LocalizationService.SystemLanguage);
         string[] paths;
         try { paths = LaunchImportQueue.ParseArguments(e.Args); }

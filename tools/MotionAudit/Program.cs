@@ -47,6 +47,8 @@ internal static partial class Program
             Scriblucent.Services.WebEditor.WebEditorHost.ProfileDirectoryOverride = Path.Combine(_output, "WebView2");
             Scriblucent.Services.WebEditor.WebEditorHost.MediaDirectoryOverride = Path.Combine(_output, "media");
             if (args.Contains("--software")) RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
+            // As the app does at startup, first: a tooltip's stay that cannot stop the timers.
+            Scriblucent.Behaviors.ToolTipDuration.Apply();
             _app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             // As the app does at startup: menus kept on the screen.
             Scriblucent.Behaviors.ContextMenuWorkArea.Register();
