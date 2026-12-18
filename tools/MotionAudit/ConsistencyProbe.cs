@@ -282,6 +282,37 @@ internal static partial class Program
             }
             self.Refresh(); var spent = self.TotalProcessorTime; System.Threading.Thread.Sleep(2000); self.Refresh();
             Console.WriteLine($"  FAIL {why}; ended (busy {(self.TotalProcessorTime - spent).TotalSeconds / 2:0.0} of a core)."); Console.Out.Flush();
+            // What the window's dispatcher believes it is waiting for, and whether ordinary work wakes it.
+            try
+            {
+                var dispatcher = window.Dispatcher; var flags = BindingFlags.NonPublic | BindingFlags.Instance;
+                string Field(string name) => typeof(System.Windows.Threading.Dispatcher).GetField(name, flags)?.GetValue(dispatcher)?.ToString() ?? "?";
+                var queue = typeof(System.Windows.Threading.Dispatcher).GetField("_queue", flags)?.GetValue(dispatcher);
+                var top = queue?.GetType().GetProperty("MaxPriority", flags | BindingFlags.Public)?.GetValue(queue);
+                Console.WriteLine($"  (dispatcher: requested {Field("_postedProcessingType")} [0 none, 1 by timer, 2 by message], win32 timer set {Field("_isWin32TimerSet")}, due {Field("_dueTimeFound")}, top waiting {top})"); Console.Out.Flush();
+                var before = System.Threading.Volatile.Read(ref turned);
+                dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Normal, new Action(() => { }));
+                System.Threading.Thread.Sleep(3000);
+                Console.WriteLine(System.Threading.Volatile.Read(ref turned) != before ? "  (one Normal item woke it: its timers ran again)" : "  (one Normal item did not wake it)"); Console.Out.Flush();
+            }
+            catch (Exception error) { Console.WriteLine("  (no dispatcher state: " + error.Message + ")"); Console.Out.Flush(); }
+            // The native stacks too (the Windows debugger, if installed), looked at without stopping it.
+            try
+            {
+                var cdb = @"C:\Program Files\Windows Kits\10\Debuggers\x64\cdb.exe";
+                if (File.Exists(cdb))
+                {
+                    // -pvr: read only, the threads keep running (-pv would suspend this one, which reads nothing then);
+                    // -logo: the debugger writes the file itself, so nothing here waits on its output.
+                    var log = Path.Combine(_output, "freeze-native.txt");
+                    var look = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(cdb, $"-pvr -p {self.Id} -logo \"{log}\" -c \"~*kn 40; qd\"")
+                        { CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardInput = true, UseShellExecute = false });
+                    look!.OutputDataReceived += (_, _) => { }; look.BeginOutputReadLine();
+                    look.WaitForExit(90_000);
+                    Console.WriteLine("  (native stacks in freeze-native.txt)"); Console.Out.Flush();
+                }
+            }
+            catch (Exception error) { Console.WriteLine("  (no native stacks: " + error.Message + ")"); Console.Out.Flush(); }
             try
             {
                 var tool = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".dotnet", "tools", "dotnet-trace.exe");
@@ -400,6 +431,29 @@ internal static partial class Program
                 if (gone >= 0 && model.Rows.All(r => r.Title != "Ideas")) followed = since.ElapsedMilliseconds;
             }
             Check(trashAsked() && gone >= 0 && followed >= 0 && followed - gone < 700, $"Delete on a card asks, then trashes the page, and the tree follows (asked {trashAsked()}, gone at {gone} ms, off the tree at {followed} ms)");
+
+            {
+                string Where() => Keyboard.FocusedElement is CollectionSelectionFrame { DataContext: NoteCardViewModel n } ? n.Document.Title : Keyboard.FocusedElement?.GetType().Name ?? "none";
+                Card(journal.Id).Focus(); Pump(200);
+                var trail = new List<string>();
+                foreach (var arrow in new[] { Key.Right, Key.Right, Key.Left, Key.Up, Key.Down })
+                {
+                    var from = Where(); input.Key(Keyboard.FocusedElement as Visual ?? Card(journal.Id), arrow, 400); trail.Add($"{arrow}: {from} → {Where()}");
+                }
+                Card(journal.Id).Focus(); Pump(200);
+                Console.WriteLine("    (arrows from a card: " + string.Join("; ", trail) + ")");
+                Check(trail.All(step => step.Split(": ", 2)[1].Split(" → ") is [var from, var to] && from != to && Keyboard.FocusedElement is not null && !to.Contains("ScrollViewer")),
+                    "the arrows take the keyboard from card to card");
+            }
+            Card(journal.Id).Focus(); Pump(200);
+            input.Key(Card(journal.Id), Key.Space, 600);
+            var cardChose = vm.DashboardSelection.IsActive && vm.DashboardSelection.Contains(journal.Id);
+            if (vm.DashboardSelection.IsActive) { vm.DashboardSelection.End(); Pump(400); }
+            tree.FocusRow(journal.Id); Pump(200);
+            input.Key(List(), Key.Space, 600);
+            var rowChose = model.IsSelecting && model.Selected.SequenceEqual([journal.Id]);
+            input.Key(List(), Key.Escape, 400);
+            Check(cardChose && rowChose && !model.IsSelecting, $"Space starts choosing with a focused card, and with the tree's row, alike (card {cardChose}, row {rowChose})");
 
             Console.WriteLine("One undo:");
             var trashed = vm.FindNoteById(ideas.Id) is null;

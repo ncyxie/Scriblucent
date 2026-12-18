@@ -454,7 +454,8 @@ public partial class PageTreeView : UserControl
             case Key.Left when KeyRow() is { } row: HideHoverTools(); SetKeyRow(_model.Left(row)); break;
             case Key.Enter when KeyRow() is { } row: if (row.Kind != PageRowKind.Empty) Activate(row, background: ctrl); break;
             case Key.F2 when KeyRow() is { IsPage: true } row: BeginRename(row); break;
-            case Key.Space when _model.IsSelecting && KeyRow() is { IsPage: true } row: _model.ToggleSelected(row.Id); break;
+            // As on a dashboard card: Space starts choosing with the row, or adds it to (takes it from) the choice.
+            case Key.Space when KeyRow() is { IsPage: true } row: _model.ToggleSelected(row.Id); break;
             case Key.Delete when _model.IsSelecting: TrashSelection(); break;
             case Key.Delete when KeyRow() is { IsPage: true } row: Trash([row.Id]); break;
             default: return;

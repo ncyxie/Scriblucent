@@ -24,7 +24,7 @@ internal sealed class PageRow : INotifyPropertyChanged
     private string _title = "";
     private string? _icon, _groupColor;
     private int _depth, _childCount;
-    private bool _expanded, _isCurrent, _isSelected, _separatorBefore;
+    private bool _expanded, _isCurrent, _isSelected, _separatorBefore, _isFavorite;
 
     public string Title { get => _title; internal set => Set(ref _title, value); }
     /// <summary>The page's own icon (an AppIconKind name), null for the default.</summary>
@@ -38,6 +38,9 @@ internal sealed class PageRow : INotifyPropertyChanged
     /// <summary>The page open in front (its row in the tree, never its Favorites shortcut).</summary>
     public bool IsCurrent { get => _isCurrent; internal set => Set(ref _isCurrent, value); }
     public bool IsSelected { get => _isSelected; internal set => Set(ref _isSelected, value); }
+    /// <summary>A page in Favorites: its row in the tree carries the star, as its dashboard card does
+    /// (its shortcut under Favorites needs none).</summary>
+    public bool IsFavorite { get => _isFavorite; internal set => Set(ref _isFavorite, value); }
     /// <summary>A section after the first is set apart by the sidebar's line.</summary>
     public bool SeparatorBefore { get => _separatorBefore; internal set => Set(ref _separatorBefore, value); }
     public Guid? ParentId { get; internal set; }
@@ -344,6 +347,7 @@ internal sealed class PageTreeModel
     {
         row.Title = TitleOf(page.Id, page.Title);
         row.Icon = page.Icon; row.Depth = depth; row.ParentId = page.ParentNoteId; row.GroupId = page.GroupId;
+        row.IsFavorite = row.Kind == PageRowKind.Page && page.IsPinned;
         row.SeparatorBefore = false;
     }
 

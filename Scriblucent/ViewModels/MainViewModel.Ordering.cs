@@ -186,10 +186,9 @@ public partial class MainViewModel
                 && DashboardOrderItem.From(target) is var destination && first.Scope == destination.Scope && first.Pinned == destination.Pinned,
             TryReorderDashboard, () => IsActiveDashboardReady, CanNestPages, TryNestPages);
 
-    /// <summary>Only a page takes others into it. While choosing, its card has no middle: a chosen
-    /// block is put between cards.</summary>
+    /// <summary>Only a page takes others into it: one card, or the chosen ones, as in the tree.</summary>
     private bool? CanNestPages(IReadOnlyList<object> moving, object target)
-        => IsMassSelectMode || target is not NoteCardViewModel parent ? null
+        => target is not NoteCardViewModel parent ? null
             : PageHierarchy() is var index && moving.All(item => item is NoteCardViewModel page && index.CanMove(page.Document.Id, parent.Document.Id));
 
     /// <summary>Pages dropped on a page's card become its subpages, and it stands open in the tree.</summary>
@@ -199,6 +198,8 @@ public partial class MainViewModel
         var pages = moving.Cast<NoteCardViewModel>().Select(page => page.Document.Id).ToHashSet(); var parent = ((NoteCardViewModel)target).Document.Id;
         if (!MovePage(pages.First(), parent, selection: pages)) return false;
         if (ExpandedNotePages.Add(parent)) { SavePagePreferences(); NotifyPageTreeChanged(); }
+        // Their cards have left the dashboard: a choice of pages no longer shown would be acted on unseen.
+        if (IsMassSelectMode) DashboardSelection.End();
         return true;
     }
 

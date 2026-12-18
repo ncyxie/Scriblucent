@@ -230,7 +230,7 @@ public class PageActionsTests
         Assert.True(vm.UndoPageStep()); Assert.Equal("title-asc", vm.SelectedSortOptionKey); Assert.Equal("ABC", Shown());
     });
 
-    [Fact] public void A_card_dropped_on_a_cards_middle_becomes_its_subpage_and_leaves_no_group_of_one() => Run((vm, _) =>
+    [Fact] public void Cards_dropped_on_a_cards_middle_become_its_subpages_and_leave_no_group_of_one() => Run((vm, _) =>
     {
         var a = vm.CreateNoteForEditor(); var b = vm.CreateNoteForEditor(); var target = vm.CreateNoteForEditor(); var under = vm.CreateSubpage(a.Document.Id);
         DashboardGroups.Make(vm, DashboardMotionScope.Notes, a.Document.Id, b.Document.Id); var group = a.Document.GroupId;
@@ -242,8 +242,13 @@ public class PageActionsTests
         Assert.Null(b.Document.GroupId); Assert.Empty(vm.NoteGroups); Assert.Contains(target.Document.Id, vm.ExpandedNotePages);
         Assert.Equal([b, target], vm.NotesView.Cast<NoteCardViewModel>().ToHashSet());
         Assert.True(vm.UndoPageStep()); Assert.Null(a.Document.ParentNoteId); Assert.Equal(group, a.Document.GroupId); Assert.Equal(group, b.Document.GroupId); Assert.Equal(2, Assert.Single(vm.NoteGroups).Notes.Count);
-        // While choosing, and for the other dashboards, a card has no middle.
-        vm.DashboardSelection.Begin(a.Document.Id); Assert.Null(adapter.CanNest([a], target)); vm.DashboardSelection.End();
+        // While choosing, the chosen cards go in together, as in the tree, and the choice ends with them gone.
+        vm.DashboardSelection.Begin(a.Document.Id); vm.DashboardSelection.Toggle(b.Document.Id);
+        Assert.True(adapter.CanNest([a, b], target)); Assert.True(adapter.Nest([a, b], target));
+        Assert.Equal(target.Document.Id, a.Document.ParentNoteId); Assert.Equal(target.Document.Id, b.Document.ParentNoteId);
+        Assert.False(vm.DashboardSelection.IsActive); Assert.Equal([target], vm.NotesView.Cast<NoteCardViewModel>().ToHashSet());
+        Assert.True(vm.UndoPageStep()); Assert.Null(a.Document.ParentNoteId); Assert.Null(b.Document.ParentNoteId);
+        // The other dashboards' cards have no middle.
         Assert.Null(adapter.CanNest([new QuizViewModel(new QuizDocument())], new QuizViewModel(new QuizDocument())));
     });
 

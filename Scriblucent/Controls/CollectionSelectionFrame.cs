@@ -188,6 +188,58 @@ public sealed class CollectionSelectionFrame : ContentControl
         base.OnKeyDown(e);
         if (!e.Handled && e.Key == Key.Space && ReferenceEquals(e.OriginalSource, this) && Selection?.CanSelect == true)
         { SelectFromPointer(); e.Handled = true; }
+        else if (!e.Handled && e.Key is Key.Left or Key.Right or Key.Up or Key.Down && ReferenceEquals(e.OriginalSource, this) && Keyboard.Modifiers == ModifierKeys.None)
+            e.Handled = StepTo(e.Key, scrolled: false);
+    }
+
+    // ---- Arrows: from card to card, as the pages tree's rows ---------------------------------
+
+    /// <summary>The keyboard to the card beside this one: Left and Right in reading order (on to the
+    /// next row, and group), Up and Down to the nearest card in the row above or below. Cards not
+    /// yet made (scrolled far off) are brought near by a step of scrolling, once.</summary>
+    private bool StepTo(Key key, bool scrolled)
+    {
+        // The outermost scroller holds every group's cards; without one, the window.
+        DependencyObject? scope = null;
+        for (DependencyObject? at = VisualTreeHelper.GetParent(this); at is not null; at = VisualTreeHelper.GetParent(at))
+            if (at is ScrollViewer) scope = at;
+        scope ??= Window.GetWindow(this);
+        if (scope is not Visual root || !root.IsAncestorOf(this)) return false;
+        Rect Bounds(FrameworkElement element) => element.TransformToAncestor(root).TransformBounds(new Rect(element.RenderSize));
+        var here = Bounds(this); var rowSlack = Math.Max(1, here.Height / 2);
+        CollectionSelectionFrame? best = null; var bestScore = double.MaxValue;
+        foreach (var frame in Descendants(root).OfType<CollectionSelectionFrame>())
+        {
+            if (ReferenceEquals(frame, this) || !frame.IsVisible || !frame.Focusable || frame.ActualWidth <= 0) continue;
+            var there = Bounds(frame);
+            var rows = there.Top - here.Top; var sameRow = Math.Abs(rows) <= rowSlack;
+            var across = (there.Left + there.Width / 2) - (here.Left + here.Width / 2);
+            double score;
+            switch (key)
+            {
+                case Key.Right when sameRow && there.Left > here.Left + 1: score = there.Left - here.Left; break;
+                case Key.Right when rows > rowSlack: score = 1e7 + rows * 1e3 + there.Left; break;
+                case Key.Left when sameRow && there.Left < here.Left - 1: score = here.Left - there.Left; break;
+                case Key.Left when rows < -rowSlack: score = 1e7 - rows * 1e3 - there.Left; break;
+                case Key.Down when rows > rowSlack: score = rows * 1e3 + Math.Abs(across); break;
+                case Key.Up when rows < -rowSlack: score = -rows * 1e3 + Math.Abs(across); break;
+                default: continue;
+            }
+            if (score < bestScore) { bestScore = score; best = frame; }
+        }
+        if (best is not null)
+        {
+            best.Focus(); best.BringIntoView();
+            return true;
+        }
+        // Nothing made that way yet: scroll a card's height on, and look again once laid out.
+        if (scrolled || root is not ScrollViewer scroller) return false;
+        var step = key is Key.Down or Key.Right ? here.Height : -here.Height;
+        var offset = Math.Clamp(scroller.VerticalOffset + step, 0, scroller.ScrollableHeight);
+        if (Math.Abs(offset - scroller.VerticalOffset) < .5) return false;
+        scroller.ScrollToVerticalOffset(offset);
+        Dispatcher.BeginInvoke(() => { if (IsLoaded && IsKeyboardFocused) StepTo(key, scrolled: true); }, DispatcherPriority.Loaded);
+        return true;
     }
     internal void RefreshFace() => Dispatcher.BeginInvoke(() => { if (IsLoaded) FindFace(); }, DispatcherPriority.Loaded);
     private void FindFace()
