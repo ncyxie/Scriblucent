@@ -1,5 +1,6 @@
 ﻿using Scriblucent.Rendering;
 using System.Windows;
+using System.Windows.Data;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.ComponentModel;
@@ -42,7 +43,10 @@ public class DashboardTileHost : ContentControl
     private string? _warmSignature;
     private double _warmDpi;
     private Size _warmSize;
-    internal bool HasCachedScrollTile => _liveContent is { ActualWidth: > 0 } live && DataContext is { } vm
+    /// <summary>The card's item, or null while its container is parked or recycled: WPF then leaves a
+    /// placeholder (DisconnectedSource) as its DataContext, which no renderer can paint.</summary>
+    private object? Item => DataContext is { } item && !ReferenceEquals(item, BindingOperations.DisconnectedSource) ? item : null;
+    internal bool HasCachedScrollTile => _liveContent is { ActualWidth: > 0 } live && Item is { } vm
         && SkiaTileRenderers.ForKey(RendererKey ?? "") is { } renderer
         && SkiaCardTileCache.GetReady(vm, VisualTreeHelper.GetDpi(this).PixelsPerDip, renderer,
             (float)live.ActualWidth) is not null;
@@ -160,7 +164,7 @@ public class DashboardTileHost : ContentControl
         UpdateBitmapLayerBounds();
 
         var renderer = SkiaTileRenderers.ForKey(RendererKey ?? string.Empty);
-        var vm = DataContext;
+        var vm = Item;
         if (renderer is null || vm is null)
             return;
 
@@ -244,7 +248,7 @@ public class DashboardTileHost : ContentControl
             || ScrollTileBehavior.GetIsScrolling(this) || IsMouseOver || frame?.IsMouseOver == true
             || frame is not null && Scriblucent.Animations.NativeSurfaceMotion.IsRunning(frame, Scriblucent.Animations.MotionChannel.Interaction)
             || _liveContent is not { IsArrangeValid: true } live
-            || DataContext is not { } vm || FindFlip()?.IsAnimating == true
+            || Item is not { } vm || FindFlip()?.IsAnimating == true
             || SkiaTileRenderers.ForKey(RendererKey ?? "") is not { } renderer)
         { _warmQueued = false; _warmBuilder = null; return false; }
         var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
@@ -303,7 +307,7 @@ public class DashboardTileHost : ContentControl
         // cache; it must not replace a moving cold card or flash through live paint.
         if (!bitmapMode) { RestoreLive(); QueueWarm(); return; }
         CancelWarm();
-        if (_liveContent is not { } live || _bitmapLayer is not { } layer || DataContext is not { } vm
+        if (_liveContent is not { } live || _bitmapLayer is not { } layer || Item is not { } vm
             || !IsLoaded || live.ActualWidth <= 0 || FindFlip()?.IsAnimating == true) return;
         var renderer = SkiaTileRenderers.ForKey(RendererKey ?? "");
         if (renderer is null) return;
@@ -345,7 +349,7 @@ public class DashboardTileHost : ContentControl
     {
         // Recycled/offscreen flashcards may still have paint from the previous mode.
         // Invalidate once per item/mode, preserving warmed paint during ordinary recycling.
-        if (RendererKey != "FlashcardGridCard" || DataContext is not { } item) return;
+        if (RendererKey != "FlashcardGridCard" || Item is not { } item) return;
         var state = SelectionHeaders.GetOrCreateValue(item);
         if (state.Selecting == selecting) return;
         state.Selecting = selecting;
@@ -355,7 +359,7 @@ public class DashboardTileHost : ContentControl
     internal void RefreshScrollPaint()
     {
         CancelTileRequest(); CancelWarm(); RestoreLive();
-        if (DataContext is { } item && SkiaTileRenderers.ForKey(RendererKey ?? "") is { } renderer)
+        if (Item is { } item && SkiaTileRenderers.ForKey(RendererKey ?? "") is { } renderer)
             SkiaCardTileCache.Forget(item, renderer);
         QueueWarm();
     }
