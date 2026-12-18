@@ -539,6 +539,9 @@ public partial class NoteEditorWindow
             case "ctrl+x" or "shift+delete":
                 _ = CopyFromWebEditorAsync(cut: true);
                 break;
+            case "ctrl+k:link":
+                _ = EditWebLinkAsync(existing: false);
+                break;
         }
     }
 

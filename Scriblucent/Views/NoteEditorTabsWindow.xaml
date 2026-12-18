@@ -227,6 +227,7 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
                         <Button x:Name="PagesHide" Style="{StaticResource SidebarButtonStyle}" Margin="0,0,0,10" Click="PagesHide_Click"
                                 ToolTip="{Binding [HidePages], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [HidePages], Source={StaticResource Loc}}">
@@ -279,6 +280,18 @@
                                 <TextBlock Grid.Column="1" Style="{StaticResource SidebarLabelTextStyle}" Text="{Binding [NewPage], Source={StaticResource Loc}}"/>
                             </Grid>
                         </Button>
+                        <!-- The trash, as the dashboard's sidebar has it: its panel, showing pages. -->
+                        <Button x:Name="PagesTrash" Grid.Row="7" Style="{StaticResource SidebarButtonStyle}" Margin="0" Click="PagesTrash_Click"
+                                ToolTip="{Binding [Trash], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [Trash], Source={StaticResource Loc}}">
+                            <Grid VerticalAlignment="Center">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="48"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <icons:AppIcon Kind="Trash" Style="{StaticResource SidebarNavIconStyle}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                <TextBlock Grid.Column="1" Style="{StaticResource SidebarLabelTextStyle}" Text="{Binding [Trash], Source={StaticResource Loc}}"/>
+                            </Grid>
+                        </Button>
                     </Grid>
                 </Border>
             </Border>
@@ -300,5 +313,7 @@
     <!-- A page's schedule, asked for from the pages tree: over this window, which always sits
          above the dashboard that owns it. -->
     <views:NoteSchedulePanel x:Name="SchedulePanel" Visibility="Collapsed" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Panel.ZIndex="200"/>
+    <!-- The trash, from the pages panel: over this window, as the schedule. -->
+    <views:TrashPanel x:Name="PagesTrashPanel" Visibility="Collapsed" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Panel.ZIndex="201"/>
     </Grid>
 </Window>

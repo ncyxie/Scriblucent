@@ -296,7 +296,7 @@ internal static partial class Program
             var menu = PresentationSource.CurrentSources.OfType<HwndSource>().Select(s => s.RootVisual).Where(v => v is not null)
                 .SelectMany(v => CollectionSelectionFrame.Descendants(v!)).OfType<ContextMenu>().FirstOrDefault(m => m.IsOpen);
             Check(menu is not null && menu.Items.OfType<MenuItem>().Select(i => i.Header as string).SequenceEqual(
-                ["Open", "Open in new tab", "New subpage", "Add to favorites", "Icon…", "Rename", "Move to…", "Remove from group", "Duplicate",
+                ["Open", "Open in new tab", "New subpage", "Add to favorites", "Copy link", "Icon…", "Rename", "Move to…", "Remove from group", "Duplicate",
                     "Export with subpages…", "Info", "Schedule in calendar…", "Select items", "Delete"]),
                 "a right click opens the page's menu (" + string.Join(", ", menu?.Items.OfType<MenuItem>().Select(i => i.Header) ?? []) + ")");
             Shot("menu");

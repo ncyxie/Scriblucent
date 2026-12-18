@@ -16,7 +16,7 @@ public class PageActionCatalogTests
         PageAction[][] tree =
         [
             [PageAction.Open, PageAction.OpenInNewTab, PageAction.NewSubpage],
-            [PageAction.Favorite, PageAction.Icon, PageAction.Rename, PageAction.MoveTo, PageAction.Duplicate],
+            [PageAction.Favorite, PageAction.CopyLink, PageAction.Icon, PageAction.Rename, PageAction.MoveTo, PageAction.Duplicate],
             [PageAction.Export, PageAction.Info, PageAction.Schedule],
             [PageAction.Select],
             [PageAction.Delete],
@@ -34,7 +34,7 @@ public class PageActionCatalogTests
         foreach (var onDashboard in new[] { false, true })
         {
             var edit = Groups(grouped: true, onDashboard)[1];
-            Assert.Equal([PageAction.Favorite, PageAction.Icon, PageAction.Rename, PageAction.MoveTo, PageAction.RemoveFromGroup, PageAction.Duplicate], edit);
+            Assert.Equal([PageAction.Favorite, PageAction.CopyLink, PageAction.Icon, PageAction.Rename, PageAction.MoveTo, PageAction.RemoveFromGroup, PageAction.Duplicate], edit);
         }
     }
 
@@ -64,5 +64,17 @@ public class PageActionCatalogTests
             }
         Assert.Equal(resources.GetString("AddToFavorites", language), resources.GetString(PageActionCatalog.HeaderKey(PageAction.Favorite, favorite: false), language));
         Assert.Equal(resources.GetString("RemoveFromFavorites", language), resources.GetString(PageActionCatalog.HeaderKey(PageAction.Favorite, favorite: true), language));
+    }
+
+    [Fact]
+    public void A_page_link_names_its_page_and_a_block_link_its_page_too()
+    {
+        var id = Guid.NewGuid();
+        Assert.Equal($"scriblucent-note://{id}", PageActionCatalog.PageLink(id));
+        Assert.Equal(id, PageActionCatalog.LinkedPage(PageActionCatalog.PageLink(id)));
+        Assert.Equal(id, PageActionCatalog.LinkedPage($"  scriblucent-note://{id}#block-7 \r\n"));
+        Assert.Null(PageActionCatalog.LinkedPage("https://example.com"));
+        Assert.Null(PageActionCatalog.LinkedPage($"see scriblucent-note://{id}"));
+        Assert.Null(PageActionCatalog.LinkedPage(null));
     }
 }

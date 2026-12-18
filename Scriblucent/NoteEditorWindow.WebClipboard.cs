@@ -17,6 +17,9 @@ public partial class NoteEditorWindow
     {
         if (_protectedWebContent || _webEditor is null || TryGetClipboard() is not { } clipboard) return;
         if (clipboard.GetDataPresent(PictureClipboardFormat)) { _ = PasteWebPictureAsync(clipboard); return; }
+        // A page's link alone (Copy link, Copy link to block): the page's name, linked, as Notion
+        // pastes one; over chosen text, that text linked.
+        if (PageLinkTitle(clipboard.GetData(DataFormats.UnicodeText) as string) is var (href, title)) { _ = PastePageLinkAsync(href, title); return; }
         if (clipboard.GetDataPresent(NoteTableData.ClipboardGridFormat) && !NoteTableData.TryReadGrid(clipboard, out _)) return;
         // Read the custom format before sanitizing: it contains quoted tabs and newlines.
         if (WebStateFlag("inTable") && ScribDoc.Flag(_webToolbarState?["table"]?["rectangular"]) == true
@@ -47,6 +50,21 @@ public partial class NoteEditorWindow
         var text = data.GetData(DataFormats.UnicodeText) as string ?? data.GetData(DataFormats.Text) as string;
         if (!string.IsNullOrEmpty(text))
             _webEditor.Command(EditorCommand.Paste, new JsonObject { ["text"] = text });
+    }
+
+    private (string Href, string Title)? PageLinkTitle(string? text)
+    {
+        if (ViewModels.PageActionCatalog.LinkedPage(text) is not Guid id || PageViewModel?.FindNoteById(id) is not { } page) return null;
+        var title = (Application.Current.MainWindow as MainWindow)?.EditorWorkspace.CurrentTitle(new(EditorDocumentKind.Note, id), page.Title) ?? page.Title;
+        return (text!.Trim(), string.IsNullOrWhiteSpace(title) ? text!.Trim() : title);
+    }
+
+    private async Task PastePageLinkAsync(string href, string title)
+    {
+        if (_webEditor is not { IsReady: true } surface) return;
+        var chosen = ScribDoc.Text((await surface.RequestAsync(HostMessage.SelectionText, new JsonObject()))["text"]) ?? string.Empty;
+        if (!ReferenceEquals(_webEditor, surface)) return;
+        SendWebEditorCommand(EditorCommand.SetLink, new JsonObject { ["href"] = href, ["label"] = chosen.Length > 0 ? chosen : title });
     }
 
     /// <summary>Copy and cut from the context menu. The page cannot write the clipboard for a

@@ -26,6 +26,7 @@ public partial class PageTreeView
         public required Button Chevron;
         public required RotateTransform Turn;
         public required FrameworkElement Actions;
+        public required Button More, Add;
         public PageRow? Row;
         public bool ShowsTools;
         /// <summary>The row's own parts this slot dimmed (given back when it leaves).</summary>
@@ -58,10 +59,20 @@ public partial class PageTreeView
         var tools = new Grid { Height = 32, Visibility = Visibility.Collapsed };
         tools.Children.Add(body);
         _over!.Children.Add(tools);
-        var slot = new Slot { Face = face, Tools = tools, ToolsBody = body, Chevron = chevron, Turn = turn, Actions = actions };
+        var slot = new Slot { Face = face, Tools = tools, ToolsBody = body, Chevron = chevron, Turn = turn, Actions = actions, More = more, Add = add };
         chevron.Click += (_, e) => { e.Handled = true; if (slot.Row is { } row) Toggle(row); };
-        more.Click += (_, e) => { e.Handled = true; if (slot.Row is { } row) OpenMenu(row, more, PlacementMode.Bottom); };
-        add.Click += (_, e) => { e.Handled = true; if (slot.Row is { } row) AddSubpage(row); };
+        more.Click += (_, e) =>
+        {
+            e.Handled = true;
+            if (slot.Row is not { } row) return;
+            if (row.Kind == PageRowKind.Group) OpenGroupMenu(row, more); else OpenMenu(row, more, PlacementMode.Bottom);
+        };
+        add.Click += (_, e) =>
+        {
+            e.Handled = true;
+            if (slot.Row is not { } row) return;
+            if (row.Kind == PageRowKind.Group) AddPageInGroup(row); else AddSubpage(row);
+        };
         return slot;
     }
 
@@ -75,7 +86,8 @@ public partial class PageTreeView
     private void ShowHover(PageRow row, bool animate, bool tools = true)
     {
         if (_slots.Length == 0 || _model is null) return;
-        var wantsTools = tools && row.IsPage && !_model.IsSelecting && _drag is null;
+        // Pages, and groups (as Notion's sections): a page or a group made, and their menus.
+        var wantsTools = tools && (row.IsPage || row.Kind == PageRowKind.Group) && !_model.IsSelecting && _drag is null;
         if (_hover is { } same && ReferenceEquals(same.Row, row))
         {
             if (same.ShowsTools != wantsTools || (wantsTools && same.Turn.Angle != (row.Expanded ? 0 : -90)))
@@ -111,6 +123,11 @@ public partial class PageTreeView
             slot.Chevron.Visibility = folds ? Visibility.Visible : Visibility.Collapsed;
             slot.Turn.Angle = row.Expanded ? 0 : -90;
             slot.Tools.Visibility = Visibility.Visible;
+            // A group's + makes a page in it; Ungrouped has no menu (it is no group to rename).
+            var group = row.Kind == PageRowKind.Group;
+            slot.Add.ToolTip = LocalizationService.GetString(group ? "NewPage" : "NewSubpage");
+            slot.More.Visibility = group && row.Id == Guid.Empty ? Visibility.Collapsed : Visibility.Visible;
+            slot.More.ToolTip = LocalizationService.GetString(group ? "GroupOptions" : "MassSelectMoreActions");
             slot.Chevron.Opacity = 0; slot.Actions.Opacity = 0;
             if (folds) Fade(slot.Chevron, 1);
             Fade(slot.Actions, 1);
@@ -127,7 +144,7 @@ public partial class PageTreeView
                 slot.Narrowed = title;
             }
         }
-        else if (row.IsHeader && Part<FrameworkElement>(item, "Chevron") is { } chevron)
+        if (row.IsHeader && Part<FrameworkElement>(item, "Chevron") is { } chevron)
         { slot.Dimmed.Add(chevron); Fade(chevron, 1); }
         if (tracks.Count > 0) UiMotion.Run(slot, tracks);
     }
@@ -277,6 +294,11 @@ public partial class PageTreeView
         if (e.ChangedButton == MouseButton.Middle && row.IsPage) { Activate(row, background: true); e.Handled = true; }
         else if (e.ChangedButton == MouseButton.Right && row.IsPage && _drag is null)
         { _keyRow = row; OpenMenu(row, List, PlacementMode.MousePoint); e.Handled = true; }
+        else if (e.ChangedButton == MouseButton.Right && row.Kind == PageRowKind.Group && row.Id != Guid.Empty && _drag is null && _vm is not null)
+        {
+            UiMotion.OpenContextMenu(GroupActionMenu.Build(_vm, row.Id, Window.GetWindow(this)), List, PlacementMode.MousePoint);
+            e.Handled = true;
+        }
     }
 
     private void PointerLeft(object sender, MouseEventArgs e)

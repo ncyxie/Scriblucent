@@ -4,7 +4,7 @@ namespace Scriblucent.ViewModels;
 internal enum PageAction
 {
     Open, OpenInNewTab, NewSubpage,
-    Favorite, Icon, Rename, MoveTo, RemoveFromGroup, Duplicate,
+    Favorite, CopyLink, Icon, Rename, MoveTo, RemoveFromGroup, Duplicate,
     Export, Info, Schedule, ReplaceFromFile,
     Select,
     Delete,
@@ -23,7 +23,7 @@ internal static class PageActionCatalog
     /// <param name="onDashboard">Replace from file is the dashboard's: the editor has its own.</param>
     internal static IReadOnlyList<IReadOnlyList<PageAction>> Menu(bool grouped, bool onDashboard)
     {
-        var edit = new List<PageAction> { PageAction.Favorite, PageAction.Icon, PageAction.Rename, PageAction.MoveTo };
+        var edit = new List<PageAction> { PageAction.Favorite, PageAction.CopyLink, PageAction.Icon, PageAction.Rename, PageAction.MoveTo };
         if (grouped) edit.Add(PageAction.RemoveFromGroup);
         edit.Add(PageAction.Duplicate);
         var about = new List<PageAction> { PageAction.Export, PageAction.Info, PageAction.Schedule };
@@ -45,6 +45,7 @@ internal static class PageActionCatalog
         PageAction.OpenInNewTab => "OpenInNewTab",
         PageAction.NewSubpage => "NewSubpage",
         PageAction.Favorite => favorite ? "RemoveFromFavorites" : "AddToFavorites",
+        PageAction.CopyLink => "CopyLink",
         PageAction.Icon => "PageIconMenu",
         PageAction.Rename => "RenameApply",
         PageAction.MoveTo => "MoveTo",
@@ -82,4 +83,11 @@ internal static class PageActionCatalog
 
     /// <summary>A top-level page in a group: subpages carry their root's group but don't leave it alone.</summary>
     internal static bool IsGroupedPage(Models.NoteDocument page) => page.GroupId.HasValue && page.ParentNoteId is null;
+
+    /// <summary>A page's link, as page links in notes are written.</summary>
+    internal static string PageLink(Guid id) => $"scriblucent-note://{id}";
+
+    /// <summary>The page a link alone names (a page's or a block's link), or null.</summary>
+    internal static Guid? LinkedPage(string? text)
+        => Uri.TryCreate(text?.Trim(), UriKind.Absolute, out var uri) && uri.Scheme == "scriblucent-note" && Guid.TryParse(uri.Host, out var id) ? id : null;
 }

@@ -167,6 +167,14 @@
                     <controls:EditorCommandPanel
                                 HorizontalAlignment="Right"
                                 VerticalAlignment="Center">
+                        <!-- The page in or out of Favorites, as the tree's menu does (its colour when in). -->
+                        <Button x:Name="FavoriteButton" Content="{icons:Icon Star}"
+                                Style="{StaticResource EditorToolIconButtonStyle}"
+                                Click="FavoriteButton_Click"/>
+                        <Border Width="1"
+                                Height="22"
+                                Margin="2,0,8,0"
+                                Background="{DynamicResource SidebarSeparator}"/>
                         <!-- History -->
                         <Button x:Name="UndoButton" Content="{icons:Icon Undo}"
                                 Style="{StaticResource EditorToolIconButtonStyle}"

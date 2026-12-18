@@ -72,8 +72,10 @@ onNoteAction(post);
 
 const IdleSnapshotMs = 400;
 const CounterDelayMs = 150;
-// Keys that belong to the app: workspace, find, and paste (which runs the app's paste rules).
-const ForwardedShortcuts = new Set(['ctrl+s', 'ctrl+w', 'ctrl+f', 'ctrl+h', 'ctrl+tab', 'ctrl+shift+tab', 'f3', 'shift+f3', 'ctrl+v', 'shift+insert', 'ctrl+c', 'ctrl+x', 'ctrl+insert', 'shift+delete']);
+// Keys that belong to the app: workspace, find, paste (which runs the app's paste rules), and the
+// pages' (Notion's: Ctrl+\\ the panel, Ctrl+P or Ctrl+K its search, Ctrl+N a new page).
+const ForwardedShortcuts = new Set(['ctrl+s', 'ctrl+w', 'ctrl+f', 'ctrl+h', 'ctrl+tab', 'ctrl+shift+tab', 'f3', 'shift+f3', 'ctrl+v', 'shift+insert', 'ctrl+c', 'ctrl+x', 'ctrl+insert', 'shift+delete',
+  'ctrl+\\', 'ctrl+p', 'ctrl+k', 'ctrl+n']);
 // In a field of the page's own (a formula's source, a callout's title) the clipboard keys and Esc
 // are that field's: the app pasting into the note there would replace the formula being edited.
 const FieldKeys = new Set(['ctrl+v', 'shift+insert', 'ctrl+c', 'ctrl+x', 'ctrl+insert', 'shift+delete']);
@@ -558,7 +560,8 @@ window.addEventListener('keydown', event => {
   const field = inField(event);
   if (ForwardedShortcuts.has(name) && !(field && FieldKeys.has(name))) {
     event.preventDefault();
-    post({ type: 'shortcut', key: name });
+    // Ctrl+K over chosen text links it, as in Notion; with nothing chosen it finds a page.
+    post({ type: 'shortcut', key: name === 'ctrl+k' && !field && !editor.state.selection.empty ? 'ctrl+k:link' : name });
   } else if (event.key === 'Escape' && !event.ctrlKey && !isSlashMenuOpen() && !field) {
     post({ type: 'shortcut', key: 'escape' });
   } else if (event.key === 'ContextMenu' || name === 'shift+f10') {

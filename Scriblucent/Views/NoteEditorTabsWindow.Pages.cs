@@ -49,6 +49,8 @@ public partial class EditorWorkspaceWindow
             if (PagesTree.Escape()) e.Handled = true;
             else if (PagesSearch.Text.Length > 0) { PagesSearch.Clear(); Keyboard.Focus(PagesTree); PagesTree.FocusList(); e.Handled = true; }
             else if (_pagesSheet) { ClosePages(remember: false); e.Handled = true; }
+            // From the docked panel's empty search, Esc goes back to the page (as Notion's).
+            else if (PagesSearch.IsKeyboardFocused) { ReturnKeyboard(panelHadKeyboard: true); e.Handled = true; }
         };
         InitializePagesWidth();
         // Page icons chosen in the tree show on their tabs.
@@ -582,6 +584,41 @@ public partial class EditorWorkspaceWindow
 
     /// <summary>A page's schedule, over this window, in front. The floating pages (a popup, above
     /// anything inside the window) step aside for it and come back when it closes.</summary>
+    private void PagesTrash_Click(object sender, RoutedEventArgs e) => ShowTrash();
+
+    /// <summary>Notion's keys for the pages: Ctrl+\ shows or hides them (as their button), Ctrl+P
+    /// and Ctrl+K go to their search, Ctrl+N makes a page (as New page). Not over a panel of the
+    /// window's own (the trash, a schedule).</summary>
+    internal bool PagesShortcut(string name)
+    {
+        if (PagesTrashPanel.IsVisible || SchedulePanel.IsVisible) return false;
+        switch (name)
+        {
+            case "ctrl+\\": PagesToggle_Click(this, new RoutedEventArgs()); return true;
+            case "ctrl+p" or "ctrl+k": FocusPagesSearch(); return true;
+            case "ctrl+n": PagesNew_Click(this, new RoutedEventArgs()); return true;
+            default: return false;
+        }
+    }
+
+    /// <summary>The pages shown (kept, if only peeking) and their search ready to type into.</summary>
+    private void FocusPagesSearch()
+    {
+        if (!_pagesOpen || _pagesPeek) (Application.Current.MainWindow as MainWindow)?.EditorWorkspace.ShowPageNavigator();
+        if (!_pagesOpen) return;
+        TakeKeyboardFromPage();
+        Dispatcher.BeginInvoke(() => { if (_pagesOpen) { Keyboard.Focus(PagesSearch); PagesSearch.SelectAll(); } }, System.Windows.Threading.DispatcherPriority.Input);
+    }
+
+    /// <summary>The trash, over this window, showing pages; the floating pages step aside for it.</summary>
+    internal void ShowTrash()
+    {
+        if (DataContext is not MainViewModel vm) return;
+        if (_pagesSheet && _pagesOpen) ClosePages(remember: false);
+        PagesTrashPanel.DataContext = vm;
+        PagesTrashPanel.ShowAnimated(pagesOnly: true);
+    }
+
     internal void ShowSchedule(MainViewModel vm, NoteCardViewModel page)
     {
         if (_pagesSheet && _pagesOpen)

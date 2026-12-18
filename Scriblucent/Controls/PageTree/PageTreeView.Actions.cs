@@ -63,6 +63,29 @@ public partial class PageTreeView : IPageActionHost
     }
 
     /// <summary>A new page under this one, opened, its parent unfolded.</summary>
+    /// <summary>A group header's +: a page in that group, opened with its title ready to type.</summary>
+    private void AddPageInGroup(PageRow row)
+    {
+        if (_vm is null) return;
+        try
+        {
+            var page = _vm.CreatePageInGroup(row.Id == Guid.Empty ? null : row.Id);
+            Refresh();
+            Workspace?.OpenNote(page);
+            Reveal(page.Document.Id);
+            PageOpened?.Invoke(page.Document.Id);
+            Workspace?.Window?.FocusPageTitle(page.Document.Id);
+        }
+        catch (System.IO.IOException error) { ShowError(error); }
+    }
+
+    /// <summary>A group header's ⋯: its colour, rename and disband, as on the dashboard.</summary>
+    private void OpenGroupMenu(PageRow row, FrameworkElement target)
+    {
+        if (_vm is null || row.Id == Guid.Empty) return;
+        UiMotion.OpenContextMenu(GroupActionMenu.Build(_vm, row.Id, Window.GetWindow(this)), target, System.Windows.Controls.Primitives.PlacementMode.Bottom);
+    }
+
     private void AddSubpage(PageRow row)
     {
         if (_vm is null) return;

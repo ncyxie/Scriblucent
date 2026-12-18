@@ -22,6 +22,7 @@ public partial class NoteEditorWindow
         if (_isDisposed || _currentDocument is null || PageViewModel is not { } vm) return;
         var index = vm.PageHierarchy(); var id = _currentDocument.Id;
         if (!index.Notes.ContainsKey(id)) return;
+        ShowFavorite(index.Notes[id].IsPinned);
         PageBreadcrumbs.Children.Clear();
         var ancestors = index.Ancestors(id); PageBreadcrumbs.Visibility = ancestors.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         // Quiet text links (PageCrumbButtonStyle) between quiet separators.
@@ -76,6 +77,23 @@ public partial class NoteEditorWindow
             ["all"] = string.Format(LocalizationService.GetString("ViewAllSubpages"),children.Count), ["count"] = children.Count,
             ["pages"] = new JsonArray(children.Take(5).Select(n => (JsonNode)new JsonObject { ["id"] = n.Id.ToString(), ["title"] = n.Title }).ToArray()) });
     }
+    private void ShowFavorite(bool favorite)
+    {
+        FavoriteButton.ToolTip = LocalizationService.GetString(favorite ? "RemoveFromFavorites" : "AddToFavorites");
+        if (FavoriteButton.Content is Scriblucent.Icons.AppIcon star)
+        {
+            if (favorite) star.SetResourceReference(Control.ForegroundProperty, "AccentWarning");
+            else star.ClearValue(Control.ForegroundProperty);
+        }
+    }
+
+    private void FavoriteButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentDocument is null || PageViewModel is not { } vm || vm.FindNoteById(_currentDocument.Id) is not { } page) return;
+        vm.SetFavorite(page.Document.Id, !page.Document.IsPinned);
+        ShowFavorite(page.Document.IsPinned);
+    }
+
     /// <summary>The keyboard to the note's text.</summary>
     internal void FocusText() { if (!_isDisposed) _webEditor?.Focus(); }
 

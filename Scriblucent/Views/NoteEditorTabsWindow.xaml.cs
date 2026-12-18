@@ -369,6 +369,8 @@ public partial class EditorWorkspaceWindow : Window
                 var delta = name == "ctrl+shift+tab" ? -1 : 1;
                 EditorTabs.SelectedIndex = (EditorTabs.SelectedIndex + delta + EditorTabs.Items.Count) % EditorTabs.Items.Count;
                 return true;
+            case "ctrl+\\" or "ctrl+p" or "ctrl+k" or "ctrl+n":
+                return PagesShortcut(name);
             default:
                 return false;
         }
@@ -390,6 +392,8 @@ public partial class EditorWorkspaceWindow : Window
                 EditorTabs.SelectedIndex = (EditorTabs.SelectedIndex + delta + EditorTabs.Items.Count) % EditorTabs.Items.Count;
                 e.Handled = true; return;
             }
+            if (modifiers == ModifierKeys.Control && e.Key switch { Key.Oem5 => "ctrl+\\", Key.P => "ctrl+p", Key.K => "ctrl+k", Key.N => "ctrl+n", _ => null } is { } pages
+                && PagesShortcut(pages)) { e.Handled = true; return; }
         }
     }
 

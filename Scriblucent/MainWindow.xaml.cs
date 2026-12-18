@@ -3587,16 +3587,7 @@ namespace Scriblucent
             if (group is null || DataContext is not MainViewModel vm)
                 return;
 
-            var dialog = new SimpleInputDialog(
-                LocalizationService.GetString("RenameGroup"),
-                LocalizationService.GetString("RenameGroupPrompt"),
-                group.Name)
-            {
-                Owner = this
-            };
-
-            if (dialog.ShowDialog() == true)
-                vm.RenameGroup(group, dialog.InputText);
+            GroupActionMenu.Rename(vm, group, this);
         }
 
         internal void GroupColorMenuItem_Click(object sender, RoutedEventArgs e)
@@ -3617,21 +3608,7 @@ namespace Scriblucent
             if (group is null || DataContext is not MainViewModel vm)
                 return;
 
-            var result = ModernDialog.Show(
-                this,
-                LocalizationService.GetString("DisbandGroup"),
-                LocalizationService.GetString("DisbandGroupPrompt"),
-                ModernDialogTone.Warning,
-                LocalizationService.GetString("DeleteGroupNotes"),
-                LocalizationService.GetString("Cancel"),
-                LocalizationService.GetString("KeepNotesUngrouped"),
-                primaryStyle: ModernDialogButtonStyle.Danger,
-                secondaryStyle: ModernDialogButtonStyle.Warning);
-
-            if (result == ModernDialogResult.Cancel || result == ModernDialogResult.None)
-                return;
-
-            vm.DisbandGroup(group, deleteNotes: result == ModernDialogResult.Primary);
+            GroupActionMenu.Disband(vm, group, this);
         }
 
         private static NoteGroupViewModel? ResolveGroupFromMenuSender(object sender)

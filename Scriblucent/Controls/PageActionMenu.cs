@@ -68,6 +68,9 @@ internal static class PageActionMenu
                 case PageAction.Favorite:
                     vm.SetFavorite(id, !page.Document.IsPinned);
                     break;
+                case PageAction.CopyLink:
+                    CopyLink(page, target);
+                    return;
                 case PageAction.MoveTo:
                     Views.PageMoveDialog.Show(vm, [id], owner);
                     break;
@@ -174,6 +177,20 @@ internal static class PageActionMenu
     }
 
     private static MainWindow? Dashboard() => Application.Current?.MainWindow as MainWindow;
+
+    /// <summary>The page's link on the clipboard: as text, and as a link titled with its name for
+    /// apps that take one. Pasted into a page it becomes that titled link.</summary>
+    private static void CopyLink(NoteCardViewModel page, FrameworkElement target)
+    {
+        var href = PageActionCatalog.PageLink(page.Document.Id);
+        var title = Dashboard()?.EditorWorkspace.CurrentTitle(new(Services.EditorDocumentKind.Note, page.Document.Id), page.Title) ?? page.Title;
+        var data = new DataObject();
+        data.SetText(href, TextDataFormat.UnicodeText);
+        data.SetData(DataFormats.Html, Services.WebEditor.ClipboardHtml.Wrap($"<a href=\"{href}\">{System.Net.WebUtility.HtmlEncode(title)}</a>"));
+        try { Clipboard.SetDataObject(data, copy: true); }
+        catch (System.Runtime.InteropServices.ExternalException error) { Services.CrashLog.Append("CopyPageLink", error); return; }
+        PassingNote.Show(target, LocalizationService.GetString("LinkCopied"));
+    }
 
     internal static void ShowError(Window? owner, Exception error)
         => ModernDialog.ShowError(owner ?? Dashboard(), LocalizationService.GetString("Error"), error.Message);

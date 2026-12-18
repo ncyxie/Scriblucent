@@ -119,11 +119,22 @@ public partial class MainViewModel
     {
         // Gone since it was asked for (trashed from another view): said, not a fault.
         var owner = Notes.FirstOrDefault(n => n.Document.Id == parent) ?? throw new System.IO.IOException(LocalizationService.GetString("PageGone"));
+        ExpandedNotePages.Add(parent);
+        return AddPage(parent, owner.Document.GroupId);
+    }
+
+    /// <summary>A new page at a group's top level (Ungrouped: null), as its header's + makes one.
+    /// A group gone meanwhile leaves it ungrouped.</summary>
+    internal NoteCardViewModel CreatePageInGroup(Guid? group)
+        => AddPage(null, group is Guid id && NoteGroups.Any(g => g.GroupId == id) ? id : null);
+
+    private NoteCardViewModel AddPage(Guid? parent, Guid? group)
+    {
         var template = GetCachedNoteTemplate();
-        var document = new NoteDocument { Title = LocalizationService.GetString("NewNoteTitle"), ParentNoteId = parent, GroupId = owner.Document.GroupId,
+        var document = new NoteDocument { Title = LocalizationService.GetString("NewNoteTitle"), ParentNoteId = parent, GroupId = group,
             FontFamily = template.FontFamily, FontSize = template.FontSize, IndentSize = template.IndentSize, IsWordWrapEnabled = template.WordWrap };
         CommitPageBatch([document]); var page = Notes.First(n => n.Document.Id == document.Id);
-        ExpandedNotePages.Add(parent); SaveNotes(); RebuildGroups(); NotifyPageTreeChanged();
+        SaveNotes(); RebuildGroups(); NotifyPageTreeChanged();
         RecordPagesAdded([document.Id]);
         return page;
     }

@@ -52,8 +52,10 @@ public partial class TrashPanel : UserControl
         TrashSurface.Height = Math.Min(620, Math.Max(1, OverlayRoot.ActualHeight - 40));
     }
 
-    public void ShowAnimated()
+    /// <param name="pagesOnly">Opened from the pages tree: its pages, the other kinds a chip away.</param>
+    public void ShowAnimated(bool pagesOnly = false)
     {
+        if (pagesOnly) FilterNotesRadio.IsChecked = true;
         _overlayAnimator.Show(
             () => _overlayAnimator.RunAfterFirstRender(PopulatePanelContent, DispatcherPriority.ApplicationIdle),
             backdropOwner: Window.GetWindow(this));

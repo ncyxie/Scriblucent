@@ -170,7 +170,7 @@ internal static partial class Program
         string Expected(bool dashboard, bool grouped) => string.Join(", ", new[]
         {
             L("Open"), L("OpenInNewTab"), L("NewSubpage"), "|",
-            L("AddToFavorites"), L("PageIconMenu"), L("RenameApply"), L("MoveTo"), grouped ? L("RemoveFromGroup") : null, L("Duplicate"), "|",
+            L("AddToFavorites"), L("CopyLink"), L("PageIconMenu"), L("RenameApply"), L("MoveTo"), grouped ? L("RemoveFromGroup") : null, L("Duplicate"), "|",
             L("ExportWithSubpages"), L("Info"), L("CalendarAssignMenu"), dashboard ? L("ReplaceFromFile") : null, "|",
             L("SelectMultiple"), "|", L("Delete")
         }.Where(part => part is not null));
@@ -602,6 +602,10 @@ internal static partial class Program
                 var made = Doc(errands.Id).IsPinned;
                 On(errands.Id, "Errands", "RemoveFromFavorites"); Pump(300);
                 Check(made && !Doc(errands.Id).IsPinned, $"Add to / Remove from favorites, on a {where}, set and clear the favourite");
+
+                Clipboard.Clear();
+                On(errands.Id, "Errands", "CopyLink"); Pump(300);
+                Check(Clipboard.GetText() == $"scriblucent-note://{errands.Id}", $"Copy link, on a {where}, puts the page's link on the clipboard ({Clipboard.GetText()})");
 
                 On(errands.Id, "Errands", "PageIconMenu"); Pump(400);
                 var card = IconCard();

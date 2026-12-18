@@ -536,6 +536,118 @@ internal static partial class Program
             window.ShowPageNavigator(); Pump(900);
             Check(Open() && !Floating(), "(docked again)");
 
+            Console.WriteLine("Notion features:");
+            ContextMenu? OpenMenu() => PresentationSource.CurrentSources.OfType<HwndSource>().Select(s => s.RootVisual).Where(v => v is not null)
+                .SelectMany(v => CollectionSelectionFrame.Descendants(v!)).OfType<ContextMenu>().FirstOrDefault(m => m.IsOpen);
+            ToolTip? OpenTip() => PresentationSource.CurrentSources.OfType<HwndSource>().Select(s => s.RootVisual).Where(v => v is not null)
+                .SelectMany(v => CollectionSelectionFrame.Descendants(v!)).OfType<ToolTip>().FirstOrDefault(t => t.IsOpen);
+            Button? OverButton(string tip) => CollectionSelectionFrame.Descendants((Canvas)List().Template.FindName("Over", List())).OfType<Button>()
+                .FirstOrDefault(b => b.ToolTip as string == tip && b.IsVisible);
+            NoteEditorWindow? Ready(Guid id)
+            {
+                var clock = Stopwatch.StartNew();
+                while (Note(id)?.WebEditor is not { IsReady: true } && clock.ElapsedMilliseconds < 15000) Pump(25);
+                return Note(id);
+            }
+            string Js(NoteEditorWindow page, string script) => Wait(page.WebEditor!.Core!.ExecuteScriptAsync(script));
+            void PressInPage(NoteEditorWindow page, string key, bool shift = false)
+                => Js(page, $"window.dispatchEvent(new KeyboardEvent('keydown', {{ key: '{key}', ctrlKey: true, shiftKey: {(shift ? "true" : "false")}, bubbles: true }}))");
+
+            // The page header's star.
+            main.EditorWorkspace.OpenNote(vm.FindNoteById(genetics.Id)!); var geneticsPage = Ready(genetics.Id); Pump(400);
+            var star = geneticsPage?.FindName("FavoriteButton") as Button;
+            Check(star is { IsVisible: true } && star.ToolTip as string == "Add to favorites", $"the page header has a star to add the page to Favorites ({star?.ToolTip})");
+            if (star is not null) { input.Move(star, Middle(star), steps: 2); input.Click(star, Middle(star), 700); }
+            Check(vm.FindNoteById(genetics.Id)!.Document.IsPinned && model.Rows.Any(r => r.Kind == PageRowKind.Favorite && r.Id == genetics.Id)
+                && star?.ToolTip as string == "Remove from favorites", "pressed, the page is in Favorites, the tree shows it, the star offers to take it out");
+            Shot("header-star");
+            vm.SetFavorite(genetics.Id, false); Pump(400);
+            Check(star?.ToolTip as string == "Add to favorites", "taken out elsewhere, the star follows");
+
+            // Copy link, pasted into another page as the page's titled link.
+            input.RightClick(List(), At(Row("Genetics")), 500);
+            if (OpenMenu()?.Items.OfType<MenuItem>().FirstOrDefault(i => i.Header as string == "Copy link") is { } copyItem)
+            { input.Move(copyItem, new Point(30, 10)); Pump(120); input.Click(copyItem, new Point(30, 10), 400); }
+            Check(Clipboard.GetText() == $"scriblucent-note://{genetics.Id}", $"Copy link puts the page's link on the clipboard ({Clipboard.GetText()})");
+            Check(OpenTip()?.Content as string == "Link copied", "and says so where it was asked");
+            Shot("link-copied");
+            main.EditorWorkspace.OpenNote(vm.FindNoteById(mito.Id)!); var mitoPage = Ready(mito.Id); Pump(400);
+            if (mitoPage is not null)
+            {
+                Js(mitoPage, "scriblucent.editor().commands.focus('end')"); Pump(150);
+                PressInPage(mitoPage, "v"); Pump(900);
+                var json = Js(mitoPage, "JSON.stringify(scriblucent.editor().getJSON())");
+                Check(json.Contains($"scriblucent-note://{genetics.Id}") && json.Contains("Genetics"), "pasted into a page, it is a link titled with the page's name");
+                Shot("link-pasted");
+
+                // Notion's keys, pressed in the page's text.
+                PressInPage(mitoPage, "p"); Pump(600);
+                Check(Open() && search.IsKeyboardFocused, $"Ctrl+P in a page goes to the pages' search (open {Open()}, keyboard on {Keyboard.FocusedElement?.GetType().Name})");
+                input.Key(search, Key.Escape, 400);
+                Check(!search.IsKeyboardFocused && Open(), "Escape from the empty search goes back to the page, the panel stays");
+                PressInPage(mitoPage, "\\\\"); Pump(900);
+                Check(!Open(), "Ctrl+\\ in a page puts the pages away");
+                PressInPage(mitoPage, "\\\\"); Pump(900);
+                Check(Open(), "and brings them back");
+                Js(mitoPage, "scriblucent.editor().commands.setTextSelection({ from: 1, to: 4 })"); Pump(150);
+                var chosen = Js(mitoPage, "scriblucent.editor().state.selection.empty");
+                // The dialog is modal: seen (and closed) from a timer running inside its loop.
+                var askedForLink = false;
+                var lookForDialog = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+                lookForDialog.Tick += (_, _) =>
+                {
+                    if (Application.Current.Windows.OfType<Scriblucent.Views.InsertHyperlinkDialog>().FirstOrDefault(w => w.IsVisible) is not { } dialog) return;
+                    lookForDialog.Stop(); askedForLink = true; Pump(300); Shot("link-dialog"); dialog.Close();
+                };
+                lookForDialog.Start();
+                PressInPage(mitoPage, "k"); Pump(1500); lookForDialog.Stop();
+                Check(askedForLink, $"Ctrl+K over chosen text asks for a link (nothing chosen: {chosen})");
+                var notesBefore = vm.Notes.Count;
+                PressInPage(mitoPage, "n"); Pump(2200);
+                var madePage = vm.Notes.Count == notesBefore + 1 ? vm.Notes.OrderByDescending(n => n.Document.CreatedAt).First() : null;
+                var madeTitle = madePage is null ? null : Note(madePage.Document.Id)?.FindName("TitleTextBox") as TextBox;
+                Check(madePage is not null && madeTitle is { IsKeyboardFocused: true }, "Ctrl+N in a page makes a new page, its title ready to type");
+            }
+            else skipped.Add("the page did not load: paste and the keys inside a page");
+
+            // The same keys outside the page's text.
+            Keyboard.Focus(List());
+            input.Modifiers = ModifierKeys.Control; input.Key(List(), Key.P, 500); input.Modifiers = ModifierKeys.None;
+            Check(search.IsKeyboardFocused, "Ctrl+P in the window goes to the pages' search");
+            input.Modifiers = ModifierKeys.Control; input.Key(search, Key.Oem5, 900); input.Modifiers = ModifierKeys.None;
+            Check(!Open(), "Ctrl+\\ in the window puts the pages away");
+            window.ShowPageNavigator(); Pump(900);
+
+            // A group header's + and ⋯.
+            input.Move(List(), At(Row("Biology", PageRowKind.Group)), steps: 3); Pump(350);
+            var groupAdd = OverButton("New page"); var groupMore = OverButton("Group options");
+            Check(groupAdd is not null && groupMore is not null, "a hovered group shows + and ⋯, as a page does");
+            Shot("group-tools");
+            if (groupMore is not null)
+            {
+                input.Move(groupMore, Middle(groupMore), steps: 2); Pump(120); input.Click(groupMore, Middle(groupMore), 500);
+                var items = OpenMenu()?.Items.OfType<MenuItem>().Select(i => i.Header as string).ToList() ?? [];
+                Check(items.SequenceEqual(["Group colour", "Rename Group", "Disband Group"]), $"⋯ offers the dashboard's group actions ({string.Join(", ", items)})");
+                Shot("group-menu");
+                if (OpenMenu() is { } groupMenu) { groupMenu.IsOpen = false; Pump(300); }
+            }
+            input.Move(List(), At(Row("Biology", PageRowKind.Group)), steps: 3); Pump(350);
+            groupAdd = OverButton("New page");
+            var notesNow = vm.Notes.Count;
+            if (groupAdd is not null) { input.Move(groupAdd, Middle(groupAdd), steps: 2); Pump(120); input.Click(groupAdd, Middle(groupAdd), 2200); }
+            var inGroup = vm.Notes.Count == notesNow + 1 ? vm.Notes.OrderByDescending(n => n.Document.CreatedAt).First() : null;
+            Check(inGroup is { Document.GroupId: var g, Document.ParentNoteId: null } && g == biology && Session(inGroup.Document.Id) is not null,
+                "a group's + makes a page in that group and opens it");
+            Check(inGroup is not null && (Note(inGroup.Document.Id)?.FindName("TitleTextBox") as TextBox) is { IsKeyboardFocused: true }, "its title ready to type");
+
+            // Trash, from the panel.
+            var trashRow = (Button)window.FindName("PagesTrash");
+            input.Click(trashRow, Middle(trashRow), 1200);
+            var trashPanel = (Scriblucent.Views.TrashPanel)window.FindName("PagesTrashPanel");
+            Check(trashPanel.IsVisible && ((RadioButton)trashPanel.FindName("FilterNotesRadio")).IsChecked == true, "the panel's Trash opens the trash over the window, showing pages");
+            Shot("trash");
+            trashPanel.HideAnimated(); Pump(700);
+
             Console.WriteLine("No documents:");
             foreach (var key in window.Sessions.Select(s => s.Key).ToList()) { AnswerNextDialog("unsaved"); window.CloseDocument(key); Pump(200); }
             Pump(900);

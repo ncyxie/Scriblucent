@@ -437,4 +437,17 @@ public class PageActionsTests
         failing = false;
         Assert.True(vm.UndoPageStep()); Assert.Equal(1, undone); Assert.True(vm.CanRedoPageStep);
     });
+
+    [Fact] public void A_page_made_from_a_group_header_is_in_that_group_and_undone_to_the_trash() => Run((vm, _) =>
+    {
+        var a = vm.CreateNoteForEditor(); var b = vm.CreateNoteForEditor();
+        DashboardGroups.Make(vm, DashboardMotionScope.Notes, a.Document.Id, b.Document.Id); var group = Assert.Single(vm.NoteGroups).GroupId; Settled(vm);
+        var page = vm.CreatePageInGroup(group);
+        Assert.Equal(group, page.Document.GroupId); Assert.Null(page.Document.ParentNoteId);
+        Assert.Contains(page, Assert.Single(vm.NoteGroups).Notes);
+        Assert.True(vm.UndoPageStep()); Assert.Null(vm.FindNoteById(page.Document.Id));
+        Assert.Null(vm.CreatePageInGroup(null).Document.GroupId);
+        // A group gone meanwhile: the page is made ungrouped.
+        Assert.Null(vm.CreatePageInGroup(Guid.NewGuid()).Document.GroupId);
+    });
 }
