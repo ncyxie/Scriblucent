@@ -446,7 +446,14 @@ internal static partial class Program
             DialogShot("schedule-from-card");
             schedulePanel.HideAnimated(); Pump(1200);
             Check(!schedulePanel.IsVisible && Open() && Floating(), $"closed, the card comes back (card {Open()}, floating {Floating()})");
-            input.Key(List(), Key.Escape, 600);
+
+            Console.WriteLine("Put away with its own button:");
+            // Its icon, at the card's top left: the Pages button is under it once the card goes.
+            var onIcon = new Point(20, hide.ActualHeight / 2);
+            input.Move(hide, onIcon, steps: 3); Pump(150); input.Click(hide, onIcon, 700);
+            Check(!Open(), "the card's own button puts it away");
+            input.Move(Toggle(), Middle(Toggle()) + new Vector(1, 1), steps: 2); Pump(1000);
+            Check(!Open(), $"and resting there, over the Pages button, does not bring it back (open {Open()})");
 
             Console.WriteLine("Another app:");
             window.ShowPageNavigator(); Pump(900);
@@ -477,14 +484,26 @@ internal static partial class Program
             window.Width = 1400; Pump(900);
             Check(Open() && !Floating(), "widened again, it docks");
 
+            Console.WriteLine("Put away docked, with the panel's own button:");
+            var dockedIcon = new Point(20, hide.ActualHeight / 2);
+            input.Move(hide, dockedIcon, steps: 3); Pump(150); input.Click(hide, dockedIcon, 900);
+            input.Move(hide.IsVisible ? hide : Toggle(), hide.IsVisible ? dockedIcon + new Vector(1, 1) : Middle(Toggle()), steps: 1); Pump(1000);
+            Check(!Open(), $"resting where it was clicked does not bring it back (open {Open()})");
+            window.ShowPageNavigator(); Pump(900);
+            Check(Open() && !Floating(), "(docked again)");
+
             Console.WriteLine("Peek:");
             input.Click(Toggle(), Middle(Toggle()), 900);
             Check(!Open() && !Remembered(), "(put away)");
             var focusBefore = Keyboard.FocusedElement;
-            input.Move(Toggle(), Middle(Toggle()), steps: 3); Pump(150);
-            Check(!Open(), "a pointer passing over the toggle does nothing yet");
+            input.Move(Toggle(), Middle(Toggle()) + new Vector(1, 0), steps: 3); Pump(900);
+            Check(!Open(), "resting on the Pages button does nothing: it is pressed, not rested on");
+            // The strip just right of the closed panel's edge, beside the stage.
+            var edgeAt = side.TranslatePoint(new Point(side.ActualWidth, 0), window).X;
+            input.Move(window, new Point(edgeAt + 4, window.ActualHeight / 2), steps: 6); Pump(150);
+            Check(!Open(), "a pointer passing the window's left edge does nothing yet");
             Pump(350);
-            Check(Open() && Peeking() && Floating(), "resting on it, the card peeks out");
+            Check(Open() && Peeking() && Floating(), "resting at the window's left edge, the card peeks out");
             Pump(200);
             Check(!tree.IsKeyboardFocusWithin && ReferenceEquals(Keyboard.FocusedElement, focusBefore), $"a peek leaves the keyboard where it was (before {focusBefore?.GetType().Name}, now {Keyboard.FocusedElement?.GetType().Name})");
             Shot("peek");
@@ -496,10 +515,8 @@ internal static partial class Program
             Check(Open(), "leaving, it waits a moment");
             Pump(500);
             Check(!Open() && !Remembered(), "then it goes, nothing remembered");
-            // The strip just right of the closed panel's edge, beside the stage.
-            var edgeAt = side.TranslatePoint(new Point(side.ActualWidth, 0), window).X;
             input.Move(window, new Point(edgeAt + 4, window.ActualHeight / 2), steps: 6); Pump(500);
-            Check(Open() && Peeking(), "resting at the window's left edge, it peeks too");
+            Check(Open() && Peeking(), "(peeking again, from the edge)");
             // Over the toggle the peek's card lies, its own Pages button in the toggle's place:
             // that is what a click there meets.
             var peekCard = Field<Grid>("_pagesSheetCard")!;
@@ -507,7 +524,9 @@ internal static partial class Program
             input.Move(peekCard, toggleOnCard, steps: 4); Pump(150);
             Check(peekCard.InputHitTest(toggleOnCard) is DependencyObject onCard && IsWithin(onCard, (Button)window.FindName("PagesHide")), "the peek's card has its Pages button where the toggle is");
             input.Click(peekCard, toggleOnCard, 900);
-            Check(Open() && !Peeking() && !Floating() && Remembered(), "clicking the toggle's place while it peeks keeps it, docked, remembered");
+            Check(!Open() && !Remembered(), "pressing the peek's Pages button puts it away, at the first press");
+            window.ShowPageNavigator(); Pump(900);
+            Check(Open() && !Floating(), "(docked again)");
 
             Console.WriteLine("No documents:");
             foreach (var key in window.Sessions.Select(s => s.Key).ToList()) { AnswerNextDialog("unsaved"); window.CloseDocument(key); Pump(200); }

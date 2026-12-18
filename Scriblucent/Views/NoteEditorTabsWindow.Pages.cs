@@ -307,13 +307,9 @@ public partial class EditorWorkspaceWindow
         else if (Application.Current.MainWindow is MainWindow main) main.EditorWorkspace.ShowPageNavigator();
     }
 
-    // A peek's card lies over the toggle, its own Pages button where the toggle is: clicked
-    // there, it does what the toggle would (keeps the peek).
-    private void PagesHide_Click(object sender, RoutedEventArgs e)
-    {
-        if (_pagesPeek) { Pin(); return; }
-        ClosePages(remember: true);
-    }
+    // The panel's own Pages button puts it away, every time: a peek too (one press, as its
+    // tooltip says). A peek stays by being used (clicked or typed into).
+    private void PagesHide_Click(object sender, RoutedEventArgs e) => ClosePages(remember: true);
 
     private void PagesNew_Click(object sender, RoutedEventArgs e)
     {

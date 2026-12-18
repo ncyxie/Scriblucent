@@ -107,7 +107,7 @@ public partial class EditorWorkspaceWindow
         PreviewMouseMove += (_, e) =>
         {
             if (_pagesOpen || !IsLoaded || e.LeftButton == MouseButtonState.Pressed) { _peekWait.Stop(); return; }
-            if (InPeekTrigger(e.GetPosition(this))) { if (!_peekWait.IsEnabled) _peekWait.Start(); }
+            if (InPeekTrigger(e.GetPosition(this), toggle: false)) { if (!_peekWait.IsEnabled) _peekWait.Start(); }
             else _peekWait.Stop();
         };
         MouseLeave += (_, _) => _peekWait.Stop();
@@ -115,10 +115,12 @@ public partial class EditorWorkspaceWindow
 
     private Button? PagesToggleButton => EditorTabs.Template?.FindName("PagesToggle", EditorTabs) as Button;
 
-    /// <summary>The toggle, or the window's left edge beside the stage (below the title bar).</summary>
-    private bool InPeekTrigger(Point point)
+    /// <summary>The window's left edge beside the stage (below the title bar), where resting brings
+    /// the pages out; with <paramref name="toggle"/>, the Pages button too, which keeps a peek out
+    /// but never starts one: a button is pressed, not rested on.</summary>
+    private bool InPeekTrigger(Point point, bool toggle)
     {
-        if (PagesToggleButton is { IsVisible: true } toggle && new Rect(toggle.TranslatePoint(new Point(), this), toggle.RenderSize).Contains(point)) return true;
+        if (toggle && PagesToggleButton is { IsVisible: true } button && new Rect(button.TranslatePoint(new Point(), this), button.RenderSize).Contains(point)) return true;
         var edge = PagesSide.TranslatePoint(new Point(PagesSide.ActualWidth, 0), this);
         return point.X >= edge.X && point.X < edge.X + 10 && point.Y > edge.Y + 40 && point.Y < ActualHeight - 4;
     }
@@ -132,7 +134,7 @@ public partial class EditorWorkspaceWindow
     {
         if (!IsLoaded || !GetCursorPos(out var cursor)) return false;
         var screen = new Point(cursor.X, cursor.Y);
-        if (InPeekTrigger(PointFromScreen(screen))) return true;
+        if (InPeekTrigger(PointFromScreen(screen), toggle: card)) return true;
         if (!card || _pagesSheetCard is not { IsVisible: true } face) return false;
         return new Rect(face.RenderSize).Contains(face.PointFromScreen(screen));
     }
