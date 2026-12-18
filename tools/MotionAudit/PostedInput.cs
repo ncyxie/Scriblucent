@@ -41,7 +41,7 @@ internal sealed class PostedInput
     public ModifierKeys Modifiers
     {
         get => _modifiers;
-        set { _modifiers = value; HoldKeys(); }
+        set { _modifiers = value; if (RealPointer) HoldRealKeys(); else HoldKeys(); }
     }
 
     /// <summary>Buttons and modifiers as WPF asks for them: from this thread's key state.</summary>
@@ -56,7 +56,48 @@ internal sealed class PostedInput
         SetKeyboardState(state);
     }
 
-    public PostedInput(Action<int> pump) { _pump = pump; VirtualCursor.Install(); }
+    /// <summary>
+    /// --real-pointer: on the desktop people work on, the real pointer moves and its buttons press
+    /// (SetCursorPos, mouse_event), and Shift and Ctrl are held on the real keyboard, so the probe
+    /// meets what a hand meets there: the screen's scale, the real cursor, Windows' own moves.
+    /// Keys and text are still posted to the window.
+    /// </summary>
+    public static bool RealPointer;
+    [DllImport("user32.dll")] private static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")] private static extern void mouse_event(uint flags, int dx, int dy, int data, UIntPtr extra);
+    [DllImport("user32.dll")] private static extern void keybd_event(byte key, byte scan, uint flags, UIntPtr extra);
+    private ModifierKeys _held;
+
+    private void HoldRealKeys()
+    {
+        var before = _held;
+        foreach (var (modifier, key) in new[] { (ModifierKeys.Shift, (byte)0x10), (ModifierKeys.Control, (byte)0x11), (ModifierKeys.Alt, (byte)0x12) })
+        {
+            bool want = _modifiers.HasFlag(modifier), have = _held.HasFlag(modifier);
+            if (want == have) continue;
+            keybd_event(key, 0, want ? 0u : 2u, UIntPtr.Zero);
+            _held = want ? _held | modifier : _held & ~modifier;
+        }
+        // A real key waits in the input queue, which Windows serves after posted messages: let it
+        // arrive before a key posted next would be read without it.
+        if (_held != before) _pump(60);
+    }
+
+    private void SendReal(int message, int settle)
+    {
+        HoldRealKeys();
+        var screen = _lastClient; ClientToScreen(_last, ref screen);
+        SetCursorPos(screen.X, screen.Y);
+        uint flags = message switch
+        {
+            WM_LBUTTONDOWN => 0x2, WM_LBUTTONUP => 0x4, WM_RBUTTONDOWN => 0x8, WM_RBUTTONUP => 0x10,
+            WM_MBUTTONDOWN => 0x20, WM_MBUTTONUP => 0x40, _ => 0,
+        };
+        if (flags != 0) mouse_event(flags, 0, 0, 0, UIntPtr.Zero);
+        _pump(settle);
+    }
+
+    public PostedInput(Action<int> pump) { _pump = pump; if (!RealPointer) VirtualCursor.Install(); }
 
     /// <summary>
     /// WPF reads where the pointer is from the system cursor (GetCursorPos), not from the message,
@@ -152,6 +193,12 @@ internal sealed class PostedInput
     public void Leave(int settle = 60)
     {
         if (_last == IntPtr.Zero) return;
+        if (RealPointer)
+        {
+            // Off the window, to its left (as onto another app).
+            var outside = new NativePoint { X = -40, Y = 40 }; ClientToScreen(_last, ref outside);
+            SetCursorPos(outside.X, outside.Y); _last = IntPtr.Zero; _pump(settle); return;
+        }
         _leaving = true;
         try { SendMessage(_last, WM_MOUSELEAVE, IntPtr.Zero, IntPtr.Zero); }
         finally { _leaving = false; }
@@ -181,7 +228,11 @@ internal sealed class PostedInput
 
     private static IntPtr Pack(NativePoint p) => (IntPtr)((p.Y << 16) | (p.X & 0xFFFF));
 
-    private void Send(int message, int settle) { HoldKeys(); Post(_last, message, Keys(), Pack(_lastClient)); _pump(settle); }
+    private void Send(int message, int settle)
+    {
+        if (RealPointer) { SendReal(message, settle); return; }
+        HoldKeys(); Post(_last, message, Keys(), Pack(_lastClient)); _pump(settle);
+    }
 
     /// <summary>The pointer arrives at a point, in steps from where it was when both points are in the
     /// same window (as a hand moves it), so hover, drag thresholds and edge scrolling see the path.</summary>
@@ -194,6 +245,7 @@ internal sealed class PostedInput
             for (var i = 1; i < steps; i++)
             {
                 _lastClient = new NativePoint { X = from.X + (client.X - from.X) * i / steps, Y = from.Y + (client.Y - from.Y) * i / steps };
+                if (RealPointer) { SendReal(WM_MOUSEMOVE, settle); continue; }
                 var onScreen = _lastClient; ClientToScreen(_last, ref onScreen);
                 VirtualCursor.X = onScreen.X; VirtualCursor.Y = onScreen.Y;
                 Post(_last, WM_MOUSEMOVE, Keys(), Pack(_lastClient)); _pump(settle);
@@ -241,6 +293,11 @@ internal sealed class PostedInput
     {
         var (window, _) = Locate(element, point);
         var screen = element.PointToScreen(point);
+        if (RealPointer)
+        {
+            SetCursorPos((int)Math.Round(screen.X), (int)Math.Round(screen.Y)); _pump(16);
+            mouse_event(0x0800, 0, 0, delta, UIntPtr.Zero); _pump(settle); return;
+        }
         var l = (IntPtr)(((int)Math.Round(screen.Y) << 16) | ((int)Math.Round(screen.X) & 0xFFFF));
         Post(window, WM_MOUSEWHEEL, (IntPtr)((delta << 16) | (_buttons & 0xFFFF)), l); _pump(settle);
     }

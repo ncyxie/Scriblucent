@@ -477,6 +477,9 @@ internal static partial class Program
             finally { try { other?.Kill(); } catch (InvalidOperationException) { } other?.Dispose(); }
             NoteMotionNative.BringToForeground(window); Pump(400);
             window.ShowPageNavigator(); Pump(900);
+            // The pointer off the windows first: WPF's tooltip service, tracking a tooltip under a real
+            // pointer, throws (Invalid window handle) when the window it measures against closes.
+            input.Leave();
             var own = new Window { Width = 300, Height = 200, Left = 400, Top = 300, ShowInTaskbar = false, Owner = window, WindowStartupLocation = WindowStartupLocation.Manual };
             own.Show(); own.Activate(); Pump(700);
             Check(Open(), "a window of this app's own in front leaves it");
@@ -500,7 +503,9 @@ internal static partial class Program
             Check(!Open(), "resting on the Pages button does nothing: it is pressed, not rested on");
             // The strip just right of the closed panel's edge, beside the stage.
             var edgeAt = side.TranslatePoint(new Point(side.ActualWidth, 0), window).X;
-            input.Move(window, new Point(edgeAt + 4, window.ActualHeight / 2), steps: 6); Pump(150);
+            // Straight there and looked at well inside the 250 ms rest (a path through the strip, on a
+            // real screen, could already have rested that long).
+            input.Move(window, new Point(edgeAt + 4, window.ActualHeight / 2)); Pump(100);
             Check(!Open(), "a pointer passing the window's left edge does nothing yet");
             Pump(350);
             Check(Open() && Peeking() && Floating(), "resting at the window's left edge, the card peeks out");

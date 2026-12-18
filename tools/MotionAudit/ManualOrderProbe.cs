@@ -646,7 +646,9 @@ internal static partial class Program
             if (phase == 3 && typeof(DashboardDragGhost).GetField("_activeGhostWindow", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null) is Window ghost)
                 SaveControlCapture((FrameworkElement)ghost.Content, capture + "-ghost");
             if (phase == 3) RecordFlashcardPaint("during");
-            if (phase == 4 && recycle) { viewer!.ScrollToVerticalOffset(1500); window.UpdateLayout(); }
+            // The keyboard off the card first: a pressed grip takes it, and a panel keeps the card that
+            // holds the keyboard; this checks the card being recycled mid-drag, so it must be free to go.
+            if (phase == 4 && recycle) { Keyboard.ClearFocus(); viewer!.ScrollToVerticalOffset(1500); window.UpdateLayout(); }
             if (phase == 6 && recycle)
             {
                 if (sourceFrame!.IsLoaded && ReferenceEquals(sourceFrame.DataContext, moving))

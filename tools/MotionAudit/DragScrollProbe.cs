@@ -123,9 +123,13 @@ internal static partial class Program
                         GetCursorPos(out var cursor);
                         physicallyOutside = cursor.Y > window.PointToScreen(new Point(0, window.ActualHeight)).Y + 24;
                         outsideMarkerCleared = !ItemReorderBehavior.IsInsertionActive;
-                        sourceReleased = !frame.IsLoaded || !ReferenceEquals(frame.DataContext, moving);
+                        // Recycled, or kept on purpose: the panel keeps the card that holds the keyboard
+                        // (a pressed grip takes it, as a button does), so focus is not lost on the way.
+                        sourceReleased = !frame.IsLoaded || !ReferenceEquals(frame.DataContext, moving) || frame.IsKeyboardFocusWithin;
                         var localBounds = viewport.TransformToAncestor(viewer).TransformBounds(new Rect(viewport.RenderSize));
                         heldLimit = Math.Abs(ItemDragScroll.TargetVelocity(viewer.PointFromScreen(outsideBottom), localBounds, 10));
+                        // What keeps the source loaded, if it is (a panel keeps the card holding the keyboard).
+                        report.Add($"Source: loaded={frame.IsLoaded}, same item={ReferenceEquals(frame.DataContext, moving)}, keyboard within={frame.IsKeyboardFocusWithin}, focus={Keyboard.FocusedElement?.GetType().Name}, captured={Mouse.Captured?.GetType().Name}, parent={VisualTreeHelper.GetParent(chosen.container)?.GetType().Name}.");
                         report.Add($"Outside geometry: window={window.Left}/{window.Top}/{window.ActualWidth}/{window.ActualHeight}, state={window.WindowState}, requested={outsideBottom}, cursor={cursor.X}/{cursor.Y}, bottom={window.PointToScreen(new Point(0, window.ActualHeight))}, viewport={bounds}.");
                     }
                     if (phase == 29)
@@ -180,14 +184,14 @@ internal static partial class Program
                     Require(wheel > stopped + 30, $"Mouse wheel did not scroll during an active drag: {stopped} -> {wheel}.");
                     Require(islandCleared, "The floating selection island obstructed an active drag.");
                     Require(sourceReleased && returnedDimmed && unrelatedOpaque,
-                        $"Source dimming did not survive a held-drag round trip ({capture}, selected={multiple}): recycled={sourceReleased}, returned dimmed={returnedDimmed}, unrelated opaque={unrelatedOpaque}.");
+                        $"Source dimming did not survive a held-drag round trip ({capture}, selected={multiple}): recycled or kept focused={sourceReleased}, returned dimmed={returnedDimmed}, unrelated opaque={unrelatedOpaque}.");
                     Require(!ItemReorderBehavior.IsDragging && !ItemReorderBehavior.IsInsertionActive && Mouse.Captured is null,
                         "Cancelling edge scrolling left drag, insertion or mouse-capture state behind.");
                     Require(original.SequenceEqual(list.Items.Cast<object>()), "The cancelled scrolling gesture changed authored order.");
                     Require(!multiple || selection.Count == 2 && dock.IsVisible && dock.IsHitTestVisible, "Selection/island did not return after dragging.");
                     Require(ControlTree(list).OfType<CollectionSelectionFrame>().All(item => item.Opacity == 1), "Cancelling left a card dimmed.");
                     if (multiple) ProbeWheelOverIsland(viewer, dock);
-                    report.Add($"{(multiple ? "Two cards" : "One card")}: down {down - startOffset:F0} DIP; continued through island {pastIsland - down:F0} DIP; speed inside {insideRate:F0}, outside {outsideRate:F0}, held {heldRate:F0} DIP/s; reversed outside top {outsideLate - up:F0} DIP; wheel {wheel - stopped:F0} DIP; source recycled and returned with correct dimming; unrelated cards opaque; cancelled cleanly.");
+                    report.Add($"{(multiple ? "Two cards" : "One card")}: down {down - startOffset:F0} DIP; continued through island {pastIsland - down:F0} DIP; speed inside {insideRate:F0}, outside {outsideRate:F0}, held {heldRate:F0} DIP/s; reversed outside top {outsideLate - up:F0} DIP; wheel {wheel - stopped:F0} DIP; source recycled (or kept, holding the keyboard) and returned with correct dimming; unrelated cards opaque; cancelled cleanly.");
                 }
                 finally { timer.Stop(); ReleaseTestMouse(); nativeSource.QueryContinueDrag -= cancelDrag; }
             }

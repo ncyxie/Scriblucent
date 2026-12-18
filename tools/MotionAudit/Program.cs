@@ -40,6 +40,7 @@ internal static partial class Program
             _wake16 = args.Contains("--wake-16");
             _pointerControls = args.Contains("--pointer-controls");
             _rapidAddLibrarySource = args.FirstOrDefault(a => a.StartsWith("--library-source="))?["--library-source=".Length..];
+            PostedInput.RealPointer = args.Contains("--real-pointer");
             Directory.CreateDirectory(_output);
             // Probes run real app code that saves settings; they must never write the user's own
             // settings file. Probes that need a particular folder still set their own.
