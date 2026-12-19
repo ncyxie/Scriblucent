@@ -132,12 +132,17 @@ internal sealed partial class LibraryRecorder : IDisposable
     [GeneratedRegex(@"[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}")] private static partial Regex Ids();
     [GeneratedRegex(@"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?(Z|[+-]\d\d:\d\d)?")] private static partial Regex Dates();
 
+    /// <summary>A known card of an old file comes due six days after the day it is opened. The records were
+    /// made on 19 December 2026 and hold that day's date; any other day's is written as it.</summary>
+    private const string SixDaysOnWhenRecorded = "2026-12-25T00:00:00+02:00";
+
     /// <summary>Ids by the order they first appear in, and dates of today as "now".</summary>
     private string Name(string text)
     {
         text = Ids().Replace(text, m => _ids.TryGetValue(m.Value, out var known) ? known : _ids[m.Value] = "#" + (_ids.Count + 1));
         return Dates().Replace(text, m => DateTime.Parse(m.Value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind) is var at
-            && Math.Abs((at.ToUniversalTime() - _began).TotalDays) < 1 ? "now" : m.Value);
+            && Math.Abs((at.ToUniversalTime() - _began).TotalDays) < 1 ? "now"
+            : at.ToLocalTime() == DateTime.Now.Date.AddDays(6) ? SixDaysOnWhenRecorded : m.Value);
     }
 
     /// <summary>The file with each document, group and id on a line of its own.</summary>
