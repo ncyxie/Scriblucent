@@ -42,7 +42,14 @@ public partial class TrashPanel : UserControl
         _overlayAnimator = OverlayPanelAnimator.Bind(this, OverlayDim, PanelMotionHost, BackdropSnapshot, ScrimHost);
         OverlayRoot.SizeChanged += (_, _) => UpdatePanelBounds();
         LocalizationProvider.Instance.PropertyChanged += LocalizationProvider_PropertyChanged;
-        Unloaded += (_, _) => LocalizationProvider.Instance.PropertyChanged -= LocalizationProvider_PropertyChanged;
+        Unloaded += (_, _) =>
+        {
+            LocalizationProvider.Instance.PropertyChanged -= LocalizationProvider_PropertyChanged;
+            // An editor window's trash goes with its window: the library, which outlives both,
+            // must not hold on to it. Shown again, it is bound again.
+            if (_boundViewModel is not null) _boundViewModel.PropertyChanged -= ViewModel_PropertyChanged;
+            _boundViewModel = null;
+        };
     }
 
     private void UpdatePanelBounds()
@@ -61,10 +68,22 @@ public partial class TrashPanel : UserControl
             backdropOwner: Window.GetWindow(this));
     }
 
+    /// <summary>Closed and gone. Not the same as no longer visible: the panel is also hidden for
+    /// an instant as it opens, while the window behind it is pictured.</summary>
+    internal event EventHandler? Hidden;
+
     public void HideAnimated()
     {
         EndTrashSelection();
-        _overlayAnimator.Hide();
+        _overlayAnimator.Hide(() => Hidden?.Invoke(this, EventArgs.Empty));
+    }
+
+    /// <summary>Esc gives up choosing first, then the search, then the panel.</summary>
+    internal void Escape()
+    {
+        if (IsTrashSelecting) EndTrashSelection();
+        else if (TrashSearchBox.Text.Length > 0) TrashSearchBox.Clear();
+        else HideAnimated();
     }
 
     private void LocalizationProvider_PropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -312,11 +331,24 @@ public partial class TrashPanel : UserControl
         var confirmed = ModernDialog.ConfirmDanger(
             Window.GetWindow(this),
             LocalizationService.GetString("ConfirmDelete"),
-            LocalizationService.GetString("TrashDeleteItemConfirmation"),
+            DeleteQuestion([item]),
             LocalizationService.GetString("Confirm"));
 
         if (confirmed)
             _boundViewModel.PurgeTrashItemPermanently(item);
+    }
+
+    /// <summary>What deleting these for good asks, the pages under them said too.</summary>
+    private string DeleteQuestion(IReadOnlyList<TrashItemViewModel> items)
+    {
+        var pages = _boundViewModel!.TrashedBranchCount(items);
+        var notes = items is LazyTrashItemList lazy ? lazy.EnumerateSources().Count(s => s is NoteCardViewModel) : items.Count(i => i.Source is NoteCardViewModel);
+        var under = pages - notes;
+        if (items.Count == 1)
+            return under > 0 ? string.Format(LocalizationService.GetString("TrashDeleteBranchConfirmation"), pages) : LocalizationService.GetString("TrashDeleteItemConfirmation");
+        return under > 0
+            ? string.Format(LocalizationService.GetString("TrashDeleteSelectedBranchesConfirmation"), items.Count, items.Count + under)
+            : string.Format(LocalizationService.GetString("TrashDeleteSelectedConfirmation"), items.Count);
     }
 
     private void RestoreSelectedButton_Click(object sender, RoutedEventArgs e)
@@ -339,7 +371,7 @@ public partial class TrashPanel : UserControl
         var confirmed = ModernDialog.ConfirmDanger(
             Window.GetWindow(this),
             LocalizationService.GetString("ConfirmDelete"),
-            string.Format(LocalizationService.GetString("TrashDeleteSelectedConfirmation"), selected.Count),
+            DeleteQuestion(selected),
             LocalizationService.GetString("Confirm"));
 
         if (confirmed)

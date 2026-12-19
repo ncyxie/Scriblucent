@@ -232,6 +232,14 @@ internal sealed class PostedInput
     {
         if (RealPointer) { SendReal(message, settle); return; }
         HoldKeys(); Post(_last, message, Keys(), Pack(_lastClient)); _pump(settle);
+        // A menu closed by a posted click can be left holding the mouse: letting go is Windows' doing,
+        // for a real button, and with a real pointer (--real-pointer) it always does.
+        // Its own window is gone by then, so it is let go through one that is still there.
+        if (Mouse.Captured is System.Windows.Controls.ContextMenu { IsOpen: false })
+        {
+            foreach (Window open in Application.Current.Windows) if (open is { IsActive: true, IsVisible: true }) { Mouse.Capture(open); break; }
+            Mouse.Capture(null); _pump(30);
+        }
     }
 
     /// <summary>The pointer arrives at a point, in steps from where it was when both points are in the
@@ -311,6 +319,21 @@ internal sealed class PostedInput
         Post(window, WM_KEYDOWN, (IntPtr)code, (IntPtr)(1 | (scan << 16)));
         Post(window, WM_KEYUP, (IntPtr)code, unchecked((IntPtr)(int)(1 | (scan << 16) | 0xC0000000)));
         _pump(settle);
+    }
+
+    [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+
+    /// <summary>--real-pointer only: Ctrl and a key on the real keyboard, for a page's text (a
+    /// browser, which posted keys do not reach). Only while that window is the one in front: a
+    /// real key goes to whatever is.</summary>
+    public bool RealCtrl(IntPtr window, Key key, int settle = 40)
+    {
+        if (!RealPointer || GetForegroundWindow() != window) return false;
+        var code = (byte)KeyInterop.VirtualKeyFromKey(key); var scan = (byte)MapVirtualKey(code, 0);
+        keybd_event(0x11, 0x1D, 0, UIntPtr.Zero);
+        keybd_event(code, scan, 0, UIntPtr.Zero); keybd_event(code, scan, 2, UIntPtr.Zero);
+        keybd_event(0x11, 0x1D, 2, UIntPtr.Zero);
+        _pump(settle); return true;
     }
 
     public void Type(Visual element, string text, int settle = 40)

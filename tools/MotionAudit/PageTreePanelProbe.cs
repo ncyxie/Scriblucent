@@ -29,11 +29,16 @@ internal static partial class Program
     /// and floating, its width, peek, clicks beside the card, another app in front, what is
     /// remembered, a window of no documents, Escape's order, choosing with the selection bar,
     /// a new subpage's title, page icons on tabs and crumbs, delete with its dialog, and the tree
-    /// asleep while the panel is away. `--dark` for the dark theme.
+    /// asleep while the panel is away. `--dark` for the dark theme. `--part=docked`, `floating` or
+    /// `features` runs a third of it on its own (a window each, so the three run side by side);
+    /// without it, all of them in turn.
     /// </summary>
     private static void ProbePageTreePanel()
     {
         var theme = Environment.GetCommandLineArgs().Contains("--dark") ? "Dark" : "Light";
+        var part = Environment.GetCommandLineArgs().FirstOrDefault(a => a.StartsWith("--part="))?["--part=".Length..];
+        if (part is not (null or "docked" or "floating" or "features")) throw new ArgumentException("No such part: " + part);
+        bool Runs(string name) => part is null || part == name;
         var store = Path.Combine(_output, "panel-" + Guid.NewGuid().ToString("N")[..8]); Directory.CreateDirectory(store);
         var biology = Guid.NewGuid(); var exams = Guid.NewGuid();
         var notes = new List<NoteDocument>();
@@ -119,7 +124,7 @@ internal static partial class Program
         // A click where a person would click: on whatever window is at that point on screen.
         // A modal confirmation: a timer (running inside its loop) pictures it and answers yes.
         var answered = new HashSet<Window>();
-        Func<bool> AnswerNextDialog(string shot)
+        Func<bool> AnswerNextDialog(string shot, Action<string>? asks = null)
         {
             Window? dialog = null;
             var answer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
@@ -127,12 +132,13 @@ internal static partial class Program
             answer.Tick += (_, _) =>
             {
                 waited += 100;
-                dialog ??= Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.IsVisible && w != window && w != main && w.Owner is not null && w.IsActive && !answered.Contains(w));
+                dialog ??= Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.IsVisible && w is not EditorWorkspaceWindow && w != main && w.Owner is not null && w.IsActive && !answered.Contains(w));
                 if (dialog is null) { if (waited > 6000) answer.Stop(); return; }
                 answer.Stop(); answered.Add(dialog);
                 Pump(300);
                 NoteMotionNative.GetWindowRect(new WindowInteropHelper(window).Handle, out var r);
                 NoteMotionNative.Capture(new Rect(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top), Path.Combine(_output, $"panel-{++shots:D2}-{shot}-{theme.ToLowerInvariant()}.png"));
+                asks?.Invoke(string.Join(" ", CollectionSelectionFrame.Descendants(dialog).OfType<TextBlock>().Where(t => t.IsVisible).Select(t => t.Text)));
                 // Its primary choice (Delete, Save), pressed as a person's click would press it.
                 if (dialog.FindName("PrimaryButton") is Button { IsVisible: true } yes
                     && System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(yes)?.GetPattern(System.Windows.Automation.Peers.PatternInterface.Invoke)
@@ -151,7 +157,7 @@ internal static partial class Program
             wait.Tick += (_, _) =>
             {
                 waited += 100;
-                dialog ??= Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.IsVisible && w != window && w != main && w.Owner is not null && w.IsActive && !answered.Contains(w));
+                dialog ??= Application.Current.Windows.OfType<Window>().FirstOrDefault(w => w.IsVisible && w is not EditorWorkspaceWindow && w != main && w.Owner is not null && w.IsActive && !answered.Contains(w));
                 if (dialog is null) { if (waited > 6000) wait.Stop(); return; }
                 wait.Stop(); answered.Add(dialog);
                 Pump(600);
@@ -191,12 +197,14 @@ internal static partial class Program
             modalFor = System.Windows.Interop.ComponentDispatcher.IsThreadModal ? modalFor + 500 : 0;
             if (modalFor < 10000) return;
             modalFor = 0;
-            foreach (var stuck in Application.Current.Windows.OfType<Window>().Where(w => w.IsVisible && w != window && w != main && w.Owner is not null).ToList())
+            foreach (var stuck in Application.Current.Windows.OfType<Window>().Where(w => w.IsVisible && w is not EditorWorkspaceWindow && w != main && w.Owner is not null).ToList())
             { failures.Add("a dialog was left open: " + stuck.Title); stuck.Close(); }
         };
         watchdog.Start();
         try
         {
+            if (Runs("docked"))
+            {
             Console.WriteLine("Docked:");
             Check(Open() && !Floating() && Math.Abs(side.ActualWidth - vm.PagesPanelWidth) < 1, $"a wide window keeps the pages beside the documents ({side.ActualWidth:0} wide)");
             Check(model.IsAttached, "the open tree listens to the library");
@@ -397,6 +405,21 @@ internal static partial class Program
                 Check(vm.FindNoteById(ideas.Id)?.Document.GroupId is null, "and Ctrl+Z puts it back");
             }
 
+            }
+            else
+            {
+                // What the docked part leaves behind: pages with icons open, branches unfolded, the panel remembered.
+                vm.SetPageIcon(genetics.Id, nameof(AppIconKind.Star)); vm.SetPageIcon(organelles.Id, nameof(AppIconKind.Lightbulb)); Pump(200);
+                input.Click(List(), At(Row("Genetics")), 1500);
+                input.Click(List(), At(Row("Cell biology"), 24), 500);
+                input.Click(List(), At(Row("Organelles"), 16 + 24), 500);
+                input.Click(List(), At(Row("Mitochondria")), 1800);
+                input.Click(Toggle(), Middle(Toggle()), 900); input.Click(Toggle(), Middle(Toggle()), 900);
+                Check(tabs.Items.Count == 2 && Open() && !Floating() && Remembered(), $"(two pages open beside the docked panel: tabs {tabs.Items.Count})");
+            }
+
+            if (Runs("floating"))
+            {
             Console.WriteLine("Floating:");
             window.Width = 1080; Pump(900);
             Check(Open() && Floating(), "a narrow window floats the panel as a card");
@@ -536,6 +559,10 @@ internal static partial class Program
             window.ShowPageNavigator(); Pump(900);
             Check(Open() && !Floating(), "(docked again)");
 
+            }
+
+            if (Runs("features"))
+            {
             Console.WriteLine("Notion features:");
             ContextMenu? OpenMenu() => PresentationSource.CurrentSources.OfType<HwndSource>().Select(s => s.RootVisual).Where(v => v is not null)
                 .SelectMany(v => CollectionSelectionFrame.Descendants(v!)).OfType<ContextMenu>().FirstOrDefault(m => m.IsOpen);
@@ -550,14 +577,25 @@ internal static partial class Program
                 return Note(id);
             }
             string Js(NoteEditorWindow page, string script) => Wait(page.WebEditor!.Core!.ExecuteScriptAsync(script));
-            void PressInPage(NoteEditorWindow page, string key, bool shift = false)
-                => Js(page, $"window.dispatchEvent(new KeyboardEvent('keydown', {{ key: '{key}', ctrlKey: true, shiftKey: {(shift ? "true" : "false")}, bubbles: true }}))");
+            // Ctrl and a key in the page's text. On the real desktop, the real keyboard; on a private
+            // one no key reaches a browser, so the page is given the event a key would raise.
+            void PressInPage(NoteEditorWindow page, Key key, string name, string? first = null)
+            {
+                if (PostedInput.RealPointer)
+                {
+                    NoteMotionNative.BringToForeground(window); page.FocusText(); Pump(250);
+                    if (first is not null) { Js(page, first); Pump(150); }
+                    if (!input.RealCtrl(new WindowInteropHelper(window).Handle, key)) failures.Add($"Ctrl+{key} not pressed: the window is not in front");
+                }
+                else Js(page, (first is null ? "" : first + "; ") + $"window.dispatchEvent(new KeyboardEvent('keydown', {{ key: '{name}', ctrlKey: true, bubbles: true }}))");
+            }
 
             // The page header's star.
             main.EditorWorkspace.OpenNote(vm.FindNoteById(genetics.Id)!); var geneticsPage = Ready(genetics.Id); Pump(400);
             var star = geneticsPage?.FindName("FavoriteButton") as Button;
             Check(star is { IsVisible: true } && star.ToolTip as string == "Add to favorites", $"the page header has a star to add the page to Favorites ({star?.ToolTip})");
             if (star is not null) { input.Move(star, Middle(star), steps: 2); input.Click(star, Middle(star), 700); }
+            for (var waited = 0; !model.Rows.Any(r => r.Kind == PageRowKind.Favorite && r.Id == genetics.Id) && waited < 3000; waited += 100) Pump(100);
             Check(vm.FindNoteById(genetics.Id)!.Document.IsPinned && model.Rows.Any(r => r.Kind == PageRowKind.Favorite && r.Id == genetics.Id)
                 && star?.ToolTip as string == "Remove from favorites", "pressed, the page is in Favorites, the tree shows it, the star offers to take it out");
             Shot("header-star");
@@ -565,32 +603,38 @@ internal static partial class Program
             Check(star?.ToolTip as string == "Add to favorites", "taken out elsewhere, the star follows");
 
             // Copy link, pasted into another page as the page's titled link.
+            var kept = new KeptClipboard();
+            try
+            {
             input.RightClick(List(), At(Row("Genetics")), 500);
             if (OpenMenu()?.Items.OfType<MenuItem>().FirstOrDefault(i => i.Header as string == "Copy link") is { } copyItem)
             { input.Move(copyItem, new Point(30, 10)); Pump(120); input.Click(copyItem, new Point(30, 10), 400); }
             Check(Clipboard.GetText() == $"scriblucent-note://{genetics.Id}", $"Copy link puts the page's link on the clipboard ({Clipboard.GetText()})");
             Check(OpenTip()?.Content as string == "Link copied", "and says so where it was asked");
             Shot("link-copied");
-            main.EditorWorkspace.OpenNote(vm.FindNoteById(mito.Id)!); var mitoPage = Ready(mito.Id); Pump(400);
-            if (mitoPage is not null)
+            main.EditorWorkspace.OpenNote(vm.FindNoteById(mito.Id)!); var pasteInto = Ready(mito.Id); Pump(400);
+            if (pasteInto is not null)
             {
-                Js(mitoPage, "scriblucent.editor().commands.focus('end')"); Pump(150);
-                PressInPage(mitoPage, "v"); Pump(900);
-                var json = Js(mitoPage, "JSON.stringify(scriblucent.editor().getJSON())");
+                Js(pasteInto, "scriblucent.editor().commands.focus('end')"); Pump(150);
+                PressInPage(pasteInto, Key.V, "v"); Pump(900);
+                var json = Js(pasteInto, "JSON.stringify(scriblucent.editor().getJSON())");
                 Check(json.Contains($"scriblucent-note://{genetics.Id}") && json.Contains("Genetics"), "pasted into a page, it is a link titled with the page's name");
                 Shot("link-pasted");
+            }
+            }
+            finally { kept.Dispose(); }
+            if (Note(mito.Id) is { } mitoPage)
+            {
 
                 // Notion's keys, pressed in the page's text.
-                PressInPage(mitoPage, "p"); Pump(600);
+                PressInPage(mitoPage, Key.P, "p"); Pump(600);
                 Check(Open() && search.IsKeyboardFocused, $"Ctrl+P in a page goes to the pages' search (open {Open()}, keyboard on {Keyboard.FocusedElement?.GetType().Name})");
                 input.Key(search, Key.Escape, 400);
                 Check(!search.IsKeyboardFocused && Open(), "Escape from the empty search goes back to the page, the panel stays");
-                PressInPage(mitoPage, "\\\\"); Pump(900);
+                PressInPage(mitoPage, Key.Oem5, "\\\\"); Pump(900);
                 Check(!Open(), "Ctrl+\\ in a page puts the pages away");
-                PressInPage(mitoPage, "\\\\"); Pump(900);
+                PressInPage(mitoPage, Key.Oem5, "\\\\"); Pump(900);
                 Check(Open(), "and brings them back");
-                Js(mitoPage, "scriblucent.editor().commands.setTextSelection({ from: 1, to: 4 })"); Pump(150);
-                var chosen = Js(mitoPage, "scriblucent.editor().state.selection.empty");
                 // The dialog is modal: seen (and closed) from a timer running inside its loop.
                 var askedForLink = false;
                 var lookForDialog = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
@@ -600,10 +644,13 @@ internal static partial class Program
                     lookForDialog.Stop(); askedForLink = true; Pump(300); Shot("link-dialog"); dialog.Close();
                 };
                 lookForDialog.Start();
-                PressInPage(mitoPage, "k"); Pump(1500); lookForDialog.Stop();
-                Check(askedForLink, $"Ctrl+K over chosen text asks for a link (nothing chosen: {chosen})");
+                PressInPage(mitoPage, Key.K, "k", first: "scriblucent.editor().commands.setTextSelection({ from: 1, to: 4 })"); Pump(1500); lookForDialog.Stop();
+                Check(askedForLink, $"Ctrl+K over chosen text asks for a link (nothing chosen now: {Js(mitoPage, "scriblucent.editor().state.selection.empty")}, keyboard on the search: {search.IsKeyboardFocused})");
+                PressInPage(mitoPage, Key.K, "k", first: "scriblucent.editor().commands.setTextSelection(1)"); Pump(700);
+                Check(Open() && search.IsKeyboardFocused, "Ctrl+K with nothing chosen goes to the pages' search");
+                input.Key(search, Key.Escape, 400);
                 var notesBefore = vm.Notes.Count;
-                PressInPage(mitoPage, "n"); Pump(2200);
+                PressInPage(mitoPage, Key.N, "n"); Pump(2200);
                 var madePage = vm.Notes.Count == notesBefore + 1 ? vm.Notes.OrderByDescending(n => n.Document.CreatedAt).First() : null;
                 var madeTitle = madePage is null ? null : Note(madePage.Document.Id)?.FindName("TitleTextBox") as TextBox;
                 Check(madePage is not null && madeTitle is { IsKeyboardFocused: true }, "Ctrl+N in a page makes a new page, its title ready to type");
@@ -640,13 +687,65 @@ internal static partial class Program
                 "a group's + makes a page in that group and opens it");
             Check(inGroup is not null && (Note(inGroup.Document.Id)?.FindName("TitleTextBox") as TextBox) is { IsKeyboardFocused: true }, "its title ready to type");
 
+            // Its menu's actions, each chosen and taken back as a person would.
+            MenuItem? Offered(string header) => PresentationSource.CurrentSources.OfType<HwndSource>().Select(s => s.RootVisual).Where(v => v is not null)
+                .SelectMany(v => CollectionSelectionFrame.Descendants(v!)).OfType<MenuItem>().FirstOrDefault(i => i.IsVisible && i.Header as string == header);
+            void ChooseGroup(string group, string header)
+            {
+                input.RightClick(List(), At(Row(group, PageRowKind.Group)), 500);
+                if (Offered(header) is not { } item) { Check(false, $"a right click on {group} offers {header} (mouse held by {Mouse.Captured?.GetType().Name ?? "nothing"}, over {Mouse.DirectlyOver?.GetType().Name ?? "nothing"}, menu {OpenMenu() is not null}, window enabled {window.IsEnabled}, active {window.IsActive}, modal {ComponentDispatcher.IsThreadModal}, row at {At(Row(group, PageRowKind.Group))} in {List().RenderSize})"); return; }
+                input.Move(item, new Point(30, 10)); Pump(120); input.Click(item, new Point(30, 10), 900);
+            }
+            NoteGroupViewModel? Group(Guid id) => vm.NoteGroups.FirstOrDefault(g => g.GroupId == id);
+            void Undo() { Keyboard.Focus(List()); input.Modifiers = ModifierKeys.Control; input.Key(List(), Key.Z, 800); input.Modifiers = ModifierKeys.None; }
+            var oldColor = Group(biology)?.BackgroundColor;
+            ChooseGroup("Biology", "Group colour");
+            if (Offered("Mint") is { } mint) { input.Move(mint, new Point(20, 10), steps: 2); Pump(120); input.Click(mint, new Point(20, 10), 700); }
+            Check(Group(biology)?.BackgroundColor is { } color && color != oldColor && color.EndsWith("ECFDF3", StringComparison.OrdinalIgnoreCase), $"Group colour sets the colour chosen ({oldColor} to {Group(biology)?.BackgroundColor})");
+            var groupAsked = DriveNextDialog(dialog =>
+            {
+                var box = (TextBox)dialog.FindName("InputBox"); box.SelectAll(); Keyboard.Focus(box); input.Type(box, "Life", 200);
+                var ok = (Button)dialog.FindName("ConfirmButton"); input.Click(ok, Middle(ok), 500);
+            });
+            ChooseGroup("Biology", "Rename Group"); Pump(500);
+            Check(groupAsked() && Group(biology)?.Name == "Life" && model.Rows.Any(r => r.Kind == PageRowKind.Group && r.Title == "Life"), $"Rename Group names it, the tree's header too ({Group(biology)?.Name})");
+            groupAsked = DriveNextDialog(dialog => { if (dialog.FindName("NoButton") is Button keep) input.Click(keep, Middle(keep), 500); });
+            ChooseGroup("Exam prep", "Disband Group"); Pump(500);
+            Check(groupAsked() && Group(exams) is null && vm.FindNoteById(plan.Id)?.Document.GroupId is null, "Disband Group, keeping its pages, leaves them ungrouped");
+            Undo();
+            Check(Group(exams)?.Name == "Exam prep" && vm.FindNoteById(plan.Id)?.Document.GroupId == exams, "Ctrl+Z brings the group back with its pages");
+
             // Trash, from the panel.
+            void Lose() { input.RightClick(List(), At(Row("Journal")), 500); AnswerNextDialog("trash-confirm"); if (Offered("Delete") is { } item) { input.Move(item, new Point(30, 10)); Pump(120); input.Click(item, new Point(30, 10), 1200); } }
+            Lose();
+            Check(vm.FindNoteById(journal.Id) is null, "(a page with a subpage deleted from its menu)");
             var trashRow = (Button)window.FindName("PagesTrash");
             input.Click(trashRow, Middle(trashRow), 1200);
             var trashPanel = (Scriblucent.Views.TrashPanel)window.FindName("PagesTrashPanel");
             Check(trashPanel.IsVisible && ((RadioButton)trashPanel.FindName("FilterNotesRadio")).IsChecked == true, "the panel's Trash opens the trash over the window, showing pages");
             Shot("trash");
-            trashPanel.HideAnimated(); Pump(700);
+            Button? InTrash(string title, string action)
+            {
+                var found = (ListBox)trashPanel.FindName("TrashedItemsListBox");
+                return CollectionSelectionFrame.Descendants(found).OfType<ListBoxItem>().Where(i => i.DataContext is TrashItemViewModel entry && entry.Title == title)
+                    .SelectMany(i => CollectionSelectionFrame.Descendants(i)).OfType<Button>().FirstOrDefault(b => b.IsVisible && b.Content as string == LocalizationService.GetString(action));
+            }
+            var trashSearch = (TextBox)trashPanel.FindName("TrashSearchBox");
+            input.Click(trashSearch, new Point(40, trashSearch.ActualHeight / 2), 200); input.Type(trashSearch, "Journal", 700);
+            if (InTrash("Journal", "TrashRestore") is { } restore) input.Click(restore, Middle(restore), 1200);
+            Check(vm.FindNoteById(journal.Id) is not null && vm.Notes.Any(n => n.Document.Title == "November" && n.Document.ParentNoteId == journal.Id), "Restore brings the page back with its subpage in place");
+            input.Key(trashSearch, Key.Escape, 400);
+            Check(trashPanel.IsVisible && trashSearch.Text.Length == 0, "Escape clears the trash's search first");
+            input.Key(trashSearch, Key.Escape, 900);
+            Check(!trashPanel.IsVisible && window.IsVisible && Open(), "then closes the trash, the pages still there");
+            Check(model.Rows.Any(r => r.Kind == PageRowKind.Page && r.Id == journal.Id), "and the restored page is in the tree");
+            Lose(); input.Click(trashRow, Middle(trashRow), 1200);
+            input.Click(trashSearch, new Point(40, trashSearch.ActualHeight / 2), 200); input.Type(trashSearch, "Journal", 700);
+            AnswerNextDialog("purge-confirm", question => Check(question.Contains("(2 pages)"), $"Delete permanently asks once, saying how many pages go ('{question}')"));
+            if (InTrash("Journal", "TrashDeletePermanently") is { } purge) input.Click(purge, Middle(purge), 1500);
+            if (vm.TrashedNotes.Any(n => n.Document.Id == journal.Id)) { Pump(1500); }
+            Check(vm.TrashedNotes.All(n => n.Document.Id != journal.Id && n.Document.Title != "November") && vm.FindNoteById(journal.Id) is null, "Delete permanently, confirmed, removes the page and its subpage for good");
+            input.Key(trashSearch, Key.Escape, 400); input.Key(trashSearch, Key.Escape, 900);
 
             Console.WriteLine("No documents:");
             foreach (var key in window.Sessions.Select(s => s.Key).ToList()) { AnswerNextDialog("unsaved"); window.CloseDocument(key); Pump(200); }
@@ -660,6 +759,12 @@ internal static partial class Program
             input.Click(awayLayer, awayLayer.PointFromScreen(stageEmpty.PointToScreen(new Point(stageEmpty.ActualWidth - 120, stageEmpty.ActualHeight / 2))), 700);
             Check(Open() && window.IsVisible, "with no documents, a click beside the card leaves it (it is all the window holds)");
             Shot("no-documents-floating");
+            var floatingTrash = (Button)window.FindName("PagesTrash");
+            input.Click(floatingTrash, Middle(floatingTrash), 1300);
+            Check(window.IsVisible && trashPanel.IsVisible && !Open(), $"with no documents, the floating card's Trash opens over the window, which stays (window {window.IsVisible}, trash {trashPanel.IsVisible}, pages {Open()})");
+            Shot("no-documents-trash");
+            input.Key(trashPanel, Key.Escape, 1300);
+            Check(window.IsVisible && !trashPanel.IsVisible && Open() && Floating(), "the trash closed, the floating pages are back");
             var newPage = (Button)window.FindName("PagesNew");
             input.Click(newPage, Middle(newPage), 2200);
             var fresh = window.Sessions.FirstOrDefault();
@@ -673,6 +778,16 @@ internal static partial class Program
             Check(window.IsVisible && tabs.Items.Count == 0, "(no documents again, pages open)");
             input.Click(Toggle(), Middle(Toggle()), 900);
             Check(!window.IsVisible, "putting the pages away then closes the window");
+            Pump(500);
+            var listeners = (System.ComponentModel.PropertyChangedEventHandler?)typeof(ViewModelBase).GetField("PropertyChanged", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(vm);
+            Check(listeners?.GetInvocationList().All(l => !ReferenceEquals(l.Target, trashPanel)) ?? true, "the closed window's trash no longer listens to the library");
+            // The window's own close button, with no documents and the card floating.
+            input.Leave(); main.EditorWorkspace.ShowPageNavigator(); Pump(1500);
+            var last = main.EditorWorkspace.Window!; last.Width = 1080; Pump(900);
+            var floats = (bool)typeof(EditorWorkspaceWindow).GetField("_pagesSheet", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(last)!;
+            Exception? closing = null; try { last.Close(); Pump(600); } catch (Exception error) { closing = error; }
+            Check(floats && closing is null && !last.IsVisible, $"closed itself with its pages floating and no documents, the window goes without a fault (floating {floats}, {closing?.Message ?? "no error"})");
+            }
         }
         catch (Exception error) { failures.Add("stopped: " + error.Message); Console.WriteLine(error); }
         finally
@@ -685,6 +800,33 @@ internal static partial class Program
             watchdog.Stop();
         }
         if (failures.Count > 0) throw new Exception($"{failures.Count} page panel scenarios failed.");
+    }
+
+    /// <summary>What people had copied, put back when a check that copies is done: a private
+    /// desktop has its own windows but shares the one clipboard. One probe at a time holds it, the
+    /// others wait their turn, so probes that copy can run side by side.</summary>
+    private sealed class KeptClipboard : IDisposable
+    {
+        private readonly DataObject _kept = new(); private readonly bool _any;
+        private readonly System.Threading.Mutex _turn = new(false, @"Local\Scriblucent.MotionAudit.Clipboard");
+        public KeptClipboard()
+        {
+            try { if (!_turn.WaitOne(TimeSpan.FromSeconds(60))) throw new TimeoutException("Another probe kept the clipboard for a minute."); }
+            catch (System.Threading.AbandonedMutexException) { } // Its holder was stopped: the turn is this one's.
+            try
+            {
+                if (Clipboard.GetDataObject() is not { } now) return;
+                foreach (var format in new[] { DataFormats.UnicodeText, DataFormats.Html, DataFormats.Rtf, DataFormats.FileDrop, DataFormats.Bitmap })
+                    if (now.GetDataPresent(format) && now.GetData(format) is { } data) { _kept.SetData(format, data); _any = true; }
+            }
+            catch (COMException) { }
+        }
+        public void Dispose()
+        {
+            try { if (_any) Clipboard.SetDataObject(_kept, copy: true); else Clipboard.Clear(); }
+            catch (COMException) { }
+            finally { _turn.ReleaseMutex(); _turn.Dispose(); }
+        }
     }
 
     [DllImport("user32.dll")] private static extern IntPtr GetThreadDesktop(uint thread);

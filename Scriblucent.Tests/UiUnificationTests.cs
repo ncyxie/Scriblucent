@@ -311,7 +311,8 @@ public class UiUnificationTests
         Pump(350); host.Window.UpdateLayout();
         Assert.True(feedback.IsError); Assert.Equal("Latest correction.", ((TextBlock)feedback.Child).Text);
         Assert.Equal(1, ((TextBlock)feedback.Child).Opacity); Assert.True(input.IsEnabled); Assert.True(button.IsHitTestVisible);
-        Assert.True((idlePosition - button.TranslatePoint(new Point(), form)).Length < .1);
+        Until(() => !NativeSurfaceMotion.IsRunning(feedback, MotionChannel.Layout)
+            && (idlePosition - button.TranslatePoint(new Point(), form)).Length < .1);
         feedback.Show(string.Join(" ", Enumerable.Repeat("Wrapping error", 20))); Pump(50);
         form.Width = 180; host.Window.UpdateLayout();
         Until(() => !NativeSurfaceMotion.IsRunning(feedback, MotionChannel.Layout)

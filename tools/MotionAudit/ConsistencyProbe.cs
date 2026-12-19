@@ -166,6 +166,10 @@ internal static partial class Program
         }
         // The two halves can run side by side: `--pages` (cards and rows of pages), `--kinds` (the other dashboards).
         bool pagesOnly = Environment.GetCommandLineArgs().Contains("--pages"), kindsOnly = Environment.GetCommandLineArgs().Contains("--kinds");
+        // and the pages' half in three: `--share=views` (all before the menu's actions), then the
+        // menu's actions on a card (`--share=card`) and on a row (`--share=row`).
+        var share = Environment.GetCommandLineArgs().FirstOrDefault(a => a.StartsWith("--share="))?["--share=".Length..];
+        if (share is not (null or "views" or "card" or "row")) throw new ArgumentException("No such share: " + share);
         void CloseMenu() { if (OpenMenu() is { } open) { open.IsOpen = false; Pump(300); } }
         string Expected(bool dashboard, bool grouped) => string.Join(", ", new[]
         {
@@ -270,6 +274,8 @@ internal static partial class Program
         // and every thread's stack is recorded (dotnet-trace, if installed), then the probe ends.
         var beat = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(250) };
         beat.Tick += (_, _) => System.Threading.Volatile.Write(ref turned, Environment.TickCount64); beat.Start();
+        // From here, not from the start: building the windows can take that long beside other probes.
+        Pump(300); turned = progressed = Environment.TickCount64;
         var self = System.Diagnostics.Process.GetCurrentProcess();
         var deadline = new System.Threading.Thread(() =>
         {
@@ -324,6 +330,7 @@ internal static partial class Program
         }) { IsBackground = true };
         deadline.Start();
         if (kindsOnly) goto kinds;
+        if (share is "card" or "row") goto menuActions;
         try
         {
             Console.WriteLine("One menu:");
@@ -534,6 +541,8 @@ internal static partial class Program
             Check(beside && Of(reading)!.GroupId is null, $"a card dropped on a card's side goes beside it, into its group, and back (beside {beside})");
         }
         catch (Exception error) { failures.Add("stopped: " + error.Message); Console.WriteLine(error); }
+        if (share == "views") goto kinds;
+    menuActions:
         // Whatever stopped it, the menu's actions start from a plain dashboard.
         input.Modifiers = ModifierKeys.None; CloseMenu();
         if (vm.DashboardSelection.IsActive) { vm.DashboardSelection.End(); Pump(400); }
@@ -541,8 +550,16 @@ internal static partial class Program
         {
             // ---- Each item of the page menu, chosen as a person chooses it, in both views ----------
             Console.WriteLine("The menu's actions:");
+            // In front and holding the keyboard first: a real click brings its window there, a posted
+            // one does not, and a menu does not stay open in a window that is not.
+            Window first = share == "row" ? window : main; var inFront = 0;
+            while ((!first.IsActive || Keyboard.FocusedElement is null) && inFront < 8000)
+            { NoteMotionNative.BringToForeground(first); first.Activate(); Pump(200); if (first.IsActive && Keyboard.FocusedElement is null) Keyboard.Focus(first); inFront += 200; }
+            if (!first.IsActive) Check(false, "(the window could not be brought in front)");
+            else if (inFront > 0) Console.WriteLine($"  (in front after {inFront} ms)");
             void Choose(string key)
             {
+                for (var waited = 0; OpenMenu() is null && waited < 3000; waited += 100) Pump(100);
                 var item = OpenMenu()?.Items.OfType<MenuItem>().FirstOrDefault(i => i.IsVisible && i.Header as string == L(key))
                     ?? throw new Exception($"No '{L(key)}' in the menu. Open menus: " + string.Join(" / ", PresentationSource.CurrentSources.OfType<HwndSource>()
                         .Select(s => s.RootVisual).Where(v => v is not null).SelectMany(v => CollectionSelectionFrame.Descendants(v!)).OfType<ContextMenu>()
@@ -582,7 +599,7 @@ internal static partial class Program
                 .FirstOrDefault(p => p.IsOpen && p.Child is Border { Child: Grid });
             var schedule = (FrameworkElement)main.FindName("NoteSchedulePanelControl");
 
-            foreach (var onDashboard in new[] { true, false })
+            foreach (var onDashboard in share switch { "card" => [true], "row" => [false], _ => new[] { true, false } })
             {
                 var where = onDashboard ? "card" : "row";
                 void On(Guid id, string title, string key) { if (onDashboard) OnCard(id, key); else OnRow(title, key); }
@@ -603,9 +620,12 @@ internal static partial class Program
                 On(errands.Id, "Errands", "RemoveFromFavorites"); Pump(300);
                 Check(made && !Doc(errands.Id).IsPinned, $"Add to / Remove from favorites, on a {where}, set and clear the favourite");
 
-                Clipboard.Clear();
-                On(errands.Id, "Errands", "CopyLink"); Pump(300);
-                Check(Clipboard.GetText() == $"scriblucent-note://{errands.Id}", $"Copy link, on a {where}, puts the page's link on the clipboard ({Clipboard.GetText()})");
+                using (new KeptClipboard())
+                {
+                    Clipboard.Clear();
+                    On(errands.Id, "Errands", "CopyLink"); Pump(300);
+                    Check(Clipboard.GetText() == $"scriblucent-note://{errands.Id}", $"Copy link, on a {where}, puts the page's link on the clipboard");
+                }
 
                 On(errands.Id, "Errands", "PageIconMenu"); Pump(400);
                 var card = IconCard();

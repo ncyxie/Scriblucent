@@ -4762,12 +4762,23 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
+    /// <summary>How many trashed pages go for good with these: themselves and the pages under
+    /// them. For the one question asked before it.</summary>
+    internal int TrashedBranchCount(IEnumerable<TrashItemViewModel> items)
+    {
+        var sources = items is LazyTrashItemList lazy ? lazy.EnumerateSources() : items.Select(item => item.Source);
+        var notes = sources.OfType<NoteCardViewModel>().ToList();
+        if (notes.Count == 0) return 0;
+        var index = PageHierarchy(true);
+        return notes.SelectMany(n => index.Branch(n.Document.Id)).Where(n => n.IsDeleted).Select(n => n.Id).Distinct().Count();
+    }
+
     /// <summary>Irreversible - the caller is responsible for confirming with the user first
-    /// (unlike the regular move-to-trash delete, which no longer prompts since it's undoable).</summary>
+    /// (unlike the regular move-to-trash delete, which no longer prompts since it's undoable).
+    /// The pages under it go too (<see cref="TrashedBranchCount"/>).</summary>
     public void PurgeNotePermanently(NoteCardViewModel noteCard)
     {
         var ids = PageHierarchy(true).Branch(noteCard.Document.Id).Where(n => n.IsDeleted).Select(n => n.Id).ToHashSet();
-        if (ids.Count > 1 && !ConfirmPageTrash(ids.Count)) return;
         RemoveManyFromObservableCollection(TrashedNotes,TrashedNotes.Where(n => ids.Contains(n.Document.Id)).ToList());
         QueueSaveNotes(); NotifyTrashChanged();
     }
@@ -5026,7 +5037,6 @@ public partial class MainViewModel : ViewModelBase
         {
             var index = PageHierarchy(true);
             var ids = notes.SelectMany(n => index.Branch(n.Document.Id)).Where(n => n.IsDeleted).Select(n => n.Id).ToHashSet();
-            if (ids.Count > notes.Count && !ConfirmPageTrash(ids.Count)) return;
             RemoveManyFromObservableCollection(TrashedNotes, TrashedNotes.Where(n => ids.Contains(n.Document.Id)).ToList());
             QueueSaveNotes();
             changed = true;

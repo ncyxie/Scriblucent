@@ -26,6 +26,8 @@
   <data name="TrashRestoreSelected" xml:space="preserve"><value>Restore selected</value></data>
   <data name="TrashDeleteSelected" xml:space="preserve"><value>Delete selected</value></data>
   <data name="TrashDeleteSelectedConfirmation" xml:space="preserve"><value>Permanently delete {0} selected item(s)? This cannot be undone.</value></data>
+  <data name="TrashDeleteBranchConfirmation" xml:space="preserve"><value>Permanently delete this branch ({0} pages)? This cannot be undone.</value></data>
+  <data name="TrashDeleteSelectedBranchesConfirmation" xml:space="preserve"><value>Permanently delete {0} selected item(s) and the pages under them ({1} in all)? This cannot be undone.</value></data>
   <data name="TrashDeleteItemConfirmation" xml:space="preserve"><value>Permanently delete this item? This cannot be undone.</value></data>
   <data name="TrashSearchHint" xml:space="preserve"><value>Search trash</value></data>
   <data name="TrashFilterAll" xml:space="preserve"><value>All</value></data>

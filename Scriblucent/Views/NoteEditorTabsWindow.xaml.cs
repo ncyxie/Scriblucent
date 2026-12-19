@@ -380,6 +380,8 @@ public partial class EditorWorkspaceWindow : Window
     {
         if (_saving) { e.Handled = true; return; }
         if (e.Handled) return;
+        // Esc closes the trash, once it has nothing of its own to give up (choosing, a search).
+        if (e.Key == Key.Escape && PagesTrashPanel.IsVisible) { PagesTrashPanel.Escape(); e.Handled = true; return; }
         var modifiers = Keyboard.Modifiers;
         // AltGr reports Ctrl+Alt on many keyboards; keep normal language input intact.
         if ((modifiers & (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Windows)) == ModifierKeys.Control)
@@ -392,6 +394,9 @@ public partial class EditorWorkspaceWindow : Window
                 EditorTabs.SelectedIndex = (EditorTabs.SelectedIndex + delta + EditorTabs.Items.Count) % EditorTabs.Items.Count;
                 e.Handled = true; return;
             }
+            // Ctrl+K in a page's text is the page's to answer: over chosen text it makes a link, else it
+            // comes back (HandleEditorShortcut) and goes to the pages' search. The key is seen here first.
+            if (e.Key == Key.K && FindAncestor<Scriblucent.Controls.WebEditorSurface>(e.OriginalSource as Visual) is not null) return;
             if (modifiers == ModifierKeys.Control && e.Key switch { Key.Oem5 => "ctrl+\\", Key.P => "ctrl+p", Key.K => "ctrl+k", Key.N => "ctrl+n", _ => null } is { } pages
                 && PagesShortcut(pages)) { e.Handled = true; return; }
         }

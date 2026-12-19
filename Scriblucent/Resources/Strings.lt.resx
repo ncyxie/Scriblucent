@@ -26,6 +26,8 @@
   <data name="TrashRestoreSelected" xml:space="preserve"><value>Atkurti pažymėtus</value></data>
   <data name="TrashDeleteSelected" xml:space="preserve"><value>Ištrinti pažymėtus</value></data>
   <data name="TrashDeleteSelectedConfirmation" xml:space="preserve"><value>Negrįžtamai ištrinti {0} pažymėtą(-us) elementą(-us)? Šio veiksmo negalima atšaukti.</value></data>
+  <data name="TrashDeleteBranchConfirmation" xml:space="preserve"><value>Negrįžtamai ištrinti šią šaką ({0} puslapių)? Šio veiksmo negalima atšaukti.</value></data>
+  <data name="TrashDeleteSelectedBranchesConfirmation" xml:space="preserve"><value>Negrįžtamai ištrinti {0} pažymėtą(-us) elementą(-us) ir po jais esančius puslapius (iš viso {1})? Šio veiksmo negalima atšaukti.</value></data>
   <data name="TrashDeleteItemConfirmation" xml:space="preserve"><value>Negrįžtamai ištrinti šį elementą? Šio veiksmo negalima atšaukti.</value></data>
   <data name="TrashSearchHint" xml:space="preserve"><value>Ieškoti šiukšlinėje</value></data>
   <data name="TrashFilterAll" xml:space="preserve"><value>Visi</value></data>

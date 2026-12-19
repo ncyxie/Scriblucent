@@ -118,7 +118,8 @@ public partial class EditorWorkspaceWindow
 
     private void PutSheetAway()
     {
-        if (_pagesSheet) ClosePages(remember: false);
+        // The window is closing already (or closed): asking it to close again would throw.
+        if (_pagesSheet) ClosePages(remember: false, keepWindow: true);
         DiscardSheet();
     }
 
@@ -365,7 +366,9 @@ public partial class EditorWorkspaceWindow
         AppSettingsService.Save(settings);
     }
 
-    private void ClosePages(bool remember)
+    /// <param name="keepWindow">Only stepping aside for a panel of the window's own: the window
+    /// stays, documents or none.</param>
+    private void ClosePages(bool remember, bool keepWindow = false)
     {
         if (!_pagesOpen) return;
         var peeking = _pagesPeek;
@@ -382,7 +385,7 @@ public partial class EditorWorkspaceWindow
         // A peek that never had the keyboard leaves it be.
         if (!peeking || hadKeyboard) ReturnKeyboard(hadKeyboard); else _pageHadKeyboard = false;
         // A window holding no documents was there for its pages: with them gone, so is it.
-        if (!peeking && !_isWindowClosing && EditorTabs.Items.Count == 0) { _skipCloseConfirmation = true; Close(); }
+        if (!peeking && !keepWindow && !_isWindowClosing && EditorTabs.Items.Count == 0) { _skipCloseConfirmation = true; Close(); }
     }
 
     /// <summary>Puts the pages where the window has room for them: beside the workspace, as a
@@ -582,8 +585,6 @@ public partial class EditorWorkspaceWindow
 
     private void PagesTrashSelected_Click(object sender, RoutedEventArgs e) => PagesTree.TrashSelection();
 
-    /// <summary>A page's schedule, over this window, in front. The floating pages (a popup, above
-    /// anything inside the window) step aside for it and come back when it closes.</summary>
     private void PagesTrash_Click(object sender, RoutedEventArgs e) => ShowTrash();
 
     /// <summary>Notion's keys for the pages: Ctrl+\ shows or hides them (as their button), Ctrl+P
@@ -610,20 +611,33 @@ public partial class EditorWorkspaceWindow
         Dispatcher.BeginInvoke(() => { if (_pagesOpen) { Keyboard.Focus(PagesSearch); PagesSearch.SelectAll(); } }, System.Windows.Threading.DispatcherPriority.Input);
     }
 
-    /// <summary>The trash, over this window, showing pages; the floating pages step aside for it.</summary>
+    /// <summary>The trash, over this window, showing pages. The floating pages step aside for it
+    /// and come back when it closes (a peek was only passing: it does not).</summary>
     internal void ShowTrash()
     {
         if (DataContext is not MainViewModel vm) return;
-        if (_pagesSheet && _pagesOpen) ClosePages(remember: false);
+        if (_pagesSheet && _pagesOpen)
+        {
+            var comeBack = !_pagesPeek || EditorTabs.Items.Count == 0;
+            ClosePages(remember: false, keepWindow: true);
+            void Back(object? sender, EventArgs e)
+            {
+                PagesTrashPanel.Hidden -= Back;
+                if (!_pagesOpen && IsLoaded && !_isWindowClosing) ShowPageNavigator();
+            }
+            if (comeBack) PagesTrashPanel.Hidden += Back;
+        }
         PagesTrashPanel.DataContext = vm;
         PagesTrashPanel.ShowAnimated(pagesOnly: true);
     }
 
+    /// <summary>A page's schedule, over this window, in front. The floating pages (a popup, above
+    /// anything inside the window) step aside for it and come back when it closes.</summary>
     internal void ShowSchedule(MainViewModel vm, NoteCardViewModel page)
     {
         if (_pagesSheet && _pagesOpen)
         {
-            ClosePages(remember: false);
+            ClosePages(remember: false, keepWindow: true);
             void Back(object? sender, EventArgs e)
             {
                 SchedulePanel.Hidden -= Back;
