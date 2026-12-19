@@ -714,7 +714,7 @@ public partial class EditorWorkspaceWindow
             }
             SchedulePanel.Hidden += Back;
         }
-        if (item is NoteCardViewModel page) SchedulePanel.ShowAnimated(vm, page); else MainWindow.ShowItemSchedule(SchedulePanel, vm, item);
+        if (item is NoteCardViewModel page) SchedulePanel.ShowAnimated(vm, page); else if (item is Library.ILibraryItem document) MainWindow.ShowItemSchedule(SchedulePanel, vm, document);
     }
 
     private void PagesSelectionMore_Click(object sender, RoutedEventArgs e) => PagesTree.OpenSelectionMenu((FrameworkElement)sender);

@@ -1,3 +1,5 @@
+using System.Collections.ObjectModel;
+
 namespace Scriblucent.ViewModels;
 
 public sealed class TagFilterItemViewModel : ViewModelBase
@@ -24,5 +26,21 @@ public sealed class TagFilterItemViewModel : ViewModelBase
 
             _selectionChanged(Tag, value);
         }
+    }
+
+    /// <summary>Every tag documents have, once, in order.</summary>
+    internal static List<string> Sorted(IEnumerable<List<string>?> tags) => tags.SelectMany(list => list ?? [])
+        .Where(tag => !string.IsNullOrWhiteSpace(tag))
+        .Select(tag => tag.Trim())
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .OrderBy(tag => tag, StringComparer.CurrentCultureIgnoreCase)
+        .ToList();
+
+    /// <summary>Those tags as filters. A chosen one no document has any more is no longer chosen.</summary>
+    internal static void Refresh(ObservableCollection<TagFilterItemViewModel> filters, IReadOnlyList<string> tags, HashSet<string> chosen, Action<string, bool> selectionChanged)
+    {
+        chosen.RemoveWhere(tag => !tags.Contains(tag, StringComparer.OrdinalIgnoreCase));
+        filters.Clear();
+        foreach (var tag in tags) filters.Add(new TagFilterItemViewModel(tag, chosen.Contains(tag), selectionChanged));
     }
 }

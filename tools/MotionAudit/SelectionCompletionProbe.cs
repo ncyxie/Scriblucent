@@ -143,8 +143,8 @@ internal static partial class Program
     {
         foreach (int index in Enumerable.Range(0, 180))
         {
-            vm.FlashcardSets.Add(new(new FlashcardSetDocument { Title = $"Fixture {index:D3}", Cards = [new() { Question = $"Q{index}", Answer = "A" }] }));
-            vm.Quizzes.Add(new(new QuizDocument { Title = $"Fixture {index:D3}", Questions = [new() { Question = $"Q{index}" }] }));
+            vm.FlashcardSets.Items.Add(new(new FlashcardSetDocument { Title = $"Fixture {index:D3}", Cards = [new() { Question = $"Q{index}", Answer = "A" }] }));
+            vm.Quizzes.Items.Add(new(new QuizDocument { Title = $"Fixture {index:D3}", Questions = [new() { Question = $"Q{index}" }] }));
         }
         using (var fixture = new CompletionWindow(new FlashcardCombineWindow(vm)))
         {
@@ -205,7 +205,7 @@ internal static partial class Program
         var panel = new TrashPanel { Visibility = Visibility.Visible };
         var motion = (FrameworkElement)panel.FindName("PanelMotionHost"); motion.Opacity = 1; motion.RenderTransform = System.Windows.Media.Transform.Identity;
         var list = (ListBox)panel.FindName("TrashedItemsListBox");
-        var items = new LazyTrashItemList(Enumerable.Range(0, 12_000).Select(i => new TrashItemEntry(TrashItemKind.Note, Guid.NewGuid(), "Deleted " + i, DateTime.UtcNow, new object())).ToArray(), 30);
+        var items = new LazyTrashItemList(Enumerable.Range(0, 12_000).Select(i => new TrashItemEntry(EditorDocumentKind.Note, Guid.NewGuid(), "Deleted " + i, DateTime.UtcNow, new object())).ToArray(), 30);
         list.ItemsSource = items;
         using var fixture = new CompletionWindow(new Window { Content = panel, Width = 850, Height = 740 });
         RemainingCall(panel, "SelectAllTrashItems"); Pump(100);
@@ -244,13 +244,13 @@ internal static partial class Program
             var snapshots = new List<DocumentExportSnapshot> { snapshot };
             foreach (var kind in new[] { EditorDocumentKind.Flashcards, EditorDocumentKind.Quiz, EditorDocumentKind.MindMap })
                 vm.EnsureEditorStoreLoaded(kind);
-            WaitLoading(() => CompletionField<bool>(vm, "_isFlashcardsDashboardReady") && CompletionField<bool>(vm, "_isQuizzesDashboardReady") && CompletionField<bool>(vm, "_isMindMapsDashboardReady"));
+            WaitLoading(() => vm.Libraries.All(library => library.IsReady));
             var cards = new FlashcardSetDocument { Title = "Saved cards", IsPinned = true, Cards = [new() { Question = "Authored", Answer = "Answer", Repetitions = 7 }] };
-            vm.FlashcardSets.Add(new(cards)); service.OpenFlashcards(cards); Pump(200);
+            vm.FlashcardSets.Items.Add(new(cards)); service.OpenFlashcards(cards); Pump(200);
             var savedQuiz = new QuizDocument { Title = "Saved quiz", IsPinned = true, Questions = [new() { Question = "Authored", Type = QuizQuestionType.PlainText, PlainTextAnswer = "Answer" }] };
-            vm.Quizzes.Add(new(savedQuiz)); service.OpenQuiz(savedQuiz); Pump(200);
+            vm.Quizzes.Items.Add(new(savedQuiz)); service.OpenQuiz(savedQuiz); Pump(200);
             var savedMap = new MindMapDocument { Title = "Saved map", IsPinned = true, Root = new() { Text = "Authored", Children = [new() { Text = "Child" }] } };
-            vm.MindMaps.Add(new(savedMap)); service.OpenMindMap(savedMap); Pump(200);
+            vm.MindMaps.Items.Add(new(savedMap)); service.OpenMindMap(savedMap); Pump(200);
             foreach (var item in workspace.Sessions.Where(item => item.Key.Kind != EditorDocumentKind.Note))
             {
                 workspace.FocusDocument(item.Key); Pump(100);

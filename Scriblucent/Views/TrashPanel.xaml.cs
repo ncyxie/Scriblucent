@@ -1,7 +1,9 @@
 ﻿using Scriblucent;
 using Scriblucent.Animations;
 using Scriblucent.Controls;
+using Scriblucent.Library;
 using Scriblucent.Localization;
+using Scriblucent.Services;
 using Scriblucent.ViewModels;
 using System;
 using System.Collections.Generic;
@@ -20,7 +22,7 @@ public partial class TrashPanel : UserControl
 {
     private readonly OverlayPanelAnimator _overlayAnimator;
     private MainViewModel? _boundViewModel;
-    private TrashItemKind? _activeFilter;
+    private EditorDocumentKind? _activeFilter;
     private string _searchQuery = string.Empty;
     private bool _isApplyingFilterLabels;
     private bool _suppressSelectionChanged;
@@ -133,10 +135,8 @@ public partial class TrashPanel : UserControl
         try
         {
             FilterAllRadio.Content = $"{LocalizationService.GetString("TrashFilterAll")} ({_boundViewModel.TrashItemCount})";
-            FilterNotesRadio.Content = $"{LocalizationService.GetString("NotesDashboard")} ({_boundViewModel.TrashedNotes.Count})";
-            FilterFlashcardsRadio.Content = $"{LocalizationService.GetString("FlashcardsDashboard")} ({_boundViewModel.TrashedFlashcardSets.Count})";
-            FilterMindMapsRadio.Content = $"{LocalizationService.GetString("MindMapsDashboard")} ({_boundViewModel.TrashedMindMaps.Count})";
-            FilterQuizzesRadio.Content = $"{LocalizationService.GetString("QuizzesDashboard")} ({_boundViewModel.TrashedQuizzes.Count})";
+            foreach (var (radio, kind) in new[] { (FilterNotesRadio, EditorDocumentKind.Note), (FilterFlashcardsRadio, EditorDocumentKind.Flashcards), (FilterMindMapsRadio, EditorDocumentKind.MindMap), (FilterQuizzesRadio, EditorDocumentKind.Quiz) })
+                radio.Content = $"{LocalizationService.GetString(kind.NameKey())} ({_boundViewModel.TrashedOf(kind)})";
         }
         finally
         {
@@ -171,20 +171,7 @@ public partial class TrashPanel : UserControl
         UpdateSelectionActions();
     }
 
-    private int GetEmptyableCount()
-    {
-        if (_boundViewModel is null)
-            return 0;
-
-        return _activeFilter switch
-        {
-            TrashItemKind.Note => _boundViewModel.TrashedNotes.Count,
-            TrashItemKind.FlashcardSet => _boundViewModel.TrashedFlashcardSets.Count,
-            TrashItemKind.MindMap => _boundViewModel.TrashedMindMaps.Count,
-            TrashItemKind.Quiz => _boundViewModel.TrashedQuizzes.Count,
-            _ => _boundViewModel.TrashItemCount
-        };
-    }
+    private int GetEmptyableCount() => _boundViewModel is not { } model ? 0 : _activeFilter is { } kind ? model.TrashedOf(kind) : model.TrashItemCount;
 
     private void TrashFilter_Checked(object sender, RoutedEventArgs e)
     {
@@ -193,10 +180,10 @@ public partial class TrashPanel : UserControl
 
         _activeFilter = tag switch
         {
-            "Note" => TrashItemKind.Note,
-            "FlashcardSet" => TrashItemKind.FlashcardSet,
-            "MindMap" => TrashItemKind.MindMap,
-            "Quiz" => TrashItemKind.Quiz,
+            "Note" => EditorDocumentKind.Note,
+            "FlashcardSet" => EditorDocumentKind.Flashcards,
+            "MindMap" => EditorDocumentKind.MindMap,
+            "Quiz" => EditorDocumentKind.Quiz,
             _ => null
         };
         ApplyFilters();

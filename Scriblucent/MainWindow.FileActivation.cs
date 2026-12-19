@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.IO;
 using System.Windows;
+using Scriblucent.Library;
 using Scriblucent.Localization;
 using Scriblucent.Services;
 using Scriblucent.ViewModels;
@@ -64,10 +65,11 @@ public partial class MainWindow
     private async Task<bool> WaitForImportDashboardAsync(MainViewModel vm, string dashboard)
     {
         var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var kind = DocumentKinds.OfDashboard(dashboard);
         void Check()
         {
-            if (vm.IsDashboardReadyForImport(dashboard)) completion.TrySetResult(true);
-            else if (vm.HasDashboardImportLoadFailed(dashboard)) completion.TrySetResult(false);
+            if (vm.IsReady(kind)) completion.TrySetResult(true);
+            else if (vm.ShowsLoadFailure(kind)) completion.TrySetResult(false);
         }
         void Changed(object? sender, PropertyChangedEventArgs e) => Check();
         void Closing(object? sender, EventArgs e) => completion.TrySetResult(false);

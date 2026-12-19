@@ -74,7 +74,7 @@ public partial class PageTreeView : UserControl
     {
         var cut = IsCut(title);
         var path = row.IsPage && row.ParentId is not null && _model is not null ? _model.PathOf(row.Id) : "";
-        var details = row.IsPage && Kind != EditorDocumentKind.Note && _vm?.LibraryItem(Kind, row.Id) is { } item ? DetailsOf(item) : [];
+        var details = row.IsPage && _vm?.LibraryOf(Kind)?.Find(row.Id) is { } item ? DetailsOf(item) : [];
         if (_drag is not null || _renaming is not null || (!cut && details.Count == 0 && !(row.Kind == PageRowKind.Favorite && path.Length > 0)))
         {
             e.Handled = true;
@@ -455,7 +455,7 @@ public partial class PageTreeView : UserControl
     {
         if (_model is null || _vm is null) return;
         if (row.IsHeader) { Toggle(row); return; }
-        if (!row.IsPage || _vm.LibraryItem(Kind, row.Id) is not { } item || Workspace is not { } workspace) return;
+        if (!row.IsPage || (_vm.LibraryOf(Kind) is { } library ? library.Find(row.Id) : (object?)_vm.FindNoteById(row.Id)) is not { } item || Workspace is not { } workspace) return;
         workspace.OpenItem(item, background);
         if (background) return;
         Reveal(row.Id);

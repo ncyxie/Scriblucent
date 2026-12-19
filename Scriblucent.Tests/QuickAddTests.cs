@@ -46,10 +46,10 @@ public class QuickAddTests
             foreach (var id in Ids(vm, kind)) Assert.Contains(id.ToString(), json);
             if (kind == EditorDocumentKind.Note)
                 Assert.All(vm.Notes, n => { Assert.False(string.IsNullOrWhiteSpace(n.Title)); Assert.True(n.Document.FontSize > 0); });
-            if (kind == EditorDocumentKind.Flashcards) Assert.All(vm.FlashcardSets, n => Assert.Empty(n.Document.Cards));
-            if (kind == EditorDocumentKind.Quiz) Assert.All(vm.Quizzes, n => Assert.Empty(n.Document.Questions));
+            if (kind == EditorDocumentKind.Flashcards) Assert.All(vm.FlashcardSets.Items, n => Assert.Empty(n.Document.Cards));
+            if (kind == EditorDocumentKind.Quiz) Assert.All(vm.Quizzes.Items, n => Assert.Empty(n.Document.Questions));
             if (kind == EditorDocumentKind.MindMap)
-                Assert.All(vm.MindMaps, n => { Assert.False(string.IsNullOrWhiteSpace(n.Document.Root.Text)); Assert.Empty(n.Document.Root.Children); });
+                Assert.All(vm.MindMaps.Items, n => { Assert.False(string.IsNullOrWhiteSpace(n.Document.Root.Text)); Assert.Empty(n.Document.Root.Children); });
         });
     });
 
@@ -92,18 +92,16 @@ public class QuickAddTests
     {
         WithLibrary(kind, (vm, _) =>
         {
-            var ready = typeof(MainViewModel).GetField(ReadyField(kind), Flags)!;
-            ready.SetValue(vm, false);
+            vm.Ready(kind, false);
             Assert.False(vm.CanCreateDashboardItem);
             vm.QuickAddDashboardItemCommand.Execute(null);
             Assert.Empty(Ids(vm, kind));
-            ready.SetValue(vm, true);
-            var failures = (HashSet<string>)typeof(MainViewModel).GetField("_dashboardLoadFailures", Flags)!.GetValue(vm)!;
-            failures.Add(Dashboard(kind));
+            vm.Ready(kind);
+            vm.LoadFailed(kind, true);
             Assert.False(vm.QuickAddDashboardItemCommand.CanExecute(null));
             vm.QuickAddDashboardItemCommand.Execute(null);
             Assert.Empty(Ids(vm, kind));
-            failures.Clear();
+            vm.LoadFailed(kind, false);
             vm.DashboardSelection.Begin();
             Assert.True(vm.CanCreateDashboardItem);
             vm.QuickAddDashboardItemCommand.Execute(null);
@@ -117,18 +115,10 @@ public class QuickAddTests
     });
 
     private const BindingFlags Flags = BindingFlags.Instance | BindingFlags.NonPublic;
-    private static string Dashboard(EditorDocumentKind kind) => kind switch
-    { EditorDocumentKind.Note => "Notes", EditorDocumentKind.Flashcards => "Flashcards", EditorDocumentKind.MindMap => "MindMaps", _ => "Quizzes" };
-    private static string ReadyField(EditorDocumentKind kind) => "_is" + Dashboard(kind) + "DashboardReady";
     private static string FileName(EditorDocumentKind kind) => kind switch
     { EditorDocumentKind.Note => "notes.json", EditorDocumentKind.Flashcards => "flashcard-sets.json", EditorDocumentKind.MindMap => "mind-maps.json", _ => "quizzes.json" };
-    private static IEnumerable<Guid> Ids(MainViewModel vm, EditorDocumentKind kind) => kind switch
-    {
-        EditorDocumentKind.Note => vm.Notes.Select(n => n.Document.Id),
-        EditorDocumentKind.Flashcards => vm.FlashcardSets.Select(n => n.Document.Id),
-        EditorDocumentKind.MindMap => vm.MindMaps.Select(n => n.Document.Id),
-        _ => vm.Quizzes.Select(n => n.Document.Id)
-    };
+    private static IEnumerable<Guid> Ids(MainViewModel vm, EditorDocumentKind kind) => vm.LibraryOf(kind) is { } library
+        ? library.Items.Select(item => item.Document.Id) : vm.Notes.Select(n => n.Document.Id);
     private static bool Settled(MainViewModel vm)
         => !new[] { "_saveNotesQueued", "_notesWriteInFlight", "_notesWritePending" }.Any(name => (bool)typeof(MainViewModel).GetField(name, Flags)!.GetValue(vm)!)
             && ((Dictionary<EditorDocumentKind, HashSet<Guid>>)typeof(MainViewModel).GetField("_pendingQuickAdds", Flags)!.GetValue(vm)!).Values.All(ids => ids.Count == 0);
@@ -138,10 +128,10 @@ public class QuickAddTests
         Directory.CreateDirectory(directory);
         var vm = new MainViewModel(new AppSettings { EnableAutoSave = false, EnableAiFeatures = false }, false, false)
             { PersistenceDirectoryOverride = directory };
-        typeof(MainViewModel).GetField("_activeDashboard", Flags)!.SetValue(vm, Dashboard(kind));
+        vm.Front(kind);
         // This fixture has no Application dispatcher. Real library loading is exercised by
         // MotionAudit's shell probe; these tests start from a ready, empty in-memory library.
-        typeof(MainViewModel).GetField(ReadyField(kind), Flags)!.SetValue(vm, true);
+        vm.Ready(kind);
         typeof(MainViewModel).GetField("_notesLoadComplete", Flags)!.SetValue(vm, true);
         try { action(vm, directory); }
         finally { WaitUntil(() => Settled(vm)); Directory.Delete(directory, recursive: true); }

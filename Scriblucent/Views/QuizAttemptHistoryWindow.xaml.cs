@@ -97,7 +97,7 @@ public partial class QuizAttemptHistoryWindow : Window, INotifyPropertyChanged
         var singleAttempts = singleQuiz?.Attempts?.ToArray();
         var singleTitle = singleQuiz is null ? string.Empty : string.IsNullOrWhiteSpace(singleQuiz.Title) ? "Untitled Quiz" : singleQuiz.Title.Trim();
         var snapshots = singleQuiz is null
-            ? _mainViewModel.Quizzes
+            ? _mainViewModel.Quizzes.Items
                 .Where(quiz => quiz.Document.Attempts is { Count: > 0 })
                 .Select(quiz => new QuizSnapshot(
                     quiz, quiz.Document.Id, quiz.Title, quiz.Document.Attempts.ToArray())).ToArray()
@@ -233,13 +233,13 @@ public partial class QuizAttemptHistoryWindow : Window, INotifyPropertyChanged
             return;
         }
 
-        foreach (var quiz in _mainViewModel.Quizzes)
+        foreach (var quiz in _mainViewModel.Quizzes.Items)
         {
             quiz.Document.Attempts.Clear();
             quiz.NotifyChanged();
         }
 
-        _mainViewModel.SaveQuizzes();
+        _mainViewModel.Quizzes.TrySave();
         RefreshList();
     }
 

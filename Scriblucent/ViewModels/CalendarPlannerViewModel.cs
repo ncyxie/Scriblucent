@@ -1,3 +1,4 @@
+using Scriblucent.Services;
 using System.ComponentModel;
 using System.Globalization;
 using Scriblucent.Localization;
@@ -44,6 +45,8 @@ public sealed class CalendarPlannerViewModel : INotifyPropertyChanged
     public DateTime SelectedDate { get => _selected; set { if (_selected == value.Date) return; _selected = value.Date; _mode = CalendarPlannerMode.Day; Project(); Changed(nameof(SelectedDate)); Changed(nameof(Mode)); } }
     public DateTime DisplayedDate { get => _displayed; set { if (_displayed == value.Date) return; _displayed = value.Date; Changed(nameof(DisplayedDate)); } }
     public CalendarPlannerMode Mode { get => _mode; set { if (_mode == value) return; if (!Enum.IsDefined(value)) throw new ArgumentOutOfRangeException(nameof(value)); _mode = value; Project(_indexedToday != DateTime.Today); Changed(nameof(Mode)); } }
+    /// <summary>The only kind shown; null when all are.</summary>
+    internal EditorDocumentKind? FilterKind => FilterIndex == 0 ? null : Scriblucent.Library.DocumentKinds.All[FilterIndex - 1];
     public int FilterIndex { get => _filter; set { var normalized = Math.Clamp(value, 0, 4); if (_filter == normalized) return; _filter = normalized; Project(true); Changed(nameof(FilterIndex)); } }
     internal static string[] FilterLabels => [L("CalendarAllTypes"), L("NotesDashboard"), L("FlashcardsDashboard"), L("MindMapsDashboard"), L("QuizzesDashboard")];
     public string[] Filters => FilterLabels;
@@ -91,7 +94,7 @@ public sealed class CalendarPlannerViewModel : INotifyPropertyChanged
         if (rebuild)
         {
             _indexedToday = DateTime.Today;
-            var filtered = _index.Where(item => FilterIndex == 0 || (int)item.ItemType == FilterIndex - 1).ToArray();
+            var filtered = _index.Where(item => FilterKind is null || item.ItemType == FilterKind).ToArray();
             _days = filtered.GroupBy(item => item.ScheduledAt.Date).ToDictionary(group => group.Key, group => group.ToArray());
             DateCounts = _days.ToDictionary(pair => pair.Key, pair => pair.Value.Length);
             var future = new List<CalendarAgendaRow>();

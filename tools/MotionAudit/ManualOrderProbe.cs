@@ -8,6 +8,7 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
 using System.Xml.Linq;
+using Scriblucent.Library;
 using Scriblucent;
 using Scriblucent.Animations;
 using Scriblucent.Behaviors;
@@ -159,8 +160,8 @@ internal static partial class Program
         model.IsRecentSectionVisible = false; model.IsCalendarSectionExpanded = false; model.IsCalendarSectionVisible = false;
         // The loading fixture deliberately varies section order by motion preference.
         // Ordering starts at the groups in every case, then scrolls the real viewport.
-        model.IsGroupsFirst = true; model.IsFlashcardDashboardGroupsFirst = true;
-        model.IsMindMapDashboardGroupsFirst = true; model.IsQuizDashboardGroupsFirst = true;
+        model.IsGroupsFirst = true; model.FlashcardSets.GroupsFirst = true;
+        model.MindMaps.GroupsFirst = true; model.Quizzes.GroupsFirst = true;
         var group = Guid.NewGuid(); var secondGroup = Guid.NewGuid();
         Guid? Group(int i) => i < 4 ? group : i < 8 ? secondGroup : null;
         File.WriteAllText(Path.Combine(store, "notes.json"), JsonSerializer.Serialize(new NotesStoreData
@@ -227,7 +228,7 @@ internal static partial class Program
                 RoutedReorder(ungrouped, [moving], anchor, false, cancel: true);
                 Require(before.SequenceEqual(ungrouped.Items.Cast<object>()), "Cancelled insertion changed data.");
                 RoutedReorder(ungrouped, [moving], anchor, false);
-                Require(ungrouped.Items.IndexOf(moving) + 1 == ungrouped.Items.IndexOf(anchor) && model.DashboardSortKey(scope) == MainViewModel.SortManual,
+                Require(ungrouped.Items.IndexOf(moving) + 1 == ungrouped.Items.IndexOf(anchor) && (model.LibraryOf(DocumentKinds.OfDashboard(scope.ToString()))?.SortKey ?? model.SelectedSortOptionKey) == SortKeys.SortManual,
                     "Ungrouped insertion or Manual activation failed.");
                 // One card on another's middle: a page goes into it, anything else beside it (at the very centre, either side). Never a group.
                 var dropped = visible[^2]; var onto = visible[^4];
@@ -245,7 +246,7 @@ internal static partial class Program
                     // Chosen pages on a page's middle go into it together, as in the tree; choosing ends with their cards gone.
                     RoutedNesting(model, ungrouped, selectedBlock.Cast<NoteCardViewModel>().ToList(), (NoteCardViewModel)moving, null);
                     Require(!model.DashboardSelection.IsActive, "Choosing went on after the chosen cards left the dashboard.");
-                    Require(model.UndoPageStep() && selectedBlock.All(item => ((NoteCardViewModel)item).Document.ParentNoteId is null), "The chosen block's nesting was not taken back in one step.");
+                    Require(model.PageHistory.Undo() && selectedBlock.All(item => ((NoteCardViewModel)item).Document.ParentNoteId is null), "The chosen block's nesting was not taken back in one step.");
                     Pump(500);
                 }
                 else

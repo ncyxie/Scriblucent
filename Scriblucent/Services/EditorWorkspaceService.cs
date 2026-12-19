@@ -3,6 +3,7 @@ using System.Windows.Threading;
 using Scriblucent.Models;
 using Scriblucent.ViewModels;
 using Scriblucent.Views;
+using Scriblucent.Library;
 using Scriblucent.Localization;
 using Scriblucent.Animations;
 
@@ -36,13 +37,8 @@ public sealed class EditorWorkspaceService
     internal DocumentExportSnapshot CaptureExportSnapshot(EditorDocumentKey key)
     {
         _owner.Dispatcher.VerifyAccess();
-        object saved = key.Kind switch
-        {
-            EditorDocumentKind.Note => ViewModel.Notes.First(note => note.Document.Id == key.Id).Document,
-            EditorDocumentKind.Flashcards => ViewModel.FlashcardSets.First(set => set.Document.Id == key.Id).Document,
-            EditorDocumentKind.Quiz => ViewModel.Quizzes.First(quiz => quiz.Document.Id == key.Id).Document,
-            _ => ViewModel.MindMaps.First(map => map.Document.Id == key.Id).Document
-        };
+        object saved = ViewModel.LibraryOf(key.Kind) is { } library ? library.Items.First(item => item.Document.Id == key.Id).Document
+            : ViewModel.Notes.First(note => note.Document.Id == key.Id).Document;
         var editor = _window?.Sessions.FirstOrDefault(session => session.Key == key)?.Editor;
         return CaptureExportSnapshot(saved, editor);
     }
@@ -56,9 +52,8 @@ public sealed class EditorWorkspaceService
         { var key = new EditorDocumentKey(kind, id); if (wanted.Contains(key)) sources[key] = document; }
         // Index once: exporting a large selection must not rescan the library for each ID.
         if (kinds.Contains(EditorDocumentKind.Note)) foreach (var item in ViewModel.Notes) Add(EditorDocumentKind.Note, item.Document.Id, item.Document);
-        if (kinds.Contains(EditorDocumentKind.Flashcards)) foreach (var item in ViewModel.FlashcardSets) Add(EditorDocumentKind.Flashcards, item.Document.Id, item.Document);
-        if (kinds.Contains(EditorDocumentKind.Quiz)) foreach (var item in ViewModel.Quizzes) Add(EditorDocumentKind.Quiz, item.Document.Id, item.Document);
-        if (kinds.Contains(EditorDocumentKind.MindMap)) foreach (var item in ViewModel.MindMaps) Add(EditorDocumentKind.MindMap, item.Document.Id, item.Document);
+        foreach (var library in ViewModel.Libraries)
+            if (kinds.Contains(library.Kind)) foreach (var item in library.Items) Add(library.Kind, item.Document.Id, item.Document);
         var editors = _window?.Sessions.ToDictionary(session => session.Key, session => session.Editor) ?? new();
         var snapshots = new List<DocumentExportSnapshot>(keys.Count);
         var slice = System.Diagnostics.Stopwatch.StartNew();
@@ -171,20 +166,13 @@ public sealed class EditorWorkspaceService
             working.SourceNoteId, _openNote, working.FlipDelayMilliseconds,
             working.StudyDueCardsOnly, isTagsPanelOpen: working.IsEditorTagsPanelOpen,
             aiReviewNoticeDismissed: working.AiReviewNoticeDismissed);
-        editor.AiReviewNoticeDismissedPersistRequested += (_, _) =>
-        {
-            if (ViewModel.FlashcardSets.FirstOrDefault(s => s.Document.Id == key.Id) is not { } saved) return;
-            saved.Document.AiReviewNoticeDismissed = true;
-            saved.Document.LastModified = DateTime.Now;
-            ViewModel.SaveFlashcardSets();
-            saved.NotifyChanged();
-        };
+        editor.AiReviewNoticeDismissedPersistRequested += (_, _) => KeepReviewNoticeDismissed(ViewModel.FlashcardSets, key.Id);
         Open(window, key, editor, draft, background, () =>
         {
             // Read structural metadata from the dashboard so pin/schedule/group changes survive.
-            var baseline = ViewModel.FlashcardSets.FirstOrDefault(s => s.Document.Id == key.Id)?.Document ?? working;
+            var baseline = ViewModel.FlashcardSets.Find(key.Id)?.Document ?? working;
             var snapshot = EditorHosting.Clone(editor.ToDocument(baseline));
-            if (!ViewModel.CommitEditorFlashcards(snapshot)) return false;
+            if (!ViewModel.FlashcardSets.CommitFromEditor(snapshot)) return false;
             working = EditorHosting.Clone(snapshot);
             editor.MarkCurrentStateAutoSaved();
             return true;
@@ -205,19 +193,12 @@ public sealed class EditorWorkspaceService
             ViewModel.Notes.Select(n => new QuizPreviewWindow.QuizNoteLinkOption(n.Document.Id, n.Document.Title)),
             working.AiModelDisplayName, working.Title, _openNote,
             requestImmediateSave: () => save?.Invoke());
-        editor.AiReviewNoticeDismissedPersistRequested += (_, _) =>
-        {
-            if (ViewModel.Quizzes.FirstOrDefault(s => s.Document.Id == key.Id) is not { } saved) return;
-            saved.Document.AiReviewNoticeDismissed = true;
-            saved.Document.LastModified = DateTime.Now;
-            ViewModel.SaveQuizzes();
-            saved.NotifyChanged();
-        };
+        editor.AiReviewNoticeDismissedPersistRequested += (_, _) => KeepReviewNoticeDismissed(ViewModel.Quizzes, key.Id);
         save = Open(window, key, editor, draft, background, () =>
         {
-            var baseline = ViewModel.Quizzes.FirstOrDefault(s => s.Document.Id == key.Id)?.Document ?? working;
+            var baseline = ViewModel.Quizzes.Find(key.Id)?.Document ?? working;
             var snapshot = EditorHosting.Clone(editor.ToDocument(baseline));
-            if (!ViewModel.CommitEditorQuiz(snapshot)) return false;
+            if (!ViewModel.Quizzes.CommitFromEditor(snapshot)) return false;
             editor.MarkCurrentStateAutoSaved();
             return true;
         });
@@ -237,24 +218,27 @@ public sealed class EditorWorkspaceService
             working.AiModelDisplayName, working.Title, working.Tags, working.LayoutMode, working.UseManualPositions,
             working.SourceNoteId, _openNote,
             isTagsPanelOpen: working.IsEditorTagsPanelOpen, aiReviewNoticeDismissed: working.AiReviewNoticeDismissed);
-        editor.AiReviewNoticeDismissedPersistRequested += (_, _) =>
-        {
-            if (ViewModel.MindMaps.FirstOrDefault(s => s.Document.Id == key.Id) is not { } saved) return;
-            saved.Document.AiReviewNoticeDismissed = true;
-            saved.Document.LastModified = DateTime.Now;
-            ViewModel.SaveMindMaps();
-            saved.NotifyChanged();
-        };
+        editor.AiReviewNoticeDismissedPersistRequested += (_, _) => KeepReviewNoticeDismissed(ViewModel.MindMaps, key.Id);
         Open(window, key, editor, draft, background, () =>
         {
-            var baseline = ViewModel.MindMaps.FirstOrDefault(s => s.Document.Id == key.Id)?.Document ?? working;
+            var baseline = ViewModel.MindMaps.Find(key.Id)?.Document ?? working;
             var snapshot = EditorHosting.Clone(editor.ToDocument(baseline));
-            if (!ViewModel.CommitEditorMindMap(snapshot)) return false;
+            if (!ViewModel.MindMaps.CommitFromEditor(snapshot)) return false;
             working = EditorHosting.Clone(snapshot);
             editor.MarkCurrentStateAutoSaved();
             return true;
         });
         Present(window, background);
+    }
+
+    /// <summary>The note that AI wrote it, closed in the editor, stays closed: at once, whatever else is unsaved there.</summary>
+    private static void KeepReviewNoticeDismissed(IDocumentLibrary library, Guid id)
+    {
+        if (library.Find(id) is not { } saved) return;
+        saved.Document.AiReviewNoticeDismissed = true;
+        saved.Document.LastModified = DateTime.Now;
+        library.TrySave();
+        saved.NotifyChanged();
     }
 
     private static Func<bool> Open(EditorWorkspaceWindow window, EditorDocumentKey key,

@@ -408,10 +408,7 @@ public partial class EditorWorkspaceWindow : Window
         var menu = new ContextMenu();
         foreach (var kind in Enum.GetValues<EditorDocumentKind>())
         {
-            var label = kind switch { EditorDocumentKind.Note => "Notes", EditorDocumentKind.Flashcards => "Flashcards", EditorDocumentKind.Quiz => "Quizzes", _ => "MindMaps" };
-            var icon = kind switch { EditorDocumentKind.Note => AppIconKind.Notes, EditorDocumentKind.Flashcards => AppIconKind.Flashcards,
-                EditorDocumentKind.Quiz => AppIconKind.Quizzes, _ => AppIconKind.MindMaps };
-            var item = new MenuItem { Header = Localization.LocalizationService.GetString(label), Icon = new AppIcon { Kind = icon, Width = 16, Height = 16 } };
+            var item = new MenuItem { Header = Localization.LocalizationService.GetString(Library.DocumentKinds.Dashboard(kind)), Icon = new AppIcon { Kind = Library.DocumentKinds.Icon(kind), Width = 16, Height = 16 } };
             item.Click += (_, _) => CreateRequested?.Invoke(kind);
             menu.Items.Add(item);
         }

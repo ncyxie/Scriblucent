@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Xml.Linq;
+using Scriblucent.Library;
 using Scriblucent.Animations;
 using Scriblucent.Behaviors;
 using Scriblucent.Controls;
@@ -114,20 +115,18 @@ internal static partial class Program
             var next=entries.Select(entry=>new NoteScheduleEntry { ScheduledAt=entry.ScheduledAt,Note=entry.Note })
                 .OrderBy(entry=>entry.ScheduledAt).ThenBy(entry=>entry.Note,StringComparer.CurrentCultureIgnoreCase).ToList();
             if(owner.Note is { } note) { note.Document.Schedules=next; note.Document.ScheduledAt=next.FirstOrDefault()?.ScheduledAt; note.Document.ScheduleNote=next.FirstOrDefault()?.Note ?? ""; }
-            else if(owner.FlashcardSet is { } set) set.Document.Schedules=next;
-            else if(owner.MindMap is { } map) map.Document.Schedules=next;
-            else owner.Quiz!.Document.Schedules=next;
+            else owner.Item!.Document.Schedules=next;
         }
         private void Refresh() => CalendarPlanner.ReplaceIndex(_owners.SelectMany(owner=>MainViewModel.GetCalendarOwnerSchedules(owner)
             .Select(entry=>new CalendarScheduledItemViewModel { ItemType=owner.ItemType,Title=owner.Title,ScheduledAt=entry.ScheduledAt,
-                ScheduleNote=entry.Note,SourceEntry=entry,Note=owner.Note,FlashcardSet=owner.FlashcardSet,MindMap=owner.MindMap,Quiz=owner.Quiz })).ToArray());
+                ScheduleNote=entry.Note,SourceEntry=entry,Note=owner.Note,Item=owner.Item })).ToArray());
         public void Populate()
         {
             _owners = [
-                new() { ItemType=ScheduledItemType.Note,Note=new(new NoteDocument { Title="Sketch the next chapter" },_=>{}),Title="Sketch the next chapter",ScheduledAt=DateTime.Today },
-                new() { ItemType=ScheduledItemType.Flashcard,FlashcardSet=new(new FlashcardSetDocument { Title="Remember the details" }),Title="Remember the details",ScheduledAt=DateTime.Today },
-                new() { ItemType=ScheduledItemType.MindMap,MindMap=new(new MindMapDocument { Title="Connect an idea" }),Title="Connect an idea",ScheduledAt=DateTime.Today },
-                new() { ItemType=ScheduledItemType.Quiz,Quiz=new(new QuizDocument { Title="Check what you know" }),Title="Check what you know",ScheduledAt=DateTime.Today }
+                new() { ItemType=EditorDocumentKind.Note,Note=new(new NoteDocument { Title="Sketch the next chapter" },_=>{}),Title="Sketch the next chapter",ScheduledAt=DateTime.Today },
+                new() { ItemType=EditorDocumentKind.Flashcards,Item=new FlashcardSetViewModel(new FlashcardSetDocument { Title="Remember the details" }),Title="Remember the details",ScheduledAt=DateTime.Today },
+                new() { ItemType=EditorDocumentKind.MindMap,Item=new MindMapViewModel(new MindMapDocument { Title="Connect an idea" }),Title="Connect an idea",ScheduledAt=DateTime.Today },
+                new() { ItemType=EditorDocumentKind.Quiz,Item=new QuizViewModel(new QuizDocument { Title="Check what you know" }),Title="Check what you know",ScheduledAt=DateTime.Today }
             ];
             for(var i=0;i<32;i++)
             {
@@ -210,7 +209,7 @@ internal static partial class Program
                     Require(fixture.CalendarPlanner.Rows.Count(row => row.IsHeading) > 1, "Upcoming did not group dates.");
                     SaveLocalControlCapture(sectionVisual, "upcoming-" + suffix);
                     fixture.CalendarPlanner.FilterIndex = 2; Pump(260);
-                    Require(fixture.CalendarPlanner.Rows.Where(row => !row.IsHeading).All(row => row.Item!.ItemType == ScheduledItemType.Flashcard), "Filter leaked a different type.");
+                    Require(fixture.CalendarPlanner.Rows.Where(row => !row.IsHeading).All(row => row.Item!.ItemType == EditorDocumentKind.Flashcards), "Filter leaked a different type.");
                     for (var i = 0; i < 15; i++) { fixture.CalendarPlanner.SelectedDate = DateTime.Today.AddDays(i % 3); fixture.CalendarPlanner.Mode = (CalendarPlannerMode)(i % 3); }
                     Require(fixture.CalendarPlanner.IndexRevision == revision, "Navigation rebuilt the schedule index.");
                     fixture.CalendarPlanner.FilterIndex = 0; fixture.CalendarPlanner.SelectedDate = DateTime.Today; fixture.CalendarPlanner.Mode = CalendarPlannerMode.Day;
@@ -251,7 +250,7 @@ internal static partial class Program
     {
         var date = DateTime.Today.AddDays(5).AddHours(11);
         var first = new NoteScheduleEntry { ScheduledAt = date, Note = "same" }; var second = new NoteScheduleEntry { ScheduledAt = date, Note = "same" };
-        var owner = new CalendarScheduledItemViewModel { ItemType=ScheduledItemType.Note, Note = new NoteCardViewModel(new NoteDocument { Title="A thought for later", Schedules=[first,second] },_=>{}), Title="A thought for later", ScheduledAt=date, SourceEntry=second };
+        var owner = new CalendarScheduledItemViewModel { ItemType=EditorDocumentKind.Note, Note = new NoteCardViewModel(new NoteDocument { Title="A thought for later", Schedules=[first,second] },_=>{}), Title="A thought for later", ScheduledAt=date, SourceEntry=second };
         var panel = new NoteSchedulePanel(); var window = new Window { Content=panel, Width=860, Height=720, ShowInTaskbar=false, ShowActivated=false }; window.Show();
         NoteScheduleEntry[]? saved = null;
         try

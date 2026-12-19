@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using Scriblucent.Behaviors;
 using Scriblucent.Controls;
+using Scriblucent.Library;
 using Scriblucent.Services;
 using Scriblucent.ViewModels;
 
@@ -21,38 +22,16 @@ internal static class DashboardMotionCardCatalog
 
     public static bool TryGetItemIdFromGridItem(object? item, DashboardMotionScope scope, out Guid id)
     {
-        id = Guid.Empty;
-        return scope switch
-        {
-            DashboardMotionScope.Notes => item is NoteCardViewModel note && TryGetIdFromObject(note, out id),
-            DashboardMotionScope.Flashcards => item is FlashcardSetViewModel set && TryGetIdFromObject(set, out id),
-            DashboardMotionScope.Quizzes => item is QuizViewModel quiz && TryGetIdFromObject(quiz, out id),
-            DashboardMotionScope.MindMaps => item is MindMapViewModel map && TryGetIdFromObject(map, out id),
-            _ => false
-        };
+        return TryGetIdFromObject(item, out id) && ScopeOf(item!) == scope;
     }
 
     private static bool TryGetIdFromObject(object? value, out Guid id)
     {
-        id = Guid.Empty;
-        switch (value)
-        {
-            case NoteCardViewModel note:
-                id = note.Document.Id;
-                return true;
-            case FlashcardSetViewModel set:
-                id = set.Document.Id;
-                return true;
-            case QuizViewModel quiz:
-                id = quiz.Document.Id;
-                return true;
-            case MindMapViewModel map:
-                id = map.Document.Id;
-                return true;
-            default:
-                return false;
-        }
+        id = value switch { NoteCardViewModel note => note.Document.Id, ILibraryItem item => item.Document.Id, _ => Guid.Empty };
+        return value is NoteCardViewModel or ILibraryItem;
     }
+
+    private static DashboardMotionScope ScopeOf(object item) => item is ILibraryItem document ? document.Kind.Scope() : DashboardMotionScope.Notes;
 
     public static bool MatchesScope(FrameworkElement element, DashboardMotionScope scope)
     {

@@ -53,9 +53,7 @@ public class BulkRenameTests
         var root = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "Scriblucent-rename-tests"));
         var directory = Path.Combine(root, Guid.NewGuid().ToString("N")); Directory.CreateDirectory(directory);
         var vm = new MainViewModel(new AppSettings { EnableAutoSave = false, EnableAiFeatures = false }, false, false) { PersistenceDirectoryOverride = directory };
-        string dashboard = kind switch { EditorDocumentKind.Note => "Notes", EditorDocumentKind.Flashcards => "Flashcards", EditorDocumentKind.MindMap => "MindMaps", _ => "Quizzes" };
-        typeof(MainViewModel).GetField("_activeDashboard", flags)!.SetValue(vm, dashboard);
-        typeof(MainViewModel).GetField("_is" + dashboard + "DashboardReady", flags)!.SetValue(vm, true);
+        vm.Front(kind); vm.Ready(kind);
         typeof(MainViewModel).GetField("_notesLoadComplete", flags)!.SetValue(vm, true);
         try
         {
@@ -69,8 +67,8 @@ public class BulkRenameTests
             vm.DashboardSelection.Toggle(ids[2], range: true); Assert.Equal(3, vm.DashboardSelection.Count);
             // One item by itself is renamed without choosing it.
             vm.DashboardSelection.End();
-            object one = kind switch { EditorDocumentKind.Note => vm.Notes.Single(n => n.Document.Id == ids[1]), EditorDocumentKind.Flashcards => vm.FlashcardSets.Single(s => s.Document.Id == ids[1]),
-                EditorDocumentKind.MindMap => vm.MindMaps.Single(m => m.Document.Id == ids[1]), _ => vm.Quizzes.Single(q => q.Document.Id == ids[1]) };
+            object one = kind switch { EditorDocumentKind.Note => vm.Notes.Single(n => n.Document.Id == ids[1]), EditorDocumentKind.Flashcards => vm.FlashcardSets.Items.Single(s => s.Document.Id == ids[1]),
+                EditorDocumentKind.MindMap => vm.MindMaps.Items.Single(m => m.Document.Id == ids[1]), _ => vm.Quizzes.Items.Single(q => q.Document.Id == ids[1]) };
             Assert.True(vm.TryRenameDashboardItem(one, new(ids[1], "", "Alone"))); Assert.False(vm.DashboardSelection.IsActive);
             vm.DashboardSelection.SelectAll();
             var targets = vm.SelectedDashboardRenameTargets(); Assert.Equal(3, targets.Count);

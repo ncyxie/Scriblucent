@@ -89,7 +89,7 @@ internal static partial class Program
                     Mark($"WAIT {theme}/{kind}/{mode}: view visible={active.IsVisible}; grids={string.Join(',', grids.Select(g => g.HasRealizedContainers()))}; cached note previews={notes.Count(c => c.DataContext is NoteCardViewModel n && n.IsContentPreviewCached)}/{notes.Length}");
                 };
                 CompositionTarget.Rendering += readiness;
-                SetLoadingField(vm, LoadedField(kind), false);
+                HoldLoading(vm, kind, false);
                 vm.EnsureEditorStoreLoaded(kind);
                 try { WaitLoading(() => vm.IsActiveDashboardReady && layer.Visibility == Visibility.Collapsed); }
                 finally { CompositionTarget.Rendering -= readiness; }
@@ -124,7 +124,7 @@ internal static partial class Program
             vm.ShowFlashcardsCommand.Execute(null); Pump(300);
             Require(!vm.IsActiveDashboardReady && layer.Visibility == Visibility.Visible && layer.Opacity == 1,
                 "An old ready callback dismissed the new dashboard's loading cover.");
-            SetLoadingField(vm, LoadedField(EditorDocumentKind.Flashcards), false);
+            HoldLoading(vm, EditorDocumentKind.Flashcards, false);
             vm.EnsureEditorStoreLoaded(EditorDocumentKind.Flashcards);
             WaitLoading(() => vm.IsActiveDashboardReady && layer.Visibility == Visibility.Collapsed);
             mark($"PASS {theme}: ready-before-paint bypass and navigation cancels superseded completion");
@@ -199,13 +199,16 @@ internal static partial class Program
         if (held)
         {
             typeof(MainWindow).GetField("_startupDataInitialized", LoadingFlags)!.SetValue(window, true);
-            foreach (var kind in Enum.GetValues<EditorDocumentKind>()) SetLoadingField(vm, LoadedField(kind), true);
+            foreach (var kind in Enum.GetValues<EditorDocumentKind>()) HoldLoading(vm, kind, true);
         }
         return (window, vm, store);
     }
-    private static string LoadedField(EditorDocumentKind kind) => kind switch
-    { EditorDocumentKind.Note => "_notesPersistedContentLoaded", EditorDocumentKind.Flashcards => "_flashcardsPersistedContentLoaded",
-        EditorDocumentKind.MindMap => "_mindMapsPersistedContentLoaded", _ => "_quizzesPersistedContentLoaded" };
+    /// <summary>As if its file had been asked for already: opening it waits, and reads nothing.</summary>
+    private static void HoldLoading(MainViewModel vm, EditorDocumentKind kind, bool held)
+    {
+        if (vm.LibraryOf(kind) is { } library) library.GetType().GetField("_asked", LoadingFlags)!.SetValue(library, held);
+        else SetLoadingField(vm, "_notesPersistedContentLoaded", held);
+    }
     private static void SelectLoadingDashboard(MainViewModel vm, EditorDocumentKind kind)
     {
         var command = kind switch { EditorDocumentKind.Note => vm.ShowNotesCommand, EditorDocumentKind.Flashcards => vm.ShowFlashcardsCommand,

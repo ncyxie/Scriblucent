@@ -21,6 +21,7 @@ using Scriblucent.Localization;
 using Scriblucent.Models;
 using Scriblucent.Services;
 using Scriblucent.ViewModels;
+using static PageTreeHands;
 
 internal static partial class Program
 {
@@ -44,11 +45,7 @@ internal static partial class Program
         var store = Path.Combine(_output, "panel-" + Guid.NewGuid().ToString("N")[..8]); Directory.CreateDirectory(store);
         var biology = Guid.NewGuid(); var exams = Guid.NewGuid();
         var notes = new List<NoteDocument>();
-        NoteDocument Page(string title, NoteDocument? parent = null, Guid? group = null)
-        {
-            var note = new NoteDocument { Title = title, ParentNoteId = parent?.Id, GroupId = parent?.GroupId ?? group, Content = "<p>A few lines.</p>" };
-            notes.Add(note); return note;
-        }
+        NoteDocument Page(string title, NoteDocument? parent = null, Guid? group = null) => notes.AddPage(title, parent, group);
         var cell = Page("Cell biology", group: biology);
         var organelles = Page("Organelles", cell); var mito = Page("Mitochondria", organelles); Page("Ribosomes", organelles);
         Page("Membranes", cell);
@@ -70,7 +67,7 @@ internal static partial class Program
         var vm = (MainViewModel)main.DataContext; vm.PersistenceDirectoryOverride = store;
         var failures = new List<string>();
         var skipped = new List<string>();
-        void Check(bool ok, string what) { Console.WriteLine((ok ? "  ok   " : "  FAIL ") + what); if (!ok) failures.Add(what); }
+        void Check(bool ok, string what) => failures.Check(ok, what);
 
         main.Show();
         var loading = (FrameworkElement)main.FindName("DashboardLoadingLayer");
@@ -81,7 +78,7 @@ internal static partial class Program
         var window = main.EditorWorkspace.Window ?? throw new Exception("No editor window.");
         window.WindowStartupLocation = WindowStartupLocation.Manual; window.Left = 10; window.Top = 10; window.Width = 1400; window.Height = 820; Pump(900);
         var input = new PostedInput(Pump);
-        T Field<T>(string name) => (T)typeof(EditorWorkspaceWindow).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
+        T Field<T>(string name) => window.Private<T>(name);
         bool Open() => Field<bool>("_pagesOpen"); bool Floating() => Field<bool>("_pagesSheet"); bool Peeking() => Field<bool>("_pagesPeek");
         var tree = (PageTreeView)window.FindName("PagesTree");
         var side = (Border)window.FindName("PagesSide"); var host = (Border)window.FindName("PagesHost");
@@ -97,24 +94,12 @@ internal static partial class Program
             NoteMotionNative.GetWindowRect(new WindowInteropHelper(window).Handle, out var r);
             NoteMotionNative.Capture(new Rect(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top), Path.Combine(_output, $"panel-{++shots:D2}-{name}-{theme.ToLowerInvariant()}.png"));
         }
-        PageRow Row(string title, PageRowKind kind = PageRowKind.Page) => model.Rows.First(r => r.Kind == kind && r.Title == title);
-        FrameworkElement Face(PageRow row)
-        {
-            var list = List(); list.ScrollIntoView(row); list.UpdateLayout();
-            var item = (ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(row);
-            var body = (ContentPresenter)item.Template.FindName("Body", item);
-            return (FrameworkElement)VisualTreeHelper.GetChild(body, 0);
-        }
-        Point At(PageRow row, double x = 120, double fy = .5)
-        {
-            var face = Face(row);
-            return face.TranslatePoint(new Point(x < 0 ? face.ActualWidth + x : x, face.ActualHeight * fy), List());
-        }
+        PageRow Row(string title, PageRowKind kind = PageRowKind.Page) => model.Row(title, kind);
+        Point At(PageRow row, double x = 120, double y = .5) => List().PointOn(row, x, y);
         string FrontTab() => tabs.SelectedItem is TabItem { ToolTip: string tip } ? tip : "";
         TabItem Tab(string title) => tabs.Items.OfType<TabItem>().First(t => t.ToolTip as string == title);
         EditorSession? Session(Guid id) => window.Sessions.FirstOrDefault(s => s.Key.Id == id);
         NoteEditorWindow? Note(Guid id) => Session(id)?.Editor as NoteEditorWindow;
-        static Point Middle(FrameworkElement e) => new(e.ActualWidth / 2, e.ActualHeight / 2);
         static bool IsWithin(DependencyObject node, DependencyObject ancestor)
         {
             for (DependencyObject? n = node; n is not null; n = n is Visual ? VisualTreeHelper.GetParent(n) : LogicalTreeHelper.GetParent(n))
@@ -594,10 +579,8 @@ internal static partial class Program
             if (Runs("features"))
             {
             Console.WriteLine("Notion features:");
-            ContextMenu? OpenMenu() => PresentationSource.CurrentSources.OfType<HwndSource>().Select(s => s.RootVisual).Where(v => v is not null)
-                .SelectMany(v => CollectionSelectionFrame.Descendants(v!)).OfType<ContextMenu>().FirstOrDefault(m => m.IsOpen);
-            ToolTip? OpenTip() => PresentationSource.CurrentSources.OfType<HwndSource>().Select(s => s.RootVisual).Where(v => v is not null)
-                .SelectMany(v => CollectionSelectionFrame.Descendants(v!)).OfType<ToolTip>().FirstOrDefault(t => t.IsOpen);
+            ContextMenu? OpenMenu() => OpenedMenu();
+            ToolTip? OpenTip() => OpenedTip();
             Button? OverButton(string tip) => CollectionSelectionFrame.Descendants((Canvas)List().Template.FindName("Over", List())).OfType<Button>()
                 .FirstOrDefault(b => b.ToolTip as string == tip && b.IsVisible);
             NoteEditorWindow? Ready(Guid id)
@@ -718,8 +701,7 @@ internal static partial class Program
             Check(inGroup is not null && (Note(inGroup.Document.Id)?.FindName("TitleTextBox") as TextBox) is { IsKeyboardFocused: true }, "its title ready to type");
 
             // Its menu's actions, each chosen and taken back as a person would.
-            MenuItem? Offered(string header) => PresentationSource.CurrentSources.OfType<HwndSource>().Select(s => s.RootVisual).Where(v => v is not null)
-                .SelectMany(v => CollectionSelectionFrame.Descendants(v!)).OfType<MenuItem>().FirstOrDefault(i => i.IsVisible && i.Header as string == header);
+            MenuItem? Offered(string header) => Anywhere<MenuItem>().FirstOrDefault(i => i.IsVisible && i.Header as string == header);
             void ChooseGroup(string group, string header)
             {
                 input.RightClick(List(), At(Row(group, PageRowKind.Group)), 500);

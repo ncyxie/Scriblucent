@@ -1885,13 +1885,13 @@ namespace Scriblucent.Views
             if (Application.Current?.MainWindow?.DataContext is not MainViewModel mainVm)
                 return;
 
-            foreach (var set in mainVm.FlashcardSets)
+            foreach (var set in mainVm.FlashcardSets.Items)
             {
                 FlashcardStudyHistoryWindow.ClearDocumentProgress(set.Document);
                 set.NotifyChanged();
             }
 
-            mainVm.SaveFlashcardSets();
+            mainVm.FlashcardSets.TrySave();
         }
     }
 }

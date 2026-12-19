@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.Json;
 using System.Windows.Threading;
+using Scriblucent.Library;
 using Scriblucent.Models;
 using Scriblucent.Services;
 using Scriblucent.ViewModels;
@@ -50,63 +51,45 @@ public class ManualOrderingTests
         object Create(int number, Guid? group = null, bool pinned = false)
         {
             var modified = new DateTime(2026, 1, 1).AddDays(number);
-            object item = scope switch
-            {
-                DashboardMotionScope.Flashcards => new FlashcardSetViewModel(new FlashcardSetDocument { Title = number.ToString(), GroupId = group, IsPinned = pinned, LastModified = modified }),
-                DashboardMotionScope.MindMaps => new MindMapViewModel(new MindMapDocument { Title = number.ToString(), GroupId = group, IsPinned = pinned, LastModified = modified }),
-                DashboardMotionScope.Quizzes => new QuizViewModel(new QuizDocument { Title = number.ToString(), GroupId = group, IsPinned = pinned, LastModified = modified }),
-                _ => model.AddNoteFromDocument(new NoteDocument { Title = number.ToString(), GroupId = group, IsPinned = pinned, LastModified = modified })
-            };
-            switch (item)
-            {
-                case FlashcardSetViewModel value: model.FlashcardSets.Add(value); break;
-                case MindMapViewModel value: model.MindMaps.Add(value); break;
-                case QuizViewModel value: model.Quizzes.Add(value); break;
-            }
-            return item;
+            return scope == DashboardMotionScope.Notes
+                ? model.AddNoteFromDocument(new NoteDocument { Title = number.ToString(), GroupId = group, IsPinned = pinned, LastModified = modified })
+                : model.Put(LibraryKit.Item(scope.Kind(), number.ToString(), group, pinned, modified));
         }
+        var library = model.LibraryOf(scope.Kind());
+        string SortKey() => library?.SortKey ?? model.SelectedSortOptionKey;
+        static DateTime Modified(object item) => item is ILibraryItem card ? card.Document.LastModified : ((NoteCardViewModel)item).Document.LastModified;
         var a = Create(1); var b = Create(2); var c = Create(3); var pin = Create(4, pinned: true);
-        var dates = model.DashboardOrderItems(scope).ToDictionary(item => MainViewModel.DashboardOrderItem.From(item).Id,
-            item => item switch { NoteCardViewModel n => n.Document.LastModified, FlashcardSetViewModel n => n.Document.LastModified,
-                MindMapViewModel n => n.Document.LastModified, QuizViewModel n => n.Document.LastModified, _ => default });
+        var dates = model.Cards(scope.Kind()).ToDictionary(item => MainViewModel.DashboardOrderItem.From(item).Id,
+            item => Modified(item));
         Assert.False(model.TryReorderDashboard([a], pin, false));
-        Assert.NotEqual(MainViewModel.SortManual, model.DashboardSortKey(scope));
+        Assert.NotEqual(SortKeys.SortManual, SortKey());
         Assert.False(model.TryReorderDashboard([a], b, true)); // Already adjacent in date-descending order.
-        Assert.NotEqual(MainViewModel.SortManual, model.DashboardSortKey(scope));
+        Assert.NotEqual(SortKeys.SortManual, SortKey());
         Assert.True(model.TryReorderDashboard([a], c, false));
-        Assert.Equal(MainViewModel.SortManual, model.DashboardSortKey(scope));
-        IEnumerable<object> View() => scope switch { DashboardMotionScope.Flashcards => model.FlashcardSetsView.Cast<object>(),
-            DashboardMotionScope.MindMaps => model.MindMapsView.Cast<object>(), DashboardMotionScope.Quizzes => model.QuizzesView.Cast<object>(), _ => model.NotesView.Cast<object>() };
+        Assert.Equal(SortKeys.SortManual, SortKey());
+        IEnumerable<object> View() => scope switch { DashboardMotionScope.Flashcards => model.FlashcardSets.View.Cast<object>(),
+            DashboardMotionScope.MindMaps => model.MindMaps.View.Cast<object>(), DashboardMotionScope.Quizzes => model.Quizzes.View.Cast<object>(), _ => model.NotesView.Cast<object>() };
         Assert.Equal(new[] { pin, a, c, b }, View());
-        foreach (var item in model.DashboardOrderItems(scope))
+        foreach (var item in model.Cards(scope.Kind()))
         {
             var entry = MainViewModel.DashboardOrderItem.From(item);
-            var date = item switch { NoteCardViewModel n => n.Document.LastModified, FlashcardSetViewModel n => n.Document.LastModified,
-                MindMapViewModel n => n.Document.LastModified, QuizViewModel n => n.Document.LastModified, _ => default };
+            var date = Modified(item);
             Assert.Equal(dates[entry.Id], date);
         }
         // Switch away and back: manual metadata survives automatic sorting.
         void Sort(string key)
         {
-            switch (scope) { case DashboardMotionScope.Flashcards: model.SelectedFlashcardSortOptionKey = key; break;
-                case DashboardMotionScope.MindMaps: model.SelectedMindMapSortOptionKey = key; break;
-                case DashboardMotionScope.Quizzes: model.SelectedQuizSortOptionKey = key; break; default: model.SelectedSortOptionKey = key; break; }
+            if (library is not null) library.SortKey = key; else model.SelectedSortOptionKey = key;
         }
-        Sort("title-asc"); Sort(MainViewModel.SortManual);
+        Sort("title-asc"); Sort(SortKeys.SortManual);
         Assert.Equal(new[] { pin, a, c, b }, View());
         var fresh = Create(7);
         Assert.Same(fresh, View().ElementAt(1));
         object Duplicate(object source)
         {
-            var previous = model.DashboardOrderItems(scope).ToHashSet();
-            switch (source)
-            {
-                case NoteCardViewModel note: note.DuplicateCommand.Execute(null); break;
-                case FlashcardSetViewModel set: model.DuplicateFlashcardSet(set); break;
-                case MindMapViewModel map: model.DuplicateMindMap(map); break;
-                case QuizViewModel quiz: model.DuplicateQuiz(quiz); break;
-            }
-            return model.DashboardOrderItems(scope).Single(item => !previous.Contains(item));
+            var previous = model.Cards(scope.Kind()).ToHashSet();
+            if (library is not null) library.DuplicateItems([((ILibraryItem)source).Document.Id]); else ((NoteCardViewModel)source).DuplicateCommand.Execute(null);
+            return model.Cards(scope.Kind()).Single(item => !previous.Contains(item));
         }
         var copy = Duplicate(a);
         var arranged = View().ToArray();

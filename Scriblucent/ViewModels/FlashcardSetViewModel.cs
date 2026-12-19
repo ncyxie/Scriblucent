@@ -1,73 +1,23 @@
-﻿using Scriblucent.Localization;
+using Scriblucent.Library;
+using Scriblucent.Localization;
 using Scriblucent.Models;
 using Scriblucent.Services;
 
 namespace Scriblucent.ViewModels;
 
-public sealed class FlashcardSetViewModel : ViewModelBase
+public sealed class FlashcardSetViewModel(FlashcardSetDocument document) : LibraryItemViewModel<FlashcardSetDocument>(document)
 {
-    private bool _isSelectedInMassSelect;
-    private int? _cachedSetCount;
-    private string? _cachedTagsDisplay;
-    private string? _cachedNextScheduleDisplay;
+    private int? _setCount;
 
-    public FlashcardSetViewModel(FlashcardSetDocument document)
-    {
-        Document = document;
-    }
+    public override EditorDocumentKind Kind => EditorDocumentKind.Flashcards;
+    public override int Count => Document.Cards?.Count ?? 0;
+    protected override string UntitledKey => "FlashcardSetUntitled";
+    protected override string GeneratedKey => "FlashcardsGeneratedWithModel";
 
-    public FlashcardSetDocument Document { get; }
+    public string CardCountText => string.Format(LocalizationService.GetString("FlashcardCardsCountFormat"), Count);
 
-    internal void NotifyTitleChanged() => OnPropertyChanged(nameof(Title));
-
-    public string Title => string.IsNullOrWhiteSpace(Document.Title)
-        ? LocalizationService.GetString("FlashcardSetUntitled")
-        : Document.Title.Trim();
-
-    public int CardCount => Document.Cards?.Count ?? 0;
-
-    public string CardCountText => string.Format(LocalizationService.GetString("FlashcardCardsCountFormat"), CardCount);
-
-    public int SetCount => _cachedSetCount ??= Document.Cards?
-        .Select(card => Math.Max(1, card.SetIndex))
-        .Distinct()
-        .Count() ?? 0;
-
+    public int SetCount => _setCount ??= Document.Cards?.Select(card => Math.Max(1, card.SetIndex)).Distinct().Count() ?? 0;
     public string SetCountText => string.Format(LocalizationService.GetString("FlashcardSetCountFormat"), SetCount);
-
-    public bool HasTags => Document.Tags?.Any(tag => !string.IsNullOrWhiteSpace(tag)) == true;
-
-    public string TagsDisplay => _cachedTagsDisplay ??= HasTags
-        ? string.Join("   ", Document.Tags.Where(tag => !string.IsNullOrWhiteSpace(tag)).Select(tag => $"#{tag.Trim()}"))
-        : string.Empty;
-
-    public bool IsPinned => Document.IsPinned;
-
-    public bool IsSelectedInMassSelect
-    {
-        get => _isSelectedInMassSelect;
-        set => SetProperty(ref _isSelectedInMassSelect, value);
-    }
-
-    public bool HasSchedule => Document.Schedules?.Any() == true;
-
-    public string NextScheduleDisplay => _cachedNextScheduleDisplay ??= HasSchedule
-        ? Document.Schedules
-            .OrderBy(schedule => schedule.ScheduledAt)
-            .First()
-            .ScheduledAt.ToString("yyyy-MM-dd HH:mm")
-        : string.Empty;
-
-    public bool IsAiGenerated => !string.IsNullOrWhiteSpace(Document.AiModelDisplayName);
-
-    public bool ShowAiGeneratedChrome => IsAiGenerated && AiFeatureGate.IsEnabled;
-
-    public string AiGeneratedTooltip => IsAiGenerated
-        ? LocalizationService.FormatAiGeneratedTooltip(
-            "FlashcardsGeneratedWithModel",
-            Document.AiModelDisplayName,
-            includeReviewDisclaimer: !Document.AiReviewNoticeDismissed)
-        : string.Empty;
 
     /// <summary>How many cards are due right now - algorithm-agnostic, since IsDue only reads
     /// DueDate, which SM-2 and FSRS populate identically. This is the dashboard's only standing
@@ -104,24 +54,13 @@ public sealed class FlashcardSetViewModel : ViewModelBase
 
     public bool ShowNextReviewText => !HasDueCards && !string.IsNullOrEmpty(DueStatusText);
 
-    public void NotifyChanged()
+    protected override void NotifyContentChanged()
     {
-        _cachedSetCount = null;
-        _cachedTagsDisplay = null;
-        _cachedNextScheduleDisplay = null;
-        OnPropertyChanged(nameof(Title));
-        OnPropertyChanged(nameof(CardCount));
+        _setCount = null;
+        OnPropertyChanged(nameof(Count));
         OnPropertyChanged(nameof(CardCountText));
         OnPropertyChanged(nameof(SetCount));
         OnPropertyChanged(nameof(SetCountText));
-        OnPropertyChanged(nameof(HasTags));
-        OnPropertyChanged(nameof(TagsDisplay));
-        OnPropertyChanged(nameof(IsPinned));
-        OnPropertyChanged(nameof(HasSchedule));
-        OnPropertyChanged(nameof(NextScheduleDisplay));
-        OnPropertyChanged(nameof(IsAiGenerated));
-        OnPropertyChanged(nameof(ShowAiGeneratedChrome));
-        OnPropertyChanged(nameof(AiGeneratedTooltip));
         OnPropertyChanged(nameof(DueCount));
         OnPropertyChanged(nameof(HasDueCards));
         OnPropertyChanged(nameof(DueStatusText));

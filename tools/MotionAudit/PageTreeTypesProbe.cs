@@ -8,6 +8,7 @@ using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using Scriblucent.Library;
 using Scriblucent;
 using Scriblucent.Animations;
 using Scriblucent.Controls.PageTree;
@@ -16,6 +17,7 @@ using Scriblucent.Models;
 using Scriblucent.Services;
 using Scriblucent.ViewModels;
 using Scriblucent.Views;
+using static PageTreeHands;
 
 internal static partial class Program
 {
@@ -41,9 +43,9 @@ internal static partial class Program
         var quizzes = Enumerable.Range(0, 1000).Select(i => new QuizDocument { Title = $"Quiz {i:0000}", GroupId = i < 40 ? history : i < 80 ? exams : null, IsPinned = i is 3 or 500 }).ToList();
         File.WriteAllText(Path.Combine(store, "notes.json"), JsonSerializer.Serialize(new NotesStoreData { Notes = [note, new NoteDocument { Title = "Journal", Content = "<p>Text.</p>" }] }));
         File.WriteAllText(Path.Combine(store, "flashcard-sets.json"), JsonSerializer.Serialize(new FlashcardSetStoreData
-        { Sets = [.. sets], Groups = [new FlashcardSetGroupData { GroupId = biology, Name = "Biology", NameVersion = 1, SortOrder = 0, BackgroundColor = "#ECFDF3" }] }));
+        { Sets = [.. sets], Groups = [new LibraryGroupData { GroupId = biology, Name = "Biology", NameVersion = 1, SortOrder = 0, BackgroundColor = "#ECFDF3" }] }));
         File.WriteAllText(Path.Combine(store, "quizzes.json"), JsonSerializer.Serialize(new QuizStoreData
-        { Quizzes = quizzes, Groups = [new QuizGroupData { GroupId = history, Name = "History", NameVersion = 1, SortOrder = 0 }, new QuizGroupData { GroupId = exams, Name = "Exams", NameVersion = 1, SortOrder = 1 }] }));
+        { Quizzes = quizzes, Groups = [new LibraryGroupData { GroupId = history, Name = "History", NameVersion = 1, SortOrder = 0 }, new LibraryGroupData { GroupId = exams, Name = "Exams", NameVersion = 1, SortOrder = 1 }] }));
         var settings = new AppSettings { Theme = theme, LastView = "Notes", EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false, NoteNavigatorPinned = false,
             FlashcardSortOptionKey = "title-asc", QuizSortOptionKey = "title-asc", MindMapSortOptionKey = "title-asc" };
         AppSettingsService.SettingsDirectoryOverride = store;
@@ -53,7 +55,7 @@ internal static partial class Program
         _app.MainWindow = main;
         var vm = (MainViewModel)main.DataContext; vm.PersistenceDirectoryOverride = store;
         var failures = new List<string>();
-        void Check(bool ok, string what) { Console.WriteLine((ok ? "  ok   " : "  FAIL ") + what); if (!ok) failures.Add(what); }
+        void Check(bool ok, string what) => failures.Check(ok, what);
         main.Show();
         var loading = (FrameworkElement)main.FindName("DashboardLoadingLayer");
         WaitLoading(() => vm.IsActiveDashboardReady && loading.Visibility == Visibility.Collapsed, 30000); Pump(600);
@@ -61,22 +63,16 @@ internal static partial class Program
         var window = main.EditorWorkspace.Window ?? throw new Exception("No editor window.");
         window.WindowStartupLocation = WindowStartupLocation.Manual; window.Left = 10; window.Top = 10; window.Width = 1400; window.Height = 820; Pump(900);
         var input = new PostedInput(Pump);
-        T Field<T>(string name) => (T)typeof(EditorWorkspaceWindow).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
+        T Field<T>(string name) => window.Private<T>(name);
         T Named<T>(string name) => (T)window.FindName(name);
         var tree = Named<PageTreeView>("PagesTree"); var search = Named<TextBox>("PagesSearch"); var tabs = Named<TabControl>("EditorTabs");
         var list = (ListBox)tree.FindName("List"); var status = (TextBlock)tree.FindName("Status");
         ScrollViewer Viewer() => (ScrollViewer)list.Template.FindName("Viewer", list);
         RadioButton Tab(EditorDocumentKind kind) => Named<RadioButton>(kind switch { EditorDocumentKind.Note => "PagesTabNotes", EditorDocumentKind.Flashcards => "PagesTabFlashcards", EditorDocumentKind.Quiz => "PagesTabQuizzes", _ => "PagesTabMindMaps" });
-        static Point Middle(FrameworkElement e) => new(e.ActualWidth / 2, e.ActualHeight / 2);
         void Choose(EditorDocumentKind kind) { input.Click(Tab(kind), Middle(Tab(kind))); Pump(500); }
-        PageRow Row(string title, PageRowKind kind = PageRowKind.Page) => tree.Model!.Rows.First(r => r.Kind == kind && r.Title == title);
-        FrameworkElement Face(PageRow row)
-        {
-            list.ScrollIntoView(row); list.UpdateLayout();
-            var item = (ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(row);
-            return (FrameworkElement)VisualTreeHelper.GetChild((ContentPresenter)item.Template.FindName("Body", item), 0);
-        }
-        Point At(PageRow row, double x = 120) { var face = Face(row); return face.TranslatePoint(new Point(x < 0 ? face.ActualWidth + x : x, face.ActualHeight / 2), list); }
+        PageRow Row(string title, PageRowKind kind = PageRowKind.Page) => tree.Model!.Row(title, kind);
+        FrameworkElement Face(PageRow row) => list.FaceOf(row);
+        Point At(PageRow row, double x = 120, double y = .5) => list.PointOn(row, x, y);
         string Shape(int count = 12) => string.Join(" | ", tree.Model!.Rows.Take(count).Select(r => (r.IsHeader ? "#" : "") + r.Title));
         bool Front(EditorDocumentKind kind, Guid? id = null) => Field<EditorSession?>("_activeSession") is { } active && active.Key.Kind == kind && (id is null || active.Key.Id == id);
         var shots = 0;
@@ -86,13 +82,6 @@ internal static partial class Program
             NoteMotionNative.GetWindowRect(new WindowInteropHelper(window).Handle, out var r);
             NoteMotionNative.Capture(new Rect(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top), Path.Combine(_output, $"types-{++shots:D2}-{name}-{theme.ToLowerInvariant()}.png"));
         }
-        ContextMenu? Menu() => PresentationSource.CurrentSources.OfType<HwndSource>().Select(s => s.RootVisual).OfType<FrameworkElement>()
-            .SelectMany(root => Below(root)).OfType<ContextMenu>().FirstOrDefault(m => m.IsOpen);
-        static IEnumerable<DependencyObject> Below(DependencyObject root)
-        {
-            yield return root;
-            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++) foreach (var child in Below(VisualTreeHelper.GetChild(root, i))) yield return child;
-        }
 
         if (justDue)
         {
@@ -100,7 +89,7 @@ internal static partial class Program
             T? Mark<T>(PageRow row, string name) where T : FrameworkElement => Below(Face(row)).OfType<T>().FirstOrDefault(e => e.Name == name && e.IsVisible);
             string Badge(PageRow row) => Mark<FrameworkElement>(row, "Due") is { } due ? string.Concat(Below(due).OfType<TextBlock>().Select(t => t.Text)) is { Length: > 0 } said ? said : "dot" : "-";
             string Badges() => string.Join(" ", tree.Model!.Rows.Select(Badge));
-            ToolTip? Tip() => PresentationSource.CurrentSources.OfType<HwndSource>().Select(s => s.RootVisual).Where(v => v is not null).SelectMany(v => Below(v!)).OfType<ToolTip>().FirstOrDefault(t => t.IsOpen);
+            ToolTip? Tip() => OpenedTip();
             string Said() => Tip() is { } tip ? string.Join(" | ", Below(tip).OfType<TextBlock>().Select(t => t.Text)) : "none";
             string Rest(FrameworkElement on, Point at) { input.Leave(); Pump(700); input.Move(on, at, steps: 3); for (var waited = 0; Tip() is null && waited < 2500; waited += 100) Pump(100); Pump(200); return Said(); }
 
@@ -143,7 +132,7 @@ internal static partial class Program
             Check(Rest(list, At(Row("Quiz 0003", PageRowKind.Favorite))).StartsWith("0 questions | Edited "), "a quiz says its own: " + Said());
 
             // All reviewed: every mark goes, wherever people are.
-            foreach (var set in vm.FlashcardSets) foreach (var card in set.Document.Cards) card.DueDate = DateTime.Now.AddDays(5);
+            foreach (var set in vm.FlashcardSets.Items) foreach (var card in set.Document.Cards) card.DueDate = DateTime.Now.AddDays(5);
             vm.CheckFlashcardsDue(); Pump(500); Check(!dot.IsVisible, "all reviewed, the dot goes");
             Choose(EditorDocumentKind.Flashcards); Check(Badges().All(c => c is '-' or ' '), "and the numbers: " + Badges());
             Console.WriteLine(failures.Count == 0 ? "All due marks pass." : $"{failures.Count} failed"); Console.Out.Flush();
@@ -219,7 +208,7 @@ internal static partial class Program
             Dialog(window, "and again", "dialog-again");
             MotionPolicy.Configure(MotionPreference.Off, false); Dialog(main, "without motion", "dialog-off"); MotionPolicy.Configure(MotionPreference.Full, false);
 
-            var schedule = Named<NoteSchedulePanel>("SchedulePanel"); window.ShowSchedule(vm, vm.FlashcardSets.First()); Pump(1400); Shot("schedule"); Behind("a schedule");
+            var schedule = Named<NoteSchedulePanel>("SchedulePanel"); window.ShowSchedule(vm, vm.FlashcardSets.Items.First()); Pump(1400); Shot("schedule"); Behind("a schedule");
             var hours = (ComboBox)schedule.FindName("HourComboBox"); var date = (DatePicker)schedule.FindName("ScheduleDatePicker");
             foreach (var (open, drop) in new (Func<bool>, Action)[] { (() => hours.IsDropDownOpen, () => hours.IsDropDownOpen = true), (() => date.IsDropDownOpen, () => date.IsDropDownOpen = true) })
             { drop(); Pump(400); var was = open(); input.Key(schedule, Key.Escape, 500); Check(was && !open() && schedule.IsVisible, "Escape closes an open list first, the schedule stays"); }
@@ -275,9 +264,9 @@ internal static partial class Program
         Check(search.Text.Length == 0 && status.Visibility == Visibility.Visible && status.Text == "No mind maps yet" && list.Items.Count == 0, "an empty library says so, and the search is cleared");
         Shot("mind-maps-empty");
         input.Click(Named<Button>("PagesNew"), Middle(Named<Button>("PagesNew"))); Pump(2000);
-        Check(Front(EditorDocumentKind.MindMap) && vm.MindMaps.Count == 0, "New makes a mind map, listed once saved");
+        Check(Front(EditorDocumentKind.MindMap) && vm.MindMaps.Items.Count == 0, "New makes a mind map, listed once saved");
         Check(window.SaveSession(Field<EditorSession>("_activeSession"), manual: true), "saved"); Pump(700);
-        Check(vm.MindMaps.Count == 1 && tree.Model!.Rows.Count == 2 && tree.Model.Rows[1].IsCurrent && status.Visibility == Visibility.Collapsed, "then it is listed, as the one open");
+        Check(vm.MindMaps.Items.Count == 1 && tree.Model!.Rows.Count == 2 && tree.Model.Rows[1].IsCurrent && status.Visibility == Visibility.Collapsed, "then it is listed, as the one open");
 
         // ---- Quizzes: a thousand
         Choose(EditorDocumentKind.Quiz);
@@ -293,7 +282,7 @@ internal static partial class Program
             var made = Field<EditorSession>("_activeSession");
             Check(window.SaveSession(made, manual: true), "saved"); Pump(700);
             Check(InSight(made.Key.Id), "its row comes into sight");
-            Check(vm.Quizzes.FirstOrDefault(q => q.Document.Id == made.Key.Id)?.Document.GroupId == history, "and it is saved in that group");
+            Check(vm.Quizzes.Items.FirstOrDefault(q => q.Document.Id == made.Key.Id)?.Document.GroupId == history, "and it is saved in that group");
         }
         Viewer().ScrollToVerticalOffset(9000); Pump(500);
         var place = TopOf();
@@ -302,7 +291,7 @@ internal static partial class Program
         Choose(EditorDocumentKind.Quiz);
         Check(TopOf() == place, $"the quizzes come back at their place ({place} → {TopOf()})");
 
-        Choose(EditorDocumentKind.Flashcards); main.EditorWorkspace.OpenItem(vm.Quizzes.First(q => q.Title == "Quiz 0900")); Pump(1500);
+        Choose(EditorDocumentKind.Flashcards); main.EditorWorkspace.OpenItem(vm.Quizzes.Items.First(q => q.Title == "Quiz 0900")); Pump(1500);
         Choose(EditorDocumentKind.Quiz); Check(InSight(quizzes[900].Id) && Row("Quiz 0900").IsCurrent, "opened meanwhile from elsewhere, a quiz is in sight when its tab is chosen");
 
         // How long a tab takes to show a thousand quizzes, laid out and drawn.

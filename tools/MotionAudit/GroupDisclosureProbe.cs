@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using Scriblucent.Library;
 using Scriblucent;
 using Scriblucent.Animations;
 using Scriblucent.Behaviors;
@@ -22,9 +23,7 @@ internal static partial class Program
         var (state, items) = model switch
         {
             NoteGroupViewModel g => (g.Disclosure, (IList)g.Notes),
-            FlashcardSetGroupViewModel g => (g.Disclosure, (IList)g.Sets),
-            MindMapGroupViewModel g => (g.Disclosure, (IList)g.MindMaps),
-            QuizGroupViewModel g => (g.Disclosure, (IList)g.Quizzes),
+            LibraryGroupViewModel g => (g.Disclosure, (IList)g.Items),
             _ => throw new InvalidOperationException("Unknown group fixture.")
         };
         var original = items.Cast<object>().ToArray();

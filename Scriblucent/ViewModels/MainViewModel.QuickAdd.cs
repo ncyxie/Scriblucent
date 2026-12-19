@@ -20,25 +20,13 @@ public partial class MainViewModel
     {
         // Guard Execute as well as CanExecute: automation and queued input can outlive a page.
         if (!QuickAddDashboardItemCommand.CanExecute(null)) return;
-        var kind = IsFlashcardsView ? EditorDocumentKind.Flashcards : IsMindMapsView ? EditorDocumentKind.MindMap
-            : IsQuizzesView ? EditorDocumentKind.Quiz : EditorDocumentKind.Note;
-        Guid id;
-        switch (kind)
+        if (ActiveLibrary is not { } library)
         {
-            case EditorDocumentKind.Note:
-                CreateNoteForEditor(quickAdd: true); // Existing coalesced, asynchronous notes writer.
-                return;
-            case EditorDocumentKind.Flashcards:
-                id = AddOrUpdateFlashcardSet(NewDocumentDefaults.Flashcards(), persist: false).Document.Id;
-                break;
-            case EditorDocumentKind.MindMap:
-                id = AddOrUpdateMindMap(NewDocumentDefaults.MindMap(), persist: false).Document.Id;
-                break;
-            default:
-                id = AddOrUpdateQuiz(NewDocumentDefaults.Quiz(), persist: false).Document.Id;
-                break;
+            CreateNoteForEditor(quickAdd: true); // Existing coalesced, asynchronous notes writer.
+            return;
         }
-        TrackQuickAdd(kind, id);
+        var kind = library.Kind;
+        TrackQuickAdd(kind, library.AddNew().Document.Id);
         // Batch input in the same dispatcher turn; keep the existing atomic store writers.
         if (!_queuedQuickAddSaves.Add(kind)) return;
         var dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
@@ -46,13 +34,7 @@ public partial class MainViewModel
         {
             _queuedQuickAddSaves.Remove(kind);
             var ids = PendingQuickAddIds(kind);
-            bool saved = kind switch
-            {
-                EditorDocumentKind.Flashcards => TrySaveFlashcardSets(),
-                EditorDocumentKind.MindMap => TrySaveMindMaps(),
-                _ => TrySaveQuizzes()
-            };
-            CompleteQuickAddSave(kind, ids, saved);
+            CompleteQuickAddSave(kind, ids, library.TrySave());
         }, DispatcherPriority.Background);
     }
 
@@ -72,27 +54,11 @@ public partial class MainViewModel
         if (saved) return;
         // Roll back only this failed batch. Existing library documents are never removed.
         var failed = ids.ToHashSet();
-        switch (kind)
+        if (LibraryOf(kind) is { } library) library.TakeOut(failed);
+        else
         {
-            case EditorDocumentKind.Note:
-                foreach (var item in Notes.Where(n => failed.Contains(n.Document.Id)).ToArray()) Notes.Remove(item);
-                RefreshAvailableTags(); ApplyFilters(); NotifyNotesChanged(); RefreshRecentNotes();
-                break;
-            case EditorDocumentKind.Flashcards:
-                foreach (var item in FlashcardSets.Where(n => failed.Contains(n.Document.Id)).ToArray()) FlashcardSets.Remove(item);
-                RebuildFlashcardSetGroups(); RefreshAvailableFlashcardTags(); ApplyFlashcardFilters();
-                NotifyFlashcardSetsChanged(); RefreshRecentFlashcardSets();
-                break;
-            case EditorDocumentKind.MindMap:
-                foreach (var item in MindMaps.Where(n => failed.Contains(n.Document.Id)).ToArray()) MindMaps.Remove(item);
-                RebuildMindMapGroups(); RefreshAvailableMindMapTags(); ApplyMindMapFilters();
-                NotifyMindMapsChanged(); RefreshRecentMindMaps();
-                break;
-            case EditorDocumentKind.Quiz:
-                foreach (var item in Quizzes.Where(n => failed.Contains(n.Document.Id)).ToArray()) Quizzes.Remove(item);
-                RebuildQuizGroups(); RefreshAvailableQuizTags(); ApplyQuizFilters();
-                NotifyQuizzesChanged(); RefreshRecentQuizzes();
-                break;
+            foreach (var item in Notes.Where(n => failed.Contains(n.Document.Id)).ToArray()) Notes.Remove(item);
+            RefreshAvailableTags(); ApplyFilters(); NotifyNotesChanged(); RefreshRecentNotes();
         }
         QuickAddFailed?.Invoke(this, EventArgs.Empty);
     }

@@ -4,6 +4,8 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using Scriblucent.Animations;
 using Scriblucent.Controls;
+using Scriblucent.Library;
+using Scriblucent.Services;
 using Scriblucent.ViewModels;
 
 namespace Scriblucent;
@@ -105,6 +107,25 @@ public partial class MainWindow
             CalendarFirst = vm.IsCalendarFirst
         };
 
+        if (vm.ActiveLibrary is { } library)
+        {
+            // Mind maps' cards are wider, for the picture of the map.
+            var card = library.Kind == EditorDocumentKind.MindMap ? "Dashboard.MindMapUngroupedCard" : "Dashboard.UngroupedCard";
+            var (width, height) = library.Kind == EditorDocumentKind.MindMap ? (360, 224) : (330, 204);
+            return common with
+            {
+                Kind = Enum.Parse<DashboardLoadingOverlay.DashboardKind>(library.Kind.Dashboard()),
+                ShowContent = library.IsSectionVisible,
+                ExpandContent = library.IsSectionExpanded,
+                ShowGroups = library.IsGroupsVisible,
+                ExpandGroups = library.IsGroupsExpanded,
+                ShowUngrouped = library.IsUngroupedVisible,
+                ExpandUngrouped = library.IsUngroupedExpanded,
+                GroupsFirst = library.GroupsFirst,
+                CardWidth = Metric(card + "Width", width),
+                CardHeight = Metric(card + "Height", height)
+            };
+        }
         return vm.ActiveDashboard switch
         {
             DashboardNotes => common with
@@ -119,45 +140,6 @@ public partial class MainWindow
                 GroupsFirst = vm.IsGroupsFirst,
                 CardWidth = DashboardVirtualizedNoteCardGrid.GridCellWidth,
                 CardHeight = DashboardVirtualizedNoteCardGrid.GridCellHeight
-            },
-            DashboardFlashcards => common with
-            {
-                Kind = DashboardLoadingOverlay.DashboardKind.Flashcards,
-                ShowContent = vm.IsFlashcardGroupsSectionVisible,
-                ExpandContent = vm.IsFlashcardGroupsSectionExpanded,
-                ShowGroups = vm.IsFlashcardDashboardGroupsSectionVisible,
-                ExpandGroups = vm.IsFlashcardDashboardGroupsSectionExpanded,
-                ShowUngrouped = vm.IsFlashcardDashboardUngroupedSectionVisible,
-                ExpandUngrouped = vm.IsFlashcardDashboardUngroupedSectionExpanded,
-                GroupsFirst = vm.IsFlashcardDashboardGroupsFirst,
-                CardWidth = Metric("Dashboard.UngroupedCardWidth", 330),
-                CardHeight = Metric("Dashboard.UngroupedCardHeight", 204)
-            },
-            DashboardQuizzes => common with
-            {
-                Kind = DashboardLoadingOverlay.DashboardKind.Quizzes,
-                ShowContent = vm.IsQuizGroupsSectionVisible,
-                ExpandContent = vm.IsQuizGroupsSectionExpanded,
-                ShowGroups = vm.IsQuizDashboardGroupsSectionVisible,
-                ExpandGroups = vm.IsQuizDashboardGroupsSectionExpanded,
-                ShowUngrouped = vm.IsQuizDashboardUngroupedSectionVisible,
-                ExpandUngrouped = vm.IsQuizDashboardUngroupedSectionExpanded,
-                GroupsFirst = vm.IsQuizDashboardGroupsFirst,
-                CardWidth = Metric("Dashboard.UngroupedCardWidth", 330),
-                CardHeight = Metric("Dashboard.UngroupedCardHeight", 204)
-            },
-            DashboardMindMaps => common with
-            {
-                Kind = DashboardLoadingOverlay.DashboardKind.MindMaps,
-                ShowContent = vm.IsMindMapGroupsSectionVisible,
-                ExpandContent = vm.IsMindMapGroupsSectionExpanded,
-                ShowGroups = vm.IsMindMapDashboardGroupsSectionVisible,
-                ExpandGroups = vm.IsMindMapDashboardGroupsSectionExpanded,
-                ShowUngrouped = vm.IsMindMapDashboardUngroupedSectionVisible,
-                ExpandUngrouped = vm.IsMindMapDashboardUngroupedSectionExpanded,
-                GroupsFirst = vm.IsMindMapDashboardGroupsFirst,
-                CardWidth = Metric("Dashboard.MindMapUngroupedCardWidth", 360),
-                CardHeight = Metric("Dashboard.MindMapUngroupedCardHeight", 224)
             },
             _ => common with
             {

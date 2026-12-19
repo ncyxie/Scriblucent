@@ -1,10 +1,14 @@
-﻿using Scriblucent.Services;
-using Scriblucent.Models;
+using Scriblucent.Library;
+using Scriblucent.Services;
 
 namespace Scriblucent.ViewModels;
 
 public partial class MainViewModel
 {
+    /// <summary>What the chosen items are, and their library (null for notes).</summary>
+    private EditorDocumentKind _selectionKind;
+    private IDocumentLibrary? SelectedLibrary => LibraryOf(_selectionKind);
+
     private DashboardSelectionScope? _dashboardSelectionScope;
     public ICollectionSelectionScope DashboardSelection => _dashboardSelectionScope ??= new DashboardSelectionScope(this);
 
@@ -13,17 +17,33 @@ public partial class MainViewModel
     internal IReadOnlyList<RenameTarget> SelectedDashboardRenameTargets() => _dashboardSelectionScope?.RenameTargets() ?? [];
     internal bool TryRenameDashboardSelection(IReadOnlyList<RenameChange> changes)
     {
-        var kind = KindOf(ResolveMassSelectMotionScope());
-        if (kind != EditorDocumentKind.Note) return TakeLibraryStep(kind, () => _dashboardSelectionScope?.Rename(changes) == true);
-        if (_dashboardSelectionScope?.Rename(changes) != true) return false;
+        if (!IsMassSelectMode) return false;
+        if (SelectedLibrary is { } library) return changes.All(change => library.IsSelected(change.Id)) && library.Rename(changes);
+        if (changes.Any(change => !_massSelectedNoteIds.Contains(change.Id)) || !RenameNotes(changes)) return false;
         RecordPageRename(changes);
         return true;
     }
     /// <summary>One item of the dashboard in front, chosen or not.</summary>
     internal bool TryRenameDashboardItem(object item, RenameChange change)
+        => item is ILibraryItem { Kind: var kind } ? LibraryOf(kind)!.Rename([change]) : RenameNotes([change]);
+
+    private bool RenameNotes(IReadOnlyList<RenameChange> changes)
     {
-        bool Rename() => ((DashboardSelectionScope)DashboardSelection).Rename([change], item);
-        return item is NoteCardViewModel ? Rename() : TakeLibraryStep(KindOf(DashboardOrderItem.From(item).Scope), Rename);
+        if (changes.Count == 0 || changes.Any(change => string.IsNullOrWhiteSpace(change.After))) return false;
+        var names = changes.ToDictionary(change => change.Id, change => change.After.Trim());
+        var notes = Notes.Where(note => names.ContainsKey(note.Document.Id)).Select(note => (Card: note, note.Document.Title, note.Document.LastModified)).ToList();
+        if (notes.Count != names.Count) return false;
+        var now = DateTime.Now;
+        foreach (var (card, _, _) in notes) (card.Document.Title, card.Document.LastModified) = (names[card.Document.Id], now);
+        if (!TrySaveNotes())
+        {
+            foreach (var (card, title, modified) in notes) (card.Document.Title, card.Document.LastModified) = (title, modified);
+            return false;
+        }
+        foreach (var (card, _, _) in notes) card.NotifyTitleChanged();
+        RefreshAvailableTags(); ApplyFilters(); NotifyNotesChanged();
+        RefreshRecentNotes(); RefreshCalendarScheduledNotes();
+        return true;
     }
 
     private sealed class DashboardSelectionScope(MainViewModel owner) : ICollectionSelectionScope
@@ -45,122 +65,35 @@ public partial class MainViewModel
         private Dictionary<Guid, object> Items => _items ??= BuildItems();
         private Dictionary<Guid, object> BuildItems()
         {
-            IEnumerable<object> grouped, ungrouped;
-            bool groupsFirst;
-            switch (owner.ActiveDashboard)
-            {
-                case DashboardFlashcards:
-                    grouped = owner.FlashcardSetGroups.SelectMany(group => group.Sets).Where(owner.MatchesFlashcardSetFilters);
-                    ungrouped = owner.FlashcardSetsView.Cast<FlashcardSetViewModel>();
-                    groupsFirst = owner.IsFlashcardDashboardGroupsFirst; break;
-                case DashboardMindMaps:
-                    grouped = owner.MindMapGroups.SelectMany(group => group.MindMaps).Where(owner.MatchesMindMapFilters);
-                    ungrouped = owner.MindMapsView.Cast<MindMapViewModel>();
-                    groupsFirst = owner.IsMindMapDashboardGroupsFirst; break;
-                case DashboardQuizzes:
-                    grouped = owner.QuizGroups.SelectMany(group => group.Quizzes).Where(owner.MatchesQuizFilters);
-                    ungrouped = owner.QuizzesView.Cast<QuizViewModel>();
-                    groupsFirst = owner.IsQuizDashboardGroupsFirst; break;
-                default:
-                    grouped = owner.NoteGroups.SelectMany(group => group.Notes).Where(owner.ShowsOnDashboard);
-                    ungrouped = owner.NotesView.Cast<NoteCardViewModel>();
-                    groupsFirst = owner.IsGroupsFirst; break;
-            }
-            return (groupsFirst ? grouped.Concat(ungrouped) : ungrouped.Concat(grouped)).DistinctBy(Id).ToDictionary(Id);
+            if (owner.ActiveLibrary is { } library) return library.Shown.DistinctBy(item => item.Document.Id).ToDictionary(item => item.Document.Id, object (item) => item);
+            var grouped = owner.NoteGroups.SelectMany(group => group.Notes).Where(owner.ShowsOnDashboard);
+            var ungrouped = owner.NotesView.Cast<NoteCardViewModel>();
+            return (owner.IsGroupsFirst ? grouped.Concat(ungrouped) : ungrouped.Concat(grouped)).DistinctBy(note => note.Document.Id).ToDictionary(note => note.Document.Id, object (note) => note);
         }
-        private static Guid Id(object item) => item switch
-        {
-            NoteCardViewModel note => note.Document.Id, FlashcardSetViewModel set => set.Document.Id,
-            MindMapViewModel map => map.Document.Id, QuizViewModel quiz => quiz.Document.Id, _ => Guid.Empty
-        };
+        private static Guid Id(object item) => item is ILibraryItem card ? card.Document.Id : ((NoteCardViewModel)item).Document.Id;
+        private static string Title(object item) => item is ILibraryItem card ? card.Document.Title : ((NoteCardViewModel)item).Document.Title;
         internal IReadOnlyList<EditorDocumentKey> ExportKeys()
         {
             _items = null; // Commands capture the current view even while a visual reaction is queued.
-            var kind = owner.ActiveDashboard switch { DashboardFlashcards => EditorDocumentKind.Flashcards, DashboardQuizzes => EditorDocumentKind.Quiz, DashboardMindMaps => EditorDocumentKind.MindMap, _ => EditorDocumentKind.Note };
-            return Items.Keys.Where(Contains).Select(id => new EditorDocumentKey(kind, id)).ToArray();
-        }
-        private static object Document(object item) => item switch
-        { NoteCardViewModel note => note.Document, FlashcardSetViewModel cards => cards.Document, MindMapViewModel map => map.Document, QuizViewModel quiz => quiz.Document, _ => throw new ArgumentException() };
-        private static (string Title, DateTime Modified) TitleState(object document) => document switch
-        { NoteDocument note => (note.Title, note.LastModified), FlashcardSetDocument cards => (cards.Title, cards.LastModified), MindMapDocument map => (map.Title, map.LastModified), QuizDocument quiz => (quiz.Title, quiz.LastModified), _ => throw new ArgumentException() };
-        private static void SetTitle(object document, string title, DateTime modified)
-        {
-            switch (document)
-            {
-                case NoteDocument note: note.Title = title; note.LastModified = modified; break;
-                case FlashcardSetDocument cards: cards.Title = title; cards.LastModified = modified; break;
-                case MindMapDocument map: map.Title = title; map.LastModified = modified; break;
-                case QuizDocument quiz: quiz.Title = title; quiz.LastModified = modified; break;
-            }
+            return Items.Keys.Where(Contains).Select(id => new EditorDocumentKey(owner.ActiveKind, id)).ToArray();
         }
         internal IReadOnlyList<RenameTarget> RenameTargets()
         {
             _items = null;
-            return Items.Where(pair => Contains(pair.Key)).Select(pair => new RenameTarget(pair.Key, TitleState(Document(pair.Value)).Title)).ToArray();
+            return Items.Where(pair => Contains(pair.Key)).Select(pair => new RenameTarget(pair.Key, Title(pair.Value))).ToArray();
         }
-        internal bool Rename(IReadOnlyList<RenameChange> changes, object? only = null)
-        {
-            if (!IsActive && only is null || changes.Count == 0) return false;
-            if (!IsActive) owner._massSelectDashboard = owner.ActiveDashboard;
-            if (changes.Any(change => string.IsNullOrWhiteSpace(change.After))) return false;
-            var names = changes.ToDictionary(change => change.Id, change => change.After.Trim());
-            var items = only is null ? Items.Where(pair => Contains(pair.Key)) : [new(Id(only), only)];
-            var selected = items.Where(pair => names.ContainsKey(pair.Key)).Select(pair => (pair.Key, Item: pair.Value, Doc: Document(pair.Value))).ToArray();
-            if (selected.Length != names.Count) return false;
-            var previous = selected.ToDictionary(pair => pair.Key, pair => TitleState(pair.Doc));
-            var modified = DateTime.Now;
-            foreach (var pair in selected) SetTitle(pair.Doc, names[pair.Key], modified);
-            bool saved = owner._massSelectDashboard switch
-            {
-                DashboardFlashcards => owner.TrySaveFlashcardSets(), DashboardMindMaps => owner.TrySaveMindMaps(),
-                DashboardQuizzes => owner.TrySaveQuizzes(), _ => owner.TrySaveNotes()
-            };
-            if (!saved)
-            {
-                foreach (var pair in selected) SetTitle(pair.Doc, previous[pair.Key].Title, previous[pair.Key].Modified);
-                return false;
-            }
-            foreach (var pair in selected)
-                switch (pair.Item)
-                {
-                    case NoteCardViewModel note: note.NotifyTitleChanged(); break;
-                    case FlashcardSetViewModel cards: cards.NotifyTitleChanged(); break;
-                    case MindMapViewModel map: map.NotifyTitleChanged(); break;
-                    case QuizViewModel quiz: quiz.NotifyTitleChanged(); break;
-                }
-            owner.ReorderActiveMassSelectDashboard(); owner.RefreshActiveMassSelectDashboard();
-            switch (owner._massSelectDashboard)
-            {
-                case DashboardFlashcards: owner.RefreshRecentFlashcardSets(); break;
-                case DashboardMindMaps: owner.RefreshRecentMindMaps(); break;
-                case DashboardQuizzes: owner.RefreshRecentQuizzes(); break;
-                default: owner.RefreshRecentNotes(); break;
-            }
-            owner.RefreshCalendarScheduledNotes();
-            return true;
-        }
-        public bool Contains(Guid id) => owner._massSelectDashboard switch
-        {
-            DashboardFlashcards => owner._massSelectedFlashcardSetIds.Contains(id),
-            DashboardMindMaps => owner._massSelectedMindMapIds.Contains(id),
-            DashboardQuizzes => owner._massSelectedQuizIds.Contains(id), _ => owner._massSelectedNoteIds.Contains(id)
-        };
+        public bool Contains(Guid id) => owner.SelectedLibrary?.IsSelected(id) ?? owner._massSelectedNoteIds.Contains(id);
         private void Set(object item, bool selected)
         {
-            switch (item)
-            {
-                case NoteCardViewModel note: owner.SetNoteSelectedState(note, selected, false); break;
-                case FlashcardSetViewModel set: owner.SetFlashcardSetSelectedState(set, selected, false); break;
-                case MindMapViewModel map: owner.SetMindMapSelectedState(map, selected, false); break;
-                case QuizViewModel quiz: owner.SetQuizSelectedState(quiz, selected, false); break;
-            }
+            if (item is ILibraryItem card) owner.LibraryOf(card.Kind)!.Select(card, selected);
+            else owner.SetNoteSelectedState((NoteCardViewModel)item, selected, false);
         }
         public bool OpensItems => true;
         public void Anchor(Guid id) { if (!IsActive) _anchor = id; }
         public void Begin(Guid? initial = null)
         {
             if (!CanSelect) return;
-            if (!IsActive) { _items = null; _anchor = null; owner._massSelectDashboard = owner.ActiveDashboard; owner.IsMassSelectMode = true; }
+            if (!IsActive) { _items = null; _anchor = null; owner._selectionKind = owner.ActiveKind; owner.IsMassSelectMode = true; }
             if (initial.HasValue) _items = null;
             if (initial is Guid id && Items.TryGetValue(id, out var item)) { Set(item, true); _anchor = id; }
             owner.NotifyMassSelectionChanged();
@@ -193,11 +126,7 @@ public partial class MainViewModel
             _refreshing = true;
             try
             {
-                IEnumerable<object> selected = owner._massSelectDashboard switch
-                {
-                    DashboardFlashcards => owner.GetMassSelectedFlashcardSets(), DashboardMindMaps => owner.GetMassSelectedMindMaps(),
-                    DashboardQuizzes => owner.GetMassSelectedQuizzes(), _ => owner.GetMassSelectedNotes()
-                };
+                IEnumerable<object> selected = owner.SelectedLibrary is { } library ? library.Selected : owner.GetMassSelectedNotes();
                 foreach (var item in selected.ToArray()) if (!Items.ContainsKey(Id(item))) Set(item, false);
                 if (_anchor is Guid anchor && !Items.ContainsKey(anchor)) _anchor = null;
                 owner.NotifyMassSelectionChanged();

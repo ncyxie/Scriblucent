@@ -47,7 +47,7 @@ public partial class FlashcardStatisticsWindow : Window
         Scriblucent.Services.WindowThemeService.Register(this);
         Scriblucent.Services.FeatureWindowBounds.Attach(this);
 
-        var cards = mainViewModel.FlashcardSets.SelectMany(set => set.Document.Cards ?? new List<FlashcardItem>());
+        var cards = mainViewModel.FlashcardSets.Items.SelectMany(set => set.Document.Cards ?? new List<FlashcardItem>());
         Initialize(cards, LocalizationService.GetString("PremiumAllFlashcardSets"));
 
         WindowContentEnterHelper.AnimateOnLoaded(this);

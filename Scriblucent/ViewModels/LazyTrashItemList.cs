@@ -1,10 +1,12 @@
-﻿using System.Collections;
+using System.Collections;
+using Scriblucent.Library;
 using Scriblucent.Localization;
+using Scriblucent.Services;
 
 namespace Scriblucent.ViewModels;
 
 internal readonly record struct TrashItemEntry(
-    TrashItemKind Kind,
+    EditorDocumentKind Kind,
     Guid Id,
     string Title,
     DateTime? DeletedAtUtc,
@@ -79,7 +81,7 @@ internal sealed class LazyTrashItemList : IList, IReadOnlyList<TrashItemViewMode
                 return item;
 
             var entry = _shared.Entries[sourceIndex];
-            var (place, subpages) = entry.Kind == TrashItemKind.Note && _shared.Describe is { } describe ? describe(entry.Id) : ("", 0);
+            var (place, subpages) = entry.Kind == EditorDocumentKind.Note && _shared.Describe is { } describe ? describe(entry.Id) : ("", 0);
             item = new TrashItemViewModel(entry.Kind, entry.Id, entry.Title,
                 entry.DeletedAtUtc, entry.Source, _shared.RetentionDays, place, subpages);
             _shared.Items[sourceIndex] = item;
@@ -90,20 +92,13 @@ internal sealed class LazyTrashItemList : IList, IReadOnlyList<TrashItemViewMode
 
     /// <summary>The list as shown. A page under another in the trash stands for itself only when
     /// searched for; otherwise the page above it stands for both.</summary>
-    public LazyTrashItemList Filter(TrashItemKind? kind, string? query)
+    public LazyTrashItemList Filter(EditorDocumentKind? kind, string? query)
     {
         if (kind is null && string.IsNullOrWhiteSpace(query) && !_shared.HasUnder)
             return this;
 
         var search = query?.Trim() ?? string.Empty;
-        var kindNames = search.Length == 0
-            ? Array.Empty<string>()
-            : [
-                LocalizationService.GetString("NotesDashboard"),
-                LocalizationService.GetString("FlashcardsDashboard"),
-                LocalizationService.GetString("MindMapsDashboard"),
-                LocalizationService.GetString("QuizzesDashboard")
-            ];
+        var names = search.Length == 0 ? new() : DocumentKinds.All.ToDictionary(name => name, name => LocalizationService.GetString(name.NameKey()));
         var matches = new List<int>();
         for (var i = 0; i < _shared.Entries.Length; i++)
         {
@@ -117,7 +112,7 @@ internal sealed class LazyTrashItemList : IList, IReadOnlyList<TrashItemViewMode
                 var title = string.IsNullOrWhiteSpace(entry.Title)
                     ? LocalizationService.GetString("Untitled") : entry.Title;
                 if (!title.Contains(search, StringComparison.CurrentCultureIgnoreCase)
-                    && !kindNames[(int)entry.Kind].Contains(search, StringComparison.CurrentCultureIgnoreCase))
+                    && !names[entry.Kind].Contains(search, StringComparison.CurrentCultureIgnoreCase))
                     continue;
             }
             matches.Add(i);

@@ -1,7 +1,9 @@
 using System.Windows;
+using Scriblucent.Library;
 using Scriblucent.Models;
 using Scriblucent.Services;
 using Scriblucent.Localization;
+using static Scriblucent.Library.SortKeys;
 
 namespace Scriblucent.ViewModels;
 
@@ -138,7 +140,6 @@ public partial class MainViewModel
         RecordPagesAdded([document.Id]);
         return page;
     }
-    internal void AddNavigatorCopies(IReadOnlyList<NoteDocument> pages) => DuplicatePages(pages.Select(p => p.Id).ToList());
     internal bool TrashPageBranch(Guid id)
     {
         var ids = PageHierarchy().Branch(id).Select(n => n.Id).ToHashSet();
@@ -154,7 +155,7 @@ public partial class MainViewModel
         _notesBatchAddInProgress = true;
         try
         {
-            RemoveManyFromObservableCollection(TrashedNotes,cards);
+            TrashedNotes.RemoveMany(cards);
             foreach (var note in cards)
             {
                 note.Document.GroupId = index.Ancestors(note.Document.Id).FirstOrDefault() is { } ancestor ? ancestor.GroupId : note.Document.GroupId;
@@ -175,7 +176,7 @@ public partial class MainViewModel
         try { copies = NoteBranchCopy.Copy(pages, importing: true); }
         catch (System.IO.InvalidDataException error) { throw new System.IO.IOException(string.Format(LocalizationService.GetString("PageCopyFailed"), error.Message), error); }
         foreach (var page in copies) { EnsureDocumentTypography(page); MaterializeImportedNoteMedia(page); }
-        EnsureManualOrder(DashboardMotionScope.Notes); _noteManualOrder.Set(_noteManualOrder.Ids.Concat(copies.Select(n => n.Id)));
+        EnsureManualOrder(); _noteManualOrder.Set(_noteManualOrder.Ids.Concat(copies.Select(n => n.Id)));
         CommitPageBatch(copies); NotifyPageTreeChanged();
     }
 
@@ -190,7 +191,7 @@ public partial class MainViewModel
             else foreach (var card in cards) Notes.Add(card);
             if (!TrySaveNotes())
             {
-                RemoveManyFromObservableCollection(Notes,cards); _noteManualOrder.Set(oldOrder);
+                Notes.RemoveMany(cards); _noteManualOrder.Set(oldOrder);
                 throw new System.IO.IOException(LocalizationService.GetString("PageSaveFailed"));
             }
         }

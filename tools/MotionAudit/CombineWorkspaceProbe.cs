@@ -33,12 +33,12 @@ internal static partial class Program
             foreach (var flashcards in new[] { true, false })
             {
                 var model = PremiumLibraryFixture();
-                model.FlashcardSets[0].Document.Tags = ["Alpha"];
-                model.Quizzes[0].Document.Tags = ["Alpha"];
-                model.FlashcardSets[1].Document.Cards = [new FlashcardItem { Question = "Question 0", Answer = "Answer 0" }];
-                model.Quizzes[1].Document.Questions = [new QuizQuestion { Question = "Question 0" }];
-                model.FlashcardTagFilters.Add(new("Alpha", false, (_, _) => { }));
-                model.QuizTagFilters.Add(new("Alpha", false, (_, _) => { }));
+                model.FlashcardSets.Items[0].Document.Tags = ["Alpha"];
+                model.Quizzes.Items[0].Document.Tags = ["Alpha"];
+                model.FlashcardSets.Items[1].Document.Cards = [new FlashcardItem { Question = "Question 0", Answer = "Answer 0" }];
+                model.Quizzes.Items[1].Document.Questions = [new QuizQuestion { Question = "Question 0" }];
+                model.FlashcardSets.TagFilters.Add(new("Alpha", false, (_, _) => { }));
+                model.Quizzes.TagFilters.Add(new("Alpha", false, (_, _) => { }));
                 Window window = flashcards ? new FlashcardCombineWindow(model) : new QuizLibraryWindow(model);
                 using var fixture = new CompletionWindow(window);
                 var state = ((ICombineWorkspaceHost)window).Workspace;
@@ -62,13 +62,13 @@ internal static partial class Program
                 {
                     var result = (FlashcardSetDocument)typeof(FlashcardCombineWindow).GetMethod("BuildCombinedDocument", BindingFlags.Instance | BindingFlags.NonPublic)!
                         .Invoke(sets, [sets.SelectedSets.Select(item => item.Model).ToArray()])!;
-                    Require(result.Cards.Count == 1 && result.Title == state.Title && model.FlashcardSets[0].Document.Title != state.Title, "Combined set output or source isolation failed.");
+                    Require(result.Cards.Count == 1 && result.Title == state.Title && model.FlashcardSets.Items[0].Document.Title != state.Title, "Combined set output or source isolation failed.");
                 }
                 else if (window is QuizLibraryWindow quizzes)
                 {
                     var result = (QuizDocument)typeof(QuizLibraryWindow).GetMethod("BuildCombinedQuiz", BindingFlags.Static | BindingFlags.NonPublic)!
                         .Invoke(null, [quizzes.SelectedQuizzes.Select(item => item.Model).ToArray(), state.Title, false, true])!;
-                    Require(result.Questions.Count == 1 && result.Title == state.Title && model.Quizzes[0].Document.Title != state.Title, "Combined quiz output or source isolation failed.");
+                    Require(result.Questions.Count == 1 && result.Title == state.Title && model.Quizzes.Items[0].Document.Title != state.Title, "Combined quiz output or source isolation failed.");
                 }
                 state.SearchText = "Unmatched combine fixture phrase"; Pump(400);
                 Require(list.Items.Count == 0 && state.IsSourceListEmpty && state.HasSelection, "No-match filtering lost selection or empty feedback.");
@@ -136,7 +136,7 @@ internal static partial class Program
                 Require(state.IsSourceListEmpty && !state.HasSelection, "Clearing Selected view did not show its empty state.");
                 report.Add(label + ": one virtualized source list; retained cross-filter selection; native checkbox removal; duplicate counts/output; responsive configuration and empty states passed.");
             }
-            var empty = PremiumLibraryFixture(); empty.FlashcardSets.Clear(); empty.Quizzes.Clear();
+            var empty = PremiumLibraryFixture(); empty.FlashcardSets.Items.Clear(); empty.Quizzes.Items.Clear();
             foreach (var flashcards in new[] { true, false })
             {
                 Window window = flashcards ? new FlashcardCombineWindow(empty) : new QuizLibraryWindow(empty);

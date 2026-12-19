@@ -6,6 +6,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
+using Scriblucent.Library;
+using Scriblucent.Services;
 using Scriblucent.Models;
 using Scriblucent.ViewModels;
 
@@ -66,7 +68,7 @@ public sealed class PerformanceRegressionTests
             var entries = new TrashItemEntry[itemCount];
             var longTitle = string.Concat(Enumerable.Repeat("A long note title ", 30));
             for (var i = 0; i < entries.Length; i++)
-                entries[i] = new TrashItemEntry(TrashItemKind.Note, Guid.Empty,
+                entries[i] = new TrashItemEntry(EditorDocumentKind.Note, Guid.Empty,
                     i % 3 == 0 ? longTitle : "Row", DateTime.UtcNow, source);
             var items = new LazyTrashItemList(entries, 30);
 
@@ -137,7 +139,7 @@ public sealed class PerformanceRegressionTests
         {
             var entries = Enumerable.Range(0, 100_000)
                 .Select(i => new TrashItemEntry(
-                    i % 2 == 0 ? TrashItemKind.Note : TrashItemKind.Quiz,
+                    i % 2 == 0 ? EditorDocumentKind.Note : EditorDocumentKind.Quiz,
                     Guid.NewGuid(), $"Item {i}", DateTime.UtcNow, new object()))
                 .ToArray();
             var list = new LazyTrashItemList(entries, 30);
@@ -154,7 +156,7 @@ public sealed class PerformanceRegressionTests
             Assert.Equal(0, list.IndexOf(first));
             Assert.Equal(entries.Length - 1, list.IndexOf(last));
 
-            var filtered = list.Filter(TrashItemKind.Note, "Item 2");
+            var filtered = list.Filter(EditorDocumentKind.Note, "Item 2");
             Assert.True(filtered.Count > 0);
             Assert.Same(list[2], filtered[0]);
             Assert.Equal(0, filtered.IndexOf(list[2]));
@@ -228,7 +230,7 @@ public sealed class PerformanceRegressionTests
             active.CollectionChanged += (_, e) => activeChanges.Add(e.Action);
             trash.CollectionChanged += (_, e) => trashChanges.Add(e.Action);
 
-            MainViewModel.RemoveManyFromObservableCollection(active, selected);
+            active.RemoveMany(selected);
             trash.AddRange(selected);
 
             Assert.Equal(cards.Skip(800), active);
@@ -241,7 +243,7 @@ public sealed class PerformanceRegressionTests
                 card.Document.IsDeleted = true;
                 card.Document.DeletedAt = DateTime.UtcNow;
             }
-            MainViewModel.RemoveManyFromObservableCollection(trash, selected);
+            trash.RemoveMany(selected);
             MainViewModel.AddRestoredNotes(active, selected);
 
             Assert.Empty(trash);
@@ -254,7 +256,7 @@ public sealed class PerformanceRegressionTests
             Assert.Equal(2, activeChanges.Count);
             Assert.Equal(2, trashChanges.Count);
 
-            MainViewModel.RemoveManyFromObservableCollection(active, active.ToArray());
+            active.RemoveMany(active.ToArray());
             Assert.Empty(active);
             Assert.Equal(3, activeChanges.Count);
             Assert.All(activeChanges, action => Assert.Equal(NotifyCollectionChangedAction.Reset, action));

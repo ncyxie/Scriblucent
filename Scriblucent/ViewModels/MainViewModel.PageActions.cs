@@ -1,8 +1,10 @@
 using System.IO;
 using System.Windows;
+using Scriblucent.Library;
 using Scriblucent.Localization;
 using Scriblucent.Models;
 using Scriblucent.Services;
+using static Scriblucent.Library.SortKeys;
 
 namespace Scriblucent.ViewModels;
 
@@ -22,51 +24,11 @@ public sealed class PageTreeChangedEventArgs(long version, IReadOnlyCollection<G
 /// </summary>
 public partial class MainViewModel
 {
-    private sealed record PageStep(Func<bool> Undo, Func<bool> Redo);
-    private const int PageStepLimit = 50;
-    private readonly List<PageStep> _pageUndo = [], _pageRedo = [];
-    private bool _replayingPageStep;
+    internal UndoHistory PageHistory { get; } = new();
 
-    internal bool CanUndoPageStep => _pageUndo.Count > 0;
-    internal bool CanRedoPageStep => _pageRedo.Count > 0;
-
-    /// <summary>Inside a step being taken as one (<see cref="TakePageStep"/>): what it does is that
-    /// step's, recorded with it, not steps of its own.</summary>
-    private int _pageStepDepth;
-
+    /// <summary>A step that tells whether it was made; one that was not (its pages are gone) is dropped.</summary>
     private void RecordPageStep(Func<bool> undo, Func<bool> redo)
-    {
-        if (_replayingPageStep || _pageStepDepth > 0) return;
-        _pageStepAwaited = null;
-        _pageUndo.Add(new PageStep(undo, redo));
-        if (_pageUndo.Count > PageStepLimit) _pageUndo.RemoveAt(0);
-        _pageRedo.Clear();
-    }
-
-    /// <summary>When a page change was asked for that the dashboard makes only once its cards have
-    /// moved out of the way. Until it is made, undo waits: it would take back the one before.</summary>
-    private long? _pageStepAwaited;
-    private void AwaitPageStep(DashboardMotionScope scope)
-    { if (scope == DashboardMotionScope.Notes) _pageStepAwaited = Environment.TickCount64; else History(KindOf(scope)).Awaited = Environment.TickCount64; }
-
-    /// <summary>Takes back the last change to pages. False when there is none, or when it can no
-    /// longer be taken back (its pages are gone): then it is dropped.</summary>
-    internal bool UndoPageStep() => Replay(_pageUndo, _pageRedo, step => step.Undo());
-    internal bool RedoPageStep() => Replay(_pageRedo, _pageUndo, step => step.Redo());
-
-    private bool Replay(List<PageStep> from, List<PageStep> to, Func<PageStep, bool> run)
-    {
-        if (from.Count == 0 || _pageStepAwaited is long since && Environment.TickCount64 - since < 3000) return false;
-        var step = from[^1]; from.RemoveAt(from.Count - 1);
-        bool done;
-        _replayingPageStep = true;
-        try { done = run(step); }
-        // Not saved (the library left as it was): the step stays, to be tried again.
-        catch { from.Add(step); throw; }
-        finally { _replayingPageStep = false; }
-        if (done) to.Add(step);
-        return done;
-    }
+        => PageHistory.Record(() => undo() ? UndoOutcome.Done : UndoOutcome.Gone, () => redo() ? UndoOutcome.Done : UndoOutcome.Gone);
 
     // ---- Moving -------------------------------------------------------------------------------
 
@@ -86,7 +48,7 @@ public partial class MainViewModel
         foreach (var page in branch) page.GroupId = group;
         // A group is of two or more, wherever the move was made.
         NormalizeGroups();
-        if (anchor is Guid target) { EnsureManualOrder(DashboardMotionScope.Notes); _noteManualOrder.Move(roots, target, after); _selectedSortOptionKey = SortManual; }
+        if (anchor is Guid target) { EnsureManualOrder(); _noteManualOrder.Move(roots, target, after); _selectedSortOptionKey = SortManual; }
         var change = Difference(before, CapturePages());
         if (!TrySaveNotes())
         {
@@ -133,12 +95,10 @@ public partial class MainViewModel
     /// <summary>A change to pages, as one step that can be undone.</summary>
     private void TakePageStep(Action change)
     {
-        if (_replayingPageStep || _pageStepDepth > 0) { change(); return; }
+        if (PageHistory.Within) { change(); return; }
         var before = CapturePages();
-        _pageStepDepth++;
-        try { change(); }
-        finally { _pageStepDepth--; }
-        _pageStepAwaited = null;
+        PageHistory.AsOne(() => { change(); return true; });
+        PageHistory.Settle();
         RecordPageChange(Difference(before, CapturePages()));
     }
 
@@ -182,7 +142,7 @@ public partial class MainViewModel
     {
         var affected = pages.ToHashSet();
         foreach (var card in Notes.Where(n => affected.Contains(n.Document.Id))) card.NotifyGroupChanged();
-        _manualOrderRevision++; RefreshManualOrder(DashboardMotionScope.Notes); SaveAppSettings(); NotifyPageTreeChanged();
+        _manualOrderRevision++; RefreshManualOrder(); SaveAppSettings(); NotifyPageTreeChanged();
     }
 
     // ---- Trash --------------------------------------------------------------------------------
@@ -331,9 +291,9 @@ public partial class MainViewModel
             throw new IOException(LocalizationService.GetString("PageSaveFailed"));
         }
         foreach (var change in changes) cards[change.Id].NotifyTitleChanged();
-        if (Application.Current?.MainWindow is MainWindow host) host.EditorWorkspace.ApplyRenamedTitles(EditorDocumentKind.Note, changes);
+        ((ILibraryHost)this).TitlesChanged(EditorDocumentKind.Note, changes);
         // In order of title, a card goes to its new place.
-        if (_selectedSortOptionKey.StartsWith("title", StringComparison.Ordinal)) RefreshManualOrder(DashboardMotionScope.Notes);
+        if (_selectedSortOptionKey.StartsWith("title", StringComparison.Ordinal)) RefreshManualOrder();
         RefreshRecentNotes(); NotifyPageTreeChanged();
         RecordPageRename(changes);
         return true;
@@ -378,7 +338,7 @@ public partial class MainViewModel
         var created = new List<Guid>();
         for (var i = 0; i < copies.Count; i++)
             if (roots.Contains(branch[i].Id)) { copies[i].Title += LocalizationService.GetString("PageCopySuffix"); created.Add(copies[i].Id); }
-        RememberDashboardCopies(DashboardMotionScope.Notes, branch.Select(n => n.Id), copies.Select(n => n.Id));
+        _noteManualOrder.PlaceCopies(branch.Select(n => n.Id), copies.Select(n => n.Id));
         CommitPageBatch(copies); NotifyPageTreeChanged();
         RecordPagesAdded(copies.Select(n => n.Id));
         return created;

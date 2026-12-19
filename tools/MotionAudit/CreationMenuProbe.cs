@@ -151,7 +151,7 @@ internal static partial class Program
         for (var i = 0; i < 10; i++) { InvokeCreationButton(menu.LauncherButton); Pump(15); }
         menu.IsOpen = true; Pump(320);
         Require(menu.CreateButton.IsVisible && menu.CreateButton.Opacity == 1, "Interrupted creation animation did not settle.");
-        int Count() => vm.IsNotesView ? vm.Notes.Count : vm.IsFlashcardsView ? vm.FlashcardSets.Count : vm.IsMindMapsView ? vm.MindMaps.Count : vm.Quizzes.Count;
+        int Count() => vm.IsNotesView ? vm.Notes.Count : vm.IsFlashcardsView ? vm.FlashcardSets.Items.Count : vm.IsMindMapsView ? vm.MindMaps.Items.Count : vm.Quizzes.Items.Count;
         var before = Count();
         var windowsBefore = _app.Windows.Count;
         for (var i = 0; i < 16; i++) { InvokeCreationButton(menu.QuickAddButton); Pump(25); }

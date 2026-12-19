@@ -12,6 +12,7 @@ using Scriblucent;
 using Scriblucent.Models;
 using Scriblucent.Services;
 using Scriblucent.ViewModels;
+using static PageTreeHands;
 
 internal static partial class Program
 {
@@ -41,7 +42,7 @@ internal static partial class Program
                 var child = vm.CreateSubpage(root.Document.Id); child.Document.Title = title; vm.CreateSubpage(child.Document.Id);
             }
             var window = new EditorWorkspaceWindow { DataContext = vm, Width = 1080, Height = 740, Left = 50, Top = 20 };
-            T Field<T>(string name) => (T)typeof(EditorWorkspaceWindow).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
+            T Field<T>(string name) => window.Private<T>(name);
             var side = (Border)window.FindName("PagesSide");
             var host = (FrameworkElement)window.FindName("PagesHost");
             _app.MainWindow = window; window.Show(); window.OpenOrFocusNote(root, vm, false); Pump(2400);

@@ -74,7 +74,7 @@ public partial class FlashcardStudyHistoryWindow : Window, System.ComponentModel
         var generation = ++_refreshGeneration;
         var snapshots = _documentProvider is not null
             ? new[] { Snapshot(_documentProvider()) }
-            : _mainViewModel?.FlashcardSets
+            : _mainViewModel?.FlashcardSets.Items
                 .Where(set => set.Document.Cards is { Count: > 0 })
                 .Select(set => Snapshot(set.Document)).ToArray() ?? Array.Empty<SetSnapshot>();
         var isSingle = _documentProvider is not null;
@@ -216,13 +216,13 @@ public partial class FlashcardStudyHistoryWindow : Window, System.ComponentModel
         if (_mainViewModel is null)
             return;
 
-        foreach (var set in _mainViewModel.FlashcardSets)
+        foreach (var set in _mainViewModel.FlashcardSets.Items)
         {
             ClearDocumentProgress(set.Document);
             set.NotifyChanged();
         }
 
-        _mainViewModel.SaveFlashcardSets();
+        _mainViewModel.FlashcardSets.TrySave();
         RefreshList();
     }
 

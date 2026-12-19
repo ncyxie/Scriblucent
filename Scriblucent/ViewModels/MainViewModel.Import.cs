@@ -81,10 +81,6 @@ public partial class MainViewModel
         return updated;
     }
 
-    /// <summary>The notes an import added and that are still in the library.</summary>
-    internal int CountImportedNotes(Guid batchId)
-        => Notes.Count(note => note.Document.ImportOrigin?.BatchId == batchId);
-
     /// <summary>Moves the notes an import added to Trash, where they can still be restored. Notes
     /// it updated keep their previous version in their history. Returns how many moved.</summary>
     internal int TrashImportedNotes(Guid batchId)

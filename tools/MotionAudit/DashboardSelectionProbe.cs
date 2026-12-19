@@ -5,6 +5,7 @@ using System.Windows.Automation.Peers;
 using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Media;
+using Scriblucent.Library;
 using Scriblucent.Animations;
 using Scriblucent.Controls;
 using Scriblucent.Models;
@@ -36,18 +37,18 @@ internal static partial class Program
             {
                 Sets = Enumerable.Range(0, 48).Select(i => new FlashcardSetDocument
                 { Title = $"Practice {i:D2}", GroupId = i < 3 ? group : null, Cards = [new FlashcardItem { Question = "Question", Answer = "Answer" }] }).ToList(),
-                Groups = [new FlashcardSetGroupData { GroupId = group, Name = "Selection research" }]
+                Groups = [new LibraryGroupData { GroupId = group, Name = "Selection research" }]
             }));
             File.WriteAllText(Path.Combine(store, "mind-maps.json"), JsonSerializer.Serialize(new MindMapStoreData
             {
                 Maps = Enumerable.Range(0, 48).Select(i => { var map = Scriblucent.Services.NewDocumentDefaults.MindMap(); map.Title = $"Explore {i:D2}"; map.GroupId = i < 3 ? group : null; return map; }).ToList(),
-                Groups = [new MindMapGroupData { GroupId = group, Name = "Selection research" }]
+                Groups = [new LibraryGroupData { GroupId = group, Name = "Selection research" }]
             }));
             File.WriteAllText(Path.Combine(store, "quizzes.json"), JsonSerializer.Serialize(new QuizStoreData
             {
                 Quizzes = Enumerable.Range(0, 48).Select(i => new QuizDocument
                 { Title = $"Knowledge {i:D2}", GroupId = i < 3 ? group : null }).ToList(),
-                Groups = [new QuizGroupData { GroupId = group, Name = "Selection research" }]
+                Groups = [new LibraryGroupData { GroupId = group, Name = "Selection research" }]
             }));
             try
             {
@@ -139,9 +140,9 @@ internal static partial class Program
                     var ordered = kind switch
                     {
                         Scriblucent.Services.EditorDocumentKind.Note => vm.NoteGroups.SelectMany(g => g.Notes).Select(n => n.Document.Id).Concat(vm.NotesView.Cast<NoteCardViewModel>().Select(n => n.Document.Id)),
-                        Scriblucent.Services.EditorDocumentKind.Flashcards => vm.FlashcardSetGroups.SelectMany(g => g.Sets).Select(n => n.Document.Id).Concat(vm.FlashcardSetsView.Cast<FlashcardSetViewModel>().Select(n => n.Document.Id)),
-                        Scriblucent.Services.EditorDocumentKind.MindMap => vm.MindMapGroups.SelectMany(g => g.MindMaps).Select(n => n.Document.Id).Concat(vm.MindMapsView.Cast<MindMapViewModel>().Select(n => n.Document.Id)),
-                        _ => vm.QuizGroups.SelectMany(g => g.Quizzes).Select(n => n.Document.Id).Concat(vm.QuizzesView.Cast<QuizViewModel>().Select(n => n.Document.Id))
+                        Scriblucent.Services.EditorDocumentKind.Flashcards => vm.FlashcardSets.Groups.SelectMany(g => g.Items).Select(n => n.Document.Id).Concat(vm.FlashcardSets.View.Cast<FlashcardSetViewModel>().Select(n => n.Document.Id)),
+                        Scriblucent.Services.EditorDocumentKind.MindMap => vm.MindMaps.Groups.SelectMany(g => g.Items).Select(n => n.Document.Id).Concat(vm.MindMaps.View.Cast<MindMapViewModel>().Select(n => n.Document.Id)),
+                        _ => vm.Quizzes.Groups.SelectMany(g => g.Items).Select(n => n.Document.Id).Concat(vm.Quizzes.View.Cast<QuizViewModel>().Select(n => n.Document.Id))
                     };
                     // Check logical range without depending on physical modifier-key state in CI.
                     bool groupsFirst = mode != MotionPreference.Reduced;
@@ -158,7 +159,7 @@ internal static partial class Program
                     Require(vm.DashboardSelection.Count == 0 && vm.DashboardSelection.TotalCount == 0, "Filtering kept hidden selections.");
                     vm.ActiveSearchQuery = "";
                     try { WaitLoading(() => vm.DashboardSelection.TotalCount == 49); }
-                    catch (Exception error) { throw new InvalidOperationException($"Restored {theme}/{mode}/{kind}: total={vm.DashboardSelection.TotalCount}, active={vm.DashboardSelection.IsActive}, query={vm.ActiveSearchQuery}, notes={vm.Notes.Count}/{vm.NoteGroups.Count}/{vm.NotesView.Cast<object>().Count()}, flashcards={vm.FlashcardSets.Count}/{vm.FlashcardSetGroups.Count}/{vm.FlashcardSetsView.Cast<object>().Count()}, quizzes={vm.Quizzes.Count}/{vm.QuizGroups.Count}/{vm.QuizzesView.Cast<object>().Count()}, maps={vm.MindMaps.Count}/{vm.MindMapGroups.Count}/{vm.MindMapsView.Cast<object>().Count()}", error); }
+                    catch (Exception error) { throw new InvalidOperationException($"Restored {theme}/{mode}/{kind}: total={vm.DashboardSelection.TotalCount}, active={vm.DashboardSelection.IsActive}, query={vm.ActiveSearchQuery}, notes={vm.Notes.Count}/{vm.NoteGroups.Count}/{vm.NotesView.Cast<object>().Count()}, flashcards={vm.FlashcardSets.Items.Count}/{vm.FlashcardSets.Groups.Count}/{vm.FlashcardSets.View.Cast<object>().Count()}, quizzes={vm.Quizzes.Items.Count}/{vm.Quizzes.Groups.Count}/{vm.Quizzes.View.Cast<object>().Count()}, maps={vm.MindMaps.Items.Count}/{vm.MindMaps.Groups.Count}/{vm.MindMaps.View.Cast<object>().Count()}", error); }
                     SelectionClick((Button)dock.FindName("DoneButton")); Pump(220);
                     WaitLoading(() => !dock.IsVisible);
                     Require(!vm.DashboardSelection.IsActive && !dock.IsVisible && ControlTree(page).OfType<CollectionSelectionFrame>().All(f => !f.IsItemSelected), "Exit retained selection decoration.");

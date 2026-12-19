@@ -1,109 +1,56 @@
 using System.Collections;
-using System.ComponentModel;
-using System.Windows.Data;
+using Scriblucent.Library;
 using Scriblucent.Services;
+using static Scriblucent.Library.SortKeys;
 
 namespace Scriblucent.ViewModels;
 
 public partial class MainViewModel
 {
-    internal const string SortManual = "manual";
-    private readonly ManualItemOrder _noteManualOrder = new(), _flashcardManualOrder = new(),
-        _mindMapManualOrder = new(), _quizManualOrder = new();
+    private readonly ManualItemOrder _noteManualOrder = new();
     private int _manualOrderRevision;
 
-    internal readonly record struct DashboardOrderItem(object Item, Guid Id, Guid? Group, bool Pinned, DashboardMotionScope Scope)
+    /// <summary>A card on a dashboard, a note's or a library's, by what dragging and choosing need.</summary>
+    internal readonly record struct DashboardOrderItem(EditorDocumentKind Kind, Guid Id, Guid? Group, bool Pinned)
     {
         public static DashboardOrderItem From(object item) => item switch
         {
-            NoteCardViewModel n => new(n, n.Document.Id, n.Document.GroupId, n.Document.IsPinned, DashboardMotionScope.Notes),
-            FlashcardSetViewModel n => new(n, n.Document.Id, n.Document.GroupId, n.Document.IsPinned, DashboardMotionScope.Flashcards),
-            MindMapViewModel n => new(n, n.Document.Id, n.Document.GroupId, n.Document.IsPinned, DashboardMotionScope.MindMaps),
-            QuizViewModel n => new(n, n.Document.Id, n.Document.GroupId, n.Document.IsPinned, DashboardMotionScope.Quizzes),
+            NoteCardViewModel { Document: var note } => new(EditorDocumentKind.Note, note.Id, note.GroupId, note.IsPinned),
+            ILibraryItem { Document: var document } card => new(card.Kind, document.Id, document.GroupId, document.IsPinned),
             _ => throw new ArgumentException("Not a dashboard item.", nameof(item))
         };
-        public void SetGroup(Guid? group)
-        {
-            switch (Item)
-            {
-                case NoteCardViewModel n: n.Document.GroupId = group; n.NotifyGroupChanged(); break;
-                case FlashcardSetViewModel n: n.Document.GroupId = group; n.NotifyChanged(); break;
-                case MindMapViewModel n: n.Document.GroupId = group; n.NotifyChanged(); break;
-                case QuizViewModel n: n.Document.GroupId = group; n.NotifyChanged(); break;
-            }
-        }
     }
 
-    private ManualItemOrder ManualOrder(DashboardMotionScope scope) => scope switch
+    private IEnumerable<Guid> LiveAndTrashedPages => Notes.Concat(TrashedNotes).Select(note => note.Document.Id);
+    private void ReconcileManualOrder()
     {
-        DashboardMotionScope.Flashcards => _flashcardManualOrder,
-        DashboardMotionScope.MindMaps => _mindMapManualOrder,
-        DashboardMotionScope.Quizzes => _quizManualOrder, _ => _noteManualOrder
-    };
-    internal string DashboardSortKey(DashboardMotionScope scope) => scope switch
-    {
-        DashboardMotionScope.Flashcards => _selectedFlashcardSortOptionKey,
-        DashboardMotionScope.MindMaps => _selectedMindMapSortOptionKey,
-        DashboardMotionScope.Quizzes => _selectedQuizSortOptionKey, _ => _selectedSortOptionKey
-    };
-    internal IEnumerable<object> DashboardOrderItems(DashboardMotionScope scope, bool trash = false) => scope switch
-    {
-        DashboardMotionScope.Flashcards => trash ? TrashedFlashcardSets : FlashcardSets,
-        DashboardMotionScope.MindMaps => trash ? TrashedMindMaps : MindMaps,
-        DashboardMotionScope.Quizzes => trash ? TrashedQuizzes : Quizzes,
-        _ => trash ? TrashedNotes : Notes
-    };
-    private IEnumerable<object> SortedDashboardOrderItems(DashboardMotionScope scope) => scope switch
-    {
-        DashboardMotionScope.Flashcards => SortFlashcardSets(FlashcardSets),
-        DashboardMotionScope.MindMaps => SortMindMaps(MindMaps),
-        DashboardMotionScope.Quizzes => SortQuizzes(Quizzes), _ => SortNotes(Notes)
-    };
-    private void ReconcileManualOrder(DashboardMotionScope scope)
-    {
-        var ids = DashboardOrderItems(scope).Concat(DashboardOrderItems(scope, true)).Select(item => DashboardOrderItem.From(item).Id);
-        if (!ManualOrder(scope).HasOrder && DashboardSortKey(scope) == SortManual) ManualOrder(scope).Set(ids);
-        else ManualOrder(scope).Reconcile(ids);
+        if (!_noteManualOrder.HasOrder && _selectedSortOptionKey == SortManual) _noteManualOrder.Set(LiveAndTrashedPages);
+        else _noteManualOrder.Reconcile(LiveAndTrashedPages);
     }
-    private void RememberDashboardCopies(DashboardMotionScope scope, IEnumerable<Guid> sources, IEnumerable<Guid> copies)
+    private void EnsureManualOrder()
     {
-        var order = ManualOrder(scope);
-        if (!order.HasOrder) return;
-        var pairs = sources.Zip(copies).ToDictionary(pair => pair.First, pair => pair.Second);
-        order.Set(order.Ids.SelectMany(id => pairs.TryGetValue(id, out var copy) ? new[] { id, copy } : new[] { id }));
+        if (_noteManualOrder.HasOrder) { ReconcileManualOrder(); return; }
+        _noteManualOrder.Set(SortNotes(Notes).Concat(TrashedNotes).Select(note => note.Document.Id));
+        SaveNotes();
     }
-    private void EnsureManualOrder(DashboardMotionScope scope)
-    {
-        if (!ManualOrder(scope).HasOrder)
-        {
-            ManualOrder(scope).Set(SortedDashboardOrderItems(scope).Concat(DashboardOrderItems(scope, true))
-                .Select(item => DashboardOrderItem.From(item).Id));
-            SaveManualOrder(scope);
-        }
-        else ReconcileManualOrder(scope);
-    }
-    private bool ApplyManualViewSort(ICollectionView view, DashboardMotionScope scope)
-    {
-        if (view is not ListCollectionView list) return false;
-        if (DashboardSortKey(scope) != SortManual) { list.CustomSort = null; return false; }
-        list.CustomSort = new ManualDashboardComparer(ManualOrder(scope));
-        return true;
-    }
-    private sealed class ManualDashboardComparer(ManualItemOrder order) : IComparer
+
+    private sealed class ManualNoteComparer(ManualItemOrder order) : IComparer
     {
         public int Compare(object? x, object? y)
         {
             if (ReferenceEquals(x, y)) return 0;
-            var left = DashboardOrderItem.From(x!); var right = DashboardOrderItem.From(y!);
-            var pinned = right.Pinned.CompareTo(left.Pinned);
+            var (left, right) = (((NoteCardViewModel)x!).Document, ((NoteCardViewModel)y!).Document);
+            var pinned = right.IsPinned.CompareTo(left.IsPinned);
             return pinned != 0 ? pinned : order.Position(left.Id).CompareTo(order.Position(right.Id));
         }
     }
+
     internal IReadOnlyList<object> DashboardDragItems(object source)
     {
         var item = DashboardOrderItem.From(source);
         if (!IsMassSelectMode || !DashboardSelection.Contains(item.Id)) return [source];
-        var selected = SortedDashboardOrderItems(item.Scope).Where(value => DashboardSelection.Contains(DashboardOrderItem.From(value).Id)).ToArray();
+        IEnumerable<object> all = LibraryOf(item.Kind) is { } library ? library.InOrder : SortNotes(Notes);
+        var selected = all.Where(value => DashboardSelection.Contains(DashboardOrderItem.From(value).Id)).ToArray();
         if (selected.All(value => DashboardOrderItem.From(value) is var other && other.Group == item.Group && other.Pinned == item.Pinned)) return selected;
         _dashboardSelectionScope?.ReportReorderStatus();
         return [];
@@ -112,69 +59,39 @@ public partial class MainViewModel
     {
         if (moving.Count == 0 || moving.Contains(target)) return false;
         var destination = DashboardOrderItem.From(target); var first = DashboardOrderItem.From(moving[0]);
-        return moving.All(value => DashboardOrderItem.From(value) is var item && item.Scope == destination.Scope
+        return moving.All(value => DashboardOrderItem.From(value) is var item && item.Kind == destination.Kind
             && item.Pinned == destination.Pinned && item.Group == first.Group);
     }
     internal bool TryReorderDashboard(IReadOnlyList<object> moving, object target, bool after)
     {
         if (!CanReorderDashboard(moving, target)) return false;
-        if (DashboardOrderItem.From(target).Scope is var scope && scope != DashboardMotionScope.Notes) return TakeLibraryStep(KindOf(scope), () => ReorderDashboard(moving, target, after));
+        if (target is ILibraryItem item) return LibraryOf(item.Kind)!.Reorder([.. moving.Cast<ILibraryItem>()], item, after);
         bool done = false;
-        TakePageStep(() => done = ReorderDashboard(moving, target, after));
+        TakePageStep(() => done = ReorderNotes([.. moving.Cast<NoteCardViewModel>()], (NoteCardViewModel)target, after));
         return done;
     }
-    private bool ReorderDashboard(IReadOnlyList<object> moving, object target, bool after)
+    private bool ReorderNotes(IReadOnlyList<NoteCardViewModel> moving, NoteCardViewModel target, bool after)
     {
-        var destination = DashboardOrderItem.From(target);
-        var entries = SortedDashboardOrderItems(destination.Scope).Select(DashboardOrderItem.From).ToArray();
-        var live = entries.Select(item => item.Item).ToHashSet();
-        if (!live.Contains(target) || moving.Any(item => !live.Contains(item))) return false;
-        var ids = moving.Select(item => DashboardOrderItem.From(item).Id).ToHashSet();
-        var sameGroup = moving.All(item => DashboardOrderItem.From(item).Group == destination.Group);
-        var context = entries.Where(item => item.Group == destination.Group && item.Pinned == destination.Pinned).Select(item => item.Id).ToList();
-        if (sameGroup && ItemOrdering.Move(context, ids, destination.Id, after).SequenceEqual(context)) return false;
-        var order = ManualOrder(destination.Scope);
-        // Capture the complete, unfiltered automatic arrangement only on a successful move.
-        if (DashboardSortKey(destination.Scope) != SortManual || !order.HasOrder)
-            order.Set(entries.Select(item => item.Id).Concat(DashboardOrderItems(destination.Scope, true).Select(item => DashboardOrderItem.From(item).Id)));
-        else ReconcileManualOrder(destination.Scope);
-        if (!order.Move(ids, destination.Id, after) && sameGroup) return false;
-        foreach (var item in moving.Select(DashboardOrderItem.From))
-            if (item.Group != destination.Group)
-            { if (item.Item is NoteCardViewModel note) AssignPageGroup(note.Document,destination.Group); else item.SetGroup(destination.Group); }
-        switch (destination.Scope)
-        {
-            case DashboardMotionScope.Flashcards: _selectedFlashcardSortOptionKey = SortManual; NormalizeFlashcardSetGroups(); break;
-            case DashboardMotionScope.MindMaps: _selectedMindMapSortOptionKey = SortManual; NormalizeMindMapGroups(); break;
-            case DashboardMotionScope.Quizzes: _selectedQuizSortOptionKey = SortManual; NormalizeQuizGroups(); break;
-            default: _selectedSortOptionKey = SortManual; NormalizeGroups(); break;
-        }
+        var shown = SortNotes(Notes);
+        var live = shown.ToHashSet();
+        if (!live.Contains(target) || moving.Any(note => !live.Contains(note))) return false;
+        if (!_noteManualOrder.Place([.. shown.Select(note => new OrderedItem(note.Document.Id, note.Document.GroupId, note.Document.IsPinned))], [.. LiveAndTrashedPages],
+            moving.Select(note => note.Document.Id).ToHashSet(), target.Document.Id, after, _selectedSortOptionKey == SortManual)) return false;
+        foreach (var note in moving)
+            if (note.Document.GroupId != target.Document.GroupId) AssignPageGroup(note.Document, target.Document.GroupId);
+        _selectedSortOptionKey = SortManual;
+        NormalizeGroups();
         _manualOrderRevision++;
-        RefreshManualOrder(destination.Scope);
-        SaveManualOrder(destination.Scope); SaveAppSettings();
+        RefreshManualOrder();
+        SaveNotes(); SaveAppSettings();
         return true;
     }
-    private void RefreshManualOrder(DashboardMotionScope scope)
+    private void RefreshManualOrder()
     {
-        switch (scope)
-        {
-            case DashboardMotionScope.Flashcards: ApplySortToFlashcardSetsView(); RebuildFlashcardSetGroups(); UpdateFlashcardSortOptionSelection(); break;
-            case DashboardMotionScope.MindMaps: ApplySortToMindMapsView(); RebuildMindMapGroups(); UpdateMindMapSortOptionSelection(); break;
-            case DashboardMotionScope.Quizzes: ApplySortToQuizzesView(); RebuildQuizGroups(); UpdateQuizSortOptionSelection(); break;
-            default: ApplySortToUngroupedView(); RebuildGroups(); UpdateSortOptionSelection(); OnPropertyChanged(nameof(SortButtonText)); break;
-        }
+        ApplySortToUngroupedView(); RebuildGroups(); UpdateSortOptionSelection();
+        OnPropertyChanged(nameof(SortButtonText));
         OnPropertyChanged(nameof(ActiveSortButtonText));
         _dashboardSelectionScope?.RefreshItems();
-    }
-    private void SaveManualOrder(DashboardMotionScope scope)
-    {
-        switch (scope)
-        {
-            case DashboardMotionScope.Flashcards: SaveFlashcardSets(); break;
-            case DashboardMotionScope.MindMaps: SaveMindMaps(); break;
-            case DashboardMotionScope.Quizzes: SaveQuizzes(); break;
-            default: SaveNotes(); break;
-        }
     }
 
     internal ItemReorderAdapter CreateDashboardReorderAdapter(bool groups) => groups
@@ -183,7 +100,7 @@ public partial class MainViewModel
             TryReorderDashboardGroups, () => IsActiveDashboardReady)
         : new(this, "dashboard-items", DashboardDragItems,
             (moving, target) => moving.Count > 0 && DashboardOrderItem.From(moving[0]) is var first
-                && DashboardOrderItem.From(target) is var destination && first.Scope == destination.Scope && first.Pinned == destination.Pinned,
+                && DashboardOrderItem.From(target) is var destination && first.Kind == destination.Kind && first.Pinned == destination.Pinned,
             TryReorderDashboard, () => IsActiveDashboardReady, CanNestPages, TryNestPages);
 
     /// <summary>Only a page takes others into it: one card, or the chosen ones, as in the tree.</summary>
@@ -203,29 +120,20 @@ public partial class MainViewModel
         return true;
     }
 
-    internal static bool IsDashboardGroup(object item) => item is NoteGroupViewModel or FlashcardSetGroupViewModel or MindMapGroupViewModel or QuizGroupViewModel;
+    internal static bool IsDashboardGroup(object item) => item is NoteGroupViewModel or LibraryGroupViewModel;
     internal bool TryReorderDashboardGroups(IReadOnlyList<object> moving, object target, bool after)
     {
-        if (moving.Count != 1 || moving[0].GetType() != target.GetType() || ReferenceEquals(moving[0], target)) return false;
-        bool Apply<T>(IList<T> groups, Func<T, Guid> key, IEnumerable<Guid> completeOrder, Action<Guid, int> setOrder, DashboardMotionScope scope) where T : class
-        {
-            if (!groups.Contains((T)moving[0]) || !groups.Contains((T)target)) return false;
-            var ids = completeOrder.ToList();
-            var result = ItemOrdering.Move(ids, new HashSet<Guid> { key((T)moving[0]) }, key((T)target), after);
-            if (result.SequenceEqual(ids)) return false;
-            for (int i = 0; i < result.Count; i++) setOrder(result[i], i);
-            var ranks = result.Select((id, rank) => (id, rank)).ToDictionary(pair => pair.id, pair => pair.rank);
-            _manualOrderRevision++;
-            SyncObservableCollectionOrder((System.Collections.ObjectModel.ObservableCollection<T>)groups, groups.OrderBy(item => ranks[key(item)]).ToList());
-            SaveManualOrder(scope); return true;
-        }
-        return target switch
-        {
-            NoteGroupViewModel => Apply(NoteGroups, item => item.GroupId, _groupMetadata.Values.OrderBy(item => item.SortOrder ?? int.MaxValue).Select(item => item.GroupId), (id, rank) => EnsureGroupMetadata(id).SortOrder = rank, DashboardMotionScope.Notes),
-            FlashcardSetGroupViewModel => Apply(FlashcardSetGroups, item => item.GroupId, _flashcardSetGroupMetadata.Values.OrderBy(item => item.SortOrder ?? int.MaxValue).Select(item => item.GroupId), (id, rank) => EnsureFlashcardSetGroupMetadata(id).SortOrder = rank, DashboardMotionScope.Flashcards),
-            MindMapGroupViewModel => Apply(MindMapGroups, item => item.GroupId, _mindMapGroupMetadata.Values.OrderBy(item => item.SortOrder ?? int.MaxValue).Select(item => item.GroupId), (id, rank) => _mindMapGroupMetadata[id].SortOrder = rank, DashboardMotionScope.MindMaps),
-            QuizGroupViewModel => Apply(QuizGroups, item => item.GroupId, _quizGroupMetadata.Values.OrderBy(item => item.SortOrder ?? int.MaxValue).Select(item => item.GroupId), (id, rank) => EnsureQuizGroupMetadata(id).SortOrder = rank, DashboardMotionScope.Quizzes),
-            _ => false
-        };
+        if (moving.Count != 1) return false;
+        if (moving[0] is LibraryGroupViewModel one && target is LibraryGroupViewModel other) return LibraryOf(one.Kind)!.ReorderGroups(one, other, after);
+        if (moving[0] is not NoteGroupViewModel group || target is not NoteGroupViewModel beside || ReferenceEquals(group, beside)
+            || !NoteGroups.Contains(group) || !NoteGroups.Contains(beside)) return false;
+        var ids = _groupMetadata.Values.OrderBy(item => item.SortOrder ?? int.MaxValue).Select(item => item.GroupId).ToList();
+        var result = ItemOrdering.Move(ids, new HashSet<Guid> { group.GroupId }, beside.GroupId, after);
+        if (result.SequenceEqual(ids)) return false;
+        for (int i = 0; i < result.Count; i++) EnsureGroupMetadata(result[i]).SortOrder = i;
+        _manualOrderRevision++;
+        NoteGroups.ArrangeAs([.. NoteGroups.OrderBy(item => _groupMetadata[item.GroupId].SortOrder)]);
+        SaveNotes();
+        return true;
     }
 }

@@ -174,7 +174,7 @@ internal static partial class Program
         var panel = new TrashPanel { Visibility = Visibility.Visible };
         var motion = (FrameworkElement)panel.FindName("PanelMotionHost"); motion.Opacity = 1; motion.RenderTransform = System.Windows.Media.Transform.Identity;
         var list = (ListBox)panel.FindName("TrashedItemsListBox");
-        var items = new LazyTrashItemList(Enumerable.Range(0, 12_000).Select(index => new TrashItemEntry(TrashItemKind.Note, Guid.NewGuid(), "Deleted " + index, DateTime.UtcNow, new object())).ToArray(), 30);
+        var items = new LazyTrashItemList(Enumerable.Range(0, 12_000).Select(index => new TrashItemEntry(EditorDocumentKind.Note, Guid.NewGuid(), "Deleted " + index, DateTime.UtcNow, new object())).ToArray(), 30);
         list.ItemsSource = items;
         using var fixture = new CompletionWindow(new Window { Content = panel, Width = 820, Height = 740 });
         var scope = CompletionField<ICollectionSelectionScope>(panel, "_trashSelection");
@@ -207,9 +207,9 @@ internal static partial class Program
         switch (key.Kind)
         {
             case EditorDocumentKind.Note: window.EditorWorkspace.OpenNote(vm.Notes.Single(item => item.Document.Id == key.Id)); break;
-            case EditorDocumentKind.Flashcards: window.EditorWorkspace.OpenFlashcards(vm.FlashcardSets.Single(item => item.Document.Id == key.Id).Document); break;
-            case EditorDocumentKind.Quiz: window.EditorWorkspace.OpenQuiz(vm.Quizzes.Single(item => item.Document.Id == key.Id).Document); break;
-            default: window.EditorWorkspace.OpenMindMap(vm.MindMaps.Single(item => item.Document.Id == key.Id).Document); break;
+            case EditorDocumentKind.Flashcards: window.EditorWorkspace.OpenFlashcards(vm.FlashcardSets.Items.Single(item => item.Document.Id == key.Id).Document); break;
+            case EditorDocumentKind.Quiz: window.EditorWorkspace.OpenQuiz(vm.Quizzes.Items.Single(item => item.Document.Id == key.Id).Document); break;
+            default: window.EditorWorkspace.OpenMindMap(vm.MindMaps.Items.Single(item => item.Document.Id == key.Id).Document); break;
         }
     }
     private static void ConsistencyDashboardRename(string theme, MotionPreference mode, List<string> checks)

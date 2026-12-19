@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Xml.Linq;
+using Scriblucent.Library;
 using Scriblucent;
 using Scriblucent.Animations;
 using Scriblucent.Behaviors;
@@ -142,17 +143,17 @@ internal static partial class Program
                     Enumerable.Range(1, 2).Select(i => new NoteCardViewModel(new NoteDocument { Title = $"Project note {i}" }, _ => { })));
                 return (notes, notes.Notes);
             case "Flashcards":
-                var sets = new FlashcardSetGroupViewModel(Guid.NewGuid(), title, colour,
+                var sets = new LibraryGroupViewModel(EditorDocumentKind.Flashcards, Guid.NewGuid(), title, colour,
                     Enumerable.Range(1, 2).Select(i => new FlashcardSetViewModel(new FlashcardSetDocument { Title = $"Vocabulary {i}" })));
-                return (sets, sets.Sets);
+                return (sets, sets.Items);
             case "MindMaps":
-                var maps = new MindMapGroupViewModel(Guid.NewGuid(), title, colour,
+                var maps = new LibraryGroupViewModel(EditorDocumentKind.MindMap, Guid.NewGuid(), title, colour,
                     Enumerable.Range(1, 2).Select(i => new MindMapViewModel(new MindMapDocument { Title = $"Connections {i}" })));
-                return (maps, maps.MindMaps);
+                return (maps, maps.Items);
             default:
-                var quizzes = new QuizGroupViewModel(Guid.NewGuid(), title, colour,
+                var quizzes = new LibraryGroupViewModel(EditorDocumentKind.Quiz, Guid.NewGuid(), title, colour,
                     Enumerable.Range(1, 2).Select(i => new QuizViewModel(new QuizDocument { Title = $"Practice {i}" })));
-                return (quizzes, quizzes.Quizzes);
+                return (quizzes, quizzes.Items);
         }
     }
 }

@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Reflection;
 using System.Text.Json;
 using System.Windows.Threading;
+using Scriblucent.Library;
 using Scriblucent.Models;
 using Scriblucent.Services;
 using Scriblucent.ViewModels;
@@ -13,8 +14,6 @@ namespace Scriblucent.Tests;
 [Collection("Layout reveal")]
 public class DashboardPreparationTests
 {
-    private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
-
     [Theory]
     [InlineData("Flashcards")] [InlineData("MindMaps")] [InlineData("Quizzes")]
     public void Loading_publishes_one_reset_then_finalizes_before_readiness(string dashboard) => Sta(() =>
@@ -43,8 +42,7 @@ public class DashboardPreparationTests
             var title = (string)item.GetType().GetProperty("Title")!.GetValue(item)!;
             Assert.Equal(title.Trim(), title);
         });
-        var groups = (IList)typeof(MainViewModel).GetProperty(dashboard switch
-        { "Flashcards" => "FlashcardSetGroups", "MindMaps" => "MindMapGroups", _ => "QuizGroups" })!.GetValue(library.Vm)!;
+        var groups = library.Documents.Groups;
         Assert.Single(groups.Cast<object>());
         Assert.Equal(json, File.ReadAllText(library.Path));
         Assert.True(library.Save());
@@ -84,7 +82,7 @@ public class DashboardPreparationTests
         Assert.Contains("\"History\":null", invalid);
         File.WriteAllText(library.Path, invalid); library.Load();
         Until(() => library.Vm.IsActiveDashboardLoadFailed);
-        Assert.False(library.Ready); Assert.Empty(library.Vm.FlashcardSets);
+        Assert.False(library.Ready); Assert.Empty(library.Vm.FlashcardSets.Items);
         Assert.False(library.Save()); Assert.Equal(invalid, File.ReadAllText(library.Path));
     });
 
@@ -108,7 +106,7 @@ public class DashboardPreparationTests
         File.WriteAllText(System.IO.Path.Combine(library.Directory, "flashcards.json"),
             JsonSerializer.Serialize(new[] { new FlashcardItem { Question = " question ", Answer = " answer " } }));
         library.Load(); Until(() => library.Ready);
-        Assert.Single(library.Vm.Flashcards); Assert.Single(library.Vm.FlashcardSets);
+        Assert.Single(library.Vm.FlashcardSets.Items);
         var saved = JsonSerializer.Deserialize<FlashcardSetStoreData>(File.ReadAllText(library.Path))!;
         Assert.Single(saved.Sets); Assert.Single(saved.Sets[0].Cards);
         Assert.Equal("question", saved.Sets[0].Cards[0].Question);
@@ -126,12 +124,7 @@ public class DashboardPreparationTests
             return (Guid)document.GetType().GetProperty("Id")!.GetValue(document)!;
         }
         var originals = library.Collection().Cast<object>().Select(Id).ToHashSet();
-        switch (library.Collection()[0])
-        {
-            case FlashcardSetViewModel set: library.Vm.EnterMassSelect(set); break;
-            case MindMapViewModel map: library.Vm.EnterMassSelect(map); break;
-            case QuizViewModel quiz: library.Vm.EnterMassSelect(quiz); break;
-        }
+        library.Vm.EnterMassSelect((ILibraryItem)library.Collection()[0]!);
         library.Vm.SelectAllVisibleNotesCommand.Execute(null);
         library.Vm.DeleteSelectedNotesCommand.Execute(null);
         var removed = library.Vm.TrashedItems.Where(item => originals.Contains(item.Id)).ToArray();
@@ -177,14 +170,13 @@ public class DashboardPreparationTests
             var settings = new AppSettings { LastView = "Notes", EnableAutoSave = false, EnableAiFeatures = false };
             Cached.SetValue(null, settings);
             Vm = new MainViewModel(settings, false, false) { PersistenceDirectoryOverride = Directory };
-            typeof(MainViewModel).GetField("_activeDashboard", Hidden)!.SetValue(Vm, dashboard);
+            Vm.Front(DocumentKinds.OfDashboard(dashboard));
         }
         internal bool Ready => Vm.IsActiveDashboardReady;
-        internal IList Collection(bool trash = false) => (IList)typeof(MainViewModel).GetProperty(
-            (trash ? "Trashed" : "") + (Dashboard == "Flashcards" ? "FlashcardSets" : Dashboard))!.GetValue(Vm)!;
-        internal bool Save() => Dashboard switch
-        { "Flashcards" => Vm.TrySaveFlashcardSets(), "MindMaps" => Vm.TrySaveMindMaps(), _ => Vm.TrySaveQuizzes() };
-        internal void Load() => typeof(MainViewModel).GetMethod("Load" + Dashboard + "PersistedContent", Hidden)!.Invoke(Vm, null);
+        internal IDocumentLibrary Documents => Vm.LibraryOf(DocumentKinds.OfDashboard(Dashboard))!;
+        internal IList Collection(bool trash = false) => (IList)(trash ? Documents.Trash : Documents.Items);
+        internal bool Save() => Documents.TrySave();
+        internal void Load() => Documents.Load();
         internal string WriteStore(bool expired = false, int count = 24)
         {
             var group = Guid.NewGuid(); var deleted = DateTime.UtcNow.AddDays(expired ? -40 : -1);

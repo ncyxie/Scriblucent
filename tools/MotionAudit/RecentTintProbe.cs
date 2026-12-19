@@ -20,9 +20,9 @@ internal static partial class Program
     public sealed class RecentTintFixture : INotifyPropertyChanged
     {
         public ObservableCollection<NoteCardViewModel> RecentNotes { get; } = new();
-        public ObservableCollection<MindMapViewModel> RecentMindMaps { get; } = new();
-        public ObservableCollection<FlashcardSetViewModel> RecentFlashcardSets { get; } = new();
-        public ObservableCollection<QuizViewModel> RecentQuizzes { get; } = new();
+        public LibraryStandIn MindMaps { get; } = new();
+        public LibraryStandIn FlashcardSets { get; } = new();
+        public LibraryStandIn Quizzes { get; } = new();
         public bool IsMassSelectMode => false;
         private bool _isRecentSectionVisible = true;
         public bool IsRecentSectionVisible
@@ -33,7 +33,7 @@ internal static partial class Program
         public event PropertyChangedEventHandler? PropertyChanged;
         internal void Clear()
         {
-            RecentNotes.Clear(); RecentMindMaps.Clear(); RecentFlashcardSets.Clear(); RecentQuizzes.Clear();
+            RecentNotes.Clear(); MindMaps.Recent.Clear(); FlashcardSets.Recent.Clear(); Quizzes.Recent.Clear();
         }
         internal void Fill(bool firstWide)
         {
@@ -42,9 +42,9 @@ internal static partial class Program
             {
                 var title = i == 0 && firstWide ? "A first recent item with a considerably longer title" : i == 0 ? "Short" : $"Recent item {i + 1}";
                 RecentNotes.Add(new(new NoteDocument { Title = title, LastModified = DateTime.Now }, _ => { }));
-                RecentMindMaps.Add(new(new MindMapDocument { Title = title, LastModified = DateTime.Now }));
-                RecentFlashcardSets.Add(new(new FlashcardSetDocument { Title = title, LastModified = DateTime.Now }));
-                RecentQuizzes.Add(new(new QuizDocument { Title = title, LastModified = DateTime.Now }));
+                MindMaps.Recent.Add(new MindMapViewModel(new MindMapDocument { Title = title, LastModified = DateTime.Now }));
+                FlashcardSets.Recent.Add(new FlashcardSetViewModel(new FlashcardSetDocument { Title = title, LastModified = DateTime.Now }));
+                Quizzes.Recent.Add(new QuizViewModel(new QuizDocument { Title = title, LastModified = DateTime.Now }));
             }
         }
     }

@@ -5,6 +5,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using Scriblucent.Animations;
 using Scriblucent.Icons;
+using Scriblucent.Library;
 using Scriblucent.Localization;
 using Scriblucent.Services;
 using Scriblucent.ViewModels;
@@ -71,7 +72,7 @@ public partial class PageTreeView : IPageActionHost
     private void RunItem(PageAction action, PageRow row, EditorDocumentKind kind)
     {
         // The tab may have changed, or the document gone, while the menu was open.
-        if (_vm is not { } vm || _model is not { } model || Kind != kind || vm.LibraryItem(kind, row.Id) is not { } item) return;
+        if (_vm is not { } vm || _model is not { } model || Kind != kind || vm.LibraryOf(kind) is not { } library || library.Find(row.Id) is not { } item) return;
         var owner = Window.GetWindow(this);
         switch (action)
         {
@@ -80,14 +81,14 @@ public partial class PageTreeView : IPageActionHost
             case PageAction.Rename: BeginRename(row); return;
             case PageAction.Select: model.BeginSelecting(row.Id); return;
             case PageAction.Delete: Trash([row.Id]); return;
-            case PageAction.Favorite: vm.SetLibraryFavorite(kind, row.Id, model.Page(row.Id)?.IsPinned != true); break;
+            case PageAction.Favorite: library.SetFavorites([row.Id], model.Page(row.Id)?.IsPinned != true); break;
             case PageAction.MoveTo:
                 // A chosen one moves with the others chosen; any other, alone.
                 var chosen = model.IsSelecting && model.Selected.Contains(row.Id);
                 if (Views.PageMoveDialog.Show(vm, chosen ? model.Selected.ToList() : [row.Id], owner, kind) && chosen) EndChoosing();
                 break;
-            case PageAction.RemoveFromGroup: vm.MoveLibraryItems(kind, [row.Id], group: null); break;
-            case PageAction.Duplicate: vm.DuplicateLibraryItems(kind, [row.Id]); break;
+            case PageAction.RemoveFromGroup: library.MoveItems([row.Id], group: null); break;
+            case PageAction.Duplicate: library.DuplicateItems([row.Id]); break;
             case PageAction.Info: (Application.Current?.MainWindow as MainWindow)?.ShowItemInfo(item, owner); return;
             case PageAction.Schedule: (owner as EditorWorkspaceWindow)?.ShowSchedule(vm, item); return;
         }
@@ -96,12 +97,12 @@ public partial class PageTreeView : IPageActionHost
 
     private void RunItems(PageSelectionAction action, IReadOnlyList<Guid> chosen, EditorDocumentKind kind)
     {
-        if (_vm is not { } vm || Kind != kind) return;
+        if (_vm is not { } vm || Kind != kind || vm.LibraryOf(kind) is not { } library) return;
         switch (action)
         {
             case PageSelectionAction.MoveTo: if (Views.PageMoveDialog.Show(vm, chosen, Window.GetWindow(this), kind)) EndChoosing(); break;
-            case PageSelectionAction.AddToFavorites: vm.SetLibraryFavorites(kind, chosen, true); break;
-            case PageSelectionAction.RemoveFromFavorites: vm.SetLibraryFavorites(kind, chosen, false); break;
+            case PageSelectionAction.AddToFavorites: library.SetFavorites(chosen, true); break;
+            case PageSelectionAction.RemoveFromFavorites: library.SetFavorites(chosen, false); break;
         }
         Refresh();
     }
@@ -202,9 +203,9 @@ public partial class PageTreeView : IPageActionHost
     private bool Trash(IReadOnlyCollection<Guid> pages)
     {
         if (_vm is null || pages.Count == 0) return false;
-        if (Kind != EditorDocumentKind.Note)
+        if (_vm.LibraryOf(Kind) is { } library)
         {
-            try { if (!_vm.ConfirmLibraryTrash(Window.GetWindow(this), Kind, pages) || !_vm.TrashLibraryItems(Kind, pages)) return false; }
+            try { if (!MainViewModel.ConfirmTrash(Window.GetWindow(this), library, pages) || !library.TrashItems(pages)) return false; }
             catch (System.IO.IOException error) { ShowError(error); return false; }
             Refresh();
             return true;
@@ -228,7 +229,7 @@ public partial class PageTreeView : IPageActionHost
         try
         {
             var chosen = model.Selected.ToList();
-            if (Kind == EditorDocumentKind.Note) _vm.DuplicatePages(chosen); else _vm.DuplicateLibraryItems(Kind, chosen);
+            if (_vm.LibraryOf(Kind) is { } library) library.DuplicateItems(chosen); else _vm.DuplicatePages(chosen);
             model.EndSelecting(); Refresh();
         }
         catch (System.IO.IOException error) { ShowError(error); }
@@ -280,7 +281,7 @@ public partial class PageTreeView : IPageActionHost
         _renameField = null;
         if (commit && _vm is not null)
         {
-            try { if (Kind == EditorDocumentKind.Note) _vm.RenamePage(row.Id, box.Text); else _vm.RenameLibraryItem(Kind, row.Id, box.Text); }
+            try { if (_vm.LibraryOf(Kind) is { } library) library.RenameItem(row.Id, box.Text); else _vm.RenamePage(row.Id, box.Text); }
             catch (System.IO.IOException error) { ShowError(error); }
             Refresh();
         }

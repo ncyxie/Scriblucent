@@ -65,7 +65,7 @@ internal static partial class Program
                     SmoothScrollCompositor.End(viewer, 8, 0); Pump(40);
                     Require(Math.Abs(fade.LeftFadeWidth - 8) < .1, "Fade jumped when the glide finished.");
                     MotionPolicy.Configure(MotionPreference.Off, false);
-                    foreach (var collection in new IList[] { fixture.RecentNotes, fixture.RecentFlashcardSets, fixture.RecentMindMaps, fixture.RecentQuizzes })
+                    foreach (var collection in new IList[] { fixture.RecentNotes, fixture.FlashcardSets.Recent, fixture.MindMaps.Recent, fixture.Quizzes.Recent })
                         while (collection.Count > 1) collection.RemoveAt(collection.Count - 1);
                     Pump(100);
                     Require(viewer.ScrollableWidth == 0 && fade.LeftFadeWidth == 0 && fade.RightFadeWidth == 0, "Fades remained when all recent cards fit.");

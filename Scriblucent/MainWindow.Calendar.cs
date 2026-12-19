@@ -18,9 +18,7 @@ public partial class MainWindow
         if (e.Action == CalendarPlannerAction.Open && item is not null)
         {
             if (item.Note is not null) OpenNoteEditor(item.Note);
-            else if (item.FlashcardSet is not null) OpenFlashcardSetEditor(vm, item.FlashcardSet);
-            else if (item.MindMap is not null) OpenMindMapEditor(item.MindMap);
-            else if (item.Quiz is not null) OpenQuizEditor(vm, item.Quiz);
+            else EditorWorkspace.OpenItem(item.Item);
             return;
         }
         if (e.Action == CalendarPlannerAction.Remove && item is not null)
@@ -37,7 +35,7 @@ public partial class MainWindow
             (owner, entries, date) =>
             {
                 vm.SetCalendarOwnerSchedules(owner, entries);
-                if (vm.CalendarPlanner.FilterIndex != 0 && vm.CalendarPlanner.FilterIndex != (int)owner.ItemType + 1) vm.CalendarPlanner.FilterIndex = 0;
+                if (vm.CalendarPlanner.FilterKind is { } shown && shown != owner.ItemType) vm.CalendarPlanner.FilterIndex = 0;
                 vm.CalendarPlanner.Mode = CalendarPlannerMode.Day; vm.CalendarPlanner.SelectedDate = date; vm.CalendarPlanner.DisplayedDate = date;
             });
     }

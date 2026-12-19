@@ -1,3 +1,4 @@
+using Scriblucent.Services;
 using Scriblucent.Models;
 using Scriblucent.ViewModels;
 
@@ -14,15 +15,13 @@ public sealed class CalendarReminderActionsTests
         public int Writes { get; private set; }
         public Library() => Actions = new(Planner, (type,id)=>Owners.FirstOrDefault(owner=>owner.ItemType==type && owner.OwnerId==id),
             MainViewModel.GetCalendarOwnerSchedules, Write, Refresh);
-        public CalendarScheduledItemViewModel Add(ScheduledItemType type, params NoteScheduleEntry[] entries)
+        public CalendarScheduledItemViewModel Add(EditorDocumentKind type, params NoteScheduleEntry[] entries)
         {
             var owner = new CalendarScheduledItemViewModel
             {
                 ItemType=type, Title="Study", ScheduledAt=DateTime.MinValue,
-                Note=type==ScheduledItemType.Note ? new(new NoteDocument { Title="Study",Schedules=[..entries],Content="not a document" },_=>{}) : null,
-                FlashcardSet=type==ScheduledItemType.Flashcard ? new(new FlashcardSetDocument { Title="Study",Schedules=[..entries] }) : null,
-                MindMap=type==ScheduledItemType.MindMap ? new(new MindMapDocument { Title="Study",Schedules=[..entries] }) : null,
-                Quiz=type==ScheduledItemType.Quiz ? new(new QuizDocument { Title="Study",Schedules=[..entries] }) : null
+                Note=type==EditorDocumentKind.Note ? new(new NoteDocument { Title="Study",Schedules=[..entries],Content="not a document" },_=>{}) : null,
+                Item=type==EditorDocumentKind.Note ? null : LibraryKit.Item(type,"Study",schedules:[..entries])
             };
             Owners.Add(owner); Refresh(); return owner;
         }
@@ -30,7 +29,7 @@ public sealed class CalendarReminderActionsTests
         {
             var entry=MainViewModel.GetCalendarOwnerSchedules(owner)[index];
             return new() { ItemType=owner.ItemType,Title=owner.Title,ScheduledAt=entry.ScheduledAt,ScheduleNote=entry.Note,
-                SourceEntry=entry,Note=owner.Note,FlashcardSet=owner.FlashcardSet,MindMap=owner.MindMap,Quiz=owner.Quiz };
+                SourceEntry=entry,Note=owner.Note,Item=owner.Item };
         }
         public void Write(CalendarScheduledItemViewModel owner,IEnumerable<NoteScheduleEntry> entries)
         {
@@ -38,30 +37,28 @@ public sealed class CalendarReminderActionsTests
             var next=entries.Select(entry=>new NoteScheduleEntry { ScheduledAt=entry.ScheduledAt,Note=entry.Note.Trim() })
                 .OrderBy(entry=>entry.ScheduledAt).ThenBy(entry=>entry.Note,StringComparer.CurrentCultureIgnoreCase).ToList();
             if(owner.Note is { } note) { note.Document.Schedules=next; note.Document.ScheduledAt=next.FirstOrDefault()?.ScheduledAt; note.Document.ScheduleNote=next.FirstOrDefault()?.Note ?? ""; }
-            else if(owner.FlashcardSet is { } set) set.Document.Schedules=next;
-            else if(owner.MindMap is { } map) map.Document.Schedules=next;
-            else owner.Quiz!.Document.Schedules=next;
+            else owner.Item!.Document.Schedules=next;
             Writes++;
         }
         private void Refresh() => Planner.ReplaceIndex(Owners.Where(owner=>!owner.IsDeleted)
             .SelectMany(owner=>MainViewModel.GetCalendarOwnerSchedules(owner).Select((_,i)=>Occurrence(owner,i))).ToArray());
     }
     [Theory]
-    [InlineData(ScheduledItemType.Note)]
-    [InlineData(ScheduledItemType.Flashcard)]
-    [InlineData(ScheduledItemType.MindMap)]
-    [InlineData(ScheduledItemType.Quiz)]
-    public void Exact_duplicate_moves_preserve_time_description_and_view_and_undo_all_steps(ScheduledItemType type)
+    [InlineData(EditorDocumentKind.Note)]
+    [InlineData(EditorDocumentKind.Flashcards)]
+    [InlineData(EditorDocumentKind.MindMap)]
+    [InlineData(EditorDocumentKind.Quiz)]
+    public void Exact_duplicate_moves_preserve_time_description_and_view_and_undo_all_steps(EditorDocumentKind type)
     {
         var library=new Library(); var at=DateTime.Today.AddDays(3).AddHours(11).AddMinutes(23).AddSeconds(17);
         var owner=library.Add(type,new NoteScheduleEntry() { ScheduledAt=at,Note="same" },new NoteScheduleEntry() { ScheduledAt=at,Note="same" });
-        library.Planner.SelectedDate=at.Date; library.Planner.DisplayedDate=at.Date; library.Planner.FilterIndex=(int)type+1;
+        library.Planner.SelectedDate=at.Date; library.Planner.DisplayedDate=at.Date; library.Planner.FilterIndex=Array.IndexOf(Scriblucent.Library.DocumentKinds.All,type)+1;
         library.Planner.Mode=CalendarPlannerMode.Upcoming;
         Assert.True(library.Actions.Move(Library.Occurrence(owner,1),DateTime.Today.AddDays(5)));
         var entries=MainViewModel.GetCalendarOwnerSchedules(owner);
         Assert.Equal(at,entries[0].ScheduledAt); Assert.Equal(at.TimeOfDay,entries[1].ScheduledAt.TimeOfDay); Assert.Equal("same",entries[1].Note);
         Assert.Equal(CalendarPlannerMode.Upcoming,library.Planner.Mode); Assert.Equal(at.Date,library.Planner.SelectedDate);
-        Assert.Equal(at.Date,library.Planner.DisplayedDate); Assert.Equal((int)type+1,library.Planner.FilterIndex);
+        Assert.Equal(at.Date,library.Planner.DisplayedDate); Assert.Equal(type,library.Planner.FilterKind);
         Assert.True(library.Actions.Remove(Library.Occurrence(owner))); Assert.Single(MainViewModel.GetCalendarOwnerSchedules(owner));
         Assert.True(library.Actions.Undo()); Assert.True(library.Actions.Undo());
         Assert.Equal(2,MainViewModel.GetCalendarOwnerSchedules(owner).Count);
@@ -71,7 +68,7 @@ public sealed class CalendarReminderActionsTests
     [Fact]
     public void No_op_and_stale_occurrences_do_not_write_or_create_history()
     {
-        var library=new Library(); var owner=library.Add(ScheduledItemType.Note,new NoteScheduleEntry() { ScheduledAt=DateTime.Today.AddHours(9) });
+        var library=new Library(); var owner=library.Add(EditorDocumentKind.Note,new NoteScheduleEntry() { ScheduledAt=DateTime.Today.AddHours(9) });
         var item=Library.Occurrence(owner);
         Assert.False(library.Actions.Move(item,item.ScheduledAt.Date)); Assert.Equal(0,library.Writes);
         library.Write(owner,[new NoteScheduleEntry() { ScheduledAt=item.ScheduledAt,Note="Later edit" }]);
@@ -82,8 +79,8 @@ public sealed class CalendarReminderActionsTests
     public void Undo_conflict_preserves_later_edits_and_keeps_other_owners_recoverable()
     {
         var library=new Library(); var at=DateTime.Today.AddHours(9);
-        var a=library.Add(ScheduledItemType.Note,new NoteScheduleEntry() { ScheduledAt=at });
-        var b=library.Add(ScheduledItemType.Quiz,new NoteScheduleEntry() { ScheduledAt=at });
+        var a=library.Add(EditorDocumentKind.Note,new NoteScheduleEntry() { ScheduledAt=at });
+        var b=library.Add(EditorDocumentKind.Quiz,new NoteScheduleEntry() { ScheduledAt=at });
         library.Actions.Remove(Library.Occurrence(a)); library.Actions.Remove(Library.Occurrence(b));
         library.Write(b,[new NoteScheduleEntry() { ScheduledAt=at.AddDays(4),Note="Added elsewhere" }]);
         Assert.False(library.Actions.Undo()); Assert.Single(MainViewModel.GetCalendarOwnerSchedules(b));
@@ -93,7 +90,7 @@ public sealed class CalendarReminderActionsTests
     [Fact]
     public void Deleted_owner_is_not_restored_and_dismiss_clears_session_history()
     {
-        var library=new Library(); var owner=library.Add(ScheduledItemType.Note,new NoteScheduleEntry() { ScheduledAt=DateTime.Today });
+        var library=new Library(); var owner=library.Add(EditorDocumentKind.Note,new NoteScheduleEntry() { ScheduledAt=DateTime.Today });
         library.Actions.Remove(Library.Occurrence(owner)); owner.Note!.Document.IsDeleted=true;
         Assert.False(library.Actions.Undo()); Assert.Empty(owner.Note.Document.Schedules);
         library.Actions.Dismiss(); Assert.False(library.Planner.CanUndo); Assert.False(library.Planner.HasFeedback);
@@ -101,7 +98,7 @@ public sealed class CalendarReminderActionsTests
     [Fact]
     public void Rapid_moves_keep_twenty_inverse_steps_and_never_modify_document_content()
     {
-        var library=new Library(); var owner=library.Add(ScheduledItemType.Note,new NoteScheduleEntry() { ScheduledAt=DateTime.Today.AddHours(12) });
+        var library=new Library(); var owner=library.Add(EditorDocumentKind.Note,new NoteScheduleEntry() { ScheduledAt=DateTime.Today.AddHours(12) });
         for(var i=1;i<=25;i++) Assert.True(library.Actions.Move(Library.Occurrence(owner),DateTime.Today.AddDays(i)));
         Assert.Equal(20,library.Actions.UndoCount);
         for(var i=0;i<20;i++) Assert.True(library.Actions.Undo());
@@ -112,8 +109,8 @@ public sealed class CalendarReminderActionsTests
     public void Undo_ignores_display_order_but_preserves_duplicate_multiplicity()
     {
         var library=new Library(); var at=DateTime.Today.AddHours(9);
-        var owner=library.Add(ScheduledItemType.Quiz,new NoteScheduleEntry() { ScheduledAt=at,Note="a" },new NoteScheduleEntry() { ScheduledAt=at,Note="a" },new NoteScheduleEntry() { ScheduledAt=at,Note="b" });
-        library.Actions.Remove(Library.Occurrence(owner,1)); owner.Quiz!.Document.Schedules.Reverse();
-        Assert.True(library.Actions.Undo()); Assert.Equal(2,owner.Quiz.Document.Schedules.Count(entry=>entry.Note=="a"));
+        var owner=library.Add(EditorDocumentKind.Quiz,new NoteScheduleEntry() { ScheduledAt=at,Note="a" },new NoteScheduleEntry() { ScheduledAt=at,Note="a" },new NoteScheduleEntry() { ScheduledAt=at,Note="b" });
+        library.Actions.Remove(Library.Occurrence(owner,1)); owner.Item!.Document.Schedules.Reverse();
+        Assert.True(library.Actions.Undo()); Assert.Equal(2,owner.Item.Document.Schedules.Count(entry=>entry.Note=="a"));
     }
 }

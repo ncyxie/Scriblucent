@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Scriblucent.Controls;
+using Scriblucent.Library;
 using Scriblucent.Localization;
 using Scriblucent.Models;
 using Scriblucent.Services;
@@ -52,12 +53,10 @@ public partial class MainWindow
             case NoteCardViewModel note:
                 if (vm.PageHierarchy().Children(note.Document.Id).Count > 0 || MainViewModel.ConfirmPageTrash(this, 1)) note.DeleteCommand.Execute(null);
                 break;
-            case FlashcardSetViewModel set: if (Confirmed("DeleteFlashcardSet", set.Title)) vm.RequestDeleteFlashcardSet(set); break;
-            case QuizViewModel quiz: if (Confirmed("DeleteQuiz", quiz.Title)) vm.RequestDeleteQuiz(quiz); break;
-            case MindMapViewModel map: if (Confirmed("DeleteMindMap", map.Title)) vm.RequestDeleteMindMap(map); break;
+            case ILibraryItem document when vm.LibraryOf(document.Kind) is { } library:
+                if (MainViewModel.ConfirmTrash(this, library, [document.Document.Id])) library.RequestDelete(document);
+                break;
         }
-        bool Confirmed(string key, string title) => ModernDialog.ConfirmDanger(this, LocalizationService.GetString(key),
-            string.Format(LocalizationService.GetString(key + "ConfirmationFormat"), title), LocalizationService.GetString("Confirm"));
     }
 
     internal void OpenItemInNewTabMenuItem_Click(object sender, RoutedEventArgs e)

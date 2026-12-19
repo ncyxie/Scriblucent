@@ -56,9 +56,9 @@ public class GroupDisclosureTests
         object[] groups =
         [
             new NoteGroupViewModel(Guid.NewGuid(), "Notes", "#F8FAFF", []),
-            new FlashcardSetGroupViewModel(Guid.NewGuid(), "Cards", "#F8FAFF", []),
-            new MindMapGroupViewModel(Guid.NewGuid(), "Maps", "#F8FAFF", []),
-            new QuizGroupViewModel(Guid.NewGuid(), "Quizzes", "#F8FAFF", [])
+            new Scriblucent.Library.LibraryGroupViewModel(EditorDocumentKind.Flashcards, Guid.NewGuid(), "Cards", "#F8FAFF", []),
+            new Scriblucent.Library.LibraryGroupViewModel(EditorDocumentKind.MindMap, Guid.NewGuid(), "Maps", "#F8FAFF", []),
+            new Scriblucent.Library.LibraryGroupViewModel(EditorDocumentKind.Quiz, Guid.NewGuid(), "Quizzes", "#F8FAFF", [])
         ];
         foreach (var group in groups)
         {

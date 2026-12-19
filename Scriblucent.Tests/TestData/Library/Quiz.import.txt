@@ -1,0 +1,86 @@
+== opened
+   items: 
+   groups: 
+   ungrouped: 
+   recent: 
+   trash: 
+   trash panel: 
+   tags: 
+   sorts: 
+   chosen: 
+   calendar: 
+   has items: no
+   has groups: no
+   has ungrouped: no
+   has recent: no
+   count: 0
+   count text: 0 quizzes
+   empty screen: no
+   content: yes
+   loading: yes
+   has tags: no
+   filtered by tags: no
+   search: 
+   sort: last-modified-desc
+   setting section: yes
+   setting section open: yes
+   setting groups: yes
+   setting groups open: yes
+   setting ungrouped: yes
+   setting ungrouped open: yes
+   setting groups first: yes
+   ActiveSearchQuery: 
+   ActiveSortButtonText: Sort: Recently edited
+   ActiveTagFilterButtonText: Filter Tags
+   ActiveHasTagFilters: no
+   ActiveHasActiveTagFilters: no
+   ActiveMassSelectedCount: 0
+   MassSelectSelectionText: Selected: 0
+   TrashItemCount: 0
+   IsActiveDashboardReady: no
+   told the panel: no
+   panel: 
+   saved: no file
+   changed unheard: 
+
+== a pause
+   empty screen: yes
+   content: no
+   loading: no
+   IsActiveDashboardReady: yes
+   told the panel: yes
+
+== imported nothing
+
+== imported
+   items: Imported 3 | Imported 2 | Imported 1
+   groups: Group 1 #F8FAFF (Imported 2 | Imported 1)
+   ungrouped: Imported 3
+   recent: Imported 3 | Imported 2 | Imported 1
+   tags: Tags 1.5, Tags 1.6, Tags 2.5, Tags 2.6, Tags 3.5, Tags 3.6
+   has items: yes
+   has groups: yes
+   has ungrouped: yes
+   has recent: yes
+   count: 3
+   count text: 3 quizzes
+   empty screen: no
+   content: yes
+   has tags: yes
+   ActiveHasTagFilters: yes
+   told the panel: yes
+   panel: Group:Group 1 | Page:Imported 2 | Page:Imported 1 | Group:Ungrouped | Page:Imported 3
+   saved: C7D410F0
+   motion: reveal Quizzes
+
+== a pause
+   calendar: 2024-05-02 Imported 1:  Note 1.56  | 2024-05-02 Imported 2:  Note 2.56  | 2024-05-02 Imported 3:  Note 3.56  | 2024-05-05 Imported 1:  Note 1.59  | 2024-05-05 Imported 2:  Note 2.59  | 2024-05-05 Imported 3:  Note 3.59 
+
+== the file
+ManualOrder: 0
+Quizzes: 3
+  {"Id":"#1","Title":"Imported 3","Tags":["Tags 3.5","Tags 3.6"],"IsEditorTagsPanelOpen":true,"Questions":[{"Id":"#2","Type":3,"Question":"Question 3.12","Options":[{"Text":"Text 3.15","IsCorrect":true},{"Text":"Text 3.18","IsCorrect":true}],"Explanation":"Explanation 3.20","Hint":"Hint 3.21","SetIndex":3,"PlainTextAnswer":"PlainTextAnswer 3.23","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#3","Type":2,"Question":"Question 3.31","Options":[{"Text":"Text 3.34","IsCorrect":true},{"Text":"Text 3.37","IsCorrect":true}],"Explanation":"Explanation 3.39","Hint":"Hint 3.40","SetIndex":2,"PlainTextAnswer":"PlainTextAnswer 3.42","PlainTextCharLimit":4,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CreatedAt":"2024-01-04T08:00:00Z","LastModified":"2024-03-04T09:00:00","AiModelDisplayName":"AiModelDisplayName 3.49","AiReviewNoticeDismissed":true,"SourceNoteId":"#4","GroupId":null,"Schedules":[{"ScheduledAt":"2024-05-02T03:00:00","Note":" Note 3.56 "},{"ScheduledAt":"2024-05-05T03:00:00","Note":" Note 3.59 "}],"IsPinned":false,"IsDeleted":false,"DeletedAt":null,"TimeLimitSeconds":4,"PassingScorePercent":5,"ShuffleQuestions":true,"ShuffleOptions":true,"PartialCreditMultipleChoice":true,"ExamMode":true,"Attempts":[{"Date":"2024-05-18T03:00:00","CorrectCount":3,"TotalQuestions":4,"EarnedPoints":5,"Percentage":75,"TimeTaken":"00:01:15","QuizTitle":" QuizTitle 3.76 ","PassingScorePercent":3},{"Date":"2024-05-26T03:00:00","CorrectCount":1,"TotalQuestions":2,"EarnedPoints":3,"Percentage":50,"TimeTaken":"00:01:23","QuizTitle":" QuizTitle 3.84 ","PassingScorePercent":1}],"ProgressSession":{"Questions":[{"Id":"#5","Type":2,"Question":" Question 3.91 ","Options":[],"Explanation":" Explanation 3.93 ","Hint":" Hint 3.94 ","SetIndex":1,"PlainTextAnswer":" PlainTextAnswer 3.96 ","PlainTextCharLimit":3,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#6","Type":3,"Question":" Question 3.104 ","Options":[],"Explanation":" Explanation 3.106 ","Hint":" Hint 3.107 ","SetIndex":4,"PlainTextAnswer":" PlainTextAnswer 3.109 ","PlainTextCharLimit":1,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CurrentQuestionIndex":5,"SelectedOptionIndexesByQuestionId":{"#7":[4,5],"#8":[3,4]},"PlainTextAnswersByQuestionId":{"#9":" PlainTextAnswersByQuestionId 3.126 ","#10":" PlainTextAnswersByQuestionId 3.128 "},"FlaggedQuestionIds":["#11","#12"],"TimeLimitSeconds":3,"ElapsedSeconds":4}}
+  {"Id":"#13","Title":"Imported 2","Tags":["Tags 2.5","Tags 2.6"],"IsEditorTagsPanelOpen":true,"Questions":[{"Id":"#14","Type":3,"Question":"Question 2.12","Options":[{"Text":"Text 2.15","IsCorrect":true},{"Text":"Text 2.18","IsCorrect":true}],"Explanation":"Explanation 2.20","Hint":"Hint 2.21","SetIndex":3,"PlainTextAnswer":"PlainTextAnswer 2.23","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#15","Type":2,"Question":"Question 2.31","Options":[{"Text":"Text 2.34","IsCorrect":true},{"Text":"Text 2.37","IsCorrect":true}],"Explanation":"Explanation 2.39","Hint":"Hint 2.40","SetIndex":2,"PlainTextAnswer":"PlainTextAnswer 2.42","PlainTextCharLimit":4,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CreatedAt":"2024-01-03T08:00:00Z","LastModified":"2024-03-03T09:00:00","AiModelDisplayName":"AiModelDisplayName 2.49","AiReviewNoticeDismissed":true,"SourceNoteId":"#16","GroupId":"#17","Schedules":[{"ScheduledAt":"2024-05-02T02:00:00","Note":" Note 2.56 "},{"ScheduledAt":"2024-05-05T02:00:00","Note":" Note 2.59 "}],"IsPinned":false,"IsDeleted":false,"DeletedAt":null,"TimeLimitSeconds":4,"PassingScorePercent":5,"ShuffleQuestions":true,"ShuffleOptions":true,"PartialCreditMultipleChoice":true,"ExamMode":true,"Attempts":[{"Date":"2024-05-18T02:00:00","CorrectCount":3,"TotalQuestions":4,"EarnedPoints":5,"Percentage":75,"TimeTaken":"00:01:15","QuizTitle":" QuizTitle 2.76 ","PassingScorePercent":3},{"Date":"2024-05-26T02:00:00","CorrectCount":1,"TotalQuestions":2,"EarnedPoints":3,"Percentage":50,"TimeTaken":"00:01:23","QuizTitle":" QuizTitle 2.84 ","PassingScorePercent":1}],"ProgressSession":{"Questions":[{"Id":"#18","Type":2,"Question":" Question 2.91 ","Options":[],"Explanation":" Explanation 2.93 ","Hint":" Hint 2.94 ","SetIndex":1,"PlainTextAnswer":" PlainTextAnswer 2.96 ","PlainTextCharLimit":3,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#19","Type":3,"Question":" Question 2.104 ","Options":[],"Explanation":" Explanation 2.106 ","Hint":" Hint 2.107 ","SetIndex":4,"PlainTextAnswer":" PlainTextAnswer 2.109 ","PlainTextCharLimit":1,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CurrentQuestionIndex":5,"SelectedOptionIndexesByQuestionId":{"#20":[4,5],"#21":[3,4]},"PlainTextAnswersByQuestionId":{"#22":" PlainTextAnswersByQuestionId 2.126 ","#23":" PlainTextAnswersByQuestionId 2.128 "},"FlaggedQuestionIds":["#24","#25"],"TimeLimitSeconds":3,"ElapsedSeconds":4}}
+  {"Id":"#26","Title":"Imported 1","Tags":["Tags 1.5","Tags 1.6"],"IsEditorTagsPanelOpen":true,"Questions":[{"Id":"#27","Type":3,"Question":"Question 1.12","Options":[{"Text":"Text 1.15","IsCorrect":true},{"Text":"Text 1.18","IsCorrect":true}],"Explanation":"Explanation 1.20","Hint":"Hint 1.21","SetIndex":3,"PlainTextAnswer":"PlainTextAnswer 1.23","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#28","Type":2,"Question":"Question 1.31","Options":[{"Text":"Text 1.34","IsCorrect":true},{"Text":"Text 1.37","IsCorrect":true}],"Explanation":"Explanation 1.39","Hint":"Hint 1.40","SetIndex":2,"PlainTextAnswer":"PlainTextAnswer 1.42","PlainTextCharLimit":4,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CreatedAt":"2024-01-02T08:00:00Z","LastModified":"2024-03-02T09:00:00","AiModelDisplayName":"AiModelDisplayName 1.49","AiReviewNoticeDismissed":true,"SourceNoteId":"#29","GroupId":"#17","Schedules":[{"ScheduledAt":"2024-05-02T01:00:00","Note":" Note 1.56 "},{"ScheduledAt":"2024-05-05T01:00:00","Note":" Note 1.59 "}],"IsPinned":false,"IsDeleted":false,"DeletedAt":null,"TimeLimitSeconds":4,"PassingScorePercent":5,"ShuffleQuestions":true,"ShuffleOptions":true,"PartialCreditMultipleChoice":true,"ExamMode":true,"Attempts":[{"Date":"2024-05-18T01:00:00","CorrectCount":3,"TotalQuestions":4,"EarnedPoints":5,"Percentage":75,"TimeTaken":"00:01:15","QuizTitle":" QuizTitle 1.76 ","PassingScorePercent":3},{"Date":"2024-05-26T01:00:00","CorrectCount":1,"TotalQuestions":2,"EarnedPoints":3,"Percentage":50,"TimeTaken":"00:01:23","QuizTitle":" QuizTitle 1.84 ","PassingScorePercent":1}],"ProgressSession":{"Questions":[{"Id":"#30","Type":2,"Question":" Question 1.91 ","Options":[],"Explanation":" Explanation 1.93 ","Hint":" Hint 1.94 ","SetIndex":1,"PlainTextAnswer":" PlainTextAnswer 1.96 ","PlainTextCharLimit":3,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#31","Type":3,"Question":" Question 1.104 ","Options":[],"Explanation":" Explanation 1.106 ","Hint":" Hint 1.107 ","SetIndex":4,"PlainTextAnswer":" PlainTextAnswer 1.109 ","PlainTextCharLimit":1,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CurrentQuestionIndex":5,"SelectedOptionIndexesByQuestionId":{"#32":[4,5],"#33":[3,4]},"PlainTextAnswersByQuestionId":{"#34":" PlainTextAnswersByQuestionId 1.126 ","#35":" PlainTextAnswersByQuestionId 1.128 "},"FlaggedQuestionIds":["#36","#37"],"TimeLimitSeconds":3,"ElapsedSeconds":4}}
+TrashedQuizzes: 0
+Groups: 0

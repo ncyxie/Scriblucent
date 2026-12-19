@@ -1,3 +1,4 @@
+using Scriblucent.Library;
 using Scriblucent.Localization;
 using Scriblucent.Controls;
 using Scriblucent.Services;
@@ -87,7 +88,7 @@ public partial class FlashcardCombineWindow : Window, INotifyPropertyChanged, IC
         LoadCategories();
         UpdateFilteredVisibility();
         UpdateStatusText();
-        _mainViewModel.PropertyChanged += MainViewModel_PropertyChanged;
+        _mainViewModel.FlashcardSets.PropertyChanged += Library_PropertyChanged;
         WindowContentEnterHelper.AnimateOnLoaded(this);
         Closed += FlashcardCombineWindow_Closed;
     }
@@ -101,14 +102,14 @@ public partial class FlashcardCombineWindow : Window, INotifyPropertyChanged, IC
         _pickerSelection?.Dispose();
         _filterGeneration++;
         Closed -= FlashcardCombineWindow_Closed;
-        _mainViewModel.PropertyChanged -= MainViewModel_PropertyChanged;
+        _mainViewModel.FlashcardSets.PropertyChanged -= Library_PropertyChanged;
         foreach (var item in _sets)
             item.PropertyChanged -= Item_PropertyChanged;
     }
 
     private async void LoadSets()
     {
-        var source = _mainViewModel.FlashcardSets.ToArray();
+        var source = _mainViewModel.FlashcardSets.Items.ToArray();
         var items = new List<FlashcardCombineItem>(source.Length);
         if (source.Length >= 10_000)
         {
@@ -233,11 +234,9 @@ public partial class FlashcardCombineWindow : Window, INotifyPropertyChanged, IC
         if (e.PropertyName == nameof(FlashcardCombineItem.IsSelected) && sender is FlashcardCombineItem item) _pickerSelection?.Toggle(item);
     }
 
-    private void MainViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    private void Library_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(MainViewModel.FlashcardTagFilters)
-            || e.PropertyName == nameof(MainViewModel.ActiveTagFilters)
-            || e.PropertyName == nameof(MainViewModel.ActiveTagFilterButtonText))
+        if (e.PropertyName is nameof(IDocumentLibrary.HasTagFilters) or nameof(IDocumentLibrary.HasActiveTagFilters))
         {
             LoadCategories();
             UpdateFilteredVisibility();
@@ -248,7 +247,7 @@ public partial class FlashcardCombineWindow : Window, INotifyPropertyChanged, IC
     private void LoadCategories()
     {
         var filters = new List<TagFilterItemViewModel>();
-        foreach (var filter in _mainViewModel.FlashcardTagFilters)
+        foreach (var filter in _mainViewModel.FlashcardSets.TagFilters)
         {
             var existing = _selectedTags.Contains(filter.Tag);
             filters.Add(new TagFilterItemViewModel(filter.Tag, existing, SetTagSelected));

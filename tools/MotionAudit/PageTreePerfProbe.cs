@@ -13,6 +13,7 @@ using Scriblucent;
 using Scriblucent.Models;
 using Scriblucent.Services;
 using Scriblucent.ViewModels;
+using static PageTreeHands;
 
 internal static partial class Program
 {
@@ -161,7 +162,7 @@ internal static partial class Program
         var tabs = (TabControl)window.FindName("EditorTabs"); var toggle = (FrameworkElement)tabs.Template.FindName("PagesToggle", tabs);
         var host = (FrameworkElement)window.FindName("PagesHost");
         var search = (TextBox)window.FindName("PagesSearch");
-        bool Open() => (bool)typeof(EditorWorkspaceWindow).GetField("_pagesOpen", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)!.GetValue(window)!;
+        bool Open() => window.Private<bool>("_pagesOpen");
         ListBox List() => Scriblucent.Controls.CollectionSelectionFrame.Descendants(host).OfType<ListBox>().First();
         Guid? RowId(object? row)
         {
@@ -178,7 +179,6 @@ internal static partial class Program
             list.ScrollIntoView(item); SettleUi();
             return list.ItemContainerGenerator.ContainerFromItem(item) as ListBoxItem;
         }
-        Point Middle(FrameworkElement e) => new(e.ActualWidth / 2, e.ActualHeight / 2);
         Point TitleSpot(FrameworkElement e) => new(Math.Min(e.ActualWidth - 60, 90), e.ActualHeight / 2);
 
         try

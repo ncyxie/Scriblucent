@@ -40,10 +40,37 @@ internal sealed class ManualItemOrder
         missing.AddRange(_ids.Where(retained.Contains));
         Set(missing);
     }
+    /// <summary>A copy stands after its original.</summary>
+    public void PlaceCopies(IEnumerable<Guid> originals, IEnumerable<Guid> copies)
+    {
+        if (!HasOrder) return;
+        var pairs = originals.Zip(copies).ToDictionary(pair => pair.First, pair => pair.Second);
+        Set(_ids.SelectMany(id => pairs.TryGetValue(id, out var copy) ? new[] { id, copy } : [id]));
+    }
     public bool Move(IReadOnlySet<Guid> moving, Guid anchor, bool after)
     {
         var result = ItemOrdering.Move(_ids, moving, anchor, after);
         if (result.SequenceEqual(_ids)) return false;
         Set(result); return true;
     }
+
+    /// <summary>Puts items beside another where a person dropped them, in an order that is then
+    /// manual: until now it was whatever <paramref name="shown"/> is in, hidden items and all. False
+    /// when that changes nothing, and nothing was done.</summary>
+    public bool Place(IReadOnlyList<OrderedItem> shown, IReadOnlyList<Guid> liveAndTrashed, IReadOnlySet<Guid> moving, Guid anchor, bool after, bool manual)
+    {
+        var place = shown.First(item => item.Id == anchor);
+        var stays = shown.All(item => !moving.Contains(item.Id) || item.Group == place.Group);
+        var beside = shown.Where(item => item.Group == place.Group && item.Pinned == place.Pinned).Select(item => item.Id).ToList();
+        if (stays && ItemOrdering.Move(beside, moving, anchor, after).SequenceEqual(beside)) return false;
+        if (!manual || !HasOrder)
+        {
+            var live = shown.Select(item => item.Id).ToList();
+            Set(live.Concat(liveAndTrashed.Except(live)));
+        }
+        else Reconcile(liveAndTrashed);
+        return Move(moving, anchor, after) || !stays;
+    }
 }
+
+internal readonly record struct OrderedItem(Guid Id, Guid? Group, bool Pinned);

@@ -1,3 +1,6 @@
+using Scriblucent.Library;
+using Scriblucent.Services;
+
 namespace Scriblucent.ViewModels;
 public partial class MainViewModel
 {
@@ -19,34 +22,23 @@ public partial class MainViewModel
     private CalendarReminderActions? _calendarReminderActions;
     internal CalendarReminderActions CalendarReminderActions => _calendarReminderActions ??= new(
         CalendarPlanner, ResolveCalendarOwner, GetCalendarOwnerSchedules, SetCalendarOwnerSchedules, RefreshCalendarPlanner);
-    private CalendarScheduledItemViewModel? ResolveCalendarOwner(ScheduledItemType type, Guid id)
-    {
-        var note = type == ScheduledItemType.Note ? Notes.FirstOrDefault(owner => owner.Document.Id == id && !owner.Document.IsDeleted) : null;
-        var set = type == ScheduledItemType.Flashcard ? FlashcardSets.FirstOrDefault(owner => owner.Document.Id == id && !owner.Document.IsDeleted) : null;
-        var map = type == ScheduledItemType.MindMap ? MindMaps.FirstOrDefault(owner => owner.Document.Id == id && !owner.Document.IsDeleted) : null;
-        var quiz = type == ScheduledItemType.Quiz ? Quizzes.FirstOrDefault(owner => owner.Document.Id == id && !owner.Document.IsDeleted) : null;
-        if (note is null && set is null && map is null && quiz is null) return null;
-        return new() { ItemType = type, ScheduledAt = DateTime.MinValue, Title = note?.Title ?? set?.Title ?? map?.Title ?? quiz!.Title,
-            Note = note, FlashcardSet = set, MindMap = map, Quiz = quiz };
-    }
+    private CalendarScheduledItemViewModel? ResolveCalendarOwner(EditorDocumentKind type, Guid id)
+        => LibraryOf(type) is { } library ? library.Find(id) is { Document.IsDeleted: false } item ? CalendarOwner(item) : null
+            : FindNoteById(id) is { Document.IsDeleted: false } note ? CalendarOwner(note) : null;
+    private static CalendarScheduledItemViewModel CalendarOwner(NoteCardViewModel note)
+        => new() { ItemType = EditorDocumentKind.Note, Note = note, Title = note.Title, ScheduledAt = DateTime.MinValue };
+    private static CalendarScheduledItemViewModel CalendarOwner(ILibraryItem item)
+        => new() { ItemType = item.Kind, Item = item, Title = item.Title, ScheduledAt = DateTime.MinValue };
     internal void RefreshCalendarPlanner() => RefreshCalendarScheduledNotes();
     public IReadOnlyList<CalendarScheduledItemViewModel> GetCalendarOwners() =>
-        Notes.Where(owner => !owner.Document.IsDeleted).Select(owner => new CalendarScheduledItemViewModel { ItemType = ScheduledItemType.Note, Note = owner, Title = owner.Title, ScheduledAt = DateTime.MinValue })
-        .Concat(FlashcardSets.Where(owner => !owner.Document.IsDeleted).Select(owner => new CalendarScheduledItemViewModel { ItemType = ScheduledItemType.Flashcard, FlashcardSet = owner, Title = owner.Title, ScheduledAt = DateTime.MinValue }))
-        .Concat(MindMaps.Where(owner => !owner.Document.IsDeleted).Select(owner => new CalendarScheduledItemViewModel { ItemType = ScheduledItemType.MindMap, MindMap = owner, Title = owner.Title, ScheduledAt = DateTime.MinValue }))
-        .Concat(Quizzes.Where(owner => !owner.Document.IsDeleted).Select(owner => new CalendarScheduledItemViewModel { ItemType = ScheduledItemType.Quiz, Quiz = owner, Title = owner.Title, ScheduledAt = DateTime.MinValue }))
+        Notes.Where(owner => !owner.Document.IsDeleted).Select(CalendarOwner)
+        .Concat(Libraries.SelectMany(library => library.Items).Where(owner => !owner.Document.IsDeleted).Select(CalendarOwner))
         .OrderBy(owner => owner.Title, StringComparer.CurrentCultureIgnoreCase).ToArray();
     public static IReadOnlyList<Scriblucent.Models.NoteScheduleEntry> GetCalendarOwnerSchedules(CalendarScheduledItemViewModel owner)
-        => owner.Note is not null ? GetEffectiveSchedules(owner.Note.Document)
-            : owner.FlashcardSet is not null ? owner.FlashcardSet.Document.Schedules
-            : owner.MindMap is not null ? owner.MindMap.Document.Schedules
-            : owner.Quiz is not null ? owner.Quiz.Document.Schedules : [];
+        => owner.Note is not null ? GetEffectiveSchedules(owner.Note.Document) : owner.Item?.Document.Schedules ?? [];
     public void SetCalendarOwnerSchedules(CalendarScheduledItemViewModel owner, IEnumerable<Scriblucent.Models.NoteScheduleEntry> entries)
     {
         if (owner.Note is not null) SetNoteSchedules(owner.Note, entries);
-        else if (owner.FlashcardSet is not null) SetFlashcardSetSchedules(owner.FlashcardSet, entries);
-        else if (owner.MindMap is not null) SetMindMapSchedules(owner.MindMap, entries);
-        else if (owner.Quiz is not null) SetQuizSchedules(owner.Quiz, entries);
+        else if (owner.Item is { } item) LibraryOf(item.Kind)!.SetSchedules(item, entries);
     }
-
 }

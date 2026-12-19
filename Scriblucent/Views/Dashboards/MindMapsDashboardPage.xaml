@@ -4,6 +4,7 @@
              xmlns:controls="clr-namespace:Scriblucent.Controls"
              xmlns:dashboard="clr-namespace:Scriblucent.Controls.Dashboard"
              xmlns:vm="clr-namespace:Scriblucent.ViewModels"
+             xmlns:library="clr-namespace:Scriblucent.Library"
              xmlns:Views="clr-namespace:Scriblucent.Views"
              xmlns:converters="clr-namespace:Scriblucent.Converters"
              xmlns:behaviors="clr-namespace:Scriblucent.Behaviors"
@@ -25,7 +26,7 @@
                                 <Style TargetType="motion:LayoutRevealHost">
                                     <Setter Property="IsRevealed" Value="{Binding IsRecentSectionVisible}"/>
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding RecentMindMaps.Count}" Value="0">
+                                        <DataTrigger Binding="{Binding MindMaps.Recent.Count}" Value="0">
                                             <Setter Property="IsRevealed" Value="False"/>
                                         </DataTrigger>
                                     </Style.Triggers>
@@ -69,7 +70,7 @@
                                     </Border.RenderTransform>
                                     <ScrollViewer Style="{StaticResource RecentItemsStripScrollViewerStyle}">
                                         <ItemsControl Style="{StaticResource RecentStripItemsStyle}"
-                                                      ItemsSource="{Binding RecentMindMaps}" ItemsPanel="{StaticResource RecentItemsStripPanelTemplate}">
+                                                      ItemsSource="{Binding MindMaps.Recent}" ItemsPanel="{StaticResource RecentItemsStripPanelTemplate}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate DataType="{x:Type vm:MindMapViewModel}">
                                                     <controls:DashboardTileHost RendererKey="RecentMindMap">
@@ -202,8 +203,8 @@
                                             <Style.Triggers>
                                                 <MultiDataTrigger>
                                                     <MultiDataTrigger.Conditions>
-                                                        <Condition Binding="{Binding ShouldShowMindMapsDashboardContent}" Value="True"/>
-                                                        <Condition Binding="{Binding IsMindMapGroupsSectionVisible}" Value="True"/>
+                                                        <Condition Binding="{Binding MindMaps.ShowsContent}" Value="True"/>
+                                                        <Condition Binding="{Binding MindMaps.IsSectionVisible}" Value="True"/>
                                                     </MultiDataTrigger.Conditions>
                                                     <Setter Property="Visibility" Value="Visible"/>
                                                 </MultiDataTrigger>
@@ -251,7 +252,7 @@
                                                         ToolTip="{Binding [ToggleMindMapDashboardSection], Source={StaticResource Loc}}"
                                                         Click="ToggleMindMapGroupsSectionButton_Click"
                                                         Style="{StaticResource DashboardSectionToggleButtonStyle}"
-                                                        behaviors:SectionChevronMotionBehavior.IsExpanded="{Binding IsMindMapGroupsSectionExpanded}" />
+                                                        behaviors:SectionChevronMotionBehavior.IsExpanded="{Binding MindMaps.IsSectionExpanded}" />
                                                 </StackPanel>
                                             </Border>
                                             <TextBlock Grid.Column="3"
@@ -284,12 +285,12 @@
                                                             <Style.Triggers>
                                                                 <MultiDataTrigger>
                                                                     <MultiDataTrigger.Conditions>
-                                                                        <Condition Binding="{Binding HasMindMapGroups}" Value="True"/>
-                                                                        <Condition Binding="{Binding IsMindMapDashboardGroupsSectionVisible}" Value="True"/>
+                                                                        <Condition Binding="{Binding MindMaps.HasGroups}" Value="True"/>
+                                                                        <Condition Binding="{Binding MindMaps.IsGroupsVisible}" Value="True"/>
                                                                     </MultiDataTrigger.Conditions>
                                                                     <Setter Property="Visibility" Value="Visible"/>
                                                                 </MultiDataTrigger>
-                                                                <DataTrigger Binding="{Binding IsMindMapDashboardGroupsFirst}" Value="False">
+                                                                <DataTrigger Binding="{Binding MindMaps.GroupsFirst}" Value="False">
                                                                     <Setter Property="Grid.Row" Value="1"/>
                                                                 </DataTrigger>
                                                             </Style.Triggers>
@@ -330,7 +331,7 @@
                                                                     <Border Style="{StaticResource ActionStripDividerStyle}"/>
                                                                     <Button  ToolTip="{Binding [ToggleGroupsSection], Source={StaticResource Loc}}" Click="ToggleMindMapDashboardGroupsSectionButton_Click"
                                                                         Style="{StaticResource DashboardSectionToggleButtonStyle}"
-                                                                        behaviors:SectionChevronMotionBehavior.IsExpanded="{Binding IsMindMapDashboardGroupsSectionExpanded}" />
+                                                                        behaviors:SectionChevronMotionBehavior.IsExpanded="{Binding MindMaps.IsGroupsExpanded}" />
                                                                 </StackPanel>
                                                             </Border>
                                                             <TextBlock Grid.Column="3"
@@ -344,11 +345,11 @@
                                                         <motion:LayoutRevealHost>
                                                         <StackPanel x:Name="MindMapDashboardGroupsSectionBody">
                                         <ItemsControl x:Name="MindMapDashboardGroupsItemsControl" behaviors:ItemReorderBehavior.Kind="DashboardGroups"
-                                                      ItemsSource="{Binding MindMapGroups}"
-                                                      Visibility="{Binding HasMindMapGroups, Converter={StaticResource BoolToVis}}"
+                                                      ItemsSource="{Binding MindMaps.Groups}"
+                                                      Visibility="{Binding MindMaps.HasGroups, Converter={StaticResource BoolToVis}}"
                                                       Margin="0,0,0,10">
                                             <ItemsControl.ItemTemplate>
-                                                <DataTemplate DataType="{x:Type vm:MindMapGroupViewModel}">
+                                                <DataTemplate DataType="{x:Type library:LibraryGroupViewModel}">
                                                     <controls:DashboardGroupCard Style="{DynamicResource GroupCardStyle}"
                     BorderThickness="0"
                     Margin="0,0,0,14"
@@ -362,7 +363,7 @@
                                                         <controls:DashboardGroupLayoutPanel>
                                                             <!-- Group header with name and context menu -->
                                                             <controls:DashboardGroupHeader Style="{StaticResource DashboardGroupHeaderStyle}"
-                                                                Header="{Binding Name}" ItemCount="{Binding MindMaps.Count}"
+                                                                Header="{Binding Name}" ItemCount="{Binding Items.Count}"
                                                                 GroupBrush="{Binding BackgroundBrush}" IsExpanded="{Binding Disclosure.IsExpanded, Mode=TwoWay}">
                                                                 <StackPanel Orientation="Horizontal">
                                                                     <controls:ItemReorderControls Style="{StaticResource EmbeddedReorderControlTrayStyle}"/>
@@ -410,7 +411,7 @@
                                                             <controls:DashboardGroupRevealHost x:Name="GroupItemsReveal" IsRevealed="{Binding Disclosure.IsExpanded}">
                                                                     <controls:DashboardVirtualizationHost HostMode="Static" Margin="0,8,0,0"
                                                                                                   MotionScope="{x:Static services:DashboardMotionScope.MindMaps}">
-                                                            <controls:DashboardVirtualizedCardGrid behaviors:ItemReorderBehavior.Kind="DashboardItems" ItemsSource="{Binding MindMaps}"
+                                                            <controls:DashboardVirtualizedCardGrid behaviors:ItemReorderBehavior.Kind="DashboardItems" ItemsSource="{Binding Items}"
                                                                                                     ItemCellSize="240,152">
                                                             <controls:DashboardVirtualizedCardGrid.ItemTemplate>
                                                                     <DataTemplate DataType="{x:Type vm:MindMapViewModel}">
@@ -554,12 +555,12 @@
                                                     <Style.Triggers>
                                                         <MultiDataTrigger>
                                                             <MultiDataTrigger.Conditions>
-                                                                <Condition Binding="{Binding ShouldShowMindMapsDashboardContent}" Value="True"/>
-                                                                <Condition Binding="{Binding IsMindMapDashboardUngroupedSectionVisible}" Value="True"/>
+                                                                <Condition Binding="{Binding MindMaps.ShowsContent}" Value="True"/>
+                                                                <Condition Binding="{Binding MindMaps.IsUngroupedVisible}" Value="True"/>
                                                             </MultiDataTrigger.Conditions>
                                                             <Setter Property="Visibility" Value="Visible"/>
                                                         </MultiDataTrigger>
-                                                        <DataTrigger Binding="{Binding IsMindMapDashboardGroupsFirst}" Value="False">
+                                                        <DataTrigger Binding="{Binding MindMaps.GroupsFirst}" Value="False">
                                                             <Setter Property="Grid.Row" Value="0"/>
                                                         </DataTrigger>
                                                     </Style.Triggers>
@@ -602,7 +603,7 @@
                                                     <Border Style="{StaticResource ActionStripDividerStyle}"/>
                                                     <Button  ToolTip="{Binding [ToggleUngroupedSection], Source={StaticResource Loc}}" Click="ToggleMindMapDashboardUngroupedSectionButton_Click"
                                                         Style="{StaticResource DashboardSectionToggleButtonStyle}"
-                                                        behaviors:SectionChevronMotionBehavior.IsExpanded="{Binding IsMindMapDashboardUngroupedSectionExpanded}" />
+                                                        behaviors:SectionChevronMotionBehavior.IsExpanded="{Binding MindMaps.IsUngroupedExpanded}" />
                                                 </StackPanel>
                                             </Border>
                                             <TextBlock Grid.Column="3"
@@ -618,13 +619,13 @@
                                         <controls:DashboardVirtualizationHost ScrollViewerElement="{Binding ElementName=MindMapsScrollViewer}"
                                                                               MotionScope="{x:Static services:DashboardMotionScope.MindMaps}">
                                         <controls:DashboardVirtualizedCardGrid behaviors:ItemReorderBehavior.Kind="DashboardItems" x:Name="MindMapDashboardUngroupedItemsControl"
-                                                      ItemsSource="{Binding MindMapsView}"
+                                                      ItemsSource="{Binding MindMaps.View}"
                                                       ItemCellSize="360,224"
                                                       AllowDrop="True"
                                                       DragOver="DashboardUngroupedDropZone_DragOver"
                                                       DragLeave="DashboardUngroupedDropZone_DragLeave"
                                                       Drop="DashboardUngroupedDropZone_Drop"
-                                                      Visibility="{Binding HasUngroupedMindMaps, Converter={StaticResource BoolToVis}}">
+                                                      Visibility="{Binding MindMaps.HasUngrouped, Converter={StaticResource BoolToVis}}">
                                             <controls:DashboardVirtualizedCardGrid.ItemTemplate>
                                                 <DataTemplate DataType="{x:Type vm:MindMapViewModel}">
                                                     <controls:CollectionSelectionFrame ItemId="{Binding Document.Id}" SelectionLabel="{Binding Title}" FaceName="MindMapCardBorder">
@@ -886,9 +887,9 @@
                                 <dashboard:EmptyDashboardPanel x:Name="MindMapsEmptyDashboardPanel"
                                             Grid.Row="2"
                                             IconKind="MindMaps"
-                                            Visibility="{Binding ShowMindMapsEmptyDashboard, Converter={StaticResource BoolToVis}}"
+                                            Visibility="{Binding MindMaps.ShowsEmpty, Converter={StaticResource BoolToVis}}"
                                             Prompt="{Binding [MindMapsEmptyDashboardTitle], Source={StaticResource Loc}}"
-                                            Description="{Binding MindMapsEmptyDashboardPrompt}"
+                                            Description="{Binding MindMaps.EmptyPrompt}"
                                             ButtonContent="{Binding [NewMindMapAction], Source={StaticResource Loc}}"
                                             Click="CreateMindMapButton_Click"/>
                             </Grid>

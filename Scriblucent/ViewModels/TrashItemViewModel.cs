@@ -1,16 +1,9 @@
 using Scriblucent.Icons;
+using Scriblucent.Library;
 using Scriblucent.Localization;
-using System;
+using Scriblucent.Services;
 
 namespace Scriblucent.ViewModels;
-
-public enum TrashItemKind
-{
-    Note,
-    FlashcardSet,
-    MindMap,
-    Quiz
-}
 
 public sealed class TrashItemViewModel : ViewModelBase
 {
@@ -23,7 +16,7 @@ public sealed class TrashItemViewModel : ViewModelBase
     }
 
     public TrashItemViewModel(
-        TrashItemKind kind,
+        EditorDocumentKind kind,
         Guid id,
         string title,
         DateTime? deletedAtUtc,
@@ -58,7 +51,7 @@ public sealed class TrashItemViewModel : ViewModelBase
     /// <summary>What it is, or for a page under others, where it was.</summary>
     public string WhereDisplay => Place.Length == 0 ? KindDisplayName : string.Format(LocalizationService.GetString("TrashPlaceFormat"), Place);
 
-    public TrashItemKind Kind { get; }
+    public EditorDocumentKind Kind { get; }
     public Guid Id { get; }
     public string Title { get; }
     public DateTime DeletedAtUtc { get; }
@@ -83,21 +76,7 @@ public sealed class TrashItemViewModel : ViewModelBase
         ? LocalizationService.GetString("TrashExpiresToday")
         : string.Format(LocalizationService.GetString("TrashDaysLeftFormat"), DaysLeft);
 
-    public string KindDisplayName => Kind switch
-    {
-        TrashItemKind.Note => LocalizationService.GetString("NotesDashboard"),
-        TrashItemKind.FlashcardSet => LocalizationService.GetString("FlashcardsDashboard"),
-        TrashItemKind.MindMap => LocalizationService.GetString("MindMapsDashboard"),
-        TrashItemKind.Quiz => LocalizationService.GetString("QuizzesDashboard"),
-        _ => Kind.ToString()
-    };
+    public string KindDisplayName => LocalizationService.GetString(Kind.NameKey());
 
-    public AppIconKind KindIcon => Kind switch
-    {
-        TrashItemKind.Note => Source is NoteCardViewModel { HasPageIcon: true } page ? page.PageIcon : AppIconKind.Notes,
-        TrashItemKind.FlashcardSet => AppIconKind.Flashcards,
-        TrashItemKind.MindMap => AppIconKind.MindMaps,
-        TrashItemKind.Quiz => AppIconKind.Quizzes,
-        _ => AppIconKind.Trash
-    };
+    public AppIconKind KindIcon => Source is NoteCardViewModel { HasPageIcon: true } page ? page.PageIcon : Kind.Icon();
 }

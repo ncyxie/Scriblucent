@@ -1,17 +1,18 @@
 using Scriblucent.Models;
+using Scriblucent.Services;
 
 namespace Scriblucent.ViewModels;
 
 /// <summary>Session-only recovery. Snapshots contain schedule metadata, never document content.</summary>
 internal sealed class CalendarReminderActions(
     CalendarPlannerViewModel planner,
-    Func<ScheduledItemType, Guid, CalendarScheduledItemViewModel?> resolve,
+    Func<EditorDocumentKind, Guid, CalendarScheduledItemViewModel?> resolve,
     Func<CalendarScheduledItemViewModel, IReadOnlyList<NoteScheduleEntry>> read,
     Action<CalendarScheduledItemViewModel, IEnumerable<NoteScheduleEntry>> write,
     Action refresh)
 {
     private readonly record struct Value(DateTime At, string Note);
-    private sealed record Change(ScheduledItemType Type, Guid Id, Value[] Before, Value[] After);
+    private sealed record Change(EditorDocumentKind Type, Guid Id, Value[] Before, Value[] After);
     private readonly List<Change> _history = [];
     internal int UndoCount => _history.Count;
 
@@ -75,13 +76,7 @@ internal sealed class CalendarReminderActions(
         return false;
     }
 
-    private static bool SameOwner(CalendarScheduledItemViewModel a, CalendarScheduledItemViewModel b) => a.ItemType switch
-    {
-        ScheduledItemType.Note => ReferenceEquals(a.Note, b.Note),
-        ScheduledItemType.Flashcard => ReferenceEquals(a.FlashcardSet, b.FlashcardSet),
-        ScheduledItemType.MindMap => ReferenceEquals(a.MindMap, b.MindMap),
-        _ => ReferenceEquals(a.Quiz, b.Quiz)
-    };
+    private static bool SameOwner(CalendarScheduledItemViewModel a, CalendarScheduledItemViewModel b) => ReferenceEquals(a.Note, b.Note) && ReferenceEquals(a.Item, b.Item);
     private static Value[] Snapshot(IReadOnlyList<NoteScheduleEntry> entries) => entries.Select(entry => new Value(entry.ScheduledAt, entry.Note ?? "")).ToArray();
     // Ordering can change with language. Compare values and duplicate counts, independently of display order.
     private static bool Matches(Value[] a, Value[] b) => a.Length == b.Length &&

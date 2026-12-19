@@ -1,7 +1,7 @@
 namespace Scriblucent.Services;
 
 /// <summary>What the side panel's tree shows of a document: a note, flashcards, a quiz or a mind map.</summary>
-internal interface ITreeItem
+public interface ITreeItem
 {
     Guid Id { get; }
     string Title { get; }

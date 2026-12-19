@@ -1,10 +1,8 @@
 namespace Scriblucent.Models;
 
-public sealed class QuizDocument : Services.ITreeItem
+public sealed class QuizDocument : Library.ILibraryDocument
 {
-    // In the side panel: the kind's own icon, and never under a page.
     string? Services.ITreeItem.Icon => "Quizzes";
-    Guid? Services.ITreeItem.ParentNoteId => null;
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Title { get; set; } = string.Empty;
     public List<string> Tags { get; set; } = new();

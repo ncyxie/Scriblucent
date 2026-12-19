@@ -100,7 +100,7 @@ internal static partial class Program
                 if (vm.ActiveDashboard == "Notes")
                     foreach (var card in ControlTree(window).OfType<NoteCardControl>().Where(card => card.IsVisible && !card.IsBitmapMode))
                         if (card.DataContext is NoteCardViewModel note && note.IsContentPreviewCached && !string.IsNullOrWhiteSpace(note.Content))
-                            Require(((TextBlock)card.FindName("ContentPreview")).Inlines.Count > 0,
+                            Require(((Scriblucent.Controls.NotePreviewPresenter)card.FindName("ContentPreview")).Preview is not null,
                                 "A returned note card retained an empty preview after reloading.");
                 Mark($"PASS {vm.ActiveDashboard}: loaded, {headers.Length} visible group styles/toggles checked");
             }

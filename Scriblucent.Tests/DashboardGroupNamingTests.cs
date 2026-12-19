@@ -84,39 +84,23 @@ public class DashboardGroupNamingTests
             model = new MainViewModel(settings, false, false) { PersistenceDirectoryOverride = root };
             Guid AddPair()
             {
-                switch (scope)
+                if (scope == DashboardMotionScope.Notes)
                 {
-                    case DashboardMotionScope.Flashcards:
-                        var fa = new FlashcardSetViewModel(new FlashcardSetDocument()); var fb = new FlashcardSetViewModel(new FlashcardSetDocument());
-                        model.FlashcardSets.Add(fa); model.FlashcardSets.Add(fb);
-                        DashboardGroups.Make(model, scope, fa.Document.Id, fb.Document.Id); return fb.Document.GroupId!.Value;
-                    case DashboardMotionScope.MindMaps:
-                        var ma = new MindMapViewModel(new MindMapDocument()); var mb = new MindMapViewModel(new MindMapDocument());
-                        model.MindMaps.Add(ma); model.MindMaps.Add(mb);
-                        DashboardGroups.Make(model, scope, ma.Document.Id, mb.Document.Id); return mb.Document.GroupId!.Value;
-                    case DashboardMotionScope.Quizzes:
-                        var qa = new QuizViewModel(new QuizDocument()); var qb = new QuizViewModel(new QuizDocument());
-                        model.Quizzes.Add(qa); model.Quizzes.Add(qb);
-                        DashboardGroups.Make(model, scope, qa.Document.Id, qb.Document.Id); return qb.Document.GroupId!.Value;
-                    default:
-                        var na = model.AddNoteFromDocument(new NoteDocument()); var nb = model.AddNoteFromDocument(new NoteDocument());
-                        DashboardGroups.Make(model, scope, na.Document.Id, nb.Document.Id); return nb.Document.GroupId!.Value;
+                    var na = model.AddNoteFromDocument(new NoteDocument()); var nb = model.AddNoteFromDocument(new NoteDocument());
+                    DashboardGroups.Make(model, scope, na.Document.Id, nb.Document.Id); return nb.Document.GroupId!.Value;
                 }
+                var a = model.Put(LibraryKit.Item(scope.Kind())); var b = model.Put(LibraryKit.Item(scope.Kind()));
+                DashboardGroups.Make(model, scope, a.Document.Id, b.Document.Id); return b.Document.GroupId!.Value;
             }
             var first = AddPair(); var second = AddPair();
-            Assert.Equal("Group 1", model.GetDashboardGroupName(scope, first));
-            Assert.Equal("Group 2", model.GetDashboardGroupName(scope, second));
-            switch (scope)
-            {
-                case DashboardMotionScope.Flashcards: Assert.True(model.RenameFlashcardSetGroup(model.FlashcardSetGroups.Single(g => g.GroupId == first), "Research")); break;
-                case DashboardMotionScope.MindMaps: Assert.True(model.RenameMindMapGroup(model.MindMapGroups.Single(g => g.GroupId == first), "Research")); break;
-                case DashboardMotionScope.Quizzes: Assert.True(model.RenameQuizGroup(model.QuizGroups.Single(g => g.GroupId == first), "Research")); break;
-                default: Assert.True(model.RenameGroup(model.NoteGroups.Single(g => g.GroupId == first), "Research")); break;
-            }
+            Assert.Equal("Group 1", model.NameOfGroup(scope.Kind(), first));
+            Assert.Equal("Group 2", model.NameOfGroup(scope.Kind(), second));
+            Assert.True(model.LibraryOf(scope.Kind()) is { } library ? library.RenameGroup(library.Groups.Single(g => g.GroupId == first), "Research")
+                : model.RenameGroup(model.NoteGroups.Single(g => g.GroupId == first), "Research"));
             var third = AddPair();
-            Assert.Equal("Group 3", model.GetDashboardGroupName(scope, third));
-            Assert.Equal("Research", model.GetDashboardGroupName(scope, first));
-            Assert.Equal("Group 2", model.GetDashboardGroupName(scope, second));
+            Assert.Equal("Group 3", model.NameOfGroup(scope.Kind(), third));
+            Assert.Equal("Research", model.NameOfGroup(scope.Kind(), first));
+            Assert.Equal("Group 2", model.NameOfGroup(scope.Kind(), second));
         }
         finally
         {

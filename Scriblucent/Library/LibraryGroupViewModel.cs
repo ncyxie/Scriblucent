@@ -1,27 +1,33 @@
 using System.Collections.ObjectModel;
 using System.Windows.Media;
+using Scriblucent.Services;
+using Scriblucent.ViewModels;
 
-namespace Scriblucent.ViewModels;
+namespace Scriblucent.Library;
 
-public class MindMapGroupViewModel : ViewModelBase
+/// <summary>A group of flashcard sets, quizzes or mind maps, as its dashboard shows it.</summary>
+public sealed class LibraryGroupViewModel : ViewModelBase
 {
     private string _name;
     private Brush _backgroundBrush;
     private Brush _foregroundBrush;
 
-    public MindMapGroupViewModel(Guid groupId, string name, string backgroundColor, IEnumerable<MindMapViewModel> maps, GroupDisclosureState? disclosure = null)
+    public LibraryGroupViewModel(EditorDocumentKind kind, Guid groupId, string name, string backgroundColor, IEnumerable<ILibraryItem> items, GroupDisclosureState? disclosure = null)
     {
-        Disclosure = disclosure ?? new GroupDisclosureState();
+        Kind = kind;
         GroupId = groupId;
+        Disclosure = disclosure ?? new GroupDisclosureState();
         _name = name;
         BackgroundColor = backgroundColor;
         _backgroundBrush = GroupBrushFactory.Create(backgroundColor);
         _foregroundBrush = GroupBrushFactory.CreateForeground(backgroundColor);
-        MindMaps = new ObservableCollection<MindMapViewModel>(maps);
+        Items = new ObservableCollection<ILibraryItem>(items);
     }
 
+    public EditorDocumentKind Kind { get; }
     public Guid GroupId { get; }
     public GroupDisclosureState Disclosure { get; }
+    public ObservableCollection<ILibraryItem> Items { get; }
 
     public string Name
     {
@@ -42,8 +48,6 @@ public class MindMapGroupViewModel : ViewModelBase
         get => _foregroundBrush;
         private set => SetProperty(ref _foregroundBrush, value);
     }
-
-    public ObservableCollection<MindMapViewModel> MindMaps { get; }
 
     public void SetBackground(string backgroundColor)
     {

@@ -1,5 +1,6 @@
 using Scriblucent.Models;
 using Scriblucent.Services;
+using static Scriblucent.Library.SortKeys;
 
 namespace Scriblucent.ViewModels;
 

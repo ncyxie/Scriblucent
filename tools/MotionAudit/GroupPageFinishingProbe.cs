@@ -12,49 +12,40 @@ using Scriblucent.Converters;
 
 internal static partial class Program
 {
+    /// <summary>What a dashboard page binds to in a library, without one.</summary>
+    public sealed class LibraryStandIn
+    {
+        public ObservableCollection<object> Groups { get; } = new();
+        public ObservableCollection<object> Recent { get; } = new();
+        public bool HasGroups => Groups.Count > 0;
+        public bool HasUngrouped => false;
+        public bool GroupsFirst => true;
+        public bool ShowsEmpty => false;
+        public bool ShowsContent => true;
+        public bool IsSectionVisible => true;
+        public bool IsSectionExpanded => true;
+        public bool IsGroupsVisible => true;
+        public bool IsGroupsExpanded => true;
+    }
     public sealed class GroupPageFixture
     {
         public ObservableCollection<object> NoteGroups { get; } = new();
-        public ObservableCollection<object> FlashcardSetGroups { get; } = new();
-        public ObservableCollection<object> MindMapGroups { get; } = new();
-        public ObservableCollection<object> QuizGroups { get; } = new();
+        public LibraryStandIn FlashcardSets { get; } = new();
+        public LibraryStandIn MindMaps { get; } = new();
+        public LibraryStandIn Quizzes { get; } = new();
         public bool HasGroups => NoteGroups.Count > 0;
-        public bool HasFlashcardSetGroups => FlashcardSetGroups.Count > 0;
-        public bool HasMindMapGroups => MindMapGroups.Count > 0;
-        public bool HasQuizGroups => QuizGroups.Count > 0;
         public bool IsNotMassSelectMode => true;
         public bool IsMassSelectMode => false;
         public bool IsRecentSectionVisible => false;
         public bool IsCalendarSectionVisible => false;
         public bool IsCalendarFirst => true;
         public bool ShowNotesEmptyDashboard => false;
-        public bool ShowFlashcardsEmptyDashboard => false;
-        public bool ShowMindMapsEmptyDashboard => false;
-        public bool ShowQuizzesEmptyDashboard => false;
         public bool ShouldShowNotesDashboardContent => true;
-        public bool ShouldShowFlashcardsDashboardContent => true;
-        public bool ShouldShowMindMapsDashboardContent => true;
-        public bool ShouldShowQuizzesDashboardContent => true;
         public bool IsNotesDashboardSectionVisible => true;
         public bool IsGroupsSectionVisible => true;
-        public bool IsFlashcardGroupsSectionVisible => true;
-        public bool IsMindMapGroupsSectionVisible => true;
-        public bool IsQuizGroupsSectionVisible => true;
-        public bool IsFlashcardDashboardGroupsSectionVisible => true;
-        public bool IsMindMapDashboardGroupsSectionVisible => true;
-        public bool IsQuizDashboardGroupsSectionVisible => true;
         public bool IsGroupsFirst => true;
-        public bool IsFlashcardDashboardGroupsFirst => true;
-        public bool IsMindMapDashboardGroupsFirst => true;
-        public bool IsQuizDashboardGroupsFirst => true;
         public bool IsNotesDashboardSectionExpanded => true;
         public bool IsGroupsSectionExpanded => true;
-        public bool IsFlashcardGroupsSectionExpanded => true;
-        public bool IsMindMapGroupsSectionExpanded => true;
-        public bool IsQuizGroupsSectionExpanded => true;
-        public bool IsFlashcardDashboardGroupsSectionExpanded => true;
-        public bool IsMindMapDashboardGroupsSectionExpanded => true;
-        public bool IsQuizDashboardGroupsSectionExpanded => true;
     }
 
     private static void ProbeGroupPageFinishing(string dashboard, string theme, XDocument source, XDocument main, List<string> checks)
@@ -67,7 +58,7 @@ internal static partial class Program
         StripFixtureEvents(wrapper);
         var root = (Grid)Fragment(wrapper, source.Root!);
         var fixture = new GroupPageFixture();
-        var groups = dashboard switch { "Notes" => fixture.NoteGroups, "Flashcards" => fixture.FlashcardSetGroups, "MindMaps" => fixture.MindMapGroups, _ => fixture.QuizGroups };
+        var groups = dashboard switch { "Notes" => fixture.NoteGroups, "Flashcards" => fixture.FlashcardSets.Groups, "MindMaps" => fixture.MindMaps.Groups, _ => fixture.Quizzes.Groups };
         for (var i = 0; i < 3; i++) groups.Add(GroupFixture(dashboard).Model);
         root.DataContext = fixture;
         var scene = new Grid { Background = (Brush)_app.FindResource("WindowBackground"), Children = { root } };

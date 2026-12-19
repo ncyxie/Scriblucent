@@ -297,38 +297,6 @@ public partial class MainWindow : IDashboardMotionHost
             _ => null
         };
 
-    public void PlayGroupsSectionReveal(DashboardMotionScope scope)
-    {
-        if (!IsLoaded)
-            return;
-
-        var container = ResolveGroupsSectionContainer(scope);
-        if (container is null || container.Visibility != Visibility.Visible)
-            return;
-
-        if (DataContext is not ViewModels.MainViewModel { IsDashboardRevealMotionEnabled: true }
-            || UiMotion.IsMotionDisabled)
-        {
-            UiMotion.EnsureContentRevealRestState(container);
-            return;
-        }
-
-        UiMotion.AnimateContentEnter(
-            container,
-            durationMs: UiMotion.GroupEnterMs,
-            offsetY: UiMotion.GroupEnterLiftY);
-    }
-
-    private FrameworkElement? ResolveGroupsSectionContainer(DashboardMotionScope scope)
-        => scope switch
-        {
-            DashboardMotionScope.Notes => GroupsSectionContainerElement,
-            DashboardMotionScope.Flashcards => FlashcardDashboardGroupsSectionContainerElement,
-            DashboardMotionScope.Quizzes => QuizDashboardGroupsSectionContainerElement,
-            DashboardMotionScope.MindMaps => MindMapDashboardGroupsSectionContainerElement,
-            _ => null
-        };
-
     public void EnsureListingCardsInteractive(DashboardMotionScope scope)
     {
         EnsureDashboardMotionEngine(scope).ReleaseStuckEnteringCards();
@@ -527,125 +495,11 @@ public partial class MainWindow : IDashboardMotionHost
             _ => null
         };
 
-    private void PlayDashboardSwitchReveal(DashboardMotionScope scope)
-    {
-        if (!IsLoaded)
-            return;
-
-        Dispatcher.BeginInvoke(
-            () => PlayDashboardSwitchRevealCore(scope),
-            DispatcherPriority.Loaded);
-    }
-
-    private void PlayDashboardSwitchRevealCore(DashboardMotionScope scope)
-    {
-        EnsureRecentSectionRestState(scope);
-
-        if (DataContext is not ViewModels.MainViewModel { IsDashboardRevealMotionEnabled: true }
-            || UiMotion.IsMotionDisabled)
-        {
-            FinishDashboardSwitchReveal(scope);
-            return;
-        }
-
-        ScheduleRecentStripEnterForScope(scope);
-
-        var targets = ResolveDashboardSwitchRevealTargets(scope)
-            .Where(IsDashboardSwitchRevealTargetVisible)
-            .ToList();
-
-        if (targets.Count == 0)
-        {
-            FinishDashboardSwitchReveal(scope);
-            return;
-        }
-
-        if (targets.Count == 1 && IsEmptyDashboardPanel(targets[0]))
-        {
-            UiMotion.AnimateEmptyDashboardEnter(targets[0], onComplete: () => FinishDashboardSwitchReveal(scope));
-            return;
-        }
-
-        foreach (var target in targets)
-            UiMotion.PrepDashboardContentRevealStart(target);
-
-        const int staggerStepMs = 36;
-        var remaining = targets.Count;
-        for (var index = 0; index < targets.Count; index++)
-        {
-            var delayMs = MotionPolicy.StaggerDelay(index * staggerStepMs);
-            UiMotion.AnimateDashboardContentHostEnter(
-                targets[index],
-                startDelayMs: delayMs,
-                onComplete: () =>
-                {
-                    if (Interlocked.Decrement(ref remaining) == 0)
-                        FinishDashboardSwitchReveal(scope);
-                });
-        }
-    }
-
-    private void FinishDashboardSwitchReveal(DashboardMotionScope scope)
-    {
-        EnsureDashboardContentHostRestState(scope);
-
-        if (scope == DashboardMotionScope.Notes)
-            RefreshNotesDashboardLayout();
-        else
-            RefreshDashboardVirtualizationHosts(scope);
-
-        RefreshVirtualizationViewportForScope(scope);
-        EnsureListingCardsInteractive(scope);
-        IndicatorRevealMotionBehavior.FlushPending();
-    }
-
     private void EnsureRecentSectionRestState(DashboardMotionScope scope)
     {
         if (ResolveRecentSectionBody(scope) is { } recentBody)
             UiMotion.EnsureContentRevealRestState(recentBody);
     }
-
-    private void ScheduleRecentStripEnterForScope(DashboardMotionScope scope, int startDelayMs = 0)
-    {
-        if (_observedViewModel is not { IsRecentSectionVisible: true, IsRecentSectionExpanded: true })
-            return;
-
-        if (ResolveRecentSectionBody(scope) is not FrameworkElement sectionBody
-            || sectionBody.Visibility != Visibility.Visible)
-            return;
-
-        void Play()
-        {
-            sectionBody.UpdateLayout();
-            RecentStripEnterMotionBehavior.TryRequestEnterAnimation(sectionBody);
-        }
-
-        if (startDelayMs <= 0)
-        {
-            Dispatcher.BeginInvoke(Play, DispatcherPriority.ApplicationIdle);
-            return;
-        }
-
-        var timer = new DispatcherTimer
-        {
-            Interval = TimeSpan.FromMilliseconds(startDelayMs)
-        };
-        timer.Tick += (_, _) =>
-        {
-            timer.Stop();
-            Play();
-        };
-        timer.Start();
-    }
-
-    private static bool IsDashboardSwitchRevealTargetVisible(FrameworkElement element)
-        => element.Visibility == Visibility.Visible && element.IsVisible;
-
-    private bool IsEmptyDashboardPanel(FrameworkElement element)
-        => ReferenceEquals(element, NotesEmptyDashboardPanelElement)
-           || ReferenceEquals(element, FlashcardsEmptyDashboardPanelElement)
-           || ReferenceEquals(element, QuizzesEmptyDashboardPanelElement)
-           || ReferenceEquals(element, MindMapsEmptyDashboardPanelElement);
 
     private void PlayDashboardNavigationChoreography(DashboardMotionScope scope)
     {
@@ -662,24 +516,6 @@ public partial class MainWindow : IDashboardMotionHost
                 [new(move, System.Windows.Media.TranslateTransform.YProperty, 0, true)],
                 240, UiMotion.InOutSine, startDelayMs: Math.Min(80, index++ * 40));
         }
-    }
-
-    private IEnumerable<FrameworkElement> ResolveDashboardSwitchRevealTargets(DashboardMotionScope scope)
-    {
-        if (ResolveEmptyDashboardPanel(scope) is { } emptyPanel
-            && emptyPanel.Visibility == Visibility.Visible)
-        {
-            yield return emptyPanel;
-            yield break;
-        }
-
-        if (ResolveCalendarSectionContainer(scope) is { } calendar
-            && calendar.Visibility == Visibility.Visible)
-            yield return calendar;
-
-        if (ResolveDashboardContentHost(scope) is { } contentHost
-            && contentHost.Visibility == Visibility.Visible)
-            yield return contentHost;
     }
 
     private FrameworkElement? ResolveEmptyDashboardPanel(DashboardMotionScope scope)

@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
 using Scriblucent.Icons;
+using Scriblucent.Library;
 using Scriblucent.Localization;
 using Scriblucent.ViewModels;
 using Scriblucent.Views;
@@ -17,15 +18,11 @@ internal static class ItemReorderPreview
         var (text, kind) = item switch
         {
             NoteCardViewModel value => (value.Title, AppIconKind.Notes),
-            FlashcardSetViewModel value => (value.Title, AppIconKind.Flashcards),
-            MindMapViewModel value => (value.Title, AppIconKind.MindMaps),
-            QuizViewModel value => (value.Title, AppIconKind.Quizzes),
+            ILibraryItem value => (value.Title, value.Kind.Icon()),
             FlashcardsPreviewWindow.FlashcardPreviewItem value => (value.Question, AppIconKind.Flashcards),
             QuizPreviewWindow.QuizPreviewQuestion value => (string.IsNullOrWhiteSpace(value.Question) ? value.HeaderText : value.Question, AppIconKind.Quizzes),
             NoteGroupViewModel value => (value.Name, AppIconKind.Group),
-            FlashcardSetGroupViewModel value => (value.Name, AppIconKind.Group),
-            MindMapGroupViewModel value => (value.Name, AppIconKind.Group),
-            QuizGroupViewModel value => (value.Name, AppIconKind.Group),
+            LibraryGroupViewModel value => (value.Name, AppIconKind.Group),
             _ => (LocalizationService.GetString("ReorderDrag"), AppIconKind.GripVertical)
         };
         var label = new StackPanel();

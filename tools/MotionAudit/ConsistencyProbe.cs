@@ -19,6 +19,7 @@ using Scriblucent.Localization;
 using Scriblucent.Models;
 using Scriblucent.Services;
 using Scriblucent.ViewModels;
+using static PageTreeHands;
 
 internal static partial class Program
 {
@@ -44,11 +45,7 @@ internal static partial class Program
         var store = Path.Combine(_output, "consistency-" + Guid.NewGuid().ToString("N")[..8]); Directory.CreateDirectory(store);
         var biology = Guid.NewGuid();
         var notes = new List<NoteDocument>();
-        NoteDocument Page(string title, NoteDocument? parent = null, Guid? group = null)
-        {
-            var note = new NoteDocument { Title = title, ParentNoteId = parent?.Id, GroupId = parent?.GroupId ?? group, Content = "<p>A few lines.</p>" };
-            notes.Add(note); return note;
-        }
+        NoteDocument Page(string title, NoteDocument? parent = null, Guid? group = null) => notes.AddPage(title, parent, group);
         var cell = Page("Cell biology", group: biology); Page("Organelles", cell);
         var genetics = Page("Genetics", group: biology);
         var reading = Page("Reading list"); var journal = Page("Journal"); Page("November", journal); var ideas = Page("Ideas");
@@ -137,16 +134,14 @@ internal static partial class Program
             return new[] { drawn.Left - edge.Left, drawn.Top - edge.Top, frame.ActualWidth - drawn.Right - edge.Right, frame.ActualHeight - drawn.Bottom - edge.Bottom }.Max(Math.Abs);
         }
         CollectionSelectionFrame[] Shown() => ControlTree(Dashboard()).OfType<CollectionSelectionFrame>().Where(f => f.IsVisible && f.ItemId != Guid.Empty).ToArray();
-        static Point Middle(FrameworkElement e) => new(e.ActualWidth / 2, e.ActualHeight / 2);
-        PageRow Row(string title, PageRowKind kind = PageRowKind.Page) => model.Rows.First(r => r.Kind == kind && r.Title == title);
+        PageRow Row(string title, PageRowKind kind = PageRowKind.Page) => model.Row(title, kind);
         Point At(PageRow row, double x = 120)
         {
             var list = List(); list.ScrollIntoView(row); list.UpdateLayout();
             var item = (ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(row);
             return item.TranslatePoint(new Point(x, item.ActualHeight / 2), list);
         }
-        ContextMenu? OpenMenu() => PresentationSource.CurrentSources.OfType<HwndSource>().Select(s => s.RootVisual).Where(v => v is not null)
-            .SelectMany(v => CollectionSelectionFrame.Descendants(v!)).OfType<ContextMenu>().FirstOrDefault(m => m.IsOpen);
+        ContextMenu? OpenMenu() => OpenedMenu();
         // The menu as a person reads it: its items, "|" between groups (the reorder actions the
         // dashboard's lists add are their own, apart from the page's).
         var reorderTag = typeof(ItemReorderBehavior).GetField("MenuTag", BindingFlags.NonPublic | BindingFlags.Static)?.GetValue(null);
@@ -707,9 +702,9 @@ internal static partial class Program
                     var id = Guid.NewGuid(); ids.Add(id); var title = $"{kind} {n:00}";
                     var saved = kind switch
                     {
-                        "Flashcards" => vm.CommitEditorFlashcards(new FlashcardSetDocument { Id = id, Title = title, Cards = [new FlashcardItem { Question = "Cell?", Answer = "Unit of life." }] }),
-                        "Quizzes" => vm.CommitEditorQuiz(new QuizDocument { Id = id, Title = title }),
-                        _ => vm.CommitEditorMindMap(new MindMapDocument { Id = id, Title = title, Root = new MindMapNode { Text = title, NodeShape = "Rounded" } })
+                        "Flashcards" => vm.FlashcardSets.CommitFromEditor(new FlashcardSetDocument { Id = id, Title = title, Cards = [new FlashcardItem { Question = "Cell?", Answer = "Unit of life." }] }),
+                        "Quizzes" => vm.Quizzes.CommitFromEditor(new QuizDocument { Id = id, Title = title }),
+                        _ => vm.MindMaps.CommitFromEditor(new MindMapDocument { Id = id, Title = title, Root = new MindMapNode { Text = title, NodeShape = "Rounded" } })
                     };
                     if (!saved) throw new Exception($"{title} was not saved.");
                 }

@@ -1,4 +1,5 @@
 using Scriblucent.Animations;
+using Scriblucent.Library;
 using Scriblucent.Localization;
 using Scriblucent.Controls;
 using Scriblucent.Services;
@@ -86,7 +87,7 @@ public partial class QuizLibraryWindow : Window, INotifyPropertyChanged, ICombin
         LoadQuizzes();
         LoadCategories();
         UpdateFilteredVisibility();
-        _mainViewModel.PropertyChanged += MainViewModel_PropertyChanged;
+        _mainViewModel.Quizzes.PropertyChanged += Library_PropertyChanged;
         WindowContentEnterHelper.AnimateOnLoaded(this);
         Closed += QuizLibraryWindow_Closed;
     }
@@ -100,7 +101,7 @@ public partial class QuizLibraryWindow : Window, INotifyPropertyChanged, ICombin
         _filterGeneration++;
         _searchFilterDebounceTimer?.Stop();
         Closed -= QuizLibraryWindow_Closed;
-        _mainViewModel.PropertyChanged -= MainViewModel_PropertyChanged;
+        _mainViewModel.Quizzes.PropertyChanged -= Library_PropertyChanged;
         foreach (var quiz in _quizzes)
             quiz.PropertyChanged -= QuizWrapper_PropertyChanged;
     }
@@ -182,11 +183,9 @@ public partial class QuizLibraryWindow : Window, INotifyPropertyChanged, ICombin
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
-    private void MainViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    private void Library_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(MainViewModel.QuizTagFilters)
-            || e.PropertyName == nameof(MainViewModel.ActiveTagFilters)
-            || e.PropertyName == nameof(MainViewModel.ActiveTagFilterButtonText))
+        if (e.PropertyName is nameof(IDocumentLibrary.HasTagFilters) or nameof(IDocumentLibrary.HasActiveTagFilters))
         {
             LoadCategories();
             UpdateFilteredVisibility();
@@ -198,7 +197,7 @@ public partial class QuizLibraryWindow : Window, INotifyPropertyChanged, ICombin
         foreach (var quiz in _quizzes)
             quiz.PropertyChanged -= QuizWrapper_PropertyChanged;
 
-        var source = _mainViewModel.Quizzes.ToArray();
+        var source = _mainViewModel.Quizzes.Items.ToArray();
         var wrappers = new List<QuizLibraryItemViewModel>(source.Length);
         if (source.Length >= 10_000)
         {
@@ -243,7 +242,7 @@ public partial class QuizLibraryWindow : Window, INotifyPropertyChanged, ICombin
     private void LoadCategories()
     {
         var filters = new List<TagFilterItemViewModel>();
-        foreach (var filter in _mainViewModel.QuizTagFilters)
+        foreach (var filter in _mainViewModel.Quizzes.TagFilters)
         {
             var existing = _selectedTags.Contains(filter.Tag);
             var wrapper = new TagFilterItemViewModel(filter.Tag, existing, SetTagSelected);

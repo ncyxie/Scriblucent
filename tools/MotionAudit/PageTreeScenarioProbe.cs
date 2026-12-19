@@ -18,6 +18,7 @@ using Scriblucent.Localization;
 using Scriblucent.Models;
 using Scriblucent.Services;
 using Scriblucent.ViewModels;
+using static PageTreeHands;
 
 internal static partial class Program
 {
@@ -33,11 +34,7 @@ internal static partial class Program
         var store = Path.Combine(_output, "scenario-" + Guid.NewGuid().ToString("N")[..8]); Directory.CreateDirectory(store);
         var biology = Guid.NewGuid(); var exams = Guid.NewGuid();
         var notes = new List<NoteDocument>();
-        NoteDocument Page(string title, NoteDocument? parent = null, Guid? group = null)
-        {
-            var note = new NoteDocument { Title = title, ParentNoteId = parent?.Id, GroupId = parent?.GroupId ?? group, Content = "<p>A few lines.</p>" };
-            notes.Add(note); return note;
-        }
+        NoteDocument Page(string title, NoteDocument? parent = null, Guid? group = null) => notes.AddPage(title, parent, group);
         var cell = Page("Cell biology", group: biology);
         var organelles = Page("Organelles", cell); Page("Mitochondria", organelles); Page("Ribosomes", organelles);
         var membranes = Page("Membranes", cell);
@@ -58,7 +55,7 @@ internal static partial class Program
         _app.MainWindow = main;
         var vm = (MainViewModel)main.DataContext; vm.PersistenceDirectoryOverride = store;
         var failures = new List<string>();
-        void Check(bool ok, string what) { Console.WriteLine((ok ? "  ok   " : "  FAIL ") + what); if (!ok) failures.Add(what); }
+        void Check(bool ok, string what) => failures.Check(ok, what);
 
         main.Show();
         var loading = (FrameworkElement)main.FindName("DashboardLoadingLayer");
@@ -91,20 +88,10 @@ internal static partial class Program
             PageRowKind.Empty => new string('.', r.Depth) + "(empty)",
             _ => new string('.', r.Depth) + r.Title + (r.ChildCount > 0 && !r.Expanded ? "+" : ""),
         }));
-        PageRow Row(string title, PageRowKind kind = PageRowKind.Page) => model.Rows.First(r => r.Kind == kind && r.Title == title);
-        FrameworkElement Face(PageRow row)
-        {
-            list.ScrollIntoView(row); list.UpdateLayout();
-            var item = (ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(row);
-            var body = (ContentPresenter)item.Template.FindName("Body", item);
-            return (FrameworkElement)VisualTreeHelper.GetChild(body, 0);
-        }
+        PageRow Row(string title, PageRowKind kind = PageRowKind.Page) => model.Row(title, kind);
+        FrameworkElement Face(PageRow row) => list.FaceOf(row);
         // A point on a row: x from its left (negative: from its right), y as a fraction of its height.
-        Point At(PageRow row, double x = 120, double fy = .5)
-        {
-            var face = Face(row);
-            return face.TranslatePoint(new Point(x < 0 ? face.ActualWidth + x : x, face.ActualHeight * fy), list);
-        }
+        Point At(PageRow row, double x = 120, double y = .5) => list.PointOn(row, x, y);
         FrameworkElement Part(PageRow row, string name)
         {
             Face(row);
@@ -327,8 +314,7 @@ internal static partial class Program
                 $"Ctrl+Z takes the copy back, not the icon before it ({vm.Notes.Count - before} extra, icon {vm.FindNoteById(genetics.Id)!.Document.Icon})");
 
             Console.WriteLine("Tooltips:");
-            ToolTip? OpenTip() => PresentationSource.CurrentSources.OfType<HwndSource>().Select(s => s.RootVisual).Where(v => v is not null)
-                .SelectMany(v => CollectionSelectionFrame.Descendants(v!)).OfType<ToolTip>().FirstOrDefault(t => t.IsOpen);
+            ToolTip? OpenTip() => OpenedTip();
             string TipText(ToolTip? tip) => tip is null ? "none" : string.Join(" | ", CollectionSelectionFrame.Descendants(tip).OfType<TextBlock>().Select(b => b.Text));
             string Rest(PageRow row, string? shot = null)
             {

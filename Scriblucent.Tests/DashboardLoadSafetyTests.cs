@@ -1,4 +1,6 @@
 using System.Reflection;
+using Scriblucent.Library;
+using Scriblucent.Services;
 using Scriblucent.ViewModels;
 
 namespace Scriblucent.Tests;
@@ -6,31 +8,23 @@ namespace Scriblucent.Tests;
 public class DashboardLoadSafetyTests
 {
     [Theory]
-    [InlineData("ReadFlashcardsFromDisk", "{ invalid json")]
-    [InlineData("ReadMindMapsFromDisk", "{ invalid json")]
-    [InlineData("ReadQuizzesFromDisk", "{ invalid json")]
-    [InlineData("ReadFlashcardsFromDisk", "null")]
-    [InlineData("ReadMindMapsFromDisk", "null")]
-    [InlineData("ReadQuizzesFromDisk", "null")]
-    [InlineData("ReadNotesFromDisk", "{ invalid json")]
-    [InlineData("ReadNotesFromDisk", "null")]
-    public void InvalidDashboardFile_DoesNotBecomeAnEmptyLibrary(string readerName, string invalidJson)
+    [InlineData(EditorDocumentKind.Flashcards, "{ invalid json")]
+    [InlineData(EditorDocumentKind.MindMap, "{ invalid json")]
+    [InlineData(EditorDocumentKind.Quiz, "{ invalid json")]
+    [InlineData(EditorDocumentKind.Flashcards, "null")]
+    [InlineData(EditorDocumentKind.MindMap, "null")]
+    [InlineData(EditorDocumentKind.Quiz, "null")]
+    [InlineData(EditorDocumentKind.Note, "{ invalid json")]
+    [InlineData(EditorDocumentKind.Note, "null")]
+    public void InvalidDashboardFile_DoesNotBecomeAnEmptyLibrary(EditorDocumentKind kind, string invalidJson)
     {
-        var path = Path.Combine(Path.GetTempPath(), $"scriblucent-load-{Guid.NewGuid():N}.json");
+        var path = NewFile(kind, "load");
         File.WriteAllText(path, invalidJson);
 
         try
         {
-            var reader = typeof(MainViewModel).GetMethod(readerName,
-                BindingFlags.NonPublic | BindingFlags.Static);
-            Assert.NotNull(reader);
-
-            object[] arguments = readerName == "ReadFlashcardsFromDisk"
-                ? [path, path + ".legacy"]
-                : [path];
-
-            var error = Assert.Throws<TargetInvocationException>(() => reader.Invoke(null, arguments));
-            Assert.NotNull(error.InnerException);
+            var error = Assert.ThrowsAny<Exception>(() => Read(kind, path));
+            Assert.NotNull(error);
             Assert.Equal(invalidJson, File.ReadAllText(path));
             var backup = Directory.GetFiles(
                 Path.GetDirectoryName(path)!,
@@ -42,62 +36,48 @@ public class DashboardLoadSafetyTests
         {
             DeleteCorruptCopies(path);
             File.Delete(path);
+            Directory.Delete(Path.GetDirectoryName(path)!);
         }
     }
 
     [Theory]
-    [InlineData("ReadFlashcardsFromDisk")]
-    [InlineData("ReadMindMapsFromDisk")]
-    [InlineData("ReadQuizzesFromDisk")]
-    [InlineData("ReadNotesFromDisk")]
-    public void LegacyArrayDashboardFile_StillLoads(string readerName)
+    [InlineData(EditorDocumentKind.Flashcards)]
+    [InlineData(EditorDocumentKind.MindMap)]
+    [InlineData(EditorDocumentKind.Quiz)]
+    [InlineData(EditorDocumentKind.Note)]
+    public void LegacyArrayDashboardFile_StillLoads(EditorDocumentKind kind)
     {
-        var path = Path.Combine(Path.GetTempPath(), $"scriblucent-legacy-{Guid.NewGuid():N}.json");
+        var path = NewFile(kind, "legacy");
         File.WriteAllText(path, "[]");
 
         try
         {
-            var reader = typeof(MainViewModel).GetMethod(readerName,
-                BindingFlags.NonPublic | BindingFlags.Static);
-            Assert.NotNull(reader);
-
-            object[] arguments = readerName == "ReadFlashcardsFromDisk"
-                ? [path, path + ".legacy"]
-                : [path];
-
-            Assert.NotNull(reader.Invoke(null, arguments));
+            Assert.NotNull(Read(kind, path));
         }
         finally
         {
             DeleteCorruptCopies(path);
             File.Delete(path);
+            Directory.Delete(Path.GetDirectoryName(path)!);
         }
     }
 
     [Theory]
-    [InlineData("ReadFlashcardsFromDisk")]
-    [InlineData("ReadMindMapsFromDisk")]
-    [InlineData("ReadQuizzesFromDisk")]
-    [InlineData("ReadNotesFromDisk")]
-    public void LockedDashboardFile_IsAnErrorRatherThanAnEmptyLibrary(string readerName)
+    [InlineData(EditorDocumentKind.Flashcards)]
+    [InlineData(EditorDocumentKind.MindMap)]
+    [InlineData(EditorDocumentKind.Quiz)]
+    [InlineData(EditorDocumentKind.Note)]
+    public void LockedDashboardFile_IsAnErrorRatherThanAnEmptyLibrary(EditorDocumentKind kind)
     {
-        var path = Path.Combine(Path.GetTempPath(), $"scriblucent-locked-{Guid.NewGuid():N}.json");
+        var path = NewFile(kind, "locked");
         File.WriteAllText(path, "[]");
 
         try
         {
-            var reader = typeof(MainViewModel).GetMethod(readerName,
-                BindingFlags.NonPublic | BindingFlags.Static);
-            Assert.NotNull(reader);
-
-            object[] arguments = readerName == "ReadFlashcardsFromDisk"
-                ? [path, path + ".legacy"]
-                : [path];
-
             using (var locked = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
             {
-                var error = Assert.Throws<TargetInvocationException>(() => reader.Invoke(null, arguments));
-                Assert.IsAssignableFrom<IOException>(error.InnerException);
+                var error = Assert.ThrowsAny<Exception>(() => Read(kind, path));
+                Assert.IsAssignableFrom<IOException>(error);
             }
 
             Assert.Equal("[]", File.ReadAllText(path));
@@ -106,7 +86,27 @@ public class DashboardLoadSafetyTests
         {
             DeleteCorruptCopies(path);
             File.Delete(path);
+            Directory.Delete(Path.GetDirectoryName(path)!);
         }
+    }
+
+    /// <summary>Each in a folder of its own, under the name its library reads.</summary>
+    private static string NewFile(EditorDocumentKind kind, string what)
+    {
+        var folder = Path.Combine(Path.GetTempPath(), $"scriblucent-{what}-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(folder);
+        return Path.Combine(folder, kind switch { EditorDocumentKind.Flashcards => "flashcard-sets.json", EditorDocumentKind.MindMap => "mind-maps.json", EditorDocumentKind.Quiz => "quizzes.json", _ => "notes.json" });
+    }
+
+    private static object? Read(EditorDocumentKind kind, string path)
+    {
+        var folder = Path.GetDirectoryName(path)!;
+        if (kind == EditorDocumentKind.Flashcards) return LibraryFiles.Read(new FlashcardKind(), folder);
+        if (kind == EditorDocumentKind.MindMap) return LibraryFiles.Read(new MindMapKind(), folder);
+        if (kind == EditorDocumentKind.Quiz) return LibraryFiles.Read(new QuizKind(), folder);
+        var reader = typeof(MainViewModel).GetMethod("ReadNotesFromDisk", BindingFlags.NonPublic | BindingFlags.Static)!;
+        try { return reader.Invoke(null, [path]); }
+        catch (TargetInvocationException error) { throw error.InnerException!; }
     }
 
     private static void DeleteCorruptCopies(string path)

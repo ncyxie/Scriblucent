@@ -4,6 +4,7 @@
              xmlns:controls="clr-namespace:Scriblucent.Controls"
              xmlns:dashboard="clr-namespace:Scriblucent.Controls.Dashboard"
              xmlns:vm="clr-namespace:Scriblucent.ViewModels"
+             xmlns:library="clr-namespace:Scriblucent.Library"
              xmlns:Views="clr-namespace:Scriblucent.Views"
              xmlns:converters="clr-namespace:Scriblucent.Converters"
              xmlns:behaviors="clr-namespace:Scriblucent.Behaviors"
@@ -25,7 +26,7 @@
                                 <Style TargetType="motion:LayoutRevealHost">
                                     <Setter Property="IsRevealed" Value="{Binding IsRecentSectionVisible}"/>
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding RecentQuizzes.Count}" Value="0">
+                                        <DataTrigger Binding="{Binding Quizzes.Recent.Count}" Value="0">
                                             <Setter Property="IsRevealed" Value="False"/>
                                         </DataTrigger>
                                     </Style.Triggers>
@@ -69,7 +70,7 @@
                                     </Border.RenderTransform>
                                     <ScrollViewer Style="{StaticResource RecentItemsStripScrollViewerStyle}">
                                         <ItemsControl Style="{StaticResource RecentStripItemsStyle}"
-                                                      ItemsSource="{Binding RecentQuizzes}" ItemsPanel="{StaticResource RecentItemsStripPanelTemplate}">
+                                                      ItemsSource="{Binding Quizzes.Recent}" ItemsPanel="{StaticResource RecentItemsStripPanelTemplate}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate DataType="{x:Type vm:QuizViewModel}">
                                                     <controls:DashboardTileHost RendererKey="RecentQuiz">
@@ -203,8 +204,8 @@
                                             <Style.Triggers>
                                                 <MultiDataTrigger>
                                                     <MultiDataTrigger.Conditions>
-                                                        <Condition Binding="{Binding ShouldShowQuizzesDashboardContent}" Value="True"/>
-                                                        <Condition Binding="{Binding IsQuizGroupsSectionVisible}" Value="True"/>
+                                                        <Condition Binding="{Binding Quizzes.ShowsContent}" Value="True"/>
+                                                        <Condition Binding="{Binding Quizzes.IsSectionVisible}" Value="True"/>
                                                     </MultiDataTrigger.Conditions>
                                                     <Setter Property="Visibility" Value="Visible"/>
                                                 </MultiDataTrigger>
@@ -252,7 +253,7 @@
                                                         ToolTip="{Binding [ToggleQuizDashboardSection], Source={StaticResource Loc}}"
                                                         Click="ToggleQuizGroupsSectionButton_Click"
                                                         Style="{StaticResource DashboardSectionToggleButtonStyle}"
-                                                        behaviors:SectionChevronMotionBehavior.IsExpanded="{Binding IsQuizGroupsSectionExpanded}" />
+                                                        behaviors:SectionChevronMotionBehavior.IsExpanded="{Binding Quizzes.IsSectionExpanded}" />
                                                 </StackPanel>
                                             </Border>
                                             <TextBlock Grid.Column="3"
@@ -286,12 +287,12 @@
                                                             <Style.Triggers>
                                                                 <MultiDataTrigger>
                                                                     <MultiDataTrigger.Conditions>
-                                                                        <Condition Binding="{Binding HasQuizGroups}" Value="True"/>
-                                                                        <Condition Binding="{Binding IsQuizDashboardGroupsSectionVisible}" Value="True"/>
+                                                                        <Condition Binding="{Binding Quizzes.HasGroups}" Value="True"/>
+                                                                        <Condition Binding="{Binding Quizzes.IsGroupsVisible}" Value="True"/>
                                                                     </MultiDataTrigger.Conditions>
                                                                     <Setter Property="Visibility" Value="Visible"/>
                                                                 </MultiDataTrigger>
-                                                                <DataTrigger Binding="{Binding IsQuizDashboardGroupsFirst}" Value="False">
+                                                                <DataTrigger Binding="{Binding Quizzes.GroupsFirst}" Value="False">
                                                                     <Setter Property="Grid.Row" Value="1"/>
                                                                 </DataTrigger>
                                                             </Style.Triggers>
@@ -332,7 +333,7 @@
                                                                     <Border Style="{StaticResource ActionStripDividerStyle}"/>
                                                                     <Button  ToolTip="{Binding [ToggleGroupsSection], Source={StaticResource Loc}}" Click="ToggleQuizDashboardGroupsSectionButton_Click"
                                                                         Style="{StaticResource DashboardSectionToggleButtonStyle}"
-                                                                        behaviors:SectionChevronMotionBehavior.IsExpanded="{Binding IsQuizDashboardGroupsSectionExpanded}" />
+                                                                        behaviors:SectionChevronMotionBehavior.IsExpanded="{Binding Quizzes.IsGroupsExpanded}" />
                                                                 </StackPanel>
                                                             </Border>
                                                             <TextBlock Grid.Column="3"
@@ -346,10 +347,10 @@
                                                         <motion:LayoutRevealHost>
                                                         <StackPanel x:Name="QuizDashboardGroupsSectionBody">
                                         <ItemsControl x:Name="QuizDashboardGroupsItemsControl" behaviors:ItemReorderBehavior.Kind="DashboardGroups"
-                                                      ItemsSource="{Binding QuizGroups}"
-                                                      Visibility="{Binding HasQuizGroups, Converter={StaticResource BoolToVis}}">
+                                                      ItemsSource="{Binding Quizzes.Groups}"
+                                                      Visibility="{Binding Quizzes.HasGroups, Converter={StaticResource BoolToVis}}">
                                             <ItemsControl.ItemTemplate>
-                                                <DataTemplate DataType="{x:Type vm:QuizGroupViewModel}">
+                                                <DataTemplate DataType="{x:Type library:LibraryGroupViewModel}">
                                                     <controls:DashboardGroupCard Style="{DynamicResource GroupCardStyle}"
                                                             BorderThickness="0"
                                                             Margin="0,0,0,14"
@@ -362,7 +363,7 @@
                                                         </controls:DashboardGroupCard.Tag>
                                                         <controls:DashboardGroupLayoutPanel>
                                                             <controls:DashboardGroupHeader Style="{StaticResource DashboardGroupHeaderStyle}"
-                                                                Header="{Binding Name}" ItemCount="{Binding Quizzes.Count}"
+                                                                Header="{Binding Name}" ItemCount="{Binding Items.Count}"
                                                                 GroupBrush="{Binding BackgroundBrush}" IsExpanded="{Binding Disclosure.IsExpanded, Mode=TwoWay}">
                                                                 <StackPanel Orientation="Horizontal">
                                                                     <controls:ItemReorderControls Style="{StaticResource EmbeddedReorderControlTrayStyle}"/>
@@ -409,7 +410,7 @@
                                                             <controls:DashboardGroupRevealHost x:Name="GroupItemsReveal" IsRevealed="{Binding Disclosure.IsExpanded}">
                                                                     <controls:DashboardVirtualizationHost HostMode="Static" Margin="0,8,0,0"
                                                                                                   MotionScope="{x:Static services:DashboardMotionScope.Quizzes}">
-                                                            <controls:DashboardVirtualizedCardGrid behaviors:ItemReorderBehavior.Kind="DashboardItems" ItemsSource="{Binding Quizzes}"
+                                                            <controls:DashboardVirtualizedCardGrid behaviors:ItemReorderBehavior.Kind="DashboardItems" ItemsSource="{Binding Items}"
                                                                                                     ItemCellSize="240,128">
                                                             <controls:DashboardVirtualizedCardGrid.ItemTemplate>
                                                                     <DataTemplate DataType="{x:Type vm:QuizViewModel}">
@@ -547,12 +548,12 @@
                                                     <Style.Triggers>
                                                         <MultiDataTrigger>
                                                             <MultiDataTrigger.Conditions>
-                                                                <Condition Binding="{Binding ShouldShowQuizzesDashboardContent}" Value="True"/>
-                                                                <Condition Binding="{Binding IsQuizDashboardUngroupedSectionVisible}" Value="True"/>
+                                                                <Condition Binding="{Binding Quizzes.ShowsContent}" Value="True"/>
+                                                                <Condition Binding="{Binding Quizzes.IsUngroupedVisible}" Value="True"/>
                                                             </MultiDataTrigger.Conditions>
                                                             <Setter Property="Visibility" Value="Visible"/>
                                                         </MultiDataTrigger>
-                                                        <DataTrigger Binding="{Binding IsQuizDashboardGroupsFirst}" Value="False">
+                                                        <DataTrigger Binding="{Binding Quizzes.GroupsFirst}" Value="False">
                                                             <Setter Property="Grid.Row" Value="0"/>
                                                         </DataTrigger>
                                                     </Style.Triggers>
@@ -595,7 +596,7 @@
                                                     <Border Style="{StaticResource ActionStripDividerStyle}"/>
                                                     <Button  ToolTip="{Binding [ToggleUngroupedSection], Source={StaticResource Loc}}" Click="ToggleQuizDashboardUngroupedSectionButton_Click"
                                                         Style="{StaticResource DashboardSectionToggleButtonStyle}"
-                                                        behaviors:SectionChevronMotionBehavior.IsExpanded="{Binding IsQuizDashboardUngroupedSectionExpanded}" />
+                                                        behaviors:SectionChevronMotionBehavior.IsExpanded="{Binding Quizzes.IsUngroupedExpanded}" />
                                                 </StackPanel>
                                             </Border>
                                             <TextBlock Grid.Column="3"
@@ -611,13 +612,13 @@
                                         <controls:DashboardVirtualizationHost ScrollViewerElement="{Binding ElementName=QuizzesScrollViewer}"
                                                                               MotionScope="{x:Static services:DashboardMotionScope.Quizzes}">
                                         <controls:DashboardVirtualizedCardGrid behaviors:ItemReorderBehavior.Kind="DashboardItems" x:Name="QuizDashboardUngroupedItemsControl"
-                                                      ItemsSource="{Binding QuizzesView}"
+                                                      ItemsSource="{Binding Quizzes.View}"
                                                       ItemCellSize="330,194"
                                                       AllowDrop="True"
                                                       DragOver="DashboardUngroupedDropZone_DragOver"
                                                       DragLeave="DashboardUngroupedDropZone_DragLeave"
                                                       Drop="DashboardUngroupedDropZone_Drop"
-                                                      Visibility="{Binding HasUngroupedQuizzes, Converter={StaticResource BoolToVis}}">
+                                                      Visibility="{Binding Quizzes.HasUngrouped, Converter={StaticResource BoolToVis}}">
                                             <controls:DashboardVirtualizedCardGrid.ItemTemplate>
                                                 <DataTemplate DataType="{x:Type vm:QuizViewModel}">
                                                     <controls:CollectionSelectionFrame ItemId="{Binding Document.Id}" SelectionLabel="{Binding Title}" FaceName="QuizCardBorder">
@@ -764,9 +765,9 @@
                                 <dashboard:EmptyDashboardPanel x:Name="QuizzesEmptyDashboardPanel"
                                             Grid.Row="2"
                                             IconKind="Quizzes"
-                                            Visibility="{Binding ShowQuizzesEmptyDashboard, Converter={StaticResource BoolToVis}}"
+                                            Visibility="{Binding Quizzes.ShowsEmpty, Converter={StaticResource BoolToVis}}"
                                             Prompt="{Binding [QuizzesEmptyDashboardTitle], Source={StaticResource Loc}}"
-                                            Description="{Binding QuizzesEmptyDashboardPrompt}"
+                                            Description="{Binding Quizzes.EmptyPrompt}"
                                             ButtonContent="{Binding [NewQuizAction], Source={StaticResource Loc}}"
                                             Click="CreateQuizButton_Click"/>
                             </Grid>

@@ -1,7 +1,7 @@
-using Scriblucent.Services.WebEditor;
 using Scriblucent.Animations;
 using Scriblucent.Behaviors;
 using Scriblucent.Controls;
+using Scriblucent.Library;
 using Scriblucent.Localization;
 using Scriblucent.Models;
 using Scriblucent.Services;
@@ -18,7 +18,6 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
 
 using System.Windows.Media.Effects;
 using System.Windows.Threading;
@@ -35,9 +34,6 @@ namespace Scriblucent
         private bool _isTopSearchPanelOpen;
         private const double ClearSearchButtonWidth = 22;
         private const double ClearSearchButtonMargin = 4;
-        private const double ClearSearchButtonHiddenScale = 0.84;
-        private static readonly CubicEase ClearSearchShowEase = FreezeEase(EasingMode.EaseOut);
-        private static readonly CubicEase ClearSearchHideEase = FreezeEase(EasingMode.EaseIn);
         private bool _clearSearchButtonShown;
         private const string DashboardNotes = "Notes";
         private const string DashboardFlashcards = "Flashcards";
@@ -70,11 +66,6 @@ namespace Scriblucent
         private Border? _activeGroupDropBorder;
 
 
-        private FrameworkElement? NotesDashboardPageElement => NotesDashboardView;
-        private FrameworkElement? FlashcardsDashboardPageElement => FlashcardsDashboardView;
-        private FrameworkElement? QuizzesDashboardPageElement => QuizzesDashboardView;
-        private FrameworkElement? MindMapsDashboardPageElement => MindMapsDashboardView;
-
         private object? FindDashboardName(string name)
             => NotesDashboardView?.FindName(name)
                ?? FlashcardsDashboardView?.FindName(name)
@@ -101,18 +92,12 @@ namespace Scriblucent
         private FrameworkElement? UngroupedSectionBodyElement => FindDashboardName("UngroupedSectionBody") as FrameworkElement;
         private FrameworkElement? UngroupedNotesItemsControlElement => FindDashboardName("UngroupedNotesItemsControl") as FrameworkElement;
         private FrameworkElement? NotesDashboardSectionBodyElement => FindDashboardName("NotesDashboardSectionBody") as FrameworkElement;
-        private FrameworkElement? FlashcardGroupsSectionBodyElement => FindDashboardName("FlashcardGroupsSectionBody") as FrameworkElement;
-        private FrameworkElement? FlashcardDashboardGroupsSectionBodyElement => FindDashboardName("FlashcardDashboardGroupsSectionBody") as FrameworkElement;
         private FrameworkElement? FlashcardDashboardUngroupedSectionBodyElement => FindDashboardName("FlashcardDashboardUngroupedSectionBody") as FrameworkElement;
         private ItemsControl? FlashcardDashboardGroupsItemsControlElement => FindDashboardName("FlashcardDashboardGroupsItemsControl") as ItemsControl;
         private FrameworkElement? FlashcardDashboardUngroupedItemsControlElement => FindDashboardName("FlashcardDashboardUngroupedItemsControl") as FrameworkElement;
-        private FrameworkElement? QuizGroupsSectionBodyElement => FindDashboardName("QuizGroupsSectionBody") as FrameworkElement;
-        private FrameworkElement? QuizDashboardGroupsSectionBodyElement => FindDashboardName("QuizDashboardGroupsSectionBody") as FrameworkElement;
         private FrameworkElement? QuizDashboardUngroupedSectionBodyElement => FindDashboardName("QuizDashboardUngroupedSectionBody") as FrameworkElement;
         private ItemsControl? QuizDashboardGroupsItemsControlElement => FindDashboardName("QuizDashboardGroupsItemsControl") as ItemsControl;
         private FrameworkElement? QuizDashboardUngroupedItemsControlElement => FindDashboardName("QuizDashboardUngroupedItemsControl") as FrameworkElement;
-        private FrameworkElement? MindMapGroupsSectionBodyElement => FindDashboardName("MindMapGroupsSectionBody") as FrameworkElement;
-        private FrameworkElement? MindMapDashboardGroupsSectionBodyElement => FindDashboardName("MindMapDashboardGroupsSectionBody") as FrameworkElement;
         private FrameworkElement? MindMapDashboardUngroupedSectionBodyElement => FindDashboardName("MindMapDashboardUngroupedSectionBody") as FrameworkElement;
         private FrameworkElement? NotesDashboardViewElement => NotesDashboardView;
         private FrameworkElement? FlashcardsDashboardViewElement => FlashcardsDashboardView;
@@ -140,14 +125,10 @@ namespace Scriblucent
         private FrameworkElement? FlashcardDashboardUngroupedSectionContainerElement => FindDashboardName("FlashcardDashboardUngroupedSectionContainer") as FrameworkElement;
         private FrameworkElement? QuizDashboardUngroupedSectionContainerElement => FindDashboardName("QuizDashboardUngroupedSectionContainer") as FrameworkElement;
         private FrameworkElement? MindMapDashboardUngroupedSectionContainerElement => FindDashboardName("MindMapDashboardUngroupedSectionContainer") as FrameworkElement;
-        private FrameworkElement? FlashcardDashboardGroupsSectionContainerElement => FindDashboardName("FlashcardDashboardGroupsSectionContainer") as FrameworkElement;
-        private FrameworkElement? QuizDashboardGroupsSectionContainerElement => FindDashboardName("QuizDashboardGroupsSectionContainer") as FrameworkElement;
-        private FrameworkElement? MindMapDashboardGroupsSectionContainerElement => FindDashboardName("MindMapDashboardGroupsSectionContainer") as FrameworkElement;
         private Popup? SortNotesPopupElement => FindDashboardName("SortNotesPopup") as Popup;
         private Popup? DashboardSectionsPopupElement => FindDashboardName("DashboardSectionsPopup") as Popup;
         private ColumnDefinition? SidebarColumnElement => FindDashboardName("SidebarColumn") as ColumnDefinition;
         private FrameworkElement? SidebarChromeElement => FindDashboardName("SidebarChrome") as FrameworkElement;
-        private FrameworkElement? MainContentRootElement => FindDashboardName("MainContentRoot") as FrameworkElement;
 
         internal static bool IsNoteDragInProgress { get; private set; }
 
@@ -380,12 +361,7 @@ namespace Scriblucent
                 _observedViewModel.QuickAddFailed -= DashboardQuickAddFailed;
                 _observedViewModel.Notes.CollectionChanged -= ViewModel_NotesCollectionChanged;
                 _observedViewModel.NoteGroups.CollectionChanged -= ViewModel_NoteGroupsCollectionChanged;
-                _observedViewModel.FlashcardSets.CollectionChanged -= ViewModel_DashboardCollectionChanged;
-                _observedViewModel.FlashcardSetGroups.CollectionChanged -= ViewModel_DashboardCollectionChanged;
-                _observedViewModel.MindMaps.CollectionChanged -= ViewModel_DashboardCollectionChanged;
-                _observedViewModel.MindMapGroups.CollectionChanged -= ViewModel_DashboardCollectionChanged;
-                _observedViewModel.Quizzes.CollectionChanged -= ViewModel_DashboardCollectionChanged;
-                _observedViewModel.QuizGroups.CollectionChanged -= ViewModel_DashboardCollectionChanged;
+                FollowLibraries(_observedViewModel, false);
             }
 
             DashboardSelectionDock.Dispose();
@@ -403,16 +379,7 @@ namespace Scriblucent
                 _observedViewModel.QuickAddFailed += DashboardQuickAddFailed;
                 _observedViewModel.Notes.CollectionChanged += ViewModel_NotesCollectionChanged;
                 _observedViewModel.NoteGroups.CollectionChanged += ViewModel_NoteGroupsCollectionChanged;
-                _observedViewModel.FlashcardSets.CollectionChanged += ViewModel_DashboardCollectionChanged;
-                _observedViewModel.FlashcardSetGroups.CollectionChanged += ViewModel_FlashcardSetGroupsCollectionChanged;
-                _observedViewModel.MindMaps.CollectionChanged += ViewModel_DashboardCollectionChanged;
-                _observedViewModel.MindMapGroups.CollectionChanged += ViewModel_MindMapGroupsCollectionChanged;
-                _observedViewModel.Quizzes.CollectionChanged += ViewModel_DashboardCollectionChanged;
-                _observedViewModel.QuizGroups.CollectionChanged += ViewModel_QuizGroupsCollectionChanged;
-                _notesHadGroups = _observedViewModel.HasGroups;
-                _flashcardsHadGroups = _observedViewModel.HasFlashcardSetGroups;
-                _quizzesHadGroups = _observedViewModel.HasQuizGroups;
-                _mindMapsHadGroups = _observedViewModel.HasMindMapGroups;
+                FollowLibraries(_observedViewModel, true);
                 SyncClearSearchButton(animate: false);
                 Dispatcher.BeginInvoke(EnsureAllDashboardContentHostsRestState, DispatcherPriority.Loaded);
                 QueueNotesLayoutRefresh();
@@ -428,11 +395,6 @@ namespace Scriblucent
             QueueNotesLayoutRefresh();
         }
 
-        private bool _notesHadGroups;
-        private bool _flashcardsHadGroups;
-        private bool _quizzesHadGroups;
-        private bool _mindMapsHadGroups;
-
         private void ViewModel_NoteGroupsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
             if (e.Action == NotifyCollectionChangedAction.Remove
@@ -444,45 +406,6 @@ namespace Scriblucent
             }
 
             QueueNotesLayoutRefresh();
-        }
-
-        private void ViewModel_FlashcardSetGroupsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
-        {
-            if (e.Action == NotifyCollectionChangedAction.Remove
-                     && e.OldItems is not null
-                     && !ShouldSkipGroupRemoveAnimation)
-            {
-                foreach (FlashcardSetGroupViewModel removed in e.OldItems)
-                    AnimateRemovedGroupCard(FlashcardDashboardGroupsItemsControlElement, removed.GroupId);
-            }
-
-            QueueDashboardLayoutRefresh();
-        }
-
-        private void ViewModel_QuizGroupsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
-        {
-            if (e.Action == NotifyCollectionChangedAction.Remove
-                     && e.OldItems is not null
-                     && !ShouldSkipGroupRemoveAnimation)
-            {
-                foreach (QuizGroupViewModel removed in e.OldItems)
-                    AnimateRemovedGroupCard(QuizDashboardGroupsItemsControlElement, removed.GroupId);
-            }
-
-            QueueDashboardLayoutRefresh();
-        }
-
-        private void ViewModel_MindMapGroupsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
-        {
-            if (e.Action == NotifyCollectionChangedAction.Remove
-                     && e.OldItems is not null
-                     && !ShouldSkipGroupRemoveAnimation)
-            {
-                foreach (MindMapGroupViewModel removed in e.OldItems)
-                    AnimateRemovedGroupCard(MindMapDashboardGroupsItemsControlElement, removed.GroupId);
-            }
-
-            QueueDashboardLayoutRefresh();
         }
 
         private void AnimateRemovedGroupCard(ItemsControl? itemsControl, Guid groupId)
@@ -501,11 +424,7 @@ namespace Scriblucent
         {
             if (root is Border { Tag: NoteGroupViewModel noteGroup } && noteGroup.GroupId == groupId)
                 return (FrameworkElement)root;
-            if (root is Border { Tag: FlashcardSetGroupViewModel flashcardGroup } && flashcardGroup.GroupId == groupId)
-                return (FrameworkElement)root;
-            if (root is Border { Tag: QuizGroupViewModel quizGroup } && quizGroup.GroupId == groupId)
-                return (FrameworkElement)root;
-            if (root is Border { Tag: MindMapGroupViewModel mindMapGroup } && mindMapGroup.GroupId == groupId)
+            if (root is Border { Tag: LibraryGroupViewModel libraryGroup } && libraryGroup.GroupId == groupId)
                 return (FrameworkElement)root;
 
             var count = VisualTreeHelper.GetChildrenCount(root);
@@ -530,58 +449,6 @@ namespace Scriblucent
                 _ungroupedLayoutRefreshQueued = false;
                 UngroupedSectionBodyElement?.InvalidateMeasure();
                 UngroupedSectionBodyElement?.InvalidateArrange();
-            }), DispatcherPriority.Background);
-        }
-
-        private bool _flashcardUngroupedLayoutRefreshQueued;
-        private bool _quizUngroupedLayoutRefreshQueued;
-        private bool _mindMapUngroupedLayoutRefreshQueued;
-
-        private void QueueUngroupedFlashcardsLayoutRefresh()
-        {
-            if (_dashboardTransitionActive
-                || DashboardMotionEngine.ShouldDeferVirtualizationRefresh(DashboardMotionScope.Flashcards)
-                || _flashcardUngroupedLayoutRefreshQueued)
-                return;
-
-            _flashcardUngroupedLayoutRefreshQueued = true;
-            Dispatcher.BeginInvoke(new Action(() =>
-            {
-                _flashcardUngroupedLayoutRefreshQueued = false;
-                FlashcardDashboardUngroupedSectionBodyElement?.InvalidateMeasure();
-                FlashcardDashboardUngroupedSectionBodyElement?.InvalidateArrange();
-            }), DispatcherPriority.Background);
-        }
-
-        private void QueueUngroupedQuizzesLayoutRefresh()
-        {
-            if (_dashboardTransitionActive
-                || DashboardMotionEngine.ShouldDeferVirtualizationRefresh(DashboardMotionScope.Quizzes)
-                || _quizUngroupedLayoutRefreshQueued)
-                return;
-
-            _quizUngroupedLayoutRefreshQueued = true;
-            Dispatcher.BeginInvoke(new Action(() =>
-            {
-                _quizUngroupedLayoutRefreshQueued = false;
-                QuizDashboardUngroupedSectionBodyElement?.InvalidateMeasure();
-                QuizDashboardUngroupedSectionBodyElement?.InvalidateArrange();
-            }), DispatcherPriority.Background);
-        }
-
-        private void QueueUngroupedMindMapsLayoutRefresh()
-        {
-            if (_dashboardTransitionActive
-                || DashboardMotionEngine.ShouldDeferVirtualizationRefresh(DashboardMotionScope.MindMaps)
-                || _mindMapUngroupedLayoutRefreshQueued)
-                return;
-
-            _mindMapUngroupedLayoutRefreshQueued = true;
-            Dispatcher.BeginInvoke(new Action(() =>
-            {
-                _mindMapUngroupedLayoutRefreshQueued = false;
-                MindMapDashboardUngroupedSectionBodyElement?.InvalidateMeasure();
-                MindMapDashboardUngroupedSectionBodyElement?.InvalidateArrange();
             }), DispatcherPriority.Background);
         }
 
@@ -649,68 +516,6 @@ namespace Scriblucent
             }), DispatcherPriority.Background);
         }
 
-        private void RefreshDashboardBlockLayouts()
-        {
-            if (_observedViewModel != null)
-                EnsureExpandedSectionsNotClipped(_observedViewModel);
-
-            if (_observedViewModel is { } viewModel)
-            {
-                var restScope = viewModel.ActiveDashboard switch
-                {
-                    DashboardFlashcards when viewModel.HasFlashcardSets => DashboardMotionScope.Flashcards,
-                    DashboardQuizzes when viewModel.HasQuizzes => DashboardMotionScope.Quizzes,
-                    DashboardMindMaps when viewModel.HasMindMaps => DashboardMotionScope.MindMaps,
-                    _ => (DashboardMotionScope?)null
-                };
-
-                if (restScope is { } scopeToRestore)
-                    EnsureDashboardContentHostRestState(scopeToRestore);
-            }
-
-            DashboardMotionScope? scope = _observedViewModel?.ActiveDashboard switch
-            {
-                DashboardFlashcards => DashboardMotionScope.Flashcards,
-                DashboardQuizzes => DashboardMotionScope.Quizzes,
-                DashboardMindMaps => DashboardMotionScope.MindMaps,
-                _ => null
-            };
-
-            switch (_observedViewModel?.ActiveDashboard)
-            {
-                case DashboardFlashcards:
-                    InvalidateDashboardBlockLayout(
-                        FlashcardDashboardGroupsItemsControlElement,
-                        FlashcardDashboardUngroupedItemsControlElement,
-                        FlashcardGroupsSectionBodyElement,
-                        FlashcardDashboardGroupsSectionBodyElement,
-                        FlashcardDashboardUngroupedSectionBodyElement,
-                        FlashcardsScrollViewerElement);
-                    break;
-                case DashboardQuizzes:
-                    InvalidateDashboardBlockLayout(
-                        QuizDashboardGroupsItemsControlElement,
-                        QuizDashboardUngroupedItemsControlElement,
-                        QuizGroupsSectionBodyElement,
-                        QuizDashboardGroupsSectionBodyElement,
-                        QuizDashboardUngroupedSectionBodyElement,
-                        QuizzesScrollViewerElement);
-                    break;
-                case DashboardMindMaps:
-                    InvalidateDashboardBlockLayout(
-                        MindMapDashboardGroupsItemsControlElement,
-                        MindMapDashboardUngroupedItemsControlElement,
-                        MindMapGroupsSectionBodyElement,
-                        MindMapDashboardGroupsSectionBodyElement,
-                        MindMapDashboardUngroupedSectionBodyElement,
-                        MindMapsScrollViewerElement);
-                    break;
-            }
-
-            if (scope is { } activeScope)
-                RefreshDashboardVirtualizationHosts(activeScope);
-        }
-
         private static void InvalidateDashboardBlockLayout(params FrameworkElement?[] elements)
         {
             foreach (var element in elements)
@@ -757,29 +562,10 @@ namespace Scriblucent
                     AnimateSectionVisibility(UngroupedSectionBodyElement, vm.IsUngroupedSectionExpanded, QueueNotesLayoutRefresh);
                 else if (e.PropertyName == nameof(MainViewModel.IsNotesDashboardSectionExpanded))
                     AnimateSectionVisibility(NotesDashboardSectionBodyElement, vm.IsNotesDashboardSectionExpanded, QueueNotesLayoutRefresh);
-                else if (e.PropertyName == nameof(MainViewModel.IsFlashcardGroupsSectionExpanded))
-                    AnimateSectionVisibility(FlashcardGroupsSectionBodyElement, vm.IsFlashcardGroupsSectionExpanded, ScheduleFlashcardVirtualizationRefreshAfterSectionAnimation);
-                else if (e.PropertyName == nameof(MainViewModel.IsFlashcardDashboardGroupsSectionExpanded))
-                    AnimateSectionVisibility(FlashcardDashboardGroupsSectionBodyElement, vm.IsFlashcardDashboardGroupsSectionExpanded, ScheduleFlashcardVirtualizationRefreshAfterSectionAnimation);
-                else if (e.PropertyName == nameof(MainViewModel.IsFlashcardDashboardUngroupedSectionExpanded))
-                    AnimateSectionVisibility(FlashcardDashboardUngroupedSectionBodyElement, vm.IsFlashcardDashboardUngroupedSectionExpanded, ScheduleFlashcardVirtualizationRefreshAfterSectionAnimation);
-                else if (e.PropertyName == nameof(MainViewModel.IsQuizGroupsSectionExpanded))
-                    AnimateSectionVisibility(QuizGroupsSectionBodyElement, vm.IsQuizGroupsSectionExpanded, ScheduleQuizVirtualizationRefreshAfterSectionAnimation);
-                else if (e.PropertyName == nameof(MainViewModel.IsQuizDashboardGroupsSectionExpanded))
-                    AnimateSectionVisibility(QuizDashboardGroupsSectionBodyElement, vm.IsQuizDashboardGroupsSectionExpanded, ScheduleQuizVirtualizationRefreshAfterSectionAnimation);
-                else if (e.PropertyName == nameof(MainViewModel.IsQuizDashboardUngroupedSectionExpanded))
-                    AnimateSectionVisibility(QuizDashboardUngroupedSectionBodyElement, vm.IsQuizDashboardUngroupedSectionExpanded, ScheduleQuizVirtualizationRefreshAfterSectionAnimation);
-                else if (e.PropertyName == nameof(MainViewModel.IsMindMapGroupsSectionExpanded))
-                    AnimateSectionVisibility(MindMapGroupsSectionBodyElement, vm.IsMindMapGroupsSectionExpanded, ScheduleMindMapVirtualizationRefreshAfterSectionAnimation);
-                else if (e.PropertyName == nameof(MainViewModel.IsMindMapDashboardGroupsSectionExpanded))
-                    AnimateSectionVisibility(MindMapDashboardGroupsSectionBodyElement, vm.IsMindMapDashboardGroupsSectionExpanded, ScheduleMindMapVirtualizationRefreshAfterSectionAnimation);
-                else if (e.PropertyName == nameof(MainViewModel.IsMindMapDashboardUngroupedSectionExpanded))
-                    AnimateSectionVisibility(MindMapDashboardUngroupedSectionBodyElement, vm.IsMindMapDashboardUngroupedSectionExpanded, ScheduleMindMapVirtualizationRefreshAfterSectionAnimation);
                 else if (e.PropertyName == nameof(MainViewModel.ActiveSearchQuery))
                     SyncClearSearchButton(animate: true);
                 else if (e.PropertyName == nameof(MainViewModel.HasGroups))
                 {
-                    _notesHadGroups = vm.HasGroups;
                     EnsureExpandedSectionsNotClipped(vm);
                     QueueNotesLayoutRefresh();
                 }
@@ -793,66 +579,9 @@ namespace Scriblucent
                         ScheduleEmptyDashboardEnter(NotesEmptyDashboardPanelElement, DashboardNotes);
                     }
                 }
-                else if (e.PropertyName == nameof(MainViewModel.HasFlashcardSets))
-                {
-                    if (vm.HasFlashcardSets)
-                        QueueDashboardLayoutRefresh();
-                    else
-                    {
-                        EnsureDashboardContentHostRestState(DashboardMotionScope.Flashcards);
-                        ScheduleEmptyDashboardEnter(FlashcardsEmptyDashboardPanelElement, DashboardFlashcards);
-                    }
-                }
-                else if (e.PropertyName == nameof(MainViewModel.HasQuizzes))
-                {
-                    if (vm.HasQuizzes)
-                        QueueDashboardLayoutRefresh();
-                    else
-                    {
-                        EnsureDashboardContentHostRestState(DashboardMotionScope.Quizzes);
-                        ScheduleEmptyDashboardEnter(QuizzesEmptyDashboardPanelElement, DashboardQuizzes);
-                    }
-                }
-                else if (e.PropertyName == nameof(MainViewModel.HasMindMaps))
-                {
-                    if (vm.HasMindMaps)
-                        QueueDashboardLayoutRefresh();
-                    else
-                    {
-                        EnsureDashboardContentHostRestState(DashboardMotionScope.MindMaps);
-                        ScheduleEmptyDashboardEnter(MindMapsEmptyDashboardPanelElement, DashboardMindMaps);
-                    }
-                }
                 else if (e.PropertyName == nameof(MainViewModel.HasUngroupedNotes))
                 {
                     QueueUngroupedNotesLayoutRefresh();
-                }
-                else if (e.PropertyName == nameof(MainViewModel.HasFlashcardSetGroups))
-                {
-                    _flashcardsHadGroups = vm.HasFlashcardSetGroups;
-                    QueueDashboardLayoutRefresh();
-                }
-                else if (e.PropertyName == nameof(MainViewModel.HasQuizGroups))
-                {
-                    _quizzesHadGroups = vm.HasQuizGroups;
-                    QueueDashboardLayoutRefresh();
-                }
-                else if (e.PropertyName == nameof(MainViewModel.HasMindMapGroups))
-                {
-                    _mindMapsHadGroups = vm.HasMindMapGroups;
-                    QueueDashboardLayoutRefresh();
-                }
-                else if (e.PropertyName == nameof(MainViewModel.HasUngroupedFlashcardSets))
-                {
-                    QueueUngroupedFlashcardsLayoutRefresh();
-                }
-                else if (e.PropertyName == nameof(MainViewModel.HasUngroupedQuizzes))
-                {
-                    QueueUngroupedQuizzesLayoutRefresh();
-                }
-                else if (e.PropertyName == nameof(MainViewModel.HasUngroupedMindMaps))
-                {
-                    QueueUngroupedMindMapsLayoutRefresh();
                 }
                 else if (e.PropertyName == nameof(MainViewModel.SidebarWidth))
                 {
@@ -873,12 +602,17 @@ namespace Scriblucent
                     SyncDashboardLoadingState(vm);
                 }
 
-                if (IsLoadingDashboardActive
-                    && !vm.IsActiveDashboardReady
-                    && string.Equals(_loadingDashboard, vm.ActiveDashboard, StringComparison.Ordinal))
-                    DashboardLoadingShell.SetLayout(BuildDashboardSkeletonLayout(vm));
-
+                RefreshLoadingLayout(vm);
             });
+        }
+
+        /// <summary>While a dashboard loads, its stand-in has the sections the dashboard will have.</summary>
+        private void RefreshLoadingLayout(MainViewModel vm)
+        {
+            if (IsLoadingDashboardActive
+                && !vm.IsActiveDashboardReady
+                && string.Equals(_loadingDashboard, vm.ActiveDashboard, StringComparison.Ordinal))
+                DashboardLoadingShell.SetLayout(BuildDashboardSkeletonLayout(vm));
         }
 
         private void ApplySectionStateImmediately()
@@ -897,15 +631,7 @@ namespace Scriblucent
             SetSectionVisibilityImmediately(GroupsSectionBodyElement, vm.IsGroupsSectionExpanded);
             SetSectionVisibilityImmediately(UngroupedSectionBodyElement, vm.IsUngroupedSectionExpanded);
             SetSectionVisibilityImmediately(NotesDashboardSectionBodyElement, vm.IsNotesDashboardSectionExpanded);
-            SetSectionVisibilityImmediately(FlashcardGroupsSectionBodyElement, vm.IsFlashcardGroupsSectionExpanded);
-            SetSectionVisibilityImmediately(FlashcardDashboardGroupsSectionBodyElement, vm.IsFlashcardDashboardGroupsSectionExpanded);
-            SetSectionVisibilityImmediately(FlashcardDashboardUngroupedSectionBodyElement, vm.IsFlashcardDashboardUngroupedSectionExpanded);
-            SetSectionVisibilityImmediately(QuizGroupsSectionBodyElement, vm.IsQuizGroupsSectionExpanded);
-            SetSectionVisibilityImmediately(QuizDashboardGroupsSectionBodyElement, vm.IsQuizDashboardGroupsSectionExpanded);
-            SetSectionVisibilityImmediately(QuizDashboardUngroupedSectionBodyElement, vm.IsQuizDashboardUngroupedSectionExpanded);
-            SetSectionVisibilityImmediately(MindMapGroupsSectionBodyElement, vm.IsMindMapGroupsSectionExpanded);
-            SetSectionVisibilityImmediately(MindMapDashboardGroupsSectionBodyElement, vm.IsMindMapDashboardGroupsSectionExpanded);
-            SetSectionVisibilityImmediately(MindMapDashboardUngroupedSectionBodyElement, vm.IsMindMapDashboardUngroupedSectionExpanded);
+            foreach (var library in vm.Libraries) ShowSectionsImmediately(library);
             SetSidebarWidthImmediately(vm.SidebarWidth);
             DashboardSelectionDock.Refresh();
             EnsureExpandedSectionsNotClipped(vm);
@@ -1031,18 +757,7 @@ namespace Scriblucent
                 AllowExpandedSectionContent(ungrouped);
             if (vm.IsNotesDashboardSectionExpanded && window.NotesDashboardSectionBodyElement is FrameworkElement notesDashboard)
                 AllowExpandedSectionContent(notesDashboard);
-            if (vm.IsFlashcardDashboardGroupsSectionExpanded && window.FlashcardDashboardGroupsSectionBodyElement is FrameworkElement flashcardGroups)
-                AllowExpandedSectionContent(flashcardGroups);
-            if (vm.IsFlashcardDashboardUngroupedSectionExpanded && window.FlashcardDashboardUngroupedSectionBodyElement is FrameworkElement flashcardUngrouped)
-                AllowExpandedSectionContent(flashcardUngrouped);
-            if (vm.IsQuizDashboardGroupsSectionExpanded && window.QuizDashboardGroupsSectionBodyElement is FrameworkElement quizGroups)
-                AllowExpandedSectionContent(quizGroups);
-            if (vm.IsQuizDashboardUngroupedSectionExpanded && window.QuizDashboardUngroupedSectionBodyElement is FrameworkElement quizUngrouped)
-                AllowExpandedSectionContent(quizUngrouped);
-            if (vm.IsMindMapDashboardGroupsSectionExpanded && window.MindMapDashboardGroupsSectionBodyElement is FrameworkElement mindMapGroups)
-                AllowExpandedSectionContent(mindMapGroups);
-            if (vm.IsMindMapDashboardUngroupedSectionExpanded && window.MindMapDashboardUngroupedSectionBodyElement is FrameworkElement mindMapUngrouped)
-                AllowExpandedSectionContent(mindMapUngrouped);
+            foreach (var library in vm.Libraries) window.AllowExpandedSections(library);
         }
 
         private static void AllowExpandedSectionContent(FrameworkElement section)
@@ -1120,20 +835,8 @@ namespace Scriblucent
                 _ => notesSection
             };
 
-        private void ScheduleNotesLayoutRefreshAfterSectionAnimation()
-            => ScheduleVirtualizationRefreshAfterSectionAnimation(QueueNotesLayoutRefresh);
-
         private void ScheduleAllDashboardVirtualizationRefreshAfterSectionAnimation()
             => ScheduleVirtualizationRefreshAfterSectionAnimation(() => RefreshDashboardVirtualizationHosts());
-
-        private void ScheduleFlashcardVirtualizationRefreshAfterSectionAnimation()
-            => ScheduleVirtualizationRefreshAfterSectionAnimation(() => RefreshDashboardVirtualizationHosts(DashboardMotionScope.Flashcards));
-
-        private void ScheduleQuizVirtualizationRefreshAfterSectionAnimation()
-            => ScheduleVirtualizationRefreshAfterSectionAnimation(() => RefreshDashboardVirtualizationHosts(DashboardMotionScope.Quizzes));
-
-        private void ScheduleMindMapVirtualizationRefreshAfterSectionAnimation()
-            => ScheduleVirtualizationRefreshAfterSectionAnimation(() => RefreshDashboardVirtualizationHosts(DashboardMotionScope.MindMaps));
 
         private void ScheduleVirtualizationRefreshAfterSectionAnimation(Action refresh)
             => ScheduleMotionRefreshAfterAnimation(refresh, UiMotion.SectionMs);
@@ -1179,84 +882,6 @@ namespace Scriblucent
                 () => vm.IsCalendarFirst = calendarFirst,
                 DashboardMotionScope.Notes,
                 () => ScheduleReflowVirtualizationRefresh(DashboardMotionScope.Notes));
-        }
-
-        private void SwapFlashcardDashboardGroupsAndUngrouped(bool groupsFirst)
-        {
-            if (DataContext is not MainViewModel vm || vm.IsFlashcardDashboardGroupsFirst == groupsFirst)
-                return;
-
-            AnimateDashboardSectionPairSwap(
-                FlashcardDashboardGroupsSectionContainerElement,
-                FlashcardDashboardUngroupedSectionContainerElement,
-                () => vm.IsFlashcardDashboardGroupsFirst = groupsFirst,
-                DashboardMotionScope.Flashcards,
-                () => ScheduleReflowVirtualizationRefresh(DashboardMotionScope.Flashcards));
-        }
-
-        private void SwapFlashcardCalendarAndDashboard(bool calendarFirst)
-        {
-            if (DataContext is not MainViewModel vm || vm.IsCalendarFirst == calendarFirst)
-                return;
-
-            AnimateDashboardSectionPairSwap(
-                FlashcardCalendarSectionContainerElement,
-                FlashcardsDashboardContentHostElement,
-                () => vm.IsCalendarFirst = calendarFirst,
-                DashboardMotionScope.Flashcards,
-                () => ScheduleReflowVirtualizationRefresh(DashboardMotionScope.Flashcards));
-        }
-
-        private void SwapQuizDashboardGroupsAndUngrouped(bool groupsFirst)
-        {
-            if (DataContext is not MainViewModel vm || vm.IsQuizDashboardGroupsFirst == groupsFirst)
-                return;
-
-            AnimateDashboardSectionPairSwap(
-                QuizDashboardGroupsSectionContainerElement,
-                QuizDashboardUngroupedSectionContainerElement,
-                () => vm.IsQuizDashboardGroupsFirst = groupsFirst,
-                DashboardMotionScope.Quizzes,
-                () => ScheduleReflowVirtualizationRefresh(DashboardMotionScope.Quizzes));
-        }
-
-        private void SwapQuizCalendarAndDashboard(bool calendarFirst)
-        {
-            if (DataContext is not MainViewModel vm || vm.IsCalendarFirst == calendarFirst)
-                return;
-
-            AnimateDashboardSectionPairSwap(
-                QuizCalendarSectionContainerElement,
-                QuizzesDashboardContentHostElement,
-                () => vm.IsCalendarFirst = calendarFirst,
-                DashboardMotionScope.Quizzes,
-                () => ScheduleReflowVirtualizationRefresh(DashboardMotionScope.Quizzes));
-        }
-
-        private void SwapMindMapDashboardGroupsAndUngrouped(bool groupsFirst)
-        {
-            if (DataContext is not MainViewModel vm || vm.IsMindMapDashboardGroupsFirst == groupsFirst)
-                return;
-
-            AnimateDashboardSectionPairSwap(
-                MindMapDashboardGroupsSectionContainerElement,
-                MindMapDashboardUngroupedSectionContainerElement,
-                () => vm.IsMindMapDashboardGroupsFirst = groupsFirst,
-                DashboardMotionScope.MindMaps,
-                () => ScheduleReflowVirtualizationRefresh(DashboardMotionScope.MindMaps));
-        }
-
-        private void SwapMindMapCalendarAndDashboard(bool calendarFirst)
-        {
-            if (DataContext is not MainViewModel vm || vm.IsCalendarFirst == calendarFirst)
-                return;
-
-            AnimateDashboardSectionPairSwap(
-                MindMapCalendarSectionContainerElement,
-                MindMapsDashboardContentHostElement,
-                () => vm.IsCalendarFirst = calendarFirst,
-                DashboardMotionScope.MindMaps,
-                () => ScheduleReflowVirtualizationRefresh(DashboardMotionScope.MindMaps));
         }
 
         private void AnimateDashboardSectionPairSwap(
@@ -1563,14 +1188,8 @@ namespace Scriblucent
 
         private void QueueActiveDashboardEmptyEnterIfNeeded(MainViewModel vm)
         {
-            FrameworkElement? panel = vm.ActiveDashboard switch
-            {
-                DashboardNotes when vm.ShowNotesEmptyDashboard => NotesEmptyDashboardPanelElement,
-                DashboardFlashcards when vm.ShowFlashcardsEmptyDashboard => FlashcardsEmptyDashboardPanelElement,
-                DashboardQuizzes when vm.ShowQuizzesEmptyDashboard => QuizzesEmptyDashboardPanelElement,
-                DashboardMindMaps when vm.ShowMindMapsEmptyDashboard => MindMapsEmptyDashboardPanelElement,
-                _ => null
-            };
+            FrameworkElement? panel = vm.ActiveLibrary is { } library ? library.ShowsEmpty ? EmptyPanelOf(library.Kind) : null
+                : vm.ShowNotesEmptyDashboard ? NotesEmptyDashboardPanelElement : null;
 
             QueueEmptyDashboardEnterAnimation(panel);
         }
@@ -1582,11 +1201,8 @@ namespace Scriblucent
 
             _dashboardPresenceHandlersAttached = true;
 
-            AttachEmptyDashboardPresenceHandler(NotesEmptyDashboardPanelElement, DashboardNotes, () => !(_observedViewModel?.HasNotes ?? true));
-            AttachEmptyDashboardPresenceHandler(FlashcardsEmptyDashboardPanelElement, DashboardFlashcards, () => !(_observedViewModel?.HasFlashcardSets ?? true));
-            AttachEmptyDashboardPresenceHandler(QuizzesEmptyDashboardPanelElement, DashboardQuizzes, () => !(_observedViewModel?.HasQuizzes ?? true));
-            AttachEmptyDashboardPresenceHandler(MindMapsEmptyDashboardPanelElement, DashboardMindMaps, () => !(_observedViewModel?.HasMindMaps ?? true));
-
+            foreach (var kind in DocumentKinds.All)
+                AttachEmptyDashboardPresenceHandler(EmptyPanelOf(kind), kind.Dashboard(), () => IsEmpty(_observedViewModel, kind));
         }
 
         private void AttachEmptyDashboardPresenceHandler(
@@ -1666,133 +1282,15 @@ namespace Scriblucent
             if (panel is null)
                 return;
 
-            var dashboard = ReferenceEquals(panel, NotesEmptyDashboardPanelElement) ? DashboardNotes
-                : ReferenceEquals(panel, FlashcardsEmptyDashboardPanelElement) ? DashboardFlashcards
-                : ReferenceEquals(panel, QuizzesEmptyDashboardPanelElement) ? DashboardQuizzes
-                : ReferenceEquals(panel, MindMapsEmptyDashboardPanelElement) ? DashboardMindMaps
-                : null;
-
-            if (dashboard is null)
-                return;
-
-            Func<bool>? isStillEmpty = dashboard switch
-            {
-                DashboardNotes => () => !(_observedViewModel?.HasNotes ?? true),
-                DashboardFlashcards => () => !(_observedViewModel?.HasFlashcardSets ?? true),
-                DashboardQuizzes => () => !(_observedViewModel?.HasQuizzes ?? true),
-                DashboardMindMaps => () => !(_observedViewModel?.HasMindMaps ?? true),
-                _ => null
-            };
-
-            ScheduleEmptyDashboardEnter(panel, dashboard, isStillEmpty);
-        }
-
-        private void OpenFromFileMenuButton_Click(object sender, RoutedEventArgs e)
-        {
-            var dlg = new Microsoft.Win32.OpenFileDialog();
-            dlg.Filter = LocalizationService.GetString("OpenFileDialogFilter");
-            if (dlg.ShowDialog() != true)
-                return;
-
-            var path = dlg.FileName;
-            try
-            {
-                var vm = this.DataContext as MainViewModel;
-                if (vm == null) return;
-
-                if (NoteFileService.IsNotePackagePath(path))
-                {
-                    ImportNativeNote(path, vm);
-                    return;
-                }
-
-                var content = NoteFileService.LoadEditorContentFromFile(path);
-                var sourceHash = NoteContentReader.Hash(content);
-
-                // Try find existing note with identical content; otherwise create new
-                NoteCardViewModel? existing = null;
-                foreach (var n in vm.Notes)
-                {
-                    if (NoteContentReader.MatchesImport(n.Document, content, sourceHash))
-                    {
-                        existing = n; break;
-                    }
-                }
-
-                NoteCardViewModel target;
-                if (existing != null)
-                {
-                    target = existing;
-                }
-                else
-                {
-                    var settings = AppSettingsService.Load();
-                    var doc = new Scriblucent.Models.NoteDocument
-                    {
-                        Title = System.IO.Path.GetFileNameWithoutExtension(path),
-                        Content = content,
-                        SourceContentHash = sourceHash,
-                        FontFamily = string.IsNullOrWhiteSpace(settings.PreferredFontFamily) ? "Calibri" : settings.PreferredFontFamily,
-                        FontSize = settings.PreferredFontSize > 0 ? settings.PreferredFontSize : 14,
-                        IndentSize = settings.PreferredIndentSize > 0 ? settings.PreferredIndentSize : 48,
-                        IsWordWrapEnabled = settings.IsEditorWordWrapEnabled
-                    };
-                    target = vm.AddNoteFromDocument(doc);
-                }
-
-                OpenNoteEditor(target);
-            }
-            catch
-            {
-                ModernMessageBox.Show(LocalizationService.GetString("FailedToOpenFile"), LocalizationService.GetString("Error"), MessageBoxButton.OK, MessageBoxImage.Error);
-            }
-        }
-
-        private void SidebarSearchButton_Click(object sender, RoutedEventArgs e)
-        {
-            TopSearchButton_Click(sender, e);
-        }
-
-        private void SidebarSortButton_Click(object sender, RoutedEventArgs e)
-        {
-            SortNotesButton_Click(sender, e);
-        }
-
-        private void SidebarTagsFilterButton_Click(object sender, RoutedEventArgs e)
-        {
-            TagsFilterButton_Click(sender, e);
+            foreach (var kind in DocumentKinds.All)
+                if (ReferenceEquals(panel, EmptyPanelOf(kind)))
+                    ScheduleEmptyDashboardEnter(panel, kind.Dashboard(), () => IsEmpty(_observedViewModel, kind));
         }
 
         private void SidebarSettingsButton_Click(object sender, RoutedEventArgs e)
         {
             SettingsMenuButton_Click(sender, e);
             if (Updates?.HasAvailableUpdate == true) SettingsPanelControl.ShowUpdatesSection();
-        }
-
-        private void SidebarAddButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (DataContext is not MainViewModel { CanCreateDashboardItem: true } vm)
-                return;
-
-            if (vm.IsFlashcardsView)
-            {
-                OpenFlashcardSetEditor(vm, null);
-                return;
-            }
-
-            if (vm.IsQuizzesView)
-            {
-                CreateQuizButton_Click(sender, e);
-                return;
-            }
-
-            if (vm.IsMindMapsView)
-            {
-                CreateMindMapButton_Click(sender, e);
-                return;
-            }
-
-            CreateNoteButton_Click(sender, e);
         }
 
         private void CloseNotesDashboardChrome()
@@ -1881,13 +1379,6 @@ namespace Scriblucent
                 TopSearchTextBox.Focus();
                 TopSearchTextBox.CaretIndex = TopSearchTextBox.Text.Length;
             }, DispatcherPriority.Input);
-        }
-
-        private static CubicEase FreezeEase(EasingMode mode)
-        {
-            var ease = new CubicEase { EasingMode = mode };
-            ease.Freeze();
-            return ease;
         }
 
         private void SyncClearSearchButton(bool animate)
@@ -2097,9 +1588,8 @@ namespace Scriblucent
             if (imported.Count == 0)
                 return;
 
-            // Single batch add so a multi-file import pays one save, not one per file - see
-            // MainViewModel.AddImportedFlashcardSets for the same reasoning AddImportedQuizzes documents.
-            vm.AddImportedFlashcardSets(imported);
+            // All at once: a multi-file import pays one save, not one per file.
+            vm.FlashcardSets.AddImported(imported);
 
             if (openEditor)
             {
@@ -2182,27 +1672,7 @@ namespace Scriblucent
             OpenNoteEditor(note);
         }
 
-        private QuizViewModel? GetQuizFromMenuSender(object sender)
-        {
-            if (sender is not MenuItem menuItem)
-                return null;
-
-            var contextMenu = menuItem.Parent as ContextMenu;
-            var target = contextMenu?.PlacementTarget as FrameworkElement;
-            return target?.DataContext as QuizViewModel;
-        }
-
-        internal void DeleteQuizMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            var quiz = GetQuizFromMenuSender(sender);
-            if (quiz is null)
-                return;
-
-            if (DataContext is not MainViewModel vm)
-                return;
-
-            DeleteDashboardItem(vm, quiz);
-        }
+        internal void DeleteQuizMenuItem_Click(object sender, RoutedEventArgs e) => WithItem(sender, (_, item) => DeleteDashboardItem((MainViewModel)DataContext, item));
 
         internal void OpenQuizMenuItem_Click(object sender, RoutedEventArgs e)
         {
@@ -2214,86 +1684,23 @@ namespace Scriblucent
             }
         }
 
-        internal void DuplicateQuizMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is MenuItem menuItem && menuItem.DataContext is QuizViewModel quizVm)
-            {
-                if (DataContext is MainViewModel vm)
-                {
-                    vm.DuplicateQuiz(quizVm);
-                }
-            }
-        }
+        internal void DuplicateQuizMenuItem_Click(object sender, RoutedEventArgs e) => WithItem(sender, (library, item) => library.DuplicateItems([item.Document.Id]));
 
-        internal void ToggleQuizPinMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (DataContext is MainViewModel vm && sender is MenuItem { DataContext: QuizViewModel quizVm })
-                vm.ToggleQuizPin(quizVm);
-        }
+        internal void ToggleQuizPinMenuItem_Click(object sender, RoutedEventArgs e) => WithItem(sender, (library, item) => library.TogglePin(item));
 
-        internal void RemoveQuizFromGroupMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (DataContext is MainViewModel vm && sender is MenuItem { DataContext: QuizViewModel quizVm })
-                vm.RemoveQuizFromGroup(quizVm);
-        }
+        internal void RemoveQuizFromGroupMenuItem_Click(object sender, RoutedEventArgs e) => WithItem(sender, (library, item) => library.RemoveFromGroup(item));
 
-        internal void QuizInfoMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            var quiz = GetQuizFromMenuSender(sender)
-                ?? (sender as MenuItem)?.DataContext as QuizViewModel;
+        internal void QuizInfoMenuItem_Click(object sender, RoutedEventArgs e) => WithItem(sender, (_, item) => ShowItemInfo(item, this));
 
-            if (quiz != null)
-                ShowQuizInfo(quiz);
-        }
+        internal void DeleteFlashcardSetMenuItem_Click(object sender, RoutedEventArgs e) => WithItem(sender, (_, item) => DeleteDashboardItem((MainViewModel)DataContext, item));
 
-        private FlashcardSetViewModel? GetFlashcardSetFromMenuSender(object sender)
-        {
-            if (sender is not MenuItem menuItem)
-                return null;
+        internal void DuplicateFlashcardSetMenuItem_Click(object sender, RoutedEventArgs e) => WithItem(sender, (library, item) => library.DuplicateItems([item.Document.Id]));
 
-            var contextMenu = menuItem.Parent as ContextMenu;
-            var target = contextMenu?.PlacementTarget as FrameworkElement;
-            return target?.DataContext as FlashcardSetViewModel;
-        }
+        internal void ToggleFlashcardSetPinMenuItem_Click(object sender, RoutedEventArgs e) => WithItem(sender, (library, item) => library.TogglePin(item));
 
-        internal void DeleteFlashcardSetMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            var set = GetFlashcardSetFromMenuSender(sender);
-            if (set is null)
-                return;
+        internal void RemoveFlashcardSetFromGroupMenuItem_Click(object sender, RoutedEventArgs e) => WithItem(sender, (library, item) => library.RemoveFromGroup(item));
 
-            if (DataContext is not MainViewModel vm)
-                return;
-
-            DeleteDashboardItem(vm, set);
-        }
-
-        internal void DuplicateFlashcardSetMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (DataContext is MainViewModel vm && sender is MenuItem { DataContext: FlashcardSetViewModel set })
-                vm.DuplicateFlashcardSet(set);
-        }
-
-        internal void ToggleFlashcardSetPinMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (DataContext is MainViewModel vm && sender is MenuItem { DataContext: FlashcardSetViewModel set })
-                vm.ToggleFlashcardSetPin(set);
-        }
-
-        internal void RemoveFlashcardSetFromGroupMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (DataContext is MainViewModel vm && sender is MenuItem { DataContext: FlashcardSetViewModel set })
-                vm.RemoveFlashcardSetFromGroup(set);
-        }
-
-        internal void FlashcardSetInfoMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            var set = GetFlashcardSetFromMenuSender(sender)
-                ?? (sender as MenuItem)?.DataContext as FlashcardSetViewModel;
-
-            if (set != null)
-                ShowFlashcardSetInfo(set);
-        }
+        internal void FlashcardSetInfoMenuItem_Click(object sender, RoutedEventArgs e) => WithItem(sender, (_, item) => ShowItemInfo(item, this));
 
         internal void OpenMindMapMenuItem_Click(object sender, RoutedEventArgs e)
         {
@@ -2303,46 +1710,15 @@ namespace Scriblucent
             }
         }
 
-        internal async void DuplicateMindMapMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is not MenuItem menuItem || menuItem.DataContext is not MindMapViewModel mindMapVm)
-                return;
+        internal void DuplicateMindMapMenuItem_Click(object sender, RoutedEventArgs e) => WithItem(sender, (library, item) => library.DuplicateItems([item.Document.Id]));
 
-            // Duplicate the mind map
-            if (DataContext is MainViewModel vm)
-            {
-                var newMindMap = vm.DuplicateMindMap(mindMapVm);
-                if (newMindMap != null)
-                {
-                    // Optionally open the editor for the duplicated mind map
-                    // OpenMindMapEditor(newMindMap);
-                }
-            }
-        }
+        internal void ToggleMindMapPinMenuItem_Click(object sender, RoutedEventArgs e) => WithItem(sender, (library, item) => library.TogglePin(item));
 
-        internal void ToggleMindMapPinMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (DataContext is MainViewModel vm && sender is MenuItem { DataContext: MindMapViewModel mindMapVm })
-                vm.ToggleMindMapPin(mindMapVm);
-        }
+        internal void DeleteMindMapMenuItem_Click(object sender, RoutedEventArgs e) => WithItem(sender, (_, item) => DeleteDashboardItem((MainViewModel)DataContext, item));
 
-        internal void DeleteMindMapMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is MenuItem { DataContext: MindMapViewModel mindMapVm } && DataContext is MainViewModel vm)
-                DeleteDashboardItem(vm, mindMapVm);
-        }
+        internal void RemoveMindMapFromGroupMenuItem_Click(object sender, RoutedEventArgs e) => WithItem(sender, (library, item) => library.RemoveFromGroup(item));
 
-        internal void RemoveMindMapFromGroupMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (DataContext is MainViewModel vm && sender is MenuItem { DataContext: MindMapViewModel mindMapVm })
-                vm.RemoveMindMapFromGroup(mindMapVm);
-        }
-
-        internal void MindMapInfoMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is MenuItem { DataContext: MindMapViewModel mindMapVm })
-                ShowMindMapInfo(mindMapVm);
-        }
+        internal void MindMapInfoMenuItem_Click(object sender, RoutedEventArgs e) => WithItem(sender, (_, item) => ShowItemInfo(item, this));
 
         private void OpenMindMapEditor(MindMapViewModel mindMapVm)
         {
@@ -2384,41 +1760,18 @@ namespace Scriblucent
         }
 
         /// <summary>The schedule of flashcards, a quiz or a mind map, in the panel of the window it was asked from.</summary>
-        internal static void ShowItemSchedule(NoteSchedulePanel? panel, MainViewModel vm, object item)
-        {
-            (string Dashboard, string Title, IEnumerable<NoteScheduleEntry>? Entries, Action<IEnumerable<NoteScheduleEntry>> Save)? found = item switch
-            {
-                FlashcardSetViewModel set => ("FlashcardsDashboard", set.Document.Title, set.Document.Schedules, entries => vm.SetFlashcardSetSchedules(set, entries)),
-                QuizViewModel quiz => ("QuizzesDashboard", quiz.Document.Title, quiz.Document.Schedules, entries => vm.SetQuizSchedules(quiz, entries)),
-                MindMapViewModel map => ("MindMapsDashboard", map.Document.Title, map.Document.Schedules, entries => vm.SetMindMapSchedules(map, entries)),
-                _ => null
-            };
-            if (found is not { } shown) return;
-            panel?.ShowAnimated(vm, shown.Entries ?? [], shown.Save, LocalizationService.GetString("CalendarScheduleHeading"),
-                $"{LocalizationService.GetString(shown.Dashboard)} · {shown.Title}");
-        }
+        internal static void ShowItemSchedule(NoteSchedulePanel? panel, MainViewModel vm, ILibraryItem item)
+            => panel?.ShowAnimated(vm, item.Document.Schedules ?? [], entries => vm.LibraryOf(item.Kind)!.SetSchedules(item, entries), LocalizationService.GetString("CalendarScheduleHeading"),
+                $"{LocalizationService.GetString(item.Kind.NameKey())} · {item.Document.Title}");
 
-        private void OpenItemSchedule(object item)
+        private void OpenItemSchedule(ILibraryItem item)
         { if (DataContext is MainViewModel vm) ShowItemSchedule(FindName("NoteSchedulePanelControl") as NoteSchedulePanel, vm, item); }
 
-        internal void ScheduleFlashcardSetMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            var set = GetFlashcardSetFromMenuSender(sender);
-            if (set != null)
-                OpenItemSchedule(set);
-        }
+        internal void ScheduleFlashcardSetMenuItem_Click(object sender, RoutedEventArgs e) => WithItem(sender, (_, item) => OpenItemSchedule(item));
 
-        internal void ScheduleMindMapMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is MenuItem menuItem && menuItem.DataContext is MindMapViewModel mindMapVm)
-                OpenItemSchedule(mindMapVm);
-        }
+        internal void ScheduleMindMapMenuItem_Click(object sender, RoutedEventArgs e) => WithItem(sender, (_, item) => OpenItemSchedule(item));
 
-        internal void ScheduleQuizMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is MenuItem menuItem && menuItem.DataContext is QuizViewModel quizVm)
-                OpenItemSchedule(quizVm);
-        }
+        internal void ScheduleQuizMenuItem_Click(object sender, RoutedEventArgs e) => WithItem(sender, (_, item) => OpenItemSchedule(item));
 
         /// <param name="owner">The window it was asked from (the editor's, from its pages); the dashboard by default.</param>
         public void ShowNoteInfo(NoteCardViewModel note, Window? owner = null)
@@ -2431,7 +1784,7 @@ namespace Scriblucent
                 (InfoText("InfoLabelTitle"), string.IsNullOrWhiteSpace(note.Title) ? LocalizationService.GetString("NewNoteTitle") : note.Title),
                 (InfoText("InfoLabelCreated"), FormatInfoDate(note.Document.CreatedAt)),
                 (InfoText("InfoLabelModified"), FormatInfoDate(note.Document.LastModified)),
-                (InfoText("InfoLabelGroup"), GetNoteInfoGroupName(note.Document.GroupId)),
+                (InfoText("InfoLabelGroup"), GroupNameFor(EditorDocumentKind.Note, note.Document.GroupId)),
                 (InfoText("InfoLabelPinned"), FormatInfoBool(note.Document.IsPinned)),
                 (InfoText("InfoLabelScheduled"), FormatScheduleInfo(schedules)),
                 (InfoText("InfoLabelTags"), FormatInfoTags(note.Document.Tags)),
@@ -2465,11 +1818,11 @@ namespace Scriblucent
                 (InfoText("InfoLabelTitle"), set.Title),
                 (InfoText("InfoLabelCreated"), FormatInfoDate(set.Document.CreatedAt)),
                 (InfoText("InfoLabelModified"), FormatInfoDate(set.Document.LastModified)),
-                (InfoText("InfoLabelGroup"), GetFlashcardSetInfoGroupName(set.Document.GroupId)),
+                (InfoText("InfoLabelGroup"), GroupNameFor(EditorDocumentKind.Flashcards, set.Document.GroupId)),
                 (InfoText("InfoLabelPinned"), FormatInfoBool(set.Document.IsPinned)),
                 (InfoText("InfoLabelScheduled"), FormatScheduleInfo(set.Document.Schedules)),
                 (InfoText("InfoLabelTags"), FormatInfoTags(set.Document.Tags)),
-                (InfoText("InfoLabelCards"), set.CardCount.ToString(CultureInfo.CurrentCulture)),
+                (InfoText("InfoLabelCards"), set.Count.ToString(CultureInfo.CurrentCulture)),
                 (InfoText("InfoLabelSets"), set.SetCount.ToString(CultureInfo.CurrentCulture)),
                 (InfoText("InfoLabelKnownCards"), cards.Count(card => card.IsKnown).ToString(CultureInfo.CurrentCulture)),
                 (InfoText("InfoLabelUnknownCards"), cards.Count(card => card.IsUnknown).ToString(CultureInfo.CurrentCulture)),
@@ -2490,11 +1843,11 @@ namespace Scriblucent
                 (InfoText("InfoLabelTitle"), mindMap.Title),
                 (InfoText("InfoLabelCreated"), FormatInfoDate(mindMap.Document.CreatedAt)),
                 (InfoText("InfoLabelModified"), FormatInfoDate(mindMap.Document.LastModified)),
-                (InfoText("InfoLabelGroup"), GetMindMapInfoGroupName(mindMap.Document.GroupId)),
+                (InfoText("InfoLabelGroup"), GroupNameFor(EditorDocumentKind.MindMap, mindMap.Document.GroupId)),
                 (InfoText("InfoLabelPinned"), FormatInfoBool(mindMap.Document.IsPinned)),
                 (InfoText("InfoLabelScheduled"), FormatScheduleInfo(mindMap.Document.Schedules)),
                 (InfoText("InfoLabelTags"), FormatInfoTags(mindMap.Document.Tags)),
-                (InfoText("InfoLabelNodes"), mindMap.NodeCount.ToString(CultureInfo.CurrentCulture)),
+                (InfoText("InfoLabelNodes"), mindMap.Count.ToString(CultureInfo.CurrentCulture)),
                 (InfoText("InfoLabelBranches"), mindMap.BranchCount.ToString(CultureInfo.CurrentCulture)),
                 (InfoText("InfoLabelLayout"), FormatMindMapLayout(mindMap.Document.LayoutMode)),
                 (InfoText("InfoLabelManualPositioning"), FormatInfoBool(mindMap.Document.UseManualPositions)),
@@ -2515,11 +1868,11 @@ namespace Scriblucent
                 (InfoText("InfoLabelTitle"), quiz.Title),
                 (InfoText("InfoLabelCreated"), FormatInfoDate(quiz.Document.CreatedAt)),
                 (InfoText("InfoLabelModified"), FormatInfoDate(quiz.Document.LastModified)),
-                (InfoText("InfoLabelGroup"), GetQuizInfoGroupName(quiz.Document.GroupId)),
+                (InfoText("InfoLabelGroup"), GroupNameFor(EditorDocumentKind.Quiz, quiz.Document.GroupId)),
                 (InfoText("InfoLabelPinned"), FormatInfoBool(quiz.Document.IsPinned)),
                 (InfoText("InfoLabelScheduled"), FormatScheduleInfo(quiz.Document.Schedules)),
                 (InfoText("InfoLabelTags"), FormatInfoTags(quiz.Document.Tags)),
-                (InfoText("InfoLabelQuestions"), quiz.QuestionCount.ToString(CultureInfo.CurrentCulture)),
+                (InfoText("InfoLabelQuestions"), quiz.Count.ToString(CultureInfo.CurrentCulture)),
                 (InfoText("InfoLabelPassingScore"), $"{quiz.Document.PassingScorePercent.ToString(CultureInfo.CurrentCulture)}%"),
                 (InfoText("InfoLabelTimeLimit"), FormatTimeLimit(quiz.Document.TimeLimitSeconds)),
                 (InfoText("InfoLabelAttempts"), attempts.Count.ToString(CultureInfo.CurrentCulture)),
@@ -2622,37 +1975,8 @@ namespace Scriblucent
             return schedules.OrderBy(schedule => schedule.ScheduledAt).ToList();
         }
 
-        private string GetNoteInfoGroupName(Guid? groupId)
-        {
-            if (!groupId.HasValue) return InfoText("InfoUngrouped");
-            return DataContext is MainViewModel vm
-                ? vm.GetDashboardGroupName(DashboardMotionScope.Notes, groupId.Value)
-                : InfoText("InfoLabelGroup");
-        }
-
-        private string GetFlashcardSetInfoGroupName(Guid? groupId)
-        {
-            if (!groupId.HasValue) return InfoText("InfoUngrouped");
-            return DataContext is MainViewModel vm
-                ? vm.GetDashboardGroupName(DashboardMotionScope.Flashcards, groupId.Value)
-                : InfoText("InfoLabelGroup");
-        }
-
-        private string GetMindMapInfoGroupName(Guid? groupId)
-        {
-            if (!groupId.HasValue) return InfoText("InfoUngrouped");
-            return DataContext is MainViewModel vm
-                ? vm.GetDashboardGroupName(DashboardMotionScope.MindMaps, groupId.Value)
-                : InfoText("InfoLabelGroup");
-        }
-
-        private string GetQuizInfoGroupName(Guid? groupId)
-        {
-            if (!groupId.HasValue) return InfoText("InfoUngrouped");
-            return DataContext is MainViewModel vm
-                ? vm.GetDashboardGroupName(DashboardMotionScope.Quizzes, groupId.Value)
-                : InfoText("InfoLabelGroup");
-        }
+        private string GroupNameFor(EditorDocumentKind kind, Guid? groupId) => !groupId.HasValue ? InfoText("InfoUngrouped")
+            : DataContext is MainViewModel vm ? vm.NameOfGroup(kind, groupId.Value) : InfoText("InfoLabelGroup");
 
         private string GetSourceNoteInfoTitle(Guid? sourceNoteId)
         {
@@ -2744,92 +2068,92 @@ namespace Scriblucent
         internal void ToggleFlashcardGroupsSectionButton_Click(object sender, RoutedEventArgs e)
         {
             if (DataContext is MainViewModel vm)
-                vm.IsFlashcardGroupsSectionExpanded = !vm.IsFlashcardGroupsSectionExpanded;
+                vm.FlashcardSets.IsSectionExpanded = !vm.FlashcardSets.IsSectionExpanded;
         }
 
         internal void ToggleQuizGroupsSectionButton_Click(object sender, RoutedEventArgs e)
         {
             if (DataContext is MainViewModel vm)
-                vm.IsQuizGroupsSectionExpanded = !vm.IsQuizGroupsSectionExpanded;
+                vm.Quizzes.IsSectionExpanded = !vm.Quizzes.IsSectionExpanded;
         }
 
         internal void ToggleMindMapGroupsSectionButton_Click(object sender, RoutedEventArgs e)
         {
             if (DataContext is MainViewModel vm)
-                vm.IsMindMapGroupsSectionExpanded = !vm.IsMindMapGroupsSectionExpanded;
+                vm.MindMaps.IsSectionExpanded = !vm.MindMaps.IsSectionExpanded;
         }
 
         internal void ToggleFlashcardDashboardGroupsSectionButton_Click(object sender, RoutedEventArgs e)
         {
             if (DataContext is MainViewModel vm)
-                vm.IsFlashcardDashboardGroupsSectionExpanded = !vm.IsFlashcardDashboardGroupsSectionExpanded;
+                vm.FlashcardSets.IsGroupsExpanded = !vm.FlashcardSets.IsGroupsExpanded;
         }
 
         internal void ToggleFlashcardDashboardUngroupedSectionButton_Click(object sender, RoutedEventArgs e)
         {
             if (DataContext is MainViewModel vm)
-                vm.IsFlashcardDashboardUngroupedSectionExpanded = !vm.IsFlashcardDashboardUngroupedSectionExpanded;
+                vm.FlashcardSets.IsUngroupedExpanded = !vm.FlashcardSets.IsUngroupedExpanded;
         }
 
         internal void MoveFlashcardDashboardGroupsUpButton_Click(object sender, RoutedEventArgs e)
-            => SwapFlashcardDashboardGroupsAndUngrouped(groupsFirst: true);
+            => SwapGroupsAndUngrouped(EditorDocumentKind.Flashcards, groupsFirst: true);
 
         internal void MoveFlashcardDashboardGroupsDownButton_Click(object sender, RoutedEventArgs e)
-            => SwapFlashcardDashboardGroupsAndUngrouped(groupsFirst: false);
+            => SwapGroupsAndUngrouped(EditorDocumentKind.Flashcards, groupsFirst: false);
 
         internal void MoveFlashcardDashboardUngroupedUpButton_Click(object sender, RoutedEventArgs e)
-            => SwapFlashcardDashboardGroupsAndUngrouped(groupsFirst: false);
+            => SwapGroupsAndUngrouped(EditorDocumentKind.Flashcards, groupsFirst: false);
 
         internal void MoveFlashcardDashboardUngroupedDownButton_Click(object sender, RoutedEventArgs e)
-            => SwapFlashcardDashboardGroupsAndUngrouped(groupsFirst: true);
+            => SwapGroupsAndUngrouped(EditorDocumentKind.Flashcards, groupsFirst: true);
 
         internal void ToggleQuizDashboardGroupsSectionButton_Click(object sender, RoutedEventArgs e)
         {
             if (DataContext is MainViewModel vm)
-                vm.IsQuizDashboardGroupsSectionExpanded = !vm.IsQuizDashboardGroupsSectionExpanded;
+                vm.Quizzes.IsGroupsExpanded = !vm.Quizzes.IsGroupsExpanded;
         }
 
         internal void ToggleQuizDashboardUngroupedSectionButton_Click(object sender, RoutedEventArgs e)
         {
             if (DataContext is MainViewModel vm)
-                vm.IsQuizDashboardUngroupedSectionExpanded = !vm.IsQuizDashboardUngroupedSectionExpanded;
+                vm.Quizzes.IsUngroupedExpanded = !vm.Quizzes.IsUngroupedExpanded;
         }
 
         internal void MoveQuizDashboardGroupsUpButton_Click(object sender, RoutedEventArgs e)
-            => SwapQuizDashboardGroupsAndUngrouped(groupsFirst: true);
+            => SwapGroupsAndUngrouped(EditorDocumentKind.Quiz, groupsFirst: true);
 
         internal void MoveQuizDashboardGroupsDownButton_Click(object sender, RoutedEventArgs e)
-            => SwapQuizDashboardGroupsAndUngrouped(groupsFirst: false);
+            => SwapGroupsAndUngrouped(EditorDocumentKind.Quiz, groupsFirst: false);
 
         internal void MoveQuizDashboardUngroupedUpButton_Click(object sender, RoutedEventArgs e)
-            => SwapQuizDashboardGroupsAndUngrouped(groupsFirst: false);
+            => SwapGroupsAndUngrouped(EditorDocumentKind.Quiz, groupsFirst: false);
 
         internal void MoveQuizDashboardUngroupedDownButton_Click(object sender, RoutedEventArgs e)
-            => SwapQuizDashboardGroupsAndUngrouped(groupsFirst: true);
+            => SwapGroupsAndUngrouped(EditorDocumentKind.Quiz, groupsFirst: true);
 
         internal void ToggleMindMapDashboardGroupsSectionButton_Click(object sender, RoutedEventArgs e)
         {
             if (DataContext is MainViewModel vm)
-                vm.IsMindMapDashboardGroupsSectionExpanded = !vm.IsMindMapDashboardGroupsSectionExpanded;
+                vm.MindMaps.IsGroupsExpanded = !vm.MindMaps.IsGroupsExpanded;
         }
 
         internal void ToggleMindMapDashboardUngroupedSectionButton_Click(object sender, RoutedEventArgs e)
         {
             if (DataContext is MainViewModel vm)
-                vm.IsMindMapDashboardUngroupedSectionExpanded = !vm.IsMindMapDashboardUngroupedSectionExpanded;
+                vm.MindMaps.IsUngroupedExpanded = !vm.MindMaps.IsUngroupedExpanded;
         }
 
         internal void MoveMindMapDashboardGroupsUpButton_Click(object sender, RoutedEventArgs e)
-            => SwapMindMapDashboardGroupsAndUngrouped(groupsFirst: true);
+            => SwapGroupsAndUngrouped(EditorDocumentKind.MindMap, groupsFirst: true);
 
         internal void MoveMindMapDashboardGroupsDownButton_Click(object sender, RoutedEventArgs e)
-            => SwapMindMapDashboardGroupsAndUngrouped(groupsFirst: false);
+            => SwapGroupsAndUngrouped(EditorDocumentKind.MindMap, groupsFirst: false);
 
         internal void MoveMindMapDashboardUngroupedUpButton_Click(object sender, RoutedEventArgs e)
-            => SwapMindMapDashboardGroupsAndUngrouped(groupsFirst: false);
+            => SwapGroupsAndUngrouped(EditorDocumentKind.MindMap, groupsFirst: false);
 
         internal void MoveMindMapDashboardUngroupedDownButton_Click(object sender, RoutedEventArgs e)
-            => SwapMindMapDashboardGroupsAndUngrouped(groupsFirst: true);
+            => SwapGroupsAndUngrouped(EditorDocumentKind.MindMap, groupsFirst: true);
 
         private void AddTagsToSelectedButton_Click(object sender, RoutedEventArgs e)
         {
@@ -2923,21 +2247,8 @@ namespace Scriblucent
             if (DataContext is not MainViewModel vm)
                 return;
 
-            switch (vm.ActiveDashboard)
-            {
-                case DashboardFlashcards:
-                    SwapFlashcardCalendarAndDashboard(calendarFirst);
-                    break;
-                case DashboardQuizzes:
-                    SwapQuizCalendarAndDashboard(calendarFirst);
-                    break;
-                case DashboardMindMaps:
-                    SwapMindMapCalendarAndDashboard(calendarFirst);
-                    break;
-                default:
-                    SwapNotesCalendarAndDashboard(calendarFirst);
-                    break;
-            }
+            if (vm.ActiveLibrary is { } library) SwapCalendarAndDashboard(library.Kind, calendarFirst);
+            else SwapNotesCalendarAndDashboard(calendarFirst);
         }
 
         internal void GroupBorder_DragOver(object sender, DragEventArgs e)
@@ -3100,16 +2411,8 @@ namespace Scriblucent
                 if (DataContext is not MainViewModel vm || sender is not FrameworkElement targetElement)
                     return;
 
-                var changed = targetElement.Tag switch
-                {
-                    FlashcardSetGroupViewModel target when e.Data.GetData(typeof(FlashcardSetViewModel)) is FlashcardSetViewModel dragged
-                        => vm.TryMoveFlashcardSetToGroup(dragged, target),
-                    MindMapGroupViewModel target when e.Data.GetData(typeof(MindMapViewModel)) is MindMapViewModel dragged
-                        => vm.TryMoveMindMapToGroup(dragged, target),
-                    QuizGroupViewModel target when e.Data.GetData(typeof(QuizViewModel)) is QuizViewModel dragged
-                        => vm.TryMoveQuizToGroup(dragged, target),
-                    _ => false
-                };
+                var changed = targetElement.Tag is LibraryGroupViewModel group && Dropped(e, group.Kind) is { } dragged
+                    && vm.LibraryOf(group.Kind)!.MoveToGroup(dragged, group);
 
                 if (changed)
                 {
@@ -3168,24 +2471,11 @@ namespace Scriblucent
                 if (DataContext is not MainViewModel vm)
                     return;
 
-                var changed = false;
-                switch (e.Data)
+                var changed = Dropped(e) is { Document.GroupId: not null };
+                if (changed && Dropped(e) is { } item)
                 {
-                    case IDataObject data when data.GetData(typeof(FlashcardSetViewModel)) is FlashcardSetViewModel { Document.GroupId: not null } flashcardSet:
-                        vm.RemoveFlashcardSetFromGroup(flashcardSet);
-                        changed = true;
-                        e.Handled = true;
-                        break;
-                    case IDataObject data when data.GetData(typeof(MindMapViewModel)) is MindMapViewModel { Document.GroupId: not null } mindMap:
-                        vm.RemoveMindMapFromGroup(mindMap);
-                        changed = true;
-                        e.Handled = true;
-                        break;
-                    case IDataObject data when data.GetData(typeof(QuizViewModel)) is QuizViewModel { Document.GroupId: not null } quiz:
-                        vm.RemoveQuizFromGroup(quiz);
-                        changed = true;
-                        e.Handled = true;
-                        break;
+                    vm.LibraryOf(item.Kind)!.RemoveFromGroup(item);
+                    e.Handled = true;
                 }
 
                 if (changed)
@@ -3197,43 +2487,17 @@ namespace Scriblucent
             }
         }
 
-        private static bool CanDropDashboardListingToUngrouped(DragEventArgs e)
-        {
-            return e.Data.GetData(typeof(FlashcardSetViewModel)) is FlashcardSetViewModel { Document.GroupId: not null }
-                   || e.Data.GetData(typeof(MindMapViewModel)) is MindMapViewModel { Document.GroupId: not null }
-                   || e.Data.GetData(typeof(QuizViewModel)) is QuizViewModel { Document.GroupId: not null };
-        }
+        private static bool CanDropDashboardListingToUngrouped(DragEventArgs e) => Dropped(e) is { Document.GroupId: not null };
 
-        private static object? ResolveDashboardListingFromElement(FrameworkElement? element)
-        {
-            if (element?.Tag is FlashcardSetViewModel or MindMapViewModel or QuizViewModel)
-                return element.Tag;
+        /// <summary>The card being dropped, when it is a library's (of that kind).</summary>
+        private static ILibraryItem? Dropped(DragEventArgs e, EditorDocumentKind? kind = null)
+            => new[] { typeof(FlashcardSetViewModel), typeof(MindMapViewModel), typeof(QuizViewModel) }.Select(type => e.Data.GetData(type) as ILibraryItem)
+                .FirstOrDefault(item => item is not null && (kind is null || item.Kind == kind));
 
-            return element?.DataContext switch
-            {
-                FlashcardSetViewModel flashcardSet => flashcardSet,
-                MindMapViewModel mindMap => mindMap,
-                QuizViewModel quiz => quiz,
-                _ => null
-            };
-        }
+        private static object? ResolveDashboardListingFromElement(FrameworkElement? element) => element?.Tag as ILibraryItem ?? element?.DataContext as ILibraryItem;
 
         private static bool CanDropDashboardListingOnGroup(object sender, DragEventArgs e)
-        {
-            return sender switch
-            {
-                FrameworkElement { Tag: FlashcardSetGroupViewModel target }
-                    => e.Data.GetData(typeof(FlashcardSetViewModel)) is FlashcardSetViewModel dragged
-                       && dragged.Document.GroupId != target.GroupId,
-                FrameworkElement { Tag: MindMapGroupViewModel target }
-                    => e.Data.GetData(typeof(MindMapViewModel)) is MindMapViewModel dragged
-                       && dragged.Document.GroupId != target.GroupId,
-                FrameworkElement { Tag: QuizGroupViewModel target }
-                    => e.Data.GetData(typeof(QuizViewModel)) is QuizViewModel dragged
-                       && dragged.Document.GroupId != target.GroupId,
-                _ => false
-            };
-        }
+            => sender is FrameworkElement { Tag: LibraryGroupViewModel group } && Dropped(e, group.Kind) is { } dragged && dragged.Document.GroupId != group.GroupId;
 
         internal void DashboardGroupColorButton_Click(object sender, RoutedEventArgs e)
         {
@@ -3353,9 +2617,7 @@ namespace Scriblucent
             var disclosure = group switch
             {
                 NoteGroupViewModel notes => notes.Disclosure,
-                FlashcardSetGroupViewModel flashcards => flashcards.Disclosure,
-                MindMapGroupViewModel maps => maps.Disclosure,
-                QuizGroupViewModel quizzes => quizzes.Disclosure,
+                LibraryGroupViewModel items => items.Disclosure,
                 _ => null
             };
             if (disclosure is not null) disclosure.IsExpanded = true;
@@ -3420,7 +2682,7 @@ namespace Scriblucent
             while (source != null)
             {
                 if (source is Border border
-                    && border.Tag is NoteGroupViewModel or FlashcardSetGroupViewModel or MindMapGroupViewModel or QuizGroupViewModel)
+                    && border.Tag is NoteGroupViewModel or LibraryGroupViewModel)
                     return border;
 
                 source = VisualTreeHelper.GetParent(source);
@@ -3602,10 +2864,8 @@ namespace Scriblucent
             if (imported.Count == 0)
                 return;
 
-            // Single batch add so a multi-file import pays one save, not one per file - see
-            // MainViewModel.AddImportedMindMaps for why looping AddOrUpdateMindMap here would not
-            // get the same protection Notes' import gets from QueueSaveNotes' debounce.
-            vm.AddImportedMindMaps(imported);
+            // All at once: a multi-file import pays one save, not one per file.
+            vm.MindMaps.AddImported(imported);
 
             if (openEditor)
             {
@@ -3716,9 +2976,8 @@ namespace Scriblucent
             if (imported.Count == 0)
                 return;
 
-            // Single batch add so a multi-file import pays one save, not one per file - see
-            // MainViewModel.AddImportedQuizzes for the same reasoning AddImportedMindMaps documents.
-            vm.AddImportedQuizzes(imported);
+            // All at once: a multi-file import pays one save, not one per file.
+            vm.Quizzes.AddImported(imported);
 
             if (openEditor)
             {
@@ -3735,49 +2994,6 @@ namespace Scriblucent
                 LocalizationService.GetString("QuizImport"),
                 MessageBoxButton.OK,
                 MessageBoxImage.Information);
-        }
-
-        private MindMapViewModel? GetMindMapFromMenuSender(object sender)
-        {
-            if (sender is not MenuItem menuItem) return null;
-            var contextMenu = menuItem.Parent as ContextMenu;
-            var button = contextMenu?.PlacementTarget as Button;
-            return button?.Tag as MindMapViewModel;
-        }
-
-        private MindMapGroupViewModel? GetMindMapGroupFromMenuSender(object sender)
-        {
-            if (sender is not MenuItem menuItem) return null;
-            var contextMenu = menuItem.Parent as ContextMenu;
-            var button = contextMenu?.PlacementTarget as Button;
-            return button?.Tag as MindMapGroupViewModel;
-        }
-
-        private void RenameMindMapGroupMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            var group = GetMindMapGroupFromMenuSender(sender);
-            if (group is null) return;
-            if (DataContext is not MainViewModel vm) return;
-
-            var dialog = new SimpleInputDialog("Rename set", "Enter a new name:", group.Name) { Owner = this };
-            if (dialog.ShowDialog() == true && !string.IsNullOrWhiteSpace(dialog.InputText))
-                vm.RenameMindMapGroup(group, dialog.InputText!);
-        }
-
-        private void DeleteMindMapGroupMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            var group = GetMindMapGroupFromMenuSender(sender);
-            if (group is null) return;
-            if (DataContext is not MainViewModel vm) return;
-
-            var confirmed = ModernDialog.ConfirmDanger(
-                this,
-                "Delete set",
-                $"Delete the set \"{group.Name}\"? Mind maps inside will not be deleted.",
-                LocalizationService.GetString("Confirm"));
-
-            if (confirmed)
-                vm.DeleteMindMapGroup(group);
         }
 
     }

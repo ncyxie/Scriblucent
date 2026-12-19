@@ -1,0 +1,93 @@
+== opened
+   items: 
+   groups: 
+   ungrouped: 
+   recent: 
+   trash: 
+   trash panel: 
+   tags: 
+   sorts: 
+   chosen: 
+   calendar: 
+   has items: no
+   has groups: no
+   has ungrouped: no
+   has recent: no
+   count: 0
+   count text: 0 sets
+   empty screen: no
+   content: yes
+   loading: yes
+   has tags: no
+   filtered by tags: no
+   search: 
+   sort: last-modified-desc
+   setting section: yes
+   setting section open: yes
+   setting groups: yes
+   setting groups open: yes
+   setting ungrouped: yes
+   setting ungrouped open: yes
+   setting groups first: yes
+   ActiveSearchQuery: 
+   ActiveSortButtonText: Sort: Recently edited
+   ActiveTagFilterButtonText: Filter Tags
+   ActiveHasTagFilters: no
+   ActiveHasActiveTagFilters: no
+   ActiveMassSelectedCount: 0
+   MassSelectSelectionText: Selected: 0
+   TrashItemCount: 0
+   IsActiveDashboardReady: no
+   told the panel: no
+   panel: 
+   saved: 506BEF47
+   changed unheard: 
+
+== a pause
+   items: Beta | Alpha | Untitled flashcards
+   groups: Group 1 #F8FAFF (Beta | Alpha)
+   ungrouped: Untitled flashcards
+   recent: Beta | Alpha | Untitled flashcards
+   tags: Tags 1.5, Tags 1.6, Tags 2.5, Tags 2.6
+   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Beta:  Note 2.75  | 2024-05-24 Alpha:  Note 1.78  | 2024-05-24 Beta:  Note 2.78 
+   has items: yes
+   has groups: yes
+   has ungrouped: yes
+   has recent: yes
+   count: 3
+   count text: 3 sets
+   loading: no
+   has tags: yes
+   ActiveHasTagFilters: yes
+   IsActiveDashboardReady: yes
+   told the panel: yes
+   panel: Group:Group 1 | Page:Beta | Page:Alpha | Group:Ungrouped | Page:Untitled flashcards
+
+== the file
+3
+  {"Id":"#1","Title":"Alpha","Tags":[" Tags 1.5 "," Tags 1.6 "],"IsEditorTagsPanelOpen":true,"SetNames":{"5":" SetNames 1.10 ","2":" SetNames 1.12 "},"Cards":[{"Id":"#2","Question":" Question 1.16 ","Answer":" Answer 1.17 ","Category":" Category 1.18 ","Hint":" Hint 1.19 ","SetIndex":1,"IsKnown":true,"IsUnknown":true,"LinkedNoteId":"#3","IsStarred":true,"EaseFactor":1,"IntervalDays":2,"Repetitions":3,"DueDate":"2024-05-02T01:00:00","LastReviewedAt":"2024-05-03T01:00:00","Stability":1,"Difficulty":2,"QuestionImageFileName":" QuestionImageFileName 1.32 ","QuestionAudioFileName":" QuestionAudioFileName 1.33 ","AnswerImageFileName":" AnswerImageFileName 1.34 ","AnswerAudioFileName":" AnswerAudioFileName 1.35 "},{"Id":"#4","Question":" Question 1.38 ","Answer":" Answer 1.39 ","Category":" Category 1.40 ","Hint":" Hint 1.41 ","SetIndex":3,"IsKnown":true,"IsUnknown":true,"LinkedNoteId":"#5","IsStarred":true,"EaseFactor":3,"IntervalDays":4,"Repetitions":5,"DueDate":"2024-05-24T01:00:00","LastReviewedAt":"2024-05-25T01:00:00","Stability":3,"Difficulty":4,"QuestionImageFileName":" QuestionImageFileName 1.54 ","QuestionAudioFileName":" QuestionAudioFileName 1.55 ","AnswerImageFileName":" AnswerImageFileName 1.56 ","AnswerAudioFileName":" AnswerAudioFileName 1.57 "}],"StudySession":{"IsStudyMode":true,"CurrentSetIndex":1,"CurrentCardId":"#6","History":["#7","#8"],"HistoryPosition":1},"CreatedAt":"2024-01-02T08:00:00Z","LastModified":"2024-03-02T09:00:00","AiModelDisplayName":" AiModelDisplayName 1.68 ","AiReviewNoticeDismissed":true,"SourceNoteId":"#9","GroupId":"#10","Schedules":[{"ScheduledAt":"2024-05-21T01:00:00","Note":" Note 1.75 "},{"ScheduledAt":"2024-05-24T01:00:00","Note":" Note 1.78 "}],"IsPinned":false,"IsDeleted":false,"DeletedAt":null,"FlipDelayMilliseconds":3,"StudyDueCardsOnly":true}
+  {"Id":"#11","Title":"Beta","Tags":[" Tags 2.5 "," Tags 2.6 "],"IsEditorTagsPanelOpen":true,"SetNames":{"5":" SetNames 2.10 ","2":" SetNames 2.12 "},"Cards":[{"Id":"#12","Question":" Question 2.16 ","Answer":" Answer 2.17 ","Category":" Category 2.18 ","Hint":" Hint 2.19 ","SetIndex":1,"IsKnown":true,"IsUnknown":true,"LinkedNoteId":"#13","IsStarred":true,"EaseFactor":1,"IntervalDays":2,"Repetitions":3,"DueDate":"2024-05-02T02:00:00","LastReviewedAt":"2024-05-03T02:00:00","Stability":1,"Difficulty":2,"QuestionImageFileName":" QuestionImageFileName 2.32 ","QuestionAudioFileName":" QuestionAudioFileName 2.33 ","AnswerImageFileName":" AnswerImageFileName 2.34 ","AnswerAudioFileName":" AnswerAudioFileName 2.35 "},{"Id":"#14","Question":" Question 2.38 ","Answer":" Answer 2.39 ","Category":" Category 2.40 ","Hint":" Hint 2.41 ","SetIndex":3,"IsKnown":true,"IsUnknown":true,"LinkedNoteId":"#15","IsStarred":true,"EaseFactor":3,"IntervalDays":4,"Repetitions":5,"DueDate":"2024-05-24T02:00:00","LastReviewedAt":"2024-05-25T02:00:00","Stability":3,"Difficulty":4,"QuestionImageFileName":" QuestionImageFileName 2.54 ","QuestionAudioFileName":" QuestionAudioFileName 2.55 ","AnswerImageFileName":" AnswerImageFileName 2.56 ","AnswerAudioFileName":" AnswerAudioFileName 2.57 "}],"StudySession":{"IsStudyMode":true,"CurrentSetIndex":1,"CurrentCardId":"#16","History":["#17","#18"],"HistoryPosition":1},"CreatedAt":"2024-01-03T08:00:00Z","LastModified":"2024-03-03T09:00:00","AiModelDisplayName":" AiModelDisplayName 2.68 ","AiReviewNoticeDismissed":true,"SourceNoteId":"#19","GroupId":"#10","Schedules":[{"ScheduledAt":"2024-05-21T02:00:00","Note":" Note 2.75 "},{"ScheduledAt":"2024-05-24T02:00:00","Note":" Note 2.78 "}],"IsPinned":false,"IsDeleted":false,"DeletedAt":null,"FlipDelayMilliseconds":3,"StudyDueCardsOnly":true}
+  {"Id":"#20","Title":"","Tags":null,"IsEditorTagsPanelOpen":true,"AiModelDisplayName":null,"AiReviewNoticeDismissed":true,"SourceNoteId":"#21","GroupId":null,"Schedules":null,"IsPinned":false,"IsDeleted":false,"DeletedAt":null,"FlipDelayMilliseconds":3,"StudyDueCardsOnly":true,"LastModified":"2024-02-02T08:00:00","CreatedAt":"2024-02-01T08:00:00Z"}
+
+== saved
+   answered yes
+
+== one renamed
+   answered yes
+   items: Renamed | Alpha | Untitled flashcards
+   groups: Group 1 #F8FAFF (Renamed | Alpha)
+   recent: Renamed | Alpha | Untitled flashcards
+   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Renamed:  Note 2.75  | 2024-05-24 Alpha:  Note 1.78  | 2024-05-24 Renamed:  Note 2.78 
+   told the panel: yes
+   panel: Group:Group 1 | Page:Renamed | Page:Alpha | Group:Ungrouped | Page:Untitled flashcards
+   saved: 1FC11FAA
+
+== the file
+ManualOrder: 0
+Sets: 3
+  {"Id":"#11","Title":"Renamed","Tags":["Tags 2.5","Tags 2.6"],"IsEditorTagsPanelOpen":true,"SetNames":{"5":"SetNames 2.10","2":"SetNames 2.12"},"Cards":[{"Id":"#12","Question":"Question 2.16","Answer":"Answer 2.17","Category":"Category 2.18","Hint":"Hint 2.19","SetIndex":1,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":"#13","IsStarred":true,"EaseFactor":1,"IntervalDays":2,"Repetitions":3,"DueDate":"2024-05-02T02:00:00","LastReviewedAt":"2024-05-03T02:00:00","Stability":1,"Difficulty":2,"QuestionImageFileName":" QuestionImageFileName 2.32 ","QuestionAudioFileName":" QuestionAudioFileName 2.33 ","AnswerImageFileName":" AnswerImageFileName 2.34 ","AnswerAudioFileName":" AnswerAudioFileName 2.35 "},{"Id":"#14","Question":"Question 2.38","Answer":"Answer 2.39","Category":"Category 2.40","Hint":"Hint 2.41","SetIndex":3,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":"#15","IsStarred":true,"EaseFactor":3,"IntervalDays":4,"Repetitions":5,"DueDate":"2024-05-24T02:00:00","LastReviewedAt":"2024-05-25T02:00:00","Stability":3,"Difficulty":4,"QuestionImageFileName":" QuestionImageFileName 2.54 ","QuestionAudioFileName":" QuestionAudioFileName 2.55 ","AnswerImageFileName":" AnswerImageFileName 2.56 ","AnswerAudioFileName":" AnswerAudioFileName 2.57 "}],"StudySession":{"IsStudyMode":true,"CurrentSetIndex":1,"CurrentCardId":null,"History":[],"HistoryPosition":-1},"CreatedAt":"2024-01-03T08:00:00Z","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 2.68","AiReviewNoticeDismissed":true,"SourceNoteId":"#19","GroupId":"#10","Schedules":[{"ScheduledAt":"2024-05-21T02:00:00","Note":" Note 2.75 "},{"ScheduledAt":"2024-05-24T02:00:00","Note":" Note 2.78 "}],"IsPinned":false,"IsDeleted":false,"DeletedAt":null,"FlipDelayMilliseconds":100,"StudyDueCardsOnly":true}
+  {"Id":"#1","Title":"Alpha","Tags":["Tags 1.5","Tags 1.6"],"IsEditorTagsPanelOpen":true,"SetNames":{"5":"SetNames 1.10","2":"SetNames 1.12"},"Cards":[{"Id":"#2","Question":"Question 1.16","Answer":"Answer 1.17","Category":"Category 1.18","Hint":"Hint 1.19","SetIndex":1,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":"#3","IsStarred":true,"EaseFactor":1,"IntervalDays":2,"Repetitions":3,"DueDate":"2024-05-02T01:00:00","LastReviewedAt":"2024-05-03T01:00:00","Stability":1,"Difficulty":2,"QuestionImageFileName":" QuestionImageFileName 1.32 ","QuestionAudioFileName":" QuestionAudioFileName 1.33 ","AnswerImageFileName":" AnswerImageFileName 1.34 ","AnswerAudioFileName":" AnswerAudioFileName 1.35 "},{"Id":"#4","Question":"Question 1.38","Answer":"Answer 1.39","Category":"Category 1.40","Hint":"Hint 1.41","SetIndex":3,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":"#5","IsStarred":true,"EaseFactor":3,"IntervalDays":4,"Repetitions":5,"DueDate":"2024-05-24T01:00:00","LastReviewedAt":"2024-05-25T01:00:00","Stability":3,"Difficulty":4,"QuestionImageFileName":" QuestionImageFileName 1.54 ","QuestionAudioFileName":" QuestionAudioFileName 1.55 ","AnswerImageFileName":" AnswerImageFileName 1.56 ","AnswerAudioFileName":" AnswerAudioFileName 1.57 "}],"StudySession":{"IsStudyMode":true,"CurrentSetIndex":1,"CurrentCardId":null,"History":[],"HistoryPosition":-1},"CreatedAt":"2024-01-02T08:00:00Z","LastModified":"2024-03-02T09:00:00","AiModelDisplayName":"AiModelDisplayName 1.68","AiReviewNoticeDismissed":true,"SourceNoteId":"#9","GroupId":"#10","Schedules":[{"ScheduledAt":"2024-05-21T01:00:00","Note":" Note 1.75 "},{"ScheduledAt":"2024-05-24T01:00:00","Note":" Note 1.78 "}],"IsPinned":false,"IsDeleted":false,"DeletedAt":null,"FlipDelayMilliseconds":100,"StudyDueCardsOnly":true}
+  {"Id":"#20","Title":"Untitled flashcards","Tags":[],"IsEditorTagsPanelOpen":true,"SetNames":{},"Cards":[],"StudySession":{"IsStudyMode":false,"CurrentSetIndex":1,"CurrentCardId":null,"History":[],"HistoryPosition":-1},"CreatedAt":"2024-02-01T08:00:00Z","LastModified":"2024-02-02T08:00:00","AiModelDisplayName":"","AiReviewNoticeDismissed":true,"SourceNoteId":"#21","GroupId":null,"Schedules":null,"IsPinned":false,"IsDeleted":false,"DeletedAt":null,"FlipDelayMilliseconds":100,"StudyDueCardsOnly":true}
+TrashedFlashcardSets: 0
+Groups: 1
+  {"GroupId":"#10","Name":"Group 1","NameVersion":1,"BackgroundColor":"#F8FAFF","SortOrder":0}

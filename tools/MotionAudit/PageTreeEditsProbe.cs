@@ -15,6 +15,7 @@ using Scriblucent.Models;
 using Scriblucent.Services;
 using Scriblucent.ViewModels;
 using Scriblucent.Views;
+using static PageTreeHands;
 
 internal static partial class Program
 {
@@ -52,7 +53,7 @@ internal static partial class Program
         _app.MainWindow = main;
         var vm = (MainViewModel)main.DataContext; vm.PersistenceDirectoryOverride = store;
         var failures = new List<string>();
-        void Check(bool ok, string what) { Console.WriteLine((ok ? "  ok   " : "  FAIL ") + what); Console.Out.Flush(); if (!ok) failures.Add(what); }
+        void Check(bool ok, string what) => failures.Check(ok, what);
         main.Show();
         var loading = (FrameworkElement)main.FindName("DashboardLoadingLayer");
         WaitLoading(() => vm.IsActiveDashboardReady && loading.Visibility == Visibility.Collapsed, 30000); Pump(400);
@@ -60,27 +61,16 @@ internal static partial class Program
         var window = main.EditorWorkspace.Window ?? throw new Exception("No editor window.");
         window.WindowStartupLocation = WindowStartupLocation.Manual; window.Left = 10; window.Top = 10; window.Width = floating ? 1000 : 1400; window.Height = 820; Pump(900);
         var input = new PostedInput(Pump);
-        T Field<T>(string name) => (T)typeof(EditorWorkspaceWindow).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(window)!;
+        T Field<T>(string name) => window.Private<T>(name);
         T Named<T>(string name) => (T)window.FindName(name);
         void Shown() { if (!Field<bool>("_pagesOpen")) { window.ShowPageNavigator(); Pump(700); } }
         Shown(); Check(Field<bool>("_pagesSheet") == floating, floating ? "the panel floats" : "the panel is docked");
         var tree = Named<PageTreeView>("PagesTree"); var list = (ListBox)tree.FindName("List");
         WaitLoading(() => vm.TreeSource(kind).State == TreeSourceState.Listed, 15000); Pump(500);
-        static Point Middle(FrameworkElement e) => new(e.ActualWidth / 2, e.ActualHeight / 2);
-        PageRow Row(string title, PageRowKind row = PageRowKind.Page) => tree.Model!.Rows.First(r => r.Kind == row && r.Title == title);
-        FrameworkElement Face(PageRow row)
-        {
-            list.ScrollIntoView(row); list.UpdateLayout();
-            return (FrameworkElement)VisualTreeHelper.GetChild((ContentPresenter)((ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(row)).Template.FindName("Body", (ListBoxItem)list.ItemContainerGenerator.ContainerFromItem(row)), 0);
-        }
-        Point At(PageRow row, double x = 120, double y = .5) { var face = Face(row); return face.TranslatePoint(new Point(x < 0 ? face.ActualWidth + x : x, face.ActualHeight * y), list); }
+        PageRow Row(string title, PageRowKind kind = PageRowKind.Page) => tree.Model!.Row(title, kind);
+        Point At(PageRow row, double x = 120, double y = .5) => list.PointOn(row, x, y);
         string Shape() => string.Join(" | ", tree.Model!.Rows.Select(r => (r.IsHeader ? "#" : "") + r.Title));
-        static IEnumerable<DependencyObject> Below(DependencyObject root)
-        {
-            yield return root;
-            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++) foreach (var child in Below(VisualTreeHelper.GetChild(root, i))) yield return child;
-        }
-        ContextMenu? Menu() => PresentationSource.CurrentSources.OfType<HwndSource>().Select(s => s.RootVisual).OfType<FrameworkElement>().SelectMany(Below).OfType<ContextMenu>().FirstOrDefault(m => m.IsOpen);
+        ContextMenu? Menu() => OpenedMenu();
         var shots = 0;
         void Shot(string name, Window? front = null)
         {
@@ -126,8 +116,8 @@ internal static partial class Program
         }
         void OpenMenu(PageRow row) { input.RightClick(list, At(row)); Pump(300); }
         void Ctrl(Key key, bool shift = false) { input.Modifiers = ModifierKeys.Control | (shift ? ModifierKeys.Shift : 0); input.Key(list, key); input.Modifiers = ModifierKeys.None; Pump(300); }
-        object Item(string title) => vm.DashboardOrderItems(MainViewModel.ScopeOf(kind)).First(i => i switch { FlashcardSetViewModel s => s.Title, QuizViewModel q => q.Title, MindMapViewModel m => m.Title, _ => "" } == title);
-        string Trashed() => string.Join(",", vm.DashboardOrderItems(MainViewModel.ScopeOf(kind), trash: true).Select(i => i switch { FlashcardSetViewModel s => s.Title, QuizViewModel q => q.Title, MindMapViewModel m => m.Title, _ => "" }).Where(title => !title.Contains("opy")));
+        object Item(string title) => vm.LibraryOf(kind)!.Items.First(i => i.Title == title);
+        string Trashed() => string.Join(",", vm.LibraryOf(kind)!.Trash.Select(i => i.Title).Where(title => !title.Contains("opy")));
         var start = Shape();
         /// The floating card is in front of its window, not left open behind it.
         bool InFront()
@@ -164,7 +154,7 @@ internal static partial class Program
         var resting = Row("Exams", PageRowKind.Group);
         input.Move(list, At(resting)); Pump(400); input.Move(list, At(resting, -28)); Pump(300); Check(Lit() == "in place", "a group under the pointer is lit: " + Lit());
         Check(Mouse.DirectlyOver is DependencyObject on && Up<Button>(on)?.ToolTip is string tip && tip.StartsWith("New"), "(resting on its +)");
-        vm.DuplicateLibraryItems(kind, [vm.DashboardOrderItems(MainViewModel.ScopeOf(kind)).Select(i => (ITreeItem)((dynamic)i).Document).First(d => d.Title == "Alpha").Id]); Pump(900);
+        vm.LibraryOf(kind)!.DuplicateItems([vm.LibraryOf(kind)!.Items.First(i => i.Title == "Alpha").Document.Id]); Pump(900);
         Check(Shape() != start && Lit() is "in place" or "none", "a row arriving above it leaves no highlight behind: " + Lit());
         Ctrl(Key.Z); Pump(600); Check(Shape() == start && Lit() is "in place" or "none", "nor does it going again: " + Lit());
 
@@ -259,8 +249,8 @@ internal static partial class Program
         // ---- Its dashboard: the same steps, the same keys
         void Dashboard()
         {
-        window.Left = 1000; main.Left = 10; main.Height = 820; Pump(300); NoteMotionNative.BringToForeground(main); typeof(MainViewModel).GetMethod("SetActiveDashboard", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(vm, [MainViewModel.ScopeOf(kind).ToString()]); Pump(1800);
-        Check(vm.RenameLibraryItem(kind, Row("Epsilon").Id, "Eclipse"), "renamed in the panel");  Pump(400);
+        window.Left = 1000; main.Left = 10; main.Height = 820; Pump(300); NoteMotionNative.BringToForeground(main); typeof(MainViewModel).GetMethod("SetActiveDashboard", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(vm, [kind]); Pump(1800);
+        Check(vm.LibraryOf(kind)!.RenameItem(Row("Epsilon").Id, "Eclipse"), "renamed in the panel");  Pump(400);
         // Once the cards stand still: its content shows, and may still be arriving.
         Scriblucent.Controls.CollectionSelectionFrame? Card(string title)
         {

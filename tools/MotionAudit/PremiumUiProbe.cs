@@ -168,21 +168,13 @@ internal static partial class Program
 
     private static MainViewModel PremiumLibraryFixture()
     {
-        // These views consume only four read-only collections and INotifyPropertyChanged.
-        // Avoid the application constructor's disk services, collection subscriptions and startup work.
-        var model = (MainViewModel)RuntimeHelpers.GetUninitializedObject(typeof(MainViewModel));
-        var fields = typeof(MainViewModel).GetFields(BindingFlags.Instance | BindingFlags.NonPublic);
-        foreach (var name in new[] { "FlashcardSets", "FlashcardTagFilters", "QuizTagFilters" })
-        {
-            var field = fields.Single(f => f.Name == "<" + name + ">k__BackingField");
-            field.SetValue(model, Activator.CreateInstance(field.FieldType));
-        }
-        fields.Single(f => f.Name == "_quizzes").SetValue(model, new ObservableCollection<QuizViewModel>());
+        // A model that reads nothing and is never asked to save.
+        var model = new MainViewModel(new AppSettings { LastView = "Notes", EnableAutoSave = false, EnableAiFeatures = false }, false, false);
         for (var i = 0; i < 1000; i++)
         {
-            model.FlashcardSets.Add(new FlashcardSetViewModel(new FlashcardSetDocument { Title = "Study collection " + i + " — a deliberately descriptive title",
+            model.FlashcardSets.Items.Add(new FlashcardSetViewModel(new FlashcardSetDocument { Title = "Study collection " + i + " — a deliberately descriptive title",
                 Cards = [new FlashcardItem { Question = "Question " + i, Answer = "Answer " + i }] }));
-            model.Quizzes.Add(new QuizViewModel(new QuizDocument { Title = "Practice quiz " + i + " — a deliberately descriptive title",
+            model.Quizzes.Items.Add(new QuizViewModel(new QuizDocument { Title = "Practice quiz " + i + " — a deliberately descriptive title",
                 Questions = [new QuizQuestion { Question = "Question " + i }] }));
         }
         return model;

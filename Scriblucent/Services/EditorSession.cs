@@ -33,13 +33,7 @@ internal sealed class EditorSession : IDisposable
     public required IHostedDocumentEditor Editor { get; init; }
     public required FrameworkElement Content { get; init; }
     public required Func<bool> Save { get; init; }
-    public AppIconKind Icon => Key.Kind switch
-    {
-        EditorDocumentKind.Flashcards => AppIconKind.Flashcards,
-        EditorDocumentKind.Quiz => AppIconKind.Quizzes,
-        EditorDocumentKind.MindMap => AppIconKind.MindMaps,
-        _ => AppIconKind.Notes
-    };
+    public AppIconKind Icon => Library.DocumentKinds.Icon(Key.Kind);
     public bool IsDraft { get; set; }
     public bool HasEntered { get; set; }
     public IInputElement? FocusTarget { get; set; }
