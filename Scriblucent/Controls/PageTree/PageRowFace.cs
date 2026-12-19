@@ -128,6 +128,7 @@ internal sealed class PageRowFace : Grid
             changed = null;
         }
         if (changed is null or nameof(PageRow.Title)) AutomationProperties.SetName(_item, row.Title);
+        if (changed is null or nameof(PageRow.Due)) AutomationProperties.SetItemStatus(_item, row.Due > 0 ? DueText(row.Due) : "");
         if (changed is null or nameof(PageRow.SeparatorBefore) && _line is not null)
             _line!.Visibility = row.SeparatorBefore ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -150,6 +151,8 @@ internal sealed class PageRowFace : Grid
         if (_empty is not null) _empty.Visibility = kind == Kind.Empty ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    internal static string DueText(int due) => string.Format(Localization.LocalizationService.GetString("FlashcardDueCountFormat"), due);
+
     private static Thickness Indent(int depth, double extra = 0) => new(Math.Min(depth, 12) * 16 + extra, 0, 14, 0);
 
     private void ShowEmpty(PageRow row)
@@ -167,6 +170,7 @@ internal sealed class PageRowFace : Grid
         if (changed is null or nameof(PageRow.Icon)) parts.Icon.Kind = row.Icon is { } name && Enum.TryParse<AppIconKind>(name, out var kind) ? kind : AppIconKind.Notes;
         if (changed is null or nameof(PageRow.Depth)) parts.Content.Margin = Indent(row.Depth);
         if (changed is null or nameof(PageRow.FoldedCount) or nameof(PageRow.ChildCount) or nameof(PageRow.Expanded)) parts.Count.Text = row.FoldedCount;
+        if (changed is null or nameof(PageRow.Due)) parts.ShowDue(row.Due);
         if (changed is null or nameof(PageRow.IsCurrent)) parts.ShowCurrent(row.IsCurrent);
         if (changed is null) parts.ShowChoosing(PageTreeView.GetIsChoosing(this), row);
     }
@@ -189,6 +193,7 @@ internal sealed class PageRowFace : Grid
         public readonly TextBlock Count;
         private SidebarSelectionSurface? _plate;
         private ContentPresenter? _check;
+        private SurfaceMaterialBorder? _due;
 
         public PageParts(PageRowFace face)
         {
@@ -219,7 +224,30 @@ internal sealed class PageRowFace : Grid
             Content.Visibility = visibility;
             Content.Name = shown ? "Content" : "";
             Count.Name = shown ? "Count" : "";
+            if (_due is not null) _due.Name = shown ? "Due" : "";
             if (!shown && _plate is not null) _plate.Visibility = Visibility.Collapsed;
+        }
+
+        /// <summary>Cards to review: their number on the dashboard card's own badge, where a folded
+        /// page has its count (a set of cards has nothing under it to count).</summary>
+        public void ShowDue(int due)
+        {
+            if (due > 0 && _due is null)
+            {
+                var text = new TextBlock();
+                text.SetResourceReference(TextBlock.FontSizeProperty, "Type.Control.Badge");
+                text.SetResourceReference(TextBlock.ForegroundProperty, "FlashcardUnknownChipForeground");
+                _due = new SurfaceMaterialBorder { Name = "Due", Padding = new Thickness(6, 1, 6, 1), Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Child = text };
+                SurfaceMaterial.SetKind(_due, SurfaceMaterialKind.Tinted);
+                _due.SetResourceReference(Border.CornerRadiusProperty, "Radius.Chip");
+                _due.SetResourceReference(Border.BackgroundProperty, "FlashcardUnknownChipBackground");
+                SetColumn(_due, 2);
+                Content.Children.Add(_due);
+            }
+            if (_due is null) return;
+            _due.Visibility = due > 0 ? Visibility.Visible : Visibility.Collapsed;
+            Count.Visibility = due > 0 ? Visibility.Collapsed : Visibility.Visible;
+            ((TextBlock)_due.Child).Text = due > 999 ? "999+" : due.ToString();
         }
 
         /// <summary>The open page: its plate at rest (the row's own, so it scrolls with the row),
@@ -271,6 +299,7 @@ internal sealed class PageRowFace : Grid
             SectionChevronMotionBehavior.SetIsExpanded(parts.ChevronIcon, row.Expanded);
         }
         if (changed is null or nameof(PageRow.GroupColor)) parts.ShowMarker(row);
+        if (changed is null or nameof(PageRow.Due)) parts.ShowDue(row.Due > 0);
     }
 
     /// <summary>A header's parts: its marker (the group's dot, a plain dot for a group without
@@ -287,6 +316,7 @@ internal sealed class PageRowFace : Grid
         public readonly AppIcon ChevronIcon;
         public readonly TextBlock Count;
         private string? _dotColor = "";
+        private Border? _due;
 
         public HeaderParts(PageRowFace face)
         {
@@ -295,6 +325,7 @@ internal sealed class PageRowFace : Grid
             Content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(48) });
             Content.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             Content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            Content.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             Content.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var marker = new Grid { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             GroupDot = new Border { Name = "GroupDot", Width = 8, Height = 8, CornerRadius = new CornerRadius(4) };
@@ -315,7 +346,7 @@ internal sealed class PageRowFace : Grid
             Count = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) };
             Count.SetResourceReference(TextBlock.FontSizeProperty, "Type.Caption");
             Count.SetResourceReference(TextBlock.ForegroundProperty, "TextColorSecondary");
-            SetColumn(Count, 3);
+            SetColumn(Count, 4);
             Content.Children.Add(marker); Content.Children.Add(Title); Content.Children.Add(Chevron); Content.Children.Add(Count);
             face.Children.Add(Content);
         }
@@ -325,7 +356,21 @@ internal sealed class PageRowFace : Grid
             Content.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
             Content.Name = shown ? "Content" : "";
             Count.Name = shown ? "Count" : "";
+            if (_due is not null) _due.Name = shown ? "Due" : "";
             Chevron.Name = shown ? "Chevron" : "";
+        }
+
+        /// <summary>Folded, with cards to review inside: the Flashcards tab's own dot, by the count.</summary>
+        public void ShowDue(bool due)
+        {
+            if (due && _due is null)
+            {
+                _due = new Border { Name = "Due", Width = 6, Height = 6, CornerRadius = new CornerRadius(3), Margin = new Thickness(4, 0, 6, 0), VerticalAlignment = VerticalAlignment.Center };
+                _due.SetResourceReference(Border.BackgroundProperty, "AccentWarning");
+                SetColumn(_due, 3);
+                Content.Children.Add(_due);
+            }
+            if (_due is not null) _due.Visibility = due ? Visibility.Visible : Visibility.Collapsed;
         }
 
         public void ShowMarker(PageRow row)

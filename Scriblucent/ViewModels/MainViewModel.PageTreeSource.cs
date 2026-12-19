@@ -17,6 +17,9 @@ internal interface ITreeSource
     /// <summary>Whether its documents can stand under one another (pages do).</summary>
     bool Nests => true;
     TreeSourceState State => TreeSourceState.Listed;
+    /// <summary>Whether its documents have cards to review (flashcards do), and how many one has now.</summary>
+    bool CountsDue => false;
+    int DueOf(ITreeItem item) => 0;
     /// <summary>Every document, indexed by place (trashed ones are not in it).</summary>
     ITreeIndex TreeIndex();
     /// <summary>The order siblings are listed in: the dashboard's.</summary>

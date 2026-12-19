@@ -267,6 +267,13 @@
                                     <icons:AppIcon Kind="Quizzes" Width="16" Height="16"/>
                                 </RadioButton>
                             </UniformGrid>
+                            <!-- Cards to review: a dot at the flashcards icon's corner, at full strength
+                                 whichever tab is shown (an unshown tab's icon is dimmed). -->
+                            <UniformGrid Rows="1" Columns="4" IsHitTestVisible="False">
+                                <FrameworkElement/>
+                                <Ellipse x:Name="PagesDueDot" Width="6" Height="6" Margin="18,0,0,14" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                         Fill="{DynamicResource AccentWarning}" Visibility="Collapsed"/>
+                            </UniformGrid>
                         </Grid>
                         <!-- A field on the navigation fill is the canvas field (InputSurface), as the dashboard's search. -->
                         <Border x:Name="PagesSearchField" Grid.Row="3" Style="{StaticResource ChromeFieldBorderStyle}" Margin="0,0,0,8">
@@ -274,6 +281,7 @@
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
                                     <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <icons:AppIcon Kind="Search" Width="14" Height="14" Margin="{StaticResource Field.InlineLabelMargin}" VerticalAlignment="Center"
                                                Foreground="{DynamicResource TextColorSecondary}"/>
@@ -281,6 +289,8 @@
                                          TextChanged="PagesSearch_TextChanged" AutomationProperties.Name="{Binding [Search], Source={StaticResource Loc}}"/>
                                 <TextBlock x:Name="PagesSearchHint" Grid.Column="1" Text="{Binding [Search], Source={StaticResource Loc}}" Margin="2,0,0,0"
                                            VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource TextColorSecondary}"/>
+                                <Button x:Name="PagesSearchClear" Grid.Column="2" Style="{StaticResource SearchClearButtonStyle}" Visibility="Collapsed" Opacity="0" IsHitTestVisible="False"
+                                        Content="{icons:Icon Kind=Close, Size=12}" AutomationProperties.Name="{Binding [ClearSearch], Source={StaticResource Loc}}" Click="PagesSearchClear_Click"/>
                             </Grid>
                         </Border>
                         <pagetree:PageTreeView x:Name="PagesTree" Grid.Row="4"/>

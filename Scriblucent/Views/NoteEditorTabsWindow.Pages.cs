@@ -306,6 +306,7 @@ public partial class EditorWorkspaceWindow
         PagesHost.Width = PagesWidth;
         PagesHost.Visibility = Visibility.Visible;
         RevealCurrent(revealNoteId);
+        LookForDue();
         // Only pages kept beside the documents are remembered; a sheet is passing.
         if (CanPinPages(ActualWidth, PagesWidth)) Remember(true);
         UpdatePagesToggle();
@@ -386,10 +387,27 @@ public partial class EditorWorkspaceWindow
     private void PagesSearch_TextChanged(object sender, TextChangedEventArgs e)
     {
         PagesSearchHint.Visibility = PagesSearch.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+        ShowSearchClear(PagesSearch.Text.Length > 0);
         // Typing waits for a pause (an emptied field answers at once).
         _searchPause.Stop();
         if (PagesSearch.Text.Length == 0) PagesTree.Search("");
         else _searchPause.Start();
+    }
+
+    /// <summary>The field's ×, as the dashboard search's: there while there is something to clear.</summary>
+    private void ShowSearchClear(bool show)
+    {
+        if (PagesSearchClear.IsHitTestVisible == show) return;
+        PagesSearchClear.IsHitTestVisible = show;
+        PagesSearchClear.Visibility = Visibility.Visible;
+        UiMotion.Fade(PagesSearchClear, show ? 1 : 0, 120, onComplete: () => { if (!PagesSearchClear.IsHitTestVisible) PagesSearchClear.Visibility = Visibility.Collapsed; });
+    }
+
+    // Cleared, the field waits for the next search.
+    private void PagesSearchClear_Click(object sender, RoutedEventArgs e)
+    {
+        PagesSearch.Clear();
+        Keyboard.Focus(PagesSearch);
     }
 
     private readonly System.Windows.Threading.DispatcherTimer _searchPause = new() { Interval = TimeSpan.FromMilliseconds(120) };
@@ -584,9 +602,10 @@ public partial class EditorWorkspaceWindow
         if (animate && !_pagesPeek) { TakeKeyboardFromPage(); PagesTree.FocusList(); }
         // Placed again once the window has settled, so it never opens off the window's edge.
         Dispatcher.BeginInvoke(PlaceSheet, System.Windows.Threading.DispatcherPriority.Loaded);
-        if (!animate && _pagesSheetCard is { } still)
+        if ((!animate || _pagesInPlace) && _pagesSheetCard is { } still)
         {
-            // Reopened without motion (a resize): whatever was leaving stands fully in place.
+            // Reopened without motion (a resize, or where its picture stands): whatever was leaving
+            // stands fully in place.
             UiMotion.Stop(still); still.Opacity = 1;
             if (still.RenderTransform is TranslateTransform rest) rest.X = 0;
         }
@@ -656,13 +675,14 @@ public partial class EditorWorkspaceWindow
         var (back, restored) = (_pagesWaitForTrash, _restored);
         _pagesWaitForTrash = false; _restored = null;
         if (!IsLoaded || _isWindowClosing) return;
+        if (restored is not null || !back) { _pagesReturn = false; RemovePagesPicture(); }
         if (restored is not null && Application.Current.MainWindow is MainWindow main)
         {
             // Opened, it is what is wanted: a floating card does not come back over it.
             main.EditorWorkspace.OpenItem(restored);
             if (_pagesOpen) RevealCurrent();
         }
-        else if (back && !_pagesOpen) ShowPageNavigator();
+        else if (back) BringPagesBack();
     }
 
     /// <summary>The trash, over this window, showing the kind listed. The floating pages step aside for it
@@ -672,7 +692,7 @@ public partial class EditorWorkspaceWindow
         if (DataContext is not MainViewModel vm) return;
         if (_pagesSheet && _pagesOpen)
         {
-            _pagesWaitForTrash = !_pagesPeek || EditorTabs.Items.Count == 0;
+            _pagesReturn = _pagesWaitForTrash = !_pagesPeek || EditorTabs.Items.Count == 0;
             ClosePages(remember: false, keepWindow: true);
         }
         PagesTrashPanel.DataContext = vm;
@@ -685,11 +705,12 @@ public partial class EditorWorkspaceWindow
     {
         if (_pagesSheet && _pagesOpen)
         {
+            _pagesReturn = true;
             ClosePages(remember: false, keepWindow: true);
             void Back(object? sender, EventArgs e)
             {
                 SchedulePanel.Hidden -= Back;
-                if (!_pagesOpen && IsLoaded) ShowPageNavigator((item as NoteCardViewModel)?.Document.Id);
+                if (IsLoaded) BringPagesBack((item as NoteCardViewModel)?.Document.Id);
             }
             SchedulePanel.Hidden += Back;
         }

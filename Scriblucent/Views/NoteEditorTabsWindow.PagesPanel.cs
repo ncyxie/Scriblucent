@@ -151,6 +151,7 @@ public partial class EditorWorkspaceWindow
         PagesHost.Width = PagesWidth;
         PagesHost.Visibility = Visibility.Visible;
         RevealCurrent();
+        LookForDue();
         UpdatePagesToggle();
         PlacePages(animate: true);
         _peekAway = 0; _peekWatch.Start();

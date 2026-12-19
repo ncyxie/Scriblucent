@@ -18,7 +18,27 @@ public partial class MainViewModel
 
     /// <summary>A library was saved, loaded, sorted or changed: its list in the panel is told, if
     /// something it shows changed (and only if it is showing).</summary>
-    private void NotifyLibraryTreeChanged(EditorDocumentKind kind) { if (_libraryTrees.TryGetValue(kind, out var tree)) tree.Check(); }
+    private void NotifyLibraryTreeChanged(EditorDocumentKind kind)
+    {
+        if (_libraryTrees.TryGetValue(kind, out var tree)) tree.Check();
+        if (kind == EditorDocumentKind.Flashcards) FlashcardsDueChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>The flashcards changed, and with them perhaps how many are due.</summary>
+    internal event EventHandler? FlashcardsDueChanged;
+
+    /// <summary>A day may have passed, and cards come due with it: the panel catches up.</summary>
+    internal void CheckFlashcardsDue() => NotifyLibraryTreeChanged(EditorDocumentKind.Flashcards);
+
+    /// <summary>Every card to review now, trash left out (none while the library is not loaded).</summary>
+    internal int FlashcardsDue() { var now = DateTime.Now; return DashboardOrderItems(DashboardMotionScope.Flashcards).OfType<FlashcardSetViewModel>().Sum(set => DueIn(set.Document, now)); }
+
+    private static int DueIn(FlashcardSetDocument set, DateTime now)
+    {
+        var due = 0;
+        foreach (var card in set.Cards ?? []) if (FlashcardReviewScheduler.IsDue(card.DueDate, now)) due++;
+        return due;
+    }
 
     private static string DashboardOf(EditorDocumentKind kind) => kind switch
     {
@@ -66,6 +86,8 @@ public partial class MainViewModel
         public event EventHandler<PageTreeChangedEventArgs>? PageTreeChanged;
         public long PageTreeVersion { get; private set; }
         public bool Nests => false;
+        public bool CountsDue => kind == EditorDocumentKind.Flashcards;
+        public int DueOf(ITreeItem item) => item is FlashcardSetDocument set ? DueIn(set, DateTime.Now) : 0;
 
         public TreeSourceState State => vm._dashboardLoadFailures.Contains(DashboardOf(kind)) ? TreeSourceState.Failed
             : !Ready ? TreeSourceState.Loading
@@ -177,7 +199,7 @@ public partial class MainViewModel
             foreach (var item in vm.DashboardOrderItems(_scope))
             {
                 var shown = Document(item); count++;
-                items ^= HashCode.Combine(shown.Id, shown.Title, shown.GroupId, shown.IsPinned, Modified(item));
+                items ^= HashCode.Combine(shown.Id, shown.Title, shown.GroupId, shown.IsPinned, Modified(item), DueOf(shown));
             }
             var rest = new HashCode();
             rest.Add(items); rest.Add(count); rest.Add(State); rest.Add(vm.DashboardSortKey(_scope)); rest.Add(vm._manualOrderRevision);

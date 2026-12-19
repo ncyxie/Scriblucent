@@ -23,7 +23,7 @@ internal sealed class PageRow : INotifyPropertyChanged
 
     private string _title = "";
     private string? _icon, _groupColor;
-    private int _depth, _childCount;
+    private int _depth, _childCount, _due;
     private bool _expanded, _isCurrent, _isSelected, _separatorBefore;
 
     public string Title { get => _title; internal set => Set(ref _title, value); }
@@ -34,6 +34,9 @@ internal sealed class PageRow : INotifyPropertyChanged
     public int Depth { get => _depth; internal set => Set(ref _depth, value); }
     /// <summary>Subpages (a page), pages (a group or Favorites).</summary>
     public int ChildCount { get => _childCount; internal set { if (Set(ref _childCount, value)) Changed(nameof(FoldedCount)); } }
+    /// <summary>Cards to review now: a set's own; for a group folded, its sets' together (unfolded,
+    /// they show their own).</summary>
+    public int Due { get => _due; internal set => Set(ref _due, value); }
     public bool Expanded { get => _expanded; internal set { if (Set(ref _expanded, value)) Changed(nameof(FoldedCount)); } }
     /// <summary>The page open in front (its row in the tree, never its Favorites shortcut).</summary>
     public bool IsCurrent { get => _isCurrent; internal set => Set(ref _isCurrent, value); }
@@ -165,7 +168,7 @@ internal sealed class PageTreeModel
         }
         _pendingAll = false; _pendingPages.Clear();
         _version = _source.PageTreeVersion;
-        _matches = null; _matchedQuery = "";
+        _matches = null; _matchedQuery = ""; _due.Clear();
         _selected.RemoveWhere(id => !_index.Contains(id));
     }
 
@@ -287,6 +290,7 @@ internal sealed class PageTreeModel
                     var row = Take(PageRowKind.Favorite, page.Id);
                     Fill(row, page, 0); row.ChildCount = 0; row.Expanded = false; row.IsCurrent = false;
                 }
+            header.Due = header.Expanded ? 0 : DueIn(favorites);
         }
         foreach (var group in _groups)
         {
@@ -296,6 +300,7 @@ internal sealed class PageTreeModel
             var header = Take(PageRowKind.Group, key);
             header.Title = group.Name; header.GroupColor = group.Color; header.GroupId = group.Id;
             header.ChildCount = roots.Count; header.Expanded = IsExpanded(header); header.SeparatorBefore = _next.Count > 1;
+            header.Due = header.Expanded ? 0 : DueIn(roots);
             if (!header.Expanded) continue;
             foreach (var root in roots) Walk(root, 0);
         }
@@ -352,8 +357,18 @@ internal sealed class PageTreeModel
     {
         row.Title = TitleOf(page.Id, page.Title);
         row.Icon = page.Icon; row.Depth = depth; row.ParentId = page.ParentNoteId; row.GroupId = page.GroupId;
-        row.SeparatorBefore = false;
+        row.SeparatorBefore = false; row.Due = DueOf(page);
     }
+
+    // Counted once each time the library is read, not at every keystroke of a search.
+    private readonly Dictionary<Guid, int> _due = [];
+    private int DueOf(ITreeItem item)
+    {
+        if (!_source.CountsDue) return 0;
+        if (!_due.TryGetValue(item.Id, out var due)) _due[item.Id] = due = _source.DueOf(item);
+        return due;
+    }
+    private int DueIn(List<ITreeItem> items) => _source.CountsDue ? items.Sum(DueOf) : 0;
 
     private PageRow Take(PageRowKind kind, Guid id)
     {

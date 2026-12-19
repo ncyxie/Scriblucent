@@ -622,6 +622,8 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="UnsavedChangesConfirmationFormat" xml:space="preserve"><value>„{0}“ turi neišsaugotų pakeitimų. Ką daryti?</value></data>
   <data name="LeaveWithoutSaving" xml:space="preserve"><value>Neišsaugoti</value></data>
   <data name="SaveAndExit" xml:space="preserve"><value>Išsaugoti</value></data>
+  <data name="ItemEditedFormat" xml:space="preserve"><value>Redaguota {0}</value></data>
+  <data name="ItemReminderFormat" xml:space="preserve"><value>Priminimas: {0}</value></data>
   <data name="EditedIndicator" xml:space="preserve"><value>Redaguota</value></data>
   <data name="TabCloseWarning" xml:space="preserve"><value>Šis skirtukas turi neiššaugotus pakeitimus. Uždaryti vis tiek?</value></data>
   <data name="SelectMultiple" xml:space="preserve"><value>Pasirinkti elementus</value></data>

@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using Scriblucent.Animations;
 using Scriblucent.Controls.PageTree;
+using Scriblucent.Localization;
 using Scriblucent.Services;
 using Scriblucent.ViewModels;
 
@@ -26,6 +27,21 @@ public partial class EditorWorkspaceWindow
             (PagesTabMindMaps, EditorDocumentKind.MindMap, "MindMapsDashboard"), (PagesTabQuizzes, EditorDocumentKind.Quiz, "QuizzesDashboard")];
         PagesTabNotes.IsChecked = true;
         foreach (var (tab, kind, _) in _pagesTabs) tab.Checked += (_, _) => { if (!_showingTab) ShowPagesTab(kind, animate: true); };
+        // What the tab's dot stands for, said on hover (made as it opens: the language may change).
+        PagesTabFlashcards.ToolTipOpening += (_, _) =>
+        {
+            var name = LocalizationService.GetString("FlashcardsDashboard");
+            PagesTabFlashcards.ToolTip = _due > 0 ? $"{name} · {PageRowFace.DueText(_due)}" : name;
+        };
+        DataContextChanged += (_, e) =>
+        {
+            if (e.OldValue is MainViewModel before) before.FlashcardsDueChanged -= DueChanged;
+            if (e.NewValue is MainViewModel after) after.FlashcardsDueChanged += DueChanged;
+        };
+        if (DataContext is MainViewModel current) current.FlashcardsDueChanged += DueChanged;
+        Closed += (_, _) => { if (DataContext is MainViewModel vm) vm.FlashcardsDueChanged -= DueChanged; };
+        // Cards come due as a day begins: looked at again as people come back to the window.
+        Activated += (_, _) => { if (_pagesOpen && _dueDay != DateTime.Today) (DataContext as MainViewModel)?.CheckFlashcardsDue(); };
         PagesTabs.SizeChanged += (_, _) => PlaceTabPlate(animate: false);
         PagesTabs.PreviewKeyDown += (_, e) =>
         {
@@ -37,6 +53,39 @@ public partial class EditorWorkspaceWindow
             chosen.IsChecked = true;
             Keyboard.Focus(chosen);
         };
+    }
+
+    // ---- Cards to review ------------------------------------------------------------------------
+
+    private int _due;
+    private DateTime _dueDay;
+    private bool _dueQueued;
+
+    /// <summary>The panel shown: the flashcards are read if they were not yet, once things are quiet.</summary>
+    private void LookForDue() => Dispatcher.BeginInvoke(() =>
+    {
+        if (!_pagesOpen || _isWindowClosing || DataContext is not MainViewModel vm) return;
+        vm.EnsureEditorStoreLoaded(EditorDocumentKind.Flashcards);
+        if (_dueDay != DateTime.Today) vm.CheckFlashcardsDue();
+        ShowDue(vm);
+    }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+
+    private void DueChanged(object? sender, EventArgs e)
+    {
+        if (_dueQueued || !_pagesOpen) return;
+        _dueQueued = true;
+        Dispatcher.BeginInvoke(() =>
+        {
+            _dueQueued = false;
+            if (_pagesOpen && DataContext is MainViewModel vm) ShowDue(vm);
+        }, System.Windows.Threading.DispatcherPriority.Background);
+    }
+
+    private void ShowDue(MainViewModel vm)
+    {
+        _due = vm.FlashcardsDue(); _dueDay = DateTime.Today;
+        PagesDueDot.Visibility = _due > 0 ? Visibility.Visible : Visibility.Collapsed;
+        AutomationProperties.SetItemStatus(PagesTabFlashcards, _due > 0 ? PageRowFace.DueText(_due) : "");
     }
 
     /// <summary>Lists a kind, and remembers it.</summary>

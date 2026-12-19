@@ -404,6 +404,54 @@ public class LibraryTreeTests
         vm.DisbandAnyGroup(vm.GroupOf(kind, PageMoveDestinations.Groups(source, [delta])[0].Group!.Value)!, deleteItems: false); Assert.Equal("", To(delta));
     });
 
+    /// <summary>Cards to review: each set's own number, a folded group's together, nothing for what
+    /// is not due yet; followed as cards are reviewed, moved or deleted.</summary>
+    [Fact]
+    public void Flashcards_to_review_are_counted_on_their_rows() => PageActionsTests.Run((vm, _) =>
+    {
+        var (tree, alpha, beta, gamma, _) = Build(vm, EditorDocumentKind.Flashcards);
+        FlashcardItem Card(int? days) => new() { Question = "?", DueDate = days is int d ? DateTime.Now.AddDays(d) : null };
+        void Cards(Guid id, params FlashcardItem[] cards)
+        {
+            var known = vm.FlashcardSets.First(s => s.Document.Id == id).Document;
+            vm.AddOrUpdateFlashcardSet(new FlashcardSetDocument { Id = id, Title = known.Title, GroupId = known.GroupId, IsPinned = known.IsPinned, Cards = [.. cards] }); tree.Refresh();
+        }
+        string Due() => string.Join(" ", tree.Rows.Where(r => r.Due > 0).Select(r => $"{r.Title}:{r.Due}"));
+        var told = 0; vm.FlashcardsDueChanged += (_, _) => told++;
+        Assert.Equal("", Due()); Assert.Equal(0, vm.FlashcardsDue());
+
+        // New, overdue and today's count; tomorrow's does not.
+        Cards(alpha, Card(null), Card(-3), Card(0), Card(1)); Cards(beta, Card(0)); Cards(gamma, Card(2));
+        Assert.Equal("Alpha:3 Beta:1", Due()); Assert.Equal(4, vm.FlashcardsDue()); Assert.True(told > 0);
+        Assert.Equal(vm.FlashcardSets.First(s => s.Document.Id == alpha).DueCount, Row(tree, "Alpha").Due);
+
+        // Folded, the group says so for them; unfolded, they do.
+        tree.ToggleExpanded(Row(tree, "Biology", PageRowKind.Group)); Assert.Equal("Biology:4", Due());
+        tree.ToggleExpanded(Row(tree, "Biology", PageRowKind.Group)); Assert.Equal("Alpha:3 Beta:1", Due());
+        tree.Search("alp"); Assert.Equal("Alpha:3", Due()); tree.Search("");
+
+        // A favorite's shortcut too; folded, Favorites.
+        Cards(gamma, Card(0)); Assert.Equal("Gamma:1 Alpha:3 Beta:1 Gamma:1", Due());
+        tree.ToggleExpanded(tree.Rows[0]); Assert.StartsWith("Favorites:1 ", Due()); tree.ToggleExpanded(tree.Rows[0]);
+
+        // Reviewed only (nothing else of the set changed), and looked at again: followed.
+        var set = vm.FlashcardSets.First(s => s.Document.Id == beta).Document; set.Cards[0].DueDate = DateTime.Now.AddDays(4);
+        vm.CheckFlashcardsDue(); tree.Refresh(); Assert.Equal("Gamma:1 Alpha:3 Gamma:1", Due());
+
+        // In the trash, nothing is waiting.
+        Assert.True(vm.TrashLibraryItems(EditorDocumentKind.Flashcards, [alpha])); tree.Refresh();
+        Assert.Equal("Gamma:1 Gamma:1", Due()); Assert.Equal(1, vm.FlashcardsDue());
+        Assert.True(vm.UndoStep(EditorDocumentKind.Flashcards)); tree.Refresh(); Assert.Equal(4, vm.FlashcardsDue());
+    });
+
+    [Fact]
+    public void Nothing_else_is_ever_due() => PageActionsTests.Run((vm, _) =>
+    {
+        foreach (var kind in new[] { EditorDocumentKind.Quiz, EditorDocumentKind.MindMap })
+        { var (tree, _, _, _, _) = Build(vm, kind); Assert.All(tree.Rows, row => Assert.Equal(0, row.Due)); }
+        Assert.False(vm.TreeSource(EditorDocumentKind.Note).CountsDue);
+    });
+
     /// <summary>The panel's menu and the dashboard's card offer the same things, in the same order and words.</summary>
     [Theory] [InlineData("Flashcards")] [InlineData("Quizzes")] [InlineData("MindMaps")]
     public void The_panels_menu_is_the_dashboard_cards(string page)

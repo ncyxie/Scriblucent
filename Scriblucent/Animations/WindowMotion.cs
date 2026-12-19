@@ -134,7 +134,9 @@ public static class WindowMotion
     internal static void Cover(Window window)
     {
         var count = Covered.GetValue(window, _ => new());
-        if (count.Value++ == 0 && window.Content is DependencyObject root)
+        if (count.Value++ > 0) return;
+        (window as IFloatsOverWindow)?.Covered();
+        if (window.Content is DependencyObject root)
             foreach (var participant in Participants(root)) participant.FreezeAsync();
     }
 
@@ -142,8 +144,12 @@ public static class WindowMotion
     internal static void Uncover(Window window)
     {
         if (!Covered.TryGetValue(window, out var count) || count.Value == 0 || --count.Value > 0) return;
-        if (window.Content is DependencyObject root)
-            foreach (var participant in Participants(root)) participant.Thaw();
+        void Thaw()
+        {
+            if (window.Content is DependencyObject root)
+                foreach (var participant in Participants(root)) participant.Thaw();
+        }
+        if (window is IFloatsOverWindow floats) floats.Uncovered(Thaw); else Thaw();
     }
 
     internal static void Prepare(FrameworkElement root)
@@ -204,4 +210,16 @@ public static class WindowMotion
              new(scale, ScaleTransform.ScaleYProperty, .99, true)], 140, UiMotion.InQuad,
             () => { Active.Remove(root); completed?.Invoke(); });
     }
+}
+
+/// <summary>A window with a popup of its own floating over it, which is not among its contents.</summary>
+internal interface IFloatsOverWindow
+{
+    /// <summary>A dialog or panel covers the window: what floats is pictured inside it.</summary>
+    void Covered();
+    /// <summary>The cover is inside the window itself, under what floats: that makes way for it.</summary>
+    void Veil(bool instant);
+    /// <summary>Nothing covers it any more. Its native content, which draws above the picture, comes
+    /// back by <paramref name="thaw"/> once what floats is drawn again.</summary>
+    void Uncovered(Action thaw);
 }

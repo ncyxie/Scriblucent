@@ -135,7 +135,9 @@ public partial class PageTreeView
             Fade(slot.Actions, 1);
             if (folds && Part<FrameworkElement>(item, "Icon") is { } icon) { slot.Dimmed.Add(icon); Fade(icon, 0); }
             var room = 0.0;
-            if (Part<FrameworkElement>(item, "Count") is { } count) { slot.Dimmed.Add(count); Fade(count, 0); room = count.ActualWidth + count.Margin.Left + count.Margin.Right; }
+            foreach (var name in (ReadOnlySpan<string>)["Count", "Due"])
+                if (Part<FrameworkElement>(item, name) is { Visibility: Visibility.Visible } count)
+                { slot.Dimmed.Add(count); Fade(count, 0); room += count.ActualWidth + count.Margin.Left + count.Margin.Right; }
             // The actions stand where the count was, and are wider: the title ends before them
             // (cut short, its ellipsis shows clear of them, not under them).
             slot.Actions.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));

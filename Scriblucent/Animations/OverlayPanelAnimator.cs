@@ -129,6 +129,7 @@ public sealed class OverlayPanelAnimator
             if (instant) ShowImmediately(afterShown);
             else RunOpenTransition(afterShown);
             if (!instant && backdropStaged) ApplyBackdrop(stagedBackdrop);
+            if (_covered is { } covered && ReferenceEquals(covered, Window.GetWindow(_host))) (covered as IFloatsOverWindow)?.Veil(instant);
             if (reversing && OverlayBackdropCapture.TryCaptureForDialog(_backdropOwner) is { } existing)
                 ApplyBackdrop(existing);
         }

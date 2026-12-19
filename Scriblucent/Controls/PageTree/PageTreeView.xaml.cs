@@ -67,26 +67,49 @@ public partial class PageTreeView : UserControl
     // ---- A title's tooltip ----------------------------------------------------------------------
 
     /// <summary>A title cut short shows in full, and a page's place along with it; a favorite,
-    /// listed flat, shows its place even when its title fits. Otherwise there is nothing to add,
-    /// and no tooltip opens (nor while carrying pages or renaming one).</summary>
+    /// listed flat, shows its place even when its title fits. Flashcards, quizzes and mind maps
+    /// say what their dashboard cards do: how much is in them, when edited, the next reminder.
+    /// Otherwise there is nothing to add, and no tooltip opens (nor while carrying or renaming).</summary>
     internal void TitleTipOpening(TextBlock title, PageRow row, ToolTipEventArgs e)
     {
         var cut = IsCut(title);
         var path = row.IsPage && row.ParentId is not null && _model is not null ? _model.PathOf(row.Id) : "";
-        if (_drag is not null || _renaming is not null || (!cut && !(row.Kind == PageRowKind.Favorite && path.Length > 0)))
+        var details = row.IsPage && Kind != EditorDocumentKind.Note && _vm?.LibraryItem(Kind, row.Id) is { } item ? DetailsOf(item) : [];
+        if (_drag is not null || _renaming is not null || (!cut && details.Count == 0 && !(row.Kind == PageRowKind.Favorite && path.Length > 0)))
         {
             e.Handled = true;
             return;
         }
         var tip = new StackPanel { MaxWidth = 360 };
-        tip.Children.Add(new TextBlock { Text = title.Text, TextWrapping = TextWrapping.Wrap });
-        if (path.Length > 0)
+        // Details alone, where the title is in sight just above them.
+        if (cut || details.Count == 0) tip.Children.Add(new TextBlock { Text = title.Text, TextWrapping = TextWrapping.Wrap });
+        foreach (var said in path.Length > 0 ? [path, .. details] : details)
         {
-            var place = new TextBlock { Text = path, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) };
-            place.SetResourceReference(TextBlock.ForegroundProperty, "TextColorSecondary");
-            tip.Children.Add(place);
+            var line = new TextBlock { Text = said, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, tip.Children.Count > 0 ? 2 : 0, 0, 0) };
+            line.SetResourceReference(TextBlock.ForegroundProperty, "TextColorSecondary");
+            tip.Children.Add(line);
         }
         title.ToolTip = tip;
+    }
+
+    private static List<string> DetailsOf(object item)
+    {
+        var (inside, modified, reminders) = item switch
+        {
+            FlashcardSetViewModel set => (set.DueStatusText is { } due ? $"{set.CardCountText} · {due}" : set.CardCountText, set.Document.LastModified, set.Document.Schedules),
+            QuizViewModel quiz => (quiz.QuestionCountText, quiz.Document.LastModified, quiz.Document.Schedules),
+            MindMapViewModel map => (map.NodeCountText, map.Document.LastModified, map.Document.Schedules),
+            _ => ("", default, null)
+        };
+        if (inside.Length == 0) return [];
+        var now = DateTime.Now;
+        // As the dashboard's cards say it; another year's says which.
+        string When(DateTime at) => at.ToString(at.Year == now.Year ? "dd MMM, HH:mm" : "dd MMM yyyy", CultureInfo.CurrentCulture);
+        string Said(string key, DateTime at) => string.Format(Localization.LocalizationService.GetString(key), When(at));
+        List<string> lines = [inside];
+        if (modified != default) lines.Add(Said("ItemEditedFormat", modified.Kind == DateTimeKind.Utc ? modified.ToLocalTime() : modified));
+        if (reminders?.Where(r => r.ScheduledAt >= now).Select(r => r.ScheduledAt).Order().ToList() is { Count: > 0 } ahead) lines.Add(Said("ItemReminderFormat", ahead[0]));
+        return lines;
     }
 
     /// <summary>Whether a title's text is wider than the room it has (its ellipsis shows).</summary>

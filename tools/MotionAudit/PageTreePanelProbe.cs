@@ -533,8 +533,16 @@ internal static partial class Program
             var edgeAt = side.TranslatePoint(new Point(side.ActualWidth, 0), window).X;
             // Straight there and looked at well inside the 250 ms rest (a path through the strip, on a
             // real screen, could already have rested that long).
-            input.Move(window, new Point(edgeAt + 4, window.ActualHeight / 2)); Pump(100);
-            Check(!Open(), "a pointer passing the window's left edge does nothing yet");
+            // A computer busy with other probes can take longer than the rest itself over it: looked at again then.
+            for (var attempt = 0; attempt < 5; attempt++)
+            {
+                var passing = System.Diagnostics.Stopwatch.StartNew();
+                input.Move(window, new Point(edgeAt + 4, window.ActualHeight / 2)); Pump(100);
+                var (early, took) = (Open(), passing.ElapsedMilliseconds);
+                Console.WriteLine($"  (looked at after {took} ms: {(early ? "open" : "closed")})");
+                if (early && took >= 250 && attempt < 4) { window.PagesShortcut("ctrl+\\"); window.PagesShortcut("ctrl+\\"); input.Leave(); Pump(1200); continue; }
+                Check(!early, "a pointer passing the window's left edge does nothing yet"); break;
+            }
             Pump(350);
             Check(Open() && Peeking() && Floating(), "resting at the window's left edge, the card peeks out");
             Pump(200);
