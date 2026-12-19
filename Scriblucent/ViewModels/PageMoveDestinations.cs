@@ -4,7 +4,7 @@ namespace Scriblucent.ViewModels;
 
 /// <summary>A place pages can be moved to: a group's top level, or under a page. Compared by
 /// identity (the list keeps track of the one reached by it).</summary>
-internal sealed class PageMoveDestination(Guid? parent, Guid? group, string title, string path, string? icon, string? groupColor, bool isGroup)
+internal sealed class PageMoveDestination(Guid? parent, Guid? group, string title, string path, string? icon, string? groupColor, bool isGroup, bool flat = false)
 {
     public Guid? Parent { get; } = parent;
     public Guid? Group { get; } = group;
@@ -14,6 +14,8 @@ internal sealed class PageMoveDestination(Guid? parent, Guid? group, string titl
     public string? Icon { get; } = icon;
     public string? GroupColor { get; } = groupColor;
     public bool IsGroup { get; } = isGroup;
+    /// <summary>A group whose documents stand only in it: there is no "top level" to speak of.</summary>
+    public bool IsFlat { get; } = flat;
 
     /// <summary>The path and title as one line: "Biology / Cell biology / Organelles".</summary>
     public string FullPath { get; } = path.Length == 0 ? title : path + PageMoveDestinations.PathSeparator + title;
@@ -77,6 +79,15 @@ internal static class PageMoveDestinations
             }
         }
         return result;
+    }
+
+    /// <summary>Where flashcards, quizzes or mind maps may go: their groups, and out of them.</summary>
+    internal static IReadOnlyList<PageMoveDestination> Groups(ITreeSource source, IReadOnlyCollection<Guid> moving)
+    {
+        var index = source.TreeIndex();
+        var here = moving.Select(index.Find).OfType<Services.ITreeItem>().Select(item => item.GroupId).Distinct().ToList();
+        return here.Count == 0 ? [] : [.. source.PageGroups().Where(group => here.Count > 1 || here[0] != group.Id)
+            .Select(group => new PageMoveDestination(null, group.Id, group.Name, "", null, group.Color, true, flat: true))];
     }
 
     /// <summary>The destinations whose title or path holds every word of the query (any case), in

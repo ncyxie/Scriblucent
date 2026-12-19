@@ -443,6 +443,7 @@
                                                                                               Click="ToggleMindMapPinMenuItem_Click"
                                                                                               Visibility="{Binding Document.IsPinned, Converter={StaticResource BoolToVis}}"/>
                                                                                     <MenuItem Header="{Binding [RenameApply], Source={StaticResource Loc}}" Click="RenameItemMenuItem_Click"/>
+                                                                                    <MenuItem Header="{Binding [MoveTo], Source={StaticResource Loc}}" Click="MoveItemMenuItem_Click"/>
                                                                                     <MenuItem Header="{Binding [RemoveFromGroup], Source={StaticResource Loc}}"
                                                                                               Visibility="{Binding Document.GroupId, Converter={StaticResource NullToVisibilityConverter}}"
                                                                                               Click="RemoveMindMapFromGroupMenuItem_Click"/>
@@ -656,6 +657,7 @@
                                                                           Click="ToggleMindMapPinMenuItem_Click"
                                                                           Visibility="{Binding Document.IsPinned, Converter={StaticResource BoolToVis}}"/>
                                                                 <MenuItem Header="{Binding [RenameApply], Source={StaticResource Loc}}" Click="RenameItemMenuItem_Click"/>
+                                                                <MenuItem Header="{Binding [MoveTo], Source={StaticResource Loc}}" Click="MoveItemMenuItem_Click"/>
                                                                 <MenuItem Header="{Binding [RemoveFromGroup], Source={StaticResource Loc}}"
                                                                           Visibility="{Binding Document.GroupId, Converter={StaticResource NullToVisibilityConverter}}"
                                                                           Click="RemoveMindMapFromGroupMenuItem_Click"/>

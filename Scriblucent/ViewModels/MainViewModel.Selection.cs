@@ -13,12 +13,18 @@ public partial class MainViewModel
     internal IReadOnlyList<RenameTarget> SelectedDashboardRenameTargets() => _dashboardSelectionScope?.RenameTargets() ?? [];
     internal bool TryRenameDashboardSelection(IReadOnlyList<RenameChange> changes)
     {
+        var kind = KindOf(ResolveMassSelectMotionScope());
+        if (kind != EditorDocumentKind.Note) return TakeLibraryStep(kind, () => _dashboardSelectionScope?.Rename(changes) == true);
         if (_dashboardSelectionScope?.Rename(changes) != true) return false;
-        if (ResolveMassSelectMotionScope() == DashboardMotionScope.Notes) RecordPageRename(changes);
+        RecordPageRename(changes);
         return true;
     }
     /// <summary>One item of the dashboard in front, chosen or not.</summary>
-    internal bool TryRenameDashboardItem(object item, RenameChange change) => ((DashboardSelectionScope)DashboardSelection).Rename([change], item);
+    internal bool TryRenameDashboardItem(object item, RenameChange change)
+    {
+        bool Rename() => ((DashboardSelectionScope)DashboardSelection).Rename([change], item);
+        return item is NoteCardViewModel ? Rename() : TakeLibraryStep(KindOf(DashboardOrderItem.From(item).Scope), Rename);
+    }
 
     private sealed class DashboardSelectionScope(MainViewModel owner) : ICollectionSelectionScope
     {

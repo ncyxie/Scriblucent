@@ -38,6 +38,20 @@ internal static class PageActionCatalog
         ];
     }
 
+    /// <summary>The same for flashcards, a quiz or a mind map, as their dashboards' cards offer it:
+    /// without what only a page has (subpages, an icon, links to it, its export).</summary>
+    internal static IReadOnlyList<IReadOnlyList<PageAction>> ItemMenu(bool grouped)
+    {
+        var edit = new List<PageAction> { PageAction.Favorite, PageAction.Rename, PageAction.MoveTo };
+        if (grouped) edit.Add(PageAction.RemoveFromGroup);
+        edit.Add(PageAction.Duplicate);
+        return [[PageAction.Open, PageAction.OpenInNewTab], edit, [PageAction.Info, PageAction.Schedule], [PageAction.Select], [PageAction.Delete]];
+    }
+
+    /// <summary>What can be done to several of them from the panel's ⋯ (copies and Delete have buttons).</summary>
+    internal static IReadOnlyList<IReadOnlyList<PageSelectionAction>> ItemSelectionMenu() =>
+        [[PageSelectionAction.MoveTo], [PageSelectionAction.AddToFavorites, PageSelectionAction.RemoveFromFavorites]];
+
     /// <summary>The item's string key; Favorite reads as what it will do.</summary>
     internal static string HeaderKey(PageAction action, bool favorite) => action switch
     {

@@ -10,11 +10,12 @@ using Scriblucent.ViewModels;
 
 namespace Scriblucent.Views;
 
-/// <summary>Moves pages (with their subpages): a search over every place they may go.</summary>
+/// <summary>Moves pages (with their subpages), or other documents to another group: a search over
+/// every place they may go.</summary>
 public partial class PageMoveDialog : Window
 {
     private readonly OverlayDialogAnimator _animator;
-    private readonly MainViewModel _vm;
+    private readonly ITreeSource _source;
     private readonly IReadOnlyList<Guid> _pages;
     private readonly IReadOnlyList<PageMoveDestination> _all;
     // Typing settles before the list is filtered again (a long library's search is not free).
@@ -25,24 +26,26 @@ public partial class PageMoveDialog : Window
 
     /// <summary>Asks where <paramref name="pages"/> go, and moves them there (undoable in the
     /// tree). Whether they moved.</summary>
-    internal static bool Show(MainViewModel vm, IReadOnlyCollection<Guid> pages, Window? owner)
+    internal static bool Show(MainViewModel vm, IReadOnlyCollection<Guid> pages, Window? owner, EditorDocumentKind kind = EditorDocumentKind.Note)
     {
         if (pages.Count == 0) return false;
-        var dialog = new PageMoveDialog(vm, pages.ToList());
+        var dialog = new PageMoveDialog(vm, pages.ToList(), kind);
         if (owner is { IsVisible: true }) dialog.Owner = owner;
         dialog.ShowDialog();
         return dialog._moved;
     }
 
-    private PageMoveDialog(MainViewModel vm, IReadOnlyList<Guid> pages)
+    private PageMoveDialog(MainViewModel vm, IReadOnlyList<Guid> pages, EditorDocumentKind kind)
     {
         InitializeComponent();
-        _vm = vm; _pages = pages;
-        _all = PageMoveDestinations.For(vm, pages);
-        var index = vm.PageHierarchy();
-        Title = pages.Count == 1 && index.Notes.TryGetValue(pages[0], out var page)
+        _source = vm.TreeSource(kind); _pages = pages;
+        var notes = kind == EditorDocumentKind.Note;
+        _all = notes ? PageMoveDestinations.For(vm, pages) : PageMoveDestinations.Groups(_source, pages);
+        // No group to go to: said, rather than an empty list to search.
+        if (!notes && _all.Count == 0) NothingFound.Text = LocalizationService.GetString("MoveNoOtherGroups");
+        Title = pages.Count == 1 && _source.TreeIndex().Find(pages[0]) is { } page
             ? string.Format(LocalizationService.GetString("PageMoveTitle"), page.Title)
-            : string.Format(LocalizationService.GetString("PageMoveTitleMany"), pages.Count);
+            : string.Format(LocalizationService.GetString(notes ? "PageMoveTitleMany" : "ItemMoveTitleMany"), pages.Count);
         ShowPlaces(_all);
         _searchPause.Tick += (_, _) => { _searchPause.Stop(); ShowPlaces(PageMoveDestinations.Search(_all, SearchBox.Text)); };
         _animator = ((OverlayDialogShell)Content).BindAnimator(this);
@@ -116,13 +119,12 @@ public partial class PageMoveDialog : Window
     {
         if (_closing) return;
         var selection = _pages.Count > 1 ? _pages.ToHashSet() : null;
-        if (!_vm.MovePage(_pages[0], place.Parent, place.Group, selection: selection))
-        {
-            ModernDialog.ShowError(this, LocalizationService.GetString("Error"), LocalizationService.GetString("PageMoveFailed"));
-            return;
-        }
+        string? failed = null;
+        try { if (!_source.MovePage(_pages[0], place.Parent, place.Group, selection: selection)) failed = LocalizationService.GetString(_source.Nests ? "PageMoveFailed" : "ItemMoveFailed"); }
+        catch (System.IO.IOException error) { failed = error.Message; }
+        if (failed is not null) { ModernDialog.ShowError(this, LocalizationService.GetString("Error"), failed); return; }
         // Moved under a page, they are shown there: that page unfolds in the tree.
-        if (place.Parent is Guid parent && _vm.ExpandedNotePages.Add(parent)) _vm.SavePagePreferences();
+        if (place.Parent is Guid parent && _source.ExpandedNotePages.Add(parent)) _source.SavePagePreferences();
         _moved = true;
         Dismiss();
     }

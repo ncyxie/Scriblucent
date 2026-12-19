@@ -249,7 +249,8 @@ public partial class MainViewModel : ViewModelBase
         return Path.Combine(dir, "quizzes.json");
     }
 
-    public void DuplicateQuiz(QuizViewModel sourceQuiz)
+    public void DuplicateQuiz(QuizViewModel sourceQuiz) => TakeLibraryStep(EditorDocumentKind.Quiz, () => DuplicateQuizCore(sourceQuiz));
+    private void DuplicateQuizCore(QuizViewModel sourceQuiz)
     {
         if (sourceQuiz is null)
             return;
@@ -1234,7 +1235,8 @@ public partial class MainViewModel : ViewModelBase
         return setVm;
     }
 
-    public void DeleteFlashcardSet(FlashcardSetViewModel set)
+    public void DeleteFlashcardSet(FlashcardSetViewModel set) => TakeLibraryStep(EditorDocumentKind.Flashcards, () => DeleteFlashcardSetCore(set));
+    private void DeleteFlashcardSetCore(FlashcardSetViewModel set)
     {
         if (set is null) return;
         if (EditorRemovalGuard?.Invoke(new[] { new EditorDocumentKey(EditorDocumentKind.Flashcards, set.Document.Id) }) == false) return;
@@ -1516,14 +1518,15 @@ public partial class MainViewModel : ViewModelBase
             NotifyFlashcardSetsChanged();
         }
 
-        if (TryRequestItemMove(DashboardMotionScope.Flashcards, setId, CommitMove))
+        if (TryRequestItemMove(DashboardMotionScope.Flashcards, setId, () => TakeLibraryStep(EditorDocumentKind.Flashcards, CommitMove)))
             return true;
 
-        CommitMove();
+        TakeLibraryStep(EditorDocumentKind.Flashcards, CommitMove);
         return true;
     }
 
-    public bool RenameFlashcardSetGroup(FlashcardSetGroupViewModel group, string newName)
+    public bool RenameFlashcardSetGroup(FlashcardSetGroupViewModel group, string newName) => TakeLibraryStep(EditorDocumentKind.Flashcards, () => RenameFlashcardSetGroupCore(group, newName));
+    private bool RenameFlashcardSetGroupCore(FlashcardSetGroupViewModel group, string newName)
     {
         var trimmed = (newName ?? string.Empty).Trim();
         if (string.IsNullOrWhiteSpace(trimmed))
@@ -1537,7 +1540,8 @@ public partial class MainViewModel : ViewModelBase
         return true;
     }
 
-    public bool SetFlashcardSetGroupBackgroundColor(FlashcardSetGroupViewModel group, string backgroundColor)
+    public bool SetFlashcardSetGroupBackgroundColor(FlashcardSetGroupViewModel group, string backgroundColor) => TakeLibraryStep(EditorDocumentKind.Flashcards, () => SetFlashcardSetGroupBackgroundColorCore(group, backgroundColor));
+    private bool SetFlashcardSetGroupBackgroundColorCore(FlashcardSetGroupViewModel group, string backgroundColor)
     {
         if (string.IsNullOrWhiteSpace(backgroundColor))
             return false;
@@ -1549,7 +1553,8 @@ public partial class MainViewModel : ViewModelBase
         return true;
     }
 
-    public void DisbandFlashcardSetGroup(FlashcardSetGroupViewModel group, bool deleteSets)
+    public void DisbandFlashcardSetGroup(FlashcardSetGroupViewModel group, bool deleteSets) => TakeLibraryStep(EditorDocumentKind.Flashcards, () => DisbandFlashcardSetGroupCore(group, deleteSets));
+    private void DisbandFlashcardSetGroupCore(FlashcardSetGroupViewModel group, bool deleteSets)
     {
         var setsInGroup = FlashcardSets.Where(set => set.Document.GroupId == group.GroupId).ToList();
         if (deleteSets)
@@ -1595,13 +1600,14 @@ public partial class MainViewModel : ViewModelBase
             SaveFlashcardSets();
         }
 
-        if (TryRequestItemMove(DashboardMotionScope.Flashcards, setId, CommitMove))
+        if (TryRequestItemMove(DashboardMotionScope.Flashcards, setId, () => TakeLibraryStep(EditorDocumentKind.Flashcards, CommitMove)))
             return;
 
-        CommitMove();
+        TakeLibraryStep(EditorDocumentKind.Flashcards, CommitMove);
     }
 
-    public void DuplicateFlashcardSet(FlashcardSetViewModel sourceSet)
+    public void DuplicateFlashcardSet(FlashcardSetViewModel sourceSet) => TakeLibraryStep(EditorDocumentKind.Flashcards, () => DuplicateFlashcardSetCore(sourceSet));
+    private void DuplicateFlashcardSetCore(FlashcardSetViewModel sourceSet)
     {
         if (sourceSet is null)
             return;
@@ -2011,7 +2017,8 @@ public partial class MainViewModel : ViewModelBase
         return group;
     }
 
-    public bool RenameMindMapGroup(MindMapGroupViewModel group, string newName)
+    public bool RenameMindMapGroup(MindMapGroupViewModel group, string newName) => TakeLibraryStep(EditorDocumentKind.MindMap, () => RenameMindMapGroupCore(group, newName));
+    private bool RenameMindMapGroupCore(MindMapGroupViewModel group, string newName)
     {
         if (string.IsNullOrWhiteSpace(newName)) return false;
         group.Name = newName.Trim();
@@ -2108,14 +2115,15 @@ public partial class MainViewModel : ViewModelBase
             NotifyMindMapsChanged();
         }
 
-        if (TryRequestItemMove(DashboardMotionScope.MindMaps, mapId, CommitMove))
+        if (TryRequestItemMove(DashboardMotionScope.MindMaps, mapId, () => TakeLibraryStep(EditorDocumentKind.MindMap, CommitMove)))
             return true;
 
-        CommitMove();
+        TakeLibraryStep(EditorDocumentKind.MindMap, CommitMove);
         return true;
     }
 
-    public bool SetMindMapGroupBackgroundColor(MindMapGroupViewModel group, string backgroundColor)
+    public bool SetMindMapGroupBackgroundColor(MindMapGroupViewModel group, string backgroundColor) => TakeLibraryStep(EditorDocumentKind.MindMap, () => SetMindMapGroupBackgroundColorCore(group, backgroundColor));
+    private bool SetMindMapGroupBackgroundColorCore(MindMapGroupViewModel group, string backgroundColor)
     {
         if (string.IsNullOrWhiteSpace(backgroundColor))
             return false;
@@ -2129,7 +2137,8 @@ public partial class MainViewModel : ViewModelBase
         return true;
     }
 
-    public void DisbandMindMapGroup(MindMapGroupViewModel group, bool deleteMaps)
+    public void DisbandMindMapGroup(MindMapGroupViewModel group, bool deleteMaps) => TakeLibraryStep(EditorDocumentKind.MindMap, () => DisbandMindMapGroupCore(group, deleteMaps));
+    private void DisbandMindMapGroupCore(MindMapGroupViewModel group, bool deleteMaps)
     {
         var mapsInGroup = MindMaps.Where(map => map.Document.GroupId == group.GroupId).ToList();
         if (deleteMaps)
@@ -2175,10 +2184,10 @@ public partial class MainViewModel : ViewModelBase
             SaveMindMaps();
         }
 
-        if (TryRequestItemMove(DashboardMotionScope.MindMaps, mapId, CommitMove))
+        if (TryRequestItemMove(DashboardMotionScope.MindMaps, mapId, () => TakeLibraryStep(EditorDocumentKind.MindMap, CommitMove)))
             return;
 
-        CommitMove();
+        TakeLibraryStep(EditorDocumentKind.MindMap, CommitMove);
     }
 
     public void SaveMindMaps() => TrySaveMindMaps();
@@ -2296,7 +2305,8 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    public void DeleteMindMap(MindMapViewModel mindMapVm)
+    public void DeleteMindMap(MindMapViewModel mindMapVm) => TakeLibraryStep(EditorDocumentKind.MindMap, () => DeleteMindMapCore(mindMapVm));
+    private void DeleteMindMapCore(MindMapViewModel mindMapVm)
     {
         if (mindMapVm is null) return;
         if (EditorRemovalGuard?.Invoke(new[] { new EditorDocumentKey(EditorDocumentKind.MindMap, mindMapVm.Document.Id) }) == false) return;
@@ -2320,7 +2330,8 @@ public partial class MainViewModel : ViewModelBase
         EnsureMassSelectionConsistency();
     }
 
-    public MindMapViewModel? DuplicateMindMap(MindMapViewModel sourceMindMap)
+    public MindMapViewModel? DuplicateMindMap(MindMapViewModel sourceMindMap) => TakeLibraryStep(EditorDocumentKind.MindMap, () => DuplicateMindMapCore(sourceMindMap));
+    private MindMapViewModel? DuplicateMindMapCore(MindMapViewModel sourceMindMap)
     {
         if (sourceMindMap is null)
             return null;
@@ -2618,7 +2629,8 @@ public partial class MainViewModel : ViewModelBase
         return quizVm;
     }
 
-    public void DeleteQuiz(QuizViewModel quiz)
+    public void DeleteQuiz(QuizViewModel quiz) => TakeLibraryStep(EditorDocumentKind.Quiz, () => DeleteQuizCore(quiz));
+    private void DeleteQuizCore(QuizViewModel quiz)
     {
         if (quiz is null) return;
         if (EditorRemovalGuard?.Invoke(new[] { new EditorDocumentKey(EditorDocumentKind.Quiz, quiz.Document.Id) }) == false) return;
@@ -2904,14 +2916,15 @@ public partial class MainViewModel : ViewModelBase
             NotifyQuizzesChanged();
         }
 
-        if (TryRequestItemMove(DashboardMotionScope.Quizzes, quizId, CommitMove))
+        if (TryRequestItemMove(DashboardMotionScope.Quizzes, quizId, () => TakeLibraryStep(EditorDocumentKind.Quiz, CommitMove)))
             return true;
 
-        CommitMove();
+        TakeLibraryStep(EditorDocumentKind.Quiz, CommitMove);
         return true;
     }
 
-    public bool RenameQuizGroup(QuizGroupViewModel group, string newName)
+    public bool RenameQuizGroup(QuizGroupViewModel group, string newName) => TakeLibraryStep(EditorDocumentKind.Quiz, () => RenameQuizGroupCore(group, newName));
+    private bool RenameQuizGroupCore(QuizGroupViewModel group, string newName)
     {
         var trimmed = (newName ?? string.Empty).Trim();
         if (string.IsNullOrWhiteSpace(trimmed))
@@ -2925,7 +2938,8 @@ public partial class MainViewModel : ViewModelBase
         return true;
     }
 
-    public bool SetQuizGroupBackgroundColor(QuizGroupViewModel group, string backgroundColor)
+    public bool SetQuizGroupBackgroundColor(QuizGroupViewModel group, string backgroundColor) => TakeLibraryStep(EditorDocumentKind.Quiz, () => SetQuizGroupBackgroundColorCore(group, backgroundColor));
+    private bool SetQuizGroupBackgroundColorCore(QuizGroupViewModel group, string backgroundColor)
     {
         if (string.IsNullOrWhiteSpace(backgroundColor))
             return false;
@@ -2977,7 +2991,8 @@ public partial class MainViewModel : ViewModelBase
         return true;
     }
 
-    public void DisbandQuizGroup(QuizGroupViewModel group, bool deleteQuizzes)
+    public void DisbandQuizGroup(QuizGroupViewModel group, bool deleteQuizzes) => TakeLibraryStep(EditorDocumentKind.Quiz, () => DisbandQuizGroupCore(group, deleteQuizzes));
+    private void DisbandQuizGroupCore(QuizGroupViewModel group, bool deleteQuizzes)
     {
         var quizzesInGroup = Quizzes.Where(quiz => quiz.Document.GroupId == group.GroupId).ToList();
         if (deleteQuizzes)
@@ -3023,10 +3038,10 @@ public partial class MainViewModel : ViewModelBase
             SaveQuizzes();
         }
 
-        if (TryRequestItemMove(DashboardMotionScope.Quizzes, quizId, CommitMove))
+        if (TryRequestItemMove(DashboardMotionScope.Quizzes, quizId, () => TakeLibraryStep(EditorDocumentKind.Quiz, CommitMove)))
             return;
 
-        CommitMove();
+        TakeLibraryStep(EditorDocumentKind.Quiz, CommitMove);
     }
 
     private static void NormalizeQuizDocument(QuizDocument document)
@@ -4340,7 +4355,8 @@ public partial class MainViewModel : ViewModelBase
         NotifyPageTreeChanged();
     }
 
-    public void ToggleFlashcardSetPin(FlashcardSetViewModel set)
+    public void ToggleFlashcardSetPin(FlashcardSetViewModel set) => TakeLibraryStep(EditorDocumentKind.Flashcards, () => ToggleFlashcardSetPinCore(set));
+    private void ToggleFlashcardSetPinCore(FlashcardSetViewModel set)
     {
         if (set is null)
             return;
@@ -4355,7 +4371,8 @@ public partial class MainViewModel : ViewModelBase
             SaveFlashcardSets);
     }
 
-    public void ToggleMindMapPin(MindMapViewModel mindMap)
+    public void ToggleMindMapPin(MindMapViewModel mindMap) => TakeLibraryStep(EditorDocumentKind.MindMap, () => ToggleMindMapPinCore(mindMap));
+    private void ToggleMindMapPinCore(MindMapViewModel mindMap)
     {
         if (mindMap is null)
             return;
@@ -4370,7 +4387,8 @@ public partial class MainViewModel : ViewModelBase
             SaveMindMaps);
     }
 
-    public void ToggleQuizPin(QuizViewModel quiz)
+    public void ToggleQuizPin(QuizViewModel quiz) => TakeLibraryStep(EditorDocumentKind.Quiz, () => ToggleQuizPinCore(quiz));
+    private void ToggleQuizPinCore(QuizViewModel quiz)
     {
         if (quiz is null)
             return;
@@ -4587,15 +4605,14 @@ public partial class MainViewModel : ViewModelBase
         if (EditorRemovalGuard?.Invoke(new[] { new EditorDocumentKey(EditorDocumentKind.Flashcards, set.Document.Id) }) == false) return;
         if (MotionHost is not null)
         {
-            MotionHost.RequestDelete(
-                DashboardMotionScope.Flashcards,
-                set.Document.Id,
+            var step = AsLibraryStep(EditorDocumentKind.Flashcards,
                 () =>
                 {
                     FlashcardSets.Remove(set);
                     MoveFlashcardSetToTrash(set);
                 },
                 ApplyFlashcardSetDeleteReaction);
+            MotionHost.RequestDelete(DashboardMotionScope.Flashcards, set.Document.Id, step.Commit, step.React);
             return;
         }
 
@@ -4608,15 +4625,14 @@ public partial class MainViewModel : ViewModelBase
         if (EditorRemovalGuard?.Invoke(new[] { new EditorDocumentKey(EditorDocumentKind.Quiz, quiz.Document.Id) }) == false) return;
         if (MotionHost is not null)
         {
-            MotionHost.RequestDelete(
-                DashboardMotionScope.Quizzes,
-                quiz.Document.Id,
+            var step = AsLibraryStep(EditorDocumentKind.Quiz,
                 () =>
                 {
                     Quizzes.Remove(quiz);
                     MoveQuizToTrash(quiz);
                 },
                 ApplyQuizDeleteReaction);
+            MotionHost.RequestDelete(DashboardMotionScope.Quizzes, quiz.Document.Id, step.Commit, step.React);
             return;
         }
 
@@ -4629,15 +4645,14 @@ public partial class MainViewModel : ViewModelBase
         if (EditorRemovalGuard?.Invoke(new[] { new EditorDocumentKey(EditorDocumentKind.MindMap, mindMapVm.Document.Id) }) == false) return;
         if (MotionHost is not null)
         {
-            MotionHost.RequestDelete(
-                DashboardMotionScope.MindMaps,
-                mindMapVm.Document.Id,
+            var step = AsLibraryStep(EditorDocumentKind.MindMap,
                 () =>
                 {
                     MindMaps.Remove(mindMapVm);
                     MoveMindMapToTrash(mindMapVm);
                 },
                 ApplyMindMapDeleteReaction);
+            MotionHost.RequestDelete(DashboardMotionScope.MindMaps, mindMapVm.Document.Id, step.Commit, step.React);
             return;
         }
 
@@ -4732,7 +4747,8 @@ public partial class MainViewModel : ViewModelBase
         RestoreTrashedPages([noteCard]);
     }
 
-    public void RestoreFlashcardSet(FlashcardSetViewModel set)
+    public void RestoreFlashcardSet(FlashcardSetViewModel set) => TakeLibraryStep(EditorDocumentKind.Flashcards, () => RestoreFlashcardSetCore(set));
+    private void RestoreFlashcardSetCore(FlashcardSetViewModel set)
     {
         if (!TrashedFlashcardSets.Remove(set))
             return;
@@ -4744,7 +4760,8 @@ public partial class MainViewModel : ViewModelBase
         NotifyTrashChanged();
     }
 
-    public void RestoreMindMap(MindMapViewModel mindMap)
+    public void RestoreMindMap(MindMapViewModel mindMap) => TakeLibraryStep(EditorDocumentKind.MindMap, () => RestoreMindMapCore(mindMap));
+    private void RestoreMindMapCore(MindMapViewModel mindMap)
     {
         if (!TrashedMindMaps.Remove(mindMap))
             return;
@@ -4756,7 +4773,8 @@ public partial class MainViewModel : ViewModelBase
         NotifyTrashChanged();
     }
 
-    public void RestoreQuiz(QuizViewModel quiz)
+    public void RestoreQuiz(QuizViewModel quiz) => TakeLibraryStep(EditorDocumentKind.Quiz, () => RestoreQuizCore(quiz));
+    private void RestoreQuizCore(QuizViewModel quiz)
     {
         if (!TrashedQuizzes.Remove(quiz))
             return;
@@ -4917,7 +4935,7 @@ public partial class MainViewModel : ViewModelBase
             TraceRestoreStage("rebuildNotes");
         }
 
-        if (sets.Count > 0)
+        if (sets.Count > 0) TakeLibraryStep(EditorDocumentKind.Flashcards, () =>
         {
             RemoveManyFromObservableCollection(TrashedFlashcardSets, sets);
             _flashcardBatchAddInProgress = true;
@@ -4936,9 +4954,9 @@ public partial class MainViewModel : ViewModelBase
             }
 
             ApplyFlashcardSetDeleteReaction();
-        }
+        });
 
-        if (maps.Count > 0)
+        if (maps.Count > 0) TakeLibraryStep(EditorDocumentKind.MindMap, () =>
         {
             RemoveManyFromObservableCollection(TrashedMindMaps, maps);
             _mindMapBatchAddInProgress = true;
@@ -4957,9 +4975,9 @@ public partial class MainViewModel : ViewModelBase
             }
 
             ApplyMindMapDeleteReaction();
-        }
+        });
 
-        if (quizzes.Count > 0)
+        if (quizzes.Count > 0) TakeLibraryStep(EditorDocumentKind.Quiz, () =>
         {
             RemoveManyFromObservableCollection(TrashedQuizzes, quizzes);
             _quizBatchAddInProgress = true;
@@ -4978,7 +4996,7 @@ public partial class MainViewModel : ViewModelBase
             }
 
             ApplyQuizDeleteReaction();
-        }
+        });
 
         NotifyTrashChanged();
         TraceRestoreStage("refreshTrash");
@@ -6459,19 +6477,20 @@ public partial class MainViewModel : ViewModelBase
             set.IsSelectedInMassSelect = false;
         }
 
+        var step = AsLibraryStep(EditorDocumentKind.Flashcards, () => CommitRemoveFlashcardSetsBatch(sets), ApplyFlashcardSetDeleteReaction);
         if (MotionHost is not null && sets.Count <= MassDeleteAnimatedMax)
         {
             MotionHost.RequestDeleteBatch(
                 DashboardMotionScope.Flashcards,
                 sets.Select(set => set.Document.Id).ToList(),
-                () => CommitRemoveFlashcardSetsBatch(sets),
-                ApplyFlashcardSetDeleteReaction);
+                step.Commit,
+                step.React);
             return;
         }
 
         MotionHost?.PrepareMutation(DashboardMotionScope.Flashcards);
-        CommitRemoveFlashcardSetsBatch(sets);
-        ApplyFlashcardSetDeleteReaction();
+        step.Commit();
+        step.React();
         MotionHost?.CompleteMutation(DashboardMotionScope.Flashcards);
     }
 
@@ -6497,19 +6516,20 @@ public partial class MainViewModel : ViewModelBase
             map.IsSelectedInMassSelect = false;
         }
 
+        var step = AsLibraryStep(EditorDocumentKind.MindMap, () => CommitRemoveMindMapsBatch(maps), ApplyMindMapDeleteReaction);
         if (MotionHost is not null && maps.Count <= MassDeleteAnimatedMax)
         {
             MotionHost.RequestDeleteBatch(
                 DashboardMotionScope.MindMaps,
                 maps.Select(map => map.Document.Id).ToList(),
-                () => CommitRemoveMindMapsBatch(maps),
-                ApplyMindMapDeleteReaction);
+                step.Commit,
+                step.React);
             return;
         }
 
         MotionHost?.PrepareMutation(DashboardMotionScope.MindMaps);
-        CommitRemoveMindMapsBatch(maps);
-        ApplyMindMapDeleteReaction();
+        step.Commit();
+        step.React();
         MotionHost?.CompleteMutation(DashboardMotionScope.MindMaps);
     }
 
@@ -6535,19 +6555,20 @@ public partial class MainViewModel : ViewModelBase
             quiz.IsSelectedInMassSelect = false;
         }
 
+        var step = AsLibraryStep(EditorDocumentKind.Quiz, () => CommitRemoveQuizzesBatch(quizzes), ApplyQuizDeleteReaction);
         if (MotionHost is not null && quizzes.Count <= MassDeleteAnimatedMax)
         {
             MotionHost.RequestDeleteBatch(
                 DashboardMotionScope.Quizzes,
                 quizzes.Select(quiz => quiz.Document.Id).ToList(),
-                () => CommitRemoveQuizzesBatch(quizzes),
-                ApplyQuizDeleteReaction);
+                step.Commit,
+                step.React);
             return;
         }
 
         MotionHost?.PrepareMutation(DashboardMotionScope.Quizzes);
-        CommitRemoveQuizzesBatch(quizzes);
-        ApplyQuizDeleteReaction();
+        step.Commit();
+        step.React();
         MotionHost?.CompleteMutation(DashboardMotionScope.Quizzes);
     }
 
@@ -6718,11 +6739,11 @@ public partial class MainViewModel : ViewModelBase
         TakeSelectionStep(CommitGroup);
     }
 
-    /// <summary>A change to the chosen items: pages', as one step that can be undone.</summary>
+    /// <summary>A change to the chosen items, as one step that can be undone.</summary>
     private void TakeSelectionStep(Action change)
     {
-        if (ResolveMassSelectMotionScope() == DashboardMotionScope.Notes) TakePageStep(change);
-        else change();
+        if (ResolveMassSelectMotionScope() is var scope && scope == DashboardMotionScope.Notes) TakePageStep(change);
+        else TakeLibraryStep(KindOf(scope), change);
     }
 
     private DashboardMotionScope ResolveMassSelectMotionScope()
@@ -6734,7 +6755,7 @@ public partial class MainViewModel : ViewModelBase
             _ => DashboardMotionScope.Notes
         };
 
-    private void PinSelectedNotes() { if (ResolveMassSelectMotionScope() == DashboardMotionScope.Notes) SetFavorites(_massSelectedNoteIds.ToList(), true); else PinSelectedNotesCore(); }
+    private void PinSelectedNotes() { if (ResolveMassSelectMotionScope() == DashboardMotionScope.Notes) SetFavorites(_massSelectedNoteIds.ToList(), true); else TakeSelectionStep(PinSelectedNotesCore); }
     private void PinSelectedNotesCore()
     {
         var changed = false;
@@ -6755,7 +6776,7 @@ public partial class MainViewModel : ViewModelBase
         SaveActiveMassSelectDashboard();
     }
 
-    private void UnpinSelectedNotes() { if (ResolveMassSelectMotionScope() == DashboardMotionScope.Notes) SetFavorites(_massSelectedNoteIds.ToList(), false); else UnpinSelectedNotesCore(); }
+    private void UnpinSelectedNotes() { if (ResolveMassSelectMotionScope() == DashboardMotionScope.Notes) SetFavorites(_massSelectedNoteIds.ToList(), false); else TakeSelectionStep(UnpinSelectedNotesCore); }
     private void UnpinSelectedNotesCore()
     {
         var changed = false;
@@ -6829,9 +6850,10 @@ public partial class MainViewModel : ViewModelBase
             MotionHost.CompleteBatchAdd(DashboardMotionScope.Notes, addedIds, AfterMotion);
     }
 
-    private void DuplicateSelectedFlashcardSets()
+    private void DuplicateSelectedFlashcardSets() => TakeLibraryStep(EditorDocumentKind.Flashcards, () => DuplicateFlashcardSets(GetMassSelectedFlashcardSets()));
+    private void DuplicateFlashcardSets(IReadOnlyList<FlashcardSetViewModel> chosen)
     {
-        var documents = GetMassSelectedFlashcardSets()
+        var documents = chosen
             .Select(set => CloneFlashcardSetDocument(set.Document))
             .ToList();
 
@@ -6841,7 +6863,7 @@ public partial class MainViewModel : ViewModelBase
         foreach (var document in documents)
             NormalizeFlashcardSetDocument(document);
 
-        RememberDashboardCopies(DashboardMotionScope.Flashcards, GetMassSelectedFlashcardSets().Select(item => item.Document.Id), documents.Select(item => item.Id));
+        RememberDashboardCopies(DashboardMotionScope.Flashcards, chosen.Select(item => item.Document.Id), documents.Select(item => item.Id));
         var addedIds = documents.Select(document => document.Id).ToList();
 
         _flashcardBatchAddInProgress = true;
@@ -6940,9 +6962,10 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    private void DuplicateSelectedMindMaps()
+    private void DuplicateSelectedMindMaps() => TakeLibraryStep(EditorDocumentKind.MindMap, () => DuplicateMindMaps(GetMassSelectedMindMaps()));
+    private void DuplicateMindMaps(IReadOnlyList<MindMapViewModel> chosen)
     {
-        var documents = GetMassSelectedMindMaps()
+        var documents = chosen
             .Select(map => CloneMindMapDocument(map.Document))
             .ToList();
 
@@ -6952,7 +6975,7 @@ public partial class MainViewModel : ViewModelBase
         foreach (var document in documents)
             NormalizeMindMapDocument(document);
 
-        RememberDashboardCopies(DashboardMotionScope.MindMaps, GetMassSelectedMindMaps().Select(item => item.Document.Id), documents.Select(item => item.Id));
+        RememberDashboardCopies(DashboardMotionScope.MindMaps, chosen.Select(item => item.Document.Id), documents.Select(item => item.Id));
         var addedIds = documents.Select(document => document.Id).ToList();
 
         _mindMapBatchAddInProgress = true;
@@ -6996,9 +7019,10 @@ public partial class MainViewModel : ViewModelBase
             MotionHost.CompleteBatchAdd(DashboardMotionScope.MindMaps, addedIds, AfterMotion);
     }
 
-    private void DuplicateSelectedQuizzes()
+    private void DuplicateSelectedQuizzes() => TakeLibraryStep(EditorDocumentKind.Quiz, () => DuplicateQuizzes(GetMassSelectedQuizzes()));
+    private void DuplicateQuizzes(IReadOnlyList<QuizViewModel> chosen)
     {
-        var documents = GetMassSelectedQuizzes()
+        var documents = chosen
             .Select(quiz => CloneQuizDocument(quiz.Document))
             .ToList();
 
@@ -7008,7 +7032,7 @@ public partial class MainViewModel : ViewModelBase
         foreach (var document in documents)
             NormalizeQuizDocument(document);
 
-        RememberDashboardCopies(DashboardMotionScope.Quizzes, GetMassSelectedQuizzes().Select(item => item.Document.Id), documents.Select(item => item.Id));
+        RememberDashboardCopies(DashboardMotionScope.Quizzes, chosen.Select(item => item.Document.Id), documents.Select(item => item.Id));
         var addedIds = documents.Select(document => document.Id).ToList();
 
         _quizBatchAddInProgress = true;

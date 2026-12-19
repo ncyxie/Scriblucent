@@ -118,7 +118,7 @@ public partial class MainViewModel
     internal bool TryReorderDashboard(IReadOnlyList<object> moving, object target, bool after)
     {
         if (!CanReorderDashboard(moving, target)) return false;
-        if (DashboardOrderItem.From(target).Scope != DashboardMotionScope.Notes) return ReorderDashboard(moving, target, after);
+        if (DashboardOrderItem.From(target).Scope is var scope && scope != DashboardMotionScope.Notes) return TakeLibraryStep(KindOf(scope), () => ReorderDashboard(moving, target, after));
         bool done = false;
         TakePageStep(() => done = ReorderDashboard(moving, target, after));
         return done;

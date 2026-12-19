@@ -2,14 +2,15 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using Scriblucent.Localization;
+using Scriblucent.Services;
 using Scriblucent.ViewModels;
 using Scriblucent.Views;
 
 namespace Scriblucent.Controls;
 
 /// <summary>
-/// What can be done to a group of pages, from the notes dashboard's group header or the pages
-/// tree's: the same colours, the same dialogs, the same steps (each undoable).
+/// What can be done to a group, from its dashboard's header or the side panel's: the same colours,
+/// the same dialogs, the same steps (each undoable), whichever kind it groups.
 /// </summary>
 internal static class GroupActionMenu
 {
@@ -23,45 +24,46 @@ internal static class GroupActionMenu
 
     /// <summary>The tree's menu for a group: its colour, then rename and disband, as the dashboard
     /// offers them.</summary>
-    internal static ContextMenu Build(MainViewModel vm, Guid groupId, Window? owner)
+    internal static ContextMenu Build(MainViewModel vm, EditorDocumentKind kind, Guid groupId, Window? owner)
     {
+        // Found again when chosen: the dashboard may have made its groups anew meanwhile.
+        object? Find() => vm.GroupOf(kind, groupId);
         var menu = new ContextMenu();
         var color = new MenuItem { Header = LocalizationService.GetString("GroupBackgroundColor") };
         foreach (var (key, hex) in Colors)
         {
             var item = new MenuItem { Header = LocalizationService.GetString(key) };
-            item.Click += (_, _) => Later(() => { if (Find(vm, groupId) is { } group) vm.SetGroupBackgroundColor(group, hex); });
+            item.Click += (_, _) => Later(() => { if (Find() is { } group) vm.ColorGroup(group, hex); });
             color.Items.Add(item);
         }
         menu.Items.Add(color);
         menu.Items.Add(new Separator());
         var rename = new MenuItem { Header = LocalizationService.GetString("RenameGroup") };
-        rename.Click += (_, _) => Later(() => { if (Find(vm, groupId) is { } group) Rename(vm, group, owner); });
+        rename.Click += (_, _) => Later(() => { if (Find() is { } group) Rename(vm, group, owner); });
         menu.Items.Add(rename);
         var disband = new MenuItem { Header = LocalizationService.GetString("DisbandGroup") };
-        disband.Click += (_, _) => Later(() => { if (Find(vm, groupId) is { } group) Disband(vm, group, owner); });
+        disband.Click += (_, _) => Later(() => { if (Find() is { } group) Disband(vm, group, owner); });
         menu.Items.Add(disband);
         return menu;
     }
 
-    internal static void Rename(MainViewModel vm, NoteGroupViewModel group, Window? owner)
+    internal static void Rename(MainViewModel vm, object group, Window? owner)
     {
-        var dialog = new SimpleInputDialog(LocalizationService.GetString("RenameGroup"), LocalizationService.GetString("RenameGroupPrompt"), group.Name);
+        var dialog = new SimpleInputDialog(LocalizationService.GetString("RenameGroup"), LocalizationService.GetString("RenameGroupPrompt"), MainViewModel.GroupName(group));
         if (owner is { IsVisible: true }) dialog.Owner = owner;
-        if (dialog.ShowDialog() == true) vm.RenameGroup(group, dialog.InputText);
+        if (dialog.ShowDialog() == true) vm.NameGroup(group, dialog.InputText);
     }
 
-    /// <summary>Delete the group's pages with it, or keep them ungrouped (asked).</summary>
-    internal static void Disband(MainViewModel vm, NoteGroupViewModel group, Window? owner)
+    /// <summary>Delete what the group holds with it, or keep it ungrouped (asked).</summary>
+    internal static void Disband(MainViewModel vm, object group, Window? owner)
     {
+        var notes = group is NoteGroupViewModel;
         var result = ModernDialog.Show(owner, LocalizationService.GetString("DisbandGroup"), LocalizationService.GetString("DisbandGroupPrompt"),
-            ModernDialogTone.Warning, LocalizationService.GetString("DeleteGroupNotes"), LocalizationService.GetString("Cancel"),
-            LocalizationService.GetString("KeepNotesUngrouped"), primaryStyle: ModernDialogButtonStyle.Danger, secondaryStyle: ModernDialogButtonStyle.Warning);
+            ModernDialogTone.Warning, LocalizationService.GetString(notes ? "DeleteGroupNotes" : "DeleteGroupItems"), LocalizationService.GetString("Cancel"),
+            LocalizationService.GetString(notes ? "KeepNotesUngrouped" : "KeepItemsUngrouped"), primaryStyle: ModernDialogButtonStyle.Danger, secondaryStyle: ModernDialogButtonStyle.Warning);
         if (result is ModernDialogResult.Cancel or ModernDialogResult.None) return;
-        vm.DisbandGroup(group, deleteNotes: result == ModernDialogResult.Primary);
+        vm.DisbandAnyGroup(group, deleteItems: result == ModernDialogResult.Primary);
     }
-
-    private static NoteGroupViewModel? Find(MainViewModel vm, Guid id) => vm.PageGroup(id);
 
     // After the menu has closed and given the keyboard back.
     private static void Later(Action action) => Application.Current.Dispatcher.BeginInvoke(action, DispatcherPriority.Input);

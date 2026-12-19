@@ -18,6 +18,9 @@ public partial class FlashcardsDashboardPage : UserControl
     private void RenameItemMenuItem_Click(object sender, RoutedEventArgs e)
         => Host?.RenameItemMenuItem_Click(sender, e);
 
+    private void MoveItemMenuItem_Click(object sender, RoutedEventArgs e)
+        => Host?.MoveItemMenuItem_Click(sender, e);
+
     private void CreateFlashcardsButton_Click(object sender, RoutedEventArgs e)
         => Host?.CreateFlashcardsButton_Click(sender, e);
     private void DashboardGroupBorder_PreviewDragLeave(object sender, DragEventArgs e)

@@ -68,6 +68,12 @@ public partial class MainWindow
         if (DataContext is MainViewModel vm && (sender as FrameworkElement)?.DataContext is { } item) RenameDashboardItem(vm, item);
     }
 
+    /// <summary>One card's document to another group, asked as in the side panel.</summary>
+    internal void MoveItemMenuItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (DataContext is MainViewModel vm && Identify((sender as FrameworkElement)?.DataContext) is { } item) PageMoveDialog.Show(vm, [item.Key.Id], this, item.Key.Kind);
+    }
+
     // ---- Middle button -------------------------------------------------------------------------
 
     private object? _middlePress;
@@ -121,11 +127,11 @@ public partial class MainWindow
             if (InTextField(e)) return;
             vm.DashboardSelection.SelectAll(); e.Handled = true; return;
         }
-        // One history with the pages tree. Its steps are pages': elsewhere they would change out of sight.
-        if (e.Key is Key.Z or Key.Y && modifiers is ModifierKeys.Control or (ModifierKeys.Control | ModifierKeys.Shift) && vm.ActiveDashboard == "Notes")
+        // One history with the side panel's list of the same kind: another kind's would change out of sight.
+        if (e.Key is Key.Z or Key.Y && modifiers is ModifierKeys.Control or (ModifierKeys.Control | ModifierKeys.Shift))
         {
             if (InTextField(e)) return;
-            try { if (e.Key == Key.Y || modifiers.HasFlag(ModifierKeys.Shift)) vm.RedoPageStep(); else vm.UndoPageStep(); }
+            try { if (e.Key == Key.Y || modifiers.HasFlag(ModifierKeys.Shift)) vm.RedoStep(vm.ActiveKind); else vm.UndoStep(vm.ActiveKind); }
             catch (System.IO.IOException error) { PageActionMenu.ShowError(this, error); }
             e.Handled = true; return;
         }

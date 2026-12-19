@@ -2383,59 +2383,41 @@ namespace Scriblucent
                 OpenDashboardItem(quiz, OpensBehind);
         }
 
-        private void OpenFlashcardSetSchedule(FlashcardSetViewModel flashcardSet)
+        /// <summary>The schedule of flashcards, a quiz or a mind map, in the panel of the window it was asked from.</summary>
+        internal static void ShowItemSchedule(NoteSchedulePanel? panel, MainViewModel vm, object item)
         {
-            if (DataContext is not MainViewModel vm)
-                return;
-
-            var schedulePanel = FindName("NoteSchedulePanelControl") as NoteSchedulePanel;
-            var subtitle = $"{LocalizationService.GetString("FlashcardsDashboard")} · {flashcardSet.Document.Title}";
-            schedulePanel?.ShowAnimated(vm, flashcardSet.Document.Schedules ?? Enumerable.Empty<NoteScheduleEntry>(),
-                entries => vm.SetFlashcardSetSchedules(flashcardSet, entries),
-                LocalizationService.GetString("CalendarScheduleHeading"), subtitle);
+            (string Dashboard, string Title, IEnumerable<NoteScheduleEntry>? Entries, Action<IEnumerable<NoteScheduleEntry>> Save)? found = item switch
+            {
+                FlashcardSetViewModel set => ("FlashcardsDashboard", set.Document.Title, set.Document.Schedules, entries => vm.SetFlashcardSetSchedules(set, entries)),
+                QuizViewModel quiz => ("QuizzesDashboard", quiz.Document.Title, quiz.Document.Schedules, entries => vm.SetQuizSchedules(quiz, entries)),
+                MindMapViewModel map => ("MindMapsDashboard", map.Document.Title, map.Document.Schedules, entries => vm.SetMindMapSchedules(map, entries)),
+                _ => null
+            };
+            if (found is not { } shown) return;
+            panel?.ShowAnimated(vm, shown.Entries ?? [], shown.Save, LocalizationService.GetString("CalendarScheduleHeading"),
+                $"{LocalizationService.GetString(shown.Dashboard)} · {shown.Title}");
         }
 
-        private void OpenMindMapSchedule(MindMapViewModel mindMap)
-        {
-            if (DataContext is not MainViewModel vm)
-                return;
-
-            var schedulePanel = FindName("NoteSchedulePanelControl") as NoteSchedulePanel;
-            var subtitle = $"{LocalizationService.GetString("MindMapsDashboard")} · {mindMap.Document.Title}";
-            schedulePanel?.ShowAnimated(vm, mindMap.Document.Schedules ?? Enumerable.Empty<NoteScheduleEntry>(),
-                entries => vm.SetMindMapSchedules(mindMap, entries),
-                LocalizationService.GetString("CalendarScheduleHeading"), subtitle);
-        }
-
-        private void OpenQuizSchedule(QuizViewModel quiz)
-        {
-            if (DataContext is not MainViewModel vm)
-                return;
-
-            var schedulePanel = FindName("NoteSchedulePanelControl") as NoteSchedulePanel;
-            var subtitle = $"{LocalizationService.GetString("QuizzesDashboard")} · {quiz.Document.Title}";
-            schedulePanel?.ShowAnimated(vm, quiz.Document.Schedules ?? Enumerable.Empty<NoteScheduleEntry>(),
-                entries => vm.SetQuizSchedules(quiz, entries),
-                LocalizationService.GetString("CalendarScheduleHeading"), subtitle);
-        }
+        private void OpenItemSchedule(object item)
+        { if (DataContext is MainViewModel vm) ShowItemSchedule(FindName("NoteSchedulePanelControl") as NoteSchedulePanel, vm, item); }
 
         internal void ScheduleFlashcardSetMenuItem_Click(object sender, RoutedEventArgs e)
         {
             var set = GetFlashcardSetFromMenuSender(sender);
             if (set != null)
-                OpenFlashcardSetSchedule(set);
+                OpenItemSchedule(set);
         }
 
         internal void ScheduleMindMapMenuItem_Click(object sender, RoutedEventArgs e)
         {
             if (sender is MenuItem menuItem && menuItem.DataContext is MindMapViewModel mindMapVm)
-                OpenMindMapSchedule(mindMapVm);
+                OpenItemSchedule(mindMapVm);
         }
 
         internal void ScheduleQuizMenuItem_Click(object sender, RoutedEventArgs e)
         {
             if (sender is MenuItem menuItem && menuItem.DataContext is QuizViewModel quizVm)
-                OpenQuizSchedule(quizVm);
+                OpenItemSchedule(quizVm);
         }
 
         /// <param name="owner">The window it was asked from (the editor's, from its pages); the dashboard by default.</param>
@@ -2463,7 +2445,18 @@ namespace Scriblucent
             ShowItemInfoDialog(note.Title, rows.Take(8), rows.Skip(8), owner);
         }
 
-        private void ShowFlashcardSetInfo(FlashcardSetViewModel set)
+        /// <summary>The details of flashcards, a quiz or a mind map, over the window they were asked from.</summary>
+        internal void ShowItemInfo(object item, Window? owner)
+        {
+            switch (item)
+            {
+                case FlashcardSetViewModel set: ShowFlashcardSetInfo(set, owner); break;
+                case QuizViewModel quiz: ShowQuizInfo(quiz, owner); break;
+                case MindMapViewModel map: ShowMindMapInfo(map, owner); break;
+            }
+        }
+
+        private void ShowFlashcardSetInfo(FlashcardSetViewModel set, Window? owner = null)
         {
             var cards = set.Document.Cards ?? new List<FlashcardItem>();
             var rows = new List<(string Label, string Value)>
@@ -2486,10 +2479,10 @@ namespace Scriblucent
             };
             MaybeAddGeneratedWithInfo(rows, set.Document.AiModelDisplayName);
 
-            ShowItemInfoDialog(set.Title, rows.Take(8), rows.Skip(8));
+            ShowItemInfoDialog(set.Title, rows.Take(8), rows.Skip(8), owner);
         }
 
-        private void ShowMindMapInfo(MindMapViewModel mindMap)
+        private void ShowMindMapInfo(MindMapViewModel mindMap, Window? owner = null)
         {
             var rows = new List<(string Label, string Value)>
             {
@@ -2510,10 +2503,10 @@ namespace Scriblucent
             };
             MaybeAddGeneratedWithInfo(rows, mindMap.Document.AiModelDisplayName);
 
-            ShowItemInfoDialog(mindMap.Title, rows.Take(8), rows.Skip(8));
+            ShowItemInfoDialog(mindMap.Title, rows.Take(8), rows.Skip(8), owner);
         }
 
-        private void ShowQuizInfo(QuizViewModel quiz)
+        private void ShowQuizInfo(QuizViewModel quiz, Window? owner = null)
         {
             var attempts = quiz.Document.Attempts ?? new List<QuizAttempt>();
             var rows = new List<(string Label, string Value)>
@@ -2536,7 +2529,7 @@ namespace Scriblucent
             };
             MaybeAddGeneratedWithInfo(rows, quiz.Document.AiModelDisplayName);
 
-            ShowItemInfoDialog(quiz.Title, rows.Take(8), rows.Skip(8));
+            ShowItemInfoDialog(quiz.Title, rows.Take(8), rows.Skip(8), owner);
         }
 
         private void ShowItemInfoDialog(
@@ -2867,7 +2860,7 @@ namespace Scriblucent
 
             var confirmed = ModernDialog.ConfirmDanger(
                 this,
-                LocalizationService.GetString("DeleteNotesTitle"),
+                LocalizationService.GetString(vm.ActiveKind == EditorDocumentKind.Note ? "DeleteNotesTitle" : "MassSelectDeleteSelected"),
                 message,
                 LocalizationService.GetString("Confirm"));
 
@@ -3259,19 +3252,7 @@ namespace Scriblucent
             if (sender is not MenuItem { Tag: string colorHex } menuItem || DataContext is not MainViewModel vm)
                 return;
 
-            var group = ResolveDashboardGroupFromMenuItem(menuItem);
-            switch (group)
-            {
-                case FlashcardSetGroupViewModel flashcardGroup:
-                    vm.SetFlashcardSetGroupBackgroundColor(flashcardGroup, colorHex);
-                    break;
-                case MindMapGroupViewModel mindMapGroup:
-                    vm.SetMindMapGroupBackgroundColor(mindMapGroup, colorHex);
-                    break;
-                case QuizGroupViewModel quizGroup:
-                    vm.SetQuizGroupBackgroundColor(quizGroup, colorHex);
-                    break;
-            }
+            if (ResolveDashboardGroupFromMenuItem(menuItem) is { } group) vm.ColorGroup(group, colorHex);
         }
 
         internal void RenameDashboardGroupMenuItem_Click(object sender, RoutedEventArgs e)
@@ -3279,41 +3260,7 @@ namespace Scriblucent
             if (sender is not MenuItem menuItem || DataContext is not MainViewModel vm)
                 return;
 
-            var group = ResolveDashboardGroupFromMenuItem(menuItem);
-            var currentName = group switch
-            {
-                FlashcardSetGroupViewModel flashcardGroup => flashcardGroup.Name,
-                MindMapGroupViewModel mindMapGroup => mindMapGroup.Name,
-                QuizGroupViewModel quizGroup => quizGroup.Name,
-                _ => null
-            };
-
-            if (currentName is null)
-                return;
-
-            var dialog = new SimpleInputDialog(
-                LocalizationService.GetString("RenameGroup"),
-                LocalizationService.GetString("RenameGroupPrompt"),
-                currentName)
-            {
-                Owner = this
-            };
-
-            if (dialog.ShowDialog() != true)
-                return;
-
-            switch (group)
-            {
-                case FlashcardSetGroupViewModel flashcardGroup:
-                    vm.RenameFlashcardSetGroup(flashcardGroup, dialog.InputText);
-                    break;
-                case MindMapGroupViewModel mindMapGroup:
-                    vm.RenameMindMapGroup(mindMapGroup, dialog.InputText);
-                    break;
-                case QuizGroupViewModel quizGroup:
-                    vm.RenameQuizGroup(quizGroup, dialog.InputText);
-                    break;
-            }
+            if (ResolveDashboardGroupFromMenuItem(menuItem) is { } group) GroupActionMenu.Rename(vm, group, this);
         }
 
         internal void DisbandDashboardGroupMenuItem_Click(object sender, RoutedEventArgs e)
@@ -3321,37 +3268,7 @@ namespace Scriblucent
             if (sender is not MenuItem menuItem || DataContext is not MainViewModel vm)
                 return;
 
-            var group = ResolveDashboardGroupFromMenuItem(menuItem);
-            if (group is null)
-                return;
-
-            var result = ModernDialog.Show(
-                this,
-                LocalizationService.GetString("DisbandGroup"),
-                LocalizationService.GetString("DisbandGroupPrompt"),
-                ModernDialogTone.Warning,
-                LocalizationService.GetString("DeleteGroupItems"),
-                LocalizationService.GetString("Cancel"),
-                LocalizationService.GetString("KeepItemsUngrouped"),
-                primaryStyle: ModernDialogButtonStyle.Danger,
-                secondaryStyle: ModernDialogButtonStyle.Warning);
-
-            if (result == ModernDialogResult.Cancel || result == ModernDialogResult.None)
-                return;
-
-            var deleteItems = result == ModernDialogResult.Primary;
-            switch (group)
-            {
-                case FlashcardSetGroupViewModel flashcardGroup:
-                    vm.DisbandFlashcardSetGroup(flashcardGroup, deleteItems);
-                    break;
-                case MindMapGroupViewModel mindMapGroup:
-                    vm.DisbandMindMapGroup(mindMapGroup, deleteItems);
-                    break;
-                case QuizGroupViewModel quizGroup:
-                    vm.DisbandQuizGroup(quizGroup, deleteItems);
-                    break;
-            }
+            if (ResolveDashboardGroupFromMenuItem(menuItem) is { } group) GroupActionMenu.Disband(vm, group, this);
         }
 
         private static object? ResolveDashboardGroupFromMenuItem(MenuItem menuItem)

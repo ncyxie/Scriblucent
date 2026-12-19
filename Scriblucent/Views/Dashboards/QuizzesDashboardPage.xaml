@@ -441,6 +441,7 @@
                                                                                               Click="ToggleQuizPinMenuItem_Click"
                                                                                               Visibility="{Binding Document.IsPinned, Converter={StaticResource BoolToVis}}"/>
                                                                                     <MenuItem Header="{Binding [RenameApply], Source={StaticResource Loc}}" Click="RenameItemMenuItem_Click"/>
+                                                                                    <MenuItem Header="{Binding [MoveTo], Source={StaticResource Loc}}" Click="MoveItemMenuItem_Click"/>
                                                                                     <MenuItem Header="{Binding [RemoveFromGroup], Source={StaticResource Loc}}" Click="RemoveQuizFromGroupMenuItem_Click"/>
                                                                                     <MenuItem Header="{Binding [Duplicate], Source={StaticResource Loc}}" Click="DuplicateQuizMenuItem_Click"/>
                                                                                     <Separator/>
@@ -648,6 +649,7 @@
                                                                           Click="ToggleQuizPinMenuItem_Click"
                                                                           Visibility="{Binding Document.IsPinned, Converter={StaticResource BoolToVis}}"/>
                                                                 <MenuItem Header="{Binding [RenameApply], Source={StaticResource Loc}}" Click="RenameItemMenuItem_Click"/>
+                                                                <MenuItem Header="{Binding [MoveTo], Source={StaticResource Loc}}" Click="MoveItemMenuItem_Click"/>
                                                                 <MenuItem Header="{Binding [RemoveFromGroup], Source={StaticResource Loc}}"
                                                                           Visibility="{Binding Document.GroupId, Converter={StaticResource NullToVisibilityConverter}}"
                                                                           Click="RemoveQuizFromGroupMenuItem_Click"/>

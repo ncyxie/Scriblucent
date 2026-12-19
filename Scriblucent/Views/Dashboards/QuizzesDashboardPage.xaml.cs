@@ -18,6 +18,9 @@ public partial class QuizzesDashboardPage : UserControl
     private void RenameItemMenuItem_Click(object sender, RoutedEventArgs e)
         => Host?.RenameItemMenuItem_Click(sender, e);
 
+    private void MoveItemMenuItem_Click(object sender, RoutedEventArgs e)
+        => Host?.MoveItemMenuItem_Click(sender, e);
+
     private void CreateQuizButton_Click(object sender, RoutedEventArgs e)
         => Host?.CreateQuizButton_Click(sender, e);
     private void ImportButton_Click(object sender, RoutedEventArgs e)

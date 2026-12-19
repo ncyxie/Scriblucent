@@ -825,7 +825,7 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="SortByQuizQuestionsDesc" xml:space="preserve"><value>Daugiausia klausimų</value></data>
   <data name="SortByQuizQuestionsAsc" xml:space="preserve"><value>Mažiausiai klausimų</value></data>
   <data name="DeleteQuiz" xml:space="preserve"><value>Ištrinti viktoriną</value></data>
-  <data name="DeleteQuizConfirmationFormat" xml:space="preserve"><value>Ar tikrai norite ištrinti „{0}“? Šio veiksmo negalima atšaukti.</value></data>
+  <data name="DeleteQuizConfirmationFormat" xml:space="preserve"><value>Perkelti „{0}“ į šiukšlinę?</value></data>
   <data name="EditQuiz" xml:space="preserve"><value>Redaguoti viktoriną</value></data>
   <data name="ViewQuiz" xml:space="preserve"><value>Žiūrėti viktoriną</value></data>
   <data name="QuizShuffleTooltip" xml:space="preserve"><value>Atsitiktinai sumaišyti klausimus</value></data>
@@ -874,7 +874,7 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="RenameFlashcardSet" xml:space="preserve"><value>Pervadinti rinkinį</value></data>
   <data name="RenameFlashcardSetPrompt" xml:space="preserve"><value>Įveskite naują rinkinio pavadinimą:</value></data>
   <data name="DeleteFlashcardSet" xml:space="preserve"><value>Ištrinti rinkinį</value></data>
-  <data name="DeleteFlashcardSetConfirmationFormat" xml:space="preserve"><value>Ar tikrai norite ištrinti „{0}“ ir visas jo korteles? Šio veiksmo negalima atšaukti.</value></data>
+  <data name="DeleteFlashcardSetConfirmationFormat" xml:space="preserve"><value>Perkelti „{0}“ ir visas jo korteles į šiukšlinę?</value></data>
   <data name="StudyModeStart" xml:space="preserve"><value>Pradėti mokymosi režimą</value></data>
   <data name="StudyModeExit" xml:space="preserve"><value>Baigti mokymosi režimą</value></data>
   <data name="StudyModeContinue" xml:space="preserve"><value>Tęsti</value></data>
@@ -962,7 +962,7 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="MindMapCollapseThisNode" xml:space="preserve"><value>Sutraukti šį mazgą</value></data>
   <data name="MindMapHiddenNodesCountFormat" xml:space="preserve"><value>Paslėpta: {0} mazgai(-ų)</value></data>
   <data name="DeleteMindMap" xml:space="preserve"><value>Ištrinti minčių žemėlapį</value></data>
-  <data name="DeleteMindMapConfirmationFormat" xml:space="preserve"><value>Ar tikrai norite ištrinti „{0}“? Šio veiksmo negalima atšaukti.</value></data>
+  <data name="DeleteMindMapConfirmationFormat" xml:space="preserve"><value>Perkelti „{0}“ į šiukšlinę?</value></data>
   <data name="MindMapDeleteNodeTitle" xml:space="preserve"><value>Ištrinti šakos mazgą</value></data>
   <data name="MindMapDeleteNodeConfirmationFormat" xml:space="preserve"><value>Ar tikrai norite ištrinti „{0}“? Jo vaikinės šakos bus perkeltos į tėvinę šaką.</value></data>
   <data name="MindMapNodeDefaultName" xml:space="preserve"><value>Mazgas be pavadinimo</value></data>
@@ -1710,4 +1710,8 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="SidePanelNoFlashcards" xml:space="preserve"><value>Kortelių dar nėra</value></data>
   <data name="SidePanelNoQuizzes" xml:space="preserve"><value>Viktorinų dar nėra</value></data>
   <data name="SidePanelNoMindMaps" xml:space="preserve"><value>Minčių žemėlapių dar nėra</value></data>
+  <data name="MoveNoOtherGroups" xml:space="preserve"><value>Nėra kitos grupės, į kurią būtų galima perkelti</value></data>
+  <data name="ItemMoveTitleMany" xml:space="preserve"><value>Perkelti elementus ({0}) į…</value></data>
+  <data name="ItemMoveFailed" xml:space="preserve"><value>Nepavyko ten perkelti.</value></data>
+  <data name="LibrarySaveFailed" xml:space="preserve"><value>Nepavyko išsaugoti. Jūsų biblioteka nepakeista.</value></data>
 <data name="PageChoose" xml:space="preserve"><value>Pasirinkite puslapį</value></data></root>

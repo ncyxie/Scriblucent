@@ -855,7 +855,7 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="SortByQuizQuestionsDesc" xml:space="preserve"><value>Most questions</value></data>
   <data name="SortByQuizQuestionsAsc" xml:space="preserve"><value>Fewest questions</value></data>
   <data name="DeleteQuiz" xml:space="preserve"><value>Delete quiz</value></data>
-  <data name="DeleteQuizConfirmationFormat" xml:space="preserve"><value>Are you sure you want to delete "{0}"? This action cannot be undone.</value></data>
+  <data name="DeleteQuizConfirmationFormat" xml:space="preserve"><value>Move "{0}" to Trash?</value></data>
   <data name="EditQuiz" xml:space="preserve"><value>Edit quiz</value></data>
   <data name="ViewQuiz" xml:space="preserve"><value>View quiz</value></data>
   <data name="QuizShuffleTooltip" xml:space="preserve"><value>Shuffle questions randomly</value></data>
@@ -904,7 +904,7 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="RenameFlashcardSet" xml:space="preserve"><value>Rename set</value></data>
   <data name="RenameFlashcardSetPrompt" xml:space="preserve"><value>Enter a new set name:</value></data>
   <data name="DeleteFlashcardSet" xml:space="preserve"><value>Delete set</value></data>
-  <data name="DeleteFlashcardSetConfirmationFormat" xml:space="preserve"><value>Are you sure you want to delete "{0}" and all cards in it? This action cannot be undone.</value></data>
+  <data name="DeleteFlashcardSetConfirmationFormat" xml:space="preserve"><value>Move "{0}" and all its cards to Trash?</value></data>
   <data name="StudyModeStart" xml:space="preserve"><value>Start study mode</value></data>
   <data name="StudyModeExit" xml:space="preserve"><value>Exit study mode</value></data>
   <data name="StudyModeContinue" xml:space="preserve"><value>Continue</value></data>
@@ -992,7 +992,7 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="MindMapCollapseThisNode" xml:space="preserve"><value>Collapse this node</value></data>
   <data name="MindMapHiddenNodesCountFormat" xml:space="preserve"><value>{0} hidden node(s)</value></data>
   <data name="DeleteMindMap" xml:space="preserve"><value>Delete mind map</value></data>
-  <data name="DeleteMindMapConfirmationFormat" xml:space="preserve"><value>Are you sure you want to delete "{0}"? This action cannot be undone.</value></data>
+  <data name="DeleteMindMapConfirmationFormat" xml:space="preserve"><value>Move "{0}" to Trash?</value></data>
   <data name="MindMapDeleteNodeTitle" xml:space="preserve"><value>Delete branch node</value></data>
   <data name="MindMapDeleteNodeConfirmationFormat" xml:space="preserve"><value>Are you sure you want to delete "{0}"? Its child branches will be moved to the parent branch.</value></data>
   <data name="MindMapNodeDefaultName" xml:space="preserve"><value>Untitled node</value></data>
@@ -1711,4 +1711,8 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="SidePanelNoFlashcards" xml:space="preserve"><value>No flashcards yet</value></data>
   <data name="SidePanelNoQuizzes" xml:space="preserve"><value>No quizzes yet</value></data>
   <data name="SidePanelNoMindMaps" xml:space="preserve"><value>No mind maps yet</value></data>
+  <data name="MoveNoOtherGroups" xml:space="preserve"><value>There is no other group to move to</value></data>
+  <data name="ItemMoveTitleMany" xml:space="preserve"><value>Move {0} items to…</value></data>
+  <data name="ItemMoveFailed" xml:space="preserve"><value>These could not be moved there.</value></data>
+  <data name="LibrarySaveFailed" xml:space="preserve"><value>This could not be saved. Your library has not been changed.</value></data>
 <data name="PageChoose" xml:space="preserve"><value>Choose a page to start writing</value></data></root>

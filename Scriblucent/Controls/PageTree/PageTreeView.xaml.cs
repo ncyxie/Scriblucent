@@ -41,8 +41,6 @@ public partial class PageTreeView : UserControl
     internal PageTreeModel? Model => _model;
     /// <summary>The kind listed: pages, or one of the flat libraries.</summary>
     internal EditorDocumentKind Kind { get; private set; } = EditorDocumentKind.Note;
-    /// <summary>Only pages can be renamed, carried, chosen or deleted here so far.</summary>
-    private bool CanEdit => Kind == EditorDocumentKind.Note;
     /// <summary>A document was opened from the tree, in front (empty: one just made, not saved yet).</summary>
     internal event Action<Guid>? PageOpened;
     /// <summary>Choosing several pages began, ended or changed.</summary>
@@ -220,11 +218,12 @@ public partial class PageTreeView : UserControl
         // A new quiz (flashcards, a mind map) is listed only once it is first saved: then seen too.
         PageRow? Open() => !model.Nests && model.Query.Length == 0 && model.CurrentId is Guid id ? model.RowOf(PageRowKind.Page, id) : null;
         var listed = Open() is not null;
+        var lit = _hover?.Row is { } under ? model.Rows.IndexOf(under) : -1;
         model.Refresh();
         if (!listed && Open() is { } arrived) BringInSight(arrived);
         ShowStatus();
         if (_keyRow is not null && !model.Rows.Contains(_keyRow)) { _keyRow = null; HideKeyRim(); }
-        if (_hover?.Row is { } hovered && !model.Rows.Contains(hovered)) HideHover(animate: false);
+        if (_hover?.Row is { } hovered && model.Rows.IndexOf(hovered) != lit) HideHover(animate: false);
         QueuePlate();
     }
 
@@ -411,6 +410,9 @@ public partial class PageTreeView : UserControl
         // Rows move under a still pointer: hover waits for the pointer to move again, as the
         // sidebar's does while it scrolls.
         if (e.VerticalChange != 0 && _drag is null) HideHover(animate: true);
+        // So do those under one folded by keyboard: left where it was, the highlight's buttons
+        // would stand on another row and still act for its own.
+        else if (_hover is { Row: { } row } slot && (Bounds(row) is not { } at || Math.Abs(at.Top - slot.Face.TranslatePoint(new Point(), List).Y) >= 1)) HideHover(animate: false);
         PlaceOverlays();
     }
 
@@ -532,7 +534,6 @@ public partial class PageTreeView : UserControl
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
         var ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control); var shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
         if (_drag is not null) { if (key == Key.Escape) { CancelDrag(); e.Handled = true; } return; }
-        if (!CanEdit && (key is Key.F2 or Key.Space or Key.Delete || (ctrl && key is Key.Z or Key.Y or Key.A))) return;
         switch (key)
         {
             case Key.Z when ctrl: Undo(redo: shift); break;
@@ -613,7 +614,7 @@ public partial class PageTreeView : UserControl
     private void Undo(bool redo)
     {
         if (_vm is null) return;
-        try { if (redo ? _vm.RedoPageStep() : _vm.UndoPageStep()) Refresh(); }
+        try { if (redo ? _vm.RedoStep(Kind) : _vm.UndoStep(Kind)) Refresh(); }
         catch (System.IO.IOException error) { ShowError(error); }
     }
 

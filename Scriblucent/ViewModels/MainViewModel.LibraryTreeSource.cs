@@ -139,6 +139,7 @@ public partial class MainViewModel
         /// <summary>Nothing here unfolds but groups.</summary>
         public HashSet<Guid> ExpandedNotePages { get; } = [];
         public HashSet<Guid> FoldedPageGroups => List.FoldedGroups;
+        internal List<Guid> FavoriteOrder { get => List.FavoriteOrder; set => List.FavoriteOrder = value; }
         public bool FavoritesFolded { get => List.FavoritesFolded; set => List.FavoritesFolded = value; }
 
         private bool _saveQueued;
@@ -159,12 +160,12 @@ public partial class MainViewModel
 
         // ---- What changed ------------------------------------------------------------------------
 
-        internal void Check()
+        internal void Check(bool force = false)
         {
             // Nobody is looking: whoever looks next reads afresh.
             if (PageTreeChanged is null) { _signature = null; PageTreeVersion++; return; }
             var signature = Signature();
-            if (signature == _signature) return;
+            if (signature == _signature && !force) return;
             _signature = signature;
             PageTreeVersion++;
             PageTreeChanged.Invoke(this, new PageTreeChangedEventArgs(PageTreeVersion, null));
@@ -184,10 +185,11 @@ public partial class MainViewModel
             return rest.ToHashCode();
         }
 
-        // ---- Moving (these lists only show and open for now) ---------------------------------------
+        // ---- Moving --------------------------------------------------------------------------------
 
-        public bool MovePage(Guid id, Guid? parent, Guid? group, Guid? anchor, bool after, IReadOnlySet<Guid>? selection) => false;
-        public bool SetFavorite(Guid id, bool favorite, Guid? anchor, bool after) => false;
-        public void AsOneStep(Action change) => change();
+        public bool MovePage(Guid id, Guid? parent, Guid? group, Guid? anchor, bool after, IReadOnlySet<Guid>? selection)
+            => parent is null && vm.MoveLibraryItems(kind, selection?.Contains(id) == true ? selection.ToArray() : [id], group, anchor, after);
+        public bool SetFavorite(Guid id, bool favorite, Guid? anchor, bool after) => vm.SetLibraryFavorite(kind, id, favorite, anchor, after);
+        public void AsOneStep(Action change) => vm.ChangeLibrary(kind, change, refresh: true);
     }
 }

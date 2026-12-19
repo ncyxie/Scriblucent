@@ -114,15 +114,6 @@ internal static partial class Program
         input.MiddleClick(list, At(Row("Dates"))); Pump(1200);
         Check(tabs.Items.Count == 4 && Front(EditorDocumentKind.Flashcards, cells.Id), "so does the middle button");
 
-        // The row's menu, and what is not offered yet does nothing.
-        input.RightClick(list, At(Row("Genetics flashcards"))); Pump(500);
-        var menu = Menu(); Check(menu?.Items.OfType<MenuItem>().Select(i => i.Header as string).SequenceEqual(["Open", "Open in new tab"]) == true, "the row's menu opens it");
-        Shot("row-menu"); if (menu is not null) menu.IsOpen = false; Pump(300);
-        foreach (var key in new[] { Key.F2, Key.Delete, Key.Space }) { input.Key(list, key); Pump(150); }
-        input.Modifiers = ModifierKeys.Shift; input.Click(list, At(Row("Cell flashcards"))); input.Modifiers = ModifierKeys.None; Pump(300);
-        input.Drag(list, At(Row("Verbs")), At(Row("Cell flashcards")), steps: 8); Pump(400);
-        Check(!tree.Model!.IsSelecting && vm.FlashcardSets.Count == 4 && vm.FlashcardSets.First(s => s.Title == "Verbs").Document.GroupId is null && vm.TrashedFlashcardSets.Count == 0, "keys, choosing and carrying change nothing yet");
-
         // Favorites fold; a search; its Esc.
         input.Click(list, At(Row("Favorites", PageRowKind.FavoritesHeader))); Pump(500);
         Check(Shape(2) == "#Favorites | #Biology", "its Favorites fold");

@@ -46,7 +46,8 @@ public partial class MainViewModel
     /// <summary>When a page change was asked for that the dashboard makes only once its cards have
     /// moved out of the way. Until it is made, undo waits: it would take back the one before.</summary>
     private long? _pageStepAwaited;
-    private void AwaitPageStep(DashboardMotionScope scope) { if (scope == DashboardMotionScope.Notes) _pageStepAwaited = Environment.TickCount64; }
+    private void AwaitPageStep(DashboardMotionScope scope)
+    { if (scope == DashboardMotionScope.Notes) _pageStepAwaited = Environment.TickCount64; else History(KindOf(scope)).Awaited = Environment.TickCount64; }
 
     /// <summary>Takes back the last change to pages. False when there is none, or when it can no
     /// longer be taken back (its pages are gone): then it is dropped.</summary>

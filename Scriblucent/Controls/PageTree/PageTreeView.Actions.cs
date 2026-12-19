@@ -21,24 +21,89 @@ public partial class PageTreeView : IPageActionHost
     private void OpenMenu(PageRow row, FrameworkElement target, PlacementMode placement)
     {
         if (_vm is not { } vm || !row.IsPage) return;
-        if (!CanEdit) { UiMotion.OpenContextMenu(OpenItemMenu(row), target, placement); return; }
+        if (Kind != EditorDocumentKind.Note) { UiMotion.OpenContextMenu(ItemMenu(row, Kind), target, placement); return; }
         if (vm.FindNoteById(row.Id) is not { } page) return;
         _menuRow = row;
         PageActionMenu.Open(vm, this, page, target, placement);
     }
 
-    /// <summary>What can be done with flashcards, a quiz or a mind map from here: opened.</summary>
-    private ContextMenu OpenItemMenu(PageRow row)
+    // ---- The same for flashcards, a quiz or a mind map ----------------------------------------
+
+    /// <summary>The menu its card on the dashboard shows (<see cref="PageActionCatalog.ItemMenu"/>).</summary>
+    internal ContextMenu ItemMenu(PageRow row, EditorDocumentKind kind)
+    {
+        var page = _model?.Page(row.Id);
+        return MenuOf(PageActionCatalog.ItemMenu(page?.GroupId is not null).Select(group => group.Select(action =>
+            (action == PageAction.Delete && kind == EditorDocumentKind.Flashcards ? "DeleteFlashcardSet" : PageActionCatalog.HeaderKey(action, page?.IsPinned == true),
+                true, (Action)(() => RunItem(action, row, kind))))));
+    }
+
+    /// <summary>What can be done to the chosen ones besides the bar's own buttons.</summary>
+    internal ContextMenu ItemSelectionMenu(IReadOnlyList<Guid> chosen, EditorDocumentKind kind)
+    {
+        var pinned = chosen.Select(id => _model?.Page(id)).OfType<Services.ITreeItem>().Select(item => item.IsPinned).ToList();
+        return MenuOf(PageActionCatalog.ItemSelectionMenu().Select(group => group.Select(action => (PageActionCatalog.HeaderKey(action),
+            action switch { PageSelectionAction.AddToFavorites => pinned.Contains(false), PageSelectionAction.RemoveFromFavorites => pinned.Contains(true), _ => pinned.Count > 0 },
+            (Action)(() => RunItems(action, chosen, kind))))));
+    }
+
+    private ContextMenu MenuOf(IEnumerable<IEnumerable<(string Key, bool Enabled, Action Run)>> groups)
     {
         var menu = new ContextMenu();
-        foreach (var background in (bool[])[false, true])
+        foreach (var group in groups)
         {
-            var item = new MenuItem { Header = LocalizationService.GetString(background ? "OpenInNewTab" : "Open") };
-            // After the menu has closed and given the keyboard back.
-            item.Click += (_, _) => Dispatcher.BeginInvoke(() => Activate(row, background), DispatcherPriority.Input);
-            menu.Items.Add(item);
+            if (menu.Items.Count > 0) menu.Items.Add(new Separator());
+            foreach (var (key, enabled, run) in group)
+            {
+                var item = new MenuItem { Header = LocalizationService.GetString(key), IsEnabled = enabled };
+                // After the menu has closed and given the keyboard back.
+                item.Click += (_, _) => Dispatcher.BeginInvoke(() =>
+                {
+                    try { run(); }
+                    catch (System.IO.IOException error) { ShowError(error); }
+                }, DispatcherPriority.Input);
+                menu.Items.Add(item);
+            }
         }
         return menu;
+    }
+
+    private void RunItem(PageAction action, PageRow row, EditorDocumentKind kind)
+    {
+        // The tab may have changed, or the document gone, while the menu was open.
+        if (_vm is not { } vm || _model is not { } model || Kind != kind || vm.LibraryItem(kind, row.Id) is not { } item) return;
+        var owner = Window.GetWindow(this);
+        switch (action)
+        {
+            case PageAction.Open: Activate(row, background: false); return;
+            case PageAction.OpenInNewTab: Activate(row, background: true); return;
+            case PageAction.Rename: BeginRename(row); return;
+            case PageAction.Select: model.BeginSelecting(row.Id); return;
+            case PageAction.Delete: Trash([row.Id]); return;
+            case PageAction.Favorite: vm.SetLibraryFavorite(kind, row.Id, model.Page(row.Id)?.IsPinned != true); break;
+            case PageAction.MoveTo:
+                // A chosen one moves with the others chosen; any other, alone.
+                var chosen = model.IsSelecting && model.Selected.Contains(row.Id);
+                if (Views.PageMoveDialog.Show(vm, chosen ? model.Selected.ToList() : [row.Id], owner, kind) && chosen) EndChoosing();
+                break;
+            case PageAction.RemoveFromGroup: vm.MoveLibraryItems(kind, [row.Id], group: null); break;
+            case PageAction.Duplicate: vm.DuplicateLibraryItems(kind, [row.Id]); break;
+            case PageAction.Info: (Application.Current?.MainWindow as MainWindow)?.ShowItemInfo(item, owner); return;
+            case PageAction.Schedule: (owner as EditorWorkspaceWindow)?.ShowSchedule(vm, item); return;
+        }
+        Refresh();
+    }
+
+    private void RunItems(PageSelectionAction action, IReadOnlyList<Guid> chosen, EditorDocumentKind kind)
+    {
+        if (_vm is not { } vm || Kind != kind) return;
+        switch (action)
+        {
+            case PageSelectionAction.MoveTo: if (Views.PageMoveDialog.Show(vm, chosen, Window.GetWindow(this), kind)) EndChoosing(); break;
+            case PageSelectionAction.AddToFavorites: vm.SetLibraryFavorites(kind, chosen, true); break;
+            case PageSelectionAction.RemoveFromFavorites: vm.SetLibraryFavorites(kind, chosen, false); break;
+        }
+        Refresh();
     }
 
     /// <summary>"New page", "New quiz"...: what a kind's New and its groups' + make.</summary>
@@ -66,7 +131,7 @@ public partial class PageTreeView : IPageActionHost
     internal void OpenSelectionMenu(FrameworkElement button)
     {
         if (_vm is not { } vm || _model is not { IsSelecting: true } model || model.Selected.Count == 0) return;
-        UiMotion.OpenContextMenu(PageActionMenu.BuildSelection(vm, this, model.Selected.ToList()), button, PlacementMode.Top);
+        UiMotion.OpenContextMenu(Kind == EditorDocumentKind.Note ? PageActionMenu.BuildSelection(vm, this, model.Selected.ToList()) : ItemSelectionMenu(model.Selected.ToList(), Kind), button, PlacementMode.Top);
     }
 
     bool IPageActionHost.RunOwn(PageAction action, NoteCardViewModel page, FrameworkElement target)
@@ -114,7 +179,7 @@ public partial class PageTreeView : IPageActionHost
     private void OpenGroupMenu(PageRow row, FrameworkElement target)
     {
         if (_vm is null || row.Id == Guid.Empty) return;
-        UiMotion.OpenContextMenu(GroupActionMenu.Build(_vm, row.Id, Window.GetWindow(this)), target, System.Windows.Controls.Primitives.PlacementMode.Bottom);
+        UiMotion.OpenContextMenu(GroupActionMenu.Build(_vm, Kind, row.Id, Window.GetWindow(this)), target, System.Windows.Controls.Primitives.PlacementMode.Bottom);
     }
 
     /// <summary>A new page under this one, opened, its parent unfolded.</summary>
@@ -137,6 +202,13 @@ public partial class PageTreeView : IPageActionHost
     private bool Trash(IReadOnlyCollection<Guid> pages)
     {
         if (_vm is null || pages.Count == 0) return false;
+        if (Kind != EditorDocumentKind.Note)
+        {
+            try { if (!_vm.ConfirmLibraryTrash(Window.GetWindow(this), Kind, pages) || !_vm.TrashLibraryItems(Kind, pages)) return false; }
+            catch (System.IO.IOException error) { ShowError(error); return false; }
+            Refresh();
+            return true;
+        }
         if (!MainViewModel.ConfirmPageTrash(Window.GetWindow(this), _vm.PageBranchCount(pages), pages.Count)) return false;
         var done = _vm.TrashPages(pages);
         Refresh();
@@ -153,7 +225,12 @@ public partial class PageTreeView : IPageActionHost
     internal void DuplicateSelection()
     {
         if (_vm is null || _model is not { IsSelecting: true } model || model.Selected.Count == 0) return;
-        try { _vm.DuplicatePages(model.Selected.ToList()); model.EndSelecting(); Refresh(); }
+        try
+        {
+            var chosen = model.Selected.ToList();
+            if (Kind == EditorDocumentKind.Note) _vm.DuplicatePages(chosen); else _vm.DuplicateLibraryItems(Kind, chosen);
+            model.EndSelecting(); Refresh();
+        }
         catch (System.IO.IOException error) { ShowError(error); }
     }
 
@@ -203,7 +280,7 @@ public partial class PageTreeView : IPageActionHost
         _renameField = null;
         if (commit && _vm is not null)
         {
-            try { _vm.RenamePage(row.Id, box.Text); }
+            try { if (Kind == EditorDocumentKind.Note) _vm.RenamePage(row.Id, box.Text); else _vm.RenameLibraryItem(Kind, row.Id, box.Text); }
             catch (System.IO.IOException error) { ShowError(error); }
             Refresh();
         }

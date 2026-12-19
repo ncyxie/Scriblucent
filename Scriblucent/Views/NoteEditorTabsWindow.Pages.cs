@@ -44,7 +44,7 @@ public partial class EditorWorkspaceWindow
         PagesTree.TrashTarget = PagesTrash;
         InitializePagesTabs();
         PagesTrashPanel.Hidden += (_, _) => TrashHidden();
-        PagesTrashPanel.PageRestored += id => { _restoredPage = id; PagesTrashPanel.HideAnimated(); };
+        PagesTrashPanel.ItemRestored += item => { _restored = item; PagesTrashPanel.HideAnimated(); };
         // Escape gives things up one at a time: a carry, a rename, choosing several pages, the
         // search, and last the floating card itself.
         PagesHost.PreviewKeyDown += (_, e) =>
@@ -89,7 +89,16 @@ public partial class EditorWorkspaceWindow
         PagesHost.PreviewMouseDown += (_, _) => TakeKeyboardFromPage();
         // The sheet keeps its place in the window's order (WPF makes popups float above every
         // window); it is put away the moment the window starts to close, before any question.
-        Activated += (_, _) => KeepSheetInWindowOrder();
+        Activated += (_, _) =>
+        {
+            KeepSheetInWindowOrder();
+            // A question asked over the floating card leaves the keyboard on the window itself:
+            // back to the list, so what was just done can be undone.
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (IsActive && _pagesOpen && _pagesSheet && !_pagesPeek && (Keyboard.FocusedElement is null || ReferenceEquals(Keyboard.FocusedElement, this))) PagesTree.FocusList();
+            }, System.Windows.Threading.DispatcherPriority.Input);
+        };
         Closing += (_, _) => PutSheetAway();
         Closed += (_, _) => PutSheetAway();
     }
@@ -137,11 +146,15 @@ public partial class EditorWorkspaceWindow
         if (_pagesPopup is not null)
         {
             _pagesPopup.Closed -= PagesSheetClosed;
+            // The pages leave the card first, and the pointer is told while they are nowhere: a row's
+            // name card (tooltip) still showing lets go. Moved along with them it kept measuring
+            // against the card's window, gone by then, which WPF answers with a fault.
+            if (_pagesSheetFace is not null) _pagesSheetFace.Child = null;
+            Mouse.Synchronize();
             _pagesPopup.IsOpen = false;
             _pagesPopup.Child = null;
             WorkspaceGrid.Children.Remove(_pagesPopup);
         }
-        if (_pagesSheetFace is not null) _pagesSheetFace.Child = null;
         _pagesPopup = null; _pagesSheetRoot = null; _pagesSheetCard = null; _pagesSheetFace = null;
         if (PagesSide.Child is null) PagesSide.Child = PagesHost;
         DressPages(floating: false);
@@ -196,13 +209,18 @@ public partial class EditorWorkspaceWindow
     private bool _keyboardGoesWithClick;
 
     /// <summary>The sheet is ordered as this window's own: above it, below its dialogs and below
-    /// other apps, not always on top as a popup would be.</summary>
+    /// other apps, not always on top as a popup would be. Windows keeps it there only while it is
+    /// owned: without that, a dialog closing brought this window up over the sheet, hiding it.</summary>
     private void KeepSheetInWindowOrder()
     {
-        if (_pagesPopup?.IsOpen != true || _pagesSheetRoot is null) return;
-        if (PresentationSource.FromVisual(_pagesSheetRoot) is System.Windows.Interop.HwndSource { Handle: var sheet } && sheet != IntPtr.Zero)
-            SetWindowPos(sheet, new IntPtr(-2) /* not topmost */, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 /* no size, move, activate */);
+        if (_pagesPopup?.IsOpen != true || _pagesSheetRoot is null || PresentationSource.FromVisual(_pagesSheetRoot) is not System.Windows.Interop.HwndSource { Handle: var sheet } || sheet == IntPtr.Zero) return;
+        var mine = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        if (mine != IntPtr.Zero && GetWindow(sheet, 4 /* its owner */) != mine) SetWindowLongPtr(sheet, -8 /* its owner */, mine);
+        SetWindowPos(sheet, new IntPtr(-2) /* not topmost */, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 /* no size, move, activate */);
     }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr window, uint which);
+    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] private static extern IntPtr SetWindowLongPtr(IntPtr window, int index, IntPtr value);
 
     /// <summary>Keeps the sheet on the window's edge as the window moves, resizes or maximizes
     /// (a popup is its own window and keeps its place unless told), over the whole window beside
@@ -629,19 +647,19 @@ public partial class EditorWorkspaceWindow
         Dispatcher.BeginInvoke(() => { if (_pagesOpen) { Keyboard.Focus(PagesSearch); PagesSearch.SelectAll(); } }, System.Windows.Threading.DispatcherPriority.Input);
     }
 
-    // The floating pages stepped aside for the trash; a page restored there, opened once it is gone.
+    // The floating pages stepped aside for the trash; a document restored there, opened once it is gone.
     private bool _pagesWaitForTrash;
-    private Guid? _restoredPage;
+    private object? _restored;
 
     private void TrashHidden()
     {
-        var (back, restored) = (_pagesWaitForTrash, _restoredPage);
-        _pagesWaitForTrash = false; _restoredPage = null;
+        var (back, restored) = (_pagesWaitForTrash, _restored);
+        _pagesWaitForTrash = false; _restored = null;
         if (!IsLoaded || _isWindowClosing) return;
-        if (restored is Guid id && (DataContext as MainViewModel)?.FindNoteById(id) is { } page && Application.Current.MainWindow is MainWindow main)
+        if (restored is not null && Application.Current.MainWindow is MainWindow main)
         {
             // Opened, it is what is wanted: a floating card does not come back over it.
-            main.EditorWorkspace.OpenNote(page);
+            main.EditorWorkspace.OpenItem(restored);
             if (_pagesOpen) RevealCurrent();
         }
         else if (back && !_pagesOpen) ShowPageNavigator();
@@ -661,9 +679,9 @@ public partial class EditorWorkspaceWindow
         PagesTrashPanel.ShowAnimated(PagesTree.Kind);
     }
 
-    /// <summary>A page's schedule, over this window, in front. The floating pages (a popup, above
+    /// <summary>A document's schedule, over this window, in front. The floating pages (a popup, above
     /// anything inside the window) step aside for it and come back when it closes.</summary>
-    internal void ShowSchedule(MainViewModel vm, NoteCardViewModel page)
+    internal void ShowSchedule(MainViewModel vm, object item)
     {
         if (_pagesSheet && _pagesOpen)
         {
@@ -671,11 +689,11 @@ public partial class EditorWorkspaceWindow
             void Back(object? sender, EventArgs e)
             {
                 SchedulePanel.Hidden -= Back;
-                if (!_pagesOpen && IsLoaded) ShowPageNavigator(page.Document.Id);
+                if (!_pagesOpen && IsLoaded) ShowPageNavigator((item as NoteCardViewModel)?.Document.Id);
             }
             SchedulePanel.Hidden += Back;
         }
-        SchedulePanel.ShowAnimated(vm, page);
+        if (item is NoteCardViewModel page) SchedulePanel.ShowAnimated(vm, page); else MainWindow.ShowItemSchedule(SchedulePanel, vm, item);
     }
 
     private void PagesSelectionMore_Click(object sender, RoutedEventArgs e) => PagesTree.OpenSelectionMenu((FrameworkElement)sender);

@@ -128,7 +128,7 @@ public partial class PageTreeView
             var group = row.Kind == PageRowKind.Group;
             slot.Add.ToolTip = LocalizationService.GetString(group ? NewLabelKey(Kind) : "NewSubpage");
             slot.Add.Visibility = group || _model!.Nests ? Visibility.Visible : Visibility.Collapsed;
-            slot.More.Visibility = group && (row.Id == Guid.Empty || !CanEdit) ? Visibility.Collapsed : Visibility.Visible;
+            slot.More.Visibility = group && row.Id == Guid.Empty ? Visibility.Collapsed : Visibility.Visible;
             slot.More.ToolTip = LocalizationService.GetString(group ? "GroupOptions" : "MassSelectMoreActions");
             slot.Chevron.Opacity = 0; slot.Actions.Opacity = 0;
             if (folds) Fade(slot.Chevron, 1);
@@ -246,7 +246,7 @@ public partial class PageTreeView
         if (_drag is not null) { DragTo(point); return; }
         if (_press is { } press)
         {
-            if (e.LeftButton == MouseButtonState.Pressed && press.Row.IsPage && CanEdit && (point - press.At).Length >= 6) BeginDrag(press, point);
+            if (e.LeftButton == MouseButtonState.Pressed && press.Row.IsPage && (point - press.At).Length >= 6) BeginDrag(press, point);
             return;
         }
         if (e.LeftButton == MouseButtonState.Pressed) return;
@@ -275,7 +275,7 @@ public partial class PageTreeView
         var modifiers = Keyboard.Modifiers;
         if (row.IsHeader) { Toggle(row); return; }
         if (!row.IsPage) return;
-        if (CanEdit && modifiers.HasFlag(ModifierKeys.Shift)) { _model.SelectRange(row.Id); return; }
+        if (modifiers.HasFlag(ModifierKeys.Shift)) { _model.SelectRange(row.Id); return; }
         if (_model.IsSelecting) { _model.ToggleSelected(row.Id); return; }
         Activate(row, background: modifiers.HasFlag(ModifierKeys.Control));
     }
@@ -296,9 +296,9 @@ public partial class PageTreeView
         if (e.ChangedButton == MouseButton.Middle && row.IsPage) { Activate(row, background: true); e.Handled = true; }
         else if (e.ChangedButton == MouseButton.Right && row.IsPage && _drag is null)
         { _keyRow = row; OpenMenu(row, List, PlacementMode.MousePoint); e.Handled = true; }
-        else if (e.ChangedButton == MouseButton.Right && row.Kind == PageRowKind.Group && row.Id != Guid.Empty && CanEdit && _drag is null && _vm is not null)
+        else if (e.ChangedButton == MouseButton.Right && row.Kind == PageRowKind.Group && row.Id != Guid.Empty && _drag is null && _vm is not null)
         {
-            UiMotion.OpenContextMenu(GroupActionMenu.Build(_vm, row.Id, Window.GetWindow(this)), List, PlacementMode.MousePoint);
+            UiMotion.OpenContextMenu(GroupActionMenu.Build(_vm, Kind, row.Id, Window.GetWindow(this)), List, PlacementMode.MousePoint);
             e.Handled = true;
         }
     }
@@ -374,7 +374,7 @@ public partial class PageTreeView
         _over.Children.Add(ghost);
         var grid = (Grid)ghost.Child;
         _drag = new Carrying { Pages = pages, FromFavorites = fromFavorites, Ghost = ghost, Grip = press.At - press.Bounds.TopLeft,
-            AllFavorite = !fromFavorites && pages.All(id => _vm?.FindNoteById(id)?.Document.IsPinned == true),
+            AllFavorite = !fromFavorites && pages.All(id => _model.Page(id)?.IsPinned == true),
             AlreadyFavorite = grid.Children.OfType<TextBlock>().FirstOrDefault(t => t.Name == "AlreadyFavorite"),
             Count = grid.Children.OfType<TextBlock>().FirstOrDefault(t => t.Name == "Count"), Width = ghost.Width };
         if (_viewer is not null)

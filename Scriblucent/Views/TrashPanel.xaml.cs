@@ -327,13 +327,12 @@ public partial class TrashPanel : UserControl
             return;
 
         _boundViewModel.RestoreTrashItem(item);
-        if (item.Source is not NoteCardViewModel page) return;
-        if (_boundViewModel.TrashedNotes.Contains(page)) SayNotRestored();
-        else PageRestored?.Invoke(page.Document.Id);
+        if (item.Source is NoteCardViewModel page && _boundViewModel.TrashedNotes.Contains(page)) SayNotRestored();
+        else if (item.Source is { } restored) ItemRestored?.Invoke(restored);
     }
 
-    /// <summary>One page was restored with its own button (its window may open it).</summary>
-    internal event Action<Guid>? PageRestored;
+    /// <summary>One document was restored with its own button (its window may open it).</summary>
+    internal event Action<object>? ItemRestored;
 
     private void SayNotRestored()
         => ModernDialog.ShowError(Window.GetWindow(this), LocalizationService.GetString("Error"), LocalizationService.GetString("PageSaveFailed"));

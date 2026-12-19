@@ -30,15 +30,16 @@ internal static partial class Program
     /// remembered, a window of no documents, Escape's order, choosing with the selection bar,
     /// a new subpage's title, page icons on tabs and crumbs, delete with its dialog, and the tree
     /// asleep while the panel is away. `--dark` for the dark theme. `--part=docked`, `floating`, `long`,
-    /// `types` (the panel's tabs: ProbePageTreeTypes) or `features` runs that part of it on its own (a window each, so they run side by side);
+    /// `types` (the panel's tabs: ProbePageTreeTypes), `edits` (quick edits there: ProbePageTreeEdits) or `features` runs that part of it on its own (a window each, so they run side by side);
     /// without it, all of them in turn.
     /// </summary>
     private static void ProbePageTreePanel()
     {
         var theme = Environment.GetCommandLineArgs().Contains("--dark") ? "Dark" : "Light";
         var part = Environment.GetCommandLineArgs().FirstOrDefault(a => a.StartsWith("--part="))?["--part=".Length..];
-        if (part is not (null or "docked" or "floating" or "features" or "long" or "types")) throw new ArgumentException("No such part: " + part);
+        if (part is not (null or "docked" or "floating" or "features" or "long" or "types" or "edits")) throw new ArgumentException("No such part: " + part);
         if (part == "types") { ProbePageTreeTypes(theme); return; }
+        if (part == "edits") { ProbePageTreeEdits(theme); return; }
         bool Runs(string name) => part is null || part == name;
         var store = Path.Combine(_output, "panel-" + Guid.NewGuid().ToString("N")[..8]); Directory.CreateDirectory(store);
         var biology = Guid.NewGuid(); var exams = Guid.NewGuid();
@@ -508,6 +509,9 @@ internal static partial class Program
             own.Show(); own.Activate(); Pump(700);
             Check(Open(), "a window of this app's own in front leaves it");
             own.Close(); Pump(400);
+            bool Above() { for (var at = ((HwndSource)PresentationSource.FromVisual(List())).Handle; at != IntPtr.Zero; at = ProbeWindow(at, 2)) if (at == new WindowInteropHelper(window).Handle) return true; return false; }
+            Check(Above(), "and once that window closes, the card is still in front of its own");
+            NoteMotionNative.BringToForeground(window); Pump(200); Check(Above(), "and when its window is brought up");
             window.Width = 1400; Pump(900);
             Check(Open() && !Floating(), "widened again, it docks");
 
