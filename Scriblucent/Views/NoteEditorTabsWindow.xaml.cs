@@ -382,6 +382,7 @@ public partial class EditorWorkspaceWindow : Window
         if (e.Handled) return;
         // Esc closes the trash, once it has nothing of its own to give up (choosing, a search).
         if (e.Key == Key.Escape && PagesTrashPanel.IsVisible) { PagesTrashPanel.Escape(); e.Handled = true; return; }
+        if (e.Key == Key.Escape && SchedulePanel.IsVisible) { SchedulePanel.Escape(); e.Handled = true; return; }
         var modifiers = Keyboard.Modifiers;
         // AltGr reports Ctrl+Alt on many keyboards; keep normal language input intact.
         if ((modifiers & (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Windows)) == ModifierKeys.Control)

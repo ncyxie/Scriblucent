@@ -261,6 +261,15 @@ public partial class NoteSchedulePanel : UserControl
     /// <summary>Put away (saved, cancelled or closed), once it has gone.</summary>
     public event EventHandler? Hidden;
 
+    /// <summary>Esc closes an open list or calendar first, then the panel, as its Cancel does.</summary>
+    internal void Escape()
+    {
+        if (ScheduleDatePicker.IsDropDownOpen) { ScheduleDatePicker.IsDropDownOpen = false; return; }
+        foreach (var list in new[] { OwnerPicker, HourComboBox, MinuteComboBox })
+            if (list.IsDropDownOpen) { list.IsDropDownOpen = false; return; }
+        HideAnimated();
+    }
+
     public void HideAnimated()
     {
         _overlayAnimator.Hide(() => Hidden?.Invoke(this, EventArgs.Empty));

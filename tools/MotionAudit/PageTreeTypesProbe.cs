@@ -220,7 +220,10 @@ internal static partial class Program
             MotionPolicy.Configure(MotionPreference.Off, false); Dialog(main, "without motion", "dialog-off"); MotionPolicy.Configure(MotionPreference.Full, false);
 
             var schedule = Named<NoteSchedulePanel>("SchedulePanel"); window.ShowSchedule(vm, vm.FlashcardSets.First()); Pump(1400); Shot("schedule"); Behind("a schedule");
-            Back("a schedule", schedule.HideAnimated);
+            var hours = (ComboBox)schedule.FindName("HourComboBox"); var date = (DatePicker)schedule.FindName("ScheduleDatePicker");
+            foreach (var (open, drop) in new (Func<bool>, Action)[] { (() => hours.IsDropDownOpen, () => hours.IsDropDownOpen = true), (() => date.IsDropDownOpen, () => date.IsDropDownOpen = true) })
+            { drop(); Pump(400); var was = open(); input.Key(schedule, Key.Escape, 500); Check(was && !open() && schedule.IsVisible, "Escape closes an open list first, the schedule stays"); }
+            Back("a schedule, by Escape", () => input.Key(schedule, Key.Escape)); Check(!schedule.IsVisible, "Escape closes the schedule");
             var bin = Named<TrashPanel>("PagesTrashPanel"); window.ShowTrash(); Pump(1400); Shot("trash");
             Back("the trash", bin.HideAnimated); Shot("back");
             Console.WriteLine(failures.Count == 0 ? "The card stays in the picture." : $"{failures.Count} failed"); Console.Out.Flush();
