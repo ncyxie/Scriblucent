@@ -39,6 +39,10 @@ public class AppSettings
     public HashSet<Guid>? FoldedPageGroups { get; set; }
     /// <summary>The pages panel's width, as people drag it (docked and floating alike).</summary>
     public double PagesPanelWidth { get; set; } = 272;
+    /// <summary>The kind the side panel lists (an EditorDocumentKind name); null: notes.</summary>
+    public string? PagesPanelKind { get; set; }
+    /// <summary>How people left the side panel's other lists, by kind. Notes keep the settings above.</summary>
+    public Dictionary<string, PagesPanelList>? PagesPanelLists { get; set; }
 
     public string NoteSortOptionKey { get; set; } = "last-modified-desc";
     public Dictionary<string, HashSet<Guid>> CollapsedDashboardGroups { get; set; } = new();
@@ -251,4 +255,14 @@ public class AiToolSettingsItem
     public bool IsEnabled { get; set; } = true;
 
     public bool IsRemoved { get; set; }
+}
+
+/// <summary>One of the side panel's lists as people left it.</summary>
+public sealed class PagesPanelList
+{
+    /// <summary>Folded groups (Guid.Empty: Ungrouped).</summary>
+    public HashSet<Guid> FoldedGroups { get; set; } = new();
+    /// <summary>The order of its Favorites.</summary>
+    public List<Guid> FavoriteOrder { get; set; } = new();
+    public bool FavoritesFolded { get; set; }
 }

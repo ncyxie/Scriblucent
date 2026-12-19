@@ -43,7 +43,7 @@ public partial class MainViewModel
         foreach (var card in Notes) pages ^= PageTreeHash(card.Document);
         var rest = new HashCode();
         rest.Add(Notes.Count); rest.Add(_selectedSortOptionKey); rest.Add(_manualOrderRevision);
-        foreach (var group in NoteGroups) { rest.Add(group.GroupId); rest.Add(group.Name); rest.Add(group.BackgroundColor); }
+        foreach (var group in _groupMetadata.Values) { rest.Add(group.GroupId); rest.Add(group.SortOrder); rest.Add(group.Name); rest.Add(group.BackgroundColor); }
         return (pages, rest.ToHashCode());
     }
 

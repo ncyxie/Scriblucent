@@ -902,6 +902,7 @@ public partial class MainViewModel : ViewModelBase
 
         _dashboardLoadRetriesInProgress.Remove(dashboard);
         _dashboardLoadFailures.Add(dashboard);
+        foreach (var tree in _libraryTrees.Values) tree.Check();
         if (string.Equals(dashboard, DashboardNotes, StringComparison.Ordinal))
             OnPropertyChanged(nameof(NotesEditorLoadFailed));
         if (string.Equals(_activeDashboard, dashboard, StringComparison.Ordinal))
@@ -1307,6 +1308,7 @@ public partial class MainViewModel : ViewModelBase
                 JsonSerializer.Serialize(stream, store, StoreJsonOptions));
             // Only a completed write may be remembered as "saved".
             _lastSavedFlashcardSetsSignature = signature;
+            NotifyLibraryTreeChanged(EditorDocumentKind.Flashcards);
         }
         catch
         {
@@ -1375,6 +1377,7 @@ public partial class MainViewModel : ViewModelBase
 
     private void NotifyFlashcardSetsChanged()
     {
+        NotifyLibraryTreeChanged(EditorDocumentKind.Flashcards);
         OnPropertyChanged(nameof(HasFlashcardSets));
         OnPropertyChanged(nameof(HasFlashcardSetGroups));
         NotifyHasUngroupedFlashcardSetsChanged();
@@ -1551,8 +1554,14 @@ public partial class MainViewModel : ViewModelBase
         var setsInGroup = FlashcardSets.Where(set => set.Document.GroupId == group.GroupId).ToList();
         if (deleteSets)
         {
-            foreach (var set in setsInGroup)
-                FlashcardSets.Remove(set);
+            // To the trash, as anything deleted: an open one is asked about first.
+            if (EditorRemovalGuard?.Invoke(setsInGroup.Select(item => new EditorDocumentKey(EditorDocumentKind.Flashcards, item.Document.Id)).ToArray()) == false) return;
+            foreach (var item in setsInGroup)
+            {
+                FlashcardSets.Remove(item);
+                MoveFlashcardSetToTrashCore(item);
+            }
+            NotifyTrashChanged();
         }
         else
         {
@@ -2125,8 +2134,14 @@ public partial class MainViewModel : ViewModelBase
         var mapsInGroup = MindMaps.Where(map => map.Document.GroupId == group.GroupId).ToList();
         if (deleteMaps)
         {
-            foreach (var map in mapsInGroup)
-                MindMaps.Remove(map);
+            // To the trash, as anything deleted: an open one is asked about first.
+            if (EditorRemovalGuard?.Invoke(mapsInGroup.Select(item => new EditorDocumentKey(EditorDocumentKind.MindMap, item.Document.Id)).ToArray()) == false) return;
+            foreach (var item in mapsInGroup)
+            {
+                MindMaps.Remove(item);
+                MoveMindMapToTrashCore(item);
+            }
+            NotifyTrashChanged();
         }
         else
         {
@@ -2215,6 +2230,7 @@ public partial class MainViewModel : ViewModelBase
                 JsonSerializer.Serialize(stream, store, StoreJsonOptions));
             // Only a completed write may be remembered as "saved".
             _lastSavedMindMapsSignature = signature;
+            NotifyLibraryTreeChanged(EditorDocumentKind.MindMap);
         }
         catch
         {
@@ -2399,6 +2415,7 @@ public partial class MainViewModel : ViewModelBase
 
     private void NotifyMindMapsChanged()
     {
+        NotifyLibraryTreeChanged(EditorDocumentKind.MindMap);
         OnPropertyChanged(nameof(HasMindMaps));
         OnPropertyChanged(nameof(HasMindMapGroups));
         NotifyHasUngroupedMindMapsChanged();
@@ -2674,6 +2691,7 @@ public partial class MainViewModel : ViewModelBase
                 JsonSerializer.Serialize(stream, store, StoreJsonOptions));
             // Only a completed write may be remembered as "saved".
             _lastSavedQuizzesSignature = signature;
+            NotifyLibraryTreeChanged(EditorDocumentKind.Quiz);
         }
         catch
         {
@@ -2747,6 +2765,7 @@ public partial class MainViewModel : ViewModelBase
 
     private void NotifyQuizzesChanged()
     {
+        NotifyLibraryTreeChanged(EditorDocumentKind.Quiz);
         OnPropertyChanged(nameof(HasQuizzes));
         OnPropertyChanged(nameof(HasQuizGroups));
         NotifyHasUngroupedQuizzesChanged();
@@ -2963,8 +2982,14 @@ public partial class MainViewModel : ViewModelBase
         var quizzesInGroup = Quizzes.Where(quiz => quiz.Document.GroupId == group.GroupId).ToList();
         if (deleteQuizzes)
         {
-            foreach (var quiz in quizzesInGroup)
-                Quizzes.Remove(quiz);
+            // To the trash, as anything deleted: an open one is asked about first.
+            if (EditorRemovalGuard?.Invoke(quizzesInGroup.Select(item => new EditorDocumentKey(EditorDocumentKind.Quiz, item.Document.Id)).ToArray()) == false) return;
+            foreach (var item in quizzesInGroup)
+            {
+                Quizzes.Remove(item);
+                MoveQuizToTrashCore(item);
+            }
+            NotifyTrashChanged();
         }
         else
         {
@@ -5700,6 +5725,7 @@ public partial class MainViewModel : ViewModelBase
             UpdateFlashcardSortOptionSelection();
             ApplySortToFlashcardSetsView();
             RebuildFlashcardSetGroups();
+            NotifyLibraryTreeChanged(EditorDocumentKind.Flashcards);
             _dashboardSelectionScope?.RefreshItems();
             OnPropertyChanged(nameof(ActiveSortButtonText));
             SaveAppSettings();
@@ -5719,6 +5745,7 @@ public partial class MainViewModel : ViewModelBase
             UpdateMindMapSortOptionSelection();
             ApplySortToMindMapsView();
             RebuildMindMapGroups();
+            NotifyLibraryTreeChanged(EditorDocumentKind.MindMap);
             _dashboardSelectionScope?.RefreshItems();
             OnPropertyChanged(nameof(ActiveSortButtonText));
             SaveAppSettings();
@@ -5738,6 +5765,7 @@ public partial class MainViewModel : ViewModelBase
             UpdateQuizSortOptionSelection();
             ApplySortToQuizzesView();
             RebuildQuizGroups();
+            NotifyLibraryTreeChanged(EditorDocumentKind.Quiz);
             _dashboardSelectionScope?.RefreshItems();
             OnPropertyChanged(nameof(ActiveSortButtonText));
             SaveAppSettings();
@@ -9721,6 +9749,7 @@ public partial class MainViewModel : ViewModelBase
             return;
 
         _isFlashcardsDashboardReady = true;
+        NotifyLibraryTreeChanged(EditorDocumentKind.Flashcards);
         OnPropertyChanged(nameof(IsActiveDashboardReady));
         OnPropertyChanged(nameof(CanCreateDashboardItem));
         CommandManager.InvalidateRequerySuggested();
@@ -9734,6 +9763,7 @@ public partial class MainViewModel : ViewModelBase
             return;
 
         _isMindMapsDashboardReady = true;
+        NotifyLibraryTreeChanged(EditorDocumentKind.MindMap);
         OnPropertyChanged(nameof(IsActiveDashboardReady));
         OnPropertyChanged(nameof(CanCreateDashboardItem));
         CommandManager.InvalidateRequerySuggested();
@@ -9747,6 +9777,7 @@ public partial class MainViewModel : ViewModelBase
             return;
 
         _isQuizzesDashboardReady = true;
+        NotifyLibraryTreeChanged(EditorDocumentKind.Quiz);
         OnPropertyChanged(nameof(IsActiveDashboardReady));
         OnPropertyChanged(nameof(CanCreateDashboardItem));
         CommandManager.InvalidateRequerySuggested();

@@ -17,17 +17,7 @@ public partial class MainWindow
     /// <summary>Ctrl held: open in a tab behind the one in front.</summary>
     internal static bool OpensBehind => Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
 
-    internal void OpenDashboardItem(object? item, bool background = false)
-    {
-        switch (item)
-        {
-            case NoteCardViewModel note when background: EditorWorkspace.OpenNoteInBackground(note); break;
-            case NoteCardViewModel note: EditorWorkspace.OpenNote(note); break;
-            case FlashcardSetViewModel set: EditorWorkspace.OpenFlashcards(set.Document, background: background); break;
-            case QuizViewModel quiz: EditorWorkspace.OpenQuiz(quiz.Document, background: background); break;
-            case MindMapViewModel map: EditorWorkspace.OpenMindMap(map.Document, background: background); break;
-        }
-    }
+    internal void OpenDashboardItem(object? item, bool background = false) => EditorWorkspace.OpenItem(item, background);
 
     private static (EditorDocumentKey Key, string Title)? Identify(object? item) => item switch
     {

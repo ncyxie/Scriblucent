@@ -18,7 +18,7 @@ public class PageActionsTests
             ((System.Collections.IList)typeof(MainViewModel).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(vm)!).Clear();
     }
 
-    private static void Run(Action<MainViewModel, string> test)
+    internal static void Run(Action<MainViewModel, string> test)
     {
         Exception? failure = null;
         var thread = new Thread(() =>

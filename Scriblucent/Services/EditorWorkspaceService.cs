@@ -113,7 +113,7 @@ public sealed class EditorWorkspaceService
     {
         if (_window is not null && !_window.IsCloseApproved) return _window;
         var window = new EditorWorkspaceWindow { Owner = _owner, DataContext = ViewModel };
-        window.CreateRequested += Create;
+        window.CreateRequested += kind => Create(kind);
         window.Closed += (_, _) => { if (ReferenceEquals(_window, window)) _window = null; _owner.Activate(); };
         _window = window;
         ViewModel.EditorRemovalGuard = keys => _window?.PrepareDocumentRemoval(keys) ?? true;
@@ -268,7 +268,21 @@ public sealed class EditorWorkspaceService
         return Save;
     }
 
-    public void Create(EditorDocumentKind kind)
+    /// <summary>Any document of the library, as a dashboard (or the side panel) holds it.</summary>
+    internal void OpenItem(object? item, bool background = false)
+    {
+        switch (item)
+        {
+            case NoteCardViewModel note when background: OpenNoteInBackground(note); break;
+            case NoteCardViewModel note: OpenNote(note); break;
+            case FlashcardSetViewModel set: OpenFlashcards(set.Document, background: background); break;
+            case QuizViewModel quiz: OpenQuiz(quiz.Document, background: background); break;
+            case MindMapViewModel map: OpenMindMap(map.Document, background: background); break;
+        }
+    }
+
+    /// <param name="group">The group flashcards, a quiz or a mind map is to be saved in.</param>
+    public void Create(EditorDocumentKind kind, Guid? group = null)
     {
         switch (kind)
         {
@@ -276,13 +290,13 @@ public sealed class EditorWorkspaceService
                 CreateNoteAndOpen();
                 break;
             case EditorDocumentKind.Flashcards:
-                OpenFlashcards(NewDocumentDefaults.Flashcards());
+                var cards = NewDocumentDefaults.Flashcards(); cards.GroupId = group; OpenFlashcards(cards);
                 break;
             case EditorDocumentKind.Quiz:
-                OpenQuiz(NewDocumentDefaults.Quiz());
+                var quiz = NewDocumentDefaults.Quiz(); quiz.GroupId = group; OpenQuiz(quiz);
                 break;
             case EditorDocumentKind.MindMap:
-                OpenMindMap(NewDocumentDefaults.MindMap());
+                var map = NewDocumentDefaults.MindMap(); map.GroupId = group; OpenMindMap(map);
                 break;
         }
     }

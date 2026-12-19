@@ -1705,4 +1705,9 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="PageGone" xml:space="preserve"><value>Šio puslapio jūsų bibliotekoje nebėra.</value></data>
   <data name="PageCopyFailed" xml:space="preserve"><value>„{0}“ nepavyko nukopijuoti: jo turinys pažeistas.</value></data>
   <data name="PageCopySuffix" xml:space="preserve"><value> (kopija)</value></data>
+<data name="SidePanelLoading" xml:space="preserve"><value>Įkeliama…</value></data>
+  <data name="SidePanelLoadFailed" xml:space="preserve"><value>Nepavyko įkelti. Atidarykite jų skydelį ir bandykite dar kartą.</value></data>
+  <data name="SidePanelNoFlashcards" xml:space="preserve"><value>Kortelių dar nėra</value></data>
+  <data name="SidePanelNoQuizzes" xml:space="preserve"><value>Viktorinų dar nėra</value></data>
+  <data name="SidePanelNoMindMaps" xml:space="preserve"><value>Minčių žemėlapių dar nėra</value></data>
 <data name="PageChoose" xml:space="preserve"><value>Pasirinkite puslapį</value></data></root>

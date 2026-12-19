@@ -59,10 +59,16 @@ public partial class TrashPanel : UserControl
         TrashSurface.Height = Math.Min(620, Math.Max(1, OverlayRoot.ActualHeight - 40));
     }
 
-    /// <param name="pagesOnly">Opened from the pages tree: its pages, the other kinds a chip away.</param>
-    public void ShowAnimated(bool pagesOnly = false)
+    /// <summary>Opened from the side panel: what it lists, the other kinds a chip away.</summary>
+    internal void ShowAnimated(Services.EditorDocumentKind only)
     {
-        if (pagesOnly) FilterNotesRadio.IsChecked = true;
+        (only switch { Services.EditorDocumentKind.Flashcards => FilterFlashcardsRadio, Services.EditorDocumentKind.Quiz => FilterQuizzesRadio,
+            Services.EditorDocumentKind.MindMap => FilterMindMapsRadio, _ => FilterNotesRadio }).IsChecked = true;
+        ShowAnimated();
+    }
+
+    public void ShowAnimated()
+    {
         _overlayAnimator.Show(
             () => _overlayAnimator.RunAfterFirstRender(PopulatePanelContent, DispatcherPriority.ApplicationIdle),
             backdropOwner: Window.GetWindow(this));

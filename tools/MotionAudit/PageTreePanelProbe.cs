@@ -29,15 +29,16 @@ internal static partial class Program
     /// and floating, its width, peek, clicks beside the card, another app in front, what is
     /// remembered, a window of no documents, Escape's order, choosing with the selection bar,
     /// a new subpage's title, page icons on tabs and crumbs, delete with its dialog, and the tree
-    /// asleep while the panel is away. `--dark` for the dark theme. `--part=docked`, `floating`, `long` or
-    /// `features` runs that part of it on its own (a window each, so they run side by side);
+    /// asleep while the panel is away. `--dark` for the dark theme. `--part=docked`, `floating`, `long`,
+    /// `types` (the panel's tabs: ProbePageTreeTypes) or `features` runs that part of it on its own (a window each, so they run side by side);
     /// without it, all of them in turn.
     /// </summary>
     private static void ProbePageTreePanel()
     {
         var theme = Environment.GetCommandLineArgs().Contains("--dark") ? "Dark" : "Light";
         var part = Environment.GetCommandLineArgs().FirstOrDefault(a => a.StartsWith("--part="))?["--part=".Length..];
-        if (part is not (null or "docked" or "floating" or "features" or "long")) throw new ArgumentException("No such part: " + part);
+        if (part is not (null or "docked" or "floating" or "features" or "long" or "types")) throw new ArgumentException("No such part: " + part);
+        if (part == "types") { ProbePageTreeTypes(theme); return; }
         bool Runs(string name) => part is null || part == name;
         var store = Path.Combine(_output, "panel-" + Guid.NewGuid().ToString("N")[..8]); Directory.CreateDirectory(store);
         var biology = Guid.NewGuid(); var exams = Guid.NewGuid();

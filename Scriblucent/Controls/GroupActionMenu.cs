@@ -61,7 +61,7 @@ internal static class GroupActionMenu
         vm.DisbandGroup(group, deleteNotes: result == ModernDialogResult.Primary);
     }
 
-    private static NoteGroupViewModel? Find(MainViewModel vm, Guid id) => vm.NoteGroups.FirstOrDefault(g => g.GroupId == id);
+    private static NoteGroupViewModel? Find(MainViewModel vm, Guid id) => vm.PageGroup(id);
 
     // After the menu has closed and given the keyboard back.
     private static void Later(Action action) => Application.Current.Dispatcher.BeginInvoke(action, DispatcherPriority.Input);

@@ -78,7 +78,7 @@ internal sealed record PageDrop(PageDropKind Kind, int RowIndex = -1, bool LineB
 internal sealed class PageTreeModel
 {
     internal static readonly Guid FavoritesId = new("5f0a7c2e-0d1b-4c3a-9e6f-fa7a0b1e5ce1");
-    private readonly IPageTreeSource _source;
+    private readonly ITreeSource _source;
 
     public PageRowCollection Rows { get; } = [];
     public string Query { get; private set; } = "";
@@ -91,17 +91,17 @@ internal sealed class PageTreeModel
     public event Action? Invalidated;
     public event Action? SelectionChanged;
 
-    public PageTreeModel(IPageTreeSource source) => _source = source;
+    public PageTreeModel(ITreeSource source) => _source = source;
 
     // ---- What the library holds ----------------------------------------------------------------
 
     private long _version = -1;
-    private Comparison<NoteDocument> _order = (_, _) => 0;
-    private NoteHierarchy _index = new([]);
-    private readonly Dictionary<Guid, List<NoteDocument>> _children = [];
-    private readonly Dictionary<Guid, List<NoteDocument>> _roots = [];
+    private Comparison<ITreeItem> _order = (_, _) => 0;
+    private ITreeIndex _index = new FlatTreeIndex([]);
+    private readonly Dictionary<Guid, List<ITreeItem>> _children = [];
+    private readonly Dictionary<Guid, List<ITreeItem>> _roots = [];
     private IReadOnlyList<PageTreeGroup> _groups = [];
-    private IReadOnlyList<NoteDocument> _favorites = [];
+    private IReadOnlyList<ITreeItem> _favorites = [];
     private readonly HashSet<Guid> _pendingPages = [];
     private bool _pendingAll = true;
 
@@ -134,59 +134,63 @@ internal sealed class PageTreeModel
     {
         if (_pendingAll)
         {
-            _order = _source.PageSiblingOrder();
-            _index = _source.PageHierarchy();
+            _order = _source.TreeOrder();
+            _index = _source.TreeIndex();
             _children.Clear(); _roots.Clear();
-            foreach (var page in _index.Notes.Values)
+            foreach (var page in _index.Items)
             {
-                var list = page.ParentNoteId is Guid parent && _index.Notes.ContainsKey(parent)
+                var list = page.ParentNoteId is Guid parent && _index.Contains(parent)
                     ? Bucket(_children, parent) : Bucket(_roots, GroupKey(page.GroupId));
                 list.Add(page);
             }
             foreach (var list in _children.Values) list.Sort(_order);
             foreach (var list in _roots.Values) list.Sort(_order);
             _groups = _source.PageGroups();
-            _favorites = _source.FavoritePages();
+            _favorites = _source.TreeFavorites();
         }
         else if (_pendingPages.Count > 0)
         {
             // Pages saved from their editors: only their places among their siblings may change.
-            _order = _source.PageSiblingOrder();
+            _order = _source.TreeOrder();
             var favorites = false;
             foreach (var id in _pendingPages)
             {
-                if (!_index.Notes.TryGetValue(id, out var page)) { _pendingAll = true; Read(); return; }
+                if (_index.Find(id) is not { } page) { _pendingAll = true; Read(); return; }
                 var siblings = page.ParentNoteId is Guid parent && _children.TryGetValue(parent, out var under) ? under
                     : _roots.GetValueOrDefault(GroupKey(page.GroupId));
                 siblings?.Sort(_order);
                 favorites |= page.IsPinned;
             }
-            if (favorites) _favorites = _source.FavoritePages();
+            if (favorites) _favorites = _source.TreeFavorites();
         }
         _pendingAll = false; _pendingPages.Clear();
         _version = _source.PageTreeVersion;
         _matches = null; _matchedQuery = "";
-        _selected.IntersectWith(_index.Notes.Keys);
+        _selected.RemoveWhere(id => !_index.Contains(id));
     }
 
-    private static List<NoteDocument> Bucket(Dictionary<Guid, List<NoteDocument>> map, Guid key)
+    private static List<ITreeItem> Bucket(Dictionary<Guid, List<ITreeItem>> map, Guid key)
     {
         if (!map.TryGetValue(key, out var list)) map[key] = list = [];
         return list;
     }
 
-    private IReadOnlyList<NoteDocument> ChildrenOf(Guid id) => _children.TryGetValue(id, out var list) ? list : [];
+    private IReadOnlyList<ITreeItem> ChildrenOf(Guid id) => _children.TryGetValue(id, out var list) ? list : [];
 
     /// <summary>A page's place, as its ancestors' titles (up to four), for its tooltip.</summary>
     public string PathOf(Guid id) => string.Join(" / ", _index.AncestorTail(id).Select(n => n.Title));
 
-    public NoteDocument? Page(Guid id) => _index.Notes.GetValueOrDefault(id);
+    public ITreeItem? Page(Guid id) => _index.Find(id);
+
+    /// <summary>Whether its documents can stand under one another (pages do).</summary>
+    public bool Nests => _source.Nests;
+    public TreeSourceState State => _source.State;
 
     // ---- Folding, search, current page ---------------------------------------------------------
 
     public bool IsExpanded(PageRow row) => row.Kind switch
     {
-        PageRowKind.Page => _source.ExpandedNotePages.Contains(row.Id) || Query.Length > 0,
+        PageRowKind.Page => _source.Nests && (_source.ExpandedNotePages.Contains(row.Id) || Query.Length > 0),
         PageRowKind.Group => !_source.FoldedPageGroups.Contains(row.Id) || Query.Length > 0,
         PageRowKind.FavoritesHeader => !_source.FavoritesFolded,
         _ => false,
@@ -196,7 +200,7 @@ internal sealed class PageTreeModel
     {
         switch (row.Kind)
         {
-            case PageRowKind.Page:
+            case PageRowKind.Page when _source.Nests:
                 if (expanded ? !_source.ExpandedNotePages.Add(row.Id) : !_source.ExpandedNotePages.Remove(row.Id)) return;
                 _source.SavePagePreferences(); break;
             case PageRowKind.Group:
@@ -238,8 +242,8 @@ internal sealed class PageTreeModel
         if (_pendingAll || _pendingPages.Count > 0) Read();
         // A page just made is opened before the library says it has changed: read again for it, or
         // there would be no row to bring into sight.
-        if (!_index.Notes.ContainsKey(id)) { _pendingAll = true; Read(); }
-        if (!_index.Notes.TryGetValue(id, out var page)) return null;
+        if (!_index.Contains(id)) { _pendingAll = true; Read(); }
+        if (_index.Find(id) is not { } page) return null;
         var changed = false;
         foreach (var ancestor in _index.Ancestors(id)) changed |= _source.ExpandedNotePages.Add(ancestor.Id);
         if (unfold) changed |= _source.ExpandedNotePages.Add(id);
@@ -271,7 +275,7 @@ internal sealed class PageTreeModel
         var searching = Query.Length > 0;
         if (searching) Match();
 
-        var favorites = !searching ? _favorites.Where(p => _index.Notes.ContainsKey(p.Id)).ToList() : [];
+        var favorites = !searching ? _favorites.Where(p => _index.Contains(p.Id)).ToList() : [];
         if (favorites.Count > 0 || (ShowsFavoritesDropZone && !searching))
         {
             var header = Take(PageRowKind.FavoritesHeader, FavoritesId);
@@ -299,9 +303,9 @@ internal sealed class PageTreeModel
         SyncSelection();
     }
 
-    private bool Visible(NoteDocument page) => _matches is null || Query.Length == 0 || _matches.Contains(page.Id);
+    private bool Visible(ITreeItem page) => _matches is null || Query.Length == 0 || _matches.Contains(page.Id);
 
-    private void Walk(NoteDocument page, int depth)
+    private void Walk(ITreeItem page, int depth)
     {
         var row = Take(PageRowKind.Page, page.Id);
         var children = ChildrenOf(page.Id);
@@ -330,7 +334,7 @@ internal sealed class PageTreeModel
         if (title is null) { if (!_liveTitles.Remove(id)) return; }
         else if (_liveTitles.TryGetValue(id, out var known) && known == title) return;
         else _liveTitles[id] = title;
-        var shown = TitleOf(id, _index.Notes.TryGetValue(id, out var page) ? page.Title : null);
+        var shown = TitleOf(id, _index.Find(id)?.Title);
         foreach (var kind in (ReadOnlySpan<PageRowKind>)[PageRowKind.Page, PageRowKind.Favorite])
             if (_rows.TryGetValue((kind, id), out var row)) row.Title = shown;
     }
@@ -344,7 +348,7 @@ internal sealed class PageTreeModel
         return string.IsNullOrWhiteSpace(title) ? Localization.LocalizationService.GetString("Untitled") : title;
     }
 
-    private void Fill(PageRow row, NoteDocument page, int depth)
+    private void Fill(PageRow row, ITreeItem page, int depth)
     {
         row.Title = TitleOf(page.Id, page.Title);
         row.Icon = page.Icon; row.Depth = depth; row.ParentId = page.ParentNoteId; row.GroupId = page.GroupId;
@@ -362,7 +366,7 @@ internal sealed class PageTreeModel
     private void Match()
     {
         var narrowing = _matches is not null && _matchedQuery.Length > 0 && Query.StartsWith(_matchedQuery, StringComparison.OrdinalIgnoreCase);
-        IEnumerable<NoteDocument> candidates = narrowing ? _matches!.Select(id => _index.Notes.GetValueOrDefault(id)).OfType<NoteDocument>() : _index.Notes.Values;
+        var candidates = narrowing ? _matches!.Select(_index.Find).OfType<ITreeItem>() : _index.Items;
         var hits = candidates.Where(p => p.Title.Contains(Query, StringComparison.OrdinalIgnoreCase)).ToList();
         var shown = new HashSet<Guid>();
         foreach (var hit in hits)
@@ -436,13 +440,13 @@ internal sealed class PageTreeModel
     public void BeginSelecting(Guid? first = null)
     {
         IsSelecting = true;
-        if (first is Guid id && _index.Notes.ContainsKey(id)) { _selected.Add(id); _anchor = id; }
+        if (first is Guid id && _index.Contains(id)) { _selected.Add(id); _anchor = id; }
         SyncSelection(); SelectionChanged?.Invoke();
     }
 
     public void ToggleSelected(Guid id)
     {
-        if (!_index.Notes.ContainsKey(id)) return;
+        if (!_index.Contains(id)) return;
         IsSelecting = true;
         if (!_selected.Remove(id)) _selected.Add(id);
         _anchor = id;
@@ -452,7 +456,7 @@ internal sealed class PageTreeModel
     /// <summary>Everything listed from the last page chosen (or the page open) to this one.</summary>
     public void SelectRange(Guid id)
     {
-        if (!_index.Notes.ContainsKey(id)) return;
+        if (!_index.Contains(id)) return;
         IsSelecting = true;
         var pages = Rows.Where(r => r.Kind == PageRowKind.Page).Select(r => r.Id).ToList();
         var to = pages.IndexOf(id);
@@ -567,9 +571,11 @@ internal sealed class PageTreeModel
             case PageRowKind.Page:
             {
                 if (carried.Contains(over.Id) || _index.Ancestors(over.Id).Any(a => carried.Contains(a.Id))) return PageDrop.None;
-                if (fraction < 1 / 3.0)
+                // Nothing goes into what holds nothing: only before it or after it.
+                var (above, below) = _source.Nests ? (1 / 3.0, 2 / 3.0) : (.5, .5);
+                if (fraction < above)
                     return Checked(new PageDrop(PageDropKind.Before, rowIndex, false, over.Depth, over.ParentId, over.GroupId, over.Id, false), carried);
-                if (fraction > 2 / 3.0)
+                if (fraction > below || !_source.Nests)
                 {
                     // Below an unfolded page with subpages showing: its first subpage, as Notion does.
                     if (over.Expanded && rowIndex + 1 < Rows.Count && Rows[rowIndex + 1] is { Kind: PageRowKind.Page } child && child.Depth == over.Depth + 1)
@@ -598,7 +604,7 @@ internal sealed class PageTreeModel
     /// <summary>Nothing where a carried page cannot go: into itself or its own subpages.</summary>
     private PageDrop Checked(PageDrop drop, IReadOnlyCollection<Guid> carried)
     {
-        var roots = carried.Where(id => _index.Notes.ContainsKey(id) && !_index.Ancestors(id).Any(a => carried.Contains(a.Id)));
+        var roots = carried.Where(id => _index.Contains(id) && !_index.Ancestors(id).Any(a => carried.Contains(a.Id)));
         return roots.All(id => _index.CanMove(id, drop.Parent)) ? drop : PageDrop.None;
     }
 

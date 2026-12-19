@@ -58,6 +58,42 @@
         </Setter>
     </Style>
 
+    <!-- One of a row of icons choosing what a sidebar lists: the sidebar button's face, its icon at
+         full strength while chosen. Only the one chosen is a keyboard stop (arrows move on). -->
+    <Style x:Key="SidebarTabButtonStyle" TargetType="RadioButton">
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource CardButtonKeyboardFocusStyle}"/>
+        <Setter Property="behaviors:CommandLightBehavior.Role" Value="Navigation"/>
+        <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
+        <Setter Property="behaviors:ButtonPressMotionBehavior.IsEnabled" Value="True"/>
+        <Setter Property="behaviors:ButtonPressMotionBehavior.MotionHostName" Value="SidebarButtonBorder"/>
+        <Setter Property="OverridesDefaultStyle" Value="True"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Height" Value="32"/>
+        <Setter Property="IsTabStop" Value="False"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <controls:InteractionSurface controls:SurfaceMaterial.Kind="{TemplateBinding controls:SurfaceMaterial.Kind}" controls:SurfaceMaterial.Foreground="{TemplateBinding Foreground}" x:Name="SidebarButtonBorder" Role="Compact"
+                            HoverBackground="{DynamicResource IconButtonHoverBackground}"
+                            PressedBackground="{DynamicResource IconButtonPressedBackground}"
+                            HighlightWash="{DynamicResource ControlHoverSurfaceWash}"
+                            HighlightEdge="{DynamicResource ControlHoverSurfaceEdge}"
+                            Background="Transparent" BorderBrush="Transparent" BorderThickness="0"
+                            CornerRadius="{StaticResource Radius.Card}">
+                        <ContentPresenter x:Name="TabIcon" Opacity="0.68" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </controls:InteractionSurface>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="TabIcon" Property="Opacity" Value="1"/>
+                            <Setter Property="IsTabStop" Value="True"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="SidebarLabelTextStyle" TargetType="TextBlock">
         <Setter Property="motion:SidebarResizeMotion.IsLabel" Value="True"/>
         <Setter Property="Margin" Value="4,0,0,0"/>

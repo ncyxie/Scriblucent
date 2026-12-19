@@ -42,6 +42,7 @@ public partial class EditorWorkspaceWindow
         PagesTree.PageOpened += _ => { if (_pagesSheet) ClosePages(remember: false); };
         PagesTree.SelectionChanged += UpdatePagesSelection;
         PagesTree.TrashTarget = PagesTrash;
+        InitializePagesTabs();
         PagesTrashPanel.Hidden += (_, _) => TrashHidden();
         PagesTrashPanel.PageRestored += id => { _restoredPage = id; PagesTrashPanel.HideAnimated(); };
         // Escape gives things up one at a time: a carry, a rename, choosing several pages, the
@@ -277,6 +278,8 @@ public partial class EditorWorkspaceWindow
     {
         if (DataContext is not MainViewModel vm) return;
         HoldTreeLibrary(vm);
+        // A page to be shown in the tree is shown among the pages.
+        if (revealNoteId is not null) ShowPagesTab(EditorDocumentKind.Note, animate: false);
         NoPageState.Visibility = EditorTabs.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         if (_pagesPeek) { Pin(); RevealCurrent(revealNoteId); return; }
         if (_pagesOpen) { RevealCurrent(revealNoteId); return; }
@@ -295,13 +298,17 @@ public partial class EditorWorkspaceWindow
     /// time the panel moves between the side and the floating card, and the tree rebuilt.</summary>
     private void HoldTreeLibrary(MainViewModel vm)
     {
-        if (!ReferenceEquals(PagesTree.ReadLocalValue(DataContextProperty), vm)) PagesTree.DataContext = vm;
+        if (ReferenceEquals(PagesTree.ReadLocalValue(DataContextProperty), vm)) return;
+        // Listed from the start: what was when the panel was last used.
+        ShowPagesTab(vm.PagesPanelKind, animate: false);
+        PagesTree.DataContext = vm;
     }
 
-    /// <summary>The page in front (or the one asked for) shown in the tree.</summary>
+    /// <summary>The document in front (or the page asked for) shown in the list, when it is of the
+    /// kind listed; another kind's document never changes which kind that is.</summary>
     private void RevealCurrent(Guid? id = null)
     {
-        var current = id ?? (_activeSession?.Key.Kind == EditorDocumentKind.Note ? _activeSession.Key.Id : null);
+        var current = id ?? (_activeSession?.Key.Kind == PagesTree.Kind ? _activeSession.Key.Id : null);
         if (current is Guid page) PagesTree.Reveal(page);
         else PagesTree.ClearCurrent();
     }
@@ -317,7 +324,15 @@ public partial class EditorWorkspaceWindow
     // tooltip says). A peek stays by being used (clicked or typed into).
     private void PagesHide_Click(object sender, RoutedEventArgs e) => ClosePages(remember: true);
 
+    /// <summary>New, of the kind listed.</summary>
     private void PagesNew_Click(object sender, RoutedEventArgs e)
+    {
+        if (PagesTree.Kind == EditorDocumentKind.Note) { NewPage(); return; }
+        (Application.Current.MainWindow as MainWindow)?.EditorWorkspace.Create(PagesTree.Kind);
+        if (_pagesSheet && EditorTabs.Items.Count > 0) ClosePages(remember: false);
+    }
+
+    private void NewPage()
     {
         if (Application.Current.MainWindow is not MainWindow main) return;
         // The tree is showing, so the library is loaded: the page opens at once, its title ready
@@ -591,7 +606,7 @@ public partial class EditorWorkspaceWindow
     private void PagesTrash_Click(object sender, RoutedEventArgs e) => ShowTrash();
 
     /// <summary>Notion's keys for the pages: Ctrl+\ shows or hides them (as their button), Ctrl+P
-    /// and Ctrl+K go to their search, Ctrl+N makes a page (as New page). Not over a panel of the
+    /// and Ctrl+K go to their search, Ctrl+N makes a page, whichever kind is listed. Not over a panel of the
     /// window's own (the trash, a schedule).</summary>
     internal bool PagesShortcut(string name)
     {
@@ -600,7 +615,7 @@ public partial class EditorWorkspaceWindow
         {
             case "ctrl+\\": PagesToggle_Click(this, new RoutedEventArgs()); return true;
             case "ctrl+p" or "ctrl+k": FocusPagesSearch(); return true;
-            case "ctrl+n": PagesNew_Click(this, new RoutedEventArgs()); return true;
+            case "ctrl+n": NewPage(); return true;
             default: return false;
         }
     }
@@ -627,12 +642,12 @@ public partial class EditorWorkspaceWindow
         {
             // Opened, it is what is wanted: a floating card does not come back over it.
             main.EditorWorkspace.OpenNote(page);
-            if (_pagesOpen) PagesTree.Reveal(id);
+            if (_pagesOpen) RevealCurrent();
         }
         else if (back && !_pagesOpen) ShowPageNavigator();
     }
 
-    /// <summary>The trash, over this window, showing pages. The floating pages step aside for it
+    /// <summary>The trash, over this window, showing the kind listed. The floating pages step aside for it
     /// and come back when it closes (a peek was only passing: it does not).</summary>
     internal void ShowTrash()
     {
@@ -643,7 +658,7 @@ public partial class EditorWorkspaceWindow
             ClosePages(remember: false, keepWindow: true);
         }
         PagesTrashPanel.DataContext = vm;
-        PagesTrashPanel.ShowAnimated(pagesOnly: true);
+        PagesTrashPanel.ShowAnimated(PagesTree.Kind);
     }
 
     /// <summary>A page's schedule, over this window, in front. The floating pages (a popup, above

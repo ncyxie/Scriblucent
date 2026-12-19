@@ -6,19 +6,25 @@ namespace Scriblucent.ViewModels;
 /// <summary>A group as the pages tree lists it: its pages' section, in the dashboard's order.</summary>
 internal sealed record PageTreeGroup(Guid? Id, string Name, string? Color);
 
-/// <summary>What the pages tree reads and does, apart from the app (its tests give their own).</summary>
-internal interface IPageTreeSource
+internal enum TreeSourceState { Listed, Empty, Loading, Failed }
+
+/// <summary>What the side panel's tree reads and does, for any kind of document, apart from the
+/// app (its tests give their own).</summary>
+internal interface ITreeSource
 {
     event EventHandler<PageTreeChangedEventArgs>? PageTreeChanged;
     long PageTreeVersion { get; }
-    /// <summary>Every page, indexed by place (trashed pages are not in it).</summary>
-    NoteHierarchy PageHierarchy(bool trash = false);
+    /// <summary>Whether its documents can stand under one another (pages do).</summary>
+    bool Nests => true;
+    TreeSourceState State => TreeSourceState.Listed;
+    /// <summary>Every document, indexed by place (trashed ones are not in it).</summary>
+    ITreeIndex TreeIndex();
     /// <summary>The order siblings are listed in: the dashboard's.</summary>
-    Comparison<NoteDocument> PageSiblingOrder();
+    Comparison<ITreeItem> TreeOrder();
     /// <summary>The groups, in order, "Ungrouped" (null) last.</summary>
     IReadOnlyList<PageTreeGroup> PageGroups();
     /// <summary>Favorites, in order.</summary>
-    IReadOnlyList<NoteDocument> FavoritePages();
+    IReadOnlyList<ITreeItem> TreeFavorites();
     HashSet<Guid> ExpandedNotePages { get; }
     /// <summary>The groups folded in the tree (Guid.Empty: Ungrouped), remembered.</summary>
     HashSet<Guid> FoldedPageGroups { get; }
@@ -28,6 +34,17 @@ internal interface IPageTreeSource
     bool SetFavorite(Guid id, bool favorite, Guid? anchor = null, bool after = false);
     /// <summary>Several changes undone and redone as one.</summary>
     void AsOneStep(Action change);
+}
+
+/// <summary>The pages, whose documents the tree and the Move dialog read as notes.</summary>
+internal interface IPageTreeSource : ITreeSource
+{
+    NoteHierarchy PageHierarchy(bool trash = false);
+    Comparison<NoteDocument> PageSiblingOrder();
+    IReadOnlyList<NoteDocument> FavoritePages();
+    ITreeIndex ITreeSource.TreeIndex() => PageHierarchy();
+    Comparison<ITreeItem> ITreeSource.TreeOrder() { var order = PageSiblingOrder(); return (a, b) => order((NoteDocument)a, (NoteDocument)b); }
+    IReadOnlyList<ITreeItem> ITreeSource.TreeFavorites() => FavoritePages();
 }
 
 public partial class MainViewModel : IPageTreeSource
@@ -62,16 +79,26 @@ public partial class MainViewModel : IPageTreeSource
     NoteHierarchy IPageTreeSource.PageHierarchy(bool trash) => PageHierarchy(trash);
 
     internal IReadOnlyList<PageTreeGroup> PageGroups()
-        => [.. NoteGroups.Select(g => new PageTreeGroup(g.GroupId, g.Name, g.BackgroundColor)), new PageTreeGroup(null, Localization.LocalizationService.GetString("UngroupedItems"), null)];
+    {
+        // Every group with pages in it: the dashboard's own list leaves out those its search or
+        // filters hide, and their pages would go missing here.
+        var used = Notes.Select(n => n.Document.GroupId).OfType<Guid>().ToHashSet();
+        return [.. _groupMetadata.Values.Where(g => used.Contains(g.GroupId)).OrderBy(g => g.SortOrder ?? int.MaxValue).Select(g => new PageTreeGroup(g.GroupId, g.Name, g.BackgroundColor)),
+            new PageTreeGroup(null, Localization.LocalizationService.GetString("UngroupedItems"), null)];
+    }
 
-    IReadOnlyList<PageTreeGroup> IPageTreeSource.PageGroups() => PageGroups();
+    /// <summary>A group as its menu acts on it, also when the dashboard's search or filters hide it.</summary>
+    internal NoteGroupViewModel? PageGroup(Guid id) => NoteGroups.FirstOrDefault(g => g.GroupId == id)
+        ?? (_groupMetadata.TryGetValue(id, out var data) ? new NoteGroupViewModel(id, data.Name, data.BackgroundColor, Notes.Where(n => n.Document.GroupId == id)) : null);
+
+    IReadOnlyList<PageTreeGroup> ITreeSource.PageGroups() => PageGroups();
     IReadOnlyList<NoteDocument> IPageTreeSource.FavoritePages() => FavoritePages();
-    HashSet<Guid> IPageTreeSource.ExpandedNotePages => ExpandedNotePages;
-    HashSet<Guid> IPageTreeSource.FoldedPageGroups => FoldedPageGroups;
-    bool IPageTreeSource.FavoritesFolded { get => FavoritesFolded; set => FavoritesFolded = value; }
+    HashSet<Guid> ITreeSource.ExpandedNotePages => ExpandedNotePages;
+    HashSet<Guid> ITreeSource.FoldedPageGroups => FoldedPageGroups;
+    bool ITreeSource.FavoritesFolded { get => FavoritesFolded; set => FavoritesFolded = value; }
     /// <summary>From the tree, folding and unfolding saves once things are quiet: never while a
     /// person is moving through it.</summary>
-    void IPageTreeSource.SavePagePreferences()
+    void ITreeSource.SavePagePreferences()
     {
         if (_pagePreferencesQueued) return;
         _pagePreferencesQueued = true;
@@ -79,8 +106,8 @@ public partial class MainViewModel : IPageTreeSource
             System.Windows.Threading.DispatcherPriority.ApplicationIdle);
     }
     private bool _pagePreferencesQueued;
-    long IPageTreeSource.PageTreeVersion => PageTreeVersion;
-    bool IPageTreeSource.MovePage(Guid id, Guid? parent, Guid? group, Guid? anchor, bool after, IReadOnlySet<Guid>? selection) => MovePage(id, parent, group, anchor, after, selection);
-    bool IPageTreeSource.SetFavorite(Guid id, bool favorite, Guid? anchor, bool after) => SetFavorite(id, favorite, anchor, after);
-    void IPageTreeSource.AsOneStep(Action change) => AsOnePageStep(change);
+    long ITreeSource.PageTreeVersion => PageTreeVersion;
+    bool ITreeSource.MovePage(Guid id, Guid? parent, Guid? group, Guid? anchor, bool after, IReadOnlySet<Guid>? selection) => MovePage(id, parent, group, anchor, after, selection);
+    bool ITreeSource.SetFavorite(Guid id, bool favorite, Guid? anchor, bool after) => SetFavorite(id, favorite, anchor, after);
+    void ITreeSource.AsOneStep(Action change) => AsOnePageStep(change);
 }

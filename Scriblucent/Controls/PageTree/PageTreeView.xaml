@@ -24,17 +24,17 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                        <Grid Background="Transparent">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto"/>
-                                <RowDefinition Height="*"/>
-                            </Grid.RowDefinitions>
-                            <!-- Between sections, the sidebar's line between blocks. The row's face
-                                 shows it, sets the row's margin and names it for assistive technology
-                                 (no bindings here: a reused row would subscribe to its row again). -->
-                            <Separator x:Name="SectionLine" Style="{DynamicResource SidebarSeparatorStyle}" HorizontalAlignment="Stretch" Visibility="Collapsed"/>
-                            <ContentPresenter x:Name="Body" Grid.Row="1"/>
-                        </Grid>
+                        <!-- The face first: it decides, as it is first measured, whether the line above it
+                             shows, and the line is then measured knowing it (the other way round, a
+                             line just shown had no height until something else resized the row). -->
+                        <DockPanel Background="Transparent">
+                            <ContentPresenter x:Name="Body" DockPanel.Dock="Bottom"/>
+                            <!-- Between sections, the sidebar's line between blocks, 12 clear of the row
+                                 above (5 of it the row's own margin). The row's face shows it, and names
+                                 the row for assistive technology (no bindings here: a reused row would
+                                 subscribe to its row again). -->
+                            <Separator x:Name="SectionLine" Style="{DynamicResource SidebarSeparatorStyle}" Margin="8,7,8,12" HorizontalAlignment="Stretch" Visibility="Collapsed"/>
+                        </DockPanel>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -54,6 +54,10 @@
     </UserControl.Resources>
 
     <!-- The list holds keyboard focus but draws none of its own: the rim shows on the row keys reach. -->
+    <Grid>
+    <!-- Said in place of rows: a library still loading, with nothing in it, or not to be read. -->
+    <TextBlock x:Name="Status" Visibility="Collapsed" Margin="16,12,14,0" TextWrapping="Wrap" Opacity=".75" IsHitTestVisible="False"
+               Foreground="{DynamicResource TextColorSecondary}" AutomationProperties.LiveSetting="Polite"/>
     <local:PageTreeList x:Name="List" BorderThickness="0" Background="Transparent" FocusVisualStyle="{x:Null}"
              Foreground="{DynamicResource TextColor}" FontFamily="{DynamicResource FontFamily.UI}" FontSize="{x:Static SystemFonts.MessageFontSize}"
              b:CommandLightBehavior.IsScope="True"
@@ -108,4 +112,5 @@
             </ControlTemplate>
         </ListBox.Template>
     </local:PageTreeList>
+    </Grid>
 </UserControl>

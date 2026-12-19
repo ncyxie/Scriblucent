@@ -1706,4 +1706,9 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="PageGone" xml:space="preserve"><value>This page is no longer in your library.</value></data>
   <data name="PageCopyFailed" xml:space="preserve"><value>“{0}” could not be copied: its content is damaged.</value></data>
   <data name="PageCopySuffix" xml:space="preserve"><value> (Copy)</value></data>
+<data name="SidePanelLoading" xml:space="preserve"><value>Loading…</value></data>
+  <data name="SidePanelLoadFailed" xml:space="preserve"><value>Couldn't load these. Open their dashboard to try again.</value></data>
+  <data name="SidePanelNoFlashcards" xml:space="preserve"><value>No flashcards yet</value></data>
+  <data name="SidePanelNoQuizzes" xml:space="preserve"><value>No quizzes yet</value></data>
+  <data name="SidePanelNoMindMaps" xml:space="preserve"><value>No mind maps yet</value></data>
 <data name="PageChoose" xml:space="preserve"><value>Choose a page to start writing</value></data></root>

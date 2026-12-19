@@ -19,7 +19,7 @@ public class PageTreeModelTests
         public int HierarchyReads;
         public long Version { get; private set; } = 1;
         public event EventHandler<PageTreeChangedEventArgs>? PageTreeChanged;
-        long IPageTreeSource.PageTreeVersion => Version;
+        long ITreeSource.PageTreeVersion => Version;
         public NoteHierarchy PageHierarchy(bool trash = false) { HierarchyReads++; return new NoteHierarchy(Pages); }
         public Comparison<NoteDocument> PageSiblingOrder() => (a, b) => string.CompareOrdinal(a.Title, b.Title);
         public IReadOnlyList<PageTreeGroup> PageGroups() => [.. Groups, new PageTreeGroup(null, "Ungrouped", null)];

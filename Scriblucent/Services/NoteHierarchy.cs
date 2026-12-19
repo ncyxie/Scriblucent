@@ -3,8 +3,15 @@ using Scriblucent.Models;
 namespace Scriblucent.Services;
 
 /// <summary>Metadata-only index. Traversal is iterative so imported deep trees cannot exhaust the stack.</summary>
-internal sealed class NoteHierarchy
+internal sealed class NoteHierarchy : ITreeIndex
 {
+    IEnumerable<ITreeItem> ITreeIndex.Items => Notes.Values;
+    bool ITreeIndex.Contains(Guid id) => Notes.ContainsKey(id);
+    ITreeItem? ITreeIndex.Find(Guid id) => Notes.GetValueOrDefault(id);
+    IReadOnlyList<ITreeItem> ITreeIndex.Ancestors(Guid id) => Ancestors(id);
+    IReadOnlyList<ITreeItem> ITreeIndex.AncestorTail(Guid id) => AncestorTail(id);
+    bool ITreeIndex.CanMove(Guid id, Guid? parent) => CanMove(id, parent);
+
     internal readonly Dictionary<Guid, NoteDocument> Notes;
     private readonly Dictionary<Guid, List<NoteDocument>> _children;
     internal NoteHierarchy(IEnumerable<NoteDocument> notes)

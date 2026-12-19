@@ -1,7 +1,10 @@
 namespace Scriblucent.Models;
 
-public sealed class FlashcardSetDocument
+public sealed class FlashcardSetDocument : Services.ITreeItem
 {
+    // In the side panel: the kind's own icon, and never under a page.
+    string? Services.ITreeItem.Icon => "Flashcards";
+    Guid? Services.ITreeItem.ParentNoteId => null;
     public Guid Id { get; set; } = Guid.NewGuid();
     public string Title { get; set; } = string.Empty;
     public List<string> Tags { get; set; } = new();

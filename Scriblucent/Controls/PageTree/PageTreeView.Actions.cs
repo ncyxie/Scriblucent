@@ -20,9 +20,41 @@ public partial class PageTreeView : IPageActionHost
     /// <summary>The page menu the dashboard's cards show too (<see cref="PageActionCatalog"/>).</summary>
     private void OpenMenu(PageRow row, FrameworkElement target, PlacementMode placement)
     {
-        if (_vm is not { } vm || !row.IsPage || vm.FindNoteById(row.Id) is not { } page) return;
+        if (_vm is not { } vm || !row.IsPage) return;
+        if (!CanEdit) { UiMotion.OpenContextMenu(OpenItemMenu(row), target, placement); return; }
+        if (vm.FindNoteById(row.Id) is not { } page) return;
         _menuRow = row;
         PageActionMenu.Open(vm, this, page, target, placement);
+    }
+
+    /// <summary>What can be done with flashcards, a quiz or a mind map from here: opened.</summary>
+    private ContextMenu OpenItemMenu(PageRow row)
+    {
+        var menu = new ContextMenu();
+        foreach (var background in (bool[])[false, true])
+        {
+            var item = new MenuItem { Header = LocalizationService.GetString(background ? "OpenInNewTab" : "Open") };
+            // After the menu has closed and given the keyboard back.
+            item.Click += (_, _) => Dispatcher.BeginInvoke(() => Activate(row, background), DispatcherPriority.Input);
+            menu.Items.Add(item);
+        }
+        return menu;
+    }
+
+    /// <summary>"New page", "New quiz"...: what a kind's New and its groups' + make.</summary>
+    internal static string NewLabelKey(EditorDocumentKind kind) => kind switch
+    {
+        EditorDocumentKind.Flashcards => "NewFlashcardsAction", EditorDocumentKind.Quiz => "NewQuizAction",
+        EditorDocumentKind.MindMap => "NewMindMapAction", _ => "NewPage"
+    };
+
+    /// <summary>A group header's +: a page there, or a new document of the kind listed, which is
+    /// listed in the group once it is first saved.</summary>
+    private void AddInGroup(PageRow row)
+    {
+        if (Kind == EditorDocumentKind.Note) { AddPageInGroup(row); return; }
+        Workspace?.Create(Kind, row.Id == Guid.Empty ? null : row.Id);
+        PageOpened?.Invoke(Guid.Empty);
     }
 
     Window? IPageActionHost.DialogOwner => Window.GetWindow(this);

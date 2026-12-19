@@ -111,7 +111,6 @@ internal sealed class PageRowFace : Grid
 
     // ---- The row's place in the list ----------------------------------------------------------
 
-    private static readonly Thickness Spaced = new(0, 5, 0, 5), BelowLine = new(0, 0, 0, 5);
     private ListBoxItem? _item;
     private FrameworkElement? _line;
 
@@ -129,12 +128,8 @@ internal sealed class PageRowFace : Grid
             changed = null;
         }
         if (changed is null or nameof(PageRow.Title)) AutomationProperties.SetName(_item, row.Title);
-        if (changed is null or nameof(PageRow.SeparatorBefore))
-        {
-            var line = row.SeparatorBefore;
-            _item.Margin = line ? BelowLine : Spaced;
-            if (_line is not null) _line.Visibility = line ? Visibility.Visible : Visibility.Collapsed;
-        }
+        if (changed is null or nameof(PageRow.SeparatorBefore) && _line is not null)
+            _line!.Visibility = row.SeparatorBefore ? Visibility.Visible : Visibility.Collapsed;
     }
 
     /// <summary>Only the shown kind's parts are visible and carry their names (the tree and its

@@ -7,6 +7,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using Scriblucent.Animations;
 using Scriblucent.Icons;
+using Scriblucent.Services;
 using Scriblucent.ViewModels;
 
 namespace Scriblucent.Controls.PageTree;
@@ -26,6 +27,9 @@ public partial class PageTreeView : UserControl
 
     private MainViewModel? _vm;
     private PageTreeModel? _model;
+    // One per kind shown so far: each keeps its rows, and its place in the list.
+    private readonly Dictionary<EditorDocumentKind, PageTreeModel> _models = [];
+    private readonly Dictionary<EditorDocumentKind, (PageRow Top, double At)> _places = [];
     private bool _refreshQueued;
     private Guid? _pendingReveal;
     private Canvas? _under, _over;
@@ -35,7 +39,11 @@ public partial class PageTreeView : UserControl
     private SidebarSelectionSurface? _glidePlate;
 
     internal PageTreeModel? Model => _model;
-    /// <summary>A page was opened from the tree (in front).</summary>
+    /// <summary>The kind listed: pages, or one of the flat libraries.</summary>
+    internal EditorDocumentKind Kind { get; private set; } = EditorDocumentKind.Note;
+    /// <summary>Only pages can be renamed, carried, chosen or deleted here so far.</summary>
+    private bool CanEdit => Kind == EditorDocumentKind.Note;
+    /// <summary>A document was opened from the tree, in front (empty: one just made, not saved yet).</summary>
     internal event Action<Guid>? PageOpened;
     /// <summary>Choosing several pages began, ended or changed.</summary>
     internal event Action? SelectionChanged;
@@ -98,19 +106,86 @@ public partial class PageTreeView : UserControl
     private void Bind()
     {
         if (ReferenceEquals(_vm, DataContext)) return;
-        if (_model is not null)
-        {
-            _model.Detach(); _model.Invalidated -= QueueRefresh; _model.SelectionChanged -= ChoosingChanged;
-            List.ItemsSource = null;
-        }
+        foreach (var model in _models.Values)
+        { model.Detach(); model.Invalidated -= QueueRefresh; model.SelectionChanged -= ChoosingChanged; }
+        _models.Clear(); _places.Clear(); _model = null;
+        List.ItemsSource = null;
         _vm = DataContext as MainViewModel;
-        _model = _vm is null ? null : new PageTreeModel(_vm);
-        if (_model is null) return;
-        _model.Invalidated += QueueRefresh; _model.SelectionChanged += ChoosingChanged;
-        _model.Drawn = DrawnRows;
-        foreach (var (id, title) in _liveTitles) _model.SetLiveTitle(id, title);
+        if (_vm is null) return;
+        _model = ModelOf(_vm, Kind);
         List.ItemsSource = _model.Rows;
         FollowVisibility();
+    }
+
+    private PageTreeModel ModelOf(MainViewModel vm, EditorDocumentKind kind)
+    {
+        if (_models.TryGetValue(kind, out var known)) return known;
+        var model = _models[kind] = new PageTreeModel(vm.TreeSource(kind));
+        model.Invalidated += QueueRefresh; model.SelectionChanged += ChoosingChanged;
+        model.Drawn = DrawnRows;
+        foreach (var (id, title) in _liveTitles) model.SetLiveTitle(id, title);
+        return model;
+    }
+
+    /// <summary>Lists another kind, as it was left: its own folds and its place in the list. The
+    /// first time, or when another document is in front than when it was left, that one
+    /// (<paramref name="current"/>) is brought into sight.</summary>
+    internal void ShowKind(EditorDocumentKind kind, Guid? current)
+    {
+        if (kind == Kind) return;
+        CancelDrag(); EndRename(commit: true); EndChoosing(); HideHover(animate: false); HideKeyRim(); EndGlide();
+        _keyRow = null; _plateFor = null; _pendingReveal = null;
+        if (_model is { } leaving)
+        {
+            // Left in the middle of a search, a list comes back whole, from the document in front.
+            if (leaving.Query.Length > 0) { leaving.Search(""); _places.Remove(Kind); }
+            else if (leaving.IsAttached && TopRow() is { } top) _places[Kind] = top;
+            leaving.Detach();
+        }
+        Kind = kind;
+        if (_vm is not { } vm) return;
+        var model = _model = ModelOf(vm, kind);
+        var another = current != model.CurrentId;
+        model.SetCurrent(current);
+        List.ItemsSource = model.Rows;
+        if (!IsVisible) { _pendingReveal = current; return; }
+        FollowVisibility();
+        if (!_places.TryGetValue(kind, out var place) || !model.Rows.Contains(place.Top))
+        { if (current is Guid id) Reveal(id); else _viewer?.ScrollToTop(); return; }
+        // Put back before it is drawn, so its top never flashes by.
+        List.ScrollIntoView(place.Top); List.UpdateLayout();
+        if (_viewer is not null && Bounds(place.Top) is { } bounds)
+        {
+            _viewer.ScrollToVerticalOffset(_viewer.VerticalOffset + bounds.Top - place.At);
+            List.UpdateLayout();
+        }
+        if (another && current is Guid shown) Reveal(shown);
+    }
+
+    /// <summary>The first row in sight and where it stands. Not how far the list is scrolled: it
+    /// only guesses at the height of rows it has not drawn, and guesses anew each time.</summary>
+    private (PageRow Top, double At)? TopRow()
+    {
+        if (Panel() is not { } panel) return null;
+        (PageRow, double)? top = null;
+        foreach (UIElement child in panel.Children)
+            if (child is ListBoxItem { DataContext: PageRow row } && Bounds(row) is { } bounds && bounds.Bottom > 0 && (top is not { } known || bounds.Top < known.Item2)) top = (row, bounds.Top);
+        return top;
+    }
+
+    /// <summary>Said where the rows would be, when there are none: still loading, nothing made
+    /// yet, or not to be read. Pages have never said it here, and do not.</summary>
+    private void ShowStatus()
+    {
+        var key = Kind == EditorDocumentKind.Note ? null : _model?.State switch
+        {
+            TreeSourceState.Loading => "SidePanelLoading",
+            TreeSourceState.Failed => "SidePanelLoadFailed",
+            TreeSourceState.Empty => Kind switch { EditorDocumentKind.Flashcards => "SidePanelNoFlashcards", EditorDocumentKind.Quiz => "SidePanelNoQuizzes", _ => "SidePanelNoMindMaps" },
+            _ => null
+        };
+        Status.Text = key is null ? "" : Localization.LocalizationService.GetString(key);
+        Status.Visibility = key is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
     /// <summary>Shown, the tree catches up with the library and listens; hidden, it does nothing.</summary>
@@ -123,7 +198,10 @@ public partial class PageTreeView : UserControl
             _model.Detach();
             return;
         }
+        // A library is read the first time it is asked for.
+        _vm?.EnsureEditorStoreLoaded(Kind);
         _model.Attach();
+        ShowStatus();
         if (_pendingReveal is Guid id) { _pendingReveal = null; Reveal(id); }
         QueuePlate();
     }
@@ -139,7 +217,12 @@ public partial class PageTreeView : UserControl
     private void Refresh()
     {
         if (_model is not { IsAttached: true } model) return;
+        // A new quiz (flashcards, a mind map) is listed only once it is first saved: then seen too.
+        PageRow? Open() => !model.Nests && model.Query.Length == 0 && model.CurrentId is Guid id ? model.RowOf(PageRowKind.Page, id) : null;
+        var listed = Open() is not null;
         model.Refresh();
+        if (!listed && Open() is { } arrived) BringInSight(arrived);
+        ShowStatus();
         if (_keyRow is not null && !model.Rows.Contains(_keyRow)) { _keyRow = null; HideKeyRim(); }
         if (_hover?.Row is { } hovered && !model.Rows.Contains(hovered)) HideHover(animate: false);
         QueuePlate();
@@ -177,7 +260,8 @@ public partial class PageTreeView : UserControl
     /// <summary>Filters the tree by title (matches with their ancestors, unfolded).</summary>
     internal void Search(string query)
     {
-        if (_model is null) return;
+        // Nothing new to look for (the field emptied as another kind was shown): the list stays put.
+        if (_model is null || query.Trim() == _model.Query) return;
         HideHover(animate: false); _keyRow = null; HideKeyRim();
         _model.Search(query);
         // The search given up, the page in front is in sight again.
@@ -223,7 +307,7 @@ public partial class PageTreeView : UserControl
     internal void SetLiveTitle(Guid id, string? title)
     {
         if (title is null) _liveTitles.Remove(id); else _liveTitles[id] = title;
-        _model?.SetLiveTitle(id, title);
+        foreach (var model in _models.Values) model.SetLiveTitle(id, title);
     }
 
     /// <summary>Escape, in its order: a carry is cancelled, then a rename, then choosing ends.
@@ -338,7 +422,7 @@ public partial class PageTreeView : UserControl
 
     // ---- Opening -----------------------------------------------------------------------------
 
-    private static Services.EditorWorkspaceService? Workspace => (Application.Current?.MainWindow as MainWindow)?.EditorWorkspace;
+    private static EditorWorkspaceService? Workspace => (Application.Current?.MainWindow as MainWindow)?.EditorWorkspace;
 
     /// <summary>A row's own action: a page opens (<paramref name="background"/>: in a new tab
     /// behind), a section folds or unfolds.</summary>
@@ -346,9 +430,9 @@ public partial class PageTreeView : UserControl
     {
         if (_model is null || _vm is null) return;
         if (row.IsHeader) { Toggle(row); return; }
-        if (!row.IsPage || _vm.FindNoteById(row.Id) is not { } card || Workspace is not { } workspace) return;
-        if (background) { workspace.OpenNoteInBackground(card); return; }
-        workspace.OpenNote(card);
+        if (!row.IsPage || _vm.LibraryItem(Kind, row.Id) is not { } item || Workspace is not { } workspace) return;
+        workspace.OpenItem(item, background);
+        if (background) return;
         Reveal(row.Id);
         PageOpened?.Invoke(row.Id);
     }
@@ -448,6 +532,7 @@ public partial class PageTreeView : UserControl
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
         var ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control); var shift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
         if (_drag is not null) { if (key == Key.Escape) { CancelDrag(); e.Handled = true; } return; }
+        if (!CanEdit && (key is Key.F2 or Key.Space or Key.Delete || (ctrl && key is Key.Z or Key.Y or Key.A))) return;
         switch (key)
         {
             case Key.Z when ctrl: Undo(redo: shift); break;

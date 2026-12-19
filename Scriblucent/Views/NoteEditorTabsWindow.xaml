@@ -223,6 +223,7 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
@@ -237,12 +238,38 @@
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
                                 <icons:AppIcon Kind="PanelLeftClose" Style="{StaticResource SidebarNavIconStyle}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
-                                <TextBlock Grid.Column="1" Style="{StaticResource SidebarLabelTextStyle}" Text="{Binding [PagesView], Source={StaticResource Loc}}" FontWeight="SemiBold"/>
+                                <TextBlock x:Name="PagesTitle" Grid.Column="1" Style="{StaticResource SidebarLabelTextStyle}" Text="{Binding [PagesView], Source={StaticResource Loc}}" FontWeight="SemiBold"/>
                             </Grid>
                         </Button>
                         <Separator Grid.Row="1" Style="{StaticResource SidebarSeparatorStyle}" HorizontalAlignment="Stretch"/>
+                        <!-- What the panel lists: the main sidebar's places, in its order, as a row of icons
+                             (the panel can be 220 wide), with its plate behind the one shown. -->
+                        <Grid x:Name="PagesTabs" Grid.Row="2" Margin="0,0,0,10" behaviors:CommandLightBehavior.IsScope="True">
+                            <Canvas IsHitTestVisible="False">
+                                <controls:SidebarSelectionSurface x:Name="PagesTabPlate" Visibility="Collapsed"
+                                    Fill="{DynamicResource ControlHoverSurfaceWash}" Edge="{DynamicResource ControlHoverSurfaceEdge}"/>
+                            </Canvas>
+                            <UniformGrid Rows="1" Columns="4">
+                                <RadioButton x:Name="PagesTabNotes" Style="{StaticResource SidebarTabButtonStyle}" GroupName="PagesTabs"
+                                             ToolTip="{Binding [NotesDashboard], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [NotesDashboard], Source={StaticResource Loc}}">
+                                    <icons:AppIcon Kind="Notes" Width="16" Height="16"/>
+                                </RadioButton>
+                                <RadioButton x:Name="PagesTabFlashcards" Style="{StaticResource SidebarTabButtonStyle}" GroupName="PagesTabs"
+                                             ToolTip="{Binding [FlashcardsDashboard], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [FlashcardsDashboard], Source={StaticResource Loc}}">
+                                    <icons:AppIcon Kind="Flashcards" Width="16" Height="16"/>
+                                </RadioButton>
+                                <RadioButton x:Name="PagesTabMindMaps" Style="{StaticResource SidebarTabButtonStyle}" GroupName="PagesTabs"
+                                             ToolTip="{Binding [MindMapsDashboard], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [MindMapsDashboard], Source={StaticResource Loc}}">
+                                    <icons:AppIcon Kind="MindMaps" Width="16" Height="16"/>
+                                </RadioButton>
+                                <RadioButton x:Name="PagesTabQuizzes" Style="{StaticResource SidebarTabButtonStyle}" GroupName="PagesTabs"
+                                             ToolTip="{Binding [QuizzesDashboard], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [QuizzesDashboard], Source={StaticResource Loc}}">
+                                    <icons:AppIcon Kind="Quizzes" Width="16" Height="16"/>
+                                </RadioButton>
+                            </UniformGrid>
+                        </Grid>
                         <!-- A field on the navigation fill is the canvas field (InputSurface), as the dashboard's search. -->
-                        <Border x:Name="PagesSearchField" Grid.Row="2" Style="{StaticResource ChromeFieldBorderStyle}" Margin="0,0,0,8">
+                        <Border x:Name="PagesSearchField" Grid.Row="3" Style="{StaticResource ChromeFieldBorderStyle}" Margin="0,0,0,8">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
@@ -256,9 +283,9 @@
                                            VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource TextColorSecondary}"/>
                             </Grid>
                         </Border>
-                        <pagetree:PageTreeView x:Name="PagesTree" Grid.Row="3"/>
+                        <pagetree:PageTreeView x:Name="PagesTree" Grid.Row="4"/>
                         <!-- While several pages are chosen: how many, and what can be done with them. -->
-                        <DockPanel x:Name="PagesSelectionBar" Grid.Row="4" Margin="16,8,0,0" Visibility="Collapsed">
+                        <DockPanel x:Name="PagesSelectionBar" Grid.Row="5" Margin="16,8,0,0" Visibility="Collapsed">
                             <Button x:Name="PagesSelectionMore" DockPanel.Dock="Right" Style="{StaticResource ToolbarIconButtonStyle}" Width="32" Height="32"
                                     Content="{icons:Icon MoreVertical}" ToolTip="{Binding [MassSelectMoreActions], Source={StaticResource Loc}}"
                                     AutomationProperties.Name="{Binding [MassSelectMoreActions], Source={StaticResource Loc}}" Click="PagesSelectionMore_Click"/>
@@ -268,8 +295,8 @@
                                     Content="{icons:Icon Duplicate}" ToolTip="{Binding [Duplicate], Source={StaticResource Loc}}" Click="PagesDuplicateSelected_Click"/>
                             <TextBlock x:Name="PagesSelectionCount" VerticalAlignment="Center" Foreground="{DynamicResource TextColorSecondary}"/>
                         </DockPanel>
-                        <Separator Grid.Row="5" Style="{StaticResource SidebarSeparatorStyle}" HorizontalAlignment="Stretch"/>
-                        <Button x:Name="PagesNew" Grid.Row="6" Style="{StaticResource SidebarButtonStyle}" Margin="0" Click="PagesNew_Click"
+                        <Separator Grid.Row="6" Style="{StaticResource SidebarSeparatorStyle}" HorizontalAlignment="Stretch"/>
+                        <Button x:Name="PagesNew" Grid.Row="7" Style="{StaticResource SidebarButtonStyle}" Margin="0" Click="PagesNew_Click"
                                 ToolTip="{Binding [NewPage], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [NewPage], Source={StaticResource Loc}}">
                             <Grid VerticalAlignment="Center">
                                 <Grid.ColumnDefinitions>
@@ -277,11 +304,11 @@
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
                                 <icons:AppIcon Kind="Plus" Style="{StaticResource SidebarNavIconStyle}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
-                                <TextBlock Grid.Column="1" Style="{StaticResource SidebarLabelTextStyle}" Text="{Binding [NewPage], Source={StaticResource Loc}}"/>
+                                <TextBlock x:Name="PagesNewLabel" Grid.Column="1" Style="{StaticResource SidebarLabelTextStyle}" Text="{Binding [NewPage], Source={StaticResource Loc}}"/>
                             </Grid>
                         </Button>
                         <!-- The trash, as the dashboard's sidebar has it: its panel, showing pages. -->
-                        <Button x:Name="PagesTrash" Grid.Row="7" Style="{StaticResource SidebarButtonStyle}" Margin="0" Click="PagesTrash_Click"
+                        <Button x:Name="PagesTrash" Grid.Row="8" Style="{StaticResource SidebarButtonStyle}" Margin="0" Click="PagesTrash_Click"
                                 ToolTip="{Binding [Trash], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [Trash], Source={StaticResource Loc}}">
                             <Grid VerticalAlignment="Center">
                                 <Grid.ColumnDefinitions>

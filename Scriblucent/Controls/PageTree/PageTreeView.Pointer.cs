@@ -71,7 +71,7 @@ public partial class PageTreeView
         {
             e.Handled = true;
             if (slot.Row is not { } row) return;
-            if (row.Kind == PageRowKind.Group) AddPageInGroup(row); else AddSubpage(row);
+            if (row.Kind == PageRowKind.Group) AddInGroup(row); else AddSubpage(row);
         };
         return slot;
     }
@@ -119,14 +119,16 @@ public partial class PageTreeView
         {
             var indent = row.Kind == PageRowKind.Page ? Math.Min(row.Depth, 12) * 16 : 0;
             slot.ToolsBody.Margin = new Thickness(indent, 0, 14, 0);
-            var folds = row.Kind == PageRowKind.Page;
+            // Only pages have others under them: to fold away, or to add.
+            var folds = row.Kind == PageRowKind.Page && _model!.Nests;
             slot.Chevron.Visibility = folds ? Visibility.Visible : Visibility.Collapsed;
             slot.Turn.Angle = row.Expanded ? 0 : -90;
             slot.Tools.Visibility = Visibility.Visible;
             // A group's + makes a page in it; Ungrouped has no menu (it is no group to rename).
             var group = row.Kind == PageRowKind.Group;
-            slot.Add.ToolTip = LocalizationService.GetString(group ? "NewPage" : "NewSubpage");
-            slot.More.Visibility = group && row.Id == Guid.Empty ? Visibility.Collapsed : Visibility.Visible;
+            slot.Add.ToolTip = LocalizationService.GetString(group ? NewLabelKey(Kind) : "NewSubpage");
+            slot.Add.Visibility = group || _model!.Nests ? Visibility.Visible : Visibility.Collapsed;
+            slot.More.Visibility = group && (row.Id == Guid.Empty || !CanEdit) ? Visibility.Collapsed : Visibility.Visible;
             slot.More.ToolTip = LocalizationService.GetString(group ? "GroupOptions" : "MassSelectMoreActions");
             slot.Chevron.Opacity = 0; slot.Actions.Opacity = 0;
             if (folds) Fade(slot.Chevron, 1);
@@ -244,7 +246,7 @@ public partial class PageTreeView
         if (_drag is not null) { DragTo(point); return; }
         if (_press is { } press)
         {
-            if (e.LeftButton == MouseButtonState.Pressed && press.Row.IsPage && (point - press.At).Length >= 6) BeginDrag(press, point);
+            if (e.LeftButton == MouseButtonState.Pressed && press.Row.IsPage && CanEdit && (point - press.At).Length >= 6) BeginDrag(press, point);
             return;
         }
         if (e.LeftButton == MouseButtonState.Pressed) return;
@@ -273,7 +275,7 @@ public partial class PageTreeView
         var modifiers = Keyboard.Modifiers;
         if (row.IsHeader) { Toggle(row); return; }
         if (!row.IsPage) return;
-        if (modifiers.HasFlag(ModifierKeys.Shift)) { _model.SelectRange(row.Id); return; }
+        if (CanEdit && modifiers.HasFlag(ModifierKeys.Shift)) { _model.SelectRange(row.Id); return; }
         if (_model.IsSelecting) { _model.ToggleSelected(row.Id); return; }
         Activate(row, background: modifiers.HasFlag(ModifierKeys.Control));
     }
@@ -294,7 +296,7 @@ public partial class PageTreeView
         if (e.ChangedButton == MouseButton.Middle && row.IsPage) { Activate(row, background: true); e.Handled = true; }
         else if (e.ChangedButton == MouseButton.Right && row.IsPage && _drag is null)
         { _keyRow = row; OpenMenu(row, List, PlacementMode.MousePoint); e.Handled = true; }
-        else if (e.ChangedButton == MouseButton.Right && row.Kind == PageRowKind.Group && row.Id != Guid.Empty && _drag is null && _vm is not null)
+        else if (e.ChangedButton == MouseButton.Right && row.Kind == PageRowKind.Group && row.Id != Guid.Empty && CanEdit && _drag is null && _vm is not null)
         {
             UiMotion.OpenContextMenu(GroupActionMenu.Build(_vm, row.Id, Window.GetWindow(this)), List, PlacementMode.MousePoint);
             e.Handled = true;

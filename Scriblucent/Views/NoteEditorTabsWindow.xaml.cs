@@ -130,8 +130,8 @@ public partial class EditorWorkspaceWindow : Window
             var text = string.IsNullOrWhiteSpace(session.Editor.WorkspaceTitle) ? Localization.LocalizationService.GetString("Untitled") : session.Editor.WorkspaceTitle;
             title.Text = text + (session.IsDirty ? "  •" : "");
             tab.ToolTip = text;
-            // The page's row in the tree reads as its tab does.
-            if (session.Key.Kind == EditorDocumentKind.Note) PagesTree.SetLiveTitle(session.Key.Id, text);
+            // The document's row in the side panel reads as its tab does.
+            PagesTree.SetLiveTitle(session.Key.Id, text);
             System.Windows.Automation.AutomationProperties.SetName(tab, text);
         }
         Action update = Update;
@@ -270,7 +270,7 @@ public partial class EditorWorkspaceWindow : Window
     private void FinishCloseTab(EditorTabState state)
     {
         state.Session.Editor.WorkspaceStateChanged -= state.StateHandler;
-        if (state.Session.Key.Kind == EditorDocumentKind.Note) PagesTree.SetLiveTitle(state.Session.Key.Id, null);
+        PagesTree.SetLiveTitle(state.Session.Key.Id, null);
         state.CloseButton.Click -= state.CloseClickHandler;
         state.TabItem.PreviewMouseLeftButtonDown -= TabItem_PreviewMouseLeftButtonDown;
         state.TabItem.PreviewMouseMove -= TabItem_PreviewMouseMove;
