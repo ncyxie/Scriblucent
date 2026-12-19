@@ -103,7 +103,7 @@ internal static partial class Program
                     }
                 }
                 var page = (FrameworkElement)window.FindName("NotesDashboardView");
-                var viewer = (ScrollViewer)page.FindName("NotesScrollViewer");
+                var viewer = (ScrollViewer)page.FindName("DashboardScrollViewer");
                 foreach (var fraction in new[] { .2, .4, .6, .8, 1, 0 })
                 {
                     viewer.ScrollToVerticalOffset(viewer.ScrollableHeight * fraction); Pump(400);

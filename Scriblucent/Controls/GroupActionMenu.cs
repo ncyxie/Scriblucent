@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
+using Scriblucent.Animations;
 using Scriblucent.Localization;
 using Scriblucent.Services;
 using Scriblucent.ViewModels;
@@ -30,21 +31,59 @@ internal static class GroupActionMenu
         object? Find() => vm.GroupOf(kind, groupId);
         var menu = new ContextMenu();
         var color = new MenuItem { Header = LocalizationService.GetString("GroupBackgroundColor") };
-        foreach (var (key, hex) in Colors)
-        {
-            var item = new MenuItem { Header = LocalizationService.GetString(key) };
-            item.Click += (_, _) => Later(() => { if (Find() is { } group) vm.ColorGroup(group, hex); });
-            color.Items.Add(item);
-        }
+        AddColors(color, hex => Later(() => { if (Find() is { } group) vm.ColorGroup(group, hex); }));
         menu.Items.Add(color);
         menu.Items.Add(new Separator());
-        var rename = new MenuItem { Header = LocalizationService.GetString("RenameGroup") };
-        rename.Click += (_, _) => Later(() => { if (Find() is { } group) Rename(vm, group, owner); });
-        menu.Items.Add(rename);
-        var disband = new MenuItem { Header = LocalizationService.GetString("DisbandGroup") };
-        disband.Click += (_, _) => Later(() => { if (Find() is { } group) Disband(vm, group, owner); });
-        menu.Items.Add(disband);
+        AddActions(menu, vm, Find, owner, line: false);
         return menu;
+    }
+
+    // ---- The two buttons of a group's header on a dashboard: each has a menu, filled as it opens ---------
+
+    internal static void OpenColors(object button) { FillColors(button); Open(button); }
+    internal static void OpenActions(object button) { FillActions(button); Open(button); }
+
+    internal static void FillColors(object button)
+    {
+        if (button is not FrameworkElement { ContextMenu: { } menu } element) return;
+        menu.Items.Clear();
+        // At once: the palette marks the group's colour right after.
+        AddColors(menu, hex => { if (element.DataContext is { } group && Window.GetWindow(element)?.DataContext is MainViewModel vm) vm.ColorGroup(group, hex); });
+    }
+
+    internal static void FillActions(object button)
+    {
+        if (button is not FrameworkElement { ContextMenu: { } menu } element || Window.GetWindow(element) is not { DataContext: MainViewModel vm } owner) return;
+        menu.Items.Clear();
+        AddActions(menu, vm, () => element.DataContext, owner, line: true);
+    }
+
+    private static void Open(object button)
+    {
+        if (button is FrameworkElement { ContextMenu: { } menu } element) UiMotion.OpenContextMenu(menu, element);
+    }
+
+    private static void AddColors(ItemsControl menu, Action<string> choose)
+    {
+        foreach (var (key, hex) in Colors)
+        {
+            var item = new MenuItem { Header = LocalizationService.GetString(key), Tag = hex };
+            item.Click += (_, _) => choose(hex);
+            menu.Items.Add(item);
+        }
+    }
+
+    private static void AddActions(ContextMenu menu, MainViewModel vm, Func<object?> find, Window? owner, bool line)
+    {
+        void Add(string key, Action<object> run)
+        {
+            var item = new MenuItem { Header = LocalizationService.GetString(key) };
+            item.Click += (_, _) => Later(() => { if (find() is { } group) run(group); });
+            menu.Items.Add(item);
+        }
+        Add("RenameGroup", group => Rename(vm, group, owner));
+        if (line) menu.Items.Add(new Separator());
+        Add("DisbandGroup", group => Disband(vm, group, owner));
     }
 
     internal static void Rename(MainViewModel vm, object group, Window? owner)

@@ -1,0 +1,538 @@
+<UserControl xmlns:motion="clr-namespace:Scriblucent.Animations" x:Class="Scriblucent.Views.Dashboards.LibraryDashboardPage" x:Name="Page"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:controls="clr-namespace:Scriblucent.Controls"
+    xmlns:dashboard="clr-namespace:Scriblucent.Controls.Dashboard" xmlns:behaviors="clr-namespace:Scriblucent.Behaviors" xmlns:icons="clr-namespace:Scriblucent.Icons"
+    RenderTransformOrigin="0.5,0.5">
+    <UserControl.Resources>
+        <DataTemplate x:Key="RecentCard">
+            <controls:DashboardTileHost RendererKey="{StaticResource Look.RecentTile}">
+                <Button Style="{StaticResource RecentNoteCardStyle}" Tag="{Binding}" Click="Recent_Click">
+                    <StackPanel MinWidth="118" MaxWidth="176">
+                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="{StaticResource Type.Meta}" TextTrimming="CharacterEllipsis"
+                            Foreground="{DynamicResource TextColor}"/>
+                        <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource Look.RecentDetails}" Margin="0,3,0,0"/>
+                        <TextBlock Text="{Binding Document.LastModified, StringFormat='{}{0:dd MMM, HH:mm}'}" FontSize="{StaticResource Type.Meta}"
+                            Foreground="{DynamicResource TextColor}" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Button>
+            </controls:DashboardTileHost>
+        </DataTemplate>
+        <DataTemplate x:Key="GroupedCard">
+            <controls:CollectionSelectionFrame ItemId="{Binding Document.Id}" SelectionLabel="{Binding Title}" FaceName="GroupedItemCardBorder">
+                <controls:DashboardTileHost RendererKey="{StaticResource Look.GroupedTile}" PreserveLiveInputInBitmapMode="True">
+                    <Border Tag="{Binding}" Width="236" MinHeight="{StaticResource Look.GroupedHeight}" Margin="0,0,4,6" Padding="8" Background="Transparent" Cursor="Hand"
+                        AllowDrop="True" behaviors:CardSurfaceMotionBehavior.IsEnabled="True" behaviors:CardSurfaceMotionBehavior.Profile="Listing"
+                        behaviors:CardSurfaceMotionBehavior.ShadowElementName="GroupedItemCardBorder" PreviewMouseLeftButtonDown="Card_Press" MouseMove="Card_Move"
+                        MouseLeftButtonUp="Card_Release" ContextMenuOpening="CardMenu_Opening">
+                        <Border.ContextMenu>
+                            <ContextMenu behaviors:ItemReorderBehavior.MenuActions="True"/>
+                        </Border.ContextMenu>
+                        <Grid>
+                            <controls:CardShadowLayer/>
+                            <controls:SurfaceMaterialBorder x:Name="GroupedItemCardBorder" Style="{DynamicResource DashboardGroupedListingCardStyle}">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="{StaticResource Look.GroupedRow}"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Tinted" Grid.Column="0" Width="24" Height="24" Margin="0,0,6,0"
+                                            CornerRadius="{StaticResource Radius.Card}" Background="{DynamicResource IconButtonBackground}" BorderBrush="Transparent"
+                                            BorderThickness="0" ToolTip="{Binding AiGeneratedTooltip}"
+                                            Visibility="{Binding ShowAiGeneratedChrome, Converter={StaticResource BoolToVis}}">
+                                            <icons:AppIcon Kind="AiGenerated" Width="14" Height="14" Foreground="{DynamicResource TextColorSecondary}"/>
+                                        </controls:SurfaceMaterialBorder>
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0">
+                                            <icons:AppIcon Kind="Star" Style="{StaticResource DashboardPinIconStyle}" Width="13" Height="13"
+                                                Foreground="{DynamicResource TextColor}" Margin="0,0,5,0" ToolTip="{Binding [Pin], Source={StaticResource Loc}}"/>
+                                            <icons:AppIcon Kind="Schedule" Style="{StaticResource DashboardScheduleIconStyle}" Width="12" Height="12"
+                                                Foreground="{DynamicResource TextColor}" Margin="0,0,5,0" ToolTip="{Binding NextScheduleDisplay}"/>
+                                            <TextBlock Text="{Binding Title}" FontSize="{StaticResource Type.CardTitle}" FontWeight="SemiBold"
+                                                Foreground="{DynamicResource TextColor}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                        </StackPanel>
+                                        <Button x:Name="ListingContextMenuButton" Grid.Column="2" Tag="{Binding}" Content="{icons:Icon Kind=MoreVertical, Size=14}"
+                                            Style="{DynamicResource DashboardListingMenuButtonStyle}" ToolTip="{Binding [Menu], Source={StaticResource Loc}}"
+                                            Click="CardMenu_Click"/>
+                                    </Grid>
+                                    <ContentPresenter Grid.Row="1" Content="{Binding}" ContentTemplate="{StaticResource Look.GroupedDetails}" Margin="0,6,0,0"/>
+                                    <controls:SurfaceMaterialBorder Grid.Row="2" Style="{StaticResource DashboardTagChipStyle}">
+                                        <TextBlock Text="{Binding TagsDisplay}" Style="{StaticResource DashboardTagTextStyle}"/>
+                                    </controls:SurfaceMaterialBorder>
+                                </Grid>
+                            </controls:SurfaceMaterialBorder>
+                        </Grid>
+                    </Border>
+                </controls:DashboardTileHost>
+            </controls:CollectionSelectionFrame>
+        </DataTemplate>
+        <DataTemplate x:Key="Group">
+            <controls:DashboardGroupCard Style="{DynamicResource GroupCardStyle}" BorderThickness="0" Margin="0,0,0,14" AllowDrop="True" PreviewDragOver="Group_DragOver"
+                PreviewDragLeave="Group_DragLeave" PreviewDrop="Group_Drop">
+                <controls:DashboardGroupCard.Tag>
+                    <Binding/>
+                </controls:DashboardGroupCard.Tag>
+                <controls:DashboardGroupLayoutPanel>
+                    <controls:DashboardGroupHeader Style="{StaticResource DashboardGroupHeaderStyle}" Header="{Binding Name}" ItemCount="{Binding Items.Count}"
+                        GroupBrush="{Binding BackgroundBrush}" IsExpanded="{Binding Disclosure.IsExpanded, Mode=TwoWay}">
+                        <StackPanel Orientation="Horizontal">
+                            <controls:ItemReorderControls Style="{StaticResource EmbeddedReorderControlTrayStyle}"/>
+                            <Border Style="{StaticResource ActionStripDividerStyle}"/>
+                            <Button Style="{StaticResource GroupDisclosureButtonStyle}" Command="{x:Static controls:DashboardGroupHeader.ToggleExpansionCommand}"
+                                behaviors:SectionChevronMotionBehavior.IsExpanded="{Binding IsExpanded, RelativeSource={RelativeSource AncestorType=controls:DashboardGroupHeader}}"/>
+                            <Button Style="{DynamicResource GroupHeaderIconButtonStyle}" Content="{icons:Icon Color}" Tag="{Binding}"
+                                ToolTip="{Binding [GroupBackgroundColor], Source={StaticResource Loc}}" Click="GroupColors_Click" ContextMenuOpening="GroupColors_Opening">
+                                <Button.ContextMenu>
+                                    <ContextMenu ItemContainerStyle="{StaticResource GroupColourMenuItemStyle}" behaviors:GroupColourMenuBehavior.IsEnabled="True"/>
+                                </Button.ContextMenu>
+                            </Button>
+                            <Button Margin="0" Style="{DynamicResource GroupHeaderIconButtonStyle}" Content="{icons:Icon Kind=MoreVertical, Size=14}" Tag="{Binding}"
+                                Click="GroupMenu_Click" ContextMenuOpening="GroupMenu_Opening">
+                                <Button.ContextMenu>
+                                    <ContextMenu behaviors:ItemReorderBehavior.MenuActions="True"/>
+                                </Button.ContextMenu>
+                            </Button>
+                        </StackPanel>
+                    </controls:DashboardGroupHeader>
+                    <controls:DashboardGroupRevealHost x:Name="GroupItemsReveal" IsRevealed="{Binding Disclosure.IsExpanded}">
+                        <controls:DashboardVirtualizationHost HostMode="Static" Margin="0,8,0,0" MotionScope="{StaticResource Look.Scope}">
+                            <controls:DashboardVirtualizedCardGrid behaviors:ItemReorderBehavior.Kind="DashboardItems" ItemsSource="{Binding Items}"
+                                ItemCellSize="{StaticResource Look.GroupedCell}" ItemTemplate="{StaticResource GroupedCard}"/>
+                        </controls:DashboardVirtualizationHost>
+                    </controls:DashboardGroupRevealHost>
+                </controls:DashboardGroupLayoutPanel>
+            </controls:DashboardGroupCard>
+        </DataTemplate>
+        <DataTemplate x:Key="Card">
+            <controls:CollectionSelectionFrame ItemId="{Binding Document.Id}" SelectionLabel="{Binding Title}" FaceName="ItemCardBorder">
+                <controls:DashboardTileHost RendererKey="{StaticResource Look.CardTile}" PreserveLiveInputInBitmapMode="True">
+                    <Border Tag="{Binding}" Width="{StaticResource Look.Width}" MinHeight="{StaticResource Look.Height}" Margin="0,0,10,10" Padding="10" Background="Transparent"
+                        Cursor="Hand" AllowDrop="True" behaviors:CardSurfaceMotionBehavior.IsEnabled="True" behaviors:CardSurfaceMotionBehavior.Profile="Listing"
+                        behaviors:CardSurfaceMotionBehavior.ShadowElementName="ItemCardBorder" PreviewMouseLeftButtonDown="Card_Press" MouseMove="Card_Move"
+                        MouseLeftButtonUp="Card_Release" ContextMenuOpening="CardMenu_Opening">
+                        <Border.ContextMenu>
+                            <ContextMenu behaviors:ItemReorderBehavior.MenuActions="True"/>
+                        </Border.ContextMenu>
+                        <Grid>
+                            <controls:CardShadowLayer/>
+                            <controls:SurfaceMaterialBorder x:Name="ItemCardBorder" Style="{DynamicResource DashboardListingCardSelectionStyle}"
+                                CornerRadius="{StaticResource Radius.Card}" Padding="16" RenderTransformOrigin="0.5,0.5">
+                                <Border.RenderTransform>
+                                    <TransformGroup>
+                                        <ScaleTransform ScaleX="0.88" ScaleY="0.88"/>
+                                        <TranslateTransform Y="0"/>
+                                    </TransformGroup>
+                                </Border.RenderTransform>
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Tinted" Grid.Column="0" Width="24" Height="24" Margin="0,0,6,0"
+                                            CornerRadius="{StaticResource Radius.Card}" Background="{DynamicResource IconButtonBackground}" BorderBrush="Transparent"
+                                            BorderThickness="0" ToolTip="{Binding AiGeneratedTooltip}"
+                                            Visibility="{Binding ShowAiGeneratedChrome, Converter={StaticResource BoolToVis}}">
+                                            <icons:AppIcon Kind="AiGenerated" Width="14" Height="14" Foreground="{DynamicResource TextColorSecondary}"/>
+                                        </controls:SurfaceMaterialBorder>
+                                        <Grid Grid.Column="1" VerticalAlignment="Center" Margin="0,0,8,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <icons:AppIcon Grid.Column="0" Kind="Star" Style="{StaticResource DashboardPinIconStyle}" Width="14" Height="14"
+                                                Foreground="{DynamicResource TextColor}" Margin="0,0,6,0" ToolTip="{Binding [Pin], Source={StaticResource Loc}}"/>
+                                            <icons:AppIcon Grid.Column="1" Kind="Schedule" Style="{StaticResource DashboardScheduleIconStyle}" Width="13" Height="13"
+                                                Foreground="{DynamicResource TextColor}" Margin="0,0,6,0" ToolTip="{Binding NextScheduleDisplay}"/>
+                                            <TextBlock Grid.Column="2" Text="{Binding Title}" FontSize="{StaticResource Type.CardTitle.Large}" FontWeight="SemiBold"
+                                                Foreground="{DynamicResource TextColor}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                                        </Grid>
+                                        <Button x:Name="ListingContextMenuButton" Grid.Column="2" Tag="{Binding}" Content="{icons:Icon Kind=MoreVertical, Size=14}"
+                                            Style="{DynamicResource DashboardListingMenuButtonStyle}" ToolTip="{Binding [Menu], Source={StaticResource Loc}}"
+                                            Click="CardMenu_Click"/>
+                                    </Grid>
+                                    <ContentPresenter Grid.Row="1" Content="{Binding}" ContentTemplate="{StaticResource Look.CardDetails}" Margin="{StaticResource Look.DetailsMargin}"/>
+                                    <controls:SurfaceMaterialBorder Grid.Row="2" Style="{StaticResource DashboardTagChipStyle}">
+                                        <TextBlock Text="{Binding TagsDisplay}" Style="{StaticResource DashboardTagTextStyle}"/>
+                                    </controls:SurfaceMaterialBorder>
+                                </Grid>
+                            </controls:SurfaceMaterialBorder>
+                        </Grid>
+                    </Border>
+                </controls:DashboardTileHost>
+            </controls:CollectionSelectionFrame>
+        </DataTemplate>
+    </UserControl.Resources>
+    <UserControl.RenderTransform>
+        <ScaleTransform ScaleX="1" ScaleY="1"/>
+    </UserControl.RenderTransform>
+    <Grid>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+            <motion:LayoutRevealHost Grid.Row="0">
+                <motion:LayoutRevealHost.Style>
+                    <Style TargetType="motion:LayoutRevealHost">
+                        <Setter Property="IsRevealed" Value="{Binding IsRecentSectionVisible}"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Library.Recent.Count, ElementName=Page}" Value="0">
+                                <Setter Property="IsRevealed" Value="False"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </motion:LayoutRevealHost.Style>
+                <Border Background="Transparent" BorderThickness="0" Padding="{StaticResource Shell.RecentPadding}" ClipToBounds="False">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" Style="{StaticResource ReorderControlTrayStyle}">
+                                <Button ToolTip="{Binding Path={StaticResource Words.ToggleRecent}, Source={StaticResource Loc}}" Click="ToggleRecent_Click"
+                                    Style="{StaticResource DashboardSectionToggleButtonStyle}"
+                                    behaviors:SectionChevronMotionBehavior.IsExpanded="{Binding IsRecentSectionExpanded}"/>
+                            </Border>
+                            <TextBlock Grid.Column="1" Text="{Binding Path={StaticResource Words.Recent}, Source={StaticResource Loc}}"
+                                FontSize="{StaticResource Type.SectionTitle}" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}" Margin="8,0,0,0"
+                                FontFamily="{StaticResource FontFamily.UI}" VerticalAlignment="Center"/>
+                        </Grid>
+                        <motion:LayoutRevealHost>
+                            <Border x:Name="RecentSectionBody" Margin="0,6,0,0" ClipToBounds="False" RenderTransformOrigin="0.5,0">
+                                <Border.RenderTransform>
+                                    <TranslateTransform/>
+                                </Border.RenderTransform>
+                                <ScrollViewer Style="{StaticResource RecentItemsStripScrollViewerStyle}">
+                                    <ItemsControl Style="{StaticResource RecentStripItemsStyle}" ItemsSource="{Binding Library.Recent, ElementName=Page}"
+                                        ItemsPanel="{StaticResource RecentItemsStripPanelTemplate}" ItemTemplate="{StaticResource RecentCard}"/>
+                                </ScrollViewer>
+                            </Border>
+                        </motion:LayoutRevealHost>
+                    </StackPanel>
+                </Border>
+            </motion:LayoutRevealHost>
+            <ScrollViewer x:Name="DashboardScrollViewer" Grid.Row="1" Style="{StaticResource DashboardListingScrollViewerStyle}" VerticalScrollBarVisibility="Auto"
+                Background="Transparent" HorizontalScrollBarVisibility="Disabled">
+                <Grid Margin="{StaticResource Shell.DashboardScrollClearance}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid x:Name="CalendarSectionContainer" Visibility="{Binding IsCalendarSectionVisible, Converter={StaticResource BoolToVis}}" Margin="0,0,0,14"
+                        RenderTransformOrigin="0.5,0.5" UseLayoutRounding="True" SnapsToDevicePixels="True">
+                        <Grid.Style>
+                            <Style TargetType="Grid">
+                                <Setter Property="Grid.Row" Value="0"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsCalendarFirst}" Value="False">
+                                        <Setter Property="Grid.Row" Value="1"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Grid.Style>
+                        <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Raised" Background="{DynamicResource CardBackground}" BorderThickness="0"
+                            CornerRadius="{StaticResource Radius.Card}" Padding="12">
+                            <StackPanel>
+                                <controls:CalendarSectionHeaderPanel Margin="2,0,2,8">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0" Grid.ColumnSpan="3" Style="{StaticResource ReorderControlTrayStyle}" VerticalAlignment="Center">
+                                            <StackPanel Orientation="Horizontal">
+                                                <controls:PositionButtons Style="{StaticResource EmbeddedReorderControlTrayStyle}"
+                                                    UpLabel="{Binding [MoveCalendarSectionUp], Source={StaticResource Loc}}"
+                                                    DownLabel="{Binding [MoveCalendarSectionDown], Source={StaticResource Loc}}" MoveUp="CalendarFirst_Click"
+                                                    MoveDown="CalendarLast_Click">
+                                                    <controls:PositionButtons.CanMoveUp>
+                                                        <MultiBinding Converter="{StaticResource DashboardSectionMoveConverter}" ConverterParameter="Up">
+                                                            <Binding ElementName="CalendarSectionContainer" Path="(Grid.Row)"/>
+                                                            <Binding ElementName="DashboardContentHost" Path="(Grid.Row)"/>
+                                                            <Binding ElementName="DashboardContentHost" Path="Visibility"/>
+                                                        </MultiBinding>
+                                                    </controls:PositionButtons.CanMoveUp>
+                                                    <controls:PositionButtons.CanMoveDown>
+                                                        <MultiBinding Converter="{StaticResource DashboardSectionMoveConverter}" ConverterParameter="Down">
+                                                            <Binding ElementName="CalendarSectionContainer" Path="(Grid.Row)"/>
+                                                            <Binding ElementName="DashboardContentHost" Path="(Grid.Row)"/>
+                                                            <Binding ElementName="DashboardContentHost" Path="Visibility"/>
+                                                        </MultiBinding>
+                                                    </controls:PositionButtons.CanMoveDown>
+                                                </controls:PositionButtons>
+                                                <Border Style="{StaticResource ActionStripDividerStyle}"/>
+                                                <Button ToolTip="{Binding [ToggleCalendarSection], Source={StaticResource Loc}}" Click="ToggleCalendar_Click"
+                                                    Style="{StaticResource DashboardSectionToggleButtonStyle}"
+                                                    behaviors:SectionChevronMotionBehavior.IsExpanded="{Binding IsCalendarSectionExpanded}"/>
+                                            </StackPanel>
+                                        </Border>
+                                        <TextBlock Grid.Column="3" Text="{Binding [CalendarSection], Source={StaticResource Loc}}" FontSize="{StaticResource Type.SectionTitle}"
+                                            FontWeight="SemiBold" Foreground="{DynamicResource TextColor}" Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                    </Grid>
+                                    <controls:CalendarPlannerActions HorizontalAlignment="Right" DataContext="{Binding CalendarPlanner}"/>
+                                </controls:CalendarSectionHeaderPanel>
+                                <motion:LayoutRevealHost>
+                                    <Grid x:Name="CalendarSectionBody" Margin="0">
+                                        <controls:CalendarPlannerView x:Name="CalendarSectionBodySurface" DataContext="{Binding CalendarPlanner}"/>
+                                    </Grid>
+                                </motion:LayoutRevealHost>
+                            </StackPanel>
+                        </controls:SurfaceMaterialBorder>
+                    </Grid>
+                    <!-- Level 3 section shell: surface only (same shape as Notes/Flashcards/MindMaps). -->
+                    <Grid x:Name="DashboardContentHost" Margin="0,0,0,14" UseLayoutRounding="True" SnapsToDevicePixels="True">
+                        <Grid.Style>
+                            <Style TargetType="Grid">
+                                <Setter Property="Grid.Row" Value="1"/>
+                                <Setter Property="Visibility" Value="Collapsed"/>
+                                <Style.Triggers>
+                                    <MultiDataTrigger>
+                                        <MultiDataTrigger.Conditions>
+                                            <Condition Binding="{Binding Library.ShowsContent, ElementName=Page}" Value="True"/>
+                                            <Condition Binding="{Binding Library.IsSectionVisible, ElementName=Page}" Value="True"/>
+                                        </MultiDataTrigger.Conditions>
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </MultiDataTrigger>
+                                    <DataTrigger Binding="{Binding IsCalendarFirst}" Value="False">
+                                        <Setter Property="Grid.Row" Value="0"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Grid.Style>
+                        <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Raised" Background="{DynamicResource CardBackground}" BorderThickness="0"
+                            CornerRadius="{StaticResource Radius.Card}" Padding="14">
+                            <StackPanel>
+                                <Grid Margin="2,0,2,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Grid.ColumnSpan="3" Style="{StaticResource ReorderControlTrayStyle}" VerticalAlignment="Center">
+                                        <StackPanel Orientation="Horizontal">
+                                            <controls:PositionButtons Style="{StaticResource EmbeddedReorderControlTrayStyle}"
+                                                UpLabel="{Binding [MoveSectionUp], Source={StaticResource Loc}}"
+                                                DownLabel="{Binding [MoveSectionDown], Source={StaticResource Loc}}" MoveUp="CalendarLast_Click" MoveDown="CalendarFirst_Click">
+                                                <controls:PositionButtons.CanMoveUp>
+                                                    <MultiBinding Converter="{StaticResource DashboardSectionMoveConverter}" ConverterParameter="Up">
+                                                        <Binding ElementName="DashboardContentHost" Path="(Grid.Row)"/>
+                                                        <Binding ElementName="CalendarSectionContainer" Path="(Grid.Row)"/>
+                                                        <Binding ElementName="CalendarSectionContainer" Path="Visibility"/>
+                                                    </MultiBinding>
+                                                </controls:PositionButtons.CanMoveUp>
+                                                <controls:PositionButtons.CanMoveDown>
+                                                    <MultiBinding Converter="{StaticResource DashboardSectionMoveConverter}" ConverterParameter="Down">
+                                                        <Binding ElementName="DashboardContentHost" Path="(Grid.Row)"/>
+                                                        <Binding ElementName="CalendarSectionContainer" Path="(Grid.Row)"/>
+                                                        <Binding ElementName="CalendarSectionContainer" Path="Visibility"/>
+                                                    </MultiBinding>
+                                                </controls:PositionButtons.CanMoveDown>
+                                            </controls:PositionButtons>
+                                            <Border Style="{StaticResource ActionStripDividerStyle}"/>
+                                            <Button ToolTip="{Binding Path={StaticResource Words.ToggleSection}, Source={StaticResource Loc}}" Click="ToggleSection_Click"
+                                                Style="{StaticResource DashboardSectionToggleButtonStyle}"
+                                                behaviors:SectionChevronMotionBehavior.IsExpanded="{Binding Library.IsSectionExpanded, ElementName=Page}"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <TextBlock Grid.Column="3" Text="{Binding Path={StaticResource Words.Section}, Source={StaticResource Loc}}"
+                                        FontSize="{StaticResource Type.BlockTitle}" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}" Margin="8,0,0,0"
+                                        VerticalAlignment="Center"/>
+                                </Grid>
+                                <motion:LayoutRevealHost>
+                                    <StackPanel x:Name="DashboardSectionBody" RenderTransformOrigin="0.5,0">
+                                        <StackPanel.RenderTransform>
+                                            <TranslateTransform/>
+                                        </StackPanel.RenderTransform>
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto"/>
+                                                <RowDefinition Height="Auto"/>
+                                            </Grid.RowDefinitions>
+                                            <Border x:Name="GroupsSectionContainer" Margin="0,0,0,10" RenderTransformOrigin="0.5,0.5">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                        <Setter Property="Grid.Row" Value="0"/>
+                                                        <Style.Triggers>
+                                                            <MultiDataTrigger>
+                                                                <MultiDataTrigger.Conditions>
+                                                                    <Condition Binding="{Binding Library.HasGroups, ElementName=Page}" Value="True"/>
+                                                                    <Condition Binding="{Binding Library.IsGroupsVisible, ElementName=Page}" Value="True"/>
+                                                                </MultiDataTrigger.Conditions>
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            </MultiDataTrigger>
+                                                            <DataTrigger Binding="{Binding Library.GroupsFirst, ElementName=Page}" Value="False">
+                                                                <Setter Property="Grid.Row" Value="1"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <Border.RenderTransform>
+                                                    <TranslateTransform/>
+                                                </Border.RenderTransform>
+                                                <StackPanel>
+                                                    <Grid Margin="10,6,10,8">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border Grid.Column="0" Grid.ColumnSpan="3" Style="{StaticResource ReorderControlTrayStyle}" VerticalAlignment="Center">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <controls:PositionButtons Style="{StaticResource EmbeddedReorderControlTrayStyle}"
+                                                                    UpLabel="{Binding [MoveGroupsSectionUp], Source={StaticResource Loc}}"
+                                                                    DownLabel="{Binding [MoveGroupsSectionDown], Source={StaticResource Loc}}" MoveUp="GroupsFirst_Click"
+                                                                    MoveDown="UngroupedFirst_Click">
+                                                                    <controls:PositionButtons.CanMoveUp>
+                                                                        <MultiBinding Converter="{StaticResource DashboardSectionMoveConverter}" ConverterParameter="Up">
+                                                                            <Binding ElementName="GroupsSectionContainer" Path="(Grid.Row)"/>
+                                                                            <Binding ElementName="UngroupedSectionContainer" Path="(Grid.Row)"/>
+                                                                            <Binding ElementName="UngroupedSectionContainer" Path="Visibility"/>
+                                                                        </MultiBinding>
+                                                                    </controls:PositionButtons.CanMoveUp>
+                                                                    <controls:PositionButtons.CanMoveDown>
+                                                                        <MultiBinding Converter="{StaticResource DashboardSectionMoveConverter}" ConverterParameter="Down">
+                                                                            <Binding ElementName="GroupsSectionContainer" Path="(Grid.Row)"/>
+                                                                            <Binding ElementName="UngroupedSectionContainer" Path="(Grid.Row)"/>
+                                                                            <Binding ElementName="UngroupedSectionContainer" Path="Visibility"/>
+                                                                        </MultiBinding>
+                                                                    </controls:PositionButtons.CanMoveDown>
+                                                                </controls:PositionButtons>
+                                                                <Border Style="{StaticResource ActionStripDividerStyle}"/>
+                                                                <Button ToolTip="{Binding [ToggleGroupsSection], Source={StaticResource Loc}}" Click="ToggleGroups_Click"
+                                                                    Style="{StaticResource DashboardSectionToggleButtonStyle}"
+                                                                    behaviors:SectionChevronMotionBehavior.IsExpanded="{Binding Library.IsGroupsExpanded, ElementName=Page}"/>
+                                                            </StackPanel>
+                                                        </Border>
+                                                        <TextBlock Grid.Column="3" Text="{Binding [Groups], Source={StaticResource Loc}}"
+                                                            FontSize="{StaticResource Type.SectionTitle}" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}"
+                                                            Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                                    </Grid>
+                                                    <motion:LayoutRevealHost>
+                                                        <StackPanel x:Name="GroupsSectionBody">
+                                                            <ItemsControl x:Name="GroupsItemsControl" behaviors:ItemReorderBehavior.Kind="DashboardGroups"
+                                                                ItemsSource="{Binding Library.Groups, ElementName=Page}" Margin="{StaticResource Look.GroupsMargin}"
+                                                                Visibility="{Binding Library.HasGroups, ElementName=Page, Converter={StaticResource BoolToVis}}"
+                                                                ItemTemplate="{StaticResource Group}"/>
+                                                        </StackPanel>
+                                                    </motion:LayoutRevealHost>
+                                                </StackPanel>
+                                            </Border>
+                                            <Border x:Name="UngroupedSectionContainer" Margin="0,0,0,10" MinHeight="96" Background="Transparent"
+                                                CornerRadius="{StaticResource Radius.Overlay}" AllowDrop="True" DragOver="Ungrouped_DragOver" DragLeave="Ungrouped_DragLeave"
+                                                Drop="Ungrouped_Drop">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Grid.Row" Value="1"/>
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                        <Style.Triggers>
+                                                            <MultiDataTrigger>
+                                                                <MultiDataTrigger.Conditions>
+                                                                    <Condition Binding="{Binding Library.ShowsContent, ElementName=Page}" Value="True"/>
+                                                                    <Condition Binding="{Binding Library.IsUngroupedVisible, ElementName=Page}" Value="True"/>
+                                                                </MultiDataTrigger.Conditions>
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            </MultiDataTrigger>
+                                                            <DataTrigger Binding="{Binding Library.GroupsFirst, ElementName=Page}" Value="False">
+                                                                <Setter Property="Grid.Row" Value="0"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <StackPanel>
+                                                    <Grid Margin="10,2,10,8" Background="Transparent" AllowDrop="True" DragOver="Ungrouped_DragOver"
+                                                        DragLeave="Ungrouped_DragLeave" Drop="Ungrouped_Drop">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                            <ColumnDefinition Width="*"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <Border Grid.Column="0" Grid.ColumnSpan="3" Style="{StaticResource ReorderControlTrayStyle}" VerticalAlignment="Center">
+                                                            <StackPanel Orientation="Horizontal">
+                                                                <controls:PositionButtons Style="{StaticResource EmbeddedReorderControlTrayStyle}"
+                                                                    UpLabel="{Binding [MoveUngroupedSectionUp], Source={StaticResource Loc}}"
+                                                                    DownLabel="{Binding [MoveUngroupedSectionDown], Source={StaticResource Loc}}" MoveUp="UngroupedFirst_Click"
+                                                                    MoveDown="GroupsFirst_Click">
+                                                                    <controls:PositionButtons.CanMoveUp>
+                                                                        <MultiBinding Converter="{StaticResource DashboardSectionMoveConverter}" ConverterParameter="Up">
+                                                                            <Binding ElementName="UngroupedSectionContainer" Path="(Grid.Row)"/>
+                                                                            <Binding ElementName="GroupsSectionContainer" Path="(Grid.Row)"/>
+                                                                            <Binding ElementName="GroupsSectionContainer" Path="Visibility"/>
+                                                                        </MultiBinding>
+                                                                    </controls:PositionButtons.CanMoveUp>
+                                                                    <controls:PositionButtons.CanMoveDown>
+                                                                        <MultiBinding Converter="{StaticResource DashboardSectionMoveConverter}" ConverterParameter="Down">
+                                                                            <Binding ElementName="UngroupedSectionContainer" Path="(Grid.Row)"/>
+                                                                            <Binding ElementName="GroupsSectionContainer" Path="(Grid.Row)"/>
+                                                                            <Binding ElementName="GroupsSectionContainer" Path="Visibility"/>
+                                                                        </MultiBinding>
+                                                                    </controls:PositionButtons.CanMoveDown>
+                                                                </controls:PositionButtons>
+                                                                <Border Style="{StaticResource ActionStripDividerStyle}"/>
+                                                                <Button ToolTip="{Binding [ToggleUngroupedSection], Source={StaticResource Loc}}" Click="ToggleUngrouped_Click"
+                                                                    Style="{StaticResource DashboardSectionToggleButtonStyle}"
+                                                                    behaviors:SectionChevronMotionBehavior.IsExpanded="{Binding Library.IsUngroupedExpanded, ElementName=Page}"/>
+                                                            </StackPanel>
+                                                        </Border>
+                                                        <TextBlock Grid.Column="3" Text="{Binding [UngroupedItems], Source={StaticResource Loc}}"
+                                                            FontSize="{StaticResource Type.SectionTitle}" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}"
+                                                            Margin="8,0,0,0" VerticalAlignment="Center"/>
+                                                    </Grid>
+                                                    <motion:LayoutRevealHost>
+                                                        <StackPanel x:Name="UngroupedSectionBody">
+                                                            <controls:DashboardVirtualizationHost ScrollViewerElement="{Binding ElementName=DashboardScrollViewer}"
+                                                                MotionScope="{StaticResource Look.Scope}">
+                                                                <controls:DashboardVirtualizedCardGrid behaviors:ItemReorderBehavior.Kind="DashboardItems"
+                                                                    x:Name="UngroupedItemsControl" ItemsSource="{Binding Library.View, ElementName=Page}"
+                                                                    ItemCellSize="{StaticResource Look.Cell}" AllowDrop="True" DragOver="Ungrouped_DragOver"
+                                                                    DragLeave="Ungrouped_DragLeave" Drop="Ungrouped_Drop"
+                                                                    Visibility="{Binding Library.HasUngrouped, ElementName=Page, Converter={StaticResource BoolToVis}}"
+                                                                    ItemTemplate="{StaticResource Card}"/>
+                                                            </controls:DashboardVirtualizationHost>
+                                                        </StackPanel>
+                                                    </motion:LayoutRevealHost>
+                                                </StackPanel>
+                                            </Border>
+                                        </Grid>
+                                    </StackPanel>
+                                </motion:LayoutRevealHost>
+                            </StackPanel>
+                        </controls:SurfaceMaterialBorder>
+                    </Grid>
+                    <dashboard:EmptyDashboardPanel x:Name="EmptyDashboardPanel" Grid.Row="2" IconKind="{StaticResource Look.Icon}"
+                        Visibility="{Binding Library.ShowsEmpty, ElementName=Page, Converter={StaticResource BoolToVis}}"
+                        Prompt="{Binding Path={StaticResource Words.Empty}, Source={StaticResource Loc}}" Description="{Binding Library.EmptyPrompt, ElementName=Page}"
+                        ButtonContent="{Binding Path={StaticResource Words.New}, Source={StaticResource Loc}}" Click="Create_Click"/>
+                </Grid>
+            </ScrollViewer>
+            <controls:DashboardCreateMenu x:Name="CreationMenu" Grid.Row="1" IsEnabled="{Binding CanCreateDashboardItem}"
+                CreateLabel="{Binding Path={StaticResource Words.New}, Source={StaticResource Loc}}"
+                QuickAddLabel="{Binding Path={StaticResource Words.QuickAdd}, Source={StaticResource Loc}}" QuickAddCommand="{Binding QuickAddDashboardItemCommand}"
+                ImportLabel="{Binding Path={StaticResource Words.Import}, Source={StaticResource Loc}}" CreateIcon="{StaticResource Look.Icon}" CreateRequested="Create_Click"
+                ImportRequested="Import_Click"/>
+        </Grid>
+    </Grid>
+</UserControl>

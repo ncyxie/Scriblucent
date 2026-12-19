@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using Scriblucent.Controls;
 
 namespace Scriblucent.Views.Dashboards;
 
@@ -13,20 +14,12 @@ public partial class NotesDashboardPage : UserControl
 
     private MainWindow? Host => Window.GetWindow(this) as MainWindow;
 
-    private void DisbandGroupMenuItem_Click(object sender, RoutedEventArgs e)
-        => Host?.DisbandGroupMenuItem_Click(sender, e);
     private void GroupBorder_DragLeave(object sender, DragEventArgs e)
         => Host?.GroupBorder_DragLeave(sender, e);
     private void GroupBorder_DragOver(object sender, DragEventArgs e)
         => Host?.GroupBorder_DragOver(sender, e);
     private void GroupBorder_Drop(object sender, DragEventArgs e)
         => Host?.GroupBorder_Drop(sender, e);
-    private void GroupColorButton_Click(object sender, RoutedEventArgs e)
-        => Host?.GroupColorButton_Click(sender, e);
-    private void GroupColorMenuItem_Click(object sender, RoutedEventArgs e)
-        => Host?.GroupColorMenuItem_Click(sender, e);
-    private void GroupMenuButton_Click(object sender, RoutedEventArgs e)
-        => Host?.GroupMenuButton_Click(sender, e);
     private void CreateNoteButton_Click(object sender, RoutedEventArgs e)
         => Host?.CreateNoteButton_Click(sender, e);
     private void ImportButton_Click(object sender, RoutedEventArgs e)
@@ -51,8 +44,6 @@ public partial class NotesDashboardPage : UserControl
         => Host?.NotesScrollViewer_PreviewMouseWheel(sender, e);
     private void RecentNoteButton_Click(object sender, RoutedEventArgs e)
         => Host?.RecentNoteButton_Click(sender, e);
-    private void RenameGroupMenuItem_Click(object sender, RoutedEventArgs e)
-        => Host?.RenameGroupMenuItem_Click(sender, e);
     private void ToggleCalendarSectionButton_Click(object sender, RoutedEventArgs e)
         => Host?.ToggleCalendarSectionButton_Click(sender, e);
     private void ToggleGroupsSectionButton_Click(object sender, RoutedEventArgs e)
@@ -69,4 +60,9 @@ public partial class NotesDashboardPage : UserControl
         => Host?.UngroupedDropZone_DragOver(sender, e);
     private void UngroupedDropZone_Drop(object sender, DragEventArgs e)
         => Host?.UngroupedDropZone_Drop(sender, e);
+
+    private void GroupColors_Opening(object sender, ContextMenuEventArgs e) => GroupActionMenu.FillColors(sender);
+    private void GroupColors_Click(object sender, RoutedEventArgs e) => GroupActionMenu.OpenColors(sender);
+    private void GroupMenu_Opening(object sender, ContextMenuEventArgs e) => GroupActionMenu.FillActions(sender);
+    private void GroupMenu_Click(object sender, RoutedEventArgs e) => GroupActionMenu.OpenActions(sender);
 }

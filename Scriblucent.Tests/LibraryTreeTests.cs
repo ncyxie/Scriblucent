@@ -1,6 +1,8 @@
 using System.Reflection;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Scriblucent.Library;
+using Scriblucent.Localization;
 using Scriblucent.Models;
 using Scriblucent.Services;
 using Scriblucent.ViewModels;
@@ -437,27 +439,47 @@ public class LibraryTreeTests
         Assert.False(vm.TreeSource(EditorDocumentKind.Note).CountsDue);
     });
 
-    /// <summary>The panel's menu and the dashboard's card offer the same things, in the same order and words.</summary>
-    [Theory] [InlineData("Flashcards")] [InlineData("Quizzes")] [InlineData("MindMaps")]
-    public void The_panels_menu_is_the_dashboard_cards(string page)
+    /// <summary>One menu for a card and its row in the panel: what it offers, in order, and that a page
+    /// keeps none of its own beside it.</summary>
+    [Theory] [MemberData(nameof(Kinds))]
+    public void A_card_and_its_row_open_one_menu(string name) => PageActionsTests.Run((_, _) =>
+    {
+        LocalizationService.SetCulture("en");
+        var menu = new System.Windows.Controls.ContextMenu(); var run = new List<PageAction>();
+        string[] Offered(bool grouped, bool favorite)
+        {
+            Controls.ItemActionMenu.Fill(menu, Kind(name), grouped, favorite, run.Add, _ => { });
+            return [.. menu.Items.Cast<object>().Select(item => item is System.Windows.Controls.MenuItem choice ? (string)choice.Header : "|")];
+        }
+        string[] Words(string keys) => [.. keys.Split(' ').Select(key => key == "|" ? key : LocalizationService.GetString(key))];
+        var delete = name == "Flashcards" ? "DeleteFlashcardSet" : "Delete";
+        Assert.Equal(Words("Open OpenInNewTab | AddToFavorites RenameApply MoveTo RemoveFromGroup Duplicate | Info CalendarAssignMenu | SelectMultiple | " + delete), Offered(grouped: true, favorite: false));
+        Assert.Equal(Words("Open OpenInNewTab | RemoveFromFavorites RenameApply MoveTo Duplicate | Info CalendarAssignMenu | SelectMultiple | " + delete), Offered(grouped: false, favorite: true));
+        foreach (var item in menu.Items.OfType<System.Windows.Controls.MenuItem>()) item.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.MenuItem.ClickEvent));
+        Assert.Empty(run); // only once the menu is closed
+        System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
+        Assert.Equal(PageActionCatalog.ItemMenu(grouped: false).SelectMany(group => group), run);
+        Assert.DoesNotContain("<MenuItem", File.ReadAllText(Path.Combine(Root(), "Scriblucent", "Views", "Dashboards", "LibraryDashboardPage.xaml")));
+    });
+
+    /// <summary>The page asks for its words and its look by name: each kind has them all, in both languages.</summary>
+    [Theory] [MemberData(nameof(Kinds))]
+    public void Every_kind_has_the_words_and_the_look_the_page_asks_for(string name)
+    {
+        var kind = Kind(name); var folder = Path.Combine(Root(), "Scriblucent", "Views", "Dashboards");
+        var page = File.ReadAllText(Path.Combine(folder, "LibraryDashboardPage.xaml")); var look = File.ReadAllText(Path.Combine(folder, "Looks", kind.Dashboard() + ".xaml"));
+        string[] Asked(string group) => [.. Regex.Matches(page, $@"\{{StaticResource {group}\.(\w+)\}}").Select(m => m.Groups[1].Value).Distinct().Order()];
+        Assert.Equal(Asked("Words"), kind.Words().All.Select(word => word.Name).Order());
+        Assert.Equal(Asked("Look").Except(["Icon", "Scope"]), Regex.Matches(look, @"x:Key=""Look\.(\w+)""").Select(m => m.Groups[1].Value).Order());
+        var strings = new System.Resources.ResourceManager("Scriblucent.Resources.Strings", typeof(MainViewModel).Assembly);
+        foreach (var (_, key) in kind.Words().All)
+            foreach (var culture in new[] { "en", "lt" }) Assert.False(string.IsNullOrWhiteSpace(strings.GetString(key, System.Globalization.CultureInfo.GetCultureInfo(culture))), key + " in " + culture);
+    }
+
+    private static string Root()
     {
         var folder = AppContext.BaseDirectory;
         while (!File.Exists(Path.Combine(folder, "Scriblucent", "Scriblucent.csproj"))) folder = Path.GetDirectoryName(folder)!;
-        var xaml = File.ReadAllText(Path.Combine(folder, "Scriblucent", "Views", "Dashboards", page + "DashboardPage.xaml"));
-        var menus = Regex.Matches(xaml, "<ContextMenu .*?</ContextMenu>", RegexOptions.Singleline).Select(m => m.Value).Where(m => m.Contains("[OpenInNewTab]")).ToList();
-        Assert.Equal(2, menus.Count);
-        var expected = string.Join("|", PageActionCatalog.ItemMenu(grouped: true).Select(group => string.Join(",", group.Select(action =>
-            action == PageAction.Delete && page == "Flashcards" ? "DeleteFlashcardSet" : PageActionCatalog.HeaderKey(action, favorite: false)))));
-        foreach (var menu in menus)
-        {
-            var offered = string.Join(",", Regex.Matches(menu, @"<Separator|\[(\w+)\]").Select(m => m.Groups[1].Success ? m.Groups[1].Value : "|"));
-            // The card says Pin and Unpin, one of them showing; both read as the favorites' words.
-            Assert.Equal(expected, offered.Replace("Pin,Unpin", "AddToFavorites").Replace(",|,", "|"));
-        }
-        foreach (var culture in new[] { "en", "lt" })
-        {
-            var words = (string key) => new System.Resources.ResourceManager("Scriblucent.Resources.Strings", typeof(MainViewModel).Assembly).GetString(key, System.Globalization.CultureInfo.GetCultureInfo(culture));
-            Assert.Equal(words("AddToFavorites"), words("Pin")); Assert.Equal(words("RemoveFromFavorites"), words("Unpin"));
-        }
+        return folder;
     }
 }

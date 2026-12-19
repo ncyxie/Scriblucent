@@ -32,13 +32,13 @@ internal static partial class Program
             foreach (var dashboard in new[] { "Flashcards", "Quizzes", "MindMaps" })
             {
                 MotionPolicy.Configure(MotionPreference.Off, false);
-                var source = XDocument.Load($"Scriblucent/Views/Dashboards/{dashboard}DashboardPage.xaml");
+                var source = DashboardSource(dashboard);
                 var card = source.Descendants().First(e => e.Name.LocalName == "Border" && e.Attributes().Any(a =>
                     a.Name.LocalName == "CardSurfaceMotionBehavior.ShadowElementName" && a.Value.StartsWith("Grouped")));
                 var markup = new XElement(card);
                 foreach (var attribute in markup.DescendantsAndSelf().SelectMany(e => e.Attributes()).ToArray())
                     if (!attribute.IsNamespaceDeclaration && attribute.Name.NamespaceName.Length == 0
-                        && Regex.IsMatch(attribute.Name.LocalName, "^(Click|Checked|Unchecked|Loaded|Unloaded|Drop|Opened|Closed|SizeChanged)$|^(Mouse|PreviewMouse|Drag)")) attribute.Remove();
+                        && Regex.IsMatch(attribute.Name.LocalName, "^(Click|ContextMenuOpening|Checked|Unchecked|Loaded|Unloaded|Drop|Opened|Closed|SizeChanged)$|^(Mouse|PreviewMouse|Drag)")) attribute.Remove();
                 var fixture = (Border)Fragment(markup, source.Root!);
                 fixture.DataContext = dashboard switch
                 {

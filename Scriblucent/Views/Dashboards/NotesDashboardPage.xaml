@@ -103,7 +103,7 @@
                     </Border>
                         </motion:LayoutRevealHost>
                     <!-- All Notes + FAB -->
-                        <ScrollViewer x:Name="NotesScrollViewer"
+                        <ScrollViewer x:Name="DashboardScrollViewer"
                                       Grid.Row="1"
                                       Style="{StaticResource DashboardListingScrollViewerStyle}"
 								 VerticalScrollBarVisibility="Auto"
@@ -156,15 +156,15 @@
                                                         <controls:PositionButtons.CanMoveUp>
                                                             <MultiBinding Converter="{StaticResource DashboardSectionMoveConverter}" ConverterParameter="Up">
                                                                 <Binding ElementName="CalendarSectionContainer" Path="(Grid.Row)"/>
-                                                                <Binding ElementName="NotesDashboardContentHost" Path="(Grid.Row)"/>
-                                                                <Binding ElementName="NotesDashboardContentHost" Path="Visibility"/>
+                                                                <Binding ElementName="DashboardContentHost" Path="(Grid.Row)"/>
+                                                                <Binding ElementName="DashboardContentHost" Path="Visibility"/>
                                                             </MultiBinding>
                                                         </controls:PositionButtons.CanMoveUp>
                                                         <controls:PositionButtons.CanMoveDown>
                                                             <MultiBinding Converter="{StaticResource DashboardSectionMoveConverter}" ConverterParameter="Down">
                                                                 <Binding ElementName="CalendarSectionContainer" Path="(Grid.Row)"/>
-                                                                <Binding ElementName="NotesDashboardContentHost" Path="(Grid.Row)"/>
-                                                                <Binding ElementName="NotesDashboardContentHost" Path="Visibility"/>
+                                                                <Binding ElementName="DashboardContentHost" Path="(Grid.Row)"/>
+                                                                <Binding ElementName="DashboardContentHost" Path="Visibility"/>
                                                             </MultiBinding>
                                                         </controls:PositionButtons.CanMoveDown>
                                                     </controls:PositionButtons>
@@ -195,7 +195,7 @@
                                 </controls:SurfaceMaterialBorder>
                                 </Grid>
 
-                                <Grid x:Name="NotesDashboardContentHost"
+                                <Grid x:Name="DashboardContentHost"
                                     Margin="0,0,0,14"
                                     UseLayoutRounding="True"
                                     SnapsToDevicePixels="True">
@@ -237,14 +237,14 @@
                                                         MoveUp="MoveDashboardContentUpButton_Click" MoveDown="MoveDashboardContentDownButton_Click">
                                                         <controls:PositionButtons.CanMoveUp>
                                                             <MultiBinding Converter="{StaticResource DashboardSectionMoveConverter}" ConverterParameter="Up">
-                                                                <Binding ElementName="NotesDashboardContentHost" Path="(Grid.Row)"/>
+                                                                <Binding ElementName="DashboardContentHost" Path="(Grid.Row)"/>
                                                                 <Binding ElementName="CalendarSectionContainer" Path="(Grid.Row)"/>
                                                                 <Binding ElementName="CalendarSectionContainer" Path="Visibility"/>
                                                             </MultiBinding>
                                                         </controls:PositionButtons.CanMoveUp>
                                                         <controls:PositionButtons.CanMoveDown>
                                                             <MultiBinding Converter="{StaticResource DashboardSectionMoveConverter}" ConverterParameter="Down">
-                                                                <Binding ElementName="NotesDashboardContentHost" Path="(Grid.Row)"/>
+                                                                <Binding ElementName="DashboardContentHost" Path="(Grid.Row)"/>
                                                                 <Binding ElementName="CalendarSectionContainer" Path="(Grid.Row)"/>
                                                                 <Binding ElementName="CalendarSectionContainer" Path="Visibility"/>
                                                             </MultiBinding>
@@ -268,7 +268,7 @@
                                                        VerticalAlignment="Center"/>
                                         </Grid>
                                         <motion:LayoutRevealHost>
-                                        <Grid x:Name="NotesDashboardSectionBody"
+                                        <Grid x:Name="DashboardSectionBody"
                                               RenderTransformOrigin="0.5,0">
                                             <Grid.RenderTransform>
                                                 <TranslateTransform/>
@@ -373,34 +373,18 @@
 																Content="{icons:Icon Color}"
 																Tag="{Binding}"
 																ToolTip="{Binding [GroupBackgroundColor], Source={StaticResource Loc}}"
-																Click="GroupColorButton_Click">
+																Click="GroupColors_Click" ContextMenuOpening="GroupColors_Opening">
                                                                         <Button.ContextMenu>
-                                                                            <ContextMenu ItemContainerStyle="{StaticResource GroupColourMenuItemStyle}" behaviors:GroupColourMenuBehavior.IsEnabled="True">
-                                                                                <MenuItem Header="{Binding [GroupColorDefault], Source={StaticResource Loc}}" Tag="#F8FAFF" Click="GroupColorMenuItem_Click"/>
-                                                                                <MenuItem Header="{Binding [GroupColorBlue], Source={StaticResource Loc}}" Tag="#EEF0FE" Click="GroupColorMenuItem_Click"/>
-                                                                                <MenuItem Header="{Binding [GroupColorMint], Source={StaticResource Loc}}" Tag="#ECFDF3" Click="GroupColorMenuItem_Click"/>
-                                                                                <MenuItem Header="{Binding [GroupColorRose], Source={StaticResource Loc}}" Tag="#FFF1F2" Click="GroupColorMenuItem_Click"/>
-                                                                                <MenuItem Header="{Binding [GroupColorAmber], Source={StaticResource Loc}}" Tag="#FFFBEB" Click="GroupColorMenuItem_Click"/>
-                                                                                <MenuItem Header="{Binding [GroupColorLilac], Source={StaticResource Loc}}" Tag="#F5F3FF" Click="GroupColorMenuItem_Click"/>
-                                                                                <MenuItem Header="{Binding [GroupColorTeal], Source={StaticResource Loc}}" Tag="#F0FDFA" Click="GroupColorMenuItem_Click"/>
-                                                                                <MenuItem Header="{Binding [GroupColorSlate], Source={StaticResource Loc}}" Tag="#F8FAFC" Click="GroupColorMenuItem_Click"/>
-                                                                                <MenuItem Header="{Binding [GroupColorPeach], Source={StaticResource Loc}}" Tag="#FFF7ED" Click="GroupColorMenuItem_Click"/>
-                                                                            </ContextMenu>
+                                                                            <ContextMenu ItemContainerStyle="{StaticResource GroupColourMenuItemStyle}" behaviors:GroupColourMenuBehavior.IsEnabled="True"/>
                                                                         </Button.ContextMenu>
                                                                     </Button>
                                                                     <Button Margin="0"
                                                           Style="{DynamicResource GroupHeaderIconButtonStyle}"
 																Content="{icons:Icon Kind=MoreVertical, Size=14}"
 																Tag="{Binding}"
-																Click="GroupMenuButton_Click">
+																Click="GroupMenu_Click" ContextMenuOpening="GroupMenu_Opening">
                                                                         <Button.ContextMenu>
-                                                                            <ContextMenu behaviors:ItemReorderBehavior.MenuActions="True">
-                                                                                <MenuItem Header="{Binding [RenameGroup], Source={StaticResource Loc}}"
-																			  Click="RenameGroupMenuItem_Click"/>
-                                                                                <Separator/>
-                                                                                <MenuItem Header="{Binding [DisbandGroup], Source={StaticResource Loc}}"
-																			  Click="DisbandGroupMenuItem_Click"/>
-                                                                            </ContextMenu>
+                                                                            <ContextMenu behaviors:ItemReorderBehavior.MenuActions="True"/>
                                                                         </Button.ContextMenu>
                                                                     </Button>
                                                                 </StackPanel>
@@ -501,9 +485,9 @@
                                         </Grid>
                                         <motion:LayoutRevealHost>
                                         <StackPanel x:Name="UngroupedSectionBody">
-                                            <controls:DashboardVirtualizationHost ScrollViewerElement="{Binding ElementName=NotesScrollViewer}"
+                                            <controls:DashboardVirtualizationHost ScrollViewerElement="{Binding ElementName=DashboardScrollViewer}"
                                                                                   MotionScope="{x:Static services:DashboardMotionScope.Notes}">
-                                                <controls:DashboardVirtualizedNoteCardGrid behaviors:ItemReorderBehavior.Kind="DashboardItems" x:Name="UngroupedNotesItemsControl"
+                                                <controls:DashboardVirtualizedNoteCardGrid behaviors:ItemReorderBehavior.Kind="DashboardItems" x:Name="UngroupedItemsControl"
                                                                                           ItemsSource="{Binding NotesView}">
                                                     <controls:DashboardVirtualizedNoteCardGrid.ItemTemplate>
                                                         <DataTemplate DataType="{x:Type vm:NoteCardViewModel}">
@@ -521,7 +505,7 @@
                                     </StackPanel>
                                 </controls:SurfaceMaterialBorder>
                                 </Grid>
-                                <dashboard:EmptyDashboardPanel x:Name="NotesEmptyDashboardPanel"
+                                <dashboard:EmptyDashboardPanel x:Name="EmptyDashboardPanel"
                                             Grid.Row="2"
                                             IconKind="Notes"
                                             Visibility="{Binding ShowNotesEmptyDashboard, Converter={StaticResource BoolToVis}}"

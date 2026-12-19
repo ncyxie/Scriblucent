@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using System.Windows.Threading;
+using Scriblucent.Library;
 using Scriblucent.Localization;
 using Scriblucent.Models;
 using Scriblucent.Services;

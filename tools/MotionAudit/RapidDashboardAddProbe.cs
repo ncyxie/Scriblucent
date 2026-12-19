@@ -37,7 +37,7 @@ internal static partial class Program
             window.Show(); Pump(650); MotionPolicy.Configure(MotionPreference.Full, false);
             var page = (FrameworkElement)window.FindName("NotesDashboardView");
             var root = (FrameworkElement)page.FindName("UngroupedSectionBody");
-            var viewer = (ScrollViewer)page.FindName("NotesScrollViewer");
+            var viewer = (ScrollViewer)page.FindName("DashboardScrollViewer");
             if (checkInput)
             {
                 ReducedMotionPreferences.Configure(MotionPreference.Off);

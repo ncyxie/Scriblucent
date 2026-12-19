@@ -271,6 +271,7 @@ public partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsFlashcardsView));
         OnPropertyChanged(nameof(IsMindMapsView));
         OnPropertyChanged(nameof(IsQuizzesView));
+        OnPropertyChanged(nameof(ShownLibrary));
         NotifyActiveDashboardChromeChanged();
         EnsureEditorStoreLoaded(kind);
         SaveAppSettings();

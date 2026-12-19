@@ -114,7 +114,8 @@ internal sealed class LibraryHand(MainViewModel vm, EditorDocumentKind kind)
     }
     internal void Run(System.Windows.Input.ICommand command)
     {
-        Assert.True(command.CanExecute(null));
+        var chosen = vm.DashboardSelection;
+        Assert.True(command.CanExecute(null), $"choosing {chosen.IsActive}, ready {chosen.CanSelect}, {chosen.Count} of {chosen.TotalCount} chosen, {Ungrouped.Cast<object>().Count()} outside groups");
         command.Execute(null);
     }
 }

@@ -112,7 +112,7 @@ internal static partial class Program
             var colourButton = ((StackPanel)first.Content).Children.OfType<Button>().Single(button => button.ContextMenu is { } colourMenu && GroupColourMenuBehavior.GetIsEnabled(colourMenu));
             var menu = colourButton.ContextMenu;
             Require(menu is not null && GroupColourMenuBehavior.GetIsEnabled(menu), "Group colour menu lost its selection refresh.");
-            UiMotion.OpenContextMenu(menu!, colourButton); Pump(100); menu!.UpdateLayout();
+            GroupActionMenu.FillColors(colourButton); UiMotion.OpenContextMenu(menu!, colourButton); Pump(100); menu!.UpdateLayout();
             var choices = menu.Items.OfType<MenuItem>().ToArray();
             Require(choices.Length == 9 && choices.Count(c => c.IsChecked) == 1, "Colour menu does not mark exactly one saved selection.");
             Require(choices.All(c => c.FontSize == 14 && ReferenceEquals(c.Template, _app.FindResource("MenuItemLeafTemplate"))),
@@ -134,7 +134,7 @@ internal static partial class Program
 
             ProbeGroupDisclosure(root, groups, first, dashboard, theme, scene, window);
 
-            var viewer = ControlTree(root).OfType<ScrollViewer>().Single(v => v.Name == dashboard + "ScrollViewer");
+            var viewer = ControlTree(root).OfType<ScrollViewer>().Single(v => v.Name == "DashboardScrollViewer");
             var creationMenu = ControlTree(root).OfType<DashboardCreateMenu>().Single();
             Require(!creationMenu.IsOpen && !creationMenu.CreateButton.IsVisible && !creationMenu.QuickAddButton.IsVisible && !creationMenu.ImportButton.IsVisible,
                 "Actual dashboard did not start with one resting creation button.");

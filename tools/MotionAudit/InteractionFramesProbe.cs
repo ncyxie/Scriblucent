@@ -165,7 +165,7 @@ internal static partial class Program
             }
 
             var page = (FrameworkElement)window.FindName("NotesDashboardView");
-            var viewer = (ScrollViewer)page.FindName("NotesScrollViewer");
+            var viewer = (ScrollViewer)page.FindName("DashboardScrollViewer");
 
             Measure("dashboard switch x6", pump =>
             {

@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using Scriblucent.Animations;
 using Scriblucent.Behaviors;
+using Scriblucent.Library;
 using Scriblucent.Services;
 namespace Scriblucent;
 
@@ -25,37 +26,10 @@ public partial class MainWindow : IDashboardMotionHost
 
         engine.OnCollectionLayoutChanged = () => RefreshVirtualizationViewportForScope(scope);
 
-        switch (scope)
-        {
-            case DashboardMotionScope.Notes:
-                engine.Bind(
-                    NotesDashboardSectionBodyElement,
-                    UngroupedSectionBodyElement,
-                    UngroupedNotesItemsControlElement,
-                    NotesScrollViewer);
-                break;
-            case DashboardMotionScope.Flashcards:
-                engine.Bind(
-                    FlashcardsDashboardViewElement,
-                    FlashcardDashboardUngroupedSectionBodyElement,
-                    FlashcardDashboardUngroupedItemsControlElement,
-                    FlashcardsScrollViewerElement);
-                break;
-            case DashboardMotionScope.Quizzes:
-                engine.Bind(
-                    QuizzesDashboardViewElement,
-                    QuizDashboardUngroupedSectionBodyElement,
-                    QuizDashboardUngroupedItemsControlElement,
-                    QuizzesScrollViewerElement);
-                break;
-            case DashboardMotionScope.MindMaps:
-                engine.Bind(
-                    MindMapsDashboardViewElement,
-                    MindMapDashboardUngroupedSectionBodyElement,
-                    MindMapDashboardUngroupedItemsControlElement,
-                    MindMapsScrollViewerElement);
-                break;
-        }
+        var kind = scope.Kind();
+        // Notes' sections above its own body (recents, the calendar) stay out of its motion.
+        engine.Bind(kind == EditorDocumentKind.Note ? NotesPart("DashboardSectionBody") : DashboardOf(kind), PartOf(kind, "UngroupedSectionBody"),
+            PartOf(kind, "UngroupedItemsControl"), PartOf(kind, "DashboardScrollViewer") as ScrollViewer);
 
         engine.Activate();
         return engine;
@@ -143,7 +117,7 @@ public partial class MainWindow : IDashboardMotionHost
             EnsureDashboardContentHostRestState(scope);
             if (IsLoadingDashboardActive) { EnsureListingCardsInteractive(scope); return; }
 
-            var target = ResolveDashboardContentRevealTarget(scope);
+            var target = PartOf(scope.Kind(), "UngroupedSectionContainer");
             if (target is null || target.Visibility != Visibility.Visible)
             {
                 if (attempt < 24)
@@ -166,11 +140,11 @@ public partial class MainWindow : IDashboardMotionHost
 
     internal void EnsureDashboardContentHostRestState(DashboardMotionScope scope)
     {
-        var host = ResolveDashboardContentHost(scope);
+        var host = PartOf(scope.Kind(), "DashboardContentHost");
         if (host is not null)
             UiMotion.EnsureContentRevealRestState(host);
 
-        if (ResolveDashboardContentRevealTarget(scope) is { } target)
+        if (PartOf(scope.Kind(), "UngroupedSectionContainer") is { } target)
             UiMotion.EnsureContentRevealRestState(target);
     }
 
@@ -179,26 +153,6 @@ public partial class MainWindow : IDashboardMotionHost
         foreach (var scope in Enum.GetValues<DashboardMotionScope>())
             EnsureDashboardContentHostRestState(scope);
     }
-
-    private FrameworkElement? ResolveDashboardContentHost(DashboardMotionScope scope)
-        => scope switch
-        {
-            DashboardMotionScope.Notes => NotesDashboardContentHostElement,
-            DashboardMotionScope.Flashcards => FlashcardsDashboardContentHostElement,
-            DashboardMotionScope.Quizzes => QuizzesDashboardContentHostElement,
-            DashboardMotionScope.MindMaps => MindMapsDashboardContentHostElement,
-            _ => null
-        };
-
-    private FrameworkElement? ResolveDashboardContentRevealTarget(DashboardMotionScope scope)
-        => scope switch
-        {
-            DashboardMotionScope.Notes => UngroupedSectionContainerElement,
-            DashboardMotionScope.Flashcards => FlashcardDashboardUngroupedSectionContainerElement,
-            DashboardMotionScope.Quizzes => QuizDashboardUngroupedSectionContainerElement,
-            DashboardMotionScope.MindMaps => MindMapDashboardUngroupedSectionContainerElement,
-            _ => null
-        };
 
     public void RequestGroupRemovals(DashboardMotionScope scope, IReadOnlyList<Guid> groupIds, Action commitSync)
     {
@@ -214,7 +168,7 @@ public partial class MainWindow : IDashboardMotionHost
             return;
         }
 
-        var itemsControl = ResolveGroupsItemsControl(scope);
+        var itemsControl = PartOf(scope.Kind(), "GroupsItemsControl") as ItemsControl;
         if (itemsControl is null)
         {
             commitSync();
@@ -271,7 +225,7 @@ public partial class MainWindow : IDashboardMotionHost
 
         Dispatcher.BeginInvoke(() =>
         {
-            var itemsControl = ResolveGroupsItemsControl(scope);
+            var itemsControl = PartOf(scope.Kind(), "GroupsItemsControl") as ItemsControl;
             var border = itemsControl is null ? null : FindGroupCardBorder(itemsControl, groupId);
             if (border is null)
             {
@@ -287,16 +241,6 @@ public partial class MainWindow : IDashboardMotionHost
 
     internal bool ShouldSkipGroupRemoveAnimation => _skipGroupRemoveAnimation;
 
-    private ItemsControl? ResolveGroupsItemsControl(DashboardMotionScope scope)
-        => scope switch
-        {
-            DashboardMotionScope.Notes => GroupsItemsControlElement,
-            DashboardMotionScope.Flashcards => FlashcardDashboardGroupsItemsControlElement,
-            DashboardMotionScope.Quizzes => QuizDashboardGroupsItemsControlElement,
-            DashboardMotionScope.MindMaps => MindMapDashboardGroupsItemsControlElement,
-            _ => null
-        };
-
     public void EnsureListingCardsInteractive(DashboardMotionScope scope)
     {
         EnsureDashboardMotionEngine(scope).ReleaseStuckEnteringCards();
@@ -308,17 +252,7 @@ public partial class MainWindow : IDashboardMotionHost
         if (DataContext is not ViewModels.MainViewModel vm)
             return;
 
-        var scope = vm.ActiveDashboard switch
-        {
-            "Notes" => DashboardMotionScope.Notes,
-            "Flashcards" => DashboardMotionScope.Flashcards,
-            "Quizzes" => DashboardMotionScope.Quizzes,
-            "MindMaps" => DashboardMotionScope.MindMaps,
-            _ => (DashboardMotionScope?)null
-        };
-
-        if (scope is { } activeScope)
-            EnsureListingCardsInteractive(activeScope);
+        EnsureListingCardsInteractive(vm.ActiveKind.Scope());
     }
 
     internal void EnsureAllListingDashboardsInteractive()
@@ -331,10 +265,8 @@ public partial class MainWindow : IDashboardMotionHost
 
     private void AttachDashboardVirtualizationHosts()
     {
-        AttachVirtualizationHosts(NotesScrollViewer, NotesDashboardViewElement, DashboardMotionScope.Notes);
-        AttachVirtualizationHosts(FlashcardsScrollViewerElement, FlashcardsDashboardViewElement, DashboardMotionScope.Flashcards);
-        AttachVirtualizationHosts(QuizzesScrollViewerElement, QuizzesDashboardViewElement, DashboardMotionScope.Quizzes);
-        AttachVirtualizationHosts(MindMapsScrollViewerElement, MindMapsDashboardViewElement, DashboardMotionScope.MindMaps);
+        foreach (var kind in DocumentKinds.All)
+            AttachVirtualizationHosts(PartOf(kind, "DashboardScrollViewer") as ScrollViewer, DashboardOf(kind), kind.Scope());
     }
 
     internal void RefreshDashboardVirtualizationHosts(DashboardMotionScope? scope = null)
@@ -401,7 +333,7 @@ public partial class MainWindow : IDashboardMotionHost
         if (animActive)
             return;
 
-        if (ResolveDashboardRoot(scope) is { } root)
+        if (DashboardOf(scope.Kind()) is { } root)
         {
             Dispatcher.BeginInvoke(() =>
             {
@@ -453,7 +385,7 @@ public partial class MainWindow : IDashboardMotionHost
 
             AttachDashboardVirtualizationHosts();
 
-            if (ResolveDashboardRoot(scope) is not { } root)
+            if (DashboardOf(scope.Kind()) is not { } root)
                 return;
 
             var count = 0;
@@ -475,37 +407,20 @@ public partial class MainWindow : IDashboardMotionHost
             grid.EnsureRealizedCardsInteractive();
     }
 
-    private DependencyObject? ResolveDashboardRoot(DashboardMotionScope scope)
-        => scope switch
-        {
-            DashboardMotionScope.Notes => NotesDashboardViewElement,
-            DashboardMotionScope.Flashcards => FlashcardsDashboardViewElement,
-            DashboardMotionScope.Quizzes => QuizzesDashboardViewElement,
-            DashboardMotionScope.MindMaps => MindMapsDashboardViewElement,
-            _ => null
-        };
-
     private static DashboardMotionScope? ResolveDashboardMotionScope(string? dashboard)
-        => dashboard switch
-        {
-            DashboardNotes => DashboardMotionScope.Notes,
-            DashboardFlashcards => DashboardMotionScope.Flashcards,
-            DashboardQuizzes => DashboardMotionScope.Quizzes,
-            DashboardMindMaps => DashboardMotionScope.MindMaps,
-            _ => null
-        };
+        => DocumentKinds.All.Where(kind => kind.Dashboard() == dashboard).Select(kind => (DashboardMotionScope?)kind.Scope()).FirstOrDefault();
 
     private void EnsureRecentSectionRestState(DashboardMotionScope scope)
     {
-        if (ResolveRecentSectionBody(scope) is { } recentBody)
+        if (PartOf(scope.Kind(), "RecentSectionBody") is { } recentBody)
             UiMotion.EnsureContentRevealRestState(recentBody);
     }
 
     private void PlayDashboardNavigationChoreography(DashboardMotionScope scope)
     {
-        if (ResolveEmptyDashboardPanel(scope) is { IsVisible: true } empty)
+        if (PartOf(scope.Kind(), "EmptyDashboardPanel") is { IsVisible: true } empty)
         { UiMotion.AnimateEmptyDashboardEnter(empty); return; }
-        var candidates = new[] { ResolveCalendarSectionContainer(scope), ResolveRecentSectionBody(scope), ResolveDashboardContentHost(scope) };
+        var candidates = new[] { PartOf(scope.Kind(), "CalendarSectionContainer"), PartOf(scope.Kind(), "RecentSectionBody"), PartOf(scope.Kind(), "DashboardContentHost") };
         var index = 0;
         foreach (var element in candidates.OfType<FrameworkElement>().Where(e => e.IsVisible && e.ActualHeight > 0).Take(3))
         {
@@ -518,69 +433,11 @@ public partial class MainWindow : IDashboardMotionHost
         }
     }
 
-    private FrameworkElement? ResolveEmptyDashboardPanel(DashboardMotionScope scope)
-        => scope switch
-        {
-            DashboardMotionScope.Notes => NotesEmptyDashboardPanelElement,
-            DashboardMotionScope.Flashcards => FlashcardsEmptyDashboardPanelElement,
-            DashboardMotionScope.Quizzes => QuizzesEmptyDashboardPanelElement,
-            DashboardMotionScope.MindMaps => MindMapsEmptyDashboardPanelElement,
-            _ => null
-        };
-
-    private FrameworkElement? ResolveCalendarSectionContainer(DashboardMotionScope scope)
-        => scope switch
-        {
-            DashboardMotionScope.Notes => CalendarSectionContainerElement,
-            DashboardMotionScope.Flashcards => FlashcardCalendarSectionContainerElement,
-            DashboardMotionScope.Quizzes => QuizCalendarSectionContainerElement,
-            DashboardMotionScope.MindMaps => MindMapCalendarSectionContainerElement,
-            _ => null
-        };
-
-    private FrameworkElement? ResolveRecentSectionBody(DashboardMotionScope scope)
-        => scope switch
-        {
-            DashboardMotionScope.Notes => RecentSectionBodyElement,
-            DashboardMotionScope.Flashcards => FlashcardRecentSectionBodyElement,
-            DashboardMotionScope.Quizzes => QuizRecentSectionBodyElement,
-            DashboardMotionScope.MindMaps => MindMapRecentSectionBodyElement,
-            _ => null
-        };
-
     private IEnumerable<Controls.DashboardVirtualizedCardGrid> ResolveDashboardCardGrids(DashboardMotionScope scope)
     {
-        switch (scope)
-        {
-            case DashboardMotionScope.Notes:
-                if (FindDashboardName("UngroupedNotesItemsControl") is Controls.DashboardVirtualizedCardGrid notesUngrouped)
-                    yield return notesUngrouped;
-                break;
-            case DashboardMotionScope.Flashcards:
-                if (FindDashboardName("FlashcardDashboardUngroupedItemsControl") is Controls.DashboardVirtualizedCardGrid flashcardsUngrouped)
-                    yield return flashcardsUngrouped;
-                break;
-            case DashboardMotionScope.Quizzes:
-                if (FindDashboardName("QuizDashboardUngroupedItemsControl") is Controls.DashboardVirtualizedCardGrid quizzesUngrouped)
-                    yield return quizzesUngrouped;
-                break;
-            case DashboardMotionScope.MindMaps:
-                if (FindDashboardName("MindMapDashboardUngroupedItemsControl") is Controls.DashboardVirtualizedCardGrid mindMapsUngrouped)
-                    yield return mindMapsUngrouped;
-                break;
-        }
-
-        var groupsControlName = scope switch
-        {
-            DashboardMotionScope.Notes => "GroupsItemsControl",
-            DashboardMotionScope.Flashcards => "FlashcardDashboardGroupsItemsControl",
-            DashboardMotionScope.Quizzes => "QuizDashboardGroupsItemsControl",
-            DashboardMotionScope.MindMaps => "MindMapDashboardGroupsItemsControl",
-            _ => null
-        };
-
-        if (groupsControlName is null
-            || FindDashboardName(groupsControlName) is not ItemsControl groupsControl)
+        if (PartOf(scope.Kind(), "UngroupedItemsControl") is Controls.DashboardVirtualizedCardGrid ungrouped)
+            yield return ungrouped;
+        if (PartOf(scope.Kind(), "GroupsItemsControl") is not { } groupsControl)
             yield break;
 
         foreach (var grid in EnumerateDescendantCardGrids(groupsControl))

@@ -87,7 +87,7 @@ internal static partial class Program
     }
     private static void StripHandlers(XElement root)
     {
-        var events = new HashSet<string> { "Click", "Checked", "Unchecked", "SelectionChanged", "TextChanged", "Loaded", "Unloaded", "ValueChanged", "KeyDown", "PreviewKeyDown", "MouseDoubleClick", "LostFocus", "PreviewMouseLeftButtonDown", "MouseLeftButtonDown", "MouseLeftButtonUp", "SizeChanged", "PreviewTextInput", "PreviewMouseWheel", "MouseDown", "MouseEnter", "MouseLeave" };
+        var events = new HashSet<string> { "Click", "ContextMenuOpening", "Checked", "Unchecked", "SelectionChanged", "TextChanged", "Loaded", "Unloaded", "ValueChanged", "KeyDown", "PreviewKeyDown", "MouseDoubleClick", "LostFocus", "PreviewMouseLeftButtonDown", "MouseLeftButtonDown", "MouseLeftButtonUp", "SizeChanged", "PreviewTextInput", "PreviewMouseWheel", "MouseDown", "MouseEnter", "MouseLeave" };
         foreach (var node in root.DescendantsAndSelf())
             foreach (var attribute in node.Attributes().ToArray())
                 if (events.Contains(attribute.Name.LocalName) && !attribute.Value.StartsWith("{")) attribute.Remove();

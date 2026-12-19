@@ -81,6 +81,9 @@ public sealed partial class DocumentLibrary<TDocument, TItem> : ViewModelBase, I
     public bool ShowsContent => _items.Count > 0 || IsLoading;
     public string EmptyPrompt => LocalizationService.GetString(AiFeatureGate.IsEnabled ? _kind.EmptyPromptKey : _kind.EmptyPromptWithoutAiKey);
 
+    public string SectionName => LocalizationService.GetString(Kind.Words().Section);
+    public string RecentName => LocalizationService.GetString(Kind.Words().Recent);
+
     public void NotifyPresentationChanged()
     {
         OnPropertyChanged(nameof(IsLoading));
@@ -189,6 +192,8 @@ public sealed partial class DocumentLibrary<TDocument, TItem> : ViewModelBase, I
     public void RefreshSortOptions()
     {
         OnPropertyChanged(nameof(EmptyPrompt));
+        OnPropertyChanged(nameof(SectionName));
+        OnPropertyChanged(nameof(RecentName));
         SortOptions.Clear();
         foreach (var (key, name) in _kind.Sorts)
             SortOptions.Add(new NoteSortOptionItemViewModel(key, LocalizationService.GetString(name), key == _sections.Sort, (chosen, on) => { if (on) SortKey = chosen; }));

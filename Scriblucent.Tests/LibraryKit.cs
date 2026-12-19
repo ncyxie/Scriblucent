@@ -28,8 +28,6 @@ internal static class LibraryKit
     }
     internal static void ForgetSteps(IDocumentLibrary library) => ForgetSteps((UndoHistory)library.GetType().GetField("_history", Flags)!.GetValue(library)!);
 
-    internal static EditorDocumentKind Kind(this DashboardMotionScope scope) => DocumentKinds.OfDashboard(scope.ToString());
-
     /// <summary>A dashboard's documents, in the order it has them.</summary>
     internal static IEnumerable<object> Cards(this MainViewModel vm, EditorDocumentKind kind, bool trash = false) => vm.LibraryOf(kind) is { } library
         ? trash ? library.Trash : library.Items : trash ? vm.TrashedNotes : vm.Notes;

@@ -71,7 +71,7 @@ internal static partial class Program
                 var line = FormattableString.Invariant($"{variant}: load={load}ms renderOperations={render.Length} renderP95={render.ElementAtOrDefault((int)(render.Length * .95)):F1}ms renderMax={render.LastOrDefault():F1}ms visibleCards={ControlTree(window).OfType<NoteCardControl>().Count(c => c.IsVisible)}");
                 report.Add(line); Console.WriteLine(line);
                 var page = (FrameworkElement)window.FindName("NotesDashboardView");
-                var viewer = ControlTree(page).OfType<ScrollViewer>().First(v => v.Name == "NotesScrollViewer");
+                var viewer = ControlTree(page).OfType<ScrollViewer>().First(v => v.Name == "DashboardScrollViewer");
                 viewer.ScrollToBottom(); Pump(400);
                 Require(ControlTree(page).OfType<NoteCardControl>().Any(c => c.IsVisible && c.ActualHeight > 100), "Scrolling back to the notes did not realize their cards.");
             }

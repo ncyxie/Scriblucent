@@ -32,7 +32,7 @@ internal static partial class Program
         foreach (var dashboard in new[] { "Notes", "Flashcards", "MindMaps", "Quizzes" })
         {
             LoadNativeControlResources("Light"); LocalizationService.SetCulture(language); MotionPolicy.Configure(MotionPreference.Full, false);
-            var source = XDocument.Load($"Scriblucent/Views/Dashboards/{dashboard}DashboardPage.xaml");
+            var source = DashboardSource(dashboard);
             var section = new XElement(source.Descendants().Single(node => ((string?)node.Attribute(x + "Name"))?.EndsWith("CalendarSectionContainer") == true));
             var wrapper = new XElement(wpf + "Grid", new XAttribute("Margin", "16"),
                 new XElement(wpf + "Grid.Resources", main.Root!.Element(wpf + "Window.Resources")!.Elements()),

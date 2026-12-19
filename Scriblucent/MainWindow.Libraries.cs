@@ -4,9 +4,11 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
 using Scriblucent.Animations;
+using Scriblucent.Controls;
 using Scriblucent.Library;
 using Scriblucent.Services;
 using Scriblucent.ViewModels;
+using Scriblucent.Views;
 
 namespace Scriblucent;
 
@@ -14,10 +16,17 @@ namespace Scriblucent;
 /// one way for all three, following their library.</summary>
 public partial class MainWindow
 {
-    /// <summary>A part of a library's dashboard. They are named alike, each after its kind.</summary>
-    private FrameworkElement? PartOf(EditorDocumentKind kind, string part)
-        => FindDashboardName((kind == EditorDocumentKind.Flashcards ? "Flashcard" : kind.ToString()) + part) as FrameworkElement;
-    private FrameworkElement? EmptyPanelOf(EditorDocumentKind kind) => FindDashboardName(kind.Dashboard() + "EmptyDashboardPanel") as FrameworkElement;
+    private FrameworkElement? DashboardOf(EditorDocumentKind kind) => kind switch
+    {
+        EditorDocumentKind.Flashcards => FlashcardsDashboardView,
+        EditorDocumentKind.Quiz => QuizzesDashboardView,
+        EditorDocumentKind.MindMap => MindMapsDashboardView,
+        _ => NotesDashboardView
+    };
+
+    /// <summary>A part of a dashboard by its name in the page; all four name theirs alike.</summary>
+    private FrameworkElement? PartOf(EditorDocumentKind kind, string part) => DashboardOf(kind)?.FindName(part) as FrameworkElement;
+    private IEnumerable<FrameworkElement?> PartsOf(string part) => DocumentKinds.All.Select(kind => PartOf(kind, part));
 
     private void FollowLibraries(MainViewModel vm, bool follow)
     {
@@ -43,7 +52,7 @@ public partial class MainWindow
     {
         if (e is { Action: NotifyCollectionChangedAction.Remove, OldItems: { } gone } && !ShouldSkipGroupRemoveAnimation)
             foreach (LibraryGroupViewModel group in gone)
-                AnimateRemovedGroupCard(PartOf(group.Kind, "DashboardGroupsItemsControl") as ItemsControl, group.GroupId);
+                AnimateRemovedGroupCard(PartOf(group.Kind, "GroupsItemsControl") as ItemsControl, group.GroupId);
         QueueDashboardLayoutRefresh();
     }
 
@@ -56,12 +65,12 @@ public partial class MainWindow
                 () => ScheduleVirtualizationRefreshAfterSectionAnimation(() => RefreshDashboardVirtualizationHosts(library.Scope)));
             switch (e.PropertyName)
             {
-                case nameof(IDocumentLibrary.IsSectionExpanded): Fold("GroupsSectionBody", library.IsSectionExpanded); break;
-                case nameof(IDocumentLibrary.IsGroupsExpanded): Fold("DashboardGroupsSectionBody", library.IsGroupsExpanded); break;
-                case nameof(IDocumentLibrary.IsUngroupedExpanded): Fold("DashboardUngroupedSectionBody", library.IsUngroupedExpanded); break;
+                case nameof(IDocumentLibrary.IsSectionExpanded): Fold("DashboardSectionBody", library.IsSectionExpanded); break;
+                case nameof(IDocumentLibrary.IsGroupsExpanded): Fold("GroupsSectionBody", library.IsGroupsExpanded); break;
+                case nameof(IDocumentLibrary.IsUngroupedExpanded): Fold("UngroupedSectionBody", library.IsUngroupedExpanded); break;
                 case nameof(IDocumentLibrary.HasItems) when !library.HasItems:
                     EnsureDashboardContentHostRestState(library.Scope);
-                    ScheduleEmptyDashboardEnter(EmptyPanelOf(library.Kind), library.Kind.Dashboard());
+                    ScheduleEmptyDashboardEnter(PartOf(library.Kind, "EmptyDashboardPanel"), library.Kind.Dashboard());
                     break;
                 case nameof(IDocumentLibrary.HasItems) or nameof(IDocumentLibrary.HasGroups): QueueDashboardLayoutRefresh(); break;
                 case nameof(IDocumentLibrary.HasUngrouped): QueueUngroupedLayoutRefresh(library); break;
@@ -77,7 +86,7 @@ public partial class MainWindow
         Dispatcher.BeginInvoke(() =>
         {
             _ungroupedRefreshQueued.Remove(library.Kind);
-            InvalidateDashboardBlockLayout(PartOf(library.Kind, "DashboardUngroupedSectionBody"));
+            InvalidateDashboardBlockLayout(PartOf(library.Kind, "UngroupedSectionBody"));
         }, DispatcherPriority.Background);
     }
 
@@ -87,51 +96,68 @@ public partial class MainWindow
         EnsureExpandedSectionsNotClipped(vm);
         if (vm.ActiveLibrary is not { } library) return;
         if (library.HasItems) EnsureDashboardContentHostRestState(library.Scope);
-        InvalidateDashboardBlockLayout(PartOf(library.Kind, "DashboardGroupsItemsControl"), PartOf(library.Kind, "DashboardUngroupedItemsControl"),
-            PartOf(library.Kind, "GroupsSectionBody"), PartOf(library.Kind, "DashboardGroupsSectionBody"), PartOf(library.Kind, "DashboardUngroupedSectionBody"),
-            FindDashboardName(library.Kind.Dashboard() + "ScrollViewer") as FrameworkElement);
+        InvalidateDashboardBlockLayout(PartOf(library.Kind, "GroupsItemsControl"), PartOf(library.Kind, "UngroupedItemsControl"),
+            PartOf(library.Kind, "DashboardSectionBody"), PartOf(library.Kind, "GroupsSectionBody"), PartOf(library.Kind, "UngroupedSectionBody"),
+            PartOf(library.Kind, "DashboardScrollViewer"));
         RefreshDashboardVirtualizationHosts(library.Scope);
     }
 
     private void ShowSectionsImmediately(IDocumentLibrary library)
     {
-        SetSectionVisibilityImmediately(PartOf(library.Kind, "GroupsSectionBody"), library.IsSectionExpanded);
-        SetSectionVisibilityImmediately(PartOf(library.Kind, "DashboardGroupsSectionBody"), library.IsGroupsExpanded);
-        SetSectionVisibilityImmediately(PartOf(library.Kind, "DashboardUngroupedSectionBody"), library.IsUngroupedExpanded);
+        SetSectionVisibilityImmediately(PartOf(library.Kind, "DashboardSectionBody"), library.IsSectionExpanded);
+        SetSectionVisibilityImmediately(PartOf(library.Kind, "GroupsSectionBody"), library.IsGroupsExpanded);
+        SetSectionVisibilityImmediately(PartOf(library.Kind, "UngroupedSectionBody"), library.IsUngroupedExpanded);
     }
 
     private void AllowExpandedSections(IDocumentLibrary library)
     {
-        if (library.IsGroupsExpanded && PartOf(library.Kind, "DashboardGroupsSectionBody") is { } groups) AllowExpandedSectionContent(groups);
-        if (library.IsUngroupedExpanded && PartOf(library.Kind, "DashboardUngroupedSectionBody") is { } ungrouped) AllowExpandedSectionContent(ungrouped);
+        if (library.IsGroupsExpanded && PartOf(library.Kind, "GroupsSectionBody") is { } groups) AllowExpandedSectionContent(groups);
+        if (library.IsUngroupedExpanded && PartOf(library.Kind, "UngroupedSectionBody") is { } ungrouped) AllowExpandedSectionContent(ungrouped);
     }
 
-    private void SwapGroupsAndUngrouped(EditorDocumentKind kind, bool groupsFirst)
+    internal void SwapGroupsAndUngrouped(EditorDocumentKind kind, bool groupsFirst)
     {
         if ((DataContext as MainViewModel)?.LibraryOf(kind) is not { } library || library.GroupsFirst == groupsFirst) return;
-        AnimateDashboardSectionPairSwap(PartOf(kind, "DashboardGroupsSectionContainer"), PartOf(kind, "DashboardUngroupedSectionContainer"),
+        AnimateDashboardSectionPairSwap(PartOf(kind, "GroupsSectionContainer"), PartOf(kind, "UngroupedSectionContainer"),
             () => library.GroupsFirst = groupsFirst, library.Scope, () => ScheduleReflowVirtualizationRefresh(library.Scope));
     }
 
-    private void SwapCalendarAndDashboard(EditorDocumentKind kind, bool calendarFirst)
+    internal void SwapCalendarAndDashboard(EditorDocumentKind kind, bool calendarFirst)
     {
         if (DataContext is not MainViewModel vm || vm.IsCalendarFirst == calendarFirst) return;
-        AnimateDashboardSectionPairSwap(PartOf(kind, "CalendarSectionContainer"), FindDashboardName(kind.Dashboard() + "DashboardContentHost") as FrameworkElement,
+        AnimateDashboardSectionPairSwap(PartOf(kind, "CalendarSectionContainer"), PartOf(kind, "DashboardContentHost"),
             () => vm.IsCalendarFirst = calendarFirst, kind.Scope(), () => ScheduleReflowVirtualizationRefresh(kind.Scope()));
     }
 
     private static bool IsEmpty(MainViewModel? vm, EditorDocumentKind kind) => vm is not null && !(vm.LibraryOf(kind)?.HasItems ?? vm.HasNotes);
 
-    /// <summary>The library's item a card, a button or a menu stands for.</summary>
-    private static ILibraryItem? ItemOf(object sender)
+    /// <summary>A card's menu, as the side panel's row has it, run the dashboard's way.</summary>
+    internal void FillItemMenu(ContextMenu menu, ILibraryItem item)
     {
-        if (sender is not FrameworkElement element) return null;
-        var placed = ((element as MenuItem)?.Parent as ContextMenu)?.PlacementTarget as FrameworkElement;
-        return element.DataContext as ILibraryItem ?? element.Tag as ILibraryItem ?? placed?.DataContext as ILibraryItem;
+        var id = item.Document.Id;
+        ItemActionMenu.Fill(menu, item.Kind, item.Document.GroupId is not null, item.Document.IsPinned, action =>
+        {
+            // Gone while the menu was open: nothing to do.
+            if (DataContext is MainViewModel vm && vm.LibraryOf(item.Kind) is { } library && library.Find(id) is { } current) RunItem(vm, library, action, current);
+        }, error => PageActionMenu.ShowError(this, error));
     }
 
-    private void WithItem(object sender, Action<IDocumentLibrary, ILibraryItem> run)
+    private void RunItem(MainViewModel vm, IDocumentLibrary library, PageAction action, ILibraryItem item)
     {
-        if (DataContext is MainViewModel vm && ItemOf(sender) is { } item) run(vm.LibraryOf(item.Kind)!, item);
+        var id = item.Document.Id;
+        switch (action)
+        {
+            case PageAction.Open: OpenDashboardItem(item); break;
+            case PageAction.OpenInNewTab: OpenDashboardItem(item, background: true); break;
+            case PageAction.Favorite: library.TogglePin(item); break;
+            case PageAction.Rename: RenameDashboardItem(vm, item); break;
+            case PageAction.MoveTo: PageMoveDialog.Show(vm, [id], this, item.Kind); break;
+            case PageAction.RemoveFromGroup: library.RemoveFromGroup(item); break;
+            case PageAction.Duplicate: library.DuplicateItems([id]); break;
+            case PageAction.Info: ShowItemInfo(item, this); break;
+            case PageAction.Schedule: ShowItemSchedule(FindName("NoteSchedulePanelControl") as NoteSchedulePanel, vm, item); break;
+            case PageAction.Select: vm.DashboardSelection.Begin(id); break;
+            case PageAction.Delete: DeleteDashboardItem(vm, item); break;
+        }
     }
 }

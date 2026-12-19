@@ -12,7 +12,7 @@ public partial class MainWindow
         if (e.Action == CalendarPlannerAction.Today)
         {
             vm.CalendarPlanner.Mode = CalendarPlannerMode.Day; vm.CalendarPlanner.SelectedDate = DateTime.Today; vm.CalendarPlanner.DisplayedDate = DateTime.Today;
-            if (FindDashboardName("CalendarSectionBodySurface") is CalendarPlannerView view) view.CalendarControl.DisplayMode = System.Windows.Controls.CalendarMode.Month;
+            if (NotesPart("CalendarSectionBodySurface") is CalendarPlannerView view) view.CalendarControl.DisplayMode = System.Windows.Controls.CalendarMode.Month;
             return;
         }
         if (e.Action == CalendarPlannerAction.Open && item is not null)

@@ -232,10 +232,9 @@ internal static partial class Program
                 }
                 else
                 {
-                    var contextOwner = ControlTree(frame).OfType<FrameworkElement>().FirstOrDefault(item => item.ContextMenu is { } menu && menu.Items.OfType<MenuItem>().Any(entry => Equals(entry.Header, LocalizationService.GetString("SelectMultiple"))));
-                    // Notes put their shared menu on the outer NoteCardControl.
-                    contextOwner ??= ControlTree(page).OfType<NoteCardControl>().FirstOrDefault();
-                    Require(contextOwner?.ContextMenu is not null, kind + " has no explicit context selection entry.");
+                    var contextOwner = ControlTree(frame).OfType<FrameworkElement>().FirstOrDefault(item => item is { ContextMenu: not null, Tag: Scriblucent.Library.ILibraryItem });
+                    Require(contextOwner is not null, kind + " has no explicit context selection entry.");
+                    window.FillItemMenu(contextOwner!.ContextMenu!, (Scriblucent.Library.ILibraryItem)contextOwner.Tag); // as it opens
                     contextOwner!.ContextMenu!.PlacementTarget = contextOwner; contextOwner.ContextMenu.IsOpen = true; Pump(80);
                     var select = contextOwner.ContextMenu.Items.OfType<MenuItem>().Single(item => Equals(item.Header, LocalizationService.GetString("SelectMultiple")));
                     select.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); contextOwner.ContextMenu.IsOpen = false; Pump(180);

@@ -6,6 +6,7 @@ using System.Windows.Input;
 using System.Windows.Media;
 using Scriblucent.Animations;
 using Scriblucent.Controls.PageTree;
+using Scriblucent.Library;
 using Scriblucent.Localization;
 using Scriblucent.Services;
 using Scriblucent.ViewModels;
@@ -100,7 +101,7 @@ public partial class EditorWorkspaceWindow
             // A search was for the list just left.
             if (PagesSearch.Text.Length > 0) PagesSearch.Clear();
             Say(PagesTitle, TextBlock.TextProperty, nameKey);
-            var make = PageTreeView.NewLabelKey(kind);
+            var make = kind.NewKey();
             Say(PagesNewLabel, TextBlock.TextProperty, make);
             Say(PagesNew, ToolTipProperty, make); Say(PagesNew, AutomationProperties.NameProperty, make);
             if (DataContext is MainViewModel vm) vm.PagesPanelKind = kind;

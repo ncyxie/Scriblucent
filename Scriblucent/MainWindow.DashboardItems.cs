@@ -59,20 +59,6 @@ public partial class MainWindow
         }
     }
 
-    internal void OpenItemInNewTabMenuItem_Click(object sender, RoutedEventArgs e)
-        => OpenDashboardItem((sender as FrameworkElement)?.DataContext, background: true);
-
-    internal void RenameItemMenuItem_Click(object sender, RoutedEventArgs e)
-    {
-        if (DataContext is MainViewModel vm && (sender as FrameworkElement)?.DataContext is { } item) RenameDashboardItem(vm, item);
-    }
-
-    /// <summary>One card's document to another group, asked as in the side panel.</summary>
-    internal void MoveItemMenuItem_Click(object sender, RoutedEventArgs e)
-    {
-        if (DataContext is MainViewModel vm && Identify((sender as FrameworkElement)?.DataContext) is { } item) PageMoveDialog.Show(vm, [item.Key.Id], this, item.Key.Kind);
-    }
-
     // ---- Middle button -------------------------------------------------------------------------
 
     private object? _middlePress;

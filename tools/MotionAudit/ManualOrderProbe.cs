@@ -203,7 +203,7 @@ internal static partial class Program
                 Require(ReferenceEquals(grouped.Items[0], groupedItems[3]), "Group order snapped back to date order.");
                 var otherGroup = grids.First(grid => !ReferenceEquals(grid, grouped) && grid.Items.Count == 4);
                 var otherAnchor = otherGroup.Items[0];
-                var scroll = ControlTree(page).OfType<ScrollViewer>().Single(viewer => viewer.Name == model.ActiveDashboard + "ScrollViewer");
+                var scroll = ControlTree(page).OfType<ScrollViewer>().Single(viewer => viewer.Name == "DashboardScrollViewer");
                 scroll.ScrollToVerticalOffset(scroll.VerticalOffset + otherGroup.TranslatePoint(new Point(), scroll).Y); Pump(250);
                 RoutedReorder(otherGroup, [groupedItems[2]], otherAnchor, false);
                 Require(ReferenceEquals(otherGroup.Items[0], groupedItems[2]) && grouped.Items.Count == 3
@@ -317,7 +317,12 @@ internal static partial class Program
         FrameworkElement primary;
         ContextMenu menu;
         // A note card builds its page menu as it opens: the same one, built here.
-        if (owners.FirstOrDefault(element => ItemReorderBehavior.GetMenuActions(element.ContextMenu!)) is { } declared) { primary = declared; menu = declared.ContextMenu!; }
+        if (owners.FirstOrDefault(element => ItemReorderBehavior.GetMenuActions(element.ContextMenu!)) is { } declared) 
+        {
+            primary = declared; menu = declared.ContextMenu!;
+            // A library's card fills its menu as it opens: the same, filled here.
+            if (declared.DataContext is Scriblucent.Library.ILibraryItem item && Window.GetWindow(declared) is MainWindow main) main.FillItemMenu(menu, item);
+        }
         else if (ControlTree(container).OfType<NoteCardControl>().FirstOrDefault() is { DataContext: NoteCardViewModel page } card
             && Window.GetWindow(card) is MainWindow { DataContext: MainViewModel vm } host)
         { primary = card; menu = PageActionMenu.Build(vm, host, page, card); }

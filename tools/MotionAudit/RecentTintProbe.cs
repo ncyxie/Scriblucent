@@ -56,7 +56,7 @@ internal static partial class Program
         foreach (var dashboard in new[] { "Notes", "MindMaps", "Flashcards", "Quizzes" })
         {
             LoadNativeControlResources(theme); MotionPolicy.Configure(MotionPreference.Full, false);
-            var source = XDocument.Load($"Scriblucent/Views/Dashboards/{dashboard}DashboardPage.xaml");
+            var source = DashboardSource(dashboard);
             var body = source.Descendants().Single(e => ((string?)e.Attribute(x + "Name"))?.EndsWith("RecentSectionBody") == true);
             var wrapper = new XElement(wpf + "Grid", new XAttribute("Margin", "20"),
                 new XElement(wpf + "Grid.Resources", main.Root!.Element(wpf + "Window.Resources")!.Elements()),

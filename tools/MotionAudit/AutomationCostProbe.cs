@@ -66,7 +66,7 @@ internal static partial class Program
                     total += busy; return busy;
                 }
                 var page = (FrameworkElement)window.FindName("NotesDashboardView");
-                var viewer = (ScrollViewer)page.FindName("NotesScrollViewer");
+                var viewer = (ScrollViewer)page.FindName("DashboardScrollViewer");
                 var steps = new List<string>();
                 for (var i = 0; i < 4; i++) steps.Add($"sidebar{i}={Run("sidebar", () => vm.ToggleSidebarCommand.Execute(null)):F0}");
                 steps.Add($"scrollDown={Run("scroll", () => { for (var i = 0; i < 12; i++) { viewer.ScrollToVerticalOffset(viewer.VerticalOffset + 220); Pump(16); } }):F0}");

@@ -124,7 +124,7 @@ internal static partial class Program
         var menu = ControlTree(page).OfType<DashboardCreateMenu>().Single();
         Require(!menu.IsOpen && !menu.CreateButton.IsVisible && menu.LauncherButton.IsVisible, "Dashboard did not have one resting creation button.");
         var launcherPosition = menu.LauncherButton.TranslatePoint(new(), page);
-        var content = (FrameworkElement)page.FindName(vm.ActiveDashboard + "DashboardContentHost");
+        var content = (FrameworkElement)page.FindName("DashboardContentHost");
         var contentSize = content.RenderSize;
         foreach (var preference in new[] { MotionPreference.Full, MotionPreference.Reduced, MotionPreference.Off })
         {

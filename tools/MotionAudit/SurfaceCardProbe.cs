@@ -30,22 +30,22 @@ internal static partial class Program
             var fixtures = new (string File, string Name, object Model)[]
             {
                 ("Scriblucent/Controls/NoteCardControl.xaml", "CardBorder", new NoteCardViewModel(new NoteDocument { Title = "A useful idea", Tags = new() { "Biology" }, Content = "Space for the content to breathe." }, _ => { })),
-                ("Scriblucent/Views/Dashboards/FlashcardsDashboardPage.xaml", "FlashcardSetCardBorder", new FlashcardSetViewModel(new FlashcardSetDocument { Title = "Biology flashcards", Tags = new() { "Biology" } })),
-                ("Scriblucent/Views/Dashboards/MindMapsDashboardPage.xaml", "MindMapCardBorder", new MindMapViewModel(new MindMapDocument { Title = "Connected ideas", Tags = new() { "Biology" } })),
-                ("Scriblucent/Views/Dashboards/QuizzesDashboardPage.xaml", "QuizCardBorder", new QuizViewModel(new QuizDocument { Title = "Knowledge check", Tags = new() { "Biology" } }))
+                ("Flashcards", "ItemCardBorder", new FlashcardSetViewModel(new FlashcardSetDocument { Title = "Biology flashcards", Tags = new() { "Biology" } })),
+                ("MindMaps", "ItemCardBorder", new MindMapViewModel(new MindMapDocument { Title = "Connected ideas", Tags = new() { "Biology" } })),
+                ("Quizzes", "ItemCardBorder", new QuizViewModel(new QuizDocument { Title = "Knowledge check", Tags = new() { "Biology" } }))
             };
             foreach (var item in fixtures)
             {
-                var source = XDocument.Load(item.File);
+                var source = item.File.EndsWith(".xaml") ? XDocument.Load(item.File) : DashboardSource(item.File);
                 var localResources = source.Root!.Elements().FirstOrDefault(e => e.Name.LocalName.EndsWith(".Resources"));
-                if (localResources is not null)
+                if (localResources is not null && item.File.EndsWith(".xaml"))
                 {
                     var localHost = Fragment(new XElement(wpf + "Grid", new XElement(wpf + "Grid.Resources", new XElement(wpf + "ResourceDictionary", localResources.Elements().Select(e => new XElement(e))))), source.Root);
                     _app.Resources.MergedDictionaries.Add(localHost.Resources);
                 }
                 var markup = new XElement(source.Descendants().First(e => (string?)e.Attribute(x + "Name") == item.Name));
                 foreach (var attribute in markup.DescendantsAndSelf().SelectMany(e => e.Attributes()).ToArray())
-                    if (!attribute.IsNamespaceDeclaration && attribute.Name.NamespaceName.Length == 0 && Regex.IsMatch(attribute.Name.LocalName, "^(Click|Checked|Unchecked|Loaded|Unloaded|Drop|Opened|Closed|SizeChanged)$|^(Mouse|PreviewMouse|Drag)")) attribute.Remove();
+                    if (!attribute.IsNamespaceDeclaration && attribute.Name.NamespaceName.Length == 0 && Regex.IsMatch(attribute.Name.LocalName, "^(Click|ContextMenuOpening|Checked|Unchecked|Loaded|Unloaded|Drop|Opened|Closed|SizeChanged)$|^(Mouse|PreviewMouse|Drag)")) attribute.Remove();
                 var face = Fragment(markup, source.Root!); face.DataContext = item.Model;
                 // The production listing controller restores the entry pose to full scale.
                 var (restScale, _) = UiMotion.EnsureScaleTranslateGroup(face);

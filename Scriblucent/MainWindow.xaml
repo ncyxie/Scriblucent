@@ -700,8 +700,8 @@
                                           IsEnabled="{Binding IsNotesDashboardSectionVisible}"
 										  Foreground="{DynamicResource TextColor}"/>
                             </StackPanel>
-                            <StackPanel Visibility="{Binding IsFlashcardsView, Converter={StaticResource BoolToVis}}">
-                                <CheckBox Content="{Binding [RecentFlashcards], Source={StaticResource Loc}}"
+                            <StackPanel Visibility="{Binding IsNotesView, Converter={StaticResource InverseBoolToVis}}">
+                                <CheckBox Content="{Binding ShownLibrary.RecentName}"
                                           IsChecked="{Binding IsRecentSectionVisible, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                           Margin="0,0,0,6"
                                           Foreground="{DynamicResource TextColor}"/>
@@ -709,64 +709,18 @@
                                           IsChecked="{Binding IsCalendarSectionVisible, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                           Margin="0,0,0,6"
                                           Foreground="{DynamicResource TextColor}"/>
-                                <CheckBox Content="{Binding [FlashcardGroupsDashboardTitle], Source={StaticResource Loc}}"
-                                          IsChecked="{Binding FlashcardSets.IsSectionVisible, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                <CheckBox Content="{Binding ShownLibrary.SectionName}"
+                                          IsChecked="{Binding ShownLibrary.IsSectionVisible, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                           Margin="0,0,0,6"
                                           Foreground="{DynamicResource TextColor}"/>
                                 <CheckBox Content="{Binding [Groups], Source={StaticResource Loc}}"
-                                          IsChecked="{Binding FlashcardSets.IsGroupsVisible, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                          IsEnabled="{Binding FlashcardSets.IsSectionVisible}"
+                                          IsChecked="{Binding ShownLibrary.IsGroupsVisible, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                          IsEnabled="{Binding ShownLibrary.IsSectionVisible}"
                                           Margin="0,0,0,6"
                                           Foreground="{DynamicResource TextColor}"/>
                                 <CheckBox Content="{Binding [UngroupedItems], Source={StaticResource Loc}}"
-                                          IsChecked="{Binding FlashcardSets.IsUngroupedVisible, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                          IsEnabled="{Binding FlashcardSets.IsSectionVisible}"
-                                          Foreground="{DynamicResource TextColor}"/>
-                            </StackPanel>
-                            <StackPanel Visibility="{Binding IsQuizzesView, Converter={StaticResource BoolToVis}}">
-                                <CheckBox Content="{Binding [RecentQuizzes], Source={StaticResource Loc}}"
-                                          IsChecked="{Binding IsRecentSectionVisible, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                          Margin="0,0,0,6"
-                                          Foreground="{DynamicResource TextColor}"/>
-                                <CheckBox Content="{Binding [CalendarSection], Source={StaticResource Loc}}"
-                                          IsChecked="{Binding IsCalendarSectionVisible, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                          Margin="0,0,0,6"
-                                          Foreground="{DynamicResource TextColor}"/>
-                                <CheckBox Content="{Binding [QuizzesDashboardTitle], Source={StaticResource Loc}}"
-                                          IsChecked="{Binding Quizzes.IsSectionVisible, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                          Margin="0,0,0,6"
-                                          Foreground="{DynamicResource TextColor}"/>
-                                <CheckBox Content="{Binding [Groups], Source={StaticResource Loc}}"
-                                          IsChecked="{Binding Quizzes.IsGroupsVisible, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                          IsEnabled="{Binding Quizzes.IsSectionVisible}"
-                                          Margin="0,0,0,6"
-                                          Foreground="{DynamicResource TextColor}"/>
-                                <CheckBox Content="{Binding [UngroupedItems], Source={StaticResource Loc}}"
-                                          IsChecked="{Binding Quizzes.IsUngroupedVisible, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                          IsEnabled="{Binding Quizzes.IsSectionVisible}"
-                                          Foreground="{DynamicResource TextColor}"/>
-                            </StackPanel>
-                            <StackPanel Visibility="{Binding IsMindMapsView, Converter={StaticResource BoolToVis}}">
-                                <CheckBox Content="{Binding [RecentMindMaps], Source={StaticResource Loc}}"
-                                          IsChecked="{Binding IsRecentSectionVisible, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                          Margin="0,0,0,6"
-                                          Foreground="{DynamicResource TextColor}"/>
-                                <CheckBox Content="{Binding [CalendarSection], Source={StaticResource Loc}}"
-                                          IsChecked="{Binding IsCalendarSectionVisible, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                          Margin="0,0,0,6"
-                                          Foreground="{DynamicResource TextColor}"/>
-                                <CheckBox Content="{Binding [MindMapsDashboardTitle], Source={StaticResource Loc}}"
-                                          IsChecked="{Binding MindMaps.IsSectionVisible, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                          Margin="0,0,0,6"
-                                          Foreground="{DynamicResource TextColor}"/>
-                                <CheckBox Content="{Binding [Groups], Source={StaticResource Loc}}"
-                                          IsChecked="{Binding MindMaps.IsGroupsVisible, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                          IsEnabled="{Binding MindMaps.IsSectionVisible}"
-                                          Margin="0,0,0,6"
-                                          Foreground="{DynamicResource TextColor}"/>
-                                <CheckBox Content="{Binding [UngroupedItems], Source={StaticResource Loc}}"
-                                          IsChecked="{Binding MindMaps.IsUngroupedVisible, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                          IsEnabled="{Binding MindMaps.IsSectionVisible}"
+                                          IsChecked="{Binding ShownLibrary.IsUngroupedVisible, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                          IsEnabled="{Binding ShownLibrary.IsSectionVisible}"
                                           Foreground="{DynamicResource TextColor}"/>
                             </StackPanel>
 							</Grid>

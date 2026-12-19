@@ -34,38 +34,19 @@ public partial class PageTreeView : IPageActionHost
     internal ContextMenu ItemMenu(PageRow row, EditorDocumentKind kind)
     {
         var page = _model?.Page(row.Id);
-        return MenuOf(PageActionCatalog.ItemMenu(page?.GroupId is not null).Select(group => group.Select(action =>
-            (action == PageAction.Delete && kind == EditorDocumentKind.Flashcards ? "DeleteFlashcardSet" : PageActionCatalog.HeaderKey(action, page?.IsPinned == true),
-                true, (Action)(() => RunItem(action, row, kind))))));
+        var menu = new ContextMenu();
+        ItemActionMenu.Fill(menu, kind, page?.GroupId is not null, page?.IsPinned == true, action => RunItem(action, row, kind), ShowError);
+        return menu;
     }
 
     /// <summary>What can be done to the chosen ones besides the bar's own buttons.</summary>
     internal ContextMenu ItemSelectionMenu(IReadOnlyList<Guid> chosen, EditorDocumentKind kind)
     {
         var pinned = chosen.Select(id => _model?.Page(id)).OfType<Services.ITreeItem>().Select(item => item.IsPinned).ToList();
-        return MenuOf(PageActionCatalog.ItemSelectionMenu().Select(group => group.Select(action => (PageActionCatalog.HeaderKey(action),
-            action switch { PageSelectionAction.AddToFavorites => pinned.Contains(false), PageSelectionAction.RemoveFromFavorites => pinned.Contains(true), _ => pinned.Count > 0 },
-            (Action)(() => RunItems(action, chosen, kind))))));
-    }
-
-    private ContextMenu MenuOf(IEnumerable<IEnumerable<(string Key, bool Enabled, Action Run)>> groups)
-    {
         var menu = new ContextMenu();
-        foreach (var group in groups)
-        {
-            if (menu.Items.Count > 0) menu.Items.Add(new Separator());
-            foreach (var (key, enabled, run) in group)
-            {
-                var item = new MenuItem { Header = LocalizationService.GetString(key), IsEnabled = enabled };
-                // After the menu has closed and given the keyboard back.
-                item.Click += (_, _) => Dispatcher.BeginInvoke(() =>
-                {
-                    try { run(); }
-                    catch (System.IO.IOException error) { ShowError(error); }
-                }, DispatcherPriority.Input);
-                menu.Items.Add(item);
-            }
-        }
+        ItemActionMenu.Fill(menu, PageActionCatalog.ItemSelectionMenu().Select(group => group.Select(action => (PageActionCatalog.HeaderKey(action),
+            action switch { PageSelectionAction.AddToFavorites => pinned.Contains(false), PageSelectionAction.RemoveFromFavorites => pinned.Contains(true), _ => pinned.Count > 0 },
+            (Action)(() => RunItems(action, chosen, kind))))), ShowError);
         return menu;
     }
 
@@ -106,13 +87,6 @@ public partial class PageTreeView : IPageActionHost
         }
         Refresh();
     }
-
-    /// <summary>"New page", "New quiz"...: what a kind's New and its groups' + make.</summary>
-    internal static string NewLabelKey(EditorDocumentKind kind) => kind switch
-    {
-        EditorDocumentKind.Flashcards => "NewFlashcardsAction", EditorDocumentKind.Quiz => "NewQuizAction",
-        EditorDocumentKind.MindMap => "NewMindMapAction", _ => "NewPage"
-    };
 
     /// <summary>A group header's +: a page there, or a new document of the kind listed, which is
     /// listed in the group once it is first saved.</summary>

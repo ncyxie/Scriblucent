@@ -22,7 +22,7 @@ internal static partial class Program
             ProbeRecentEdgePixels(theme);
             foreach (var dashboard in new[] { "Notes", "Flashcards", "MindMaps", "Quizzes" })
             {
-                var source = XDocument.Load($"Scriblucent/Views/Dashboards/{dashboard}DashboardPage.xaml");
+                var source = DashboardSource(dashboard);
                 var body = source.Descendants().Single(node => ((string?)node.Attribute(x + "Name"))?.EndsWith("RecentSectionBody") == true);
                 var wrapper = new XElement(wpf + "Grid", new XAttribute("Margin", "20"),
                     new XElement(wpf + "Grid.Resources", main.Root!.Element(wpf + "Window.Resources")!.Elements()),

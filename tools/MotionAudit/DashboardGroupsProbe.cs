@@ -36,7 +36,7 @@ internal static partial class Program
                 {
                     if (only is not null && only != $"{theme}/{dashboard}") continue;
                     MotionPolicy.Configure(MotionPreference.Off, false);
-                    var source = XDocument.Load($"Scriblucent/Views/Dashboards/{dashboard}DashboardPage.xaml");
+                    var source = DashboardSource(dashboard);
                     var markup = source.Descendants().Single(e => ((string?)e.Attribute("Style"))?.Contains("GroupCardStyle") == true);
                     var wrapper = new XElement(wpf + "Grid", new XAttribute("Margin", "20"),
                         new XElement(wpf + "Grid.Resources", main.Root!.Element(wpf + "Window.Resources")!.Elements()), new XElement(markup));

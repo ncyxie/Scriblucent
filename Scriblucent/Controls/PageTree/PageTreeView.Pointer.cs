@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Threading;
 using Scriblucent.Animations;
 using Scriblucent.Icons;
+using Scriblucent.Library;
 using Scriblucent.Localization;
 using Scriblucent.ViewModels;
 
@@ -126,7 +127,7 @@ public partial class PageTreeView
             slot.Tools.Visibility = Visibility.Visible;
             // A group's + makes a page in it; Ungrouped has no menu (it is no group to rename).
             var group = row.Kind == PageRowKind.Group;
-            slot.Add.ToolTip = LocalizationService.GetString(group ? NewLabelKey(Kind) : "NewSubpage");
+            slot.Add.ToolTip = LocalizationService.GetString(group ? Kind.NewKey() : "NewSubpage");
             slot.Add.Visibility = group || _model!.Nests ? Visibility.Visible : Visibility.Collapsed;
             slot.More.Visibility = group && row.Id == Guid.Empty ? Visibility.Collapsed : Visibility.Visible;
             slot.More.ToolTip = LocalizationService.GetString(group ? "GroupOptions" : "MassSelectMoreActions");

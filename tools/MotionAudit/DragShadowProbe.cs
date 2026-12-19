@@ -119,7 +119,7 @@ internal static partial class Program
             CaptureGhost(note, "NoteCard", captureDpi: new DpiScale(2, 2));
             foreach (var dashboard in new[] { "Flashcards", "Quizzes", "MindMaps" })
             {
-                var source = XDocument.Load($"Scriblucent/Views/Dashboards/{dashboard}DashboardPage.xaml");
+                var source = DashboardSource(dashboard);
                 var cards = source.Descendants().Where(e => e.Name.LocalName == "Border" &&
                     e.Attributes().Any(a => a.Name.LocalName == "CardSurfaceMotionBehavior.ShadowElementName")).ToArray();
                 foreach (var card in cards)
@@ -137,7 +137,7 @@ internal static partial class Program
                     var tag = card.Attributes().Single(a => a.Name.LocalName == "CardSurfaceMotionBehavior.ShadowElementName").Value;
                     CaptureGhost(fixture, tag);
                     CaptureGhost(fixture, tag, nestedEntrance: true);
-                    if (dashboard == "Flashcards" && tag == "FlashcardSetCardBorder")
+                    if (dashboard == "Flashcards" && tag == "ItemCardBorder")
                     {
                         CaptureGhost(fixture, tag, nestedEntrance: true, captureDpi: new DpiScale(1, 1));
                         CaptureGhost(fixture, tag, nestedEntrance: true, captureDpi: new DpiScale(2, 2));

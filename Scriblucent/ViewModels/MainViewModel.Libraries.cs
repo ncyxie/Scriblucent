@@ -31,6 +31,8 @@ public partial class MainViewModel : ILibraryHost
     internal EditorDocumentKind ActiveKind => _activeKind;
     /// <summary>The library in front; null while that is the notes.</summary>
     internal IDocumentLibrary? ActiveLibrary => LibraryOf(_activeKind);
+    /// <summary>The same, for the window to bind to.</summary>
+    public object? ShownLibrary => ActiveLibrary;
 
     /// <summary>The toolbar over the dashboards shows the one in front.</summary>
     private void OnLibraryPropertyChanged(object? sender, PropertyChangedEventArgs change)

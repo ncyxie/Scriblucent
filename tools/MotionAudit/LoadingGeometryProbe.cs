@@ -139,7 +139,7 @@ internal static partial class Program
                     Compare("Calendar.Filter", (FrameworkElement)planner.FindName("TypeFilter"));
                     var creation = ControlTree(page).OfType<DashboardCreateMenu>().Single();
                     Compare("Creation", (FrameworkElement)creation.FindName("ToggleAction"));
-                    var content = (FrameworkElement)page.FindName(vm.ActiveDashboard + "DashboardContentHost");
+                    var content = (FrameworkElement)page.FindName("DashboardContentHost");
                     Compare("Content.Strip", ControlTree(content).OfType<Border>().First(b => ReferenceEquals(b.Style, trayStyle)), "Content.Panel", content);
                     if (kind == EditorDocumentKind.Note)
                     {

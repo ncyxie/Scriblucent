@@ -1,0 +1,24 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:sys="clr-namespace:System;assembly=mscorlib">
+    <!-- What sets the quizzes' dashboard apart: its sizes, and the line under a card's title. -->
+    <sys:String x:Key="Look.RecentTile">RecentQuiz</sys:String>
+    <sys:String x:Key="Look.GroupedTile">Quiz</sys:String>
+    <sys:String x:Key="Look.CardTile">QuizUngrouped</sys:String>
+    <Size x:Key="Look.GroupedCell">240,128</Size>
+    <sys:Double x:Key="Look.GroupedHeight">112</sys:Double>
+    <GridLength x:Key="Look.GroupedRow">Auto</GridLength>
+    <Thickness x:Key="Look.GroupsMargin">0</Thickness>
+    <Thickness x:Key="Look.DetailsMargin">0,14,0,0</Thickness>
+    <Size x:Key="Look.Cell">330,194</Size>
+    <sys:Double x:Key="Look.Width">320</sys:Double>
+    <sys:Double x:Key="Look.Height">174</sys:Double>
+    <DataTemplate x:Key="Look.RecentDetails">
+        <TextBlock Text="{Binding QuestionCountText}" FontSize="{StaticResource Type.Meta}" Foreground="{DynamicResource TextColorSecondary}"/>
+    </DataTemplate>
+    <DataTemplate x:Key="Look.GroupedDetails">
+        <TextBlock Text="{Binding QuestionCountText}" FontSize="{StaticResource Type.Caption}" Foreground="{DynamicResource TextColorSecondary}"/>
+    </DataTemplate>
+    <DataTemplate x:Key="Look.CardDetails">
+        <TextBlock Text="{Binding QuestionCountText}" FontSize="{StaticResource Type.Body}" Foreground="{DynamicResource TextColorSecondary}"/>
+    </DataTemplate>
+</ResourceDictionary>

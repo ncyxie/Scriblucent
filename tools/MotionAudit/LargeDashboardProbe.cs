@@ -58,7 +58,7 @@ internal static partial class Program
                 for (int cycle = 0; cycle < 4; cycle++)
                     MeasureLargeAction(window, $"{count}/{grouped}/sidebar-{cycle}", () => vm.ToggleSidebarCommand.Execute(null), Mark);
                 var page = (FrameworkElement)window.FindName("NotesDashboardView");
-                var viewer = (ScrollViewer)page.FindName("NotesScrollViewer");
+                var viewer = (ScrollViewer)page.FindName("DashboardScrollViewer");
                 viewer.ScrollToBottom(); Pump(500);
                 var bottomCards = ControlTree(page).OfType<NoteCardControl>().Where(c => c.IsVisible).ToArray();
                 Require(bottomCards.Length > 0 && bottomCards.Length < 200, "The bottom viewport failed to realize a bounded card set.");

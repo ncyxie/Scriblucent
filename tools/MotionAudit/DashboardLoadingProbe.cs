@@ -96,7 +96,7 @@ internal static partial class Program
                 handoff.Stop();
                 Require(!layer.IsHitTestVisible && !shell.IsWaveRunning && LoadingCallbacksReleased(window), "The handoff leaked input, clocks or callbacks.");
                 var page = (FrameworkElement)window.FindName(vm.ActiveDashboard + "DashboardView");
-                var host = (FrameworkElement)page.FindName(vm.ActiveDashboard + "DashboardContentHost");
+                var host = (FrameworkElement)page.FindName("DashboardContentHost");
                 Require(host.Opacity == 1 && host.RenderTransform.Value.IsIdentity, "Hydration added a second entrance under the dissolving skeleton.");
                 if (mode == MotionPreference.Full) SaveControlCapture((FrameworkElement)window.Content, $"loading-{theme}-{kind}-ready");
                 Mark($"PASS {theme}/{kind}/{mode}: opaque held loading, retained geometry, responsive preview, real read + handoff {handoff.ElapsedMilliseconds}ms, stationary content and released input");
