@@ -811,7 +811,14 @@ public sealed class DashboardVirtualizationHost : Decorator
         if (measureHeight <= 0 && contentExtent > 0 && IsSectionPotentiallyVisible(extentHint))
             measureHeight = Math.Max(1, Math.Min(contentExtent, ResolveViewportMeasureCap()));
 
-        measureHeight = ClampMeasureHeightToRemainingContent(measureHeight, sliceOffset, extentHint);
+        // The height the measure pass settles on, capped the same way: where the two differed (a short
+        // section reaching past the view), each undid the other and the page was laid out every frame.
+        measureHeight = CapGridMeasureHeight(
+            grid,
+            sliceOffset,
+            ClampMeasureHeightToRemainingContent(measureHeight, sliceOffset, extentHint),
+            ResolveMeasuredExtent(grid, contentExtent, out _, out _),
+            contentExtent);
 
         if (measureHeight <= 0)
         {

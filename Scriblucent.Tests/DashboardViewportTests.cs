@@ -232,6 +232,38 @@ public class DashboardViewportTests
         finally { window.Close(); }
     });
 
+    /// <summary>A short section reaching past the view was measured to one height and scrolled to another,
+    /// and each undid the other: the page was laid out every frame for as long as it was open.</summary>
+    [Fact]
+    public void A_section_reaching_past_the_view_comes_to_rest() => Sta(() =>
+    {
+        MotionPolicy.Configure(MotionPreference.Off, false);
+        var face = new FrameworkElementFactory(typeof(Border));
+        face.SetValue(FrameworkElement.WidthProperty, 350d); face.SetValue(FrameworkElement.HeightProperty, 204d);
+        var viewer = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto }; var stack = new StackPanel(); viewer.Content = stack;
+        var above = new Border(); stack.Children.Add(above);
+        var grid = new CountingGrid { ItemCellSize = new Size(360, 224), ItemTemplate = new DataTemplate { VisualTree = face } };
+        stack.Children.Add(new DashboardVirtualizationHost { Child = grid, ScrollViewerElement = viewer });
+        var window = new Window { Content = viewer, Width = 1150, Height = 820, ShowInTaskbar = false };
+        var restless = new List<string>();
+        try
+        {
+            window.Show();
+            foreach (var count in new[] { 5, 9, 12 })
+                foreach (var height in new[] { 300, 520, 700 })
+                {
+                    grid.ItemsSource = Enumerable.Range(0, count).ToArray(); above.Height = height;
+                    for (var i = 0; i < 4; i++) Pump();
+                    // A pixel's scroll shows nothing new, so nothing is to be measured for it.
+                    var before = grid.Measures; viewer.ScrollToVerticalOffset(1); Pump(); Pump();
+                    if (grid.Measures > before) restless.Add($"{count} cards under {height}: {grid.Measures - before}");
+                    viewer.ScrollToTop(); Pump();
+                }
+            Assert.Empty(restless);
+        }
+        finally { window.Close(); }
+    });
+
     [Fact]
     public void Parking_a_viewport_preserves_the_external_visibility_binding() => Sta(() =>
     {
@@ -247,7 +279,8 @@ public class DashboardViewportTests
 
     private sealed class CountingGrid : DashboardVirtualizedCardGrid
     {
-        internal int Prepared;
+        internal int Prepared, Measures;
+        protected override Size MeasureOverride(Size constraint) { Measures++; return base.MeasureOverride(constraint); }
         protected override void PrepareContainerForItemOverride(DependencyObject element, object item)
         { Prepared++; base.PrepareContainerForItemOverride(element, item); }
     }
