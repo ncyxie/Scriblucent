@@ -259,21 +259,32 @@
                                                                    Foreground="{DynamicResource TextColorSecondary}"/>
 
                                                     <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Title}"
+                                                        <DockPanel HorizontalAlignment="Left">
+                                                            <TextBlock DockPanel.Dock="Right" Text="{Binding SubpagesDisplay}"
+                                                                       Style="{StaticResource FormHelperTextStyle}"
+                                                                       TextWrapping="NoWrap" VerticalAlignment="Center" Margin="8,0,0,0"
+                                                                       Visibility="{Binding HasSubpages, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                                                            <TextBlock Text="{Binding Title}"
                                                                    Style="{StaticResource FormBodyTextStyle}"
                                                                    FontWeight="SemiBold"
                                                                    TextWrapping="NoWrap"
                                                                    TextTrimming="CharacterEllipsis"
                                                                    ToolTip="{Binding Title}"/>
-                                                        <TextBlock Style="{StaticResource FormHelperTextStyle}"
+                                                        </DockPanel>
+                                                        <DockPanel>
+                                                        <TextBlock Text="{Binding WhereDisplay}" ToolTip="{Binding WhereDisplay}"
+                                                                   Style="{StaticResource FormHelperTextStyle}" MaxWidth="190"
+                                                                   TextWrapping="NoWrap"
+                                                                   TextTrimming="CharacterEllipsis"/>
+                                                        <TextBlock Style="{StaticResource FormHelperTextStyle}" Margin="7,0,0,0"
                                                                    TextWrapping="NoWrap"
                                                                    TextTrimming="CharacterEllipsis">
-                                                            <Run Text="{Binding KindDisplayName, Mode=OneWay}"/>
-                                                            <Run Text=" · "/>
+                                                            <Run Text="· "/>
                                                             <Run Text="{Binding DeletedAtDisplay, Mode=OneWay}"/>
                                                             <Run Text=" · "/>
                                                             <Run Text="{Binding DaysLeftDisplay, Mode=OneWay}"/>
                                                         </TextBlock>
+                                                        </DockPanel>
                                                     </StackPanel>
 
                                                     <Button Grid.Column="3"

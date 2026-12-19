@@ -32,6 +32,9 @@
   <data name="TrashSearchHint" xml:space="preserve"><value>Search trash</value></data>
   <data name="TrashFilterAll" xml:space="preserve"><value>All</value></data>
   <data name="TrashDaysLeftFormat" xml:space="preserve"><value>{0} days left</value></data>
+  <data name="TrashOneSubpage" xml:space="preserve"><value>+1 subpage</value></data>
+  <data name="TrashSubpagesFormat" xml:space="preserve"><value>+{0} subpages</value></data>
+  <data name="TrashPlaceFormat" xml:space="preserve"><value>In {0}</value></data>
   <data name="TrashExpiresToday" xml:space="preserve"><value>Expires today</value></data>
   <data name="Untitled" xml:space="preserve"><value>Untitled</value></data>
   <data name="Settings" xml:space="preserve"><value>Settings</value></data>

@@ -329,6 +329,25 @@ public partial class PageTreeView
         public TextBlock? AlreadyFavorite;
         public TextBlock? Count;
         public double Width;
+        public bool OverTrash;
+    }
+
+    /// <summary>The panel's Trash button: carried onto it, pages go to the trash.</summary>
+    internal Button? TrashTarget { get; set; }
+
+    private bool IsOverTrash(Point point)
+        => TrashTarget is { IsVisible: true } trash && new Rect(trash.RenderSize).Contains(List.TranslatePoint(point, trash));
+
+    /// <summary>Over Trash, its button shows hovered (the list has the mouse, so it is not told),
+    /// the list holds still and the carried row is seen past the list's edge.</summary>
+    private void ShowOverTrash(Carrying drag, bool over)
+    {
+        if (drag.OverTrash == over) return;
+        drag.OverTrash = over;
+        if (drag.Scroll is { } scroll) scroll.Paused = over;
+        if (_over is not null) _over.ClipToBounds = !over;
+        Canvas.SetZIndex(this, over ? 1 : 0);
+        if (TrashTarget is { } trash) Surface(trash)?.AnimateState(over, false, MotionPolicy.Enabled);
     }
 
     private Carrying? _drag;
@@ -402,12 +421,15 @@ public partial class PageTreeView
             _model.SetCarrying(true);
             Dispatcher.BeginInvoke(() => { if (_drag is not null) DragTo(Mouse.GetPosition(List)); }, DispatcherPriority.Loaded);
         }
+        ShowOverTrash(drag, IsOverTrash(point));
         // The carried row trails the pointer, below and to its right, so the row it is over (and
         // the line or tint on it) stays in sight.
-        var at = List.TranslatePoint(new Point(point.X + 14, point.Y + 12), _over);
+        // Over Trash, the panel's last row, it stands above the pointer: below is the window's edge.
+        var at = List.TranslatePoint(new Point(point.X + 14, drag.OverTrash ? point.Y - 12 - drag.Ghost.Height : point.Y + 12), _over);
         Canvas.SetTop(drag.Ghost, at.Y);
         PageDrop drop = PageDrop.None;
-        if (RowAt(point, gaps: true) is { } hit) drop = _model.ResolveDrop(_model.Rows.IndexOf(hit.Row), hit.Fraction, drag.Pages, drag.FromFavorites);
+        if (drag.OverTrash) { }
+        else if (RowAt(point, gaps: true) is { } hit) drop = _model.ResolveDrop(_model.Rows.IndexOf(hit.Row), hit.Fraction, drag.Pages, drag.FromFavorites);
         else if (_model.Rows.Count > 0 && Bounds(_model.Rows[^1]) is { } last && point.Y >= last.Bottom)
             drop = _model.ResolveDrop(-1, 0, drag.Pages, drag.FromFavorites);
         else if (drag.FromFavorites) drop = new PageDrop(PageDropKind.Unfavorite);
@@ -468,7 +490,15 @@ public partial class PageTreeView
     private void DropCarried()
     {
         if (_drag is not { } drag || _model is null) return;
+        var toTrash = drag.OverTrash;
         EndCarrying(drag);
+        if (toTrash)
+        {
+            _model.SetCarrying(false);
+            // Asked once the button has come up, as from the menu.
+            Dispatcher.BeginInvoke(() => { if (Trash(drag.Pages) && _model is { IsSelecting: true } model) model.EndSelecting(); }, DispatcherPriority.Input);
+            return;
+        }
         try { _model.ApplyDrop(drag.Drop, drag.Pages); }
         catch (System.IO.IOException error) { ShowError(error); }
         catch (InvalidOperationException error) { ShowError(error); }
@@ -485,6 +515,7 @@ public partial class PageTreeView
 
     private void EndCarrying(Carrying drag)
     {
+        ShowOverTrash(drag, false);
         _drag = null;
         drag.Unfold?.Stop(); drag.Scroll?.Dispose();
         _over?.Children.Remove(drag.Ghost);

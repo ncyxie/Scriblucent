@@ -79,7 +79,8 @@ public partial class NoteEditorWindow
     }
     private void ShowFavorite(bool favorite)
     {
-        FavoriteButton.ToolTip = LocalizationService.GetString(favorite ? "RemoveFromFavorites" : "AddToFavorites");
+        var label = LocalizationService.GetString(favorite ? "RemoveFromFavorites" : "AddToFavorites");
+        FavoriteButton.ToolTip = label; System.Windows.Automation.AutomationProperties.SetName(FavoriteButton, label);
         if (FavoriteButton.Content is Scriblucent.Icons.AppIcon star)
         {
             if (favorite) star.SetResourceReference(Control.ForegroundProperty, "AccentWarning");

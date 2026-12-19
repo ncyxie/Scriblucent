@@ -180,6 +180,8 @@ public partial class PageTreeView : UserControl
         if (_model is null) return;
         HideHover(animate: false); _keyRow = null; HideKeyRim();
         _model.Search(query);
+        // The search given up, the page in front is in sight again.
+        if (query.Length == 0 && _model.CurrentId is Guid current && _model.Reveal(current) is { } row) BringInSight(row);
         QueuePlate();
     }
 
@@ -189,8 +191,16 @@ public partial class PageTreeView : UserControl
         if (_model is null) return;
         _model.SetCurrent(id);
         if (!_model.IsAttached) { _pendingReveal = id; return; }
-        if (_model.Reveal(id) is { } row) List.ScrollIntoView(row);
+        if (_model.Reveal(id) is { } row) BringInSight(row);
         QueuePlate();
+    }
+
+    /// <summary>Scrolls a row into sight. One that only just came is not laid out yet, and the list
+    /// then does nothing: it is asked again once it is (nothing more when the row is in sight).</summary>
+    private void BringInSight(PageRow row)
+    {
+        List.ScrollIntoView(row);
+        Dispatcher.BeginInvoke(() => { if (_model?.Rows.Contains(row) == true) { List.ScrollIntoView(row); QueuePlate(); } }, DispatcherPriority.Loaded);
     }
 
     /// <summary>No page in front (no document, or one that is not a page): no row shows as open.</summary>

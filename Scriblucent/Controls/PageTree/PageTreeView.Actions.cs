@@ -62,7 +62,6 @@ public partial class PageTreeView : IPageActionHost
         }
     }
 
-    /// <summary>A new page under this one, opened, its parent unfolded.</summary>
     /// <summary>A group header's +: a page in that group, opened with its title ready to type.</summary>
     private void AddPageInGroup(PageRow row)
     {
@@ -86,6 +85,7 @@ public partial class PageTreeView : IPageActionHost
         UiMotion.OpenContextMenu(GroupActionMenu.Build(_vm, row.Id, Window.GetWindow(this)), target, System.Windows.Controls.Primitives.PlacementMode.Bottom);
     }
 
+    /// <summary>A new page under this one, opened, its parent unfolded.</summary>
     private void AddSubpage(PageRow row)
     {
         if (_vm is null) return;

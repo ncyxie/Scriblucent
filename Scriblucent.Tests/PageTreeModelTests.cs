@@ -88,6 +88,42 @@ public class PageTreeModelTests
         Assert.Equal("#Biology | Cells(2) | Genetics | — #Exams | Plan | — #Ungrouped | Ideas", Shape(tree));
     }
 
+    [Fact] public void A_page_just_made_is_revealed_before_the_library_says_it_changed()
+    {
+        var (library, tree, _) = Build();
+        tree.Attach();
+        var made = library.Add("Made", library.Pages.First(p => p.Title == "Cells"));
+        Assert.Equal("Made", tree.Reveal(made.Id)?.Title);
+        Assert.Null(tree.Reveal(Guid.NewGuid()));
+    }
+
+    [Fact] public void Ten_thousand_pages_are_listed_unfolded_and_searched_without_a_wait()
+    {
+        var library = new Library();
+        var groups = Enumerable.Range(0, 20).Select(i => Guid.NewGuid()).ToArray();
+        for (var i = 0; i < groups.Length; i++) library.Groups.Add(new PageTreeGroup(groups[i], "Group " + i, null));
+        // One page of 500 subpages, then branches six deep; a hundred favorites.
+        var wide = library.Add("Wide", group: groups[0]);
+        for (var i = 0; i < 500; i++) library.Add($"Wide {i:000}", wide);
+        for (var i = 0; library.Pages.Count < 10_000; i++)
+        {
+            NoteDocument? parent = null;
+            for (var depth = 0; depth < 6 && library.Pages.Count < 10_000; depth++) parent = library.Add($"Page {i:0000} level {depth}", parent, groups[i % 20], pinned: depth == 0 && i < 100);
+        }
+        var tree = new PageTreeModel(library);
+        static double Ms(Action work) { var clock = System.Diagnostics.Stopwatch.StartNew(); work(); return clock.Elapsed.TotalMilliseconds; }
+        var fill = Ms(tree.Attach);
+        var row = Row(tree, "Wide"); var before = tree.Rows.Count;
+        var unfold = Ms(() => tree.SetExpanded(row, true));
+        Assert.Equal(before + 500, tree.Rows.Count);
+        var fold = Ms(() => tree.SetExpanded(row, false));
+        Assert.Equal(before, tree.Rows.Count);
+        var search = Ms(() => tree.Search("level 5"));
+        Assert.Contains(tree.Rows, r => r.Title.EndsWith("level 5"));
+        // Many times what they take, so only a change in kind fails here (a list read again per row).
+        Assert.True(fill < 1500 && unfold < 500 && fold < 500 && search < 1000, $"fill {fill:F0} ms, unfold {unfold:F0} ms, fold {fold:F0} ms, search {search:F0} ms");
+    }
+
     [Fact] public void Unfolding_lists_the_subpages_and_an_unfolded_page_without_any_says_so()
     {
         var (library, tree, page) = Build();

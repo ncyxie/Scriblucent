@@ -8,7 +8,8 @@ internal readonly record struct TrashItemEntry(
     Guid Id,
     string Title,
     DateTime? DeletedAtUtc,
-    object Source);
+    object Source,
+    bool IsUnder = false);
 
 /// <summary>
 /// A read-only IList so WPF can virtualize a very large Trash list without constructing a
@@ -21,6 +22,8 @@ internal sealed class LazyTrashItemList : IList, IReadOnlyList<TrashItemViewMode
         public required TrashItemEntry[] Entries;
         public required TrashItemViewModel?[] Items;
         public required int RetentionDays;
+        public Func<Guid, (string Place, int Subpages)>? Describe;
+        public bool HasUnder;
         public Dictionary<TrashItemViewModel, int> CreatedIndices { get; } = new();
     }
 
@@ -28,13 +31,16 @@ internal sealed class LazyTrashItemList : IList, IReadOnlyList<TrashItemViewMode
     private readonly int[]? _indices;
     private readonly int[]? _reverseIndices;
 
-    public LazyTrashItemList(TrashItemEntry[] entries, int retentionDays)
+    /// <param name="describe">Where a page was, and how many pages are in the trash with it.</param>
+    public LazyTrashItemList(TrashItemEntry[] entries, int retentionDays, Func<Guid, (string Place, int Subpages)>? describe = null)
     {
         _shared = new SharedState
         {
             Entries = entries,
             Items = new TrashItemViewModel?[entries.Length],
-            RetentionDays = retentionDays
+            RetentionDays = retentionDays,
+            Describe = describe,
+            HasUnder = Array.Exists(entries, entry => entry.IsUnder)
         };
     }
 
@@ -73,17 +79,20 @@ internal sealed class LazyTrashItemList : IList, IReadOnlyList<TrashItemViewMode
                 return item;
 
             var entry = _shared.Entries[sourceIndex];
+            var (place, subpages) = entry.Kind == TrashItemKind.Note && _shared.Describe is { } describe ? describe(entry.Id) : ("", 0);
             item = new TrashItemViewModel(entry.Kind, entry.Id, entry.Title,
-                entry.DeletedAtUtc, entry.Source, _shared.RetentionDays);
+                entry.DeletedAtUtc, entry.Source, _shared.RetentionDays, place, subpages);
             _shared.Items[sourceIndex] = item;
             _shared.CreatedIndices[item] = sourceIndex;
             return item;
         }
     }
 
+    /// <summary>The list as shown. A page under another in the trash stands for itself only when
+    /// searched for; otherwise the page above it stands for both.</summary>
     public LazyTrashItemList Filter(TrashItemKind? kind, string? query)
     {
-        if (kind is null && string.IsNullOrWhiteSpace(query))
+        if (kind is null && string.IsNullOrWhiteSpace(query) && !_shared.HasUnder)
             return this;
 
         var search = query?.Trim() ?? string.Empty;
@@ -100,6 +109,8 @@ internal sealed class LazyTrashItemList : IList, IReadOnlyList<TrashItemViewMode
         {
             var entry = _shared.Entries[i];
             if (kind.HasValue && entry.Kind != kind.Value)
+                continue;
+            if (search.Length == 0 && entry.IsUnder)
                 continue;
             if (search.Length > 0)
             {

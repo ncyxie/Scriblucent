@@ -21,6 +21,8 @@ internal sealed class ItemDragScroll : IDisposable
     private int _edgeDirection;
     private double _wheelRemaining;
     private bool _disposed, _previewQueued;
+    /// <summary>Over a target of its own beside the list, the list holds still.</summary>
+    internal bool Paused { get; set; }
     private readonly MouseHook _mouseHookHandler;
     private IntPtr _mouseHook;
 
@@ -76,6 +78,7 @@ internal sealed class ItemDragScroll : IDisposable
         if (!DashboardDragGhost.TryGetCursorScreenPoint(out var screen)) return;
         var point = _viewer.PointFromScreen(screen);
         var viewport = _viewport.TransformToAncestor(_viewer).TransformBounds(new Rect(_viewport.RenderSize));
+        if (Paused) { _velocity = 0; _edgeHold = 0; _edgeDirection = 0; return; }
         double target = TargetVelocity(point, viewport);
         int direction = target != 0 && (point.Y <= viewport.Top + 12 || point.Y >= viewport.Bottom - 12)
             ? Math.Sign(target) : 0;

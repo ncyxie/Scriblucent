@@ -236,6 +236,9 @@ internal sealed class PageTreeModel
     {
         if (!IsAttached) return null;
         if (_pendingAll || _pendingPages.Count > 0) Read();
+        // A page just made is opened before the library says it has changed: read again for it, or
+        // there would be no row to bring into sight.
+        if (!_index.Notes.ContainsKey(id)) { _pendingAll = true; Read(); }
         if (!_index.Notes.TryGetValue(id, out var page)) return null;
         var changed = false;
         foreach (var ancestor in _index.Ancestors(id)) changed |= _source.ExpandedNotePages.Add(ancestor.Id);

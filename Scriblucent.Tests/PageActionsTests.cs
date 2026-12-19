@@ -142,6 +142,67 @@ public class PageActionsTests
         Assert.DoesNotContain(root, vm.Notes); Assert.DoesNotContain(child, vm.Notes);
     });
 
+    private static TrashItemViewModel Trashed(MainViewModel vm, NoteCardViewModel page) => vm.TrashedItems.First(i => i.Id == page.Document.Id);
+
+    [Fact] public void Several_pages_restored_from_the_trash_come_with_their_subpages_and_parents() => Run((vm, _) =>
+    {
+        var a = vm.CreateNoteForEditor(); var underA = vm.CreateSubpage(a.Document.Id);
+        var b = vm.CreateNoteForEditor(); var underB = vm.CreateSubpage(b.Document.Id);
+        Assert.True(vm.TrashPages([a.Document.Id, b.Document.Id]));
+        // One by its top page, the other by its subpage.
+        vm.RestoreTrashItems([Trashed(vm, a), Trashed(vm, underB)]);
+        Assert.Empty(vm.TrashedNotes);
+        Assert.Equal(a.Document.Id, underA.Document.ParentNoteId); Assert.Equal(b.Document.Id, underB.Document.ParentNoteId);
+        Assert.All(new[] { a, underA, b, underB }, page => { Assert.Contains(page, vm.Notes); Assert.False(page.Document.IsDeleted); });
+    });
+
+    [Fact] public void A_restore_is_undone_into_the_trash_as_it_was_and_redone() => Run((vm, _) =>
+    {
+        var root = vm.CreateNoteForEditor(); var child = vm.CreateSubpage(root.Document.Id); vm.CreateNoteForEditor();
+        Assert.True(vm.TrashPages([root.Document.Id]));
+        var deleted = DateTime.UtcNow.AddDays(-12); root.Document.DeletedAt = deleted;
+        vm.RestoreTrashItem(Trashed(vm, root));
+        Assert.Contains(child, vm.Notes);
+        Assert.True(vm.UndoPageStep());
+        Assert.Equal(2, vm.TrashedNotes.Count); Assert.Equal(deleted, root.Document.DeletedAt); Assert.True(root.Document.IsDeleted);
+        Assert.True(vm.RedoPageStep());
+        Assert.Empty(vm.TrashedNotes); Assert.Equal(root.Document.Id, child.Document.ParentNoteId);
+        // And back past it: the restore, then the delete before it.
+        Assert.True(vm.UndoPageStep()); Assert.True(vm.UndoPageStep());
+        Assert.Contains(root, vm.Notes); Assert.Contains(child, vm.Notes);
+    });
+
+    [Fact] public void The_trash_lists_a_page_with_its_subpages_and_where_it_was() => Run((vm, _) =>
+    {
+        var home = vm.CreateNoteForEditor(); home.Document.Title = "Biology";
+        var cells = vm.CreateSubpage(home.Document.Id); cells.Document.Title = "Cells";
+        var membranes = vm.CreateSubpage(cells.Document.Id); membranes.Document.Title = "Membranes";
+        var other = vm.CreateNoteForEditor(); other.Document.Title = "Other";
+        Assert.True(vm.TrashPages([cells.Document.Id, other.Document.Id]));
+        var all = (LazyTrashItemList)vm.TrashedItems;
+        var listed = all.Filter(TrashItemKind.Note, "");
+        Assert.Equal(new[] { "Cells", "Other" }, listed.Select(i => i.Title).Order());
+        Assert.Equal(listed.Count, all.Filter(null, "").Count);
+        var row = listed.First(i => i.Title == "Cells");
+        Assert.Equal("Biology", row.Place); Assert.Equal(1, row.Subpages); Assert.True(row.HasSubpages);
+        Assert.Equal(("", 0), listed.First(i => i.Title == "Other") is var top ? (top.Place, top.Subpages) : default);
+        // Searched for, a subpage is found on its own.
+        Assert.Equal("Biology / Cells", Assert.Single(all.Filter(TrashItemKind.Note, "membr")).Place);
+        vm.PurgeTrashItemsPermanently(listed);
+        Assert.Empty(vm.TrashedNotes);
+    });
+
+    [Fact] public void Two_archives_with_the_same_page_both_come_in() => Run((vm, folder) =>
+    {
+        var root = vm.CreateNoteForEditor(); root.Document.Title = "Shared"; vm.CreateSubpage(root.Document.Id);
+        var path = Path.Combine(folder, "pages.zip"); var branch = vm.PageHierarchy().Branch(root.Document.Id);
+        // Off this thread: waited for here, the export could never come back to it.
+        Task.Run(() => NoteBranchArchive.ExportAsync(branch, path, folder, CancellationToken.None)).GetAwaiter().GetResult();
+        foreach (var pages in new[] { path, path }.Select(p => NoteBranchArchive.Read(p, CancellationToken.None)).ToList()) vm.AddPageArchive(pages);
+        Assert.Equal(6, vm.Notes.Count); Assert.Equal(6, vm.Notes.Select(n => n.Document.Id).Distinct().Count());
+        Assert.Equal(3, vm.Notes.Count(n => n.Document.Title == "Shared" && vm.PageHierarchy().Children(n.Document.Id).Count == 1));
+    });
+
     [Fact] public void Favorites_keep_the_order_given_and_a_removal_is_undone_in_place() => Run((vm, _) =>
     {
         var a = vm.CreateNoteForEditor(); var b = vm.CreateNoteForEditor(); var c = vm.CreateNoteForEditor();

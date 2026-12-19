@@ -157,11 +157,9 @@ public partial class MainViewModel
             RemoveManyFromObservableCollection(TrashedNotes,cards);
             foreach (var note in cards)
             {
-                note.Document.IsDeleted = false; note.Document.DeletedAt = null;
                 note.Document.GroupId = index.Ancestors(note.Document.Id).FirstOrDefault() is { } ancestor ? ancestor.GroupId : note.Document.GroupId;
             }
-            if (Notes is BulkObservableCollection<NoteCardViewModel> bulk) bulk.AddRange(cards);
-            else foreach (var note in cards) Notes.Add(note);
+            AddRestoredNotes(Notes, cards);
         }
         finally { _notesBatchAddInProgress = false; }
         if (!TrySaveNotes())
@@ -169,11 +167,13 @@ public partial class MainViewModel
             foreach (var note in cards) { Notes.Remove(note); note.Document.IsDeleted = true; note.Document.DeletedAt = timestamps[note.Document.Id]; note.Document.GroupId = groups[note.Document.Id]; TrashedNotes.Add(note); }
             return false;
         }
-        ApplyNotesDeleteReaction(); NotifyTrashChanged(); NotifyPageTreeChanged(); return true;
+        ApplyNotesDeleteReaction(bulkNoteUpdate: cards.Count >= 128); NotifyTrashChanged(); NotifyPageTreeChanged(); return true;
     }
     internal void AddPageArchive(IReadOnlyList<NoteDocument> pages)
     {
-        var copies = NoteBranchCopy.Copy(pages, importing: true);
+        List<NoteDocument> copies;
+        try { copies = NoteBranchCopy.Copy(pages, importing: true); }
+        catch (System.IO.InvalidDataException error) { throw new System.IO.IOException(string.Format(LocalizationService.GetString("PageCopyFailed"), error.Message), error); }
         foreach (var page in copies) { EnsureDocumentTypography(page); MaterializeImportedNoteMedia(page); }
         EnsureManualOrder(DashboardMotionScope.Notes); _noteManualOrder.Set(_noteManualOrder.Ids.Concat(copies.Select(n => n.Id)));
         CommitPageBatch(copies); NotifyPageTreeChanged();

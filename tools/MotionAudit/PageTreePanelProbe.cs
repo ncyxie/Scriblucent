@@ -29,15 +29,15 @@ internal static partial class Program
     /// and floating, its width, peek, clicks beside the card, another app in front, what is
     /// remembered, a window of no documents, Escape's order, choosing with the selection bar,
     /// a new subpage's title, page icons on tabs and crumbs, delete with its dialog, and the tree
-    /// asleep while the panel is away. `--dark` for the dark theme. `--part=docked`, `floating` or
-    /// `features` runs a third of it on its own (a window each, so the three run side by side);
+    /// asleep while the panel is away. `--dark` for the dark theme. `--part=docked`, `floating`, `long` or
+    /// `features` runs that part of it on its own (a window each, so they run side by side);
     /// without it, all of them in turn.
     /// </summary>
     private static void ProbePageTreePanel()
     {
         var theme = Environment.GetCommandLineArgs().Contains("--dark") ? "Dark" : "Light";
         var part = Environment.GetCommandLineArgs().FirstOrDefault(a => a.StartsWith("--part="))?["--part=".Length..];
-        if (part is not (null or "docked" or "floating" or "features")) throw new ArgumentException("No such part: " + part);
+        if (part is not (null or "docked" or "floating" or "features" or "long")) throw new ArgumentException("No such part: " + part);
         bool Runs(string name) => part is null || part == name;
         var store = Path.Combine(_output, "panel-" + Guid.NewGuid().ToString("N")[..8]); Directory.CreateDirectory(store);
         var biology = Guid.NewGuid(); var exams = Guid.NewGuid();
@@ -561,6 +561,23 @@ internal static partial class Program
 
             }
 
+            if (Runs("long"))
+            {
+            // A list too long to show whole: a new page, last in it, is brought into view.
+            var (tall, order) = (window.Height, vm.SelectedSortOptionKey);
+            vm.SelectedSortOptionKey = "manual"; window.Height = 560; Pump(900);
+            var makePage = (Button)window.FindName("PagesNew");
+            input.Click(makePage, Middle(makePage), 2200);
+            bool InSight(Guid id) => List().ItemContainerGenerator.ContainerFromItem(model.Rows.FirstOrDefault(r => r.Kind == PageRowKind.Page && r.Id == id)) is ListBoxItem { IsVisible: true } item
+                && item.TranslatePoint(new Point(0, item.ActualHeight / 2), List()).Y is var y && y > 0 && y < List().ActualHeight;
+            var madeLast = model.CurrentId;
+            var scroller = CollectionSelectionFrame.Descendants(List()).OfType<ScrollViewer>().First();
+            Check(scroller.ScrollableHeight > 0 && madeLast is Guid last1 && InSight(last1), $"a new page at the end of a long list is scrolled into sight (list runs on {scroller.ScrollableHeight:F0}, at {scroller.VerticalOffset:F0})");
+            var find = (TextBox)window.FindName("PagesSearch");
+            input.Click(find, new Point(30, find.ActualHeight / 2), 200); input.Type(find, "Cell", 600); input.Key(find, Key.Escape, 900);
+            Check(madeLast is Guid last2 && InSight(last2), "the search given up, the open page is in sight again");
+            vm.SelectedSortOptionKey = order; window.Height = tall; Pump(900);
+            }
             if (Runs("features"))
             {
             Console.WriteLine("Notion features:");
@@ -732,8 +749,26 @@ internal static partial class Program
             }
             var trashSearch = (TextBox)trashPanel.FindName("TrashSearchBox");
             input.Click(trashSearch, new Point(40, trashSearch.ActualHeight / 2), 200); input.Type(trashSearch, "Journal", 700);
-            if (InTrash("Journal", "TrashRestore") is { } restore) input.Click(restore, Middle(restore), 1200);
+            var listedInTrash = ((ListBox)trashPanel.FindName("TrashedItemsListBox")).Items.OfType<TrashItemViewModel>().First(i => i.Title == "Journal");
+            Check(listedInTrash.Subpages == 1 && listedInTrash.SubpagesDisplay == "+1 subpage", $"the trash says the page has its subpage with it ('{listedInTrash.SubpagesDisplay}', '{listedInTrash.WhereDisplay}')");
+            if (InTrash("Journal", "TrashRestore") is { } restore) input.Click(restore, Middle(restore), 2500);
             Check(vm.FindNoteById(journal.Id) is not null && vm.Notes.Any(n => n.Document.Title == "November" && n.Document.ParentNoteId == journal.Id), "Restore brings the page back with its subpage in place");
+            Check(!trashPanel.IsVisible && window.Sessions.Any(s => s.Key.Id == journal.Id) && model.CurrentId == journal.Id && Open(), $"the trash closes and the page is opened, shown in the tree (trash {trashPanel.IsVisible}, current {model.CurrentId == journal.Id})");
+            Undo();
+            Check(vm.FindNoteById(journal.Id) is null && vm.TrashedNotes.Any(n => n.Document.Title == "November"), "Ctrl+Z puts it back in the trash, its subpage too");
+            input.Modifiers = ModifierKeys.Control | ModifierKeys.Shift; Keyboard.Focus(List()); input.Key(List(), Key.Z, 1000); input.Modifiers = ModifierKeys.None;
+            Check(vm.FindNoteById(journal.Id) is not null, "Ctrl+Shift+Z takes it out again");
+
+            // Carried onto Trash.
+            Point OnTrash() => List().PointFromScreen(trashRow.PointToScreen(Middle(trashRow)));
+            AnswerNextDialog("drop-trash-confirm", question => Check(question.Contains("2"), $"a page dropped on Trash asks first, as Delete does ('{question}')"));
+            input.Drag(List(), At(Row("Journal")), OnTrash(), steps: 14, settle: 30, beforeRelease: () => { Pump(300); Shot("drag-to-trash"); }); Pump(1500);
+            Check(vm.FindNoteById(journal.Id) is null && vm.TrashedNotes.Any(n => n.Document.Title == "November"), "and goes to the trash with its subpage");
+            Undo();
+            Check(vm.FindNoteById(journal.Id) is not null, "Ctrl+Z brings it back");
+            input.Drag(List(), At(Row("Journal")), new Point(OnTrash().X, OnTrash().Y + 60), steps: 14, settle: 30); Pump(700);
+            Check(vm.FindNoteById(journal.Id) is not null, "let go past Trash, it stays in the library");
+            input.Click(trashRow, Middle(trashRow), 1200); input.Click(trashSearch, new Point(40, trashSearch.ActualHeight / 2), 200); input.Type(trashSearch, "Jou", 700);
             input.Key(trashSearch, Key.Escape, 400);
             Check(trashPanel.IsVisible && trashSearch.Text.Length == 0, "Escape clears the trash's search first");
             input.Key(trashSearch, Key.Escape, 900);

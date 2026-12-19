@@ -58,9 +58,10 @@ public partial class NoteImportDialog
             var archives = _files.Where(f => Path.GetExtension(f).Equals(".zip", StringComparison.OrdinalIgnoreCase)).ToArray();
             if (archives.Length > 0)
             {
-                var pages = await Task.Run(() => archives.SelectMany(f => NoteBranchArchive.Read(f, work.Token)).ToList(), work.Token);
-                work.Token.ThrowIfCancellationRequested(); _viewModel.AddPageArchive(pages);
-                if (archives.Length == _files.Length) { SetStage(Stage.Done); StatusText.Text = string.Format(LocalizationService.GetString("ImportFilesResult"), pages.Count, 0, 0); return; }
+                var read = await Task.Run(() => archives.Select(f => NoteBranchArchive.Read(f, work.Token)).ToList(), work.Token);
+                // Each on its own: two archives may hold the same page (exported twice).
+                work.Token.ThrowIfCancellationRequested(); foreach (var pages in read) _viewModel.AddPageArchive(pages);
+                if (archives.Length == _files.Length) { SetStage(Stage.Done); StatusText.Text = string.Format(LocalizationService.GetString("ImportFilesResult"), read.Sum(pages => pages.Count), 0, 0); return; }
             }
             var result = await Task.Run(() => NoteFileImport.Prepare(_files.Where(f => !archives.Contains(f)).ToArray(), settings, progress, work.Token), work.Token);
             work.Token.ThrowIfCancellationRequested();

@@ -28,7 +28,9 @@ public sealed class TrashItemViewModel : ViewModelBase
         string title,
         DateTime? deletedAtUtc,
         object source,
-        int retentionDays)
+        int retentionDays,
+        string place = "",
+        int subpages = 0)
     {
         Kind = kind;
         Id = id;
@@ -38,7 +40,23 @@ public sealed class TrashItemViewModel : ViewModelBase
         DeletedAtUtc = deletedAtUtc ?? DateTime.UtcNow;
         Source = source;
         RetentionDays = retentionDays;
+        Place = place;
+        Subpages = subpages;
     }
+
+    /// <summary>The pages a page was under, outermost first; empty for one at the top.</summary>
+    public string Place { get; }
+    /// <summary>How many pages are in the trash with it, under it.</summary>
+    public int Subpages { get; }
+    public bool HasSubpages => Subpages > 0;
+    public string SubpagesDisplay => Subpages switch
+    {
+        <= 0 => "",
+        1 => LocalizationService.GetString("TrashOneSubpage"),
+        _ => string.Format(LocalizationService.GetString("TrashSubpagesFormat"), Subpages)
+    };
+    /// <summary>What it is, or for a page under others, where it was.</summary>
+    public string WhereDisplay => Place.Length == 0 ? KindDisplayName : string.Format(LocalizationService.GetString("TrashPlaceFormat"), Place);
 
     public TrashItemKind Kind { get; }
     public Guid Id { get; }
@@ -76,7 +94,7 @@ public sealed class TrashItemViewModel : ViewModelBase
 
     public AppIconKind KindIcon => Kind switch
     {
-        TrashItemKind.Note => AppIconKind.Notes,
+        TrashItemKind.Note => Source is NoteCardViewModel { HasPageIcon: true } page ? page.PageIcon : AppIconKind.Notes,
         TrashItemKind.FlashcardSet => AppIconKind.Flashcards,
         TrashItemKind.MindMap => AppIconKind.MindMaps,
         TrashItemKind.Quiz => AppIconKind.Quizzes,

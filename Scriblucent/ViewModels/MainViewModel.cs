@@ -4704,7 +4704,7 @@ public partial class MainViewModel : ViewModelBase
     /// group still exists, or just lands ungrouped otherwise (same as any lone note).</summary>
     public void RestoreNote(NoteCardViewModel noteCard)
     {
-        RestorePages([noteCard]);
+        RestoreTrashedPages([noteCard]);
     }
 
     public void RestoreFlashcardSet(FlashcardSetViewModel set)
@@ -4887,20 +4887,8 @@ public partial class MainViewModel : ViewModelBase
 
         if (notes.Count > 0)
         {
-            RemoveManyFromObservableCollection(TrashedNotes, notes);
-            TraceRestoreStage("removeFromTrash");
-            _notesBatchAddInProgress = true;
-            try
-            {
-                AddRestoredNotes(Notes, notes);
-            }
-            finally
-            {
-                _notesBatchAddInProgress = false;
-            }
-            TraceRestoreStage("addToNotes");
-
-            ApplyNotesDeleteReaction(bulkNoteUpdate: notes.Count >= 128);
+            // With their subpages and the pages they were under, as one page restored.
+            RestoreTrashedPages(notes);
             TraceRestoreStage("rebuildNotes");
         }
 
@@ -4981,7 +4969,7 @@ public partial class MainViewModel : ViewModelBase
             note.Document.DeletedAt = null;
         }
 
-        if (restoredNotes.Count >= 128 && activeNotes is BulkObservableCollection<NoteCardViewModel> bulk)
+        if (activeNotes is BulkObservableCollection<NoteCardViewModel> bulk)
             bulk.AddRange(restoredNotes);
         else
         {
@@ -5115,6 +5103,8 @@ public partial class MainViewModel : ViewModelBase
         var items = new List<TrashItemEntry>(
             TrashedNotes.Count + TrashedFlashcardSets.Count + TrashedMindMaps.Count + TrashedQuizzes.Count);
 
+        // A page deleted with the page it was under is listed with it, as "+N subpages".
+        var trashedPages = TrashedNotes.Select(n => n.Document.Id).ToHashSet();
         foreach (var note in TrashedNotes.OrderByDescending(n => n.Document.DeletedAt ?? DateTime.MinValue))
         {
             items.Add(new TrashItemEntry(
@@ -5122,7 +5112,8 @@ public partial class MainViewModel : ViewModelBase
                 note.Document.Id,
                 note.Title,
                 note.Document.DeletedAt,
-                note));
+                note,
+                note.Document.ParentNoteId is Guid parent && trashedPages.Contains(parent)));
         }
 
         foreach (var set in TrashedFlashcardSets.OrderByDescending(s => s.Document.DeletedAt ?? DateTime.MinValue))
@@ -5155,7 +5146,13 @@ public partial class MainViewModel : ViewModelBase
                 quiz));
         }
 
-        TrashedItems = new LazyTrashItemList(items.ToArray(), TrashRetentionDays);
+        // Read only for the rows shown.
+        NoteHierarchy? pages = null;
+        TrashedItems = new LazyTrashItemList(items.ToArray(), TrashRetentionDays, id =>
+        {
+            pages ??= PageHierarchy(true);
+            return (string.Join(" / ", pages.AncestorTail(id).Select(n => n.Title)), pages.Branch(id).Count(n => n.IsDeleted) - 1);
+        });
         OnPropertyChanged(nameof(TrashedItems));
     }
 

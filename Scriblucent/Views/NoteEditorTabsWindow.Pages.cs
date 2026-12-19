@@ -41,6 +41,9 @@ public partial class EditorWorkspaceWindow
     {
         PagesTree.PageOpened += _ => { if (_pagesSheet) ClosePages(remember: false); };
         PagesTree.SelectionChanged += UpdatePagesSelection;
+        PagesTree.TrashTarget = PagesTrash;
+        PagesTrashPanel.Hidden += (_, _) => TrashHidden();
+        PagesTrashPanel.PageRestored += id => { _restoredPage = id; PagesTrashPanel.HideAnimated(); };
         // Escape gives things up one at a time: a carry, a rename, choosing several pages, the
         // search, and last the floating card itself.
         PagesHost.PreviewKeyDown += (_, e) =>
@@ -611,6 +614,24 @@ public partial class EditorWorkspaceWindow
         Dispatcher.BeginInvoke(() => { if (_pagesOpen) { Keyboard.Focus(PagesSearch); PagesSearch.SelectAll(); } }, System.Windows.Threading.DispatcherPriority.Input);
     }
 
+    // The floating pages stepped aside for the trash; a page restored there, opened once it is gone.
+    private bool _pagesWaitForTrash;
+    private Guid? _restoredPage;
+
+    private void TrashHidden()
+    {
+        var (back, restored) = (_pagesWaitForTrash, _restoredPage);
+        _pagesWaitForTrash = false; _restoredPage = null;
+        if (!IsLoaded || _isWindowClosing) return;
+        if (restored is Guid id && (DataContext as MainViewModel)?.FindNoteById(id) is { } page && Application.Current.MainWindow is MainWindow main)
+        {
+            // Opened, it is what is wanted: a floating card does not come back over it.
+            main.EditorWorkspace.OpenNote(page);
+            if (_pagesOpen) PagesTree.Reveal(id);
+        }
+        else if (back && !_pagesOpen) ShowPageNavigator();
+    }
+
     /// <summary>The trash, over this window, showing pages. The floating pages step aside for it
     /// and come back when it closes (a peek was only passing: it does not).</summary>
     internal void ShowTrash()
@@ -618,14 +639,8 @@ public partial class EditorWorkspaceWindow
         if (DataContext is not MainViewModel vm) return;
         if (_pagesSheet && _pagesOpen)
         {
-            var comeBack = !_pagesPeek || EditorTabs.Items.Count == 0;
+            _pagesWaitForTrash = !_pagesPeek || EditorTabs.Items.Count == 0;
             ClosePages(remember: false, keepWindow: true);
-            void Back(object? sender, EventArgs e)
-            {
-                PagesTrashPanel.Hidden -= Back;
-                if (!_pagesOpen && IsLoaded && !_isWindowClosing) ShowPageNavigator();
-            }
-            if (comeBack) PagesTrashPanel.Hidden += Back;
         }
         PagesTrashPanel.DataContext = vm;
         PagesTrashPanel.ShowAnimated(pagesOnly: true);

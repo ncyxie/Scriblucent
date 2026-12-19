@@ -245,6 +245,26 @@ public partial class MainViewModel
         }, () => TrashPageBranches(PageHierarchy() is var now ? trashed.Where(now.Notes.ContainsKey).SelectMany(now.Branch).Select(n => n.Id).ToHashSet() : []));
     }
 
+    /// <summary>Pages taken back out of the trash, with their subpages and the pages they were
+    /// under. Undone, they go back to it, as long to live there as they had.</summary>
+    internal bool RestoreTrashedPages(IReadOnlyCollection<NoteCardViewModel> chosen)
+    {
+        var deleted = TrashedNotes.ToDictionary(n => n.Document.Id, n => n.Document.DeletedAt);
+        if (!RestorePages(chosen)) return false;
+        foreach (var still in TrashedNotes) deleted.Remove(still.Document.Id);
+        if (deleted.Count == 0) return false;
+        RecordPageStep(() =>
+        {
+            var now = PageHierarchy();
+            var back = deleted.Keys.Where(now.Notes.ContainsKey).SelectMany(now.Branch).Select(n => n.Id).ToHashSet();
+            if (back.Count == 0 || !TrashPageBranches(back)) return false;
+            foreach (var card in TrashedNotes) if (back.Contains(card.Document.Id) && deleted.TryGetValue(card.Document.Id, out var at)) card.Document.DeletedAt = at;
+            QueueSaveNotes(); NotifyTrashChanged();
+            return true;
+        }, () => TrashedNotes.Where(n => deleted.ContainsKey(n.Document.Id)).ToList() is { Count: > 0 } again && RestorePages(again));
+        return true;
+    }
+
     // ---- Favorites ----------------------------------------------------------------------------
 
     /// <summary>Favorites as the tree shows them: the pinned pages, in the order people gave them,
