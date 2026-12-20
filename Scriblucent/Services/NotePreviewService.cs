@@ -50,7 +50,10 @@ internal static class NotePreviewService
             // The format field decides first: web editor JSON can start like anything else.
             if (ScribDoc.IsScribDoc(note))
             {
-                document = ScribDocFlowBuilder.BuildStart(ScribDoc.Parse(raw), MaxCharacters);
+                // The start of a long note is read on its own; the whole of it only if that is nearly empty.
+                document = ScribDoc.IsLong(note) && ScribDoc.Start(raw) is { } start && ScribDocFlowBuilder.HasLetters(start, MaxCharacters)
+                    ? ScribDocFlowBuilder.BuildStart(start, MaxCharacters)
+                    : ScribDocFlowBuilder.BuildStart(ScribDoc.Parse(raw), MaxCharacters);
             }
             // Plain-text imports take exactly the same image-association path as rich notes.
             else if (encoded)

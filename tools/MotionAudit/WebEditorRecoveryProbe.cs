@@ -2,6 +2,7 @@ using System.IO;
 using System.Reflection;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using Scriblucent;
 using Scriblucent.Animations;
 using Scriblucent.Controls;
@@ -74,6 +75,38 @@ internal static partial class Program
             Require(b.Editor.WebEditor!.Mirror!.PlainText == confirmed && b.Editor.WorkspaceDirty, "Retry lost confirmed text or marked it saved.");
             Require(service.Window.SaveSession(b.Session, false) && ScribDocText.Plain(ScribDoc.Parse(second.Document.Content)) == confirmed, "The recovered editor could not save explicitly.");
             Pass("retry creates a new controller, restores confirmed edits as unsaved, then saves normally");
+
+            // A long note: its text is laid out as far as it is read, and nothing is missing from a copy.
+            var lines = string.Join("\n", Enumerable.Range(0, 6000).Select(i => $"Line {i} of a long note, with enough words to fill it"));
+            var longNote = vm.AddNoteFromDocument(new NoteDocument { Title = "Long", ContentFormat = ScribDoc.Format, Content = ScribDoc.Serialize(ScribDoc.FromPlainText(lines)) });
+            Require(ScribDoc.IsLong(longNote.Document), "The long fixture is not long.");
+            var c = Open(longNote);
+            c.Editor.WebEditor!.Command("paste", new System.Text.Json.Nodes.JsonObject { ["text"] = "Unsaved start " });
+            Wait(c.Editor.WebEditor.FlushAsync()); Pump(100);
+            var unsaved = c.Editor.WebEditor.Mirror!.Content;
+            typeof(NoteEditorWindow).GetMethod("OnEditorFailed", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(c.Editor, [false]);
+            FlowDocumentScrollViewer? Shown() => ((ContentControl)c.Editor.FindName("RecoveryPreview")).Content as FlowDocumentScrollViewer;
+            string ShownText() => new System.Windows.Documents.TextRange(Shown()!.Document.ContentStart, Shown()!.Document.ContentEnd).Text;
+            Until(() => Shown()?.Document.Blocks.Count > 0, "A failed long note shows no text."); Pump(600);
+            var early = Shown()!.Document.Blocks.Count;
+            Require(ShownText().StartsWith("Unsaved start Line 0") && early < 1000, $"A failed long note shows the wrong text, or lays all of it out at once ({early} blocks).");
+            CaptureScreen(service.Window, "recovery-long.png");
+            var scroll = ControlTree(Shown()!).OfType<ScrollViewer>().First();
+            for (var i = 0; i < 40; i++) { scroll.ScrollToEnd(); Pump(20); }
+            var later = Shown()!.Document.Blocks.Count;
+            Require(later > early && later < 6000 && scroll.ExtentHeight > scroll.ViewportHeight, "Scrolling a failed long note adds no more of its text.");
+            var start = Shown()!.Document.ContentStart; Shown()!.Selection.Select(start, start);
+            System.Windows.Documents.EditingCommands.SelectToDocumentEnd.Execute(null, Shown()); Pump(50);
+            Require(Shown()!.Selection.Text.Contains("Line 5999 of"), "Selecting to the end of a failed long note stops where it was laid out.");
+            ApplicationCommands.SelectAll.Execute(null, Shown()); Pump(50);
+            var copied = Shown()!.Selection.Text;
+            Require(copied.StartsWith("Unsaved start Line 0") && copied.Contains("Line 5999 of") && copied == ShownText(), "Selecting all of a failed long note leaves some of it out.");
+            ((Button)c.Editor.FindName("RetryEditorButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Until(() => !Failed(c.Editor) && c.Editor.WebEditorDocumentReady && ((Button)c.Editor.FindName("RetryEditorButton")).IsEnabled, "Retry did not recover the long note.");
+            Require(c.Editor.WebEditor!.Mirror!.Content == unsaved && c.Editor.WorkspaceDirty && Shown() is null, "Retry lost text of the long note, marked it saved or kept the recovery text.");
+            Require(service.Window.SaveSession(c.Session, false) && longNote.Document.Content == unsaved, "The recovered long note could not be saved.");
+            Pass("a failed long note shows its start at once, more as it is scrolled, all of it to select all, and retries with its unsaved text");
+
             RespondToWorkspaceDialogs(ModernDialogResult.Primary);
             service.Window.CloseDocument(a.Session.Key);
             Require(!service.Window.Sessions.Contains(a.Session), "The other failed tab could not close safely.");

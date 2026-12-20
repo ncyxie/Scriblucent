@@ -1,4 +1,6 @@
 using System.Text.Json.Nodes;
+using Scriblucent.Models;
+using Scriblucent.Services;
 using Scriblucent.Services.WebEditor;
 
 namespace Scriblucent.Tests;
@@ -212,6 +214,37 @@ public class ScribDocStyleTests
         var start = ScribDocFlowBuilder.BuildStart(ScribDoc.FromPlainText(text), letters);
         Assert.Equal(kept, start.Blocks.Count);
         Assert.StartsWith("0 xxx", new System.Windows.Documents.TextRange(start.ContentStart, start.ContentEnd).Text);
+    });
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(5)]
+    [InlineData(300)]
+    public void A_long_notes_card_shows_what_its_whole_text_gives(int blankLines) => Sta(() =>
+    {
+        NoteDocument Note(int lines) => new()
+        {
+            ContentFormat = ScribDoc.Format,
+            Content = ScribDoc.Serialize(ScribDoc.FromPlainText(string.Concat(Enumerable.Repeat("\n", blankLines)) + string.Join("\n", Enumerable.Range(0, lines).Select(i => $"Line {i}, ąčę " + new string('x', 40)))))
+        };
+        var whole = Note(5000); var small = Note(60);
+        Assert.True(ScribDoc.IsLong(whole)); Assert.False(ScribDoc.IsLong(small));
+        string Card(NoteDocument note) { var card = NotePreviewService.Build(note); card.SourceHash = ""; return System.Text.Json.JsonSerializer.Serialize(card); }
+        Assert.Contains("Line 0", Card(whole));
+        Assert.Equal(Card(small), Card(whole));
+    });
+
+    [Fact]
+    public void The_parts_of_a_note_make_the_whole_of_it() => Sta(() =>
+    {
+        var family = new System.Windows.Media.FontFamily("Calibri");
+        var doc = ScribDoc.FromPlainText(string.Join("\n", Enumerable.Range(0, 205).Select(i => $"Line {i}")));
+        var shown = new System.Windows.Documents.FlowDocument();
+        foreach (var part in ScribDocFlowBuilder.PortableParts(doc)) ScribDocFlowBuilder.AddPart(shown, part, "", family, 14, 1, 48);
+        var whole = ScribDocFlowBuilder.BuildPortable(doc, "", family);
+        string Text(System.Windows.Documents.FlowDocument flow) => new System.Windows.Documents.TextRange(flow.ContentStart, flow.ContentEnd).Text;
+        Assert.Equal(205, shown.Blocks.Count);
+        Assert.Equal(Text(whole), Text(shown));
     });
 
     private static void Sta(Action test)

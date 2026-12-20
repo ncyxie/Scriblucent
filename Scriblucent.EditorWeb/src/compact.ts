@@ -1,21 +1,29 @@
 import type { JSONContent } from '@tiptap/core';
-import type { Schema } from '@tiptap/pm/model';
+import type { Node as PMNode } from '@tiptap/pm/model';
 
 type Attrs = Record<string, unknown>;
 
-/** Drops attributes that equal their schema default, so stored notes stay small and stable. */
-export function compact(node: JSONContent, schema: Schema): JSONContent {
-  const out: JSONContent = { type: node.type };
-  const type = node.type ? schema.nodes[node.type] : undefined;
-  const attrs = withoutDefaults(node.attrs, type?.spec.attrs);
+/** What was made of a node: nodes never change, so an edit makes new ones only for the blocks it
+ * touched, and the rest of a long note is not gone through again at every pause in typing. */
+const made = new WeakMap<PMNode, JSONContent>();
+
+/** A node as it is stored. Attributes that equal their schema default are left out, so stored
+ * notes stay small and stable. */
+export function compact(node: PMNode): JSONContent {
+  const known = made.get(node);
+  if (known) return known;
+  const out: JSONContent = { type: node.type.name };
+  const attrs = withoutDefaults(node.attrs, node.type.spec.attrs);
   if (attrs) out.attrs = attrs;
-  if (node.text !== undefined) out.text = node.text;
-  if (node.marks?.length)
+  if (node.isText) out.text = node.text;
+  if (node.marks.length)
     out.marks = node.marks.map(mark => {
-      const markAttrs = withoutDefaults(mark.attrs, schema.marks[mark.type]?.spec.attrs);
-      return markAttrs ? { type: mark.type, attrs: markAttrs } : { type: mark.type };
+      const markAttrs = withoutDefaults(mark.attrs, mark.type.spec.attrs);
+      return markAttrs ? { type: mark.type.name, attrs: markAttrs } : { type: mark.type.name };
     });
-  if (node.content?.length) out.content = node.content.map(child => compact(child, schema));
+  if (node.childCount) out.content = node.children.map(compact);
+  // A text's own cost is too small to keep it apart from its paragraph.
+  if (!node.isText) made.set(node, out);
   return out;
 }
 

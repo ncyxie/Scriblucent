@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
+using System.Windows.Input;
 using System.Windows.Media;
 using Scriblucent.Controls;
 using Scriblucent.Localization;
@@ -92,6 +93,11 @@ public partial class NoteEditorWindow
         RecoveryPreview.Content = null;
         var note = _recoverySnapshot?.Note ?? _currentDocument;
         if (note is null) return;
+        if (ScribDoc.IsLong(note))
+        {
+            _ = PreviewLongNoteAsync(note.Content);
+            return;
+        }
         try
         {
             FlowDocument? flow = null;
@@ -100,15 +106,51 @@ public partial class NoteEditorWindow
                 flow = ScribDocFlowBuilder.BuildPortable(doc, WebEditorHost.MediaDirectory, _editorFontFamily, _editorFontSize, _lineSpacingMultiplier, _indentSize);
             else if (string.IsNullOrEmpty(note.ContentFormat) && LegacyNoteConverter.TryDecode(note.Content, out var bytes, out var encoding))
                 flow = LegacyNoteConverter.Load(bytes, encoding, string.IsNullOrWhiteSpace(note.FontFamily) ? "Calibri" : note.FontFamily, note.FontSize);
-            if (flow is not null)
+            if (flow is not null) ShowRecoveryText(flow);
+        }
+        catch (Exception error) when (error is not OutOfMemoryException) { CrashLog.Append("NoteRecoveryPreview", error); }
+    }
+
+    private FlowDocumentScrollViewer ShowRecoveryText(FlowDocument flow)
+    {
+        var viewer = new FlowDocumentScrollViewer { Document = flow, IsToolBarVisible = false, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        Behaviors.RoundedClipBehavior.SetCornerRadius(viewer, (CornerRadius)FindResource("Radius.Control"));
+        Behaviors.RoundedClipBehavior.SetIsEnabled(viewer, true);
+        viewer.AddHandler(Hyperlink.RequestNavigateEvent, new System.Windows.Navigation.RequestNavigateEventHandler((_, e) => { e.Handled = true; OnWebEditorLink(e.Uri.OriginalString); }));
+        RecoveryPreview.Content = viewer;
+        UpdateRecoveryTheme();
+        return viewer;
+    }
+
+    /// <summary>A long note's text is read on another thread and laid out as far as it is scrolled:
+    /// all of it at once would stop the window for seconds, just when the editor has failed. What is
+    /// done to the whole text (select all or to its end, find, print) gets the whole of it first.</summary>
+    private async Task PreviewLongNoteAsync(string content)
+    {
+        try
+        {
+            var flow = new FlowDocument { FontFamily = _editorFontFamily, FontSize = _editorFontSize };
+            var viewer = ShowRecoveryText(flow);
+            var parts = await Task.Run(() => ScribDoc.TryParse(content, out var doc) ? ScribDocFlowBuilder.PortableParts(doc!) : []);
+            // Retrying, another failure or another note puts something else there.
+            if (_isDisposed || !ReferenceEquals(RecoveryPreview.Content, viewer)) return;
+            var shown = 0;
+            void Add(int count)
             {
-                var viewer = new FlowDocumentScrollViewer { Document = flow, IsToolBarVisible = false, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-                Behaviors.RoundedClipBehavior.SetCornerRadius(viewer, (CornerRadius)FindResource("Radius.Control"));
-                Behaviors.RoundedClipBehavior.SetIsEnabled(viewer, true);
-                viewer.AddHandler(Hyperlink.RequestNavigateEvent, new System.Windows.Navigation.RequestNavigateEventHandler((_, e) => { e.Handled = true; OnWebEditorLink(e.Uri.OriginalString); }));
-                RecoveryPreview.Content = viewer;
+                for (var end = Math.Min(parts.Count, shown + count); shown < end; shown++)
+                    ScribDocFlowBuilder.AddPart(flow, parts[shown], WebEditorHost.MediaDirectory, _editorFontFamily, _editorFontSize, _lineSpacingMultiplier, _indentSize);
             }
-            UpdateRecoveryTheme();
+            // Added text makes the scrolled area taller, which comes here again until enough is ahead.
+            viewer.AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler((_, e) =>
+            {
+                if (e.ExtentHeight - e.VerticalOffset - e.ViewportHeight < 2 * e.ViewportHeight) Add(2);
+            }));
+            CommandManager.AddPreviewExecutedHandler(viewer, (_, e) =>
+            {
+                if (e.Command == ApplicationCommands.SelectAll || e.Command == EditingCommands.SelectToDocumentEnd
+                    || e.Command == ApplicationCommands.Find || e.Command == ApplicationCommands.Print) Add(parts.Count);
+            });
+            Add(2);
         }
         catch (Exception error) when (error is not OutOfMemoryException) { CrashLog.Append("NoteRecoveryPreview", error); }
     }
@@ -132,8 +174,9 @@ public partial class NoteEditorWindow
         try
         {
             var note = _recoverySnapshot?.Note ?? _currentDocument;
-            var read = _webDocumentSimplified && !ScribDoc.IsScribDoc(note) ? LegacyNoteConverter.Convert(note, simplify: true) : NoteContentReader.Read(note);
-            if (read.Document is not { } doc) return;
+            var read = _webDocumentSimplified && !ScribDoc.IsScribDoc(note) ? LegacyNoteConverter.Convert(note, simplify: true)
+                : ScribDoc.IsLong(note) ? await Task.Run(() => NoteContentReader.Read(note)) : NoteContentReader.Read(note);
+            if (_isDisposed || read.Document is not { } doc) return;
             if (_webEditor is { } old)
             {
                 WebEditorSpare.ReleaseParking(old);
@@ -153,6 +196,7 @@ public partial class NoteEditorWindow
             await _webEditorLoad;
             if (_webEditorFailed || _isDisposed) return;
             RecoveryPanel.Visibility = Visibility.Collapsed;
+            RecoveryPreview.Content = null;
             SetContentToolsEnabled(true);
             if (_recoveryDirty) { _editorChangeVersion++; UpdateEditedIndicator(); }
             _recoverySnapshot?.Dispose(); _recoverySnapshot = null;

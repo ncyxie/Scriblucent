@@ -28,6 +28,8 @@ internal static class ScribDocFlowBuilder
         return Build(doc);
     }
 
+    internal static bool HasLetters(JsonObject doc, int characters) => Letters(doc) >= characters;
+
     private static int Letters(JsonNode? node)
     {
         if (node is not JsonObject block) return 0;
@@ -40,6 +42,26 @@ internal static class ScribDocFlowBuilder
     internal static FlowDocument BuildPortable(JsonObject doc, string mediaDirectory, FontFamily? family = null, double size = 14,
         double lineSpacing = 1, double indent = 48, JsonArray? layout = null, JsonObject? captions = null)
         => Build(ScribDocPortable.Project(doc, layout, captions), family, size, lineSpacing, indent, mediaDirectory, portable: true);
+
+    /// <summary>A long note in parts of a few blocks each, for adding to what is shown as it is
+    /// scrolled. The note is gone through once, for its captions' numbers; that needs no window.</summary>
+    internal static IReadOnlyList<JsonObject> PortableParts(JsonObject doc)
+    {
+        const int PartBlocks = 20;
+        var content = ScribDocPortable.Project(doc)["content"] as JsonArray ?? [];
+        var blocks = content.ToArray();
+        content.Clear();
+        return [.. blocks.Chunk(PartBlocks).Select(part => new JsonObject { ["type"] = "doc", ["content"] = new JsonArray(part) })];
+    }
+
+    /// <summary>Adds one of <see cref="PortableParts"/> to the end of a shown note.</summary>
+    internal static void AddPart(FlowDocument document, JsonObject part, string mediaDirectory, FontFamily family, double size, double lineSpacing, double indent)
+    {
+        var built = Build(part, family, size, lineSpacing, indent, mediaDirectory, portable: true);
+        var blocks = built.Blocks.ToArray();
+        built.Blocks.Clear();
+        document.Blocks.AddRange(blocks);
+    }
 
     /// <summary>With the note's font, paragraphs get the WPF line height the old editor gave
     /// them: their own spacing, or the note's for those without one (as the page shows them),

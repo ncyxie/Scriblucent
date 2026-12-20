@@ -19,11 +19,11 @@ describe('structural blocks', () => {
   it('round trips nested columns and sections through strict validation', () => {
     const e = makeEditor(doc(p())); const value = doc(columns());
     const parsed = validatedDocument(e.schema, value);
-    expect(compact(parsed.toJSON(), e.schema)).toEqual(value);
+    expect(compact(parsed)).toEqual(value);
   });
   it('leaves preexisting notes without authored IDs unchanged', () => {
     const json = doc(p(t('old note'))); const e = makeEditor(json);
-    expect(compact(e.getJSON(), e.schema)).toEqual(json);
+    expect(compact(e.state.doc)).toEqual(json);
   });
   it('creates a section from the current paragraph and enters its body with Enter', () => {
     const e = makeEditor(doc(p(t('Summary')), p(t('After')))); e.commands.setTextSelection(3);
@@ -75,7 +75,7 @@ describe('structural blocks', () => {
   });
   it('preserves an authored layout width in stored notes and clipboard HTML', () => {
     const value = { ...columns(), attrs: { weights: [1, 2], width: 1800 } }, e = makeEditor(doc(value));
-    expect(compact(validatedDocument(e.schema, doc(value)).toJSON(), e.schema)).toEqual(doc(value));
+    expect(compact(validatedDocument(e.schema, doc(value)))).toEqual(doc(value));
     e.commands.selectAll(); expect(selectionFragment(e).html).toContain('data-width="1800"');
     (e.view.dom.querySelector('.container-actions > button:nth-child(3)') as HTMLButtonElement).click();
     expect(e.state.doc.firstChild!.attrs.width).toBeNull(); e.commands.undo();
@@ -139,7 +139,7 @@ describe('file and callout data', () => {
   });
   it('can reopen an empty file after compacting default values', () => {
     const e = makeEditor(doc({ ...file, attrs: { ...file.attrs, size: 0 } }));
-    expect(() => validatedDocument(e.schema, compact(e.getJSON(), e.schema))).not.toThrow();
+    expect(() => validatedDocument(e.schema, compact(e.state.doc))).not.toThrow();
   });
   it('keeps attachment preview direct and original-file actions in the shared options menu', () => {
     const actions: string[] = []; onNoteAction(message => actions.push(String(message.action)));

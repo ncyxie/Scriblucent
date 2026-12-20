@@ -59,7 +59,7 @@ describe('pictures', () => {
     expect(imageCommand(editor, 'insert', { attrs: { ...attrs(), wrap } })).toBe(true);
     expect(editor.state.doc.textContent).toBe('Keep all these wordsAnd these');
     expect(pictureAt(editor)?.node.attrs.wrap).toBe(wrap);
-    validatedDocument(editor.schema, compact(editor.getJSON(), editor.schema));
+    validatedDocument(editor.schema, compact(editor.state.doc));
     imageCommand(editor, 'update', { attrs: { width: 300, caption: { label: 'Figure', text: 'Details', numbering: 1, separator: ': ', position: 0, excludeLabel: false } } });
     expect(pictureAt(editor)?.node.attrs.width).toBe(300);
     editor.commands.undo(); expect(pictureAt(editor, id)?.node.attrs.width).toBe(200);

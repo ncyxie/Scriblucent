@@ -242,7 +242,7 @@ function scheduleCounts() {
 
 function snapshot() {
   reportedVersion = version;
-  return { type: 'snapshot' as const, version, doc: compact(editor.getJSON(), editor.schema), pictureLayout: pictureLayout(editor) };
+  return { type: 'snapshot' as const, version, doc: compact(editor.state.doc), pictureLayout: pictureLayout(editor) };
 }
 
 function sendSnapshot(replyTo?: number) {
