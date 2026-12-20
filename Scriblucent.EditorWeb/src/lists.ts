@@ -1,10 +1,11 @@
 import { Extension, type Editor, type NodeViewRenderer } from '@tiptap/core';
 import { Fragment, NodeRange, Slice, type Node as PMNode, type NodeType, type ResolvedPos, type Schema } from '@tiptap/pm/model';
 import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
-import { AddMarkStep, RemoveMarkStep, ReplaceAroundStep, ReplaceStep, canJoin, liftTarget, type Step } from '@tiptap/pm/transform';
-import { splitListItemKeepMarks, wrapRangeInList } from '@tiptap/pm/schema-list';
+import { AddMarkStep, RemoveMarkStep, ReplaceAroundStep, ReplaceStep, canJoin, findWrapping, liftTarget, type Step } from '@tiptap/pm/transform';
+import { splitListItemKeepMarks } from '@tiptap/pm/schema-list';
 import { undo } from '@tiptap/pm/history';
 import { patchingView } from './blockView';
+import { FormatStep } from './bulkFormat';
 import { noteOptions } from './options';
 import { listMarker } from './text';
 import { FormattingStep } from './paragraphs';
@@ -114,10 +115,12 @@ interface Group { listPos: number; list: PMNode; from: number; to: number }
 /** Selected items grouped by list, as the contiguous range of item indexes each list has. */
 function groupsOf(blocks: Block[], rootsOnly = false): Group[] {
   const groups = new Map<number, Group>();
-  for (const { ref } of blocks) {
-    if (!ref) continue;
+  const refs = blocks.flatMap(block => block.ref ?? []).sort((a, b) => a.itemPos - b.itemPos);
+  let rootEnd = 0, root = -1;
+  for (const ref of refs) {
     // An item inside another selected item travels with it.
-    if (rootsOnly && blocks.some(b => b.ref && b.ref.itemPos < ref.itemPos && ref.itemPos < b.ref.itemPos + b.ref.item.nodeSize)) continue;
+    if (rootsOnly && ref.itemPos < rootEnd && ref.itemPos !== root) continue;
+    [root, rootEnd] = [ref.itemPos, ref.itemPos + ref.item.nodeSize];
     const group = groups.get(ref.listPos);
     if (group) { group.from = Math.min(group.from, ref.index); group.to = Math.max(group.to, ref.index); }
     else groups.set(ref.listPos, { listPos: ref.listPos, list: ref.list, from: ref.index, to: ref.index });
@@ -216,6 +219,39 @@ function mergeable(before: PMNode, after: PMNode): boolean {
   return after.type.name !== 'orderedList' || (!after.attrs.continuesFrom && startOf(after) === 1);
 }
 
+/**
+ * Neighbouring paragraphs become one list, each its own item, and their margin moves to the list. One
+ * replace of them all: the library's command splits the list once for every paragraph, and each split
+ * copies it, which took minutes in a note of 17,000 lines.
+ */
+function wrapInList(tr: Transaction, range: NodeRange, listType: NodeType, attrs: Record<string, unknown>): boolean {
+  if (!findWrapping(range, listType, attrs)) return false;
+  const itemType = listType.schema.nodes[itemNameOf(listType.name)];
+  const items: PMNode[] = [];
+  let content: PMNode[] = [];
+  const close = () => { if (content.length) items.push(itemType.create(null, content)); content = []; };
+  const moved = [tr.selection.anchor, tr.selection.head];
+  const { anchor, head } = tr.selection;
+  let pos = range.start;
+  for (let i = range.startIndex; i < range.endIndex; i++) {
+    const block = range.parent.child(i);
+    // What cannot start an item (a heading) stays with the one before it.
+    if (itemType.contentMatch.matchType(block.type)) close();
+    content.push(block.attrs.indent || block.attrs.firstLineIndent
+      ? block.type.create({ ...block.attrs, indent: null, firstLineIndent: null }, block.content, block.marks) : block);
+    const shift = 2 * (items.length + 1);
+    [anchor, head].forEach((at, end) => { if (at > pos && at < pos + block.nodeSize) moved[end] = at + shift; });
+    pos += block.nodeSize;
+  }
+  close();
+  const text = tr.selection instanceof TextSelection;
+  tr.replaceWith(range.start, range.end, listType.create(attrs, items)).setMeta('preventAutolink', true);
+  const map = tr.mapping.maps[tr.mapping.maps.length - 1];
+  const [from, to] = [anchor, head].map((at, end) => (at > range.start && at < range.end ? moved[end] : map.map(at)));
+  if (text) tr.setSelection(TextSelection.create(tr.doc, from, to));
+  return true;
+}
+
 export interface ListOptions { toggle: boolean; explicit: boolean }
 
 /**
@@ -267,18 +303,13 @@ export function applyList(tr: Transaction, kind: ListKind, style: string | null,
       const from = tr.mapping.map(first.pos);
       const to = tr.mapping.map(last.pos + last.node.nodeSize);
       const levels = Math.min(MaxListLevel, Math.round(((first.node.attrs.indent as number | null) ?? 0) / indentStep()));
-      // The paragraphs' margin moves to the list.
-      tr.doc.nodesBetween(from, to, (node, pos) => {
-        if (node.isTextblock && (node.attrs.indent || node.attrs.firstLineIndent)) tr.setNodeMarkup(pos, undefined, { ...node.attrs, indent: null, firstLineIndent: null });
-        return false;
-      });
       const $from = tr.doc.resolve(from);
       const range = new NodeRange($from, tr.doc.resolve(to), $from.depth);
       let outer = 0;
       for (let depth = $from.depth; depth > 0; depth--) if (isList($from.node(depth))) outer += 1 + levelsOf($from.node(depth));
       const level = Math.min(MaxListLevel, outer + levels);
       const attrs = { listStyle: listName === 'taskList' ? null : style ?? autoStyle(listName, level), explicitStyle: options.explicit, indent: levels || null };
-      if (!wrapRangeInList(tr, range, schema.nodes[listName], attrs)) continue;
+      if (!wrapInList(tr, range, schema.nodes[listName], attrs)) continue;
       boundaries.addList(from);
     }
   }
@@ -527,7 +558,7 @@ export function runListEdit(editor: Editor, edit: (tr: Transaction) => boolean):
 
 /** True when a step stays inside one text block (typing, marks): lists cannot change shape. */
 function insideTextblock(step: Step, doc: PMNode): boolean {
-  if (step instanceof AddMarkStep || step instanceof RemoveMarkStep) return true;
+  if (step instanceof FormatStep || step instanceof AddMarkStep || step instanceof RemoveMarkStep) return true;
   if (!(step instanceof ReplaceStep)) return false;
   const { slice } = step;
   if (slice.openStart || slice.openEnd) return false;

@@ -113,7 +113,7 @@ internal static class ObsidianImport
 
     private static NoteDocument Document(ObsidianVault vault, VaultNote note, Guid id, MarkdownNote converted, string? mediaDirectory, ObsidianImportResult result)
     {
-        var content = ScribDoc.Canonicalize(converted.Doc)!.ToJsonString();
+        var content = ScribDoc.Serialize(converted.Doc);
         return new NoteDocument
         {
             Id = id,
@@ -141,7 +141,7 @@ internal static class ObsidianImport
     {
         var context = new FileContext(Path.GetDirectoryName(Path.GetFullPath(path))!, mediaDirectory);
         var converted = MarkdownScribDoc.Convert(NoteFileService.ReadTextFileWithFallback(path), context);
-        var content = ScribDoc.Canonicalize(converted.Doc)!.ToJsonString();
+        var content = ScribDoc.Serialize(converted.Doc);
         return new NoteDocument
         {
             Title = Path.GetFileNameWithoutExtension(path),

@@ -1,6 +1,6 @@
 import { Editor, type JSONContent } from '@tiptap/core';
-import { Slice } from '@tiptap/pm/model';
-import { Selection, TextSelection, type SelectionBookmark } from '@tiptap/pm/state';
+import { Slice, type Node as PMNode } from '@tiptap/pm/model';
+import { EditorState, Selection, TextSelection, type SelectionBookmark } from '@tiptap/pm/state';
 import { compact } from './compact';
 import { validatedDocument } from './documentValidation';
 import { NoteRuleSettings, noteExtensions } from './extensions';
@@ -24,7 +24,7 @@ import { ImageSlot, clipboardText, countDocument } from './text';
 import { refreshTables, tableResizeCursor, clearCellSelection, pasteGrid, tableClipboard, tableCommand, targetTableContext, toggleTableBold } from './tables';
 import { prepareOutput, type OutputPage } from './output';
 import { selectionFragment, fragmentSlice, parseClipboardHtml } from './clipboard';
-import { loadDocument } from './documentLoad';
+import { growDocument, loadDocument } from './documentLoad';
 import { mathReady } from './math';
 import { createElement, FileText, PanelLeft, Plus, type IconNode } from 'lucide';
 import { mathTextSlice } from './mathPaste';
@@ -38,6 +38,7 @@ import { onNoteAction, audioState, insertAttachment } from './attachments';
 // Messages from the host (Scriblucent/Controls/WebEditorSurface.cs); protocol.ts lists their names.
 type HostMessage =
   | { type:'pageNavigation'; noteId:string; documentGeneration:number; label:string; create:string; all:string;count:number;pages:{id:string;title:string}[] }
+  | { type: 'loadStart'; documentGeneration: number; doc: JSONContent; options: EditorOptions }
   | { type: 'load'; id: number; documentGeneration?: number; doc: JSONContent; options: EditorOptions; picturePositions?: { id:string; x:number; y:number }[] | null }
   | { type: 'flush'; id: number }
   | { type: 'copySelection'; id: number }
@@ -94,6 +95,53 @@ let selectionFrame = 0;
 let loading = false;
 let editableAfterLoad = true;
 let cancelLoadFrame = () => {};
+// A long note's first blocks are shown and the rest is on its way: it can be read and scrolled, not
+// edited, and what would read or change the whole note waits for it.
+let growing = false;
+// The rest did not come: the start stays locked, as a part must never be taken for the note.
+let broken = false;
+let held: HostMessage[] = [];
+// The reader has scrolled such a note before it was whole: taking the keyboard must not scroll it back.
+let readAhead = false;
+const DuringGrowth = new Set<HostMessage['type']>(['loadStart', 'load', 'options', 'painted', 'freezeWidth', 'pageNavigation', 'focus']);
+
+// A half-loaded note takes no edit, and nothing inside it (a checkbox, a title, a button) answers a
+// click that could not be kept. The caret, the selection and links work as always.
+const Edits = ['beforeinput', 'paste', 'cut', 'drop', 'dragstart'];
+function guardHalfLoaded(note: HTMLElement) {
+  for (const type of [...Edits, 'pointerdown', 'mousedown', 'click', 'dblclick', 'change'])
+    note.addEventListener(type, event => {
+      if (!growing || !Edits.includes(type) && !(event.target as Element).closest?.('button, input, textarea, select, [contenteditable="false"]')) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }, true);
+}
+
+function setGrowing(value: boolean) {
+  growing = editor.storage.partialNote.shown = value;
+  broken = false;
+}
+
+function endGrowth() {
+  setGrowing(false);
+  const waiting = held;
+  held = [];
+  waiting.forEach(receive);
+}
+
+function refuse(message: HostMessage, error: string) {
+  if ('id' in message) post({ type: 'invalid', replyTo: message.id, error });
+}
+
+/** The load of a note failed. Returns whether a part of it is on the page. */
+function abandonGrowth(error: string): boolean {
+  if (!growing) return false;
+  broken = true;
+  const waiting = held;
+  held = [];
+  waiting.forEach(message => refuse(message, error));
+  return true;
+}
 
 /** A hidden tab must finish loading/saving without waiting for a paint it cannot receive. */
 function afterLayout(action: () => void) {
@@ -123,6 +171,9 @@ function createEditor(doc: JSONContent | undefined): Editor {
     editorProps: {
       attributes: { spellcheck: 'false', autocorrect: 'off', autocapitalize: 'off', 'aria-label': 'Note text', class: 'note-surface' },
       clipboardTextSerializer: (_slice, view) => clipboardText(view.state.doc, view.state.selection.from, view.state.selection.to),
+      handleDOMEvents: {
+        keydown: () => growing,
+      },
       transformPastedText: text => text.split(ImageSlot).join(' '),
       transformPastedHTML: html => html.split(ImageSlot).join(' '),
       transformPasted: slice => freshBlockSlice(freshImageSlice(withFreshListIds(withNoteLineSpacing(slice)))),
@@ -152,6 +203,10 @@ function createEditor(doc: JSONContent | undefined): Editor {
       if (!loading && reportedVersion !== version) sendSnapshot();
     },
   });
+}
+
+function restoreEditable() {
+  if (editor.isEditable !== editableAfterLoad) editor.setEditable(editableAfterLoad, false);
 }
 
 /** Lists from older notes or other sources get their automatic styles and numbering links
@@ -384,8 +439,24 @@ function contextMenuAt(x: number, y: number, pos?: number) {
   post({ type: 'contextmenu', x, y, image: state.image, empty: state.empty, linkHref: state.linkHref, inTable: state.inTable, table: state.table, list: state.list, ...spelling });
 }
 
-webview?.addEventListener('message', event => {
-  const message = event.data as HostMessage;
+// A long note comes as text: the app's window would stand still while the browser read it as data.
+webview?.addEventListener('message', event => receive((typeof event.data === 'string' ? JSON.parse(event.data) : event.data) as HostMessage));
+
+function beginLoad(generation: number) {
+  documentGeneration = generation;
+  if (!loading) editableAfterLoad = editor.isEditable;
+  loading = true;
+  cancelLoadFrame();
+  clearTimeout(idleTimer); clearTimeout(counterTimer); cancelAnimationFrame(selectionFrame);
+  selectionFrame = 0; changePosted = false;
+  insertionBookmarks.clear();
+}
+
+function receive(message: HostMessage) {
+  if (growing && !DuringGrowth.has(message.type)) {
+    if (broken) refuse(message, 'The note is not whole.'); else held.push(message);
+    return;
+  }
   try {
   switch (message.type) {
     case 'pageNavigation': {
@@ -406,36 +477,57 @@ webview?.addEventListener('message', event => {
       button(message.create,'newSubpage',Plus);
       break;
     }
-    case 'load': {
-      perf.mark('load received');
-      const generation = documentGeneration = message.documentGeneration ?? documentGeneration + 1;
-      if (!loading) editableAfterLoad = editor.isEditable;
-      loading = true;
-      editor.setEditable(false, false);
-      cancelLoadFrame();
-      clearTimeout(idleTimer); clearTimeout(counterTimer); cancelAnimationFrame(selectionFrame);
-      selectionFrame = 0; changePosted = false;
-      insertionBookmarks.clear();
+    case 'loadStart':
+      perf.mark('start received');
+      held = [];
+      readAhead = false;
+      setGrowing(false);
+      beginLoad(message.documentGeneration);
       loadDocument(editor, message.doc, () => applyOptions(message.options));
-      perf.mark('document state installed');
       resetScroll();
       normalizeLoadedLists();
-      perf.mark('options and normalization applied');
+      document.dispatchEvent(new Event('note-options'));
+      setGrowing(true);
+      // The toolbar shows the caret's formatting along with the text, not when the rest is there.
+      post({ type: 'selection', state: toolbarState(editor) });
+      perf.mark('start shown');
+      break;
+    case 'load': {
+      perf.mark('load received');
+      const started = growing && !broken && message.documentGeneration === documentGeneration;
+      if (!started) { held = []; setGrowing(false); }
+      const generation = message.documentGeneration ?? documentGeneration + 1;
+      beginLoad(generation);
+      let whole: PMNode | null = null;
+      if (started) {
+        // What only the whole note tells, such as its line spacing.
+        applyOptions(message.options);
+        const tr = EditorState.create({ schema: editor.schema, doc: validatedDocument(editor.schema, message.doc) }).tr;
+        normalizeLists(tr.doc, tr);
+        whole = tr.doc;
+      } else {
+        loadDocument(editor, message.doc, () => applyOptions(message.options));
+        resetScroll();
+        normalizeLoadedLists();
+      }
+      perf.mark('document state installed');
       version = 0;
       reportedVersion = -1;
       lastSelectionState = '';
       const finish = () => {
         if (generation !== documentGeneration || editor.isDestroyed) return;
         try {
+          editor.storage.partialNote.shown = false;
           anchorFloatingPictures(editor, message.picturePositions);
           refreshImageWrap(editor.view, true);
           perf.mark('wrap positioned');
           editor.view.dom.style.visibility = '';
-          editor.setEditable(editableAfterLoad, false);
+          restoreEditable();
           document.dispatchEvent(new Event('note-options'));
           loading = false;
           sendSnapshot(message.id);
           perf.mark('snapshot sent');
+          if (growing) { readAhead = scroller.scrollTop > 0; endGrowth(); }
           queueSelectionState();
           scheduleCounts();
           cancelLoadFrame = afterLayout(() => {
@@ -443,11 +535,22 @@ webview?.addEventListener('message', event => {
             perf.mark(document.visibilityState === 'hidden' ? 'hidden document ready' : 'first presented frame');
             resetSpelling(editor, noteOptions.spellCheck);
           });
-        } catch (error) { editor.setEditable(editableAfterLoad, false); loading = false; post({ type:'invalid', replyTo:message.id, error:String(error) }); }
+        } catch (error) { fail(error); }
       };
+      const fail = (error: unknown) => {
+        restoreEditable(); loading = abandonGrowth(String(error));
+        post({ type:'invalid', replyTo:message.id, error:String(error) });
+      };
+      if (whole) {
+        cancelLoadFrame = growDocument(editor, whole, finish, fail);
+        break;
+      }
       let canvasPictures = false;
       editor.state.doc.descendants(n => { if (n.type.name === 'image' && n.attrs.wrap !== 'inline' && n.attrs.positioning === 'canvas') canvasPictures = true; });
       if (message.picturePositions?.length || canvasPictures) {
+        // Only a load that waits for a frame can be typed into before it is done. The lock is not
+        // free: the browser restyles every line, half a second in a note of 17,000.
+        editor.setEditable(false, false);
         editor.view.dom.style.visibility = 'hidden';
         cancelLoadFrame = afterLayout(finish);
       } else finish();
@@ -530,7 +633,8 @@ webview?.addEventListener('message', event => {
       // Native menus return focus after their action. A formula or callout field opened by
       // that action already owns it; focusing the surface again would immediately close it.
       if (!(document.activeElement instanceof HTMLInputElement || document.activeElement instanceof HTMLTextAreaElement)
-        || !editor.view.dom.contains(document.activeElement)) editor?.commands.focus();
+        || !editor.view.dom.contains(document.activeElement)) editor?.commands.focus(undefined, { scrollIntoView: !growing && !readAhead });
+      readAhead = false;
       break;
     case 'spellReset':
       noteOptions.spellCheck = message.enabled;
@@ -541,10 +645,12 @@ webview?.addEventListener('message', event => {
       break;
   }
   } catch (error) {
-    if (message.type === 'load') { editor.setEditable(editableAfterLoad, false); loading = false; }
+    // The start of a note that cannot be shown is only late: the whole note follows.
+    if (message.type === 'loadStart') return;
+    if (message.type === 'load') { restoreEditable(); loading = abandonGrowth(String(error)); }
     post({ type: 'invalid', error: String(error), ...('id' in message ? { replyTo: message.id } : {}) });
   }
-});
+}
 
 function keyName(event: KeyboardEvent): string {
   return [event.ctrlKey ? 'ctrl' : '', event.shiftKey ? 'shift' : '', event.altKey ? 'alt' : '', event.key.toLowerCase()].filter(Boolean).join('+');
@@ -605,6 +711,7 @@ const resetScroll = smoothWheel(scroller);
 const scrollbars = noteScrollbars(scroller, () => document.hasFocus() && !!editor?.view.hasFocus());
 onSlashLink(() => post({ type: 'slashLink' }));
 editor = createEditor(undefined);
+guardHalfLoaded(editor.view.dom);
 document.addEventListener('note-layout', () => {
   if (loading || editor.isDestroyed) return;
   refreshPictures(editor); refreshTables(editor); refreshImageWrap(editor.view, true);

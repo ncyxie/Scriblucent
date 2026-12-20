@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { findMatches, findStep, replaceAll, replaceMatch } from '../src/find';
+import type { JSONContent } from '@tiptap/core';
 import { doc, makeEditor, p, t } from './helpers';
 
 const q = (query: string, matchCase = false, wholeWord = false) => ({ query, matchCase, wholeWord });
@@ -51,4 +52,16 @@ describe('find', () => {
     editor.commands.undo();
     expect(editor.state.doc.textContent).toBe('one onex one');
   });
+});
+
+it('replaces in paragraphs, lists, quotes and cells in one walk', () => {
+  const bullet = (...inner: JSONContent[]): JSONContent => ({ type: 'bulletList', content: inner.map(content => ({ type: 'listItem', content: [p(t('an item a')), content] })) });
+  const editor = makeEditor(doc(p(t('a b a')), bullet(p(t('a')), bullet(p(t('nested a')))), { type: 'horizontalRule' },
+    { type: 'table', content: [{ type: 'tableRow', content: [{ type: 'tableCell', content: [p(t('cell a')), p(t('none'))] }] }] }, p(t('last a', 'bold'))));
+  // A list's automatic bullet is filled in by the first change of any kind.
+  const shape = (from: string, to: string) => JSON.parse(JSON.stringify(editor.getJSON()), (key, value) => (key === 'listStyle' ? null : key === 'text' ? value.replaceAll(from, to) : value));
+  const expected = shape('a', 'xyz');
+  const count = editor.getText().split('a').length - 1;
+  expect(replaceAll(editor, { query: 'a', matchCase: true, wholeWord: false }, 'xyz')).toBe(count);
+  expect(shape('a', 'a')).toEqual(expected);
 });

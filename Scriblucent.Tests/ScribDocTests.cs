@@ -120,25 +120,104 @@ public class ScribDocStyleTests
         => Assert.Equal("Title\nSaid\na = 1\nb = 2\n---\nx", ScribDocText.Plain(StyledDoc()));
 
     [Fact]
-    public void Print_and_previews_keep_every_block()
+    public void Print_and_previews_keep_every_block() => Sta(() =>
+    {
+        var flow = ScribDocFlowBuilder.Build(StyledDoc(), new System.Windows.Media.FontFamily("Calibri"), 14, 1.15);
+        var text = new System.Windows.Documents.TextRange(flow.ContentStart, flow.ContentEnd).Text;
+        Assert.Contains("Title", text);
+        Assert.Contains("Said", text);
+        Assert.Contains("a = 1", text);
+        var heading = (System.Windows.Documents.Paragraph)flow.Blocks.FirstBlock;
+        Assert.Equal(System.Windows.FontWeights.Bold, heading.FontWeight);
+        Assert.True(heading.FontSize > 18);
+        Assert.IsType<System.Windows.Documents.Section>(flow.Blocks.ElementAt(1));
+    });
+
+    private const string Id = "11111111-1111-1111-1111-111111111111";
+
+    [Theory]
+    [InlineData("""{"type":"paragraph"}""", true)]
+    [InlineData("""{"type":"paragraph","content":null,"attrs":null}""", true)]
+    [InlineData("""{"type":"mystery"}""", false)]
+    [InlineData("""{"type":"paragraph","extra":1}""", false)]
+    [InlineData("""{"type":"paragraph","attrs":{"mystery":1}}""", false)]
+    [InlineData("""{"type":"paragraph","type":"paragraph"}""", false)]
+    [InlineData("""{"type":"paragraph","content":[{"type":"text","text":""}]}""", false)]
+    [InlineData("""{"type":"paragraph","content":[{"type":"paragraph"}]}""", false)]
+    [InlineData("""{"type":"paragraph","content":[{"type":"text","text":"a","marks":[{"type":"mystery"}]}]}""", false)]
+    [InlineData("""{"type":"paragraph","attrs":{"blockId":"not an id"}}""", false)]
+    [InlineData("""{"type":"paragraph","attrs":{"blockId":"ID"}}""", true)]
+    [InlineData("""{"type":"paragraph","attrs":{"blockId":"ID"}},{"type":"paragraph","attrs":{"blockId":"ID"}}""", false)]
+    [InlineData("""{"type":"bulletList","content":[{"type":"paragraph"}]}""", false)]
+    [InlineData("""{"type":"toggle","content":[{"type":"toggleTitle"},{"type":"toggleBody","content":[{"type":"paragraph"}]}]}""", true)]
+    [InlineData("""{"type":"toggle","content":[{"type":"toggleBody","content":[{"type":"paragraph"}]},{"type":"toggleTitle"}]}""", false)]
+    public void Only_a_note_the_editor_can_hold_is_accepted(string blocks, bool accepted)
+        => Assert.Equal(accepted, ScribDoc.TryParse($$"""{"type":"doc","content":[{{blocks.Replace("ID", Id)}}]}""", out _));
+
+    [Fact]
+    public void Nesting_past_the_limit_is_refused()
+    {
+        static string Nested(int depth) => depth == 0 ? """{"type":"paragraph"}""" : $$"""{"type":"blockquote","content":[{{Nested(depth - 1)}}]}""";
+        Assert.True(ScribDoc.TryParse($$"""{"type":"doc","content":[{{Nested(20)}}]}""", out _));
+        Assert.False(ScribDoc.TryParse($$"""{"type":"doc","content":[{{Nested(70)}}]}""", out _));
+    }
+
+    [Fact]
+    public void A_note_naming_a_file_is_never_taken_for_one_without()
+    {
+        var file = Id.Replace("-", "") + ".png";
+        JsonObject[] naming =
+        [
+            new() { ["type"] = "attachment", ["attrs"] = new JsonObject { ["mediaId"] = Id, ["src"] = file } },
+            new() { ["type"] = "callout", ["attrs"] = new JsonObject { ["iconSrc"] = file }, ["content"] = new JsonArray(new JsonObject { ["type"] = "paragraph" }) },
+            new() { ["type"] = "paragraph", ["content"] = new JsonArray(new JsonObject { ["type"] = "image", ["attrs"] = new JsonObject { ["mediaId"] = Id, ["src"] = file } }) }
+        ];
+        foreach (var block in naming) Assert.True(ScribDocFiles.MayHave(ScribDoc.Serialize(ScribDoc.Doc([block]))));
+        Assert.False(ScribDocFiles.MayHave(ScribDoc.Serialize(ScribDoc.FromPlainText("Only text"))));
+    }
+
+    [Fact]
+    public void A_long_note_gives_its_first_blocks_unchanged()
+    {
+        var whole = ScribDoc.FromPlainText(string.Join("\n", Enumerable.Range(0, 3000).Select(i => $"line {i} ąčę \U0001F600")));
+        var start = ScribDoc.Start(ScribDoc.Serialize(whole))!;
+        var blocks = start["content"]!.AsArray();
+        Assert.Equal(200, blocks.Count);
+        for (var i = 0; i < blocks.Count; i++) Assert.Equal(ScribDoc.Serialize(whole["content"]![i]!), ScribDoc.Serialize(blocks[i]!));
+        // Cut by length in the middle of a block, or of one letter: only whole blocks are given.
+        var wide = ScribDoc.Start(ScribDoc.Serialize(ScribDoc.FromPlainText(string.Join("\n", Enumerable.Repeat(string.Concat(Enumerable.Repeat("\U0001F600", 997)), 400)))))!;
+        Assert.InRange(wide["content"]!.AsArray().Count, 1, 199);
+    }
+
+    [Theory]
+    [InlineData("""{"type":"doc","content":[{"type":"paragraph"}]}""")]
+    [InlineData("""{"content":[{"type":"mystery"}],"type":"doc"}""")]
+    [InlineData("""{"content":[{"text":"loose","type":"text"}],"type":"doc"}""")]
+    [InlineData("""{"content":[],"type":"doc"}""")]
+    [InlineData("""{"content":[{"type":"paragraph" "x"}],"type":"doc"}""")]
+    [InlineData("not a note")]
+    [InlineData("")]
+    public void A_note_that_cannot_show_its_start_gives_none(string content) => Assert.Null(ScribDoc.Start(content));
+
+    [Fact]
+    public void A_first_block_too_long_to_show_early_gives_no_start()
+        => Assert.Null(ScribDoc.Start(ScribDoc.Serialize(ScribDoc.FromPlainText(new string('x', 150_000)))));
+
+    [Theory]
+    [InlineData(10, 50, 2)]
+    [InlineData(3, 5000, 3)]
+    public void A_preview_takes_whole_blocks_until_it_has_enough_letters(int blocks, int letters, int kept) => Sta(() =>
+    {
+        var text = string.Join("\n", Enumerable.Range(0, blocks).Select(i => $"{i} " + new string('x', 30)));
+        var start = ScribDocFlowBuilder.BuildStart(ScribDoc.FromPlainText(text), letters);
+        Assert.Equal(kept, start.Blocks.Count);
+        Assert.StartsWith("0 xxx", new System.Windows.Documents.TextRange(start.ContentStart, start.ContentEnd).Text);
+    });
+
+    private static void Sta(Action test)
     {
         Exception? failure = null;
-        var thread = new Thread(() =>
-        {
-            try
-            {
-                var flow = ScribDocFlowBuilder.Build(StyledDoc(), new System.Windows.Media.FontFamily("Calibri"), 14, 1.15);
-                var text = new System.Windows.Documents.TextRange(flow.ContentStart, flow.ContentEnd).Text;
-                Assert.Contains("Title", text);
-                Assert.Contains("Said", text);
-                Assert.Contains("a = 1", text);
-                var heading = (System.Windows.Documents.Paragraph)flow.Blocks.FirstBlock;
-                Assert.Equal(System.Windows.FontWeights.Bold, heading.FontWeight);
-                Assert.True(heading.FontSize > 18);
-                Assert.IsType<System.Windows.Documents.Section>(flow.Blocks.ElementAt(1));
-            }
-            catch (Exception error) { failure = error; }
-        });
+        var thread = new Thread(() => { try { test(); } catch (Exception error) { failure = error; } });
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
         thread.Join();

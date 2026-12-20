@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Editor, JSONContent } from '@tiptap/core';
 import type { Node as PMNode } from '@tiptap/pm/model';
+import { wrapRangeInList } from '@tiptap/pm/schema-list';
+import { TextSelection } from '@tiptap/pm/state';
 import { applyList, changeListLevel, numberingOf, pasteListText, removeLists, runListEdit, setNumbering } from '../src/lists';
 import { noteOptions } from '../src/options';
 import { clipboardText } from '../src/text';
@@ -323,5 +325,51 @@ describe('copy', () => {
     select(editor, 'two', 'more');
     const { from, to } = editor.state.selection;
     expect(clipboardText(editor.state.doc, from, to)).toBe('2. two\r\nmore');
+  });
+});
+
+describe('a whole note at once', () => {
+  const block = (i: number, kind: number): JSONContent => (kind === 0 ? { type: 'heading', attrs: { level: 2 }, content: [t(`heading ${i}`)] }
+    : kind === 1 ? { type: 'paragraph', attrs: { lineHeight: 1.5 } } : p(t(`line ${i}`)));
+
+  it('becomes the list the library would make line by line, with the selection in place', () => {
+    let seed = 3;
+    const random = (n: number) => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed % n; };
+    for (let round = 0; round < 150; round++) {
+      const blocks = Array.from({ length: 1 + random(8) }, (_, i) => block(i, i === 0 ? 1 + random(4) : random(5)));
+      const content = doc(p(t('before')), ...(random(3) ? blocks : [{ type: 'blockquote', content: blocks }]), p(t('after')));
+      const editor = makeEditor(content);
+      const { state } = editor, inside = state.doc.resolve(state.doc.child(1).type.name === 'blockquote' ? 10 : 9);
+      const first = inside.pos, last = state.doc.content.size - 8;
+      const selection = TextSelection.between(state.doc.resolve(first), state.doc.resolve(last - random(Math.max(1, last - first))));
+      const kind = (['bullet', 'number', 'check'] as const)[random(3)];
+      const type = editor.schema.nodes[kind === 'bullet' ? 'bulletList' : kind === 'number' ? 'orderedList' : 'taskList'];
+
+      const expected = state.tr.setSelection(selection);
+      const range = selection.$from.blockRange(selection.$to)!;
+      const style = kind === 'bullet' ? 'disc' : kind === 'number' ? 'decimal' : null;
+      const wrapped = wrapRangeInList(expected, range, type, { listStyle: style, explicitStyle: false, indent: null });
+      const actual = state.tr.setSelection(selection);
+      expect(applyList(actual, kind, null, { toggle: true, explicit: false })).toBe(wrapped);
+      expect(actual.doc.toJSON()).toEqual(expected.doc.toJSON());
+      expect([actual.selection.anchor, actual.selection.head]).toEqual([expected.selection.anchor, expected.selection.head]);
+      editor.destroy();
+    }
+  });
+
+  it('turns thousands of lines into a list and back in a few steps', () => {
+    const editor = makeEditor(doc(...Array.from({ length: 4000 }, (_, i) => p(t(`line ${i}`)))));
+    const steps: number[] = [];
+    editor.on('transaction', ({ transaction }) => { if (transaction.docChanged) steps.push(transaction.steps.length); });
+    editor.commands.selectAll();
+    const toggle = () => runListEdit(editor, tr => applyList(tr, 'bullet', null, { toggle: true, explicit: false }));
+    toggle();
+    expect([editor.state.doc.childCount, editor.state.doc.firstChild!.childCount]).toEqual([1, 4000]);
+    runListEdit(editor, tr => changeListLevel(tr, 1));
+    expect(editor.state.doc.firstChild!.attrs.indent).toBe(1);
+    runListEdit(editor, tr => changeListLevel(tr, -1));
+    toggle();
+    expect(editor.state.doc.childCount).toBe(4000);
+    expect(Math.max(...steps)).toBeLessThan(5);
   });
 });

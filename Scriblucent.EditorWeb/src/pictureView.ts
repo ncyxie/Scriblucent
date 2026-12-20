@@ -75,8 +75,11 @@ export function refreshPictureChrome(editor: Editor, renumber = true) {
 export function pictureLayout(editor: Editor): Layout {
   const frozen = gestureLayouts.get(editor);
   if (frozen) return frozen;
+  const pictures = editor.view.dom.querySelectorAll<HTMLElement>('.note-picture');
+  // Asking where anything is lays out the whole note; a note without pictures needs no answer.
+  if (!pictures.length) return [];
   const root = editor.view.dom.getBoundingClientRect(), style = getComputedStyle(editor.view.dom);
-  return Array.from(editor.view.dom.querySelectorAll<HTMLElement>('.note-picture'), dom => {
+  return Array.from(pictures, dom => {
     const rect = dom.querySelector<HTMLElement>('.picture-box')!.getBoundingClientRect();
     return { id: dom.dataset.pictureId, x: (rect.left - root.left) / noteOptions.zoom - parseFloat(style.paddingLeft),
       y: (rect.top - root.top) / noteOptions.zoom - parseFloat(style.paddingTop) };

@@ -36,6 +36,8 @@ import { NoteCallout } from './callout';
 import { MathBlock, MathInline } from './math';
 import { NoteToggle, ToggleTitle, ToggleBody, NoteColumn, NoteColumns } from './containers';
 import { BlockAnchors } from './anchors';
+import { BulkFormatting } from './bulkFormat';
+import { PartialNote } from './documentLoad';
 import { NoteAttachment } from './attachments';
 
 /**
@@ -117,6 +119,8 @@ export function noteExtensions(): AnyExtension[] {
     Dropcursor,
     Gapcursor,
     UndoRedo.configure({ newGroupDelay: UndoGroupMs }),
+    BulkFormatting,
+    PartialNote,
     FormattingUndoSteps,
     NoteFormat,
     NoteImage,

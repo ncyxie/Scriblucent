@@ -102,7 +102,7 @@ internal static partial class Program
             // Importing again: unchanged notes stay, a changed one updates, a note edited here is kept.
             File.WriteAllText(Path.Combine(root, "Tables.md"), "| a | b |\n|---|---|\n| changed | row |\n");
             var edited = vm.Notes.Single(n => n.Document.Title == "Empty");
-            edited.Document.Content = ScribDoc.Canonicalize(ScribDoc.FromPlainText("written in Scriblucent"))!.ToJsonString();
+            edited.Document.Content = ScribDoc.Serialize(ScribDoc.FromPlainText("written in Scriblucent"));
             File.WriteAllText(Path.Combine(root, "Empty.md"), "changed in the vault");
             var again = ObsidianImport.Run(ObsidianVault.Open(root), vm.AllNoteDocuments(), vm.NoteGroupsByName(), vm.NotesMediaPath);
             var updated = vm.ApplyVaultImport(again);

@@ -32,7 +32,8 @@ export function patchingView(decorate?: Decorate): NodeViewRenderer {
     let node = initial;
     const { dom, contentDOM } = DOMSerializer.renderSpec(document, node.type.spec.toDOM!(node));
     const element = dom as HTMLElement;
-    let applied = renderedAttributes(node) ?? {};
+    // Read on the first change: most blocks of a note never have one while it is open.
+    let applied: Attributes | null = null;
     decorate?.(node, element);
     return {
       dom,
@@ -44,6 +45,7 @@ export function patchingView(decorate?: Decorate): NodeViewRenderer {
         if (next.attrs !== node.attrs) {
           const attributes = renderedAttributes(next);
           if (!attributes) return false;
+          applied ??= renderedAttributes(node) ?? {};
           // Only the attributes this view set: decorations may have added others.
           for (const name of Object.keys(applied)) if (!(name in attributes)) element.removeAttribute(name);
           for (const [name, value] of Object.entries(attributes)) if (applied[name] !== value) element.setAttribute(name, value);

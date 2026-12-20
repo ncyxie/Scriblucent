@@ -1,5 +1,6 @@
-import type { Editor, JSONContent } from '@tiptap/core';
-import { EditorState, Selection } from '@tiptap/pm/state';
+import { Extension, type Editor, type JSONContent } from '@tiptap/core';
+import { Fragment, type Node as PMNode } from '@tiptap/pm/model';
+import { EditorState, Plugin, Selection } from '@tiptap/pm/state';
 import { validatedDocument } from './documentValidation';
 import { clearFind } from './find';
 import { resetPictureInteractions } from './pictureView';
@@ -20,4 +21,60 @@ export function loadDocument(editor: Editor, content: JSONContent, beforeInstall
     ? block.attrs.emptyMarks.map((mark: unknown) => editor.schema.markFromJSON(mark)) : null;
   beforeInstall?.();
   editor.view.updateState(EditorState.create({ schema: editor.schema, doc, plugins: editor.state.plugins, selection, storedMarks }));
+}
+
+declare module '@tiptap/core' {
+  interface Storage { partialNote: { shown: boolean } }
+}
+
+/** While only the start of a note is shown nothing changes it, whatever asks: the rest arrives as it
+ * is stored, so a change made before would be lost. */
+export const PartialNote = Extension.create<object, { shown: boolean }>({
+  name: 'partialNote',
+  addStorage: () => ({ shown: false }),
+  addProseMirrorPlugins() {
+    return [new Plugin({ filterTransaction: tr => !(this.storage.shown && tr.docChanged) })];
+  },
+});
+
+const StepMs = 80;
+const FirstStep = 1500;
+
+/** Runs soon, after the page has drawn and answered input. A hidden page draws nothing and its
+ * timers wait a second each, so there it is simply the next task. */
+export function nextTurn(action: () => void) {
+  let done = false, frame = 0;
+  const run = () => { if (done) return; cancel(); action(); };
+  const cancel = () => { done = true; cancelAnimationFrame(frame); document.removeEventListener('visibilitychange', task); };
+  const task = () => { if (document.visibilityState !== 'hidden') return; const { port1, port2 } = new MessageChannel(); port1.onmessage = () => { port1.close(); run(); }; port2.postMessage(0); };
+  document.addEventListener('visibilitychange', task);
+  if (document.visibilityState === 'hidden') task(); else frame = requestAnimationFrame(run);
+  return cancel;
+}
+
+/**
+ * Puts the rest of a note behind its first blocks, which are on the screen already. All at once,
+ * 17,000 lines hold the page for most of a second; in steps it scrolls and redraws meanwhile. The
+ * blocks shown stay as they are: their elements are kept, and so are the scroll and the caret.
+ */
+export function growDocument(editor: Editor, doc: PMNode, finished: () => void, failed: (error: unknown) => void) {
+  const blocks: PMNode[] = [];
+  doc.forEach(block => blocks.push(block));
+  let shown = editor.state.doc.childCount, size = FirstStep, cancel = () => {};
+  const step = () => {
+    try {
+      if (editor.isDestroyed) return;
+      const began = performance.now(), { view } = editor, { schema, plugins, selection, storedMarks } = view.state;
+      shown = Math.min(blocks.length, shown + size);
+      const part = shown === blocks.length ? doc : doc.copy(Fragment.fromArray(blocks.slice(0, shown)));
+      const same = selection.to <= part.content.size ? Selection.fromJSON(part, selection.toJSON()) : Selection.atStart(part);
+      view.updateState(EditorState.create({ schema, doc: part, plugins, selection: same, storedMarks }));
+      if (shown === blocks.length) { finished(); return; }
+      void view.dom.offsetHeight; // the new blocks' layout belongs to this step's time
+      size = Math.round(Math.min(6000, Math.max(200, size * StepMs / Math.max(1, performance.now() - began))));
+      cancel = nextTurn(step);
+    } catch (error) { failed(error); }
+  };
+  cancel = nextTurn(step);
+  return () => cancel();
 }

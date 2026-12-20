@@ -16,6 +16,27 @@ internal static class ScribDocFlowBuilder
 {
     internal static FlowDocument Build(JsonObject doc) => Build(doc, null, 0);
 
+    /// <summary>The start of a note, in whole blocks holding at least <paramref name="characters"/>
+    /// letters (the whole note when it has fewer): a card shows its first lines, and building a
+    /// long note's thousands of paragraphs for them took a second of every save.</summary>
+    internal static FlowDocument BuildStart(JsonObject doc, int characters)
+    {
+        if (doc["content"] is not JsonArray blocks) return Build(doc);
+        var kept = 0;
+        for (var left = characters; left > 0 && kept < blocks.Count; kept++) left -= Letters(blocks[kept]);
+        while (blocks.Count > kept) blocks.RemoveAt(blocks.Count - 1);
+        return Build(doc);
+    }
+
+    private static int Letters(JsonNode? node)
+    {
+        if (node is not JsonObject block) return 0;
+        if (ScribDoc.Text(block["text"]) is { } text)
+            // An old picture marker stands for one character of the card.
+            return text.Contains("[[", StringComparison.Ordinal) ? 0 : text.Count(letter => !char.IsWhiteSpace(letter));
+        return (block["content"] as JsonArray)?.Sum(Letters) ?? 0;
+    }
+
     internal static FlowDocument BuildPortable(JsonObject doc, string mediaDirectory, FontFamily? family = null, double size = 14,
         double lineSpacing = 1, double indent = 48, JsonArray? layout = null, JsonObject? captions = null)
         => Build(ScribDocPortable.Project(doc, layout, captions), family, size, lineSpacing, indent, mediaDirectory, portable: true);

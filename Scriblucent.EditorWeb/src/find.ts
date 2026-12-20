@@ -126,15 +126,7 @@ export function replaceAll(editor: Editor, query: FindQuery, text: string): numb
   const { matches } = found;
   if (!matches.length) return 0;
   const { doc, schema } = editor.state;
-  const byBlock = new Map<number, Match[]>();
-  for (const match of matches) {
-    const start = doc.resolve(match.from).before();
-    const list = byBlock.get(start);
-    if (list) list.push(match); else byBlock.set(start, [match]);
-  }
-  const rebuilt = new Map<number, PMNode>();
-  for (const [start, list] of byBlock) {
-    const block = doc.nodeAt(start)!;
+  const inBlock = (block: PMNode, start: number, list: Match[]): PMNode => {
     const transform = new Transform(schema.topNodeType.create(null, block));
     for (let i = list.length - 1; i >= 0; i--) {
       const from = list[i].from - start;
@@ -143,24 +135,29 @@ export function replaceAll(editor: Editor, query: FindQuery, text: string): numb
       const marks = transform.doc.resolve(from + 1).marks();
       transform.replaceWith(from, to, text ? schema.text(text, marks) : Fragment.empty);
     }
-    rebuilt.set(start, transform.doc.firstChild!);
-  }
-  const replace = (node: PMNode, offset: number): PMNode => {
+    return transform.doc.firstChild!;
+  };
+  // The matches are in the note's order, so one walk of the note meets them all.
+  let next = 0;
+  const replace = (node: PMNode, contentStart: number): PMNode => {
     let changed = false;
     const children: PMNode[] = [];
-    node.forEach((child, childOffset) => {
-      const pos = offset + childOffset;
-      let next = child;
-      if (rebuilt.has(pos)) next = rebuilt.get(pos)!;
-      else if (!child.isTextblock && !child.isLeaf && [...rebuilt.keys()].some(key => key > pos && key < pos + child.nodeSize)) next = replace(child, pos + 1);
-      if (next !== child) changed = true;
-      children.push(next);
+    node.forEach((child, offset) => {
+      const pos = contentStart + offset;
+      let replaced = child;
+      if (child.isTextblock) {
+        const first = next;
+        while (next < matches.length && matches[next].from < pos + child.nodeSize) next++;
+        if (next > first) replaced = inBlock(child, pos, matches.slice(first, next));
+      } else if (!child.isLeaf) replaced = replace(child, pos + 1);
+      if (replaced !== child) changed = true;
+      children.push(replaced);
     });
     return changed ? node.copy(Fragment.fromArray(children)) : node;
   };
-  const next = replace(doc, 0);
+  const rebuilt = replace(doc, 0);
   const { anchor } = editor.state.selection;
-  const tr = editor.state.tr.replaceWith(0, doc.content.size, next.content);
+  const tr = editor.state.tr.replaceWith(0, doc.content.size, rebuilt.content);
   tr.setSelection(TextSelection.near(tr.doc.resolve(Math.min(anchor, tr.doc.content.size))));
   editor.view.dispatch(tr.setMeta(FormattingStep, true));
   return matches.length;

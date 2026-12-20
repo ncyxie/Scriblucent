@@ -15,7 +15,12 @@ namespace Scriblucent.Controls;
 
 /// <summary>The latest document the page reported, kept in C# so synchronous callers
 /// (dirty checks, workspace capture) never wait on the browser.</summary>
-internal sealed record WebEditorSnapshot(long Version, string Content, string PlainText, string AiText, JsonArray? PictureLayout = null);
+internal sealed record WebEditorSnapshot(long Version, string Content, bool HasFiles, JsonArray? PictureLayout = null)
+{
+    // Asked for rarely, while a report arrives after every pause in typing.
+    internal string PlainText => ScribDocText.Plain(ScribDoc.Parse(Content));
+    internal string AiText => ScribDocText.Ai(ScribDoc.Parse(Content));
+}
 
 /// <summary>
 /// The note text surface: a WebView2 running the TipTap editor page. The page reports a cheap
@@ -32,8 +37,9 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
     {
         if (!_disposed && !_mediaLeases.ContainsKey(file)) _mediaLeases[file]=NoteMediaStore.Retain(WebEditorHost.MediaDirectory,file);
     }
-    internal void RetainMedia(JsonObject doc)
-    { foreach (var file in ScribDocFiles.FileNames(doc)) RetainMedia(file); }
+    internal void RetainMedia(JsonObject doc) => RetainMedia(ScribDocFiles.FileNames(doc));
+    internal void RetainMedia(IEnumerable<string> files)
+    { foreach (var file in files) RetainMedia(file); }
     public void Dispose()
     {
         if (_disposed) return; _disposed=true; DocumentGeneration++;
@@ -50,12 +56,35 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
     // The profile is still held by a browser that is shutting down (a just-closed instance).
     private const int ProfileBusyHResult = unchecked((int)0x800700AA);
     private const int ProfileBusyAttempts = 8;
-    private readonly Dictionary<int, TaskCompletionSource<JsonObject>> _pending = new();
+    private readonly Dictionary<int, TaskCompletionSource<PageReport>> _pending = new();
     // Messages posted before the page is ready (a toolbar click during startup) wait here.
     private readonly List<string> _queued = new();
     private TaskCompletionSource? _ready;
     private Task? _initialization;
     private int _nextRequest;
+
+    /// <summary>A message from the page, with the note in it read and written in its stored form.</summary>
+    private sealed record PageReport(JsonObject Message, WebEditorSnapshot? Snapshot, IReadOnlyList<string> Files);
+    // The last long report still being read: later ones wait, so they arrive in the page's order.
+    private Task _longReports = Task.CompletedTask;
+
+    /// <summary>The note being opened is long: its window does not wait for it, and work on its
+    /// text leaves the window's thread.</summary>
+    internal bool IsLongDocument
+    {
+        get;
+        set
+        {
+            field = value;
+            // A page that shows a note already keeps it until the next one is drawn.
+            if (value && Mirror is null) (_inSight, _view.Margin) = (false, OutOfSight);
+            else if (!value)
+            {
+                ShowsStart = _startShown = KeepsCommands = false;
+                PutInSight();
+            }
+        }
+    }
 
     // The view is a native child window: WPF cannot fade, clip or zoom it with its window, and it
     // draws on its own schedule; nor can WPF draw over it or into a picture of its window. While
@@ -64,6 +93,16 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
     private bool _enteringAsPicture;
     private bool _frozen;
     private bool _widthFrozen;
+    // Until the page has drawn once the view is a near-black rectangle, for a second or two while
+    // a long note loads. Such a note gets ready beside the window's visible area, at its real size,
+    // and moves into place once drawn. Hidden instead, the browser would not draw at all.
+    private static readonly Thickness OutOfSight = new(20000, 0, -20000, 0);
+    private bool _inSight = true;
+    private bool _sightAwaitsMotion;
+    // The page shows the first blocks of the note that the next load brings whole.
+    private bool _startShown;
+    /// <summary>The page shows the start of its note, and keeps commands until it has the rest.</summary>
+    internal bool KeepsCommands { get; private set; }
     // Set once the page has its document, so a picture shows the note.
     private TaskCompletionSource _documentShown = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -98,9 +137,31 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
         _still = null;
     }
 
+    private async Task BringIntoSightAsync()
+    {
+        var generation = DocumentGeneration;
+        // A tab opened in the background draws nothing until it is first shown, however late that is.
+        try { await RequestAsync(HostMessage.Painted, new JsonObject(), Timeout.Infinite); }
+        catch (Exception error) when (error is OperationCanceledException or IOException or ObjectDisposedException) { }
+        // Under a dialog it is hidden and what it drew is gone: it draws again when the dialog closes.
+        if (_disposed || _frozen || generation != DocumentGeneration) return;
+        // Placed while its window zooms in, the view would stand beside the note's card and would not fade with it.
+        _sightAwaitsMotion = _widthFrozen;
+        if (!_sightAwaitsMotion) PutInSight();
+    }
+
+    private void PutInSight()
+    {
+        _sightAwaitsMotion = false;
+        if (_inSight) return;
+        _inSight = true;
+        _view.Margin = default;
+    }
+
     async Task IWindowMotionParticipant.BeforeRevealAsync()
     {
-        if (_disposed || _failed || _still is not null) return;
+        // A long note that does not show its first blocks early is never there in time.
+        if (_disposed || _failed || _still is not null || IsLongDocument && !ShowsStart) return;
         try
         {
             await _documentShown.Task.WaitAsync(TimeSpan.FromMilliseconds(150));
@@ -136,6 +197,7 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
         if (!_widthFrozen) return;
         _widthFrozen = false;
         Post(new JsonObject { ["type"] = HostMessage.FreezeWidth, ["width"] = null });
+        if (_sightAwaitsMotion) PutInSight();
     }
 
     private void EnterLive()
@@ -173,7 +235,15 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
 
     Task IWindowMotionParticipant.FreezeAsync()
     {
-        if (_disposed || _failed || _frozen || _view.Handle == IntPtr.Zero || !_view.IsVisible && !_enteringAsPicture) return Task.CompletedTask;
+        if (_disposed || _failed || _frozen) return Task.CompletedTask;
+        if (!_inSight)
+        {
+            // Nothing to take a picture of yet; the note comes into sight after the dialog.
+            _frozen = true;
+            UpdateViewVisibility();
+            return Task.CompletedTask;
+        }
+        if (_view.Handle == IntPtr.Zero || !_view.IsVisible && !_enteringAsPicture) return Task.CompletedTask;
         _frozen = true;
         // During the entrance its picture already stands in.
         if (_enteringAsPicture) return Task.CompletedTask;
@@ -197,6 +267,7 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
         _frozen = false;
         _enteringAsPicture = false;
         ShowLive();
+        if (!_inSight && _documentShown.Task.IsCompleted) _ = BringIntoSightAsync();
     }
 
     // The view is a native child window: a newly shown window would display it a frame or two
@@ -334,20 +405,49 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
         if (!_disposed) _view.DefaultBackgroundColor = System.Drawing.Color.FromArgb(background.A, background.R, background.G, background.B);
     }
 
-    /// <summary>Replaces the page's document; the load is the new clean baseline.</summary>
-    internal async Task<WebEditorSnapshot> LoadAsync(JsonObject doc, JsonObject options, JsonArray? picturePositions = null)
+    /// <summary>The note's first blocks will be shown before the rest is loaded.</summary>
+    internal bool ShowsStart { get; set; }
+
+    /// <summary>Shows a long note's first blocks, to read while <see cref="LoadAsync"/> brings it whole.</summary>
+    internal void ShowStart(JsonObject start, JsonObject options)
     {
-        RetainMedia(doc);
+        BeginDocument();
+        _startShown = KeepsCommands = true;
+        Post(new JsonObject { ["type"] = HostMessage.LoadStart, ["documentGeneration"] = DocumentGeneration, ["doc"] = start, ["options"] = options });
+        _documentShown.TrySetResult();
+        if (!_inSight) _ = BringIntoSightAsync();
+    }
+
+    private void BeginDocument()
+    {
         DocumentGeneration++;
+        KeepsCommands = false;
         // Commands queued for the previous document must not reach this one.
         _queued.Clear();
         Version = 0;
         Mirror = null;
         if (_documentShown.Task.IsCompleted) _documentShown = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        var reply = await RequestAsync(HostMessage.Load, new JsonObject { ["doc"] = doc, ["options"] = options, ["picturePositions"] = picturePositions });
-        if (ScribDoc.Text(reply["type"]) == PageMessage.Invalid) throw new System.IO.InvalidDataException("The editor rejected the stored document.");
+    }
+
+    /// <summary>Replaces the page's document; the load is the new clean baseline.</summary>
+    internal async Task<WebEditorSnapshot> LoadAsync(JsonObject doc, JsonObject options, JsonArray? picturePositions = null, bool hasFiles = true)
+    {
+        if (!_startShown) BeginDocument();
+        _startShown = false;
+        var generation = DocumentGeneration;
+        var payload = new JsonObject { ["doc"] = doc, ["options"] = options, ["picturePositions"] = picturePositions };
+        if (hasFiles && IsLongDocument)
+        {
+            var files = await Task.Run(() => ScribDocFiles.FileNames(doc));
+            if (generation != DocumentGeneration) throw new OperationCanceledException("The editor document changed during the request.");
+            RetainMedia(files);
+        }
+        else if (hasFiles) RetainMedia(doc);
+        var reply = await ReportAsync(HostMessage.Load, payload);
+        if (ScribDoc.Text(reply.Message["type"]) == PageMessage.Invalid) throw new System.IO.InvalidDataException("The editor rejected the stored document.");
         Accept(reply);
         _documentShown.TrySetResult();
+        if (!_inSight) _ = BringIntoSightAsync();
         return Mirror!;
     }
 
@@ -355,8 +455,8 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
     internal async Task<WebEditorSnapshot> FlushAsync()
     {
         if (!IsReady) throw new InvalidOperationException("The editor is not ready to save.");
-        var reply = await RequestAsync(HostMessage.Flush, new JsonObject());
-        if (reply["doc"] is not JsonObject) throw new System.IO.InvalidDataException("The editor returned no document.");
+        var reply = await ReportAsync(HostMessage.Flush, new JsonObject());
+        if (reply.Snapshot is null) throw new System.IO.InvalidDataException("The editor returned no document.");
         Accept(reply);
         return Mirror!;
     }
@@ -366,9 +466,15 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
 
     internal void Post(JsonObject message)
     {
+        if (!_disposed && !_failed) Post(message.ToJsonString());
+    }
+
+    private void Post(string message)
+    {
         if (_disposed || _failed) return;
-        if (IsReady) _view.CoreWebView2.PostWebMessageAsJson(message.ToJsonString());
-        else _queued.Add(message.ToJsonString());
+        if (!IsReady) _queued.Add(message);
+        else if (message.Length > ScribDoc.LongLength) _view.CoreWebView2.PostWebMessageAsString(message);
+        else _view.CoreWebView2.PostWebMessageAsJson(message);
     }
 
     internal new void Focus()
@@ -380,20 +486,29 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
 
     /// <summary>Posts a message and waits for the page's reply to it.</summary>
     internal async Task<JsonObject> RequestAsync(string type, JsonObject payload, int timeoutMs = 15000)
+        => (await ReportAsync(type, payload, timeoutMs)).Message;
+
+    private async Task<PageReport> ReportAsync(string type, JsonObject payload, int timeoutMs = 15000)
     {
         ObjectDisposedException.ThrowIf(_disposed,this);
         if (_failed) throw new System.IO.IOException("The note editor is unavailable.");
         var id = ++_nextRequest;
         var generation = DocumentGeneration;
-        var reply = new TaskCompletionSource<JsonObject>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var reply = new TaskCompletionSource<PageReport>(TaskCreationOptions.RunContinuationsAsynchronously);
         _pending[id] = reply;
         payload["type"] = type;
         payload["id"] = id;
         payload["documentGeneration"] = generation;
         try
         {
+            if (type == HostMessage.Load && IsLongDocument)
+            {
+                var text = await Task.Run(() => payload.ToJsonString());
+                if (generation != DocumentGeneration) throw new OperationCanceledException("The editor document changed during the request.");
+                Post(text);
+            }
+            else Post(payload);
             NoteEditorWindow.OpeningStage?.Invoke($"{type} request sent");
-            Post(payload);
             var message = await reply.Task.WaitAsync(TimeSpan.FromMilliseconds(timeoutMs));
             NoteEditorWindow.OpeningStage?.Invoke($"{type} reply continuation");
             if (generation != DocumentGeneration) throw new OperationCanceledException("The editor document changed during the request.");
@@ -405,21 +520,55 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
     private void OnWebMessage(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
         if (_disposed || _failed || !WebEditorHost.IsEditorPage(e.Source)) return;
-        JsonObject message;
+        var text = e.WebMessageAsJson;
+        if (text.Length > ScribDoc.LongLength) ReceiveLong(text);
+        else if (Read(text) is { } report) Receive(report, e);
+    }
+
+    /// <summary>The whole text of a long note is read away from the window's thread: on it, every
+    /// pause in typing would stop the window while the note is checked and written out.</summary>
+    private async void ReceiveLong(string text)
+    {
+        var earlier = _longReports;
+        var received = new TaskCompletionSource();
+        _longReports = received.Task;
         try
         {
-            if (JsonNode.Parse(e.WebMessageAsJson) is not JsonObject parsed) return;
-            message = parsed;
+            var report = await Task.Run(() => Read(text));
+            await earlier;
+            if (report is not null && !_disposed && !_failed) Receive(report);
         }
-        catch (JsonException)
-        {
-            return;
-        }
+        finally { received.SetResult(); }
+    }
 
+    private static PageReport? Read(string text)
+    {
+        try
+        {
+            var root = JsonElement.Parse(text);
+            // Read only where it is asked for: the note's own text stays text.
+            if (root.ValueKind != JsonValueKind.Object || JsonObject.Create(root) is not { } message) return null;
+            if (ScribDoc.Text(message["type"]) != PageMessage.Snapshot || !root.TryGetProperty("doc", out var doc) || doc.ValueKind != JsonValueKind.Object) return new(message, null, []);
+            var content = ScribDoc.Serialize(doc);
+            var files = ScribDocFiles.MayHave(content) ? ScribDocFiles.FileNames(JsonObject.Create(doc)!) : [];
+            return new(message, new WebEditorSnapshot((long)(ScribDoc.Number(message["version"]) ?? 0), content, files.Count > 0, message["pictureLayout"] as JsonArray), files);
+        }
+        // Thrown on from a long report it would end the app, with every open note. The page keeps
+        // its text, and whoever waits for the report gives up when its time is over.
+        catch (Exception error) when (error is not OutOfMemoryException)
+        {
+            CrashLog.Append("WebEditorReport", error);
+            return null;
+        }
+    }
+
+    private void Receive(PageReport report, CoreWebView2WebMessageReceivedEventArgs? e = null)
+    {
+        var message = report.Message;
         if (ScribDoc.Integer(message["replyTo"]) is { } id && _pending.Remove(id, out var reply))
         {
             NoteEditorWindow.OpeningStage?.Invoke("browser reply received");
-            reply.TrySetResult(message);
+            reply.TrySetResult(report);
             return;
         }
 
@@ -429,9 +578,9 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
         switch (ScribDoc.Text(message["type"]))
         {
             case PageMessage.DropFiles:
-                var files = e.AdditionalObjects.OfType<CoreWebView2File>().Select(f => f.Path).ToArray();
+                var paths = e?.AdditionalObjects.OfType<CoreWebView2File>().Select(f => f.Path).ToArray() ?? [];
                 var generation = DocumentGeneration;
-                AfterMessage(() => { if (generation == DocumentGeneration) FilesDropped?.Invoke(files, ScribDoc.Integer(message["at"])); });
+                AfterMessage(() => { if (generation == DocumentGeneration) FilesDropped?.Invoke(paths, ScribDoc.Integer(message["at"])); });
                 break;
             case PageMessage.Ready:
                 _ready?.TrySetResult();
@@ -441,7 +590,7 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
                 DocumentChanged?.Invoke(Version);
                 break;
             case PageMessage.Snapshot:
-                Accept(message);
+                Accept(report);
                 break;
             case PageMessage.Selection when message["state"] is JsonObject state:
                 SelectionStateChanged?.Invoke(state);
@@ -477,14 +626,14 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
         Dispatcher.BeginInvoke(() => { if (!_disposed && !_failed && generation == DocumentGeneration) action(); }, System.Windows.Threading.DispatcherPriority.Input);
     }
 
-    private void Accept(JsonObject snapshot)
+    private void Accept(PageReport report)
     {
-        NoteEditorWindow.OpeningStage?.Invoke("snapshot processing");
-        if (snapshot["doc"] is not JsonObject doc) return;
-        RetainMedia(doc);
-        var version = (long)(ScribDoc.Number(snapshot["version"]) ?? 0);
-        Version = Math.Max(Version, version);
-        Mirror = new WebEditorSnapshot(version, ScribDoc.Serialize(doc), ScribDocText.Plain(doc), ScribDocText.Ai(doc), snapshot["pictureLayout"] as JsonArray);
+        if (report.Snapshot is not { } snapshot) return;
+        RetainMedia(report.Files);
+        Version = Math.Max(Version, snapshot.Version);
+        // A long report can finish after a newer, shorter one.
+        if (snapshot.Version < Mirror?.Version) return;
+        Mirror = snapshot;
         SnapshotAccepted?.Invoke(Mirror);
         NoteEditorWindow.OpeningStage?.Invoke("snapshot processed");
     }

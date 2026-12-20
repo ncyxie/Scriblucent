@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { Editor } from '@tiptap/core';
-import { loadDocument } from '../src/documentLoad';
+import { growDocument, loadDocument } from '../src/documentLoad';
+import { validatedDocument } from '../src/documentValidation';
 import { doc, makeEditor, p, t } from './helpers';
 import { toolbarState } from '../src/state';
 import { clearFormatting } from '../src/keymap';
@@ -68,5 +69,66 @@ describe('prepared document loading', () => {
     expect(editor.commands.undo()).toBe(false);
     expect(editor.view.dom.querySelectorAll('table')).toHaveLength(1);
     expect(editor.view.dom.querySelectorAll('.note-picture')).toHaveLength(1);
+  });
+});
+
+describe('a long note shown from its start', () => {
+  const lines = (count: number) => Array.from({ length: count }, (_, i) => p(t(`line ${i}`)));
+  const grow = (whole: ReturnType<typeof validatedDocument>) => new Promise<void>((done, failed) => { growDocument(editor, whole, done, failed); });
+
+  it('ends as the whole note, with the lines shown first left in place', async () => {
+    editor = makeEditor(doc(p()));
+    const all = lines(5000);
+    loadDocument(editor, doc(...all.slice(0, 200)));
+    const first = [...editor.view.dom.children].slice(0, 200);
+    editor.commands.setTextSelection({ from: 3, to: 9 });
+    const whole = validatedDocument(editor.schema, doc(...all));
+    await grow(whole);
+    expect(editor.state.doc.eq(whole)).toBe(true);
+    expect(editor.view.dom.children.length).toBe(5000);
+    expect([...editor.view.dom.children].slice(0, 200).every((element, i) => element === first[i])).toBe(true);
+    expect([editor.state.selection.from, editor.state.selection.to]).toEqual([3, 9]);
+    expect(editor.can().undo()).toBe(false);
+  });
+
+  it('takes the whole note as it is when it differs from the start or is no longer', async () => {
+    editor = makeEditor(doc(p()));
+    loadDocument(editor, doc(...lines(50)));
+    editor.commands.setTextSelection(editor.state.doc.content.size - 1);
+    const other = validatedDocument(editor.schema, doc(p(t('another')), p(t('note'))));
+    await grow(other);
+    expect(editor.state.doc.eq(other)).toBe(true);
+  });
+
+  it('is not changed by anything before it is whole', async () => {
+    editor = makeEditor(doc(p()));
+    const task = { type: 'taskList', content: [{ type: 'taskItem', attrs: { checked: false }, content: [p(t('task'))] }] };
+    const all = [task, ...lines(3000)];
+    loadDocument(editor, doc(...all.slice(0, 200)));
+    const whole = validatedDocument(editor.schema, doc(...all));
+    const tick = () => editor.view.dispatch(editor.state.tr.setNodeMarkup(1, undefined, { checked: true }));
+    editor.storage.partialNote.shown = true;
+    const growing = grow(whole);
+    tick();
+    expect(editor.state.doc.firstChild!.firstChild!.attrs.checked).toBe(false);
+    editor.commands.setTextSelection(4);
+    expect(editor.state.selection.from).toBe(4);
+    await growing;
+    expect(editor.state.doc.eq(whole)).toBe(true);
+    editor.storage.partialNote.shown = false;
+    tick();
+    expect(editor.state.doc.firstChild!.firstChild!.attrs.checked).toBe(true);
+  });
+
+  it('stops when another note is loaded meanwhile', async () => {
+    editor = makeEditor(doc(p()));
+    loadDocument(editor, doc(...lines(10)));
+    let finished = false;
+    const cancel = growDocument(editor, validatedDocument(editor.schema, doc(...lines(9000))), () => { finished = true; }, () => {});
+    cancel();
+    loadDocument(editor, doc(p(t('next note'))));
+    await new Promise(done => setTimeout(done, 80));
+    expect(finished).toBe(false);
+    expect(editor.getText()).toBe('next note');
   });
 });

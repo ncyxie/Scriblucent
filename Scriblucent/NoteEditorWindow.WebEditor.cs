@@ -3,6 +3,7 @@ using System.IO;
 using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -23,7 +24,9 @@ public partial class NoteEditorWindow
 {
     // Verification tools may observe opening phases; normal use records nothing.
     internal static Action<string>? OpeningStage { get; set; }
-    private const int WebEditorFlushTimeoutMs = 1000;
+    /// <summary>How long a save waits for the page's document: a second, and one more for every
+    /// million characters, so a long note is not given up on a slow computer.</summary>
+    private static int WebEditorFlushTimeoutMs(WebEditorSurface surface) => 1000 + (surface.Mirror?.Content.Length ?? 0) / 1000;
     private WebEditorSurface? _webEditor;
     // A converted legacy note shown in the web editor stays stored as it was until it is edited.
     private bool _webDocumentWasLegacy;
@@ -34,6 +37,9 @@ public partial class NoteEditorWindow
     private bool _protectedWebContent;
     private bool _isFlushingWebEditor;
     private bool _isWebEditorLoading;
+    private bool _openingLongNote;
+    // The first blocks of a long note, shown while the rest is read.
+    private JsonObject? _pendingWebStart;
     private Task? _webEditorLoad;
     private bool _webOptionsPending;
     // Started at the end of LoadFromDocument, once the note's font, size and wrap are applied.
@@ -49,6 +55,7 @@ public partial class NoteEditorWindow
 
     private void TryBeginWebEditorLoad(NoteDocument document)
     {
+        _openingLongNote = ScribDoc.IsLong(document);
         _protectedWebContent = false;
         _webEditorFailed = false;
         _webContentBaseline = null;
@@ -57,17 +64,80 @@ public partial class NoteEditorWindow
         RecoveryPanel.Visibility = Visibility.Collapsed;
         SetContentToolsEnabled(true);
         _webDocumentSimplified = false;
-        var result = NoteContentReader.Read(document);
-        if (result.Document is not { } doc)
+        if (_openingLongNote)
+        {
+            _webDocumentWasLegacy = false;
+            EnterWebEditorSurface();
+            _webEditor!.IsLongDocument = true;
+            // Pictures are placed against the whole note, so one with files shows when it is whole.
+            _pendingWebStart = ScribDocFiles.MayHave(document.Content) ? null : ScribDoc.Start(document.Content);
+            _webEditor.ShowsStart = _pendingWebStart is not null;
+            _webEditor.Visibility = Visibility.Visible;
+            return;
+        }
+        if (AcceptContent(document, NoteContentReader.Read(document)) is { } doc) BeginWebEditorLoad(document, doc.Document!, doc.Media);
+    }
+
+    /// <summary>
+    /// Opens a long note after its window: reading and checking its text takes longer than the
+    /// window itself, so that happens on another thread while the window enters. A save or close
+    /// meanwhile waits for this load, as for any other.
+    /// </summary>
+    private async Task OpenLongNoteAsync(NoteDocument document)
+    {
+        var openingFields = GetEditorSnapshot();
+        _isWebEditorLoading = true;
+        var surface = _webEditor!;
+        NoteContentResult result;
+        var reading = Task.Run(() => NoteContentReader.Read(document));
+        if (_pendingWebStart is { } start)
+        {
+            _pendingWebStart = null;
+            // A view prepared in advance gets them now, and draws while the window is still being laid out.
+            SyncWebLineSpacing(start);
+            // A browser that does not start is reported by the load below.
+            try
+            {
+                await AttachWebEditorAsync(surface);
+                if (_isDisposed || !ReferenceEquals(_currentDocument, document)) return;
+                surface.ShowStart(start, WebEditorOptions());
+                // The path above the text too: appearing later, it would push the text down.
+                RefreshPageNavigation();
+            }
+            catch (Exception error) when (error is not OutOfMemoryException) { CrashLog.Append("WebEditorStart", error); }
+        }
+        try { result = await reading; }
+        catch (Exception error)
+        {
+            CrashLog.Append("NoteEditorLoad", error);
+            result = new(NoteContentStatus.Unreadable, null, "scribdoc-content");
+        }
+        if (_isDisposed || !ReferenceEquals(_currentDocument, document)) return;
+        if (AcceptContent(document, result) is not { Document: { } doc })
+        {
+            _isWebEditorLoading = false;
+            WebEditorSpare.ReleaseParking(surface);
+            return;
+        }
+        _openingWebMedia = document.Images;
+        SyncWebLineSpacing(doc);
+        // Most long notes name no file; those are not searched for any.
+        await LoadWebEditorAsync(doc, openingFields, ScribDocFiles.MayHave(document.Content));
+    }
+
+    /// <summary>What was read, when the editor can show it; otherwise the note is shown protected.</summary>
+    private NoteContentResult? AcceptContent(NoteDocument document, NoteContentResult result)
+    {
+        if (result.Document is null)
         {
             // Old notes the converter cannot read exactly can still be opened with simplified formatting.
             if (string.IsNullOrEmpty(document.ContentFormat) && result.Status == NoteContentStatus.Unsupported && result.Reason != LegacyNoteConverter.PicturesReason)
                 ShowProtectedDocument("WebEditorLegacySimplifiable", simplify: true);
             else
                 ShowProtectedDocument(result.Status == NoteContentStatus.Unreadable ? "WebEditorContentUnreadable" : "WebEditorContentUnsupported");
-            return;
+            return null;
         }
-        BeginWebEditorLoad(document, doc, result.Media);
+        return result;
     }
 
     private void BeginWebEditorLoad(NoteDocument document, JsonObject doc, IReadOnlyList<NoteImageAttachment>? media)
@@ -76,12 +146,18 @@ public partial class NoteEditorWindow
         _pendingWebDocument = doc;
         _openingWebMedia = media ?? document.Images;
         EnterWebEditorSurface();
+        _webEditor!.IsLongDocument = false;
         // A read-only note shown before in this editor hid the view.
         _webEditor!.Visibility = Visibility.Visible;
     }
 
     private void StartPendingWebEditorLoad()
     {
+        if (_openingLongNote)
+        {
+            _webEditorLoad = OpenLongNoteAsync(_currentDocument!);
+            return;
+        }
         if (_protectedWebContent || _pendingWebDocument is not { } doc) return;
         _pendingWebDocument = null;
         SyncWebLineSpacing(doc);
@@ -132,31 +208,39 @@ public partial class NoteEditorWindow
     private const double WebEditorTextLeft = 22.8;
     private const double WebEditorTextTop = 13.2;
 
-    private async Task LoadWebEditorAsync(JsonObject doc)
+    private async Task AttachWebEditorAsync(WebEditorSurface surface)
+    {
+        await surface.InitializeAsync(WebEditorBackground()).WaitAsync(TimeSpan.FromSeconds(15));
+        if (_isDisposed) return;
+        surface.SetBackground(WebEditorBackground());
+        WebEditorSpare.ReleaseParking(surface);
+        if (surface.Parent is null) EditorSurface.Children.Add(surface);
+        surface.SetActive(_workspaceActive || _workspaceOwner is null);
+    }
+
+    /// <param name="openingFields">The window's fields when the note began to open, when that was earlier.</param>
+    /// <param name="hasFiles">False only when <paramref name="doc"/> is known to name no picture or file.</param>
+    private async Task LoadWebEditorAsync(JsonObject doc, string? openingFields = null, bool hasFiles = true)
     {
         var surface = _webEditor!;
         _isWebEditorLoading = true;
         _lastSeenWebVersion = 0;
-        var openingFields = GetEditorSnapshot();
-        _webContentBeforePictureConversion = ScribDocImages.Nodes(doc).Any(n => ScribDoc.Text(n["attrs"]?["wrap"]) is "square" or "topBottom" or "inFront"
+        openingFields ??= GetEditorSnapshot();
+        _webContentBeforePictureConversion = hasFiles && ScribDocImages.Nodes(doc).Any(n => ScribDoc.Text(n["attrs"]?["wrap"]) is "square" or "topBottom" or "inFront"
             && ScribDoc.Text(n["attrs"]?["positioning"]) == "canvas") ? _currentDocument?.Content : null;
         try
         {
-            await surface.InitializeAsync(WebEditorBackground()).WaitAsync(TimeSpan.FromSeconds(15));
+            await AttachWebEditorAsync(surface);
             if (_isDisposed) return;
-            surface.SetBackground(WebEditorBackground());
-            WebEditorSpare.ReleaseParking(surface);
-            if (surface.Parent is null) EditorSurface.Children.Add(surface);
-            surface.SetActive(_workspaceActive || _workspaceOwner is null);
             OpeningStage?.Invoke("browser initialized and attached");
-            surface.RetainMedia(doc);
             var media = _openingWebMedia;
+            if (media.Count > 0) surface.RetainMedia(doc);
             if (media.Count > 0) await Task.Run(() => ScribDocImages.Materialize(doc, media, WebEditorHost.MediaDirectory));
             var positions = _webDocumentWasLegacy ? new JsonArray((_currentDocument?.Images ?? []).Where(i => i.WrapMode != NoteImageWrapMode.Inline)
                 .Select(i => (JsonNode)new JsonObject { ["id"] = i.Id.ToString(), ["x"] = i.Left, ["y"] = i.Top }).ToArray()) : null;
             var options = WebEditorOptions();
             _webOptionsPending = false;
-            _webContentBaseline = (await surface.LoadAsync(doc, options, positions)).Content;
+            _webContentBaseline = (await surface.LoadAsync(doc, options, positions, hasFiles)).Content;
             OpeningStage?.Invoke("document baseline accepted");
         }
         catch (Exception error)
@@ -179,7 +263,9 @@ public partial class NoteEditorWindow
         if (!_retryingEditor && GetEditorSnapshot() == openingFields) MarkCurrentStateSaved();
         else UpdateEditedIndicator();
         OnWebEditorChanged(surface.Version);
-        if (!_protectedWebContent && (_workspaceActive || _workspaceOwner is null))
+        // A long note takes long enough for its title to be typed meanwhile: that field keeps the keyboard.
+        if (!_protectedWebContent && (_workspaceActive || _workspaceOwner is null)
+            && !(_openingLongNote && RootGrid.IsKeyboardFocusWithin && Keyboard.FocusedElement is TextBoxBase))
             surface.Focus();
         OpeningStage?.Invoke("editor interactive");
         // The next spare view starts its own browser page: it waits until this window has
@@ -444,7 +530,7 @@ public partial class NoteEditorWindow
             if (_webEditorLoad is { } load && !WaitForWebEditorTask(load, 15000)) return false;
             if (_protectedWebContent) return true;
             if (_webEditor is not { IsReady: true } surface) return false;
-            return WaitForWebEditorTask(surface.FlushAsync(), WebEditorFlushTimeoutMs);
+            return WaitForWebEditorTask(surface.FlushAsync(), WebEditorFlushTimeoutMs(surface));
         }
         finally
         {
@@ -495,8 +581,9 @@ public partial class NoteEditorWindow
         document.Tags = newTags;
         if (newFormat == ScribDoc.Format && snapshot is not null)
         {
-            document.Images = ScribDocImages.Attachments(ScribDoc.Parse(snapshot.Content), WebEditorHost.MediaDirectory, layout: snapshot.PictureLayout);
-            document.Attachments = ScribDocFiles.Attachments(ScribDoc.Parse(snapshot.Content));
+            var files = snapshot.HasFiles ? ScribDoc.Parse(snapshot.Content) : null;
+            document.Images = files is null ? [] : ScribDocImages.Attachments(files, WebEditorHost.MediaDirectory, layout: snapshot.PictureLayout);
+            document.Attachments = files is null ? [] : ScribDocFiles.Attachments(files);
         }
         document.FontFamily = newFontFamily;
         document.FontSize = newFontSize;
@@ -587,7 +674,7 @@ public partial class NoteEditorWindow
     /// <summary>Formatting buttons act on the page when the web editor shows the note.</summary>
     private void SendWebEditorCommand(string name, JsonObject? args = null)
     {
-        if (_protectedWebContent || _webEditorFailed || _isWebEditorLoading) return;
+        if (_protectedWebContent || _webEditorFailed || _isWebEditorLoading && _webEditor?.KeepsCommands != true) return;
         _webEditor?.Command(name, args);
     }
 

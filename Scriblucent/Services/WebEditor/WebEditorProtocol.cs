@@ -8,6 +8,7 @@ namespace Scriblucent.Services.WebEditor;
 internal static class HostMessage
 {
     internal const string PageNavigation = "pageNavigation";
+    internal const string LoadStart = "loadStart";
     internal const string Load = "load";
     internal const string Flush = "flush";
     internal const string CopySelection = "copySelection";

@@ -1,3 +1,6 @@
+using System.Buffers;
+using System.Collections.Frozen;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Scriblucent.Models;
@@ -13,6 +16,12 @@ namespace Scriblucent.Services.WebEditor;
 internal static class ScribDoc
 {
     internal const string Format = "scribdoc/1";
+
+    /// <summary>Longer stored text than this takes more than a frame to read, check or write, so
+    /// the window's thread leaves that to another one.</summary>
+    internal const int LongLength = 200_000;
+
+    internal static bool IsLong(NoteDocument note) => IsScribDoc(note) && note.Content?.Length > LongLength;
 
     internal static bool IsScribDoc(NoteDocument note) => note.ContentFormat == Format;
 
@@ -39,97 +48,191 @@ internal static class ScribDoc
         document = null;
         try
         {
-            if (JsonNode.Parse(content ?? "") is not JsonObject doc || Text(doc["type"]) != "doc"
-                || doc["content"] is not JsonArray { Count: > 0 } || !ValidNode(doc, 0)) return false;
-            var ids=ScribDocImages.Nodes(doc).Select(n=>Guid.Parse(Text(n["attrs"]?["mediaId"])!)).ToArray();
-            if (ids.Distinct().Count()!=ids.Length) return false;
-            var blocks = Descendants(doc).Select(n => Text(n["attrs"]?["blockId"])).Where(id => id is not null).ToArray();
-            if (blocks.Any(id => !Guid.TryParse(id, out _)) || blocks.Distinct(StringComparer.OrdinalIgnoreCase).Count() != blocks.Length) return false;
-            if (Descendants(doc).Where(n => Text(n["type"]) == "attachment").GroupBy(n => Guid.Parse(Text(n["attrs"]?["mediaId"])!))
-                .Any(group => group.Select(n => Text(n["attrs"]?["src"])).Distinct().Count() > 1)) return false;
-            document = doc;
+            // Checked as text: turning a long note into nodes first takes several times as long.
+            if (JsonElement.Parse(content ?? "", new JsonDocumentOptions { AllowDuplicateProperties = false }) is var root && (root.ValueKind != JsonValueKind.Object
+                || Text(Value(root, "type")) != "doc" || Value(root, "content") is not { ValueKind: JsonValueKind.Array } blocks || blocks.GetArrayLength() == 0
+                || !ValidNode(root, 0, new Identities()))) return false;
+            document = JsonObject.Create(root);
             return true;
         }
         catch (Exception error) when (error is JsonException or InvalidOperationException or ArgumentException) { return false; }
     }
 
-    private static bool ValidNode(JsonObject node, int depth)
+    /// <summary>The first blocks of a long note, checked, for showing before the rest is read: only
+    /// the beginning of the text is looked at. Null when they cannot be shown on their own; the whole
+    /// note's check then tells why.</summary>
+    internal static JsonObject? Start(string content)
     {
-        if (depth > 64 || Text(node["type"]) is not { } type || !NodeTypes.Contains(type)) return false;
-        if (node.Any(pair => pair.Key is not ("type" or "attrs" or "content" or "marks" or "text"))) return false;
-        if (type == "text" && (Text(node["text"]) is not { Length: > 0 } || node.ContainsKey("content"))) return false;
-        if (type != "text" && node.ContainsKey("text")) return false;
-        if (node["attrs"] is not null and not JsonObject) return false;
-        if (node["attrs"] is JsonObject attrs && !KnownAttributes(type, attrs, false)) return false;
+        const int MaxBlocks = 200, MaxCharacters = 100_000;
+        try
+        {
+            var text = Encoding.UTF8.GetBytes(content, 0, Math.Min(content.Length, MaxCharacters));
+            var reader = new Utf8JsonReader(text, isFinalBlock: false, default);
+            // Stored notes have their keys in order, so the blocks come first.
+            if (!reader.Read() || reader.TokenType != JsonTokenType.StartObject || !reader.Read() || !reader.ValueTextEquals("content")
+                || !reader.Read() || reader.TokenType != JsonTokenType.StartArray) return null;
+            var start = new JsonArray();
+            var ids = new Identities();
+            while (start.Count < MaxBlocks && reader.Read() && reader.TokenType == JsonTokenType.StartObject
+                && JsonElement.TryParseValue(ref reader, out var block))
+            {
+                if (!ValidNode(block.Value, 1, ids) || !BlockTypes.Contains(Text(Value(block, "type"))!)) return null;
+                start.Add(JsonObject.Create(block.Value));
+            }
+            return start.Count > 0 ? new JsonObject { ["type"] = "doc", ["content"] = start } : null;
+        }
+        catch (Exception error) when (error is JsonException or InvalidOperationException or ArgumentException) { return null; }
+    }
+
+    /// <summary>What a note may hold only once, collected while its blocks are checked.</summary>
+    private sealed class Identities
+    {
+        private readonly HashSet<Guid> _pictures = [];
+        private readonly HashSet<string> _blocks = new(StringComparer.OrdinalIgnoreCase);
+        private readonly Dictionary<Guid, string?> _files = [];
+
+        internal bool Add(string type, JsonElement attrs)
+        {
+            if (Text(Value(attrs, "blockId")) is { } id && (!Guid.TryParse(id, out _) || !_blocks.Add(id))) return false;
+            if (type == "image") return _pictures.Add(Guid.Parse(Text(Value(attrs, "mediaId"))!));
+            if (type != "attachment") return true;
+            var file = Guid.Parse(Text(Value(attrs, "mediaId"))!);
+            var source = Text(Value(attrs, "src"));
+            return _files.TryAdd(file, source) || _files[file] == source;
+        }
+    }
+
+    /// <summary>A property's value; missing and null are the same.</summary>
+    private static JsonElement? Value(JsonElement? owner, string name)
+        => owner is { ValueKind: JsonValueKind.Object } obj && obj.TryGetProperty(name, out var value) && value.ValueKind != JsonValueKind.Null ? value : null;
+    private static string? Text(JsonElement? value) => value is { ValueKind: JsonValueKind.String } text ? text.GetString() : null;
+    private static double? Number(JsonElement? value)
+        => value is { ValueKind: JsonValueKind.Number } json && json.TryGetDouble(out var number) && double.IsFinite(number) ? number : null;
+
+    private static bool ValidNode(JsonElement node, int depth, Identities ids)
+    {
+        if (depth > 64 || node.ValueKind != JsonValueKind.Object) return false;
+        JsonElement? typeValue = null, attrs = null, marks = null, content = null, text = null;
+        bool hasText = false, hasContent = false;
+        foreach (var property in node.EnumerateObject())
+        {
+            JsonElement? value = property.Value.ValueKind == JsonValueKind.Null ? null : property.Value;
+            if (property.NameEquals("type")) typeValue = value;
+            else if (property.NameEquals("attrs")) attrs = value;
+            else if (property.NameEquals("marks")) marks = value;
+            else if (property.NameEquals("content")) (content, hasContent) = (value, true);
+            else if (property.NameEquals("text")) (text, hasText) = (value, true);
+            else return false;
+        }
+        if (Text(typeValue) is not { } type || !NodeTypes.Contains(type)) return false;
+        if (type == "text" ? Text(text) is not { Length: > 0 } || hasContent : hasText) return false;
+        if (attrs is { } known && !KnownAttributes(type, known)) return false;
         if (type == "callout")
         {
             foreach (var key in new[] { "tint", "titleColor" })
-                if (node["attrs"]?[key] is not null && (Text(node["attrs"]?[key]) is not { Length: 7 } color || color[0] != '#' || !color.AsSpan(1).ToArray().All(char.IsAsciiHexDigit))) return false;
-            if (node["attrs"]?["icon"] is not null && Text(node["attrs"]?["icon"]) is not { Length: <= 32 }) return false;
-            if (node["attrs"]?["iconSrc"] is not null && !ScribDocFiles.SafeFile(Text(node["attrs"]?["iconSrc"]))) return false;
+                if (Value(attrs, key) is { } tint && (Text(tint) is not { Length: 7 } color || color[0] != '#' || !color.AsSpan(1).ToArray().All(char.IsAsciiHexDigit))) return false;
+            if (Value(attrs, "icon") is { } icon && Text(icon) is not { Length: <= 32 }) return false;
+            if (Value(attrs, "iconSrc") is { } source && !ScribDocFiles.SafeFile(Text(source))) return false;
         }
-        if (node["attrs"]?["margin"] is { } margin && (margin is not JsonArray { Count: 4 } insets
-            || insets.Any(v => Number(v) is not { } n || n < 0))) return false;
-        if (node["marks"] is { } marks)
+        if (Value(attrs, "margin") is { } margin && (margin.ValueKind != JsonValueKind.Array || margin.GetArrayLength() != 4
+            || margin.EnumerateArray().Any(v => Number(v) is not { } n || n < 0))) return false;
+        if (marks is { } list)
         {
-            if (marks is not JsonArray array || array.Any(mark => mark is not JsonObject obj
-                || Text(obj["type"]) is not { } name || !MarkTypes.Contains(name) || obj["attrs"] is not null and not JsonObject
-                || obj.Any(pair => pair.Key is not ("type" or "attrs"))
-                || obj["attrs"] is JsonObject markAttrs && !KnownAttributes(name, markAttrs, true))) return false;
-            if (array.Count > 0 && type is not ("text" or "hardBreak" or "image" or "mathInline")) return false;
+            if (list.ValueKind != JsonValueKind.Array || !ValidMarks(list)) return false;
+            if (list.GetArrayLength() > 0 && type is not ("text" or "hardBreak" or "image" or "mathInline")) return false;
         }
-        if (node["content"] is { } children && (children is not JsonArray list
-            || list.Any(child => child is not JsonObject obj || !ValidNode(obj, depth + 1)))) return false;
-        var content = node["content"] as JsonArray ?? [];
-        bool All(params string[] names) => content.All(child => names.Contains(Text(child?["type"])));
-        bool Blocks() => content.All(child => BlockTypes.Contains(Text(child?["type"]) ?? ""));
-        return type switch
+        if (content is { ValueKind: not JsonValueKind.Array }) return false;
+        var count = 0;
+        string? first = null, second = null;
+        if (content is { } children)
+            foreach (var child in children.EnumerateArray())
+            {
+                if (!ValidNode(child, depth + 1, ids)) return false;
+                var name = Text(Value(child, "type"))!;
+                if (!Holds(type, name) || type == "codeBlock" && Value(child, "marks") is { } styled && styled.GetArrayLength() > 0) return false;
+                if (count == 0) first = name; else if (count == 1) second = name;
+                count++;
+            }
+        var fits = type switch
         {
-            "doc" or "blockquote" or "callout" or "tableCell" or "tableHeader" => content.Count > 0 && Blocks(),
-            "paragraph" or "heading" or "toggleTitle" => All("text", "hardBreak", "image", "mathInline"),
-            "toggle" => content.Count == 2 && Text(content[0]?["type"]) == "toggleTitle" && Text(content[1]?["type"]) == "toggleBody"
-                && (node["attrs"]?["level"] is null || Number(node["attrs"]?["level"]) is { } level && level is >= 0 and <= 6 && level == Math.Truncate(level)),
-            "toggleBody" or "column" => content.Count > 0 && Blocks(),
-            "columns" => content.Count is >= 2 and <= 6 && All("column") && (node["attrs"]?["weights"] is null
-                || node["attrs"]?["weights"] is JsonArray weights && weights.Count == content.Count && weights.All(w => Number(w) is > 0))
-                && (node["attrs"]?["width"] is null || Number(node["attrs"]?["width"]) is > 0 and <= 100000),
-            "attachment" => content.Count == 0 && ScribDocFiles.Valid(node["attrs"] as JsonObject),
-            "mathInline" or "mathBlock" => content.Count == 0 && Text(node["attrs"]?["latex"]) is not null,
-            "codeBlock" => All("text") && content.All(child => child?["marks"] is not JsonArray { Count: > 0 }),
-            "bulletList" or "orderedList" => content.Count > 0 && All("listItem"),
-            "taskList" => content.Count > 0 && All("taskItem"),
-            "listItem" or "taskItem" => content.Count > 0 && Text(content[0]?["type"]) == "paragraph" && Blocks(),
-            "table" => content.Count > 0 && All("tableRow") && ScribDocTables.TryRead(node, out _),
-            "tableRow" => All("tableCell", "tableHeader"),
-            "image" => content.Count == 0 && node["attrs"] is JsonObject image && ScribDocImages.Valid(image),
-            _ => content.Count == 0
+            "paragraph" or "heading" or "toggleTitle" or "codeBlock" or "tableRow" => true,
+            "toggle" => count == 2 && first == "toggleTitle" && second == "toggleBody"
+                && (Value(attrs, "level") is not { } folded || Number(folded) is { } level && level is >= 0 and <= 6 && level == Math.Truncate(level)),
+            "columns" => count is >= 2 and <= 6 && (Value(attrs, "weights") is not { } weights
+                || weights.ValueKind == JsonValueKind.Array && weights.GetArrayLength() == count && weights.EnumerateArray().All(w => Number(w) is > 0))
+                && (Value(attrs, "width") is not { } width || Number(width) is > 0 and <= 100000),
+            "attachment" => ScribDocFiles.Valid(attrs is { } file ? JsonObject.Create(file) : null),
+            "mathInline" or "mathBlock" => Text(Value(attrs, "latex")) is not null,
+            "listItem" or "taskItem" => first == "paragraph",
+            "table" => count > 0 && ScribDocTables.TryRead(JsonObject.Create(node)!, out _),
+            "image" => attrs is { } image && ScribDocImages.Valid(JsonObject.Create(image)!),
+            "text" or "hardBreak" or "horizontalRule" => true,
+            _ => count > 0
         };
+        return fits && (attrs is not { } named || ids.Add(type, named));
     }
 
-    private static bool KnownAttributes(string type, JsonObject attributes, bool mark)
+    /// <summary>Whether a block may hold a child of this type.</summary>
+    private static bool Holds(string type, string child) => type switch
     {
-        if (!mark && attributes["emptyMarks"] is { } emptyMarks && (emptyMarks is not JsonArray
-            || !ValidNode(new JsonObject { ["type"] = "text", ["text"] = "x", ["marks"] = emptyMarks.DeepClone() }, 0))) return false;
-        if (mark && type == "textStyle" && attributes["fontWeight"] is { } weight && Text(weight) != "normal") return false;
-        var allowed = (mark ? type switch
-        {
-            "textStyle" => "fontFamily fontSize color fontWeight", "highlight" => "color", "link" => "href target rel class", _ => ""
-        } : type switch
-        {
-            "paragraph" or "toggleTitle" => "lineHeight indent firstLineIndent spaceBefore spaceAfter textAlign emptyMarks",
-            "heading" => "level lineHeight indent firstLineIndent spaceBefore spaceAfter textAlign emptyMarks",
-            "orderedList" => "start type listStyle explicitStyle indent listId continuesFrom",
-            "bulletList" or "taskList" => "listStyle explicitStyle indent",
-            "listItem" => "margin", "taskItem" => "checked margin", "codeBlock" => "language",
-            "table" => "cellSpacing",
-            "tableCell" or "tableHeader" => "colspan rowspan colwidth align shading padding borderWidths borderColor",
-            "image" => "mediaId src width height lockAspect wrap side offsetX offsetY zIndex caption positioning",
-            "callout" => "kind title icon iconSrc tint titleColor", "mathInline" or "mathBlock" => "latex",
-            "toggle" => "level", "columns" => "weights width", "attachment" => "mediaId src name size mime",
-            _ => ""
-        }).Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return attributes.All(pair => allowed.Contains(pair.Key) || !mark && pair.Key == "blockId" && BlockTypes.Contains(type));
+        "paragraph" or "heading" or "toggleTitle" => child is "text" or "hardBreak" or "image" or "mathInline",
+        "codeBlock" => child == "text",
+        "bulletList" or "orderedList" => child == "listItem",
+        "taskList" => child == "taskItem",
+        "toggle" => child is "toggleTitle" or "toggleBody",
+        "columns" => child == "column",
+        "table" => child == "tableRow",
+        "tableRow" => child is "tableCell" or "tableHeader",
+        "doc" or "blockquote" or "callout" or "tableCell" or "tableHeader" or "toggleBody" or "column" or "listItem" or "taskItem" => BlockTypes.Contains(child),
+        _ => false
+    };
+
+    private static bool ValidMarks(JsonElement marks)
+    {
+        foreach (var mark in marks.EnumerateArray())
+            if (!ValidMark(mark)) return false;
+        return true;
     }
+
+    private static bool ValidMark(JsonElement mark)
+    {
+        if (mark.ValueKind != JsonValueKind.Object || Text(Value(mark, "type")) is not { } type || !MarkTypes.Contains(type)) return false;
+        foreach (var property in mark.EnumerateObject())
+            if (!property.NameEquals("type") && !property.NameEquals("attrs")) return false;
+        if (Value(mark, "attrs") is not { } attrs) return true;
+        if (attrs.ValueKind != JsonValueKind.Object) return false;
+        if (type == "textStyle" && Value(attrs, "fontWeight") is { } weight && Text(weight) != "normal") return false;
+        var allowed = MarkAttributes.GetValueOrDefault(type, NoAttributes);
+        foreach (var property in attrs.EnumerateObject())
+            if (!allowed.Contains(property.Name)) return false;
+        return true;
+    }
+
+    private static bool KnownAttributes(string type, JsonElement attributes)
+    {
+        if (attributes.ValueKind != JsonValueKind.Object) return false;
+        if (Value(attributes, "emptyMarks") is { } marks && (marks.ValueKind != JsonValueKind.Array || !ValidMarks(marks))) return false;
+        var allowed = NodeAttributes.GetValueOrDefault(type, NoAttributes);
+        foreach (var property in attributes.EnumerateObject())
+            if (!allowed.Contains(property.Name) && !(property.NameEquals("blockId") && BlockTypes.Contains(type))) return false;
+        return true;
+    }
+
+    private static readonly FrozenSet<string> NoAttributes = FrozenSet<string>.Empty;
+    private static FrozenDictionary<string, FrozenSet<string>> Attributes(params (string Types, string Names)[] known)
+        => known.SelectMany(entry => entry.Types.Split(' ').Select(type => KeyValuePair.Create(type, entry.Names.Split(' ').ToFrozenSet()))).ToFrozenDictionary();
+    private static readonly FrozenDictionary<string, FrozenSet<string>> MarkAttributes = Attributes(
+        ("textStyle", "fontFamily fontSize color fontWeight"), ("highlight", "color"), ("link", "href target rel class"));
+    private static readonly FrozenDictionary<string, FrozenSet<string>> NodeAttributes = Attributes(
+        ("paragraph toggleTitle", "lineHeight indent firstLineIndent spaceBefore spaceAfter textAlign emptyMarks"),
+        ("heading", "level lineHeight indent firstLineIndent spaceBefore spaceAfter textAlign emptyMarks"),
+        ("orderedList", "start type listStyle explicitStyle indent listId continuesFrom"),
+        ("bulletList taskList", "listStyle explicitStyle indent"),
+        ("listItem", "margin"), ("taskItem", "checked margin"), ("codeBlock", "language"), ("table", "cellSpacing"),
+        ("tableCell tableHeader", "colspan rowspan colwidth align shading padding borderWidths borderColor"),
+        ("image", "mediaId src width height lockAspect wrap side offsetX offsetY zIndex caption positioning"),
+        ("callout", "kind title icon iconSrc tint titleColor"), ("mathInline mathBlock", "latex"),
+        ("toggle", "level"), ("columns", "weights width"), ("attachment", "mediaId src name size mime"));
 
     private static readonly HashSet<string> NodeTypes = ["doc", "paragraph", "text", "hardBreak", "heading", "blockquote", "codeBlock", "horizontalRule",
         "bulletList", "orderedList", "taskList", "listItem", "taskItem", "table", "tableRow", "tableCell", "tableHeader", "image",
@@ -145,17 +248,56 @@ internal static class ScribDoc
             foreach (var nested in Descendants(child)) yield return nested;
     }
 
-    internal static string Serialize(JsonNode doc) => Canonicalize(doc)?.ToJsonString() ?? "null";
-
-    /// <summary>A copy with every object's keys in ordinal order (arrays keep their order).</summary>
-    internal static JsonNode? Canonicalize(JsonNode? node) => node switch
+    /// <summary>The stored form: every object's keys in ordinal order (arrays keep their order), no whitespace.</summary>
+    internal static string Serialize(JsonNode doc)
     {
-        JsonObject obj => new JsonObject(obj.OrderBy(pair => pair.Key, StringComparer.Ordinal)
-            .Select(pair => KeyValuePair.Create(pair.Key, Canonicalize(pair.Value)))),
-        JsonArray array => new JsonArray(array.Select(Canonicalize).ToArray()),
-        null => null,
-        _ => node.DeepClone()
-    };
+        var text = new ArrayBufferWriter<byte>(4096);
+        using (var writer = new Utf8JsonWriter(text)) doc.WriteTo(writer);
+        return Serialize(JsonElement.Parse(text.WrittenSpan));
+    }
+
+    internal static string Serialize(JsonElement doc)
+    {
+        var text = new ArrayBufferWriter<byte>(4096);
+        using (var writer = new Utf8JsonWriter(text)) Write(writer, doc);
+        return Encoding.UTF8.GetString(text.WrittenSpan);
+    }
+
+    private static void Write(Utf8JsonWriter writer, JsonElement value)
+    {
+        switch (value.ValueKind)
+        {
+            case JsonValueKind.Object:
+                writer.WriteStartObject();
+                // Sorted by hand: a long note is tens of thousands of objects with a few keys each,
+                // where this takes a third less time than the library's sort.
+                var count = 0;
+                var names = new string[value.GetPropertyCount()];
+                var values = new JsonElement[names.Length];
+                foreach (var property in value.EnumerateObject())
+                {
+                    var name = property.Name;
+                    var at = count++;
+                    for (; at > 0 && string.CompareOrdinal(names[at - 1], name) > 0; at--) (names[at], values[at]) = (names[at - 1], values[at - 1]);
+                    (names[at], values[at]) = (name, property.Value);
+                }
+                for (var i = 0; i < count; i++)
+                {
+                    writer.WritePropertyName(names[i]);
+                    Write(writer, values[i]);
+                }
+                writer.WriteEndObject();
+                break;
+            case JsonValueKind.Array:
+                writer.WriteStartArray();
+                foreach (var item in value.EnumerateArray()) Write(writer, item);
+                writer.WriteEndArray();
+                break;
+            default:
+                value.WriteTo(writer);
+                break;
+        }
+    }
 
     /// <summary>One paragraph per line, as plain-text notes and .txt imports are shown today.</summary>
     internal static JsonObject FromPlainText(string? text)

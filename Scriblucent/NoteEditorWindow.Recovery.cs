@@ -147,6 +147,7 @@ public partial class NoteEditorWindow
             _openingWebMedia = read.Media ?? note.Images;
             _webDocumentWasLegacy = !ScribDoc.IsScribDoc(note);
             EnterWebEditorSurface();
+            _webEditor!.IsLongDocument = ScribDoc.IsLong(note);
             SyncWebLineSpacing(doc);
             _webEditorLoad = LoadWebEditorAsync(doc);
             await _webEditorLoad;
