@@ -27,19 +27,6 @@ internal static partial class Program
             var window = new FlashcardsPreviewWindow(Enumerable.Range(0, 24).Select(i => new FlashcardItem
                 { Question = $"Question {i}: plain text in a small set", Answer = $"Answer {i}", Category = "Practice", Hint = "A clue" }));
             var grid = (FlashcardGridItemsControl)window.FindName("FlashcardsItemsControl");
-            var legacy = variant.StartsWith("legacy");
-            // Recreate only the former opacity/cache policy, including newly recycled cards.
-            if (legacy)
-            {
-                var style = new Style(typeof(CardShadowLayer));
-                style.Setters.Add(new EventSetter(FrameworkElement.LoadedEvent, new RoutedEventHandler((sender, _) =>
-                {
-                    var root = (Grid)((CardShadowLayer)sender).FindName("ShadowRoot");
-                    root.Opacity = .58; foreach (var part in root.Children.OfType<Image>()) part.Opacity = 1;
-                    root.CacheMode = DpiAwareBitmapCache.Create(root, enableClearType:false, snapsToDevicePixels:false);
-                })));
-                window.Resources[typeof(CardShadowLayer)] = style;
-            }
             window.Show(); window.Activate(); Pump(1000);
             var viewer = ControlTree(grid).OfType<ScrollViewer>().First();
             var frameGaps = new List<double>(); var clock = Stopwatch.StartNew(); double last = -1;
@@ -70,41 +57,10 @@ internal static partial class Program
             reports.Add(report); Console.WriteLine(report);
             if (variant == "current")
             {
-                VerifyShadowAlpha(grid, theme, reports);
                 SaveControlCapture((FrameworkElement)window.Content, "flashcard-grid-" + theme);
             }
             window.DisposeWorkspaceEditor(); Pump(200);
         }
         File.WriteAllLines(Path.Combine(_output, "flashcard-frame-checks.txt"), reports);
-    }
-
-    private static void VerifyShadowAlpha(FrameworkElement grid, string theme, List<string> reports)
-    {
-        var shadow = ControlTree(grid).OfType<CardShadowLayer>().First(s => s.IsVisible);
-        var root = (Grid)shadow.FindName("ShadowRoot");
-        byte[] Raster(double scale)
-        {
-            root.UpdateLayout();
-            var bitmap = new RenderTargetBitmap((int)Math.Ceiling(root.ActualWidth * scale),
-                (int)Math.Ceiling(root.ActualHeight * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
-            bitmap.Render(root);
-            var pixels = new byte[bitmap.PixelWidth * bitmap.PixelHeight * 4];
-            bitmap.CopyPixels(pixels, bitmap.PixelWidth * 4, 0); return pixels;
-        }
-        Require(root.CacheMode is null && root.Opacity == 1, "The per-card shadow surface remains.");
-        foreach (var scale in new[] { 1d, 1.25, 1.5, 2 })
-        {
-            root.Opacity = .58; foreach (var part in root.Children.OfType<Image>()) part.Opacity = 1;
-            var before = Raster(scale);
-            root.Opacity = 1; foreach (var part in root.Children.OfType<Image>()) part.Opacity = .58;
-            var after = Raster(scale);
-            double error = 0; var peak = 0;
-            for (var i = 3; i < before.Length; i += 4)
-            { var difference = Math.Abs(before[i] - after[i]); error += difference; peak = Math.Max(peak,difference); }
-            var mean = error / (before.Length / 4d);
-            Require(mean < .5 && peak <= 3, "The optimized shadow changed its opacity/contour.");
-            var result = $"{theme}/shadow-alpha @{scale:P0}: mean difference={mean:F4}/255; peak={peak}/255";
-            reports.Add(result); Console.WriteLine(result);
-        }
     }
 }

@@ -269,7 +269,7 @@ public class MotionRepairTests
         using var host = new Host(new Grid { Children = { button } });
         button.Style = (Style)button.FindResource("EditorColorSwatchButtonStyle"); button.ApplyTemplate(); Pump(20);
         var face = (InteractionSurface)button.Template.FindName("SwatchBorder", button);
-        button.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, Environment.TickCount) { RoutedEvent = Mouse.MouseEnterEvent });
+        CommandLightBehavior.PreviewPointer(button, new Point(16, 16), true); Pump(230);
         face.AnimateState(true, false, false); host.Window.UpdateLayout();
         Assert.Single(Tree(face).OfType<SurfacePaint>());
         Assert.Same(Brushes.Orange, face.Background); Assert.Equal(Colors.Transparent, Assert.IsType<SolidColorBrush>(face.HighlightWash).Color);
@@ -304,12 +304,12 @@ public class MotionRepairTests
         CommandLightBehavior.SetIsEnabled(face, true); CommandLightBehavior.SetRole(face, CommandLightRole.Item);
         CommandLightBehavior.SetLightColor(face, Colors.Blue);
         using var host = new Host(new Grid { Children = { face } });
-        // Reproduce an overfull content slot without depending on the test monitor's DPI.
-        var paint = Tree(face).OfType<SurfacePaint>().Single();
-        ((Grid)paint.Parent).MinWidth = 180;
         var light = Assert.IsType<CommandSurfaceLight>(CommandLightBehavior.LightFor(face));
         SurfaceMotion.Stop(face, MotionChannel.CommandLight);
         light.Strength = 1; light.X = 100; light.Y = 32; light.RadiusX = light.RadiusY = 2000;
+        // Reproduce an overfull content slot without depending on the test monitor's DPI.
+        var paint = Tree(face).OfType<SurfacePaint>().Single();
+        ((Grid)paint.Parent).MinWidth = 180;
         var pixels = Raster(face);
         foreach (var point in new[] { new Point(3, 32), new Point(196, 32), new Point(100, 3), new Point(100, 60) })
         {
@@ -345,7 +345,7 @@ public class MotionRepairTests
         var scene = new Grid { Width = width + 34, Height = height + 34, HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Top, Children = { pair } };
         using var host = new Host(scene);
-        Assert.Equal(shadow.RenderSize, ((FrameworkElement)shadow.Content).RenderSize);
+        Assert.InRange(shadow.ActualWidth, width + 33.5, width + 34.5); Assert.InRange(shadow.ActualHeight, height + 33.5, height + 34.5);
         var pixels = Raster(scene); var stride = (int)Math.Ceiling(scene.ActualWidth) * 4;
         byte Alpha(byte[] image, int x, int y) => image[y * stride + x * 4 + 3];
         Assert.Equal(0, Alpha(pixels, 22, (int)(17 + height / 2)));
@@ -353,15 +353,12 @@ public class MotionRepairTests
         Assert.Equal(0, Alpha(pixels, 25, 25));
         var exterior = Alpha(pixels, 13, (int)(17 + height / 2)); Assert.True(exterior > 0);
         face.Opacity = .5; Pump(20);
-        // Each tile fades on its own (the layer stays opaque); the raster below checks the strength.
-        Assert.Single(Tree(shadow).OfType<Image>().Select(tile => tile.Opacity).Distinct());
         var faded = Raster(scene); Assert.InRange(Alpha(faded, 13, (int)(17 + height / 2)), exterior / 2 - 2, exterior / 2 + 2);
         Assert.Equal(1, shadow.Opacity); Assert.Null(shadow.CacheMode); Assert.Null(shadow.Effect);
         face.Opacity = 0; Pump(20); var hidden = Raster(scene);
         Assert.All(hidden.Where((_, index) => index % 4 == 3), alpha => Assert.Equal(0, alpha));
         face.Opacity = 1; Pump(20);
-        // Strength is baked into the slices: resting tiles need no per-element opacity surface.
-        foreach (var tile in Tree(shadow).OfType<Image>()) Assert.Equal(1, tile.Opacity);
+        Assert.Equal(0, FadedSlices(shadow)); // Strength is baked into the slices.
     });
 
     [Theory]
@@ -370,21 +367,49 @@ public class MotionRepairTests
     {
         // Layer opacity renders the shadow through an intermediate surface whenever the card
         // redraws; Strength must produce the same pixels from the baked slices instead.
-        (byte[] Pixels, double[] Tiles) Render(Action<CardShadowLayer> configure)
+        (byte[] Pixels, int Faded) Render(Action<CardShadowLayer> configure)
         {
             var face = new Border { Width = 220, Height = 140, CornerRadius = new(14), Background = Brushes.White };
             var shadow = new CardShadowLayer();
             var scene = new Grid { Width = 254, Height = 174, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
                 Background = new SolidColorBrush(Color.FromRgb(236, 240, 247)), Children = { new Grid { Margin = new(17), Children = { shadow, face } } } };
             using var host = new Host(scene); configure(shadow); Pump(20);
-            return (Raster(scene), Tree(shadow).OfType<Image>().Select(tile => tile.Opacity).ToArray());
+            return (Raster(scene), FadedSlices(shadow));
         }
         var layered = Render(shadow => shadow.Opacity = strength);
         var baked = Render(shadow => shadow.Strength = strength);
         Assert.Equal(layered.Pixels.Length, baked.Pixels.Length);
         Assert.InRange(layered.Pixels.Zip(baked.Pixels, (a, b) => Math.Abs(a - b)).Max(), 0, 2);
-        if (strength is CardShadowAsset.RestStrength or 1) Assert.All(baked.Tiles, opacity => Assert.Equal(1, opacity));
+        if (strength is CardShadowAsset.RestStrength or 1) Assert.Equal(0, baked.Faded); else Assert.Equal(8, baked.Faded);
     });
+    /// <summary>The shadow is one element's drawing; it must look like the eight pictures it stands for.</summary>
+    [Theory]
+    [InlineData(true)] [InlineData(false)]
+    public void Shadow_drawn_by_one_element_matches_eight_placed_pictures(bool rest) => Sta(() =>
+    {
+        byte[] Render(FrameworkElement shadow)
+        {
+            var face = new Border { Width = 220, Height = 140, CornerRadius = new(14), Background = Brushes.White };
+            var scene = new Grid { Width = 254, Height = 174, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
+                Background = Brushes.White, Children = { new Grid { Margin = new(17), Children = { shadow, face } } } };
+            using var host = new Host(scene); Pump(20); return Raster(scene);
+        }
+        Rect[] places = [new(0, 0, 36, 36), new(218, 0, 36, 36), new(0, 138, 36, 36), new(218, 138, 36, 36),
+            new(36, 0, 182, 36), new(36, 138, 182, 36), new(0, 36, 36, 102), new(218, 36, 36, 102)];
+        var pictures = new Canvas { Margin = new(-17) };
+        for (var i = 0; i < places.Length; i++)
+        {
+            var picture = new Image { Source = CardShadowAsset.Slice(i, rest), Stretch = Stretch.Fill, Width = places[i].Width, Height = places[i].Height };
+            RenderOptions.SetBitmapScalingMode(picture, BitmapScalingMode.Fant);
+            Canvas.SetLeft(picture, places[i].X); Canvas.SetTop(picture, places[i].Y); pictures.Children.Add(picture);
+        }
+        Assert.Equal(Render(pictures), Render(new CardShadowLayer { Strength = rest ? CardShadowAsset.RestStrength : 1 }));
+    });
+    private static int FadedSlices(CardShadowLayer shadow)
+    {
+        static int Count(DrawingGroup group) => (group.Opacity < 1 ? 1 : 0) + group.Children.OfType<DrawingGroup>().Sum(Count);
+        return VisualTreeHelper.GetDrawing(shadow) is { } drawing ? Count(drawing) : 0;
+    }
 
     [Theory]
     [InlineData(1)] [InlineData(1.25)] [InlineData(1.5)] [InlineData(2)]

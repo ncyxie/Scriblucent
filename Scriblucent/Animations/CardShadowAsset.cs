@@ -38,23 +38,14 @@ internal static class CardShadowAsset
         new(0, CornerTileSize, CornerTileSize, EdgeStripThickness), new(Far, CornerTileSize, CornerTileSize, EdgeStripThickness),
     ];
     private static readonly ImageSource[] FullSlices = SliceRects.Select(rect => CreateSlice(Swatch, rect)).ToArray();
-    private static readonly Lazy<Dictionary<ImageSource, ImageSource>> RestSlices = new(() =>
-        FullSlices.Select((full, i) => (full, rest: CreateSlice(RestSwatch, SliceRects[i]))).ToDictionary(x => x.full, x => x.rest));
-
-    public static ImageSource TopLeft => FullSlices[0];
-    public static ImageSource TopRight => FullSlices[1];
-    public static ImageSource BottomLeft => FullSlices[2];
-    public static ImageSource BottomRight => FullSlices[3];
-    public static ImageSource TopEdge => FullSlices[4];
-    public static ImageSource BottomEdge => FullSlices[5];
-    public static ImageSource LeftEdge => FullSlices[6];
-    public static ImageSource RightEdge => FullSlices[7];
+    private static readonly Lazy<ImageSource[]> RestSlices = new(() => SliceRects.Select(rect => CreateSlice(RestSwatch, rect)).ToArray());
 
     /// <summary>
-    /// The same slice baked at <see cref="RestStrength"/>: drawn at Opacity 1 it matches the full
-    /// slice at that opacity, so resting cards need no per-tile opacity surface.
+    /// One slice: corners (top left, top right, bottom left, bottom right), then edges (top, bottom,
+    /// left, right). Baked at <see cref="RestStrength"/>, it matches the full slice at that opacity,
+    /// so a resting card needs no opacity surface.
     /// </summary>
-    public static ImageSource RestSliceFor(ImageSource full) => RestSlices.Value.TryGetValue(full, out var rest) ? rest : full;
+    public static ImageSource Slice(int index, bool rest) => rest ? RestSlices.Value[index] : FullSlices[index];
 
     private static ImageSource CreateSlice(Lazy<BitmapSource> swatch, Rect slice)
     {

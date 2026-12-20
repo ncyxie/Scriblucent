@@ -70,29 +70,6 @@ internal static partial class Program
                     if (experiment.Contains("linear") && node is Image image && image.Source is not null
                         && RenderOptions.GetBitmapScalingMode(image) == BitmapScalingMode.Fant)
                         RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.Linear);
-                    if (experiment.Contains("opaque") && node is Image tile && VisualTreeHelper.GetParent(tile) is Grid { Name: "ShadowRoot" })
-                        tile.Opacity = 1;
-                    if ((experiment.Contains("drawing") || experiment.Contains("flat")) && node is CardShadowLayer layer
-                        && layer.Content is Grid { Name: "ShadowRoot" } root && root.Children.Count == 8 && root.ActualWidth > 0)
-                    {
-                        var group = new DrawingGroup();
-                        foreach (Image slice in root.Children)
-                            group.Children.Add(new ImageDrawing(slice.Source, new Rect(slice.TranslatePoint(new Point(), root), slice.RenderSize)));
-                        group.Freeze();
-                        ImageSource source = new DrawingImage(group);
-                        if (experiment.Contains("flat"))
-                        {
-                            var dpi = VisualTreeHelper.GetDpi(root);
-                            var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap((int)Math.Ceiling(root.ActualWidth * dpi.DpiScaleX),
-                                (int)Math.Ceiling(root.ActualHeight * dpi.DpiScaleY), dpi.PixelsPerInchX, dpi.PixelsPerInchY, PixelFormats.Pbgra32);
-                            var visual = new DrawingVisual(); using (var dc = visual.RenderOpen()) dc.DrawImage(source, new Rect(root.RenderSize));
-                            bitmap.Render(visual); bitmap.Freeze(); source = bitmap;
-                        }
-                        source.Freeze();
-                        foreach (var slice in root.Children.Cast<Image>().ToArray()) root.Children.Remove(slice);
-                        var single = new Image { Source = source, Stretch = Stretch.Fill };
-                        Grid.SetRowSpan(single, 3); Grid.SetColumnSpan(single, 3); root.Children.Add(single);
-                    }
                     if (experiment.Contains("noclip") && node is FrameworkElement clipped && clipped.Clip is RectangleGeometry { RadiusX: > 0 })
                         clipped.Clip = null;
                 }

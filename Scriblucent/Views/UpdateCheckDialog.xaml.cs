@@ -123,14 +123,6 @@ namespace Scriblucent.Views
             _overlayAnimator.BeginOpen();
         }
 
-        private void ReleaseNotesViewer_Loaded(object sender, RoutedEventArgs e)
-        {
-            // Like the note editor, this document view only draws its current viewport.
-            // Commit each eased position instead of translating it between commits.
-            if (ReleaseNotesViewer.Template?.FindName("PART_ContentHost", ReleaseNotesViewer) is ScrollViewer scroller)
-                SmoothScrollCompositor.SetDirectOffsetMode(scroller, true);
-        }
-
         private void ReleaseNotesViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
         {
             if (ReleaseNotesViewer.Template?.FindName("PART_ContentHost", ReleaseNotesViewer) is ScrollViewer scroller)

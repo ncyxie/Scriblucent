@@ -9,11 +9,10 @@ namespace Scriblucent.Controls;
 
 /// <summary>
 /// Keeps dashboard motion smooth by translating its content between offset commits.
-/// Viewport-sized document views use real offsets each frame so newly visible text is rendered.
+/// A list that makes its own rows commits its real offset each frame instead.
 /// </summary>
 internal static class SmoothScrollCompositor
 {
-    private const double MinViewportForCompositor = 640;
     private const double MinCommitIntervalMs = 56;
     private const double MaxCommitIntervalMs = 120;
     private const double MinCommitThresholdPixels = 96;
@@ -40,7 +39,6 @@ internal static class SmoothScrollCompositor
     private sealed class Session
     {
         public bool Active;
-        public bool DirectOffsetMode;
         public bool DirectOffsetSession;
         public Action? SessionBegan;
         public Action? SessionEnded;
@@ -62,20 +60,12 @@ internal static class SmoothScrollCompositor
         public bool OriginalContentHitTestVisible = true;
         public double DpiScale = 1.0;
         public IReadOnlyList<DashboardVirtualizationHost>? Hosts;
-        /// <summary>Short scrollers (recent strip, calendar rails, dialogs) share the dashboard
-        /// glide without the listing's shadow strip, tile swap, or surface hold. Those would
-        /// hide shadows and resize cards, and a nested scroller must not cancel the dashboard hold.</summary>
-        public bool Lightweight;
         /// <summary>Static section shells whose content was baked to a BitmapCache for the
         /// session (restored at the surface-hold release).</summary>
         public List<FrameworkElement>? CachedShells;
-        /// <summary>Thumbs (the viewer's own scrollbars plus any registered external bars
-        /// like the note editor's mirror) that are translated by the drift each frame so the
+        /// <summary>Thumbs (the viewer's own scrollbars) that are translated by the drift each frame so the
         /// thumb tracks the gliding content instead of lagging behind the throttled commits.</summary>
         public List<ThumbCompensation> ThumbCompensations { get; } = new();
-        /// <summary>Transforms kept equal to the content translate's drift so drawings that
-        /// are not children of the scrolled view stay on the glyphs.</summary>
-        public List<TranslateTransform> ContentDriftTargets { get; } = new();
     }
 
     private sealed class ThumbCompensation
@@ -100,7 +90,10 @@ internal static class SmoothScrollCompositor
         if (session.Active)
             return;
 
-        session.DirectOffsetSession = session.DirectOffsetMode;
+        // A list that makes its own rows does so as the offset moves, at heights known only then: moved
+        // between commits, it would show empty strips and jump by what the rows turned out to differ.
+        // A dashboard's sections are laid out by their hosts, and finished content is all there already.
+        session.DirectOffsetSession = hosts.Count == 0 && scrollViewer.CanContentScroll;
         if (!session.DirectOffsetSession)
             DashboardScrollRenderGate.CancelStaggeredLiveRestore();
 
@@ -121,11 +114,7 @@ internal static class SmoothScrollCompositor
         session.Translate = null;
         session.DpiScale = System.Windows.Media.VisualTreeHelper.GetDpi(scrollViewer).PixelsPerDip;
         session.Hosts = session.DirectOffsetSession ? null : hosts;
-        session.Lightweight = hosts.Count == 0
-            && scrollViewer.ViewportHeight < MinViewportForCompositor;
 
-        // RichTextBox's FlowDocumentView is only viewport-sized. Moving that view between
-        // offset commits exposes empty strips, so its eased position is committed each frame.
         if (session.DirectOffsetSession)
             return;
 
@@ -145,14 +134,12 @@ internal static class SmoothScrollCompositor
             DashboardScrollRenderGate.ResetHoveredCards(content);
         }
 
-        if (session.Lightweight)
+        if (hosts.Count == 0)
         {
-            // Same shell cache as a tall list, so a short form does not repaint live chrome
-            // on every glide frame. Cleared when the coast ends — these trees hold buttons
-            // and fields, so they must not stay bitmaps through the dashboard surface hold.
+            // Finished content (recent strip, settings, dialogs) glides as a picture and no more. The
+            // dashboard's shadow strip, card pictures and surface hold are not its own, and a nested
+            // scroller must not cancel them.
             session.CachedShells = CacheScrollShells(session.ContentElement);
-            if (Scriblucent.Services.ScrollPerfDiag.Enabled)
-                Scriblucent.Services.ScrollPerfDiag.Log($"shellCache\tlight\t{session.CachedShells?.Count ?? 0}");
             AddViewerThumbCompensations(session, scrollViewer);
             return;
         }
@@ -199,7 +186,6 @@ internal static class SmoothScrollCompositor
         {
             session.Active = false;
             session.DirectOffsetSession = false;
-            ApplyContentDrift(session);
             session.SessionEnded?.Invoke();
             return;
         }
@@ -213,13 +199,11 @@ internal static class SmoothScrollCompositor
         }
 
         session.Active = false;
-        ApplyContentDrift(session);
         session.SessionEnded?.Invoke();
 
         var contentRoot = session.ContentElement;
         var restoreHitTest = session.HitTestSuppressed;
         var hitTestVisible = session.OriginalContentHitTestVisible;
-        var endedLightweight = session.Lightweight;
         var endedHosts = session.Hosts;
         var endedShells = session.CachedShells;
         session.Hosts = null;
@@ -243,33 +227,16 @@ internal static class SmoothScrollCompositor
                 teardown.ContentElement = null;
             }
 
-            // Card grids keep their shells and tile mode until the scroll truly settles.
-            // Every other scroller drops the shell cache now, so fields and buttons are live
-            // again. A newer glide on this same viewer may already own those shells.
-            if (!endedLightweight)
-            {
-                // Cards STAY in tile mode after the session ends: flipping back to the live template
-                // per burst re-flowed the grid (live card heights vary; tiles are fixed-cell) - the
-                // visible readjusting during scroll. The flip happens once, at the true settle (the
-                // surface hold release).
+            // Cards STAY in tile mode after the session ends: flipping back to the live template
+            // per burst re-flowed the grid (live card heights vary; tiles are fixed-cell) - the
+            // visible readjusting during scroll. The flip happens once, at the true settle (the
+            // surface hold release).
+            // Finished content holds fields and buttons and is live again at once, but for what a
+            // newer glide on this same viewer already pictures.
+            if (endedHosts is { Count: > 0 })
                 BeginSurfaceHold(scrollViewer, endedHosts, endedShells);
-            }
-            else if (teardown.Active && teardown.CachedShells is { } currentShells)
-            {
-                if (endedShells is not null)
-                {
-                    foreach (var shell in endedShells)
-                    {
-                        if (!currentShells.Contains(shell) && shell.CacheMode is not null)
-                            shell.CacheMode = null;
-                    }
-                }
-            }
             else
-            {
-                RestoreCachedShells(endedShells);
-            }
-
+                RestoreCachedShells(teardown is { Active: true, CachedShells: { } current } ? endedShells?.Except(current).ToList() : endedShells);
             RestoreThumbCompensations(teardown);
         }, DispatcherPriority.Loaded);
     }
@@ -404,6 +371,21 @@ internal static class SmoothScrollCompositor
         return Math.Abs(drift) > 0.01;
     }
 
+    /// <summary>How far the list itself moved from where a glide last put it, as rows above turned out
+    /// taller or shorter than guessed. Told once: the glide goes on from there.</summary>
+    internal static double TakeOwnMove(ScrollViewer scrollViewer)
+    {
+        if (scrollViewer.GetValue(SessionProperty) is not Session { Active: true, DirectOffsetSession: true } session)
+            return 0;
+
+        var by = scrollViewer.VerticalOffset - session.CommittedY;
+        if (Math.Abs(by) <= 0.5)
+            return 0;
+
+        session.CommittedY = session.VisualY = scrollViewer.VerticalOffset;
+        return by;
+    }
+
     public static bool IsActive(ScrollViewer scrollViewer)
         => scrollViewer.GetValue(SessionProperty) is Session { Active: true };
 
@@ -427,15 +409,7 @@ internal static class SmoothScrollCompositor
         if (ReducedMotionPreferences.ShouldDisableMotion)
             return false;
 
-        if (scrollViewer.ViewportHeight >= MinViewportForCompositor)
-            return true;
-
-        if (hosts.Count > 0)
-            return true;
-
-        // Every other scroller that can move uses the same glide, including the shell
-        // cache. A short list used to commit ScrollToOffset on every animation frame.
-        return scrollViewer.ScrollableHeight > 1 || scrollViewer.ScrollableWidth > 1;
+        return hosts.Count > 0 || scrollViewer.ScrollableHeight > 1 || scrollViewer.ScrollableWidth > 1;
     }
 
     private static bool ShouldCommit(Session session, ScrollViewer scrollViewer)
@@ -522,33 +496,6 @@ internal static class SmoothScrollCompositor
         }
 
         UpdateThumbCompensations(session);
-        ApplyContentDrift(session);
-    }
-
-    /// <summary>
-    /// Copies the scrolled view's drift onto overlays that are not inside that view.
-    /// The value is the translate just applied to the glyphs, not a separate scroll position.
-    /// </summary>
-    internal static void RegisterContentDriftTarget(ScrollViewer scrollViewer, TranslateTransform target)
-    {
-        var session = GetOrCreateSession(scrollViewer);
-        if (session.ContentDriftTargets.Exists(existing => ReferenceEquals(existing, target)))
-            return;
-
-        session.ContentDriftTargets.Add(target);
-    }
-
-    internal static void SetDirectOffsetMode(ScrollViewer scrollViewer, bool enabled)
-        => GetOrCreateSession(scrollViewer).DirectOffsetMode = enabled;
-
-    internal static void UnregisterContentDriftTarget(ScrollViewer scrollViewer, TranslateTransform target)
-    {
-        if (scrollViewer.GetValue(SessionProperty) is not Session session)
-            return;
-
-        session.ContentDriftTargets.Remove(target);
-        target.X = 0;
-        target.Y = 0;
     }
 
     internal static void RegisterSessionLifecycle(ScrollViewer scrollViewer, Action began, Action ended)
@@ -567,26 +514,6 @@ internal static class SmoothScrollCompositor
             session.SessionBegan = null;
         if (session.SessionEnded == ended)
             session.SessionEnded = null;
-    }
-
-    private static void ApplyContentDrift(Session session)
-    {
-        if (session.ContentDriftTargets.Count == 0)
-            return;
-
-        var x = 0.0;
-        var y = 0.0;
-        if (session.Active && session.Translate is { } translate)
-        {
-            x = translate.X - session.BaselineTranslateX;
-            y = translate.Y - session.BaselineTranslateY;
-        }
-
-        foreach (var target in session.ContentDriftTargets)
-        {
-            target.X = x;
-            target.Y = y;
-        }
     }
 
     /// <summary>
@@ -655,14 +582,6 @@ internal static class SmoothScrollCompositor
         if (scrollViewer.Template?.FindName("PART_HorizontalScrollBar", scrollViewer) is ScrollBar horizontalBar)
             AddThumbCompensation(session, scrollViewer, horizontalBar, isVertical: false);
     }
-
-    /// <summary>
-    /// Registers a standalone scrollbar (e.g. the note editor's unscaled mirror) whose thumb
-    /// should track the gliding content of <paramref name="scrollViewer"/> during its smooth
-    /// scroll sessions. Safe to call before any session begins.
-    /// </summary>
-    internal static void RegisterExternalBar(ScrollViewer scrollViewer, ScrollBar bar)
-        => AddThumbCompensation(GetOrCreateSession(scrollViewer), scrollViewer, bar, bar.Orientation == Orientation.Vertical);
 
     private static void AddThumbCompensation(Session session, ScrollViewer owner, ScrollBar bar, bool isVertical)
     {
@@ -840,6 +759,11 @@ internal static class SmoothScrollCompositor
         for (var i = 0; i < count; i++)
         {
             var child = VisualTreeHelper.GetChild(root, i);
+            // A list with a scroller of its own (the calendar's agenda) stands still while the page
+            // moves. Counting it broke the calendar into dozens of small pictures among live parts, and
+            // the page ran at half the frame rate with the calendar in view.
+            if (child is ScrollViewer)
+                continue;
             if (child is DashboardVirtualizationHost or VirtualizingPanel)
                 return true;
 

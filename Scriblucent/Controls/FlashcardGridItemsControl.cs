@@ -18,13 +18,10 @@ public class FlashcardGridItemsControl : ItemsControl
     {
         if (_viewer is { } previous) previous.ScrollChanged -= ViewportChanged;
         base.OnApplyTemplate();
-        // This viewport recycles rows as its offset changes. Commit every eased position
-        // instead of translating it between the dashboard compositor's delayed commits.
         if (GetTemplateChild("PART_ScrollViewer") is ScrollViewer viewer)
         {
             _viewer = viewer; _cacheColumns = 0;
             viewer.ScrollChanged += ViewportChanged;
-            SmoothScrollCompositor.SetDirectOffsetMode(viewer, true);
             Scriblucent.Behaviors.ScrollTileBehavior.SetIsEnabled(viewer, true);
             UpdateRowCache();
         }

@@ -102,7 +102,6 @@
                     <FlowDocumentScrollViewer x:Name="ReleaseNotesViewer"
                                               Document="{Binding ReleaseNotesDocument}"
                                               MaxHeight="280"
-                                              Loaded="ReleaseNotesViewer_Loaded"
                                               PreviewMouseWheel="ReleaseNotesViewer_PreviewMouseWheel"
                                               behaviors:RoundedClipBehavior.IsEnabled="True"
                                               behaviors:RoundedClipBehavior.CornerRadius="{StaticResource Radius.Control}"

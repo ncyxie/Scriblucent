@@ -111,6 +111,7 @@ public sealed class CollectionSelectionFrame : ContentControl
         SetValue(IsItemSelectedKey, selected);
         if (_toggle is not null)
         {
+            if (IsSelecting) _toggle.ApplyTemplate();
             _toggle.SetCurrentValue(ToggleButton.IsCheckedProperty, (bool?)selected);
             if (!animate) CheckBoxCheckMotionBehavior.SyncCheckBoxGlyph(_toggle);
         }

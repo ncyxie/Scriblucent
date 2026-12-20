@@ -51,9 +51,9 @@ internal static partial class Program
                 var faceName = card.Attributes().Single(a => a.Name.LocalName == "CardSurfaceMotionBehavior.ShadowElementName").Value;
                 var face = (FrameworkElement)fixture.FindName(faceName);
                 var shadow = ControlTree(fixture).OfType<CardShadowLayer>().Single();
-                Require(shadow.RenderSize == ((FrameworkElement)shadow.Content).RenderSize, "Shadow grid overgrew its host on a short grouped card.");
+                Require(Math.Abs(shadow.ActualWidth - face.ActualWidth - 34) < 1 && Math.Abs(shadow.ActualHeight - face.ActualHeight - 34) < 1, "Shadow grid overgrew its host on a short grouped card.");
                 Require(DashboardMotionCardCatalog.TryGetItemId(fixture, out var id), "Grouped fixture had no card ID.");
-                checks.Add($"{theme}/{dashboard}/geometry: face={face.RenderSize}; shadow={shadow.RenderSize}; shadow root={((FrameworkElement)shadow.Content).RenderSize}; face alignment={face.VerticalAlignment}; face margin={face.Margin}.");
+                checks.Add($"{theme}/{dashboard}/geometry: face={face.RenderSize}; shadow={shadow.RenderSize}; face alignment={face.VerticalAlignment}; face margin={face.Margin}.");
                 var scope = dashboard == "Flashcards" ? DashboardMotionScope.Flashcards : dashboard == "Quizzes" ? DashboardMotionScope.Quizzes : DashboardMotionScope.MindMaps;
                 var engine = new DashboardMotionEngine(Dispatcher.CurrentDispatcher, scope);
                 engine.Bind(root, root, null); engine.Activate(); engine.PreparePendingEnter(id, grouped: true);

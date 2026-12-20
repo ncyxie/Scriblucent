@@ -93,6 +93,7 @@ public static class CommandLightBehavior
     { for (; value is not null; value = Parent(value)) if (value is T result) return result; return null; }
 
     internal static CommandSurfaceLight? LightFor(FrameworkElement face) => (face.GetValue(TargetProperty) as Target)?.Light;
+    internal static FrameworkElement PaintFor(FrameworkElement face) => (face.GetValue(TargetProperty) as Target)?.Paint() ?? face;
     internal static void MetricsChanged(FrameworkElement face)
     {
         // An explicit painted-width change must match the new contour immediately
@@ -141,19 +142,26 @@ public static class CommandLightBehavior
         internal bool Hit;
         private readonly Scope _scope;
         internal Scope Scope => _scope;
-        private readonly Layer? _layer;
+        private Layer? _layer;
         internal Target(FrameworkElement face, FrameworkElement host, Scope scope)
         {
             ScrollSuspended = ScrollTileBehavior.GetIsScrolling(host);
             Face = face; Host = host; _scope = scope; face.SizeChanged += Resized; face.IsEnabledChanged += EnabledChanged;
             if (!ReferenceEquals(face, host)) face.Unloaded += TemplateUnloaded;
-            if (face is Border)
+            Light = new(face);
+            if (face is TabSelectionSurface tab) tab.CommandLight = Light;
+            // The layer takes over the face's content. A row may hold a field with the caret in it, so
+            // it is done before use; a button waits, as with its fills, until the light reaches it.
+            else if (face is not InteractionSurface) Paint();
+        }
+        internal FrameworkElement Paint()
+        {
+            if (_layer is null && Face is Border)
             {
-                _layer = new Layer { Face = face, IsHitTestVisible = false };
-                Light = new(face, _layer); _layer.Light = Light; _layer.Attach(face, -1);
+                _layer = new Layer { Face = Face, Light = Light };
+                _layer.Attach(Face, -1);
             }
-            else
-            { Light = new(face, face); ((TabSelectionSurface)face).CommandLight = Light; }
+            return _layer ?? Face;
         }
         internal Point Local(Point point) => _scope.Root.TranslatePoint(point, Face);
         internal Rect Bounds => Face is TabSelectionSurface tab ? tab.Bounds : new Rect(0, 0,

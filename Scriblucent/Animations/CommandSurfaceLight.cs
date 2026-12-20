@@ -15,16 +15,13 @@ internal sealed class CommandSurfaceLight : Animatable
     internal static readonly DependencyProperty RadiusXProperty = DependencyProperty.Register(nameof(RadiusX), typeof(double), typeof(CommandSurfaceLight), new PropertyMetadata(170d, Dirty));
     internal static readonly DependencyProperty RadiusYProperty = DependencyProperty.Register(nameof(RadiusY), typeof(double), typeof(CommandSurfaceLight), new PropertyMetadata(120d, Dirty));
     private readonly WeakReference<FrameworkElement> _owner;
-    private readonly WeakReference<FrameworkElement> _paint;
     private (Color Color, double Shoulder)? _palette;
     private RadialGradientBrush? _wash, _edge;
     private readonly TranslateTransform _position = new();
     private bool _paintWasReachable;
-    internal CommandSurfaceLight(FrameworkElement owner, FrameworkElement paint)
-    { _owner = new(owner); _paint = new(paint); }
-    private CommandSurfaceLight(WeakReference<FrameworkElement> owner, WeakReference<FrameworkElement> paint)
-    { _owner = owner; _paint = paint; }
-    protected override Freezable CreateInstanceCore() => new CommandSurfaceLight(_owner, _paint);
+    internal CommandSurfaceLight(FrameworkElement owner) => _owner = new(owner);
+    private CommandSurfaceLight(WeakReference<FrameworkElement> owner) => _owner = owner;
+    protected override Freezable CreateInstanceCore() => new CommandSurfaceLight(_owner);
     internal double X { get => (double)GetValue(XProperty); set => SetCurrentValue(XProperty, value); }
     internal double Y { get => (double)GetValue(YProperty); set => SetCurrentValue(YProperty, value); }
     internal double Strength { get => (double)GetValue(StrengthProperty); set => SetCurrentValue(StrengthProperty, value); }
@@ -35,13 +32,13 @@ internal sealed class CommandSurfaceLight : Animatable
     private static void Dirty(DependencyObject target, DependencyPropertyChangedEventArgs args) => ((CommandSurfaceLight)target).Invalidate();
     internal void Invalidate()
     {
-        if (!_paint.TryGetTarget(out var paint) || !_owner.TryGetTarget(out var owner)) return;
+        if (!_owner.TryGetTarget(out var owner)) return;
         var bounds = owner is TabSelectionSurface tab ? tab.Bounds : new Rect(owner.RenderSize);
         if (owner is InteractionSurface { PaintedWidth: var width } && double.IsFinite(width)) bounds.Width = Math.Min(bounds.Width, Math.Max(0, width));
         var reachable = Strength > .001 && new Rect(X - RadiusX, Y - RadiusY, RadiusX * 2, RadiusY * 2).IntersectsWith(bounds);
         // Shared chrome can contain many buttons. Distant faces need neither new
         // drawing commands nor repeated paint invalidation on every pointer move.
-        if (reachable || _paintWasReachable) paint.InvalidateVisual();
+        if (reachable || _paintWasReachable) CommandLightBehavior.PaintFor(owner).InvalidateVisual();
         _paintWasReachable = reachable;
     }
     internal void Draw(DrawingContext drawing, Geometry contour, Geometry? rim, Point origin = default)

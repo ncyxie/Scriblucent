@@ -44,7 +44,7 @@ public class EditorSmoothScrollTests
             Assert.True(viewer.ScrollableHeight > 1);
             try
             {
-                SmoothScrollCompositor.Begin(viewer, Array.Empty<DashboardVirtualizationHost>());
+                SmoothScrollCompositor.Begin(viewer, []);
                 Assert.True(SmoothScrollCompositor.IsActive(viewer));
                 Assert.NotNull(staticShell.CacheMode);
                 Assert.Null(recycledRow.CacheMode);
@@ -53,6 +53,50 @@ public class EditorSmoothScrollTests
             {
                 SmoothScrollCompositor.End(viewer, 0, viewer.VerticalOffset);
             }
+        });
+    }
+
+    /// <summary>The dashboard's calendar holds an agenda that scrolls by itself. The page moves both as one
+    /// picture; only rows that the page's own scrolling remakes must stay live.</summary>
+    [Fact]
+    public void A_section_whose_list_scrolls_by_itself_moves_as_one_picture()
+    {
+        RunSta(() =>
+        {
+            Border Shell(UIElement child) => new() { Background = Brushes.White, CornerRadius = new CornerRadius(8), Child = child };
+            var day = Shell(new Border { Height = 20 }); var rows = new VirtualizingStackPanel(); rows.Children.Add(new Border { Height = 300 });
+            var calendar = Shell(new StackPanel { Children = { day, new ScrollViewer { Height = 80, Content = rows } } });
+            var viewer = new ScrollViewer { Content = new StackPanel { Children = { calendar, new Border { Height = 1_000 } } }, Width = 300, Height = 200 };
+            viewer.Measure(new Size(300, 200)); viewer.Arrange(new Rect(0, 0, 300, 200)); viewer.UpdateLayout();
+            SmoothScrollCompositor.Begin(viewer, []);
+            Assert.NotNull(calendar.CacheMode); Assert.Null(day.CacheMode);
+            SmoothScrollCompositor.End(viewer, 0, 0);
+        });
+    }
+
+    /// <summary>Rows made above the view turn out taller than guessed and the list moves itself to keep
+    /// its place: a glide that did not hear of it pulled the list back, hundreds of pixels.</summary>
+    [Fact]
+    public void A_glide_learns_once_of_the_lists_own_move()
+    {
+        RunSta(() =>
+        {
+            var list = (ItemsControl)System.Windows.Markup.XamlReader.Parse("""
+                <ItemsControl xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Width="300" Height="200"
+                              VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.ScrollUnit="Pixel">
+                    <ItemsControl.Template><ControlTemplate TargetType="ItemsControl"><ScrollViewer CanContentScroll="True"><ItemsPresenter/></ScrollViewer></ControlTemplate></ItemsControl.Template>
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                </ItemsControl>
+                """);
+            list.ItemsSource = Enumerable.Range(0, 200).ToArray();
+            void Lay() { list.Measure(new Size(300, 200)); list.Arrange(new Rect(0, 0, 300, 200)); list.UpdateLayout(); }
+            Lay(); var viewer = FindVisualChild<ScrollViewer>(list)!; SmoothScrollCompositor.Begin(viewer, []);
+            SmoothScrollCompositor.TryApply(viewer, 0, 100, false, out _, out _); Lay();
+            Assert.Equal(0, SmoothScrollCompositor.TakeOwnMove(viewer));
+            viewer.ScrollToVerticalOffset(140); Lay();
+            Assert.Equal(40, SmoothScrollCompositor.TakeOwnMove(viewer), 1);
+            Assert.Equal(0, SmoothScrollCompositor.TakeOwnMove(viewer));
+            SmoothScrollCompositor.End(viewer, 0, 140);
         });
     }
 
@@ -89,7 +133,6 @@ public class EditorSmoothScrollTests
             Assert.True(viewer.ScrollableHeight > 100);
             Assert.InRange(Math.Abs(content.ActualHeight - viewer.ViewportHeight), 0, 2);
 
-            SmoothScrollCompositor.SetDirectOffsetMode(viewer, true);
             SmoothScrollCompositor.RegisterSessionLifecycle(viewer, OnBegan, OnEnded);
             var previous = MotionPolicy.Preference;
             MotionPolicy.Configure(preference, false);
@@ -121,7 +164,6 @@ public class EditorSmoothScrollTests
             {
                 SmoothScrollCompositor.End(viewer, 0, viewer.VerticalOffset);
                 SmoothScrollCompositor.UnregisterSessionLifecycle(viewer, OnBegan, OnEnded);
-                SmoothScrollCompositor.SetDirectOffsetMode(viewer, false);
                 MotionPolicy.Configure(previous, false);
             }
         });

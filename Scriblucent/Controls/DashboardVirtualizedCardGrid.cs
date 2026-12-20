@@ -27,7 +27,11 @@ public enum DashboardCardGridLayout
 public class DashboardVirtualizedCardGrid : ItemsControl
 {
     private bool _pageViewportActive = true;
-    private bool _parkedReleaseQueued;
+    // Sections scrolled out of view keep their cards, for coming back costs nothing then; past this
+    // many, the ones left longest ago give theirs up.
+    private const int HeldCardLimit = 160;
+    [ThreadStatic] private static List<DashboardVirtualizedCardGrid>? _leftSections;
+    [ThreadStatic] private static bool _releaseQueued;
     static DashboardVirtualizedCardGrid()
     {
         // Preserve the caller's visibility value/binding while parking an off-screen
@@ -41,25 +45,37 @@ public class DashboardVirtualizedCardGrid : ItemsControl
     internal bool SetPageViewportActive(bool active)
     {
         if (ResolveItemsPanel() is VirtualizingWrapPanel panel) panel.SetViewportParked(!active);
-        if (!active) QueueParkedRelease();
+        if (active) _leftSections?.Remove(this); else HoldCards();
         if (_pageViewportActive == active) return false;
         _pageViewportActive = active;
         CoerceValue(VisibilityProperty);
         InvalidateMeasure();
         return true;
     }
-    private void QueueParkedRelease()
+    private void HoldCards()
     {
-        if (_parkedReleaseQueued || ResolveItemsPanel() is not Panel { Children.Count: > 0 }) return;
-        _parkedReleaseQueued = true;
-        Dispatcher.BeginInvoke(() =>
-        {
-            _parkedReleaseQueued = false;
-            if (_pageViewportActive || !IsLoaded || IsKeyboardFocusWithin || _addMotionLayoutActive
-                || DashboardMotionEngine.ShouldDeferVirtualizationRefresh(ResolveHostingMotionScope())) return;
-            if (ResolveItemsPanel() is VirtualizingWrapPanel panel) panel.ReleaseRealizedContainers();
-        }, DispatcherPriority.Background);
+        if (!IsLoaded || HeldCards == 0) return;
+        var left = _leftSections ??= [];
+        if (!left.Contains(this)) left.Add(this);
+        if (_releaseQueued || left.Sum(section => section.HeldCards) <= HeldCardLimit) return;
+        _releaseQueued = true;
+        Dispatcher.BeginInvoke(ReleaseOldestSections, DispatcherPriority.Background);
     }
+    private static void ReleaseOldestSections()
+    {
+        _releaseQueued = false;
+        var held = _leftSections!.Sum(section => section.HeldCards);
+        foreach (var section in _leftSections!.ToList())
+        {
+            if (held <= HeldCardLimit) return;
+            if (section.IsKeyboardFocusWithin || section._addMotionLayoutActive
+                || DashboardMotionEngine.ShouldDeferVirtualizationRefresh(section.ResolveHostingMotionScope())) continue;
+            held -= section.HeldCards;
+            (section.ResolveItemsPanel() as VirtualizingWrapPanel)?.ReleaseRealizedContainers();
+            _leftSections!.Remove(section);
+        }
+    }
+    private int HeldCards => ResolveItemsPanel()?.Children.Count ?? 0;
     internal const int LargeListItemThreshold = 200;
     private const double VirtualizationCacheBeforePixels = 360;
     private const double VirtualizationCacheAfterPixels = 540;
@@ -123,6 +139,7 @@ public class DashboardVirtualizedCardGrid : ItemsControl
         {
             _motionScopeResolved = false;
             _cachedMotionScope = null;
+            _leftSections?.Remove(this);
         };
         ItemContainerGenerator.StatusChanged += OnItemContainerGeneratorStatusChanged;
         SizeChanged += OnGridSizeChanged;
@@ -327,7 +344,7 @@ public class DashboardVirtualizedCardGrid : ItemsControl
         _addMotionLayoutActive = false;
         VirtualizingPanel.SetVirtualizationMode(this, _savedVirtualizationMode);
         InvalidateMeasure();
-        if (!_pageViewportActive) QueueParkedRelease();
+        if (!_pageViewportActive) HoldCards();
     }
 
     private void EnsureItemsPanelMaterialized(Size availableSize)
@@ -565,22 +582,7 @@ public class DashboardVirtualizedCardGrid : ItemsControl
 
     private void OnLoaded(object sender, RoutedEventArgs e)
     {
-
-        if (ResolveItemsPanel() is VirtualizingWrapPanel wrapPanel)
-        {
-            if (!ItemCellSize.IsEmpty)
-                wrapPanel.ItemSize = ItemCellSize;
-
-            // Set the virtualization attached properties on the PANEL itself (not just the
-            // ItemsControl, which the toolkit panel does not consult): the panel then reuses
-            // containers instead of regenerating them, so scroll passes only rebind and
-            // re-measure existing containers instead of paying a full container load per item.
-            VirtualizingPanel.SetIsVirtualizing(wrapPanel, true);
-            VirtualizingPanel.SetVirtualizationMode(wrapPanel, VirtualizationMode.Recycling);
-            VirtualizingPanel.SetScrollUnit(wrapPanel, ScrollUnit.Pixel);
-            VirtualizingPanel.SetCacheLengthUnit(wrapPanel, VirtualizationCacheLengthUnit.Pixel);
-        }
-
+        if (!_pageViewportActive) HoldCards();
         EnsureRealizedCardsInteractive();
     }
 
@@ -705,8 +707,10 @@ public class DashboardVirtualizedCardGrid : ItemsControl
 
     private static void OnItemCellSizeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
-        if (d is DashboardVirtualizedCardGrid grid && grid.ResolveItemsPanel() is VirtualizingWrapPanel wrapPanel)
-            wrapPanel.ItemSize = (Size)e.NewValue;
+        // Through the panel's template: a section whose panel is only made once it scrolls into
+        // view must lay out the same cells its host counts with.
+        if (d is DashboardVirtualizedCardGrid { Layout: DashboardCardGridLayout.WrapGrid } grid)
+            grid.ApplyLayoutPanel(grid.Layout);
     }
 
     private static Style CreateItemContainerStyle()
@@ -719,9 +723,7 @@ public class DashboardVirtualizedCardGrid : ItemsControl
         return style;
     }
 
-    private void ApplyVirtualizationTemplate()
-    {
-        const string template = """
+    private static readonly ControlTemplate CardsTemplate = (ControlTemplate)XamlReader.Parse("""
             <ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'
                              xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml'
                              TargetType='ItemsControl'>
@@ -732,9 +734,11 @@ public class DashboardVirtualizedCardGrid : ItemsControl
                     <ItemsPresenter SnapsToDevicePixels='{TemplateBinding UIElement.SnapsToDevicePixels}'/>
                 </Border>
             </ControlTemplate>
-            """;
+            """);
 
-        Template = (ControlTemplate)XamlReader.Parse(template);
+    private void ApplyVirtualizationTemplate()
+    {
+        Template = CardsTemplate;
 
         VirtualizingPanel.SetIsVirtualizing(this, true);
         VirtualizingPanel.SetVirtualizationMode(this, VirtualizationMode.Recycling);

@@ -36,7 +36,7 @@ internal static partial class Program
         _app.Dispatcher.Hooks.OperationStarted += OperationStarted;
         _app.Dispatcher.Hooks.OperationCompleted += OperationCompleted;
         foreach (var theme in new[] { "Light", "Dark" })
-        foreach (var variant in quick ? new[] { "current" } : new[] { "current", "direct", "without-shadows", "uncached-shadows" })
+        foreach (var variant in quick ? new[] { "current" } : new[] { "current", "without-shadows" })
         {
             LoadNativeControlResources(theme); MotionPolicy.Configure(MotionPreference.Full, false);
             var window = new FlashcardsPreviewWindow(Enumerable.Range(0, 500).Select(i => new FlashcardItem
@@ -47,13 +47,6 @@ internal static partial class Program
             window.Show(); Pump(600);
             var grid = (FlashcardGridItemsControl)window.FindName("FlashcardsItemsControl");
             var viewer = ControlTree(grid).OfType<ScrollViewer>().First();
-            if (variant == "direct") SmoothScrollCompositor.SetDirectOffsetMode(viewer, true);
-            void ClearShadowCaches()
-            {
-                foreach (var shadow in ControlTree(grid).OfType<CardShadowLayer>())
-                    ((FrameworkElement)shadow.FindName("ShadowRoot")).CacheMode = null;
-            }
-            if (variant == "uncached-shadows") ClearShadowCaches();
             Require(ControlTree(grid).OfType<System.Windows.UIElement>().All(e => e.Effect is not DropShadowEffect),
                 "The scrolling grid has a live shadow.");
             var samples = new List<double>(); var updateSamples = new List<double>(); var maxDrift = 0d; var maxCards = 0;
@@ -68,13 +61,9 @@ internal static partial class Program
                 var target = index * 24d;
                 SmoothScrollCompositor.TryApply(viewer, 0, target, false, out _, out var committed);
                 viewer.UpdateLayout(); updateSamples.Add(watch.Elapsed.TotalMilliseconds);
-                if (variant == "uncached-shadows") ClearShadowCaches();
                 maxDrift = Math.Max(maxDrift, Math.Abs(target - viewer.VerticalOffset));
-                if (variant == "direct" || quick)
-                {
-                    Require(Math.Abs(target - viewer.VerticalOffset) < 1, "The virtualized viewport lagged its eased offset.");
-                    Require(ReferenceEquals(content.RenderTransform, originalTransform), "Direct scrolling translated the recycled viewport.");
-                }
+                Require(Math.Abs(target - viewer.VerticalOffset) < 1, "The virtualized viewport lagged its eased offset.");
+                Require(ReferenceEquals(content.RenderTransform, originalTransform), "Direct scrolling translated the recycled viewport.");
                 maxCards = Math.Max(maxCards, ControlTree(grid).OfType<FlashcardFlipHost>().Count());
                 Pump(16); samples.Add(watch.Elapsed.TotalMilliseconds);
             }

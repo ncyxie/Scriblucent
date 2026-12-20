@@ -93,7 +93,8 @@ public class DashboardViewportTests
             for (int i = 1; i <= 8; i++)
             {
                 viewer.ScrollToVerticalOffset(viewer.ScrollableHeight * i / 8); Settle();
-                Assert.InRange(groups.Sum(g => g.grid.ResolveItemsPanel()?.Children.Count ?? 0), 1, 100);
+                // What is in view, and the cards held by the groups just left (at most 160).
+                Assert.InRange(groups.Sum(g => g.grid.ResolveItemsPanel()?.Children.Count ?? 0), 1, 240);
             }
             viewer.ScrollToBottom(); Settle();
             Assert.True(groups[^1].card.IsVisible);
@@ -260,6 +261,87 @@ public class DashboardViewportTests
                     viewer.ScrollToTop(); Pump();
                 }
             Assert.Empty(restless);
+        }
+        finally { window.Close(); }
+    });
+
+    private static (Window Window, ScrollViewer Viewer, List<DashboardVirtualizedCardGrid> Grids) Sections(int sections, int cards, double lead)
+    {
+        // Cards lower than their cell, so that a section guessing its cell from a card stands out.
+        var face = new FrameworkElementFactory(typeof(Border));
+        face.SetValue(FrameworkElement.WidthProperty, 220d); face.SetValue(FrameworkElement.HeightProperty, 140d);
+        var template = new DataTemplate { VisualTree = face };
+        var viewer = new ScrollViewer(); var stack = new StackPanel(); viewer.Content = stack; stack.Children.Add(new Border { Height = lead });
+        var grids = new List<DashboardVirtualizedCardGrid>();
+        for (var i = 0; i < sections; i++)
+        {
+            var grid = new DashboardVirtualizedCardGrid { ItemCellSize = new Size(244, 164), ItemTemplate = template,
+                ItemsSource = Enumerable.Range(i * 1000, cards).ToArray() };
+            grids.Add(grid); stack.Children.Add(new DashboardVirtualizationHost { Child = grid, ScrollViewerElement = viewer });
+        }
+        return (new Window { Width = 800, Height = 500, Content = viewer, ShowInTaskbar = false }, viewer, grids);
+    }
+    private static Panel? Cards(DashboardVirtualizedCardGrid grid) => grid.ResolveItemsPanel();
+    private static double Misplaced(DashboardVirtualizedCardGrid grid, int columns) => Cards(grid)!.Children.OfType<FrameworkElement>()
+        .Where(card => card.IsVisible && card.ActualHeight > 1).Select(card => Math.Abs(card.TranslatePoint(new Point(), (UIElement)VisualTreeHelper.GetParent(grid)).Y
+            - grid.ItemContainerGenerator.IndexFromContainer(card) / columns * 164d)).DefaultIfEmpty(double.NaN).Max();
+
+    /// <summary>A section's panel is made when it scrolls into view. It missed the card size, guessed one
+    /// from its first card and stood hundreds of pixels from where the page counted on it.</summary>
+    [Fact]
+    public void A_section_first_shown_by_scrolling_lays_out_the_cells_its_page_counts_with() => Sta(() =>
+    {
+        MotionPolicy.Configure(MotionPreference.Off, false);
+        var (window, viewer, grids) = Sections(1, 70, 4000);
+        try
+        {
+            window.Show(); Pump(); viewer.ScrollToBottom(); for (var i = 0; i < 4; i++) { window.UpdateLayout(); Pump(); }
+            Assert.InRange(Misplaced(grids[0], Math.Max(1, (int)(viewer.ViewportWidth / 244))), 0, 1);
+        }
+        finally { window.Close(); }
+    });
+
+    /// <summary>Near a section's end a step changes its height by little. Passed over in a glide, that
+    /// left the cards off by as much for a moment.</summary>
+    [Fact]
+    public void Cards_keep_their_place_at_every_step_of_a_glide_near_the_end() => Sta(() =>
+    {
+        MotionPolicy.Configure(MotionPreference.Full, false);
+        var (window, viewer, grids) = Sections(1, 70, 400);
+        try
+        {
+            window.Show(); Pump(); viewer.ScrollToBottom(); for (var i = 0; i < 4; i++) { window.UpdateLayout(); Pump(); }
+            var columns = Math.Max(1, (int)(viewer.ViewportWidth / 244)); var end = viewer.ScrollableHeight; var off = new List<string>();
+            for (var from = end - 1000; from < end - 110; from += 20)
+            {
+                viewer.ScrollToVerticalOffset(from); Pump(); window.UpdateLayout(); DashboardScrollViewportHelper.BeginAnimatedScroll(viewer);
+                foreach (var at in new[] { from + 1, from + 111 })
+                {
+                    SmoothScrollCompositor.TryApply(viewer, 0, at, true, out _, out _);
+                    DashboardScrollViewportHelper.NotifyVisualScrollOffsetChanged(viewer, .4); Thread.Sleep(30); Pump(); window.UpdateLayout(); Pump();
+                }
+                if (Misplaced(grids[0], columns) is > 1 and var by) off.Add($"{end - from:0}: {by:0}");
+                DashboardScrollViewportHelper.EndAnimatedScroll(viewer, 0, from + 111); Pump();
+            }
+            Assert.Empty(off);
+        }
+        finally { window.Close(); MotionPolicy.Configure(MotionPreference.Off, false); }
+    });
+
+    /// <summary>Cards thrown away whenever a section left the view were built again on the way back.</summary>
+    [Fact]
+    public void Sections_left_behind_keep_their_cards_up_to_a_limit() => Sta(() =>
+    {
+        MotionPolicy.Configure(MotionPreference.Off, false);
+        var (window, viewer, grids) = Sections(24, 18, 0);
+        try
+        {
+            window.Show(); for (var y = 0d; y < viewer.ScrollableHeight; y += 300) { viewer.ScrollToVerticalOffset(y); window.UpdateLayout(); Pump(); Pump(); }
+            var held = grids.Where(grid => !grid.IsVisible).Select(grid => Cards(grid)?.Children.Count ?? 0).ToList();
+            Assert.InRange(held.Sum(), 60, 160);
+            Assert.Equal(0, held[0]); Assert.True(held[^1] > 0, "The section just left gave its cards up.");
+            viewer.ScrollToTop(); for (var i = 0; i < 4; i++) { window.UpdateLayout(); Pump(); }
+            Assert.True(grids[0].IsVisible && grids[0].HasRealizedContainers());
         }
         finally { window.Close(); }
     });

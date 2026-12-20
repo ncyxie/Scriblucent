@@ -215,7 +215,8 @@ public static class CheckBoxCheckMotionBehavior
 
     private static Path? TryResolveGlyph(CheckBox checkBox)
     {
-        checkBox.ApplyTemplate();
+        // A card's checkbox is made when choosing starts, and shows its state itself then.
+        if (checkBox is not Scriblucent.Controls.CollectionSelectionToggle) checkBox.ApplyTemplate();
         return checkBox.Template?.FindName("CheckGlyph", checkBox) as Path;
     }
 

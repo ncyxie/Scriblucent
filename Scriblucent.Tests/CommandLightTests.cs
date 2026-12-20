@@ -78,7 +78,9 @@ public class CommandLightTests
         Assert.Null(CommandLightBehavior.LightFor(accept));
         host.Root.Children.Add(actions); Pump(40);
         var face = (InteractionSurface)accept.Template.FindName("Face", accept);
-        Assert.Single(((Grid)face.Child).Children.OfType<SurfacePaint>(), paint => paint.GetType().Name == "Layer");
+        IEnumerable<SurfacePaint> Layers() => face.Child is Grid paints ? paints.Children.OfType<SurfacePaint>().Where(paint => paint.GetType().Name == "Layer") : [];
+        Assert.Empty(Layers()); // A button nobody points at carries no layer for the light.
+        CommandLightBehavior.PreviewPointer(actions, point, true); Pump(230); Assert.Single(Layers());
         Assert.NotNull(CommandLightBehavior.LightFor(accept));
         Assert.False(CommandLightBehavior.GetIsEnabled(excluded));
     });
@@ -159,7 +161,7 @@ public class CommandLightTests
     public void Value_controls_light_the_rim_without_recolouring_the_sample() => Sta(() =>
     {
         var owner = new InteractionSurface(); CommandLightBehavior.SetRole(owner, CommandLightRole.Value);
-        var visual = new DrawingVisual(); var light = new CommandSurfaceLight(owner, owner) { X = 40, Y = 20, Strength = .7 };
+        var visual = new DrawingVisual(); var light = new CommandSurfaceLight(owner) { X = 40, Y = 20, Strength = .7 };
         var contour = new RectangleGeometry(new Rect(0, 0, 80, 40), 10, 10);
         var inner = new RectangleGeometry(new Rect(1, 1, 78, 38), 9, 9);
         var rim = Geometry.Combine(contour, inner, GeometryCombineMode.Exclude, null);

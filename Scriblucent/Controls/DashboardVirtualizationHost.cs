@@ -920,7 +920,9 @@ public sealed class DashboardVirtualizationHost : Decorator
             idlePanel.RealizeMaxContainersPerPass = int.MaxValue;
         }
 
-        if (!IsSmoothScrollActive || heightChanged || requiresHostMeasure)
+        // Any change of height, however small: the panel holds its offset within the height it was last
+        // measured with, so near a section's end its cards would stand off by the difference.
+        if (!IsSmoothScrollActive || requiresHostMeasure || Math.Abs(measureHeight - previousHeight) > 0.5)
             grid.InvalidateMeasure();
 
         if (requiresHostMeasure)
