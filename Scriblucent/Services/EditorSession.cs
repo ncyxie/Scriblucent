@@ -64,7 +64,7 @@ internal static class EditorHosting
         copy.Images = source.Images?.Select(CopyScalarProperties).ToList() ?? [];
         copy.Attachments = source.Attachments?.Select(f => f.Clone()).ToList() ?? [];
         copy.Schedules = source.Schedules?.Select(CopyScalarProperties).ToList() ?? [];
-        copy.EditHistory = source.EditHistory?.Select(CopyScalarProperties).ToList() ?? [];
+        copy.EditHistory = source.EditHistory?.Select(h => h.Clone()).ToList() ?? [];
         foreach (var history in copy.EditHistory)
         {
             history.Images = history.Images?.Select(CopyScalarProperties).ToList();

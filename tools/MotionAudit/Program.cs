@@ -124,6 +124,7 @@ internal static partial class Program
                     else if (args.Contains("--web-editor-workspace")) ProbeWebEditorWorkspace(args.Contains("--quick"));
                     else if (args.Contains("--web-editor-recovery")) ProbeWebEditorRecovery();
                     else if (args.Contains("--web-editor-long")) ProbeWebEditorLongNote();
+                    else if (args.Contains("--edit-history")) ProbeEditHistory(args.FirstOrDefault(a => a.StartsWith("--library-source="))?["--library-source=".Length..]);
                     else if (args.Contains("--web-editor-toolbar")) ProbeWebEditorToolbar();
                     else if (args.Contains("--web-editor-output")) ProbeWebEditorOutput();
                     else if (args.Contains("--web-editor-pictures")) ProbeWebEditorPictures();

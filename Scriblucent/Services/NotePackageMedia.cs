@@ -14,13 +14,16 @@ internal static class NotePackageMedia
     internal static ScribNoteFile Capture(NoteDocument source, string? directory)
     {
         var note = EditorHosting.Clone(source);
+        // A package carries its versions' texts itself. One whose file is lost has nothing to carry.
+        foreach (var history in note.EditHistory) history.Content = history.Content;
+        note.EditHistory.RemoveAll(h => h.Content is null);
         var modern = note.ContentFormat == ScribDoc.Format || note.EditHistory.Any(h => h.Format == ScribDoc.Format);
         var media = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
         note.Images = Collect(note.Content, note.ContentFormat, note.Images);
         foreach (var history in note.EditHistory)
-            history.Images = Collect(history.Content, history.Format, history.Images ?? []);
+            history.Images = Collect(history.Content!, history.Format, history.Images ?? []);
         note.Attachments = CollectFiles(note.Content, note.ContentFormat, note.Attachments);
-        foreach (var history in note.EditHistory) history.Attachments = CollectFiles(history.Content, history.Format, history.Attachments ?? []);
+        foreach (var history in note.EditHistory) history.Attachments = CollectFiles(history.Content!, history.Format, history.Attachments ?? []);
         return new ScribNoteFile { FormatVersion = modern ? 2 : 1, Document = note, Media = modern ? media : null };
 
         List<NoteFileAttachment> CollectFiles(string content, string? format, List<NoteFileAttachment> saved)
@@ -82,7 +85,7 @@ internal static class NotePackageMedia
         foreach (var history in package.Document.EditHistory)
         {
             history.Images ??= [];
-            RestoreReferences(history.Content, history.Format, history.Images);
+            RestoreReferences(history.Content ?? "", history.Format, history.Images);
         }
         foreach (var image in package.Document.Images.Concat(package.Document.EditHistory.SelectMany(h => h.Images ?? [])))
         {
@@ -91,7 +94,7 @@ internal static class NotePackageMedia
             image.Data = data ?? "";
         }
         package.Document.Attachments = RestoreFiles(package.Document.Content, package.Document.ContentFormat);
-        foreach (var history in package.Document.EditHistory) history.Attachments = RestoreFiles(history.Content, history.Format);
+        foreach (var history in package.Document.EditHistory) history.Attachments = RestoreFiles(history.Content ?? "", history.Format);
 
         List<NoteFileAttachment> RestoreFiles(string content, string? format)
         {
@@ -122,7 +125,7 @@ internal static class NotePackageMedia
     {
         var missing = Write(note.Content, note.ContentFormat, note.Images, content => note.Content = content);
         foreach (var history in note.EditHistory)
-            missing += Write(history.Content, history.Format, history.Images ?? [], content => history.Content = content);
+            missing += Write(history.Content ?? "", history.Format, history.Images ?? [], content => history.Content = content);
         foreach (var file in ScribDocFiles.All(note))
         {
             if (file.Data is not null) { NoteMediaStore.RestoreFile(directory, file.DataFilePath, Convert.FromBase64String(file.Data)); file.Data = null; }

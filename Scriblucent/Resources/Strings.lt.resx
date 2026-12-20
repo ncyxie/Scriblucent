@@ -565,6 +565,7 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="NoEditHistory" xml:space="preserve"><value>Išsaugotų versijų dar nėra.</value></data>
   <data name="RestoreVersion" xml:space="preserve"><value>Atkurti versiją</value></data>
   <data name="VersionRestored" xml:space="preserve"><value>Versija atkurta</value></data>
+  <data name="VersionUnreadable" xml:space="preserve"><value>Šios versijos nepavyko perskaityti. Užrašas nepakeistas.</value></data>
   <data name="EditHistoryEmptyPreview" xml:space="preserve"><value>(Tuščias turinys)</value></data>
   <data name="EditHistoryUnreadablePreview" xml:space="preserve"><value>(Nepavyko parodyti šios versijos peržiūros)</value></data>
   <data name="Export" xml:space="preserve"><value>Eksportuoti</value></data>

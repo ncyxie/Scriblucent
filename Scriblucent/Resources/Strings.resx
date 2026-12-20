@@ -595,6 +595,7 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="NoEditHistory" xml:space="preserve"><value>No saved versions are available yet.</value></data>
   <data name="RestoreVersion" xml:space="preserve"><value>Restore Version</value></data>
   <data name="VersionRestored" xml:space="preserve"><value>Version restored</value></data>
+  <data name="VersionUnreadable" xml:space="preserve"><value>This version could not be read. The note was left as it is.</value></data>
   <data name="EditHistoryEmptyPreview" xml:space="preserve"><value>(Empty content)</value></data>
   <data name="EditHistoryUnreadablePreview" xml:space="preserve"><value>(Unable to preview this version)</value></data>
   <data name="Export" xml:space="preserve"><value>Export</value></data>

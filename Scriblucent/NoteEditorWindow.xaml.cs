@@ -1861,7 +1861,12 @@ namespace Scriblucent
             if (dialog.ShowDialog() != true || dialog.SelectedVersion == null)
                 return;
 
-            if (!ApplyWebEditorContent(dialog.SelectedVersion.Content, dialog.SelectedVersion.Format, dialog.SelectedVersion.Images ?? _currentDocument.Images)) return;
+            if (dialog.SelectedVersion.Content is not { } content)
+            {
+                ShowStatusIndicator(LocalizationService.GetString("VersionUnreadable"));
+                return;
+            }
+            if (!ApplyWebEditorContent(content, dialog.SelectedVersion.Format, dialog.SelectedVersion.Images ?? _currentDocument.Images)) return;
             if (_workspaceSave is not null)
             {
                 if (_workspaceSave()) ShowStatusIndicator(LocalizationService.GetString("VersionRestored"));

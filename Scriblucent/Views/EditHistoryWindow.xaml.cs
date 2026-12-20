@@ -2,6 +2,7 @@ using Scriblucent.Animations;
 using Scriblucent.Localization;
 using Scriblucent.Models;
 using Scriblucent.Services;
+using System.ComponentModel;
 using System.Globalization;
 using Scriblucent.Services.WebEditor;
 using System.Windows;
@@ -84,7 +85,7 @@ public partial class EditHistoryWindow : Window
         RestoreButton_Click(sender, e);
     }
 
-    private sealed class EditHistoryListItem
+    private sealed class EditHistoryListItem : INotifyPropertyChanged
     {
         private const int PreviewMaxLength = 180;
 
@@ -99,13 +100,36 @@ public partial class EditHistoryWindow : Window
         public NoteEditHistoryEntry Version { get; }
         public string TimestampText { get; }
 
-        // Decoded lazily: the binding only evaluates for realized containers, so with a
-        // virtualized ListBox only visible rows pay the FlowDocument decode cost (once each).
-        public string PreviewText => _previewText ??= BuildPreview(Version.Content, Version.Format);
+        public event PropertyChangedEventHandler? PropertyChanged;
 
-        private static string BuildPreview(string? encodedContent, string? format)
+        // Read only for rows on the screen (the list is virtualized), and away from it: a version is
+        // a file of its own, and can be a very long note.
+        public string PreviewText
         {
-            var rawText = NoteContentReader.Plain(encodedContent, format);
+            get
+            {
+                if (_previewText is null) LoadPreview();
+                return _previewText ??= string.Empty;
+            }
+        }
+
+        private async void LoadPreview()
+        {
+            var modern = Version.Format == ScribDoc.Format;
+            var (content, text) = await Task.Run(() =>
+            {
+                var content = Version.Content;
+                return (content, content is null || !modern ? null
+                    : content.Length > ScribDoc.LongLength && ScribDoc.Start(content) is { } start ? ScribDocText.Plain(start) : NoteContentReader.Plain(content, Version.Format));
+            });
+            // The formats of the old editor are read with its document, on the screen's thread.
+            if (content is not null && !modern) text = NoteContentReader.Plain(content, Version.Format);
+            _previewText = BuildPreview(text);
+            PropertyChanged?.Invoke(this, new(nameof(PreviewText)));
+        }
+
+        private static string BuildPreview(string? rawText)
+        {
             if (rawText is null)
                 return LocalizationService.GetString("EditHistoryUnreadablePreview");
             rawText = rawText.Replace(ScribDocText.ImageSlot.ToString(), " ");

@@ -1,6 +1,5 @@
 using Scriblucent.Models;
 using Scriblucent.Services;
-using System.Text.Json;
 
 namespace Scriblucent.ViewModels;
 
@@ -21,7 +20,8 @@ public partial class MainViewModel
         {
             var signature = BuildNotesStoreSignature();
             if (signature == _lastSavedNotesSignature) return true;
-            AtomicFileWriter.Write(GetNotesFilePath(), stream => JsonSerializer.Serialize(stream, BuildNotesStoreSnapshot(), StoreJsonOptions));
+            var store = BuildNotesStoreSnapshot();
+            if (WriteNotesStore(GetNotesFilePath(), store, HistoryToMove(store), TimeSpan.FromMilliseconds(100))) MoveMoreHistory();
             _lastSavedNotesSignature = signature;
             NotifyPageTreeChanged();
             return true;

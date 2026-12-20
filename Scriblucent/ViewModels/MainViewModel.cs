@@ -409,6 +409,10 @@ public partial class MainViewModel : ViewModelBase
         }
 
         _noteManualOrder.Set(result.ManualOrder);
+        _historyMayMove = result.HistoryMayMove;
+        _historyNeedsSave = result.HasOldHistory && result.HistoryMayMove;
+        // No library where one was expected: what it named may still be wanted when it comes back.
+        _keepUnusedFiles = result.Status == NotesLoadStatus.NotFound;
         TrashedNotes.Clear();
         if (result.TrashedDocs is { Count: > 0 } trashedDocs)
         {
@@ -1552,6 +1556,14 @@ public partial class MainViewModel : ViewModelBase
             {
             }
         });
+    }
+
+    private void SweepOrphanHistory()
+    {
+        var folder = NotesHistoryFolder;
+        var used = Notes.Concat(TrashedNotes).SelectMany(note => note.Document.EditHistory ?? [])
+            .Select(version => version.Text.File).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+        _ = Task.Run(() => NoteHistoryStore.Sweep(folder, used));
     }
 
     /// <summary>Removes the photo files of a note that is being permanently deleted (trash
@@ -3002,7 +3014,35 @@ public partial class MainViewModel : ViewModelBase
 
     /// <summary>Shared serializer options - the metadata cache is per-instance, so reusing one
     /// instance avoids re-discovering the whole store object graph on every save.</summary>
-    private static readonly JsonSerializerOptions StoreJsonOptions = new() { WriteIndented = false };
+    /// <remarks>Quotation marks as two characters, not six: the web editor's notes are JSON
+    /// themselves, and this file was twice as long as they are.</remarks>
+    private static readonly JsonSerializerOptions StoreJsonOptions = new() { WriteIndented = false, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    private string NotesHistoryFolder => Path.Combine(LibraryFolder, NoteHistoryStore.FolderName);
+    /// <summary>Earlier versions may leave notes.json: it has none from before they had files, or it
+    /// was copied first.</summary>
+    private bool _historyMayMove = true;
+    private bool _historyNeedsSave, _keepUnusedFiles;
+
+    /// <summary>Writes the library, its notes' earlier versions into their own files first. Returns
+    /// whether some of an old library's many still wait: no save stands waiting for all of them.</summary>
+    private static bool WriteNotesStore(string path, NotesStoreData store, List<NoteVersionText> versions, TimeSpan limit)
+    {
+        var more = NoteHistoryStore.MoveOut(versions, Path.Combine(Path.GetDirectoryName(path)!, NoteHistoryStore.FolderName), limit);
+        AtomicFileWriter.Write(path, stream => JsonSerializer.Serialize(stream, store, StoreJsonOptions));
+        return more;
+    }
+
+    /// <summary>Goes on moving a moment later, so that a save asked meanwhile comes in between.</summary>
+    private void MoveMoreHistory()
+    {
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+        timer.Tick += (_, _) => { timer.Stop(); _lastSavedNotesSignature = string.Empty; SaveNotes(); };
+        timer.Start();
+    }
+
+    private List<NoteVersionText> HistoryToMove(NotesStoreData store)
+        => _historyMayMove ? NoteHistoryStore.Inside(store.Notes.Concat(store.TrashedNotes)) : [];
 
     /// <summary>
     /// Persists the notes store. The JSON payload carries every photo's Base64 data (a photo
@@ -3052,11 +3092,13 @@ public partial class MainViewModel : ViewModelBase
         _notesWriteInFlight = true;
         var quickAddIds = PendingQuickAddIds(EditorDocumentKind.Note);
         NotesStoreData snapshot;
+        List<NoteVersionText> versions;
         string filePath;
         var uiScheduler = TaskScheduler.FromCurrentSynchronizationContext();
         try
         {
             snapshot = BuildNotesStoreSnapshot();
+            versions = HistoryToMove(snapshot);
             filePath = GetNotesFilePath();
         }
         catch
@@ -3067,6 +3109,7 @@ public partial class MainViewModel : ViewModelBase
             return;
         }
 
+        var more = false;
         Task.Run(() =>
         {
             try
@@ -3074,8 +3117,7 @@ public partial class MainViewModel : ViewModelBase
                 var writeTimer = ScrollPerfDiag.Enabled
                     ? System.Diagnostics.Stopwatch.StartNew()
                     : null;
-                AtomicFileWriter.Write(filePath, stream =>
-                    JsonSerializer.Serialize(stream, snapshot, StoreJsonOptions));
+                more = WriteNotesStore(filePath, snapshot, versions, TimeSpan.FromMilliseconds(500));
                 if (writeTimer is not null)
                     ScrollPerfDiag.Log($"notesWrite\tnotes={snapshot.Notes.Count}\tdurationMs={writeTimer.ElapsedMilliseconds}");
                 // Only a completed write may be remembered as "saved" - otherwise a failed
@@ -3091,6 +3133,7 @@ public partial class MainViewModel : ViewModelBase
         {
             _notesWriteInFlight = false;
             CompleteQuickAddSave(EditorDocumentKind.Note, quickAddIds, write.Result);
+            if (more) MoveMoreHistory();
             if (_notesWritePending)
             {
                 _notesWritePending = false;
@@ -3368,7 +3411,8 @@ public partial class MainViewModel : ViewModelBase
         List<NoteGroupData> Groups,
         string? BackupPath = null,
         List<NoteDocument>? TrashedDocs = null,
-        bool MovedDeletedToTrash = false, List<Guid>? ManualOrder = null);
+        bool MovedDeletedToTrash = false, List<Guid>? ManualOrder = null,
+        bool HasOldHistory = false, bool HistoryMayMove = true);
 
     private static NotesLoadResult ReadNotesFromDisk(string path)
     {
@@ -3376,7 +3420,29 @@ public partial class MainViewModel : ViewModelBase
         if (stream is null)
             return new NotesLoadResult(NotesLoadStatus.NotFound, new List<NoteDocument>(), new List<NoteGroupData>());
 
-        return ReadNotesStore(stream, path);
+        var result = ReadNotesStore(stream, path);
+        var notes = result.Docs.Concat(result.TrashedDocs ?? []).ToList();
+        var folder = Path.Combine(Path.GetDirectoryName(path)!, NoteHistoryStore.FolderName);
+        foreach (var version in notes.SelectMany(note => note.EditHistory ?? [])) version.Text.Folder = folder;
+        return NoteHistoryStore.Inside(notes).Count == 0 ? result : result with { HasOldHistory = true, HistoryMayMove = KeepBeforeHistory(stream, path) };
+    }
+
+    /// <summary>Copies the library once, as it was before its earlier versions got files.</summary>
+    private static bool KeepBeforeHistory(FileStream library, string path)
+    {
+        var copy = Path.Combine(Path.GetDirectoryName(path)!, "notes.before-history.json");
+        try
+        {
+            if (File.Exists(copy)) return true;
+            library.Position = 0;
+            AtomicFileWriter.Write(copy, library.CopyTo);
+            return true;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            CrashLog.Append("NoteHistoryBackup", error);
+            return false;
+        }
     }
 
     private static NotesLoadResult ReadNotesStore(FileStream stream, string path)
@@ -3541,8 +3607,10 @@ public partial class MainViewModel : ViewModelBase
         RefreshCalendarScheduledNotes();
         Scriblucent.Services.StartupProbe.Mark("completeRecent");
         MarkNotesDashboardReady();
-        if (_pageTreeNeedsRepairSave) { _pageTreeNeedsRepairSave = false; _lastSavedNotesSignature = string.Empty; QueueSaveNotes(); }
+        if (_pageTreeNeedsRepairSave || _historyNeedsSave) { _pageTreeNeedsRepairSave = _historyNeedsSave = false; _lastSavedNotesSignature = string.Empty; QueueSaveNotes(); }
+        if (_keepUnusedFiles) return;
         SweepOrphanMediaFiles();
+        SweepOrphanHistory();
     }
 
     private void MarkNotesDashboardReady()
