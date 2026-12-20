@@ -53,7 +53,6 @@ type HostMessage =
   | { type: 'focus' }
   | { type: 'spellReset'; enabled: boolean }
   | { type: 'spellResults'; generation: number; results: { key: number; spans: number[] }[] }
-  | { type: 'freezeWidth'; width: number | null }
   | { type: 'painted'; id: number };
 
 // Every message protocol.ts names has a shape here, and no other.
@@ -103,7 +102,7 @@ let broken = false;
 let held: HostMessage[] = [];
 // The reader has scrolled such a note before it was whole: taking the keyboard must not scroll it back.
 let readAhead = false;
-const DuringGrowth = new Set<HostMessage['type']>(['loadStart', 'load', 'options', 'painted', 'freezeWidth', 'pageNavigation', 'focus']);
+const DuringGrowth = new Set<HostMessage['type']>(['loadStart', 'load', 'options', 'painted', 'pageNavigation', 'focus']);
 
 // A half-loaded note takes no edit, and nothing inside it (a checkbox, a title, a button) answers a
 // click that could not be kept. The caret, the selection and links work as always.
@@ -625,10 +624,6 @@ function receive(message: HostMessage) {
       void Promise.race([decoded, new Promise(done => setTimeout(done, 250))]).then(answer);
       break;
     }
-    case 'freezeWidth':
-      // While its window zooms in, the page keeps its final width: the view resizes, the lines do not re-wrap.
-      document.getElementById('editor')!.style.width = message.width ? `${message.width}px` : '';
-      break;
     case 'focus':
       // Native menus return focus after their action. A formula or callout field opened by
       // that action already owns it; focusing the surface again would immediately close it.

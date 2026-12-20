@@ -67,7 +67,6 @@ public partial class EditorWorkspaceWindow : Window
             _tabsByDocumentId.Clear();
         };
         Closing += Window_Closing;
-        WindowContentEnterHelper.AnimateOnLoaded(this, "EditorTabs", FinalizeWindowClose);
         _autoSaveTimer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background)
             { Interval = TimeSpan.FromSeconds(5) };
         _autoSaveTimer.Tick += AutoSaveTick;
@@ -93,7 +92,6 @@ public partial class EditorWorkspaceWindow : Window
         var key = new EditorDocumentKey(EditorDocumentKind.Note, note.Document.Id);
         if (background ? _tabsByDocumentId.ContainsKey(key) : FocusDocument(key)) return;
         var editor = new NoteEditorWindow { DataContext = sharedDataContext };
-        editor.EnableTabMode();
         var working = EditorHosting.Clone(note.Document);
         editor.LoadFromDocument(working);
         editor.SetCurrentDocument(working);
@@ -142,16 +140,11 @@ public partial class EditorWorkspaceWindow : Window
             StateHandler = update, CloseClickHandler = closeHandler, TabIcon = icon };
         _tabsByDocumentId.Add(session.Key, state);
         Update();
-        void Insert()
-        {
-            _reorderingTabs = true;
-            var behind = background && _activeSession is not null;
-            try { EditorTabs.Items.Add(tab); if (!behind) EditorTabs.SelectedItem = tab; }
-            finally { _reorderingTabs = false; }
-            if (!behind) ShowHostedContent(state, animate && IsLoaded);
-        }
-        if (IsLoaded) Insert();
-        else { RoutedEventHandler? loaded = null; loaded = (_, _) => { Loaded -= loaded; Insert(); }; Loaded += loaded; }
+        _reorderingTabs = true;
+        var behind = background && _activeSession is not null;
+        try { EditorTabs.Items.Add(tab); if (!behind) EditorTabs.SelectedItem = tab; }
+        finally { _reorderingTabs = false; }
+        if (!behind) ShowHostedContent(state, animate && IsLoaded);
     }
 
     /// <summary>A tab's icon: its kind of document's, or a page's own icon when it has one.</summary>
@@ -288,6 +281,8 @@ public partial class EditorWorkspaceWindow : Window
         ShowSelectedEditor(false);
     }
 
+    internal Task ContentReady => _activeSession?.Editor.WorkspaceReady ?? Task.CompletedTask;
+
     private void ShowSelectedEditor(bool animate)
     {
         if (EditorTabs.SelectedItem is not TabItem tab) return;
@@ -304,21 +299,10 @@ public partial class EditorWorkspaceWindow : Window
         NoteEditorWindow.OpeningStage?.Invoke("previous bindings committed");
         _activeSession?.Editor.SetWorkspaceActive(false);
         NoteEditorWindow.OpeningStage?.Invoke("previous session deactivated");
-        if (_activeSession is { } leaving)
-        {
-            HostedEditorMotion.Settle(leaving.Content);
-            // A rapid tab change can interrupt the first entrance. Settle before unmounting so
-            // returning never retains a half-scaled stage or a partially visible heading.
-            ArrivalGroups.Stop(leaving.Content, settle: true);
-            UiMotion.Cleanup(leaving.Content);
-            var (scale, move) = UiMotion.EnsureScaleTranslateGroup(leaving.Content);
-            scale.ScaleX = scale.ScaleY = 1;
-            move.X = move.Y = 0;
-            leaving.Content.Opacity = 1;
-        }
+        // A rapid tab change can interrupt the arrival: settled before unmounting, it never returns half-visible.
+        if (_activeSession is { } leaving) HostedEditorMotion.Settle(leaving.Content);
         var firstEntrance = !state.Session.HasEntered;
-        var animateBody = animate && !WindowContentEnterHelper.IsEnterAnimating(this);
-        if (animateBody) HostedEditorMotion.Prepare(state.Session.Content, firstEntrance);
+        if (animate) HostedEditorMotion.Prepare(state.Session.Content, firstEntrance);
         host.Content = state.HostedContent;
         NoteEditorWindow.OpeningStage?.Invoke("hosted content attached");
         _activeSession = state.Session;
@@ -339,7 +323,7 @@ public partial class EditorWorkspaceWindow : Window
                 finally { state.Session.Content.RemoveHandler(FrameworkElement.RequestBringIntoViewEvent, preserveViewport); }
             }, System.Windows.Threading.DispatcherPriority.Input);
         state.Session.HasEntered = true;
-        if (animateBody)
+        if (animate)
             Dispatcher.BeginInvoke(() =>
             {
                 if (ReferenceEquals(_activeSession, state.Session) && !state.Session.IsDisposed)
@@ -672,12 +656,7 @@ public partial class EditorWorkspaceWindow : Window
     {
         if (_saving || _preflighting) { e.Cancel = true; return; }
         EndTabDrag();
-        if (WindowContentEnterHelper.ShouldBypassCloseHandling(this))
-            return;
-
-        if (_skipCloseConfirmation) { IsCloseApproved = true; _autoSaveTimer.Stop(); return; }
-
-        foreach (var state in _tabsByDocumentId.Values.ToList())
+        foreach (var state in _skipCloseConfirmation ? [] : _tabsByDocumentId.Values.ToList())
         {
             if (ConfirmSessionClose(state.Session))
                 continue;
@@ -685,24 +664,15 @@ public partial class EditorWorkspaceWindow : Window
             e.Cancel = true;
             return;
         }
-        IsCloseApproved = true;
+        IsCloseApproved = _isWindowClosing = true;
         _autoSaveTimer.Stop();
-    }
-
-    private void FinalizeWindowClose()
-    {
-        _isWindowClosing = true;
-        _skipCloseConfirmation = false;
-
-        // Claim foreground now, while this window is still alive, rather than leaving it to the
-        // reactive MainWindow.Activate() in MainWindow's Closed handler. The real native close
-        // happens a dispatcher tick later (WindowContentEnterHelper.FinishExit) - without this,
-        // the gap between this window's HWND being destroyed and that later Activate() call left
-        // whatever the OS handed focus to next (e.g. another app behind Scriblucent) briefly
-        // visible before the owner reclaimed foreground.
+        // The owner comes forward while this window still exists; left to Windows, another app could.
         Owner?.Activate();
-
-        foreach (var state in _tabsByDocumentId.Values.ToList())
-            FinishCloseTab(state);
+        // Windows fades out what the window shows as it goes. Closing takes the note's page out of it first,
+        // which would leave its frame to fade empty; WPF does not allow Hide here.
+        ShowWindow(new System.Windows.Interop.WindowInteropHelper(this).Handle, 0);
     }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool ShowWindow(nint hwnd, int command);
 }

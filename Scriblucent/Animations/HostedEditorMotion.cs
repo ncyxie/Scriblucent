@@ -9,7 +9,7 @@ internal static class HostedEditorMotion
 {
     private static IEnumerable<FrameworkElement> Groups(FrameworkElement root) => root is Grid grid
         ? grid.Children.OfType<FrameworkElement>().Where(element => Grid.GetRow(element) > 0
-            && WindowMotion.GetRole(element) != WindowMotionRole.Chrome)
+            && ArrivalGroups.GetRole(element) != ArrivalRole.Heading)
         : [];
 
     internal static void Prepare(FrameworkElement root, bool fresh)
@@ -18,7 +18,7 @@ internal static class HostedEditorMotion
         {
             SurfaceMotion.Stop(group, MotionChannel.Presence);
             var (_, move) = UiMotion.EnsureScaleTranslateGroup(group);
-            move.Y = MotionPolicy.Spatial && fresh ? WindowMotion.GetRole(group) == WindowMotionRole.Footer ? 2 : 4 : 0;
+            move.Y = MotionPolicy.Spatial && fresh ? ArrivalGroups.GetRole(group) == ArrivalRole.Actions ? 2 : 4 : 0;
             group.Opacity = MotionPolicy.Quality != MotionQuality.Off ? fresh ? .65 : .82 : 1;
         }
     }
@@ -29,7 +29,7 @@ internal static class HostedEditorMotion
         {
             var (_, move) = UiMotion.EnsureScaleTranslateGroup(group);
             SurfaceMotion.Arrive(group, fresh ? 200 : 140, translate: move,
-                startDelayMs: fresh && WindowMotion.GetRole(group) == WindowMotionRole.Footer ? 24 : 0);
+                startDelayMs: fresh && ArrivalGroups.GetRole(group) == ArrivalRole.Actions ? 24 : 0);
         }
     }
 

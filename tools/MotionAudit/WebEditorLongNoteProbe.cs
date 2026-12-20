@@ -77,7 +77,10 @@ internal static partial class Program
             while (!InSight(editor) && timer.ElapsedMilliseconds < 15000) Pump(10);
             Require(InSight(editor), error + " never came into sight.");
             var view = ((Microsoft.Web.WebView2.Wpf.WebView2)Field(editor.WebEditor!, "_view")!);
-            Require(WindowPicture.Take(view.Handle) is { } picture && !WindowPicture.IsBlank(picture), error + " came into sight empty.");
+            // Moved into the window it redraws; until then the box shows its own background, so nothing flashes.
+            var drawing = System.Diagnostics.Stopwatch.StartNew(); bool Drawn() => WindowPicture.Take(view.Handle) is { } picture && !WindowPicture.IsBlank(picture);
+            while (!Drawn() && drawing.ElapsedMilliseconds < 400) Pump(10);
+            Require(Drawn(), error + " stayed empty.");
         }
 
         string Script(NoteEditorWindow editor, string script)

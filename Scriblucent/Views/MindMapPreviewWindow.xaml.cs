@@ -29,13 +29,6 @@ namespace Scriblucent.Views;
 
 public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scriblucent.Services.IHostedDocumentEditor
 {
-    private enum UnsavedCloseDecision
-    {
-        Cancel,
-        LeaveWithoutSaving,
-        SaveAndClose
-    }
-
     private const double BaseNodeWidth = 190;
     private const double MaxNodeWidth = 420;
     // Shared column width targets ~PreferredTitleLines of wrap; titles beyond MaxTitleLines
@@ -130,7 +123,6 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
     private readonly Dictionary<MindMapNode, Point> _manualPositions = new();
     private string _lastSavedSnapshot = string.Empty;
     private bool _isInitializing = true;
-    private bool _allowCloseWithoutPrompt;
     private MindMapNoteLinkOption? _selectedLinkedNote;
 
     // Collapsible chrome panels (Arrange & View / Search) - session-only, not persisted, mutually
@@ -266,7 +258,6 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
         OnPropertyChanged(nameof(LinkedNoteButtonToolTip));
 
         Loaded += (_, _) => InitializeWorkspaceMap();
-        WindowContentEnterHelper.AnimateOnLoaded(this);
         SizeChanged += (_, _) => QueueMapViewportRefresh();
         StateChanged += (_, _) => QueueMapViewportRefresh();
     }
@@ -434,10 +425,11 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
             ? value.Value.ToString("R", CultureInfo.InvariantCulture)
             : string.Empty;
 
-    private UnsavedCloseDecision GetCloseDecision()
+    public bool ConfirmWorkspaceClose()
     {
+        CommitWorkspaceEdits();
         if (!HasUnsavedChanges())
-            return UnsavedCloseDecision.LeaveWithoutSaving;
+            return true;
 
         var documentTitle = ResolveEditorTitleForPrompt();
         var result = ModernDialog.Show(
@@ -453,9 +445,9 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
 
         return result switch
         {
-            ModernDialogResult.Primary => UnsavedCloseDecision.LeaveWithoutSaving,
-            ModernDialogResult.Secondary => UnsavedCloseDecision.SaveAndClose,
-            _ => UnsavedCloseDecision.Cancel
+            ModernDialogResult.Primary => true,
+            ModernDialogResult.Secondary => _workspaceSave?.Invoke() == true,
+            _ => false
         };
     }
 
@@ -465,14 +457,6 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
         return string.IsNullOrWhiteSpace(title)
             ? LocalizationService.GetString("MindMapUntitled")
             : title;
-    }
-
-    private void SaveAndClose()
-    {
-        if (_workspaceSave is not null) { _workspaceSave(); return; }
-        MarkCurrentStateSaved();
-        _allowCloseWithoutPrompt = true;
-        WindowContentEnterHelper.CloseWithDialogResult(this, true);
     }
 
     private void SelectLayoutComboBoxItem(MindMapLayoutMode mode)
@@ -3885,10 +3869,7 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
         e.Handled = true;
     }
 
-    private void SaveButton_Click(object sender, RoutedEventArgs e)
-    {
-        SaveAndClose();
-    }
+    private void SaveButton_Click(object sender, RoutedEventArgs e) => _workspaceSave?.Invoke();
 
     private void ExportAllButton_Click(object sender, RoutedEventArgs e)
     {
@@ -4367,46 +4348,7 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
         return false;
     }
 
-    private void CloseButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (_workspaceClose is not null) { _workspaceClose(); return; }
-        switch (GetCloseDecision())
-        {
-            case UnsavedCloseDecision.Cancel:
-                return;
-            case UnsavedCloseDecision.SaveAndClose:
-                if (_workspaceSave is not null) { if (_workspaceSave()) _workspaceClose?.Invoke(); return; }
-                SaveAndClose();
-                return;
-            case UnsavedCloseDecision.LeaveWithoutSaving:
-                _allowCloseWithoutPrompt = true;
-                Close();
-                return;
-        }
-    }
-
-    private void MindMapPreviewWindow_Closing(object? sender, CancelEventArgs e)
-    {
-        if (_workspaceDisposed) return;
-        if (_allowCloseWithoutPrompt)
-            return;
-
-        switch (GetCloseDecision())
-        {
-            case UnsavedCloseDecision.Cancel:
-                e.Cancel = true;
-                return;
-            case UnsavedCloseDecision.SaveAndClose:
-                _allowCloseWithoutPrompt = true;
-                MarkCurrentStateSaved();
-                e.Cancel = true;
-                WindowContentEnterHelper.CloseWithDialogResult(this, true);
-                return;
-            case UnsavedCloseDecision.LeaveWithoutSaving:
-                _allowCloseWithoutPrompt = true;
-                return;
-        }
-    }
+    private void CloseButton_Click(object sender, RoutedEventArgs e) => _workspaceClose?.Invoke();
 
     private Brush GetThemeBrush(string resourceKey, Color fallbackColor)
     {

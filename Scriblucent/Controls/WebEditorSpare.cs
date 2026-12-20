@@ -17,6 +17,7 @@ internal static class WebEditorSpare
     private static Grid? _parkingRoot;
     private static WebEditorSurface? _spare;
     private static bool _shutdown;
+    private static Size _pageSize = new(996, 432);
     private static DispatcherTimer? _timer;
 
     internal static bool IsReady => _spare?.IsBrowserInitialized == true;
@@ -85,8 +86,8 @@ internal static class WebEditorSpare
         }
     }
 
-    /// <summary>Reserve the spare or create an on-demand view. Its new owner awaits
-    /// InitializeAsync before calling ReleaseParking and attaching it to the visible editor.</summary>
+    /// <summary>Reserve the spare or create an on-demand view. Its new owner loads its note there,
+    /// then calls ReleaseParking and attaches it to the visible editor.</summary>
     internal static WebEditorSurface Take()
     {
         if (_shutdown) throw new ObjectDisposedException(nameof(WebEditorSpare));
@@ -101,15 +102,25 @@ internal static class WebEditorSpare
             spare = new WebEditorSurface();
             _parkingRoot!.Children.Add(spare);
         }
-        if (spare.IsBrowserInitialized) ReleaseParking(spare);
         return spare;
     }
 
     private static void EnsureParking()
     {
         if (_parking is not null) return;
-        _parking = new WebEditorParkingHost("Scriblucent editor preparation", 800, 600);
+        _parking = new WebEditorParkingHost("Scriblucent editor preparation", _pageSize.Width, _pageSize.Height);
         _parkingRoot = _parking.Root;
+    }
+
+    /// <summary>Waiting pages have the size of the last note's, so a note drawn there fits its window as it is.</summary>
+    internal static Size PageSize
+    {
+        set
+        {
+            if (value == _pageSize || value.Width < 1 || value.Height < 1) return;
+            _pageSize = value;
+            _parking?.Resize(value.Width, value.Height);
+        }
     }
 
     internal static bool IsParking(Visual? root) => root is not null && ReferenceEquals(root, _parkingRoot);

@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Documents;
 using System.Windows.Media;
-using Scriblucent.Animations;
 using Scriblucent.Localization;
 using Scriblucent.Services;
 using PrintDialog = System.Windows.Controls.PrintDialog;
@@ -25,7 +24,6 @@ namespace Scriblucent
             PreviewTitle.Text = _title;
             HeaderDocumentTitle.Text = _title;
             PreviewContent.Text = _content;
-            WindowContentEnterHelper.AnimateOnLoaded(this);
         }
 
         private void PrintButton_Click(object sender, RoutedEventArgs e)

@@ -42,7 +42,6 @@ public partial class EditHistoryWindow : Window
             };
         }
 
-        WindowContentEnterHelper.AnimateOnLoaded(this);
     }
 
     private static List<EditHistoryListItem> BuildItems(NoteEditHistoryEntry[] versions)

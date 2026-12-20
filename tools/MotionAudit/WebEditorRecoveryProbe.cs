@@ -161,7 +161,6 @@ internal static partial class Program
             {
                 Environment.SetEnvironmentVariable("WEBVIEW2_BROWSER_EXECUTABLE_FOLDER", previousBrowserFolder);
                 missingEditor.DisposeHostedEditor();
-                typeof(NoteEditorWindow).GetField("_allowCloseWithoutPrompt", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(missingEditor, true);
                 missingEditor.Close();
             }
         }

@@ -41,7 +41,6 @@ public partial class FlashcardStudyHistoryWindow : Window, System.ComponentModel
         Scriblucent.Services.WindowThemeService.Register(this);
         DataContext = this;
         RefreshList();
-        WindowContentEnterHelper.AnimateOnLoaded(this);
     }
 
     public FlashcardStudyHistoryWindow(Func<FlashcardSetDocument> documentProvider, Action clearAction)
@@ -52,7 +51,6 @@ public partial class FlashcardStudyHistoryWindow : Window, System.ComponentModel
         Scriblucent.Services.WindowThemeService.Register(this);
         DataContext = this;
         RefreshList();
-        WindowContentEnterHelper.AnimateOnLoaded(this);
     }
 
     public ObservableCollection<StudyDisplayItem> Items => _items;

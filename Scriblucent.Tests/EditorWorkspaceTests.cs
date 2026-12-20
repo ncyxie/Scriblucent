@@ -44,7 +44,7 @@ public class EditorWorkspaceTests
             var root = new Grid();
             var header = new Border();
             var body = new Border(); Grid.SetRow(body, 1);
-            var footer = new Border(); Grid.SetRow(footer, 2); WindowMotion.SetRole(footer, WindowMotionRole.Footer);
+            var footer = new Border(); Grid.SetRow(footer, 2); ArrivalGroups.SetRole(footer, ArrivalRole.Actions);
             root.Children.Add(header); root.Children.Add(body); root.Children.Add(footer);
             foreach (var mode in new[] { MotionPreference.Full, MotionPreference.Reduced, MotionPreference.Off })
             {

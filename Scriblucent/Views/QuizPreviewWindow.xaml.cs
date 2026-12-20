@@ -37,13 +37,6 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
         }
     }
 
-    private enum UnsavedCloseDecision
-    {
-        Cancel,
-        LeaveWithoutSaving,
-        SaveAndClose
-    }
-
     public static readonly DependencyProperty IsEditModeProperty = DependencyProperty.Register(
         nameof(IsEditMode),
         typeof(bool),
@@ -83,7 +76,6 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
     // change instead of re-joining every field of every question and option on every keystroke.
     private long _questionsChangeVersion;
     private bool _isInitializing = true;
-    private bool _allowCloseWithoutPrompt;
     private bool _isTagsPanelOpen;
     private bool _lastSavedTagsPanelOpen;
     private bool _aiReviewNoticeDismissed;
@@ -171,7 +163,6 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
         _isInitializing = false;
         MarkCurrentStateSaved();
         InitializeBulkSelection();
-        WindowContentEnterHelper.AnimateOnLoaded(this);
     }
     public string EditorTitle => TitleTextBox.Text.Trim();
 
@@ -437,10 +428,11 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
     private string GetSourceNoteIdForSnapshot()
         => (SelectedLinkedNote?.Id ?? _sourceDocument.SourceNoteId)?.ToString() ?? string.Empty;
 
-    private UnsavedCloseDecision GetCloseDecision()
+    public bool ConfirmWorkspaceClose()
     {
+        CommitWorkspaceEdits();
         if (!HasUnsavedChanges())
-            return UnsavedCloseDecision.LeaveWithoutSaving;
+            return true;
 
         var documentTitle = ResolveEditorTitleForPrompt();
         var result = ModernDialog.Show(
@@ -456,9 +448,9 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
 
         return result switch
         {
-            ModernDialogResult.Primary => UnsavedCloseDecision.LeaveWithoutSaving,
-            ModernDialogResult.Secondary => UnsavedCloseDecision.SaveAndClose,
-            _ => UnsavedCloseDecision.Cancel
+            ModernDialogResult.Primary => true,
+            ModernDialogResult.Secondary => _workspaceSave?.Invoke() == true,
+            _ => false
         };
     }
 
@@ -468,17 +460,6 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
         return string.IsNullOrWhiteSpace(title)
             ? LocalizationService.GetString("QuizUntitled")
             : title;
-    }
-
-    private void SaveAndClose()
-    {
-        if (_workspaceSave is not null) { _workspaceSave(); return; }
-        // Ensure any in-progress edits (focused TextBox) update their binding source
-        CommitFocusedTextBoxBinding();
-
-        MarkCurrentStateSaved();
-        _allowCloseWithoutPrompt = true;
-        WindowContentEnterHelper.CloseWithDialogResult(this, true);
     }
 
     private void CommitFocusedTextBoxBinding()
@@ -600,23 +581,7 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
         ResetAnswers();
     }
 
-    private void CloseButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (_workspaceClose is not null) { _workspaceClose(); return; }
-        switch (GetCloseDecision())
-        {
-            case UnsavedCloseDecision.Cancel:
-                return;
-            case UnsavedCloseDecision.SaveAndClose:
-                if (_workspaceSave is not null) { if (_workspaceSave()) _workspaceClose?.Invoke(); return; }
-                SaveAndClose();
-                return;
-            case UnsavedCloseDecision.LeaveWithoutSaving:
-                _allowCloseWithoutPrompt = true;
-                Close();
-                return;
-        }
-    }
+    private void CloseButton_Click(object sender, RoutedEventArgs e) => _workspaceClose?.Invoke();
 
     private void StartQuizButton_Click(object sender, RoutedEventArgs e)
     {
@@ -924,10 +889,7 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
         UpdateEditedIndicator();
     }
 
-    private void SaveButton_Click(object sender, RoutedEventArgs e)
-    {
-        SaveAndClose();
-    }
+    private void SaveButton_Click(object sender, RoutedEventArgs e) => _workspaceSave?.Invoke();
 
     private void TagsPanelToggleButton_Click(object sender, RoutedEventArgs e)
         => SetTagsPanelOpen(!_isTagsPanelOpen, animate: true);
@@ -936,35 +898,6 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
     {
         _isTagsPanelOpen = isOpen;
         UiMotion.AnimateLayoutReveal(TagsPanel, isOpen, animate: animate);
-    }
-
-    private void QuizPreviewWindow_Closing(object? sender, CancelEventArgs e)
-    {
-        if (_workspaceDisposed) return;
-        if (!WindowCloseCascade.TryCloseOwnedWindows(this))
-        {
-            e.Cancel = true;
-            return;
-        }
-
-        if (_allowCloseWithoutPrompt)
-            return;
-
-        switch (GetCloseDecision())
-        {
-            case UnsavedCloseDecision.Cancel:
-                e.Cancel = true;
-                return;
-            case UnsavedCloseDecision.SaveAndClose:
-                _allowCloseWithoutPrompt = true;
-                MarkCurrentStateSaved();
-                e.Cancel = true;
-                WindowContentEnterHelper.CloseWithDialogResult(this, true);
-                return;
-            case UnsavedCloseDecision.LeaveWithoutSaving:
-                _allowCloseWithoutPrompt = true;
-                return;
-        }
     }
 
     // GIFT/CSV only - both are just question lists, unlike .scribquiz/.json which carry a whole

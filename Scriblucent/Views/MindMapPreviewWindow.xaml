@@ -15,8 +15,7 @@
         SnapsToDevicePixels="True"
         TextOptions.TextFormattingMode="Ideal"
         TextOptions.TextRenderingMode="ClearType"
-        Background="{DynamicResource WorkspaceBackdrop}"
-        Closing="MindMapPreviewWindow_Closing">
+        Background="{DynamicResource WorkspaceBackdrop}">
     <Window.Resources>
         <!-- Footer + linked-note + layout-combo + manual-positioning-toggle styles - the icon
              toolbar itself now uses the shared Editor* family from Themes/Controls/Buttons.xaml
@@ -89,7 +88,7 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <Border motion:WindowMotion.Role="Chrome" Grid.Row="0" Style="{StaticResource EditorChromeStyle}">
+        <Border motion:ArrivalGroups.Role="Heading" Grid.Row="0" Style="{StaticResource EditorChromeStyle}">
             <Grid behaviors:EditorHeaderLayoutBehavior.IsEnabled="True">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
@@ -634,7 +633,7 @@
             </controls:SurfaceMaterialBorder>
         </Grid>
 
-        <Border motion:WindowMotion.Role="Footer" Grid.Row="4"
+        <Border motion:ArrivalGroups.Role="Actions" Grid.Row="4"
                 Margin="24,0,24,12"
                 Style="{StaticResource CommandSurfaceBorderStyle}"
                 Padding="10,10,10,2">

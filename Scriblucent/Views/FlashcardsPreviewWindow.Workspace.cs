@@ -29,16 +29,6 @@ public partial class FlashcardsPreviewWindow
         return root;
     }
     public void CommitWorkspaceEdits() => EditorHosting.CommitBindings(ContentRoot);
-    public bool ConfirmWorkspaceClose()
-    {
-        CommitWorkspaceEdits();
-        return GetCloseDecision() switch
-        {
-            UnsavedCloseDecision.LeaveWithoutSaving => true,
-            UnsavedCloseDecision.SaveAndClose => _workspaceSave?.Invoke() == true,
-            _ => false
-        };
-    }
     public void SetWorkspaceActive(bool active)
     {
         if (!active && ShellWindowChrome.IsFullscreenSuspended(WorkspaceOwner))
@@ -74,8 +64,6 @@ public partial class FlashcardsPreviewWindow
         StudyCelebration.Stop(CelebrationOverlay);
         _workspaceSave = null;
         _workspaceClose = null;
-        _allowCloseWithoutPrompt = true;
-        WindowContentEnterHelper.AllowImmediateClose(this);
         _editedIndicatorDebounceTimer?.Stop(); _searchFilterDebounceTimer?.Stop();
         Close(); // Unshown controller has no content/motion root; Closed releases its subscriptions.
         _workspaceOwner = null;

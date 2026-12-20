@@ -131,7 +131,6 @@ internal static partial class Program
             var snapshot = Wait(editor.WebEditor!.FlushAsync());
             var table = Scriblucent.Services.WebEditor.ScribDoc.Parse(snapshot.Content)["content"]!.AsArray().OfType<System.Text.Json.Nodes.JsonObject>().Single(node => Scriblucent.Services.WebEditor.ScribDoc.Text(node["type"]) == "table");
             Require(table["content"]!.AsArray().Count == 2 && table["content"]![0]!["content"]!.AsArray().Count == 4, "Table insertion used animated instead of logical dimensions.");
-            typeof(Scriblucent.NoteEditorWindow).GetField("_allowCloseWithoutPrompt", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(editor, true);
             editor.Close(); Pump(300);
             checks.Add(theme + "-" + language + ": compiled table popup, focus restoration and real document insertion passed.");
         }

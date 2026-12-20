@@ -347,7 +347,7 @@ internal static partial class Program
             var table = content.First(node => node?["type"]?.ToString() == "table")!;
             Require(table["content"]!.AsArray().Count == 100 && table["content"]![0]!["content"]!.AsArray().Count == 20, "Custom dimensions were changed.");
             Console.WriteLine("PASS file mode and maximum custom table insert; dialog plus insertion " + watch.ElapsedMilliseconds + " ms");
-            editor.DisposeHostedEditor(); WindowContentEnterHelper.AllowImmediateClose(editor); editor.Close();
+            editor.DisposeHostedEditor(); editor.Close();
 
         }
         finally

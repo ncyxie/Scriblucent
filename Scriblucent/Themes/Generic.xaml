@@ -108,7 +108,7 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <ContentPresenter x:Name="SidePresenter" Grid.Column="0" Content="{TemplateBinding Side}"/>
-                        <Grid x:Name="MotionStage" Grid.Column="1" Margin="{StaticResource Workspace.FrameInset}" RenderTransformOrigin="0.5,0.35">
+                        <Grid x:Name="MotionStage" Grid.Column="1" Margin="{StaticResource Workspace.FrameInset}">
                             <controls:StageShadowLayer x:Name="WorkspaceShadow"/>
                             <controls:SurfaceMaterialBorder x:Name="StageFace" Style="{StaticResource WorkspaceFrameStyle}">
                                 <Grid>
@@ -118,11 +118,11 @@
                                         <RowDefinition Height="Auto"/>
                                     </Grid.RowDefinitions>
                                     <ContentPresenter x:Name="MotionChrome" Grid.Row="0"
-                                        motion:WindowMotion.Role="Chrome" motion:ArrivalGroups.Role="Heading" Content="{TemplateBinding Header}"/>
+                                        Content="{TemplateBinding Header}"/>
                                     <ContentPresenter x:Name="MotionBody" Grid.Row="1"
                                         Content="{TemplateBinding Body}"/>
                                     <ContentPresenter x:Name="MotionFooter" Grid.Row="2"
-                                        motion:WindowMotion.Role="Footer" motion:ArrivalGroups.Role="Actions" Content="{TemplateBinding Footer}"/>
+                                        Content="{TemplateBinding Footer}"/>
                                 </Grid>
                             </controls:SurfaceMaterialBorder>
                         </Grid>

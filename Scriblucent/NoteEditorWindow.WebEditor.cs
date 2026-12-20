@@ -71,7 +71,6 @@ public partial class NoteEditorWindow
             _webEditor!.IsLongDocument = true;
             // Pictures are placed against the whole note, so one with files shows when it is whole.
             _pendingWebStart = ScribDocFiles.MayHave(document.Content) ? null : ScribDoc.Start(document.Content);
-            _webEditor.ShowsStart = _pendingWebStart is not null;
             _webEditor.Visibility = Visibility.Visible;
             return;
         }
@@ -80,7 +79,7 @@ public partial class NoteEditorWindow
 
     /// <summary>
     /// Opens a long note after its window: reading and checking its text takes longer than the
-    /// window itself, so that happens on another thread while the window enters. A save or close
+    /// window itself, so that happens on another thread while the window opens. A save or close
     /// meanwhile waits for this load, as for any other.
     /// </summary>
     private async Task OpenLongNoteAsync(NoteDocument document)
@@ -93,19 +92,23 @@ public partial class NoteEditorWindow
         if (_pendingWebStart is { } start)
         {
             _pendingWebStart = null;
-            // A view prepared in advance gets them now, and draws while the window is still being laid out.
             SyncWebLineSpacing(start);
             // A browser that does not start is reported by the load below.
             try
             {
-                await AttachWebEditorAsync(surface);
+                await StartWebEditorAsync(surface);
                 if (_isDisposed || !ReferenceEquals(_currentDocument, document)) return;
                 surface.ShowStart(start, WebEditorOptions());
                 // The path above the text too: appearing later, it would push the text down.
                 RefreshPageNavigation();
+                await surface.PaintedAsync();
+                if (_isDisposed || !ReferenceEquals(_currentDocument, document)) return;
+                AttachWebEditor(surface);
             }
             catch (Exception error) when (error is not OutOfMemoryException) { CrashLog.Append("WebEditorStart", error); }
         }
+        // Without a start to show, the window does not wait for the note.
+        else _readyToShow.TrySetResult();
         try { result = await reading; }
         catch (Exception error)
         {
@@ -117,6 +120,7 @@ public partial class NoteEditorWindow
         {
             _isWebEditorLoading = false;
             WebEditorSpare.ReleaseParking(surface);
+            _readyToShow.TrySetResult();
             return;
         }
         _openingWebMedia = document.Images;
@@ -173,6 +177,7 @@ public partial class NoteEditorWindow
         // Inside the rounded editor border: the view is a window and cannot be clipped to the
         // corners, so it stays clear of them. The page's padding restores the text inset.
         _webEditor.Margin = new Thickness(WebEditorInset);
+        EditorSurface.SizeChanged += (_, e) => WebEditorSpare.PageSize = e.NewSize;
         _webEditor.DocumentChanged += OnWebEditorChanged;
         _webEditor.SnapshotAccepted += snapshot =>
         {
@@ -195,28 +200,40 @@ public partial class NoteEditorWindow
         // The caret, wheel and scrollbar animations follow the motion setting as it changes.
         Animations.MotionPolicy.Changed += OnWebMotionChanged;
         LocalizationService.CultureChanged += OnWebCultureChanged;
-        if (_webEditor.Parent is null) EditorSurface.Children.Add(_webEditor);
         RecoveryPanel.Visibility = Visibility.Collapsed;
-        // The view ignores WPF opacity and transforms, so the editor row sits out of the tab
-        // entrance motion instead of half-following it.
+        // The view ignores WPF opacity and transforms, so the editor row stays still with the
+        // heading when a tab comes forward, instead of half-following it.
         if (EditorSurface.Parent is Border editorBorder)
-            WindowMotion.SetRole(editorBorder, WindowMotionRole.Chrome);
+            ArrivalGroups.SetRole(editorBorder, ArrivalRole.Heading);
     }
 
-    private static readonly TimeSpan SpareAfterEntrance = TimeSpan.FromMilliseconds(600);
+    private static readonly TimeSpan SpareAfterOpening = TimeSpan.FromMilliseconds(600);
     private const double WebEditorInset = 5;
     private const double WebEditorTextLeft = 22.8;
     private const double WebEditorTextTop = 13.2;
 
-    private async Task AttachWebEditorAsync(WebEditorSurface surface)
+    private async Task StartWebEditorAsync(WebEditorSurface surface)
     {
         await surface.InitializeAsync(WebEditorBackground()).WaitAsync(TimeSpan.FromSeconds(15));
-        if (_isDisposed) return;
         surface.SetBackground(WebEditorBackground());
-        WebEditorSpare.ReleaseParking(surface);
-        if (surface.Parent is null) EditorSurface.Children.Add(surface);
-        surface.SetActive(_workspaceActive || _workspaceOwner is null);
     }
+
+    /// <summary>The page comes into the window with its note drawn, so text and frame appear together.</summary>
+    private void AttachWebEditor(WebEditorSurface surface)
+    {
+        if (surface.IsParked)
+        {
+            WebEditorSpare.ReleaseParking(surface);
+            EditorSurface.Children.Add(surface);
+            if (WindowMotion.IsCovered(GetDialogOwnerWindow())) _ = ((IWindowMotionParticipant)surface).FreezeAsync();
+        }
+        surface.SetActive(_workspaceActive || _workspaceOwner is null);
+        _readyToShow.TrySetResult();
+    }
+
+    // Set once the note's text is in its place, or is not to be waited for.
+    private readonly TaskCompletionSource _readyToShow = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    public Task WorkspaceReady => _webEditorLoad is null ? Task.CompletedTask : _readyToShow.Task;
 
     /// <param name="openingFields">The window's fields when the note began to open, when that was earlier.</param>
     /// <param name="hasFiles">False only when <paramref name="doc"/> is known to name no picture or file.</param>
@@ -230,9 +247,9 @@ public partial class NoteEditorWindow
             && ScribDoc.Text(n["attrs"]?["positioning"]) == "canvas") ? _currentDocument?.Content : null;
         try
         {
-            await AttachWebEditorAsync(surface);
+            await StartWebEditorAsync(surface);
             if (_isDisposed) return;
-            OpeningStage?.Invoke("browser initialized and attached");
+            OpeningStage?.Invoke("browser initialized");
             var media = _openingWebMedia;
             if (media.Count > 0) surface.RetainMedia(doc);
             if (media.Count > 0) await Task.Run(() => ScribDocImages.Materialize(doc, media, WebEditorHost.MediaDirectory));
@@ -242,6 +259,9 @@ public partial class NoteEditorWindow
             _webOptionsPending = false;
             _webContentBaseline = (await surface.LoadAsync(doc, options, positions, hasFiles)).Content;
             OpeningStage?.Invoke("document baseline accepted");
+            if (surface.IsParked) await surface.PaintedAsync();
+            if (_isDisposed) return;
+            AttachWebEditor(surface);
         }
         catch (Exception error)
         {
@@ -255,6 +275,7 @@ public partial class NoteEditorWindow
         finally
         {
             _isWebEditorLoading = false;
+            _readyToShow.TrySetResult();
         }
         if (_isDisposed || _webEditorFailed) return;
         RefreshPageNavigation();
@@ -268,9 +289,8 @@ public partial class NoteEditorWindow
             && !(_openingLongNote && RootGrid.IsKeyboardFocusWithin && Keyboard.FocusedElement is TextBoxBase))
             surface.Focus();
         OpeningStage?.Invoke("editor interactive");
-        // The next spare view starts its own browser page: it waits until this window has
-        // entered, or its work would stutter the entrance.
-        WebEditorSpare.Schedule(SpareAfterEntrance);
+        // The next spare view starts its own browser page: it waits until this window has settled.
+        WebEditorSpare.Schedule(SpareAfterOpening);
     }
 
     /// <summary>The first explicitly spaced paragraph supplies the note's line spacing;

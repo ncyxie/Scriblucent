@@ -21,7 +21,7 @@ public static class ArrivalGroups
         void Visit(DependencyObject node)
         {
             if (node is UIElement { Visibility: not Visibility.Visible }) return;
-            if (node is FrameworkElement element && EffectiveRole(element) is var role && role != ArrivalRole.None)
+            if (node is FrameworkElement element && GetRole(element) is var role && role != ArrivalRole.None)
             {
                 if (element.ActualWidth <= 0 || element.ActualHeight <= 0) return;
                 var visible = ReferenceEquals(root, element) || new Rect(root.RenderSize).IntersectsWith(
@@ -34,9 +34,6 @@ public static class ArrivalGroups
         }
         Visit(root); return groups;
     }
-    private static ArrivalRole EffectiveRole(FrameworkElement element) => GetRole(element) is var role && role != ArrivalRole.None
-        ? role : WindowMotion.GetRole(element) switch
-        { WindowMotionRole.Chrome => ArrivalRole.Heading, WindowMotionRole.Footer => ArrivalRole.Actions, _ => ArrivalRole.None };
     internal static void Start(FrameworkElement root, bool fresh)
     {
         Stop(root, settle: !MotionPolicy.ExpressiveExtras);
@@ -46,7 +43,7 @@ public static class ArrivalGroups
         root.Unloaded -= Unloaded; root.Unloaded += Unloaded;
         foreach (var group in groups)
         {
-            var role = EffectiveRole(group);
+            var role = GetRole(group);
             var move = UiMotion.ChannelTranslate(group, MotionChannel.Presence);
             if (fresh && MotionPolicy.Spatial) { group.Opacity = .35; move.Y = role == ArrivalRole.Content ? 6 : 4; }
             SurfaceMotion.Arrive(group, 180, translate: move,

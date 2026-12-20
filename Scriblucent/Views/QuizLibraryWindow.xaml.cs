@@ -1,4 +1,3 @@
-using Scriblucent.Animations;
 using Scriblucent.Library;
 using Scriblucent.Localization;
 using Scriblucent.Controls;
@@ -88,7 +87,6 @@ public partial class QuizLibraryWindow : Window, INotifyPropertyChanged, ICombin
         LoadCategories();
         UpdateFilteredVisibility();
         _mainViewModel.Quizzes.PropertyChanged += Library_PropertyChanged;
-        WindowContentEnterHelper.AnimateOnLoaded(this);
         Closed += QuizLibraryWindow_Closed;
     }
 
@@ -373,7 +371,7 @@ public partial class QuizLibraryWindow : Window, INotifyPropertyChanged, ICombin
         if (Application.Current.MainWindow is MainWindow main)
         {
             main.EditorWorkspace.OpenQuiz(combined, draft: true);
-            WindowContentEnterHelper.CloseWithDialogResult(this, true);
+            DialogResult = true;
         }
     }
 

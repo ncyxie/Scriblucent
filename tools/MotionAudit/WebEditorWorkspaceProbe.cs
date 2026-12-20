@@ -188,7 +188,6 @@ internal static partial class Program
             Require(!failedEditor.FlushWebEditor(), "A failed editor supplied a stale snapshot.");
             Require(failedDocument.Content == ScribDoc.Serialize(ScribDoc.FromPlainText("Still safe")), "Initialization failure changed stored content.");
             failedEditor.DisposeHostedEditor();
-            typeof(NoteEditorWindow).GetField("_allowCloseWithoutPrompt", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(failedEditor, true);
             failedEditor.Close();
             Pass("initialization failure preserves the original, dirty fields, and blocks stale saving");
 

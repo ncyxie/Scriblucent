@@ -85,7 +85,6 @@ public partial class QuizModeWindow : Window
         StartTimer();
         RebuildQuestionNavigator();
         LoadQuestion();
-        WindowContentEnterHelper.AnimateOnLoaded(this);
         Closed += QuizModeWindow_Closed;
     }
 

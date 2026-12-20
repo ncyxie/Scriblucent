@@ -32,8 +32,6 @@ namespace Scriblucent
 {
     public partial class NoteEditorWindow : Window, Scriblucent.Services.IHostedDocumentEditor
     {
-        private bool _isHostedInTab;
-
         private bool _isSpellCheckEnabled;
         // "Ignore" (Word-style) is session-only, unlike "Add to Dictionary" which persists to
         // AppSettings.SpellCheckCustomWords - resets the next time this note is opened.
@@ -41,7 +39,6 @@ namespace Scriblucent
 
         // Auto-save fields
         public event Action<NoteDocument>? DocumentAutoSaved;
-        public event Action<NoteEditorWindow>? CloseRequested;
         public static event EventHandler? AiGenerationStateChanged;
         private static int _activeAiGenerationCount;
         private System.Threading.Timer? _autoSaveTimer;
@@ -68,7 +65,6 @@ namespace Scriblucent
         private CancellationTokenSource? _testConversionCancellationSource;
         private bool _isSyncingFontSelectors;
         private bool _isLoadingDocument;
-        private bool _allowCloseWithoutPrompt;
         private bool _isFontPanelOpen;
         private bool _isTagsPanelOpen;
         private bool _lastSavedTagsPanelOpen;
@@ -246,21 +242,6 @@ namespace Scriblucent
             button.BorderBrush = Brushes.Transparent;
             button.SetResourceReference(Control.ForegroundProperty, "IconButtonForeground");
             button.BorderThickness = new Thickness(0);
-        }
-
-        public void EnableTabMode()
-        {
-            _isHostedInTab = true;
-
-            // In standalone mode the window-level Loaded trigger animates RootGrid from Opacity=0.
-            // When hosted inside tabs, the window is never shown, so force visible state here.
-            if (RootGrid != null)
-            {
-                UiMotion.Stop(RootGrid);
-                UiMotion.Clear(RootGrid, UIElement.OpacityProperty);
-                RootGrid.Opacity = 1;
-                UiMotion.EnsureTranslate(RootGrid).Y = 0;
-            }
         }
 
         public void ApplyMeasurementUnitSystemPreference(string unitSystem)
@@ -514,22 +495,7 @@ namespace Scriblucent
             return _workspaceOwner ?? Window.GetWindow(RootGrid) ?? Application.Current.MainWindow ?? this;
         }
 
-        private void NoteEditorWindow_Closing(object sender, CancelEventArgs e)
-        {
-            if (WindowContentEnterHelper.ShouldBypassCloseHandling(this)) return;
-            if (!_allowCloseWithoutPrompt && !ConfirmCloseIfNeeded())
-            {
-                e.Cancel = true;
-                return;
-            }
-
-            _allowCloseWithoutPrompt = true;
-            if (!_windowMotionRegistered || UiMotion.IsMotionDisabled) PerformEditorCloseCleanup();
-        }
-
-        private void PerformEditorCloseCleanup() => DisposeHostedEditor();
-
-        public bool ConfirmCloseIfNeeded()
+        public bool ConfirmWorkspaceClose()
         {
             var snapshotReady = FlushWebEditor();
             if (snapshotReady && !HasUnsavedChanges())
@@ -553,11 +519,7 @@ namespace Scriblucent
                 case ModernDialogResult.Primary:
                     return true;
                 case ModernDialogResult.Secondary:
-                    _allowCloseWithoutPrompt = true;
-                    var saved = SaveCurrentDocument();
-                    if (!saved)
-                        _allowCloseWithoutPrompt = false;
-                    return saved;
+                    return SaveCurrentDocument();
                 default:
                     return false;
             }
@@ -1884,18 +1846,7 @@ namespace Scriblucent
             ShowStatusIndicator(LocalizationService.GetString("VersionRestored"));
         }
 
-        private void SaveButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (_workspaceSave is not null) { _workspaceSave(); return; }
-            _allowCloseWithoutPrompt = true;
-            if (!SaveCurrentDocument()) { _allowCloseWithoutPrompt = false; return; }
-
-            // Close the window after saving
-            if (_isHostedInTab)
-                CloseRequested?.Invoke(this);
-            else
-                Close();
-        }
+        private void SaveButton_Click(object sender, RoutedEventArgs e) => SaveCurrentDocument();
 
         private bool SaveCurrentDocument()
         {
@@ -2304,11 +2255,6 @@ namespace Scriblucent
             PersistCurrentDocumentEditorUiState();
             ApplyEditorTextLayout();
         }
-
-
-
-        private bool _windowMotionRegistered;
-
 
         private sealed class AiModelDownloadException : Exception
         {

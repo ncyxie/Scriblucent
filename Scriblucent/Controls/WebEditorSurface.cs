@@ -76,43 +76,25 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
         set
         {
             field = value;
-            // A page that shows a note already keeps it until the next one is drawn.
-            if (value && Mirror is null) (_inSight, _view.Margin) = (false, OutOfSight);
-            else if (!value)
-            {
-                ShowsStart = _startShown = KeepsCommands = false;
-                PutInSight();
-            }
+            if (!value) _startShown = KeepsCommands = false;
         }
     }
 
     // The view is a native child window: WPF cannot fade, clip or zoom it with its window, and it
     // draws on its own schedule; nor can WPF draw over it or into a picture of its window. While
-    // the window enters or leaves, or a dialog covers it, a picture of the page stands in.
+    // a dialog covers the window, a picture of the page stands in.
     private Image? _still;
-    private bool _enteringAsPicture;
     private bool _frozen;
-    private bool _widthFrozen;
-    // Until the page has drawn once the view is a near-black rectangle, for a second or two while
-    // a long note loads. Such a note gets ready beside the window's visible area, at its real size,
-    // and moves into place once drawn. Hidden instead, the browser would not draw at all.
-    private static readonly Thickness OutOfSight = new(20000, 0, -20000, 0);
-    private bool _inSight = true;
-    private bool _sightAwaitsMotion;
     // The page shows the first blocks of the note that the next load brings whole.
     private bool _startShown;
     /// <summary>The page shows the start of its note, and keeps commands until it has the rest.</summary>
     internal bool KeepsCommands { get; private set; }
-    // Set once the page has its document, so a picture shows the note.
-    private TaskCompletionSource _documentShown = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
     private void ShowStill(BitmapSource picture)
     {
         _still = new Image { Source = picture, Stretch = Stretch.Fill };
         // Drawn pixel for pixel, so it is as sharp as the live page that replaces it.
         RenderOptions.SetBitmapScalingMode(_still, BitmapScalingMode.NearestNeighbor);
-        // A click while the window is still entering brings the live editor at once.
-        _still.PreviewMouseDown += (_, _) => EnterLive();
         Children.Add(_still);
     }
 
@@ -137,74 +119,11 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
         _still = null;
     }
 
-    private async Task BringIntoSightAsync()
+    /// <summary>Waits until the page has drawn its note, pictures and formulas included.</summary>
+    internal async Task PaintedAsync()
     {
-        var generation = DocumentGeneration;
-        // A tab opened in the background draws nothing until it is first shown, however late that is.
-        try { await RequestAsync(HostMessage.Painted, new JsonObject(), Timeout.Infinite); }
-        catch (Exception error) when (error is OperationCanceledException or IOException or ObjectDisposedException) { }
-        // Under a dialog it is hidden and what it drew is gone: it draws again when the dialog closes.
-        if (_disposed || _frozen || generation != DocumentGeneration) return;
-        // Placed while its window zooms in, the view would stand beside the note's card and would not fade with it.
-        _sightAwaitsMotion = _widthFrozen;
-        if (!_sightAwaitsMotion) PutInSight();
-    }
-
-    private void PutInSight()
-    {
-        _sightAwaitsMotion = false;
-        if (_inSight) return;
-        _inSight = true;
-        _view.Margin = default;
-    }
-
-    async Task IWindowMotionParticipant.BeforeRevealAsync()
-    {
-        // A long note that does not show its first blocks early is never there in time.
-        if (_disposed || _failed || _still is not null || IsLongDocument && !ShowsStart) return;
-        try
-        {
-            await _documentShown.Task.WaitAsync(TimeSpan.FromMilliseconds(150));
-            // The window is still off the screen, so the view may show now: no frame of it can appear alone.
-            if (_awaitingWindowFrame)
-            {
-                CompositionTarget.Rendering -= AwaitWindowFrame;
-                _awaitingWindowFrame = false;
-                UpdateViewVisibility();
-            }
-            if (_disposed || !_view.IsVisible || _view.Handle == IntPtr.Zero) return;
-            await RequestAsync(HostMessage.Painted, new JsonObject(), 320);
-            if (_disposed || _still is not null || WindowPicture.Take(_view.Handle) is not { } picture || WindowPicture.IsBlank(picture)) return;
-            ShowStill(picture);
-            _enteringAsPicture = true;
-            UpdateViewVisibility();
-        }
+        try { await RequestAsync(HostMessage.Painted, new JsonObject(), 2000); }
         catch (Exception error) when (error is TimeoutException or OperationCanceledException or IOException or ObjectDisposedException) { }
-    }
-
-    void IWindowMotionParticipant.MotionStarting()
-    {
-        // The page keeps its final width, so the zoom does not re-wrap its lines on every frame,
-        // whether they show or wait beneath the entrance picture.
-        if (_disposed || _view.ActualWidth <= 0) return;
-        _widthFrozen = true;
-        Post(new JsonObject { ["type"] = HostMessage.FreezeWidth, ["width"] = _view.ActualWidth });
-    }
-
-    void IWindowMotionParticipant.MotionFinished()
-    {
-        if (_enteringAsPicture) EnterLive();
-        if (!_widthFrozen) return;
-        _widthFrozen = false;
-        Post(new JsonObject { ["type"] = HostMessage.FreezeWidth, ["width"] = null });
-        if (_sightAwaitsMotion) PutInSight();
-    }
-
-    private void EnterLive()
-    {
-        if (!_enteringAsPicture) return;
-        _enteringAsPicture = false;
-        ShowLive();
     }
 
     /// <summary>The live view takes over from its picture, which stays beneath it for two frames
@@ -212,8 +131,8 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
     private void ShowLive()
     {
         UpdateViewVisibility();
-        // A picture taken since, for another entrance, close or dialog, stays.
-        AfterTwoFrames(() => { if (!_frozen && !_enteringAsPicture) RemoveStill(); });
+        // A picture taken since, for another dialog, stays.
+        AfterTwoFrames(() => { if (!_frozen) RemoveStill(); });
     }
 
     /// <summary>Runs <paramref name="action"/> once WPF has drawn two more frames, so whatever it
@@ -236,19 +155,16 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
     Task IWindowMotionParticipant.FreezeAsync()
     {
         if (_disposed || _failed || _frozen) return Task.CompletedTask;
-        if (!_inSight)
+        // Nothing to take a picture of: it stays away until the dialog has gone.
+        if (_view.Handle == IntPtr.Zero || !_view.IsVisible)
         {
-            // Nothing to take a picture of yet; the note comes into sight after the dialog.
             _frozen = true;
             UpdateViewVisibility();
             return Task.CompletedTask;
         }
-        if (_view.Handle == IntPtr.Zero || !_view.IsVisible && !_enteringAsPicture) return Task.CompletedTask;
         _frozen = true;
-        // During the entrance its picture already stands in.
-        if (_enteringAsPicture) return Task.CompletedTask;
         // Windows draws the view's current content (about 12 ms); asking the browser takes 45-60 ms,
-        // which would hold the close or dialog back.
+        // which would hold the dialog back.
         RemoveStill();
         if (WindowPicture.Take(_view.Handle) is not { } picture)
         {
@@ -265,9 +181,7 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
     {
         if (!_frozen) return;
         _frozen = false;
-        _enteringAsPicture = false;
         ShowLive();
-        if (!_inSight && _documentShown.Task.IsCompleted) _ = BringIntoSightAsync();
     }
 
     // The view is a native child window: a newly shown window would display it a frame or two
@@ -277,7 +191,7 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
 
     private void UpdateViewVisibility()
     {
-        if (!_disposed) _view.Visibility = IsReady && !_awaitingWindowFrame && !_enteringAsPicture && !_frozen ? Visibility.Visible : Visibility.Hidden;
+        if (!_disposed) _view.Visibility = IsReady && !_awaitingWindowFrame && !_frozen ? Visibility.Visible : Visibility.Hidden;
     }
 
     private void OnSourceChanged(object sender, SourceChangedEventArgs e)
@@ -301,6 +215,7 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
     internal WebEditorSurface()
     {
         Children.Add(_view);
+        _view.IsVisibleChanged += (_, _) => { if (_focusWhenShown && _view.IsVisible) Dispatcher.BeginInvoke(Focus, System.Windows.Threading.DispatcherPriority.Input); };
         PresentationSource.AddSourceChangedHandler(this, OnSourceChanged);
         System.Windows.Automation.AutomationProperties.SetName(_view, "Note text");
     }
@@ -315,6 +230,8 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
     internal bool IsReady => !_disposed && !_failed && _ready?.Task.IsCompletedSuccessfully == true;
     internal bool IsBrowserInitialized => !_disposed && !_failed && _initialization?.IsCompletedSuccessfully == true;
     internal bool IsDisposed => _disposed;
+    /// <summary>Still in the window where pages get ready.</summary>
+    internal bool IsParked => WebEditorSpare.IsParking(Parent as Visual);
 
     /// <summary>The browser behind the surface, for probes and diagnostics.</summary>
     internal CoreWebView2? Core => _disposed ? null : _view.CoreWebView2;
@@ -395,6 +312,7 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
     /// <summary>A background tab's view gives back memory; the active one runs normally.</summary>
     internal void SetActive(bool active)
     {
+        if (!active) _focusWhenShown = false;
         if (_disposed || _failed) return;
         if (_view.CoreWebView2 is { } core)
             core.MemoryUsageTargetLevel = active ? CoreWebView2MemoryUsageTargetLevel.Normal : CoreWebView2MemoryUsageTargetLevel.Low;
@@ -405,17 +323,12 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
         if (!_disposed) _view.DefaultBackgroundColor = System.Drawing.Color.FromArgb(background.A, background.R, background.G, background.B);
     }
 
-    /// <summary>The note's first blocks will be shown before the rest is loaded.</summary>
-    internal bool ShowsStart { get; set; }
-
     /// <summary>Shows a long note's first blocks, to read while <see cref="LoadAsync"/> brings it whole.</summary>
     internal void ShowStart(JsonObject start, JsonObject options)
     {
         BeginDocument();
         _startShown = KeepsCommands = true;
         Post(new JsonObject { ["type"] = HostMessage.LoadStart, ["documentGeneration"] = DocumentGeneration, ["doc"] = start, ["options"] = options });
-        _documentShown.TrySetResult();
-        if (!_inSight) _ = BringIntoSightAsync();
     }
 
     private void BeginDocument()
@@ -426,7 +339,6 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
         _queued.Clear();
         Version = 0;
         Mirror = null;
-        if (_documentShown.Task.IsCompleted) _documentShown = new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
     /// <summary>Replaces the page's document; the load is the new clean baseline.</summary>
@@ -446,8 +358,6 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
         var reply = await ReportAsync(HostMessage.Load, payload);
         if (ScribDoc.Text(reply.Message["type"]) == PageMessage.Invalid) throw new System.IO.InvalidDataException("The editor rejected the stored document.");
         Accept(reply);
-        _documentShown.TrySetResult();
-        if (!_inSight) _ = BringIntoSightAsync();
         return Mirror!;
     }
 
@@ -477,9 +387,13 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
         else _view.CoreWebView2.PostWebMessageAsJson(message);
     }
 
+    private bool _focusWhenShown;
+
+    /// <summary>The keyboard goes to the note; a view that does not show yet takes it once it does.</summary>
     internal new void Focus()
     {
-        if (_disposed) return;
+        _focusWhenShown = !_disposed && !_view.IsVisible;
+        if (_disposed || _focusWhenShown) return;
         _view.Focus();
         Post(new JsonObject { ["type"] = HostMessage.Focus });
     }

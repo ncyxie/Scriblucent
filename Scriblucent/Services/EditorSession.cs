@@ -20,6 +20,8 @@ public interface IHostedDocumentEditor
     bool WorkspaceAutoSaveEligible { get; }
     event Action? WorkspaceStateChanged;
     FrameworkElement AttachToWorkspace(Window owner, Func<bool> save, Action close);
+    /// <summary>Completed once the content can be seen whole; a new window waits for it.</summary>
+    Task WorkspaceReady => Task.CompletedTask;
     void CommitWorkspaceEdits();
     void ReportWorkspaceSaveFailure();
     bool ConfirmWorkspaceClose();

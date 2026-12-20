@@ -23,8 +23,6 @@ public partial class NoteEditorWindow
         _workspaceOwner = owner;
         _workspaceSave = save;
         StopAutoSaveTimer();
-        EnableTabMode();
-        CloseRequested += _ => close();
         var root = (FrameworkElement)DetachEditorContentForHosting()!;
         root.DataContext = DataContext;
         root.Resources.MergedDictionaries.Add(Resources);
@@ -50,7 +48,6 @@ public partial class NoteEditorWindow
             if (_workspaceCaptureFingerprint == fingerprint)
                 return EditorHosting.Clone(_workspaceInactiveSnapshot);
         }
-        _allowCloseWithoutPrompt = false;
         SaveToDocument(_currentDocument!);
         _workspaceInactiveSnapshot = EditorHosting.Clone(_currentDocument!);
         _workspaceCaptureFingerprint = GetWorkspaceCaptureFingerprint();
@@ -63,7 +60,6 @@ public partial class NoteEditorWindow
         ShowAutoSaveIndicator();
     }
     public void CommitWorkspaceEdits() => EditorHosting.CommitBindings(RootGrid);
-    public bool ConfirmWorkspaceClose() => ConfirmCloseIfNeeded();
     public void SetWorkspaceActive(bool active)
     {
         if (_workspaceActive == active) return;
@@ -85,8 +81,6 @@ public partial class NoteEditorWindow
         DisposeHostedEditor();
         _workspaceSave = null;
         _workspaceOwner = null;
-        _allowCloseWithoutPrompt = true;
-        Scriblucent.Animations.WindowContentEnterHelper.AllowImmediateClose(this);
         Close();
     }
 }

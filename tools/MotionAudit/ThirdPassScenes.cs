@@ -38,7 +38,7 @@ internal static partial class Program
         var window = new Window { Content = shell, Title = "Scriblucent motion fixture", Owner = owner,
             Width = large ? 2050 : 1050, Height = large ? 1350 : 720, ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.CenterOwner };
         window.SetResourceReference(Control.BackgroundProperty, "WindowBackground");
-        WindowThemeService.Register(window); WindowContentEnterHelper.AnimateOnLoaded(window);
+        WindowThemeService.Register(window);
         return window;
     }
     private static NoteEditorTabsWindow TabsFixture(Window owner)
@@ -100,10 +100,10 @@ internal static partial class Program
         Pump(150); WaitForRest();
         var large = FeatureFixture(scene.Window, true);
         SaveGif(Capture((FrameworkElement)large.Content, large.Show, 650), $"secondary-window-large-{suffix}.gif");
-        WindowContentEnterHelper.AllowImmediateClose(large); large.Close(); Pump(50);
+        large.Close(); Pump(50);
         var tabsWindow = TabsFixture(scene.Window); var tabs = (TabControl)tabsWindow.FindName("EditorTabs");
         SaveGif(Capture((FrameworkElement)tabsWindow.Content, () => tabs.SelectedIndex = 2, 450), $"editor-tabs-{suffix}.gif");
-        WindowContentEnterHelper.AllowImmediateClose(tabsWindow); tabsWindow.Close(); Pump(50);
+        tabsWindow.Close(); Pump(50);
         var dialog = DialogFixture(scene.Window);
         SaveGif(Capture(dialog.Shell, dialog.Window.Show, 650), $"dialog-material-{suffix}.gif");
         dialog.Window.Close(); Pump(350); WaitForRest();
@@ -124,19 +124,9 @@ internal static partial class Program
     }
     private static void BenchmarkThirdPass(Scene scene, string theme, MotionPreference preference)
     {
-        foreach (var large in new[] { false, true })
-        {
-            var window = FeatureFixture(scene.Window, large); window.Show(); Pump(500); WaitForRest();
-            var shell = Find<FeatureWindowShell>((DependencyObject)window.Content)!;
-            Measure($"{theme}/{preference}/secondary-{(large ? "large" : "normal")}-enter", scene,
-                () => { WindowMotion.Prepare(shell); UiMotion.AnimateWindowContentEnter(shell); }, 420);
-            Measure($"{theme}/{preference}/secondary-{(large ? "large" : "normal")}-exit", scene,
-                () => UiMotion.AnimateWindowContentExit(shell), 220);
-            WindowContentEnterHelper.AllowImmediateClose(window); window.Close(); Pump(50);
-        }
         var tabsWindow = TabsFixture(scene.Window); var tabs = (TabControl)tabsWindow.FindName("EditorTabs");
         Measure($"{theme}/{preference}/editor-tab-selection", scene, () => tabs.SelectedIndex = 2, 320);
-        WindowContentEnterHelper.AllowImmediateClose(tabsWindow); tabsWindow.Close(); Pump(40);
+        tabsWindow.Close(); Pump(40);
         var dialog = DialogFixture(scene.Window);
         Measure($"{theme}/{preference}/dialog-open", scene, dialog.Window.Show, 440);
         Measure($"{theme}/{preference}/dialog-close", scene, dialog.Window.Close, 240);

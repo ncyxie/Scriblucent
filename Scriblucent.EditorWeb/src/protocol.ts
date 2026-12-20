@@ -7,7 +7,7 @@
 /** Messages from the app. Their fields are typed in editor.ts. */
 export const HostMessages = ['pageNavigation', 'loadStart', 'load', 'flush', 'copySelection', 'parseClipboardHtml', 'prepareOutput', 'selectionText',
   'pictureInsertion', 'selectLink', 'find', 'findStep', 'replaceMatch', 'replaceAll', 'options', 'command', 'focus',
-  'spellReset', 'spellResults', 'freezeWidth', 'painted'] as const;
+  'spellReset', 'spellResults', 'painted'] as const;
 
 /** Messages to the app, other than replies (which carry the request's id in replyTo). */
 export const PageMessages = ['ready', 'changed', 'snapshot', 'selection', 'contextmenu', 'counts', 'shortcut', 'link',

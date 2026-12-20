@@ -122,7 +122,7 @@ internal static partial class Program
         footer.Children.Add(new Button { Content = "Save", Style = (Style)_app.FindResource("DialogPrimaryButtonStyle") });
         var shell = new FeatureWindowShell { Header = heading, Body = body, Footer = footer };
         var window = new Window { Content = new AdornerDecorator { Child = shell }, Width = 820, Height = 630, Owner = owner, ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.CenterOwner };
-        WindowContentEnterHelper.AnimateOnLoaded(window); return window;
+        return window;
     }
     private static void RecordFifthPass(Scene scene, string theme)
     {
@@ -141,13 +141,13 @@ internal static partial class Program
             var panel = new ContextualStatePanel { IllustrationKind = kind, Title = kind switch { StateIllustrationKind.Trash => "Room for a fresh start", StateIllustrationKind.Selection => "Build your next quiz", _ => "Your story starts here" }, Description = "Useful details, with a little character." };
             var window = StageFixture(scene.Window, panel);
             SaveGif(Capture((FrameworkElement)window.Content, window.Show, 650), $"context-state-{kind.ToString().ToLowerInvariant()}-{suffix}.gif");
-            WindowContentEnterHelper.AllowImmediateClose(window); window.Close(); Pump(40);
+            window.Close(); Pump(40);
         }
         var disclosure = new Expander { Header = "Details that matter", Content = new TextBlock { Text = "Created today\n4 linked notes\nEnglish\nA place for the next idea", Margin = new(0, 12, 0, 0), FontSize = 14, Height = 110 }, Margin = new(24) };
         var disclosureWindow = StageFixture(scene.Window, new StackPanel { Children = { disclosure } }); disclosureWindow.Show(); Pump(380);
         SaveGif(CaptureFeedback((FrameworkElement)disclosureWindow.Content, () => disclosure.IsExpanded = true, 26,
             new() { [10] = () => disclosure.IsExpanded = false, [13] = () => disclosure.IsExpanded = true }), $"disclosure-reversal-{suffix}.gif");
-        WindowContentEnterHelper.AllowImmediateClose(disclosureWindow); disclosureWindow.Close(); Pump(40);
+        disclosureWindow.Close(); Pump(40);
         var settings = SettingsFixture(); var settingsWindow = new Window { Content = settings, Owner = scene.Window, Width = 610, Height = 700, ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.CenterOwner };
         SaveGif(Capture(settings, () => { settingsWindow.Show(); ArrivalGroups.Start(settings, true); }, 600), $"settings-staged-{suffix}.gif");
         settingsWindow.Close(); Pump(40);
@@ -161,13 +161,13 @@ internal static partial class Program
         var stats = new FlashcardStatisticsWindow(() => new FlashcardSetDocument { Title = "Material and motion", Cards = Enumerable.Range(0, 24).Select(i => new FlashcardItem { Question = $"Question {i}", Answer = "Answer", DueDate = DateTime.Today.AddDays(i % 4 - 1), IntervalDays = i % 3 * 10 }).ToList() })
             { Owner = scene.Window, ShowInTaskbar = false };
         SaveGif(Capture((FrameworkElement)stats.Content, stats.Show, 650), $"statistics-staged-{suffix}.gif");
-        WindowContentEnterHelper.AllowImmediateClose(stats); stats.Close(); Pump(40);
+        stats.Close(); Pump(40);
         var rows = new ObservableCollection<string>(); var list = new ListBox { ItemsSource = rows, Margin = new(24), Height = 180, HorizontalContentAlignment = HorizontalAlignment.Stretch };
         ItemPresenceMotionBehavior.SetIsEnabled(list, true); ItemPresenceMotionBehavior.SetEntryOffsetX(list, -8); ItemPresenceMotionBehavior.SetRise(list, 0); ItemPresenceMotionBehavior.SetEnterDuration(list, 220);
         var listWindow = StageFixture(scene.Window, list, "A selection comes together"); listWindow.Show(); Pump(380);
         SaveGif(CaptureFeedback((FrameworkElement)listWindow.Content, () => rows.Add("Material and motion"), 25,
             new() { [5] = () => rows.Add("Design should feel alive"), [12] = () => rows.RemoveAt(0), [18] = rows.Clear }), $"selection-list-continuity-{suffix}.gif");
-        WindowContentEnterHelper.AllowImmediateClose(listWindow); listWindow.Close(); Pump(40);
+        listWindow.Close(); Pump(40);
         var history = new EditHistoryWindow(Enumerable.Range(0, 4).Select(i => new NoteEditHistoryEntry
             { Timestamp = DateTime.UtcNow.AddHours(-i), Content = "A saved idea, with useful context and a clear next step." }))
             { Owner = scene.Window, ShowInTaskbar = false };
@@ -182,18 +182,18 @@ internal static partial class Program
         tooltip.Style = (Style)_app.FindResource(typeof(ToolTip));
         SaveGif(Capture(tooltip, () => tooltip.IsOpen = true, 220), $"themed-tooltip-{suffix}.gif");
         tooltip.IsOpen = false;
-        WindowContentEnterHelper.AllowImmediateClose(history); history.Close(); Pump(40);
+        history.Close(); Pump(40);
         var save = new Button { Content = "Save note", Width = 140, Height = 40, Style = (Style)_app.FindResource("EditorPrimarySaveButtonStyle") };
         var saveWindow = StageFixture(scene.Window, new Grid { Children = { save } }, "Editor action feedback"); saveWindow.Show(); Pump(380);
         var saveFace = (InteractionSurface)save.Template.FindName("SaveButtonBorder", save);
         SaveGif(CaptureFeedback((FrameworkElement)saveWindow.Content, () => save.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, Environment.TickCount) { RoutedEvent = Mouse.MouseEnterEvent }), 24,
             new() { [5] = () => saveFace.AnimateState(true, true), [9] = () => saveFace.AnimateState(true, false),
                 [15] = () => save.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, Environment.TickCount) { RoutedEvent = Mouse.MouseLeaveEvent }) }), $"editor-save-feedback-{suffix}.gif");
-        WindowContentEnterHelper.AllowImmediateClose(saveWindow); saveWindow.Close(); Pump(40);
+        saveWindow.Close(); Pump(40);
         ReducedMotionPreferences.Configure(MotionPreference.Reduced);
         var reduced = StageFixture(scene.Window, new ContextualStatePanel { IllustrationKind = StateIllustrationKind.Trash, Title = "Room for a fresh start", Description = "Simple feedback when you want less movement." });
         SaveGif(Capture((FrameworkElement)reduced.Content, reduced.Show, 250), $"reduced-staging-and-context-{suffix}.gif");
-        WindowContentEnterHelper.AllowImmediateClose(reduced); reduced.Close(); Pump(40); ReducedMotionPreferences.Configure(MotionPreference.Full);
+        reduced.Close(); Pump(40); ReducedMotionPreferences.Configure(MotionPreference.Full);
         WaitForRest();
     }
     private static void BenchmarkFifthPass(Scene scene, string theme, MotionPreference preference)
@@ -210,7 +210,6 @@ internal static partial class Program
         var context = new ContextualStatePanel { Title = "Your story starts here", Description = "A useful next step." };
         var window = StageFixture(scene.Window, context); window.Show(); Pump(380);
         Measure($"{theme}/{preference}/context-state-arrival", scene, () => { context.Visibility = Visibility.Collapsed; context.Visibility = Visibility.Visible; }, 380);
-        Measure($"{theme}/{preference}/staged-feature-groups", scene, () => ArrivalGroups.Start((FrameworkElement)window.Content, true), 340);
-        WindowContentEnterHelper.AllowImmediateClose(window); window.Close(); Pump(40);
+        window.Close(); Pump(40);
     }
 }

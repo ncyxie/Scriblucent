@@ -50,7 +50,6 @@ public partial class FlashcardStatisticsWindow : Window
         var cards = mainViewModel.FlashcardSets.Items.SelectMany(set => set.Document.Cards ?? new List<FlashcardItem>());
         Initialize(cards, LocalizationService.GetString("PremiumAllFlashcardSets"));
 
-        WindowContentEnterHelper.AnimateOnLoaded(this);
     }
 
     /// <summary>Statistics for a single flashcard set.</summary>
@@ -63,7 +62,6 @@ public partial class FlashcardStatisticsWindow : Window
         var document = documentProvider();
         Initialize(document.Cards ?? new List<FlashcardItem>(), document.Title);
 
-        WindowContentEnterHelper.AnimateOnLoaded(this);
     }
 
     private void Initialize(IEnumerable<FlashcardItem> cards, string scopeTitle)

@@ -32,13 +32,6 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         return width > 1 ? width : StudyProgressBarFallbackWidth;
     }
 
-    private enum UnsavedCloseDecision
-    {
-        Cancel,
-        LeaveWithoutSaving,
-        SaveAndClose
-    }
-
     private enum StudyStartDecision
     {
         Cancel,
@@ -75,7 +68,6 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
     private DispatcherTimer? _searchFilterDebounceTimer;
     private bool _isInitializing = true;
     private bool _studyModeLayoutVisible;
-    private bool _allowCloseWithoutPrompt;
     private bool _isApplyingFlipSpeed;
     private bool _isOptionsPanelOpen;
 
@@ -223,7 +215,6 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         }
         MotionPolicy.Changed += MotionChanged;
         Closed += (_, _) => MotionPolicy.Changed -= MotionChanged;
-        WindowContentEnterHelper.AnimateOnLoaded(this);
     }
 
     public string EditorTitle => TitleTextBox.Text.Trim();
@@ -485,10 +476,11 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 
-    private UnsavedCloseDecision GetCloseDecision()
+    public bool ConfirmWorkspaceClose()
     {
+        CommitWorkspaceEdits();
         if (!HasUnsavedChanges())
-            return UnsavedCloseDecision.LeaveWithoutSaving;
+            return true;
 
         var documentTitle = ResolveEditorTitleForPrompt();
         var result = ModernDialog.Show(
@@ -504,9 +496,9 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
 
         return result switch
         {
-            ModernDialogResult.Primary => UnsavedCloseDecision.LeaveWithoutSaving,
-            ModernDialogResult.Secondary => UnsavedCloseDecision.SaveAndClose,
-            _ => UnsavedCloseDecision.Cancel
+            ModernDialogResult.Primary => true,
+            ModernDialogResult.Secondary => _workspaceSave?.Invoke() == true,
+            _ => false
         };
     }
 
@@ -516,14 +508,6 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         return string.IsNullOrWhiteSpace(title)
             ? LocalizationService.GetString("FlashcardSetUntitled")
             : title;
-    }
-
-    private void SaveAndClose()
-    {
-        if (_workspaceSave is not null) { _workspaceSave(); return; }
-        MarkCurrentStateSaved();
-        _allowCloseWithoutPrompt = true;
-        WindowContentEnterHelper.CloseWithDialogResult(this, true);
     }
 
     private void ConfigureAiGeneratedIndicator(string? modelDisplayName)
@@ -2124,55 +2108,9 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         FlipCurrentStudyCard();
     }
 
-    private void CloseButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (_workspaceClose is not null) { _workspaceClose(); return; }
-        switch (GetCloseDecision())
-        {
-            case UnsavedCloseDecision.Cancel:
-                return;
-            case UnsavedCloseDecision.SaveAndClose:
-                if (_workspaceSave is not null) { if (_workspaceSave()) _workspaceClose?.Invoke(); return; }
-                SaveAndClose();
-                return;
-            case UnsavedCloseDecision.LeaveWithoutSaving:
-                _allowCloseWithoutPrompt = true;
-                Close();
-                return;
-        }
-    }
+    private void CloseButton_Click(object sender, RoutedEventArgs e) => _workspaceClose?.Invoke();
 
-    private void SaveButton_Click(object sender, RoutedEventArgs e)
-    {
-        SaveAndClose();
-    }
-
-    private void FlashcardsPreviewWindow_Closing(object? sender, CancelEventArgs e)
-    {
-        CloseFlashcardHint();
-        if (_workspaceDisposed) return;
-        if (IsStudyFullscreen)
-            ToggleFullscreenMode();
-
-        if (_allowCloseWithoutPrompt)
-            return;
-
-        switch (GetCloseDecision())
-        {
-            case UnsavedCloseDecision.Cancel:
-                e.Cancel = true;
-                return;
-            case UnsavedCloseDecision.SaveAndClose:
-                _allowCloseWithoutPrompt = true;
-                MarkCurrentStateSaved();
-                e.Cancel = true;
-                WindowContentEnterHelper.CloseWithDialogResult(this, true);
-                return;
-            case UnsavedCloseDecision.LeaveWithoutSaving:
-                _allowCloseWithoutPrompt = true;
-                return;
-        }
-    }
+    private void SaveButton_Click(object sender, RoutedEventArgs e) => _workspaceSave?.Invoke();
 
     private void FlashcardCard_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {

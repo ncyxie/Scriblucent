@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Windows;
 using Scriblucent.Services;
-using Scriblucent.Animations;
 
 namespace Scriblucent.Views;
 
@@ -41,16 +40,6 @@ public partial class MindMapPreviewWindow
         return snapshot;
     }
     public void CommitWorkspaceEdits() => EditorHosting.CommitBindings(ContentRoot);
-    public bool ConfirmWorkspaceClose()
-    {
-        CommitWorkspaceEdits();
-        return GetCloseDecision() switch
-        {
-            UnsavedCloseDecision.LeaveWithoutSaving => true,
-            UnsavedCloseDecision.SaveAndClose => _workspaceSave?.Invoke() == true,
-            _ => false
-        };
-    }
     public void SetWorkspaceActive(bool active)
     {
         if (!active && ShellWindowChrome.IsFullscreenSuspended(WorkspaceOwner))
@@ -71,8 +60,6 @@ public partial class MindMapPreviewWindow
         CancelManualDragPending();
         _workspaceSave = null;
         _workspaceClose = null;
-        _allowCloseWithoutPrompt = true;
-        WindowContentEnterHelper.AllowImmediateClose(this);
         _searchDebounceTimer?.Stop();
         Close(); // Unshown controller has no content/motion root; Closed releases its subscriptions.
         _workspaceOwner = null;

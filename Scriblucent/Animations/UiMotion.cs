@@ -50,9 +50,6 @@ public static class UiMotion
     public const double SubtleLiftY = 6;
     public const double ContentLiftY = 8;
     public const double PanelLiftY = 14;
-    public const double WindowInitialOpacity = 0.45;
-    public const int WindowMotionMs = 300;
-    public const int WindowCloseMs = 140;
     public const double CardEnterLiftY = 14;
     public const double NavShiftX = 18;
     public const double StudyNavShiftX = 18;
@@ -209,7 +206,6 @@ public static class UiMotion
 
     public static void Cleanup(FrameworkElement element)
     {
-        WindowMotion.Stop(element);
         Stop(element);
         SurfaceMotion.Stop(element);
         if (ChannelKeys.TryGetValue(element, out var channels))
@@ -844,18 +840,6 @@ public static class UiMotion
         SurfaceMotion.Animate(element, 0, durationMs, InQuad, false, onComplete,
             translate, MotionPolicy.Spatial ? offsetY : 0);
     }
-
-    /// <summary>
-    /// Move the complete client stage and its baked shadow as one object, with short
-    /// local reveals for real chrome and actions. Large editors avoid group opacity.
-    /// </summary>
-    public static void AnimateWindowContentEnter(
-        FrameworkElement element, int durationMs = 300, Action? onComplete = null)
-        => WindowMotion.Enter(element, onComplete);
-
-    public static void AnimateWindowContentExit(
-        FrameworkElement element, int durationMs = 140, Action? onComplete = null)
-        => WindowMotion.Exit(element, onComplete);
 
     private const int PopupOpenMs = 180;
 

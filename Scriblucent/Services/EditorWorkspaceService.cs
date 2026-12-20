@@ -5,7 +5,6 @@ using Scriblucent.ViewModels;
 using Scriblucent.Views;
 using Scriblucent.Library;
 using Scriblucent.Localization;
-using Scriblucent.Animations;
 
 namespace Scriblucent.Services;
 
@@ -104,6 +103,8 @@ public sealed class EditorWorkspaceService
         }
     }
 
+    private static readonly TimeSpan LongestWaitForContent = TimeSpan.FromMilliseconds(400);
+
     private EditorWorkspaceWindow EnsureWindow()
     {
         if (_window is not null && !_window.IsCloseApproved) return _window;
@@ -123,10 +124,16 @@ public sealed class EditorWorkspaceService
         return true;
     }
 
-    private void Present(EditorWorkspaceWindow window, bool background = false)
+    private async void Present(EditorWorkspaceWindow window, bool background = false)
     {
         if (background && window.IsVisible) return;
-        if (!window.IsVisible) WindowReveal.Show(window);
+        if (!window.IsVisible)
+        {
+            // Windows animates the opening from what the window shows at first, so the note comes first.
+            await Task.WhenAny(window.ContentReady, Task.Delay(LongestWaitForContent));
+            if (window.IsCloseApproved) return;
+            window.Show();
+        }
         if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
         window.Activate();
     }

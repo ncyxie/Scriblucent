@@ -53,7 +53,7 @@
         </Grid.RowDefinitions>
 
         <!-- Header -->
-        <Border motion:WindowMotion.Role="Chrome" Grid.Row="0"
+        <Border Grid.Row="0"
                 Background="Transparent"
                 BorderThickness="0"
                 Padding="{StaticResource Shell.FeatureTitleRowPadding}">
@@ -446,7 +446,7 @@
         </Grid>
 
         <!-- Navigation -->
-        <Border motion:WindowMotion.Role="Footer" Grid.Row="2"
+        <Border Grid.Row="2"
                 behaviors:CommandLightBehavior.IsEnabled="True" CornerRadius="{StaticResource Radius.Card}"
                 Background="Transparent"
                 BorderThickness="0"

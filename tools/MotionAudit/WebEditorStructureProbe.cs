@@ -148,7 +148,7 @@ internal static partial class Program
             Pass("dashboard import materializes original files without requiring pictures");
             window.DataContext = vm; var service = new EditorWorkspaceService(window, vm); service.OpenNote(imported);
             var workspace = service.Window!; var controller = (Scriblucent.NoteEditorWindow)workspace.Sessions.Single().Editor;
-            var opening = System.Diagnostics.Stopwatch.StartNew(); while (!controller.WebEditorDocumentReady && opening.ElapsedMilliseconds < 15000) Pump(25);
+            var opening = System.Diagnostics.Stopwatch.StartNew(); while (!(controller.WebEditorDocumentReady && workspace.IsVisible) && opening.ElapsedMilliseconds < 15000) Pump(25);
             Require(controller.WebEditorDocumentReady, "The hosted editor did not become ready.");
             string HostedJs(string script) => Wait(controller.WebEditor!.Core!.ExecuteScriptAsync(script));
             var insertButton = (System.Windows.Controls.Button)controller.FindName("InsertMenuButton");
@@ -181,7 +181,7 @@ internal static partial class Program
             Pass("hosted editor localizes, edits and saves structured notes with their attachments");
             controller.LoadFromDocument(saved); var reopen = System.Diagnostics.Stopwatch.StartNew(); while (!controller.WebEditorDocumentReady && reopen.ElapsedMilliseconds < 15000) Pump(25);
             Require(controller.WebEditorDocumentReady, "The saved structured note did not reopen."); Pass("saved structures reopen in the actual editor workspace");
-            controller.DisposeHostedEditor(); Scriblucent.Animations.WindowContentEnterHelper.AllowImmediateClose(workspace); workspace.Close();
+            controller.DisposeHostedEditor(); workspace.Close();
         }
         finally { window.Close(); File.WriteAllLines(Path.Combine(_output, "structure-checks.txt"), checks); }
     }

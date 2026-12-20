@@ -3,7 +3,6 @@ using Scriblucent.Localization;
 using Scriblucent.Controls;
 using Scriblucent.Services;
 using Scriblucent;
-using Scriblucent.Animations;
 using Scriblucent.Models;
 using Scriblucent.ViewModels;
 using System.Collections.ObjectModel;
@@ -89,7 +88,6 @@ public partial class FlashcardCombineWindow : Window, INotifyPropertyChanged, IC
         UpdateFilteredVisibility();
         UpdateStatusText();
         _mainViewModel.FlashcardSets.PropertyChanged += Library_PropertyChanged;
-        WindowContentEnterHelper.AnimateOnLoaded(this);
         Closed += FlashcardCombineWindow_Closed;
     }
 
@@ -385,7 +383,7 @@ public partial class FlashcardCombineWindow : Window, INotifyPropertyChanged, IC
         if (Application.Current.MainWindow is MainWindow main)
         {
             main.EditorWorkspace.OpenFlashcards(document, draft: true);
-            WindowContentEnterHelper.CloseWithDialogResult(this, true);
+            DialogResult = true;
         }
     }
 

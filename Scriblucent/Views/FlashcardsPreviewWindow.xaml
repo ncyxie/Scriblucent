@@ -16,8 +16,7 @@
         SnapsToDevicePixels="True"
         TextOptions.TextFormattingMode="Ideal"
         TextOptions.TextRenderingMode="ClearType"
-        Background="{DynamicResource WorkspaceBackdrop}"
-        Closing="FlashcardsPreviewWindow_Closing">
+        Background="{DynamicResource WorkspaceBackdrop}">
     <Window.Resources>
         <ResourceDictionary>
         <!-- Own ScrollViewer>ItemsPresenter template (matching ListBox's own default template
@@ -596,7 +595,7 @@
             </Border>
         </Popup>
 
-        <Border motion:WindowMotion.Role="Chrome" x:Name="FlashcardsEditorHeaderBorder"
+        <Border motion:ArrivalGroups.Role="Heading" x:Name="FlashcardsEditorHeaderBorder"
                 Grid.Row="0" Style="{StaticResource EditorChromeStyle}">
             <Grid behaviors:EditorHeaderLayoutBehavior.IsEnabled="True">
                 <Grid.ColumnDefinitions>
@@ -1229,7 +1228,7 @@
             </Border>
         </Grid>
 
-        <Border motion:WindowMotion.Role="Footer" x:Name="FlashcardsBottomToolbarBorder"
+        <Border motion:ArrivalGroups.Role="Actions" x:Name="FlashcardsBottomToolbarBorder"
                 Grid.Row="4"
                 Margin="24,0,24,12"
                 Style="{StaticResource CommandSurfaceBorderStyle}"

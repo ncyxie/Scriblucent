@@ -51,51 +51,6 @@ public class MotionThirdPassTests
     }
 
     [Fact]
-    public void Large_feature_body_with_custom_header_has_a_real_stage_and_cancels_stale_entry() => Sta(() =>
-    {
-        var header = new Border { Height = 60, Child = new TextBlock { Text = "A real custom title" } };
-        WindowMotion.SetRole(header, WindowMotionRole.Chrome);
-        var body = new Grid { Children = { header } };
-        var shell = new FeatureWindowShell { Body = body };
-        var window = new Window { Content = shell, Width = 1900, Height = 1300, Opacity = 0, ShowActivated = false };
-        Resources(window);
-        shell.Resources.MergedDictionaries.Add(window.Resources);
-        shell.Style = (Style)window.FindResource(typeof(FeatureWindowShell));
-        window.Show(); window.UpdateLayout(); Pump(40);
-        try
-        {
-            var stage = (FrameworkElement)shell.Template.FindName("MotionStage", shell);
-            var pixels = body.ActualWidth * body.ActualHeight * Math.Pow(VisualTreeHelper.GetDpi(body).DpiScaleX, 2);
-            Assert.True(pixels > MotionCacheBudget.PerSurfacePixels);
-            int entered = 0, exited = 0;
-            WindowMotion.Prepare(shell); UiMotion.AnimateWindowContentEnter(shell, onComplete: () => entered++);
-            Assert.True(NativeSurfaceMotion.IsRunning(stage, MotionChannel.Presence));
-            Assert.True(NativeSurfaceMotion.IsRunning(header, MotionChannel.Presence));
-            Assert.Null(stage.CacheMode);
-            Pump(25); UiMotion.AnimateWindowContentExit(shell, onComplete: () => exited++);
-            MotionPolicy.Configure(MotionPreference.Off, false);
-            Assert.Equal(0, entered); Assert.Equal(1, exited);
-            Assert.False(NativeSurfaceMotion.IsRunning(stage, MotionChannel.Presence));
-            Assert.False(NativeSurfaceMotion.IsRunning(header, MotionChannel.Presence));
-            Assert.Equal(0, MotionCacheBudget.ReservedPixels);
-        }
-        finally { WindowMotion.Stop(shell); window.Close(); Pump(20); }
-    });
-
-    [Fact]
-    public void Animated_modal_close_preserves_accepted_result_and_runs_cleanup_once() => Sta(() =>
-    {
-        var modal = new Window { Content = new Border { Width = 120, Height = 90 }, Width = 260, Height = 220,
-            Opacity = 0, ShowActivated = false, ShowInTaskbar = false };
-        var cleanups = 0;
-        WindowContentEnterHelper.AnimateOnLoaded(modal, beforeFinalClose: () => cleanups++);
-        modal.Dispatcher.BeginInvoke(() => WindowContentEnterHelper.CloseWithDialogResult(modal, true), DispatcherPriority.ApplicationIdle);
-        Assert.True(modal.ShowDialog());
-        Assert.Equal(1, cleanups); Assert.False(WindowContentEnterHelper.IsEnterAnimating(modal));
-        Assert.False(RenderTransitionClock.IsAnyRunning);
-    });
-
-    [Fact]
     public void Backdrop_captures_complex_high_dpi_owner_and_blurs_on_another_thread() => Sta(() =>
     {
         var panel = new Grid { Background = Brushes.CornflowerBlue };
@@ -228,7 +183,7 @@ public class MotionThirdPassTests
             Assert.Equal(new Rect(selected.TranslatePoint(new Point(), plate), selected.RenderSize), plate.Bounds);
             Assert.False(plate.HasAnimatedProperties);
         }
-        finally { WindowContentEnterHelper.AllowImmediateClose(window); window.Close(); Pump(30); }
+        finally { window.Close(); Pump(30); }
         Assert.False(RenderTransitionClock.IsAnyRunning); Assert.Equal(0, MotionCacheBudget.ReservedPixels);
     });
 

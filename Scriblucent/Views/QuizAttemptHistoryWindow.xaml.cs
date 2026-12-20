@@ -1,5 +1,4 @@
 using Scriblucent.Localization;
-using Scriblucent.Animations;
 using Scriblucent.Models;
 using Scriblucent.ViewModels;
 using System.Collections.Generic;
@@ -46,7 +45,6 @@ public partial class QuizAttemptHistoryWindow : Window, INotifyPropertyChanged
         Scriblucent.Services.WindowThemeService.Register(this);
         DataContext = this;
         RefreshList();
-        WindowContentEnterHelper.AnimateOnLoaded(this);
     }
 
     public QuizAttemptHistoryWindow(QuizDocument quizDocument)
@@ -57,7 +55,6 @@ public partial class QuizAttemptHistoryWindow : Window, INotifyPropertyChanged
         Scriblucent.Services.WindowThemeService.Register(this);
         DataContext = this;
         RefreshList();
-        WindowContentEnterHelper.AnimateOnLoaded(this);
     }
 
     public ObservableCollection<AttemptDisplayItem> Attempts => _attempts;

@@ -5,7 +5,6 @@
         xmlns:pagetree="clr-namespace:Scriblucent.Controls.PageTree"
         xmlns:behaviors="clr-namespace:Scriblucent.Behaviors"
         xmlns:icons="clr-namespace:Scriblucent.Icons"
-        xmlns:motion="clr-namespace:Scriblucent.Animations"
         xmlns:views="clr-namespace:Scriblucent.Views"
         Title="{Binding [WorkspaceWindowTitle], Source={StaticResource Loc}}"
         Height="780"
@@ -140,13 +139,13 @@
                             </Grid.RowDefinitions>
 
                             <!-- Drawing-only connection overlaps the chrome's upper corners without clipping the toolbar. -->
-                            <controls:TabSelectionSurface x:Name="TabSelectionPlate" Grid.RowSpan="2" Panel.ZIndex="1" motion:WindowMotion.Role="Chrome"
+                            <controls:TabSelectionSurface x:Name="TabSelectionPlate" Grid.RowSpan="2" Panel.ZIndex="1"
                                 VerticalAlignment="Top" Height="54" Margin="24,12,24,0"
                                 Background="{DynamicResource CardBackground}" Rim="Transparent"
                                 CornerRadius="10,10,0,0" ConnectionDepth="14" behaviors:CommandLightBehavior.IsEnabled="True"/>
 
                             <!-- Document tabs join the editor chrome; selection uses the common content surface. -->
-                            <Grid Grid.Row="0" Panel.ZIndex="2" motion:WindowMotion.Role="Chrome"
+                            <Grid Grid.Row="0" Panel.ZIndex="2"
                                     Margin="24,12,24,0"
                                     ClipToBounds="False"
                                     SnapsToDevicePixels="True"

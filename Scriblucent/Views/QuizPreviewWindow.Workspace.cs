@@ -1,7 +1,6 @@
 using System;
 using System.Windows;
 using Scriblucent.Services;
-using Scriblucent.Animations;
 
 namespace Scriblucent.Views;
 
@@ -28,16 +27,6 @@ public partial class QuizPreviewWindow
         return root;
     }
     public void CommitWorkspaceEdits() => EditorHosting.CommitBindings(ContentRoot);
-    public bool ConfirmWorkspaceClose()
-    {
-        CommitWorkspaceEdits();
-        return GetCloseDecision() switch
-        {
-            UnsavedCloseDecision.LeaveWithoutSaving => true,
-            UnsavedCloseDecision.SaveAndClose => _workspaceSave?.Invoke() == true,
-            _ => false
-        };
-    }
     public void SetWorkspaceActive(bool active)
     {
         if (!active && ShellWindowChrome.IsFullscreenSuspended(WorkspaceOwner))
@@ -53,8 +42,6 @@ public partial class QuizPreviewWindow
             ShellWindowChrome.ResumeFromFullscreen(WorkspaceOwner);
         _workspaceSave = null;
         _workspaceClose = null;
-        _allowCloseWithoutPrompt = true;
-        WindowContentEnterHelper.AllowImmediateClose(this);
         foreach (var question in _questions) DetachQuestionChangeTracking(question);
         _questions.CollectionChanged -= Questions_CollectionChanged;
 

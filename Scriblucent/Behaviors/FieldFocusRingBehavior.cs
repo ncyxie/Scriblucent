@@ -311,7 +311,7 @@ public static class FieldFocusRingBehavior
                 if (element is null || state.Adorner is null || !element.IsLoaded)
                     continue;
 
-                // Re-arrange so ancestor RenderTransforms (window enter/exit lift) apply each frame,
+                // Re-arrange so ancestor RenderTransforms (a panel or tab arriving) apply each frame,
                 // but only when the field has moved: an arrange is a whole layout pass of its
                 // window (with a WebView beside it, a native reposition too), and animations
                 // elsewhere (a hover fading) must not pay for one every frame.

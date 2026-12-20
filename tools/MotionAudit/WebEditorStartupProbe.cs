@@ -182,7 +182,6 @@ internal static partial class Program
                     WebEditorSpare.ReleaseParking(discarded);
                     discarded.Dispose();
                     var cancelled = new NoteEditorWindow { DataContext = vm };
-                    cancelled.EnableTabMode();
                     cancelled.LoadFromDocument(new NoteDocument { Title="Closed during initialization", Content="Preserve this text" });
                     var cancelledLoad = (Task)typeof(NoteEditorWindow).GetField("_webEditorLoad", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(cancelled)!;
                     cancelled.DisposeWorkspaceEditor();

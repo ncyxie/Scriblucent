@@ -406,7 +406,7 @@ export const NoteSpelling = Extension.create({
           layers.set(editor, layer);
           window.addEventListener('scroll', onScroll, { passive: true, capture: true });
           window.addEventListener('resize', onResize);
-          // A host width can change without a window resize (including freezeWidth release).
+          // A host width can change without a window resize.
           // Ignore height-only changes: typing must keep the incremental drawing path.
           const widths = new WeakMap<Element, number>();
           const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(entries => {

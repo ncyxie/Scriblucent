@@ -14,8 +14,7 @@
         UseLayoutRounding="True"
         SnapsToDevicePixels="True"
         TextOptions.TextFormattingMode="Ideal"
-        TextOptions.TextRenderingMode="ClearType"
-        Closing="NoteEditorWindow_Closing">
+        TextOptions.TextRenderingMode="ClearType">
     <Window.Resources>
         <!-- EditorToolButtonBaseStyle/EditorToolIconButtonStyle/EditorDangerToolButtonStyle/
              EditorToolSearchInputStyle/EditorPrimarySaveButtonStyle/EditorSideToolButtonStyle now
@@ -88,7 +87,7 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <Border x:Name="EditorChrome" Grid.Row="0" motion:WindowMotion.Role="Chrome"
+        <Border x:Name="EditorChrome" Grid.Row="0" motion:ArrivalGroups.Role="Heading"
                 Style="{StaticResource EditorChromeStyle}">
             <StackPanel><StackPanel x:Name="PageBreadcrumbs" Orientation="Horizontal" Visibility="Collapsed" Margin="-6,0,0,4"/><Grid behaviors:EditorHeaderLayoutBehavior.IsEnabled="True">
                 <Grid.ColumnDefinitions>
@@ -847,7 +846,7 @@
                 </Grid>
         </Border>
 
-        <Border motion:WindowMotion.Role="Footer" Grid.Row="5"
+        <Border motion:ArrivalGroups.Role="Actions" Grid.Row="5"
                 Margin="24,0,20,12"
                 Style="{StaticResource CommandSurfaceBorderStyle}"
                 Padding="10,7"

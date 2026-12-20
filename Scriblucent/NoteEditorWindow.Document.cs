@@ -25,11 +25,6 @@ public partial class NoteEditorWindow
     private void NoteEditorWindow_Loaded(object sender, RoutedEventArgs e)
     {
         UiMotion.ConfigurePopupsForWindow(this);
-        if (!_isHostedInTab && ReferenceEquals(sender, this) && !_windowMotionRegistered)
-        {
-            WindowContentEnterHelper.AnimateOnLoaded(this, beforeFinalClose: PerformEditorCloseCleanup);
-            _windowMotionRegistered = true;
-        }
     }
     private void ListRemoveButton_Click(object sender, RoutedEventArgs e) => SendWebEditorCommand(EditorCommand.RemoveList);
     private void ClearContentButton_Click(object sender, RoutedEventArgs e)

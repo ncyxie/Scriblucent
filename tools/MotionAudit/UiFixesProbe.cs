@@ -134,7 +134,6 @@ internal static partial class Program
                 "Quiz count summary did not match the editor content surface.");
             Require(((TextBlock)preview.FindName("QuestionCountTextBlock")).IsVisible, "Quiz count summary was not visible.");
             SaveControlCapture((FrameworkElement)preview.Content, "quiz-count-summary-" + theme);
-            typeof(QuizPreviewWindow).GetField("_allowCloseWithoutPrompt", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(preview, true);
             preview.Close(); Pump(100);
             var taking = new QuizModeWindow(quiz) { WindowState = WindowState.Normal, Width = 920, Height = 720, ShowInTaskbar = false };
             taking.Show(); Pump(450);
