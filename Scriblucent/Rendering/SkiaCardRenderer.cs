@@ -168,7 +168,7 @@ internal static class SkiaCardRenderer
             var chipRight = contentX + textWidth + 7 * scale;
             var chipTop = footerBottom - 24 * scale;
             var glyphX = chipRight - chipWidth + 7 * scale;
-            PaintGlyph(canvas, SubpageGlyphData, SKRect.Create(glyphX, chipTop + 5.5f * scale, 13 * scale, 13 * scale), colors.Secondary);
+            PaintGlyph(canvas, Icons.AppIconOutlines.Data(Icons.AppIconKind.Files), SKRect.Create(glyphX, chipTop + 5.5f * scale, 13 * scale, 13 * scale), colors.Secondary);
             PaintLayout(canvas, countLayout, glyphX + 18 * scale, chipTop + (24 * scale - countLayout.Height) / 2, colors.Secondary, scale);
             tagsWidth = textWidth - chipWidth - scale;
         }
@@ -185,13 +185,6 @@ internal static class SkiaCardRenderer
         return bitmap;
     }
 
-    /// <summary>The Files glyph's path data, read on the UI thread with the card's colours.</summary>
-    internal static string? SubpageGlyphData;
-    /// <summary>A favourite's star, the tree's own (read on the UI thread, where the theme is).</summary>
-    internal static string? StarGlyphData;
-    /// <summary>A scheduled item's calendar, the live card's own.</summary>
-    internal static string? CalendarGlyphData;
-
     /// <summary>
     /// The favourite star and schedule calendar that lead a card's title, placed as the live
     /// card's AppIcons render them, measured: a 14 icon lays out 14.4 wide and its outline's ink
@@ -207,18 +200,15 @@ internal static class SkiaCardRenderer
             PaintGlyph(canvas, data, SKRect.Create(middle - ink / 2 * scale, lineMiddle - ink / 2 * scale, ink * scale, ink * scale), color, growSmall: false);
             x += (box + 6.4f) * scale;
         }
-        if (favorite) Mark(StarGlyphData, 14.4f, 16.56f);
-        if (scheduled) Mark(CalendarGlyphData, smallCalendar ? 12.8f : 14.4f, smallCalendar ? 14.72f : 16.56f);
+        if (favorite) Mark(Icons.AppIconOutlines.Data(Icons.AppIconKind.Star), 14.4f, 16.56f);
+        if (scheduled) Mark(Icons.AppIconOutlines.Data(Icons.AppIconKind.Schedule), smallCalendar ? 12.8f : 14.4f, smallCalendar ? 14.72f : 16.56f);
         if (pageIcon is not null) Mark(pageIcon, 14.4f, 16.56f);
         return x;
     }
 
-    /// <summary>A page's own icon's glyph (an <see cref="Icons.AppIconKind"/> name), from the icon
-    /// pack's data, readable from the render threads; null for none.</summary>
+    /// <summary>A page's own icon's glyph (an <see cref="Icons.AppIconKind"/> name); null for none.</summary>
     internal static string? PageIconData(string? name)
-        => Enum.TryParse<Icons.AppIconKind>(name, out var kind) && kind != Icons.AppIconKind.None
-           && MahApps.Metro.IconPacks.PackIconDataFactory<MahApps.Metro.IconPacks.PackIconLucideKind>.DataIndex.Value.TryGetValue(Icons.AppIconKindMap.ToLucide(kind), out var data)
-            ? data : null;
+        => Enum.TryParse<Icons.AppIconKind>(name, out var kind) ? Icons.AppIconOutlines.Data(kind) : null;
 
     internal static float TitleMarkersWidth(bool favorite, bool scheduled, bool smallCalendar)
         => (favorite ? 20.8f : 0) + (scheduled ? (smallCalendar ? 19.2f : 20.8f) : 0);

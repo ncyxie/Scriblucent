@@ -85,17 +85,17 @@ public partial class SketchDialog : Window
     {
         foreach (var (tool, icon, text) in new[]
         {
-            (SketchTool.Pen, "PenLine", "SketchPen"), (SketchTool.Marker, "Highlighter", "SketchMarker"),
-            (SketchTool.Eraser, "Eraser", "SketchEraser"), (SketchTool.Line, "Minus", "SketchLine"),
-            (SketchTool.Arrow, "ArrowUpRight", "SketchArrow"), (SketchTool.Rectangle, "Square", "SketchRectangle"),
-            (SketchTool.Ellipse, "Circle", "SketchEllipse")
+            (SketchTool.Pen, AppIconKind.Pen, "SketchPen"), (SketchTool.Marker, AppIconKind.Highlight, "SketchMarker"),
+            (SketchTool.Eraser, AppIconKind.Clear, "SketchEraser"), (SketchTool.Line, AppIconKind.Minus, "SketchLine"),
+            (SketchTool.Arrow, AppIconKind.ArrowUpRight, "SketchArrow"), (SketchTool.Rectangle, AppIconKind.Rectangle, "SketchRectangle"),
+            (SketchTool.Ellipse, AppIconKind.Ellipse, "SketchEllipse")
         })
         {
             if (tool == SketchTool.Line) AddDivider();
             var button = new ToggleButton
             {
                 Style = (Style)FindResource("SketchToolButtonStyle"),
-                Content = new AppIcon { LucideKind = Enum.Parse<MahApps.Metro.IconPacks.PackIconLucideKind>(icon), Width = 16, Height = 16 },
+                Content = new AppIcon { Kind = icon, Width = 16, Height = 16 },
                 ToolTip = LocalizationService.GetString(text)
             };
             System.Windows.Automation.AutomationProperties.SetName(button, LocalizationService.GetString(text));

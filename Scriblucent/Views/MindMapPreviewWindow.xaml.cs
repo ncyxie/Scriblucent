@@ -6,7 +6,6 @@ using Scriblucent.Localization;
 using Scriblucent.Models;
 using Scriblucent;
 using Scriblucent.Services;
-using MahApps.Metro.IconPacks;
 using Microsoft.Win32;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
@@ -4640,7 +4639,7 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
         {
             if (element is AppIcon icon && icon.Visibility == Visibility.Visible && icon.ActualWidth > 0)
             {
-                var path = new PackIconLucide { Kind = icon.LucideKind }.Data;
+                var path = AppIconOutlines.Data(icon.Kind);
                 if (string.IsNullOrEmpty(path)) continue;
                 var position = NodeLayoutOffset(icon, border);
                 glyphs.Add(new() { X = position.X, Y = position.Y, Width = icon.ActualWidth,

@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using MahApps.Metro.IconPacks;
 
 namespace Scriblucent.Icons;
 
@@ -19,14 +18,7 @@ public class AppIcon : Control
             nameof(Kind),
             typeof(AppIconKind),
             typeof(AppIcon),
-            new FrameworkPropertyMetadata(AppIconKind.None, FrameworkPropertyMetadataOptions.AffectsRender, OnKindChanged));
-
-    public static readonly DependencyProperty LucideKindProperty =
-        DependencyProperty.Register(
-            nameof(LucideKind),
-            typeof(PackIconLucideKind),
-            typeof(AppIcon),
-            new FrameworkPropertyMetadata(PackIconLucideKind.None, FrameworkPropertyMetadataOptions.AffectsRender, OnLucideKindChanged));
+            new FrameworkPropertyMetadata(AppIconKind.None, FrameworkPropertyMetadataOptions.AffectsRender));
 
     public static readonly DependencyProperty StrokeThicknessProperty =
         DependencyProperty.Register(
@@ -68,12 +60,6 @@ public class AppIcon : Control
         set => SetValue(KindProperty, value);
     }
 
-    public PackIconLucideKind LucideKind
-    {
-        get => (PackIconLucideKind)GetValue(LucideKindProperty);
-        set => SetValue(LucideKindProperty, value);
-    }
-
     public double StrokeThickness
     {
         get => (double)GetValue(StrokeThicknessProperty);
@@ -91,10 +77,10 @@ public class AppIcon : Control
     {
         base.OnRender(dc);
 
-        DrawGlyph(dc, LucideKind, new Rect(RenderSize), Foreground);
+        DrawGlyph(dc, Kind, new Rect(RenderSize), Foreground);
     }
 
-    internal static void DrawGlyph(DrawingContext dc, PackIconLucideKind kind, Rect frame, Brush? foreground)
+    internal static void DrawGlyph(DrawingContext dc, AppIconKind kind, Rect frame, Brush? foreground)
     {
         var width = frame.Width;
         var height = frame.Height;
@@ -126,23 +112,6 @@ public class AppIcon : Control
         dc.PushTransform(new MatrixTransform(matrix));
         dc.DrawGeometry(foreground, null, geometry);
         dc.Pop();
-    }
-
-    private static void OnKindChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-    {
-        if (d is AppIcon icon)
-            icon.UpdateLucideKind();
-    }
-
-    private static void OnLucideKindChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-    {
-        if (d is AppIcon icon)
-            icon.InvalidateVisual();
-    }
-
-    private void UpdateLucideKind()
-    {
-        LucideKind = AppIconKindMap.ToLucide(Kind);
     }
 }
 

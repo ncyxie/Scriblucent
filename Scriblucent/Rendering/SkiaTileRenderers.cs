@@ -543,10 +543,6 @@ internal sealed class NotesTileRenderer : SkiaTileRenderer
         var tagBackground = Get("TagChipBackground", System.Windows.Media.Color.FromRgb(245, 247, 251));
         var tagText = Get("TagChipForeground", System.Windows.Media.Color.FromRgb(74, 93, 128));
         var secondary = Get("TextColorSecondary", System.Windows.Media.Color.FromRgb(110, 110, 120));
-        // The footer's page glyph, read where the theme is (the icon pack's data is a control's).
-        SkiaCardRenderer.SubpageGlyphData ??= new MahApps.Metro.IconPacks.PackIconLucide { Kind = MahApps.Metro.IconPacks.PackIconLucideKind.Files }.Data;
-        SkiaCardRenderer.StarGlyphData ??= new MahApps.Metro.IconPacks.PackIconLucide { Kind = MahApps.Metro.IconPacks.PackIconLucideKind.Star }.Data;
-        SkiaCardRenderer.CalendarGlyphData ??= new MahApps.Metro.IconPacks.PackIconLucide { Kind = MahApps.Metro.IconPacks.PackIconLucideKind.Calendar }.Data;
 
         _colors = new CardRenderColors(
             ToSkia(background),
@@ -784,8 +780,6 @@ internal sealed class ListingTileRenderer : SkiaTileRenderer
         var theme = (ThemeManager.CurrentTheme ?? string.Empty) + "|surface-v2|" + SurfaceMaterialRaster.ResourceDark;
         if (_colorsByTheme.TryGetValue(theme, out var cached))
             return cached;
-        SkiaCardRenderer.StarGlyphData ??= new MahApps.Metro.IconPacks.PackIconLucide { Kind = MahApps.Metro.IconPacks.PackIconLucideKind.Star }.Data;
-        SkiaCardRenderer.CalendarGlyphData ??= new MahApps.Metro.IconPacks.PackIconLucide { Kind = MahApps.Metro.IconPacks.PackIconLucideKind.Calendar }.Data;
 
         System.Windows.Media.Color Get(string key, System.Windows.Media.Color fallback)
         {

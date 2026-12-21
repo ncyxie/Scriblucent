@@ -1,22 +1,21 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
-using MahApps.Metro.IconPacks;
 
 namespace Scriblucent.Icons;
 
 /// <summary>
-/// Parses PackIconLucide path data into frozen WPF <see cref="StreamGeometry"/> values,
+/// Parses the app's Lucide outlines (<see cref="AppIconOutlines"/>) into frozen WPF <see cref="StreamGeometry"/> values,
 /// cached per kind. Pure WPF vectors — no bitmaps, no Skia — so icons stay crisp at any
 /// DPI, layout size, or ancestor scale (editor zoom). The Lucide data is authored Y-up in a
 /// ~1000-unit canvas; the AppIcon control mirrors the Y axis and centers it when drawing.
 /// </summary>
 internal static class LucideGeometryCache
 {
-    private static readonly Dictionary<PackIconLucideKind, StreamGeometry?> Cache = new();
+    private static readonly Dictionary<AppIconKind, StreamGeometry?> Cache = new();
     private static readonly object Gate = new();
 
-    public static StreamGeometry? Get(PackIconLucideKind kind)
+    public static StreamGeometry? Get(AppIconKind kind)
     {
         lock (Gate)
         {
@@ -24,7 +23,7 @@ internal static class LucideGeometryCache
                 return cached;
         }
 
-        var geometry = Parse(new PackIconLucide { Kind = kind }.Data ?? string.Empty);
+        var geometry = Parse(AppIconOutlines.Data(kind) ?? string.Empty);
         lock (Gate)
         {
             Cache[kind] = geometry;

@@ -4,7 +4,6 @@
                     xmlns:controls="clr-namespace:Scriblucent.Controls"
                     xmlns:services="clr-namespace:Scriblucent.Services"
                     xmlns:icons="clr-namespace:Scriblucent.Icons"
-                    xmlns:iconPacks="http://metro.mahapps.com/winfx/xaml/iconpacks"
                     xmlns:motion="clr-namespace:Scriblucent.Animations">
     <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="/Scriblucent;component/Themes/Tokens.xaml"/>

@@ -570,7 +570,7 @@ SOFTWARE.
 END OF Sergio0694/ComputeSharp NOTICES AND INFORMATION
 
 =============================================
-MahApps.Metro.IconPacks.Core and Lucide 6.2.1
+MahApps.Metro.IconPacks.Lucide 6.2.1 (the outlines of the app's icons, copied from its data)
 Source: https://github.com/MahApps/MahApps.Metro.IconPacks/tree/d7d1c4ab6202143fd83410d715d323a2dbddf320
 
 MIT License

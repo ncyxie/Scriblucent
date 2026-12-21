@@ -541,7 +541,7 @@ public sealed class DashboardLoadingOverlay : FrameworkElement
         dc.PushOpacity(.55); dc.DrawGeometry(TryFindResource("ActionDividerBrush") as Brush ?? DetailBrush, null, dividers); dc.Pop();
         dc.PushOpacity(.42);
         var glyphInk = TryFindResource("IconButtonForeground") as Brush ?? DetailBrush;
-        foreach (var glyph in glyphs) AppIcon.DrawGlyph(dc, AppIconKindMap.ToLucide(glyph.Kind), glyph.Frame, glyphInk);
+        foreach (var glyph in glyphs) AppIcon.DrawGlyph(dc, glyph.Kind, glyph.Frame, glyphInk);
         dc.Pop();
         dc.DrawGeometry(_waveBrush, null, shimmer);
         dc.Pop();
