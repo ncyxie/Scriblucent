@@ -7,7 +7,7 @@ namespace Scriblucent.ViewModels;
 /// <summary>
 /// Decodes note previews on the UI thread in short idle slices. <see cref="NoteCardViewModel.Content"/>
 /// builds a WPF FlowDocument, so the work cannot move to the tile workers, and it must not run
-/// inside a scroll or search frame.
+/// inside a scroll frame.
 /// </summary>
 internal static class NotePreviewWarmQueue
 {
@@ -17,29 +17,19 @@ internal static class NotePreviewWarmQueue
     private static readonly Dictionary<NoteCardViewModel, List<Waiter>> Callbacks = new();
     private static readonly Dictionary<NoteCardViewModel, LinkedListNode<NoteCardViewModel>> Nodes = new();
     private static bool _pumpScheduled;
-    private static int _generation;
 
     private sealed class Waiter
     {
-        public int? Generation;
         public required Action Callback;
         public CardTileRequestLease? Lease;
     }
 
-    /// <summary>Drops search warms queued under the previous generation. Tile warms pass
-    /// <c>null</c> and are not affected.</summary>
-    // Typing must not synchronously scan a large previous search. Its stale waiters
-    // are pruned by the existing idle budget without decoding their documents.
-    public static int BumpGeneration() => ++_generation;
-
-    public static void Enqueue(NoteCardViewModel note, Action? onReady = null, int? generation = null,
-        CardTileRequestLease? lease = null)
+    public static void Enqueue(NoteCardViewModel note, Action? onReady = null, CardTileRequestLease? lease = null)
     {
-        if (lease?.IsDisposed == true || !IsLive(generation) || onReady is null) return;
+        if (lease?.IsDisposed == true || onReady is null) return;
         if (note.IsContentPreviewCached)
         {
-            if (onReady is not null && IsLive(generation))
-                onReady();
+            onReady();
             return;
         }
 
@@ -50,7 +40,7 @@ internal static class NotePreviewWarmQueue
             Nodes[note] = Pending.AddLast(note);
         }
 
-        var waiter = new Waiter { Generation = generation, Callback = onReady, Lease = lease };
+        var waiter = new Waiter { Callback = onReady, Lease = lease };
         callbacks.Add(waiter);
         lease?.Attach(() => Remove(note, waiter));
 
@@ -95,7 +85,7 @@ internal static class NotePreviewWarmQueue
             foreach (var waiter in callbacks)
             {
                 waiter.Lease?.Detach();
-                if (IsLive(waiter.Generation) && waiter.Lease?.IsDisposed != true)
+                if (waiter.Lease?.IsDisposed != true)
                     live.Add(waiter);
             }
 
@@ -105,14 +95,11 @@ internal static class NotePreviewWarmQueue
             note.WarmContentPreview();
             foreach (var waiter in live)
             {
-                if (IsLive(waiter.Generation) && waiter.Lease?.IsDisposed != true) waiter.Callback();
+                if (waiter.Lease?.IsDisposed != true) waiter.Callback();
             }
         }
 
         if (Pending.Count > 0)
             Schedule();
     }
-
-    private static bool IsLive(int? generation)
-        => generation is null || generation == _generation;
 }

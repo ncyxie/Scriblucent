@@ -198,6 +198,17 @@ public class NoteCardViewModel : ViewModelBase
 
     internal void InvalidateSearchHaystack() => _searchHaystack = null;
 
+    /// <summary>The note's whole text, as search reads it (<see cref="NoteSearchText"/>); null until read.</summary>
+    internal string? SearchText { get; private set; }
+
+    /// <summary>Takes a text read from the content of <paramref name="generation"/>; a later edit wins.</summary>
+    internal void SetSearchText(string text, int generation)
+    {
+        if (generation != _contentGeneration) return;
+        SearchText = text;
+        InvalidateSearchHaystack();
+    }
+
     /// <summary>
     /// Builds and caches the preview eagerly so scrolling the dashboard never pays the
     /// RTF decode on the UI thread while cards realize.
@@ -239,6 +250,7 @@ public class NoteCardViewModel : ViewModelBase
     public void NotifyContentChanged()
     {
         _contentGeneration++;
+        SearchText = null;
         _cachedContentPreview = null;
         _cachedPreview = null;
         Document.SearchablePreview = null;

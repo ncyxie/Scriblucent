@@ -25,7 +25,8 @@ public static class GlobalScrollBarSettingsService
 
     private static void SetResource(object key, double value)
     {
-        if (Application.Current?.Resources is not { } resources)
+        // Each write restyles the whole window, even of an equal value: write a change only.
+        if (Application.Current?.Resources is not { } resources || resources[key] is double current && current == value)
             return;
 
         resources[key] = value;

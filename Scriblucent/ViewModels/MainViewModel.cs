@@ -686,7 +686,7 @@ public partial class MainViewModel : ViewModelBase
     private string _searchQuery = string.Empty;
     private DispatcherTimer? _searchFilterDebounceTimer;
     private Action? _pendingSearchFilterApply;
-    private int _noteFilterWarmEpoch;
+    private bool _searchTextsReading;
 
     public string SearchQuery
     {
@@ -1878,7 +1878,7 @@ public partial class MainViewModel : ViewModelBase
 
         // Tokens never contain spaces, so matching the parts separately is identical to matching
         // them space-joined, without building a combined string per note on every filter pass.
-        var includeBody = note.IsContentPreviewCached;
+        var includeBody = note.SearchText is not null;
         if (!note.TryGetSearchHaystack(includeBody, out var haystack))
         {
             haystack = BuildSearchHaystack(note, includeBody);
@@ -1923,7 +1923,7 @@ public partial class MainViewModel : ViewModelBase
         var lastModified = note.Document.LastModified.ToString("yyyy-MM-dd HH:mm dd MMM yyyy", CultureInfo.CurrentCulture);
         var createdAt = note.Document.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm dd MMM yyyy", CultureInfo.CurrentCulture);
         var scheduleSearchText = BuildScheduleSearchText(note.Document);
-        var body = includeBody ? note.Content : string.Empty;
+        var body = includeBody ? note.SearchText : string.Empty;
 
         return string.Join(' ',
             note.Title,
@@ -2016,62 +2016,40 @@ public partial class MainViewModel : ViewModelBase
 
     private void ApplyFilters(bool rebuildGroups = true)
     {
-        _noteFilterWarmEpoch++;
-        var generation = NotePreviewWarmQueue.BumpGeneration();
         InvalidateUngroupedVisibleCount();
         _notesView.Refresh();
         if (rebuildGroups)
             RebuildGroups();
         RefreshRecentNotes();
         RefreshCalendarScheduledNotes();
-        WarmColdNotesForSearch(_noteFilterWarmEpoch, generation);
+        ReadSearchTexts();
         _dashboardSelectionScope?.RefreshItems();
     }
 
-    /// <summary>Body search uses <see cref="NoteCardViewModel.Content"/> only after it is cached.
-    /// The filter runs immediately on title, tags, and metadata; cold bodies decode in idle
-    /// slices and the view refreshes once. Clearing or replacing the query bumps the warm
-    /// generation so those decodes stop.</summary>
-    private void WarmColdNotesForSearch(int epoch, int generation)
+    /// <summary>Search matches a note's whole text once it is read. Unread notes are read together
+    /// on a thread of their own (<see cref="NoteSearchText"/>); titles, tags and dates match
+    /// meanwhile, and the filter runs once more only if a text changes what is shown.</summary>
+    private void ReadSearchTexts()
     {
-        if (string.IsNullOrWhiteSpace(SearchQuery))
+        if (_searchTextsReading || string.IsNullOrWhiteSpace(SearchQuery))
+            return;
+        var unread = Notes.Where(note => note.SearchText is null).Select(note => (Note: note, Generation: note.ContentGeneration)).ToList();
+        if (unread.Count == 0)
             return;
 
-        Application.Current?.Dispatcher.BeginInvoke(() =>
-        {
-            if (epoch != _noteFilterWarmEpoch || string.IsNullOrWhiteSpace(SearchQuery))
-                return;
-
-            var cold = new List<NoteCardViewModel>();
-            foreach (var note in Notes)
+        _searchTextsReading = true;
+        NoteSearchText.ReadAsync([.. unread.Select(item => (item.Note.Document.Content, item.Note.Document.ContentFormat))])
+            .ContinueWith(read =>
             {
-                if (!note.IsContentPreviewCached)
-                    cold.Add(note);
-            }
-
-            if (cold.Count == 0)
-                return;
-
-            var remaining = cold.Count;
-            foreach (var note in cold)
-            {
-                NotePreviewWarmQueue.Enqueue(note, () =>
-                {
-                    remaining--;
-                    if (remaining != 0 || epoch != _noteFilterWarmEpoch)
-                        return;
-
-                    if (string.IsNullOrWhiteSpace(SearchQuery))
-                        return;
-
-                    InvalidateUngroupedVisibleCount();
-                    _notesView.Refresh();
-                    RebuildGroups();
-                    RefreshRecentNotes();
-                    RefreshCalendarScheduledNotes();
-                }, generation);
-            }
-        }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                _searchTextsReading = false;
+                if (!read.IsCompletedSuccessfully)
+                    return;
+                var shown = unread.Select(item => ShowsOnDashboard(item.Note)).ToArray();
+                for (var i = 0; i < unread.Count; i++)
+                    unread[i].Note.SetSearchText(read.Result[i], unread[i].Generation);
+                if (unread.Where((item, i) => ShowsOnDashboard(item.Note) != shown[i]).Any() || Notes.Any(note => note.SearchText is null))
+                    ApplyFilters();
+            }, TaskScheduler.FromCurrentSynchronizationContext());
     }
 
     private void SelectAllVisibleMassItems()

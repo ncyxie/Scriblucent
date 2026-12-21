@@ -106,33 +106,6 @@ public class CardRequestLifecycleTests
         Pump(); Assert.False(note.IsContentPreviewCached);
     });
 
-    [Fact]
-    public void Replacing_a_search_before_idle_skips_obsolete_decoding_and_completes_the_current_search() => Sta(() =>
-    {
-        var old = new NoteCardViewModel(new NoteDocument { Content = "Old search" }, _ => { });
-        var current = new NoteCardViewModel(new NoteDocument { Content = "Current search" }, _ => { });
-        var generation = NotePreviewWarmQueue.BumpGeneration(); int ready = 0;
-        NotePreviewWarmQueue.Enqueue(old, () => Assert.Fail("Obsolete search completed"), generation);
-        generation = NotePreviewWarmQueue.BumpGeneration();
-        NotePreviewWarmQueue.Enqueue(current, () => ready++, generation);
-        Until(() => ready == 1);
-        Assert.False(old.IsContentPreviewCached); Assert.True(current.IsContentPreviewCached);
-    });
-
-    [Theory]
-    [InlineData(true)] [InlineData(false)]
-    public void Tile_and_search_preview_consumers_cancel_independently(bool cancelTile) => Sta(() =>
-    {
-        var note = new NoteCardViewModel(new NoteDocument { Content = "Needed preview" }, _ => { });
-        using var lease = new CardTileRequestLease(); int search = 0, tile = 0;
-        var generation = NotePreviewWarmQueue.BumpGeneration();
-        NotePreviewWarmQueue.Enqueue(note, () => search++, generation);
-        NotePreviewWarmQueue.Enqueue(note, () => tile++, lease: lease);
-        if (cancelTile) lease.Dispose(); else NotePreviewWarmQueue.BumpGeneration();
-        Until(() => note.IsContentPreviewCached);
-        Assert.Equal(cancelTile ? 1 : 0, search); Assert.Equal(cancelTile ? 0 : 1, tile);
-    });
-
     private static void Pump()
     {
         var frame = new DispatcherFrame();
