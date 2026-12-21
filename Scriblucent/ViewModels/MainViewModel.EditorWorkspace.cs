@@ -21,8 +21,10 @@ public partial class MainViewModel
             var signature = BuildNotesStoreSignature();
             if (signature == _lastSavedNotesSignature) return true;
             var store = BuildNotesStoreSnapshot();
-            if (WriteNotesStore(GetNotesFilePath(), store, HistoryToMove(store), TimeSpan.FromMilliseconds(100))) MoveMoreHistory();
+            var inside = TextsToMove(store);
+            if (WriteNotesStore(GetNotesFilePath(), store, inside, TimeSpan.FromMilliseconds(100))) MoveMoreTexts();
             _lastSavedNotesSignature = signature;
+            if (inside.Texts.Count > 0) IndexNoteTexts();
             NotifyPageTreeChanged();
             return true;
         }
@@ -56,7 +58,7 @@ public partial class MainViewModel
 
     private static void CopyNote(NoteDocument source, NoteDocument target)
     {
-        foreach (var property in typeof(NoteDocument).GetProperties())
-            if (property.CanRead && property.CanWrite) property.SetValue(target, property.GetValue(source));
+        foreach (var property in EditorHosting.ScalarProperties<NoteDocument>.Values) property.SetValue(target, property.GetValue(source));
+        target.Text = source.Text;
     }
 }

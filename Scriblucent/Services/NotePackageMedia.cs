@@ -14,7 +14,8 @@ internal static class NotePackageMedia
     internal static ScribNoteFile Capture(NoteDocument source, string? directory)
     {
         var note = EditorHosting.Clone(source);
-        // A package carries its versions' texts itself. One whose file is lost has nothing to carry.
+        // A package carries its texts itself. A version whose file is lost has nothing to carry.
+        note.Content = note.Content;
         foreach (var history in note.EditHistory) history.Content = history.Content;
         note.EditHistory.RemoveAll(h => h.Content is null);
         var modern = note.ContentFormat == ScribDoc.Format || note.EditHistory.Any(h => h.Format == ScribDoc.Format);

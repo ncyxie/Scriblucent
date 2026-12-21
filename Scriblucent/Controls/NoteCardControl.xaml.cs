@@ -102,7 +102,7 @@ public partial class NoteCardControl : UserControl
         if (Scriblucent.Services.ScrollPerfDiag.Enabled && sw.Elapsed.TotalMilliseconds > 3)
         {
             var vm = DataContext as NoteCardViewModel;
-            var preview = vm?.Document?.Content;
+            var preview = vm?.Document?.CardPreview?.Text;
             Scriblucent.Services.ScrollPerfDiag.Log(
                 $"cardMeasure\t{sw.Elapsed.TotalMilliseconds:F2}\tpreviewLen={preview?.Length ?? 0}\tpreviewHead={(preview is null ? "" : preview.Substring(0, Math.Min(60, preview.Length))).Replace("\t", " ").Replace("\n", " ")}");
         }

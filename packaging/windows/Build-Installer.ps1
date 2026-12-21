@@ -139,7 +139,7 @@ foreach ($destination in @($publishDir, (Join-Path $publishDir 'AIWorker'))) {
 $required = @(
     'Scriblucent.exe', 'Scriblucent.dll', 'Scriblucent.deps.json', 'Scriblucent.runtimeconfig.json',
     'coreclr.dll', 'hostfxr.dll', 'hostpolicy.dll', 'PresentationFramework.dll',
-    'libSkiaSharp.dll', 'libHarfBuzzSharp.dll', 'msvcp140.dll', 'vcruntime140.dll',
+    'libSkiaSharp.dll', 'libHarfBuzzSharp.dll', 'e_sqlite3.dll', 'msvcp140.dll', 'vcruntime140.dll',
     'LICENSE', 'LICENSE-VirtualizingWrapPanel', 'THIRD-PARTY-NOTICES.md', 'Licenses/ThirdPartyNotices.txt',
     'EditorWeb/index.html', 'EditorWeb/editor.js', 'EditorWeb/editor.css', 'EditorWeb/THIRD-PARTY-LICENSES.txt',
     'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.Wpf.dll', 'WebView2Loader.dll',
@@ -184,7 +184,7 @@ foreach ($framework in $appRuntime.runtimeOptions.includedFrameworks) {
 
 # Verify native architecture, including redistributables, before creating a distributable installer.
 $expectedMachine = if ($Architecture -eq 'x64') { 0x8664 } else { 0xAA64 }
-foreach ($relative in @('Scriblucent.exe', 'coreclr.dll', 'libSkiaSharp.dll', 'AIWorker/Scriblucent.AI.Worker.exe', 'AIWorker/coreclr.dll', 'AIWorker/msvcp140.dll', 'AIWorker/vcomp140.dll')) {
+foreach ($relative in @('Scriblucent.exe', 'coreclr.dll', 'libSkiaSharp.dll', 'e_sqlite3.dll', 'AIWorker/Scriblucent.AI.Worker.exe', 'AIWorker/coreclr.dll', 'AIWorker/msvcp140.dll', 'AIWorker/vcomp140.dll')) {
     $bytes = [IO.File]::ReadAllBytes((Join-Path $publishDir $relative))
     $peOffset = [BitConverter]::ToInt32($bytes, 0x3c)
     if ([BitConverter]::ToUInt16($bytes, $peOffset + 4) -ne $expectedMachine) { throw "Incorrect architecture: $relative" }

@@ -409,8 +409,8 @@ public partial class MainViewModel : ViewModelBase
         }
 
         _noteManualOrder.Set(result.ManualOrder);
-        _historyMayMove = result.HistoryMayMove;
-        _historyNeedsSave = result.HasOldHistory && result.HistoryMayMove;
+        _textsMayMove = result.TextsMayMove;
+        _textsNeedSave = _oldTextsMoving = result.HasTextsInside && result.TextsMayMove;
         // No library where one was expected: what it named may still be wanted when it comes back.
         _keepUnusedFiles = result.Status == NotesLoadStatus.NotFound;
         TrashedNotes.Clear();
@@ -686,7 +686,11 @@ public partial class MainViewModel : ViewModelBase
     private string _searchQuery = string.Empty;
     private DispatcherTimer? _searchFilterDebounceTimer;
     private Action? _pendingSearchFilterApply;
-    private bool _searchTextsReading;
+    private NoteSearchIndex? _searchIndex;
+    /// <summary>For each word of <see cref="_textMatchesQuery"/>, the files of the texts holding it.</summary>
+    private Dictionary<string, HashSet<string>>? _textMatches;
+    private string? _textMatchesQuery;
+    private bool _textsFinding;
 
     public string SearchQuery
     {
@@ -1562,12 +1566,18 @@ public partial class MainViewModel : ViewModelBase
         });
     }
 
-    private void SweepOrphanHistory()
+    private void SweepOrphanTexts()
     {
-        var folder = NotesHistoryFolder;
-        var used = Notes.Concat(TrashedNotes).SelectMany(note => note.Document.EditHistory ?? [])
-            .Select(version => version.Text.File).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
-        _ = Task.Run(() => NoteHistoryStore.Sweep(folder, used));
+        var notes = Notes.Concat(TrashedNotes).Select(note => note.Document).ToList();
+        var texts = notes.Select(note => note.Text.File).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var versions = notes.SelectMany(note => note.EditHistory ?? []).Select(version => version.Text.File).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var (textFolder, historyFolder) = (NotesFolder(NoteTextStore.TextFolderName), NotesFolder(NoteTextStore.HistoryFolderName));
+        _ = Task.Run(() =>
+        {
+            NoteTextStore.Sweep(textFolder, texts);
+            NoteTextStore.Sweep(historyFolder, versions);
+            _searchIndex?.Forget(texts);
+        });
     }
 
     /// <summary>Removes the photo files of a note that is being permanently deleted (trash
@@ -1878,12 +1888,13 @@ public partial class MainViewModel : ViewModelBase
 
         // Tokens never contain spaces, so matching the parts separately is identical to matching
         // them space-joined, without building a combined string per note on every filter pass.
-        var includeBody = note.SearchText is not null;
-        if (!note.TryGetSearchHaystack(includeBody, out var haystack))
+        if (!note.TryGetSearchHaystack(out var haystack))
         {
-            haystack = BuildSearchHaystack(note, includeBody);
-            note.SetSearchHaystack(haystack, includeBody);
+            haystack = BuildSearchHaystack(note);
+            note.SetSearchHaystack(haystack);
         }
+        // The note's text, as the index found it for this query.
+        var text = _textMatchesQuery == SearchQuery ? note.Document.Text.File : null;
 
         var groupName = GetNoteGroupName(note) ?? string.Empty;
         var groupState = (note.Document.GroupId.HasValue
@@ -1894,7 +1905,8 @@ public partial class MainViewModel : ViewModelBase
         {
             if (!haystack.Contains(token, StringComparison.OrdinalIgnoreCase)
                 && !groupName.Contains(token, StringComparison.OrdinalIgnoreCase)
-                && !groupState.Contains(token, StringComparison.OrdinalIgnoreCase))
+                && !groupState.Contains(token, StringComparison.OrdinalIgnoreCase)
+                && !(text is not null && _textMatches!.TryGetValue(token, out var texts) && texts.Contains(text)))
                 return false;
         }
 
@@ -1918,16 +1930,14 @@ public partial class MainViewModel : ViewModelBase
         return _searchTokens;
     }
 
-    private string BuildSearchHaystack(NoteCardViewModel note, bool includeBody)
+    private string BuildSearchHaystack(NoteCardViewModel note)
     {
         var lastModified = note.Document.LastModified.ToString("yyyy-MM-dd HH:mm dd MMM yyyy", CultureInfo.CurrentCulture);
         var createdAt = note.Document.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm dd MMM yyyy", CultureInfo.CurrentCulture);
         var scheduleSearchText = BuildScheduleSearchText(note.Document);
-        var body = includeBody ? note.SearchText : string.Empty;
 
         return string.Join(' ',
             note.Title,
-            body,
             note.TagsSearchText,
             note.Document.FontFamily,
             note.Document.FontSize.ToString(CultureInfo.InvariantCulture),
@@ -2016,40 +2026,67 @@ public partial class MainViewModel : ViewModelBase
 
     private void ApplyFilters(bool rebuildGroups = true)
     {
+        // A new query waits for the words found inside the notes, so the lists change once.
+        if (FindInTexts())
+            return;
         InvalidateUngroupedVisibleCount();
         _notesView.Refresh();
         if (rebuildGroups)
             RebuildGroups();
         RefreshRecentNotes();
         RefreshCalendarScheduledNotes();
-        ReadSearchTexts();
         _dashboardSelectionScope?.RefreshItems();
     }
 
-    /// <summary>Search matches a note's whole text once it is read. Unread notes are read together
-    /// on a thread of their own (<see cref="NoteSearchText"/>); titles, tags and dates match
-    /// meanwhile, and the filter runs once more only if a text changes what is shown.</summary>
-    private void ReadSearchTexts()
+    /// <summary>Asks the search index which texts hold the query's words, unless it has answered for
+    /// this query; true while the answer is awaited. The filter runs again with the answer.</summary>
+    private bool FindInTexts()
     {
-        if (_searchTextsReading || string.IsNullOrWhiteSpace(SearchQuery))
-            return;
-        var unread = Notes.Where(note => note.SearchText is null).Select(note => (Note: note, Generation: note.ContentGeneration)).ToList();
-        if (unread.Count == 0)
-            return;
-
-        _searchTextsReading = true;
-        NoteSearchText.ReadAsync([.. unread.Select(item => (item.Note.Document.Content, item.Note.Document.ContentFormat))])
-            .ContinueWith(read =>
+        var query = SearchQuery;
+        if (_searchIndex is null || string.IsNullOrWhiteSpace(query) || query == _textMatchesQuery)
+            return false;
+        if (_textsFinding)
+            return true;
+        _textsFinding = true;
+        _searchIndex.Find(GetSearchTokens()).ContinueWith(found =>
+        {
+            _textsFinding = false;
+            if (query != SearchQuery)
             {
-                _searchTextsReading = false;
-                if (!read.IsCompletedSuccessfully)
-                    return;
-                var shown = unread.Select(item => ShowsOnDashboard(item.Note)).ToArray();
-                for (var i = 0; i < unread.Count; i++)
-                    unread[i].Note.SetSearchText(read.Result[i], unread[i].Generation);
-                if (unread.Where((item, i) => ShowsOnDashboard(item.Note) != shown[i]).Any() || Notes.Any(note => note.SearchText is null))
+                ApplyFilters();
+                return;
+            }
+            if (!found.IsCompletedSuccessfully)
+                CrashLog.Append("NoteSearchFind", found.Exception!);
+            // Unanswered, titles, tags and dates still match.
+            (_textMatches, _textMatchesQuery) = (found.IsCompletedSuccessfully ? found.Result : [], query);
+            ApplyFilters();
+        }, TaskScheduler.FromCurrentSynchronizationContext());
+        return true;
+    }
+
+    /// <summary>Indexes the texts that have their files, then asks again for a search under way.</summary>
+    private void IndexNoteTexts()
+    {
+        var texts = Notes.Concat(TrashedNotes).Select(note => note.Document).Where(note => note.Text.File is not null)
+            .DistinctBy(note => note.Text.File, StringComparer.OrdinalIgnoreCase)
+            .Select(note => (note.Text.File!, note.Text.Folder, note.ContentFormat)).ToList();
+        _searchIndex ??= new NoteSearchIndex(NotesFolder(NoteSearchIndex.FileName));
+        _searchIndex.Add(texts).ContinueWith(added =>
+        {
+            // A search typed before the index was ready is answered now too.
+            if (!added.IsCompletedSuccessfully || string.IsNullOrWhiteSpace(SearchQuery) || !added.Result && _textMatchesQuery == SearchQuery)
+                return;
+            var shown = Notes.Select(ShowsOnDashboard).ToList();
+            _textMatchesQuery = null;
+            _searchIndex.Find(GetSearchTokens()).ContinueWith(found =>
+            {
+                if (!found.IsCompletedSuccessfully || _textsFinding || _textMatchesQuery is not null) return;
+                (_textMatches, _textMatchesQuery) = (found.Result, SearchQuery);
+                if (Notes.Select(ShowsOnDashboard).Where((shows, i) => i >= shown.Count || shows != shown[i]).Any())
                     ApplyFilters();
             }, TaskScheduler.FromCurrentSynchronizationContext());
+        }, TaskScheduler.FromCurrentSynchronizationContext());
     }
 
     private void SelectAllVisibleMassItems()
@@ -3000,31 +3037,39 @@ public partial class MainViewModel : ViewModelBase
     /// themselves, and this file was twice as long as they are.</remarks>
     private static readonly JsonSerializerOptions StoreJsonOptions = new() { WriteIndented = false, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
-    private string NotesHistoryFolder => Path.Combine(LibraryFolder, NoteHistoryStore.FolderName);
-    /// <summary>Earlier versions may leave notes.json: it has none from before they had files, or it
-    /// was copied first.</summary>
-    private bool _historyMayMove = true;
-    private bool _historyNeedsSave, _keepUnusedFiles;
+    private string NotesFolder(string name) => Path.Combine(LibraryFolder, name);
+    /// <summary>Texts may leave notes.json: it holds none from before they had files, or it was copied first.</summary>
+    private bool _textsMayMove = true;
+    private bool _textsNeedSave, _oldTextsMoving, _keepUnusedFiles;
 
-    /// <summary>Writes the library, its notes' earlier versions into their own files first. Returns
-    /// whether some of an old library's many still wait: no save stands waiting for all of them.</summary>
-    private static bool WriteNotesStore(string path, NotesStoreData store, List<NoteVersionText> versions, TimeSpan limit)
+    /// <summary>The texts a save moves into files of their own: the notes' and their earlier versions'.</summary>
+    private readonly record struct TextsInside(List<NoteText> Texts, List<NoteText> Versions);
+
+    /// <summary>Writes the library, its texts into their own files first. Returns whether some of an
+    /// old library's many still wait: no save stands waiting for all of them.</summary>
+    private static bool WriteNotesStore(string path, NotesStoreData store, TextsInside inside, TimeSpan limit)
     {
-        var more = NoteHistoryStore.MoveOut(versions, Path.Combine(Path.GetDirectoryName(path)!, NoteHistoryStore.FolderName), limit);
+        var folder = Path.GetDirectoryName(path)!;
+        var deadline = System.Diagnostics.Stopwatch.GetTimestamp() + (long)(limit.TotalSeconds * System.Diagnostics.Stopwatch.Frequency);
+        var more = NoteTextStore.MoveOut(inside.Texts, Path.Combine(folder, NoteTextStore.TextFolderName), deadline)
+            | NoteTextStore.MoveOut(inside.Versions, Path.Combine(folder, NoteTextStore.HistoryFolderName), deadline);
         AtomicFileWriter.Write(path, stream => JsonSerializer.Serialize(stream, store, StoreJsonOptions));
         return more;
     }
 
     /// <summary>Goes on moving a moment later, so that a save asked meanwhile comes in between.</summary>
-    private void MoveMoreHistory()
+    private void MoveMoreTexts()
     {
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
         timer.Tick += (_, _) => { timer.Stop(); _lastSavedNotesSignature = string.Empty; SaveNotes(); };
         timer.Start();
     }
 
-    private List<NoteVersionText> HistoryToMove(NotesStoreData store)
-        => _historyMayMove ? NoteHistoryStore.Inside(store.Notes.Concat(store.TrashedNotes)) : [];
+    private TextsInside TextsToMove(NotesStoreData store)
+    {
+        var notes = store.Notes.Concat(store.TrashedNotes).ToList();
+        return _textsMayMove ? new(NoteTextStore.Inside(notes), NoteTextStore.HistoryInside(notes)) : new([], []);
+    }
 
     /// <summary>
     /// Persists the notes store. The JSON payload carries every photo's Base64 data (a photo
@@ -3074,13 +3119,13 @@ public partial class MainViewModel : ViewModelBase
         _notesWriteInFlight = true;
         var quickAddIds = PendingQuickAddIds(EditorDocumentKind.Note);
         NotesStoreData snapshot;
-        List<NoteVersionText> versions;
+        TextsInside inside;
         string filePath;
         var uiScheduler = TaskScheduler.FromCurrentSynchronizationContext();
         try
         {
             snapshot = BuildNotesStoreSnapshot();
-            versions = HistoryToMove(snapshot);
+            inside = TextsToMove(snapshot);
             filePath = GetNotesFilePath();
         }
         catch
@@ -3099,7 +3144,7 @@ public partial class MainViewModel : ViewModelBase
                 var writeTimer = ScrollPerfDiag.Enabled
                     ? System.Diagnostics.Stopwatch.StartNew()
                     : null;
-                more = WriteNotesStore(filePath, snapshot, versions, TimeSpan.FromMilliseconds(500));
+                more = WriteNotesStore(filePath, snapshot, inside, TimeSpan.FromMilliseconds(500));
                 if (writeTimer is not null)
                     ScrollPerfDiag.Log($"notesWrite\tnotes={snapshot.Notes.Count}\tdurationMs={writeTimer.ElapsedMilliseconds}");
                 // Only a completed write may be remembered as "saved" - otherwise a failed
@@ -3115,7 +3160,15 @@ public partial class MainViewModel : ViewModelBase
         {
             _notesWriteInFlight = false;
             CompleteQuickAddSave(EditorDocumentKind.Note, quickAddIds, write.Result);
-            if (more) MoveMoreHistory();
+            if (inside.Texts.Count > 0) IndexNoteTexts();
+            if (more) MoveMoreTexts();
+            else if (_oldTextsMoving && write.Result)
+            {
+                // The old library was read whole once; now that its texts have files, its memory goes
+                // back to Windows rather than staying with the app for the rest of its run.
+                _oldTextsMoving = false;
+                GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
+            }
             if (_notesWritePending)
             {
                 _notesWritePending = false;
@@ -3215,7 +3268,8 @@ public partial class MainViewModel : ViewModelBase
                 writer.Write((byte)1);
                 doc.Id.TryWriteBytes(guid); writer.Write(guid);
                 writer.Write(doc.LastModified.Ticks);
-                writer.Write(doc.Content?.Length ?? 0);
+                // Each change of text makes a new text object; one moving to its file stays the same.
+                writer.Write(System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(doc.Text));
                 writer.Write(doc.ContentFormat ?? string.Empty);
                 writer.Write(doc.SourceContentHash ?? string.Empty);
                 writer.Write(doc.Images?.Count ?? 0);
@@ -3394,7 +3448,7 @@ public partial class MainViewModel : ViewModelBase
         string? BackupPath = null,
         List<NoteDocument>? TrashedDocs = null,
         bool MovedDeletedToTrash = false, List<Guid>? ManualOrder = null,
-        bool HasOldHistory = false, bool HistoryMayMove = true);
+        bool HasTextsInside = false, bool TextsMayMove = true);
 
     private static NotesLoadResult ReadNotesFromDisk(string path)
     {
@@ -3404,15 +3458,28 @@ public partial class MainViewModel : ViewModelBase
 
         var result = ReadNotesStore(stream, path);
         var notes = result.Docs.Concat(result.TrashedDocs ?? []).ToList();
-        var folder = Path.Combine(Path.GetDirectoryName(path)!, NoteHistoryStore.FolderName);
-        foreach (var version in notes.SelectMany(note => note.EditHistory ?? [])) version.Text.Folder = folder;
-        return NoteHistoryStore.Inside(notes).Count == 0 ? result : result with { HasOldHistory = true, HistoryMayMove = KeepBeforeHistory(stream, path) };
+        var library = Path.GetDirectoryName(path)!;
+        var texts = Path.Combine(library, NoteTextStore.TextFolderName);
+        var history = Path.Combine(library, NoteTextStore.HistoryFolderName);
+        foreach (var note in notes)
+        {
+            note.Text.Folder = texts;
+            foreach (var version in note.EditHistory ?? []) version.Text.Folder = history;
+        }
+        var oldTexts = NoteTextStore.Inside(notes).Count > 0;
+        var oldHistory = NoteTextStore.HistoryInside(notes).Count > 0;
+        if (oldTexts) NotePreviewService.KeepPreviewsOfTextsInside(notes);
+        return !oldTexts && !oldHistory ? result : result with
+        {
+            HasTextsInside = true,
+            TextsMayMove = (!oldHistory || KeepBefore(stream, path, "notes.before-history.json")) && (!oldTexts || KeepBefore(stream, path, "notes.before-text.json"))
+        };
     }
 
-    /// <summary>Copies the library once, as it was before its earlier versions got files.</summary>
-    private static bool KeepBeforeHistory(FileStream library, string path)
+    /// <summary>Copies the library once, as it was before its texts or its earlier versions got files.</summary>
+    private static bool KeepBefore(FileStream library, string path, string name)
     {
-        var copy = Path.Combine(Path.GetDirectoryName(path)!, "notes.before-history.json");
+        var copy = Path.Combine(Path.GetDirectoryName(path)!, name);
         try
         {
             if (File.Exists(copy)) return true;
@@ -3422,7 +3489,7 @@ public partial class MainViewModel : ViewModelBase
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            CrashLog.Append("NoteHistoryBackup", error);
+            CrashLog.Append("NoteTextBackup", error);
             return false;
         }
     }
@@ -3589,10 +3656,11 @@ public partial class MainViewModel : ViewModelBase
         RefreshCalendarScheduledNotes();
         Scriblucent.Services.StartupProbe.Mark("completeRecent");
         MarkNotesDashboardReady();
-        if (_pageTreeNeedsRepairSave || _historyNeedsSave) { _pageTreeNeedsRepairSave = _historyNeedsSave = false; _lastSavedNotesSignature = string.Empty; QueueSaveNotes(); }
+        if (_pageTreeNeedsRepairSave || _textsNeedSave) { _pageTreeNeedsRepairSave = _textsNeedSave = false; _lastSavedNotesSignature = string.Empty; QueueSaveNotes(); }
+        IndexNoteTexts();
         if (_keepUnusedFiles) return;
         SweepOrphanMediaFiles();
-        SweepOrphanHistory();
+        SweepOrphanTexts();
     }
 
     private void MarkNotesDashboardReady()

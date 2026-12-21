@@ -6,19 +6,20 @@ using Scriblucent.Services.WebEditor;
 
 namespace Scriblucent.Services;
 
-/// <summary>Reads notes' whole text for search on a thread of its own, so the window never lays a
-/// note out to search it. Older notes need WPF to be read, so the thread is one WPF can work on.</summary>
+/// <summary>A note's words as search finds them, read without laying the note out. Older notes need
+/// WPF to be read, so they are read on a thread WPF can work on.</summary>
 internal static class NoteSearchText
 {
     /// <summary>Text a block holds in its settings: a callout's title, a formula, a file's name.</summary>
     private static readonly string[] TextAttributes = ["title", "latex", "name"];
 
-    internal static Task<string[]> ReadAsync(IReadOnlyList<(string? Content, string? Format)> notes)
+    /// <summary>Runs <paramref name="work"/> on a thread of its own that WPF can work on.</summary>
+    internal static Task<T> OnWpfThread<T>(Func<T> work)
     {
-        var done = new TaskCompletionSource<string[]>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var done = new TaskCompletionSource<T>(TaskCreationOptions.RunContinuationsAsynchronously);
         var thread = new Thread(() =>
         {
-            try { done.SetResult([.. notes.Select(note => Read(note.Content, note.Format))]); }
+            try { done.SetResult(work()); }
             catch (Exception error) { done.SetException(error); }
             finally { Dispatcher.CurrentDispatcher.InvokeShutdown(); }
         }) { IsBackground = true, Name = "Note search text" };

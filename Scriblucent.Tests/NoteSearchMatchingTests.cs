@@ -49,8 +49,8 @@ public class NoteSearchMatchingTests
         if (string.IsNullOrWhiteSpace(query)) return true;
         var tokens = query.Split([' ', ',', ';', '|'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (tokens.Length == 0) return true;
-        var includeBody = note.IsContentPreviewCached;
-        var haystack = (string)typeof(MainViewModel).GetMethod("BuildSearchHaystack", Flags)!.Invoke(vm, [note, includeBody])!;
+        // The words inside the note come from the search index, which this model has none of.
+        var haystack = (string)typeof(MainViewModel).GetMethod("BuildSearchHaystack", Flags)!.Invoke(vm, [note])!;
         var groupName = (string)typeof(MainViewModel).GetMethod("GetNoteGroupName", Flags)!.Invoke(vm, [note])!;
         var groupState = note.Document.GroupId.HasValue ? LocalizationService.GetString("Groups") : LocalizationService.GetString("UngroupedNotes");
         var searchable = string.Join(' ', haystack, groupName, groupState);

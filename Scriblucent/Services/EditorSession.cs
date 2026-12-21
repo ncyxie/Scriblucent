@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Scriblucent.Controls;
 using Scriblucent.Icons;
 using Scriblucent.Models;
@@ -62,6 +63,7 @@ internal static class EditorHosting
         // Serialized note/history content and legacy photo data are immutable strings. Keep those
         // references rather than round-tripping megabytes of text merely to isolate small lists.
         var copy = CopyScalarProperties(source);
+        copy.Text = source.Text;
         copy.Tags = source.Tags is null ? [] : [.. source.Tags];
         copy.Images = source.Images?.Select(CopyScalarProperties).ToList() ?? [];
         copy.Attachments = source.Attachments?.Select(f => f.Clone()).ToList() ?? [];
@@ -80,10 +82,14 @@ internal static class EditorHosting
         foreach (var property in ScalarProperties<T>.Values) property.SetValue(copy, property.GetValue(source));
         return copy;
     }
-    private static class ScalarProperties<T>
+    /// <summary>The properties a note keeps: one the store leaves out, such as its text read from its
+    /// file, is made from another and would only be read in full to be copied.</summary>
+    internal static class ScalarProperties<T>
     {
         internal static readonly System.Reflection.PropertyInfo[] Values = typeof(T).GetProperties()
-            .Where(property => property.CanRead && property.CanWrite).ToArray();
+            .Where(property => property.CanRead && property.CanWrite
+                && System.Reflection.CustomAttributeExtensions.GetCustomAttribute<JsonIgnoreAttribute>(property) is not { Condition: JsonIgnoreCondition.Always })
+            .ToArray();
     }
 
     public static FrameworkElement Detach(Window controller, Window owner)

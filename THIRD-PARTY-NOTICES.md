@@ -14,12 +14,15 @@ Scriblucent uses the following third-party software. Complete component copyrigh
 | Lucide and Feather icon artwork | ISC and MIT | https://github.com/lucide-icons/lucide/blob/main/LICENSE |
 | Microsoft.Bcl and Microsoft.Extensions support assemblies | MIT | https://github.com/dotnet/runtime |
 | .NET runtime and Windows Desktop runtime | MIT and third-party notices | `Licenses` directory in the installed application |
+| Microsoft.Data.Sqlite | MIT | https://github.com/dotnet/efcore/blob/main/LICENSE.txt |
 | Microsoft.Web.WebView2 (SDK; the WebView2 runtime is part of Windows) | BSD 3-Clause | https://www.nuget.org/packages/Microsoft.Web.WebView2 |
 | Microsoft Visual C++ runtime and OpenMP libraries | Microsoft Visual Studio redistribution terms | https://learn.microsoft.com/visualstudio/releases/2022/redistribution |
 | NAudio | MIT | https://github.com/naudio/NAudio/blob/master/license.txt |
 | ProseMirror (model, state, view, transform, commands, history, keymap, tables, schema-list, dropcursor, gapcursor) | MIT | https://github.com/ProseMirror/prosemirror |
 | SharpVectors | BSD 3-Clause | https://github.com/ElinamLLC/SharpVectors/blob/master/LICENSE.md |
 | SkiaSharp and SkiaSharp.HarfBuzz | MIT | https://github.com/mono/SkiaSharp/blob/main/LICENSE.md |
+| SQLitePCLRaw (core, provider, config and bundle for e_sqlite3) | Apache 2.0 | https://github.com/ericsink/SQLitePCL.raw/blob/master/LICENSE.TXT |
+| SQLite (native library e_sqlite3) | Public domain | https://sqlite.org/copyright.html |
 | System.Interactive.Async and System.Linq.Async | MIT | https://github.com/dotnet/reactive |
 | System.Numerics.Tensors | MIT | https://github.com/dotnet/runtime |
 | WeCantSpell.Hunspell | MPL 1.1 (upstream also offers GPL/LGPL alternatives) | https://github.com/aarondandy/WeCantSpell.Hunspell/tree/ab5709d95b2d23541984d22baa0ab2d1e783582f |

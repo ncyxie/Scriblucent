@@ -17,7 +17,6 @@ public class NoteCardViewModel : ViewModelBase
     private string? _cachedTagsDisplay;
     private string? _cachedTagsSearchText;
     private string? _searchHaystack;
-    private bool _searchHaystackIncludesBody;
     private CultureInfo? _searchHaystackCulture;
     private readonly Action<NoteCardViewModel> _deleteAction;
     private readonly Action<NoteCardViewModel>? _removeFromGroupAction;
@@ -142,7 +141,7 @@ public class NoteCardViewModel : ViewModelBase
             {
                 var elapsedMs = System.Diagnostics.Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds;
                 if (elapsedMs >= 20)
-                    Scriblucent.Services.ScrollPerfDiag.Log($"notePreviewDecode\tms={elapsedMs:F2}\tcontentLength={Document.Content?.Length ?? 0}\timages={Document.Images?.Count ?? 0}");
+                    Scriblucent.Services.ScrollPerfDiag.Log($"notePreviewDecode\tms={elapsedMs:F2}\timages={Document.Images?.Count ?? 0}");
             }
             return _cachedContentPreview;
         }
@@ -150,9 +149,7 @@ public class NoteCardViewModel : ViewModelBase
 
     /// <summary>True when the note contains any photo (floating or in-line, current or legacy),
     /// so the card can show a picture indicator instead of looking like an empty note.</summary>
-    public bool HasPictures =>
-        (_cachedPreview?.Text.Contains('\uFFFC') ?? false) || (Document.Images is { Count: > 0 })
-        || (Document.Content?.Contains("[[ScriblucentImage:", StringComparison.Ordinal) ?? false);
+    public bool HasPictures => (_cachedPreview?.Text.Contains('\uFFFC') ?? false) || Document.Images is { Count: > 0 };
     /// <summary>
     /// True once <see cref="Content"/> has decoded and cached its preview at least once. Lets
     /// search and preview warming avoid forcing that decode during a bulk load, before
@@ -164,7 +161,7 @@ public class NoteCardViewModel : ViewModelBase
     /// already decoded by the source card when the duplicate is first realized.</summary>
     internal void CopyCachedContentPreviewFrom(NoteCardViewModel source)
     {
-        if (!ReferenceEquals(Document.Content, source.Document.Content))
+        if (Document.Text != source.Document.Text && Document.Text.Name != source.Document.Text.Name)
             return;
 
         _cachedContentPreview = source._cachedContentPreview;
@@ -175,10 +172,9 @@ public class NoteCardViewModel : ViewModelBase
         Document.SearchablePreview = source.Document.SearchablePreview;
     }
 
-    internal bool TryGetSearchHaystack(bool includeBody, out string haystack)
+    internal bool TryGetSearchHaystack(out string haystack)
     {
         if (_searchHaystack is not null
-            && _searchHaystackIncludesBody == includeBody
             && ReferenceEquals(_searchHaystackCulture, CultureInfo.CurrentCulture))
         {
             haystack = _searchHaystack;
@@ -189,25 +185,13 @@ public class NoteCardViewModel : ViewModelBase
         return false;
     }
 
-    internal void SetSearchHaystack(string haystack, bool includeBody)
+    internal void SetSearchHaystack(string haystack)
     {
         _searchHaystack = haystack;
-        _searchHaystackIncludesBody = includeBody;
         _searchHaystackCulture = CultureInfo.CurrentCulture;
     }
 
     internal void InvalidateSearchHaystack() => _searchHaystack = null;
-
-    /// <summary>The note's whole text, as search reads it (<see cref="NoteSearchText"/>); null until read.</summary>
-    internal string? SearchText { get; private set; }
-
-    /// <summary>Takes a text read from the content of <paramref name="generation"/>; a later edit wins.</summary>
-    internal void SetSearchText(string text, int generation)
-    {
-        if (generation != _contentGeneration) return;
-        SearchText = text;
-        InvalidateSearchHaystack();
-    }
 
     /// <summary>
     /// Builds and caches the preview eagerly so scrolling the dashboard never pays the
@@ -250,7 +234,6 @@ public class NoteCardViewModel : ViewModelBase
     public void NotifyContentChanged()
     {
         _contentGeneration++;
-        SearchText = null;
         _cachedContentPreview = null;
         _cachedPreview = null;
         Document.SearchablePreview = null;

@@ -23,10 +23,23 @@ internal static class NotePreviewService
     private static readonly Regex LegacyMarker = new(@"\[\[ScriblucentImage:[^\]]+\]\]", RegexOptions.Compiled);
     internal sealed record Position(int Offset, TextPointer Pointer, NoteImageAttachment? Image = null);
 
-    internal static string SourceHash(NoteDocument note)
+    /// <summary>What a preview was made from: the text's name (so no text is read to check a preview)
+    /// and how the note lays it out.</summary>
+    internal static string SourceHash(NoteDocument note) => SourceHash(note, note.Text.Name);
+
+    /// <summary>Previews saved while texts were inside notes.json were checked against the whole text.
+    /// Those still matching their note's text are kept, rather than made again on first sight.</summary>
+    internal static void KeepPreviewsOfTextsInside(IEnumerable<NoteDocument> notes)
+    {
+        foreach (var note in notes)
+            if (note.CardPreview is { } preview && note.Text.Inside is { } text && preview.SourceHash == SourceHash(note, text))
+                preview.SourceHash = SourceHash(note);
+    }
+
+    private static string SourceHash(NoteDocument note, string text)
     {
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        hash.AppendData(MemoryMarshal.AsBytes((note.Content ?? string.Empty).AsSpan()));
+        hash.AppendData(MemoryMarshal.AsBytes(text.AsSpan()));
         var layout = new StringBuilder().Append(note.FontFamily).Append('|')
             .Append(note.FontSize.ToString("R", CultureInfo.InvariantCulture)).Append('|')
             .Append(note.PreviewLayoutWidth?.ToString("R", CultureInfo.InvariantCulture)).Append('|').Append(note.IsWordWrapEnabled);

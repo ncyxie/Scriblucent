@@ -51,10 +51,14 @@ internal static partial class Program
         {
             var store = JsonSerializer.Deserialize<NotesStoreData>(File.ReadAllText(Store(folder)))!;
             var notes = store.Notes.Concat(store.TrashedNotes).ToList();
-            foreach (var version in notes.SelectMany(n => n.EditHistory)) version.Text.Folder = History(folder);
+            foreach (var note in notes)
+            {
+                note.Text.Folder = Path.Combine(folder, NoteTextStore.TextFolderName);
+                foreach (var version in note.EditHistory) version.Text.Folder = History(folder);
+            }
             return notes;
         }
-        static bool Inside(string folder) => OnDisk(folder).SelectMany(n => n.EditHistory).Any(v => v.Text.Inside is { Length: > 0 });
+        static bool Inside(string folder) => OnDisk(folder).SelectMany(n => n.EditHistory.Select(v => v.Text).Prepend(n.Text)).Any(text => text.Inside is { Length: > 0 });
         MainViewModel Open(string folder)
         {
             var vm = new MainViewModel(settings, loadPersistedContent: false, applyThemeAndCulture: false) { PersistenceDirectoryOverride = folder };
@@ -64,7 +68,7 @@ internal static partial class Program
         }
         static bool Writing(MainViewModel vm) => new[] { "_notesWriteInFlight", "_notesWritePending", "_saveNotesQueued" }
             .Any(name => (bool)typeof(MainViewModel).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(vm)!);
-        static bool Waiting(MainViewModel vm) => vm.Notes.Concat(vm.TrashedNotes).SelectMany(n => n.Document.EditHistory).Any(v => v.Text.Inside is { Length: > 0 });
+        static bool Waiting(MainViewModel vm) => vm.Notes.Concat(vm.TrashedNotes).SelectMany(n => n.Document.EditHistory.Select(v => v.Text).Prepend(n.Document.Text)).Any(text => text.Inside is { Length: > 0 });
         void Settle(MainViewModel vm)
         {
             Pump(50);

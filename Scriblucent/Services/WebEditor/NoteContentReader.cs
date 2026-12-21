@@ -11,6 +11,8 @@ internal static class NoteContentReader
 {
     internal static NoteContentResult Read(NoteDocument note)
     {
+        // A text whose file is lost or damaged is never shown as an empty note to be saved over.
+        if (note.Text.Read(kept: true) is null) return new(NoteContentStatus.Unreadable, null, "content-file");
         if (string.IsNullOrEmpty(note.ContentFormat)) return LegacyNoteConverter.Convert(note);
         if (note.ContentFormat != ScribDoc.Format) return new(NoteContentStatus.Unsupported, null, "content-format");
         if (!ScribDoc.TryParse(note.Content, out var doc)) return new(NoteContentStatus.Unreadable, null, "scribdoc-content");

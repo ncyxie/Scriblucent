@@ -6,7 +6,21 @@ public class NoteDocument : Services.ITreeItem
     public Guid? ParentNoteId { get; set; }
     public Guid? GroupId { get; set; }
     public string Title { get; set; } = string.Empty;
-    public string Content { get; set; } = string.Empty;
+    /// <summary>The text, shared by every copy of the note. Once saved it lives in a file of its own.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    internal Services.NoteText Text { get; set; } = new(string.Empty);
+    /// <summary>The note's text. It may have to be read from its file, and is empty when that file is
+    /// lost or damaged: <see cref="Services.NoteText.Read"/> tells which.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string Content { get => Text.Read(kept: true) ?? string.Empty; set => Text = new(value ?? string.Empty); }
+    /// <summary>How the text is stored: in the note until it has a file, and always in an export.</summary>
+    [System.Text.Json.Serialization.JsonInclude, System.Text.Json.Serialization.JsonPropertyName("Content")]
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    internal string? StoredContent { get => Text.Inside; set { if (value is not null) Text = new(value); } }
+    /// <summary>The text's file in the library's text folder.</summary>
+    [System.Text.Json.Serialization.JsonInclude, System.Text.Json.Serialization.JsonPropertyName("ContentFile")]
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    internal string? StoredContentFile { get => Text.File; set { if (value is not null && string.IsNullOrEmpty(Text.Inside)) Text = new(null, value); } }
     /// <summary>How <see cref="Content"/> is encoded: null for the RichTextBox formats (Base64
     /// XamlPackage or RTF, or plain text), <c>scribdoc/1</c> for the web editor's JSON.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
@@ -112,7 +126,7 @@ public class NoteEditHistoryEntry
 {
     public DateTime Timestamp { get; set; } = DateTime.UtcNow;
     [System.Text.Json.Serialization.JsonIgnore]
-    internal Services.NoteVersionText Text { get; private set; } = new(string.Empty);
+    internal Services.NoteText Text { get; private set; } = new(string.Empty);
     /// <summary>The version's text. It may have to be read from its file: ask once, and expect null
     /// when that file is missing or damaged.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
