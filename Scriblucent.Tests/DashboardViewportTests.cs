@@ -40,24 +40,6 @@ public class DashboardViewportTests
     });
 
     [Fact]
-    public void Note_size_estimates_preserve_whitespace_semantics_without_allocating_preview_copies() => Sta(() =>
-    {
-        var card = new NoteCardViewModel(new NoteDocument
-            { Content = "\r\n\u2003" + new string('x', 72) + "\r\n" + new string('y', 72) + "\u2002\n" }, _ => { });
-        card.WarmContentPreview();
-        var grid = new NoteCardItemSizeProvider(false); var list = new NoteCardItemSizeProvider(true);
-        Assert.Equal(164, grid.GetSizeForItem(card).Height);
-        Assert.Equal(106, list.GetSizeForItem(card).Height);
-        for (int i = 0; i < 10; i++) _ = grid.GetSizeForItem(card);
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        for (int i = 0; i < 1000; i++) _ = grid.GetSizeForItem(card);
-        Assert.InRange(GC.GetAllocatedBytesForCurrentThread() - before, 0, 4096);
-        var blank = new NoteCardViewModel(new NoteDocument { SearchablePreview = "\r\n \u2003\u2002" }, _ => { });
-        Assert.Equal(164, grid.GetSizeForItem(blank).Height);
-        Assert.Equal(88, list.GetSizeForItem(blank).Height);
-    });
-
-    [Fact]
     public void Distant_groups_never_realize_cards_at_startup_or_reflow_their_headers_during_resize() => Sta(() =>
     {
         MotionPolicy.Configure(MotionPreference.Off, false);

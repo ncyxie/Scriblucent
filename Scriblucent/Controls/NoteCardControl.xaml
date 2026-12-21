@@ -34,7 +34,6 @@
                SnapsToDevicePixels="True"/>
         <controls:CardShadowLayer x:Name="CardShadow"/>
         <controls:SurfaceMaterialBorder x:Name="CardBorder"
-            behaviors:RoundedClipBehavior.IsEnabled="True"
             CornerRadius="{StaticResource Radius.Card}"
             Padding="14">
         <!-- The shared selection frame paints its contour outside live and cached card content. -->
@@ -52,15 +51,6 @@
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
-            <Border x:Name="DragDimOverlay"
-                    Background="#000000"
-                    Opacity="0.82"
-                    CornerRadius="{StaticResource Radius.Card}"
-                    Grid.RowSpan="3"
-                    Margin="-14"
-                    Panel.ZIndex="45"
-                    Visibility="Collapsed"
-                    IsHitTestVisible="False"/>
             <controls:DropTargetSurface x:Name="DropGlow" Surface="{Binding ElementName=CardBorder}"
                     Background="Transparent"
                     BorderBrush="{DynamicResource AccentRimBrush}"

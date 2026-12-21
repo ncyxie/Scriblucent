@@ -194,18 +194,23 @@ public class VirtualizingWrapPanel : VirtualizingPanelBase
 
     private UIElement? keptRealizedFocusedContainer;
 
-    // Budget realization per measure pass to bound UI-thread work for heavy containers.
-    // Defer the remaining viewport and cache containers to background-priority passes.
+    // Fork addition: while a dashboard scrolls, all its panels together make new containers in a
+    // layout pass only until BuildAllowanceMs is spent, and go on in background-priority
+    // passes; a panel that began so finishes so, after the scroll too. A group coming into view
+    // made all of its first cards in one frame before (with notes about 100 ms). At rest a panel
+    // fills at once, so a page opens whole.
+    private const double BuildAllowanceMs = 3;
+    [ThreadStatic] private static int _scrolls;
+    [ThreadStatic] private static double _spentMs;
+    [ThreadStatic] private static bool _allowanceRenewQueued;
+    private bool _finishingInSteps;
     private int _lastRealizedStartItemIndex;
     private int _lastRealizedEndItemIndex = -1;
     private bool _deferredRealizationScheduled;
 
-    /// <summary>
-    /// Fork addition: the maximum number of newly-realized containers per measure pass. The
-    /// default (int.MaxValue) keeps the stock behavior; dashboard grids set a small budget so
-    /// scroll-time realization spreads across frames instead of blocking the UI thread.
-    /// </summary>
-    public int RealizeMaxContainersPerPass { get; set; } = int.MaxValue;
+    internal static void EnterScroll() => _scrolls++;
+
+    internal static void LeaveScroll() => _scrolls = Math.Max(0, _scrolls - 1);
 
     private Visibility previousCrossAxisScrollBarVisibiliy = Visibility.Collapsed;
     private double crossAxisScrollBarSizeOnMainAxis = 0;
@@ -718,7 +723,7 @@ public class VirtualizingWrapPanel : VirtualizingPanelBase
             return;
         }
 
-        if (RealizeMaxContainersPerPass == int.MaxValue)
+        if (_scrolls == 0 && !_finishingInSteps)
         {
             for (int itemIndex = startItemIndex; itemIndex <= endItemIndex; itemIndex++)
             {
@@ -730,85 +735,60 @@ public class VirtualizingWrapPanel : VirtualizingPanelBase
             return;
         }
 
-        int budget = RealizeMaxContainersPerPass;
-        bool deferred = false;
-
-        // A jump that leaves the previously realized band entirely (scrollbar thumb drag to a
-        // distant offset, track click, first realization straight into a deep band): walking
-        // from the stale base would realize budget-sized chunks across thousands of indices,
-        // leaving the viewport blank and the cards flickering until the walk arrives. Reset
-        // the base to the target band and realize it viewport-first (the cache margins still
-        // trickle within the budget via deferred re-measures).
+        // A jump past the band made before (a scrollbar drag, a group's first cards) starts over
+        // at its new start rather than walking towards it from the old band.
         bool disjointJump = _lastRealizedStartItemIndex < 0
             || startItemIndex > _lastRealizedEndItemIndex + 1
             || endItemIndex < _lastRealizedStartItemIndex - 1;
+        int madeStart = disjointJump ? startItemIndex : Math.Max(startItemIndex, _lastRealizedStartItemIndex);
+        int madeEnd = disjointJump ? startItemIndex - 1 : Math.Min(endItemIndex, _lastRealizedEndItemIndex);
 
-        if (disjointJump)
+        // The leading edge first (where the scroll goes on), then the trailing one, each while the
+        // frame's allowance lasts; then those already made, which cost a measure.
+        int end = madeEnd;
+        while (end < endItemIndex && _spentMs < BuildAllowanceMs)
         {
-            int viewportCount = Math.Min(endItemIndex - startItemIndex + 1, budget);
-            for (int itemIndex = startItemIndex; itemIndex < startItemIndex + viewportCount; itemIndex++)
-            {
-                RealizeUniformItem(itemIndex);
-            }
+            RealizeWithinAllowance(++end);
+        }
 
-            _lastRealizedStartItemIndex = startItemIndex;
-            _lastRealizedEndItemIndex = startItemIndex + viewportCount - 1;
+        int start = madeStart;
+        while (start > startItemIndex && _spentMs < BuildAllowanceMs)
+        {
+            RealizeWithinAllowance(--start);
+        }
 
-            int remainingTarget = Math.Max(0, endItemIndex - (_lastRealizedEndItemIndex + 1) + 1);
-            int realizeRemaining = Math.Min(remainingTarget, budget - viewportCount);
-            for (int itemIndex = _lastRealizedEndItemIndex + 1; itemIndex <= _lastRealizedEndItemIndex + realizeRemaining; itemIndex++)
-            {
-                RealizeUniformItem(itemIndex);
-            }
+        for (int itemIndex = madeStart; itemIndex <= madeEnd; itemIndex++)
+        {
+            RealizeUniformItem(itemIndex);
+        }
 
-            _lastRealizedEndItemIndex += realizeRemaining;
+        _lastRealizedStartItemIndex = start;
+        _lastRealizedEndItemIndex = end;
+        _finishingInSteps = start > startItemIndex || end < endItemIndex;
+        if (_finishingInSteps)
+        {
+            DeferRealization();
+        }
+    }
 
-            if (_lastRealizedEndItemIndex < endItemIndex)
-                DeferRealization();
-
+    private void RealizeWithinAllowance(int itemIndex)
+    {
+        long started = System.Diagnostics.Stopwatch.GetTimestamp();
+        RealizeUniformItem(itemIndex);
+        _spentMs += System.Diagnostics.Stopwatch.GetElapsedTime(started).TotalMilliseconds;
+        if (_allowanceRenewQueued)
+        {
             return;
         }
 
-        // Leading edge (ahead of the viewport) first - the direction scroll most likely moves
-        // next - then the trailing edge, then the already-realized middle (cheap cached
-        // re-measures). The remainder is deferred to a background-priority re-measure.
-        int newAbove = Math.Max(0, endItemIndex - _lastRealizedEndItemIndex);
-        int realizeAbove = Math.Min(newAbove, budget);
-        for (int itemIndex = _lastRealizedEndItemIndex + 1; itemIndex <= _lastRealizedEndItemIndex + realizeAbove; itemIndex++)
+        // Renewed once this layout pass and its frame are done: the passes that finish the
+        // work run below that priority, each with an allowance of its own.
+        _allowanceRenewQueued = true;
+        Dispatcher.BeginInvoke(() =>
         {
-            RealizeUniformItem(itemIndex);
-        }
-
-        budget -= realizeAbove;
-
-        int newBelow = Math.Max(0, _lastRealizedStartItemIndex - startItemIndex);
-        int realizeBelow = Math.Min(newBelow, budget);
-        for (int itemIndex = _lastRealizedStartItemIndex - 1; itemIndex >= _lastRealizedStartItemIndex - realizeBelow; itemIndex--)
-        {
-            RealizeUniformItem(itemIndex);
-        }
-
-        budget -= realizeBelow;
-
-        int middleStart = Math.Max(startItemIndex, _lastRealizedStartItemIndex);
-        int middleEnd = Math.Min(endItemIndex, _lastRealizedEndItemIndex);
-        for (int itemIndex = middleStart; itemIndex <= middleEnd; itemIndex++)
-        {
-            RealizeUniformItem(itemIndex);
-        }
-
-        deferred = newAbove > realizeAbove || newBelow > realizeBelow;
-        if (deferred)
-        {
-            _lastRealizedEndItemIndex = Math.Min(endItemIndex, _lastRealizedEndItemIndex + realizeAbove);
-            _lastRealizedStartItemIndex = Math.Max(startItemIndex, _lastRealizedStartItemIndex - realizeBelow);
-            DeferRealization();
-        }
-        else
-        {
-            _lastRealizedStartItemIndex = startItemIndex;
-            _lastRealizedEndItemIndex = endItemIndex;
-        }
+            _allowanceRenewQueued = false;
+            _spentMs = 0;
+        }, DispatcherPriority.Loaded);
     }
 
     private void RealizeUniformItem(int itemIndex)
@@ -818,10 +798,7 @@ public class VirtualizingWrapPanel : VirtualizingPanelBase
             sizeOfFirstItem = Size.Empty;
         }
 
-        var probe = Environment.GetEnvironmentVariable("SCRIBLUCENT_PANEL_PROBE") == "1";
-        var sw = probe ? System.Diagnostics.Stopwatch.StartNew() : null;
         var container = Realize(itemIndex);
-        var realizeMs = probe ? sw!.Elapsed.TotalMilliseconds : 0;
 
         if (container == bringIntoViewContainer)
         {
@@ -830,11 +807,6 @@ public class VirtualizingWrapPanel : VirtualizingPanelBase
         }
 
         container.Measure(!itemSize.IsEmpty ? itemSize : (!sizeOfFirstItem.IsEmpty ? sizeOfFirstItem : InfiniteSize));
-
-        if (probe && sw!.Elapsed.TotalMilliseconds > 1)
-        {
-            Scriblucent.Services.ScrollPerfDiag.Log($"panelRealize\titem={itemIndex}\trealize={realizeMs:F2}\ttotal={sw.Elapsed.TotalMilliseconds:F2}\ttype={container.GetType().Name}");
-        }
 
         if (itemIndex == 0)
         {

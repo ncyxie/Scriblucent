@@ -358,9 +358,6 @@ public partial class NoteCardControl : UserControl
 
     internal void SetDragDimmed(bool dimmed, double fadedOpacity = 0.22)
     {
-        DragDimOverlay.Visibility = Visibility.Collapsed;
-        DragDimOverlay.Opacity = 0;
-
         if (dimmed)
         {
             SetDropGlowSuppressed(true);

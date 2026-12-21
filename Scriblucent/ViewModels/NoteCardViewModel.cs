@@ -155,9 +155,8 @@ public class NoteCardViewModel : ViewModelBase
         || (Document.Content?.Contains("[[ScriblucentImage:", StringComparison.Ordinal) ?? false);
     /// <summary>
     /// True once <see cref="Content"/> has decoded and cached its preview at least once. Lets
-    /// layout-estimation code (<see cref="Controls.NoteCardItemSizeProvider"/>) avoid forcing that
-    /// decode just to size a card during a bulk load, before <see cref="WarmContentPreview"/> has
-    /// had a chance to run.
+    /// search and preview warming avoid forcing that decode during a bulk load, before
+    /// <see cref="WarmContentPreview"/> has had a chance to run.
     /// </summary>
     internal bool IsContentPreviewCached => _cachedContentPreview is not null && !_previewNeedsValidation;
 

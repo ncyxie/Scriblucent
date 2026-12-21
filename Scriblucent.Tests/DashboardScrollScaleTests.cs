@@ -20,12 +20,12 @@ namespace Scriblucent.Tests;
 /// jump (scrollbar thumb drag, track click) must realize the target viewport band promptly.
 ///
 /// Covers two large-collection scrolling failure modes:
-/// 1. A smooth-scroll session leaves the panel's realization budget throttled; the next
-///    non-session scroll (thumb drag - which never starts a session) keeps the throttle,
-///    and the panel walks realization in budget-sized chunks from the stale band - the
+/// 1. A smooth-scroll session leaves the panel making containers within its per-frame
+///    allowance; the next non-session scroll (thumb drag - which never starts a session)
+///    keeps it, and the panel walks realization in small steps from the stale band - the
 ///    viewport stays blank/skipped and cards flicker until the walk catches up.
-/// 2. The panel's budgeted realization path walks from the previously realized band even
-///    when the target band is disjoint (a deep jump) - thousands of deferred re-measures.
+/// 2. The panel's stepped realization walks from the previously realized band even when the
+///    target band is disjoint (a deep jump) - thousands of deferred re-measures.
 /// </summary>
 public class DashboardScrollScaleTests
 {
@@ -40,7 +40,7 @@ public class DashboardScrollScaleTests
         </DataTemplate>
         """;
 
-    /// <summary>Counts measure passes so a test can distinguish the budgeted walk (thousands
+    /// <summary>Counts measure passes so a test can distinguish the stepped walk (thousands
     /// of deferred re-measures) from the disjoint-jump path (a handful).</summary>
     public sealed class ProbePanel : VirtualizingWrapPanel
     {
@@ -54,14 +54,14 @@ public class DashboardScrollScaleTests
     }
 
     [Fact]
-    public void LargeJump_AfterBudgetedSession_RealizesViewportWithoutSkip()
-        => RunOnSta(RunLargeJumpAfterBudgetedSession);
+    public void LargeJump_AfterScrollSession_RealizesViewportWithoutSkip()
+        => RunOnSta(RunLargeJumpAfterScrollSession);
 
     [Fact]
-    public void LargeJump_WithActiveBudget_RealizesTargetBand()
-        => RunOnSta(RunLargeJumpWithActiveBudget);
+    public void LargeJump_DuringScrollSession_RealizesTargetBand()
+        => RunOnSta(RunLargeJumpDuringScrollSession);
 
-    private static void RunLargeJumpAfterBudgetedSession()
+    private static void RunLargeJumpAfterScrollSession()
     {
         var items = new ObservableCollection<object>();
         for (var i = 0; i < ItemCount; i++)
@@ -112,9 +112,10 @@ public class DashboardScrollScaleTests
         var panel = FindVisualChild<VirtualizingWrapPanel>(grid)
             ?? throw new InvalidOperationException("wrap panel not realized");
 
-        // Simulate the leftover of a smooth-scroll session that ended while throttled.
-        panel.RealizeMaxContainersPerPass = 4;
+        // A smooth-scroll session that has ended.
+        host.NotifySmoothScrollStarted();
         window.UpdateLayout();
+        host.NotifySmoothScrollEnded();
 
         // The user drags the scrollbar thumb to ~90% of the content.
         var targetOffset = scrollViewer.ScrollableHeight * 0.9;
@@ -122,11 +123,10 @@ public class DashboardScrollScaleTests
         scrollViewer.ScrollToVerticalOffset(targetOffset);
 
         // Let the layout pass raise ScrollChanged, process the queued viewport sync, and
-        // measure: a non-session scroll must never keep a stale throttle.
+        // measure: a scroll after the session must not walk in steps from the stale band.
         window.UpdateLayout();
         window.Dispatcher.Invoke(() => { }, DispatcherPriority.Render);
         window.UpdateLayout();
-        Assert.Equal(int.MaxValue, panel.RealizeMaxContainersPerPass);
 
         // A bounded number of layout passes must fill the viewport band at the target.
         for (var pass = 0; pass < 12; pass++)
@@ -158,7 +158,7 @@ public class DashboardScrollScaleTests
         Assert.Equal(realized.OrderBy(i => i).ToList(), settled.OrderBy(i => i).ToList());
     }
 
-    private static void RunLargeJumpWithActiveBudget()
+    private static void RunLargeJumpDuringScrollSession()
     {
         var items = new ObservableCollection<object>();
         for (var i = 0; i < ItemCount; i++)
@@ -201,10 +201,10 @@ public class DashboardScrollScaleTests
         var panel = FindVisualChild<ProbePanel>(itemsControl)
             ?? throw new InvalidOperationException("wrap panel not realized");
 
-        // Realize the top band, then jump deep while the budget is active (the in-session
+        // Realize the top band, then jump deep during a scroll session (the in-session
         // track-click case). The panel must realize the TARGET band promptly - the walk from
         // the stale base would need thousands of deferred re-measures to get there.
-        panel.RealizeMaxContainersPerPass = 4;
+        VirtualizingWrapPanel.EnterScroll();
         window.UpdateLayout();
 
         var targetOffset = panel.ExtentHeight * 0.9;
@@ -218,6 +218,7 @@ public class DashboardScrollScaleTests
             itemsControl.Dispatcher.Invoke(() => { }, DispatcherPriority.Background);
             window.UpdateLayout();
         }
+        VirtualizingWrapPanel.LeaveScroll();
 
         var realized = RealizedIndices(itemsControl, panel);
         Assert.NotEmpty(realized);
@@ -228,13 +229,13 @@ public class DashboardScrollScaleTests
 
         Assert.True(
             panel.MeasureCount < 100,
-            $"a deep jump under an active budget must not walk realization across thousands of re-measures (measures={panel.MeasureCount})");
+            $"a deep jump during a scroll session must not walk realization across thousands of re-measures (measures={panel.MeasureCount})");
         Assert.True(
             realized.Min() >= startIndex - perRow * 2,
-            $"realized band must start near the target under an active budget (min={realized.Min()}, target={startIndex})");
+            $"realized band must start near the target during a scroll session (min={realized.Min()}, target={startIndex})");
         Assert.True(
             realized.Max() >= startIndex,
-            $"realized band must cover the target viewport under an active budget (max={realized.Max()}, target={startIndex})");
+            $"realized band must cover the target viewport during a scroll session (max={realized.Max()}, target={startIndex})");
     }
 
     private static List<int> RealizedIndices(ItemsControl itemsControl, VirtualizingWrapPanel panel)

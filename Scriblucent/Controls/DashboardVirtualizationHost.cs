@@ -319,7 +319,10 @@ public sealed class DashboardVirtualizationHost : Decorator
     {
         _smoothScrollDepth++;
         if (_smoothScrollDepth == 1)
+        {
             _smoothScrollVelocityPxPerMs = 0;
+            WpfToolkit.Controls.VirtualizingWrapPanel.EnterScroll();
+        }
     }
 
     internal void NotifySmoothScrollEnded()
@@ -333,22 +336,9 @@ public sealed class DashboardVirtualizationHost : Decorator
 
         _smoothScrollVelocityPxPerMs = 0;
         _lastSmoothScrollSyncUtc = DateTime.MinValue;
-        ResetRealizationBudget();
+        WpfToolkit.Controls.VirtualizingWrapPanel.LeaveScroll();
         ForceViewportSync();
         Grid?.FlushDeferredInteractiveSweep();
-    }
-
-    /// <summary>
-    /// Restores the per-pass realization budget to unlimited. ApplyViewportSlice throttles it
-    /// only while a smooth-scroll session is active; without this reset a stale throttle would
-    /// keep chunking realization - walked in 2-6-container passes from the previous session's
-    /// realized band - for every later non-session scroll (e.g. a scrollbar thumb drag), leaving
-    /// the viewport blank and flickering until the walk catches up.
-    /// </summary>
-    private void ResetRealizationBudget()
-    {
-        if (Grid?.ResolveItemsPanel() is WpfToolkit.Controls.VirtualizingWrapPanel panel)
-            panel.RealizeMaxContainersPerPass = int.MaxValue;
     }
 
     internal void NotifyVisualScrollOffsetChanged(double velocityPxPerMs = 0)
@@ -630,6 +620,13 @@ public sealed class DashboardVirtualizationHost : Decorator
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
+        // A page leaving mid-scroll ends its share of the session here: every panel in the app
+        // builds in steps while any session lasts.
+        if (_smoothScrollDepth > 0)
+        {
+            _smoothScrollDepth = 0;
+            WpfToolkit.Controls.VirtualizingWrapPanel.LeaveScroll();
+        }
         DashboardShadowSuspender.TryResume(this);
         DetachScrollViewer();
         _motionViewportFrozen = false;
@@ -890,35 +887,6 @@ public sealed class DashboardVirtualizationHost : Decorator
         _lastSyncedSliceHeight = measureHeight;
 
         grid.ApplyPageViewport(sliceOffset, measureHeight);
-
-        // The realization budget (fork addition): during scroll the panel realizes at most a
-        // bounded number of new containers per measure pass (deferring the rest to background
-        // re-measures), so a burst's realization spreads across frames instead of freezing the
-        // UI thread. At rest the budget is unlimited so the window fills in one pass (the
-        // startup's cards must not trickle in at the scroll budget). The scroll budget scales
-        // with both speed AND the viewport's row count so a maximized window (more rows per
-        // sync) fills faster than the old fixed 2-4.
-        if (IsSmoothScrollActive && grid.ResolveItemsPanel() is WpfToolkit.Controls.VirtualizingWrapPanel budgetPanel)
-        {
-            var speed = Math.Abs(_smoothScrollVelocityPxPerMs);
-            if (speed < 0.5)
-            {
-                budgetPanel.RealizeMaxContainersPerPass = int.MaxValue;
-            }
-            else
-            {
-                var viewportRows = Math.Max(2, (int)Math.Ceiling((_pageScrollViewer?.ViewportHeight ?? 763) / 164.0));
-                var baseBudget = Math.Clamp(viewportRows / 2, 2, 6);
-                budgetPanel.RealizeMaxContainersPerPass = (int)Math.Clamp(baseBudget + (speed - 0.5) * 4, baseBudget, baseBudget * 3);
-            }
-        }
-        else if (grid.ResolveItemsPanel() is WpfToolkit.Controls.VirtualizingWrapPanel idlePanel)
-        {
-            // Any non-session scroll (scrollbar thumb drag, keyboard page, programmatic jump)
-            // must never inherit a stale throttle from a previous smooth-scroll session - the
-            // chunked realization walk it enables leaves the viewport blank and flickering.
-            idlePanel.RealizeMaxContainersPerPass = int.MaxValue;
-        }
 
         // Any change of height, however small: the panel holds its offset within the height it was last
         // measured with, so near a section's end its cards would stand off by the difference.
