@@ -646,7 +646,6 @@ public sealed class DashboardVirtualizationHost : Decorator
 
         _pageScrollViewer.ScrollChanged += OnPageScrollChanged;
         _pageScrollViewer.SizeChanged += OnPageScrollViewerSizeChanged;
-        TryPrewarmScrollSurfaceCaches();
     }
 
     private void DetachScrollViewer()
@@ -704,36 +703,6 @@ public sealed class DashboardVirtualizationHost : Decorator
 
         if (!IsMotionViewportStillFrozen())
             ScheduleViewportSync();
-
-        TryPrewarmScrollSurfaceCaches();
-    }
-
-    internal void TryPrewarmScrollSurfaceCaches()
-    {
-        if (_pageScrollViewer is null || Grid is not { IsVisible: true } grid)
-            return;
-
-        if (grid.ResolveItemsPanel() is not Panel panel)
-            return;
-
-        List<FrameworkElement>? surfaces = null;
-        for (var i = 0; i < panel.Children.Count; i++)
-        {
-            if (panel.Children[i] is not DependencyObject container)
-                continue;
-
-            if (DashboardScrollRenderGate.ResolveMotionCard(container) is not FrameworkElement card)
-                continue;
-
-            if (DashboardScrollRenderGate.ResolveShadowHost(card) is not FrameworkElement shadowHost)
-                continue;
-
-            surfaces ??= new List<FrameworkElement>();
-            surfaces.Add(shadowHost);
-        }
-
-        if (surfaces is { Count: > 0 })
-            DashboardScrollSurfaceCache.Prewarm(_pageScrollViewer, surfaces);
     }
 
     private void ScheduleViewportSync()

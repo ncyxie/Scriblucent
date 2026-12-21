@@ -493,6 +493,9 @@
                 <controls:CardShadowLayer x:Name="ShadowLayer"/>
                 <controls:SurfaceMaterialBorder x:Name="CardSurface" Style="{StaticResource FlashcardGridCardStyle}" ContextMenu="{StaticResource FlashcardCardContextMenu}"
                         MouseEnter="FlashcardStudyCardSurface_MouseEnter" MouseLeave="FlashcardStudyCardSurface_MouseLeave">
+                    <controls:SurfaceMaterialBorder.CacheMode>
+                        <BitmapCache EnableClearType="True" SnapsToDevicePixels="True"/>
+                    </controls:SurfaceMaterialBorder.CacheMode>
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
@@ -512,6 +515,9 @@
                 <controls:CardShadowLayer x:Name="ShadowLayer"/>
                 <controls:SurfaceMaterialBorder x:Name="CardSurface" Style="{StaticResource FlashcardGridCardStyle}" ContextMenu="{StaticResource FlashcardCardContextMenu}"
                         MouseEnter="FlashcardStudyCardSurface_MouseEnter" MouseLeave="FlashcardStudyCardSurface_MouseLeave">
+                    <controls:SurfaceMaterialBorder.CacheMode>
+                        <BitmapCache EnableClearType="True" SnapsToDevicePixels="True"/>
+                    </controls:SurfaceMaterialBorder.CacheMode>
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>

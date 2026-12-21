@@ -34,18 +34,16 @@ internal static class ScrollPerfDiag
     public const int EvHostMeasure = 4;
     public const int EvMeasureSlice = 5;
     public const int EvMeasureSliceStatic = 6;
-    public const int EvCacheApply = 7;
-    public const int EvCacheRelease = 8;
-    public const int EvContainerPrepare = 9;
-    public const int EvCommit = 10;
-    public const int EvEditorSelectionPaint = 11;
-    public const int EvEditorFindPaint = 12;
-    public const int EvEditorSelectionClear = 13;
+    public const int EvContainerPrepare = 7;
+    public const int EvCommit = 8;
+    public const int EvEditorSelectionPaint = 9;
+    public const int EvEditorFindPaint = 10;
+    public const int EvEditorSelectionClear = 11;
 
     private static readonly string[] Names =
     {
         "", "frame", "posY", "hostMeasureState", "hostMeasure", "measureSlice",
-        "measureSliceStatic", "cacheApply", "cacheRelease", "containerPrepare", "commit",
+        "measureSliceStatic", "containerPrepare", "commit",
         "editorSelectionPaint", "editorFindPaint", "editorSelectionClear"
     };
 
@@ -66,8 +64,8 @@ internal static class ScrollPerfDiag
             EnsureWriter().WriteLine($"{Clock.Elapsed.TotalMilliseconds:F2}\t{message}");
     }
 
-    public static void LogFrame(double frameMs, double gc0, double gc1, double gc2, double cacheApplied, double cachePending)
-        => LogEvent(EvFrame, frameMs, gc0, gc1, gc2, cacheApplied, cachePending);
+    public static void LogFrame(double frameMs, double gc0, double gc1, double gc2)
+        => LogEvent(EvFrame, frameMs, gc0, gc1, gc2);
 
     public static void LogPosY(double posY)
         => LogEvent(EvPosY, posY);
@@ -83,12 +81,6 @@ internal static class ScrollPerfDiag
 
     public static void LogMeasureSliceStatic(double sliceOffset, double height, double contentExtent, double sectionTop, double viewportTop, double items)
         => LogEvent(EvMeasureSliceStatic, sliceOffset, height, contentExtent, sectionTop, viewportTop, items);
-
-    public static void LogCacheApply(double applied)
-        => LogEvent(EvCacheApply, applied);
-
-    public static void LogCacheRelease(double released)
-        => LogEvent(EvCacheRelease, released);
 
     public static void LogContainerPrepare(double elapsedMs)
         => LogEvent(EvContainerPrepare, elapsedMs);

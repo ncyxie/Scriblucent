@@ -30,6 +30,8 @@ internal sealed class CommandSurfaceLight : Animatable
     internal static Size Footprint(Size face) => new(Math.Clamp(face.Width * .65 + face.Height * .35, 18, 170),
         Math.Clamp(face.Height * .85 + Math.Min(face.Width, face.Height * 2) * .12, 18, 120));
     private static void Dirty(DependencyObject target, DependencyPropertyChangedEventArgs args) => ((CommandSurfaceLight)target).Invalidate();
+    // Whether the light reaches its face now: only then is there light to paint.
+    internal bool Reaches => _paintWasReachable;
     internal void Invalidate()
     {
         if (!_owner.TryGetTarget(out var owner)) return;
@@ -38,8 +40,9 @@ internal sealed class CommandSurfaceLight : Animatable
         var reachable = Strength > .001 && new Rect(X - RadiusX, Y - RadiusY, RadiusX * 2, RadiusY * 2).IntersectsWith(bounds);
         // Shared chrome can contain many buttons. Distant faces need neither new
         // drawing commands nor repeated paint invalidation on every pointer move.
-        if (reachable || _paintWasReachable) CommandLightBehavior.PaintFor(owner).InvalidateVisual();
+        var paint = reachable || _paintWasReachable ? CommandLightBehavior.PaintFor(owner) : null;
         _paintWasReachable = reachable;
+        paint?.InvalidateVisual(); (paint as SurfacePaint)?.PaintingChanged();
     }
     internal void Draw(DrawingContext drawing, Geometry contour, Geometry? rim, Point origin = default)
     {

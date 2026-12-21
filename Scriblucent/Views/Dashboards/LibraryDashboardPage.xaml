@@ -29,6 +29,9 @@
                         <Grid>
                             <controls:CardShadowLayer/>
                             <controls:SurfaceMaterialBorder x:Name="GroupedItemCardBorder" Style="{DynamicResource DashboardGroupedListingCardStyle}">
+                                <controls:SurfaceMaterialBorder.CacheMode>
+                                    <BitmapCache EnableClearType="True" SnapsToDevicePixels="True"/>
+                                </controls:SurfaceMaterialBorder.CacheMode>
                                 <Grid>
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto"/>
@@ -47,14 +50,19 @@
                                             Visibility="{Binding ShowAiGeneratedChrome, Converter={StaticResource BoolToVis}}">
                                             <icons:AppIcon Kind="AiGenerated" Width="14" Height="14" Foreground="{DynamicResource TextColorSecondary}"/>
                                         </controls:SurfaceMaterialBorder>
-                                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0">
-                                            <icons:AppIcon Kind="Star" Style="{StaticResource DashboardPinIconStyle}" Width="13" Height="13"
+                                        <Grid Grid.Column="1" VerticalAlignment="Center" Margin="0,0,6,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                            </Grid.ColumnDefinitions>
+                                            <icons:AppIcon Grid.Column="0" Kind="Star" Style="{StaticResource DashboardPinIconStyle}" Width="13" Height="13"
                                                 Foreground="{DynamicResource TextColor}" Margin="0,0,5,0" ToolTip="{Binding [Pin], Source={StaticResource Loc}}"/>
-                                            <icons:AppIcon Kind="Schedule" Style="{StaticResource DashboardScheduleIconStyle}" Width="12" Height="12"
+                                            <icons:AppIcon Grid.Column="1" Kind="Schedule" Style="{StaticResource DashboardScheduleIconStyle}" Width="12" Height="12"
                                                 Foreground="{DynamicResource TextColor}" Margin="0,0,5,0" ToolTip="{Binding NextScheduleDisplay}"/>
-                                            <TextBlock Text="{Binding Title}" FontSize="{StaticResource Type.CardTitle}" FontWeight="SemiBold"
+                                            <TextBlock Grid.Column="2" Text="{Binding Title}" FontSize="{StaticResource Type.CardTitle}" FontWeight="SemiBold"
                                                 Foreground="{DynamicResource TextColor}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-                                        </StackPanel>
+                                        </Grid>
                                         <Button x:Name="ListingContextMenuButton" Grid.Column="2" Tag="{Binding}" Content="{icons:Icon Kind=MoreVertical, Size=14}"
                                             Style="{DynamicResource DashboardListingMenuButtonStyle}" ToolTip="{Binding [Menu], Source={StaticResource Loc}}"
                                             Click="CardMenu_Click"/>
@@ -121,12 +129,9 @@
                             <controls:CardShadowLayer/>
                             <controls:SurfaceMaterialBorder x:Name="ItemCardBorder" Style="{DynamicResource DashboardListingCardSelectionStyle}"
                                 CornerRadius="{StaticResource Radius.Card}" Padding="16" RenderTransformOrigin="0.5,0.5">
-                                <Border.RenderTransform>
-                                    <TransformGroup>
-                                        <ScaleTransform ScaleX="0.88" ScaleY="0.88"/>
-                                        <TranslateTransform Y="0"/>
-                                    </TransformGroup>
-                                </Border.RenderTransform>
+                                <controls:SurfaceMaterialBorder.CacheMode>
+                                    <BitmapCache EnableClearType="True" SnapsToDevicePixels="True"/>
+                                </controls:SurfaceMaterialBorder.CacheMode>
                                 <Grid>
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto"/>

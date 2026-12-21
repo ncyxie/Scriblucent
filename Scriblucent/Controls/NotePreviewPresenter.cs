@@ -40,7 +40,9 @@ public sealed class NotePreviewPresenter : FrameworkElement
     }
     public NotePreviewPresenter()
     {
-        IsHitTestVisible = false; ClipToBounds = true; VerticalAlignment = VerticalAlignment.Top;
+        // No clip of its own: it draws only inside its box, and a clip would send every card's
+        // preview through a layer of its own on each frame the list moves.
+        IsHitTestVisible = false; VerticalAlignment = VerticalAlignment.Top;
         Loaded += (_, _) => { LocalizationService.CultureChanged += CultureChanged; _bitmap = null; _layout = null; InvalidateMeasure(); InvalidateVisual(); };
         Unloaded += (_, _) => { LocalizationService.CultureChanged -= CultureChanged; _bitmap = null; _layout = null; };
     }

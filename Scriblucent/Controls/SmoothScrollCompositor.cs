@@ -147,10 +147,6 @@ internal static class SmoothScrollCompositor
         var reclaimedHold = TryReclaimSurfaceHold(scrollViewer);
         if (Scriblucent.Services.ScrollPerfDiag.Enabled)
             Scriblucent.Services.ScrollPerfDiag.Log($"reclaimed\t{reclaimedHold}");
-        if (reclaimedHold)
-            DashboardScrollSurfaceCache.ResumeSession(scrollViewer);
-        else
-            DashboardScrollSurfaceCache.BeginSession(scrollViewer);
 
         DashboardShadowSuspender.BeginScope(DashboardShadowSuspender.AnimatedScrollShadowScope);
 
@@ -259,7 +255,6 @@ internal static class SmoothScrollCompositor
 
         RestoreCachedShells(_surfaceHoldShells);
         _surfaceHoldShells = null;
-        DashboardScrollSurfaceCache.EndSession();
         DashboardShadowSuspender.TryResume(DashboardShadowSuspender.AnimatedScrollShadowScope);
         return false;
     }
@@ -306,7 +301,6 @@ internal static class SmoothScrollCompositor
         RestoreCachedShells(_surfaceHoldShells);
         _surfaceHoldShells = null;
 
-        DashboardScrollSurfaceCache.EndSessionStaggered();
         DashboardShadowSuspender.TryResumeStaggered(DashboardShadowSuspender.AnimatedScrollShadowScope);
     }
 
@@ -708,7 +702,8 @@ internal static class SmoothScrollCompositor
     /// BitmapCache for the session so the per-frame translate repaint skips their fills,
     /// headers and chrome. Shells that contain a virtualization host are excluded: they hold
     /// the realized cards, which change every commit - baking them would re-rasterize worse
-    /// than not caching. Only descends into un-baked subtrees.
+    /// than not caching. Parts that are pictures already (card faces) are left as they are.
+    /// Only descends into un-baked subtrees.
     /// </summary>
     private static List<FrameworkElement>? CacheScrollShells(FrameworkElement? root)
     {
@@ -722,7 +717,7 @@ internal static class SmoothScrollCompositor
 
     private static void CacheScrollShellsWalk(DependencyObject node, List<FrameworkElement> cached)
     {
-        if (node is DashboardGroupCard { IsViewportActive: false }) return;
+        if (node is DashboardGroupCard { IsViewportActive: false } or UIElement { CacheMode: not null }) return;
         // WPF's virtualizing item panels recycle their children while scrolling. Caching a
         // realized row as a static shell makes WPF repaint that bitmap whenever the container
         // takes the next item, which is especially costly in very large ListBoxes (Trash).
@@ -733,18 +728,8 @@ internal static class SmoothScrollCompositor
             && border.CornerRadius.TopLeft > 0
             && !HasVirtualizationHostDescendant(border))
         {
-            border.CacheMode = DpiAwareBitmapCache.Create(border, enableClearType: true);
+            border.CacheMode = new BitmapCache { EnableClearType = true, SnapsToDevicePixels = true };
             cached.Add(border);
-            return;
-        }
-
-        // Cache recent-strip Buttons during their own ScrollViewer's session.
-        // They remain outside the scrolled content during main-dashboard sessions.
-        if (node is Button { Background: System.Windows.Media.SolidColorBrush { Color.A: > 0 } } button
-            && !HasVirtualizationHostDescendant(button))
-        {
-            button.CacheMode = DpiAwareBitmapCache.Create(button, enableClearType: true);
-            cached.Add(button);
             return;
         }
 

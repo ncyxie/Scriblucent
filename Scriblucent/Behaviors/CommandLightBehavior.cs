@@ -125,6 +125,7 @@ public static class CommandLightBehavior
     {
         internal CommandSurfaceLight Light = null!;
         internal FrameworkElement Face = null!;
+        protected override bool Paints => base.Paints && Light.Reaches;
         protected override void DrawSurface(DrawingContext drawing)
         {
             if ((GetIsSelected(Face) && !EditorChromeContext.GetIsTabDragging(Face)) || !Face.IsEnabled) return;

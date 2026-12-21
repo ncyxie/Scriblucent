@@ -239,7 +239,6 @@ internal static class DashboardScrollRenderGate
         DashboardShadowSuspender.TrySuspendShadowHost(
             DashboardShadowSuspender.AnimatedScrollShadowScope,
             shadowHost);
-        DashboardScrollSurfaceCache.TryQueue(shadowHost);
     }
 
     internal static FrameworkElement? ResolveShadowHost(FrameworkElement card)

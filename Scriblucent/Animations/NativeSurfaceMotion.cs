@@ -37,6 +37,16 @@ internal static class NativeSurfaceMotion
         internal Action? PreferenceChanged;
         internal Window? Window;
         internal EventHandler? WindowClosed;
+        internal List<UIElement>? PicturesSetAside;
+    }
+    // A motion inside a face kept as one picture sets the picture aside until the motion ends (see FacePictures).
+    private static List<UIElement>? SetPicturesAside(List<(NativeMotionTrack Track, AnimationClock Clock)> tracks)
+    {
+        List<UIElement>? pictures = null;
+        foreach (var (track, _) in tracks)
+            if (track.Target is UIElement target && FacePictures.Holding(target) is { } picture && pictures?.Contains(picture) != true)
+            { FacePictures.SetAside(picture); (pictures ??= new()).Add(picture); }
+        return pictures;
     }
     internal static bool IsRunning(UIElement element, MotionChannel channel)
         => States.TryGetValue(element, out var states) && states.ContainsKey(channel);
@@ -80,7 +90,7 @@ internal static class NativeSurfaceMotion
             state.ReservedPixels = MotionCacheBudget.TryReserve(surface);
             if (state.ReservedPixels > 0)
             {
-                state.TemporaryCache = DpiAwareBitmapCache.Create(surface, enableClearType: false);
+                state.TemporaryCache = new BitmapCache { SnapsToDevicePixels = true };
                 element.SetCurrentValue(UIElement.CacheModeProperty, state.TemporaryCache);
             }
         }
@@ -127,6 +137,7 @@ internal static class NativeSurfaceMotion
             state.Unloaded = (_, _) => Release(element, channel, state);
             frameworkElement.Unloaded += state.Unloaded;
         }
+        state.PicturesSetAside = SetPicturesAside(state.Tracks);
         states.Add(channel, state);
         state.Window = Window.GetWindow(element);
         if (state.Window is { } window)
@@ -175,6 +186,7 @@ internal static class NativeSurfaceMotion
                 && (!MotionPolicy.Enabled || !MotionPolicy.ExpressiveExtras && track.To < 0) ? 0 : track.To;
             track.Target.SetCurrentValue(track.Property, final);
         }
+        foreach (var picture in state.PicturesSetAside ?? []) FacePictures.PutBack(picture);
         if (state.TemporaryCache is not null && ReferenceEquals(element.CacheMode, state.TemporaryCache))
             element.SetCurrentValue(UIElement.CacheModeProperty, state.OriginalCache);
         MotionPolicy.Changed -= state.PreferenceChanged;

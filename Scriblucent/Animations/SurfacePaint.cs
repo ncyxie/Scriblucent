@@ -49,6 +49,7 @@ internal abstract class SurfacePaint : FrameworkElement
             Unloaded += (_, _) => _metrics.SizeChanged -= FaceSizeChanged;
             Loaded += (_, _) => { _metrics.SizeChanged -= FaceSizeChanged; _metrics.SizeChanged += FaceSizeChanged; InvalidateVisual(); };
         }
+        // A button face clips whenever one of its layers paints (see InteractionSurface).
         OwnerClipsContour = border is InteractionSurface || border is not null && Behaviors.RoundedClipBehavior.GetIsEnabled(border);
         if (border is not null)
         {
@@ -73,7 +74,22 @@ internal abstract class SurfacePaint : FrameworkElement
         Grid.SetRowSpan(this, Math.Max(1, host.RowDefinitions.Count));
         Grid.SetColumnSpan(this, Math.Max(1, host.ColumnDefinitions.Count));
         Panel.SetZIndex(this, order); host.Children.Add(this);
+        PaintingChanged();
         return true;
+    }
+
+    // Whether the layer puts paint on its face now. A button face clear at rest clips only while one does.
+    private bool _painting;
+    protected virtual bool Paints => Opacity > 0 && Visibility == Visibility.Visible;
+    internal void PaintingChanged()
+    {
+        if (_metrics is not InteractionSurface face || Paints == _painting) return;
+        _painting = !_painting; face.LayerPainting(_painting);
+    }
+    protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.Property == OpacityProperty || e.Property == VisibilityProperty) PaintingChanged();
     }
 
     internal static void BindOuterMargin(FrameworkElement target, Border border)

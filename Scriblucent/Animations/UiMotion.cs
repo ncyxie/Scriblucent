@@ -230,7 +230,7 @@ public static class UiMotion
             state.PreviousCacheMode = element.CacheMode;
             state.ReservedPixels = MotionCacheBudget.TryReserve(element);
             if (state.ReservedPixels > 0)
-                element.CacheMode = DpiAwareBitmapCache.Create(element, enableClearType: false);
+                element.CacheMode = new BitmapCache { SnapsToDevicePixels = true };
             state.Unloaded = (_, _) => { state.Depth = 1; EndMotionPrep(element); };
             element.Unloaded += state.Unloaded;
 

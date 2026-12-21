@@ -237,6 +237,28 @@ public class MotionCoherenceTests
     });
     [Theory]
     [InlineData("Light")] [InlineData("Dark")]
+    public void A_face_clips_its_content_only_while_paint_shows_and_its_card_is_drawn_live_meanwhile(string theme) => Sta(() =>
+    {
+        InteractionSurface Face(Brush background) => new() { Width = 160, Height = 44, Padding = new(13, 7, 11, 9), CornerRadius = new(10),
+            BorderThickness = new(1), BorderBrush = Brushes.Gray, Background = background, Child = new TextBlock { Text = "2" },
+            HoverBackground = Brushes.CornflowerBlue, HighlightWash = Brushes.LightBlue, HighlightEdge = Brushes.Blue, Role = InteractionRole.Compact };
+        var clear = Face(Brushes.Transparent); var filled = Face(Brushes.White);
+        var picture = new BitmapCache { EnableClearType = true };
+        var card = new Border { Background = Brushes.White, CacheMode = picture, Child = new StackPanel { Children = { clear, filled } } };
+        using var host = new Host(new Grid { Children = { card } }, theme);
+        clear.AnimateState(false, false, false); filled.AnimateState(false, false, false); Pump(20);
+        Assert.Null(clear.Clip); Assert.Null(filled.Clip); Assert.Same(picture, card.CacheMode);
+        var rest = (ScaledRaster(clear, 1.25), ScaledRaster(filled, 1.25));
+        clear.AnimateState(true, false, false); filled.AnimateState(true, false, false); Pump(20);
+        Assert.NotNull(clear.Clip); Assert.NotNull(filled.Clip); Assert.Null(card.CacheMode);
+        clear.AnimateState(false, false, false); Pump(20);
+        Assert.Null(clear.Clip); Assert.Null(card.CacheMode); // The other face still paints.
+        filled.AnimateState(false, false, false); Pump(20);
+        Assert.Same(picture, card.CacheMode);
+        Assert.Equal(rest.Item1, ScaledRaster(clear, 1.25)); Assert.Equal(rest.Item2, ScaledRaster(filled, 1.25));
+    });
+    [Theory]
+    [InlineData("Light")] [InlineData("Dark")]
     public void Native_fields_are_flat_and_focus_follows_the_real_face_with_two_dip_directional_light(string theme) => Sta(() =>
     {
         var field = new TextBox { Width = 220, Height = 56, Text = "A focused field" };

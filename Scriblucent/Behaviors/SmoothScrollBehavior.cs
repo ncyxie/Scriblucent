@@ -634,9 +634,7 @@ public static class SmoothScrollBehavior
                     frameMs,
                     GC.CollectionCount(0),
                     GC.CollectionCount(1),
-                    GC.CollectionCount(2),
-                    Scriblucent.Controls.DashboardScrollSurfaceCache.AppliedCount,
-                    Scriblucent.Controls.DashboardScrollSurfaceCache.PendingCount);
+                    GC.CollectionCount(2));
             }
 
             _lastGlobalRenderingTime = re.RenderingTime;

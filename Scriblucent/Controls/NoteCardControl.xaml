@@ -45,6 +45,11 @@
                 <Setter Property="BorderThickness" Value="1"/>
             </Style>
         </Border.Style>
+        <!-- The face is kept as one picture: a list that moves only moves pictures, and the
+             card's text is drawn again only when the card itself changes. -->
+        <controls:SurfaceMaterialBorder.CacheMode>
+            <BitmapCache EnableClearType="True" SnapsToDevicePixels="True"/>
+        </controls:SurfaceMaterialBorder.CacheMode>
         <Grid x:Name="CardContent">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>

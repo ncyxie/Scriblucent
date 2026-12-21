@@ -65,6 +65,7 @@ public sealed class InteractionSurface : Border
         if (_contourKey is { } cached && cached.Equals(key)) return;
         _contourKey = key;
         var width = double.IsNaN(PaintedWidth) ? size.Width : Math.Clamp(PaintedWidth, 0, size.Width);
+        _narrowed = width < size.Width;
         size = new(width, size.Height);
         _contour = SurfaceContour.Create(size, CornerRadius, frame);
         var innerSize = new Size(Math.Max(0, size.Width - frame.Left - frame.Right), Math.Max(0, size.Height - frame.Top - frame.Bottom));
@@ -76,8 +77,29 @@ public sealed class InteractionSurface : Border
         inner.Transform = new TranslateTransform(frame.Left, frame.Top); inner.Freeze();
         _restRim = SurfaceContour.Ring(_contour, inner);
         _materialRim = SurfaceContour.Ring(_contour, SurfaceContour.Create(size, CornerRadius, frame, 1));
-        // The background, tint and content share a single antialiased outer silhouette.
-        SetCurrentValue(ClipProperty, _contour);
+        UpdateClip();
+    }
+    private bool _narrowed, _clipped;
+    private int _layersPainting;
+    private UIElement? _pictureSetAside;
+    internal void LayerPainting(bool painting) { _layersPainting += painting ? 1 : -1; UpdateClip(); }
+    // While a layer paints, the background, tint and content share one clip, so one antialiased outer
+    // silhouette: layers fading over the fill do not stack their edges. At rest the face cuts only its own
+    // paint to the contour, and the content is left unclipped: text under a clip loses ClearType in a card's
+    // picture. While a layer paints, the picture the face is in is drawn live instead (see FacePictures).
+    private void UpdateClip()
+    {
+        if (_contour is null) return;
+        var painting = _layersPainting > 0;
+        var clip = painting || _narrowed;
+        if (clip) SetCurrentValue(ClipProperty, _contour);
+        else if (_clipped) InvalidateProperty(ClipProperty);
+        if (clip != _clipped) { _clipped = clip; InvalidateVisual(); }
+        var setAside = painting && IsLoaded;
+        if (setAside && _pictureSetAside is null && FacePictures.Holding(this) is { } picture)
+        { FacePictures.SetAside(picture); _pictureSetAside = picture; }
+        else if (!setAside && _pictureSetAside is { } held)
+        { _pictureSetAside = null; FacePictures.PutBack(held); }
     }
     protected override Size ArrangeOverride(Size finalSize)
     { var size = base.ArrangeOverride(finalSize); UpdateContour(size); return size; }
@@ -102,15 +124,18 @@ public sealed class InteractionSurface : Border
         UpdateContour(RenderSize);
         var material = SurfaceMaterial.Paint(Background, SurfaceMaterial.GetKind(this), SurfaceMaterial.IsDark(this),
             SurfaceMaterial.GetForeground(this) ?? (TemplatedParent as Control)?.Foreground);
+        if (!_clipped) drawing.PushClip(_contour);
         drawing.DrawRectangle(material?.Fill ?? Background, null, new Rect(RenderSize));
         if (material is not null) drawing.DrawGeometry(material.Edge, null, _materialRim);
         if (_restRim is not null) drawing.DrawGeometry(BorderBrush, null, _restRim);
+        if (!_clipped) drawing.Pop();
     }
     internal void RefreshMaterial() { InvalidateVisual(); Update(false); }
     private static void PaletteChanged(DependencyObject target, DependencyPropertyChangedEventArgs e)
     { if (target is InteractionSurface surface) surface.Update(false); }
     private void Attach(object sender, RoutedEventArgs e)
     {
+        UpdateClip();
         if (_button is not null || TemplatedParent is not ButtonBase button) return;
         _button = button;
         Behaviors.CommandLightBehavior.EnsureControlLight(button, Behaviors.CommandLightRole.Command);
@@ -146,6 +171,7 @@ public sealed class InteractionSurface : Border
         SurfaceLight.Reset(this);
         foreach (var role in new[] { SurfaceFill.Role.Hover, SurfaceFill.Role.Pressed })
             if (SurfaceFill.Get(this, role, false) is { } layer) layer.Opacity = 0;
+        UpdateClip();
     }
     private void HoverChanged(object sender, MouseEventArgs e)
     {

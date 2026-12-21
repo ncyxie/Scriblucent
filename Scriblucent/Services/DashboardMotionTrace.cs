@@ -26,8 +26,7 @@ internal sealed class DashboardMotionTrace
     private long _lastTimestamp;
     private double _lastReportMs = -2000;
     private TimeSpan _renderTime = TimeSpan.MinValue;
-    private readonly record struct Frame(double TimeMs, double GapMs, DashboardScrollSurfaceCache.StateSnapshot Cache,
-        double SidebarWidth, int Gen0, int Gen1, int Gen2, long UiAllocatedBytes);
+    private readonly record struct Frame(double TimeMs, double GapMs, double SidebarWidth, int Gen0, int Gen1, int Gen2, long UiAllocatedBytes);
 
     internal static void Attach(Window window)
     {
@@ -62,7 +61,7 @@ internal sealed class DashboardMotionTrace
         var now = Stopwatch.GetTimestamp();
         var gap = _lastTimestamp == 0 ? 0 : Stopwatch.GetElapsedTime(_lastTimestamp, now).TotalMilliseconds;
         _lastTimestamp = now;
-        _frames[_next] = new(_clock.Elapsed.TotalMilliseconds, gap, DashboardScrollSurfaceCache.Snapshot,
+        _frames[_next] = new(_clock.Elapsed.TotalMilliseconds, gap,
             _sidebar is null ? 0 : SidebarResizeMotion.VisibleWidth(_sidebar, 0),
             GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2), GC.GetAllocatedBytesForCurrentThread());
         _next = (_next + 1) % _frames.Length; _count = Math.Min(_frames.Length, _count + 1);

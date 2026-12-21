@@ -76,7 +76,13 @@
                     <!-- The list sits inside the box's padding, clear of its rounded corners: its own edge stays
                          square, which spares every card two rounded clips on each frame a page moves. -->
                     <ScrollViewer Style="{StaticResource RoundedCompactScrollViewerStyle}" behaviors:RoundedClipBehavior.IsEnabled="False" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <ItemsControl ItemsSource="{Binding ContentPreviewItems}">
+                        <!-- The list is a picture of its own, on the box's colour: the scroller cuts off the
+                             finished picture, so the card's picture keeps ClearType text (text drawn under
+                             a clip inside a picture loses it), and scrolling the list only moves it. -->
+                        <ItemsControl ItemsSource="{Binding ContentPreviewItems}" Background="{DynamicResource WindowBackground}">
+                            <ItemsControl.CacheMode>
+                                <BitmapCache EnableClearType="True" SnapsToDevicePixels="True"/>
+                            </ItemsControl.CacheMode>
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
                                     <TextBlock Text="{Binding}" Foreground="{DynamicResource TextColorSecondary}" FontSize="{StaticResource Type.Body}" TextTrimming="CharacterEllipsis" Margin="0,2,0,2"/>
