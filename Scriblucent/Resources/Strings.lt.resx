@@ -1549,6 +1549,12 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="MarkdownShortcuts" xml:space="preserve">
     <value>Formatuoti rašant Markdown žymėjimu</value>
   </data>
+  <data name="PagesPeekOnEdge" xml:space="preserve">
+    <value>Rodyti puslapius, kai žymeklis sustoja prie kairiojo krašto</value>
+  </data>
+  <data name="PagesPeekOnEdgeHint" xml:space="preserve">
+    <value>Užrašų lange žymekliui sustojus prie kairiojo krašto, trumpam parodomi puslapiai. Mygtukas „Puslapiai“ veikia bet kuriuo atveju.</value>
+  </data>
   <data name="MarkdownShortcutsHint" xml:space="preserve">
     <value>Įrašykite # antraštei, &gt; citatai, ``` arba --- ir Enter kodui ar skiriamajai linijai, **paryškintą**, *pasvirąjį*, ~~perbrauktą~~ ar `kodą` tekstą arba / blokų meniu.</value>
   </data>

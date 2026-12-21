@@ -154,6 +154,7 @@ namespace Scriblucent.Views
                 RefreshUpdateStatus();
                 AutoFormatListsCheckBox.IsChecked = settings.AutoFormatLists;
                 MarkdownShortcutsCheckBox.IsChecked = settings.MarkdownShortcuts;
+                PagesPeekOnEdgeCheckBox.IsChecked = settings.PagesPeekOnEdge;
 
                 UpdateAutoSaveIntervalControls(settings.AutoSaveIntervalSeconds);
 
@@ -1593,6 +1594,14 @@ namespace Scriblucent.Views
             if (_isApplyingSettings) return;
             var settings = AppSettingsService.Load();
             settings.MarkdownShortcuts = MarkdownShortcutsCheckBox.IsChecked == true;
+            AppSettingsService.Save(settings);
+        }
+
+        private void PagesPeekOnEdgeCheckBox_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_isApplyingSettings) return;
+            var settings = AppSettingsService.Load();
+            settings.PagesPeekOnEdge = PagesPeekOnEdgeCheckBox.IsChecked == true;
             AppSettingsService.Save(settings);
         }
 

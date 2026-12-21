@@ -1550,6 +1550,12 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="MarkdownShortcuts" xml:space="preserve">
     <value>Format with Markdown as you type</value>
   </data>
+  <data name="PagesPeekOnEdge" xml:space="preserve">
+    <value>Show pages when the pointer rests on the left edge</value>
+  </data>
+  <data name="PagesPeekOnEdgeHint" xml:space="preserve">
+    <value>In the note window, resting the pointer on its left edge brings the pages out for a moment. The Pages button works either way.</value>
+  </data>
   <data name="MarkdownShortcutsHint" xml:space="preserve">
     <value>Type # for a heading, &gt; for a quote, ``` or --- and Enter for code or a divider, **bold**, *italic*, ~~strike~~ or `code`, or / for the block menu.</value>
   </data>

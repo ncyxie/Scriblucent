@@ -106,7 +106,7 @@ public partial class EditorWorkspaceWindow
         };
         PreviewMouseMove += (_, e) =>
         {
-            if (_pagesOpen || !IsLoaded || e.LeftButton == MouseButtonState.Pressed) { _peekWait.Stop(); return; }
+            if (_pagesOpen || !IsLoaded || e.LeftButton == MouseButtonState.Pressed || !Services.AppSettingsService.Load().PagesPeekOnEdge) { _peekWait.Stop(); return; }
             if (InPeekTrigger(e.GetPosition(this), toggle: false)) { if (!_peekWait.IsEnabled) _peekWait.Start(); }
             else _peekWait.Stop();
         };

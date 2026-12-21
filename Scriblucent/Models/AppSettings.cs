@@ -157,6 +157,8 @@ public class AppSettings
     public bool AutoFormatLists { get; set; } = true;
     /// <summary>Typed Markdown (# headings, > quotes, **bold**...) and the / menu in the web editor.</summary>
     public bool MarkdownShortcuts { get; set; } = true;
+    /// <summary>Resting the pointer on the note window's left edge brings the pages out.</summary>
+    public bool PagesPeekOnEdge { get; set; } = true;
 
     /// <summary>Master on/off switch for the note editor's spell checker - on by default, matching
     /// the app's own initial hardcoded behavior before this became a setting. Which single
