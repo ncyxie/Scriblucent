@@ -339,7 +339,7 @@ public partial class MainViewModel
         for (var i = 0; i < copies.Count; i++)
             if (roots.Contains(branch[i].Id)) { copies[i].Title += LocalizationService.GetString("PageCopySuffix"); created.Add(copies[i].Id); }
         _noteManualOrder.PlaceCopies(branch.Select(n => n.Id), copies.Select(n => n.Id));
-        CommitPageBatch(copies); NotifyPageTreeChanged();
+        AddNoteCards(copies);
         RecordPagesAdded(copies.Select(n => n.Id));
         return created;
     }

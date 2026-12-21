@@ -35,15 +35,22 @@ public class NoteHierarchyTests
         Assert.False(NoteHierarchy.Repair(pages)); var index = new NoteHierarchy(pages);
         Assert.Equal(20_000,index.Branch(pages[0].Id).Count); Assert.Equal(19_999,index.Ancestors(pages[^1].Id).Count);
     }
-    [Fact] public void Branch_copy_remaps_cross_page_and_block_links_and_keeps_external_links()
+    [Fact] public void Branch_copy_leads_links_to_the_copies_and_keeps_blocks_and_external_links()
     {
         var parent = new NoteDocument { ContentFormat = ScribDoc.Format }; var child = new NoteDocument { ParentNoteId = parent.Id,ContentFormat = ScribDoc.Format };
         var block = Guid.NewGuid().ToString(); var external = Guid.NewGuid();
         parent.Content = "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"content\":[{\"type\":\"text\",\"text\":\"Child\",\"marks\":[{\"type\":\"link\",\"attrs\":{\"href\":\"scriblucent-note://"+child.Id+"#"+block+"\"}}]}]}]}";
         child.Content = "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"attrs\":{\"blockId\":\""+block+"\"},\"content\":[{\"type\":\"text\",\"text\":\"External\",\"marks\":[{\"type\":\"link\",\"attrs\":{\"href\":\"scriblucent-note://"+external+"\"}}]}]}]}";
         var copies = NoteBranchCopy.Copy([parent,child]);
-        Assert.Equal(copies[0].Id,copies[1].ParentNoteId); Assert.Contains(copies[1].Id.ToString(),copies[0].Content);
-        Assert.DoesNotContain(block,copies[1].Content); Assert.Contains(external.ToString(),copies[1].Content); Assert.Contains(block,child.Content);
+        Assert.Equal(copies[0].Id,copies[1].ParentNoteId); Assert.Contains($"scriblucent-note://{copies[1].Id}#{block}",copies[0].Content);
+        Assert.Contains(block,copies[1].Content); Assert.Contains($"scriblucent-note://{external}",copies[1].Content); Assert.Contains(child.Id.ToString(),parent.Content);
+    }
+    [Fact] public void A_copy_without_page_links_shares_its_text_and_preview()
+    {
+        var note = new NoteDocument { ContentFormat = ScribDoc.Format, Content = "{\"type\":\"doc\",\"content\":[{\"type\":\"paragraph\",\"attrs\":{\"blockId\":\""+Guid.NewGuid()+"\"}}]}",
+            CardPreview = new NotePreviewSnapshot { Text = "Preview" }, SourceContentHash = "hash" };
+        var copy = NoteBranchCopy.Copy([note]).Single();
+        Assert.NotEqual(note.Id,copy.Id); Assert.Same(note.Content,copy.Content); Assert.Same(note.CardPreview,copy.CardPreview); Assert.Equal("hash",copy.SourceContentHash);
     }
     [Fact] public void Import_never_attaches_a_single_page_to_an_existing_parent()
     {
@@ -67,9 +74,12 @@ public class NoteHierarchyTests
         }
         finally { Directory.Delete(folder,true); }
     }
-    [Fact] public void Corrupt_content_does_not_produce_partial_branch_copy()
+    [Fact] public void Corrupt_content_is_copied_as_it_is_and_never_partly()
     {
         var note = new NoteDocument { ContentFormat = ScribDoc.Format,Content = "broken" };
-        Assert.Throws<InvalidDataException>(() => NoteBranchCopy.Copy([new NoteDocument(),note])); Assert.Equal("broken",note.Content);
+        Assert.Equal("broken",NoteBranchCopy.Copy([new NoteDocument(),note])[1].Content);
+        // Links to the copies cannot be found in it: the whole copy is refused, and nothing changes.
+        note.Content = "broken scriblucent-note://" + note.Id;
+        Assert.Throws<InvalidDataException>(() => NoteBranchCopy.Copy([new NoteDocument(),note])); Assert.Equal("broken scriblucent-note://" + note.Id,note.Content);
     }
 }

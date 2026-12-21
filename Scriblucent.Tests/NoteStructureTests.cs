@@ -108,17 +108,6 @@ public class NoteStructureTests
     }
 
     [Fact]
-    public void Duplicating_a_note_freshens_targets_and_internal_links()
-    {
-        var source = Guid.NewGuid(); var target = Guid.NewGuid(); var doc = Document();
-        doc["content"]!.AsArray().Add(new JsonObject { ["type"] = "paragraph", ["content"] = new JsonArray(new JsonObject { ["type"] = "text", ["text"] = "Link",
-            ["marks"] = new JsonArray(new JsonObject { ["type"] = "link", ["attrs"] = new JsonObject { ["href"] = $"scriblucent-note://{source}#{Id}" } }) }) });
-        var copy = ScribDoc.Parse(ScribDocBlocks.Duplicate(ScribDoc.Serialize(doc), source, target));
-        var fresh = ScribDoc.Descendants(copy).Select(n => ScribDoc.Text(n["attrs"]?["blockId"])).First(id => id is not null);
-        Assert.NotEqual(Id, fresh); Assert.Contains($"scriblucent-note://{target}#{fresh}", copy.ToJsonString());
-    }
-
-    [Fact]
     public void Editor_snapshots_isolate_current_and_history_file_metadata()
     {
         var file = new NoteFileAttachment { Name = "Original", DataFilePath = "original.pdf", Data = "AQ==" };

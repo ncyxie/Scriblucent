@@ -135,8 +135,7 @@ public partial class MainViewModel
         var template = GetCachedNoteTemplate();
         var document = new NoteDocument { Title = LocalizationService.GetString("NewNoteTitle"), ParentNoteId = parent, GroupId = group,
             FontFamily = template.FontFamily, FontSize = template.FontSize, IndentSize = template.IndentSize, IsWordWrapEnabled = template.WordWrap };
-        CommitPageBatch([document]); var page = Notes.First(n => n.Document.Id == document.Id);
-        SaveNotes(); RebuildGroups(); NotifyPageTreeChanged();
+        AddNoteCards([document]); var page = Notes.First(n => n.Document.Id == document.Id);
         RecordPagesAdded([document.Id]);
         return page;
     }
@@ -177,28 +176,8 @@ public partial class MainViewModel
         catch (System.IO.InvalidDataException error) { throw new System.IO.IOException(string.Format(LocalizationService.GetString("PageCopyFailed"), error.Message), error); }
         foreach (var page in copies) { EnsureDocumentTypography(page); MaterializeImportedNoteMedia(page); }
         EnsureManualOrder(); _noteManualOrder.Set(_noteManualOrder.Ids.Concat(copies.Select(n => n.Id)));
-        CommitPageBatch(copies); NotifyPageTreeChanged();
+        AddNoteCards(copies);
     }
-
-    private void CommitPageBatch(IReadOnlyList<NoteDocument> pages)
-    {
-        var cards = pages.Select(CreateNoteCard).ToList();
-        var oldOrder = _noteManualOrder.Ids.ToArray();
-        _notesBatchAddInProgress = true;
-        try
-        {
-            if (Notes is BulkObservableCollection<NoteCardViewModel> bulk) bulk.AddRange(cards);
-            else foreach (var card in cards) Notes.Add(card);
-            if (!TrySaveNotes())
-            {
-                Notes.RemoveMany(cards); _noteManualOrder.Set(oldOrder);
-                throw new System.IO.IOException(LocalizationService.GetString("PageSaveFailed"));
-            }
-        }
-        finally { _notesBatchAddInProgress = false; }
-        RebuildGroups(); RefreshTagFiltersAfterNoteEdit(); RefreshRecentNotes(); NotifyNotesChanged(); RefreshActivityStats();
-    }
-
 
     internal NoteDocument CapturePageDraft(NoteDocument note) => Application.Current?.MainWindow is MainWindow host && host.EditorWorkspace.Window?.Sessions.Any(s => s.Key == new EditorDocumentKey(EditorDocumentKind.Note,note.Id)) == true
         ? (NoteDocument)host.EditorWorkspace.CaptureExportSnapshot(new(EditorDocumentKind.Note,note.Id)).Document : note;

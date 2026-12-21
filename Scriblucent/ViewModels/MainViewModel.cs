@@ -879,7 +879,6 @@ public partial class MainViewModel : ViewModelBase
     private void AddNoteCards(IReadOnlyList<NoteDocument> documents)
     {
         var cards = documents.Select(CreateNoteCard).ToList();
-        var addedIds = documents.Select(document => document.Id).ToList();
 
         if (Notes.Count == 0)
         {
@@ -910,14 +909,17 @@ public partial class MainViewModel : ViewModelBase
 
         const int bulkAddThreshold = 128;
         var useBulkUpdate = cards.Count >= bulkAddThreshold;
-        var motionIds = addedIds.Count > bulkAddThreshold
-            ? addedIds.Take(64).Concat(addedIds.TakeLast(64)).ToList()
-            : addedIds;
+        // Only cards the dashboard shows arrive; a subpage lives inside its parent.
+        var shownIds = cards.Where(ShowsOnDashboard).Select(card => card.Document.Id).ToList();
+        var motionIds = shownIds.Count > bulkAddThreshold
+            ? shownIds.Take(64).Concat(shownIds.TakeLast(64)).ToList()
+            : shownIds;
 
         _notesBatchAddInProgress = true;
         try
         {
-            MotionHost?.BeginBatchMutation(DashboardMotionScope.Notes);
+            if (motionIds.Count > 0)
+                MotionHost?.BeginBatchMutation(DashboardMotionScope.Notes);
             foreach (var id in motionIds)
                 MotionHost?.RegisterBatchItemAdd(DashboardMotionScope.Notes, id);
 
@@ -930,6 +932,8 @@ public partial class MainViewModel : ViewModelBase
             }
 
             SaveNotes();
+            if (cards.Any(card => card.Document.Tags is { Count: > 0 }))
+                RefreshAvailableTags();
             CompleteNotesBatchAdd(motionIds, useBulkUpdate);
         }
         finally
@@ -2243,7 +2247,7 @@ public partial class MainViewModel : ViewModelBase
             // inherit schedules, so the calendar data remains unchanged.
         }
 
-        if (MotionHost is null)
+        if (MotionHost is null || addedIds.Count == 0)
             AfterMotion();
         else
             MotionHost.CompleteBatchAdd(DashboardMotionScope.Notes, addedIds, AfterMotion);
