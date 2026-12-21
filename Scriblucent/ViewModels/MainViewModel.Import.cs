@@ -9,9 +9,8 @@ namespace Scriblucent.ViewModels;
 /// <summary>Bringing a vault of Markdown notes into the library, and taking an import back out.</summary>
 public partial class MainViewModel
 {
-    /// <summary>Where this library keeps its notes' pictures.</summary>
-    internal string NotesMediaPath => WebEditorHost.MediaDirectoryOverride
-        ?? (PersistenceDirectoryOverride is { } store ? Path.Combine(store, "NotesMedia") : NotesMediaDirectory);
+    /// <summary>Where this library keeps its notes' pictures: in its own folder, like its texts.</summary>
+    internal string NotesMediaPath => WebEditorHost.MediaDirectoryOverride ?? NotesFolder("NotesMedia");
 
     /// <summary>Every note, those in Trash too, for an import to recognise the notes it added before.</summary>
     internal IReadOnlyList<NoteDocument> AllNoteDocuments()

@@ -951,8 +951,7 @@ public partial class MainViewModel : ViewModelBase
         if (note.ContentFormat != ScribDoc.Format && !note.EditHistory.Any(h => h.Format == ScribDoc.Format)) return;
         if (!note.Images.Concat(note.EditHistory.SelectMany(h => h.Images ?? [])).Any(i => !string.IsNullOrEmpty(i.Data))
             && !ScribDocFiles.All(note).Any(f => f.Data is not null)) return;
-        var directory = WebEditorHost.MediaDirectoryOverride ?? (PersistenceDirectoryOverride is { } store ? Path.Combine(store, "NotesMedia") : NotesMediaDirectory);
-        NotePackageMedia.Materialize(note, directory);
+        NotePackageMedia.Materialize(note, NotesMediaPath);
     }
 
     private void OnNotesCollectionChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
@@ -1515,7 +1514,7 @@ public partial class MainViewModel : ViewModelBase
     /// startup, off the UI thread, failure-safe.</summary>
     private void SweepOrphanMediaFiles()
     {
-        if (PersistenceDirectoryOverride is not null) return;
+        var mediaDir = NotesMediaPath;
         var referenced = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var vm in Notes)
         {
@@ -1541,7 +1540,6 @@ public partial class MainViewModel : ViewModelBase
         {
             try
             {
-                var mediaDir = NotesMediaDirectory;
                 if (!Directory.Exists(mediaDir))
                     return;
 
@@ -1584,18 +1582,19 @@ public partial class MainViewModel : ViewModelBase
     /// purge), so the file-per-photo media folder does not accumulate orphans.</summary>
     private void DeleteNoteMediaFiles(NoteDocument document)
     {
+        var mediaDir = NotesMediaPath;
         var shared = Notes.Concat(TrashedNotes).Where(n => n.Document.Id != document.Id)
             .SelectMany(n => n.Document.Images.Concat((n.Document.EditHistory ?? []).SelectMany(h => h.Images ?? [])))
             .Select(i => i.DataFilePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
         shared.UnionWith(Notes.Concat(TrashedNotes).Where(n => n.Document.Id != document.Id).SelectMany(n => ScribDocFiles.All(n.Document)).Select(f => f.DataFilePath));
         foreach (var image in document.Images.Concat((document.EditHistory ?? []).SelectMany(h => h.Images ?? [])))
         {
-            if (string.IsNullOrEmpty(image.DataFilePath) || shared.Contains(image.DataFilePath) || NoteMediaStore.IsRetained(NotesMediaDirectory,image.DataFilePath))
+            if (string.IsNullOrEmpty(image.DataFilePath) || shared.Contains(image.DataFilePath) || NoteMediaStore.IsRetained(mediaDir, image.DataFilePath))
                 continue;
 
             try
             {
-                var filePath = NoteMediaStore.Resolve(NotesMediaDirectory, image.DataFilePath);
+                var filePath = NoteMediaStore.Resolve(mediaDir, image.DataFilePath);
                 if (File.Exists(filePath))
                     File.Delete(filePath);
             }
@@ -1605,8 +1604,8 @@ public partial class MainViewModel : ViewModelBase
         }
         foreach (var file in ScribDocFiles.All(document))
         {
-            if (shared.Contains(file.DataFilePath) || NoteMediaStore.IsRetained(NotesMediaDirectory, file.DataFilePath)) continue;
-            try { if (NoteMediaStore.Resolve(NotesMediaDirectory, file.DataFilePath) is { } path) File.Delete(path); }
+            if (shared.Contains(file.DataFilePath) || NoteMediaStore.IsRetained(mediaDir, file.DataFilePath)) continue;
+            try { if (NoteMediaStore.Resolve(mediaDir, file.DataFilePath) is { } path) File.Delete(path); }
             catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
         }
     }

@@ -83,7 +83,7 @@ public partial class MainWindow
     {
         var note = NoteFileService.LoadNotePackage(path);
         OpenNoteEditor(vm.AddNoteFromDocument(note));
-        var missing = NotePackageMedia.Missing(note, MainViewModel.NotesMediaDirectory);
+        var missing = NotePackageMedia.Missing(note, vm.NotesMediaPath);
         if (missing > 0) ModernDialog.ShowInfo(this, LocalizationService.GetString("ImportNotes"),
             string.Format(LocalizationService.GetString("NoteImportMissingPictures"), missing));
     }

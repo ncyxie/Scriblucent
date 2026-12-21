@@ -66,7 +66,7 @@ public sealed class EditorWorkspaceService
         token.ThrowIfCancellationRequested(); return snapshots;
     }
 
-    private static DocumentExportSnapshot CaptureExportSnapshot(object saved, IHostedDocumentEditor? editor)
+    private DocumentExportSnapshot CaptureExportSnapshot(object saved, IHostedDocumentEditor? editor)
     {
         editor?.CommitWorkspaceEdits();
         object document = editor switch
@@ -77,7 +77,7 @@ public sealed class EditorWorkspaceService
             MindMapPreviewWindow map => map.CaptureExportDocument((MindMapDocument)saved),
             _ => saved
         };
-        return DocumentExportSnapshot.Capture(document) with { NoteMediaDirectory = MainViewModel.NotesMediaDirectory };
+        return DocumentExportSnapshot.Capture(document) with { NoteMediaDirectory = ViewModel.NotesMediaPath };
     }
 
     internal string CurrentTitle(EditorDocumentKey key, string fallback) => _window?.Sessions.FirstOrDefault(session => session.Key == key)?.Editor.WorkspaceTitle ?? fallback;

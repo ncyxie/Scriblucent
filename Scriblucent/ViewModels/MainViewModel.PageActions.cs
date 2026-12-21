@@ -369,7 +369,7 @@ public partial class MainViewModel
         var pages = OrderedPages().Where(p => chosen.Contains(p.Id) && !index.Ancestors(p.Id).Any(a => chosen.Contains(a.Id)))
             .SelectMany(p => index.Branch(p.Id)).DistinctBy(p => p.Id).Select(CapturePageDraft).ToList();
         if (pages.Count == 0) return;
-        await NoteBranchArchive.ExportAsync(pages, path, NotesMediaDirectory, token);
+        await NoteBranchArchive.ExportAsync(pages, path, NotesMediaPath, token);
     }
 
     // ---- Chosen pages ---------------------------------------------------------------------------
