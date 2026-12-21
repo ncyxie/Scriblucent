@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -246,7 +246,7 @@ internal static partial class Program
         {
             var blocks = new List<JsonObject>();
             var length = i < 3 ? 600_000 : i % 50 == 0 ? 40_000 : 800 + random.Next(4000);
-            while (blocks.Sum(b => ScribDoc.Text(b["content"]?[0]?["text"]).Length) < length) blocks.Add(Paragraph(400 + random.Next(600)));
+            while (blocks.Sum(b => (ScribDoc.Text(b["content"]?[0]?["text"])?.Length ?? 0)) < length) blocks.Add(Paragraph(400 + random.Next(600)));
             if (i is >= 3 and < 18)
                 for (var p = 0; p < 4; p++)
                 {
