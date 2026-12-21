@@ -32,6 +32,29 @@ public class CardShadowLayerTests
         });
     });
 
+    [Fact]
+    public void A_full_store_makes_room_with_the_picture_drawn_longest_ago() => Sta(() =>
+    {
+        var sizes = Enumerable.Range(0, 8).Select(i => new[] { Card(150 + i * 11, 90), Card(150 + i * 11, 90) }).ToList();
+        Show(sizes.SelectMany(pair => pair), window =>
+        {
+            // Every size but the second is drawn again (their pages came back), the first last.
+            foreach (var pair in sizes.Skip(2).Append(sizes[0]))
+            {
+                foreach (var shadow in pair) shadow.InvalidateVisual();
+                window.UpdateLayout();
+            }
+            var added = new[] { Card(300, 90), Card(300, 90) };
+            foreach (var shadow in added) ((Panel)window.Content).Children.Add((UIElement)shadow.Parent);
+            Pump(700);
+            foreach (var shadow in sizes.SelectMany(pair => pair).Concat(added)) shadow.InvalidateVisual();
+            window.UpdateLayout();
+            Assert.All(sizes[0], shadow => Assert.Equal(1, Images(shadow)));
+            Assert.All(sizes[1], shadow => Assert.Equal(8, Images(shadow)));
+            Assert.All(added, shadow => Assert.Equal(1, Images(shadow)));
+        });
+    });
+
     private static CardShadowLayer Card(double width, double height)
     {
         var shadow = new CardShadowLayer();

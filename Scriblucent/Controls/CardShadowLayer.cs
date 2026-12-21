@@ -43,13 +43,16 @@ public sealed class CardShadowLayer : FrameworkElement
     internal bool FollowsFace { get; private set; }
 
     private readonly record struct PictureKey(double Width, double Height, bool Rest, double ScaleX, double ScaleY);
-    // A few sizes at a time (note cards share one); when full, the store starts over. One store
-    // per thread: a page printed on a thread of its own keeps its pictures there.
+    private readonly record struct Picture(BitmapSource Image, long Drawn);
+    // A few sizes at a time (note cards share one); when full, the one drawn longest ago makes
+    // room, so going between pages keeps theirs. One store per thread: a page printed on a thread
+    // of its own keeps its pictures there.
     private const int PictureLimit = 8;
-    [ThreadStatic] private static Dictionary<PictureKey, BitmapSource>? _pictures;
+    [ThreadStatic] private static Dictionary<PictureKey, Picture>? _pictures;
+    [ThreadStatic] private static long _draws;
     [ThreadStatic] private static Dictionary<PictureKey, List<WeakReference<CardShadowLayer>>>? _waiting;
     [ThreadStatic] private static DispatcherTimer? _settle;
-    private static Dictionary<PictureKey, BitmapSource> Pictures => _pictures ??= [];
+    private static Dictionary<PictureKey, Picture> Pictures => _pictures ??= [];
     private static Dictionary<PictureKey, List<WeakReference<CardShadowLayer>>> Waiting => _waiting ??= [];
 
     static CardShadowLayer()
@@ -73,7 +76,11 @@ public sealed class CardShadowLayer : FrameworkElement
         var opacity = rest ? strength / CardShadowAsset.RestStrength : strength;
         var dpi = VisualTreeHelper.GetDpi(this);
         var key = new PictureKey(RenderSize.Width, RenderSize.Height, rest, dpi.DpiScaleX, dpi.DpiScaleY);
-        if (Pictures.TryGetValue(key, out var picture)) Fade(drawing, opacity, () => drawing.DrawImage(picture, new Rect(RenderSize)));
+        if (Pictures.TryGetValue(key, out var picture))
+        {
+            Pictures[key] = picture with { Drawn = ++_draws };
+            Fade(drawing, opacity, () => drawing.DrawImage(picture.Image, new Rect(RenderSize)));
+        }
         else
         {
             DrawSlices(drawing, RenderSize, rest, opacity);
@@ -120,8 +127,8 @@ public sealed class CardShadowLayer : FrameworkElement
         foreach (var (key, layers) in Waiting)
         {
             if (layers.Count(waiting => waiting.TryGetTarget(out _)) < 2) continue;
-            if (Pictures.Count >= PictureLimit) Pictures.Clear();
-            Pictures[key] = MakePicture(key);
+            if (Pictures.Count >= PictureLimit) Pictures.Remove(Pictures.MinBy(stored => stored.Value.Drawn).Key);
+            Pictures[key] = new(MakePicture(key), ++_draws);
         }
         // Only those whose picture is there are drawn again; the rest keep what they drew.
         foreach (var (key, layers) in Waiting)

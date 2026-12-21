@@ -73,7 +73,9 @@
                 <TextBlock Text="{Binding NodeCountText}" FontSize="{StaticResource Type.Body}" Foreground="{DynamicResource TextColorSecondary}" VerticalAlignment="Top"/>
                 <Border x:Name="MindMapContentPreviewBorder" Grid.Column="1" Background="{DynamicResource WindowBackground}" BorderThickness="0"
                     CornerRadius="{StaticResource Radius.Control}" Padding="10,8" Margin="8,0,0,0" MinHeight="82" MouseMove="ContentPreview_MouseMove">
-                    <ScrollViewer Style="{StaticResource RoundedCompactScrollViewerStyle}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <!-- The list sits inside the box's padding, clear of its rounded corners: its own edge stays
+                         square, which spares every card two rounded clips on each frame a page moves. -->
+                    <ScrollViewer Style="{StaticResource RoundedCompactScrollViewerStyle}" behaviors:RoundedClipBehavior.IsEnabled="False" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <ItemsControl ItemsSource="{Binding ContentPreviewItems}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
