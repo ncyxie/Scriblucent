@@ -660,7 +660,7 @@ public partial class EditorWorkspaceWindow
             // Beside the sheet, over the rest of the window: a click there puts the sheet away.
             // The page beside it is native and tells the app nothing of its clicks, so the
             // sheet catches them itself, invisibly (it is the one surface above that page).
-            var away = new Border { Margin = new Thickness(0, SheetBleed, 0, 0), Background = new SolidColorBrush(Color.FromArgb(1, 0, 0, 0)) };
+            var away = new Border { Margin = new Thickness(0, SheetBleed, 0, 0), Background = Brushes.Transparent };
             away.MouseDown += (_, e) =>
             {
                 e.Handled = true;
@@ -681,12 +681,12 @@ public partial class EditorWorkspaceWindow
             _pagesSheetCard.MouseMove += (_, _) => { if (PointerMovedSincePeek()) PeekTakesKeyboard(); };
             _pagesSheetCard.PreviewMouseDown += (_, _) => { PeekTakesKeyboard(); HoldPeek(); };
             _pagesSheetCard.PreviewTextInput += (_, _) => HoldPeek();
-            _pagesPopup = new Popup
+            _pagesPopup = new BlendedPopup(_pagesSheetRoot)
             {
                 // It stays while the app works with it (dialogs, menus); this window decides
                 // when it goes: a click beside it, Escape, a page chosen, another app in front.
-                AllowsTransparency = true, StaysOpen = true, Placement = PlacementMode.Relative, PlacementTarget = PagesSide,
-                VerticalOffset = -SheetBleed, Child = _pagesSheetRoot, PopupAnimation = PopupAnimation.None
+                StaysOpen = true, Placement = PlacementMode.Relative, PlacementTarget = PagesSide,
+                VerticalOffset = -SheetBleed, PopupAnimation = PopupAnimation.None
             };
             // WPF raises a popup above every window as it shows it; once shown, it is put back in
             // this window's own order.
