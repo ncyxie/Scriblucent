@@ -27,6 +27,8 @@ public partial class EditorWorkspaceWindow
     private bool _pagesOpen, _pagesSheet, _pagesMoving, _pagesPeek;
     private Grid? _pagesSheetCard, _pagesSheetRoot;
     private Popup? _pagesPopup;
+    // Over the rest of the window beside the card: a click there puts the card away.
+    private ClickCatcher? _pagesBeside;
     private Border? _pagesSheetFace;
     private IInputElement? _pagesReturnFocus;
     // The document in front when the panel took the keyboard: it is given back only to that one.
@@ -164,6 +166,7 @@ public partial class EditorWorkspaceWindow
             _pagesPopup.Child = null;
             WorkspaceGrid.Children.Remove(_pagesPopup);
         }
+        _pagesBeside?.Dispose(); _pagesBeside = null;
         _pagesPopup = null; _pagesSheetRoot = null; _pagesSheetCard = null; _pagesSheetFace = null;
         if (PagesSide.Child is null) PagesSide.Child = PagesHost;
         DressPages(floating: false);
@@ -226,14 +229,15 @@ public partial class EditorWorkspaceWindow
         var mine = new System.Windows.Interop.WindowInteropHelper(this).Handle;
         if (mine != IntPtr.Zero && GetWindow(sheet, 4 /* its owner */) != mine) SetWindowLongPtr(sheet, -8 /* its owner */, mine);
         SetWindowPos(sheet, new IntPtr(-2) /* not topmost */, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 /* no size, move, activate */);
+        _pagesBeside?.PutUnder(sheet);
     }
 
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr window, uint which);
     [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] private static extern IntPtr SetWindowLongPtr(IntPtr window, int index, IntPtr value);
 
     /// <summary>Keeps the sheet on the window's edge as the window moves, resizes or maximizes
-    /// (a popup is its own window and keeps its place unless told), over the whole window beside
-    /// it, and inside the window's rounded corners.</summary>
+    /// (a popup is its own window and keeps its place unless told), and inside the window's
+    /// rounded corners.</summary>
     private void PlaceSheet()
     {
         if (_pagesPopup?.IsOpen != true || _pagesSheetRoot is null || _pagesSheetFace is null) return;
@@ -255,7 +259,9 @@ public partial class EditorWorkspaceWindow
     /// that would cross the screen's usable area (a window reaching under the taskbar or past an
     /// edge), which set the card above or beside its place; fitted, it is never moved. The card
     /// keeps the stage's gaps to the window, or to the usable area where the window runs past it,
-    /// and its shadow rises into the title bar only as far as the screen allows.</summary>
+    /// and its shadow rises into the title bar only as far as the screen allows. The popup is no
+    /// larger than the card and its shadow: over the whole window it passed the three quarters of
+    /// the screen WPF allows a popup, and lost its lower end.</summary>
     private void FitSheet()
     {
         if (_pagesSheetRoot is null || _pagesSheetFace is null || _pagesSheetCard is null || _pagesPopup is null || PagesSide.ActualHeight <= 0) return;
@@ -277,11 +283,14 @@ public partial class EditorWorkspaceWindow
         PagesHost.Width = PagesWidth;
         _pagesSheetFace.Height = Math.Max(120, bottom - SheetInset.Bottom - (side.Y + SheetInset.Top) - 2);
         _pagesSheetRoot.Height = Math.Max(0, bottom - (side.Y - rise));
-        _pagesSheetRoot.Width = Math.Max(SheetInset.Left + PagesWidth + 2 + SheetBleed, right - (side.X + shift));
+        _pagesSheetRoot.Width = SheetInset.Left + PagesWidth + 2 + SheetBleed;
+        var left = side.X + shift;
+        _pagesBeside ??= new ClickCatcher(source.Handle, ClickedBeside);
+        _pagesBeside.Place(Rect.Transform(new Rect(left, side.Y, Math.Max(0, right - left), Math.Max(0, bottom - side.Y)), target.TransformToDevice));
     }
 
     /// <summary>Windows 11 rounds a window's lower corners (not while maximized); the sheet, a
-    /// window of its own, is rounded with them so it never pokes a square corner past them.</summary>
+    /// window of its own over the left one, is rounded with it so it never pokes past it.</summary>
     private void ClipSheet()
     {
         if (_pagesSheetRoot is not { ActualWidth: > 0, ActualHeight: > 0 } root) return;
@@ -292,8 +301,7 @@ public partial class EditorWorkspaceWindow
         {
             path.BeginFigure(new Point(0, 0), true, true);
             path.LineTo(new Point(w, 0), false, false);
-            path.LineTo(new Point(w, h - r), false, false);
-            if (r > 0) path.ArcTo(new Point(w - r, h), new Size(r, r), 0, false, SweepDirection.Clockwise, false, false);
+            path.LineTo(new Point(w, h), false, false);
             path.LineTo(new Point(r, h), false, false);
             if (r > 0) path.ArcTo(new Point(0, h - r), new Size(r, r), 0, false, SweepDirection.Clockwise, false, false);
         }
@@ -657,24 +665,7 @@ public partial class EditorWorkspaceWindow
             };
             _pagesSheetCard.Children.Add(new BakedElevationLayer { Kind = BakedElevationLayer.ElevationKind.PopupCard, IsHitTestVisible = false });
             _pagesSheetCard.Children.Add(surface);
-            // Beside the sheet, over the rest of the window: a click there puts the sheet away.
-            // The page beside it is native and tells the app nothing of its clicks, so the
-            // sheet catches them itself, invisibly (it is the one surface above that page).
-            var away = new Border { Margin = new Thickness(0, SheetBleed, 0, 0), Background = Brushes.Transparent };
-            away.MouseDown += (_, e) =>
-            {
-                e.Handled = true;
-                var at = away.PointToScreen(e.GetPosition(away));
-                // With no documents the card is all the window holds: a click beside it still
-                // reaches what it was meant for (the strip's +), and the card stays for it.
-                if (EditorTabs.Items.Count == 0) { PassClickOn(at, e.ChangedButton); return; }
-                // What takes the click (a tab, a strip button) takes the keyboard with it.
-                if (e.ChangedButton == MouseButton.Left && ClickTarget(at) is not null) _keyboardGoesWithClick = true;
-                ClosePages(remember: false);
-                PassClickOn(at, e.ChangedButton);
-            };
             _pagesSheetRoot = new Grid { ClipToBounds = true, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
-            _pagesSheetRoot.Children.Add(away);
             _pagesSheetRoot.Children.Add(_pagesSheetCard);
             _pagesSheetRoot.SizeChanged += (_, _) => ClipSheet();
             // A peek takes the keyboard only once the pointer comes onto the card.

@@ -107,7 +107,7 @@ internal static partial class Program
             return false;
         }
         bool Remembered() => AppSettingsService.Load().NoteNavigatorPinned;
-        UIElement Away() => (UIElement)((Grid)Field<Grid>("_pagesSheetRoot")).Children[0];
+        UIElement Away() => Field<ClickCatcher>("_pagesBeside")!.Surface;
         // A click where a person would click: on whatever window is at that point on screen.
         // A modal confirmation: a timer (running inside its loop) pictures it and answers yes.
         var answered = new HashSet<Window>();

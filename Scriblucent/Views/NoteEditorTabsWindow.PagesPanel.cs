@@ -197,6 +197,17 @@ public partial class EditorWorkspaceWindow
 
     // ---- Around the floating card ------------------------------------------------------------
 
+    private void ClickedBeside(Point at, MouseButton button)
+    {
+        // With no documents the card is all the window holds: a click beside it still
+        // reaches what it was meant for (the strip's +), and the card stays for it.
+        if (EditorTabs.Items.Count == 0) { PassClickOn(at, button); return; }
+        // What takes the click (a tab, a strip button) takes the keyboard with it.
+        if (button == MouseButton.Left && ClickTarget(at) is not null) _keyboardGoesWithClick = true;
+        ClosePages(remember: false);
+        PassClickOn(at, button);
+    }
+
     /// <summary>A click beside the card put it away; what was clicked (a tab, a tab strip
     /// button) still takes it, as if the card had not been there.</summary>
     private void PassClickOn(Point screen, MouseButton button)

@@ -28,8 +28,7 @@ public partial class EditorWorkspaceWindow : IFloatsOverWindow
         RemovePagesPicture();
         if (_pagesPopup?.IsOpen != true || _pagesSheetRoot is not { ActualWidth: > 0, ActualHeight: > 0 } sheet
             || PresentationSource.FromVisual(sheet) is null || PresentationSource.FromVisual(WorkspaceGrid) is null) return;
-        // The card and its shadow; what the sheet spans beside them is only there to catch clicks.
-        var size = new Size(Math.Min(sheet.ActualWidth, SheetInset.Left + PagesWidth + 2 + SheetBleed), sheet.ActualHeight);
+        var size = sheet.RenderSize;
         var dpi = VisualTreeHelper.GetDpi(sheet);
         var drawing = new DrawingVisual();
         using (var context = drawing.RenderOpen())
@@ -55,6 +54,7 @@ public partial class EditorWorkspaceWindow : IFloatsOverWindow
     void IFloatsOverWindow.Veil(bool instant)
     {
         if (!_pagesSheet || _pagesSheetRoot is not { } sheet) return;
+        if (_pagesBeside is { } beside) beside.Catches = false;
         if (instant) { UiMotion.Stop(sheet); sheet.Opacity = 0; } else UiMotion.Fade(sheet, 0, 160);
     }
 
@@ -62,6 +62,7 @@ public partial class EditorWorkspaceWindow : IFloatsOverWindow
     {
         _thaw = thaw;
         if (_pagesSheetRoot is { } sheet) { UiMotion.Stop(sheet); sheet.Opacity = 1; }
+        if (_pagesBeside is { } beside) beside.Catches = true;
         // The picture stays until the card is drawn again (or is back, told so next), so nothing blinks.
         if (_pagesPicture is null || !_pagesSheet && !_pagesReturn) RemovePagesPicture();
         else if (_pagesSheet) RemovePagesPictureSoon();

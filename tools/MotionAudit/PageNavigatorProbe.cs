@@ -134,11 +134,33 @@ internal static partial class Program
             if (!SheetOpen()) throw new Exception("A dialog of the app put the sheet away.");
             dialog.Close(); Pump(300);
             // A click beside the sheet puts it away.
-            var away = Field<Grid>("_pagesSheetRoot").Children.OfType<Border>().First();
+            var away = Field<Scriblucent.Controls.ClickCatcher>("_pagesBeside").Surface;
             away.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, System.Windows.Input.MouseButton.Left) { RoutedEvent = UIElement.MouseDownEvent });
             Pump(600);
             if (SheetOpen() || Field<bool>("_pagesOpen")) throw new Exception("A click beside the sheet did not put it away.");
             window.ShowPageNavigator(root.Document.Id); Pump(600);
+
+            // Maximized, resting at the edge: the card is whole (WPF trims a popup over three
+            // quarters of the screen's area) and a click beside it still puts it away.
+            {
+                const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+                window.ShowPageNavigator(root.Document.Id); Pump(300);
+                typeof(EditorWorkspaceWindow).GetMethod("ClosePages", hidden)!.Invoke(window, [false, false]); Pump(600);
+                window.WindowState = WindowState.Maximized; Pump(900);
+                typeof(EditorWorkspaceWindow).GetMethod("Peek", hidden, Type.EmptyTypes)!.Invoke(window, null);
+                typeof(EditorWorkspaceWindow).GetMethod("HoldPeek", hidden, Type.EmptyTypes)!.Invoke(window, null); Pump(700);
+                if (!SheetOpen()) throw new Exception("The pages did not peek out in a maximized window.");
+                var sheet = Field<Grid>("_pagesSheetRoot"); var source = (HwndSource)PresentationSource.FromVisual(sheet)!;
+                NoteMotionNative.GetWindowRect(source.Handle, out var shown);
+                var wanted = source.CompositionTarget!.TransformToDevice.Transform(new Point(sheet.Width, sheet.Height));
+                Console.WriteLine($"maximized: the card's window is {shown.Right - shown.Left}x{shown.Bottom - shown.Top}, wanted {wanted.X:0}x{wanted.Y:0}");
+                if (Math.Abs(shown.Bottom - shown.Top - wanted.Y) > 2 || Math.Abs(shown.Right - shown.Left - wanted.X) > 2) throw new Exception("The card is cut off in a maximized window.");
+                Field<Scriblucent.Controls.ClickCatcher>("_pagesBeside").Surface.RaiseEvent(new System.Windows.Input.MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, System.Windows.Input.MouseButton.Left) { RoutedEvent = UIElement.MouseDownEvent });
+                Pump(600);
+                if (SheetOpen()) throw new Exception("A click beside the card did not put it away in a maximized window.");
+                window.WindowState = WindowState.Normal; Pump(700);
+                window.ShowPageNavigator(root.Document.Id); Pump(600);
+            }
 
             // Narrow again: back to a sheet.
             window.Width = 1080; Pump(900);
