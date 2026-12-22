@@ -121,9 +121,11 @@ public sealed class CardShadowLayer : FrameworkElement
         _settle.Start();
     }
 
-    private static void MakeWaitingPictures()
+    /// <summary>Makes the pictures still waiting now, for a page that is settled but not yet shown:
+    /// waiting out the moment would make them in its first motion.</summary>
+    internal static void MakeWaitingPictures()
     {
-        _settle!.Stop();
+        _settle?.Stop();
         foreach (var (key, layers) in Waiting)
         {
             if (layers.Count(waiting => waiting.TryGetTarget(out _)) < 2) continue;

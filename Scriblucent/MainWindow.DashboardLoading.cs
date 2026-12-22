@@ -19,6 +19,9 @@ public partial class MainWindow
     private bool _loadingHandoffStarted;
     private EventHandler? _loadingRenderHandler;
     private DispatcherOperation? _loadingFinishOperation;
+    private FrameworkElement? _heldDashboard;
+    // The longest the cover waits for the page under it to finish its own work.
+    private const int SettleLimitMs = 200;
 
     private bool IsLoadingDashboardActive => _loadingDashboard is not null;
 
@@ -68,6 +71,7 @@ public partial class MainWindow
         DashboardLoadingLayer.Opacity = 1;
         DashboardLoadingLayer.Visibility = Visibility.Visible;
         DashboardLoadingLayer.IsHitTestVisible = true;
+        LayoutRevealHost.SetIsCovered(DashboardLoadingLayer.Parent, true);
         DashboardLoadingShell.StartWave();
     }
 
@@ -171,13 +175,47 @@ public partial class MainWindow
             if (_loadingRenderHandler is not null)
                 CompositionTarget.Rendering -= _loadingRenderHandler;
             _loadingRenderHandler = null;
-            _loadingFinishOperation = Dispatcher.BeginInvoke(() =>
-            {
-                _loadingFinishOperation = null;
-                FinishDashboardLoading(generation);
-            }, DispatcherPriority.Loaded);
+            SettleUnderCover(generation);
         };
         CompositionTarget.Rendering += _loadingRenderHandler;
+    }
+
+    /// <summary>Finishes the page under the still cover, so none of that work lands in the fade: it is
+    /// put at rest, and what that sets going runs. Then page and cover are held as pictures, and the
+    /// cover fades once they are made: drawn part by part, a frame of the fade took three refreshes.</summary>
+    private async void SettleUnderCover(int generation)
+    {
+        // Moving, the cover takes most of every frame, and the page never gets to its last work.
+        DashboardLoadingShell.StopWave();
+        EnsureAllDashboardContentHostsRestState();
+        foreach (var scope in Enum.GetValues<DashboardMotionScope>()) EnsureRecentSectionRestState(scope);
+        EnsureAllListingDashboardsInteractive();
+        _loadingFinishOperation = Dispatcher.BeginInvoke(() => { }, DispatcherPriority.ApplicationIdle);
+        await Task.WhenAny(_loadingFinishOperation.Task, Task.Delay(SettleLimitMs));
+        if (generation != _loadingGeneration) return;
+        _loadingFinishOperation = null;
+        if (ResolveDashboardView(_loadingDashboard) is not { } view) { FinishDashboardLoading(generation); return; }
+        CardShadowLayer.MakeWaitingPictures();
+        _heldDashboard = view;
+        UiMotion.BeginMotionPrep(view);
+        UiMotion.BeginMotionPrep(DashboardLoadingShell);
+        var frames = 0;
+        _loadingRenderHandler = (_, _) =>
+        {
+            if (++frames < 3) return;
+            CompositionTarget.Rendering -= _loadingRenderHandler;
+            _loadingRenderHandler = null;
+            FinishDashboardLoading(generation);
+        };
+        CompositionTarget.Rendering += _loadingRenderHandler;
+    }
+
+    private void ReleaseHeldDashboard()
+    {
+        if (_heldDashboard is not { } view) return;
+        _heldDashboard = null;
+        UiMotion.EndMotionPrep(view);
+        UiMotion.EndMotionPrep(DashboardLoadingShell);
     }
 
     private bool IsVisibleDashboardViewportRealized()
@@ -239,10 +277,7 @@ public partial class MainWindow
         if (generation != _loadingGeneration || _loadingDashboard is null || _loadingHandoffStarted) return;
         _loadingHandoffStarted = true;
         _dashboardFrameWait.Reset();
-        DashboardLoadingShell.StopWave();
         // Only the cover dissolves. The hydrated dashboard is already opaque and at rest.
-        EnsureAllDashboardContentHostsRestState();
-        foreach (var scope in Enum.GetValues<Scriblucent.Services.DashboardMotionScope>()) EnsureRecentSectionRestState(scope);
         SurfaceMotion.Animate(DashboardLoadingLayer, 0, 180, UiMotion.InOutSine, false, () =>
         {
             if (generation == _loadingGeneration) CancelDashboardLoading();
@@ -264,6 +299,7 @@ public partial class MainWindow
         DashboardLoadingLayer.Opacity = 1;
         DashboardLoadingLayer.IsHitTestVisible = false;
         DashboardLoadingLayer.Visibility = Visibility.Collapsed;
+        LayoutRevealHost.SetIsCovered(DashboardLoadingLayer.Parent, false);
         RefreshUpdateNotifications();
         (DataContext as MainViewModel)?.LoadOtherDashboards();
     }
@@ -294,5 +330,6 @@ public partial class MainWindow
         _loadingFinishOperation?.Abort();
         _loadingFinishOperation = null;
         _dashboardFrameWait.Reset();
+        ReleaseHeldDashboard();
     }
 }

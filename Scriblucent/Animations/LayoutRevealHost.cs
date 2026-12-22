@@ -53,8 +53,22 @@ public class LayoutRevealHost : Decorator
         Dispatcher.BeginInvoke(() =>
         {
             _revealQueued = false;
-            if (IsLoaded) ApplyReveal(animate: true);
+            if (IsLoaded) ApplyReveal(animate: !IsUnderCover());
         }, DispatcherPriority.DataBind);
+    }
+
+    /// <summary>Marks a page while something covers it. A section that comes or goes there is put in
+    /// place at once: nobody sees it slide, and a slide not over yet shifts the page as it is uncovered.</summary>
+    public static readonly DependencyProperty IsCoveredProperty = DependencyProperty.RegisterAttached(
+        "IsCovered", typeof(bool), typeof(LayoutRevealHost), new PropertyMetadata(false));
+    public static bool GetIsCovered(DependencyObject page) => (bool)page.GetValue(IsCoveredProperty);
+    public static void SetIsCovered(DependencyObject page, bool value) => page.SetValue(IsCoveredProperty, value);
+
+    private bool IsUnderCover()
+    {
+        for (DependencyObject? at = this; at is not null; at = VisualTreeHelper.GetParent(at))
+            if (GetIsCovered(at)) return true;
+        return false;
     }
 
     private void ApplyReveal(bool animate)

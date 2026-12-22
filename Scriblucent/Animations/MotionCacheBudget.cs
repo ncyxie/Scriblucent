@@ -3,10 +3,13 @@ using System.Windows.Media;
 
 namespace Scriblucent.Animations;
 
-/// <summary>Account only temporary motion textures; no fullscreen or unbounded texture allocation.</summary>
+/// <summary>Accounts the temporary motion textures. One may be as large as the screen, never larger: a
+/// fixed limit held a dashboard as a picture or not by how large its window happened to be.</summary>
 internal static class MotionCacheBudget
 {
-    internal const double PerSurfacePixels = 2_000_000, TotalPixels = 8_000_000;
+    internal static readonly double PerSurfacePixels = Math.Max(2_000_000, GetSystemMetrics(78) * (double)GetSystemMetrics(79) /* all screens */);
+    internal static readonly double TotalPixels = Math.Max(8_000_000, PerSurfacePixels * 3);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern int GetSystemMetrics(int index);
     private static double _reserved;
     private static readonly object Gate = new();
     internal static double ReservedPixels { get { lock (Gate) return _reserved; } }
