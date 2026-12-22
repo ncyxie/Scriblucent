@@ -955,7 +955,7 @@ namespace Scriblucent
                 }
 
                 if (ResolveDashboardMotionScope(newDashboard) is { } choreographyScope)
-                    PlayDashboardNavigationChoreography(choreographyScope);
+                    PlayDashboardNavigationChoreography(choreographyScope, incoming);
 
                 UiMotion.CrossFadeDashboardPanelsComposited(
                     outgoing,
@@ -974,6 +974,8 @@ namespace Scriblucent
 
                         incoming.IsHitTestVisible = true;
                         outgoing.IsHitTestVisible = true;
+                        // One a quick second switch passed over has faded out, but nothing put it away.
+                        ShowOnly(newDashboard);
                         _dashboardTransitionActive = false;
                         UiMotion.SuppressChildEntrances = false;
                         DashboardShadowSuspender.TryResume(DashboardTransitionShadowScope);
@@ -988,6 +990,12 @@ namespace Scriblucent
         private void SetDashboardViewImmediate(string dashboard)
         {
             UiMotion.SuppressChildEntrances = false;
+            ReleaseArrivingSections();
+            ShowOnly(dashboard);
+        }
+
+        private void ShowOnly(string dashboard)
+        {
             foreach (var view in AllDashboardViews())
             {
                 if (view is null)

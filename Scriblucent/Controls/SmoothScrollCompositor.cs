@@ -705,7 +705,7 @@ internal static class SmoothScrollCompositor
     /// than not caching. Parts that are pictures already (card faces) are left as they are.
     /// Only descends into un-baked subtrees.
     /// </summary>
-    private static List<FrameworkElement>? CacheScrollShells(FrameworkElement? root)
+    internal static List<FrameworkElement>? CacheScrollShells(FrameworkElement? root)
     {
         if (root is null)
             return null;
@@ -759,7 +759,7 @@ internal static class SmoothScrollCompositor
         return false;
     }
 
-    private static void RestoreCachedShells(List<FrameworkElement>? shells)
+    internal static void RestoreCachedShells(List<FrameworkElement>? shells)
     {
         if (shells is null)
             return;

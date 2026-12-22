@@ -545,7 +545,7 @@ public static class UiMotion
 
     public static void CrossFadePanels(
         FrameworkElement outgoing, FrameworkElement incoming, int direction,
-        int durationMs = MotionTokens.Navigation, Action? onComplete = null)
+        int durationMs = MotionTokens.Navigation, Action? onComplete = null, bool holdIncoming = true)
     {
         SurfaceMotion.Stop(outgoing);
         SurfaceMotion.Stop(incoming);
@@ -566,7 +566,7 @@ public static class UiMotion
             outgoing.Visibility = Visibility.Collapsed;
             outgoing.Opacity = 1;
             onComplete?.Invoke();
-        }, cache: true);
+        }, cache: holdIncoming);
     }
 
     /// <summary>
@@ -581,11 +581,13 @@ public static class UiMotion
 
     /// <summary>
     /// Opacity cross-dissolve for dashboard tab switches — no horizontal slide (avoids presentation-style motion).
+    /// The arriving dashboard's sections slide into place inside it: held as one picture, all of it would be
+    /// drawn again on every frame, so the caller holds the sections instead.
     /// </summary>
     public static void CrossFadeDashboardPanelsComposited(
         FrameworkElement outgoing, FrameworkElement incoming, Action? onComplete = null)
     {
-        CrossFadePanels(outgoing, incoming, 0, MotionTokens.Navigation, onComplete);
+        CrossFadePanels(outgoing, incoming, 0, MotionTokens.Navigation, onComplete, holdIncoming: false);
     }
 
     private static void ResetDashboardPanelMotion(FrameworkElement element)

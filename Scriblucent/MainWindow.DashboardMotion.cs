@@ -416,13 +416,25 @@ public partial class MainWindow : IDashboardMotionHost
             UiMotion.EnsureContentRevealRestState(recentBody);
     }
 
-    private void PlayDashboardNavigationChoreography(DashboardMotionScope scope)
+    // The arriving dashboard's sections, a picture each until the last of them has slid into place.
+    private List<FrameworkElement>? _arrivingSections;
+    private void ReleaseArrivingSections()
     {
+        Controls.SmoothScrollCompositor.RestoreCachedShells(_arrivingSections);
+        _arrivingSections = null;
+    }
+
+    private void PlayDashboardNavigationChoreography(DashboardMotionScope scope, FrameworkElement dashboard)
+    {
+        ReleaseArrivingSections();
         if (PartOf(scope.Kind(), "EmptyDashboardPanel") is { IsVisible: true } empty)
         { UiMotion.AnimateEmptyDashboardEnter(empty); return; }
         var candidates = new[] { PartOf(scope.Kind(), "CalendarSectionContainer"), PartOf(scope.Kind(), "RecentSectionBody"), PartOf(scope.Kind(), "DashboardContentHost") };
+        var sections = candidates.OfType<FrameworkElement>().Where(e => e.IsVisible && e.ActualHeight > 0).ToList();
+        if (sections.Count == 0) return;
+        var held = _arrivingSections = Controls.SmoothScrollCompositor.CacheScrollShells(dashboard);
         var index = 0;
-        foreach (var element in candidates.OfType<FrameworkElement>().Where(e => e.IsVisible && e.ActualHeight > 0).Take(3))
+        foreach (var element in sections)
         {
             var move = UiMotion.ChannelTranslate(element, MotionChannel.Navigation);
             SurfaceMotion.Stop(element, MotionChannel.Navigation);
@@ -431,6 +443,16 @@ public partial class MainWindow : IDashboardMotionHost
                 [new(move, System.Windows.Media.TranslateTransform.YProperty, 0, true)],
                 240, UiMotion.InOutSine, startDelayMs: Math.Min(80, index++ * 40));
         }
+
+        // A slide that something else stops never reports its end, so the frames look for it.
+        void Settled(object? sender, EventArgs e)
+        {
+            var current = ReferenceEquals(held, _arrivingSections);
+            if (current && sections.Any(section => NativeSurfaceMotion.IsRunning(section, MotionChannel.Navigation))) return;
+            RenderTransitionClock.RemoveFrameObserver(Settled);
+            if (current) ReleaseArrivingSections();
+        }
+        if (held is not null) RenderTransitionClock.AddFrameObserver(Settled);
     }
 
     private IEnumerable<Controls.DashboardVirtualizedCardGrid> ResolveDashboardCardGrids(DashboardMotionScope scope)
