@@ -172,7 +172,7 @@ internal static class ShellWindowChrome
 
     public static void TryAttach(Window window, ShellChromeKind kind = ShellChromeKind.NativeAnimated)
     {
-        if (window is null || window.AllowsTransparency || kind == ShellChromeKind.None)
+        if (window is null || window.AllowsTransparency || WindowBlending.GetIsBlended(window) || kind == ShellChromeKind.None)
             return;
 
         if ((bool)window.GetValue(IsAttachedProperty))

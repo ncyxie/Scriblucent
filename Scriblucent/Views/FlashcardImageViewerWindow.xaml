@@ -8,7 +8,7 @@
         xmlns:localization="clr-namespace:Scriblucent.Localization"
         Title="{Binding [FlashcardViewImage], Source={x:Static localization:LocalizationProvider.Instance}}"
         WindowStyle="None"
-        AllowsTransparency="True"
+        services:WindowBlending.IsBlended="True"
         Background="Transparent"
         ResizeMode="NoResize"
         ShowInTaskbar="False"

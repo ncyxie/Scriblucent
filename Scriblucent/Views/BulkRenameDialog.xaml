@@ -1,8 +1,9 @@
 ﻿<Window x:Class="Scriblucent.Views.BulkRenameDialog"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:services="clr-namespace:Scriblucent.Services"
  xmlns:controls="clr-namespace:Scriblucent.Controls"
  FontFamily="{DynamicResource FontFamily.UI}" FontSize="{DynamicResource Type.Control.Toolbar}" Title="{Binding [RenameDialogTitle], Source={StaticResource Loc}}" Width="560" SizeToContent="Height"
- WindowStartupLocation="CenterOwner" WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+ WindowStartupLocation="CenterOwner" WindowStyle="None" services:WindowBlending.IsBlended="True" Background="Transparent"
  ResizeMode="NoResize" ShowInTaskbar="False" UseLayoutRounding="True">
  <controls:OverlayDialogShell MaxCardWidth="560" CardPadding="20">
   <controls:OverlayDialogShell.Header>

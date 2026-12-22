@@ -1,11 +1,12 @@
 <Window x:Class="Scriblucent.Views.PageMoveDialog"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:services="clr-namespace:Scriblucent.Services"
         xmlns:controls="clr-namespace:Scriblucent.Controls"
         xmlns:pagetree="clr-namespace:Scriblucent.Controls.PageTree"
         xmlns:converters="clr-namespace:Scriblucent.Converters"
         xmlns:icons="clr-namespace:Scriblucent.Icons"
-        WindowStyle="None" AllowsTransparency="True" Background="Transparent" ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStyle="None" services:WindowBlending.IsBlended="True" Background="Transparent" ResizeMode="NoResize" ShowInTaskbar="False"
         Width="540" Height="620" WindowStartupLocation="CenterOwner" FontFamily="{StaticResource FontFamily.UI}"
         TextOptions.TextFormattingMode="Ideal" UseLayoutRounding="True" SnapsToDevicePixels="True"
         Tag="{DynamicResource ContentInsetSurface}">
