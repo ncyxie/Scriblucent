@@ -602,6 +602,7 @@ public partial class EditorWorkspaceWindow
         if (animate && !_pagesPeek) { TakeKeyboardFromPage(); PagesTree.FocusList(); }
         // Placed again once the window has settled, so it never opens off the window's edge.
         Dispatcher.BeginInvoke(PlaceSheet, System.Windows.Threading.DispatcherPriority.Loaded);
+        _pagesPopup.Opened -= SheetArrive;
         if ((!animate || _pagesInPlace) && _pagesSheetCard is { } still)
         {
             // Reopened without motion (a resize, or where its picture stands): whatever was leaving
@@ -611,16 +612,25 @@ public partial class EditorWorkspaceWindow
         }
         else if (animate && _pagesSheetCard is { } face)
         {
-            // It arrives from the window's edge, as the side panel would.
-            var slide = face.RenderTransform as TranslateTransform ?? new TranslateTransform();
-            face.RenderTransform = slide;
+            face.RenderTransform = face.RenderTransform as TranslateTransform ?? new TranslateTransform();
             face.Opacity = MotionPolicy.Enabled ? 0 : 1;
-            UiMotion.Run(face,
-            [
-                UiMotion.Track(120, UiMotion.OutSine, 0, 1, value => face.Opacity = value),
-                UiMotion.Track(UiMotion.OpenMs, UiMotion.OutCubic, MotionPolicy.Spatial ? -24 : 0, 0, value => slide.X = value)
-            ]);
+            // WPF makes a popup's window only after the frame it was asked to open in, and making it
+            // takes 15-30 ms: begun before, the motion would spend its first frames where nothing shows.
+            if (PresentationSource.FromVisual(face) is null) _pagesPopup.Opened += SheetArrive;
+            else SheetArrive(null, EventArgs.Empty);
         }
+    }
+
+    /// <summary>The floating card arrives from the window's edge, as the side panel would.</summary>
+    private void SheetArrive(object? sender, EventArgs e)
+    {
+        _pagesPopup!.Opened -= SheetArrive;
+        if (_pagesSheetCard is not { RenderTransform: TranslateTransform slide } face) return;
+        UiMotion.Run(face,
+        [
+            UiMotion.Track(120, UiMotion.OutSine, 0, 1, value => face.Opacity = value),
+            UiMotion.Track(UiMotion.OpenMs, UiMotion.OutCubic, MotionPolicy.Spatial ? -24 : 0, 0, value => slide.X = value)
+        ]);
     }
 
     private void PagesSheetClosed(object? sender, EventArgs e)

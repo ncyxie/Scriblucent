@@ -112,16 +112,23 @@ internal static class WebEditorSpare
         _parkingRoot = _parking.Root;
     }
 
-    /// <summary>Waiting pages have the size of the last note's, so a note drawn there fits its window as it is.</summary>
+    /// <summary>Waiting pages have the size of the last note's, so a note drawn there fits its window as it is.
+    /// Only the size a note settles at matters: resized on every frame of a panel sliding open or of the
+    /// window being dragged larger, the waiting page's native window cost 10-15 ms a frame.</summary>
     internal static Size PageSize
     {
         set
         {
             if (value == _pageSize || value.Width < 1 || value.Height < 1) return;
             _pageSize = value;
-            _parking?.Resize(value.Width, value.Height);
+            if (_parking is null) return;
+            _settled ??= new DispatcherTimer(TimeSpan.FromMilliseconds(300), DispatcherPriority.Background,
+                (_, _) => { _settled!.Stop(); _parking?.Resize(_pageSize.Width, _pageSize.Height); }, Dispatcher.CurrentDispatcher);
+            _settled.Stop();
+            _settled.Start();
         }
     }
+    private static DispatcherTimer? _settled;
 
     internal static bool IsParking(Visual? root) => root is not null && ReferenceEquals(root, _parkingRoot);
 

@@ -265,6 +265,7 @@ public partial class MainWindow
         DashboardLoadingLayer.IsHitTestVisible = false;
         DashboardLoadingLayer.Visibility = Visibility.Collapsed;
         RefreshUpdateNotifications();
+        (DataContext as MainViewModel)?.LoadOtherDashboards();
     }
 
     private void ShowDashboardLoadFailure()

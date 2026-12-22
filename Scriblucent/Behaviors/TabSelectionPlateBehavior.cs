@@ -138,7 +138,7 @@ public static class TabSelectionPlateBehavior
                     // frames until the glide finishes, without introducing a polling timer.
                     if (progress < 1) _viewer.InvalidateVisual();
                 })],
-                () => _scrolling = false, startOnNextFrame: true);
+                () => _scrolling = false);
         }
         private void CancelScroll()
         {

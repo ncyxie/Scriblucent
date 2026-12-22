@@ -331,7 +331,6 @@ public partial class MainViewModel : ViewModelBase
     public void LoadPersistedContent()
     {
         EnsureEditorStoreLoaded(_activeKind);
-        ScheduleDeferredDashboardLoads();
         ApplyAutoSaveSettings(_settings);
         Application.Current?.Dispatcher.BeginInvoke(RefreshStartupSortOptions, DispatcherPriority.Background);
     }
@@ -342,7 +341,10 @@ public partial class MainViewModel : ViewModelBase
         foreach (var library in Libraries) library.RefreshSortOptions();
     }
 
-    private void ScheduleDeferredDashboardLoads()
+    /// <summary>The other dashboards' documents, read once the first dashboard is on the screen: the
+    /// last steps of a read run on the window's thread, and in the middle of the loading page fading
+    /// out they cost it frames.</summary>
+    public void LoadOtherDashboards()
     {
         if (_deferredDashboardLoadsScheduled)
             return;

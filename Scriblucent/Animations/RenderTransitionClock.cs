@@ -28,11 +28,13 @@ public sealed class RenderTransitionClock
     internal static void RemoveFrameObserver(EventHandler observer) { Rendered -= observer; NativeStopped(); }
 
     static RenderTransitionClock() => MotionPolicy.Changed += SettleAll;
-    public void Run(IEnumerable<Track> tracks, Action? onAllComplete = null,
-        Action? onStopped = null, bool startOnNextFrame = false)
+    /// <summary>Starts the tracks. Their time runs from the first frame drawn with them, not from
+    /// this call: whatever the window does before that frame (a popup shown, content laid out) would
+    /// otherwise use up the start of the motion, which is where most of it happens.</summary>
+    public void Run(IEnumerable<Track> tracks, Action? onAllComplete = null, Action? onStopped = null)
     {
         Stop();
-        _startOnNextFrame = startOnNextFrame;
+        _startOnNextFrame = true;
         _tracks.AddRange(tracks);
         _onAllComplete = onAllComplete;
         _onStopped = onStopped;
