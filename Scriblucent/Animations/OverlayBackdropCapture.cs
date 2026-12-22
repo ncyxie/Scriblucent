@@ -6,6 +6,7 @@ using System.Windows.Media;
 using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using Scriblucent.Controls;
 using Scriblucent.Rendering;
 
 namespace Scriblucent.Animations;
@@ -58,9 +59,11 @@ public static class OverlayBackdropCapture
         => new RequestLease(owner, completed);
 
     // Capture readiness is separate from worker readiness: no foreground clock starts inside UI raster work.
+    /// <param name="entering">What is about to open over the owner, not a frame of it drawn yet: until then
+    /// the owner's picture can be taken from the screen.</param>
     internal static IDisposable RequestPrepared(Window? owner, Action<BitmapSource?> completed, Action prepared,
-        Func<Task>? beforeRefresh = null, bool deferInitial = false)
-        => new RequestLease(owner, completed, prepared, beforeRefresh, deferInitial);
+        Func<Task>? beforeRefresh = null, bool deferInitial = false, FrameworkElement? entering = null)
+        => new RequestLease(owner, completed, prepared, beforeRefresh, deferInitial, entering);
 
     private sealed class RequestLease : IDisposable
     {
@@ -69,14 +72,15 @@ public static class OverlayBackdropCapture
         private Action? _prepared;
         private readonly Func<Task>? _beforeRefresh;
         private readonly bool _deferInitial;
+        private readonly FrameworkElement? _entering;
         private readonly CancellationTokenSource _cancel = new();
         private int _revision;
         private bool _disposed;
         internal RequestLease(Window? owner, Action<BitmapSource?> completed, Action? prepared = null,
-            Func<Task>? beforeRefresh = null, bool deferInitial = false)
+            Func<Task>? beforeRefresh = null, bool deferInitial = false, FrameworkElement? entering = null)
         {
             _owner = owner; _completed = completed; _prepared = prepared; _beforeRefresh = beforeRefresh;
-            _deferInitial = deferInitial;
+            _deferInitial = deferInitial; _entering = entering;
             if (owner is null) { prepared?.Invoke(); completed(null); return; }
             owner.Dispatcher.VerifyAccess();
             Snapshots.GetValue(owner, _ => new()).Users++;
@@ -103,7 +107,7 @@ public static class OverlayBackdropCapture
                 if ((_deferInitial || (revision > 1 && _prepared is null)) && _beforeRefresh is not null)
                     await _beforeRefresh().WaitAsync(_cancel.Token);
                 if (_disposed || revision != _revision) return;
-                var imageTask = GetAsync(_owner);
+                var imageTask = GetAsync(_owner, revision == 1 ? _entering : null);
                 var preparation = Snapshots.TryGetValue(_owner, out var pending) ? pending.Prepared?.Task : null;
                 if (preparation is not null) await preparation.WaitAsync(_cancel.Token);
                 await _owner.Dispatcher.InvokeAsync(() =>
@@ -152,7 +156,7 @@ public static class OverlayBackdropCapture
         }
     }
 
-    private static Task<BitmapSource?> GetAsync(Window owner)
+    private static Task<BitmapSource?> GetAsync(Window owner, FrameworkElement? entering)
     {
         var state = Snapshots.GetValue(owner, _ => new());
         if (!MotionPolicy.BackdropBlur || owner.Content is not FrameworkElement root)
@@ -169,24 +173,29 @@ public static class OverlayBackdropCapture
         if (state.Pending is not null) return state.Pending;
         state.Cancellation = new();
         state.Prepared = new(TaskCreationOptions.RunContinuationsAsynchronously);
-        state.Pending = CaptureAndBlurAsync(owner, root, state, state.Version, state.Prepared, state.Cancellation.Token);
+        state.Pending = CaptureAndBlurAsync(owner, root, entering, state, state.Version, state.Prepared, state.Cancellation.Token);
         return state.Pending;
     }
 
     private static async Task<BitmapSource?> CaptureAndBlurAsync(Window owner, FrameworkElement root,
-        Snapshot state, int version, TaskCompletionSource prepared, CancellationToken token)
+        FrameworkElement? entering, Snapshot state, int version, TaskCompletionSource prepared, CancellationToken token)
     {
         double reserved = 0;
         var ownsWorkerGate = false;
+        SkiaSharp.SKBitmap? shown = null;
         try
         {
-            var captureTimer = new Stopwatch(); var captureThread = 0;
+            var captureTimer = Stopwatch.StartNew(); var captureThread = Environment.CurrentManagedThreadId;
             CapturePhases phases = default;
+            var target = TargetSize(root);
+            shown = TakeShown(owner, root, entering);
+            captureTimer.Stop();
+            if (shown is not null) reserved = MotionCacheBudget.TryReservePixels(target.Width * (double)target.Height, requireSpatial: false);
             // Render the immediate scrim feedback before preparing the foreground entrance.
-            var captured = await owner.Dispatcher.InvokeAsync(() =>
+            var captured = shown is not null ? null : await owner.Dispatcher.InvokeAsync(() =>
             {
                 token.ThrowIfCancellationRequested(); captureThread = Environment.CurrentManagedThreadId;
-                captureTimer.Start();
+                captureTimer.Restart();
                 var result = OverlayBackgroundSuspender.WithPageVisible(owner, () => CapturePage(root, out phases));
                 captureTimer.Stop();
                 if (result is not null)
@@ -195,21 +204,22 @@ public static class OverlayBackdropCapture
             }, DispatcherPriority.Background, token);
             token.ThrowIfCancellationRequested();
             prepared.TrySetResult();
-            if (captured is null || reserved == 0)
+            if (captured is null && shown is null || reserved == 0)
             {
                 state.Metrics = new(captureTimer.Elapsed.TotalMilliseconds, 0, 0, 0, false,
-                    captured is null ? "Capture unavailable" : "Texture budget exhausted", captureThread, 0)
+                    captured is null && shown is null ? "Capture unavailable" : "Texture budget exhausted", captureThread, 0)
                     { TraversalMs = phases.Traversal, RasterMs = phases.Raster, FreezeMs = phases.Freeze, RestoreMs = phases.Restore };
                 return null;
             }
             // Only Gaussian processing is serialized. Another owner cannot hold up this owner's arrival.
             await BlurGate.WaitAsync(token); ownsWorkerGate = true;
             var blurThread = 0; var blurTimer = new Stopwatch();
-            var captureDpi = new DpiScale(captured.DpiX / 96, captured.DpiY / 96);
+            var captureDpi = captured is null ? target.Dpi : new DpiScale(captured.DpiX / 96, captured.DpiY / 96);
             var image = await Task.Run(() =>
             {
                 token.ThrowIfCancellationRequested(); blurThread = Environment.CurrentManagedThreadId;
-                blurTimer.Start(); var result = SkiaBackdropBlur.Blur(captured, 18, captureDpi); blurTimer.Stop();
+                blurTimer.Start(); var result = shown is null ? SkiaBackdropBlur.Blur(captured!, 18, captureDpi)
+                    : SkiaBackdropBlur.Blur(shown, target.Width, target.Height, 18, captureDpi); blurTimer.Stop();
                 return result;
             }, token);
             token.ThrowIfCancellationRequested();
@@ -219,7 +229,7 @@ public static class OverlayBackdropCapture
                     || !state.Dpi.Equals(VisualTreeHelper.GetDpi(root))
                     || !ReferenceEquals(state.Theme, root.TryFindResource("WindowBackground"))) return null;
                 state.Metrics = new(captureTimer.Elapsed.TotalMilliseconds, blurTimer.Elapsed.TotalMilliseconds, 0,
-                    captured.PixelWidth * captured.PixelHeight, image is not null,
+                    target.Width * target.Height, image is not null,
                     image is null ? "Gaussian blur failed" : null, captureThread, blurThread)
                     { TraversalMs = phases.Traversal, RasterMs = phases.Raster, FreezeMs = phases.Freeze, RestoreMs = phases.Restore };
                 state.Image = image;
@@ -230,9 +240,54 @@ public static class OverlayBackdropCapture
         finally
         {
             prepared.TrySetResult();
+            shown?.Dispose();
             MotionCacheBudget.Release(reserved);
             if (ownsWorkerGate) BlurGate.Release();
         }
+    }
+
+    /// <summary>The size and scale the page is pictured at. The blurred material needs low frequencies, not a
+    /// half-megapixel sharp image: the same 18 DIP Gaussian over fewer pixels.</summary>
+    private static (int Width, int Height, DpiScale Dpi) TargetSize(FrameworkElement root)
+    {
+        var dpi = VisualTreeHelper.GetDpi(root);
+        var width = root.RenderSize.Width * dpi.DpiScaleX; var height = root.RenderSize.Height * dpi.DpiScaleY;
+        var pixels = MotionPolicy.LightweightRendering ? 200_000d : 350_000d;
+        var reduction = Math.Min(1, Math.Min(1600 / Math.Max(width, height), Math.Sqrt(pixels / (width * height))));
+        return (Math.Max(1, (int)Math.Floor(width * reduction)), Math.Max(1, (int)Math.Floor(height * reduction)),
+            new(dpi.DpiScaleX * reduction, dpi.DpiScaleY * reduction));
+    }
+
+    /// <summary>The page as the screen shows it, when that is the page alone. Drawing it again took the
+    /// window's thread 80-105 ms, all of it before the panel could move; this takes about 6.</summary>
+    private static SkiaSharp.SKBitmap? TakeShown(Window owner, FrameworkElement root, FrameworkElement? entering)
+    {
+        if (entering is null || owner is IFloatsOverWindow || !owner.IsVisible || owner.Opacity < 1 || owner.WindowState == WindowState.Minimized
+            || OverlayBackgroundSuspender.IsSuspended(owner)
+            || PresentationSource.FromVisual(root) is not System.Windows.Interop.HwndSource { RootVisual: { } top, CompositionTarget: { } target } window
+            || target.UsesPerPixelOpacity || target.BackgroundColor.A < 255 || !ShowsOnly(root, root, entering)) return null;
+        var dpi = VisualTreeHelper.GetDpi(root); var at = root.TransformToAncestor(top).Transform(default);
+        var part = new Int32Rect((int)Math.Round(at.X * dpi.DpiScaleX), (int)Math.Round(at.Y * dpi.DpiScaleY),
+            (int)Math.Round(root.RenderSize.Width * dpi.DpiScaleX), (int)Math.Round(root.RenderSize.Height * dpi.DpiScaleY));
+        if (part.Width < 1 || part.Height < 1 || WindowPicture.TakeShown(window.Handle, part) is not { } picture) return null;
+        if (!WindowPicture.IsBlank(picture)) return picture;
+        picture.Dispose();
+        return null;
+    }
+
+    /// <summary>No native view, and no overlay but the one entering, is among what the window shows.</summary>
+    private static bool ShowsOnly(FrameworkElement root, DependencyObject at, FrameworkElement entering)
+    {
+        if (at is UIElement element)
+        {
+            if (element.Visibility != Visibility.Visible) return true;
+            if (element is System.Windows.Interop.HwndHost) return false;
+            if (!ReferenceEquals(element, root) && Panel.GetZIndex(element) >= 200 && VisualTreeHelper.GetParent(element) is Panel)
+                return ReferenceEquals(element, entering) || element.IsAncestorOf(entering) || element.Opacity == 0;
+        }
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(at); i++)
+            if (!ShowsOnly(root, VisualTreeHelper.GetChild(at, i), entering)) return false;
+        return true;
     }
 
     private static BitmapSource? CapturePage(FrameworkElement root, out CapturePhases phases)
@@ -268,15 +323,9 @@ public static class OverlayBackdropCapture
             // layout: newly opened hidden overlays would still measure their entire contents.
             var size = root.RenderSize;
             if (size.Width < 1 || size.Height < 1) return null;
-            var dpi = VisualTreeHelper.GetDpi(root);
-            var width = size.Width * dpi.DpiScaleX; var height = size.Height * dpi.DpiScaleY;
-            // The blurred material needs low frequencies, not a half-megapixel sharp image.
-            // Keep the same 18 DIP Gaussian while reducing the one-time UI raster cost.
-            var pixels = MotionPolicy.LightweightRendering ? 200_000d : 350_000d;
-            var reduction = Math.Min(1, Math.Min(1600 / Math.Max(width, height), Math.Sqrt(pixels / (width * height))));
-            var bitmap = new RenderTargetBitmap(Math.Max(1, (int)Math.Floor(width * reduction)),
-                Math.Max(1, (int)Math.Floor(height * reduction)), dpi.PixelsPerInchX * reduction,
-                dpi.PixelsPerInchY * reduction, PixelFormats.Pbgra32);
+            var target = TargetSize(root);
+            var bitmap = new RenderTargetBitmap(target.Width, target.Height, target.Dpi.PixelsPerInchX,
+                target.Dpi.PixelsPerInchY, PixelFormats.Pbgra32);
             phase.Restart(); bitmap.Render(root); raster = phase.Elapsed.TotalMilliseconds;
             phase.Restart(); bitmap.Freeze(); freeze = phase.Elapsed.TotalMilliseconds;
             return bitmap;

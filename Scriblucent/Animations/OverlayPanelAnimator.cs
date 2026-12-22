@@ -245,7 +245,8 @@ public sealed class OverlayPanelAnimator
             if (revision != _backdropVersion || _isClosing || _host.Visibility != Visibility.Visible) return;
             if (received is not null) received(snapshot);
             else ApplyBackdrop(snapshot);
-        }, prepared ?? (() => { }), WaitForEntrance, deferInitial: prepared is null && received is null);
+        }, prepared ?? (() => { }), WaitForEntrance, deferInitial: prepared is null && received is null,
+            entering: received is null ? null : _host);
     }
 
     private void FinishEntrancePreparation()

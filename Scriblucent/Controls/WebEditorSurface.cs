@@ -666,7 +666,37 @@ internal static class WindowPicture
         return true;
     }
 
+    /// <summary>The same for a picture just taken.</summary>
+    internal static bool IsBlank(SkiaSharp.SKBitmap picture)
+    {
+        var pixels = System.Runtime.InteropServices.MemoryMarshal.Cast<byte, int>(picture.GetPixelSpan());
+        for (var y = picture.Height / 8; y < picture.Height; y += Math.Max(1, picture.Height / 8))
+            if (pixels.Slice(y * picture.Width, picture.Width).ContainsAnyExcept(pixels[picture.Height / 8 * picture.Width])) return false;
+        return true;
+    }
+
     private const uint RenderFullContent = 2;
+    private const uint CopySource = 0x00CC0020;
+
+    /// <summary>Part of what a window shows, as its last frame left it: far quicker than drawing its
+    /// contents again. Browser content is not in it, nor is what shows through a see-through window.</summary>
+    internal static SkiaSharp.SKBitmap? TakeShown(IntPtr window, Int32Rect part)
+    {
+        var shown = GetDC(window);
+        var memory = CreateCompatibleDC(shown);
+        var header = new BitmapHeader { Size = 40, Width = part.Width, Height = -part.Height, Planes = 1, BitCount = 32 };
+        var bitmap = CreateDIBSection(memory, ref header, 0, out var pixels, IntPtr.Zero, 0);
+        var previous = SelectObject(memory, bitmap);
+        var taken = bitmap != IntPtr.Zero && BitBlt(memory, 0, 0, part.Width, part.Height, shown, part.X, part.Y, CopySource) && GdiFlush();
+        SelectObject(memory, previous);
+        DeleteDC(memory);
+        ReleaseDC(window, shown);
+        if (!taken) { DeleteObject(bitmap); return null; }
+        var picture = new SkiaSharp.SKBitmap();
+        picture.InstallPixels(new SkiaSharp.SKImageInfo(part.Width, part.Height, SkiaSharp.SKColorType.Bgra8888, SkiaSharp.SKAlphaType.Opaque),
+            pixels, part.Width * 4, (_, _) => DeleteObject(bitmap));
+        return picture;
+    }
 
     internal static BitmapSource? Take(IntPtr window)
     {
@@ -693,6 +723,11 @@ internal static class WindowPicture
 
     [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
     private struct Rect32 { public int Left, Top, Right, Bottom; }
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct BitmapHeader { public int Size, Width, Height; public short Planes, BitCount; public int Compression, SizeImage, XPelsPerMeter, YPelsPerMeter, ColorsUsed, ColorsImportant; }
+    [System.Runtime.InteropServices.DllImport("gdi32.dll")] private static extern IntPtr CreateDIBSection(IntPtr dc, ref BitmapHeader header, uint usage, out IntPtr pixels, IntPtr section, uint offset);
+    [System.Runtime.InteropServices.DllImport("gdi32.dll")] private static extern bool BitBlt(IntPtr target, int x, int y, int width, int height, IntPtr source, int sourceX, int sourceY, uint operation);
+    [System.Runtime.InteropServices.DllImport("gdi32.dll")] private static extern bool GdiFlush();
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr window, out Rect32 rect);
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool PrintWindow(IntPtr window, IntPtr dc, uint flags);
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern IntPtr GetDC(IntPtr window);
