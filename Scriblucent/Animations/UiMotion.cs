@@ -222,7 +222,9 @@ public static class UiMotion
         clock.Run(tracks, onComplete);
     }
 
-    public static void BeginMotionPrep(FrameworkElement element, bool suppressEffect = true)
+    /// <param name="glides">Moves by parts of a pixel. A picture held to whole pixels stands still, then
+    /// jumps, where an easing slows down.</param>
+    public static void BeginMotionPrep(FrameworkElement element, bool suppressEffect = true, bool glides = false)
     {
         var state = MotionPrepStates.GetValue(element, _ => new MotionPrepState());
         if (state.Depth == 0)
@@ -230,7 +232,7 @@ public static class UiMotion
             state.PreviousCacheMode = element.CacheMode;
             state.ReservedPixels = MotionCacheBudget.TryReserve(element);
             if (state.ReservedPixels > 0)
-                element.CacheMode = new BitmapCache { SnapsToDevicePixels = true };
+                element.CacheMode = new BitmapCache { SnapsToDevicePixels = !glides };
             state.Unloaded = (_, _) => { state.Depth = 1; EndMotionPrep(element); };
             element.Unloaded += state.Unloaded;
 
@@ -286,7 +288,8 @@ public static class UiMotion
         FrameworkElement element,
         IEnumerable<RenderTransitionClock.Track> tracks,
         Action? onComplete = null,
-        bool suppressEffect = true)
+        bool suppressEffect = true,
+        bool glides = false)
     {
         if (IsMotionDisabled)
         {
@@ -295,7 +298,7 @@ public static class UiMotion
         }
 
         Stop(element);
-        BeginMotionPrep(element, suppressEffect);
+        BeginMotionPrep(element, suppressEffect, glides);
         Clocks.GetValue(element, _ => new RenderTransitionClock()).Run(
             tracks, onComplete, onStopped: () => EndMotionPrep(element));
     }

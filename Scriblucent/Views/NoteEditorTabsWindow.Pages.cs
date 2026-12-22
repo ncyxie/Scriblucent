@@ -1,8 +1,10 @@
+using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Scriblucent.Animations;
 using Scriblucent.Controls;
 using Scriblucent.Localization;
@@ -80,7 +82,14 @@ public partial class EditorWorkspaceWindow
             if (AppSettingsService.Load().NoteNavigatorPinned && CanPinPages(ActualWidth, PagesWidth) && Application.Current.MainWindow is MainWindow main)
                 main.EditorWorkspace.ShowPageNavigator();
         };
-        SizeChanged += (_, _) => { if (_pagesOpen) PlacePages(animate: false); PlaceSheet(); };
+        SizeChanged += (_, _) =>
+        {
+            var zoomed = IsZoomed(new System.Windows.Interop.WindowInteropHelper(this).Handle);
+            if (_wasZoomed && !zoomed && _pagesOpen && !_pagesSheet && MotionPolicy.Enabled && SystemParameters.MinimizeAnimation) SheetWaitsForWindow();
+            _wasZoomed = zoomed;
+            if (_pagesOpen) PlacePages(animate: false);
+            PlaceSheet();
+        };
         LocationChanged += (_, _) => PlaceSheet();
         StateChanged += (_, _) => Dispatcher.BeginInvoke(PlaceSheet, System.Windows.Threading.DispatcherPriority.Loaded);
         // Keys go to whichever native window holds focus; after a click into the note that is the
@@ -429,7 +438,7 @@ public partial class EditorWorkspaceWindow
         var hadKeyboard = PagesHost.IsKeyboardFocusWithin || ReferenceEquals(Keyboard.FocusedElement, this);
         // Only the docked panel is remembered: putting away a floating card (or a peek) leaves
         // the next wide window's choice as it was.
-        if (remember && !_pagesSheet) Remember(false);
+        if (remember && !_pagesSheet && !_sheetWaits) Remember(false);
         _pagesOpen = false; _pagesPeek = false; StopPeekWatch();
         PagesTree.EndChoosing();
         _searchPause.Stop();
@@ -442,52 +451,150 @@ public partial class EditorWorkspaceWindow
         if (!peeking && !keepWindow && !_isWindowClosing && EditorTabs.Items.Count == 0) { _skipCloseConfirmation = true; Close(); }
     }
 
+    // Windows shrinks a restored window from the whole screen to its place in this time (it does not
+    // say when it has). The floating card is a window of its own, which does not shrink with it: it
+    // would stand at its place at once, over a window still on its way. It comes once that has settled.
+    private const int WindowRestoreMs = 240;
+    private bool _wasZoomed, _sheetWaits;
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool IsZoomed(IntPtr window);
+
+    private async void SheetWaitsForWindow()
+    {
+        if (_sheetWaits) return;
+        _sheetWaits = true;
+        await Task.Delay(WindowRestoreMs);
+        _sheetWaits = false;
+        // The keyboard stays where it was: nobody asked for the pages just now.
+        if (IsLoaded && !_isWindowClosing) PlacePages(animate: true, takeKeyboard: false);
+    }
+
     /// <summary>Puts the pages where the window has room for them: beside the workspace, as a
     /// sheet over it, or away.</summary>
-    private async void PlacePages(bool animate)
+    private void PlacePages(bool animate, bool takeKeyboard = true)
     {
-        if (_pagesMoving) return;
         var docked = _pagesOpen && !_pagesPeek && CanPinPages(ActualWidth, PagesWidth);
-        var sheet = _pagesOpen && !docked;
-        if (sheet != _pagesSheet) ShowAsSheet(sheet, animate);
+        var sheet = _pagesOpen && !docked && !_sheetWaits;
+        if (sheet != _pagesSheet) ShowAsSheet(sheet, animate, takeKeyboard);
         var target = docked ? PagesWidth : 0;
-        if (Math.Abs(PagesSide.Width - target) < .5) { HidePagesIfAway(); return; }
+        if (_pagesMoving)
+        {
+            // Turned around, or the window resized, on its way.
+            if (_pagesTarget != target) { _pagesTarget = target; if (_pagesHold is not null) { WrapPage(); MovePagesEdge(); } }
+            return;
+        }
+        if (Math.Abs(PagesSide.Width - target) < .5) { RestPagesContent(); return; }
         if (!animate || !MotionPolicy.Spatial || !IsLoaded)
         {
             PagesSide.Width = target;
             RestPagesContent();
             return;
         }
-        // The page beside the panel is a native view that would re-wrap on every frame: it stands
-        // as a picture of itself, at its own size, while the panel opens or closes.
         _pagesMoving = true;
-        var native = FindNativePage(EditorTabs);
-        if (native is not null) { await native.FreezeAsync(); (native as WebEditorSurface)?.AnchorStill(); }
+        _pagesTarget = target;
+        // The page beside the panel is a native view that would break its lines anew on every frame,
+        // late: it stands as a picture of itself, its lines broken once, for the narrower room.
+        _pagesPage = FindNativePage(EditorTabs);
+        WhenDone(_pagesPage?.FreezeAsync() ?? Task.CompletedTask, () =>
+        {
+            (_pagesPage as WebEditorSurface)?.AnchorStill();
+            HoldStage();
+            WrapPage();
+            // A frame to draw the held parts in, before the first one that moves.
+            WhenDone(Task.CompletedTask, MovePagesEdge);
+        });
+    }
+
+    /// <summary>Has the page break its lines for the room it will have while the edge is on its way.
+    /// Fewer fit in a narrower room, so they come as soon as they are ready, in the edge's first, slowest
+    /// pixels; a wider room's come with its last.</summary>
+    private async void WrapPage()
+    {
+        _pagesWrapped = null;
+        if (_pagesPage is not WebEditorSurface page) return;
+        var narrower = _pagesTarget > PagesSide.Width;
+        var wrapped = _pagesWrapped = page.WrappedPictureAsync(page.ActualWidth + PagesSide.Width - _pagesTarget);
+        if (await wrapped is { } lines && narrower && _pagesHold is not null && ReferenceEquals(_pagesWrapped, wrapped)) page.ReplaceStill(lines);
+    }
+    private Task<BitmapSource?>? _pagesWrapped;
+
+    // A very long note can take longer to break its lines: the panel does not wait for it.
+    private const int PageWrapLimitMs = 160;
+    private static void WhenDone(Task page, Action next)
+    {
+        var waited = Stopwatch.StartNew();
+        WhenFrame(() => page.IsCompleted || waited.ElapsedMilliseconds > PageWrapLimitMs, next);
+    }
+
+    private double _pagesTarget;
+    private ResizeHold? _pagesHold;
+    private IWindowMotionParticipant? _pagesPage;
+    private UIElement? _pagesDocument;
+
+    /// <summary>Runs <paramref name="next"/> as the first frame begins for which <paramref name="ready"/> holds.
+    /// Awaited, the steps would each queue behind whatever else is waiting.</summary>
+    private static void WhenFrame(Func<bool> ready, Action next)
+    {
+        void Frame(object? sender, EventArgs e)
+        {
+            if (!ready()) return;
+            CompositionTarget.Rendering -= Frame;
+            next();
+        }
+        CompositionTarget.Rendering += Frame;
+    }
+
+    private void HoldStage()
+    {
         var from = PagesSide.Width;
+        var target = _pagesTarget;
+        _pagesHold = ResizeHold.Begin(Shell, atEnd => { PagesSide.Width = atEnd ? target : from; UpdateLayout(); });
+        // Moving past a still pointer, cards would lift under it one after another.
+        _pagesDocument = EditorTabs.Template?.FindName("EditorHost", EditorTabs) as UIElement;
+        if (_pagesDocument is not null) _pagesDocument.IsHitTestVisible = false;
+    }
+
+    /// <summary>Moves the panel's edge from where it is; the documents are laid out beside it on every
+    /// frame, as the dashboard is beside the main window's sidebar.</summary>
+    private void MovePagesEdge()
+    {
         // The panel's contents come in with its edge, as the main sidebar's labels do: they fade
         // up and drift into place while the edge opens, and leave the same way.
         var beside = ReferenceEquals(PagesSide.Child, PagesHost);
         var drift = PagesHost.RenderTransform as TranslateTransform ?? new TranslateTransform();
         if (beside) PagesHost.RenderTransform = drift;
+        var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
         UiMotion.Run(PagesSide,
-            [UiMotion.Track(UiMotion.SidebarResizeMs, UiMotion.InOutSine, from, target, width =>
+            [UiMotion.Track(UiMotion.SidebarResizeMs, UiMotion.InOutSine, PagesSide.Width, _pagesTarget, width =>
             {
-                PagesSide.Width = width;
+                PagesSide.Width = Math.Round(width * scale) / scale;
                 if (!beside) return;
                 var shown = Math.Clamp(width / PagesWidth, 0, 1);
                 PagesHost.Opacity = Math.Clamp(shown * 1.5 - .35, 0, 1);
                 drift.X = -(1 - shown) * 18;
             })],
-            () =>
-            {
-                PagesSide.Width = target;
-                RestPagesContent();
-                native?.Thaw();
-                _pagesMoving = false;
-                // The window may have changed size, or the panel been toggled, while it moved.
-                var wanted = _pagesOpen && !_pagesPeek && CanPinPages(ActualWidth, PagesWidth) ? PagesWidth : 0;
-                if (Math.Abs(PagesSide.Width - wanted) > .5 || _pagesSheet != (_pagesOpen && wanted == 0)) PlacePages(animate: false);
-            });
+            RestPagesEdge);
+    }
+
+    private void RestPagesEdge()
+    {
+        PagesSide.Width = _pagesTarget;
+        _pagesHold?.Release(); _pagesHold = null;
+        _pagesDocument?.ClearValue(IsHitTestVisibleProperty); _pagesDocument = null;
+        RestPagesContent();
+        if (_pagesWrapped is { IsCompleted: false } wrapped) WhenDone(wrapped, ShowPage); else ShowPage();
+    }
+
+    private void ShowPage()
+    {
+        var page = _pagesPage as WebEditorSurface;
+        if (_pagesWrapped is { IsCompletedSuccessfully: true, Result: { } lines }) page?.ReplaceStill(lines);
+        _pagesWrapped = null;
+        WhenDone(page?.WrapAsync() ?? Task.CompletedTask, () =>
+        {
+            _pagesPage?.Thaw(); _pagesPage = null;
+            _pagesMoving = false;
+            if (!_isWindowClosing) PlacePages(animate: true);
+        });
     }
 
     private void RestPagesContent()
@@ -505,7 +612,7 @@ public partial class EditorWorkspaceWindow
 
     /// <summary>The same panel, moved between the window's side and a sheet over the workspace.
     /// The sheet is a popup, the one surface WPF draws above the native page.</summary>
-    private void ShowAsSheet(bool sheet, bool animate)
+    private void ShowAsSheet(bool sheet, bool animate, bool takeKeyboard)
     {
         _pagesSheet = sheet;
         if (!sheet)
@@ -517,11 +624,11 @@ public partial class EditorWorkspaceWindow
             {
                 var back = leaving.RenderTransform as TranslateTransform ?? new TranslateTransform();
                 leaving.RenderTransform = back;
-                UiMotion.Run(leaving,
+                UiMotion.RunComposited(leaving,
                 [
                     UiMotion.Track(140, UiMotion.InSine, leaving.Opacity, 0, value => leaving.Opacity = value),
                     UiMotion.Track(160, UiMotion.InCubic, back.X, MotionPolicy.Spatial ? -24 : 0, value => back.X = value)
-                ], () => { if (!_pagesSheet) Dock(); });
+                ], () => { if (!_pagesSheet) Dock(); }, glides: true);
                 return;
             }
             Dock();
@@ -599,7 +706,7 @@ public partial class EditorWorkspaceWindow
         PlaceSheet();
         // Over the note, the keyboard belongs to the pages: arrows move through them, Escape puts
         // them away, and nothing typed lands in the note hidden beneath.
-        if (animate && !_pagesPeek) { TakeKeyboardFromPage(); PagesTree.FocusList(); }
+        if (animate && takeKeyboard && !_pagesPeek) { TakeKeyboardFromPage(); PagesTree.FocusList(); }
         // Placed again once the window has settled, so it never opens off the window's edge.
         Dispatcher.BeginInvoke(PlaceSheet, System.Windows.Threading.DispatcherPriority.Loaded);
         _pagesPopup.Opened -= SheetArrive;
@@ -621,16 +728,18 @@ public partial class EditorWorkspaceWindow
         }
     }
 
-    /// <summary>The floating card arrives from the window's edge, as the side panel would.</summary>
+    /// <summary>The floating card arrives from the window's edge, as the side panel would. It is still
+    /// while it moves, so it moves as a picture (as when it leaves): drawn part by part, it came at half
+    /// the screen's rate.</summary>
     private void SheetArrive(object? sender, EventArgs e)
     {
         _pagesPopup!.Opened -= SheetArrive;
         if (_pagesSheetCard is not { RenderTransform: TranslateTransform slide } face) return;
-        UiMotion.Run(face,
+        UiMotion.RunComposited(face,
         [
             UiMotion.Track(120, UiMotion.OutSine, 0, 1, value => face.Opacity = value),
             UiMotion.Track(UiMotion.OpenMs, UiMotion.OutCubic, MotionPolicy.Spatial ? -24 : 0, 0, value => slide.X = value)
-        ]);
+        ], glides: true);
     }
 
     private void PagesSheetClosed(object? sender, EventArgs e)

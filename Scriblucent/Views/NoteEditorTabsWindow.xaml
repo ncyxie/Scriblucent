@@ -206,7 +206,7 @@
         </Style>
     </Window.Resources>
     <Grid>
-    <controls:FeatureWindowShell>
+    <controls:FeatureWindowShell x:Name="Shell">
         <!-- The pages beside the workspace, as the main window's sidebar sits beside its stage:
              on the sidebar's surface, flush with the window's edge. Its width opens and closes
              (NoteEditorTabsWindow.Pages.cs); a window too narrow for it shows it as a sheet. -->

@@ -16,6 +16,28 @@ public class SteadyWebView2 : WebView2
 {
     private Rect? _placed;
 
+    /// <summary>Works as ever, in its place, but all of it cut away except its corner pixel. Windows then
+    /// keeps no picture of what it draws: only the browser itself can give one.</summary>
+    internal bool IsUnseen
+    {
+        get;
+        set
+        {
+            if (field == value) return;
+            field = value;
+            // Windows owns the region from here on.
+            SetWindowRgn(Handle, value ? CreateRectRgn(0, 0, 1, 1) : IntPtr.Zero, true);
+        }
+    }
+
+    /// <summary>Stays where it is and as large as it is while the room around it changes: unseen
+    /// behind its picture, moving it and drawing it anew on every frame would be wasted.</summary>
+    internal bool IsHeld
+    {
+        get;
+        set { if (field == value) return; field = value; if (!value) UpdateWindowPos(); }
+    }
+
     public SteadyWebView2()
     {
         IsVisibleChanged += (_, _) => _placed = null;
@@ -48,8 +70,12 @@ public class SteadyWebView2 : WebView2
 
     protected override void OnWindowPositionChanged(Rect rcBoundingBox)
     {
+        if (IsHeld) return;
         if (_placed == rcBoundingBox) return;
         _placed = rcBoundingBox;
         base.OnWindowPositionChanged(rcBoundingBox);
     }
+
+    [DllImport("user32.dll")] private static extern int SetWindowRgn(IntPtr window, IntPtr region, bool redraw);
+    [DllImport("gdi32.dll")] private static extern IntPtr CreateRectRgn(int left, int top, int right, int bottom);
 }

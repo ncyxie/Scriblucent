@@ -40,7 +40,7 @@ internal sealed class ToolbarRowFit
             label.Visibility = named ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private static bool Fits(Panel row)
+    private bool Fits(Panel row)
     {
         if (!row.IsVisible || row.ActualWidth <= 0) return true;
         // The groups as they are, without the names they show, plus every name at its full width:
@@ -59,12 +59,19 @@ internal sealed class ToolbarRowFit
 
     private static double Width(FrameworkElement element) => element.ActualWidth + element.Margin.Left + element.Margin.Right;
 
-    private static double NaturalWidth(TextBlock label)
+    // Asked for on every step of a resize: a name is measured anew only when it reads or looks otherwise.
+    private readonly Dictionary<TextBlock, (object Look, double Width)> _natural = new();
+
+    private double NaturalWidth(TextBlock label)
     {
+        object look = (label.Text, label.FontFamily, label.FontSize, label.FontWeight, label.FontStyle, label.FontStretch, label.FlowDirection, label.Margin, VisualTreeHelper.GetDpi(label).PixelsPerDip);
+        if (_natural.TryGetValue(label, out var known) && known.Look.Equals(look)) return known.Width;
         var text = new FormattedText(label.Text, CultureInfo.CurrentUICulture, label.FlowDirection,
             new Typeface(label.FontFamily, label.FontStyle, label.FontWeight, label.FontStretch), label.FontSize,
             Brushes.Black, VisualTreeHelper.GetDpi(label).PixelsPerDip);
         // Layout rounds each name up to whole pixels.
-        return Math.Ceiling(text.WidthIncludingTrailingWhitespace) + label.Margin.Left + label.Margin.Right;
+        var width = Math.Ceiling(text.WidthIncludingTrailingWhitespace) + label.Margin.Left + label.Margin.Right;
+        _natural[label] = (look, width);
+        return width;
     }
 }

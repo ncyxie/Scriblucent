@@ -52,7 +52,7 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
             _pending.Clear(); _queued.Clear();
         }
     }
-    private WebView2 _view = new SteadyWebView2 { Visibility = Visibility.Hidden };
+    private SteadyWebView2 _view = new SteadyWebView2 { Visibility = Visibility.Hidden };
     // The profile is still held by a browser that is shutting down (a just-closed instance).
     private const int ProfileBusyHResult = unchecked((int)0x800700AA);
     private const int ProfileBusyAttempts = 8;
@@ -83,7 +83,7 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
     // The view is a native child window: WPF cannot fade, clip or zoom it with its window, and it
     // draws on its own schedule; nor can WPF draw over it or into a picture of its window. While
     // a dialog covers the window, a picture of the page stands in.
-    private Image? _still;
+    private Grid? _still;
     private bool _frozen;
     // The page shows the first blocks of the note that the next load brings whole.
     private bool _startShown;
@@ -92,25 +92,105 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
 
     private void ShowStill(BitmapSource picture)
     {
-        _still = new Image { Source = picture, Stretch = Stretch.Fill };
-        // Drawn pixel for pixel, so it is as sharp as the live page that replaces it.
-        RenderOptions.SetBitmapScalingMode(_still, BitmapScalingMode.NearestNeighbor);
+        RemoveStill();
+        _still = new Grid { ClipToBounds = true };
         Children.Add(_still);
+        AddStill(picture, HorizontalAlignment.Left);
     }
 
+    /// <summary>Drawn pixel for pixel, where the live page draws its own, so nothing changes as one
+    /// replaces the other: stretched to its room, whose size and place are not whole pixels, letters
+    /// grow bolder or thinner and fine lines go.</summary>
+    private void AddStill(BitmapSource picture, HorizontalAlignment side)
+    {
+        var dpi = VisualTreeHelper.GetDpi(this);
+        var still = new Image
+        {
+            Source = picture, Stretch = Stretch.Fill, HorizontalAlignment = side, VerticalAlignment = VerticalAlignment.Top,
+            Width = picture.PixelWidth / dpi.DpiScaleX, Height = picture.PixelHeight / dpi.DpiScaleY
+        };
+        RenderOptions.SetBitmapScalingMode(still, BitmapScalingMode.NearestNeighbor);
+        _still!.Children.Add(still);
+        UpdateLayout();
+        if (PresentationSource.FromVisual(still)?.RootVisual is not { } root) return;
+        var at = still.TransformToAncestor(root).Transform(default);
+        // Halves go up, as WPF places a window.
+        double Whole(double value, double scale) => Math.Floor(value * scale + 0.5) / scale - value;
+        still.RenderTransform = new TranslateTransform(Whole(at.X, dpi.DpiScaleX), Whole(at.Y, dpi.DpiScaleY));
+    }
+
+    // The page draws its own scroll bar, this wide, at its right edge (editor.css).
+    private const double PageScrollBar = 8;
+
     /// <summary>
-    /// While the room around the frozen page changes (a panel opening beside it), its picture keeps
-    /// the size it was taken at, at the top left: the page gains or loses room at its edge instead of
-    /// stretching, and reflows once, when it is live again.
+    /// While the room around the frozen page changes (a panel opening beside it), its text stays at
+    /// the left and its scroll bar at the right edge, as they would in a page laid out on every frame.
     /// </summary>
     internal void AnchorStill()
     {
-        if (_still is null || ActualWidth <= 0 || ActualHeight <= 0) return;
-        _still.Width = ActualWidth;
-        _still.Height = ActualHeight;
-        _still.HorizontalAlignment = HorizontalAlignment.Left;
-        _still.VerticalAlignment = VerticalAlignment.Top;
+        _view.IsHeld = true;
+        if (_still is not { Children: [Image { Source: BitmapSource picture }] }) return;
+        var bar = (int)Math.Round(PageScrollBar * VisualTreeHelper.GetDpi(this).DpiScaleX);
+        if (picture.PixelWidth <= bar * 2) return;
+        _still.Children.Clear();
+        AddStill(new CroppedBitmap(picture, new Int32Rect(0, 0, picture.PixelWidth - bar, picture.PixelHeight)), HorizontalAlignment.Left);
+        AddStill(new CroppedBitmap(picture, new Int32Rect(picture.PixelWidth - bar, 0, bar, picture.PixelHeight)), HorizontalAlignment.Right);
     }
+
+    /// <summary>
+    /// Has the frozen page draw itself for a room of another width, out of sight behind its picture:
+    /// in sight, it would show its old lines cut off, or its old scroll bar, until it had. No width:
+    /// for the room it has now.
+    /// </summary>
+    internal async Task WrapAsync(double? width = null)
+    {
+        if (_disposed || _failed || !_frozen || _still is null) return;
+        if (width is { } other) { _view.HorizontalAlignment = HorizontalAlignment.Left; _view.Width = other; }
+        else { _view.ClearValue(WidthProperty); _view.ClearValue(HorizontalAlignmentProperty); }
+        _view.IsHeld = false;
+        _view.IsUnseen = true;
+        _wrapping = true;
+        UpdateViewVisibility();
+        UpdateLayout();
+        // The room goes on changing around it: it has the size it is to draw itself at.
+        _view.IsHeld = true;
+        await PaintedAsync(_view.ActualWidth);
+    }
+
+    /// <summary>As <see cref="WrapAsync"/>, and gives the page's picture with its new lines, or none if
+    /// it cannot.</summary>
+    internal async Task<BitmapSource?> WrappedPictureAsync(double width)
+    {
+        await WrapAsync(width);
+        if (!_wrapping || _view.CoreWebView2 is not { } core) return null;
+        try
+        {
+            var dpi = VisualTreeHelper.GetDpi(this);
+            var (wide, high) = ((int)Math.Round(_view.ActualWidth * dpi.DpiScaleX), (int)Math.Round(_view.ActualHeight * dpi.DpiScaleY));
+            var answer = await core.CallDevToolsProtocolMethodAsync("Page.captureScreenshot", """{"format":"png","optimizeForSpeed":true}""");
+            // Some megabytes of text to read, while the room may be moving.
+            return await Task.Run(() =>
+            {
+                if (JsonNode.Parse(answer)?["data"]?.GetValue<string>() is not { } data) return null;
+                var picture = BitmapFrame.Create(new MemoryStream(Convert.FromBase64String(data)), BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
+                // The browser rounds its last, partly seen row and column up.
+                var part = new CroppedBitmap(picture, new Int32Rect(0, 0, Math.Min(wide, picture.PixelWidth), Math.Min(high, picture.PixelHeight)));
+                part.Freeze();
+                return part;
+            });
+        }
+        catch (Exception error) when (error is System.Runtime.InteropServices.COMException or InvalidOperationException or ObjectDisposedException) { return null; }
+    }
+
+    /// <summary>Puts another picture of the frozen page in place of its present one, anchored as it was.</summary>
+    internal void ReplaceStill(BitmapSource picture)
+    {
+        if (!_frozen || _still is null) return;
+        ShowStill(picture);
+        AnchorStill();
+    }
+
+    private bool _wrapping;
 
     private void RemoveStill()
     {
@@ -120,9 +200,10 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
     }
 
     /// <summary>Waits until the page has drawn its note, pictures and formulas included.</summary>
-    internal async Task PaintedAsync()
+    /// <param name="width">The width it was just given, when it is to have drawn itself at that.</param>
+    internal async Task PaintedAsync(double? width = null)
     {
-        try { await RequestAsync(HostMessage.Painted, new JsonObject(), 2000); }
+        try { await RequestAsync(HostMessage.Painted, width is { } wide ? new JsonObject { ["width"] = wide } : new JsonObject(), 2000); }
         catch (Exception error) when (error is TimeoutException or OperationCanceledException or IOException or ObjectDisposedException) { }
     }
 
@@ -180,7 +261,8 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
     void IWindowMotionParticipant.Thaw()
     {
         if (!_frozen) return;
-        _frozen = false;
+        _frozen = _wrapping = false;
+        _view.IsHeld = _view.IsUnseen = false;
         ShowLive();
     }
 
@@ -191,7 +273,7 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
 
     private void UpdateViewVisibility()
     {
-        if (!_disposed) _view.Visibility = IsReady && !_awaitingWindowFrame && !_frozen ? Visibility.Visible : Visibility.Hidden;
+        if (!_disposed) _view.Visibility = IsReady && !_awaitingWindowFrame && (!_frozen || _wrapping) ? Visibility.Visible : Visibility.Hidden;
     }
 
     private void OnSourceChanged(object sender, SourceChangedEventArgs e)

@@ -53,7 +53,7 @@ type HostMessage =
   | { type: 'focus' }
   | { type: 'spellReset'; enabled: boolean }
   | { type: 'spellResults'; generation: number; results: { key: number; spans: number[] }[] }
-  | { type: 'painted'; id: number };
+  | { type: 'painted'; id: number; width?: number };
 
 // Every message protocol.ts names has a shape here, and no other.
 true satisfies ([HostMessage['type']] extends [HostMessageName] ? [HostMessageName] extends [HostMessage['type']] ? true : false : false);
@@ -621,7 +621,14 @@ function receive(message: HostMessage) {
       });
       const decoded = Promise.allSettled([...shown.map(img => img.decode()), mathReady(editor.state.doc)]);
       const answer = () => requestAnimationFrame(() => requestAnimationFrame(() => post({ replyTo: message.id, type: 'painted' })));
-      void Promise.race([decoded, new Promise(done => setTimeout(done, 250))]).then(answer);
+      // Asked for by a width it was just given, it may hear the question before the new width.
+      const wide = message.width;
+      const fits = wide === undefined ? Promise.resolve() : new Promise<void>(done => {
+        const check = () => { if (Math.abs(innerWidth - wide) <= 1) { removeEventListener('resize', check); done(); } };
+        addEventListener('resize', check);
+        check();
+      });
+      void Promise.race([Promise.all([decoded, fits]), new Promise(done => setTimeout(done, 250))]).then(answer);
       break;
     }
     case 'focus':
