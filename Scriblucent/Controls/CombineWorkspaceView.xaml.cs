@@ -15,6 +15,8 @@ public interface ICombineWorkspaceHost
 
 public partial class CombineWorkspaceView : UserControl
 {
+    protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new GroupAutomationPeer(this, System.Windows.Automation.Peers.AutomationControlType.Pane);
+
     private CombineWorkspacePresentation? _workspace;
     public CombineWorkspaceView()
     {

@@ -17,6 +17,8 @@ namespace Scriblucent.Views.Dashboards;
 /// </summary>
 public partial class LibraryDashboardPage : UserControl
 {
+    protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new GroupAutomationPeer(this, System.Windows.Automation.Peers.AutomationControlType.Pane);
+
     public static readonly DependencyProperty LibraryProperty = DependencyProperty.Register(nameof(Library), typeof(object), typeof(LibraryDashboardPage));
 
     private EditorDocumentKind Kind { get; }

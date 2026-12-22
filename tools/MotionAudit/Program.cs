@@ -72,6 +72,7 @@ internal static partial class Program
                         Console.WriteLine($"spare ready: {Scriblucent.Controls.WebEditorSpare.IsReady}");
                     }
                     if (args.Contains("--interactive")) ProbeInteractive();
+                    else if (args.Contains("--responses")) ProbeResponses(args.First(a => a.StartsWith("--library-source="))["--library-source=".Length..]);
                     else if (args.Contains("--memory")) ProbeMemory(args.FirstOrDefault(a => a.StartsWith("--library-source="))?["--library-source=".Length..],
                         int.TryParse(args.FirstOrDefault(a => a.StartsWith("--rounds="))?["--rounds=".Length..], out var rounds) ? rounds : 20);
                     else if (args.Contains("--recent-edges")) ProbeRecentEdges();

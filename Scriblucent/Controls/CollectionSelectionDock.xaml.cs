@@ -16,6 +16,8 @@ internal sealed record SelectionDockAction(string TextKey, AppIconKind Icon, Act
 
 public partial class CollectionSelectionDock : UserControl
 {
+    protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new GroupAutomationPeer(this, System.Windows.Automation.Peers.AutomationControlType.ToolBar);
+
     private ICollectionSelectionScope? _selection;
     private SelectionDockAction? _primaryAction, _secondaryAction, _deleteAction;
     private int _minimumCount;

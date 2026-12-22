@@ -7,6 +7,8 @@ namespace Scriblucent.Controls.Dashboard;
 
 public partial class DashboardSectionHeader : UserControl
 {
+    protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new Scriblucent.Controls.GroupAutomationPeer(this, System.Windows.Automation.Peers.AutomationControlType.Group);
+
     public static readonly DependencyProperty TitleProperty =
         DependencyProperty.Register(
             nameof(Title),

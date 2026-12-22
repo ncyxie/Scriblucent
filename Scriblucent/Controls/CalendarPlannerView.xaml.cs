@@ -24,6 +24,8 @@ public sealed class CalendarPlannerRequestEventArgs(CalendarPlannerAction action
 
 public partial class CalendarPlannerView : UserControl
 {
+    protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new GroupAutomationPeer(this, System.Windows.Automation.Peers.AutomationControlType.Group);
+
     public static readonly RoutedEvent RequestEvent = EventManager.RegisterRoutedEvent(nameof(Request), RoutingStrategy.Bubble,
         typeof(EventHandler<CalendarPlannerRequestEventArgs>), typeof(CalendarPlannerView));
     public event EventHandler<CalendarPlannerRequestEventArgs> Request { add => AddHandler(RequestEvent, value); remove => RemoveHandler(RequestEvent, value); }

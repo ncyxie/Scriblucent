@@ -31,7 +31,6 @@
                                       VerticalScrollBarVisibility="Auto"
                                       HorizontalScrollBarVisibility="Disabled"
                                       Background="Transparent"
-                                      ClipToBounds="True"
                                       behaviors:RoundedClipBehavior.IsEnabled="True"
                                       behaviors:RoundedClipBehavior.CornerRadius="{StaticResource Radius.Card}"
                                       behaviors:SmoothScrollBehavior.IsEnabled="True"

@@ -17,6 +17,8 @@ namespace Scriblucent.Controls;
 /// </summary>
 public partial class InlineImageChrome : UserControl
 {
+    protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new GroupAutomationPeer(this, System.Windows.Automation.Peers.AutomationControlType.Group);
+
     public event EventHandler<string>? ResizeStarted;
     public event EventHandler<(double X, double Y)>? ResizeDelta;
     public event EventHandler? ResizeCompleted;

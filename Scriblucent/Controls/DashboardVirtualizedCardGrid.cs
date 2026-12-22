@@ -586,6 +586,10 @@ public class DashboardVirtualizedCardGrid : ItemsControl
         EnsureRealizedCardsInteractive();
     }
 
+    // Cards kept by the panel after a search or a removal are used again before new ones are made.
+    protected override DependencyObject GetContainerForItemOverride()
+        => (ResolveItemsPanel() as VirtualizingWrapPanel)?.TakeSpareContainer() ?? base.GetContainerForItemOverride();
+
     protected override void PrepareContainerForItemOverride(DependencyObject element, object item)
     {
         if (!ScrollPerfDiag.Enabled)

@@ -16,6 +16,25 @@ namespace Scriblucent.Controls;
 
 public partial class NoteCardControl : UserControl
 {
+    protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new CardPeer(this);
+
+    /// <summary>
+    /// A card reads as one item: its title, with its place, tags and preview as its description,
+    /// and only its buttons inside. Each text, picture and shadow layer of its own would be one
+    /// more element that WPF builds and announces for every card shown while any UI Automation
+    /// client listens (many programs do), which made a card cost four times as much.
+    /// </summary>
+    private sealed class CardPeer(NoteCardControl owner) : System.Windows.Automation.Peers.FrameworkElementAutomationPeer(owner)
+    {
+        protected override string GetClassNameCore() => nameof(NoteCardControl);
+        protected override System.Windows.Automation.Peers.AutomationControlType GetAutomationControlTypeCore() => System.Windows.Automation.Peers.AutomationControlType.Group;
+        protected override string GetNameCore() => (owner.DataContext as NoteCardViewModel)?.Title ?? string.Empty;
+        protected override string GetHelpTextCore() => owner.DataContext is not NoteCardViewModel page ? string.Empty
+            : string.Join(" · ", new[] { page.ParentPath, page.TagsDisplay, CreatePeerForElement(owner.ContentPreview)?.GetName() }.Where(part => !string.IsNullOrWhiteSpace(part)));
+        protected override List<System.Windows.Automation.Peers.AutomationPeer>? GetChildrenCore()
+            => [.. new UIElement[] { owner.MenuButton, owner.SubpagesButton }.Where(button => button.Visibility != Visibility.Collapsed).Select(CreatePeerForElement).OfType<System.Windows.Automation.Peers.AutomationPeer>()];
+    }
+
     private static WeakReference<NoteCardControl>? _dropGlowOwner;
 
     /// <summary>Where in the window the button went down on this card; null when it did not (or

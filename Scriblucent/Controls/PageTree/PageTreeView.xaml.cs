@@ -20,6 +20,8 @@ namespace Scriblucent.Controls.PageTree;
 /// </summary>
 public partial class PageTreeView : UserControl
 {
+    protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new Scriblucent.Controls.GroupAutomationPeer(this, System.Windows.Automation.Peers.AutomationControlType.Pane);
+
     /// <summary>Set on the list while several pages are being chosen: rows show their checkboxes.</summary>
     public static readonly DependencyProperty IsChoosingProperty = DependencyProperty.RegisterAttached("IsChoosing", typeof(bool), typeof(PageTreeView), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.Inherits));
     public static bool GetIsChoosing(DependencyObject target) => (bool)target.GetValue(IsChoosingProperty);

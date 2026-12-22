@@ -7,6 +7,8 @@ namespace Scriblucent.Views.Dashboards;
 
 public partial class NotesDashboardPage : UserControl
 {
+    protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new GroupAutomationPeer(this, System.Windows.Automation.Peers.AutomationControlType.Pane);
+
     public NotesDashboardPage()
     {
         InitializeComponent();

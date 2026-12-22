@@ -34,7 +34,7 @@
                     <ItemsControl ItemsSource="{Binding Items}" behaviors:ItemPresenceMotionBehavior.IsEnabled="True" behaviors:LoadContinuityBehavior.IsLoading="{Binding IsLoading}" UseLayoutRounding="True" SnapsToDevicePixels="True" VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.CanContentScroll="True" Visibility="{Binding HasItems, Converter={StaticResource BoolToVis}}">
                         <ItemsControl.Template>
                             <ControlTemplate TargetType="{x:Type ItemsControl}">
-                                <ScrollViewer CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Background="Transparent" ClipToBounds="True" UseLayoutRounding="True" SnapsToDevicePixels="True" behaviors:MiddleClickScrollBehavior.IsEnabled="True" behaviors:RoundedClipBehavior.IsEnabled="True" behaviors:RoundedClipBehavior.CornerRadius="{StaticResource Radius.Control}">
+                                <ScrollViewer CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Background="Transparent" UseLayoutRounding="True" SnapsToDevicePixels="True" behaviors:MiddleClickScrollBehavior.IsEnabled="True" behaviors:RoundedClipBehavior.IsEnabled="True" behaviors:RoundedClipBehavior.CornerRadius="{StaticResource Radius.Control}">
                                     <ItemsPresenter/>
                                 </ScrollViewer>
                             </ControlTemplate>

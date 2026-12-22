@@ -192,7 +192,6 @@
             <Setter Property="PanningMode" Value="HorizontalOnly"/>
             <!-- Keep first/last card edges and shadow clearance inside the fixed rounded viewport. -->
             <Setter Property="Padding" Value="6,0,6,0"/>
-            <Setter Property="ClipToBounds" Value="True"/>
             <Setter Property="behaviors:RoundedClipBehavior.IsEnabled" Value="True"/>
             <Setter Property="behaviors:RoundedClipBehavior.CornerRadius" Value="{StaticResource Radius.Card}"/>
             <Setter Property="behaviors:MiddleClickScrollBehavior.IsEnabled" Value="True"/>
@@ -222,7 +221,6 @@
             <!-- Padding scrolls away with content; margin + rounded clip keep a sticky viewport frame. -->
             <Setter Property="Padding" Value="0"/>
             <Setter Property="Margin" Value="{StaticResource Shell.DashboardPadding}"/>
-            <Setter Property="ClipToBounds" Value="True"/>
             <Setter Property="behaviors:RoundedClipBehavior.IsEnabled" Value="True"/>
             <Setter Property="behaviors:RoundedClipBehavior.CornerRadius" Value="{StaticResource Radius.Card}"/>
             <Setter Property="behaviors:MiddleClickScrollBehavior.IsEnabled" Value="True"/>

@@ -604,7 +604,6 @@
             <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Raised" CornerRadius="{StaticResource Radius.Card}"
                     Background="{DynamicResource CardBackground}"
                     behaviors:RoundedClipBehavior.IsEnabled="True"
-                    ClipToBounds="True"
                     SnapsToDevicePixels="True">
             <ScrollViewer x:Name="MapScrollViewer"
                           Focusable="True"

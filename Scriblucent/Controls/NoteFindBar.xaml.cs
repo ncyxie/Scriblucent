@@ -16,6 +16,8 @@ namespace Scriblucent.Controls;
 /// </summary>
 public partial class NoteFindBar : UserControl
 {
+    protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new GroupAutomationPeer(this, System.Windows.Automation.Peers.AutomationControlType.ToolBar);
+
     private sealed record Result(bool Found, int MatchCount, int ActiveIndex, bool Wrapped, int ReplacedCount);
 
     private const int RefreshDelayMs = 150;

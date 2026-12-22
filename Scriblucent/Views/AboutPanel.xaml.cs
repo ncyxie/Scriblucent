@@ -11,6 +11,8 @@ namespace Scriblucent.Views;
 
 public partial class AboutPanel : UserControl
 {
+    protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new Scriblucent.Controls.GroupAutomationPeer(this, System.Windows.Automation.Peers.AutomationControlType.Pane);
+
     private readonly OverlayPanelAnimator _overlayAnimator;
     private bool _isClosing;
     private int _brandGeneration;

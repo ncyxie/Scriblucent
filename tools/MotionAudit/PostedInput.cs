@@ -280,11 +280,12 @@ internal sealed class PostedInput
         _buttons &= ~MK_MBUTTON; Send(WM_MBUTTONUP, settle);
     }
 
+    public void RightDown(int settle = 16) { _buttons |= MK_RBUTTON; Send(WM_RBUTTONDOWN, settle); }
+    public void RightUp(int settle = 16) { _buttons &= ~MK_RBUTTON; Send(WM_RBUTTONUP, settle); }
+
     public void RightClick(Visual element, Point point, int settle = 120)
     {
-        Move(element, point);
-        _buttons |= MK_RBUTTON; Send(WM_RBUTTONDOWN, 16);
-        _buttons &= ~MK_RBUTTON; Send(WM_RBUTTONUP, settle);
+        Move(element, point); RightDown(); RightUp(settle);
     }
 
     /// <summary>Press at one point, carry to another in steps, let go there.</summary>

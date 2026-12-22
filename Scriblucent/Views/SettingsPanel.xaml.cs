@@ -22,6 +22,8 @@ namespace Scriblucent.Views
 {
     public partial class SettingsPanel : UserControl
     {
+        protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new Scriblucent.Controls.GroupAutomationPeer(this, System.Windows.Automation.Peers.AutomationControlType.Pane);
+
         private sealed class ManagedAiToolItem
         {
             public string Key { get; init; } = string.Empty;

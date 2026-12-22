@@ -10,6 +10,8 @@ namespace Scriblucent.Views;
 
 public partial class NoteSchedulePanel : UserControl
 {
+    protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new Scriblucent.Controls.GroupAutomationPeer(this, System.Windows.Automation.Peers.AutomationControlType.Pane);
+
     private readonly OverlayPanelAnimator _overlayAnimator;
     private MainViewModel? _mainViewModel;
     private NoteCardViewModel? _selectedNote;

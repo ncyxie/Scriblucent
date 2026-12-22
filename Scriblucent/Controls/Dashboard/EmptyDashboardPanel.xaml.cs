@@ -8,6 +8,8 @@ namespace Scriblucent.Controls.Dashboard;
 
 public partial class EmptyDashboardPanel : UserControl
 {
+    protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new Scriblucent.Controls.GroupAutomationPeer(this, System.Windows.Automation.Peers.AutomationControlType.Group);
+
     public static readonly DependencyProperty PromptProperty =
         DependencyProperty.Register(
             nameof(Prompt),

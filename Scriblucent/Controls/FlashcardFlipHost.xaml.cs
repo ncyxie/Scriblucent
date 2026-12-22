@@ -11,6 +11,8 @@ namespace Scriblucent.Controls;
 /// </summary>
 public partial class FlashcardFlipHost : UserControl
 {
+    protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new GroupAutomationPeer(this, System.Windows.Automation.Peers.AutomationControlType.Group);
+
     private const double FrontScale = 1.0;
     private const double BackScale = -1.0;
     private const double EdgeThreshold = 0.001;

@@ -9,6 +9,8 @@ namespace Scriblucent.Controls;
 
 public partial class UpdateAvailableNotice : UserControl
 {
+    protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new GroupAutomationPeer(this, System.Windows.Automation.Peers.AutomationControlType.Group);
+
     private bool _shown;
     public event EventHandler? ViewUpdateRequested;
     public event EventHandler? DismissRequested;

@@ -17,6 +17,8 @@ public sealed class CalendarDayLabel : Control
     private FormattedText? _text;
     private Rect _ink;
     private TextKey? _key;
+    // A calendar's labels show the same few numerals: each one's outline is built once, not per label.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<TextKey, Rect> Inks = new();
     private readonly record struct TextKey(string Value, string Family, FontStyle Style,
         FontWeight Weight, FontStretch Stretch, double Size, double Dpi, string Culture, FlowDirection Flow);
 
@@ -51,7 +53,7 @@ public sealed class CalendarDayLabel : Control
         {
             _text = new FormattedText(value, culture, FlowDirection,
                 new Typeface(FontFamily, FontStyle, FontWeight, FontStretch), FontSize, Foreground, key.Dpi);
-            _ink = _text.BuildGeometry(new Point()).Bounds;
+            _ink = Inks.GetOrAdd(key, static (_, text) => text.BuildGeometry(new Point()).Bounds, _text);
             _key = key;
         }
         if (_text is null || _ink.IsEmpty) return;

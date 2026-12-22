@@ -5,6 +5,8 @@ namespace Scriblucent.Controls;
 
 public partial class AiReviewNotice : UserControl
 {
+    protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new GroupAutomationPeer(this, System.Windows.Automation.Peers.AutomationControlType.Group);
+
     public static readonly DependencyProperty AllowDismissProperty = DependencyProperty.Register(
         nameof(AllowDismiss),
         typeof(bool),

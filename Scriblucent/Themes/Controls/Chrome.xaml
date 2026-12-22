@@ -182,7 +182,6 @@
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Padding" Value="6"/>
-        <Setter Property="ClipToBounds" Value="True"/>
         <Setter Property="behaviors:RoundedClipBehavior.IsEnabled" Value="True"/>
         <Setter Property="behaviors:RoundedClipBehavior.CornerRadius" Value="{StaticResource Radius.Card}"/>
     </Style>

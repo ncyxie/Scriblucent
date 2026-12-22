@@ -20,6 +20,8 @@ namespace Scriblucent.Views;
 
 public partial class TrashPanel : UserControl
 {
+    protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new GroupAutomationPeer(this, System.Windows.Automation.Peers.AutomationControlType.Pane);
+
     private readonly OverlayPanelAnimator _overlayAnimator;
     private MainViewModel? _boundViewModel;
     private EditorDocumentKind? _activeFilter;

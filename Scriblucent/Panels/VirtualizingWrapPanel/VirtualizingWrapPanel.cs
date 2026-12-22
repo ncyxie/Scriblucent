@@ -241,10 +241,12 @@ public class VirtualizingWrapPanel : VirtualizingPanelBase
     /// <summary>Release a parked page slice without changing its data, measured extent, or item sizes.</summary>
     internal void ReleaseRealizedContainers()
     {
-        if (InternalChildren.Count == 0 || IsKeyboardFocusWithin) return;
+        if (InternalChildren.Count == 0 && spareContainers.Count == 0 || IsKeyboardFocusWithin) return;
         RecyclingItemContainerGenerator.RemoveAll();
         UnparkAll();
         if (InternalChildren.Count > 0) RemoveInternalChildRange(0, InternalChildren.Count);
+        measuredChildren.Clear();
+        spareContainers.Clear();
         startItemIndex = endItemIndex = -1;
         bringIntoViewItemIndex = -1;
         bringIntoViewContainer = null;
@@ -255,10 +257,35 @@ public class VirtualizingWrapPanel : VirtualizingPanelBase
 
     #region event handlers
 
+    /// <summary>
+    /// Called once the base panel has taken every child out, on a reset (a search, a refresh). The
+    /// generator has unlinked them and emptied its own recycling queue, so they would all be made
+    /// again: with recycling they are kept as spares instead (see <see cref="TakeSpareContainer"/>).
+    /// Making each card again was most of the cost of a search and of clearing it.
+    /// </summary>
     protected override void OnClearChildren()
     {
         UnparkAll();
-        RemoveInternalChildRange(0, InternalChildren.Count);
+        if (IsRecycling) spareContainers.AddRange(measuredChildren);
+        measuredChildren.Clear();
+    }
+
+    /// <summary>
+    /// A container no item holds, parked since its item left or kept since a reset; null if none.
+    /// The generator asks the owner for a container only once its own recycling queue is empty, so
+    /// a container handed out here is never handed out by the generator too.
+    /// </summary>
+    internal DependencyObject? TakeSpareContainer()
+    {
+        if (!IsRecycling) return null;
+        foreach (var container in parkedContainers)
+        {
+            if (ItemFromContainer(container) == DependencyProperty.UnsetValue) return container;
+        }
+        if (spareContainers.Count == 0) return null;
+        var spare = spareContainers[^1];
+        spareContainers.RemoveAt(spareContainers.Count - 1);
+        return spare;
     }
 
     protected override void OnItemsChanged(object sender, ItemsChangedEventArgs e)
@@ -417,6 +444,8 @@ public class VirtualizingWrapPanel : VirtualizingPanelBase
         EnsureValidScrollOffset();
 
         Size desiredSize = CalculateDesiredSize(availableSize);
+        measuredChildren.Clear();
+        foreach (UIElement child in InternalChildren) measuredChildren.Add(child);
 
         return desiredSize;
     }
@@ -869,6 +898,10 @@ public class VirtualizingWrapPanel : VirtualizingPanelBase
 
     /// <summary>Recycled containers kept as collapsed children until the generator reuses them.</summary>
     private readonly HashSet<UIElement> parkedContainers = [];
+    /// <summary>The children as of the last measure: a reset takes them out before the panel hears of it.</summary>
+    private readonly List<UIElement> measuredChildren = [];
+    /// <summary>Containers taken out by a reset, until the generator asks for containers again.</summary>
+    private readonly List<UIElement> spareContainers = [];
 
     /// <summary>
     /// Takes recycled containers that were not reused out of Arrange, hit testing and keyboard
@@ -1358,9 +1391,9 @@ public class VirtualizingWrapPanel : VirtualizingPanelBase
         var generatorPosition = GeneratorPositionFromItemIndex(itemIndex);
         using (RecyclingItemContainerGenerator.StartAt(generatorPosition, GeneratorDirection.Forward))
         {
-            container = (FrameworkElement)RecyclingItemContainerGenerator.GenerateNext(out bool isNewContainer);
+            container = (FrameworkElement)RecyclingItemContainerGenerator.GenerateNext(out _);
 
-            if (isNewContainer || !InternalChildren.Contains(container))
+            if (VisualTreeHelper.GetParent(container) != this)
             {
                 AddInternalChild(container);
             }

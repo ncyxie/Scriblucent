@@ -229,6 +229,8 @@ public partial class DashboardCreateMenu : UserControl
     private sealed class CreateMenuPeer(DashboardCreateMenu owner) : UserControlAutomationPeer(owner), IExpandCollapseProvider
     {
         protected override string GetClassNameCore() => nameof(DashboardCreateMenu);
+        // Not Custom: WPF walks a Custom peer's subtree after every layout pass (see GroupAutomationPeer).
+        protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.Group;
         protected override string GetNameCore() => owner.ToggleAction.ToolTip as string ?? base.GetNameCore();
         public override object? GetPattern(PatternInterface patternInterface) => patternInterface == PatternInterface.ExpandCollapse ? this : base.GetPattern(patternInterface);
         public ExpandCollapseState ExpandCollapseState => owner.IsOpen ? ExpandCollapseState.Expanded : ExpandCollapseState.Collapsed;

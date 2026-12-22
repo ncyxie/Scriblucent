@@ -447,7 +447,6 @@
 			<controls:StageShadowLayer/>
 			<controls:SurfaceMaterialBorder x:Name="ContentStage" Style="{StaticResource WorkspaceFrameStyle}"
 					behaviors:RoundedClipBehavior.IsEnabled="True"
-					ClipToBounds="True"
 					SnapsToDevicePixels="True">
 		<Grid x:Name="MainContentRoot"
 			  Background="Transparent">
