@@ -45,6 +45,7 @@ internal static class ShellWindowChrome
     private const int CaptionButtonCount = 3;
     private const double InactiveCaptionOpacity = 0.55;
 
+    private const int WmSize = 0x0005;
     private const int WmNcCalcSize = 0x0083;
     private const int WmNcHitTest = 0x0084;
 
@@ -660,9 +661,38 @@ internal static class ShellWindowChrome
                 handled = true;
                 return new IntPtr(HitTest(hwnd, host, lParam));
 
+            case WmSize:
+                FillGained(hwnd);
+                return IntPtr.Zero;
+
             default:
                 return IntPtr.Zero;
         }
+    }
+
+    private static readonly DependencyProperty PaintedSizeProperty =
+        DependencyProperty.RegisterAttached("PaintedSize", typeof(Size), typeof(ShellWindowChrome), new PropertyMetadata(Size.Empty));
+
+    /// <summary>What a growing window gains is black until its first picture at the new size, some 40 ms
+    /// later, and showed as grey bands in the maximize animation. It gets the frame's color meanwhile;
+    /// never what was there before, whose picture still stands.</summary>
+    private static void FillGained(IntPtr hwnd)
+    {
+        if (HwndSource.FromHwnd(hwnd)?.RootVisual is not Window window || !GetClientRect(hwnd, out var now)) return;
+        // Minimized, it has no size, and keeps its picture for when it is back.
+        if (now.Right <= 0 || now.Bottom <= 0) return;
+        var before = (Size)window.GetValue(PaintedSizeProperty);
+        window.SetValue(PaintedSizeProperty, new Size(now.Right, now.Bottom));
+        if (before.IsEmpty || now.Right <= before.Width && now.Bottom <= before.Height) return;
+        if (window.TryFindResource(GetShellFrameBackgroundKey(window)) is not SolidColorBrush { Color: var color }) return;
+        var fill = CreateSolidBrush(color.R | color.G << 8 | color.B << 16);
+        var surface = GetDC(hwnd);
+        var side = new NativeRect { Left = (int)before.Width, Right = now.Right, Bottom = now.Bottom };
+        var foot = new NativeRect { Top = (int)before.Height, Right = now.Right, Bottom = now.Bottom };
+        if (side.Right > side.Left) FillRect(surface, ref side, fill);
+        if (foot.Bottom > foot.Top) FillRect(surface, ref foot, fill);
+        ReleaseDC(hwnd, surface);
+        DeleteObject(fill);
     }
 
     /// <summary>
@@ -797,6 +827,24 @@ internal static class ShellWindowChrome
 
     [DllImport("user32.dll")]
     private static extern bool IsZoomed(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool GetClientRect(IntPtr hWnd, out NativeRect lpRect);
+
+    [DllImport("user32.dll")]
+    private static extern int FillRect(IntPtr hdc, ref NativeRect rect, IntPtr brush);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetDC(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    private static extern int ReleaseDC(IntPtr hWnd, IntPtr hdc);
+
+    [DllImport("gdi32.dll")]
+    private static extern IntPtr CreateSolidBrush(int color);
+
+    [DllImport("gdi32.dll")]
+    private static extern bool DeleteObject(IntPtr handle);
 
     [DllImport("user32.dll")]
     private static extern int GetSystemMetrics(int nIndex);
