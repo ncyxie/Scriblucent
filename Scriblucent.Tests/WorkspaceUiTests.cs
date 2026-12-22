@@ -68,14 +68,24 @@ public class WorkspaceUiTests
     [Fact]
     public void Connected_header_rim_keeps_side_and_bottom_lighting_without_a_line_across_the_join() => Sta(() =>
     {
-        var outer = SurfaceContour.Create(new Size(240, 56), new CornerRadius(14), new Thickness());
-        var inner = SurfaceContour.Create(new Size(240, 56), new CornerRadius(14), new Thickness(), 1);
-        var original = SurfaceContour.Ring(outer, inner);
-        var connected = SurfaceContour.WithoutTop(original, outer.Bounds, new CornerRadius(14));
+        var (size, radius) = (new Size(240, 56), new CornerRadius(14));
+        var original = SurfaceContour.Ring(size, radius, new Thickness(), 0, 1);
+        var connected = SurfaceContour.OpenRing(size, radius, new Thickness(), 0, 1);
         Assert.True(original.FillContains(new Point(120, .5)));
         Assert.False(connected.FillContains(new Point(120, .5)));
         Assert.True(connected.FillContains(new Point(.5, 28)));
         Assert.True(connected.FillContains(new Point(120, 55.5)));
+        // Pixel for pixel the whole ring with its top cut off.
+        byte[] Draw(Geometry shape)
+        {
+            var visual = new DrawingVisual();
+            using (var drawing = visual.RenderOpen()) drawing.DrawGeometry(Brushes.Black, null, shape);
+            var bitmap = new RenderTargetBitmap(300, 70, 120, 120, PixelFormats.Pbgra32); bitmap.Render(visual);
+            var pixels = new byte[300 * 70 * 4]; bitmap.CopyPixels(pixels, 1200, 0); return pixels;
+        }
+        var cut = Draw(new CombinedGeometry(GeometryCombineMode.Exclude, original, new RectangleGeometry(new Rect(-1, -1, 242, 15))));
+        var path = Draw(connected);
+        Assert.True(cut.Zip(path).Max(p => Math.Abs(p.First - p.Second)) <= 3);
         Assert.True(connected.IsFrozen);
     });
 

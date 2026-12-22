@@ -36,7 +36,7 @@ public sealed class DropTargetSurface : Border
         if (_key != key)
         {
             _key = key; _contour = SurfaceContour.Create(bounds, radius, frame);
-            _rim = SurfaceContour.Ring(_contour, SurfaceContour.Create(bounds, radius, frame, stroke));
+            _rim = SurfaceContour.Ring(bounds, radius, frame, 0, stroke);
         }
         drawing.PushTransform(_placement.Transform);
         if (face is not null && Behaviors.RoundedClipBehavior.GetIsEnabled(face)) drawing.DrawRectangle(Background, null, new Rect(bounds));

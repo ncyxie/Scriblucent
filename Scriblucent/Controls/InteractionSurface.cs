@@ -68,15 +68,8 @@ public sealed class InteractionSurface : Border
         _narrowed = width < size.Width;
         size = new(width, size.Height);
         _contour = SurfaceContour.Create(size, CornerRadius, frame);
-        var innerSize = new Size(Math.Max(0, size.Width - frame.Left - frame.Right), Math.Max(0, size.Height - frame.Top - frame.Bottom));
-        var innerRadius = new CornerRadius(Math.Max(0, CornerRadius.TopLeft - Math.Max(frame.Left, frame.Top) / 2),
-            Math.Max(0, CornerRadius.TopRight - Math.Max(frame.Right, frame.Top) / 2),
-            Math.Max(0, CornerRadius.BottomRight - Math.Max(frame.Right, frame.Bottom) / 2),
-            Math.Max(0, CornerRadius.BottomLeft - Math.Max(frame.Left, frame.Bottom) / 2));
-        var inner = SurfaceContour.Create(innerSize, innerRadius, new Thickness()).Clone();
-        inner.Transform = new TranslateTransform(frame.Left, frame.Top); inner.Freeze();
-        _restRim = SurfaceContour.Ring(_contour, inner);
-        _materialRim = SurfaceContour.Ring(_contour, SurfaceContour.Create(size, CornerRadius, frame, 1));
+        _restRim = SurfaceContour.FrameRing(size, CornerRadius, frame);
+        _materialRim = SurfaceContour.Ring(size, CornerRadius, frame, 0, 1);
         UpdateClip();
     }
     private bool _narrowed, _clipped;

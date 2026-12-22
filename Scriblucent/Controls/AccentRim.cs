@@ -60,7 +60,7 @@ public sealed class AccentRim : FrameworkElement
         if (_key != key)
         {
             _key = key;
-            _rim = SurfaceContour.Ring(SurfaceContour.Create(bounds, radius, frame), SurfaceContour.Create(bounds, radius, frame, Thickness));
+            _rim = SurfaceContour.Ring(bounds, radius, frame, 0, Thickness);
         }
         drawing.PushTransform(_placement.Transform);
         drawing.DrawGeometry(Brush, null, _rim);

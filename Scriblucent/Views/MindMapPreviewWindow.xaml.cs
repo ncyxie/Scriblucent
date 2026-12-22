@@ -4626,12 +4626,10 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
     {
         var frame = SurfaceContour.EffectiveFrame(border);
         var outer = SurfaceContour.Create(border.RenderSize, border.CornerRadius, frame);
-        var borderContour = SurfaceContour.Ring(outer,
-            SurfaceContour.Create(border.RenderSize, border.CornerRadius, frame, frame.Left));
+        var borderContour = SurfaceContour.Ring(border.RenderSize, border.CornerRadius, frame, 0, frame.Left);
         var (resource, thickness) = ResolveNodeRim(node);
         var rim = resource is null ? null : TryFindResource(resource) as Brush;
-        var rimContour = rim is null ? null : SurfaceContour.Ring(outer,
-            SurfaceContour.Create(border.RenderSize, border.CornerRadius, frame, thickness));
+        var rimContour = rim is null ? null : SurfaceContour.Ring(border.RenderSize, border.CornerRadius, frame, 0, thickness);
         var glyphs = new List<Scriblucent.Rendering.MindMapTileGlyph>();
         var metadata = new List<Scriblucent.Rendering.MindMapTileText>();
         Scriblucent.Rendering.MindMapTileText? title = null;

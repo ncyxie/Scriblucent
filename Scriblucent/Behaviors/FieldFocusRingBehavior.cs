@@ -378,9 +378,7 @@ public static class FieldFocusRingBehavior
             if (_geometryKey != key)
             {
                 _geometryKey = key;
-                _geometry = Scriblucent.Animations.SurfaceContour.Ring(
-                    Scriblucent.Animations.SurfaceContour.Create(fe.RenderSize, radius, frame),
-                    Scriblucent.Animations.SurfaceContour.Create(fe.RenderSize, radius, frame, thickness));
+                _geometry = Scriblucent.Animations.SurfaceContour.Ring(fe.RenderSize, radius, frame, 0, thickness);
             }
             drawingContext.DrawGeometry(brush, null, _geometry);
         }

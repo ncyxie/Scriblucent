@@ -30,21 +30,17 @@ public sealed class SurfaceMaterialBorder : Border
         var key = (RenderSize, CornerRadius, frame);
         if (_key == key) return;
         _key = key;
-        var outer = SurfaceContour.Create(RenderSize, CornerRadius, frame);
-        var size = new Size(Math.Max(0, ActualWidth - frame.Left - frame.Right), Math.Max(0, ActualHeight - frame.Top - frame.Bottom));
-        var radius = new CornerRadius(
-            Math.Max(0, CornerRadius.TopLeft - Math.Max(frame.Left, frame.Top) / 2),
-            Math.Max(0, CornerRadius.TopRight - Math.Max(frame.Right, frame.Top) / 2),
-            Math.Max(0, CornerRadius.BottomRight - Math.Max(frame.Right, frame.Bottom) / 2),
-            Math.Max(0, CornerRadius.BottomLeft - Math.Max(frame.Left, frame.Bottom) / 2));
-        Geometry Inner(double inset)
+        var (size, radius) = SurfaceContour.Inside(RenderSize, CornerRadius, frame);
+        Geometry Placed(Geometry shape)
         {
-            var shape = SurfaceContour.Create(size, radius, new Thickness(), inset).Clone();
+            shape = shape.Clone();
             if (frame.Left != 0 || frame.Top != 0) shape.Transform = new TranslateTransform(frame.Left, frame.Top);
             shape.Freeze(); return shape;
         }
-        _inner = Inner(0); _frame = SurfaceContour.Ring(outer, _inner); _edge = SurfaceContour.Ring(_inner, Inner(1));
-        _openEdge = null;
+        _inner = Placed(SurfaceContour.Create(size, radius, new Thickness()));
+        _frame = SurfaceContour.FrameRing(RenderSize, CornerRadius, frame);
+        _edge = Placed(SurfaceContour.Ring(size, radius, new Thickness(), 0, 1));
+        _openEdge = SurfaceMaterial.GetOpenTop(this) ? Placed(SurfaceContour.OpenRing(size, radius, new Thickness(), 0, 1)) : null;
     }
 
     protected override void OnRender(DrawingContext drawing)
@@ -68,7 +64,7 @@ public sealed class SurfaceMaterialBorder : Border
             var frame = SurfaceContour.EffectiveFrame(this);
             var singleHairline = Math.Max(Math.Max(frame.Left, frame.Right), Math.Max(frame.Top, frame.Bottom)) is > 0 and <= 1.5;
             drawing.DrawGeometry(material.Edge, null, SurfaceMaterial.GetKind(this) == SurfaceMaterialKind.Raised && native && singleHairline ? _frame
-                : SurfaceMaterial.GetOpenTop(this) ? _openEdge ??= SurfaceContour.WithoutTop(_edge!, _inner!.Bounds, CornerRadius) : _edge);
+                : _openEdge ?? _edge);
         }
     }
 

@@ -70,12 +70,22 @@ public class SidebarLoadTests
         foreach (var frame in new[] { new Thickness(), new Thickness(.8, 1.6, 2.4, .8) })
         {
             var size = new Size(73.6, 36.8);
-            var previous = SurfaceContour.Ring(SurfaceContour.Create(size, radius, frame, .8), SurfaceContour.Create(size, radius, frame, 1.6));
+            Geometry Group(Geometry outer, Geometry inner) => new GeometryGroup { FillRule = FillRule.EvenOdd, Children = { outer, inner } };
+            // Asked more coarsely (its default), WPF flattens the corners by up to a quarter of a unit.
+            bool Has(Geometry shape, double x, double y) => shape.FillContains(new Point(x, y), .001, ToleranceType.Absolute);
+            void Same(Geometry previous, Geometry now)
+            {
+                Assert.Equal(previous.Bounds, now.Bounds);
+                for (double x = 0; x <= size.Width; x += .4)
+                for (double y = 0; y <= size.Height; y += .4)
+                    Assert.Equal(Has(previous, x, y), Has(now, x, y));
+            }
             var stream = SurfaceContour.Ring(size, radius, frame, .8, .8);
-            Assert.Equal(previous.Bounds, stream.Bounds);
-            for (double x = 0; x <= size.Width; x += .4)
-            for (double y = 0; y <= size.Height; y += .4)
-                Assert.Equal(previous.FillContains(new Point(x, y)), stream.FillContains(new Point(x, y)));
+            Same(Group(SurfaceContour.Create(size, radius, frame, .8), SurfaceContour.Create(size, radius, frame, 1.6)), stream);
+            var (within, corners) = SurfaceContour.Inside(size, radius, frame);
+            var inside = SurfaceContour.Create(within, corners, new Thickness()).Clone();
+            inside.Transform = new TranslateTransform(frame.Left, frame.Top);
+            Same(Group(SurfaceContour.Create(size, radius, frame), inside), SurfaceContour.FrameRing(size, radius, frame));
             _ = stream.Bounds;
             var before = GC.GetAllocatedBytesForCurrentThread();
             for (int i = 0; i < 4096; i++) _ = stream.Bounds;
