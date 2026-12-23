@@ -1462,7 +1462,8 @@ public partial class MainViewModel : ViewModelBase
         }
 
         foreach (var library in Libraries)
-            foreach (var item in library.Trash.OrderByDescending(item => item.Document.DeletedAt ?? DateTime.MinValue))
+            // What was deleted last comes first, also among those deleted together, whose times can be equal.
+            foreach (var item in library.Trash.Reverse().OrderByDescending(item => item.Document.DeletedAt ?? DateTime.MinValue))
                 items.Add(new TrashItemEntry(library.Kind, item.Document.Id, item.Title, item.Document.DeletedAt, item));
 
         // Read only for the rows shown.
