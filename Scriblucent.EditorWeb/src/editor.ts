@@ -34,6 +34,7 @@ import { insertContainer } from './containers';
 import { wrapInCallout } from './callout';
 import { insertFormula } from './math';
 import { onNoteAction, audioState, insertAttachment } from './attachments';
+import { inHostOrder } from './hostMessages';
 
 // Messages from the host (Scriblucent/Controls/WebEditorSurface.cs); protocol.ts lists their names.
 type HostMessage =
@@ -62,6 +63,8 @@ interface WebView {
   postMessage(message: unknown): void;
   postMessageWithAdditionalObjects(message: unknown, objects: ArrayLike<File>): void;
   addEventListener(type: 'message', listener: (event: MessageEvent) => void): void;
+  addEventListener(type: 'sharedbufferreceived', listener: (event: { getBuffer(): ArrayBuffer }) => void): void;
+  releaseBuffer(buffer: ArrayBuffer): void;
 }
 
 const webview = (window as unknown as { chrome?: { webview?: WebView } }).chrome?.webview;
@@ -438,8 +441,14 @@ function contextMenuAt(x: number, y: number, pos?: number) {
   post({ type: 'contextmenu', x, y, image: state.image, empty: state.empty, linkHref: state.linkHref, inTable: state.inTable, table: state.table, list: state.list, ...spelling });
 }
 
-// A long note comes as text: the app's window would stand still while the browser read it as data.
-webview?.addEventListener('message', event => receive((typeof event.data === 'string' ? JSON.parse(event.data) : event.data) as HostMessage));
+const fromHost = inHostOrder<HostMessage>(receive);
+webview?.addEventListener('message', event => fromHost.message(event.data));
+webview?.addEventListener('sharedbufferreceived', event => {
+  const shared = event.getBuffer();
+  const text = new TextDecoder().decode(shared);
+  webview.releaseBuffer(shared);
+  fromHost.text(text);
+});
 
 function beginLoad(generation: number) {
   documentGeneration = generation;

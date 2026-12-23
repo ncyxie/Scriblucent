@@ -3,6 +3,7 @@ using Scriblucent.Icons;
 using Scriblucent.Models;
 using Scriblucent.ViewModels;
 using Scriblucent.Services;
+using Scriblucent.Services.WebEditor;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -91,9 +92,12 @@ public partial class EditorWorkspaceWindow : Window
     {
         var key = new EditorDocumentKey(EditorDocumentKind.Note, note.Document.Id);
         if (background ? _tabsByDocumentId.ContainsKey(key) : FocusDocument(key)) return;
+        // A long note's file is read while its editor is made, so its first lines do not wait for it.
+        var text = ScribDoc.IsLong(note.Document) ? Task.Run(() => note.Document.Content) : null;
         var editor = new NoteEditorWindow { DataContext = sharedDataContext };
         var working = EditorHosting.Clone(note.Document);
         editor.LoadFromDocument(working);
+        GC.KeepAlive(text);
         editor.SetCurrentDocument(working);
         EditorSession? session = null;
         var content = editor.AttachToWorkspace(this, () => session is not null && SaveSession(session, true), () => CloseDocument(key));

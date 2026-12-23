@@ -95,7 +95,7 @@ public partial class NoteEditorWindow
         if (note is null) return;
         if (ScribDoc.IsLong(note))
         {
-            _ = PreviewLongNoteAsync(note.Content);
+            _ = PreviewLongNoteAsync(note);
             return;
         }
         try
@@ -125,13 +125,13 @@ public partial class NoteEditorWindow
     /// <summary>A long note's text is read on another thread and laid out as far as it is scrolled:
     /// all of it at once would stop the window for seconds, just when the editor has failed. What is
     /// done to the whole text (select all or to its end, find, print) gets the whole of it first.</summary>
-    private async Task PreviewLongNoteAsync(string content)
+    private async Task PreviewLongNoteAsync(NoteDocument note)
     {
         try
         {
             var flow = new FlowDocument { FontFamily = _editorFontFamily, FontSize = _editorFontSize };
             var viewer = ShowRecoveryText(flow);
-            var parts = await Task.Run(() => ScribDoc.TryParse(content, out var doc) ? ScribDocFlowBuilder.PortableParts(doc!) : []);
+            var parts = await Task.Run(() => ScribDoc.TryParse(note.Content, out var doc) ? ScribDocFlowBuilder.PortableParts(doc!) : []);
             // Retrying, another failure or another note puts something else there.
             if (_isDisposed || !ReferenceEquals(RecoveryPreview.Content, viewer)) return;
             var shown = 0;

@@ -38,8 +38,6 @@ public partial class NoteEditorWindow
     private bool _isFlushingWebEditor;
     private bool _isWebEditorLoading;
     private bool _openingLongNote;
-    // The first blocks of a long note, shown while the rest is read.
-    private JsonObject? _pendingWebStart;
     private Task? _webEditorLoad;
     private bool _webOptionsPending;
     // Started at the end of LoadFromDocument, once the note's font, size and wrap are applied.
@@ -69,8 +67,6 @@ public partial class NoteEditorWindow
             _webDocumentWasLegacy = false;
             EnterWebEditorSurface();
             _webEditor!.IsLongDocument = true;
-            // Pictures are placed against the whole note, so one with files shows when it is whole.
-            _pendingWebStart = ScribDocFiles.MayHave(document.Content) ? null : ScribDoc.Start(document.Content);
             _webEditor.Visibility = Visibility.Visible;
             return;
         }
@@ -78,8 +74,8 @@ public partial class NoteEditorWindow
     }
 
     /// <summary>
-    /// Opens a long note after its window: reading and checking its text takes longer than the
-    /// window itself, so that happens on another thread while the window opens. A save or close
+    /// Opens a long note after its window: reading its file and checking its text takes longer than
+    /// the window itself, so that happens on another thread while the window opens. A save or close
     /// meanwhile waits for this load, as for any other.
     /// </summary>
     private async Task OpenLongNoteAsync(NoteDocument document)
@@ -88,10 +84,22 @@ public partial class NoteEditorWindow
         _isWebEditorLoading = true;
         var surface = _webEditor!;
         NoteContentResult result;
-        var reading = Task.Run(() => NoteContentReader.Read(document));
-        if (_pendingWebStart is { } start)
+        var opening = Task.Run(() =>
         {
-            _pendingWebStart = null;
+            var text = document.Content;
+            var hasFiles = ScribDocFiles.MayHave(text);
+            // Pictures are placed against the whole note, so one with files shows when it is whole.
+            return (Text: text, HasFiles: hasFiles, Start: hasFiles ? null : ScribDoc.Start(text));
+        });
+        var reading = Task.Run(async () => { await opening; return NoteContentReader.Read(document); });
+        // Kept to the end with its text, which the note itself does not hold: nothing here reads the file again.
+        (string Text, bool HasFiles, JsonObject? Start) opened = default;
+        try { opened = await opening; }
+        // The reading fails with it, and is reported below.
+        catch (Exception error) when (error is not OutOfMemoryException) { }
+        if (_isDisposed || !ReferenceEquals(_currentDocument, document)) return;
+        if (opened.Start is { } start)
+        {
             SyncWebLineSpacing(start);
             // A browser that does not start is reported by the load below.
             try
@@ -126,7 +134,8 @@ public partial class NoteEditorWindow
         _openingWebMedia = document.Images;
         SyncWebLineSpacing(doc);
         // Most long notes name no file; those are not searched for any.
-        await LoadWebEditorAsync(doc, openingFields, ScribDocFiles.MayHave(document.Content));
+        await LoadWebEditorAsync(doc, openingFields, opened.HasFiles);
+        GC.KeepAlive(opened.Text);
     }
 
     /// <summary>What was read, when the editor can show it; otherwise the note is shown protected.</summary>

@@ -1,4 +1,6 @@
 using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Windows;
@@ -386,7 +388,7 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
         _ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         core.Navigate(WebEditorHost.PageUri.ToString());
         await _ready.Task;
-        foreach (var message in _queued) core.PostWebMessageAsJson(message);
+        foreach (var message in _queued) Send(core, message);
         _queued.Clear();
         UpdateViewVisibility();
     }
@@ -465,8 +467,21 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
     {
         if (_disposed || _failed) return;
         if (!IsReady) _queued.Add(message);
-        else if (message.Length > ScribDoc.LongLength) _view.CoreWebView2.PostWebMessageAsString(message);
-        else _view.CoreWebView2.PostWebMessageAsJson(message);
+        else Send(_view.CoreWebView2, message);
+    }
+
+    /// <summary>A long text goes to the page through memory shared with it: as a message, it holds the
+    /// window's thread for as long as it takes to copy into the browser, 50 ms for a very long note.</summary>
+    private static void Send(CoreWebView2 core, string message)
+    {
+        if (message.Length <= ScribDoc.LongLength) { core.PostWebMessageAsJson(message); return; }
+        var text = Encoding.UTF8.GetBytes(message);
+        // The page has its own hold on the memory from here on.
+        using var shared = core.Environment.CreateSharedBuffer((ulong)text.Length);
+        Marshal.Copy(text, 0, shared.Buffer, text.Length);
+        core.PostSharedBufferToScript(shared, CoreWebView2SharedBufferAccess.ReadOnly, "null");
+        // Its place among the other messages, which could otherwise overtake it (hostMessages.ts).
+        core.PostWebMessageAsString("shared");
     }
 
     private bool _focusWhenShown;

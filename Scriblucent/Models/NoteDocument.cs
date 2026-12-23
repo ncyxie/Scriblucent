@@ -21,6 +21,10 @@ public class NoteDocument : Services.ITreeItem
     [System.Text.Json.Serialization.JsonInclude, System.Text.Json.Serialization.JsonPropertyName("ContentFile")]
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     internal string? StoredContentFile { get => Text.File; set { if (value is not null && string.IsNullOrEmpty(Text.Inside)) Text = new(null, value); } }
+    /// <summary>The length of the text in that file, so that a long note is known without opening it. After the file: setting that makes the text anew.</summary>
+    [System.Text.Json.Serialization.JsonInclude, System.Text.Json.Serialization.JsonPropertyName("ContentLength")]
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    internal int? StoredContentLength { get => Text.File is null ? null : Text.KnownLength; set => Text.KnownLength = value; }
     /// <summary>How <see cref="Content"/> is encoded: null for the RichTextBox formats (Base64
     /// XamlPackage or RTF, or plain text), <c>scribdoc/1</c> for the web editor's JSON.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]

@@ -159,6 +159,62 @@ internal static partial class Program
             ArrivesDrawn(editor, "A long note after a dialog closed");
             Pass("the page comes into sight only with its text: with its window, in a tab, from behind and after a dialog");
 
+            // A disk that does not answer: opening the file waits until it is let go.
+            var slow = Add("Slow", Long("Slow", lines: 16000)); var slowly = slow.Document.Content;
+            var hasty = Add("Hasty", Long("Hasty", lines: 16000)); var hastily = hasty.Document.Content;
+            Require(vm.TrySaveNotes(), "The library did not save.");
+            Until(() => { if (slow.Document.Text.Inside is null && hasty.Document.Text.Inside is null) return true; slow.Document.LastModified = slow.Document.LastModified.AddSeconds(1); vm.TrySaveNotes(); return false; }, "The texts did not move to their files.");
+            HeldFile Hold(NoteCardViewModel note)
+            {
+                // Whatever read the texts before this (search, the card) is done, and nothing holds them any more.
+                Pump(1500);
+                typeof(NoteText).GetField("_read", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(note.Document.Text, null);
+                return new HeldFile(Path.Combine(note.Document.Text.Folder!, note.Document.Text.File!));
+            }
+            using (var disk = Hold(slow))
+            {
+                var opening = System.Diagnostics.Stopwatch.StartNew();
+                (session, editor) = Start(slow);
+                var returned = opening.ElapsedMilliseconds;
+                Until(() => disk.IsWanted, "Nothing asked for the held file: the check proves nothing.");
+                double longest = 0; var pause = System.Diagnostics.Stopwatch.StartNew();
+                for (var i = 0; i < 100; i++) { Pump(10); longest = Math.Max(longest, pause.Elapsed.TotalMilliseconds); pause.Restart(); }
+                Require(returned < 1000 && longest < 250, $"The window stood still while the disk did not answer (opening {returned} ms, then up to {longest:0} ms).");
+                Require(!editor.WebEditorDocumentReady && editor.WebEditor!.IsParked, "The note opened, or its empty page came into the window, without its file.");
+                Require(!editor.WorkspaceDirty && !editor.WorkspaceAutoSaveEligible, "A note waiting for its file counts as edited.");
+                editor.TitleTextBox.Text = "Slow, renamed";
+                disk.Release();
+                ArrivesDrawn(editor, "A note from a slow disk");
+                Until(() => editor.WebEditorDocumentReady, "The note did not open after its file came.");
+                Require(editor.WebEditor!.Mirror!.Content == slowly, "A slow disk changed the note.");
+                Require(service.Window!.SaveSession(session, false) && slow.Document.Title == "Slow, renamed" && slow.Document.Content == slowly, "A title typed while the disk did not answer was lost.");
+                Console.WriteLine($"INFO a disk that does not answer: opening returned after {returned} ms, longest pause {longest:0} ms");
+            }
+            using (var disk = Hold(hasty))
+            {
+                (session, editor) = Start(hasty);
+                Until(() => disk.IsWanted, "Nothing asked for the second held file.");
+                service.OpenNote(slow); Pump(200);
+                disk.Release();
+                Until(() => editor.WebEditorDocumentReady, "A note left while it waited for its file did not open.");
+                Require(editor.WebEditor!.Mirror!.Content == hastily, "The note left behind holds other text.");
+            }
+            Pass("a disk that does not answer never stops the window, and the note comes whole once it does");
+
+            // What is sent around a long text arrives around it, though the text travels by another way.
+            var ordered = Add("Ordered", ScribDoc.Serialize(ScribDoc.Doc([Line("End")])));
+            (_, editor) = Open(ordered);
+            var expected = "";
+            for (var i = 0; i < 6; i++)
+            {
+                var body = new string((char)('a' + i), ScribDoc.LongLength + 50_000 * i);
+                Type(editor, $"<{i}"); Type(editor, body); Type(editor, $"{i}>");
+                if (i == 3) { Type(editor, body); expected += $"<{i}{body}{i}>{body}"; } else expected += $"<{i}{body}{i}>";
+            }
+            Wait(editor.WebEditor!.FlushAsync());
+            Require(editor.WebEditor.Mirror!.PlainText.StartsWith(expected + "End", StringComparison.Ordinal), "Long and short messages reached the page in another order, or changed.");
+            Pass("long texts and the short messages around them reach the page in the order they were sent");
+
             const string Scroll = "document.getElementById('editor').scrollTop";
             var ahead = Add("Ahead", Long("Ahead", lines: 16000)); var written = ahead.Document.Content;
             (session, editor) = Started(ahead);

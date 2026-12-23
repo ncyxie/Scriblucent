@@ -107,6 +107,35 @@ public sealed class NoteTextStoreTests : IDisposable
     }
 
     [Fact]
+    public void A_notes_length_is_known_without_reading_its_text()
+    {
+        var note = new NoteDocument { Title = "Long", ContentFormat = ScribDoc.Format, Content = Modern(string.Concat(Enumerable.Repeat("ąčę 😀 word ", 30_000))) };
+        var small = new NoteDocument { Title = "Small", ContentFormat = ScribDoc.Format, Content = Modern("ąčę") };
+        int length = note.Content.Length, smallLength = small.Content.Length;
+        Assert.True(length > ScribDoc.LongLength);
+        Assert.Equal((length, smallLength), (note.Text.Length, small.Text.Length));
+        Save(Model(note, small));
+        var saved = Load().Notes;
+        Assert.Equal([length, smallLength], saved.Select(n => n.Text.KnownLength!.Value));
+
+        // A library saved before lengths were: each file tells its own, and the next save keeps it.
+        File.WriteAllText(Library, System.Text.RegularExpressions.Regex.Replace(File.ReadAllText(Library), "\"ContentLength\": ?\\d+,?", ""));
+        var older = Load().Notes;
+        Assert.All(older, n => Assert.Null(n.Text.KnownLength));
+        Assert.Equal([length, smallLength], older.Select(n => n.Text.Length));
+        Assert.True(ScribDoc.IsLong(older[0])); Assert.False(ScribDoc.IsLong(older[1]));
+        Assert.Contains($"\"ContentLength\":{length}", JsonSerializer.Serialize(older[0]));
+
+        // The files themselves are not needed once the length is known, and one that is lost has none.
+        Directory.Delete(TextFolder, recursive: true);
+        Assert.Equal(length, saved[0].Text.Length);
+        Assert.Equal(0, Load().Notes[0].Text.Length);
+        saved[0].Content = "new";
+        Assert.Equal(3, saved[0].Text.Length);
+        Assert.DoesNotContain("ContentLength", JsonSerializer.Serialize(saved[0]));
+    }
+
+    [Fact]
     public void An_old_library_is_copied_once_before_anything_moves()
     {
         var note = Edited("Note", 3); var before = Texts(note); WriteOld(note); var bytes = File.ReadAllBytes(Library);

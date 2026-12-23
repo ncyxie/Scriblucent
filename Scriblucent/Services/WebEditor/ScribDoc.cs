@@ -21,7 +21,7 @@ internal static class ScribDoc
     /// the window's thread leaves that to another one.</summary>
     internal const int LongLength = 200_000;
 
-    internal static bool IsLong(NoteDocument note) => IsScribDoc(note) && note.Content?.Length > LongLength;
+    internal static bool IsLong(NoteDocument note) => IsScribDoc(note) && note.Text.Length > LongLength;
 
     internal static bool IsScribDoc(NoteDocument note) => note.ContentFormat == Format;
 

@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
@@ -24,16 +25,27 @@ public sealed class NoteText
     internal string? Inside => Volatile.Read(ref _inside);
     internal string? File { get; private set; }
     internal string? Folder { get; set; }
+    /// <summary>The length once known, saved with the note so that nothing has to be looked up.</summary>
+    internal int? KnownLength { get; set; }
+
+    /// <summary>How long the text is, told without reading it: its characters, or its file's bytes
+    /// (the same for the web editor's notes, which are stored in plain ASCII). 0 when it has no readable file.</summary>
+    internal int Length => Inside?.Length ?? (KnownLength ??= NoteTextStore.Length(Folder, File)) ?? 0;
 
     /// <summary>The text, from its file when it has one; null when that cannot be read. A note's own text
     /// is <paramref name="kept"/> while in use; an earlier version is read anew each time.</summary>
     internal string? Read(bool kept = false)
     {
         if (Inside is { } inside) return inside;
-        if (kept && _read is not null && _read.TryGetTarget(out var known)) return known;
-        var text = NoteTextStore.Read(Folder, File);
-        if (kept && text is not null) _read = new(text);
-        return text;
+        if (!kept) return NoteTextStore.Read(Folder, File);
+        // Whoever asks while it is being read waits for that, rather than reading it too.
+        lock (this)
+        {
+            if (_read is not null && _read.TryGetTarget(out var known)) return known;
+            var text = NoteTextStore.Read(Folder, File);
+            if (text is not null) _read = new(text);
+            return text;
+        }
     }
 
     /// <summary>What the text's file is or will be called. It is made from the text, so equal names
@@ -48,6 +60,7 @@ public sealed class NoteText
             if (Inside is not { Length: > 0 } text) return;
             File = NoteTextStore.Put(folder, text);
             Folder = folder;
+            KnownLength = text.Length;
             Volatile.Write(ref _inside, null);
         }
     }
@@ -147,6 +160,23 @@ internal static class NoteTextStore
             CrashLog.Append("NoteTextRead", error);
             return null;
         }
+    }
+
+    /// <summary>The length of the text in a file, in bytes: a compressed file ends with it.</summary>
+    internal static int? Length(string? folder, string? file)
+    {
+        if (NoteMediaStore.Resolve(folder, file) is not { } path) return null;
+        try
+        {
+            using var packed = File.OpenRead(path);
+            Span<byte> length = stackalloc byte[4];
+            if (packed.Length < length.Length) return null;
+            packed.Seek(-length.Length, SeekOrigin.End);
+            packed.ReadExactly(length);
+            return (int)Math.Min(BinaryPrimitives.ReadUInt32LittleEndian(length), int.MaxValue);
+        }
+        // Reading the text tells what is wrong with it.
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return null; }
     }
 
     /// <summary>Deletes the files no text names: versions over the limit, texts edited away, notes gone from the trash.</summary>
