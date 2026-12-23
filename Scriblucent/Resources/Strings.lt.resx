@@ -1612,6 +1612,8 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="SlashInlineFormula" xml:space="preserve"><value>Formulė eilutėje</value></data>
   <data name="CalloutKindTip" xml:space="preserve"><value>Bloko tipas</value></data>
   <data name="FormulaEmpty" xml:space="preserve"><value>Formulė</value></data>
+  <data name="FormulaToInline" xml:space="preserve"><value>Keisti į formulę eilutėje</value></data>
+  <data name="FormulaToDisplay" xml:space="preserve"><value>Keisti į atskirą formulę</value></data>
   <data name="FormulaPlaceholder" xml:space="preserve"><value>LaTeX, pvz., x^2 + y^2 = z^2</value></data>
   <data name="Callout_note" xml:space="preserve"><value>Pastaba</value></data>
   <data name="Callout_abstract" xml:space="preserve"><value>Santrauka</value></data>

@@ -123,6 +123,28 @@ internal static partial class Program
             Start(); Paste(null, Written, null); Check(Short(Note()) == "The area is <\\pi r^2>.", "a formula written between dollar signs is one by default: " + Short(Note()));
             Start(); Paste(null, Written, EditorPasteMode.TextOnly); Check(Short(Note()) == Written, "Paste as text pastes the same characters: " + Short(Note()));
             Start(); Paste("<p>x</p>", "\\frac{a}{b}", EditorPasteMode.TextOnly); Check(Short(Note()) == "\\frac{a}{b}", "Paste as text leaves a formula's source as text: " + Short(Note()));
+            // A formula's place, changed from the right-click menu as a user does it.
+            static JsonObject Formula(string type) => new() { ["type"] = type, ["attrs"] = new JsonObject { ["latex"] = "x^2" } };
+            string Places() => string.Join(" / ", Note()["content"]!.AsArray().Select(n => (ScribDoc.Text(n!["type"]) == "mathBlock" ? "own:" : "") + Short(n)));
+            void Change(string header)
+            {
+                var at = JsonNode.Parse(JsonNode.Parse(Js("(()=>{const r=document.querySelector('.note-math-rendered').getBoundingClientRect();return JSON.stringify({x:r.x+r.width/2,y:r.y+r.height/2})})()"))!.GetValue<string>())!;
+                foreach (var type in new[] { "mousePressed", "mouseReleased" })
+                    Wait(core.CallDevToolsProtocolMethodAsync("Input.dispatchMouseEvent", new JsonObject { ["type"] = type, ["x"] = at["x"]!.DeepClone(), ["y"] = at["y"]!.DeepClone(), ["button"] = "right", ["clickCount"] = 1 }.ToJsonString()));
+                Pump(500);
+                var menu = PresentationSource.CurrentSources.OfType<System.Windows.Interop.HwndSource>().Select(s => s.RootVisual).OfType<DependencyObject>().SelectMany(ControlTree).OfType<ContextMenu>().FirstOrDefault(m => m.IsOpen);
+                Require(menu is not null, "A right-click on a formula opened no menu.");
+                var item = menu!.Items.OfType<MenuItem>().FirstOrDefault(i => (string)i.Header == header);
+                Check(item is { IsEnabled: true }, $"the menu offers '{header}': " + string.Join(" | ", menu.Items.OfType<MenuItem>().Take(3).Select(i => i.Header)));
+                item?.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); menu.IsOpen = false; Pump(400);
+            }
+            Start(Formula("mathBlock")); Change("Change to inline"); Check(Places().StartsWith("<x^2>", StringComparison.Ordinal), "a formula of its own goes into a line: " + Places());
+            Js("scriblucent.editor().commands.undo()"); Pump(150); Check(Places().StartsWith("own:<x^2>", StringComparison.Ordinal), "one undo takes that back: " + Places());
+            var sentence = Line("So "); sentence["content"]!.AsArray().Add(Formula("mathInline")); sentence["content"]!.AsArray().Add(new JsonObject { ["type"] = "text", ["text"] = " holds" });
+            Start(sentence); Change("Change to display"); Check(Places().StartsWith("So / own:<x^2> / holds", StringComparison.Ordinal), "a formula in a sentence gets its own place: " + Places()); Shot("formula-display");
+            Js("scriblucent.editor().commands.undo()"); Pump(150); Check(Places().StartsWith("So <x^2> holds", StringComparison.Ordinal), "one undo joins the sentence again: " + Places());
+            var cells = Table(["q", "r"]); cells["content"]![0]!["content"]![0]!["content"]![0]!["content"] = new JsonArray(new JsonObject { ["type"] = "text", ["text"] = "So " }, Formula("mathInline"));
+            Start(cells); Change("Change to display"); Check(Nodes(Note(), "tableCell").First().ToJsonString().Contains("mathBlock"), "it works in a table's cell: " + Short(Note()));
             // Into a table: cells fill cells, formatted by default and as text when asked.
             var grid = Table(["a", "b"], ["c", "d"]);
             var range = samples.First(s => s.Key.Contains("ormula", StringComparison.Ordinal)).Value.Html;

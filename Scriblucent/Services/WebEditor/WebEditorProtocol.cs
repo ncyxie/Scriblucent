@@ -92,6 +92,7 @@ internal static class EditorCommand
     internal const string ContinueNumbering = "continueNumbering";
     internal const string SetListStart = "setListStart";
     internal const string ToggleCheckbox = "toggleCheckbox";
+    internal const string SwitchFormula = "switchFormula";
     internal const string FindClear = "findClear";
     internal const string ReplaceRange = "replaceRange";
     internal const string SetLink = "setLink";

@@ -18,7 +18,7 @@ export const Commands = ['cancelInsertion', 'image', 'table', 'pasteGrid', 'bold
   'undo', 'redo', 'selectAll', 'fontFamily', 'fontSize', 'color', 'highlight', 'clearFormatting', 'setBlockType',
   'insertDivider', 'lineSpacing', 'rescaleIndent', 'toggleList', 'setListStyle', 'removeList', 'listIndent',
   'listOutdent', 'restartNumbering', 'continueNumbering', 'setListStart', 'toggleCheckbox', 'findClear', 'replaceRange',
-  'setLink', 'removeLink', 'replaceDocument', 'cutSelection', 'pasteFragment', 'pasteDocument', 'paste', 'container', 'blockLink', 'goToBlock', 'attachment', 'audioState', 'calloutStyle', 'insertBlock'] as const;
+  'setLink', 'removeLink', 'replaceDocument', 'cutSelection', 'pasteFragment', 'pasteDocument', 'paste', 'container', 'blockLink', 'goToBlock', 'attachment', 'audioState', 'calloutStyle', 'insertBlock', 'switchFormula'] as const;
 
 /** The 'table' command's actions. */
 export const TableActions = ['insert', 'pasteTable', 'fit', 'distribute', 'header', 'shade', 'align', 'rowAbove',

@@ -1613,6 +1613,8 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="SlashInlineFormula" xml:space="preserve"><value>Inline formula</value></data>
   <data name="CalloutKindTip" xml:space="preserve"><value>Callout type</value></data>
   <data name="FormulaEmpty" xml:space="preserve"><value>Formula</value></data>
+  <data name="FormulaToInline" xml:space="preserve"><value>Change to inline</value></data>
+  <data name="FormulaToDisplay" xml:space="preserve"><value>Change to display</value></data>
   <data name="FormulaPlaceholder" xml:space="preserve"><value>LaTeX, e.g. x^2 + y^2 = z^2</value></data>
   <data name="Callout_note" xml:space="preserve"><value>Note</value></data>
   <data name="Callout_abstract" xml:space="preserve"><value>Abstract</value></data>

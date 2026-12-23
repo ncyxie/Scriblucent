@@ -1007,6 +1007,12 @@ public partial class NoteEditorWindow
                     if (menu.Items.Count > reversals) menu.Items.Add(new Separator());
                 }
 
+                if (info["formula"] is JsonObject formula)
+                {
+                    Item(ScribDoc.Flag(formula["block"]) == true ? "FormulaToInline" : "FormulaToDisplay", string.Empty, ScribDoc.Flag(formula["canChange"]) == true,
+                        () => SendWebEditorCommand(EditorCommand.SwitchFormula));
+                    menu.Items.Add(new Separator());
+                }
                 if (info["table"] is JsonObject table) AddWebTableMenu(menu, table);
                 var empty = ScribDoc.Flag(info["empty"]) != false;
                 var clipboard = TryGetClipboard();

@@ -33,7 +33,7 @@ import { isCommand, isPictureAction, isTableAction, type Command, type HostMessa
 import { blockLink, goToBlock, freshBlockSlice } from './anchors';
 import { insertContainer } from './containers';
 import { wrapInCallout } from './callout';
-import { insertFormula } from './math';
+import { formulaState, insertFormula, switchFormula, targetFormulaContext } from './math';
 import { onNoteAction, audioState, insertAttachment } from './attachments';
 import { inHostOrder } from './hostMessages';
 
@@ -377,6 +377,7 @@ function runCommand(name: Command, args: Record<string, unknown>) {
     case 'restartNumbering': runListEdit(editor, tr => setNumbering(tr, 1)); editor.commands.focus(); break;
     case 'continueNumbering': runListEdit(editor, tr => setNumbering(tr, null)); editor.commands.focus(); break;
     case 'setListStart': runListEdit(editor, tr => setNumbering(tr, Math.max(1, Math.floor(Number(args.value) || 1)))); editor.commands.focus(); break;
+    case 'switchFormula': { const tr = editor.state.tr; if (switchFormula(tr)) editor.view.dispatch(tr.setMeta(FormattingStep, true).scrollIntoView()); editor.commands.focus(undefined, { scrollIntoView: false }); break; }
     case 'toggleCheckbox': runListEdit(editor, tr => toggleCheckbox(tr)); editor.commands.focus(); break;
     case 'findClear': clearFind(); break;
     case 'replaceRange': {
@@ -431,10 +432,10 @@ function pasteFormulaText(text: string): boolean {
 
 function contextMenuAt(x: number, y: number, pos?: number) {
   const at = pos ?? editor.view.posAtCoords({ left: x, top: y })?.pos;
-  if (at !== undefined && !imageState(editor)) targetTableContext(editor, at);
+  if (at !== undefined && !imageState(editor) && !formulaState(editor.state)) targetTableContext(editor, at);
   const state = toolbarState(editor);
   const spelling = at === undefined ? {} : spellingAt(editor, at);
-  post({ type: 'contextmenu', x, y, image: state.image, empty: state.empty, linkHref: state.linkHref, inTable: state.inTable, table: state.table, list: state.list, ...spelling });
+  post({ type: 'contextmenu', x, y, image: state.image, empty: state.empty, linkHref: state.linkHref, inTable: state.inTable, table: state.table, list: state.list, formula: formulaState(editor.state), ...spelling });
 }
 
 const fromHost = inHostOrder<HostMessage>(receive);
@@ -699,6 +700,7 @@ window.addEventListener('wheel', event => {
 window.addEventListener('contextmenu', event => {
   event.preventDefault();
   targetImageContext(editor, event.target);
+  targetFormulaContext(editor, event.target);
   contextMenuAt(event.clientX, event.clientY);
 });
 

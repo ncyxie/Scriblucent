@@ -1,6 +1,6 @@
 import { Node, type Editor } from '@tiptap/core';
-import type { Node as PMNode } from '@tiptap/pm/model';
-import { NodeSelection, Plugin, TextSelection, type Transaction } from '@tiptap/pm/state';
+import { Fragment, type Node as PMNode } from '@tiptap/pm/model';
+import { NodeSelection, Plugin, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
 import type { EditorView, NodeView } from '@tiptap/pm/view';
 import { noteOptions } from './options';
 import { FormattingStep } from './paragraphs';
@@ -99,6 +99,45 @@ function editSelected(editor: Editor): boolean {
   const view = MathView.at(editor.view, selection.from);
   if (!view) return false;
   view.edit();
+  return true;
+}
+
+/** Selects the formula under a right-click, so the context menu acts on it. */
+export function targetFormulaContext(editor: Editor, target: EventTarget | null) {
+  const dom = target instanceof Element && !target.closest('.note-math-source') ? target.closest<HTMLElement>('.note-math') : null;
+  const pos = dom ? editor.view.posAtDOM(dom, 0) : -1;
+  if (dom && editor.view.nodeDOM(pos) === dom) editor.view.dispatch(editor.state.tr.setSelection(NodeSelection.create(editor.state.doc, pos)));
+}
+
+/** The selected formula, and whether it can change between standing in a line and on its own. */
+export function formulaState(state: EditorState) {
+  const { selection } = state;
+  if (!(selection instanceof NodeSelection) || !['mathInline', 'mathBlock'].includes(selection.node.type.name)) return null;
+  return { block: selection.node.type.name === 'mathBlock', canChange: switchFormula(state.tr) };
+}
+
+/** A formula of its own becomes a line holding it; one in a line gets its own place, between what stood before and after it. */
+export function switchFormula(tr: Transaction): boolean {
+  const { selection } = tr, { schema } = tr.doc.type;
+  if (!(selection instanceof NodeSelection)) return false;
+  const { node, $from } = selection, { latex } = node.attrs;
+  if (node.type.name === 'mathBlock') {
+    const line = schema.nodes.paragraph.create(null, schema.nodes.mathInline.create({ latex }));
+    if (!$from.parent.canReplaceWith($from.index(), $from.index() + 1, line.type)) return false;
+    tr.replaceWith(selection.from, selection.to, line);
+    tr.setSelection(TextSelection.create(tr.doc, selection.from + 2));
+    return true;
+  }
+  if (node.type.name !== 'mathInline' || $from.depth < 1) return false;
+  const line = $from.parent, at = $from.parentOffset, block = schema.nodes.mathBlock.create({ latex });
+  // The space beside the formula goes with it; a line left empty is not kept.
+  const part = (content: Fragment) => { const text = content.textBetween(0, content.size, '', '\ufffc'); return text.trim() ? line.copy(content.cut(text.length - text.trimStart().length, text.trimEnd().length)) : null; };
+  const before = part(line.content.cut(0, at)), after = part(line.content.cut(at + 1));
+  const blocks = Fragment.fromArray([before, block, after && before && 'blockId' in after.attrs ? after.type.create({ ...after.attrs, blockId: null }, after.content) : after].filter(b => !!b));
+  const parent = $from.node(-1), index = $from.index(-1), start = $from.before();
+  if (!parent.canReplace(index, index + 1, blocks)) return false;
+  tr.replaceWith(start, $from.after(), blocks);
+  tr.setSelection(NodeSelection.create(tr.doc, start + (before?.nodeSize ?? 0)));
   return true;
 }
 
