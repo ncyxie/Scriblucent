@@ -21,11 +21,11 @@ internal static class NoteTableData
 
     internal static bool TryReadGrid(IDataObject data, out string[][] grid)
     {
-        var ownGrid = data.GetData(ClipboardGridFormat) as string;
-        var text = ownGrid ?? data.GetData(DataFormats.UnicodeText) as string ?? data.GetData(DataFormats.Text) as string;
+        var ownGrid = EditorPaste.Read(data, ClipboardGridFormat) as string;
+        var text = ownGrid ?? EditorPaste.Read(data, DataFormats.UnicodeText) as string ?? EditorPaste.Read(data, DataFormats.Text) as string;
         var tableSource = ownGrid is not null
-            || data.GetData(DataFormats.Rtf) is string rtf && rtf.Contains("\\trowd", StringComparison.Ordinal)
-            || data.GetData(DataFormats.Html) is string html && html.Contains("<table", StringComparison.OrdinalIgnoreCase);
+            || EditorPaste.Read(data, DataFormats.Rtf) is string rtf && rtf.Contains("\\trowd", StringComparison.Ordinal)
+            || EditorPaste.Read(data, DataFormats.Html) is string html && html.Contains("<table", StringComparison.OrdinalIgnoreCase);
         return TryParseGrid(text, out grid, tableSource);
     }
 

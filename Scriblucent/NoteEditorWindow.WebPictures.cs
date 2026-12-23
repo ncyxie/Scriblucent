@@ -51,16 +51,17 @@ public partial class NoteEditorWindow
         return ReferenceEquals(_webEditor,surface) && generation==surface.DocumentGeneration ? file : null;
     }
 
-    private async Task PasteWebRtfAsync(string rtf)
+    private Task PasteWebRtfAsync(string rtf)
+        => PasteWebContentAsync((surface, _) => ReadClipboardRtfAsync(surface, rtf));
+
+    private async Task<(string Command, JsonObject Args, int Missing)> ReadClipboardRtfAsync(WebEditorSurface surface, string rtf)
     {
-        await PasteWebContentAsync(async(surface,generation)=>{
-            var result = LegacyNoteConverter.Convert(new NoteDocument { Content = Convert.ToBase64String(System.Text.Encoding.ASCII.GetBytes(rtf)),
-                FontFamily = GetPrimaryFontFamily(_editorFontFamily.Source), FontSize = _editorFontSize });
-            if (result.Document is null) throw new InvalidDataException(LocalizationService.GetString("WebEditorContentUnsupported"));
-            surface.RetainMedia(result.Document);
-            await Task.Run(() => ScribDocImages.Materialize(result.Document, result.Media ?? [], WebEditorHost.MediaDirectory));
-            return (EditorCommand.PasteDocument,new JsonObject {["doc"]=result.Document},0);
-        });
+        var result = LegacyNoteConverter.Convert(new NoteDocument { Content = Convert.ToBase64String(System.Text.Encoding.ASCII.GetBytes(rtf)),
+            FontFamily = GetPrimaryFontFamily(_editorFontFamily.Source), FontSize = _editorFontSize });
+        if (result.Document is null) throw new InvalidDataException(LocalizationService.GetString("WebEditorContentUnsupported"));
+        surface.RetainMedia(result.Document);
+        await Task.Run(() => ScribDocImages.Materialize(result.Document, result.Media ?? [], WebEditorHost.MediaDirectory));
+        return (EditorCommand.PasteDocument, new JsonObject { ["doc"] = result.Document }, 0);
     }
 
     private void UpdateWebPictureToolbar()
@@ -83,7 +84,7 @@ public partial class NoteEditorWindow
     {
         try
         {
-            if (data.GetData(PictureClipboardFormat) is string stored && JsonNode.Parse(stored) is JsonObject payload
+            if (EditorPaste.Read(data, PictureClipboardFormat) is string stored && JsonNode.Parse(stored) is JsonObject payload
                 && payload["attrs"] is JsonObject attrs && ScribDocImages.Valid(attrs) && _webEditor is { } surface)
             {
                 var generation = surface.DocumentGeneration;

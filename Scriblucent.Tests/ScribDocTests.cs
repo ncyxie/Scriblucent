@@ -84,12 +84,38 @@ public class WebEditorClipboardTests
         Assert.Equal(fragment, System.Text.Encoding.UTF8.GetString(bytes, Offset("StartFragment"), Offset("EndFragment") - Offset("StartFragment")));
         Assert.Equal(bytes.Length, Offset("EndHTML"));
         Assert.StartsWith("<html>", System.Text.Encoding.UTF8.GetString(bytes, Offset("StartHTML"), 6));
-        Assert.Equal(fragment, Scriblucent.Services.WebEditor.ClipboardHtml.Fragment(payload));
+        Assert.StartsWith("<html>", Scriblucent.Services.WebEditor.ClipboardHtml.Page(payload));
+    }
+
+    /// <summary>A clipboard another program has open: the format is there, but reads as nothing or as empty at first.</summary>
+    private sealed class BusyClipboard(int busy, object? meanwhile = null) : System.Windows.IDataObject
+    {
+        public object? GetData(string format, bool autoConvert) => busy-- > 0 ? meanwhile : "there";
+        public object? GetData(string format) => GetData(format, true);
+        public object? GetData(Type format) => GetData(format.FullName!, true);
+        public bool GetDataPresent(string format, bool autoConvert) => format != "missing";
+        public bool GetDataPresent(string format) => GetDataPresent(format, true);
+        public bool GetDataPresent(Type format) => true;
+        public string[] GetFormats(bool autoConvert) => [];
+        public string[] GetFormats() => [];
+        public void SetData(object data) { }
+        public void SetData(string format, object data) { }
+        public void SetData(Type format, object data) { }
+        public void SetData(string format, object data, bool autoConvert) { }
     }
 
     [Fact]
-    public void Clipboard_fragment_falls_back_to_the_body()
-        => Assert.Equal("<p>x</p>", Scriblucent.Services.WebEditor.ClipboardHtml.Fragment("Version:1.0\r\n<html><body class=\"a\"><p>x</p></body></html>"));
+    public void Clipboard_format_is_read_again_while_another_program_holds_it()
+    {
+        Assert.Equal("there", Scriblucent.Services.EditorPaste.Read(new BusyClipboard(3), "HTML Format"));
+        Assert.Equal("there", Scriblucent.Services.EditorPaste.Read(new BusyClipboard(3, ""), "HTML Format"));
+        Assert.Null(Scriblucent.Services.EditorPaste.Read(new BusyClipboard(0), "missing"));
+        Assert.Null(Scriblucent.Services.EditorPaste.Read(new BusyClipboard(1000), "HTML Format"));
+    }
+
+    [Fact]
+    public void Clipboard_page_is_what_follows_the_header()
+        => Assert.Equal("<html><body class=\"a\"><p>x</p></body></html>", Scriblucent.Services.WebEditor.ClipboardHtml.Page("Version:1.0\r\n<html><body class=\"a\"><p>x</p></body></html>"));
 
     [Fact]
     public void Text_export_uses_tabs_for_depth_and_crlf()

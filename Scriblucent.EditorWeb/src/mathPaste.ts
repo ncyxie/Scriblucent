@@ -1,10 +1,13 @@
 import { Fragment, Slice, type Node as PMNode, type Schema } from '@tiptap/pm/model';
+import { mathmlToLatex, wordToLatex } from './mathLatex';
 
 /**
  * Formulas in what is pasted, wherever they come from: pages that draw math with KaTeX or MathJax
- * keep each formula's LaTeX beside the drawing (a TeX annotation or MathML's alttext); Wikipedia's
- * formula images carry it as their alt text; plain text writes it between dollar signs. Each
- * becomes a formula, drawn once and without the copy kept for screen readers.
+ * keep a MathML copy beside the drawing, with the LaTeX in an annotation or alttext when the
+ * browser copied it too, else read from the MathML itself (mathLatex.ts); Word keeps its formula in
+ * a comment beside a picture of it; Wikipedia's formula images carry the LaTeX as their alt text;
+ * plain text writes it between dollar signs. Each becomes a formula, drawn once and without the
+ * copy kept for screen readers.
  */
 
 const TexEncodings = ['application/x-tex', 'tex', 'latex', 'application/x-latex'];
@@ -15,13 +18,13 @@ function unwrapDisplayStyle(latex: string): string {
   return (match ? match[1] : latex).trim();
 }
 
-/** The LaTeX a MathML formula carries, if it carries any. */
+/** The LaTeX a MathML formula carries, else what its MathML says. */
 function mathmlLatex(math: Element): string | null {
   for (const annotation of math.querySelectorAll('annotation'))
     if (TexEncodings.includes((annotation.getAttribute('encoding') ?? '').toLowerCase()) && annotation.textContent?.trim())
       return annotation.textContent.trim();
   const alt = math.getAttribute('alttext')?.trim();
-  return alt ? unwrapDisplayStyle(alt) : null;
+  return alt ? unwrapDisplayStyle(alt) : math.getAttribute('data-latex')?.trim() || mathmlToLatex(math);
 }
 
 function formulaElement(latex: string, block: boolean): HTMLElement {
@@ -42,9 +45,38 @@ export function markPastedFormulas(root: ParentNode, written = false): number {
   const inside = (element: Element) => (root as unknown as Node).contains(element);
   const replace = (element: Element, latex: string | null, block: boolean) => {
     if (!latex) return;
-    element.replaceWith(formulaElement(latex, block));
+    const formula = formulaElement(latex, block), line = element.parentElement;
+    element.replaceWith(formula);
+    // A block alone in a paragraph stands in its place, not between two halves of it.
+    if (block && line?.matches('p') && inside(line) && !line.textContent!.replace(latex, '').trim() && !line.querySelector('img')) line.replaceWith(formula);
     found++;
   };
+  // Word: the formula in a comment, then what other apps show instead of it (a picture), up to its end mark.
+  const comments = document.createTreeWalker(root as unknown as Node, NodeFilter.SHOW_COMMENT), wordFormulas: Comment[] = [];
+  for (let node = comments.nextNode(); node; node = comments.nextNode()) if (/^\[if [^\]]*msEquation/.test(node.nodeValue ?? '') && node.nodeValue!.includes('<m:')) wordFormulas.push(node as Comment);
+  for (const comment of wordFormulas) {
+    const formula = wordToLatex(comment.nodeValue!.replace(/^\[if [^\]]*\]>|<!\[endif\]$/g, ''));
+    if (!formula) continue;
+    const mark = (node: Node | null, start: boolean) => node?.nodeType === Node.COMMENT_NODE && (start ? /^\[if [^\]]*\]$/ : /^\[endif\]$/).test(node.nodeValue ?? '');
+    if (mark(comment.nextSibling, true)) {
+      let depth = 0;
+      do {
+        if (mark(comment.nextSibling, true)) depth++; else if (mark(comment.nextSibling, false)) depth--;
+        comment.nextSibling!.remove();
+      } while (depth && comment.nextSibling);
+    }
+    const holder = document.createElement('span');
+    comment.replaceWith(holder);
+    // Word puts any formula alone in a cell on a line of its own; in a table it stays as small as its text.
+    replace(holder, formula.latex, formula.block && !holder.closest('td, th'));
+  }
+  // Other comments only split the text they stand in.
+  const rest = document.createTreeWalker(root as unknown as Node, NodeFilter.SHOW_COMMENT), idle: Node[] = [];
+  for (let node = rest.nextNode(); node; node = rest.nextNode()) idle.push(node);
+  idle.forEach(node => (node as Comment).remove());
+  // Gemini and others name the LaTeX on the element that holds the drawing.
+  for (const element of [...root.querySelectorAll('[data-math]')])
+    if (inside(element) && element.querySelector('.katex, math')) replace(element, element.getAttribute('data-math')!.trim(), element.matches('.math-block, div'));
   // KaTeX: .katex holds the MathML (with the TeX annotation) and the drawing; .katex-display is a block.
   for (const katex of [...root.querySelectorAll('.katex')]) {
     if (!inside(katex)) continue;
@@ -99,7 +131,7 @@ export function markPastedFormulas(root: ParentNode, written = false): number {
 /** Pasted HTML with its formulas marked as formulas (unchanged when it holds none). With
  * `written`, formulas written as text count too (the Markdown setting, as for typing). */
 export function withPastedFormulas(html: string, written = false): string {
-  if (!/katex|mjx-|MathJax|<math|mwe-math|class="(?:latex|tex)"/i.test(html) && !(written && /[$\\]/.test(html))) return html;
+  if (!/katex|mjx-|MathJax|<math|mwe-math|msEquation|data-math|class="(?:latex|tex)"/i.test(html) && !(written && /[$\\]/.test(html))) return html;
   const template = document.createElement('template');
   template.innerHTML = html;
   return markPastedFormulas(template.content, written) ? template.innerHTML : html;
@@ -178,10 +210,11 @@ export function isBareFormula(text: string): boolean {
 /** Formulas written in the text of pasted HTML become formula elements (outside code). */
 export function markTextFormulas(root: ParentNode): number {
   let found = 0;
+  (root as unknown as Node).normalize();
   const walker = document.createTreeWalker(root as unknown as Node, NodeFilter.SHOW_TEXT);
   const texts: Text[] = [];
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    const parent = (node as Text).parentElement;
+    const parent = node.parentElement;
     if (parent?.closest('code, pre, script, style, [data-latex], textarea')) continue;
     if (/[$\\]/.test(node.nodeValue ?? '')) texts.push(node as Text);
   }

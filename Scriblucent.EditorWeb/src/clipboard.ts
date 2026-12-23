@@ -1,11 +1,16 @@
 import type { Editor, JSONContent } from '@tiptap/core';
 import { DOMParser, DOMSerializer, Fragment, Slice, type Node as PMNode } from '@tiptap/pm/model';
+import { EditorState, type Selection, type Transaction } from '@tiptap/pm/state';
+import { CellSelection, fixTables, handlePaste as fillCells, isInTable } from '@tiptap/pm/tables';
+import type { EditorView } from '@tiptap/pm/view';
 import { captionText } from './pictures';
 import { pictureLayout } from './pictureView';
 import { noteOptions } from './options';
 import { validatedDocument } from './documentValidation';
 import { HeadingScale } from './textBlocks';
 import { markPastedFormulas } from './mathPaste';
+import { FormattingStep } from './paragraphs';
+import { copiedPart } from './pasteHtml';
 
 /** Copy inherited note typography explicitly so a fragment keeps its appearance elsewhere. */
 export function selectionFragment(editor: Editor) {
@@ -21,7 +26,12 @@ export function selectionFragment(editor: Editor) {
     }
     return node.copy(Fragment.fromArray(Array.from({ length: node.childCount }, (_, i) => inherit(node.child(i),size))));
   };
-  const selected = editor.state.selection.content();
+  let selected = editor.state.selection.content();
+  // Chosen cells come as bare rows; what is copied is a table of them, here and in other apps.
+  if (editor.state.selection instanceof CellSelection) {
+    const rows = selected.content.firstChild!.type.spec.tableRole === 'table' ? selected.content.firstChild!.content : selected.content;
+    selected = new Slice(Fragment.from(editor.state.selection.$anchorCell.node(-1).copy(rows)), 0, 0);
+  }
   const slice = new Slice(Fragment.fromArray(Array.from({length:selected.content.childCount},(_,i)=>inherit(selected.content.child(i)))),selected.openStart,selected.openEnd);
   // Caption numbering belongs to the whole note, including pictures outside this selection.
   const counts = new Map<string,number>(), captions = new Map<string,string>();
@@ -63,10 +73,9 @@ export function fragmentSlice(editor: Editor, value: unknown): Slice {
 
 /** Parse HTML without loading its image URLs. Native code imports only embedded/local bytes. */
 export function parseClipboardHtml(editor:Editor,html:string) {
-  const template=document.createElement('template');template.innerHTML=html;const body=template.content;
+  const body=copiedPart(html);
   markPastedFormulas(body, noteOptions.markdownShortcuts);
   const sources: {id:string;src:string;naturalSize:boolean}[]=[];
-  body.querySelectorAll('script,style,iframe,object,embed,link,meta').forEach(n=>n.remove());
   for(const picture of body.querySelectorAll<HTMLElement>('[data-note-picture]')) picture.removeAttribute('data-note-picture');
   for(const img of body.querySelectorAll('img')) {
     const id=crypto.randomUUID(),width=Math.max(16,Math.min(2000,Number(img.getAttribute('width'))||200));
@@ -75,6 +84,34 @@ export function parseClipboardHtml(editor:Editor,html:string) {
     const placeholder=document.createElement('span');placeholder.dataset.notePicture=JSON.stringify({mediaId:id,src:`${id}-missing.png`,width,height,wrap:'inline'});
     img.replaceWith(placeholder);
   }
+  // Rows of uneven length get the cells they lack; a note keeps only whole tables.
   const doc=DOMParser.fromSchema(editor.schema).parse(body);
-  return {doc:doc.toJSON(),sources};
+  return {doc:(fixTables(EditorState.create({doc}))?.doc??doc).toJSON(),sources};
+}
+
+/** Puts pasted content in place of a selection as typing would: into its line, or a table's cells into the table there. */
+export function insertPasted(editor: Editor, slice: Slice, selection: Selection) {
+  const { view } = editor, tr = view.state.tr.setSelection(selection);
+  const send = (change: Transaction) => view.dispatch(change.setMeta(FormattingStep, true).scrollIntoView());
+  const { $from } = selection;
+  if ($from.parent.type.spec.code) { send(tr.insertText(slice.content.textBetween(0, slice.content.size, '\n', '\n'))); return; }
+  const only = slice.content.childCount === 1 ? slice.content.firstChild! : null;
+  if (only?.type.spec.tableRole === 'table' && isInTable({ selection } as EditorState)) {
+    if (!view.state.selection.eq(selection)) view.dispatch(tr);
+    // The columns keep the widths they have here.
+    const cells = only.copy(Fragment.fromArray(only.children.map(row => row.copy(Fragment.fromArray(row.children.map(cell => cell.type.create({ ...cell.attrs, colwidth: null }, cell.content)))))));
+    fillCells({ state: view.state, dispatch: send } as unknown as EditorView, null as unknown as ClipboardEvent, new Slice(Fragment.from(cells), 0, 0));
+    return;
+  }
+  send(tr.replaceSelection(slice));
+}
+
+/** Whole blocks as a paste: words join the line they are pasted into, anything else stands on its own. */
+export function pastedBlocks(blocks: Fragment, selection: Selection): Slice {
+  const line = selection.$from.parent, first = blocks.firstChild, last = blocks.lastChild;
+  // An empty line gives way to what is pasted, with its alignment and spacing.
+  if (!first || line.isTextblock && !line.content.size) return new Slice(blocks, 0, 0);
+  const plain = (block: PMNode) => block.type.name === 'paragraph';
+  if (blocks.childCount === 1 && plain(first)) return new Slice(first.content, 0, 0);
+  return new Slice(blocks, plain(first) ? 1 : 0, plain(last!) ? 1 : 0);
 }

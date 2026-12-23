@@ -121,6 +121,7 @@ internal static partial class Program
                     else if (args.Contains("--obsidian-import")) ProbeObsidianImport();
                     else if (args.Contains("--obsidian-dialog")) ProbeObsidianDialog();
                     else if (args.Contains("--editor-blocks")) ProbeEditorBlocks();
+                    else if (args.Contains("--paste-formatted")) ProbePasteFormatted();
                     else if (args.Contains("--page-tree-look")) ProbePageTreeLook();
                     else if (args.Contains("--interaction-frames")) ProbeInteractionFrames();
                     else if (args.Contains("--web-editor-structure")) ProbeWebEditorStructure();

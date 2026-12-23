@@ -11,6 +11,16 @@ import type { TableAction } from './protocol';
 
 export const DefaultColumnWidth = 160;
 export const MinimumColumnWidth = 40;
+export const TableSpacing = 2;
+
+/** Black or white, whichever reads better on a cell's fill (as ScribDocFlowBuilder picks it); null where the note shows through it. */
+export function textOn(fill: string): string | null {
+  const hex = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(fill.replace(/^#(.)(.)(.)$/, '#$1$1$2$2$3$3'));
+  const [r, g, b, a = 1] = hex ? hex.slice(1).map(part => parseInt(part, 16)) : /^rgba?\(/i.test(fill) ? fill.match(/[\d.]+/g)!.map(Number) : [0, 0, 0, 0];
+  if (a < .5) return null;
+  const linear = (channel: number) => { const c = channel / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; };
+  return .2126 * linear(r) + .7152 * linear(g) + .0722 * linear(b) > .179 ? '#000000' : '#ffffff';
+}
 
 /** Use the editor palette rather than the Windows cursor theme on a different surface. */
 export function tableResizeCursor(foreground: string, background: string): string {
@@ -217,7 +227,7 @@ export function insertTable(editor: Editor, rows: number, columns: number, grid?
   rows = Math.max(1, Math.floor(rows)); columns = Math.max(1, Math.floor(columns));
   const content = Array.from({ length: rows }, (_, r) => editor.schema.nodes.tableRow.create(null,
     Array.from({ length: columns }, (_, c) => emptyCell(editor).copy(Fragment.from(paragraph(editor, grid?.[r]?.[c]))))));
-  const table = editor.schema.nodes.table.create({ cellSpacing: 2 }, content), ref = activeTable(editor.state);
+  const table = editor.schema.nodes.table.create({ cellSpacing: TableSpacing }, content), ref = activeTable(editor.state);
   const selection = editor.state.selection;
   let at = ref ? ref.pos + ref.table.nodeSize : selection.$from.depth ? selection.$from.after(selection.$from.depth) : selection.to;
   // Insert at a valid block boundary, never split the paragraph at the caret.
@@ -551,7 +561,7 @@ export const NoteTableCells = Extension.create({
       renderHTML: attrs => ({ style: `border-collapse: ${attrs.cellSpacing ? 'separate' : 'collapse'}; border-spacing: ${attrs.cellSpacing}px` }) },
   } }, { types: ['tableCell', 'tableHeader'], attributes: {
     shading: { default: null, parseHTML: element => element.style.backgroundColor || null,
-      renderHTML: attrs => attrs.shading ? { style: `background-color: ${attrs.shading}` } : {} },
+      renderHTML: attrs => { const text = attrs.shading && textOn(attrs.shading); return attrs.shading ? { style: `background-color: ${attrs.shading}${text ? `; color: ${text}` : ''}` } : {}; } },
     padding: { default: null, parseHTML: element => element.style.padding ? [element.style.paddingLeft, element.style.paddingTop, element.style.paddingRight, element.style.paddingBottom].map(v => parseFloat(v) || 0) : null,
       renderHTML: attrs => attrs.padding ? { style: `padding: ${[attrs.padding[1], attrs.padding[2], attrs.padding[3], attrs.padding[0]].map(v => `${v}px`).join(' ')}` } : {} },
     borderWidths: { default: null, parseHTML: element => element.style.borderWidth ? [element.style.borderLeftWidth, element.style.borderTopWidth, element.style.borderRightWidth, element.style.borderBottomWidth].map(v => parseFloat(v) || 0) : null,

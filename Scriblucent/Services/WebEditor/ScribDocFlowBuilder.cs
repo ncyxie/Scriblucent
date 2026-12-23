@@ -496,7 +496,11 @@ internal static class ScribDocFlowBuilder
                     RowSpan = Math.Max(1, ScribDoc.Integer(attrs?["rowspan"]) ?? 1)
                 };
                 if (TryColor(ScribDoc.Text(attrs?["shading"])) is { } shading)
+                {
                     cell.Background = new SolidColorBrush(shading);
+                    // As the editor page (textOn in tables.ts): the note's own colour may not read on the fill.
+                    if (shading.A >= 128) cell.Foreground = Rendering.SurfaceMaterialPalette.Contrast(shading, Colors.Black) > Rendering.SurfaceMaterialPalette.Contrast(shading, Colors.White) ? Brushes.Black : Brushes.White;
+                }
                 if (!headerRow && ScribDoc.Text(cellNode["type"]) == "tableHeader")
                 { cell.FontWeight = FontWeights.Bold; cell.Background ??= headerBrush; }
                 if (ScribDoc.Text(attrs?["align"]) is { } align)

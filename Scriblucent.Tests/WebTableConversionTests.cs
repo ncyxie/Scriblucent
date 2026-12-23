@@ -137,6 +137,19 @@ public class WebTableConversionTests
         Assert.Equal(128, ((SolidColorBrush)cell.BorderBrush).Color.A);
     });
 
+    /// <summary>A card draws a filled cell's words so they read on the fill, whatever the theme; a tint leaves them the note's.</summary>
+    [Theory]
+    [InlineData("#00b0f0", "#FF000000")]
+    [InlineData("rgb(0, 0, 90)", "#FFFFFFFF")]
+    [InlineData("rgba(80,140,230,0.216)", null)]
+    public void Words_read_on_a_filled_cell(string shading, string? expected) => Sta(() =>
+    {
+        var json = $$"""{"type":"doc","content":[{"type":"table","content":[{"type":"tableRow","content":[{"type":"tableCell","attrs":{"shading":"{{shading}}"},"content":[{"type":"paragraph"}]}]}]}]}""";
+        Assert.True(ScribDoc.TryParse(json, out var doc));
+        var cell = NoteTableData.Rows((Table)ScribDocFlowBuilder.Build(doc!).Blocks.FirstBlock)[0].Cells[0];
+        Assert.Equal(expected, cell.ReadLocalValue(TextElement.ForegroundProperty) is SolidColorBrush own ? own.Color.ToString() : null);
+    });
+
     [Fact]
     public void Table_with_images_or_unsupported_table_spacing_stays_on_legacy_path() => Sta(() =>
     {

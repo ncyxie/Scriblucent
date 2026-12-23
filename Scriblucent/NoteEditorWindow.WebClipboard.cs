@@ -19,29 +19,27 @@ public partial class NoteEditorWindow
         if (clipboard.GetDataPresent(PictureClipboardFormat)) { _ = PasteWebPictureAsync(clipboard); return; }
         // A page's link alone (Copy link, Copy link to block): the page's name, linked, as Notion
         // pastes one; over chosen text, that text linked.
-        if (PageLinkTitle(clipboard.GetData(DataFormats.UnicodeText) as string) is var (href, title)) { _ = PastePageLinkAsync(href, title); return; }
+        if (PageLinkTitle(EditorPaste.Read(clipboard, DataFormats.UnicodeText) as string) is var (href, title)) { _ = PastePageLinkAsync(href, title); return; }
         if (clipboard.GetDataPresent(NoteTableData.ClipboardGridFormat) && !NoteTableData.TryReadGrid(clipboard, out _)) return;
-        // Read the custom format before sanitizing: it contains quoted tabs and newlines.
-        if (WebStateFlag("inTable") && ScribDoc.Flag(_webToolbarState?["table"]?["rectangular"]) == true
+        mode ??= AppSettingsService.Load().DefaultPasteMode;
+        // Read the custom format before sanitizing: it contains quoted tabs and newlines. With its
+        // formatting, a copied table fills the cells through the page instead (insertPasted).
+        if ((mode != EditorPasteMode.KeepFormatting || !EditorPaste.HasRichFormatting(clipboard)) && WebStateFlag("inTable") && ScribDoc.Flag(_webToolbarState?["table"]?["rectangular"]) == true
             && NoteTableData.TryReadGrid(clipboard, out var grid))
         {
             _webEditor.Command(EditorCommand.PasteGrid, new JsonObject { ["grid"] = JsonSerializerGrid(grid) });
             return;
         }
-        if ((mode ?? AppSettingsService.Load().DefaultPasteMode) == EditorPasteMode.KeepFormatting
-            && clipboard.GetData(DocumentFragment.ClipboardFormat) is string fragment)
+        if (mode == EditorPasteMode.KeepFormatting && EditorPaste.Read(clipboard, DocumentFragment.ClipboardFormat) is string fragment)
         { _ = PasteWebFragmentAsync(fragment); return; }
         var data = SanitizePasteDataObject(clipboard);
-        var action = EditorPaste.Resolve(mode ?? AppSettingsService.Load().DefaultPasteMode, data);
-        if (action == EditorPaste.PasteAction.RichFragment && data.GetData(DataFormats.Rtf) is string imageRtf && imageRtf.Contains("\\pict", StringComparison.Ordinal))
-        { _ = PasteWebRtfAsync(imageRtf); return; }
-        switch (action)
+        switch (EditorPaste.Resolve(mode.Value, data))
         {
             case EditorPaste.PasteAction.Image:
                 _ = PasteWebPictureAsync(data);
                 return;
-            case EditorPaste.PasteAction.RichFragment when ClipboardHtml.Fragment(data.GetData(DataFormats.Html) as string) is { Length: > 0 } html:
-                _ = PasteWebHtmlAsync(html);
+            case EditorPaste.PasteAction.RichFragment when ClipboardHtml.Page(data.GetData(DataFormats.Html) as string) is { Length: > 0 } html:
+                _ = PasteWebHtmlAsync(html, data.GetData(DataFormats.Rtf) as string);
                 return;
             case EditorPaste.PasteAction.RichFragment when data.GetData(DataFormats.Rtf) is string rtf:
                 _ = PasteWebRtfAsync(rtf);
@@ -49,7 +47,7 @@ public partial class NoteEditorWindow
         }
         var text = data.GetData(DataFormats.UnicodeText) as string ?? data.GetData(DataFormats.Text) as string;
         if (!string.IsNullOrEmpty(text))
-            _webEditor.Command(EditorCommand.Paste, new JsonObject { ["text"] = text });
+            _webEditor.Command(EditorCommand.Paste, new JsonObject { ["text"] = text, ["literal"] = mode == EditorPasteMode.TextOnly });
     }
 
     private (string Href, string Title)? PageLinkTitle(string? text)
@@ -161,7 +159,7 @@ public partial class NoteEditorWindow
         return missing;
     }
 
-    private async Task PasteWebHtmlAsync(string html)
+    private async Task PasteWebHtmlAsync(string html, string? rtf)
         => await PasteWebContentAsync(async (surface, generation) =>
         {
             var parsed = await surface.RequestAsync(HostMessage.ParseClipboardHtml, new JsonObject { ["html"] = html });
@@ -184,6 +182,8 @@ public partial class NoteEditorWindow
                     attrs["width"] = size.Width; attrs["height"] = size.Height;
                 }
             }
+            // Pictures the HTML only points at may be inside the RTF beside it.
+            if (missing > 0 && rtf?.Contains("\\pict", StringComparison.Ordinal) == true) return await ReadClipboardRtfAsync(surface, rtf);
             return (EditorCommand.PasteDocument, new JsonObject { ["doc"] = doc.DeepClone() }, missing);
         });
 
@@ -231,13 +231,13 @@ public partial class NoteEditorWindow
         private static DataObject SanitizePasteDataObject(IDataObject data)
         {
             var sanitized = new DataObject();
-            if (data.GetDataPresent(DataFormats.UnicodeText) && data.GetData(DataFormats.UnicodeText) is string unicode)
+            if (EditorPaste.Read(data, DataFormats.UnicodeText) is string unicode)
                 sanitized.SetData(DataFormats.UnicodeText, unicode.Replace('\uFFFC', ' '));
-            if (data.GetDataPresent(DataFormats.Text) && data.GetData(DataFormats.Text) is string text)
+            if (EditorPaste.Read(data, DataFormats.Text) is string text)
                 sanitized.SetData(DataFormats.Text, text.Replace('\uFFFC', ' '));
-            if (data.GetDataPresent(DataFormats.Rtf) && data.GetData(DataFormats.Rtf) is string rtf)
+            if (EditorPaste.Read(data, DataFormats.Rtf) is string rtf)
                 sanitized.SetData(DataFormats.Rtf, System.Text.RegularExpressions.Regex.Replace(rtf, @"\\u-4\?", " "));
-            if (data.GetDataPresent(DataFormats.Html) && data.GetData(DataFormats.Html) is string html)
+            if (EditorPaste.Read(data, DataFormats.Html) is string html)
                 sanitized.SetData(DataFormats.Html, html.Replace('\uFFFC', ' '));
 
             return sanitized;

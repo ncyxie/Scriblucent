@@ -24,7 +24,7 @@ import { refreshImageWrap } from './imageWrap';
 import { ImageSlot, clipboardText, countDocument } from './text';
 import { refreshTables, tableResizeCursor, clearCellSelection, pasteGrid, tableClipboard, tableCommand, targetTableContext, toggleTableBold } from './tables';
 import { prepareOutput, type OutputPage } from './output';
-import { selectionFragment, fragmentSlice, parseClipboardHtml } from './clipboard';
+import { selectionFragment, fragmentSlice, insertPasted, parseClipboardHtml, pastedBlocks } from './clipboard';
 import { growDocument, loadDocument } from './documentLoad';
 import { mathReady } from './math';
 import { createElement, FileText, PanelLeft, Plus, type IconNode } from 'lucide';
@@ -399,27 +399,22 @@ function runCommand(name: Command, args: Record<string, unknown>) {
       break;
     case 'pasteFragment': {
       const slice=freshBlockSlice(freshImageSlice(withFreshListIds(withNoteLineSpacing(fragmentSlice(editor,args.slice)))));
-      const tr=editor.state.tr;
-      const selection=insertionBookmarks.get(Number(args.bookmark))?.resolve(tr.doc);
+      const selection=insertionBookmarks.get(Number(args.bookmark))?.resolve(editor.state.doc);
       insertionBookmarks.delete(Number(args.bookmark));if(!selection)break;
-      editor.view.dispatch(tr.setSelection(selection).replaceSelection(slice).setMeta(FormattingStep,true).scrollIntoView());
+      insertPasted(editor,slice,selection);
       editor.commands.focus();break;
     }
     case 'pasteDocument': {
       const doc = validatedDocument(editor.schema, args.doc as JSONContent);
-      const slice = freshBlockSlice(freshImageSlice(withFreshListIds(withNoteLineSpacing(new Slice(doc.content, 0, 0)))));
-      const tr = editor.state.tr;
-      if (args.bookmark !== undefined) {
-        const selection = insertionBookmarks.get(Number(args.bookmark))?.resolve(tr.doc);
-        insertionBookmarks.delete(Number(args.bookmark)); if (!selection) break; tr.setSelection(selection);
-      }
-      editor.view.dispatch(tr.replaceSelection(slice).setMeta(FormattingStep, true).scrollIntoView());
+      const selection = args.bookmark === undefined ? editor.state.selection : insertionBookmarks.get(Number(args.bookmark))?.resolve(editor.state.doc);
+      insertionBookmarks.delete(Number(args.bookmark)); if (!selection) break;
+      insertPasted(editor, freshBlockSlice(freshImageSlice(withFreshListIds(withNoteLineSpacing(pastedBlocks(doc.content, selection))))), selection);
       editor.commands.focus(); break;
     }
     case 'paste':
       editor.commands.focus();
       if (typeof args.html === 'string') editor.view.pasteHTML(args.html);
-      else if (typeof args.text === 'string' && !pasteFormulaText(args.text) && !pasteListText(editor, args.text)) editor.view.pasteText(args.text);
+      else if (typeof args.text === 'string' && !(args.literal !== true && pasteFormulaText(args.text)) && !pasteListText(editor, args.text)) editor.view.pasteText(args.text);
       break;
     default: name satisfies never;
   }
