@@ -18,7 +18,7 @@ internal static partial class Program
         UiMotion.SetInlineStatusVisible(status, false, animate: false); window.UpdateLayout();
         var freeWidth = title.ActualWidth;
         Require(status.DesiredSize.Width == 0, "Dismissed title status still reserves space.");
-        foreach (var message in new[] { LocalizationService.GetString("EditedIndicator"), LocalizationService.GetString("Saved"), "Saving changes…" })
+        foreach (var message in new[] { LocalizationService.GetString("Saving"), LocalizationService.GetString("Saved"), LocalizationService.GetString("NotSaved") })
         {
             status.Text = message;
             UiMotion.SetInlineStatusVisible(status, true, animate: false); window.UpdateLayout();

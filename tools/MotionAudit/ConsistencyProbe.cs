@@ -56,7 +56,7 @@ internal static partial class Program
             Notes = notes,
             Groups = [new NoteGroupData { GroupId = biology, Name = "Biology", NameVersion = 1, SortOrder = 0, BackgroundColor = "#FF4F8A6B" }]
         }));
-        var settings = new AppSettings { Theme = theme, LastView = "Notes", EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false, NoteNavigatorPinned = true };
+        var settings = new AppSettings { Theme = theme, LastView = "Notes", EnableAiFeatures = false, EnableSpellCheck = false, NoteNavigatorPinned = true };
         AppSettingsService.SettingsDirectoryOverride = store;
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, settings);
         ThemeManager.SetTheme(theme); LoadNativeControlResources(theme); LocalizationService.SetCulture("en"); MotionPolicy.Configure(MotionPreference.Full, false);

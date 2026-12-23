@@ -20,7 +20,7 @@ internal static partial class Program
     private static void ProbeFlashcardWheel(bool hitch = false)
     {
         var reports = new List<string>();
-        var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false };
+        var settings = new AppSettings { EnableAiFeatures = false };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
         foreach (var theme in new[] { "Light", "Dark" })
         {

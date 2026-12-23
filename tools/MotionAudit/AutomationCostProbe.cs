@@ -27,7 +27,7 @@ internal static partial class Program
         var count = int.Parse(Environment.GetEnvironmentVariable("SCRIBLUCENT_AUTOMATION_NOTES") ?? "400");
         var store = Path.Combine(_output, "automation-store"); Directory.CreateDirectory(store);
         AppSettingsService.SettingsDirectoryOverride = store;
-        var settings = new AppSettings { Theme = "Light", LastView = "Notes", EnableAutoSave = false, EnableAiFeatures = false };
+        var settings = new AppSettings { Theme = "Light", LastView = "Notes", EnableAiFeatures = false };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, settings);
         var groups = Enumerable.Range(0, 6).Select(i => new NoteGroupData { GroupId = Guid.NewGuid(), Name = $"Group {i}", SortOrder = i }).ToList();
         File.WriteAllText(Path.Combine(store, "notes.json"), JsonSerializer.Serialize(new NotesStoreData

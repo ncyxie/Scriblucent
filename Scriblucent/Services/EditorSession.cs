@@ -17,15 +17,19 @@ public readonly record struct EditorDocumentKey(EditorDocumentKind Kind, Guid Id
 public interface IHostedDocumentEditor
 {
     string WorkspaceTitle { get; }
+    /// <summary>It holds something that is not saved.</summary>
     bool WorkspaceDirty { get; }
-    bool WorkspaceAutoSaveEligible { get; }
+    /// <summary>What it holds is whole: not while it opens, or something writes into it.</summary>
+    bool WorkspaceCanSave { get; }
+    /// <summary>The person changed something.</summary>
     event Action? WorkspaceStateChanged;
     /// <param name="save">Saves it, and tells later whether it was.</param>
     FrameworkElement AttachToWorkspace(Window owner, Action<Action<bool>?> save, Action close);
     /// <summary>Completed once the content can be seen whole; a new window waits for it.</summary>
     Task WorkspaceReady => Task.CompletedTask;
-    void CommitWorkspaceEdits();
-    void ReportWorkspaceSaveFailure();
+    /// <summary>Takes in what its fields still hold to themselves.</summary>
+    /// <param name="exact">With the last keystroke too, for which the editor may have to be asked.</param>
+    void CommitWorkspaceEdits(bool exact = false);
     /// <summary>Takes note of what the editor holds now, and returns what marks just that as saved:
     /// a write takes a while, and what is typed meanwhile is not in it.</summary>
     Action CaptureSaved();
@@ -38,12 +42,29 @@ internal sealed class EditorSession : IDisposable
     public required EditorDocumentKey Key { get; init; }
     public required IHostedDocumentEditor Editor { get; init; }
     public required FrameworkElement Content { get; init; }
-    /// <summary>Hands over what the editor holds; told later whether it was saved.</summary>
-    public required Action<Action<bool>> Save { get; init; }
+    /// <summary>Hands over what the editor holds; told later whether it was saved. True: with the last
+    /// keystroke, for which the editor may have to be asked; false: what it reported by itself will do.</summary>
+    public required Action<bool, Action<bool>> Save { get; init; }
+    /// <summary>Whether its library is there to be saved in.</summary>
+    public Func<bool>? LibraryReady { get; init; }
+    public bool CanSave => Editor.WorkspaceCanSave && LibraryReady?.Invoke() != false;
+    public SaveClock Clock { get; } = new();
+    /// <summary>What it holds this moment is handed over to be written. Returns what marks it as saved.</summary>
+    public Action Capture()
+    {
+        Clock.Taken();
+        return Editor.CaptureSaved();
+    }
+    /// <summary>The last save did not reach the disk.</summary>
+    public bool SaveFailed { get; set; }
+    /// <summary>When its editing began: its History keeps what it was then.</summary>
+    public DateTime OpenedAt { get; } = DateTime.UtcNow;
+    public EditorTitleStatus? Status => Content.FindName("EditedIndicatorText") as EditorTitleStatus;
     /// <summary>What was handed over is still being written.</summary>
     public bool IsSaving => Saves > 0;
     public int Saves { get; set; }
     public AppIconKind Icon => Library.DocumentKinds.Icon(Key.Kind);
+    /// <summary>Made for the person (by AI) and in no library yet: to be saved as it is.</summary>
     public bool IsDraft { get; set; }
     public bool HasEntered { get; set; }
     public IInputElement? FocusTarget { get; set; }

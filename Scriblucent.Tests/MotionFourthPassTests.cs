@@ -347,11 +347,16 @@ public class MotionFourthPassTests
     });
 
     [Fact]
-    public void Save_label_and_glyph_share_presence_motion_and_retry_cancels_old_feedback() => Sta(() =>
+    public void Save_label_stays_until_the_next_change_and_a_failure_until_a_save_succeeds() => Sta(() =>
     {
         var status = new EditorTitleStatus { Visibility = Visibility.Collapsed };
         using var cleanup = new Cleanup(Window(status));
-        status.ShowSaved(() => status.SetEdited(false), holdMs: 80);
+        string Text(string key) => Scriblucent.Localization.LocalizationService.GetString(key);
+        status.Edited();
+        Assert.Equal(Visibility.Collapsed, status.Visibility);
+        status.Unchanged(); // never saved: nothing to say
+        Assert.Equal(EditorSaveFeedback.None, status.Feedback);
+        status.ShowSaved(asked: true);
         Pump(25);
         Assert.Equal(EditorSaveFeedback.Saved, status.Feedback);
         Assert.True(NativeSurfaceMotion.IsRunning(status, MotionChannel.Presence));
@@ -360,17 +365,18 @@ public class MotionFourthPassTests
         Assert.Equal(1, status.Label.Opacity);
         status.ShowFailure();
         Pump(400);
-        Assert.Equal(EditorSaveFeedback.Failed, status.Feedback);
-        Assert.Equal(Scriblucent.Localization.LocalizationService.GetString("NotSaved"), status.Text);
-        Assert.Equal(Visibility.Visible, status.Visibility);
-        status.SetEdited(true);
-        Assert.Equal(EditorSaveFeedback.Failed, status.Feedback);
-        status.ShowSaved(() => status.SetEdited(false), holdMs: 80);
+        Assert.Equal((EditorSaveFeedback.Failed, Text("NotSaved"), Visibility.Visible), (status.Feedback, status.Text, status.Visibility));
+        status.Edited(); status.ShowSaving(); status.Unchanged();
+        Assert.Equal((EditorSaveFeedback.Failed, Text("NotSaved")), (status.Feedback, status.Text));
+        status.ShowSaved(asked: false);
         Pump(400);
+        Assert.Equal((EditorSaveFeedback.Saved, Text("Saved"), Visibility.Visible), (status.Feedback, status.Text, status.Visibility));
+        status.Edited();
         // This harness has an invisible HWND; commit its native exit through the policy transition.
         MotionPolicy.Configure(MotionPreference.Off, false);
-        Assert.Equal(EditorSaveFeedback.None, status.Feedback);
-        Assert.Equal(Visibility.Collapsed, status.Visibility);
+        Assert.Equal((EditorSaveFeedback.None, Visibility.Collapsed), (status.Feedback, status.Visibility));
+        status.Unchanged();
+        Assert.Equal((EditorSaveFeedback.Saved, Visibility.Visible), (status.Feedback, status.Visibility));
     });
 
     [Fact]

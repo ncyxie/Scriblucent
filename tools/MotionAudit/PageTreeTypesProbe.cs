@@ -46,7 +46,7 @@ internal static partial class Program
         { Sets = [.. sets], Groups = [new LibraryGroupData { GroupId = biology, Name = "Biology", NameVersion = 1, SortOrder = 0, BackgroundColor = "#ECFDF3" }] }));
         File.WriteAllText(Path.Combine(store, "quizzes.json"), JsonSerializer.Serialize(new QuizStoreData
         { Quizzes = quizzes, Groups = [new LibraryGroupData { GroupId = history, Name = "History", NameVersion = 1, SortOrder = 0 }, new LibraryGroupData { GroupId = exams, Name = "Exams", NameVersion = 1, SortOrder = 1 }] }));
-        var settings = new AppSettings { Theme = theme, LastView = "Notes", EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false, NoteNavigatorPinned = false,
+        var settings = new AppSettings { Theme = theme, LastView = "Notes", EnableAiFeatures = false, EnableSpellCheck = false, NoteNavigatorPinned = false,
             FlashcardSortOptionKey = "title-asc", QuizSortOptionKey = "title-asc", MindMapSortOptionKey = "title-asc" };
         AppSettingsService.SettingsDirectoryOverride = store;
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, settings);

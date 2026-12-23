@@ -19,6 +19,7 @@ internal static class TestSettings
     internal static void Isolate()
     {
         AppSettingsService.SettingsDirectoryOverride = Directory;
+        EditorWorkspaceWindow.SavesByItself = false;
         AppDomain.CurrentDomain.ProcessExit += (_, _) =>
         {
             try { AppSettingsService.Flush(); if (System.IO.Directory.Exists(Directory)) System.IO.Directory.Delete(Directory, recursive: true); }

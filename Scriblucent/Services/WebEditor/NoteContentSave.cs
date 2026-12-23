@@ -5,14 +5,12 @@ namespace Scriblucent.Services.WebEditor;
 
 /// <summary>
 /// How what the editor shows is stored into a note. Opening never converts a note: an old note
-/// keeps its stored content until it is edited. Each content change records the previous version
-/// in the edit history, and the version from before an old note was converted is never pruned,
-/// because it is the only copy of its exact original formatting.
+/// keeps its stored content until it is edited. What <see cref="DocumentHistory"/> keeps of the
+/// states before a change goes to the edit history, and the version from before an old note was
+/// converted is never pruned, because it is the only copy of its exact original formatting.
 /// </summary>
 internal static class NoteContentSave
 {
-    internal const int MaxHistoryEntries = 100;
-
     /// <summary>The content and format to store: the editor's content, or the stored content
     /// when an old note was opened and nothing in it was changed.</summary>
     internal static (string Content, string? Format) Resolve(NoteDocument note, string? editorContent, string? openedContent, bool openedOldNote, bool typographyChanged,
@@ -24,12 +22,18 @@ internal static class NoteContentSave
         return editorContent is null || unchangedOldNote || unchangedNormalization ? (note.Content ?? string.Empty, note.ContentFormat) : (editorContent, ScribDoc.Format);
     }
 
-    /// <summary>Stores the content, recording the previous version first. Returns whether it changed.</summary>
-    internal static bool Apply(NoteDocument note, string content, string? format)
+    /// <summary>Stores the content, title and tags, the previous version first if it is one to keep.
+    /// Returns whether anything changed.</summary>
+    /// <param name="openedAt">See <see cref="DocumentHistory.Keeps"/>.</param>
+    internal static bool Apply(NoteDocument note, string content, string? format, string title, List<string> tags, DateTime? openedAt = null)
     {
         var previous = note.Content ?? string.Empty;
-        if (previous == content && note.ContentFormat == format) return false;
-        AppendHistory(note, previous, note.ContentFormat);
+        var sameContent = previous == content && note.ContentFormat == format;
+        if (sameContent && note.Title == title && (note.Tags ?? []).SequenceEqual(tags)) return false;
+        if (DocumentHistory.Keeps(note.EditHistory ??= [], openedAt)) AppendHistory(note, previous, openedAt);
+        note.Title = title;
+        note.Tags = tags;
+        if (sameContent) return true;
         if (note.ContentFormat != ScribDoc.Format && format == ScribDoc.Format)
             note.SourceContentHash ??= NoteContentReader.Hash(previous);
         note.Content = content;
@@ -37,23 +41,14 @@ internal static class NoteContentSave
         return true;
     }
 
-    private static void AppendHistory(NoteDocument note, string content, string? format)
-    {
-        var history = note.EditHistory ??= [];
-        history.Add(new NoteEditHistoryEntry
+    private static void AppendHistory(NoteDocument note, string content, DateTime? openedAt)
+        => DocumentHistory.Add(note.EditHistory, new DocumentVersion
         {
-            Timestamp = DateTime.UtcNow,
             Content = content,
-            Format = format,
+            Format = note.ContentFormat,
+            Title = note.Title,
+            Tags = [.. note.Tags ?? []],
             Images = MainViewModel.CloneImageAttachments(note.Images, preserveIds: true),
             Attachments = note.Attachments.Select(a => a.Clone()).ToList()
-        });
-        var original = history.FindLastIndex(entry => entry.Format != ScribDoc.Format);
-        while (history.Count > MaxHistoryEntries)
-        {
-            var oldest = original == 0 ? 1 : 0;
-            history.RemoveAt(oldest);
-            if (oldest < original) original--;
-        }
-    }
+        }, openedAt, version => version.Format != ScribDoc.Format);
 }

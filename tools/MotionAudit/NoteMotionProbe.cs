@@ -22,7 +22,7 @@ internal static partial class Program
     /// </summary>
     private static void ProbeNoteMotion()
     {
-        var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false };
+        var settings = new AppSettings { EnableAiFeatures = false, EnableSpellCheck = false };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
         var theme = Environment.GetEnvironmentVariable("SCRIBLUCENT_PROBE_THEME") ?? "Light"; LoadNativeControlResources(theme); ThemeManager.SetTheme(theme); LocalizationService.SetCulture("en"); MotionPolicy.Configure(MotionPreference.Full, false);
         var store = Path.Combine(_output, "store"); Directory.CreateDirectory(store);
@@ -165,7 +165,7 @@ internal static partial class Program
         var store = Path.Combine(_output, "store"); Directory.CreateDirectory(store);
         var source = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Scriblucent");
         var settings = System.Text.Json.JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(Path.Combine(source, "settings.json")))!;
-        settings.EnableAutoSave = false; settings.EnableAiFeatures = false;
+        settings.EnableAiFeatures = false;
         AppSettingsService.SettingsDirectoryOverride = store;
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, settings);
         var light = Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 1) is int value && value != 0;
@@ -318,7 +318,7 @@ internal static partial class Program
         var store = Path.Combine(_output, "store"); Directory.CreateDirectory(store);
         var source = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Scriblucent");
         var settings = System.Text.Json.JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(Path.Combine(source, "settings.json")))!;
-        settings.EnableAutoSave = false; settings.EnableAiFeatures = false;
+        settings.EnableAiFeatures = false;
         AppSettingsService.SettingsDirectoryOverride = store;
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, settings);
         var light = Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme", 1) is int value && value != 0;

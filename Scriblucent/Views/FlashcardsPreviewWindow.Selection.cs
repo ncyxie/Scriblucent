@@ -123,7 +123,7 @@ public partial class FlashcardsPreviewWindow
         finally { _bulkFlashcardEdit = false; }
         ApplyFilters(preserveStudyPosition: true);
         if (selectCopies is not null) BulkSelection.SelectOnly(selectCopies);
-        UpdateEditedIndicator();
+        NotifyEdited();
     }
     internal void MoveSelectedFlashcards(int target)
     {

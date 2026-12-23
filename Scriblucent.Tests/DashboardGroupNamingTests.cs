@@ -80,7 +80,7 @@ public class DashboardGroupNamingTests
         {
             AppSettingsService.Flush(); LocalizationService.SetCulture("en");
             AppSettingsService.SettingsDirectoryOverride = Path.Combine(root, "settings");
-            var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false };
+            var settings = new AppSettings { EnableAiFeatures = false };
             cache.SetValue(null, settings);
             model = new MainViewModel(settings, false, false) { PersistenceDirectoryOverride = root };
             Guid AddPair()

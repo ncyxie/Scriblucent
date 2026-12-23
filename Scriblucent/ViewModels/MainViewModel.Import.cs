@@ -55,10 +55,9 @@ public partial class MainViewModel
                     result.KeptEdits.Add(document.Title);
                     continue;
                 }
-                NoteContentSave.Apply(document, update.Document.Content, ScribDoc.Format);
+                NoteContentSave.Apply(document, update.Document.Content, ScribDoc.Format, document.Title, update.Document.Tags);
                 document.Images = update.Document.Images;
                 document.Attachments = update.Document.Attachments;
-                document.Tags = update.Document.Tags;
                 document.LastModified = update.Document.LastModified;
                 document.SearchablePreview = null;
                 document.ImportOrigin = new NoteImportOrigin

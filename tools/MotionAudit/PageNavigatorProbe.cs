@@ -35,7 +35,7 @@ internal static partial class Program
         {
             LoadResources(theme);
             var preferences = AppSettingsService.Load(); preferences.NoteNavigatorPinned = false; AppSettingsService.Save(preferences);
-            var vm = new MainViewModel(new AppSettings { EnableAutoSave = false, EnableAiFeatures = false }, false, false) { PersistenceDirectoryOverride = Path.Combine(_output, "library") };
+            var vm = new MainViewModel(new AppSettings { EnableAiFeatures = false }, false, false) { PersistenceDirectoryOverride = Path.Combine(_output, "library") };
             var root = vm.CreateNoteForEditor(); root.Document.Title = "Learning, connected";
             foreach (var title in new[] { "Ideas worth keeping", "Research & references", "Next steps" })
             {

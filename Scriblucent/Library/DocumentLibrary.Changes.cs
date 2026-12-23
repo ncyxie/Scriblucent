@@ -119,11 +119,20 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
     });
 
     /// <summary>What its editor holds, saved; or, when it cannot be, everything as it was.</summary>
-    public void CommitFromEditor(TDocument snapshot, Action<bool> done)
+    /// <param name="openedAt">See <see cref="DocumentHistory.Keeps"/>.</param>
+    public void CommitFromEditor(TDocument snapshot, Action<bool> done, DateTime? openedAt = null)
     {
         if (LoadFailed) { done(false); return; }
-        var before = Find(snapshot.Id) is { } known ? EditorHosting.Clone(known.Document) : null;
-        snapshot.LastModified = DateTime.Now;
+        _kind.Tidy(snapshot);
+        // What replaces its content below replaces whole lists, never what is in them.
+        var before = Find(snapshot.Id) is { } known ? EditorHosting.Copy(known.Document) : null;
+        var state = before is null ? null : _kind.State(before);
+        if (state is null || state != _kind.State(snapshot))
+        {
+            snapshot.LastModified = DateTime.Now;
+            if (state is not null) KeepVersion(before!, state, snapshot, openedAt);
+        }
+        else snapshot.LastModified = before!.LastModified;
         var put = AddOrUpdate(snapshot, persist: false).Document;
         var (group, pinned, schedules) = (put.GroupId, put.IsPinned, put.Schedules);
         Save(saved =>
@@ -140,7 +149,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
             done(saved);
         });
     }
-    void IDocumentLibrary.CommitFromEditor(ILibraryDocument snapshot, Action<bool> done) => CommitFromEditor((TDocument)snapshot, done);
+    void IDocumentLibrary.CommitFromEditor(ILibraryDocument snapshot, Action<bool> done, DateTime? openedAt) => CommitFromEditor((TDocument)snapshot, done, openedAt);
 
     void IDocumentLibrary.TakeOut(IReadOnlyCollection<Guid> ids) => TakeOut(ids);
     private void TakeOut(IReadOnlyCollection<Guid> ids)

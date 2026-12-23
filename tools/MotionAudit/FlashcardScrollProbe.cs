@@ -15,7 +15,7 @@ internal static partial class Program
     private static void ProbeFlashcardScroll(bool quick)
     {
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!
-            .SetValue(null, new AppSettings { EnableAutoSave = false });
+            .SetValue(null, new AppSettings());
         var reports = new List<string>();
         var slowOperations = new List<string>();
         var started = new Dictionary<System.Windows.Threading.DispatcherOperation, long>();

@@ -18,7 +18,7 @@ internal static partial class Program
     private static void ProbeFlashcardFrames()
     {
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!
-            .SetValue(null, new AppSettings { EnableAutoSave = false });
+            .SetValue(null, new AppSettings());
         var reports = new List<string>();
         foreach (var theme in new[] { "Light", "Dark" })
         foreach (var variant in new[] { "legacy", "current", "legacy-repeat", "current-repeat" })

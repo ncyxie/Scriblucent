@@ -17,7 +17,7 @@ internal static partial class Program
     private static void ProbeCommandLight()
     {
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!
-            .SetValue(null, new AppSettings { EnableAutoSave = false });
+            .SetValue(null, new AppSettings());
         var checks = new List<string>();
         foreach (var theme in new[] { "Light", "Dark" })
         foreach (var language in new[] { "en", "lt" })
@@ -64,7 +64,7 @@ internal static partial class Program
                 CheckTabFieldVisibility(window, editor);
                 SaveControlCapture((FrameworkElement)window.Content, $"command-rest-{theme}-{language}");
                 var status = ControlTree(editor).OfType<EditorTitleStatus>().Single(text => text.Name == "EditedIndicatorText");
-                status.Text = LocalizationService.GetString("EditedIndicator");
+                status.Text = LocalizationService.GetString("Saving");
                 status.Visibility = Visibility.Visible; status.Opacity = 1;
                 var close = ((StackPanel)selected.Header).Children.OfType<Button>().Single();
                 var closeFace = (InteractionSurface)close.Template.FindName("ButtonBorder", close);
@@ -72,11 +72,10 @@ internal static partial class Program
                 window.UpdateLayout();
                 SaveControlCapture((FrameworkElement)window.Content, $"command-close-hover-edited-{theme}-{language}");
                 closeFace.AnimateState(false, false, false);
-                status.ShowSaved(() => status.SetEdited(false));
+                status.ShowSaved(asked: true);
                 window.UpdateLayout();
                 SaveControlCapture((FrameworkElement)window.Content, $"command-saved-status-{theme}-{language}");
                 status.Visibility = Visibility.Hidden;
-                UiMotion.CancelInlineStatusFlash(status);
                 var pointer = selected.TranslatePoint(new Point(selected.ActualWidth * .62, selected.ActualHeight - 8), tabs);
                 CommandLightBehavior.PreviewPointer(tabs, pointer, true); Pump(230);
                 var chromeLight = CommandLightBehavior.LightFor(chrome)!; var tabLight = CommandLightBehavior.LightFor(plate)!;

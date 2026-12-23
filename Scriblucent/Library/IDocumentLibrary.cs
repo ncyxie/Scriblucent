@@ -43,7 +43,12 @@ internal interface IDocumentLibrary : INotifyPropertyChanged, ITreeSource
     void ReadSections(AppSettings settings);
     void WriteSections(AppSettings settings);
     /// <summary>The same document from its editor, saved, or put back as it was.</summary>
-    void CommitFromEditor(ILibraryDocument snapshot, Action<bool> done);
+    void CommitFromEditor(ILibraryDocument snapshot, Action<bool> done, DateTime? openedAt = null);
+    /// <summary>What a document was before, the oldest first.</summary>
+    IReadOnlyList<DocumentVersion> Versions(Guid id);
+    /// <summary>What is in a version, in a line; null when it cannot be read.</summary>
+    string? Describe(DocumentVersion version);
+    void BringBack(Guid id, DocumentVersion version, Action<bool> done);
 
     // ---- How it is looked at ------------------------------------------------------------------------------
 

@@ -52,8 +52,6 @@ public class AppSettings
     public bool EnableVerticalScrollbar { get; set; } = true;
 
     public bool EnableHorizontalScrollbar { get; set; } = true;
-    
-    public bool EnableAutoSave { get; set; } = true;
 
     /// <summary>
     /// When true, UI motion is minimized regardless of Windows accessibility settings.
@@ -61,8 +59,6 @@ public class AppSettings
     /// </summary>
     public bool ReduceAnimations { get; set; }
     public Scriblucent.Animations.MotionPreference? AnimationPreference { get; set; }
-    
-    public int AutoSaveIntervalSeconds { get; set; } = 300;
 
     public bool IsRecentSectionExpanded { get; set; } = true;
 

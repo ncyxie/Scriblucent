@@ -24,7 +24,7 @@ internal static partial class Program
     /// </summary>
     private static void ProbeObsidianImport()
     {
-        var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false };
+        var settings = new AppSettings { EnableAiFeatures = false, EnableSpellCheck = false };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
         LoadNativeControlResources("Light"); LocalizationService.SetCulture("en"); MotionPolicy.Configure(MotionPreference.Full, false);
         var store = Path.Combine(_output, "store-" + Guid.NewGuid().ToString("N")[..8]); Directory.CreateDirectory(store);
@@ -258,7 +258,7 @@ internal static partial class Program
     private static void ProbeObsidianDialog()
     {
         var theme = Environment.GetCommandLineArgs().Contains("--dark") ? "Dark" : "Light";
-        var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false };
+        var settings = new AppSettings { EnableAiFeatures = false, EnableSpellCheck = false };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
         ThemeManager.SetTheme(theme); LoadNativeControlResources(theme); LocalizationService.SetCulture(Environment.GetCommandLineArgs().Contains("--lt") ? "lt" : "en");
         MotionPolicy.Configure(MotionPreference.Full, false);

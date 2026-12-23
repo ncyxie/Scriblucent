@@ -391,25 +391,7 @@
                                                 <TextBlock Text="{Binding [CalendarWeekStartDescription], Source={StaticResource Loc}}" Style="{StaticResource FormHelperTextStyle}" Margin="0,10,0,0" />
                                             </StackPanel>
                                         </Border>
-                                        <Border x:Name="AutoSaveSettingsCard" Grid.Row="3" Margin="0,20,0,0" Background="Transparent" BorderThickness="0" CornerRadius="0" Padding="0">
-                                            <StackPanel>
-                                                <TextBlock Text="{Binding [AutoSave], Source={StaticResource Loc}}" Style="{StaticResource FormSectionTitleStyle}" />
-                                                <CheckBox x:Name="EnableAutoSaveCheckBox" Content="{Binding [EnableAutoSave], Source={StaticResource Loc}}" HorizontalAlignment="Stretch" Checked="EnableAutoSaveCheckBox_Checked" Unchecked="EnableAutoSaveCheckBox_Unchecked" Style="{StaticResource SettingsSwitchStyle}" />
-                                                <StackPanel Margin="0,12,0,0" Visibility="{Binding IsChecked, ElementName=EnableAutoSaveCheckBox, Converter={StaticResource BoolToVis}}">
-                                                    <TextBlock Text="{Binding [AutoSaveFrequency], Source={StaticResource Loc}}" Style="{StaticResource FormOptionLabelStyle}" Margin="0,0,0,8" />
-                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-                                                        <Border Style="{StaticResource ChromeFieldBorderStyle}" MinHeight="{StaticResource Control.Height.Form}" Margin="0,0,8,0">
-                                                            <TextBox x:Name="AutoSaveIntervalTextBox" Style="{StaticResource EmbeddedFieldTextBoxStyle}" Width="48" TextAlignment="Right" TextChanged="AutoSaveIntervalTextBox_TextChanged" LostFocus="AutoSaveIntervalTextBox_LostFocus" PreviewKeyDown="AutoSaveIntervalTextBox_PreviewKeyDown" />
-                                                        </Border>
-                                                        <ComboBox behaviors:DropdownChoiceWidthBehavior.IsEnabled="True" x:Name="AutoSaveIntervalUnitBox" SelectionChanged="AutoSaveIntervalUnitBox_SelectionChanged">
-                                                            <ComboBoxItem Tag="Seconds" Content="{Binding [AutoSaveUnitSeconds], Source={StaticResource Loc}}" />
-                                                            <ComboBoxItem Tag="Minutes" Content="{Binding [AutoSaveUnitMinutes], Source={StaticResource Loc}}" />
-                                                            <ComboBoxItem Tag="Hours" Content="{Binding [AutoSaveUnitHours], Source={StaticResource Loc}}" />
-                                                        </ComboBox>
-                                                    </StackPanel>
-                                                </StackPanel>
-                                            </StackPanel>
-                                        </Border>
+
                                         <Border x:Name="SpellCheckSettingsCard" Grid.Row="4" Margin="0,20,0,0" Background="Transparent" BorderThickness="0" CornerRadius="0" Padding="0">
                                             <StackPanel>
                                                 <TextBlock Text="{Binding [SpellCheck], Source={StaticResource Loc}}" Style="{StaticResource FormSectionTitleStyle}" />

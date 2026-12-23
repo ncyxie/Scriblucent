@@ -113,7 +113,7 @@ public class ManualOrderingTests
         {
             AppSettingsService.Flush(); _cache = Cache.GetValue(null); _settingsDirectory = AppSettingsService.SettingsDirectoryOverride;
             AppSettingsService.SettingsDirectoryOverride = Path.Combine(Root, "settings");
-            var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false };
+            var settings = new AppSettings { EnableAiFeatures = false };
             Cache.SetValue(null, settings);
             Model = new MainViewModel(settings, false, false) { PersistenceDirectoryOverride = Documents };
         }

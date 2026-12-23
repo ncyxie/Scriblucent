@@ -26,7 +26,7 @@ internal static partial class Program
         cache["audit-proofing"] = WordList.CreateFromWords(["This", "is", "a", "and", "text", "note"]);
         var settings = new AppSettings
         {
-            EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = true, SpellCheckLanguageKey = "audit-proofing",
+            EnableAiFeatures = false, EnableSpellCheck = true, SpellCheckLanguageKey = "audit-proofing",
             IsEditorFontPanelOpen = true
         };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);

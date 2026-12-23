@@ -50,7 +50,9 @@
                                             <RowDefinition Height="Auto"/>
                                             <RowDefinition Height="Auto"/>
                                         </Grid.RowDefinitions>
-                                        <TextBlock Text="{Binding TimestampText}" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}" Margin="0,0,0,4" FontSize="{StaticResource Type.Body}"/>
+                                        <TextBlock Foreground="{DynamicResource TextColorSecondary}" Margin="0,0,0,4" FontSize="{StaticResource Type.Body}" TextTrimming="CharacterEllipsis">
+                                            <Run Text="{Binding TimestampText, Mode=OneTime}" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}"/><Run Text="   "/><Run Text="{Binding Remark, Mode=OneTime}"/>
+                                        </TextBlock>
                                         <TextBlock Grid.Row="1" Text="{Binding PreviewText}" Foreground="{DynamicResource TextColorSecondary}" TextWrapping="Wrap" Height="58" TextTrimming="CharacterEllipsis" ToolTip="{Binding PreviewText}" FontSize="{StaticResource Type.Meta}"/>
                                     </Grid>
                                 </controls:SurfaceMaterialBorder>

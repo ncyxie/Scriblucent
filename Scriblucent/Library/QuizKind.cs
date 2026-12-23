@@ -44,6 +44,31 @@ internal sealed class QuizKind : LibraryKind<QuizDocument, QuizViewModel>
     internal override object MakeStore(LibraryFile<QuizDocument> file)
         => new QuizStoreData { ManualOrder = file.Order!, Quizzes = file.Items, TrashedQuizzes = file.Trash, Groups = file.Groups! };
 
+    protected override void ClearLearning(QuizDocument copy)
+    {
+        copy.Attempts = [];
+        copy.ProgressSession = null;
+        copy.Questions = copy.Questions.ConvertAll(question => Answered(question, null));
+    }
+
+    protected override void KeepLearning(QuizDocument document, QuizDocument now)
+    {
+        var known = now.Questions.DistinctBy(question => question.Id).ToDictionary(question => question.Id);
+        document.Questions = document.Questions.ConvertAll(question => known.TryGetValue(question.Id, out var answered) ? Answered(question, answered.LastAttemptCorrect) : question);
+        document.Attempts = now.Attempts;
+        document.ProgressSession = now.ProgressSession;
+    }
+
+    private static QuizQuestion Answered(QuizQuestion question, bool? correct)
+    {
+        var copy = EditorHosting.Copy(question);
+        copy.LastAttemptCorrect = correct;
+        return copy;
+    }
+
+    internal override IEnumerable<Guid> Parts(QuizDocument document) => document.Questions.Select(question => question.Id);
+    internal override string Describe(QuizDocument document) => Line(CreateItem(document).QuestionCountText, document.Questions.Select(question => question.Question));
+
     internal override QuizDocument New() => NewDocumentDefaults.Quiz();
     internal override QuizViewModel CreateItem(QuizDocument document) => new(document);
 

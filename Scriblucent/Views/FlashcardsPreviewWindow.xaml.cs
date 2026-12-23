@@ -62,8 +62,6 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
     private string _searchText = string.Empty;
     private bool _starredOnly;
     private string _modelDisplayName = string.Empty;
-    private string _lastSavedSnapshot = string.Empty;
-    private DispatcherTimer? _editedIndicatorDebounceTimer;
     private DispatcherTimer? _searchFilterDebounceTimer;
     private bool _isInitializing = true;
     private bool _studyModeLayoutVisible;
@@ -73,7 +71,6 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
     // Tags panel is independent of the Options panel above (different row, no visual overlap) so
     // it does not participate in mutual exclusion, and its state is persisted per-document.
     private bool _isTagsPanelOpen;
-    private bool _lastSavedTagsPanelOpen;
     private FlashcardStudySession? _pendingStudySession;
     private FlashcardNoteLinkOption? _selectedLinkedNote;
     private bool _dueOnly = true;
@@ -180,7 +177,6 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
             ? string.Empty
             : string.Join(", ", tags.Where(tag => !string.IsNullOrWhiteSpace(tag)).Select(tag => tag.Trim()));
         SetTagsPanelOpen(isTagsPanelOpen ?? false, animate: false);
-        _lastSavedTagsPanelOpen = _isTagsPanelOpen;
         _aiReviewNoticeDismissed = aiReviewNoticeDismissed;
         ConfigureAiGeneratedIndicator(modelDisplayName);
         AiFeatureGate.Changed += FlashcardsPreviewWindow_AiFeatureGateChanged;
@@ -242,7 +238,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
             OnPropertyChanged();
             OnPropertyChanged(nameof(LinkedNoteButtonText));
             OnPropertyChanged(nameof(LinkedNoteButtonToolTip));
-            UpdateEditedIndicator();
+            NotifyEdited();
         }
     }
 
@@ -370,101 +366,11 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         }
     }
 
-    private void EditorField_TextChanged(object sender, TextChangedEventArgs e)
-    {
-        // GetEditorSnapshot() re-joins every card's Question/Answer/Category even though only
-        // Title/Tags changed here, so debounce instead of paying that cost on every keystroke.
-        _editedIndicatorDebounceTimer ??= new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) };
-        _editedIndicatorDebounceTimer.Stop();
-        _editedIndicatorDebounceTimer.Tick -= EditedIndicatorDebounceTimer_Tick;
-        _editedIndicatorDebounceTimer.Tick += EditedIndicatorDebounceTimer_Tick;
-        _editedIndicatorDebounceTimer.Start();
-    }
+    private void EditorField_TextChanged(object sender, TextChangedEventArgs e) => NotifyEdited();
 
-    private void EditedIndicatorDebounceTimer_Tick(object? sender, EventArgs e)
-    {
-        _editedIndicatorDebounceTimer?.Stop();
-        UpdateEditedIndicator();
-    }
+    private void MarkCurrentStateSaved() => Saved.Capture()();
 
-    private void MarkCurrentStateSaved()
-    {
-        _lastSavedSnapshot = GetEditorSnapshot();
-        _lastSavedTagsPanelOpen = _isTagsPanelOpen;
-        UpdateEditedIndicator();
-    }
-
-    // Excluded from GetEditorSnapshot/HasUnsavedChanges (toggling it shouldn't prompt a save on
-    // close, same as the Options panel), but still needs to reach disk eventually - piggybacking
-    // on the next natural autosave tick instead of triggering an immediate full-collection rewrite
-    // (and its visible "saved" flash) on every single toggle click.
-    public bool HasPendingAutoSaveChanges() => HasUnsavedChanges() || _isTagsPanelOpen != _lastSavedTagsPanelOpen;
-
-    public Action CaptureSaved()
-    {
-        var (snapshot, tagsPanelOpen) = (GetEditorSnapshot(), _isTagsPanelOpen);
-        return () =>
-        {
-            _lastSavedSnapshot = snapshot;
-            _lastSavedTagsPanelOpen = tagsPanelOpen;
-            ShowAutoSaveIndicator();
-        };
-    }
-
-    private void ShowAutoSaveIndicator()
-    {
-        EditedIndicatorText?.ShowSaved(UpdateEditedIndicator);
-    }
-
-    public void ReportWorkspaceSaveFailure() => EditedIndicatorText?.ShowFailure();
-
-    private bool HasUnsavedChanges()
-    {
-        if (_isInitializing)
-            return false;
-
-        return !string.Equals(GetEditorSnapshot(), _lastSavedSnapshot, StringComparison.Ordinal);
-    }
-
-    private void UpdateEditedIndicator()
-    {
-        if (_bulkFlashcardEdit) return;
-        WorkspaceStateChanged?.Invoke();
-        if (_isInitializing || EditedIndicatorText is null)
-            return;
-
-        EditedIndicatorText.SetEdited(HasUnsavedChanges());
-    }
-
-    private string GetEditorSnapshot()
-    {
-        var setSnapshot = string.Join(
-            '\u001E',
-            _setOptions
-                .OrderBy(option => option.SetIndex)
-                .Select(option => $"{option.SetIndex}\u001D{option.DisplayName.Trim()}"));
-
-        var cardSnapshot = string.Join(
-            '\u001E',
-            _allItems.Select(item =>
-                $"{item.Id}\u001D{item.SetIndex}\u001D{item.Question}\u001D{item.Answer}\u001D{item.Category}\u001D{item.IsKnown}\u001D{item.IsUnknown}\u001D{item.IsStarred}"));
-
-        // Study-mode position (which set tab, which card, nav history) is deliberately
-        // excluded from the dirty check - browsing/navigating (Next/Previous, switching set
-        // tabs) is not an edit, so it must not flip the Edited indicator or trigger
-        // autosave/close-confirm on its own. Grading still counts as a real change because it
-        // updates the graded card's IsKnown/IsUnknown above. BuildStudySession() still
-        // captures position unconditionally, so it's included whenever a save happens for an
-        // actual reason.
-        return string.Join(
-            '\u001F',
-            TitleTextBox.Text,
-            _selectedLinkedNote?.Id.ToString() ?? string.Empty,
-            string.Join('\u001E', Tags),
-            setSnapshot,
-            cardSnapshot,
-            GetFlipAnimationDurationMs().ToString());
-    }
+    private void NotifyEdited() { if (!(_bulkFlashcardEdit || _isInitializing)) WorkspaceStateChanged?.Invoke(); }
 
     private void LinkedNoteButton_Click(object sender, RoutedEventArgs e)
     {
@@ -935,7 +841,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         if (hasChanges)
         {
             ApplyFilters();
-            UpdateEditedIndicator();
+            NotifyEdited();
         }
     }
 
@@ -946,7 +852,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
 
         ResetStudyHistory();
         ApplyFilters();
-        UpdateEditedIndicator();
+        NotifyEdited();
     }
 
     /// <summary>Resets the legacy known/unknown flags and both engines' scheduling state to
@@ -973,7 +879,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         };
 
         window.ShowDialog();
-        UpdateEditedIndicator();
+        NotifyEdited();
     }
 
     private void FlashcardStatisticsButton_Click(object sender, RoutedEventArgs e)
@@ -1029,7 +935,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
                     hint: card.Hint)));
 
             ApplySetFilter(targetSetIndex);
-            UpdateEditedIndicator();
+            NotifyEdited();
 
             var summary = string.Format(CultureInfo.CurrentCulture, LocalizationService.GetString("FlashcardImportCardsAddedFormat"), result.Document.Cards.Count);
             if (result.Warnings.Count > 0)
@@ -1492,7 +1398,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         _starredOnly = false;
         StarredOnlyFilterCheckBox.IsChecked = false;
         ApplyFilters();
-        UpdateEditedIndicator();
+        NotifyEdited();
         UiMotion.ClosePopup(FiltersPopup);
     }
 
@@ -1512,7 +1418,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         if (ResolveFlashcardFromElement(sender) is { } flashcard)
         {
             flashcard.IsStarred = !flashcard.IsStarred;
-            UpdateEditedIndicator();
+            NotifyEdited();
         }
 
         e.Handled = true;
@@ -1526,7 +1432,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         _dueOnly = value;
         DueOnlyFilterCheckBox.IsChecked = value;
         ApplyFilters();
-        UpdateEditedIndicator();
+        NotifyEdited();
     }
 
     private int? GetSelectedSetIndex()
@@ -1585,7 +1491,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
 
         selectedSet.DisplayName = newName;
         ReorderSetOptions();
-        UpdateEditedIndicator();
+        NotifyEdited();
     }
 
     private void DeleteSetButton_Click(object sender, RoutedEventArgs e)
@@ -1631,7 +1537,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         UpdateSetSelectorState();
         InitializeCategoryFilterOptions();
         ApplyFilters();
-        UpdateEditedIndicator();
+        NotifyEdited();
     }
 
     private FlashcardSetOption AddSetOption(int setIndex, string? displayName = null, bool selectSet = false)
@@ -1707,7 +1613,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
             : dialog.InputText.Trim();
 
         createdSet = AddSetOption(nextSetIndex, setName, selectSet);
-        if (markEdited) UpdateEditedIndicator();
+        if (markEdited) NotifyEdited();
         return true;
     }
 
@@ -1750,7 +1656,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         if (selectedSetIndex.HasValue)
             ApplySetFilter(selectedSetIndex.Value);
 
-        UpdateEditedIndicator();
+        NotifyEdited();
     }
 
     private void ShowMoveToSetPicker(FlashcardPreviewItem flashcard)
@@ -1879,7 +1785,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
 
         var selectedSetIndex = GetSelectedSetIndex() ?? _currentSetIndex;
         ApplySetFilter(selectedSetIndex);
-        UpdateEditedIndicator();
+        NotifyEdited();
     }
 
     private void StartStudyModeButton_Click(object sender, RoutedEventArgs e)
@@ -2247,7 +2153,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
 
         // Persist on this set only (ToDocument / autosave → FlipDelayMilliseconds).
         if (!_isInitializing)
-            UpdateEditedIndicator();
+            NotifyEdited();
     }
 
     private int GetFlipAnimationDurationMs()
@@ -2399,7 +2305,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         UpdateGradeButtonsForFlipState();
 
         if (!_isInitializing)
-            UpdateEditedIndicator();
+            NotifyEdited();
     }
 
     private void SetStudyModeCardInteractive(bool isInteractive)
@@ -3325,7 +3231,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
             flashcard.AnswerAudioFileName = dialog.AnswerAudioFileName;
             InitializeCategoryFilterOptions();
             ApplyFilters();
-            UpdateEditedIndicator();
+            NotifyEdited();
         }
     }
 
@@ -3375,7 +3281,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         InitializeCategoryFilterOptions();
         ApplyFilters();
         ApplyStudyModeState();
-        UpdateEditedIndicator();
+        NotifyEdited();
     }
 
     private sealed class FlashcardSetOption

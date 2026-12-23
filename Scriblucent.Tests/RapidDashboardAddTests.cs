@@ -21,7 +21,7 @@ public class RapidDashboardAddTests
     public void The_first_note_reveals_dashboard_content_without_waiting_for_the_mutation_timer() => Sta(() =>
     {
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
-        var vm = new MainViewModel(new AppSettings { EnableAutoSave = false, EnableAiFeatures = false }, false, false)
+        var vm = new MainViewModel(new AppSettings { EnableAiFeatures = false }, false, false)
             { PersistenceDirectoryOverride = Path.Combine(Path.GetTempPath(), "Scriblucent-add-test", Guid.NewGuid().ToString("N")) };
         var changed = new HashSet<string?>();
         vm.PropertyChanged += (_, args) => changed.Add(args.PropertyName);

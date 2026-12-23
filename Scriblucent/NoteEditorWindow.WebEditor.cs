@@ -291,7 +291,7 @@ public partial class NoteEditorWindow
         if (_pendingBlock is { } block) NavigateToBlock(block);
         if (_webOptionsPending) PostWebEditorOptions();
         if (!_retryingEditor && GetEditorSnapshot() == openingFields) MarkCurrentStateSaved();
-        else UpdateEditedIndicator();
+        else NotifyEdited();
         OnWebEditorChanged(surface.Version);
         // A long note takes long enough for its title to be typed meanwhile: that field keeps the keyboard.
         if (!_protectedWebContent && (_workspaceActive || _workspaceOwner is null)
@@ -536,7 +536,7 @@ public partial class NoteEditorWindow
         if (_isDisposed || _webEditorFailed || _protectedWebContent || _isWebEditorLoading || _isLoadingDocument || version <= _lastSeenWebVersion) return;
         _lastSeenWebVersion = version;
         _editorChangeVersion++;
-        UpdateEditedIndicator();
+        NotifyEdited();
         // Edits move the matches: the bar searches again shortly after.
         FindBar.DocumentChanged();
     }
@@ -545,10 +545,13 @@ public partial class NoteEditorWindow
     /// synchronous save, close prompt or tab switch reads it. Always asks: the page's change
     /// report for the latest keystroke may still be on its way. The page answers through this
     /// thread's message loop, so the wait pumps it (as a modal dialog would) instead of blocking it.</summary>
-    internal bool FlushWebEditor()
+    /// <param name="exact">False when the document the page reported by itself will do: a keystroke
+    /// whose report is still on its way is an edit of its own, saved after it.</param>
+    internal bool FlushWebEditor(bool exact = true)
     {
         if (_webEditorFailed) return false;
         if (_protectedWebContent) return true;
+        if (!exact && !_isWebEditorLoading && _webEditor is { IsReady: true, Mirror: { } mirror } page && mirror.Version == page.Version) return true;
         if (_webEditor is null) return false;
         if (_isFlushingWebEditor) return false;
         _isFlushingWebEditor = true;
@@ -585,29 +588,21 @@ public partial class NoteEditorWindow
     }
 
     /// <summary>Persist confirmed page content together with the window's fields.</summary>
-    private void SaveWebEditorDocument(NoteDocument document)
+    private void SaveWebEditorDocument(NoteDocument document, bool exact)
     {
-        if (!FlushWebEditor()) throw new IOException(LocalizationService.GetString("WebEditorSnapshotUnavailable"));
+        if (!FlushWebEditor(exact)) throw new IOException(LocalizationService.GetString("WebEditorSnapshotUnavailable"));
         var snapshot = _protectedWebContent ? null : _webEditor?.Mirror;
         var newFontFamily = _protectedWebContent ? document.FontFamily : GetPrimaryFontFamily(_editorFontFamily.Source);
         var newFontSize = _protectedWebContent ? document.FontSize : _editorFontSize;
         var typographyChanged = document.FontFamily != newFontFamily || !document.FontSize.Equals(newFontSize);
         var (newContent, newFormat) = NoteContentSave.Resolve(document, snapshot?.Content, _webContentBaseline, _webDocumentWasLegacy, typographyChanged, _webContentBeforePictureConversion);
-        var contentChanged = NoteContentSave.Apply(document, newContent, newFormat);
-        var newTitle = TitleTextBox.Text;
-        var newTags = ParseTags(TagsTextBox.Text);
-
-        var changed = contentChanged
-            || !string.Equals(document.Title ?? string.Empty, newTitle, StringComparison.Ordinal)
-            || !AreTagListsEqual(document.Tags ?? [], newTags)
+        var changed = NoteContentSave.Apply(document, newContent, newFormat, TitleTextBox.Text, ParseTags(TagsTextBox.Text), VersionsSince)
             || !string.Equals(document.FontFamily ?? string.Empty, newFontFamily, StringComparison.Ordinal)
             || !document.FontSize.Equals(newFontSize)
             || document.IndentSize is not double storedIndent || Math.Abs(storedIndent - _indentSize) >= 0.1;
         if (changed)
             document.LastModified = DateTime.Now;
 
-        document.Title = newTitle;
-        document.Tags = newTags;
         if (newFormat == ScribDoc.Format && snapshot is not null)
         {
             var files = snapshot.HasFiles ? ScribDoc.Parse(snapshot.Content) : null;
@@ -771,7 +766,7 @@ public partial class NoteEditorWindow
         {
             _editorFontFamily = CreateEditorFontFamily(fontName);
             PostWebEditorOptions();
-            UpdateEditedIndicator();
+            NotifyEdited();
         }
         else
         {
@@ -786,7 +781,7 @@ public partial class NoteEditorWindow
         {
             _editorFontSize = size;
             PostWebEditorOptions();
-            UpdateEditedIndicator();
+            NotifyEdited();
         }
         else
         {

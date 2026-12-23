@@ -17,7 +17,7 @@ internal static partial class Program
     private static void ProbeCaptionLayout()
     {
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!
-            .SetValue(null, new AppSettings { EnableAutoSave = false });
+            .SetValue(null, new AppSettings());
         var checks = new List<string>();
         foreach (var theme in new[] { "Light", "Dark" })
         foreach (var language in new[] { "en", "lt" })

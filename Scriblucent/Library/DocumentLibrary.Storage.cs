@@ -83,6 +83,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
     private async Task Show(LibraryFile<TDocument>? file, CancellationToken stop)
     {
         _order.Set(file?.Order);
+        var folder = _host.LibraryFolder;
         var made = await Task.Run(() =>
         {
             // Still this load's alone: making the cards and tidying touch no screen.
@@ -101,7 +102,8 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
             var trash = Make(file?.Trash ?? [], document => { document.IsDeleted = true; document.DeletedAt ??= DateTime.UtcNow; });
             var oldest = DateTime.UtcNow.AddDays(-LibraryFiles.TrashDays);
             var kept = trash.Where(item => item.Document.DeletedAt >= oldest).ToArray();
-            return (Items: items, Trash: kept, Purged: kept.Length < trash.Length, Files: _kind.FilesNamedBy(items.Concat(kept).Select(item => item.Document)));
+            var versions = ReadVersions(_kind, folder, items.Concat(kept).Select(item => item.Document.Id).ToHashSet());
+            return (Items: items, Trash: kept, Purged: kept.Length < trash.Length, Versions: versions, Files: FilesNamed(_kind, items.Concat(kept), versions));
         }, stop);
 
         await Step(stop, () =>
@@ -114,6 +116,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
             }
             _items.ReplaceAll(made.Items);
             _trash.ReplaceAll(made.Trash);
+            _versions = made.Versions;
         });
         await Step(stop, () =>
         {
@@ -131,7 +134,9 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
         {
             _loaded = true;
             if (made.Purged || file is { Migrated: true }) Save(); else Writer.Loaded();
-            if (_host.IsOwnFolder && made.Files is { } files) _kind.SweepFiles(files);
+            if (!_host.IsOwnFolder) return;
+            if (made.Files is { } files) _kind.SweepFiles(files);
+            SweepVersionTexts();
         });
     }
 
@@ -181,7 +186,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
         var store = _kind.MakeStore(new([.. Stored().Select(item => item.Document)], [.. _trash.Select(item => item.Document)],
             [.. GroupsInOrder.ThenBy(group => group.Name)], [.. _order.Ids]));
         var bytes = JsonSerializer.SerializeToUtf8Bytes(store, store.GetType(), StoreOptions);
-        return new(Path.Combine(_host.LibraryFolder, _kind.FileName), stream => stream.Write(bytes));
+        return new(Path.Combine(_host.LibraryFolder, _kind.FileName), stream => stream.Write(bytes), CaptureVersions());
     }
 
     /// <summary>The order the file lists them in, whatever the screen's is.</summary>
@@ -192,6 +197,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
     /// library knows nothing of the person's own.</summary>
     private void Sweep()
     {
-        if (_host.IsOwnFolder && _kind.FilesNamedBy(_items.Concat(_trash).Select(item => item.Document)) is { } files) _kind.SweepFiles(files);
+        ForgetVersions();
+        if (_host.IsOwnFolder && FilesNamed(_kind, _items.Concat(_trash), _versions) is { } files) _kind.SweepFiles(files);
     }
 }

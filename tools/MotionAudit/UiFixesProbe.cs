@@ -19,7 +19,7 @@ internal static partial class Program
     private static void ProbeUiFixes()
     {
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!
-            .SetValue(null, new AppSettings { EnableAutoSave = false, EnableAiFeatures = false });
+            .SetValue(null, new AppSettings { EnableAiFeatures = false });
         var checks = new List<string>();
         foreach (var theme in new[] { "Light", "Dark" })
         {

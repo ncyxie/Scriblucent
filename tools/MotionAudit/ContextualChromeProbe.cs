@@ -16,7 +16,7 @@ internal static partial class Program
     {
         AppSettingsService.SettingsDirectoryOverride = Path.Combine(_output, "settings");
         Directory.CreateDirectory(AppSettingsService.SettingsDirectoryOverride);
-        var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false };
+        var settings = new AppSettings { EnableAiFeatures = false };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
         var checks = new List<string>();
         foreach (var theme in new[] { "Light", "Dark" })

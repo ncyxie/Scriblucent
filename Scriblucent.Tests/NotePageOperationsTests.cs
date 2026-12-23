@@ -21,7 +21,7 @@ public class NotePageOperationsTests
             {
                 SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
                 AppSettingsService.SettingsDirectoryOverride = Path.Combine(folder,"settings");
-                var settings = new AppSettings { EnableAutoSave = false,EnableAiFeatures = false }; cache.SetValue(null,settings);
+                var settings = new AppSettings { EnableAiFeatures = false }; cache.SetValue(null,settings);
                 vm = new MainViewModel(settings,false,false) { PersistenceDirectoryOverride = Path.Combine(folder,"library") };
                 test(vm,folder);
             }

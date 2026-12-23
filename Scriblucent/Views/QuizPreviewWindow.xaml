@@ -143,7 +143,7 @@
                                 Style="{StaticResource EditorToolIconButtonStyle}"
                                 ToolTip="{Binding [QuizShuffleTooltip], Source={StaticResource Loc}}"
                                 Click="ShuffleQuestionsButton_Click"/>
-                        <Button Content="{icons:Icon History}"
+                        <Button Content="{icons:Icon Chart}"
                                 Style="{StaticResource EditorToolIconButtonStyle}"
                                 ToolTip="{Binding [QuizHistory], Source={StaticResource Loc}}"
                                 Click="QuizHistoryButton_Click"/>
@@ -212,6 +212,10 @@
                                 Margin="8,0,8,0"
                                 Background="{DynamicResource SidebarSeparator}"/>
 
+                        <Button x:Name="EditHistoryButton"
+                                Content="{icons:Icon History}"
+                                Style="{StaticResource EditorToolIconButtonStyle}"
+                                ToolTip="{Binding [EditHistory], Source={StaticResource Loc}}"/>
                         <Button Content="{icons:Icon Save}"
                                 Style="{StaticResource EditorPrimarySaveButtonStyle}"
                                 ToolTip="{Binding [Save], Source={StaticResource Loc}}"

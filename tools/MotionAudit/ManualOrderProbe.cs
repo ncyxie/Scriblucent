@@ -37,7 +37,7 @@ internal static partial class Program
             {
                 AppSettingsService.SettingsDirectoryOverride = Path.Combine(_output, "settings");
                 typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null,
-                    new AppSettings { EnableAutoSave = false, EnableAiFeatures = false });
+                    new AppSettings { EnableAiFeatures = false });
             }
             ProbeEditorOrder(theme, mode, report);
         }

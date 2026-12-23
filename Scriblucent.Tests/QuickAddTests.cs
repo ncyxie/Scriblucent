@@ -103,7 +103,7 @@ public class QuickAddTests
     {
         var directory = Path.Combine(Path.GetTempPath(), "Scriblucent-quick-add", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
-        var vm = new MainViewModel(new AppSettings { EnableAutoSave = false, EnableAiFeatures = false }, false, false)
+        var vm = new MainViewModel(new AppSettings { EnableAiFeatures = false }, false, false)
             { PersistenceDirectoryOverride = directory };
         vm.Front(kind);
         // This fixture has no Application dispatcher. Real library loading is exercised by

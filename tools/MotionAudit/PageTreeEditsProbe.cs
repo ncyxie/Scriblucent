@@ -43,7 +43,7 @@ internal static partial class Program
         File.WriteAllText(Path.Combine(store, "flashcard-sets.json"), JsonSerializer.Serialize(cards));
         File.WriteAllText(Path.Combine(store, "quizzes.json"), JsonSerializer.Serialize(quizzes));
         File.WriteAllText(Path.Combine(store, "mind-maps.json"), JsonSerializer.Serialize(maps));
-        var settings = new AppSettings { Theme = theme, LastView = "Notes", EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false, NoteNavigatorPinned = false, IsCalendarSectionVisible = false,
+        var settings = new AppSettings { Theme = theme, LastView = "Notes", EnableAiFeatures = false, EnableSpellCheck = false, NoteNavigatorPinned = false, IsCalendarSectionVisible = false,
             FlashcardSortOptionKey = "title-asc", QuizSortOptionKey = "title-asc", MindMapSortOptionKey = "title-asc", PagesPanelKind = kind.ToString(),
             PagesPanelLists = new() { [kind.ToString()] = new PagesPanelList { FoldedGroups = [exams] } } };
         AppSettingsService.SettingsDirectoryOverride = store;

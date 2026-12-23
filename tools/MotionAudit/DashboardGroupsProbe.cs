@@ -20,7 +20,7 @@ internal static partial class Program
     {
         XNamespace wpf = "http://schemas.microsoft.com/winfx/2006/xaml/presentation", x = "http://schemas.microsoft.com/winfx/2006/xaml";
         var main = XDocument.Load("Scriblucent/MainWindow.xaml");
-        var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false };
+        var settings = new AppSettings { EnableAiFeatures = false };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, settings);
         var checks = new List<string>();
         foreach (var theme in new[] { "Light", "Dark" })

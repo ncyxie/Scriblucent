@@ -95,10 +95,9 @@ public partial class QuizPreviewWindow
                 if (question.IsSubmitted || question.HasSelection) question.Reset();
         }
         finally { _bulkQuestionEdit = false; }
-        _questionsChangeVersion++;
         BulkSelection.SetItems(_questions.Select(question => question.Id));
         if (selectCopies is not null) BulkSelection.SelectOnly(selectCopies);
-        UpdateSummary(); UpdateEditedIndicator(); SyncBulkSelectionChrome();
+        UpdateSummary(); NotifyEdited(); SyncBulkSelectionChrome();
     }
     internal void DuplicateSelectedQuestions()
         => DuplicateQuestions(SelectedQuestionIds());

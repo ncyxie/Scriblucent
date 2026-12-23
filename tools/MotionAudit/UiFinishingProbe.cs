@@ -19,7 +19,7 @@ internal static partial class Program
 {
     private static void ProbeUiFinishing(bool quick)
     {
-        var settings = new AppSettings { EnableAutoSave = false };
+        var settings = new AppSettings();
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!
             .SetValue(null, settings);
         var checks = new List<string>();

@@ -24,7 +24,7 @@ public class GroupDisclosureTests
     [Fact]
     public void Disclosure_preferences_round_trip_by_group_and_dashboard_without_content_writes() => Sta(() =>
     {
-        using var store = new SettingsStore(new AppSettings { EnableAutoSave = false, EnableAiFeatures = false });
+        using var store = new SettingsStore(new AppSettings { EnableAiFeatures = false });
         var initial = AppSettingsService.Load();
         var vm = new MainViewModel(initial, false, false) { PersistenceDirectoryOverride = Path.Combine(store.Directory, "documents") };
         var id = Guid.NewGuid();

@@ -167,23 +167,7 @@ public sealed class EditorWorkspaceService
             working.StudyDueCardsOnly, isTagsPanelOpen: working.IsEditorTagsPanelOpen,
             aiReviewNoticeDismissed: working.AiReviewNoticeDismissed);
         editor.AiReviewNoticeDismissedPersistRequested += (_, _) => KeepReviewNoticeDismissed(ViewModel.FlashcardSets, key.Id);
-        Open(window, key, editor, draft, background, done =>
-        {
-            // Read structural metadata from the dashboard so pin/schedule/group changes survive.
-            var baseline = ViewModel.FlashcardSets.Find(key.Id)?.Document ?? working;
-            var snapshot = EditorHosting.Clone(editor.ToDocument(baseline));
-            var mark = editor.CaptureSaved();
-            ViewModel.FlashcardSets.CommitFromEditor(snapshot, saved =>
-            {
-                if (saved)
-                {
-                    working = EditorHosting.Clone(snapshot);
-                    mark();
-                }
-                done(saved);
-            });
-        });
-        Present(window, background);
+        Open(window, key, editor, draft, background, () => editor.ToDocument(ViewModel.FlashcardSets.Find(key.Id)?.Document ?? working));
     }
 
     public void OpenQuiz(QuizDocument document, bool draft = false, bool background = false)
@@ -200,21 +184,7 @@ public sealed class EditorWorkspaceService
             working.AiModelDisplayName, working.Title, _openNote,
             requestImmediateSave: () => save?.Invoke());
         editor.AiReviewNoticeDismissedPersistRequested += (_, _) => KeepReviewNoticeDismissed(ViewModel.Quizzes, key.Id);
-        save = Open(window, key, editor, draft, background, done =>
-        {
-            var baseline = ViewModel.Quizzes.Find(key.Id)?.Document ?? working;
-            var snapshot = EditorHosting.Clone(editor.ToDocument(baseline));
-            var mark = editor.CaptureSaved();
-            ViewModel.Quizzes.CommitFromEditor(snapshot, saved =>
-            {
-                if (saved)
-                {
-                    mark();
-                }
-                done(saved);
-            });
-        });
-        Present(window, background);
+        save = Open(window, key, editor, draft, background, () => editor.ToDocument(ViewModel.Quizzes.Find(key.Id)?.Document ?? working));
     }
 
     public void OpenMindMap(MindMapDocument document, bool draft = false, bool background = false)
@@ -231,22 +201,7 @@ public sealed class EditorWorkspaceService
             working.SourceNoteId, _openNote,
             isTagsPanelOpen: working.IsEditorTagsPanelOpen, aiReviewNoticeDismissed: working.AiReviewNoticeDismissed);
         editor.AiReviewNoticeDismissedPersistRequested += (_, _) => KeepReviewNoticeDismissed(ViewModel.MindMaps, key.Id);
-        Open(window, key, editor, draft, background, done =>
-        {
-            var baseline = ViewModel.MindMaps.Find(key.Id)?.Document ?? working;
-            var snapshot = EditorHosting.Clone(editor.ToDocument(baseline));
-            var mark = editor.CaptureSaved();
-            ViewModel.MindMaps.CommitFromEditor(snapshot, saved =>
-            {
-                if (saved)
-                {
-                    working = EditorHosting.Clone(snapshot);
-                    mark();
-                }
-                done(saved);
-            });
-        });
-        Present(window, background);
+        Open(window, key, editor, draft, background, () => editor.CaptureExportDocument(ViewModel.MindMaps.Find(key.Id)?.Document ?? working));
     }
 
     /// <summary>The note that AI wrote it, closed in the editor, stays closed: at once, whatever else is unsaved there.</summary>
@@ -259,15 +214,43 @@ public sealed class EditorWorkspaceService
         saved.NotifyChanged();
     }
 
-    private static Action Open(EditorWorkspaceWindow window, EditorDocumentKey key,
-        IHostedDocumentEditor editor, bool draft, bool background, Action<Action<bool>> persist)
+    /// <param name="document">What the editor holds, in a document of its own: where it stands (its group,
+    /// its pin, its reminders) is read from the library, so that what the dashboard changed survives.</param>
+    /// <returns>Saves it at once.</returns>
+    private Action Open(EditorWorkspaceWindow window, EditorDocumentKey key, IHostedDocumentEditor editor, bool draft, bool background, Func<ILibraryDocument> document)
     {
+        var library = ViewModel.LibraryOf(key.Kind)!;
         EditorSession? session = null;
         void Save(Action<bool>? done) { if (session is not null) window.StartSave(session, manual: true, done); }
         var content = editor.AttachToWorkspace(window, Save, () => window.CloseDocument(key));
-        session = new EditorSession { Key = key, Editor = editor, Content = content, Save = persist, IsDraft = draft };
+        session = new EditorSession
+        {
+            Key = key, Editor = editor, Content = content, IsDraft = draft, LibraryReady = () => library.IsReady || library.LoadFailed,
+            Save = (_, done) =>
+            {
+                var mark = session!.Capture();
+                library.CommitFromEditor(document(), saved => { if (saved) mark(); done(saved); }, session.OpenedAt);
+            }
+        };
+        if (content.FindName("EditHistoryButton") is System.Windows.Controls.Button history) history.Click += (_, _) => ShowHistory(window, library, session);
         window.AddSession(session, background: background);
+        Present(window, background);
         return () => Save(null);
+    }
+
+    /// <summary>The versions of flashcards, a quiz or a mind map. The one chosen takes the place of what
+    /// is open, which becomes a version itself.</summary>
+    private void ShowHistory(EditorWorkspaceWindow window, IDocumentLibrary library, EditorSession session)
+    {
+        var id = session.Key.Id;
+        // What was typed last belongs to the versions too.
+        if (session.IsDirty && !window.SaveSession(session, manual: true)) return;
+        if (EditHistoryWindow.Choose(window, library.Versions(id), version => Task.Run(() => library.Describe(version)), session.OpenedAt) is not { } version) return;
+        var saved = false;
+        library.BringBack(id, version, result => saved = result);
+        library.FinishSaving(TimeSpan.FromSeconds(10));
+        if (saved) window.Replace(session.Key, () => OpenItem(library.Find(id)));
+        else ModernDialog.ShowError(window, LocalizationService.GetString("Error"), LocalizationService.GetString("VersionUnreadable"));
     }
 
     /// <summary>Any document of the library, as a dashboard (or the side panel) holds it.</summary>

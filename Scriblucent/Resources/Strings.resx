@@ -66,12 +66,6 @@
   <data name="EnableScrollbar" xml:space="preserve"><value>Enable scrollbar</value></data>
   <data name="EnableVerticalScrollbar" xml:space="preserve"><value>Vertical scrollbar</value></data>
   <data name="EnableHorizontalScrollbar" xml:space="preserve"><value>Horizontal scrollbar</value></data>
-  <data name="AutoSave" xml:space="preserve"><value>Auto-save</value></data>
-  <data name="EnableAutoSave" xml:space="preserve"><value>Enable auto-save</value></data>
-  <data name="AutoSaveFrequency" xml:space="preserve"><value>Save every:</value></data>
-  <data name="AutoSaveUnitSeconds" xml:space="preserve"><value>seconds</value></data>
-  <data name="AutoSaveUnitMinutes" xml:space="preserve"><value>minutes</value></data>
-  <data name="AutoSaveUnitHours" xml:space="preserve"><value>hours</value></data>
   <data name="FlashcardModel" xml:space="preserve"><value>AI model:</value></data>
   <data name="FlashcardModel08BDescription" xml:space="preserve"><value>Basic</value></data>
   <data name="FlashcardModel2BDescription" xml:space="preserve"><value>Compact</value></data>
@@ -589,7 +583,12 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="ClearContentPrompt" xml:space="preserve"><value>Are you sure you want to clear all content from this note? This action cannot be undone.</value></data>
   <data name="NotSaved" xml:space="preserve"><value>Not saved</value></data>
   <data name="Saved" xml:space="preserve"><value>Saved</value></data>
-  <data name="AutoSaving" xml:space="preserve"><value>Auto-saving...</value></data>
+  <data name="Saving" xml:space="preserve"><value>Saving…</value></data>
+  <data name="CloseNotSavedTitle" xml:space="preserve"><value>Not saved</value></data>
+  <data name="CloseNotSavedFormat" xml:space="preserve"><value>"{0}" could not be saved. If you close it now, your latest changes are lost.</value></data>
+  <data name="CloseAnyway" xml:space="preserve"><value>Close anyway</value></data>
+  <data name="TryAgain" xml:space="preserve"><value>Try again</value></data>
+  <data name="EditHistoryOpened" xml:space="preserve"><value>When you opened it</value></data>
   <data name="EditHistory" xml:space="preserve"><value>Edit History</value></data>
   <data name="EditHistoryTitle" xml:space="preserve"><value>Edit History</value></data>
   <data name="NoEditHistory" xml:space="preserve"><value>No saved versions are available yet.</value></data>
@@ -648,13 +647,8 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="CloseTab" xml:space="preserve"><value>Close Tab</value></data>
   <data name="OpenInTab" xml:space="preserve"><value>Open in Tab</value></data>
   <data name="NewTab" xml:space="preserve"><value>New Tab</value></data>
-  <data name="UnsavedChanges" xml:space="preserve"><value>Unsaved changes</value></data>
-  <data name="UnsavedChangesConfirmation" xml:space="preserve"><value>You have unsaved changes. Leave without saving them?</value></data>
-  <data name="UnsavedChangesConfirmationFormat" xml:space="preserve"><value>"{0}" has unsaved changes. What would you like to do?</value></data>
-  <data name="LeaveWithoutSaving" xml:space="preserve"><value>Don't save</value></data>
   <data name="ItemEditedFormat" xml:space="preserve"><value>Edited {0}</value></data>
   <data name="ItemReminderFormat" xml:space="preserve"><value>Reminder: {0}</value></data>
-  <data name="EditedIndicator" xml:space="preserve"><value>Edited</value></data>
   <data name="TabCloseWarning" xml:space="preserve"><value>This tab has unsaved changes. Close anyway?</value></data>
   <data name="SelectMultiple" xml:space="preserve"><value>Select items</value></data>
   <data name="CalendarAssignMenu" xml:space="preserve"><value>Schedule in calendar…</value></data>
@@ -1298,7 +1292,6 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="WorkspaceSaveFailed" xml:space="preserve"><value>The document could not be saved. Your changes remain open. Please try again.</value></data>
   <data name="WorkspaceNewDocument" xml:space="preserve"><value>New document</value></data>
   <data name="WorkspaceWindowTitle" xml:space="preserve"><value>Document workspace</value></data>
-  <data name="WorkspaceSaveAndClose" xml:space="preserve"><value>Save and close</value></data>
   <data name="WorkspaceCreateNoteFailed" xml:space="preserve"><value>The note could not be created because the notes library could not be loaded. Open the Notes dashboard to review the loading error.</value></data>
   <data name="FlashcardQuestionRequired" xml:space="preserve">
     <value>Add a question before saving.</value>

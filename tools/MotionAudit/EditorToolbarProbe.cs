@@ -13,7 +13,7 @@ internal static partial class Program
 {
     private static void ProbeEditorToolbar(bool includeTabScroll = true, bool includeSpacing = false)
     {
-        var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false };
+        var settings = new AppSettings { EnableAiFeatures = false };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
         var checks = new List<string>();
         var runId = Guid.NewGuid().ToString("N")[..8];

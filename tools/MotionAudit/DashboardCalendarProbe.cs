@@ -150,7 +150,7 @@ internal static partial class Program
     }
     private static void ProbeDashboardCalendar()
     {
-        typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, new AppSettings { EnableAutoSave = false });
+        typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, new AppSettings());
         var checks = new List<string>(); var quick = Environment.GetCommandLineArgs().Contains("--quick");
         XNamespace wpf = "http://schemas.microsoft.com/winfx/2006/xaml/presentation"; XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
         var main = XDocument.Load("Scriblucent/MainWindow.xaml");

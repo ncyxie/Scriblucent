@@ -19,7 +19,7 @@ internal static partial class Program
     private static void ProbeClosedDropdowns()
     {
         AppSettingsService.SettingsDirectoryOverride = Path.Combine(_output, "settings");
-        typeof(AppSettingsService).GetField("_cachedSettings", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!.SetValue(null, new AppSettings { EnableAutoSave = false, EnableAiFeatures = false });
+        typeof(AppSettingsService).GetField("_cachedSettings", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!.SetValue(null, new AppSettings { EnableAiFeatures = false });
         XNamespace ui = "http://schemas.microsoft.com/winfx/2006/xaml/presentation", x = "http://schemas.microsoft.com/winfx/2006/xaml";
         var source = Path.Combine(Directory.GetCurrentDirectory(), "Scriblucent");
         var declarations = Directory.EnumerateFiles(source, "*.xaml", SearchOption.AllDirectories)

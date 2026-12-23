@@ -15,7 +15,7 @@ internal static partial class Program
     private static void ProbeFluentSurfaces()
     {
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!
-            .SetValue(null, new AppSettings { EnableAutoSave = false });
+            .SetValue(null, new AppSettings());
         var checks = new List<string>();
         XNamespace wpf = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";

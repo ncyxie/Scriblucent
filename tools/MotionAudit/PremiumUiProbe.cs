@@ -30,7 +30,7 @@ internal static partial class Program
     {
         // Isolated process: constructors receive synthetic preferences, never read/save user files.
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!
-            .SetValue(null, new AppSettings { EnableAutoSave = false });
+            .SetValue(null, new AppSettings());
         var checks = new List<string>();
         foreach (var theme in new[] { "Light", "Dark" })
         foreach (var language in new[] { "en", "lt" })
@@ -169,7 +169,7 @@ internal static partial class Program
     private static MainViewModel PremiumLibraryFixture()
     {
         // A model that reads nothing and is never asked to save.
-        var model = new MainViewModel(new AppSettings { LastView = "Notes", EnableAutoSave = false, EnableAiFeatures = false }, false, false);
+        var model = new MainViewModel(new AppSettings { LastView = "Notes", EnableAiFeatures = false }, false, false);
         for (var i = 0; i < 1000; i++)
         {
             model.FlashcardSets.Items.Add(new FlashcardSetViewModel(new FlashcardSetDocument { Title = "Study collection " + i + " — a deliberately descriptive title",

@@ -18,7 +18,7 @@ internal static partial class Program
     private static void ProbeFlashcardLayout(bool quick)
     {
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!
-            .SetValue(null, new AppSettings { EnableAutoSave = false });
+            .SetValue(null, new AppSettings());
         var modes = quick ? new[] { MotionPreference.Off } : new[] { MotionPreference.Full, MotionPreference.Reduced, MotionPreference.Off };
         foreach (var theme in new[] { "Dark", "Light" })
         foreach (var language in new[] { "lt", "en" })
@@ -64,7 +64,7 @@ internal static partial class Program
             owner = workspace;
             root = editor.AttachToWorkspace(owner, done => done?.Invoke(true), () => { });
             workspace.AddSession(new EditorSession { Key = new EditorDocumentKey(EditorDocumentKind.Flashcards, Guid.NewGuid()),
-                Editor = editor, Content = root, Save = done => done(true) }, false);
+                Editor = editor, Content = root, Save = (_, done) => done(true) }, false);
         }
         string suffix = $"{theme}-{language}-{mode}-{(media ? "media" : "text")}";
         SurfaceMaterialBorder Face(DependencyObject parent) => ControlTree(parent).OfType<SurfaceMaterialBorder>()

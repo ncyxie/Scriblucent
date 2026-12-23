@@ -60,7 +60,6 @@ public partial class MainViewModel : ViewModelBase
 
     public bool IsDashboardRevealMotionEnabled { get; private set; }
     private NoteCardViewModel? _notesMutationLightweightAddedNote;
-    private DispatcherTimer? _autoSaveTimer;
     private bool _enableScrollbar = true;
     private bool _enableVerticalScrollbar = true;
     private bool _enableHorizontalScrollbar = true;
@@ -330,7 +329,6 @@ public partial class MainViewModel : ViewModelBase
     public void LoadPersistedContent()
     {
         EnsureEditorStoreLoaded(_activeKind);
-        ApplyAutoSaveSettings(_settings);
         Application.Current?.Dispatcher.BeginInvoke(RefreshStartupSortOptions, DispatcherPriority.Background);
     }
 
@@ -3216,44 +3214,6 @@ public partial class MainViewModel : ViewModelBase
 
         AppSettingsService.Save(settings);
         GlobalScrollBarSettingsService.Apply(settings);
-    }
-
-    public void RefreshAutoSaveSettings()
-    {
-        ApplyAutoSaveSettings(AppSettingsService.Load());
-    }
-
-    private void ApplyAutoSaveSettings(AppSettings settings)
-    {
-        if (!settings.EnableAutoSave)
-        {
-            StopAutoSaveTimer();
-            return;
-        }
-
-        var intervalSeconds = Math.Clamp(settings.AutoSaveIntervalSeconds, 5, 86400);
-        _autoSaveTimer ??= new DispatcherTimer(DispatcherPriority.Background)
-        {
-            Interval = TimeSpan.FromSeconds(intervalSeconds)
-        };
-        _autoSaveTimer.Tick -= AutoSaveTimer_Tick;
-        _autoSaveTimer.Tick += AutoSaveTimer_Tick;
-        _autoSaveTimer.Interval = TimeSpan.FromSeconds(intervalSeconds);
-        _autoSaveTimer.Start();
-    }
-
-    private void StopAutoSaveTimer()
-    {
-        if (_autoSaveTimer is null)
-            return;
-
-        _autoSaveTimer.Stop();
-        _autoSaveTimer.Tick -= AutoSaveTimer_Tick;
-    }
-
-    private void AutoSaveTimer_Tick(object? sender, EventArgs e)
-    {
-        SaveAllDashboardContent();
     }
 
     public void SaveAllDashboardContent()

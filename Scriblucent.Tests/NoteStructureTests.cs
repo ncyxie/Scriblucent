@@ -64,7 +64,7 @@ public class NoteStructureTests
         {
             File.WriteAllBytes(Path.Combine(directory, "original.pdf"), [1, 2, 3, 4]);
             var note = new NoteDocument { Content = ScribDoc.Serialize(Document()), ContentFormat = ScribDoc.Format, Attachments = ScribDocFiles.Attachments(Document()) };
-            NoteContentSave.Apply(note, ScribDoc.Serialize(ScribDoc.FromPlainText("replaced")), ScribDoc.Format);
+            note.Store(ScribDoc.Serialize(ScribDoc.FromPlainText("replaced")), ScribDoc.Format);
             note.Attachments = [];
             var package = NotePackageMedia.Capture(note, directory);
             Assert.Equal(Convert.ToBase64String([1, 2, 3, 4]), package.Media!["original.pdf"]);
@@ -111,7 +111,7 @@ public class NoteStructureTests
     public void Editor_snapshots_isolate_current_and_history_file_metadata()
     {
         var file = new NoteFileAttachment { Name = "Original", DataFilePath = "original.pdf", Data = "AQ==" };
-        var source = new NoteDocument { Attachments = [file], EditHistory = [new NoteEditHistoryEntry { Attachments = [file] }] };
+        var source = new NoteDocument { Attachments = [file], EditHistory = [new DocumentVersion { Attachments = [file] }] };
         var copy = EditorHosting.Clone(source); copy.Attachments[0].Name = "Changed"; copy.EditHistory[0].Attachments![0].Data = null;
         Assert.Equal("Original", source.Attachments[0].Name); Assert.Equal("AQ==", source.EditHistory[0].Attachments![0].Data);
     }

@@ -51,9 +51,6 @@ namespace Scriblucent.Views
             public override string ToString() => Label;
         }
 
-        private const int MinAutoSaveIntervalSeconds = 5;
-        private const int MaxAutoSaveIntervalSeconds = 86400;
-
         private readonly OverlayPanelAnimator _overlayAnimator;
         private bool _isApplyingSettings;
         private static readonly double[] DefaultNoteFontSizes = [8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72];
@@ -86,8 +83,6 @@ namespace Scriblucent.Views
             SpellCheckLanguagesListBox.ItemsSource = _managedSpellCheckLanguages;
             LocalizationProvider.Instance.PropertyChanged += LocalizationProvider_PropertyChanged;
             Unloaded += (_, _) => LocalizationProvider.Instance.PropertyChanged -= LocalizationProvider_PropertyChanged;
-            NoteEditorWindow.AiGenerationStateChanged += NoteEditorWindow_AiGenerationStateChanged;
-            Unloaded += (_, _) => NoteEditorWindow.AiGenerationStateChanged -= NoteEditorWindow_AiGenerationStateChanged;
             ThemeManager.ThemeChanged += ThemeManager_ThemeChanged;
             Unloaded += (_, _) => ThemeManager.ThemeChanged -= ThemeManager_ThemeChanged;
             if (Updates is { } updates)
@@ -111,11 +106,6 @@ namespace Scriblucent.Views
                 Window.GetWindow(this)?.UpdateLayout();
                 _overlayAnimator.RefreshBackdrop();
             }, DispatcherPriority.ApplicationIdle);
-        }
-
-        private void NoteEditorWindow_AiGenerationStateChanged(object? sender, EventArgs e)
-        {
-            Dispatcher.Invoke(UpdateAutoSaveCheckboxAvailability);
         }
 
         private void LocalizationProvider_PropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -151,16 +141,12 @@ namespace Scriblucent.Views
             try
             {
                 ApplyScrollbarPreferences(settings.EnableScrollbar, settings.EnableVerticalScrollbar, settings.EnableHorizontalScrollbar);
-                EnableAutoSaveCheckBox.IsChecked = settings.EnableAutoSave;
                 CheckForUpdatesOnStartupCheckBox.IsChecked = settings.CheckForUpdatesOnStartup;
                 RefreshUpdateStatus();
                 AutoFormatListsCheckBox.IsChecked = settings.AutoFormatLists;
                 MarkdownShortcutsCheckBox.IsChecked = settings.MarkdownShortcuts;
                 PagesPeekOnEdgeCheckBox.IsChecked = settings.PagesPeekOnEdge;
 
-                UpdateAutoSaveIntervalControls(settings.AutoSaveIntervalSeconds);
-
-                UpdateAutoSaveCheckboxAvailability();
                 LoadManagedAiTools(settings);
                 RefreshFlashcardModelOptions(machineMemoryBytes, settings);
                 RefreshManagedAiToolDownloadState();
@@ -731,167 +717,6 @@ namespace Scriblucent.Views
             }
 
             return false;
-        }
-
-        // auto-save checkbox handlers
-        private void UpdateAutoSaveCheckboxAvailability()
-        {
-            if (EnableAutoSaveCheckBox is null)
-                return;
-
-            EnableAutoSaveCheckBox.IsEnabled = !NoteEditorWindow.IsAiGenerationInProgress;
-        }
-
-        private void EnableAutoSaveCheckBox_Checked(object sender, RoutedEventArgs e)
-        {
-            if (_isApplyingSettings)
-                return;
-
-            // Save preference
-            var settings = AppSettingsService.Load();
-            settings.EnableAutoSave = true;
-            AppSettingsService.Save(settings);
-            RefreshMainAutoSaveSettings();
-        }
-
-        private void EnableAutoSaveCheckBox_Unchecked(object sender, RoutedEventArgs e)
-        {
-            if (_isApplyingSettings)
-                return;
-
-            // Save preference
-            var settings = AppSettingsService.Load();
-            settings.EnableAutoSave = false;
-            AppSettingsService.Save(settings);
-            RefreshMainAutoSaveSettings();
-        }
-
-        private void AutoSaveIntervalTextBox_TextChanged(object sender, TextChangedEventArgs e)
-        {
-            if (_isApplyingSettings || sender is not TextBox textBox)
-                return;
-
-            var digitsOnly = new string(textBox.Text.Where(char.IsDigit).ToArray());
-            if (textBox.Text != digitsOnly)
-            {
-                var caretIndex = Math.Min(textBox.CaretIndex, digitsOnly.Length);
-                textBox.Text = digitsOnly;
-                textBox.CaretIndex = caretIndex;
-                return;
-            }
-        }
-
-        private void AutoSaveIntervalTextBox_LostFocus(object sender, RoutedEventArgs e)
-        {
-            CommitAutoSaveIntervalTextBox();
-        }
-
-        private void AutoSaveIntervalUnitBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            if (_isApplyingSettings)
-                return;
-
-            CommitAutoSaveIntervalTextBox();
-        }
-
-        private void AutoSaveIntervalTextBox_PreviewKeyDown(object sender, KeyEventArgs e)
-        {
-            if (e.Key != Key.Enter)
-                return;
-
-            CommitAutoSaveIntervalTextBox();
-            e.Handled = true;
-        }
-
-        private void CommitAutoSaveIntervalTextBox()
-        {
-            if (_isApplyingSettings || AutoSaveIntervalTextBox is null)
-                return;
-
-            if (!int.TryParse(AutoSaveIntervalTextBox.Text, out var intervalSeconds))
-            {
-                intervalSeconds = AppSettingsService.Load().AutoSaveIntervalSeconds;
-            }
-            else
-            {
-                intervalSeconds *= GetSelectedAutoSaveIntervalMultiplier();
-            }
-
-            ApplyAutoSaveInterval(intervalSeconds);
-        }
-
-        private void ApplyAutoSaveInterval(int intervalSeconds)
-        {
-            intervalSeconds = Math.Clamp(intervalSeconds, MinAutoSaveIntervalSeconds, MaxAutoSaveIntervalSeconds);
-            UpdateAutoSaveIntervalControls(intervalSeconds);
-
-            var settings = AppSettingsService.Load();
-            settings.AutoSaveIntervalSeconds = intervalSeconds;
-            AppSettingsService.Save(settings);
-
-            RefreshMainAutoSaveSettings();
-        }
-
-        private static void RefreshMainAutoSaveSettings()
-        {
-            if (Application.Current?.MainWindow?.DataContext is MainViewModel mainVm)
-                mainVm.RefreshAutoSaveSettings();
-        }
-
-        private void UpdateAutoSaveIntervalControls(int intervalSeconds)
-        {
-            intervalSeconds = Math.Clamp(intervalSeconds, MinAutoSaveIntervalSeconds, MaxAutoSaveIntervalSeconds);
-
-            var wasApplyingSettings = _isApplyingSettings;
-            _isApplyingSettings = true;
-
-            if (AutoSaveIntervalTextBox is not null)
-            {
-                var unit = GetBestAutoSaveIntervalUnit(intervalSeconds);
-                SelectAutoSaveIntervalUnit(unit);
-                AutoSaveIntervalTextBox.Text = (intervalSeconds / GetAutoSaveIntervalMultiplier(unit))
-                    .ToString(System.Globalization.CultureInfo.InvariantCulture);
-            }
-
-            _isApplyingSettings = wasApplyingSettings;
-        }
-
-        private static string GetBestAutoSaveIntervalUnit(int intervalSeconds)
-        {
-            if (intervalSeconds >= 3600 && intervalSeconds % 3600 == 0)
-                return "Hours";
-
-            if (intervalSeconds >= 60 && intervalSeconds % 60 == 0)
-                return "Minutes";
-
-            return "Seconds";
-        }
-
-        private int GetSelectedAutoSaveIntervalMultiplier()
-        {
-            return AutoSaveIntervalUnitBox?.SelectedItem is ComboBoxItem item
-                ? GetAutoSaveIntervalMultiplier(item.Tag?.ToString())
-                : 1;
-        }
-
-        private static int GetAutoSaveIntervalMultiplier(string? unit)
-        {
-            return unit switch
-            {
-                "Hours" => 3600,
-                "Minutes" => 60,
-                _ => 1
-            };
-        }
-
-        private void SelectAutoSaveIntervalUnit(string unit)
-        {
-            if (AutoSaveIntervalUnitBox is null)
-                return;
-
-            AutoSaveIntervalUnitBox.SelectedItem = AutoSaveIntervalUnitBox.Items
-                .OfType<ComboBoxItem>()
-                .FirstOrDefault(item => string.Equals(item.Tag?.ToString(), unit, StringComparison.OrdinalIgnoreCase));
         }
 
         private void FlashcardModelBox_SelectionChanged(object sender, SelectionChangedEventArgs e)

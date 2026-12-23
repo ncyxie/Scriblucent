@@ -59,7 +59,7 @@ public class NoteDocument : Services.ITreeItem
     /// <summary>The page's own icon in the pages tree, its tab and its breadcrumb: an
     /// <see cref="Scriblucent.Icons.AppIconKind"/> name, or null for the default page icon.</summary>
     public string? Icon { get; set; }
-    public List<NoteEditHistoryEntry> EditHistory { get; set; } = new();
+    public List<DocumentVersion> EditHistory { get; set; } = new();
     public bool IsDeleted { get; set; } = false;
     public DateTime? DeletedAt { get; set; }
     /// <summary>Where an imported note came from, so importing again can update it.</summary>
@@ -124,34 +124,6 @@ public class NoteScheduleEntry
 {
     public DateTime ScheduledAt { get; set; }
     public string Note { get; set; } = string.Empty;
-}
-
-public class NoteEditHistoryEntry
-{
-    public DateTime Timestamp { get; set; } = DateTime.UtcNow;
-    [System.Text.Json.Serialization.JsonIgnore]
-    internal Services.NoteText Text { get; private set; } = new(string.Empty);
-    /// <summary>The version's text. It may have to be read from its file: ask once, and expect null
-    /// when that file is missing or damaged.</summary>
-    [System.Text.Json.Serialization.JsonIgnore]
-    public string? Content { get => Text.Read(); set => Text = new(value); }
-    /// <summary>How the text is stored: in the note until it has a file, and always in an export.</summary>
-    [System.Text.Json.Serialization.JsonPropertyName("Content")]
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public string? StoredContent { get => Text.Inside; set { if (value is { Length: > 0 }) Text = new(value); } }
-    /// <summary>The text's file in the library's history folder.</summary>
-    [System.Text.Json.Serialization.JsonPropertyName("File")]
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public string? StoredFile { get => Text.File; set { if (value is not null && string.IsNullOrEmpty(Text.Inside)) Text = new(null, value); } }
-    /// <summary>Encoding of <see cref="Content"/>, as <see cref="NoteDocument.ContentFormat"/>.</summary>
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public string? Format { get; set; }
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public List<NoteImageAttachment>? Images { get; set; }
-    public List<NoteFileAttachment>? Attachments { get; set; }
-
-    /// <summary>A copy that shares the text.</summary>
-    internal NoteEditHistoryEntry Clone() => (NoteEditHistoryEntry)MemberwiseClone();
 }
 
 /// <summary>Original, immutable file bytes; the editor stores only this local reference.</summary>

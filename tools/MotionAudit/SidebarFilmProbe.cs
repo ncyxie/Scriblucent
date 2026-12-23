@@ -26,7 +26,7 @@ internal static partial class Program
         var source = _rapidAddLibrarySource ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Scriblucent");
         File.Copy(Path.Combine(source, "notes.json"), Path.Combine(store, "notes.json"), true);
         var settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(Path.Combine(source, "settings.json")))!;
-        settings.LastView = "Notes"; settings.EnableAutoSave = false; settings.EnableAiFeatures = false;
+        settings.LastView = "Notes"; settings.EnableAiFeatures = false;
         if (Environment.GetCommandLineArgs().Contains("--dark")) settings.Theme = "Dark";
         AppSettingsService.SettingsDirectoryOverride = store;
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, settings);

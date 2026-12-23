@@ -23,7 +23,7 @@ internal static partial class Program
         {
             var store = Path.Combine(_output, $"{count}-{grouped}"); Directory.CreateDirectory(store);
             AppSettingsService.SettingsDirectoryOverride = store;
-            var settings = new AppSettings { Theme = "Light", LastView = "Notes", EnableAutoSave = false, EnableAiFeatures = false, EnableDiagnosticLogging = true };
+            var settings = new AppSettings { Theme = "Light", LastView = "Notes", EnableAiFeatures = false, EnableDiagnosticLogging = true };
             typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, settings);
             var groups = Enumerable.Range(0, grouped ? 12 : 0).Select(i => new NoteGroupData { GroupId = Guid.NewGuid(), Name = $"Group {i}", SortOrder = i }).ToList();
             File.WriteAllText(Path.Combine(store, "notes.json"), JsonSerializer.Serialize(new NotesStoreData

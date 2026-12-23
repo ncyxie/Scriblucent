@@ -26,7 +26,7 @@ internal static partial class Program
     /// </summary>
     private static void ProbeWebEditorToolbar()
     {
-        var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false, IsEditorFontPanelOpen = true };
+        var settings = new AppSettings { EnableAiFeatures = false, EnableSpellCheck = false, IsEditorFontPanelOpen = true };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
         LoadNativeControlResources("Light"); LocalizationService.SetCulture("en");
         MotionPolicy.Configure(MotionPreference.Full, false);
@@ -151,7 +151,7 @@ internal static partial class Program
             Key("Enter", "Enter", 13); Pump(200);
             Require(Doc()["content"]![1]!["attrs"]?["lineHeight"]?.GetValue<double>() == 1.5, "A new paragraph did not keep the note's spacing.");
             Key("z", "KeyZ", 90, modifiers: 2); Pump(200);
-            Call("FlushWebEditor");
+            Call("FlushWebEditor", true);
             typeof(NoteEditorWindow).GetField("_lineSpacingMultiplier", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(editor, 1.0);
             Call("SyncWebLineSpacing", Doc());
             Require(Field<double>("_lineSpacingMultiplier") == 1.5 && (string)((ComboBoxItem)spacingBox.SelectedItem).Content == "1.5",

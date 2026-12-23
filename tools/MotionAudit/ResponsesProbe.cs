@@ -30,7 +30,7 @@ internal static partial class Program
         if (Directory.Exists(store)) Directory.Delete(store, true);
         CopyLibrary(source, store);
         AppSettingsService.SettingsDirectoryOverride = store;
-        var settings = new AppSettings { Theme = "Light", LastView = "Notes", EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false };
+        var settings = new AppSettings { Theme = "Light", LastView = "Notes", EnableAiFeatures = false, EnableSpellCheck = false };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, settings);
         WebEditorHost.MediaDirectoryOverride = Path.Combine(store, "NotesMedia");
         LoadNativeControlResources(settings.Theme);

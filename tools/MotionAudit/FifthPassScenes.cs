@@ -168,8 +168,8 @@ internal static partial class Program
         SaveGif(CaptureFeedback((FrameworkElement)listWindow.Content, () => rows.Add("Material and motion"), 25,
             new() { [5] = () => rows.Add("Design should feel alive"), [12] = () => rows.RemoveAt(0), [18] = rows.Clear }), $"selection-list-continuity-{suffix}.gif");
         listWindow.Close(); Pump(40);
-        var history = new EditHistoryWindow(Enumerable.Range(0, 4).Select(i => new NoteEditHistoryEntry
-            { Timestamp = DateTime.UtcNow.AddHours(-i), Content = "A saved idea, with useful context and a clear next step." }))
+        var history = new EditHistoryWindow(Enumerable.Range(0, 4).Select(i => new DocumentVersion
+            { Timestamp = DateTime.UtcNow.AddHours(-i), Content = "A saved idea, with useful context and a clear next step." }).ToArray(), version => Task.FromResult(version.Content))
             { Owner = scene.Window, ShowInTaskbar = false };
         history.Show(); Pump(380);
         var historyList = (ListBox)history.FindName("HistoryListBox");

@@ -78,7 +78,7 @@ public class EditorWorkspaceTests
         Assert.Equal("Answer", quiz.Questions[0].Options[0].Text);
         Assert.NotSame(quiz.Attempts, quizWorking.Attempts);
         var note = new NoteDocument { Content = new string('x', 100_000), Images = [new NoteImageAttachment { Left = 10 }],
-            EditHistory = [new NoteEditHistoryEntry { Content = "Previous" }], Schedules = [new NoteScheduleEntry { Note = "Reminder" }], Tags = ["Tag"] };
+            EditHistory = [new DocumentVersion { Content = "Previous" }], Schedules = [new NoteScheduleEntry { Note = "Reminder" }], Tags = ["Tag"] };
         var noteWorking = EditorHosting.Clone(note);
         Assert.Same(note.Content, noteWorking.Content);
         noteWorking.Images[0].Left = 99; noteWorking.EditHistory[0].Content = "Unsaved";
@@ -110,7 +110,7 @@ public class EditorWorkspaceTests
         var directory = Path.Combine(Path.GetTempPath(), "Scriblucent-workspace-tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         var blocker = Path.Combine(directory, "not-a-directory"); File.WriteAllText(blocker, "blocked");
-        var model = new MainViewModel(new AppSettings { EnableAutoSave = false }, false, false)
+        var model = new MainViewModel(new AppSettings(), false, false)
             { PersistenceDirectoryOverride = directory };
         try
         {

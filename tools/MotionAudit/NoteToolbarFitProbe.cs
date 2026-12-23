@@ -17,7 +17,7 @@ internal static partial class Program
     /// show at the default width.</summary>
     private static void ProbeNoteToolbarFit()
     {
-        var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false };
+        var settings = new AppSettings { EnableAiFeatures = false, EnableSpellCheck = false };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
         var theme = Environment.GetCommandLineArgs().Contains("--dark") ? "Dark" : "Light";
         ThemeManager.SetTheme(theme); LoadNativeControlResources(theme); MotionPolicy.Configure(MotionPreference.Full, false);

@@ -16,7 +16,9 @@ public partial class NoteEditorWindow
     public event Action? WorkspaceStateChanged;
     public string WorkspaceTitle => TitleTextBox.Text.Trim();
     public bool WorkspaceDirty => HasUnsavedChanges();
-    public bool WorkspaceAutoSaveEligible => !_isLoadingDocument && !_webEditorFailed && _activeAiGenerationCount == 0 && HasContentChanged();
+    public bool WorkspaceCanSave => !_isLoadingDocument && !_webEditorFailed && (WebEditorDocumentReady || _protectedWebContent && !_isWebEditorLoading);
+    /// <summary>When the editing began whose first state the History keeps (UTC); null keeps each.</summary>
+    internal DateTime? VersionsSince { get; set; }
 
     public FrameworkElement AttachToWorkspace(Window owner, Action<Action<bool>?> save, Action close)
     {
@@ -36,35 +38,30 @@ public partial class NoteEditorWindow
         snapshot.SearchablePreview = null;
         return snapshot;
     }
-    public NoteDocument CaptureWorkspaceDocument()
+    public NoteDocument CaptureWorkspaceDocument(bool exact = true)
     {
         var fingerprint = GetWorkspaceCaptureFingerprint();
         if (_workspaceInactiveSnapshot is not null && _workspaceCaptureFingerprint == fingerprint)
         {
             // A keystroke's version report may still be in flight when a save is clicked.
-            if (!FlushWebEditor()) throw new System.IO.IOException(LocalizationService.GetString("WebEditorSnapshotUnavailable"));
+            if (!FlushWebEditor(exact)) throw new System.IO.IOException(LocalizationService.GetString("WebEditorSnapshotUnavailable"));
             fingerprint = GetWorkspaceCaptureFingerprint();
             if (_workspaceCaptureFingerprint == fingerprint)
                 return EditorHosting.Clone(_workspaceInactiveSnapshot);
         }
-        SaveToDocument(_currentDocument!);
+        SaveToDocument(_currentDocument!, exact);
         _workspaceInactiveSnapshot = EditorHosting.Clone(_currentDocument!);
         _workspaceCaptureFingerprint = GetWorkspaceCaptureFingerprint();
         return EditorHosting.Clone(_workspaceInactiveSnapshot);
     }
-    private string GetWorkspaceCaptureFingerprint() => GetEditorSnapshot() + "|" + _isTagsPanelOpen + "|" + _currentDocument?.AiReviewNoticeDismissed;
-    public Action CaptureSaved()
+    private string GetWorkspaceCaptureFingerprint() => GetEditorSnapshot() + "|" + _currentDocument?.AiReviewNoticeDismissed;
+    public Action CaptureSaved() => Saved.Capture();
+    public void CommitWorkspaceEdits(bool exact = false)
     {
-        var (snapshot, tagsPanelOpen) = (GetEditorSnapshot(), _isTagsPanelOpen);
-        return () =>
-        {
-            _lastSavedSnapshot = snapshot;
-            _lastSavedTagsPanelOpen = tagsPanelOpen;
-            UpdateEditedIndicator();
-            ShowAutoSaveIndicator();
-        };
+        EditorHosting.CommitBindings(RootGrid);
+        // A note still opening has not been typed into; one whose page fails keeps what it reported.
+        if (exact && WebEditorDocumentReady) FlushWebEditor();
     }
-    public void CommitWorkspaceEdits() => EditorHosting.CommitBindings(RootGrid);
     public void SetWorkspaceActive(bool active)
     {
         if (_workspaceActive == active) return;
@@ -79,7 +76,6 @@ public partial class NoteEditorWindow
         _workspaceActive = active;
         if (!active) _noteAudio?.Stop();
         _webEditor?.SetActive(active);
-        if (active) UpdateEditedIndicator();
     }
     public void DisposeWorkspaceEditor()
     {

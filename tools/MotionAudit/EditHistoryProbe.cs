@@ -20,7 +20,7 @@ internal static partial class Program
     /// `--library-source=` also moves a copy of that library.</summary>
     private static void ProbeEditHistory(string? source)
     {
-        var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false };
+        var settings = new AppSettings { EnableAiFeatures = false, EnableSpellCheck = false };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
         LoadNativeControlResources("Light"); LocalizationService.SetCulture("en"); MotionPolicy.Configure(MotionPreference.Full, false);
         var checks = new List<string>();
@@ -38,10 +38,10 @@ internal static partial class Program
         NoteDocument Note(string title, int lines, int versions) => new()
         {
             Title = title, Content = Text(title + " now", lines), ContentFormat = ScribDoc.Format, FontFamily = "Calibri", FontSize = 14,
-            EditHistory = Enumerable.Range(0, versions).Select(i => new NoteEditHistoryEntry
+            EditHistory = Enumerable.Range(0, versions).Select(i => new DocumentVersion
             {
                 Timestamp = DateTime.UtcNow.AddHours(i - versions), Format = ScribDoc.Format, Content = Text($"{title} version {i}", lines)
-            }).Prepend(new NoteEditHistoryEntry { Timestamp = DateTime.UtcNow.AddDays(-30), Content = "Plain " + title }).Take(Math.Max(versions, 0)).ToList()
+            }).Prepend(new DocumentVersion { Timestamp = DateTime.UtcNow.AddDays(-30), Content = "Plain " + title }).Take(Math.Max(versions, 0)).ToList()
         };
         // As the app before this one wrote it.
         void WriteOld(string folder, params NoteDocument[] notes) => File.WriteAllText(Store(folder), JsonSerializer.Serialize(new NotesStoreData { Notes = [.. notes] }));
@@ -150,7 +150,7 @@ internal static partial class Program
             var saving = Time(() => Require(service.Window!.SaveSession(session, false), "The small note did not save."));
             Type(editor, "SECOND ");
             var again = Time(() => Require(service.Window!.SaveSession(session, false), "The small note did not save again."));
-            Require(small.EditHistory.Count == 2 && small.EditHistory[0].Content == first && small.EditHistory.All(v => v.Text.Inside is null), "A save did not keep the earlier text in a file.");
+            Require(small.EditHistory.Count == 1 && small.EditHistory[0].Content == first && small.EditHistory.All(v => v.Text.Inside is null), "A save did not keep the earlier text in a file.");
             Require(Texts(OnDisk(edited)).SequenceEqual(Texts(vm.Notes.Select(n => n.Document))), "The library on the disk differs from the open one.");
             var (longSession, longEditor, long_) = Edit("Long"); var current = long_.Content;
             Type(longEditor, "FIRST ");

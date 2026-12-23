@@ -32,8 +32,8 @@ internal static partial class Program
             foreach (var file in Directory.GetFiles(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Scriblucent"), "*.json"))
                 File.Copy(file, Path.Combine(store, Path.GetFileName(file)), overwrite: true);
         var settings = realLibrary ? AppSettingsService.Load()
-            : new AppSettings { Theme = "Light", LastView = "Notes", EnableAutoSave = false, EnableAiFeatures = false };
-        if (realLibrary) { settings.LastView = "Notes"; settings.EnableAutoSave = false; }
+            : new AppSettings { Theme = "Light", LastView = "Notes", EnableAiFeatures = false };
+        if (realLibrary) { settings.LastView = "Notes"; }
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, settings);
         var groups = Enumerable.Range(0, int.Parse(Environment.GetEnvironmentVariable("SCRIBLUCENT_SIDEBAR_GROUPS") ?? "4"))
             .Select(i => new NoteGroupData { GroupId = Guid.NewGuid(), Name = $"Group {i}", SortOrder = i }).ToList();

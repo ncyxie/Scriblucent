@@ -13,7 +13,7 @@ internal static partial class Program
 {
     private static void ProbeEditorSaveStatus()
     {
-        var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false };
+        var settings = new AppSettings { EnableAiFeatures = false };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
         var checks = new List<string>();
         var runId = Guid.NewGuid().ToString("N")[..8];
@@ -52,7 +52,7 @@ internal static partial class Program
                         var title = (TextBox)session.Content.FindName("TitleTextBox");
                         var chrome = ControlTree(session.Content).OfType<Border>().Single(b => b.Style == session.Content.FindResource("EditorChromeStyle"));
                         title.Text += " edit"; Pump(260);
-                        Require(status.Feedback == EditorSaveFeedback.None && status.Text == LocalizationService.GetString("EditedIndicator"), "Ordinary editing was reported as a save failure.");
+                        Require(status.Feedback == EditorSaveFeedback.None && status.Visibility == Visibility.Collapsed, "What was just typed is said to be saved.");
                         Require(window.SaveSession(session, false), "Saving to the synthetic store failed.");
                         Pump(35);
                         Require(status.Feedback == EditorSaveFeedback.Saved && status.Text == LocalizationService.GetString("Saved"), $"{session.Key.Kind} did not show success.");
@@ -76,9 +76,9 @@ internal static partial class Program
                         Require(status.Feedback == EditorSaveFeedback.Saved && !session.IsDirty, "Successful retry did not replace failure feedback.");
                         var other = window.Sessions.First(s => s != session);
                         window.FocusDocument(other.Key); Pump(80);
-                        Require(status.Feedback == EditorSaveFeedback.None, "Unloaded tab retained a stale success flash.");
+                        Require(status.Feedback == EditorSaveFeedback.Saved, "Leaving a tab took back that it is saved.");
                         window.FocusDocument(session.Key); Pump(100);
-                        Require(status.Visibility == Visibility.Collapsed, "Returning to a saved tab replayed stale feedback.");
+                        Require(status.IsVisible && status.Opacity == 1 && status.Text == LocalizationService.GetString("Saved"), "A saved tab does not say so on return.");
                         title.Text += " inactive retry";
                         vm.PersistenceDirectoryOverride = blockedPath;
                         Require(!window.SaveSession(session, false), "The blocked-store fixture unexpectedly saved.");
@@ -87,10 +87,10 @@ internal static partial class Program
                         Require(status.Feedback == EditorSaveFeedback.Failed && status.IsVisible, "Tab switching dismissed an unresolved save failure.");
                         window.FocusDocument(other.Key); Pump(80);
                         vm.PersistenceDirectoryOverride = store;
-                        Require(window.SaveSession(session, false) && status.Feedback == EditorSaveFeedback.None, "Saving an inactive tab did not clear its previous failure.");
+                        Require(window.SaveSession(session, false) && status.Feedback == EditorSaveFeedback.Saved, "Saving an inactive tab did not clear its previous failure.");
                         window.FocusDocument(session.Key); Pump(80);
-                        Require(status.Visibility == Visibility.Collapsed, "An inactive success replayed old failure text.");
-                        checks.Add($"PASS {suffix}: ordinary edit; confirmed success; shared glyph/text clock; failed write and X; successful retry; tab unload; persistent failure across switches; inactive retry.");
+                        Require(status.IsVisible && status.Text == LocalizationService.GetString("Saved"), "A tab saved while away still tells of its old failure.");
+                        checks.Add($"PASS {suffix}: ordinary edit; confirmed success; shared glyph/text clock; failed write and X; successful retry; tab unload; failure and success across switches; inactive retry.");
                     }
                     Console.WriteLine($"PASS save feedback {theme}/{language}/{mode}");
                     File.WriteAllLines(Path.Combine(_output, "save-status-checks.txt"), checks);

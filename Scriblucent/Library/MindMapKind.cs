@@ -53,6 +53,10 @@ internal sealed class MindMapKind : LibraryKind<MindMapDocument, MindMapViewMode
     internal override object MakeStore(LibraryFile<MindMapDocument> file)
         => new MindMapStoreData { ManualOrder = file.Order!, Maps = file.Items, TrashedMindMaps = file.Trash, Groups = file.Groups! };
 
+    internal override IEnumerable<Guid> Parts(MindMapDocument document) => Nodes(document.Root).Select(node => node.Id);
+    internal override string Describe(MindMapDocument document) => Line(CreateItem(document).NodeCountText, Nodes(document.Root).Select(node => node.Text));
+    private static IEnumerable<MindMapNode> Nodes(MindMapNode node) => node.Children.SelectMany(Nodes).Prepend(node);
+
     internal override MindMapDocument New() => NewDocumentDefaults.MindMap();
     internal override MindMapViewModel CreateItem(MindMapDocument document) => new(document);
 

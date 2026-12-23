@@ -14,8 +14,11 @@ public partial class FlashcardsPreviewWindow
     private bool _workspacePausedCompletion;
     private Window WorkspaceOwner => _workspaceOwner ?? this;
     public string WorkspaceTitle => EditorTitle;
-    public bool WorkspaceDirty => HasUnsavedChanges();
-    public bool WorkspaceAutoSaveEligible => !_isInitializing && HasPendingAutoSaveChanges();
+    private static readonly Library.FlashcardKind Kind = new();
+    private SavedState Saved => field ??= new(() => Kind.State(ToDocument()) + _isTagsPanelOpen);
+    public bool WorkspaceDirty => !_isInitializing && Saved.Differs;
+    public bool WorkspaceCanSave => true;
+    public Action CaptureSaved() => Saved.Capture();
     public event Action? WorkspaceStateChanged;
 
     public FrameworkElement AttachToWorkspace(Window owner, Action<Action<bool>?> save, Action close)
@@ -28,7 +31,7 @@ public partial class FlashcardsPreviewWindow
 
         return root;
     }
-    public void CommitWorkspaceEdits() => EditorHosting.CommitBindings(ContentRoot);
+    public void CommitWorkspaceEdits(bool exact = false) => EditorHosting.CommitBindings(ContentRoot);
     public void SetWorkspaceActive(bool active)
     {
         if (!active && ShellWindowChrome.IsFullscreenSuspended(WorkspaceOwner))
@@ -64,7 +67,7 @@ public partial class FlashcardsPreviewWindow
         StudyCelebration.Stop(CelebrationOverlay);
         _workspaceSave = null;
         _workspaceClose = null;
-        _editedIndicatorDebounceTimer?.Stop(); _searchFilterDebounceTimer?.Stop();
+        _searchFilterDebounceTimer?.Stop();
         Close(); // Unshown controller has no content/motion root; Closed releases its subscriptions.
         _workspaceOwner = null;
     }

@@ -449,7 +449,8 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
     internal async Task<WebEditorSnapshot> FlushAsync()
     {
         if (!IsReady) throw new InvalidOperationException("The editor is not ready to save.");
-        var reply = await ReportAsync(HostMessage.Flush, new JsonObject());
+        var reply = await ReportAsync(HostMessage.Flush, new JsonObject { ["known"] = Mirror?.Version });
+        if (ScribDoc.Text(reply.Message["type"]) == "current") return Mirror!;
         if (reply.Snapshot is null) throw new System.IO.InvalidDataException("The editor returned no document.");
         Accept(reply);
         return Mirror!;

@@ -167,7 +167,7 @@ public class DashboardPreparationTests
             { "Flashcards" => "flashcard-sets.json", "MindMaps" => "mind-maps.json", _ => "quizzes.json" });
             _oldOverride = AppSettingsService.SettingsDirectoryOverride; _oldSettings = Cached.GetValue(null);
             AppSettingsService.SettingsDirectoryOverride = Directory;
-            var settings = new AppSettings { LastView = "Notes", EnableAutoSave = false, EnableAiFeatures = false };
+            var settings = new AppSettings { LastView = "Notes", EnableAiFeatures = false };
             Cached.SetValue(null, settings);
             Vm = new MainViewModel(settings, false, false) { PersistenceDirectoryOverride = Directory };
             Vm.Front(DocumentKinds.OfDashboard(dashboard));

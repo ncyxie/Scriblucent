@@ -43,7 +43,7 @@ type HostMessage =
   | { type:'pageNavigation'; noteId:string; documentGeneration:number; label:string; create:string; all:string;count:number;pages:{id:string;title:string}[] }
   | { type: 'loadStart'; documentGeneration: number; doc: JSONContent; options: EditorOptions }
   | { type: 'load'; id: number; documentGeneration?: number; doc: JSONContent; options: EditorOptions; picturePositions?: { id:string; x:number; y:number }[] | null }
-  | { type: 'flush'; id: number }
+  | { type: 'flush'; id: number; known: number | null }
   | { type: 'copySelection'; id: number }
   | { type: 'parseClipboardHtml'; id: number; html:string; text?:string }
   | ({ type:'prepareOutput';id:number } & OutputPage)
@@ -573,7 +573,10 @@ function receive(message: HostMessage) {
       if (editor.view.dom.querySelector('.note-picture')) {
         const current=editor;
         afterLayout(()=> { if (editor===current && !current.isDestroyed) { refreshImageWrap(current.view,true); sendSnapshot(message.id); } });
-      } else sendSnapshot(message.id);
+      }
+      // The host has this very document: it is not sent again, which takes a while for a long note.
+      else if (message.known === version) post({ replyTo: message.id, type: 'current' });
+      else sendSnapshot(message.id);
       break;
     case 'parseClipboardHtml':
       post({replyTo:message.id,type:'parsedClipboardHtml',...readClipboard(editor,message.html,message.text)});break;

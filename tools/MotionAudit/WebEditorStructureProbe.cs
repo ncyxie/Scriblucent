@@ -136,7 +136,7 @@ internal static partial class Program
             // Exercise the actual dashboard import and hosted editor, not only core helpers.
             var package = NotePackageMedia.Capture(new NoteDocument { Content = before, ContentFormat = ScribDoc.Format, Title = "Structured note" }, WebEditorHost.MediaDirectory);
             NotePackageMedia.Restore(package); File.Delete(Path.Combine(WebEditorHost.MediaDirectory, "sample.pdf"));
-            var settings = new AppSettings { Language = "lt", EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false };
+            var settings = new AppSettings { Language = "lt", EnableAiFeatures = false, EnableSpellCheck = false };
             typeof(AppSettingsService).GetField("_cachedSettings", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!.SetValue(null, settings);
             LoadNativeControlResources("Dark"); LocalizationService.SetCulture("lt");
             var vm = new Scriblucent.ViewModels.MainViewModel(settings, loadPersistedContent: false, applyThemeAndCulture: false) { PersistenceDirectoryOverride = Path.Combine(_output, "store") };

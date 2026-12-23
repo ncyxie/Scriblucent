@@ -84,7 +84,7 @@ internal static partial class Program
         Directory.CreateDirectory(store);
         AppSettingsService.SettingsDirectoryOverride = store;
         var preferences = AppSettingsService.Load(); preferences.NoteNavigatorPinned = false; preferences.ExpandedNotePages.Clear(); AppSettingsService.Save(preferences);
-        var vm = new MainViewModel(new AppSettings { EnableAutoSave = false, EnableAiFeatures = false }, false, false) { PersistenceDirectoryOverride = store };
+        var vm = new MainViewModel(new AppSettings { EnableAiFeatures = false }, false, false) { PersistenceDirectoryOverride = store };
         var random = new Random(7);
         var groups = Enumerable.Range(0, 12).Select(i => Guid.NewGuid()).ToArray();
         var docs = new List<NoteDocument>(size); var depth = new List<int>(size);

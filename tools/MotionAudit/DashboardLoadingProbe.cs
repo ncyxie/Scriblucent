@@ -169,7 +169,7 @@ internal static partial class Program
         AppSettingsService.SettingsDirectoryOverride = store;
         var settings = new AppSettings
         {
-            Theme = theme, EnableAutoSave = false, EnableAiFeatures = false, AnimationPreference = mode,
+            Theme = theme, EnableAiFeatures = false, AnimationPreference = mode,
             IsRecentSectionVisible = mode != MotionPreference.Reduced,
             IsCalendarSectionExpanded = mode != MotionPreference.Reduced,
             IsCalendarFirst = mode != MotionPreference.Off,

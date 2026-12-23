@@ -26,7 +26,6 @@ internal static partial class Program
         var settings = File.Exists(Path.Combine(store, "settings.json"))
             ? JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(Path.Combine(store, "settings.json")))!
             : new AppSettings();
-        settings.EnableAutoSave = false;
         settings.EnableAiFeatures = false;
         // Select the initial page only after the copied store is assigned to the view model.
         settings.LastView = "Notes";

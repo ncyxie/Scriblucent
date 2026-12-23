@@ -24,7 +24,7 @@ public class WebOutputPackageTests : IDisposable
             ContentFormat = ScribDoc.Format,
             Content = content,
             Images = ScribDocImages.Attachments(doc, _directory),
-            EditHistory = [new NoteEditHistoryEntry { Format = ScribDoc.Format, Content = content, Images = ScribDocImages.Attachments(doc, _directory) }]
+            EditHistory = [new DocumentVersion { Format = ScribDoc.Format, Content = content, Images = ScribDocImages.Attachments(doc, _directory) }]
         }, bytes);
     }
     [Fact]

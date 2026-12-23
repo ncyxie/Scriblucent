@@ -52,7 +52,7 @@ public class BulkRenameTests
         const BindingFlags flags = BindingFlags.Instance | BindingFlags.NonPublic;
         var root = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "Scriblucent-rename-tests"));
         var directory = Path.Combine(root, Guid.NewGuid().ToString("N")); Directory.CreateDirectory(directory);
-        var vm = new MainViewModel(new AppSettings { EnableAutoSave = false, EnableAiFeatures = false }, false, false) { PersistenceDirectoryOverride = directory };
+        var vm = new MainViewModel(new AppSettings { EnableAiFeatures = false }, false, false) { PersistenceDirectoryOverride = directory };
         vm.Front(kind); vm.Ready(kind);
         typeof(MainViewModel).GetField("_notesLoadComplete", flags)!.SetValue(vm, true);
         try

@@ -23,7 +23,7 @@ internal static partial class Program
     /// </summary>
     private static void ProbeWebEditorWorkspace(bool quick = false)
     {
-        var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false };
+        var settings = new AppSettings { EnableAiFeatures = false, EnableSpellCheck = false };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
         LoadNativeControlResources("Light"); LocalizationService.SetCulture("en");
         MotionPolicy.Configure(MotionPreference.Full, false);
@@ -123,11 +123,12 @@ internal static partial class Program
             Require(rich.Surface.Mirror!.Content.Contains("bold"), "Rich formatting did not survive conversion.");
             ((TextBox)rich.Editor.FindName("TitleTextBox")).Text = "Retitled legacy";
             Require(service.Window!.SaveSession(rich.Session, false), "A metadata-only save failed.");
-            Require(richLegacy.Document.Content == originalRich && richLegacy.Document.ContentFormat is null && richLegacy.Document.EditHistory.Count == 0,
-                "A metadata-only save migrated legacy content.");
+            Require(richLegacy.Document.Content == originalRich && richLegacy.Document.ContentFormat is null
+                && richLegacy.Document.EditHistory is [{ Title: not "Retitled legacy", Format: null }] retitled && retitled[0].Content == originalRich,
+                "A metadata-only save migrated legacy content, or lost the title it replaced.");
             Type(rich.Surface, " undo this"); Pump(100);
             rich.Surface.Command("undo"); Pump(200);
-            Require(service.Window.SaveSession(rich.Session, false) && richLegacy.Document.Content == originalRich && richLegacy.Document.EditHistory.Count == 0,
+            Require(service.Window.SaveSession(rich.Session, false) && richLegacy.Document.Content == originalRich && richLegacy.Document.EditHistory.Count == 1,
                 "Editing and undoing back to the loaded content migrated it.");
             Type(rich.Surface, " migrated"); Pump(100);
             Require(service.Window.SaveSession(rich.Session, false), "The first rich-text migration save failed.");
@@ -193,9 +194,10 @@ internal static partial class Program
 
             Require(WindowCloseCascade.TryCloseOwnedWindows(dashboard), "The workspace did not close.");
             Pump(200);
+            var versions = alpha.Document.EditHistory.Count;
             var reopened = Open(alpha);
             Require(reopened.Surface.Mirror!.PlainText == "Alpha text. More Again", "Reopening the saved note changed its text.");
-            Require(service.Window!.SaveSession(reopened.Session, false) && alpha.Document.EditHistory.Count == 2,
+            Require(service.Window!.SaveSession(reopened.Session, false) && alpha.Document.EditHistory.Count == versions,
                 "Reopening and saving without edits added a history entry or changed the note.");
             Pass("reopen and save without edits leaves the note unchanged");
 

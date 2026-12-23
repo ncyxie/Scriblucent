@@ -36,7 +36,7 @@ internal static partial class Program
             foreach (var name in new[] { "flashcard-sets.json", "mind-maps.json", "quizzes.json" })
                 if (File.Exists(Path.Combine(source, name))) File.Copy(Path.Combine(source, name), Path.Combine(store, name), true);
             var settings = JsonSerializer.Deserialize<AppSettings>(settingsJson)!;
-            settings.EnableAutoSave = false; settings.EnableAiFeatures = false;
+            settings.EnableAiFeatures = false;
             AppSettingsService.SettingsDirectoryOverride = store;
             typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, settings);
             LoadNativeControlResources(settings.Theme);

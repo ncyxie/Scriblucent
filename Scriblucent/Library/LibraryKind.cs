@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text.Json;
 using Scriblucent.Localization;
 using Scriblucent.Models;
 using Scriblucent.Services;
@@ -31,6 +32,8 @@ internal abstract class LibraryKind<TDocument, TItem> where TDocument : class, I
     internal abstract EditorDocumentKind Document { get; }
     internal abstract DashboardMotionScope Scope { get; }
     internal abstract string FileName { get; }
+    /// <summary>The file and the folder its documents' earlier versions are in.</summary>
+    internal string HistoryName => Path.GetFileNameWithoutExtension(FileName) + "-history";
 
     // ---- Words ------------------------------------------------------------------------------------
 
@@ -69,6 +72,61 @@ internal abstract class LibraryKind<TDocument, TItem> where TDocument : class, I
     internal virtual IReadOnlyList<string>? FilesNamedBy(IEnumerable<TDocument> documents) => null;
     /// <summary>Clears every such file but these.</summary>
     internal virtual void SweepFiles(IReadOnlyList<string> named) { }
+
+    // ---- What an editor makes, and its History ------------------------------------------------------
+
+    /// <summary>All an editor makes of a document, as text: two that read the same leave nothing to
+    /// save. Where it stands and how it is looked at are left out, everything else is in, so that a
+    /// new field cannot be forgotten. A version in the History is this.</summary>
+    internal string State(TDocument document) => JsonSerializer.Serialize(WithoutPlace(document));
+
+    /// <summary>The same without what studying adds to it.</summary>
+    internal string Authored(TDocument document)
+    {
+        var copy = WithoutPlace(document);
+        ClearLearning(copy);
+        return JsonSerializer.Serialize(copy);
+    }
+
+    private TDocument WithoutPlace(TDocument document)
+    {
+        var copy = EditorHosting.Copy(document);
+        copy.Id = Guid.Empty;
+        copy.CreatedAt = copy.LastModified = default;
+        copy.GroupId = null;
+        copy.IsPinned = copy.IsDeleted = copy.AiReviewNoticeDismissed = false;
+        copy.DeletedAt = null;
+        copy.IsEditorTagsPanelOpen = null;
+        copy.Schedules = [];
+        ClearView(copy);
+        return copy;
+    }
+
+    /// <summary>What only tells how it is looked at, cleared in a copy that shares the document's lists.</summary>
+    protected virtual void ClearView(TDocument copy) { }
+    /// <summary>What studying adds, cleared likewise.</summary>
+    protected virtual void ClearLearning(TDocument copy) { }
+    /// <summary>What studying added to <paramref name="now"/>, into a document whose content was brought back.</summary>
+    protected virtual void KeepLearning(TDocument document, TDocument now) { }
+    /// <summary>The cards, questions or nodes it is made of.</summary>
+    internal abstract IEnumerable<Guid> Parts(TDocument document);
+    /// <summary>What is in it, in a line: how many, and the first few.</summary>
+    internal abstract string Describe(TDocument document);
+
+    /// <summary>The content of an earlier version into a document of its own.</summary>
+    internal void BringBack(TDocument document, TDocument version)
+    {
+        var now = EditorHosting.Copy(document);
+        document.Title = version.Title;
+        document.Tags = version.Tags;
+        document.SourceNoteId = version.SourceNoteId;
+        document.AiModelDisplayName = version.AiModelDisplayName;
+        PutContent(document, version);
+        KeepLearning(document, now);
+    }
+
+    protected static string Line(string count, IEnumerable<string?> texts)
+        => string.Join(" · ", texts.Where(text => !string.IsNullOrWhiteSpace(text)).Take(6).Prepend(count));
 
     // ---- Documents --------------------------------------------------------------------------------
 
@@ -109,6 +167,7 @@ internal abstract class LibraryKind<TDocument, TItem> where TDocument : class, I
         target.GroupId = source.GroupId;
         target.Schedules = source.Schedules;
         target.IsPinned = source.IsPinned;
+        target.IsEditorTagsPanelOpen = source.IsEditorTagsPanelOpen;
         PutContent(target, source);
     }
 

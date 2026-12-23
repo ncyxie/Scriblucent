@@ -71,13 +71,8 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
     private string _modelDisplayName = string.Empty;
     private bool _isSubmitted;
     private QuizNoteLinkOption? _selectedLinkedNote;
-    private string _lastSavedSnapshot = string.Empty;
-    // Cheap stand-in for a full questions/options snapshot - bumped on every tracked question/option
-    // change instead of re-joining every field of every question and option on every keystroke.
-    private long _questionsChangeVersion;
     private bool _isInitializing = true;
     private bool _isTagsPanelOpen;
-    private bool _lastSavedTagsPanelOpen;
     private bool _aiReviewNoticeDismissed;
 
     public QuizPreviewWindow(
@@ -139,7 +134,6 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
             ? string.Empty
             : string.Join(", ", document.Tags.Where(tag => !string.IsNullOrWhiteSpace(tag)).Select(tag => tag.Trim()));
         SetTagsPanelOpen(document.IsEditorTagsPanelOpen ?? false, animate: false);
-        _lastSavedTagsPanelOpen = _isTagsPanelOpen;
         _aiReviewNoticeDismissed = document.AiReviewNoticeDismissed;
         QuestionsItemsControl.ItemsSource = _questions;
         ConfigureAiGeneratedIndicator(modelDisplayName ?? document.AiModelDisplayName);
@@ -200,7 +194,7 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
             OnPropertyChanged(nameof(LinkedNoteButtonText));
             OnPropertyChanged(nameof(LinkedNoteButtonToolTip));
             OnPropertyChanged(nameof(LinkedNoteVisibility));
-            UpdateEditedIndicator();
+            NotifyEdited();
         }
     }
 
@@ -214,7 +208,7 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
 
     private void EditorField_TextChanged(object sender, TextChangedEventArgs e)
     {
-        UpdateEditedIndicator();
+        NotifyEdited();
     }
 
     private void TrackQuestionChanges()
@@ -249,8 +243,7 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
 
         if (_bulkQuestionEdit) return;
         BulkSelection.SetItems(_questions.Select(question => question.Id));
-        _questionsChangeVersion++;
-        UpdateEditedIndicator();
+        NotifyEdited();
     }
 
     private void AttachQuestionChangeTracking(QuizPreviewQuestion question)
@@ -289,8 +282,7 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
 
         if (IsSavedQuestionProperty(e.PropertyName))
         {
-            _questionsChangeVersion++;
-            UpdateEditedIndicator();
+            NotifyEdited();
         }
     }
 
@@ -321,8 +313,7 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
         }
 
         if (_bulkQuestionEdit) return;
-        _questionsChangeVersion++;
-        UpdateEditedIndicator();
+        NotifyEdited();
     }
 
     private void QuizOption_PropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -330,8 +321,7 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
         if (_bulkQuestionEdit) return;
         if (IsSavedOptionProperty(e.PropertyName))
         {
-            _questionsChangeVersion++;
-            UpdateEditedIndicator();
+            NotifyEdited();
         }
     }
 
@@ -355,82 +345,9 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
             || propertyName == nameof(QuizPreviewOption.IsCorrect);
     }
 
-    private void MarkCurrentStateSaved()
-    {
-        _lastSavedSnapshot = GetEditorSnapshot();
-        _lastSavedTagsPanelOpen = _isTagsPanelOpen;
-        UpdateEditedIndicator();
-    }
+    private void MarkCurrentStateSaved() => Saved.Capture()();
 
-    // Excluded from GetEditorSnapshot/HasUnsavedChanges (toggling it shouldn't prompt a save on
-    // close), but still needs to reach disk eventually - piggybacking on the next natural autosave
-    // tick instead of triggering an immediate full-collection rewrite (and its visible "saved"
-    // flash) on every single toggle click.
-    public bool HasPendingAutoSaveChanges() => HasUnsavedChanges() || _isTagsPanelOpen != _lastSavedTagsPanelOpen;
-
-    public Action CaptureSaved()
-    {
-        var (snapshot, tagsPanelOpen) = (GetEditorSnapshot(), _isTagsPanelOpen);
-        return () =>
-        {
-            _lastSavedSnapshot = snapshot;
-            _lastSavedTagsPanelOpen = tagsPanelOpen;
-            ShowAutoSaveIndicator();
-        };
-    }
-
-    private void ShowAutoSaveIndicator()
-    {
-        EditedIndicatorText?.ShowSaved(UpdateEditedIndicator);
-    }
-
-    public void ReportWorkspaceSaveFailure() => EditedIndicatorText?.ShowFailure();
-
-    private bool HasUnsavedChanges()
-    {
-        if (_isInitializing)
-            return false;
-
-        return !string.Equals(GetEditorSnapshot(), _lastSavedSnapshot, StringComparison.Ordinal);
-    }
-
-    private void UpdateEditedIndicator()
-    {
-        if (_bulkQuestionEdit) return;
-        WorkspaceStateChanged?.Invoke();
-        if (_isInitializing || EditedIndicatorText is null)
-            return;
-
-        EditedIndicatorText.SetEdited(HasUnsavedChanges());
-    }
-
-    private string GetEditorSnapshot()
-    {
-        // Question/option text and structure are represented by _questionsChangeVersion instead of
-        // re-joining every field of every question and option here - that rebuild used to run on every
-        // keystroke while editing a question, explanation, or answer option.
-        var attemptsSnapshot = string.Join('\u001E', (_sourceDocument.Attempts ?? []).Select(attempt =>
-            string.Join(
-                '\u001D',
-                attempt.Date.ToString("O", CultureInfo.InvariantCulture),
-                attempt.CorrectCount.ToString(CultureInfo.InvariantCulture),
-                attempt.TotalQuestions.ToString(CultureInfo.InvariantCulture),
-                attempt.TimeTaken.Ticks.ToString(CultureInfo.InvariantCulture),
-                attempt.QuizTitle,
-                attempt.PassingScorePercent.ToString(CultureInfo.InvariantCulture))));
-
-        return string.Join(
-            '\u001F',
-            TitleTextBox.Text,
-            GetSourceNoteIdForSnapshot(),
-            string.Join('\u001E', Tags),
-            (_sourceDocument.GroupId?.ToString() ?? string.Empty),
-            _questionsChangeVersion.ToString(CultureInfo.InvariantCulture),
-            attemptsSnapshot);
-    }
-
-    private string GetSourceNoteIdForSnapshot()
-        => (SelectedLinkedNote?.Id ?? _sourceDocument.SourceNoteId)?.ToString() ?? string.Empty;
+    private void NotifyEdited() { if (!(_bulkQuestionEdit || _isInitializing)) WorkspaceStateChanged?.Invoke(); }
 
     private void CommitFocusedTextBoxBinding()
     {
@@ -708,7 +625,7 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
             UpdateStartQuizButtonLabel();
         }
 
-        UpdateEditedIndicator();
+        NotifyEdited();
         _requestImmediateSave?.Invoke();
     }
 
@@ -778,7 +695,7 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
     {
         // Keep the quiz editor open after a test run. Attempts are part of the editor
         // snapshot, so leaving the document dirty lets autosave persist them.
-        UpdateEditedIndicator();
+        NotifyEdited();
     }
 
     private void UpdatePracticeMissedVisibility()
@@ -856,7 +773,7 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
 
         window.ShowDialog();
         RefreshProgressPanel();
-        UpdateEditedIndicator();
+        NotifyEdited();
     }
 
     private void SaveButton_Click(object sender, RoutedEventArgs e) => _workspaceSave?.Invoke(null);
@@ -929,7 +846,7 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
 
             RenumberQuestions();
             UpdateSummary();
-            UpdateEditedIndicator();
+            NotifyEdited();
 
             var summary = string.Format(CultureInfo.CurrentCulture, LocalizationService.GetString("QuizImportQuestionsAddedFormat"), imported.Count);
             if (warnings.Count > 0)
@@ -1045,7 +962,7 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
             _questions.Add(q);
 
         RenumberQuestions();
-        UpdateEditedIndicator();
+        NotifyEdited();
     }
 
     private void AddOptionButton_Click(object sender, RoutedEventArgs e)

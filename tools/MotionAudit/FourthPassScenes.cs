@@ -56,7 +56,7 @@ internal static partial class Program
         internal void Hover(bool active)
         { foreach (var face in Faces) face.AnimateState(active, false); }
         internal void Save()
-        { Status.ShowSaved(() => Status.SetEdited(true)); }
+        { Status.ShowSaved(asked: true); }
         internal void Select(bool selected)
         { SurfaceFill.Select(Selection, selected, true); AccentMotion.Set(Selection, selected, Selection.TryFindResource("AccentPrimary") as Brush); }
         public void Dispose() { Window.Close(); Pump(40); WaitForRest(); }

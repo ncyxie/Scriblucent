@@ -107,7 +107,6 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
 
     private Point _viewPanLastPos;
     private readonly Dictionary<MindMapNode, Point> _manualPositions = new();
-    private string _lastSavedSnapshot = string.Empty;
     private bool _isInitializing = true;
     private MindMapNoteLinkOption? _selectedLinkedNote;
 
@@ -121,7 +120,6 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
     // Tags panel is independent of the group above (different row, no visual overlap) so it does
     // not participate in their mutual exclusion, and its state is persisted per-document.
     private bool _isTagsPanelOpen;
-    private bool _lastSavedTagsPanelOpen;
     private bool _suppressFontPanelChangeHandlers;
 
     // Snapshot-based undo/redo, scoped to content edits only (add/delete/reparent/edit text/
@@ -213,7 +211,6 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
             ? string.Empty
             : string.Join(", ", tags.Where(tag => !string.IsNullOrWhiteSpace(tag)).Select(tag => tag.Trim()));
         SetTagsPanelOpen(isTagsPanelOpen ?? false, animate: false);
-        _lastSavedTagsPanelOpen = _isTagsPanelOpen;
         _aiReviewNoticeDismissed = aiReviewNoticeDismissed;
         ConfigureAiGeneratedIndicator(modelDisplayName);
         AiFeatureGate.Changed += MindMapPreviewWindow_AiFeatureGateChanged;
@@ -272,7 +269,7 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
         RebuildMap(animate: false);
         MarkCurrentStateSaved();
         _isInitializing = false;
-        UpdateEditedIndicator();
+        NotifyEdited();
         }
 
     public string EditorTitle => TitleTextBox.Text.Trim();
@@ -301,7 +298,7 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
             OnPropertyChanged();
             OnPropertyChanged(nameof(LinkedNoteButtonText));
             OnPropertyChanged(nameof(LinkedNoteButtonToolTip));
-            UpdateEditedIndicator();
+            NotifyEdited();
         }
     }
 
@@ -309,7 +306,7 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
 
     private void EditorField_TextChanged(object sender, TextChangedEventArgs e)
     {
-        UpdateEditedIndicator();
+        NotifyEdited();
     }
 
     private void LinkedNoteButton_Click(object sender, RoutedEventArgs e)
@@ -331,88 +328,9 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
     }
 
-    private void MarkCurrentStateSaved()
-    {
-        _lastSavedSnapshot = GetEditorSnapshot();
-        _lastSavedTagsPanelOpen = _isTagsPanelOpen;
-        UpdateEditedIndicator();
-    }
+    private void MarkCurrentStateSaved() => Saved.Capture()();
 
-    // Excluded from GetEditorSnapshot/HasUnsavedChanges (toggling it shouldn't prompt a save on
-    // close, same as Font/Arrange/Search), but still needs to reach disk eventually - piggybacking
-    // on the next natural autosave tick instead of triggering an immediate full-collection rewrite
-    // (and its visible "saved" flash) on every single toggle click.
-    public bool HasPendingAutoSaveChanges() => HasUnsavedChanges() || _isTagsPanelOpen != _lastSavedTagsPanelOpen;
-
-    public Action CaptureSaved()
-    {
-        var (snapshot, tagsPanelOpen) = (GetEditorSnapshot(), _isTagsPanelOpen);
-        return () =>
-        {
-            _lastSavedSnapshot = snapshot;
-            _lastSavedTagsPanelOpen = tagsPanelOpen;
-            ShowAutoSaveIndicator();
-        };
-    }
-
-    private void ShowAutoSaveIndicator()
-    {
-        EditedIndicatorText?.ShowSaved(UpdateEditedIndicator);
-    }
-
-    public void ReportWorkspaceSaveFailure() => EditedIndicatorText?.ShowFailure();
-
-    private bool HasUnsavedChanges()
-    {
-        if (_isInitializing)
-            return false;
-
-        return !string.Equals(GetEditorSnapshot(), _lastSavedSnapshot, StringComparison.Ordinal);
-    }
-
-    private void UpdateEditedIndicator()
-    {
-        WorkspaceStateChanged?.Invoke();
-        if (_isInitializing || EditedIndicatorText is null)
-            return;
-
-        EditedIndicatorText.SetEdited(HasUnsavedChanges());
-    }
-
-    private string GetEditorSnapshot()
-    {
-        return string.Join(
-            '\u001F',
-            TitleTextBox.Text,
-            string.Join('\u001E', Tags),
-            GetLayoutModeKey(_selectedLayoutMode),
-            _isManualPositioningMode.ToString(),
-            SerializeNodeSnapshot(_root));
-    }
-
-    private static string SerializeNodeSnapshot(MindMapNode node)
-    {
-        var childrenSnapshot = string.Join('\u001C', node.Children.Select(SerializeNodeSnapshot));
-
-        return string.Join(
-            '\u001D',
-            node.Text ?? string.Empty,
-            node.IsExpanded.ToString(),
-            node.BackgroundColor ?? string.Empty,
-            node.BorderColor ?? string.Empty,
-            node.BorderThickness.ToString(CultureInfo.InvariantCulture),
-            node.NodeShape ?? string.Empty,
-            string.Join('', node.Icons),
-            node.IconBadgeColor ?? string.Empty,
-            FormatNullableDouble(node.ManualX),
-            FormatNullableDouble(node.ManualY),
-            childrenSnapshot);
-    }
-
-    private static string FormatNullableDouble(double? value)
-        => value.HasValue && IsFinite(value.Value)
-            ? value.Value.ToString("R", CultureInfo.InvariantCulture)
-            : string.Empty;
+    private void NotifyEdited() { if (!_isInitializing) WorkspaceStateChanged?.Invoke(); }
 
     private void SelectLayoutComboBoxItem(MindMapLayoutMode mode)
     {
@@ -752,7 +670,7 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
             CenterViewOnCurrentSearchMatch();
 
         QueueInitialCenterOnRoot();
-        UpdateEditedIndicator();
+        NotifyEdited();
         RefreshFontPanelFromSelection();
         SyncNodeSelection();
 
@@ -1928,7 +1846,7 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
         if (_groupDragStarts.Count > 1)
         {
             _groupDragStarts.Clear(); Panel.SetZIndex(border, NodeZIndex); ApplyNodeDragChrome(border, false);
-            ApplyNodeSelectionVisuals(); UpdateMapCanvasSize(); UpdateEditedIndicator(); return;
+            ApplyNodeSelectionVisuals(); UpdateMapCanvasSize(); NotifyEdited(); return;
         }
         var dropTarget = ReferenceEquals(node, _root) ? null : FindDropTargetNode(node, dropPosition);
 
@@ -1969,7 +1887,7 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
         ApplyNodeBorderChrome(border, node);
         RedrawConnections();
         UpdateMapCanvasSize();
-        UpdateEditedIndicator();
+        NotifyEdited();
     }
 
     // Finds the smallest-area node whose current layout bounds contain the given canvas point,
@@ -3827,6 +3745,7 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
 
         _redoStack.Clear();
         UpdateUndoRedoButtonStates();
+        NotifyEdited();
     }
 
     private bool CanUndo => _undoStack.Count > 0;

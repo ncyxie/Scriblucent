@@ -29,13 +29,13 @@ internal static partial class Program
         {
             _sidebarLoadedCards = 0;
             var store = Path.Combine(_output, name); Directory.CreateDirectory(store);
-            var settings = new AppSettings { Theme = "Light", LastView = "Notes", EnableAutoSave = false, EnableAiFeatures = false };
+            var settings = new AppSettings { Theme = "Light", LastView = "Notes", EnableAiFeatures = false };
             if (name == "library")
             {
                 var source = _rapidAddLibrarySource ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Scriblucent");
                 File.Copy(Path.Combine(source, "notes.json"), Path.Combine(store, "notes.json"), true);
                 settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(Path.Combine(source, "settings.json")))!;
-                settings.LastView = "Notes"; settings.EnableAutoSave = false; settings.EnableAiFeatures = false;
+                settings.LastView = "Notes"; settings.EnableAiFeatures = false;
             }
             else
             {

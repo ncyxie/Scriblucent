@@ -15,7 +15,7 @@ public class NoteSearchMatchingTests
     [Fact]
     public void Matching_parts_separately_equals_matching_the_space_joined_search_text() => Sta(() =>
     {
-        var vm = new MainViewModel(new AppSettings { EnableAutoSave = false, EnableAiFeatures = false }, false, false);
+        var vm = new MainViewModel(new AppSettings { EnableAiFeatures = false }, false, false);
         var groupId = Guid.NewGuid();
         var metadata = (Dictionary<Guid, NoteGroupData>)typeof(MainViewModel).GetField("_groupMetadata", Flags)!.GetValue(vm)!;
         metadata[groupId] = new NoteGroupData { GroupId = groupId, Name = "Biology Exam" };

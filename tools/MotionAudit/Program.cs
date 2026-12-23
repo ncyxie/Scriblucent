@@ -47,6 +47,8 @@ internal static partial class Program
             Scriblucent.Services.AppSettingsService.SettingsDirectoryOverride = Path.Combine(_output, "settings");
             Scriblucent.Services.WebEditor.WebEditorHost.ProfileDirectoryOverride = Path.Combine(_output, "WebView2");
             Scriblucent.Services.WebEditor.WebEditorHost.MediaDirectoryOverride = Path.Combine(_output, "media");
+            // Only the probe of saving wants documents to save themselves.
+            Scriblucent.EditorWorkspaceWindow.SavesByItself = false;
             if (args.Contains("--software")) RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;
             // As the app does at startup, first: a tooltip's stay that cannot stop the timers.
             Scriblucent.Behaviors.ToolTipDuration.Apply();
@@ -159,6 +161,7 @@ internal static partial class Program
                     else if (args.Contains("--smooth-caret")) ProbeSmoothCaret();
                     else if (args.Contains("--dashboard-calendar")) ProbeDashboardCalendar();
                     else if (args.Contains("--save-status")) ProbeEditorSaveStatus();
+                    else if (args.Contains("--saving")) ProbeSavingByItself(Enum.Parse<Scriblucent.Services.EditorDocumentKind>(args.First(a => a.StartsWith("--kind="))["--kind=".Length..]), args.Contains("--dark") ? "Dark" : "Light");
                     else if (args.Contains("--caption-layout")) ProbeCaptionLayout();
                     else if (args.Contains("--ui-finishing")) ProbeUiFinishing(args.Contains("--quick"));
                     else if (args.Contains("--dashboard-groups")) ProbeDashboardGroups(args.FirstOrDefault(a => a.StartsWith("--case="))?["--case=".Length..]);

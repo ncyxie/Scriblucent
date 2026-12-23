@@ -18,7 +18,7 @@ internal static partial class Program
     /// does meanwhile may lose text, save a half-opened note or overwrite a damaged one.</summary>
     private static void ProbeWebEditorLongNote()
     {
-        var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false };
+        var settings = new AppSettings { EnableAiFeatures = false, EnableSpellCheck = false };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
         LoadNativeControlResources("Light"); LocalizationService.SetCulture("en"); MotionPolicy.Configure(MotionPreference.Full, false);
         var store = Path.Combine(_output, "store"); Directory.CreateDirectory(store);
@@ -114,7 +114,7 @@ internal static partial class Program
             var plain = Add("Plain", content);
             var (session, editor) = Start(plain);
             Require(!editor.WebEditorDocumentReady, "The window waited for the long note.");
-            Require(!editor.WorkspaceDirty && !editor.WorkspaceAutoSaveEligible, "A note still opening counts as edited.");
+            Require(!editor.WorkspaceDirty && !editor.WorkspaceCanSave, "A note still opening counts as edited.");
             ArrivesDrawn(editor, "A long note in a tab");
             Until(() => editor.WebEditorDocumentReady, "The long note did not load.");
             Pump(300);
@@ -181,7 +181,7 @@ internal static partial class Program
                 for (var i = 0; i < 100; i++) { Pump(10); longest = Math.Max(longest, pause.Elapsed.TotalMilliseconds); pause.Restart(); }
                 Require(returned < 1000 && longest < 250, $"The window stood still while the disk did not answer (opening {returned} ms, then up to {longest:0} ms).");
                 Require(!editor.WebEditorDocumentReady && editor.WebEditor!.IsParked, "The note opened, or its empty page came into the window, without its file.");
-                Require(!editor.WorkspaceDirty && !editor.WorkspaceAutoSaveEligible, "A note waiting for its file counts as edited.");
+                Require(!editor.WorkspaceDirty && !editor.WorkspaceCanSave, "A note waiting for its file counts as edited.");
                 editor.TitleTextBox.Text = "Slow, renamed";
                 disk.Release();
                 ArrivesDrawn(editor, "A note from a slow disk");

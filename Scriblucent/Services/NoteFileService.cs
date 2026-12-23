@@ -173,7 +173,7 @@ internal static class NoteFileService
         document.FontSize = document.FontSize > 0 ? document.FontSize : 14;
         document.CreatedAt = DateTime.UtcNow;
         document.LastModified = DateTime.Now;
-        document.EditHistory ??= new List<NoteEditHistoryEntry>();
+        document.EditHistory ??= new List<DocumentVersion>();
         document.GroupId = null;
         document.IsPinned = false;
         document.IsDeleted = false;

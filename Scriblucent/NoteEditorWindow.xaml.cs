@@ -39,7 +39,6 @@ namespace Scriblucent
 
         public static event EventHandler? AiGenerationStateChanged;
         private static int _activeAiGenerationCount;
-        private string _lastSavedSnapshot = string.Empty;
         private NoteDocument? _currentDocument;
         private bool _aiReviewNoticeDismissedWithoutDocument;
         private bool _isInsertingPicture;
@@ -61,7 +60,6 @@ namespace Scriblucent
         private bool _isLoadingDocument;
         private bool _isFontPanelOpen;
         private bool _isTagsPanelOpen;
-        private bool _lastSavedTagsPanelOpen;
         private bool _isSyncingLineSpacingSelector;
         private bool _isSyncingIndentSizeSelector;
         private readonly Dictionary<string, ComboBoxItem> _fontFamilyItemsByName =
@@ -158,7 +156,6 @@ namespace Scriblucent
             SyncIndentSizeSelectorFromPreference();
             SetFontPanelOpen(settings.IsEditorFontPanelOpen, animate: false, persist: false);
             SetTagsPanelOpen(false, animate: false, persist: false);
-            _lastSavedTagsPanelOpen = _isTagsPanelOpen;
         }
 
         private void NoteEditorWindow_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
@@ -520,7 +517,7 @@ namespace Scriblucent
         private void EditorField_TextChanged(object sender, TextChangedEventArgs e)
         {
             // A late photo-load settle must not acknowledge title/tag edits made after load.
-            UpdateEditedIndicator();
+            NotifyEdited();
         }
 
         private void SearchButton_Click(object sender, RoutedEventArgs e) => FindBar.Toggle();
@@ -1360,27 +1357,10 @@ namespace Scriblucent
         }
 
         // Save data TO a NoteDocument
-        public void SaveToDocument(NoteDocument document)
+        public void SaveToDocument(NoteDocument document, bool exact = true)
         {
             ArgumentNullException.ThrowIfNull(document);
-            SaveWebEditorDocument(document);
-        }
-
-        private static bool AreTagListsEqual(IReadOnlyList<string>? left, IReadOnlyList<string>? right)
-        {
-            left ??= Array.Empty<string>();
-            right ??= Array.Empty<string>();
-
-            if (left.Count != right.Count)
-                return false;
-
-            for (var i = 0; i < left.Count; i++)
-            {
-                if (!string.Equals(left[i], right[i], StringComparison.OrdinalIgnoreCase))
-                    return false;
-            }
-
-            return true;
+            SaveWebEditorDocument(document, exact);
         }
 
         private static byte[]? TryExtractPngBytes(IDataObject data)
@@ -1513,41 +1493,11 @@ namespace Scriblucent
             }
         }
 
-        // Check if content has changed since last save. Tags-panel open/closed is excluded from
-        // HasUnsavedChanges (toggling it shouldn't trigger the close-confirmation prompt) but
-        // still needs to reach disk eventually - included here instead so it rides the next
-        // natural autosave tick rather than forcing an immediate synchronous full-store rewrite
-        // (and its visible "saved" flash) on every single toggle click.
-        private bool HasContentChanged()
-        {
-            return HasUnsavedChanges() || _isTagsPanelOpen != _lastSavedTagsPanelOpen;
-        }
+        private bool HasUnsavedChanges() => !_isLoadingDocument && Saved.Differs;
+        private SavedState Saved => field ??= new(GetEditorSnapshot);
+        private void MarkCurrentStateSaved() => Saved.Capture()();
 
-        private bool HasUnsavedChanges()
-        {
-            if (_isLoadingDocument)
-                return false;
-
-            var currentSnapshot = GetEditorSnapshot();
-            return !string.Equals(currentSnapshot, _lastSavedSnapshot, StringComparison.Ordinal);
-        }
-
-        private void MarkCurrentStateSaved()
-        {
-            _lastSavedSnapshot = GetEditorSnapshot();
-            _lastSavedTagsPanelOpen = _isTagsPanelOpen;
-            UpdateEditedIndicator();
-        }
-
-        private void UpdateEditedIndicator()
-        {
-            WorkspaceStateChanged?.Invoke();
-            if (_workspaceOwner is not null && !_workspaceActive) return;
-            if (_isLoadingDocument || EditedIndicatorText is null)
-                return;
-
-            EditedIndicatorText.SetEdited(HasUnsavedChanges());
-        }
+        private void NotifyEdited() { if (!_isLoadingDocument) WorkspaceStateChanged?.Invoke(); }
 
         private string GetEditorSnapshot()
         {
@@ -1557,6 +1507,7 @@ namespace Scriblucent
                 string.Join('\u001E', ParseTags(TagsTextBox.Text)),
                 GetPrimaryFontFamily(_editorFontFamily.Source),
                 _editorFontSize.ToString(CultureInfo.InvariantCulture),
+                _isTagsPanelOpen.ToString(),
                 _editorChangeVersion.ToString(CultureInfo.InvariantCulture));
         }
 
@@ -1564,14 +1515,6 @@ namespace Scriblucent
         {
             return WebEditorAiText();
         }
-
-        // Show visual auto-save indicator beside the title (same slot as Edited).
-        private void ShowAutoSaveIndicator()
-        {
-            EditedIndicatorText?.ShowSaved(UpdateEditedIndicator);
-        }
-
-        public void ReportWorkspaceSaveFailure() => EditedIndicatorText?.ShowFailure();
 
         // Set the current document being edited
         public void SetCurrentDocument(NoteDocument document)
@@ -1609,31 +1552,40 @@ namespace Scriblucent
             if (_currentDocument == null)
                 return;
 
-            if (_currentDocument.EditHistory == null || _currentDocument.EditHistory.Count == 0)
-            {
-                ModernMessageBox.Show(
-                    LocalizationService.GetString("NoEditHistory"),
-                    LocalizationService.GetString("EditHistoryTitle"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
-                return;
-            }
+            // What was typed last belongs to the versions too.
+            if (HasUnsavedChanges()) _workspaceSave?.Invoke(saved => { if (saved && !_isDisposed) RestoreVersion(); });
+            else RestoreVersion();
+        }
 
-            var dialog = new EditHistoryWindow(_currentDocument.EditHistory)
-            {
-                Owner = GetDialogOwnerWindow()
-            };
-
-            if (dialog.ShowDialog() != true || dialog.SelectedVersion == null)
+        private void RestoreVersion()
+        {
+            if (Views.EditHistoryWindow.Choose(GetDialogOwnerWindow(), _currentDocument!.EditHistory, NoteVersionText, VersionsSince) is not { } version)
                 return;
 
-            if (dialog.SelectedVersion.Content is not { } content)
+            if (version.Content is not { } content)
             {
                 ShowStatusIndicator(LocalizationService.GetString("VersionUnreadable"));
                 return;
             }
-            if (!ApplyWebEditorContent(content, dialog.SelectedVersion.Format, dialog.SelectedVersion.Images ?? _currentDocument.Images)) return;
+            if (!ApplyWebEditorContent(content, version.Format, version.Images ?? _currentDocument.Images)) return;
+            if (version.Title is { } title) TitleTextBox.Text = title;
+            if (version.Tags is { } tags) TagsTextBox.Text = string.Join(", ", tags);
+            // A step of its own: what it replaces becomes a version, whatever is kept already.
+            VersionsSince = DateTime.UtcNow;
             _workspaceSave?.Invoke(saved => { if (saved && !_isDisposed) ShowStatusIndicator(LocalizationService.GetString("VersionRestored")); });
+        }
+
+        private static async Task<string?> NoteVersionText(DocumentVersion version)
+        {
+            var modern = version.Format == ScribDoc.Format;
+            var (content, text) = await Task.Run(() =>
+            {
+                var content = version.Content;
+                return (content, content is null || !modern ? null
+                    : content.Length > ScribDoc.LongLength && ScribDoc.Start(content) is { } start ? ScribDocText.Plain(start) : NoteContentReader.Plain(content, version.Format));
+            });
+            // The formats of the old editor are read with its document, on the screen's thread.
+            return content is null || modern ? text : NoteContentReader.Plain(content, version.Format);
         }
 
         private void SaveButton_Click(object sender, RoutedEventArgs e) => _workspaceSave?.Invoke(null);
@@ -1710,9 +1662,7 @@ namespace Scriblucent
         }
 
         private void TagsPanelToggleButton_Click(object sender, RoutedEventArgs e)
-            // persist: false - the click-driven immediate SaveNotes() rewrite was the expensive/
-            // visible "auto-saving" trigger; HasContentChanged() now picks this up on the next
-            // natural autosave tick instead (see its comment).
+            // How the note is looked at, no edit: saved with the next one, or when the note is closed.
             => SetTagsPanelOpen(!_isTagsPanelOpen, animate: true, persist: false);
 
         private void SetTagsPanelOpen(bool isOpen, bool animate, bool persist = true)
@@ -1895,7 +1845,6 @@ namespace Scriblucent
             _currentDocument.IsEditorFontPanelOpen = _isFontPanelOpen;
             _currentDocument.IsEditorTagsPanelOpen = _isTagsPanelOpen;
             _currentDocument.IsWordWrapEnabled = _isWordWrapEnabled;
-            _lastSavedTagsPanelOpen = _isTagsPanelOpen;
 
             if (Application.Current.MainWindow?.DataContext is MainViewModel mainViewModel)
                 mainViewModel.SaveNotes();
@@ -1922,7 +1871,7 @@ namespace Scriblucent
 
                 ApplyEditorTextLayout();
                 MarkEditorContentChanged();
-                UpdateEditedIndicator();
+                NotifyEdited();
                 UpdateCounter();
             }
             catch (Exception ex)

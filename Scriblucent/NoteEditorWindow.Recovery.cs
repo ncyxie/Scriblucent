@@ -79,7 +79,7 @@ public partial class NoteEditorWindow
         _webOutputCancellation?.Cancel();
         ShowRecovery(message, retry: true);
         if (unconfirmed || _recoveryDirty) RecoveryMessage.Text += "\n" + LocalizationService.GetString("WebEditorUnconfirmedChanges");
-        ReportWorkspaceSaveFailure();
+        EditedIndicatorText.ShowFailure();
     }
 
     private void ShowRecovery(string message, bool retry, bool simplify = false)
@@ -198,7 +198,7 @@ public partial class NoteEditorWindow
             RecoveryPanel.Visibility = Visibility.Collapsed;
             RecoveryPreview.Content = null;
             SetContentToolsEnabled(true);
-            if (_recoveryDirty) { _editorChangeVersion++; UpdateEditedIndicator(); }
+            if (_recoveryDirty) { _editorChangeVersion++; NotifyEdited(); }
             _recoverySnapshot?.Dispose(); _recoverySnapshot = null;
         }
         catch (Exception error) { CrashLog.Append("NoteEditorRetry", error); ShowEditorFailure("WebEditorStartFailed"); }

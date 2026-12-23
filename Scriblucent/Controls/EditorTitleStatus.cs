@@ -6,9 +6,11 @@ using Scriblucent.Localization;
 
 namespace Scriblucent.Controls;
 
-internal enum EditorSaveFeedback { None, Saved, Failed }
+internal enum EditorSaveFeedback { None, Saving, Saved, Failed }
 
-/// <summary>The glyph and label share one rendered surface and one presence clock.</summary>
+/// <summary>Beside a document's title: whether it is saved. A document saves itself, so this is quiet:
+/// "Saved" stays until the next change, and only a save that was asked for is lit up. One that failed
+/// stays until a save succeeds. The glyph and label share one rendered surface and one presence clock.</summary>
 public sealed class EditorTitleStatus : UserControl
 {
     public static readonly DependencyProperty TextProperty = DependencyProperty.Register(
@@ -17,6 +19,7 @@ public sealed class EditorTitleStatus : UserControl
 
     private static readonly Geometry Check = FrozenGeometry("M 1,7 L 5,11 L 13,3");
     private static readonly Geometry Cross = FrozenGeometry("M 3,3 L 11,11 M 11,3 L 3,11");
+    private bool _everSaved;
     private readonly Grid _glyphSlot = new() { Width = 20, MinHeight = 26, Margin = new Thickness(0, 0, 6, 0), Visibility = Visibility.Collapsed };
     internal readonly System.Windows.Shapes.Path Glyph = new()
     {
@@ -45,43 +48,48 @@ public sealed class EditorTitleStatus : UserControl
         Content = row;
     }
 
-    internal void SetEdited(bool dirty)
+    /// <summary>Something changed: it is no longer saved.</summary>
+    internal void Edited()
     {
-        // A failed write stays visible until a successful retry; typing is not a failure.
-        if (Feedback != EditorSaveFeedback.None) return;
-        Text = LocalizationService.GetString("EditedIndicator");
-        UiMotion.SetInlineStatusVisible(this, dirty);
+        if (Feedback != EditorSaveFeedback.Failed) Clear();
     }
 
-    internal void ShowSaved(Action refreshEdited, int holdMs = 1150)
+    /// <summary>A save succeeded, but something changed since.</summary>
+    internal void SavedBefore()
     {
-        UiMotion.CancelInlineStatusFlash(this);
-        SetFeedback(EditorSaveFeedback.None);
-        // Retained inactive tabs save normally, without replaying an old success on return.
-        if (!IsLoaded) { SetEdited(false); refreshEdited(); return; }
-        SetFeedback(EditorSaveFeedback.Saved);
-        UiMotion.FlashInlineStatus(this, LocalizationService.GetString("Saved"), () =>
-        {
-            SetFeedback(EditorSaveFeedback.None);
-            refreshEdited();
-        }, holdMs);
+        _everSaved = true;
+        Clear();
     }
 
-    internal void ShowFailure()
+    private void Clear()
     {
-        UiMotion.CancelInlineStatusFlash(this);
-        SetFeedback(EditorSaveFeedback.Failed);
-        Text = LocalizationService.GetString("NotSaved");
-        UiMotion.SetInlineStatusVisible(this, true);
+        if (Feedback == EditorSaveFeedback.None) return;
+        Feedback = EditorSaveFeedback.None;
+        UiMotion.SetInlineStatusVisible(this, false, animate: IsLoaded);
     }
 
-    private void SetFeedback(EditorSaveFeedback value)
+    /// <summary>What looked like a change left nothing to save.</summary>
+    internal void Unchanged() { if (_everSaved && Feedback == EditorSaveFeedback.None) ShowSaved(false); }
+
+    /// <summary>A write that takes long enough to be wondered about.</summary>
+    internal void ShowSaving() { if (Feedback != EditorSaveFeedback.Failed) Show(EditorSaveFeedback.Saving, "Saving"); }
+    internal void ShowSaved(bool asked)
     {
-        Feedback = value;
-        _glyphSlot.Visibility = value == EditorSaveFeedback.None ? Visibility.Collapsed : Visibility.Visible;
-        _wash.Visibility = value == EditorSaveFeedback.Saved && MotionPolicy.ExpressiveExtras ? Visibility.Visible : Visibility.Hidden;
-        Glyph.Data = value == EditorSaveFeedback.Saved ? Check : Cross;
-        Glyph.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, value == EditorSaveFeedback.Failed ? "AccentDanger" : "AccentSuccess");
+        _everSaved = true;
+        Show(EditorSaveFeedback.Saved, "Saved", asked);
+    }
+    internal void ShowFailure() => Show(EditorSaveFeedback.Failed, "NotSaved");
+
+    private void Show(EditorSaveFeedback feedback, string text, bool lit = false)
+    {
+        Feedback = feedback;
+        Text = LocalizationService.GetString(text);
+        _glyphSlot.Visibility = feedback == EditorSaveFeedback.Saving ? Visibility.Collapsed : Visibility.Visible;
+        _wash.Visibility = lit && MotionPolicy.ExpressiveExtras ? Visibility.Visible : Visibility.Hidden;
+        Glyph.Data = feedback == EditorSaveFeedback.Saved ? Check : Cross;
+        Glyph.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty,
+            feedback == EditorSaveFeedback.Failed ? "AccentDanger" : lit ? "AccentSuccess" : "TextColorSecondary");
+        UiMotion.SetInlineStatusVisible(this, true, animate: IsLoaded);
     }
 
     private static Geometry FrozenGeometry(string data)

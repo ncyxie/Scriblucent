@@ -475,7 +475,7 @@ public class PageTreeModelTests
             try
             {
                 var random = new Random(3);
-                var vm = new MainViewModel(new AppSettings { EnableAutoSave = false, EnableAiFeatures = false }, false, false);
+                var vm = new MainViewModel(new AppSettings { EnableAiFeatures = false }, false, false);
                 var docs = Enumerable.Range(0, 300).Select(i => new NoteDocument
                 {
                     Title = ((char)('a' + random.Next(6))).ToString() + random.Next(100),

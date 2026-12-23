@@ -184,18 +184,6 @@ public class LayoutRevealTests
     });
 
     [Fact]
-    public void Inline_status_holds_then_fades_and_releases_its_layout_space() => Sta(() =>
-    {
-        using var h = new Harness(); int calls = 0;
-        var label = new TextBlock { Visibility = Visibility.Collapsed, HorizontalAlignment = HorizontalAlignment.Left };
-        h.Root.Children.Add(label); h.Layout(); Assert.Equal(0, label.DesiredSize.Width);
-        UiMotion.FlashInlineStatus(label, "Saving", () => calls++, holdMs: 80);
-        h.Pump(30); Assert.Equal("Saving", label.Text); Assert.Equal(Visibility.Visible, label.Visibility);
-        h.Pump(450); h.SettleNative(label, MotionChannel.Presence); Assert.Equal(Visibility.Collapsed, label.Visibility); Assert.Equal(1, calls);
-        h.Layout(); Assert.Equal(0, label.DesiredSize.Width);
-    });
-
-    [Fact]
     public void Trailing_reveal_keeps_the_button_side_of_content_anchored() => Sta(() =>
     {
         using var h = new Harness();

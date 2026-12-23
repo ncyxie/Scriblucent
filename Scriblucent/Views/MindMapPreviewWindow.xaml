@@ -232,6 +232,10 @@
                                 Margin="8,0,8,0"
                                 Background="{DynamicResource SidebarSeparator}"/>
 
+                        <Button x:Name="EditHistoryButton"
+                                Content="{icons:Icon History}"
+                                Style="{StaticResource EditorToolIconButtonStyle}"
+                                ToolTip="{Binding [EditHistory], Source={StaticResource Loc}}"/>
                         <Button Content="{icons:Icon Save}"
                                 Style="{StaticResource EditorPrimarySaveButtonStyle}"
                                 ToolTip="{Binding [Save], Source={StaticResource Loc}}"

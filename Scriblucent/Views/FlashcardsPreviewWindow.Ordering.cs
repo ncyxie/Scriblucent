@@ -29,7 +29,7 @@ public partial class FlashcardsPreviewWindow
         _allItems.Clear(); _allItems.AddRange(result);
         ApplyFilters(preserveStudyPosition: true);
         if (studyItem is not null && _items.Contains(studyItem)) _studyModeIndex = _items.IndexOf(studyItem);
-        UpdateEditedIndicator(); return true;
+        NotifyEdited(); return true;
     }
     private IReadOnlyList<FlashcardPreviewItem> CardOrderForEdit()
     {

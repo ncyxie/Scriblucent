@@ -12,10 +12,28 @@ namespace Scriblucent.Views;
 
 public partial class EditHistoryWindow : Window
 {
-    public NoteEditHistoryEntry? SelectedVersion { get; private set; }
+    private readonly Func<DocumentVersion, Task<string?>> _describe;
+    private readonly DocumentVersion? _opened;
+    public DocumentVersion? SelectedVersion { get; private set; }
 
-    public EditHistoryWindow(IEnumerable<NoteEditHistoryEntry> versions)
+    /// <summary>Lets the person choose a version to bring back; null when they do not.</summary>
+    /// <param name="describe">What is in a version, in a line; null when it cannot be read.</param>
+    /// <param name="openedAt">When the document was opened: the state it was in then is marked.</param>
+    internal static DocumentVersion? Choose(Window? owner, IReadOnlyList<DocumentVersion> versions, Func<DocumentVersion, Task<string?>> describe, DateTime? openedAt)
     {
+        if (versions.Count == 0)
+        {
+            ModernDialog.ShowInfo(owner, LocalizationService.GetString("EditHistoryTitle"), LocalizationService.GetString("NoEditHistory"));
+            return null;
+        }
+        var window = new EditHistoryWindow(versions, describe, openedAt) { Owner = owner };
+        return window.ShowDialog() == true ? window.SelectedVersion : null;
+    }
+
+    internal EditHistoryWindow(IReadOnlyList<DocumentVersion> versions, Func<DocumentVersion, Task<string?>> describe, DateTime? openedAt = null)
+    {
+        _describe = describe;
+        _opened = DocumentHistory.OpenedIndex(versions, openedAt) is >= 0 and var index ? versions[index] : null;
         InitializeComponent();
         Scriblucent.Services.WindowThemeService.Register(this);
 
@@ -44,9 +62,9 @@ public partial class EditHistoryWindow : Window
 
     }
 
-    private static List<EditHistoryListItem> BuildItems(NoteEditHistoryEntry[] versions)
+    private List<EditHistoryListItem> BuildItems(DocumentVersion[] versions)
         => versions.OrderByDescending(v => v.Timestamp)
-            .Select(v => new EditHistoryListItem(v))
+            .Select(v => new EditHistoryListItem(v, _describe, ReferenceEquals(v, _opened)))
             .ToList();
 
     private void BindVersions(List<EditHistoryListItem> items)
@@ -90,14 +108,20 @@ public partial class EditHistoryWindow : Window
 
         private string? _previewText;
 
-        public EditHistoryListItem(NoteEditHistoryEntry version)
+        private readonly Func<DocumentVersion, Task<string?>> _describe;
+
+        public EditHistoryListItem(DocumentVersion version, Func<DocumentVersion, Task<string?>> describe, bool opened)
         {
             Version = version;
+            _describe = describe;
             TimestampText = version.Timestamp.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.CurrentCulture);
+            Remark = string.Join("  ·  ", new[] { opened ? LocalizationService.GetString("EditHistoryOpened") : null, version.Title }.Where(text => !string.IsNullOrWhiteSpace(text)));
         }
 
-        public NoteEditHistoryEntry Version { get; }
+        public DocumentVersion Version { get; }
         public string TimestampText { get; }
+        /// <summary>The title it had, and that it is what was opened.</summary>
+        public string Remark { get; }
 
         public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -114,16 +138,7 @@ public partial class EditHistoryWindow : Window
 
         private async void LoadPreview()
         {
-            var modern = Version.Format == ScribDoc.Format;
-            var (content, text) = await Task.Run(() =>
-            {
-                var content = Version.Content;
-                return (content, content is null || !modern ? null
-                    : content.Length > ScribDoc.LongLength && ScribDoc.Start(content) is { } start ? ScribDocText.Plain(start) : NoteContentReader.Plain(content, Version.Format));
-            });
-            // The formats of the old editor are read with its document, on the screen's thread.
-            if (content is not null && !modern) text = NoteContentReader.Plain(content, Version.Format);
-            _previewText = BuildPreview(text);
+            _previewText = BuildPreview(await _describe(Version));
             PropertyChanged?.Invoke(this, new(nameof(PreviewText)));
         }
 

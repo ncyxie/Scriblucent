@@ -18,7 +18,7 @@ internal static partial class Program
     private static void ProbeEditorWorkspace()
     {
         ProbeWebEditorWorkspace();
-        var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false };
+        var settings = new AppSettings { EnableAiFeatures = false };
         ProbeNoteCreationBeforeLibraryReady(settings, Guid.NewGuid().ToString("N"));
     }
 

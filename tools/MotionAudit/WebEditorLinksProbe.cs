@@ -23,7 +23,7 @@ internal static partial class Program
     /// </summary>
     private static void ProbeWebEditorLinks()
     {
-        var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false, IsEditorFontPanelOpen = true };
+        var settings = new AppSettings { EnableAiFeatures = false, EnableSpellCheck = false, IsEditorFontPanelOpen = true };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
         LoadNativeControlResources("Light"); LocalizationService.SetCulture("en");
         MotionPolicy.Configure(MotionPreference.Full, false);

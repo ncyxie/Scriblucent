@@ -23,7 +23,7 @@ internal static partial class Program
     private static void ProbeEditorBlocks()
     {
         var theme = Environment.GetCommandLineArgs().Contains("--dark") ? "Dark" : "Light";
-        var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false, Theme = theme };
+        var settings = new AppSettings { EnableAiFeatures = false, EnableSpellCheck = false, Theme = theme };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
         ThemeManager.SetTheme(theme); LoadNativeControlResources(theme); LocalizationService.SetCulture("en"); MotionPolicy.Configure(MotionPreference.Full, false);
         var store = Path.Combine(_output, "store-" + Guid.NewGuid().ToString("N")[..8]); Directory.CreateDirectory(store);

@@ -1,4 +1,5 @@
 using Scriblucent.Models;
+using Scriblucent.Services;
 using Scriblucent.Services.WebEditor;
 
 namespace Scriblucent.Tests;
@@ -17,7 +18,7 @@ public class NoteContentSaveTests
         var unchanged = NoteContentSave.Resolve(note, Opened, Opened, false, false, original);
         Assert.Equal(original, unchanged.Content);
         var edited = NoteContentSave.Resolve(note, "edited", Opened, false, false, original);
-        NoteContentSave.Apply(note, edited.Content, edited.Format);
+        note.Store(edited.Content, edited.Format);
         var undone = NoteContentSave.Resolve(note, Opened, Opened, false, false, original);
         Assert.Equal(Opened, undone.Content);
     }
@@ -27,7 +28,7 @@ public class NoteContentSaveTests
     {
         var note = OldNote();
         var (content, format) = NoteContentSave.Resolve(note, Opened, Opened, openedOldNote: true, typographyChanged: false);
-        Assert.False(NoteContentSave.Apply(note, content, format));
+        Assert.False(note.Store(content, format));
         Assert.Equal("b2xkIHJ0Zg==", note.Content);
         Assert.Null(note.ContentFormat);
         Assert.Empty(note.EditHistory ?? []);
@@ -40,7 +41,7 @@ public class NoteContentSaveTests
     {
         var note = OldNote();
         var (content, format) = NoteContentSave.Resolve(note, edited, Opened, openedOldNote: true, typographyChanged);
-        Assert.True(NoteContentSave.Apply(note, content, format));
+        Assert.True(note.Store(content, format));
         Assert.Equal(ScribDoc.Format, note.ContentFormat);
         Assert.Equal(edited, note.Content);
         var original = Assert.Single(note.EditHistory!);
@@ -54,7 +55,7 @@ public class NoteContentSaveTests
     {
         var note = OldNote();
         var (content, format) = NoteContentSave.Resolve(note, editorContent: null, Opened, openedOldNote: true, typographyChanged: true);
-        Assert.False(NoteContentSave.Apply(note, content, format));
+        Assert.False(note.Store(content, format));
         Assert.Equal("b2xkIHJ0Zg==", note.Content);
     }
 
@@ -62,21 +63,21 @@ public class NoteContentSaveTests
     public void Pruning_the_history_never_drops_the_original_of_a_converted_note()
     {
         var note = OldNote();
-        for (var i = 0; i < NoteContentSave.MaxHistoryEntries + 20; i++)
-            NoteContentSave.Apply(note, $"{{\"version\":{i}}}", ScribDoc.Format);
-        Assert.Equal(NoteContentSave.MaxHistoryEntries, note.EditHistory!.Count);
+        for (var i = 0; i < DocumentHistory.MaxVersions + 20; i++)
+            note.Store($"{{\"version\":{i}}}", ScribDoc.Format);
+        Assert.Equal(DocumentHistory.MaxVersions, note.EditHistory!.Count);
         Assert.Equal("b2xkIHJ0Zg==", note.EditHistory[0].Content);
         Assert.Null(note.EditHistory[0].Format);
-        Assert.Equal($"{{\"version\":{NoteContentSave.MaxHistoryEntries + 18}}}", note.EditHistory[^1].Content);
+        Assert.Equal($"{{\"version\":{DocumentHistory.MaxVersions + 18}}}", note.EditHistory[^1].Content);
     }
 
     [Fact]
     public void Without_an_old_original_the_oldest_versions_are_pruned()
     {
         var note = new NoteDocument { Content = "{\"version\":-1}", ContentFormat = ScribDoc.Format };
-        for (var i = 0; i < NoteContentSave.MaxHistoryEntries + 5; i++)
-            NoteContentSave.Apply(note, $"{{\"version\":{i}}}", ScribDoc.Format);
-        Assert.Equal(NoteContentSave.MaxHistoryEntries, note.EditHistory!.Count);
+        for (var i = 0; i < DocumentHistory.MaxVersions + 5; i++)
+            note.Store($"{{\"version\":{i}}}", ScribDoc.Format);
+        Assert.Equal(DocumentHistory.MaxVersions, note.EditHistory!.Count);
         Assert.Equal("{\"version\":4}", note.EditHistory[0].Content);
     }
 }

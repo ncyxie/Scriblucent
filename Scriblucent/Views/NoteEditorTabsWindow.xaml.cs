@@ -24,18 +24,14 @@ public partial class EditorWorkspaceWindow : Window
         public UIElement HostedContent => Session.Content;
         public required TextBlock TitleTextBlock { get; init; }
         public required Button CloseButton { get; init; }
+        public required Action ShowTitle { get; init; }
         public required Action StateHandler { get; init; }
         public required RoutedEventHandler CloseClickHandler { get; init; }
         public required AppIcon TabIcon { get; init; }
     }
     private readonly Dictionary<EditorDocumentKey, EditorTabState> _tabsByDocumentId = new();
     internal IReadOnlyList<EditorSession> Sessions => _tabsByDocumentId.Values.Select(state => state.Session).ToArray();
-    private readonly System.Windows.Threading.DispatcherTimer _autoSaveTimer;
-    private DateTime _nextAutoSave = DateTime.UtcNow;
-    private int _autoSaveInterval;
-    private bool _autoSaveEnabled;
     private bool _saving;
-    private bool _autoSaving;
     private bool _preflighting;
     private EditorSession? _activeSession;
     private readonly HashSet<EditorSession> _configuredPopups = new();
@@ -63,19 +59,13 @@ public partial class EditorWorkspaceWindow : Window
         Loaded += (_, _) => UiMotion.ConfigurePopupsForWindow(this);
         Closed += (_, _) =>
         {
-            _autoSaveTimer?.Stop();
+            _saveTimer.Stop();
             foreach (var state in _tabsByDocumentId.Values.ToArray()) state.Session.Dispose();
             _tabsByDocumentId.Clear();
         };
         Closing += Window_Closing;
-        _autoSaveTimer = new System.Windows.Threading.DispatcherTimer(System.Windows.Threading.DispatcherPriority.Background)
-            { Interval = TimeSpan.FromSeconds(5) };
-        _autoSaveTimer.Tick += AutoSaveTick;
-        var settings = AppSettingsService.Load();
-        _autoSaveInterval = Math.Clamp(settings.AutoSaveIntervalSeconds, 5, 86400);
-        _autoSaveEnabled = settings.EnableAutoSave;
-        _nextAutoSave = DateTime.UtcNow.AddSeconds(_autoSaveInterval);
-        _autoSaveTimer.Start();
+        _saveTimer.Tick += (_, _) => SaveWhatIsDue();
+        Deactivated += (_, _) => { foreach (var state in _tabsByDocumentId.Values) SaveSoon(state.Session); };
     }
 
     public bool FocusDocument(EditorDocumentKey key)
@@ -99,16 +89,17 @@ public partial class EditorWorkspaceWindow : Window
         editor.LoadFromDocument(working);
         GC.KeepAlive(text);
         editor.SetCurrentDocument(working);
+        editor.VersionsSince = DateTime.UtcNow;
         EditorSession? session = null;
         var content = editor.AttachToWorkspace(this, done => { if (session is not null) StartSave(session, true, done); }, () => CloseDocument(key));
         session = new EditorSession
         {
             Key = key, Editor = editor, Content = content,
-            Save = done =>
+            Save = (exact, done) =>
             {
                 if (sharedDataContext is not MainViewModel vm) { done(false); return; }
-                var snapshot = editor.CaptureWorkspaceDocument();
-                var mark = editor.CaptureSaved();
+                var snapshot = editor.CaptureWorkspaceDocument(exact);
+                var mark = session!.Capture();
                 vm.CommitEditorNote(note, snapshot, saved => { if (saved) mark(); done(saved); });
             }
         };
@@ -131,18 +122,18 @@ public partial class EditorWorkspaceWindow : Window
         void Update()
         {
             var text = string.IsNullOrWhiteSpace(session.Editor.WorkspaceTitle) ? Localization.LocalizationService.GetString("Untitled") : session.Editor.WorkspaceTitle;
-            title.Text = text + (session.IsDirty ? "  •" : "");
+            title.Text = (session.SaveFailed ? "•  " : "") + text;
             tab.ToolTip = text;
             // The document's row in the side panel reads as its tab does.
             PagesTree.SetLiveTitle(session.Key.Id, text);
             System.Windows.Automation.AutomationProperties.SetName(tab, text);
         }
-        Action update = Update;
+        Action update = () => { Update(); Edited(session); };
         session.Editor.WorkspaceStateChanged += update;
         RoutedEventHandler closeHandler = (_, e) => { e.Handled = true; CloseTab(session.Key); };
         close.Click += closeHandler;
         var state = new EditorTabState { Session = session, TabItem = tab, TitleTextBlock = title, CloseButton = close,
-            StateHandler = update, CloseClickHandler = closeHandler, TabIcon = icon };
+            ShowTitle = Update, StateHandler = update, CloseClickHandler = closeHandler, TabIcon = icon };
         _tabsByDocumentId.Add(session.Key, state);
         Update();
         _reorderingTabs = true;
@@ -150,6 +141,7 @@ public partial class EditorWorkspaceWindow : Window
         try { EditorTabs.Items.Add(tab); if (!behind) EditorTabs.SelectedItem = tab; }
         finally { _reorderingTabs = false; }
         if (!behind) ShowHostedContent(state, animate && IsLoaded);
+        if (session.IsDraft) Edited(session);
     }
 
     /// <summary>A tab's icon: its kind of document's, or a page's own icon when it has one.</summary>
@@ -166,29 +158,103 @@ public partial class EditorWorkspaceWindow : Window
 
     private static readonly TimeSpan LongestWaitForSaving = TimeSpan.FromSeconds(10);
 
+    // ---- Saving ------------------------------------------------------------------------------------
+    // Every open document saves itself: see SaveClock for when. Nothing here asks the person anything,
+    // but for one that could not be saved and is about to close.
+
+    /// <summary>Turned off by what checks something else, and must not have a save come in between.</summary>
+    internal static bool SavesByItself { get; set; } = true;
+    private readonly System.Windows.Threading.DispatcherTimer _saveTimer = new(System.Windows.Threading.DispatcherPriority.Background);
+    private long? _saveTimerAt;
+    /// <summary>A tab's arrival is not to be disturbed by the save of the one left.</summary>
+    private const int TabChangeRest = 400;
+    /// <summary>A write that takes longer than this is told of.</summary>
+    private static readonly TimeSpan SlowWrite = TimeSpan.FromSeconds(1);
+
+    private void Edited(EditorSession session)
+    {
+        if (session.IsDisposed) return;
+        session.Status?.Edited();
+        session.Clock.Changed(Environment.TickCount64);
+        PlanSaving();
+    }
+
+    /// <summary>It is being left: what is not saved yet does not wait for a pause.</summary>
+    private void SaveSoon(EditorSession session)
+    {
+        session.Clock.Hurry();
+        PlanSaving(TabChangeRest);
+    }
+
+    private void PlanSaving(int rest = 1)
+    {
+        if (IsCloseApproved || !SavesByItself) return;
+        long? due = null;
+        foreach (var state in _tabsByDocumentId.Values)
+            if (state.Session.Clock.Due is { } at && (due is null || at < due)) due = at;
+        if (due is null) return;
+        var now = Environment.TickCount64;
+        due = Math.Max(due.Value, now + rest);
+        // Asked at every keystroke: one that comes early finds nothing due, and asks again.
+        if (_saveTimer.IsEnabled && _saveTimerAt <= due) return;
+        _saveTimerAt = due;
+        _saveTimer.Stop();
+        _saveTimer.Interval = TimeSpan.FromMilliseconds(due.Value - now);
+        _saveTimer.Start();
+    }
+
+    /// <summary>One document at a time; another that is due comes next.</summary>
+    private void SaveWhatIsDue()
+    {
+        _saveTimer.Stop();
+        var now = Environment.TickCount64;
+        if (_tabsByDocumentId.Values.Select(state => state.Session).FirstOrDefault(session => session.Clock.Due <= now) is { } session)
+        {
+            if (_saving || _preflighting || session.IsSaving || !session.CanSave) session.Clock.Wait(now);
+            else if (session.IsDirty) StartSave(session, manual: false, exact: false);
+            else { session.Clock.Taken(); session.Status?.Unchanged(); }
+        }
+        PlanSaving();
+    }
+
     /// <summary>Takes what a tab's editor holds now and has it written; the tab stays in use meanwhile.
     /// It stays unsaved until that is on the disk, and with it anything typed since.</summary>
-    internal void StartSave(EditorSession session, bool manual, Action<bool>? done = null)
+    /// <param name="manual">The person asked for it: they are told if it fails.</param>
+    /// <param name="exact">See <see cref="EditorSession.Save"/>.</param>
+    internal void StartSave(EditorSession session, bool manual, Action<bool>? done = null, bool exact = true)
     {
         if (_saving || session.IsDisposed || IsCloseApproved) { done?.Invoke(false); return; }
         _saving = true;
         var wasHitTestVisible = EditorTabs.IsHitTestVisible;
-        EditorTabs.IsHitTestVisible = false;
+        // Asking the page for its document lets other input in meanwhile; without that the pointer's hover is left alone.
+        if (exact) EditorTabs.IsHitTestVisible = false;
         string? failure = null;
         session.Saves++;
-        try { session.Editor.CommitWorkspaceEdits(); session.Save(saved => SaveEnded(session, manual, saved, null, done)); }
+        try { session.Editor.CommitWorkspaceEdits(); session.Save(exact, saved => SaveEnded(session, manual, saved, null, done)); }
         catch (Exception ex) { failure = ex.Message; }
-        finally { _saving = false; EditorTabs.IsHitTestVisible = wasHitTestVisible; }
+        finally { _saving = false; if (exact) EditorTabs.IsHitTestVisible = wasHitTestVisible; }
         if (failure is not null) SaveEnded(session, manual, false, failure, done);
+        else TellIfSlow(session);
+    }
+
+    private static async void TellIfSlow(EditorSession session)
+    {
+        await Task.Delay(SlowWrite);
+        if (session.IsSaving && !session.IsDisposed) session.Status?.ShowSaving();
     }
 
     private void SaveEnded(EditorSession session, bool manual, bool saved, string? failure, Action<bool>? done)
     {
         session.Saves--;
         if (session.IsDisposed) { done?.Invoke(saved); return; }
+        session.Clock.Ended(saved, Environment.TickCount64);
+        session.SaveFailed = !saved;
         if (saved) session.IsDraft = false;
-        else session.Editor.ReportWorkspaceSaveFailure();
-        if (_tabsByDocumentId.TryGetValue(session.Key, out var state)) state.StateHandler();
+        if (!saved) session.Status?.ShowFailure();
+        else if (session.Clock.Due is not null) session.Status?.SavedBefore();
+        else session.Status?.ShowSaved(manual);
+        if (_tabsByDocumentId.TryGetValue(session.Key, out var state)) state.ShowTitle();
+        PlanSaving();
         done?.Invoke(saved);
         if (!saved && manual) ModernDialog.ShowError(this, Localization.LocalizationService.GetString("Error"),
             failure ?? Localization.LocalizationService.GetString("WorkspaceSaveFailed"));
@@ -205,58 +271,55 @@ public partial class EditorWorkspaceWindow : Window
 
     private void FinishSaving() => (DataContext as MainViewModel)?.FinishSaving(LongestWaitForSaving);
 
-    private async void AutoSaveTick(object? sender, EventArgs e)
-    {
-        if (_saving || _autoSaving || _preflighting || IsCloseApproved) return;
-        var settings = AppSettingsService.Load();
-        var interval = Math.Clamp(settings.AutoSaveIntervalSeconds, 5, 86400);
-        if (_autoSaveInterval != interval || _autoSaveEnabled != settings.EnableAutoSave)
-        {
-            _autoSaveInterval = interval; _autoSaveEnabled = settings.EnableAutoSave;
-            _nextAutoSave = DateTime.UtcNow.AddSeconds(interval);
-        }
-        if (!settings.EnableAutoSave) return;
-        if (DateTime.UtcNow < _nextAutoSave) return;
-        _nextAutoSave = DateTime.UtcNow.AddSeconds(interval);
-        _autoSaving = true;
-        try
-        {
-            foreach (var state in _tabsByDocumentId.Values.ToArray())
-            {
-                if (IsCloseApproved || _preflighting || _saving) break;
-                if (state.Session.IsDisposed) continue;
-                if (state.Session.IsDraft || state.Session.Editor.WorkspaceAutoSaveEligible) StartSave(state.Session, false);
-                await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Background);
-            }
-        }
-        finally { _autoSaving = false; }
-    }
-
-    private bool ConfirmSessionClose(EditorSession session)
+    /// <summary>Saves what a tab holds before it goes. Only one that cannot be saved asks what to do.</summary>
+    private bool SaveBeforeClosing(EditorSession session)
     {
         var wasPreflighting = _preflighting;
         _preflighting = true;
         try
         {
-            session.Editor.CommitWorkspaceEdits();
-            // Still being written: what came of it tells whether there is anything to ask about.
+            session.Editor.CommitWorkspaceEdits(exact: true);
+            // Still being written: what came of it tells whether there is anything left to save.
             if (session.IsSaving) FinishSaving();
-            if (!session.IsDirty) return true;
-            var result = ModernDialog.Show(this, Localization.LocalizationService.GetString("UnsavedChanges"),
-                string.Format(Localization.LocalizationService.GetString("UnsavedChangesConfirmationFormat"), session.Editor.WorkspaceTitle),
-                ModernDialogTone.Warning, Localization.LocalizationService.GetString("LeaveWithoutSaving"),
-                Localization.LocalizationService.GetString("Cancel"), Localization.LocalizationService.GetString("WorkspaceSaveAndClose"),
-                primaryStyle: ModernDialogButtonStyle.Danger, secondaryStyle: ModernDialogButtonStyle.Primary);
-            return result switch { ModernDialogResult.Primary => true, ModernDialogResult.Secondary => SaveSession(session, true), _ => false };
+            while (session.IsDirty && !SaveSession(session, false))
+            {
+                var result = ModernDialog.Show(this, Localization.LocalizationService.GetString("CloseNotSavedTitle"),
+                    string.Format(Localization.LocalizationService.GetString("CloseNotSavedFormat"), session.Editor.WorkspaceTitle),
+                    ModernDialogTone.Error, Localization.LocalizationService.GetString("CloseAnyway"),
+                    Localization.LocalizationService.GetString("Cancel"), Localization.LocalizationService.GetString("TryAgain"),
+                    primaryStyle: ModernDialogButtonStyle.Danger, secondaryStyle: ModernDialogButtonStyle.Primary);
+                if (result == ModernDialogResult.Primary) return true;
+                if (result != ModernDialogResult.Secondary) return false;
+            }
+            return true;
         }
         finally { _preflighting = wasPreflighting; }
+    }
+
+    /// <summary>A document's editor made anew in its tab: it was changed from outside.</summary>
+    internal void Replace(EditorDocumentKey key, Action open)
+    {
+        if (!_tabsByDocumentId.TryGetValue(key, out var state)) return;
+        var index = EditorTabs.Items.IndexOf(state.TabItem);
+        _reorderingTabs = true;
+        try
+        {
+            RemoveTab(state);
+            open();
+            _reorderingTabs = true;
+            if (!_tabsByDocumentId.TryGetValue(key, out var made) || EditorTabs.Items.IndexOf(made.TabItem) == index) return;
+            EditorTabs.Items.Remove(made.TabItem);
+            EditorTabs.Items.Insert(index, made.TabItem);
+            EditorTabs.SelectedItem = made.TabItem;
+        }
+        finally { _reorderingTabs = false; }
     }
 
     public bool PreflightWorkspaceClose()
     {
         if (IsCloseApproved) return true;
         if (_saving || _preflighting) return false;
-        return _tabsByDocumentId.Values.ToArray().All(state => ConfirmSessionClose(state.Session));
+        return _tabsByDocumentId.Values.ToArray().All(state => SaveBeforeClosing(state.Session));
     }
     public void CloseAfterPreflight() { _skipCloseConfirmation = true; Close(); }
 
@@ -264,7 +327,7 @@ public partial class EditorWorkspaceWindow : Window
     {
         if (_saving || _preflighting || IsCloseApproved) return false;
         var affected = keys.Where(_tabsByDocumentId.ContainsKey).Select(key => _tabsByDocumentId[key]).ToArray();
-        foreach (var state in affected) if (!ConfirmSessionClose(state.Session)) return false;
+        foreach (var state in affected) if (!SaveBeforeClosing(state.Session)) return false;
         foreach (var state in affected) FinishCloseTab(state);
         return true;
     }
@@ -273,7 +336,7 @@ public partial class EditorWorkspaceWindow : Window
     {
         if (_saving || _preflighting) return false;
         if (!_tabsByDocumentId.TryGetValue(key, out var state)) return true;
-        if (askConfirmation && !ConfirmSessionClose(state.Session)) return false;
+        if (askConfirmation && !SaveBeforeClosing(state.Session)) return false;
         if (ReferenceEquals(_dragTab, state.TabItem)) EndTabDrag();
         if (!_isWindowClosing && _tabsByDocumentId.Count == 1 && !KeepPagesWorkspace)
         {
@@ -285,7 +348,7 @@ public partial class EditorWorkspaceWindow : Window
         return true;
     }
 
-    private void FinishCloseTab(EditorTabState state)
+    private void RemoveTab(EditorTabState state)
     {
         state.Session.Editor.WorkspaceStateChanged -= state.StateHandler;
         PagesTree.SetLiveTitle(state.Session.Key.Id, null);
@@ -301,6 +364,11 @@ public partial class EditorWorkspaceWindow : Window
         _configuredPopups.Remove(state.Session);
         _tabsByDocumentId.Remove(state.DocumentId);
         EditorTabs.Items.Remove(state.TabItem);
+    }
+
+    private void FinishCloseTab(EditorTabState state)
+    {
+        RemoveTab(state);
         if (!_isWindowClosing && EditorTabs.Items.Count == 0 && !KeepPagesWorkspace) { _skipCloseConfirmation = true; Close(); return; }
         if (EditorTabs.Items.Count == 0 && KeepPagesWorkspace) { NoPageState.Visibility = Visibility.Visible; PagesTree.ClearCurrent(); }
         ShowSelectedEditor(false);
@@ -324,6 +392,7 @@ public partial class EditorWorkspaceWindow : Window
         NoteEditorWindow.OpeningStage?.Invoke("previous bindings committed");
         _activeSession?.Editor.SetWorkspaceActive(false);
         NoteEditorWindow.OpeningStage?.Invoke("previous session deactivated");
+        if (_activeSession is { } left && _tabsByDocumentId.ContainsKey(left.Key)) SaveSoon(left);
         // A rapid tab change can interrupt the arrival: settled before unmounting, it never returns half-visible.
         if (_activeSession is { } leaving) HostedEditorMotion.Settle(leaving.Content);
         var firstEntrance = !state.Session.HasEntered;
@@ -683,14 +752,14 @@ public partial class EditorWorkspaceWindow : Window
         EndTabDrag();
         foreach (var state in _skipCloseConfirmation ? [] : _tabsByDocumentId.Values.ToList())
         {
-            if (ConfirmSessionClose(state.Session))
+            if (SaveBeforeClosing(state.Session))
                 continue;
 
             e.Cancel = true;
             return;
         }
         IsCloseApproved = _isWindowClosing = true;
-        _autoSaveTimer.Stop();
+        _saveTimer.Stop();
         // The owner comes forward while this window still exists; left to Windows, another app could.
         Owner?.Activate();
         // Windows fades out what the window shows as it goes. Closing takes the note's page out of it first,

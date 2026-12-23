@@ -19,6 +19,7 @@ public interface ILibraryDocument : ITreeItem
     DateTime? DeletedAt { get; set; }
     string AiModelDisplayName { get; set; }
     bool AiReviewNoticeDismissed { get; set; }
+    bool? IsEditorTagsPanelOpen { get; set; }
     Guid? SourceNoteId { get; set; }
 
     /// <summary>In the side panel: never under a page.</summary>

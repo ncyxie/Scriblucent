@@ -16,7 +16,7 @@ internal static partial class Program
 {
     private static void ProbeWebEditorRecovery()
     {
-        var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false, EnableSpellCheck = false };
+        var settings = new AppSettings { EnableAiFeatures = false, EnableSpellCheck = false };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
         LoadNativeControlResources("Light"); LocalizationService.SetCulture("en"); MotionPolicy.Configure(MotionPreference.Full, false);
         var store = Path.Combine(_output, "store"); Directory.CreateDirectory(store);
@@ -57,7 +57,7 @@ internal static partial class Program
             }
             Until(() => Failed(a.Editor) && Failed(b.Editor), "A browser crash did not enter recovery for every affected tab.");
             Require(!a.Editor.FlushWebEditor() && !b.Editor.FlushWebEditor(), "A failed browser supplied a savable snapshot.");
-            Require(!b.Editor.WorkspaceAutoSaveEligible && second.Document.Content == "Original second", "Recovery permitted stale autosave or changed stored content.");
+            Require(!b.Editor.WorkspaceCanSave && second.Document.Content == "Original second", "Recovery permitted stale autosave or changed stored content.");
             var snapshot = (NoteOutputSnapshot)typeof(NoteEditorWindow).GetField("_recoverySnapshot", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(b.Editor)!;
             var recoveryPath = Path.Combine(_output, "recovered.scribnote");
             NoteFileService.SaveNotePackage(recoveryPath, snapshot.Note, WebEditorHost.MediaDirectory);

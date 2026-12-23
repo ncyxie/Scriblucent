@@ -34,8 +34,8 @@ public partial class QuizPreviewWindow
             RenumberQuestions();
         }
         finally { _bulkQuestionEdit = false; }
-        _questionsChangeVersion++; BulkSelection.SetItems(_questions.Select(item => item.Id));
-        UpdateSummary(); UpdateEditedIndicator(); SyncBulkSelectionChrome(); return true;
+        BulkSelection.SetItems(_questions.Select(item => item.Id));
+        UpdateSummary(); NotifyEdited(); SyncBulkSelectionChrome(); return true;
     }
     internal bool TryReorderOptions(QuizPreviewQuestion question, QuizPreviewOption moving, QuizPreviewOption anchor, bool after)
     {
@@ -52,7 +52,7 @@ public partial class QuizPreviewWindow
         _bulkQuestionEdit = true;
         try { _questions.ReplaceAll(added.Concat(_questions).ToArray()); RenumberQuestions(); }
         finally { _bulkQuestionEdit = false; }
-        _questionsChangeVersion++; BulkSelection.SetItems(_questions.Select(item => item.Id));
-        UpdateEditedIndicator();
+        BulkSelection.SetItems(_questions.Select(item => item.Id));
+        NotifyEdited();
     }
 }

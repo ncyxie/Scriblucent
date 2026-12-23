@@ -66,12 +66,6 @@
   <data name="EnableScrollbar" xml:space="preserve"><value>Rodyti slinkties juostą</value></data>
   <data name="EnableVerticalScrollbar" xml:space="preserve"><value>Vertikali slinkties juosta</value></data>
   <data name="EnableHorizontalScrollbar" xml:space="preserve"><value>Horizontali slinkties juosta</value></data>
-  <data name="AutoSave" xml:space="preserve"><value>Automatinis išsaugojimas</value></data>
-  <data name="EnableAutoSave" xml:space="preserve"><value>Įjungti automatinį išsaugojimą</value></data>
-  <data name="AutoSaveFrequency" xml:space="preserve"><value>Išsaugoti kas:</value></data>
-  <data name="AutoSaveUnitSeconds" xml:space="preserve"><value>sek.</value></data>
-  <data name="AutoSaveUnitMinutes" xml:space="preserve"><value>min.</value></data>
-  <data name="AutoSaveUnitHours" xml:space="preserve"><value>val.</value></data>
   <data name="FlashcardModel" xml:space="preserve"><value>DI modelis:</value></data>
   <data name="FlashcardModel08BDescription" xml:space="preserve"><value>Bazinis</value></data>
   <data name="FlashcardModel2BDescription" xml:space="preserve"><value>Kompaktiškas</value></data>
@@ -557,9 +551,14 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="ClearContent" xml:space="preserve"><value>Išvalyti turinį</value></data>
   <data name="ClearContentTitle" xml:space="preserve"><value>Išvalyti turinį</value></data>
   <data name="ClearContentPrompt" xml:space="preserve"><value>Ar tikrai norite išvalyti visą šio užrašo turinį? Šis veiksmas negali būti atšauktas.</value></data>
-  <data name="NotSaved" xml:space="preserve"><value>Nei?saugota</value></data>
+  <data name="NotSaved" xml:space="preserve"><value>Neišsaugota</value></data>
   <data name="Saved" xml:space="preserve"><value>Išsaugota</value></data>
-  <data name="AutoSaving" xml:space="preserve"><value>Automatiškai išsaugoma...</value></data>
+  <data name="Saving" xml:space="preserve"><value>Išsaugoma…</value></data>
+  <data name="CloseNotSavedTitle" xml:space="preserve"><value>Neišsaugota</value></data>
+  <data name="CloseNotSavedFormat" xml:space="preserve"><value>Nepavyko išsaugoti „{0}“. Jei užversite dabar, naujausi pakeitimai dings.</value></data>
+  <data name="CloseAnyway" xml:space="preserve"><value>Vis tiek užverti</value></data>
+  <data name="TryAgain" xml:space="preserve"><value>Bandyti dar kartą</value></data>
+  <data name="EditHistoryOpened" xml:space="preserve"><value>Kai atvėrėte</value></data>
   <data name="EditHistory" xml:space="preserve"><value>Redagavimo istorija</value></data>
   <data name="EditHistoryTitle" xml:space="preserve"><value>Redagavimo istorija</value></data>
   <data name="NoEditHistory" xml:space="preserve"><value>Išsaugotų versijų dar nėra.</value></data>
@@ -618,13 +617,8 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="CloseTab" xml:space="preserve"><value>Uždaryti skirtuką</value></data>
   <data name="OpenInTab" xml:space="preserve"><value>Atidaryti skirtuke</value></data>
   <data name="NewTab" xml:space="preserve"><value>Naujas skirtukas</value></data>
-  <data name="UnsavedChanges" xml:space="preserve"><value>Neišsaugoti pakeitimai</value></data>
-  <data name="UnsavedChangesConfirmation" xml:space="preserve"><value>Yra neišsaugotų pakeitimų. Išeiti jų neišsaugojus?</value></data>
-  <data name="UnsavedChangesConfirmationFormat" xml:space="preserve"><value>„{0}“ turi neišsaugotų pakeitimų. Ką daryti?</value></data>
-  <data name="LeaveWithoutSaving" xml:space="preserve"><value>Neišsaugoti</value></data>
   <data name="ItemEditedFormat" xml:space="preserve"><value>Redaguota {0}</value></data>
   <data name="ItemReminderFormat" xml:space="preserve"><value>Priminimas: {0}</value></data>
-  <data name="EditedIndicator" xml:space="preserve"><value>Redaguota</value></data>
   <data name="TabCloseWarning" xml:space="preserve"><value>Šis skirtukas turi neiššaugotus pakeitimus. Uždaryti vis tiek?</value></data>
   <data name="SelectMultiple" xml:space="preserve"><value>Pasirinkti elementus</value></data>
   <data name="CalendarAssignMenu" xml:space="preserve"><value>Priskirti kalendoriui…</value></data>
@@ -1297,7 +1291,6 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="WorkspaceSaveFailed" xml:space="preserve"><value>Dokumento išsaugoti nepavyko. Pakeitimai liko atverti. Bandykite dar kartą.</value></data>
   <data name="WorkspaceNewDocument" xml:space="preserve"><value>Naujas dokumentas</value></data>
   <data name="WorkspaceWindowTitle" xml:space="preserve"><value>Dokumentų darbo sritis</value></data>
-  <data name="WorkspaceSaveAndClose" xml:space="preserve"><value>Išsaugoti ir užverti</value></data>
   <data name="WorkspaceCreateNoteFailed" xml:space="preserve"><value>Užrašo nepavyko sukurti, nes nepavyko įkelti užrašų bibliotekos. Atidarykite užrašų skydelį ir peržiūrėkite įkėlimo klaidą.</value></data>
   <data name="FlashcardQuestionRequired" xml:space="preserve">
     <value>Prie? i?saugodami ?ra?ykite klausim?.</value>

@@ -16,7 +16,7 @@ public partial class NoteEditorWindow
     private void UpdateCounter() => CounterText.Text = WebEditorCounterText();
     private void ScheduleSpellCheck() { if (!_isDisposed) ResetWebSpelling(); }
     private void ApplyEditorTextLayout() { PostWebEditorOptions(); UpdateEditorToolButtonStates(); }
-    private void MarkEditorContentChanged() { if (!_isLoadingDocument) { _editorChangeVersion++; UpdateEditedIndicator(); } }
+    private void MarkEditorContentChanged() { if (!_isLoadingDocument) { _editorChangeVersion++; NotifyEdited(); } }
     private void ThemeManager_ThemeChanged(object? sender, EventArgs e)
     {
         WindowThemeService.ApplyTheme(this, ThemeManager.CurrentTheme, rebuildFrame: true);
@@ -75,7 +75,7 @@ public partial class NoteEditorWindow
         finally
         {
             _isLoadingDocument = false;
-            UpdateEditedIndicator();
+            NotifyEdited();
         }
     }
 

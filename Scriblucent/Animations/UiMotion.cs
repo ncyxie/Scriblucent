@@ -81,14 +81,6 @@ public static class UiMotion
     private static readonly ConditionalWeakTable<FrameworkElement, Dictionary<MotionChannel, TranslateTransform>> ChannelTransforms = new();
     private static readonly ConditionalWeakTable<FrameworkElement, MotionPrepState> MotionPrepStates = new();
     private static readonly ConditionalWeakTable<object, PopupMotionMarker> PopupMotionAttached = new();
-    private static readonly ConditionalWeakTable<FrameworkElement, InlineStatusTimer> InlineStatusTimers = new();
-
-    private sealed class InlineStatusTimer
-    {
-        internal readonly DispatcherTimer Timer = new();
-        internal RoutedEventHandler? Unloaded;
-    }
-
     private sealed class PopupMotionMarker;
 
     static UiMotion()
@@ -1204,50 +1196,6 @@ public static class UiMotion
     /// Briefly shows <paramref name="message"/> on a title-adjacent status TextBlock
     /// (same slot as the Edited indicator), then collapses it and invokes <paramref name="onFinished"/>.
     /// </summary>
-
-    public static void FlashInlineStatus(TextBlock element, string message,
-        Action? onFinished = null, int holdMs = 1150)
-    {
-        element.Text = message;
-        FlashInlineStatusCore(element, message, onFinished, holdMs);
-    }
-
-    internal static void FlashInlineStatus(Scriblucent.Controls.EditorTitleStatus element, string message,
-        Action? onFinished = null, int holdMs = 1150)
-    {
-        element.Text = message;
-        FlashInlineStatusCore(element, message, onFinished, holdMs);
-    }
-
-    private static void FlashInlineStatusCore(FrameworkElement element, string message, Action? onFinished, int holdMs)
-    {
-        CancelInlineStatusFlash(element);
-        InlineStatusMotion.SetVisible(element, true, null, true, message);
-        var state = new InlineStatusTimer();
-        void Complete(bool animate)
-        {
-            state.Timer.Stop();
-            element.Unloaded -= state.Unloaded;
-            InlineStatusTimers.Remove(element);
-            InlineStatusMotion.SetVisible(element, false, onFinished, animate, message);
-        }
-        state.Unloaded = (_, _) => Complete(false);
-        element.Unloaded += state.Unloaded;
-        state.Timer.Interval = TimeSpan.FromMilliseconds(holdMs);
-        state.Timer.Tick += (_, _) => Complete(true);
-        InlineStatusTimers.Add(element, state);
-        state.Timer.Start();
-    }
-
-    internal static void CancelInlineStatusFlash(FrameworkElement element)
-    {
-        if (InlineStatusTimers.TryGetValue(element, out var previous))
-        {
-            previous.Timer.Stop();
-            element.Unloaded -= previous.Unloaded;
-            InlineStatusTimers.Remove(element);
-        }
-    }
 
     /// <summary>Title status fits its message and releases its space after fading out.</summary>
     public static void SetInlineStatusVisible(TextBlock element, bool visible, Action? onComplete = null, bool animate = true)

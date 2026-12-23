@@ -33,13 +33,13 @@ public sealed class NoteTextStoreTests : IDisposable
     private static NoteDocument Edited(string name, int times)
     {
         var note = new NoteDocument { Title = name, Content = Old };
-        for (var i = 0; i < times; i++) NoteContentSave.Apply(note, Modern($"{name} \"{i}\" ąčęėįšųūž 😀 </b>&"), ScribDoc.Format);
+        for (var i = 0; i < times; i++) note.Store(Modern($"{name} \"{i}\" ąčęėįšųūž 😀 </b>&"), ScribDoc.Format);
         return note;
     }
 
     private MainViewModel Model(params NoteDocument[] notes)
     {
-        var model = new MainViewModel(new AppSettings { EnableAutoSave = false }, false, false) { PersistenceDirectoryOverride = _directory };
+        var model = new MainViewModel(new AppSettings(), false, false) { PersistenceDirectoryOverride = _directory };
         foreach (var note in notes) model.Notes.Add(new NoteCardViewModel(note, _ => { }));
         return model;
     }
@@ -219,14 +219,14 @@ public sealed class NoteTextStoreTests : IDisposable
     [Fact]
     public void Cleaning_up_deletes_only_what_no_version_names()
     {
-        var note = Edited("Note", NoteContentSave.MaxHistoryEntries); var model = Model(note);
+        var note = Edited("Note", DocumentHistory.MaxVersions); var model = Model(note);
         Save(model);
-        for (var i = 0; i < 5; i++) { NoteContentSave.Apply(note, Modern("More " + i), ScribDoc.Format); note.LastModified = note.LastModified.AddSeconds(1); Save(model); }
+        for (var i = 0; i < 5; i++) { note.Store(Modern("More " + i), ScribDoc.Format); note.LastModified = note.LastModified.AddSeconds(1); Save(model); }
         Assert.Equal(Old, note.EditHistory[0].Content);
         var used = note.EditHistory.Select(v => v.Text.File!).ToHashSet();
-        Assert.Equal(NoteContentSave.MaxHistoryEntries + 5, Directory.GetFiles(History).Length);
+        Assert.Equal(DocumentHistory.MaxVersions + 5, Directory.GetFiles(History).Length);
         NoteTextStore.Sweep(History, used);
-        Assert.Equal(NoteContentSave.MaxHistoryEntries + 5, Directory.GetFiles(History).Length); // too new to judge
+        Assert.Equal(DocumentHistory.MaxVersions + 5, Directory.GetFiles(History).Length); // too new to judge
         foreach (var file in Directory.GetFiles(History)) File.SetLastWriteTimeUtc(file, DateTime.UtcNow.AddHours(-2));
         NoteTextStore.Sweep(History, used);
         Assert.Equal(used.Order(), Directory.GetFiles(History).Select(f => Path.GetFileName(f)!).Order());
@@ -261,7 +261,7 @@ public sealed class NoteTextStoreTests : IDisposable
     public void A_file_name_from_outside_never_leaves_the_history_folder()
     {
         File.WriteAllText(Path.Combine(_directory, "secret.gz"), "x");
-        var entry = JsonSerializer.Deserialize<NoteEditHistoryEntry>("""{"File":"../secret.gz"}""")!;
+        var entry = JsonSerializer.Deserialize<DocumentVersion>("""{"File":"../secret.gz"}""")!;
         entry.Text.Folder = History;
         Assert.Null(entry.Content);
     }
@@ -292,7 +292,7 @@ public sealed class NoteTextStoreTests : IDisposable
         Save(model);
         Assert.Single(Directory.GetFiles(TextFolder));
         Assert.All(notes, note => Assert.Equal(notes[0].Text.File, note.Text.File));
-        NoteContentSave.Apply(notes[1], Modern("Changed"), ScribDoc.Format); notes[1].LastModified = notes[1].LastModified.AddSeconds(1);
+        notes[1].Store(Modern("Changed"), ScribDoc.Format); notes[1].LastModified = notes[1].LastModified.AddSeconds(1);
         Save(model);
         Assert.Equal(2, Directory.GetFiles(TextFolder).Length);
         Assert.Equal(text, notes[0].Content);

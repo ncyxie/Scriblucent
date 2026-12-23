@@ -12,8 +12,11 @@ public partial class QuizPreviewWindow
     private bool _workspaceDisposed;
     private Window WorkspaceOwner => _workspaceOwner ?? this;
     public string WorkspaceTitle => EditorTitle;
-    public bool WorkspaceDirty => HasUnsavedChanges();
-    public bool WorkspaceAutoSaveEligible => !_isInitializing && HasPendingAutoSaveChanges();
+    private static readonly Library.QuizKind Kind = new();
+    private SavedState Saved => field ??= new(() => Kind.State(ToDocument()) + _isTagsPanelOpen);
+    public bool WorkspaceDirty => !_isInitializing && Saved.Differs;
+    public bool WorkspaceCanSave => true;
+    public Action CaptureSaved() => Saved.Capture();
     public event Action? WorkspaceStateChanged;
 
     public FrameworkElement AttachToWorkspace(Window owner, Action<Action<bool>?> save, Action close)
@@ -26,7 +29,7 @@ public partial class QuizPreviewWindow
 
         return root;
     }
-    public void CommitWorkspaceEdits() => EditorHosting.CommitBindings(ContentRoot);
+    public void CommitWorkspaceEdits(bool exact = false) => EditorHosting.CommitBindings(ContentRoot);
     public void SetWorkspaceActive(bool active)
     {
         if (!active && ShellWindowChrome.IsFullscreenSuspended(WorkspaceOwner))

@@ -78,6 +78,30 @@ internal sealed class FlashcardKind : LibraryKind<FlashcardSetDocument, Flashcar
 
     internal override void SweepFiles(IReadOnlyList<string> named) => Task.Run(() => FlashcardMediaStorageService.DeleteOrphanedFiles(named));
 
+    protected override void ClearView(FlashcardSetDocument copy) => copy.StudySession = new();
+
+    private static readonly FlashcardItem Unlearnt = new();
+    protected override void ClearLearning(FlashcardSetDocument copy) => copy.Cards = copy.Cards.ConvertAll(card => Learnt(card, Unlearnt));
+
+    protected override void KeepLearning(FlashcardSetDocument document, FlashcardSetDocument now)
+    {
+        var known = now.Cards.DistinctBy(card => card.Id).ToDictionary(card => card.Id);
+        document.Cards = document.Cards.ConvertAll(card => known.TryGetValue(card.Id, out var learnt) ? Learnt(card, learnt) : card);
+        document.StudySession = now.StudySession;
+    }
+
+    /// <summary>The card, learnt as well as <paramref name="as"/> is.</summary>
+    private static FlashcardItem Learnt(FlashcardItem card, FlashcardItem @as)
+    {
+        var copy = EditorHosting.Copy(card);
+        (copy.IsKnown, copy.IsUnknown, copy.EaseFactor, copy.IntervalDays, copy.Repetitions, copy.DueDate, copy.LastReviewedAt, copy.Stability, copy.Difficulty)
+            = (@as.IsKnown, @as.IsUnknown, @as.EaseFactor, @as.IntervalDays, @as.Repetitions, @as.DueDate, @as.LastReviewedAt, @as.Stability, @as.Difficulty);
+        return copy;
+    }
+
+    internal override IEnumerable<Guid> Parts(FlashcardSetDocument document) => document.Cards.Select(card => card.Id);
+    internal override string Describe(FlashcardSetDocument document) => Line(CreateItem(document).CardCountText, document.Cards.Select(card => card.Question));
+
     internal override FlashcardSetDocument New() => NewDocumentDefaults.Flashcards();
     internal override FlashcardSetViewModel CreateItem(FlashcardSetDocument document) => new(document);
 

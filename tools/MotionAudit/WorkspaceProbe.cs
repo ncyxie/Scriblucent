@@ -18,7 +18,7 @@ internal static partial class Program
     private static void ProbeWorkspaces()
     {
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!
-            .SetValue(null, new AppSettings { EnableAutoSave = false });
+            .SetValue(null, new AppSettings());
         var checks = new List<string>();
         foreach (var theme in new[] { "Light", "Dark" })
         foreach (var language in new[] { "en", "lt" })
@@ -33,9 +33,9 @@ internal static partial class Program
                     CorrectCount = i % 3 == 0 ? 5 : 9, TotalQuestions = 10, TimeTaken = TimeSpan.FromMinutes(4), PassingScorePercent = 70 }).ToList() };
             foreach (var window in new Window[] {
                 new FlashcardStudyHistoryWindow(() => document, () => { }), new QuizAttemptHistoryWindow(quiz),
-                new EditHistoryWindow(Enumerable.Range(0, 1000).Select(i => new NoteEditHistoryEntry {
+                new EditHistoryWindow(Enumerable.Range(0, 1000).Select(i => new DocumentVersion {
                     Timestamp = new DateTime(2026, 10, 8, 14, 30, 0, DateTimeKind.Utc).AddMinutes(-i),
-                    Content = "Memory and learning\nRetrieval practice strengthens long-term memory. Space your practice across several days." })) })
+                    Content = "Memory and learning\nRetrieval practice strengthens long-term memory. Space your practice across several days." }).ToArray(), version => Task.FromResult(version.Content)) })
             {
                 window.Show(); Pump(100); window.UpdateLayout(); CheckOwnedChrome(window);
                 var shell = ControlTree(window).OfType<FeatureWindowShell>().Single();
@@ -70,7 +70,7 @@ internal static partial class Program
                 window.Close(); Pump(30);
             }
             foreach (var window in new Window[] { new FlashcardStudyHistoryWindow(() => new FlashcardSetDocument(), () => { }),
-                new QuizAttemptHistoryWindow(new QuizDocument()), new EditHistoryWindow([]) })
+                new QuizAttemptHistoryWindow(new QuizDocument()), new EditHistoryWindow([], version => Task.FromResult(version.Content)) })
             {
                 window.Show(); Pump(60); SaveControlCapture((FrameworkElement)window.Content, $"{window.GetType().Name}-{theme}-{language}-empty");
                 window.Close(); Pump(30);

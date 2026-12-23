@@ -15,7 +15,7 @@ internal static partial class Program
     private static void ProbeRapidDashboardAdd(bool captureChoreography = false, bool checkSpam = false, bool checkInput = false, bool startEmpty = false, bool useLibraryCopy = false)
     {
         AppSettingsService.SettingsDirectoryOverride = Path.Combine(_output, "settings", Guid.NewGuid().ToString("N"));
-        var settings = new AppSettings { EnableAutoSave = false, EnableAiFeatures = false };
+        var settings = new AppSettings { EnableAiFeatures = false };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
         LoadNativeControlResources("Light");
         var window = new MainWindow(settings) { Width = 1280, Height = 960, ShowInTaskbar = false, ShowActivated = false };
