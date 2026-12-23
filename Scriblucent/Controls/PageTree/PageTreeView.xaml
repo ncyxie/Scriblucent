@@ -105,8 +105,7 @@
                     <Canvas x:Name="Over" ClipToBounds="True">
                         <Border x:Name="KeyRim" Height="32" CornerRadius="{DynamicResource Radius.Card}" BorderThickness="2"
                                 BorderBrush="{DynamicResource AccentRimBrush}" Visibility="Collapsed" IsHitTestVisible="False"/>
-                        <Border x:Name="DropLine" Height="2" CornerRadius="1" Visibility="Collapsed" IsHitTestVisible="False"
-                                Background="{DynamicResource AccentRimBrush}"/>
+                        <controls:DropLine x:Name="DropLine"/>
                     </Canvas>
                 </Grid>
             </ControlTemplate>

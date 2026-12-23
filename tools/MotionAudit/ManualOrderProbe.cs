@@ -87,6 +87,7 @@ internal static partial class Program
             "Insertion accepted a destination without presenting its marker.");
         if (capture is not null)
         {
+            Pump(220); // the line has grown in
             var window = Window.GetWindow(list)!;
             // Include the window template's AdornerLayer, which can be a sibling
             // of ContentPresenter rather than a descendant of editor content.
@@ -511,13 +512,10 @@ internal static partial class Program
             var over = ReorderEvent(list, container, data, point, DragDrop.PreviewDragOverEvent);
             Require(over.Handled && over.Effects == DragDropEffects.Move, "The measured card edge rejected insertion.");
             var adorner = state.GetType().GetField("_adorner", ReorderFlags)!.GetValue(state)!;
-            var type = adorner.GetType();
-            var bounds = (Rect)type.GetField("_bounds", ReorderFlags)!.GetValue(adorner)!;
-            bool selectedAfter = (bool)type.GetField("_after", ReorderFlags)!.GetValue(adorner)!;
-            double x = (double?)type.GetField("_markerX", ReorderFlags)?.GetValue(adorner)
-                ?? (selectedAfter ? bounds.Right - 4 : bounds.Left + 2);
+            var line = (DropLine)adorner.GetType().GetProperty("Line", ReorderFlags)!.GetValue(adorner)!;
+            var (centre, half) = (line.Centre, line.Length / 2);
             state.GetType().GetMethod("Clear", ReorderFlags)!.Invoke(state, null);
-            return (new(x, bounds.Top + 8), new(x, bounds.Bottom - 8));
+            return (new(centre.X, centre.Y - half), new(centre.X, centre.Y + half));
         }
         (Point Start, Point End) CheckGap(object leftItem, object rightItem)
         {
@@ -576,10 +574,9 @@ internal static partial class Program
             var partialOver = ReorderEvent(list, partialContainer, data, inside, DragDrop.PreviewDragOverEvent);
             Require(partialOver.Handled && partialOver.Effects == DragDropEffects.Move, "A partly visible card rejected its visible edge.");
             var clipped = (System.Windows.Documents.Adorner)state.GetType().GetField("_adorner", ReorderFlags)!.GetValue(state)!;
+            Pump(220);
             SaveControlCapture((FrameworkElement)VisualTreeHelper.GetChild(window, 0), capture);
-            bool HasViewportClip(Drawing? paint) => paint is DrawingGroup group
-                && (group.ClipGeometry?.Bounds == viewport || group.Children.Any(HasViewportClip));
-            Require(HasViewportClip(VisualTreeHelper.GetDrawing(clipped)),
+            Require(VisualTreeHelper.GetChild(clipped, 0) is Canvas stage && stage.Clip?.Bounds == viewport,
                 $"The rendered flashcard insertion line is not clipped to its card viewport: expected={viewport}.");
             var unchanged = list.Items.Cast<object>().ToArray();
             foreach (var outside in new[] { new Point(inside.X, viewport.Top - 16), new Point(inside.X, viewport.Bottom + 16),

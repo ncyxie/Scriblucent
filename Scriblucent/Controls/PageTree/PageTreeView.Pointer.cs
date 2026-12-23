@@ -478,14 +478,12 @@ public partial class PageTreeView
         var row = drop.RowIndex >= 0 && drop.RowIndex < _model.Rows.Count ? _model.Rows[drop.RowIndex] : null;
         if (drop.ShowsLine && row is not null && Bounds(row) is { } bounds)
         {
-            var y = drop.LineBelow ? bounds.Bottom + 4 : bounds.Top - 6;
+            var y = drop.LineBelow ? bounds.Bottom + 5 : bounds.Top - 5;
             var left = bounds.Left + 12 + Math.Min(drop.LineDepth, 12) * 16;
-            var at = List.TranslatePoint(new Point(left, y), _over);
-            Canvas.SetLeft(_dropLine, at.X); Canvas.SetTop(_dropLine, at.Y);
-            _dropLine.Width = Math.Max(24, bounds.Right - 10 - left);
-            _dropLine.Visibility = Visibility.Visible;
+            var length = Math.Max(24, bounds.Right - 10 - left);
+            _dropLine.Show((row, drop.LineBelow, drop.LineDepth), List.TranslatePoint(new Point(left + length / 2, y), _over), length, horizontal: true);
         }
-        else _dropLine.Visibility = Visibility.Collapsed;
+        else _dropLine.Hide();
         if (drop.TintsRow && row is not null) ShowHover(row, animate: true, tools: false);
         // A page already in Favorites: its row there, lit as hovered, beside the line.
         else if (lit is not null) ShowHover(lit, animate: true, tools: false);
@@ -523,7 +521,7 @@ public partial class PageTreeView
         _drag = null;
         drag.Unfold?.Stop(); drag.Scroll?.Dispose();
         _over?.Children.Remove(drag.Ghost);
-        if (_dropLine is not null) _dropLine.Visibility = Visibility.Collapsed;
+        _dropLine?.Hide();
         HideHover(animate: false);
         if (List.IsMouseCaptured) List.ReleaseMouseCapture();
     }

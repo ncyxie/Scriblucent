@@ -215,7 +215,7 @@ internal static partial class Program
             {
                 Pump(250);
                 var tint = HoverFace();
-                Check(tint is not null && Math.Abs(Canvas.GetTop(tint) - Face(Row("Genetics")).TranslatePoint(new Point(), Template<Canvas>("Under")).Y) < 1 && !Visible(Template<Border>("DropLine")),
+                Check(tint is not null && Math.Abs(Canvas.GetTop(tint) - Face(Row("Genetics")).TranslatePoint(new Point(), Template<Canvas>("Under")).Y) < 1 && !Template<DropLine>("DropLine").IsShown,
                     "over a page's middle: its row tints, no line");
                 Shot("drop-into");
             });
@@ -226,9 +226,9 @@ internal static partial class Program
             input.Drag(list, At(Row("Reading list")), At(Row("Exam plan"), 140, .12), steps: 14, settle: 30, beforeRelease: () =>
             {
                 Pump(250);
-                var line = Template<Border>("DropLine");
+                var line = Template<DropLine>("DropLine");
                 var top = Face(Row("Exam plan")).TranslatePoint(new Point(), Template<Canvas>("Over")).Y;
-                Check(Visible(line) && Canvas.GetTop(line) < top && Canvas.GetTop(line) > top - 10, $"over its top third: a line in the gap above (line {Canvas.GetTop(line):0.#}, row {top:0.#})");
+                Check(line.IsShown && line.Centre.Y < top && line.Centre.Y > top - 10, $"over its top third: a line in the gap above (line {line.Centre.Y:0.#}, row {top:0.#})");
                 Shot("drop-line");
             });
             Pump(500);
@@ -249,7 +249,7 @@ internal static partial class Program
             input.Move(list, new Point(140, 10), steps: 12, settle: 30); Pump(300);
             Check(model.Rows.FirstOrDefault()?.Kind == PageRowKind.FavoritesHeader, "carried to the top, Favorites shows itself to take it");
             input.Move(list, At(Row("Favorites", PageRowKind.FavoritesHeader)), steps: 10, settle: 30); Pump(250);
-            Check(Visible(Template<Border>("DropLine")), "over Favorites: a line under it");
+            Check(Template<DropLine>("DropLine").IsShown, "over Favorites: a line under it");
             Shot("drop-favorite");
             input.Up(); Pump(600);
             Check(vm.FindNoteById(journal.Id)!.Document.IsPinned && model.Rows.Any(r => r.Kind == PageRowKind.Favorite && r.Title == "Journal"), "dropped there it is a favourite (" + Shape() + ")");

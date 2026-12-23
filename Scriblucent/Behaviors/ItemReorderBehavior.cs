@@ -67,7 +67,7 @@ public static class ItemReorderBehavior
     {
         public IReadOnlySet<object> ItemSet { get; } = Items.ToHashSet();
     }
-    private sealed record Destination(FrameworkElement Container, object Item, bool After, Rect Bounds, bool Vertical, double? MarkerX = null, bool Into = false);
+    private sealed record Destination(FrameworkElement Container, object Item, bool After, Rect Bounds, bool Vertical, bool Into = false, double GapCentre = 0);
 
     private sealed class State : IDisposable
     {
@@ -235,17 +235,17 @@ public static class ItemReorderBehavior
             bool flashcards = GetKind(_list) == ItemReorderKind.Flashcards;
             var viewport = flashcards ? FlashcardViewport() : Rect.Empty;
             if (flashcards && !viewport.Contains(point)) return null;
-            List<Rect>? faces = flashcards ? [] : null;
+            var places = new List<(FrameworkElement Container, Rect Bounds)>();
             var vertical = GetKind(_list) is ItemReorderKind.DashboardGroups or ItemReorderKind.QuizQuestions or ItemReorderKind.QuizOptions or ItemReorderKind.AiTools
                 || _list is DashboardVirtualizedCardGrid { Layout: DashboardCardGridLayout.VerticalList };
             Destination? best = null; double distance = double.MaxValue;
             foreach (var container in Realized(_list))
             {
                 var item = _list.ItemContainerGenerator.ItemFromContainer(container);
-                var rect = flashcards ? FlashcardBounds(container)
+                var rect = flashcards ? FaceBounds(container)
                     : container.TransformToAncestor(_list).TransformBounds(new Rect(container.RenderSize));
                 if (rect.Width <= 0 || rect.Height <= 0) continue;
-                faces?.Add(rect);
+                places.Add((container, rect));
                 if (flashcards)
                 {
                     var visible = Rect.Intersect(rect, viewport);
@@ -267,7 +267,12 @@ public static class ItemReorderBehavior
                 distance = score; best = new(container, item, after, rect, vertical);
             }
             if (best is null || !_adapter!.CanDrop(payload.Adapter, payload.Items, best.Item)) return null;
-            return faces is null ? best : best with { MarkerX = FlashcardGapCentre(best.Bounds, best.After, faces) };
+            if (best.Into) return best;
+            // Only the neighbours in its row or column decide the gap; faces are looked up for those alone.
+            var beside = places.Where(place => Overlap(place.Bounds, best.Bounds, vertical) >= .5)
+                .Select(place => flashcards ? place.Bounds : FaceBounds(place.Container)).ToList();
+            var face = flashcards ? best.Bounds : FaceBounds(best.Container);
+            return best with { Bounds = face, GapCentre = GapCentre(face, best.After, vertical, beside) };
         }
         private Rect FlashcardViewport()
         {
@@ -277,9 +282,12 @@ public static class ItemReorderBehavior
                 ? viewport.TransformToAncestor(_list).TransformBounds(new Rect(viewport.RenderSize))
                 : new Rect(_list.RenderSize);
         }
-        private Rect FlashcardBounds(FrameworkElement container)
+        /// <summary>What is seen of an item: its face without the room around it that its container also holds.</summary>
+        private Rect FaceBounds(FrameworkElement container)
         {
-            var frame = VisualDescendants(container).OfType<CollectionSelectionFrame>().FirstOrDefault();
+            // A group holds cards with frames of their own.
+            var frame = GetKind(_list) == ItemReorderKind.DashboardGroups ? null
+                : VisualDescendants(container).OfType<CollectionSelectionFrame>().FirstOrDefault();
             if (frame is { ActualWidth: > 0, ActualHeight: > 0 } && VisualTreeHelper.GetParent(frame) is Visual parent)
             {
                 // Use the cached face insets and layout origin, excluding the frame's
@@ -289,22 +297,28 @@ public static class ItemReorderBehavior
                     Math.Max(0, frame.ActualWidth - inset.Left - inset.Right), Math.Max(0, frame.ActualHeight - inset.Top - inset.Bottom));
                 return parent.TransformToAncestor(_list).TransformBounds(face);
             }
-            return container.TransformToAncestor(_list).TransformBounds(new Rect(container.RenderSize));
+            var content = container as ContentPresenter ?? VisualDescendants(container).OfType<ContentPresenter>().FirstOrDefault();
+            var root = content is not null && VisualTreeHelper.GetChildrenCount(content) > 0 && VisualTreeHelper.GetChild(content, 0) is FrameworkElement shown ? shown : container;
+            return root.TransformToAncestor(_list).TransformBounds(new Rect(root.RenderSize));
         }
-        private static double FlashcardGapCentre(Rect face, bool after, List<Rect> faces)
+        private static double Overlap(Rect a, Rect b, bool vertical)
+            => vertical ? (Math.Min(a.Right, b.Right) - Math.Max(a.Left, b.Left)) / Math.Min(a.Width, b.Width)
+                : (Math.Min(a.Bottom, b.Bottom) - Math.Max(a.Top, b.Top)) / Math.Min(a.Height, b.Height);
+        private static double GapCentre(Rect face, bool after, bool vertical, List<Rect> beside)
         {
-            double? left = null, right = null;
-            foreach (var other in faces)
+            var (start, end) = vertical ? (face.Top, face.Bottom) : (face.Left, face.Right);
+            double? before = null, next = null;
+            foreach (var other in beside)
             {
-                if (Math.Min(face.Bottom, other.Bottom) - Math.Max(face.Top, other.Top) < Math.Min(face.Height, other.Height) / 2) continue;
-                if (other.Right <= face.Left + .5) left = Math.Max(left ?? other.Right, other.Right);
-                if (other.Left >= face.Right - .5) right = Math.Min(right ?? other.Left, other.Left);
+                var (otherStart, otherEnd) = vertical ? (other.Top, other.Bottom) : (other.Left, other.Right);
+                if (otherEnd <= start + .5) before = Math.Max(before ?? otherEnd, otherEnd);
+                if (otherStart >= end - .5) next = Math.Min(next ?? otherStart, otherStart);
             }
-            // At a row's outside edge, mirror its measured spacing; a single-column
-            // row retains the flashcard grid's 16 DIP inter-card breathing room.
-            double? beforeGap = face.Left - left, afterGap = right - face.Right;
+            // At an outside edge, mirror the measured spacing; an item alone keeps the
+            // 16 DIP the flashcard grid has between its cards.
+            double? beforeGap = start - before, afterGap = next - end;
             double gap = after ? afterGap ?? beforeGap ?? 16 : beforeGap ?? afterGap ?? 16;
-            return after ? face.Right + gap / 2 : face.Left - gap / 2;
+            return after ? end + gap / 2 : start - gap / 2;
         }
         internal void Drop(object sender, DragEventArgs args)
         {
@@ -339,7 +353,9 @@ public static class ItemReorderBehavior
             // does not apply automatically. Match the actual content viewport.
             if (GetKind(_list) == ItemReorderKind.Flashcards)
                 _adorner.SetViewport(FlashcardViewport());
-            _adorner.Show(_destination.Bounds, _destination.After, _destination.Vertical, _destination.MarkerX);
+            var (face, vertical, gap) = (_destination.Bounds, _destination.Vertical, _destination.GapCentre);
+            _adorner.Line.Show((_destination.Item, _destination.After), vertical ? new(face.Left + face.Width / 2, gap) : new(gap, face.Top + face.Height / 2),
+                Math.Max(0, (vertical ? face.Width : face.Height) - 16), horizontal: vertical);
         }
         internal void RefreshPreview(Point point, Payload payload)
         {
@@ -402,7 +418,11 @@ public static class ItemReorderBehavior
             return (moving, index >= 0 && index < _list.Items.Count && _adapter.CanDrop(_adapter, moving, _list.Items[index]) ? _list.Items[index] : null);
         }
         private void ClearPreview() { ClearMarker(); NoteCardControl.ClearDropGlowOwner(); }
-        private void ClearMarker() { if (_adorner is not null) _layer?.Remove(_adorner); _adorner = null; }
+        private void ClearMarker()
+        {
+            if (_adorner is not { } leaving || _layer is not { } layer) return;
+            _adorner = null; leaving.Line.Hide(() => layer.Remove(leaving));
+        }
         internal void Clear() { ClearPreview(); _destination = null; if (ReferenceEquals(_previewState, this)) _previewState = null; }
         private void Unloaded(object sender, RoutedEventArgs args) { Clear(); _adapter = null; _source = null; _item = null; _flashcardViewport = null; _layer = null; }
         public void Dispose()
@@ -509,45 +529,22 @@ public static class ItemReorderBehavior
         }
         return null;
     }
-    private sealed class InsertionAdorner(UIElement owner) : Adorner(owner)
+    private sealed class InsertionAdorner : Adorner
     {
-        private Rect _bounds; private bool _after, _vertical;
-        private double? _markerX;
-        private RectangleGeometry? _viewportClip;
-        public void SetViewport(Rect bounds)
+        // AdornerLayer manages the adorner's own clip during layout, so the viewport's boundary is the stage's.
+        private readonly Canvas _stage = new();
+        internal DropLine Line { get; } = new();
+        internal InsertionAdorner(UIElement owner) : base(owner)
         {
-            if (_viewportClip?.Rect == bounds) return;
-            _viewportClip = new RectangleGeometry(bounds); _viewportClip.Freeze();
+            IsHitTestVisible = false; _stage.Children.Add(Line); AddVisualChild(_stage);
         }
-        public void Show(Rect bounds, bool after, bool vertical, double? markerX) { IsHitTestVisible = false; _bounds = bounds; _after = after; _vertical = vertical; _markerX = markerX; InvalidateVisual(); }
-        protected override void OnRender(DrawingContext drawing)
+        internal void SetViewport(Rect bounds)
         {
-            var owner = AdornedElement as FrameworkElement;
-            var brush = owner?.TryFindResource(_vertical ? "AccentGuideHorizontalBrush" : "AccentRimBrush") as Brush ?? Brushes.DodgerBlue;
-            var contrast = owner?.TryFindResource("EditHandleContrast") as Brush;
-            // AdornerLayer manages UIElement.Clip during layout. Keep our viewport
-            // boundary on the drawing itself so later layout cannot remove it.
-            if (_viewportClip is not null) drawing.PushClip(_viewportClip);
-            Rect marker;
-            if (_vertical)
-            {
-                double y = _after ? _bounds.Bottom - 4 : _bounds.Top + 2;
-                marker = new Rect(_bounds.Left + 7, y - 1, Math.Max(0, _bounds.Width - 14), 2);
-            }
-            else
-            {
-                double x = _markerX ?? (_after ? _bounds.Right - 4 : _bounds.Left + 2);
-                marker = new Rect(x - 1, _bounds.Top + 7, 2, Math.Max(0, _bounds.Height - 14));
-            }
-            // A retained contrast edge keeps the lit accent readable over cards and photos.
-            // Filled geometry gives a thin guide a stable brush mapping in either orientation.
-            if (contrast is not null)
-            {
-                var outline = marker; outline.Inflate(.75, .75);
-                drawing.DrawRoundedRectangle(contrast, null, outline, 1.75, 1.75);
-            }
-            drawing.DrawRoundedRectangle(brush, null, marker, 1, 1);
-            if (_viewportClip is not null) drawing.Pop();
+            if (_stage.Clip?.Bounds == bounds) return;
+            var clip = new RectangleGeometry(bounds); clip.Freeze(); _stage.Clip = clip;
         }
+        protected override int VisualChildrenCount => 1;
+        protected override Visual GetVisualChild(int index) => _stage;
+        protected override Size ArrangeOverride(Size size) { _stage.Arrange(new Rect(size)); return size; }
     }
 }

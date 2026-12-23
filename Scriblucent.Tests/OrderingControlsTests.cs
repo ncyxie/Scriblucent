@@ -112,4 +112,39 @@ public class OrderingControlsTests
             window.Close(); Pump();
         }
     });
+
+    [Fact]
+    public void Drop_line_glides_along_a_row_grows_in_elsewhere_and_leaves_once() => Sta(() =>
+    {
+        MotionPolicy.Configure(MotionPreference.Full, false);
+        var line = new DropLine();
+        var window = new Window { Content = new Canvas { Children = { line } }, Width = 400, Height = 300, Opacity = 0, ShowActivated = false, ShowInTaskbar = false };
+        Point At() => line.RenderTransform.Transform(new Point());
+        void Settled() { for (int i = 0; i < 60 && NativeSurfaceMotion.IsRunning(line, MotionChannel.Layout); i++) Pump(); }
+        try
+        {
+            window.Show(); Pump();
+            Assert.Equal(Visibility.Collapsed, line.Visibility);
+            line.Show("a", new(50, 50), 60, horizontal: false);
+            Assert.True(line.Opacity < .1); Assert.Equal(new Point(50, 50), At());
+            Settled(); Assert.Equal(1, line.Opacity);
+            line.Show("b", new(150, 50), 60, horizontal: false);
+            Assert.True(At().X < 150 && line.Opacity == 1); // the next gap of its row: it glides
+            Settled(); Assert.Equal(new Point(150, 50), At());
+            line.Show("c", new(50, 200), 60, horizontal: false);
+            Assert.True(At() == new Point(50, 200) && line.Opacity < .1); // another row: it does not fly across
+            Settled();
+            line.Show("c", new(50, 180), 60, horizontal: false);
+            Assert.True(At() == new Point(50, 180) && line.Opacity == 1); // only scrolled: it stays with its card
+            int gone = 0;
+            line.Hide(() => gone++); line.Show("c", new(50, 180), 60, horizontal: false); Settled();
+            Assert.True(gone == 0 && line.IsShown && line.Opacity == 1);
+            line.Hide(() => gone++); Settled();
+            Assert.True(gone == 1 && line.Visibility == Visibility.Collapsed);
+            line.Show("a", new(50, 50), 60, horizontal: false); line.Hide(() => gone++);
+            window.Content = null; Pump(); // the list goes away while it fades
+            Assert.True(gone == 2 && line.Visibility == Visibility.Collapsed);
+        }
+        finally { window.Close(); Pump(); }
+    });
 }
