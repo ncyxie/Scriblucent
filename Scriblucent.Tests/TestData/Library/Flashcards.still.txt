@@ -1596,13 +1596,13 @@
    ungrouped: *Alpha (Copy) | Untitled flashcards | Imported one | Imported two | Gamma two | Gamma (Copy)
    count: 6
    count text: 6 sets
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha (Copy) | Group:Ungrouped | Page:Alpha (Copy) | Page:Untitled flashcards | Page:Imported one | Page:Imported two | Page:Gamma two | Page:Gamma (Copy)
    changed unheard: Group 1.BackgroundColor, Nature.BackgroundColor, Nature.BackgroundColor, count, count text
 
 == a pause
    recent: Untitled flashcards | Gamma (Copy) | Gamma two | *Alpha (Copy) | Imported two | Imported one
    calendar: 2024-05-21 Imported one:  Note 11.75  | 2024-05-21 Imported two:  Note 12.75  | 2024-05-24 Imported one:  Note 11.78  | 2024-05-24 Imported two:  Note 12.78 
-   told the panel: yes
-   panel: FavoritesHeader:Favorites | Favorite:Alpha (Copy) | Group:Ungrouped | Page:Alpha (Copy) | Page:Untitled flashcards | Page:Imported one | Page:Imported two | Page:Gamma two | Page:Gamma (Copy)
    saved: 6C917BC4
    changed unheard: Group 1.BackgroundColor, Nature.BackgroundColor, Nature.BackgroundColor
 
@@ -1613,6 +1613,7 @@
 
 == not saved: new
    answered no
+   told the panel: yes
 
 == not saved: renamed in the panel
    not saved, and said so
@@ -1628,6 +1629,8 @@
    ungrouped: *Alpha (Copy) | Untitled flashcards | Untitled flashcards | Imported one | Imported two | Gamma two | Gamma (Copy)
    count: 7
    count text: 7 sets
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha (Copy) | Group:Ungrouped | Page:Alpha (Copy) | Page:Untitled flashcards | Page:Untitled flashcards | Page:Imported one | Page:Imported two | Page:Gamma two | Page:Gamma (Copy)
    changed unheard: Group 1.BackgroundColor, Nature.BackgroundColor, Nature.BackgroundColor, count, count text
 
 == a pause
@@ -1635,6 +1638,8 @@
    ungrouped: *Alpha (Copy) | Untitled flashcards | Imported one | Imported two | Gamma two | Gamma (Copy)
    count: 6
    count text: 6 sets
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha (Copy) | Group:Ungrouped | Page:Alpha (Copy) | Page:Untitled flashcards | Page:Imported one | Page:Imported two | Page:Gamma two | Page:Gamma (Copy)
    changed unheard: Group 1.BackgroundColor, Nature.BackgroundColor, Nature.BackgroundColor
 
 == saved after all

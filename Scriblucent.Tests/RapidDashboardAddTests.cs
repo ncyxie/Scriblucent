@@ -23,8 +23,6 @@ public class RapidDashboardAddTests
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
         var vm = new MainViewModel(new AppSettings { EnableAutoSave = false, EnableAiFeatures = false }, false, false)
             { PersistenceDirectoryOverride = Path.Combine(Path.GetTempPath(), "Scriblucent-add-test", Guid.NewGuid().ToString("N")) };
-        // This verifies immediate UI notifications without starting a disk write.
-        typeof(MainViewModel).GetField("_saveNotesQueued", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(vm, true);
         var changed = new HashSet<string?>();
         vm.PropertyChanged += (_, args) => changed.Add(args.PropertyName);
         vm.AddNoteFromDocument(new NoteDocument());

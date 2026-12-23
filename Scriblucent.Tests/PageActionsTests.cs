@@ -34,7 +34,7 @@ public class PageActionsTests
             catch (Exception error) { failure = error; }
             finally
             {
-                vm?.FlushPendingNotesSaveBeforeExit(TimeSpan.FromSeconds(5)); AppSettingsService.Flush();
+                vm?.SaveNotes(); vm?.FinishSaving(TimeSpan.FromSeconds(5)); AppSettingsService.Flush();
                 AppSettingsService.SettingsDirectoryOverride = oldDirectory; cache.SetValue(null, previous);
             }
         });
@@ -60,7 +60,7 @@ public class PageActionsTests
     {
         vm.SelectedSortOptionKey = "title-asc";
         var page = vm.CreateNoteForEditor(); page.Document.Title = "Cells";
-        vm.SaveNotes(); vm.FlushPendingNotesSaveBeforeExit(TimeSpan.FromSeconds(5));
+        vm.SaveNotes(); vm.FinishSaving(TimeSpan.FromSeconds(5));
         var heard = Listen(vm);
 
         // Text alone, sorted by title: nothing the tree shows.
@@ -80,11 +80,11 @@ public class PageActionsTests
     [Fact] public void A_dashboard_save_that_changes_nothing_the_tree_shows_raises_nothing() => Run((vm, _) =>
     {
         vm.SelectedSortOptionKey = "title-asc";
-        var page = vm.CreateNoteForEditor(); vm.SaveNotes(); vm.FlushPendingNotesSaveBeforeExit(TimeSpan.FromSeconds(5));
+        var page = vm.CreateNoteForEditor(); vm.SaveNotes(); vm.FinishSaving(TimeSpan.FromSeconds(5));
         var heard = Listen(vm);
-        page.Document.Content = "<p>Only text.</p>"; vm.SaveNotes(); vm.FlushPendingNotesSaveBeforeExit(TimeSpan.FromSeconds(5));
+        page.Document.Content = "<p>Only text.</p>"; vm.SaveNotes(); vm.FinishSaving(TimeSpan.FromSeconds(5));
         Assert.Empty(heard);
-        page.Document.ParentNoteId = null; page.Document.IsPinned = true; vm.SaveNotes(); vm.FlushPendingNotesSaveBeforeExit(TimeSpan.FromSeconds(5));
+        page.Document.ParentNoteId = null; page.Document.IsPinned = true; vm.SaveNotes(); vm.FinishSaving(TimeSpan.FromSeconds(5));
         Assert.Single(heard); Assert.Null(heard[0].Pages);
         var version = vm.PageTreeVersion;
         vm.SelectedSortOptionKey = "title-desc";

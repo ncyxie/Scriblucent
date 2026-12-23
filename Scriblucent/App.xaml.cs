@@ -196,12 +196,13 @@ public partial class App : Application
             return;
         }
 
-        // Give a still-in-flight/queued notes save a bounded chance to finish before the process
-        // tears down - otherwise a relaunch soon after can race the old instance's still-writing
-        // file and see a transient I/O error that gets misreported as "file is damaged" (see
-        // MainViewModel.FlushPendingNotesSaveBeforeExit).
+        // What was changed last is written before the process ends, within a bound: a disk that does
+        // not answer must not keep the app from closing.
         if (MainWindow?.DataContext is MainViewModel mainVm)
-            mainVm.FlushPendingNotesSaveBeforeExit(TimeSpan.FromSeconds(5));
+        {
+            mainVm.SaveAllDashboardContent();
+            mainVm.FinishSaving(TimeSpan.FromSeconds(5));
+        }
 
         try { Scriblucent.Services.AI.AiBackendHost.Shutdown(); } catch { }
 

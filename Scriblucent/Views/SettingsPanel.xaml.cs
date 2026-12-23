@@ -747,12 +747,6 @@ namespace Scriblucent.Views
             if (_isApplyingSettings)
                 return;
 
-            // Enable auto-save in all open editor windows
-            foreach (var window in Application.Current.Windows.OfType<NoteEditorWindow>())
-            {
-                window.SetAutoSaveEnabled(true);
-            }
-
             // Save preference
             var settings = AppSettingsService.Load();
             settings.EnableAutoSave = true;
@@ -764,12 +758,6 @@ namespace Scriblucent.Views
         {
             if (_isApplyingSettings)
                 return;
-
-            // Disable auto-save in all open editor windows
-            foreach (var window in Application.Current.Windows.OfType<NoteEditorWindow>())
-            {
-                window.SetAutoSaveEnabled(false);
-            }
 
             // Save preference
             var settings = AppSettingsService.Load();
@@ -840,11 +828,6 @@ namespace Scriblucent.Views
             var settings = AppSettingsService.Load();
             settings.AutoSaveIntervalSeconds = intervalSeconds;
             AppSettingsService.Save(settings);
-
-            foreach (var window in Application.Current.Windows.OfType<NoteEditorWindow>())
-            {
-                window.SetAutoSaveInterval(intervalSeconds);
-            }
 
             RefreshMainAutoSaveSettings();
         }
@@ -1902,7 +1885,7 @@ namespace Scriblucent.Views
                 set.NotifyChanged();
             }
 
-            mainVm.FlashcardSets.TrySave();
+            mainVm.FlashcardSets.Save();
         }
     }
 }

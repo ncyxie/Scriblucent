@@ -228,7 +228,7 @@ public class LibraryTreeTests
     private static string Dashboard(MainViewModel vm, EditorDocumentKind kind) => string.Join(" | ",
         vm.LibraryOf(kind)!.Groups.Select(g => $"{g.Name}: {string.Join(",", g.Items.Select(s => s.Title))}"));
 
-    private static string Saved(string folder, EditorDocumentKind kind) => File.ReadAllText(Directory.GetFiles(Path.Combine(folder, "library"), kind switch
+    private static string Saved(MainViewModel vm, string folder, EditorDocumentKind kind) => !vm.FinishSaving(TimeSpan.FromSeconds(10)) ? "" : File.ReadAllText(Directory.GetFiles(Path.Combine(folder, "library"), kind switch
     { EditorDocumentKind.Flashcards => "flashcard-sets.json", EditorDocumentKind.Quiz => "quizzes.json", _ => "mind-maps.json" }, SearchOption.AllDirectories).Single());
 
     public static TheoryData<string, string> Edits
@@ -282,13 +282,13 @@ public class LibraryTreeTests
         // One step, whatever it took; the notes have none of it.
         for (var round = 0; round < 2; round++)
         {
-            var saved = Saved(folder, kind);
+            var saved = Saved(vm, folder, kind);
             Assert.True(vm.UndoStep(kind));
             var undone = State();
             // A copy undone waits in the trash, where redo finds it.
             if (edit.StartsWith("duplicate")) { Assert.Equal(before[..before.LastIndexOf("## ")], undone[..undone.LastIndexOf("## ")]); Assert.NotEqual("", Titles(vm, kind, trash: true)); }
             else Assert.Equal(before, undone);
-            Assert.NotEqual(saved, Saved(folder, kind));
+            Assert.NotEqual(saved, Saved(vm, folder, kind));
             Assert.False(vm.UndoStep(kind));
             Assert.True(vm.RedoStep(kind)); Assert.Equal(after, State()); Assert.False(vm.RedoStep(kind));
         }
@@ -337,14 +337,16 @@ public class LibraryTreeTests
     public void A_change_that_cannot_be_saved_is_not_made(string name) => PageActionsTests.Run((vm, folder) =>
     {
         var kind = Kind(name); var (tree, alpha, _, _, delta) = Build(vm, kind); vm.LibraryOf(kind)!.RenameItem(delta, "Dune");
-        Settled(vm); Assert.True(vm.LibraryOf(kind)!.RenameItem(delta, "Delta")); tree.Refresh(); var before = Shape(tree);
+        Settled(vm); Assert.True(vm.LibraryOf(kind)!.RenameItem(delta, "Delta")); Assert.True(vm.FinishSaving(TimeSpan.FromSeconds(10))); tree.Refresh(); var before = Shape(tree);
         var path = Directory.GetFiles(Path.Combine(folder, "library"), "*.json", SearchOption.AllDirectories).Single(p => File.ReadAllText(p).Contains("Biology"));
         using (new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
         {
-            Assert.Throws<IOException>(() => vm.LibraryOf(kind)!.RenameItem(alpha, "Omega")); tree.Refresh(); Assert.Equal(before, Shape(tree));
-            Assert.Throws<IOException>(() => vm.LibraryOf(kind)!.TrashItems([alpha])); tree.Refresh(); Assert.Equal(before, Shape(tree)); Assert.Equal("", Titles(vm, kind, trash: true));
-            Assert.Throws<IOException>(() => vm.LibraryOf(kind)!.MoveItems([delta], null, alpha)); tree.Refresh(); Assert.Equal(before, Shape(tree));
-            Assert.Throws<IOException>(() => vm.UndoStep(kind)); tree.Refresh(); Assert.Equal(before, Shape(tree));
+            void Fails(Action act) { act(); Assert.True(vm.FinishSaving(TimeSpan.FromSeconds(10))); tree.Refresh(); Assert.Equal(before, Shape(tree)); Assert.Equal("", Titles(vm, kind, trash: true)); }
+            Fails(() => vm.LibraryOf(kind)!.RenameItem(alpha, "Omega"));
+            Fails(() => vm.LibraryOf(kind)!.TrashItems([alpha]));
+            Fails(() => vm.LibraryOf(kind)!.MoveItems([delta], null, alpha));
+            Fails(() => Assert.True(vm.UndoStep(kind)));
+            Fails(() => { vm.LibraryOf(kind)!.RenameItem(alpha, "Once"); vm.LibraryOf(kind)!.RenameItem(alpha, "Twice"); });
         }
         // The step was kept, and works once the file can be written.
         Assert.True(vm.UndoStep(kind)); tree.Refresh(); Assert.Contains("Dune", Shape(tree));

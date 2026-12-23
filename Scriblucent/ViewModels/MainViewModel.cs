@@ -31,7 +31,6 @@ public partial class MainViewModel : ViewModelBase
     private int _recentItemsLimit = AppSettings.DefaultRecentItemsLimit;
 
     private bool _isLoadingSettings;
-    private bool _saveNotesQueued;
     private DispatcherTimer? _notesMutationReactionTimer;
     private (string FontFamily, double FontSize, double IndentSize, bool WordWrap)? _cachedNoteTemplate;
     private int _ungroupedVisibleCount = -1;
@@ -855,7 +854,7 @@ public partial class MainViewModel : ViewModelBase
 
             MotionHost?.CompleteItemAdd(DashboardMotionScope.Notes, document.Id);
         }
-        QueueSaveNotes();
+        SaveNotes();
         QueueNotesMutationReaction();
         return note;
     }
@@ -1054,7 +1053,7 @@ public partial class MainViewModel : ViewModelBase
 
     private void AddNote() => CreateNoteForEditor();
 
-    internal NoteCardViewModel CreateNoteForEditor(bool quickAdd = false)
+    internal NoteCardViewModel CreateNoteForEditor()
     {
 
         var template = GetCachedNoteTemplate();
@@ -1068,7 +1067,6 @@ public partial class MainViewModel : ViewModelBase
             IndentSize = template.IndentSize,
             IsWordWrapEnabled = template.WordWrap
         };
-        if (quickAdd) TrackQuickAdd(EditorDocumentKind.Note, document.Id);
         var created = AddNoteFromDocument(document);
         // A new page is a step of its own: undo takes it back, not the change before it.
         RecordPagesAdded([document.Id]);
@@ -1152,7 +1150,7 @@ public partial class MainViewModel : ViewModelBase
             noteCard.IsPinned,
             noteCard.NotifyPinChanged,
             ApplyNotePinSort,
-            SaveNotes);
+            () => SaveNotes());
         // Pinned pages are the pages panel's Favorites.
         NotifyPageTreeChanged();
     }
@@ -1338,7 +1336,7 @@ public partial class MainViewModel : ViewModelBase
     {
         NormalizeGroups();
         RebuildGroups(bulkNoteUpdate);
-        QueueSaveNotes();
+        SaveNotes();
         RecalculateUngroupedVisibleCount();
         NotifyNotesChanged();
         RefreshRecentNotes();
@@ -1376,7 +1374,7 @@ public partial class MainViewModel : ViewModelBase
         var index = PageHierarchy(true);
         var ids = notes.SelectMany(n => index.Branch(n.Document.Id)).Where(n => n.IsDeleted).Select(n => n.Id).ToHashSet();
         TrashedNotes.RemoveMany(TrashedNotes.Where(n => ids.Contains(n.Document.Id)).ToList());
-        QueueSaveNotes(); NotifyTrashChanged();
+        SaveNotes(); NotifyTrashChanged();
     }
 
     public void PurgeTrashItemPermanently(TrashItemViewModel item) => PurgeTrashItemsPermanently([item]);
@@ -1433,7 +1431,7 @@ public partial class MainViewModel : ViewModelBase
         if (only is null or EditorDocumentKind.Note && TrashedNotes.Count > 0)
         {
             TrashedNotes.Clear();
-            QueueSaveNotes();
+            SaveNotes();
             changed = true;
         }
         foreach (var library in Libraries)
@@ -1508,7 +1506,7 @@ public partial class MainViewModel : ViewModelBase
         foreach (var survivor in Notes.Concat(TrashedNotes))
             if (survivor.Document.ParentNoteId is Guid parent && expiredIds.Contains(parent)) survivor.Document.ParentNoteId = null;
 
-        QueueSaveNotes();
+        SaveNotes();
         NotifyTrashChanged(refreshItems: TrashedNotes.Count < 10_000);
     }
 
@@ -2663,7 +2661,7 @@ public partial class MainViewModel : ViewModelBase
             willHaveSchedule,
             note.NotifyContentChanged,
             ApplyNoteScheduleUpdate,
-            SaveNotes);
+            () => SaveNotes());
     }
 
     private void ApplyNoteScheduleUpdate()
@@ -3018,20 +3016,8 @@ public partial class MainViewModel : ViewModelBase
     public static string NotesMediaDirectory =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Scriblucent", "NotesMedia");
 
-    private bool _notesWriteInFlight;
-    private bool _notesWritePending;
     private bool _dashboardRefreshInFlight;
     private bool _dashboardRefreshPending;
-    private string? _lastSavedNotesSignature;
-
-    /// <summary>Load never assigned these, so the first autosave treated every store as dirty
-    /// and rewrote it. The signature is a field fingerprint, computed after the in-memory
-    /// library matches what was just read.</summary>
-    private void SeedNotesSaveSignature()
-    {
-        try { _lastSavedNotesSignature = BuildNotesStoreSignature(); }
-        catch { _lastSavedNotesSignature = null; }
-    }
 
     /// <summary>Shared serializer options - the metadata cache is per-instance, so reusing one
     /// instance avoids re-discovering the whole store object graph on every save.</summary>
@@ -3047,23 +3033,20 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>The texts a save moves into files of their own: the notes' and their earlier versions'.</summary>
     private readonly record struct TextsInside(List<NoteText> Texts, List<NoteText> Versions);
 
-    /// <summary>Writes the library, its texts into their own files first. Returns whether some of an
-    /// old library's many still wait: no save stands waiting for all of them.</summary>
-    private static bool WriteNotesStore(string path, NotesStoreData store, TextsInside inside, TimeSpan limit)
+    /// <summary>Puts texts into files of their own, before the library that names those is written. True
+    /// when some of an old library's many still wait: no save stands waiting for all of them.</summary>
+    private static bool MoveTexts(string folder, TextsInside inside, TimeSpan limit)
     {
-        var folder = Path.GetDirectoryName(path)!;
         var deadline = System.Diagnostics.Stopwatch.GetTimestamp() + (long)(limit.TotalSeconds * System.Diagnostics.Stopwatch.Frequency);
-        var more = NoteTextStore.MoveOut(inside.Texts, Path.Combine(folder, NoteTextStore.TextFolderName), deadline)
+        return NoteTextStore.MoveOut(inside.Texts, Path.Combine(folder, NoteTextStore.TextFolderName), deadline)
             | NoteTextStore.MoveOut(inside.Versions, Path.Combine(folder, NoteTextStore.HistoryFolderName), deadline);
-        AtomicFileWriter.Write(path, stream => JsonSerializer.Serialize(stream, store, StoreJsonOptions));
-        return more;
     }
 
     /// <summary>Goes on moving a moment later, so that a save asked meanwhile comes in between.</summary>
     private void MoveMoreTexts()
     {
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
-        timer.Tick += (_, _) => { timer.Stop(); _lastSavedNotesSignature = string.Empty; SaveNotes(); };
+        timer.Tick += (_, _) => { timer.Stop(); SaveNotes(); };
         timer.Start();
     }
 
@@ -3073,244 +3056,89 @@ public partial class MainViewModel : ViewModelBase
         return _textsMayMove ? new(NoteTextStore.Inside(notes), NoteTextStore.HistoryInside(notes)) : new([], []);
     }
 
-    /// <summary>
-    /// Persists the notes store. The JSON payload carries every photo's Base64 data (a photo
-    /// note can push the store past 50MB), so the serialize + atomic write run on a background
-    /// thread - the UI thread only captures the snapshot. Concurrent saves coalesce: a save that
-    /// arrives while a write is mid-flight marks the state dirty and re-runs when the write
-    /// finishes, so the latest edits are never dropped and two writers can never race the same
-    /// temp file.
-    /// </summary>
-    public void SaveNotes()
+    private LibraryWriter? _notesWriter;
+    private LibraryWriter NotesWriter => _notesWriter ??= new(CaptureNotes, NotesWritten);
+    /// <summary>Whether the last write gave texts files of their own, and whether more are waiting for one.</summary>
+    private (bool Moved, bool More) _texts;
+
+    /// <summary>Saves the notes on another thread. A write that would change nothing is not made, so
+    /// this may be called after anything that might have changed them.</summary>
+    /// <param name="done">Told later whether they were saved.</param>
+    public void SaveNotes(Action<bool>? done = null)
     {
         NotifyPageTreeChanged();
-        if (_notesLoadFailed)
-            return;
-        if (_notesWriteInFlight)
-        {
-            // The completing writer will check the latest state once. Re-hashing it
-            // for every queued mutation adds work and can miss a revert to an older
-            // saved state while a newer snapshot is still being written.
-            _notesWritePending = true;
-            return;
-        }
-        // Skip the write entirely when nothing changed since the last one - the auto-save tick
-        // would otherwise rewrite the whole (tens of MB) store every interval even when the
-        // library is untouched. The signature covers every persisted field (see
-        // BuildNotesStoreSignature); any failure falls through to a full save.
-        string signature;
-        try
-        {
-            var signatureStartedAt = ScrollPerfDiag.Enabled && Notes.Count + TrashedNotes.Count >= 1_000
-                ? System.Diagnostics.Stopwatch.GetTimestamp()
-                : 0;
-            signature = BuildNotesStoreSignature();
-            if (signatureStartedAt != 0)
-                ScrollPerfDiag.Log($"notesSaveSignature\tnotes={Notes.Count}\ttrash={TrashedNotes.Count}\tdurationMs={System.Diagnostics.Stopwatch.GetElapsedTime(signatureStartedAt).TotalMilliseconds:F1}");
-            if (string.Equals(signature, _lastSavedNotesSignature, StringComparison.Ordinal))
-            {
-                CompleteQuickAddSave(EditorDocumentKind.Note, PendingQuickAddIds(EditorDocumentKind.Note), true);
-                return;
-            }
-        }
-        catch
-        {
-            signature = string.Empty;
-        }
-
-        _notesWriteInFlight = true;
-        var quickAddIds = PendingQuickAddIds(EditorDocumentKind.Note);
-        NotesStoreData snapshot;
-        TextsInside inside;
-        string filePath;
-        var uiScheduler = TaskScheduler.FromCurrentSynchronizationContext();
-        try
-        {
-            snapshot = BuildNotesStoreSnapshot();
-            inside = TextsToMove(snapshot);
-            filePath = GetNotesFilePath();
-        }
-        catch
-        {
-            // Existing notes remain intact; only unconfirmed quick additions are rolled back.
-            _notesWriteInFlight = false;
-            CompleteQuickAddSave(EditorDocumentKind.Note, quickAddIds, false);
-            return;
-        }
-
-        var more = false;
-        Task.Run(() =>
-        {
-            try
-            {
-                var writeTimer = ScrollPerfDiag.Enabled
-                    ? System.Diagnostics.Stopwatch.StartNew()
-                    : null;
-                more = WriteNotesStore(filePath, snapshot, inside, TimeSpan.FromMilliseconds(500));
-                if (writeTimer is not null)
-                    ScrollPerfDiag.Log($"notesWrite\tnotes={snapshot.Notes.Count}\tdurationMs={writeTimer.ElapsedMilliseconds}");
-                // Only a completed write may be remembered as "saved" - otherwise a failed
-                // write would make the next save skip and the changes would never persist.
-                _lastSavedNotesSignature = signature;
-                return true;
-            }
-            catch
-            {
-                return false;
-            }
-        }).ContinueWith(write =>
-        {
-            _notesWriteInFlight = false;
-            CompleteQuickAddSave(EditorDocumentKind.Note, quickAddIds, write.Result);
-            if (inside.Texts.Count > 0) IndexNoteTexts();
-            if (more) MoveMoreTexts();
-            else if (_oldTextsMoving && write.Result)
-            {
-                // The old library was read whole once; now that its texts have files, its memory goes
-                // back to Windows rather than staying with the app for the rest of its run.
-                _oldTextsMoving = false;
-                GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
-            }
-            if (_notesWritePending)
-            {
-                _notesWritePending = false;
-                SaveNotes();
-            }
-        }, uiScheduler);
-    }
-
-    /// <summary>Called from App.OnExit before the process is allowed to terminate. SaveNotes()
-    /// writes on a background thread and only clears _notesWriteInFlight/_notesWritePending (and
-    /// QueueSaveNotes's _saveNotesQueued) via a UI-thread continuation - with nothing pumping the
-    /// dispatcher during a normal exit, the process could terminate mid-write, and a relaunch
-    /// racing that still-finishing write was seen to throw a transient I/O exception that
-    /// ReadNotesFromDisk misreports as file corruption. Pumps the dispatcher (Dispatcher.PushFrame)
-    /// so that continuation - and any not-yet-started QueueSaveNotes callback - actually gets a
-    /// chance to run, bounded so a stuck write can never hang shutdown.</summary>
-    public void FlushPendingNotesSaveBeforeExit(TimeSpan timeout, bool queueLatest = true)
-    {
-        if (queueLatest) SaveNotes();
-
-        if (!_saveNotesQueued && !_notesWriteInFlight && !_notesWritePending)
-            return;
-
-        var dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
-
-        var deadline = DateTime.UtcNow + timeout;
-        var frame = new DispatcherFrame();
-        var pollTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
-        pollTimer.Tick += (_, _) =>
-        {
-            var settled = !_saveNotesQueued && !_notesWriteInFlight && !_notesWritePending;
-            if (settled || DateTime.UtcNow >= deadline)
-            {
-                pollTimer.Stop();
-                frame.Continue = false;
-            }
-        };
-        pollTimer.Start();
-        Dispatcher.PushFrame(frame);
-        pollTimer.Stop();
-    }
-
-    private NotesStoreData BuildNotesStoreSnapshot()
-    {
-        var docs = new List<NoteDocument>();
-        foreach (var vm in Notes)
-            docs.Add(vm.Document);
-
-        var trashedDocs = new List<NoteDocument>();
-        foreach (var vm in TrashedNotes)
-            trashedDocs.Add(vm.Document);
-
-        return new NotesStoreData
-        {
-            ManualOrder = _noteManualOrder.Ids.ToList(),
-            Notes = docs,
-            TrashedNotes = trashedDocs,
-            Groups = _groupMetadata.Values
-                .OrderBy(g => g.SortOrder ?? int.MaxValue)
-                .ThenBy(g => g.Name)
-                .ToList()
-        };
-    }
-
-    /// <summary>
-    /// Cheap fingerprint of everything <see cref="SaveNotes"/> persists, so an unchanged
-    /// library skips the whole write. Note edits are covered by <see cref="NoteDocument.LastModified"/>
-    /// (set on every content/title/tags/font/image change); structural changes (group moves,
-    /// renames, pinning, ordering, trash) are covered field-by-field. The note sequence order
-    /// matters - a reorder must look like a change.
-    /// </summary>
-    private string BuildNotesStoreSignature()
-    {
         ReconcileManualOrder();
-        return ComputeNotesStoreSignature(Notes.Select(vm => vm.Document),
-            TrashedNotes.Select(vm => vm.Document), TrashedNotes.Count, _groupMetadata.Values, _noteManualOrder.Ids);
+        NotesWriter.Save(done);
     }
 
-    internal static string ComputeNotesStoreSignature(
-        IEnumerable<NoteDocument> notes,
-        IEnumerable<NoteDocument> trashedNotes,
-        int trashedCount,
-        IEnumerable<NoteGroupData> groups, IEnumerable<Guid>? manualOrder = null)
+    /// <summary>The notes as they stand now, copied: they go on changing while another thread writes them.</summary>
+    private LibraryContent? CaptureNotes()
     {
-        // This digest is an in-memory change check, not part of the store format.
-        // Buffer binary fields instead of formatting every GUID/timestamp as text:
-        // a large batch must not allocate several strings per note on the UI thread.
-        using var sha256 = SHA256.Create();
-        using var hashingStream = new CryptoStream(Stream.Null, sha256, CryptoStreamMode.Write,
-            leaveOpen: true);
-        using (var buffered = new BufferedStream(hashingStream, 8192))
+        // A library that could not be read must not be written over.
+        if (_notesLoadFailed) return null;
+        var store = new NotesStoreData
         {
-            using var writer = new BinaryWriter(buffered, Encoding.UTF8, leaveOpen: true);
-            Span<byte> guid = stackalloc byte[16];
-            foreach (var doc in notes)
-            {
-                writer.Write((byte)1);
-                doc.Id.TryWriteBytes(guid); writer.Write(guid);
-                writer.Write(doc.LastModified.Ticks);
-                // Each change of text makes a new text object; one moving to its file stays the same.
-                writer.Write(System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(doc.Text));
-                writer.Write(doc.ContentFormat ?? string.Empty);
-                writer.Write(doc.SourceContentHash ?? string.Empty);
-                writer.Write(doc.Images?.Count ?? 0);
-                writer.Write(doc.Attachments?.Count ?? 0);
-                writer.Write(doc.ParentNoteId.HasValue);
-                if (doc.ParentNoteId is { } parentId) { parentId.TryWriteBytes(guid); writer.Write(guid); }
-                writer.Write(doc.GroupId.HasValue);
-                if (doc.GroupId is { } groupId) { groupId.TryWriteBytes(guid); writer.Write(guid); }
-                writer.Write(doc.IsPinned);
-                writer.Write(doc.IsEditorFontPanelOpen is { } fontPanel ? fontPanel ? (byte)2 : (byte)1 : (byte)0);
-                writer.Write(doc.IsWordWrapEnabled is { } wrap ? wrap ? (byte)2 : (byte)1 : (byte)0);
-            }
+            ManualOrder = [.. _noteManualOrder.Ids],
+            Notes = [.. Notes.Select(note => EditorHosting.Clone(note.Document))],
+            TrashedNotes = [.. TrashedNotes.Select(note => EditorHosting.Clone(note.Document))],
+            Groups = [.. _groupMetadata.Values.OrderBy(group => group.SortOrder ?? int.MaxValue).ThenBy(group => group.Name).Select(EditorHosting.Copy)]
+        };
+        var inside = TextsToMove(store);
+        var folder = LibraryFolder;
+        return new(Path.Combine(folder, "notes.json"), stream => JsonSerializer.Serialize(stream, store, StoreJsonOptions),
+            () => { _texts = default; _texts = (inside.Texts.Count > 0, MoveTexts(folder, inside, TimeSpan.FromMilliseconds(500))); });
+    }
 
-            writer.Write((byte)2);
-            writer.Write(trashedCount);
-            foreach (var doc in trashedNotes)
-            {
-                doc.Id.TryWriteBytes(guid); writer.Write(guid);
-                writer.Write(doc.LastModified.Ticks);
-            }
-
-            writer.Write((byte)3);
-            foreach (var group in groups
-                .OrderBy(g => g.SortOrder ?? int.MaxValue)
-                .ThenBy(g => g.Name))
-            {
-                group.GroupId.TryWriteBytes(guid); writer.Write(guid);
-                writer.Write(group.Name ?? string.Empty);
-                writer.Write(group.BackgroundColor ?? string.Empty);
-                writer.Write(group.SortOrder.HasValue);
-                if (group.SortOrder is { } order) writer.Write(order);
-            }
-            writer.Write((byte)4);
-            if (manualOrder is not null)
-                foreach (var id in manualOrder) { id.TryWriteBytes(guid); writer.Write(guid); }
-            writer.Flush();
-            hashingStream.FlushFinalBlock();
-            return Convert.ToHexString(sha256.Hash ?? throw new InvalidOperationException("Note signature hash failed."));
+    private void NotesWritten(bool made)
+    {
+        if (!made) return;
+        if (_texts.Moved) IndexNoteTexts();
+        if (_texts.More) MoveMoreTexts();
+        else if (_oldTextsMoving)
+        {
+            // The old library was read whole once; now that its texts have files, its memory goes
+            // back to Windows rather than staying with the app for the rest of its run.
+            _oldTextsMoving = false;
+            GC.Collect(GC.MaxGeneration, GCCollectionMode.Aggressive, blocking: true, compacting: true);
         }
+    }
+
+    /// <summary>A change already made and shown, saved; when it cannot be, it is put back, with the
+    /// steps that could be undone before it, and that is told (<see cref="SaveFailed"/>).</summary>
+    private void SaveNotesOr(Action putBack)
+    {
+        var steps = PageHistory.Keep();
+        SaveNotes(saved =>
+        {
+            if (saved) return;
+            putBack();
+            steps();
+            TellSaveFailed("PageSaveFailed");
+        });
+    }
+
+    /// <summary>A change could not be saved and was put back: what to say about it. Several that failed
+    /// together are told once.</summary>
+    internal event EventHandler<string>? SaveFailed;
+    private bool _tellingSaveFailed;
+    private void TellSaveFailed(string message)
+    {
+        if (_tellingSaveFailed) return;
+        _tellingSaveFailed = true;
+        Dispatcher.CurrentDispatcher.BeginInvoke(() => { _tellingSaveFailed = false; SaveFailed?.Invoke(this, LocalizationService.GetString(message)); });
+    }
+
+    /// <summary>Whether any library has something that is not on the disk yet.</summary>
+    internal bool IsSaving => _notesWriter?.Busy == true || Libraries.Any(library => library.IsSaving);
+
+    /// <summary>Waits until everything asked for is on the disk: only for what cannot go on before,
+    /// such as closing. False when the time ended first.</summary>
+    internal bool FinishSaving(TimeSpan limit)
+    {
+        var began = System.Diagnostics.Stopwatch.GetTimestamp();
+        var finished = _notesWriter?.Finish(limit) != false;
+        foreach (var library in Libraries) finished &= library.FinishSaving(limit - System.Diagnostics.Stopwatch.GetElapsedTime(began));
+        return finished;
     }
 
     [System.Diagnostics.CodeAnalysis.MemberNotNull(nameof(_settings))]
@@ -3433,7 +3261,7 @@ public partial class MainViewModel : ViewModelBase
         if (_notesLoadComplete)
             SaveNotes();
         foreach (var library in Libraries)
-            if (library.IsReady) library.TrySave();
+            if (library.IsReady) library.Save();
     }
 
     private enum NotesLoadStatus
@@ -3647,18 +3475,15 @@ public partial class MainViewModel : ViewModelBase
         RebuildGroups();
         RecalculateUngroupedVisibleCount();
         _notesBatchAddInProgress = false;
-        if (markLoadComplete)
-        {
-            _notesLoadComplete = true;
-            SeedNotesSaveSignature();
-        }
+        if (markLoadComplete) _notesLoadComplete = true;
         NotifyNotesChanged();
         Scriblucent.Services.StartupProbe.Mark("completeGroups");
         RefreshRecentNotes();
         RefreshCalendarScheduledNotes();
         Scriblucent.Services.StartupProbe.Mark("completeRecent");
         MarkNotesDashboardReady();
-        if (_pageTreeNeedsRepairSave || _textsNeedSave) { _pageTreeNeedsRepairSave = _textsNeedSave = false; _lastSavedNotesSignature = string.Empty; QueueSaveNotes(); }
+        if (_pageTreeNeedsRepairSave || _textsNeedSave) { _pageTreeNeedsRepairSave = _textsNeedSave = false; SaveNotes(); }
+        else if (markLoadComplete) NotesWriter.Loaded();
         IndexNoteTexts();
         if (_keepUnusedFiles) return;
         SweepOrphanMediaFiles();
@@ -3758,24 +3583,4 @@ public partial class MainViewModel : ViewModelBase
             .Max() + 1;
     }
 
-    private void QueueSaveNotes()
-    {
-        if (_saveNotesQueued)
-            return;
-
-        _saveNotesQueued = true;
-        var dispatcher = Application.Current?.Dispatcher;
-        if (dispatcher is null)
-        {
-            _saveNotesQueued = false;
-            SaveNotes();
-            return;
-        }
-
-        dispatcher.BeginInvoke(new Action(() =>
-        {
-            _saveNotesQueued = false;
-            SaveNotes();
-        }), DispatcherPriority.Background);
-    }
 }

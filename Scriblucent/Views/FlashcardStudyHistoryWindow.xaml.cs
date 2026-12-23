@@ -220,7 +220,7 @@ public partial class FlashcardStudyHistoryWindow : Window, System.ComponentModel
             set.NotifyChanged();
         }
 
-        _mainViewModel.FlashcardSets.TrySave();
+        _mainViewModel.FlashcardSets.Save();
         RefreshList();
     }
 

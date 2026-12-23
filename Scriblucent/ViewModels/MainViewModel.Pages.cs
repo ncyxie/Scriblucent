@@ -162,13 +162,15 @@ public partial class MainViewModel
             AddRestoredNotes(Notes, cards);
         }
         finally { _notesBatchAddInProgress = false; }
-        if (!TrySaveNotes())
+        SaveNotesOr(() =>
         {
             foreach (var note in cards) { Notes.Remove(note); note.Document.IsDeleted = true; note.Document.DeletedAt = timestamps[note.Document.Id]; note.Document.GroupId = groups[note.Document.Id]; TrashedNotes.Add(note); }
-            return false;
-        }
-        ApplyNotesDeleteReaction(bulkNoteUpdate: cards.Count >= 128); NotifyTrashChanged(); NotifyPageTreeChanged(); return true;
+            ShowTrashChanged();
+        });
+        ShowTrashChanged(bulk: cards.Count >= 128); return true;
     }
+    /// <summary>Everything that shows pages or the trash, told that some went from one to the other.</summary>
+    private void ShowTrashChanged(bool bulk = false) { ApplyNotesDeleteReaction(bulk); NotifyTrashChanged(); NotifyPageTreeChanged(); }
     internal void AddPageArchive(IReadOnlyList<NoteDocument> pages)
     {
         List<NoteDocument> copies;
@@ -193,13 +195,13 @@ public partial class MainViewModel
         if (EditorRemovalGuard?.Invoke(ids.Select(id => new EditorDocumentKey(EditorDocumentKind.Note,id)).ToArray()) == false) return false;
         var cards = Notes.Where(n => ids.Contains(n.Document.Id)).ToList();
         CommitRemoveNotesBatch(cards);
-        if (!TrySaveNotes())
+        SaveNotesOr(() =>
         {
             foreach (var card in cards) { TrashedNotes.Remove(card); card.Document.IsDeleted = false; card.Document.DeletedAt = null; Notes.Add(card); }
-            return false;
-        }
+            ShowTrashChanged();
+        });
         foreach (var card in cards) { _massSelectedNoteIds.Remove(card.Document.Id); _selectedNotes.Remove(card.Document.Id); card.IsSelectedInMassSelect = false; }
-        ApplyNotesDeleteReaction(); NotifyTrashChanged(); NotifyPageTreeChanged(); return true;
+        ShowTrashChanged(); return true;
     }
 
 }

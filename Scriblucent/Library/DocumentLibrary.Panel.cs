@@ -11,7 +11,12 @@ namespace Scriblucent.Library;
 /// its own.</summary>
 public sealed partial class DocumentLibrary<TDocument, TItem> : ITreeSource
 {
-    event EventHandler<PageTreeChangedEventArgs>? ITreeSource.PageTreeChanged { add => _treeChanged += value; remove => _treeChanged -= value; }
+    event EventHandler<PageTreeChangedEventArgs>? ITreeSource.PageTreeChanged
+    {
+        // The first to look reads it as it is now: only what changes after that is told.
+        add { if (_treeChanged is null) _treeSignature = TreeSignature(); _treeChanged += value; }
+        remove => _treeChanged -= value;
+    }
     private EventHandler<PageTreeChangedEventArgs>? _treeChanged;
     private long _treeVersion;
     private int? _treeSignature;

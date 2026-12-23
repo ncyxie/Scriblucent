@@ -173,7 +173,7 @@ internal static partial class Program
             SelectionClick(star);
             Require(window.GetFlashcardItems()[0].IsStarred != starred && window.BulkSelection.Count == 2 && flip.IsFlipped == flipped,
                 "A card action changed bulk selection or flipped the card.");
-            SelectionClick(star); window.MarkCurrentStateAutoSaved();
+            SelectionClick(star); window.CaptureSaved()();
             int updates = 0; window.WorkspaceStateChanged += () => updates++;
             window.StarSelectedFlashcards(true);
             Require(updates == 1, "Flashcard bulk star published more than one dirty update.");
@@ -246,7 +246,7 @@ internal static partial class Program
         {
             window.Show(); window.Activate(); Pump(250);
             Require(!window.BulkSelection.CanSelect, "Quiz solving permits structural selection.");
-            window.IsEditMode = true; Pump(150); window.MarkCurrentStateAutoSaved();
+            window.IsEditMode = true; Pump(150); window.CaptureSaved()();
             SelectionEnterFromCard(ControlTree((ItemsControl)window.FindName("QuestionsItemsControl")).OfType<CollectionSelectionFrame>().First()); window.BulkSelection.Clear(); Pump(180);
             Require(window.BulkSelection.IsActive && !window.WorkspaceDirty, "Quiz selection dirtied the document.");
             var questionFrame = ControlTree((ItemsControl)window.FindName("QuestionsItemsControl")).OfType<CollectionSelectionFrame>().First();
@@ -267,7 +267,7 @@ internal static partial class Program
             editable.Text = questionText + " edited"; editable.GetBindingExpression(TextBox.TextProperty)!.UpdateSource();
             Require(window.ToDocument().Questions[0].Question.EndsWith(" edited") && window.BulkSelection.Count == 3,
                 "Inline question editing failed or changed selection.");
-            editable.Text = questionText; editable.GetBindingExpression(TextBox.TextProperty)!.UpdateSource(); window.MarkCurrentStateAutoSaved();
+            editable.Text = questionText; editable.GetBindingExpression(TextBox.TextProperty)!.UpdateSource(); window.CaptureSaved()();
             int updates = 0; window.WorkspaceStateChanged += () => updates++;
             window.MoveSelectedQuestions(false);
             Require(updates == 1, "Quiz bulk reorder published repeated dirty updates.");
@@ -303,7 +303,7 @@ internal static partial class Program
             ProbeIslandClearance(finalFrame, (CollectionSelectionDock)window.FindName("BulkSelectionBar"), window);
             var removed = list.Items.Cast<QuizPreviewWindow.QuizPreviewQuestion>().First(question => copies.Any(copy => copy.Id == question.Id));
             window.BulkSelection.SelectOnly(copies.Select(question => question.Id));
-            window.DeleteSelectedQuestions(window.BulkSelection.SelectedIds.ToHashSet()); window.MarkCurrentStateAutoSaved();
+            window.DeleteSelectedQuestions(window.BulkSelection.SelectedIds.ToHashSet()); window.CaptureSaved()();
             updates = 0; removed.Question = "Detached item";
             Require(updates == 0 && !window.WorkspaceDirty, "Deleted quiz question retained its editor subscription.");
             window.BulkSelection.SelectAll();
@@ -349,8 +349,8 @@ internal static partial class Program
         var quiz = new QuizPreviewWindow(new QuizDocument { Questions = [new QuizQuestion { Question = "Hosted question" }] }, noteOptions: null);
         var owner = new Window { Width = 980, Height = 760, ShowInTaskbar = false };
         var tabs = new TabControl();
-        var cardRoot = cards.AttachToWorkspace(owner, () => true, () => { });
-        var quizRoot = quiz.AttachToWorkspace(owner, () => true, () => { });
+        var cardRoot = cards.AttachToWorkspace(owner, done => done?.Invoke(true), () => { });
+        var quizRoot = quiz.AttachToWorkspace(owner, done => done?.Invoke(true), () => { });
         tabs.Items.Add(new TabItem { Header = "Cards", Content = cardRoot });
         tabs.Items.Add(new TabItem { Header = "Quiz", Content = quizRoot });
         owner.Content = tabs;

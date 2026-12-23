@@ -106,13 +106,7 @@ public class DashboardGroupNamingTests
         finally
         {
             // Let the note writer complete before restoring settings used by other fixtures.
-            var pending = typeof(MainViewModel).GetField("_notesWriteInFlight", BindingFlags.Instance | BindingFlags.NonPublic)!;
-            var deadline = DateTime.UtcNow.AddSeconds(8);
-            while (model is not null && (bool)pending.GetValue(model)! && DateTime.UtcNow < deadline)
-            {
-                var frame = new DispatcherFrame(); Dispatcher.CurrentDispatcher.BeginInvoke(() => frame.Continue = false, DispatcherPriority.Background);
-                Dispatcher.PushFrame(frame); Thread.Sleep(5);
-            }
+            model?.FinishSaving(TimeSpan.FromSeconds(8));
             AppSettingsService.Flush(); AppSettingsService.SettingsDirectoryOverride = previousDirectory; cache.SetValue(null, previousSettings);
             LocalizationService.SetCulture(original.Name);
         }

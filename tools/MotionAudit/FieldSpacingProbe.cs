@@ -78,7 +78,7 @@ internal static partial class Program
                 Require(!ControlTree(frame).Any(element => element.GetType().FullName == "Scriblucent.Animations.SurfaceLight+Light"), "Quiz hover painted the whole question area.");
                 var input = ControlTree(frame).OfType<TextBox>().First(box => box.AcceptsReturn);
                 input.Focus(); Pump(80); Require(input.IsKeyboardFocused, "Quiz field stopped accepting focus.");
-                quiz.MarkCurrentStateAutoSaved();
+                quiz.CaptureSaved()();
                 checks.Add(theme + ": quiz question hover creates no full-card wash; its editable field retains keyboard focus.");
             }
             finally { quiz.DisposeWorkspaceEditor(); Pump(100); }

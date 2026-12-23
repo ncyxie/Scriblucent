@@ -7,7 +7,7 @@ namespace Scriblucent.Views;
 public partial class MindMapPreviewWindow
 {
     private Window? _workspaceOwner;
-    private Func<bool>? _workspaceSave;
+    private Action<Action<bool>?>? _workspaceSave;
     private Action? _workspaceClose;
     private bool _workspaceDisposed;
     private Window WorkspaceOwner => _workspaceOwner ?? this;
@@ -16,7 +16,7 @@ public partial class MindMapPreviewWindow
     public bool WorkspaceAutoSaveEligible => !_isInitializing && HasPendingAutoSaveChanges();
     public event Action? WorkspaceStateChanged;
 
-    public FrameworkElement AttachToWorkspace(Window owner, Func<bool> save, Action close)
+    public FrameworkElement AttachToWorkspace(Window owner, Action<Action<bool>?> save, Action close)
     {
         _workspaceOwner = owner;
         _workspaceSave = save;

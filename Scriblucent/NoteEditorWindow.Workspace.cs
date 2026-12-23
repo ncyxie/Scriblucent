@@ -9,7 +9,7 @@ namespace Scriblucent;
 public partial class NoteEditorWindow
 {
     private Window? _workspaceOwner;
-    private Func<bool>? _workspaceSave;
+    private Action<Action<bool>?>? _workspaceSave;
     private bool _workspaceActive;
     private NoteDocument? _workspaceInactiveSnapshot;
     private string? _workspaceCaptureFingerprint;
@@ -18,11 +18,10 @@ public partial class NoteEditorWindow
     public bool WorkspaceDirty => HasUnsavedChanges();
     public bool WorkspaceAutoSaveEligible => !_isLoadingDocument && !_webEditorFailed && _activeAiGenerationCount == 0 && HasContentChanged();
 
-    public FrameworkElement AttachToWorkspace(Window owner, Func<bool> save, Action close)
+    public FrameworkElement AttachToWorkspace(Window owner, Action<Action<bool>?> save, Action close)
     {
         _workspaceOwner = owner;
         _workspaceSave = save;
-        StopAutoSaveTimer();
         var root = (FrameworkElement)DetachEditorContentForHosting()!;
         root.DataContext = DataContext;
         root.Resources.MergedDictionaries.Add(Resources);
@@ -54,10 +53,16 @@ public partial class NoteEditorWindow
         return EditorHosting.Clone(_workspaceInactiveSnapshot);
     }
     private string GetWorkspaceCaptureFingerprint() => GetEditorSnapshot() + "|" + _isTagsPanelOpen + "|" + _currentDocument?.AiReviewNoticeDismissed;
-    public void MarkWorkspaceSaved()
+    public Action CaptureSaved()
     {
-        MarkCurrentStateSaved();
-        ShowAutoSaveIndicator();
+        var (snapshot, tagsPanelOpen) = (GetEditorSnapshot(), _isTagsPanelOpen);
+        return () =>
+        {
+            _lastSavedSnapshot = snapshot;
+            _lastSavedTagsPanelOpen = tagsPanelOpen;
+            UpdateEditedIndicator();
+            ShowAutoSaveIndicator();
+        };
     }
     public void CommitWorkspaceEdits() => EditorHosting.CommitBindings(RootGrid);
     public void SetWorkspaceActive(bool active)

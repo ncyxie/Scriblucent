@@ -92,6 +92,8 @@ public partial class MainViewModel : ILibraryHost
         if (LibraryOf(kind)!.CountsDue) FlashcardsDueChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    void ILibraryHost.SaveFailed() => TellSaveFailed("LibrarySaveFailed");
+
     void ILibraryHost.TitlesChanged(EditorDocumentKind kind, IReadOnlyList<RenameChange> titles)
     {
         if (Application.Current?.MainWindow is MainWindow host) host.EditorWorkspace.ApplyRenamedTitles(kind, titles);

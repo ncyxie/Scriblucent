@@ -8,9 +8,6 @@ namespace Scriblucent.ViewModels;
 public partial class MainViewModel
 {
     private ICommand? _quickAddDashboardItemCommand;
-    private readonly Dictionary<EditorDocumentKind, HashSet<Guid>> _pendingQuickAdds = new();
-    private readonly HashSet<EditorDocumentKind> _queuedQuickAddSaves = new();
-    public event EventHandler? QuickAddFailed;
     public bool CanCreateDashboardItem => IsActiveDashboardReady && !IsActiveDashboardLoadFailed;
 
     public ICommand QuickAddDashboardItemCommand => _quickAddDashboardItemCommand ??= new RelayCommand(
@@ -22,44 +19,27 @@ public partial class MainViewModel
         if (!QuickAddDashboardItemCommand.CanExecute(null)) return;
         if (ActiveLibrary is not { } library)
         {
-            CreateNoteForEditor(quickAdd: true); // Existing coalesced, asynchronous notes writer.
+            SaveQuickAdd(EditorDocumentKind.Note, CreateNoteForEditor().Document.Id);
             return;
         }
-        var kind = library.Kind;
-        TrackQuickAdd(kind, library.AddNew().Document.Id);
-        // Batch input in the same dispatcher turn; keep the existing atomic store writers.
-        if (!_queuedQuickAddSaves.Add(kind)) return;
-        var dispatcher = Application.Current?.Dispatcher ?? Dispatcher.CurrentDispatcher;
-        dispatcher.BeginInvoke(() =>
-        {
-            _queuedQuickAddSaves.Remove(kind);
-            var ids = PendingQuickAddIds(kind);
-            CompleteQuickAddSave(kind, ids, library.TrySave());
-        }, DispatcherPriority.Background);
+        SaveQuickAdd(library.Kind, library.AddNew().Document.Id);
     }
 
-    private void TrackQuickAdd(EditorDocumentKind kind, Guid id)
+    private void SaveQuickAdd(EditorDocumentKind kind, Guid id)
     {
-        if (!_pendingQuickAdds.TryGetValue(kind, out var ids)) _pendingQuickAdds[kind] = ids = new();
-        ids.Add(id);
+        Action<bool> done = saved => { if (!saved) TakeBackQuickAdd(kind, id); };
+        if (LibraryOf(kind) is { } library) library.Save(done); else SaveNotes(done);
     }
 
-    private Guid[] PendingQuickAddIds(EditorDocumentKind kind)
-        => _pendingQuickAdds.TryGetValue(kind, out var ids) ? ids.ToArray() : [];
-
-    private void CompleteQuickAddSave(EditorDocumentKind kind, Guid[] ids, bool saved)
+    /// <summary>Only what was added goes again: what the library had before never does.</summary>
+    private void TakeBackQuickAdd(EditorDocumentKind kind, Guid id)
     {
-        if (ids.Length == 0) return;
-        if (_pendingQuickAdds.TryGetValue(kind, out var pending)) pending.ExceptWith(ids);
-        if (saved) return;
-        // Roll back only this failed batch. Existing library documents are never removed.
-        var failed = ids.ToHashSet();
-        if (LibraryOf(kind) is { } library) library.TakeOut(failed);
+        if (LibraryOf(kind) is { } library) library.TakeOut([id]);
         else
         {
-            foreach (var item in Notes.Where(n => failed.Contains(n.Document.Id)).ToArray()) Notes.Remove(item);
+            if (Notes.FirstOrDefault(note => note.Document.Id == id) is { } note) Notes.Remove(note);
             RefreshAvailableTags(); ApplyFilters(); NotifyNotesChanged(); RefreshRecentNotes();
         }
-        QuickAddFailed?.Invoke(this, EventArgs.Empty);
+        TellSaveFailed("QuickAddFailed");
     }
 }

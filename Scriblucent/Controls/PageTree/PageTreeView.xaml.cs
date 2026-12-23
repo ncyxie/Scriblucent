@@ -639,8 +639,7 @@ public partial class PageTreeView : UserControl
     private void Undo(bool redo)
     {
         if (_vm is null) return;
-        try { if (redo ? _vm.RedoStep(Kind) : _vm.UndoStep(Kind)) Refresh(); }
-        catch (System.IO.IOException error) { ShowError(error); }
+        if (redo ? _vm.RedoStep(Kind) : _vm.UndoStep(Kind)) Refresh();
     }
 
     private void ShowError(Exception error) => ModernDialog.ShowError(Window.GetWindow(this), Localization.LocalizationService.GetString("Error"), error.Message);

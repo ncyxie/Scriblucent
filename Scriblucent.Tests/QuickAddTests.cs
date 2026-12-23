@@ -9,27 +9,6 @@ namespace Scriblucent.Tests;
 [Collection("Layout reveal")]
 public class QuickAddTests
 {
-    [Fact]
-    public void Saving_during_an_active_write_coalesces_even_when_the_current_state_matches_the_previous_save() => Sta(() =>
-    {
-        WithLibrary(EditorDocumentKind.Note, (vm, _) =>
-        {
-            var signature = MainViewModel.ComputeNotesStoreSignature([], [], 0, []);
-            typeof(MainViewModel).GetField("_lastSavedNotesSignature", Flags)!.SetValue(vm, signature);
-            typeof(MainViewModel).GetField("_notesWriteInFlight", Flags)!.SetValue(vm, true);
-            try
-            {
-                vm.SaveNotes();
-                Assert.True((bool)typeof(MainViewModel).GetField("_notesWritePending", Flags)!.GetValue(vm)!);
-            }
-            finally
-            {
-                typeof(MainViewModel).GetField("_notesWriteInFlight", Flags)!.SetValue(vm, false);
-                typeof(MainViewModel).GetField("_notesWritePending", Flags)!.SetValue(vm, false);
-            }
-        });
-    });
-
     [Theory]
     [InlineData(EditorDocumentKind.Note)]
     [InlineData(EditorDocumentKind.Flashcards)]
@@ -69,10 +48,10 @@ public class QuickAddTests
             var blocker = Path.Combine(directory, "not-a-directory"); File.WriteAllText(blocker, "blocked");
             vm.PersistenceDirectoryOverride = blocker;
             int errors = 0;
-            vm.QuickAddFailed += (_, _) => errors++;
+            vm.SaveFailed += (_, _) => errors++;
             for (var i = 0; i < 8; i++) vm.QuickAddDashboardItemCommand.Execute(null);
-            WaitUntil(() => Settled(vm));
-            Assert.True(errors > 0);
+            WaitUntil(() => Settled(vm) && errors > 0);
+            Assert.Equal(1, errors);
             Assert.Equal(original, Ids(vm, kind).Single());
             Assert.Equal(saved, File.ReadAllText(Path.Combine(directory, FileName(kind))));
             vm.PersistenceDirectoryOverride = directory;
@@ -119,9 +98,7 @@ public class QuickAddTests
     { EditorDocumentKind.Note => "notes.json", EditorDocumentKind.Flashcards => "flashcard-sets.json", EditorDocumentKind.MindMap => "mind-maps.json", _ => "quizzes.json" };
     private static IEnumerable<Guid> Ids(MainViewModel vm, EditorDocumentKind kind) => vm.LibraryOf(kind) is { } library
         ? library.Items.Select(item => item.Document.Id) : vm.Notes.Select(n => n.Document.Id);
-    private static bool Settled(MainViewModel vm)
-        => !new[] { "_saveNotesQueued", "_notesWriteInFlight", "_notesWritePending" }.Any(name => (bool)typeof(MainViewModel).GetField(name, Flags)!.GetValue(vm)!)
-            && ((Dictionary<EditorDocumentKind, HashSet<Guid>>)typeof(MainViewModel).GetField("_pendingQuickAdds", Flags)!.GetValue(vm)!).Values.All(ids => ids.Count == 0);
+    private static bool Settled(MainViewModel vm) => !vm.IsSaving;
     private static void WithLibrary(EditorDocumentKind kind, Action<MainViewModel, string> action)
     {
         var directory = Path.Combine(Path.GetTempPath(), "Scriblucent-quick-add", Guid.NewGuid().ToString("N"));

@@ -42,6 +42,8 @@ internal interface ILibraryHost
     void LibraryLoadFailed(EditorDocumentKind kind, Exception error);
     /// <summary>Saved, loaded or changed, and with it perhaps what is due.</summary>
     void LibraryChanged(EditorDocumentKind kind);
+    /// <summary>A change could not be saved, and was put back.</summary>
+    void SaveFailed();
     /// <summary>Titles changed elsewhere than in their own tabs.</summary>
     void TitlesChanged(EditorDocumentKind kind, IReadOnlyList<RenameChange> titles);
 }

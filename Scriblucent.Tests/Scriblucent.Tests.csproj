@@ -23,6 +23,7 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <Compile Include="../tools/TestSupport/LegacyTableFixtures.cs" Link="Support/LegacyTableFixtures.cs" />
+    <Compile Include="../tools/TestSupport/SavingNow.cs" Link="Support/SavingNow.cs" />
     <None Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

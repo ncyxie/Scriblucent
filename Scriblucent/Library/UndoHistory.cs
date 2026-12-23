@@ -44,6 +44,15 @@ internal sealed class UndoHistory
         _redo.Clear();
     }
 
+    /// <summary>What puts the steps back as they are now (or were, before the one being replayed): for a
+    /// change that turns out not to have been saved.</summary>
+    internal Action Keep()
+    {
+        var (undo, redo) = _before ?? ([.. _undo], [.. _redo]);
+        return () => { _undo.Clear(); _undo.AddRange(undo); _redo.Clear(); _redo.AddRange(redo); };
+    }
+    private (Step[] Undo, Step[] Redo)? _before;
+
     /// <summary>False when there is nothing to take back, or it was not.</summary>
     internal bool Undo() => Replay(_undo, _redo, step => step.Undo());
     internal bool Redo() => Replay(_redo, _undo, step => step.Redo());
@@ -51,14 +60,15 @@ internal sealed class UndoHistory
     private bool Replay(List<Step> from, List<Step> to, Func<Step, UndoOutcome> run)
     {
         if (from.Count == 0 || _awaited is long since && Environment.TickCount64 - since < 3000) return false;
+        _before = ([.. _undo], [.. _redo]);
         var step = from[^1]; from.RemoveAt(from.Count - 1);
         var outcome = UndoOutcome.Kept;
         _replaying = true;
-        // Not saved (and everything left as it was): the step stays, to be tried again.
+        // Not made (and everything left as it was): the step stays, to be tried again.
         try { outcome = run(step); }
         finally
         {
-            _replaying = false;
+            _replaying = false; _before = null;
             if (outcome == UndoOutcome.Kept) from.Add(step);
         }
         if (outcome == UndoOutcome.Done) to.Add(step);

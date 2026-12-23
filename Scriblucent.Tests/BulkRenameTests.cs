@@ -58,7 +58,7 @@ public class BulkRenameTests
         try
         {
             for (int i = 0; i < 3; i++) vm.QuickAddDashboardItemCommand.Execute(null);
-            PumpUntil(() => !new[] { "_saveNotesQueued", "_notesWriteInFlight", "_notesWritePending" }.Any(name => (bool)typeof(MainViewModel).GetField(name, flags)!.GetValue(vm)!));
+            PumpUntil(() => !vm.IsSaving);
             vm.DashboardSelection.SelectAll();
             var ids = vm.SelectedDashboardExportKeys().Select(key => key.Id).ToArray();
             // A range starts at the card last pressed or reached; with none, it is the card itself.
@@ -77,11 +77,14 @@ public class BulkRenameTests
             Assert.True(vm.TryRenameDashboardSelection(plan));
             Assert.Equal(plan.Select(change => change.After).Order(), vm.SelectedDashboardRenameTargets().Select(target => target.Name).Order());
             var filename = kind switch { EditorDocumentKind.Note => "notes.json", EditorDocumentKind.Flashcards => "flashcard-sets.json", EditorDocumentKind.MindMap => "mind-maps.json", _ => "quizzes.json" };
+            Assert.True(vm.FinishSaving(TimeSpan.FromSeconds(8)));
             var before = File.ReadAllText(Path.Combine(directory, filename));
             foreach (var change in plan) Assert.Contains(change.After, before);
             var blocker = Path.Combine(directory, "blocked"); File.WriteAllText(blocker, "fixture"); vm.PersistenceDirectoryOverride = blocker;
             var failed = BulkRename.Preview(vm.SelectedDashboardRenameTargets(), new(BulkRenameMode.Affixes, "", "", "Failed ", ""));
-            Assert.False(vm.TryRenameDashboardSelection(failed));
+            var told = 0; vm.SaveFailed += (_, _) => told++;
+            Assert.True(vm.TryRenameDashboardSelection(failed)); Assert.True(vm.FinishSaving(TimeSpan.FromSeconds(8)));
+            PumpUntil(() => told > 0); Assert.Equal(1, told);
             Assert.Equal(plan.Select(change => change.After).Order(), vm.SelectedDashboardRenameTargets().Select(target => target.Name).Order());
             Assert.Equal(before, File.ReadAllText(Path.Combine(directory, filename)));
             Assert.Equal(3, vm.DashboardSelection.Count);

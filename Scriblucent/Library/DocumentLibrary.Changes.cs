@@ -119,18 +119,28 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
     });
 
     /// <summary>What its editor holds, saved; or, when it cannot be, everything as it was.</summary>
-    public bool CommitFromEditor(TDocument snapshot)
+    public void CommitFromEditor(TDocument snapshot, Action<bool> done)
     {
-        if (LoadFailed) return false;
+        if (LoadFailed) { done(false); return; }
         var before = Find(snapshot.Id) is { } known ? EditorHosting.Clone(known.Document) : null;
         snapshot.LastModified = DateTime.Now;
-        AddOrUpdate(snapshot, persist: false);
-        if (TrySave()) return true;
-        if (before is not null) AddOrUpdate(before, persist: false);
-        else TakeOut([snapshot.Id]);
-        return false;
+        var put = AddOrUpdate(snapshot, persist: false).Document;
+        var (group, pinned, schedules) = (put.GroupId, put.IsPinned, put.Schedules);
+        Save(saved =>
+        {
+            if (!saved && before is null) TakeOut([snapshot.Id]);
+            else if (!saved && Find(snapshot.Id)?.Document is { } live)
+            {
+                // What the dashboard changed since stays as it is there now.
+                if (live.GroupId != group) before!.GroupId = live.GroupId;
+                if (live.IsPinned != pinned) before!.IsPinned = live.IsPinned;
+                if (!ReferenceEquals(live.Schedules, schedules)) before!.Schedules = live.Schedules;
+                AddOrUpdate(before!, persist: false);
+            }
+            done(saved);
+        });
     }
-    bool IDocumentLibrary.CommitFromEditor(ILibraryDocument snapshot) => CommitFromEditor((TDocument)snapshot);
+    void IDocumentLibrary.CommitFromEditor(ILibraryDocument snapshot, Action<bool> done) => CommitFromEditor((TDocument)snapshot, done);
 
     void IDocumentLibrary.TakeOut(IReadOnlyCollection<Guid> ids) => TakeOut(ids);
     private void TakeOut(IReadOnlyCollection<Guid> ids)
@@ -306,7 +316,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
     public void TogglePin(ILibraryItem item) => Take(() =>
     {
         item.Document.IsPinned = !item.Document.IsPinned;
-        _host.CommitDashboardPinToggle(Scope, item, item.IsPinned, item.NotifyChanged, SortItems, Save);
+        _host.CommitDashboardPinToggle(Scope, item, item.IsPinned, item.NotifyChanged, SortItems, () => Save());
     });
 
     public void SetSchedules(ILibraryItem item, IEnumerable<NoteScheduleEntry>? schedules)
@@ -323,7 +333,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
         }
         if (had != next.Count > 0)
         {
-            _host.CommitDashboardScheduleToggle(Scope, item, !had, item.NotifyChanged, Show, Save);
+            _host.CommitDashboardScheduleToggle(Scope, item, !had, item.NotifyChanged, Show, () => Save());
             return;
         }
         item.NotifyChanged();

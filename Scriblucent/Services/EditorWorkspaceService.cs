@@ -92,14 +92,7 @@ public sealed class EditorWorkspaceService
             title.Text = names[session.Key.Id]; title.GetBindingExpression(System.Windows.Controls.TextBox.TextProperty)?.UpdateSource();
             // A clean editor has no other changes to acknowledge. Dirty editors keep every
             // pending edit and their save marker; renaming never implicitly saves their content.
-            if (clean)
-                switch (session.Editor)
-                {
-                    case NoteEditorWindow note: note.MarkWorkspaceSaved(); break;
-                    case FlashcardsPreviewWindow cards: cards.MarkCurrentStateAutoSaved(); break;
-                    case QuizPreviewWindow quiz: quiz.MarkCurrentStateAutoSaved(); break;
-                    case MindMapPreviewWindow map: map.MarkCurrentStateAutoSaved(); break;
-                }
+            if (clean) session.Editor.CaptureSaved()();
         }
     }
 
@@ -174,15 +167,21 @@ public sealed class EditorWorkspaceService
             working.StudyDueCardsOnly, isTagsPanelOpen: working.IsEditorTagsPanelOpen,
             aiReviewNoticeDismissed: working.AiReviewNoticeDismissed);
         editor.AiReviewNoticeDismissedPersistRequested += (_, _) => KeepReviewNoticeDismissed(ViewModel.FlashcardSets, key.Id);
-        Open(window, key, editor, draft, background, () =>
+        Open(window, key, editor, draft, background, done =>
         {
             // Read structural metadata from the dashboard so pin/schedule/group changes survive.
             var baseline = ViewModel.FlashcardSets.Find(key.Id)?.Document ?? working;
             var snapshot = EditorHosting.Clone(editor.ToDocument(baseline));
-            if (!ViewModel.FlashcardSets.CommitFromEditor(snapshot)) return false;
-            working = EditorHosting.Clone(snapshot);
-            editor.MarkCurrentStateAutoSaved();
-            return true;
+            var mark = editor.CaptureSaved();
+            ViewModel.FlashcardSets.CommitFromEditor(snapshot, saved =>
+            {
+                if (saved)
+                {
+                    working = EditorHosting.Clone(snapshot);
+                    mark();
+                }
+                done(saved);
+            });
         });
         Present(window, background);
     }
@@ -195,19 +194,25 @@ public sealed class EditorWorkspaceService
         var key = new EditorDocumentKey(EditorDocumentKind.Quiz, document.Id);
         if (AlreadyOpen(window, key, background)) return;
         var working = EditorHosting.Clone(document);
-        Func<bool>? save = null;
+        Action? save = null;
         var editor = new QuizPreviewWindow(working,
             ViewModel.Notes.Select(n => new QuizPreviewWindow.QuizNoteLinkOption(n.Document.Id, n.Document.Title)),
             working.AiModelDisplayName, working.Title, _openNote,
             requestImmediateSave: () => save?.Invoke());
         editor.AiReviewNoticeDismissedPersistRequested += (_, _) => KeepReviewNoticeDismissed(ViewModel.Quizzes, key.Id);
-        save = Open(window, key, editor, draft, background, () =>
+        save = Open(window, key, editor, draft, background, done =>
         {
             var baseline = ViewModel.Quizzes.Find(key.Id)?.Document ?? working;
             var snapshot = EditorHosting.Clone(editor.ToDocument(baseline));
-            if (!ViewModel.Quizzes.CommitFromEditor(snapshot)) return false;
-            editor.MarkCurrentStateAutoSaved();
-            return true;
+            var mark = editor.CaptureSaved();
+            ViewModel.Quizzes.CommitFromEditor(snapshot, saved =>
+            {
+                if (saved)
+                {
+                    mark();
+                }
+                done(saved);
+            });
         });
         Present(window, background);
     }
@@ -226,14 +231,20 @@ public sealed class EditorWorkspaceService
             working.SourceNoteId, _openNote,
             isTagsPanelOpen: working.IsEditorTagsPanelOpen, aiReviewNoticeDismissed: working.AiReviewNoticeDismissed);
         editor.AiReviewNoticeDismissedPersistRequested += (_, _) => KeepReviewNoticeDismissed(ViewModel.MindMaps, key.Id);
-        Open(window, key, editor, draft, background, () =>
+        Open(window, key, editor, draft, background, done =>
         {
             var baseline = ViewModel.MindMaps.Find(key.Id)?.Document ?? working;
             var snapshot = EditorHosting.Clone(editor.ToDocument(baseline));
-            if (!ViewModel.MindMaps.CommitFromEditor(snapshot)) return false;
-            working = EditorHosting.Clone(snapshot);
-            editor.MarkCurrentStateAutoSaved();
-            return true;
+            var mark = editor.CaptureSaved();
+            ViewModel.MindMaps.CommitFromEditor(snapshot, saved =>
+            {
+                if (saved)
+                {
+                    working = EditorHosting.Clone(snapshot);
+                    mark();
+                }
+                done(saved);
+            });
         });
         Present(window, background);
     }
@@ -244,19 +255,19 @@ public sealed class EditorWorkspaceService
         if (library.Find(id) is not { } saved) return;
         saved.Document.AiReviewNoticeDismissed = true;
         saved.Document.LastModified = DateTime.Now;
-        library.TrySave();
+        library.Save();
         saved.NotifyChanged();
     }
 
-    private static Func<bool> Open(EditorWorkspaceWindow window, EditorDocumentKey key,
-        IHostedDocumentEditor editor, bool draft, bool background, Func<bool> persist)
+    private static Action Open(EditorWorkspaceWindow window, EditorDocumentKey key,
+        IHostedDocumentEditor editor, bool draft, bool background, Action<Action<bool>> persist)
     {
         EditorSession? session = null;
-        bool Save() => session is not null && window.SaveSession(session, manual: true);
+        void Save(Action<bool>? done) { if (session is not null) window.StartSave(session, manual: true, done); }
         var content = editor.AttachToWorkspace(window, Save, () => window.CloseDocument(key));
         session = new EditorSession { Key = key, Editor = editor, Content = content, Save = persist, IsDraft = draft };
         window.AddSession(session, background: background);
-        return Save;
+        return () => Save(null);
     }
 
     /// <summary>Any document of the library, as a dashboard (or the side panel) holds it.</summary>

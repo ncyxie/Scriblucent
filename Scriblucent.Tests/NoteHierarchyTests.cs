@@ -57,11 +57,6 @@ public class NoteHierarchyTests
         var child = new NoteDocument { ParentNoteId = Guid.NewGuid(),GroupId = Guid.NewGuid() };
         var imported = NoteBranchCopy.Copy([child],true).Single(); Assert.Null(imported.ParentNoteId); Assert.Null(imported.GroupId);
     }
-    [Fact] public void Parent_change_changes_store_signature()
-    {
-        var note = new NoteDocument(); var before = MainViewModel.ComputeNotesStoreSignature([note],[],0,[]);
-        note.ParentNoteId = Guid.NewGuid(); Assert.NotEqual(before,MainViewModel.ComputeNotesStoreSignature([note],[],0,[]));
-    }
     [Fact] public async Task Archive_roundtrip_preserves_hierarchy_order_and_unicode_titles()
     {
         var folder = Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString()); Directory.CreateDirectory(folder);

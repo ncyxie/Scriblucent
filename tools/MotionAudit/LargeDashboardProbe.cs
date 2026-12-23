@@ -50,7 +50,7 @@ internal static partial class Program
                 {
                     var before = vm.Notes.Count;
                     MeasureLargeAction(window, $"{count}/{grouped}/duplicate-{round}", () => vm.DuplicateSelectedNotesCommand.Execute(null), Mark);
-                    WaitLoading(() => !LargeField<bool>(vm, "_notesWriteInFlight") && !LargeField<bool>(vm, "_saveNotesQueued"), 30000);
+                    WaitLoading(() => !vm.IsSaving, 30000);
                     Require(vm.Notes.Count == before + count, "Bulk duplication lost or added unexpected notes.");
                     Require(ControlTree(window).OfType<NoteCardControl>().Count(c => c.IsVisible) < 200, "Bulk duplication realized the entire library.");
                 }

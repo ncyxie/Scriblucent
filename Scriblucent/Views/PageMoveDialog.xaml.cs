@@ -119,10 +119,11 @@ public partial class PageMoveDialog : Window
     {
         if (_closing) return;
         var selection = _pages.Count > 1 ? _pages.ToHashSet() : null;
-        string? failed = null;
-        try { if (!_source.MovePage(_pages[0], place.Parent, place.Group, selection: selection)) failed = LocalizationService.GetString(_source.Nests ? "PageMoveFailed" : "ItemMoveFailed"); }
-        catch (System.IO.IOException error) { failed = error.Message; }
-        if (failed is not null) { ModernDialog.ShowError(this, LocalizationService.GetString("Error"), failed); return; }
+        if (!_source.MovePage(_pages[0], place.Parent, place.Group, selection: selection))
+        {
+            ModernDialog.ShowError(this, LocalizationService.GetString("Error"), LocalizationService.GetString(_source.Nests ? "PageMoveFailed" : "ItemMoveFailed"));
+            return;
+        }
         // Moved under a page, they are shown there: that page unfolds in the tree.
         if (place.Parent is Guid parent && _source.ExpandedNotePages.Add(parent)) _source.SavePagePreferences();
         _moved = true;

@@ -100,15 +100,16 @@ public partial class EditorWorkspaceWindow : Window
         GC.KeepAlive(text);
         editor.SetCurrentDocument(working);
         EditorSession? session = null;
-        var content = editor.AttachToWorkspace(this, () => session is not null && SaveSession(session, true), () => CloseDocument(key));
+        var content = editor.AttachToWorkspace(this, done => { if (session is not null) StartSave(session, true, done); }, () => CloseDocument(key));
         session = new EditorSession
         {
             Key = key, Editor = editor, Content = content,
-            Save = () =>
+            Save = done =>
             {
-                if (sharedDataContext is not MainViewModel vm || !vm.CommitEditorNote(note, editor.CaptureWorkspaceDocument())) return false;
-                editor.MarkWorkspaceSaved();
-                return true;
+                if (sharedDataContext is not MainViewModel vm) { done(false); return; }
+                var snapshot = editor.CaptureWorkspaceDocument();
+                var mark = editor.CaptureSaved();
+                vm.CommitEditorNote(note, snapshot, saved => { if (saved) mark(); done(saved); });
             }
         };
         AddSession(session, animateContent, background);
@@ -163,28 +164,46 @@ public partial class EditorWorkspaceWindow : Window
             state.TabIcon.Kind = TabIconKind(state.Session);
     }
 
-    internal bool SaveSession(EditorSession session, bool manual)
+    private static readonly TimeSpan LongestWaitForSaving = TimeSpan.FromSeconds(10);
+
+    /// <summary>Takes what a tab's editor holds now and has it written; the tab stays in use meanwhile.
+    /// It stays unsaved until that is on the disk, and with it anything typed since.</summary>
+    internal void StartSave(EditorSession session, bool manual, Action<bool>? done = null)
     {
-        if (_saving || session.IsDisposed || IsCloseApproved) return false;
+        if (_saving || session.IsDisposed || IsCloseApproved) { done?.Invoke(false); return; }
         _saving = true;
         var wasHitTestVisible = EditorTabs.IsHitTestVisible;
         EditorTabs.IsHitTestVisible = false;
-        bool saved;
         string? failure = null;
-        try { session.Editor.CommitWorkspaceEdits(); saved = session.Save(); }
-        catch (Exception ex)
-        {
-            saved = false;
-            failure = ex.Message;
-        }
+        session.Saves++;
+        try { session.Editor.CommitWorkspaceEdits(); session.Save(saved => SaveEnded(session, manual, saved, null, done)); }
+        catch (Exception ex) { failure = ex.Message; }
         finally { _saving = false; EditorTabs.IsHitTestVisible = wasHitTestVisible; }
+        if (failure is not null) SaveEnded(session, manual, false, failure, done);
+    }
+
+    private void SaveEnded(EditorSession session, bool manual, bool saved, string? failure, Action<bool>? done)
+    {
+        session.Saves--;
+        if (session.IsDisposed) { done?.Invoke(saved); return; }
         if (saved) session.IsDraft = false;
         else session.Editor.ReportWorkspaceSaveFailure();
         if (_tabsByDocumentId.TryGetValue(session.Key, out var state)) state.StateHandler();
+        done?.Invoke(saved);
         if (!saved && manual) ModernDialog.ShowError(this, Localization.LocalizationService.GetString("Error"),
             failure ?? Localization.LocalizationService.GetString("WorkspaceSaveFailed"));
-        return saved;
     }
+
+    /// <summary>Saves a tab and waits until it is on the disk: for one about to close.</summary>
+    internal bool SaveSession(EditorSession session, bool manual)
+    {
+        var result = false;
+        StartSave(session, manual, saved => result = saved);
+        FinishSaving();
+        return result;
+    }
+
+    private void FinishSaving() => (DataContext as MainViewModel)?.FinishSaving(LongestWaitForSaving);
 
     private async void AutoSaveTick(object? sender, EventArgs e)
     {
@@ -206,7 +225,7 @@ public partial class EditorWorkspaceWindow : Window
             {
                 if (IsCloseApproved || _preflighting || _saving) break;
                 if (state.Session.IsDisposed) continue;
-                if (state.Session.IsDraft || state.Session.Editor.WorkspaceAutoSaveEligible) SaveSession(state.Session, false);
+                if (state.Session.IsDraft || state.Session.Editor.WorkspaceAutoSaveEligible) StartSave(state.Session, false);
                 await Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.Background);
             }
         }
@@ -220,6 +239,8 @@ public partial class EditorWorkspaceWindow : Window
         try
         {
             session.Editor.CommitWorkspaceEdits();
+            // Still being written: what came of it tells whether there is anything to ask about.
+            if (session.IsSaving) FinishSaving();
             if (!session.IsDirty) return true;
             var result = ModernDialog.Show(this, Localization.LocalizationService.GetString("UnsavedChanges"),
                 string.Format(Localization.LocalizationService.GetString("UnsavedChangesConfirmationFormat"), session.Editor.WorkspaceTitle),
@@ -348,7 +369,7 @@ public partial class EditorWorkspaceWindow : Window
         switch (name)
         {
             case "ctrl+s" when _activeSession is not null:
-                SaveSession(_activeSession, true);
+                StartSave(_activeSession, true);
                 return true;
             case "ctrl+w" when _activeSession is not null:
                 CloseTab(_activeSession.Key);
@@ -375,7 +396,7 @@ public partial class EditorWorkspaceWindow : Window
         // AltGr reports Ctrl+Alt on many keyboards; keep normal language input intact.
         if ((modifiers & (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Windows)) == ModifierKeys.Control)
         {
-            if (e.Key == Key.S && modifiers == ModifierKeys.Control && _activeSession is not null) { SaveSession(_activeSession, true); e.Handled = true; return; }
+            if (e.Key == Key.S && modifiers == ModifierKeys.Control && _activeSession is not null) { StartSave(_activeSession, true); e.Handled = true; return; }
             if (e.Key == Key.W && modifiers == ModifierKeys.Control && _activeSession is not null) { CloseTab(_activeSession.Key); e.Handled = true; return; }
             if (e.Key == Key.Tab && EditorTabs.Items.Count > 0)
             {

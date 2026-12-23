@@ -1606,13 +1606,13 @@
    ungrouped: *Alpha (Copy) | Untitled quiz | Imported one | Imported two | Gamma two | Gamma (Copy)
    count: 6
    count text: 6 quizzes
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha (Copy) | Group:Ungrouped | Page:Alpha (Copy) | Page:Untitled quiz | Page:Imported one | Page:Imported two | Page:Gamma two | Page:Gamma (Copy)
    changed unheard: Group 1.BackgroundColor, Nature.BackgroundColor, Nature.BackgroundColor, count, count text
 
 == a pause
    recent: Untitled quiz | Gamma (Copy) | Gamma two | *Alpha (Copy) | Imported two | Imported one
    calendar: 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Imported one:  Note 11.56  | 2024-05-02 Imported two:  Note 12.56  | 2024-05-05 Alpha (Copy):  Note 1.59  | 2024-05-05 Imported one:  Note 11.59  | 2024-05-05 Imported two:  Note 12.59 
-   told the panel: yes
-   panel: FavoritesHeader:Favorites | Favorite:Alpha (Copy) | Group:Ungrouped | Page:Alpha (Copy) | Page:Untitled quiz | Page:Imported one | Page:Imported two | Page:Gamma two | Page:Gamma (Copy)
    saved: 82036750
    changed unheard: Group 1.BackgroundColor, Nature.BackgroundColor, Nature.BackgroundColor
 
@@ -1623,6 +1623,7 @@
 
 == not saved: new
    answered no
+   told the panel: yes
 
 == not saved: renamed in the panel
    not saved, and said so
@@ -1638,6 +1639,8 @@
    ungrouped: *Alpha (Copy) | Untitled quiz | Untitled quiz | Imported one | Imported two | Gamma two | Gamma (Copy)
    count: 7
    count text: 7 quizzes
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha (Copy) | Group:Ungrouped | Page:Alpha (Copy) | Page:Untitled quiz | Page:Untitled quiz | Page:Imported one | Page:Imported two | Page:Gamma two | Page:Gamma (Copy)
    changed unheard: Group 1.BackgroundColor, Nature.BackgroundColor, Nature.BackgroundColor, count, count text
 
 == a pause
@@ -1645,6 +1648,8 @@
    ungrouped: *Alpha (Copy) | Untitled quiz | Imported one | Imported two | Gamma two | Gamma (Copy)
    count: 6
    count text: 6 quizzes
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha (Copy) | Group:Ungrouped | Page:Alpha (Copy) | Page:Untitled quiz | Page:Imported one | Page:Imported two | Page:Gamma two | Page:Gamma (Copy)
    changed unheard: Group 1.BackgroundColor, Nature.BackgroundColor, Nature.BackgroundColor
 
 == saved after all

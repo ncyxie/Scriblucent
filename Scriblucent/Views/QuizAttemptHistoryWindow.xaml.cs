@@ -236,7 +236,7 @@ public partial class QuizAttemptHistoryWindow : Window, INotifyPropertyChanged
             quiz.NotifyChanged();
         }
 
-        _mainViewModel.Quizzes.TrySave();
+        _mainViewModel.Quizzes.Save();
         RefreshList();
     }
 

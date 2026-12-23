@@ -179,8 +179,7 @@ public partial class PageTreeView : IPageActionHost
         if (_vm is null || pages.Count == 0) return false;
         if (_vm.LibraryOf(Kind) is { } library)
         {
-            try { if (!MainViewModel.ConfirmTrash(Window.GetWindow(this), library, pages) || !library.TrashItems(pages)) return false; }
-            catch (System.IO.IOException error) { ShowError(error); return false; }
+            if (!MainViewModel.ConfirmTrash(Window.GetWindow(this), library, pages) || !library.TrashItems(pages)) return false;
             Refresh();
             return true;
         }
@@ -255,8 +254,7 @@ public partial class PageTreeView : IPageActionHost
         _renameField = null;
         if (commit && _vm is not null)
         {
-            try { if (_vm.LibraryOf(Kind) is { } library) library.RenameItem(row.Id, box.Text); else _vm.RenamePage(row.Id, box.Text); }
-            catch (System.IO.IOException error) { ShowError(error); }
+            if (_vm.LibraryOf(Kind) is { } library) library.RenameItem(row.Id, box.Text); else _vm.RenamePage(row.Id, box.Text);
             Refresh();
         }
         if (hadFocus) Keyboard.Focus(List);
@@ -269,10 +267,6 @@ public partial class PageTreeView : IPageActionHost
     {
         if (_vm is not { } vm || Face(Container(row)) is not { } face) return;
         var indent = row.Kind == PageRowKind.Page ? Math.Min(row.Depth, 12) * 16 : 0;
-        PageIconCard.Show(face, indent + 8, 2, kind =>
-        {
-            try { vm.SetPageIcon(row.Id, kind?.ToString()); Refresh(); }
-            catch (System.IO.IOException error) { ShowError(error); }
-        });
+        PageIconCard.Show(face, indent + 8, 2, kind => { vm.SetPageIcon(row.Id, kind?.ToString()); Refresh(); });
     }
 }

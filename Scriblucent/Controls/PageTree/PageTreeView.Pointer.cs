@@ -505,7 +505,6 @@ public partial class PageTreeView
             return;
         }
         try { _model.ApplyDrop(drag.Drop, drag.Pages); }
-        catch (System.IO.IOException error) { ShowError(error); }
         catch (InvalidOperationException error) { ShowError(error); }
         finally { _model.SetCarrying(false); Refresh(); }
     }

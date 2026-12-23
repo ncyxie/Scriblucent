@@ -66,8 +66,7 @@ internal static partial class Program
             Until(() => vm.IsNotesDashboardReady, "The library did not load.");
             return vm;
         }
-        static bool Writing(MainViewModel vm) => new[] { "_notesWriteInFlight", "_notesWritePending", "_saveNotesQueued" }
-            .Any(name => (bool)typeof(MainViewModel).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(vm)!);
+        static bool Writing(MainViewModel vm) => vm.IsSaving;
         static bool Waiting(MainViewModel vm) => vm.Notes.Concat(vm.TrashedNotes).SelectMany(n => n.Document.EditHistory.Select(v => v.Text).Prepend(n.Document.Text)).Any(text => text.Inside is { Length: > 0 });
         void Settle(MainViewModel vm)
         {

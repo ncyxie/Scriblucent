@@ -1638,14 +1638,14 @@
    ungrouped: *Alpha (Copy) | Untitled quiz | Imported one | Imported two | Gamma two | Gamma (Copy)
    count: 6
    count text: 6 quizzes
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha (Copy) | Group:Ungrouped | Page:Alpha (Copy) | Page:Untitled quiz | Page:Imported one | Page:Imported two | Page:Gamma two | Page:Gamma (Copy)
    motion: prepare; prepare #146; enter #146
    changed unheard: Group 1.BackgroundColor, Nature.BackgroundColor, Nature.BackgroundColor, count, count text
 
 == a pause
    recent: Untitled quiz | Gamma (Copy) | Gamma two | *Alpha (Copy) | Imported two | Imported one
    calendar: 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Imported one:  Note 11.56  | 2024-05-02 Imported two:  Note 12.56  | 2024-05-05 Alpha (Copy):  Note 1.59  | 2024-05-05 Imported one:  Note 11.59  | 2024-05-05 Imported two:  Note 12.59 
-   told the panel: yes
-   panel: FavoritesHeader:Favorites | Favorite:Alpha (Copy) | Group:Ungrouped | Page:Alpha (Copy) | Page:Untitled quiz | Page:Imported one | Page:Imported two | Page:Gamma two | Page:Gamma (Copy)
    saved: C2ADA2AA
    changed unheard: Group 1.BackgroundColor, Nature.BackgroundColor, Nature.BackgroundColor
 
@@ -1656,6 +1656,7 @@
 
 == not saved: new
    answered no
+   told the panel: yes
    motion: prepare; prepare #147; enter #147
 
 == not saved: renamed in the panel
@@ -1666,12 +1667,15 @@
 == not saved: undone
    not saved, and said so
    told the panel: yes
+   motion: groups leave #95
 
 == not saved: quickly made
    items: *Alpha (Copy) | Untitled quiz | Imported one | Imported two | Gamma two | Gamma (Copy) | Untitled quiz
    ungrouped: *Alpha (Copy) | Untitled quiz | Untitled quiz | Imported one | Imported two | Gamma two | Gamma (Copy)
    count: 7
    count text: 7 quizzes
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha (Copy) | Group:Ungrouped | Page:Alpha (Copy) | Page:Untitled quiz | Page:Untitled quiz | Page:Imported one | Page:Imported two | Page:Gamma two | Page:Gamma (Copy)
    motion: prepare; prepare #148; enter #148
    changed unheard: Group 1.BackgroundColor, Nature.BackgroundColor, Nature.BackgroundColor, count, count text
 
@@ -1680,6 +1684,8 @@
    ungrouped: *Alpha (Copy) | Untitled quiz | Imported one | Imported two | Gamma two | Gamma (Copy)
    count: 6
    count text: 6 quizzes
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha (Copy) | Group:Ungrouped | Page:Alpha (Copy) | Page:Untitled quiz | Page:Imported one | Page:Imported two | Page:Gamma two | Page:Gamma (Copy)
    changed unheard: Group 1.BackgroundColor, Nature.BackgroundColor, Nature.BackgroundColor
 
 == saved after all

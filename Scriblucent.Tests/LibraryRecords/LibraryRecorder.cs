@@ -52,19 +52,34 @@ internal sealed partial class LibraryRecorder : IDisposable
     internal void Step(string what, Action act)
     {
         _text.Append("\n== ").AppendLine(what);
-        try { act(); }
-        catch (IOException) { _text.AppendLine("   not saved, and said so"); }
+        Act(act);
         See();
     }
 
-    internal void Step(string what, Func<object?> act) => Step(what, () => { var answer = Plain(act()); _text.AppendLine("   answered " + answer); });
+    /// <summary>Done, and written: saving is on another thread, and what cannot be saved is told and put back.</summary>
+    private void Act(Action act)
+    {
+        var told = false; void Tell(object? sender, string message) => told = true;
+        _hand.Vm.SaveFailed += Tell;
+        try { act(); if (!_quick) Assert.True(_hand.Vm.FinishSaving(TimeSpan.FromSeconds(8))); Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.Normal); }
+        finally { _hand.Vm.SaveFailed -= Tell; }
+        if (told) _text.AppendLine("   not saved, and said so"); else if (_answer is not null) _text.AppendLine("   answered " + _answer);
+        _answer = null;
+    }
+    private string? _answer;
+    private bool _quick;
+
+    /// <summary>One whose save is left to the pause after it.</summary>
+    internal void Quick(string what, Action act) { _quick = true; try { Step(what, act); } finally { _quick = false; } }
+
+    internal void Step(string what, Func<object?> act) => Step(what, () => { _answer = Plain(act()); });
 
     /// <summary>After the pauses the app leaves before it tidies up.</summary>
     internal void Rest(Func<bool>? until = null)
     {
         _text.AppendLine("\n== a pause");
         var clock = System.Diagnostics.Stopwatch.StartNew();
-        while (clock.ElapsedMilliseconds < 420 || until?.Invoke() == false)
+        while (clock.ElapsedMilliseconds < 420 || _hand.Vm.IsSaving || until?.Invoke() == false)
         {
             Assert.True(clock.ElapsedMilliseconds < 8000, "Never came to rest.");
             Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.SystemIdle); Thread.Sleep(5);

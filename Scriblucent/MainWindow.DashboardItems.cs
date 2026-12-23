@@ -116,8 +116,7 @@ public partial class MainWindow
         if (e.Key is Key.Z or Key.Y && modifiers is ModifierKeys.Control or (ModifierKeys.Control | ModifierKeys.Shift))
         {
             if (InTextField(e)) return;
-            try { if (e.Key == Key.Y || modifiers.HasFlag(ModifierKeys.Shift)) vm.RedoStep(vm.ActiveKind); else vm.UndoStep(vm.ActiveKind); }
-            catch (System.IO.IOException error) { PageActionMenu.ShowError(this, error); }
+            if (e.Key == Key.Y || modifiers.HasFlag(ModifierKeys.Shift)) vm.RedoStep(vm.ActiveKind); else vm.UndoStep(vm.ActiveKind);
             e.Handled = true; return;
         }
         if (e.OriginalSource is not CollectionSelectionFrame card || Identify(card.DataContext) is null) return;

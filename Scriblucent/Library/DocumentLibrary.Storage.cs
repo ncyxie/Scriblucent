@@ -13,7 +13,6 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
 
     private CancellationTokenSource? _loading;
     private bool _asked, _loaded, _stopped, _retrying;
-    private string? _savedSignature;
 
     /// <summary>Asked for, and not all in yet: it must not be saved over, nor told of change by change.</summary>
     private bool Reading => _asked && !_loaded;
@@ -131,8 +130,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
         await Step(stop, () =>
         {
             _loaded = true;
-            if (made.Purged || file is { Migrated: true }) Save();
-            else try { _savedSignature = Signature(); } catch { _savedSignature = null; }
+            if (made.Purged || file is { Migrated: true }) Save(); else Writer.Loaded();
             if (_host.IsOwnFolder && made.Files is { } files) _kind.SweepFiles(files);
         });
     }
@@ -160,53 +158,35 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
 
     // ---- Writing -----------------------------------------------------------------------------------------
 
-    private void Save() => TrySave();
+    private LibraryWriter? _writer;
+    private LibraryWriter Writer => _writer ??= new(CaptureStore);
+    public bool IsSaving => _writer?.Busy == true;
+    public bool FinishSaving(TimeSpan limit) => _writer?.Finish(limit) != false;
 
-    /// <summary>False when it could not be, or when it was never read: an unread library must not be
-    /// written over.</summary>
-    public bool TrySave()
+    /// <summary>Saves the library on another thread. Nothing is written when nothing changed.</summary>
+    /// <param name="done">Told later whether it was saved.</param>
+    public void Save(Action<bool>? done = null)
     {
-        if (Reading || LoadFailed) return false;
-        try
-        {
-            // Nothing changed since the last time: the timer that saves now and then writes nothing.
-            string? signature;
-            try { signature = Signature(); } catch { signature = null; }
-            if (signature is not null && signature == _savedSignature) return true;
-            var store = _kind.MakeStore(new([.. Stored().Select(item => item.Document)], [.. _trash.Select(item => item.Document)],
-                [.. GroupsInOrder.ThenBy(group => group.Name)], [.. _order.Ids]));
-            Directory.CreateDirectory(_host.LibraryFolder);
-            AtomicFileWriter.Write(Path.Combine(_host.LibraryFolder, _kind.FileName), stream => JsonSerializer.Serialize(stream, store, store.GetType(), StoreOptions));
-            // Only what was written counts as saved.
-            _savedSignature = signature;
-            NotifyPanel();
-            return true;
-        }
-        catch { return false; }
+        ReconcileOrder();
+        Writer.Save(done);
+        NotifyPanel();
+    }
+
+    /// <summary>The library as it stands now, already as the file's bytes: its documents go on changing
+    /// while another thread writes them.</summary>
+    private LibraryContent? CaptureStore()
+    {
+        // An unread library must not be written over.
+        if (Reading || LoadFailed) return null;
+        var store = _kind.MakeStore(new([.. Stored().Select(item => item.Document)], [.. _trash.Select(item => item.Document)],
+            [.. GroupsInOrder.ThenBy(group => group.Name)], [.. _order.Ids]));
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(store, store.GetType(), StoreOptions);
+        return new(Path.Combine(_host.LibraryFolder, _kind.FileName), stream => stream.Write(bytes));
     }
 
     /// <summary>The order the file lists them in, whatever the screen's is.</summary>
     private IEnumerable<TItem> Stored() => _items.OrderByDescending(item => item.Document.IsPinned)
         .ThenByDescending(item => item.Document.LastModified).ThenBy(item => item.Title, StringComparer.CurrentCultureIgnoreCase);
-
-    /// <summary>What tells two states of the library apart, cheaply.</summary>
-    private string Signature()
-    {
-        ReconcileOrder();
-        var text = new StringBuilder();
-        foreach (var id in _order.Ids) text.Append(id).Append(';');
-        foreach (var item in Stored())
-        {
-            var document = item.Document;
-            text.Append(document.Id).Append('|').Append(document.LastModified.Ticks).Append('|').Append(item.Count).Append('|')
-                .Append(document.IsPinned).Append('|').Append(document.GroupId).Append(';');
-        }
-        text.Append('T').Append(_trash.Count).Append(';');
-        foreach (var item in _trash) text.Append(item.Document.Id).Append('|').Append(item.Document.LastModified.Ticks).Append(';');
-        foreach (var group in GroupsInOrder.ThenBy(group => group.Name))
-            text.Append(group.GroupId).Append('|').Append(group.Name).Append('|').Append(group.BackgroundColor).Append('|').Append(group.SortOrder).Append(';');
-        return text.ToString();
-    }
 
     /// <summary>Something went for good: so may the files only it named. Never from a test, whose
     /// library knows nothing of the person's own.</summary>

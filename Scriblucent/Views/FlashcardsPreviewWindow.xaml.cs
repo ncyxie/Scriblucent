@@ -400,11 +400,15 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
     // (and its visible "saved" flash) on every single toggle click.
     public bool HasPendingAutoSaveChanges() => HasUnsavedChanges() || _isTagsPanelOpen != _lastSavedTagsPanelOpen;
 
-    public void MarkCurrentStateAutoSaved()
+    public Action CaptureSaved()
     {
-        _lastSavedSnapshot = GetEditorSnapshot();
-        _lastSavedTagsPanelOpen = _isTagsPanelOpen;
-        ShowAutoSaveIndicator();
+        var (snapshot, tagsPanelOpen) = (GetEditorSnapshot(), _isTagsPanelOpen);
+        return () =>
+        {
+            _lastSavedSnapshot = snapshot;
+            _lastSavedTagsPanelOpen = tagsPanelOpen;
+            ShowAutoSaveIndicator();
+        };
     }
 
     private void ShowAutoSaveIndicator()
@@ -473,40 +477,6 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
     private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
     {
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    public bool ConfirmWorkspaceClose()
-    {
-        CommitWorkspaceEdits();
-        if (!HasUnsavedChanges())
-            return true;
-
-        var documentTitle = ResolveEditorTitleForPrompt();
-        var result = ModernDialog.Show(
-            WorkspaceOwner,
-            LocalizationService.GetString("UnsavedChanges"),
-            string.Format(LocalizationService.GetString("UnsavedChangesConfirmationFormat"), documentTitle),
-            ModernDialogTone.Warning,
-            LocalizationService.GetString("LeaveWithoutSaving"),
-            LocalizationService.GetString("Cancel"),
-            LocalizationService.GetString("SaveAndExit"),
-            primaryStyle: ModernDialogButtonStyle.Danger,
-            secondaryStyle: ModernDialogButtonStyle.Primary);
-
-        return result switch
-        {
-            ModernDialogResult.Primary => true,
-            ModernDialogResult.Secondary => _workspaceSave?.Invoke() == true,
-            _ => false
-        };
-    }
-
-    private string ResolveEditorTitleForPrompt()
-    {
-        var title = EditorTitle;
-        return string.IsNullOrWhiteSpace(title)
-            ? LocalizationService.GetString("FlashcardSetUntitled")
-            : title;
     }
 
     private void ConfigureAiGeneratedIndicator(string? modelDisplayName)
@@ -2109,7 +2079,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
 
     private void CloseButton_Click(object sender, RoutedEventArgs e) => _workspaceClose?.Invoke();
 
-    private void SaveButton_Click(object sender, RoutedEventArgs e) => _workspaceSave?.Invoke();
+    private void SaveButton_Click(object sender, RoutedEventArgs e) => _workspaceSave?.Invoke(null);
 
     private void FlashcardCard_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {

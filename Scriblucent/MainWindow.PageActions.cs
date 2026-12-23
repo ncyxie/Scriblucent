@@ -36,11 +36,7 @@ public partial class MainWindow : IPageActionHost
             case PageAction.Icon:
                 // Under the card's title, where the tree shows it under the row's icon.
                 var card = Ancestor<NoteCardControl>(target) ?? target;
-                PageIconCard.Show(card, 12, 40, kind =>
-                {
-                    try { vm.SetPageIcon(page.Document.Id, kind?.ToString()); }
-                    catch (System.IO.IOException error) { PageActionMenu.ShowError(this, error); }
-                }, below: false);
+                PageIconCard.Show(card, 12, 40, kind => vm.SetPageIcon(page.Document.Id, kind?.ToString()), below: false);
                 return true;
             case PageAction.Rename: RenameDashboardItem(vm, page); return true;
             case PageAction.Select: vm.DashboardSelection.Begin(page.Document.Id); return true;

@@ -263,7 +263,7 @@ namespace Scriblucent
                 ReleaseDashboardMotionEngines();
                 _observedViewModel.MotionHost = null;
                 _observedViewModel.PropertyChanged -= ViewModel_PropertyChanged;
-                _observedViewModel.QuickAddFailed -= DashboardQuickAddFailed;
+                _observedViewModel.SaveFailed -= LibrarySaveFailed;
                 _observedViewModel.Notes.CollectionChanged -= ViewModel_NotesCollectionChanged;
                 _observedViewModel.NoteGroups.CollectionChanged -= ViewModel_NoteGroupsCollectionChanged;
                 FollowLibraries(_observedViewModel, false);
@@ -281,7 +281,7 @@ namespace Scriblucent
                     OnNotesDashboardReady(_observedViewModel, EventArgs.Empty);
 
                 _observedViewModel.PropertyChanged += ViewModel_PropertyChanged;
-                _observedViewModel.QuickAddFailed += DashboardQuickAddFailed;
+                _observedViewModel.SaveFailed += LibrarySaveFailed;
                 _observedViewModel.Notes.CollectionChanged += ViewModel_NotesCollectionChanged;
                 _observedViewModel.NoteGroups.CollectionChanged += ViewModel_NoteGroupsCollectionChanged;
                 FollowLibraries(_observedViewModel, true);

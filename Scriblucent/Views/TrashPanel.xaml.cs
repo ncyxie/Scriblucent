@@ -316,15 +316,11 @@ public partial class TrashPanel : UserControl
             return;
 
         _boundViewModel.RestoreTrashItem(item);
-        if (item.Source is NoteCardViewModel page && _boundViewModel.TrashedNotes.Contains(page)) SayNotRestored();
-        else if (item.Source is { } restored) ItemRestored?.Invoke(restored);
+        if (item.Source is { } restored) ItemRestored?.Invoke(restored);
     }
 
     /// <summary>One document was restored with its own button (its window may open it).</summary>
     internal event Action<object>? ItemRestored;
-
-    private void SayNotRestored()
-        => ModernDialog.ShowError(Window.GetWindow(this), LocalizationService.GetString("Error"), LocalizationService.GetString("PageSaveFailed"));
 
     private void DeleteItemPermanentlyButton_Click(object sender, RoutedEventArgs e)
     {
@@ -359,10 +355,7 @@ public partial class TrashPanel : UserControl
         if (_boundViewModel is null)
             return;
 
-        var selected = GetSelectedItems();
-        var pages = (selected is LazyTrashItemList lazy ? lazy.EnumerateSources() : selected.Select(item => item.Source)).OfType<NoteCardViewModel>().ToHashSet();
-        _boundViewModel.RestoreTrashItems(selected);
-        if (pages.Count > 0 && _boundViewModel.TrashedNotes.Any(pages.Contains)) SayNotRestored();
+        _boundViewModel.RestoreTrashItems(GetSelectedItems());
     }
 
     private void DeleteSelectedButton_Click(object sender, RoutedEventArgs e)

@@ -1596,13 +1596,13 @@
    ungrouped: *Alpha (Copy) | Untitled mind map | Imported one | Imported two | Gamma two | Gamma (Copy)
    count: 6
    count text: 6 mind maps
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha (Copy) | Group:Ungrouped | Page:Alpha (Copy) | Page:Untitled mind map | Page:Imported one | Page:Imported two | Page:Gamma two | Page:Gamma (Copy)
    changed unheard: Group 1.BackgroundColor, Nature.BackgroundColor, Nature.BackgroundColor, count, count text
 
 == a pause
    recent: Untitled mind map | Gamma (Copy) | Gamma two | *Alpha (Copy) | Imported two | Imported one
    calendar: 2024-05-14 Imported one:  Note 11.95  | 2024-05-14 Imported two:  Note 12.95  | 2024-05-17 Imported one:  Note 11.98  | 2024-05-17 Imported two:  Note 12.98 
-   told the panel: yes
-   panel: FavoritesHeader:Favorites | Favorite:Alpha (Copy) | Group:Ungrouped | Page:Alpha (Copy) | Page:Untitled mind map | Page:Imported one | Page:Imported two | Page:Gamma two | Page:Gamma (Copy)
    saved: 65CAFCBD
    changed unheard: Group 1.BackgroundColor, Nature.BackgroundColor, Nature.BackgroundColor
 
@@ -1613,6 +1613,7 @@
 
 == not saved: new
    answered no
+   told the panel: yes
 
 == not saved: renamed in the panel
    not saved, and said so
@@ -1628,6 +1629,8 @@
    ungrouped: *Alpha (Copy) | Untitled mind map | Untitled mind map | Imported one | Imported two | Gamma two | Gamma (Copy)
    count: 7
    count text: 7 mind maps
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha (Copy) | Group:Ungrouped | Page:Alpha (Copy) | Page:Untitled mind map | Page:Untitled mind map | Page:Imported one | Page:Imported two | Page:Gamma two | Page:Gamma (Copy)
    changed unheard: Group 1.BackgroundColor, Nature.BackgroundColor, Nature.BackgroundColor, count, count text
 
 == a pause
@@ -1635,6 +1638,8 @@
    ungrouped: *Alpha (Copy) | Untitled mind map | Imported one | Imported two | Gamma two | Gamma (Copy)
    count: 6
    count text: 6 mind maps
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha (Copy) | Group:Ungrouped | Page:Alpha (Copy) | Page:Untitled mind map | Page:Imported one | Page:Imported two | Page:Gamma two | Page:Gamma (Copy)
    changed unheard: Group 1.BackgroundColor, Nature.BackgroundColor, Nature.BackgroundColor
 
 == saved after all

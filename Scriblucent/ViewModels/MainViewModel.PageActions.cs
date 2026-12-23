@@ -50,11 +50,7 @@ public partial class MainViewModel
         NormalizeGroups();
         if (anchor is Guid target) { EnsureManualOrder(); _noteManualOrder.Move(roots, target, after); _selectedSortOptionKey = SortManual; }
         var change = Difference(before, CapturePages());
-        if (!TrySaveNotes())
-        {
-            ApplyPages(change.Before, change.After);
-            return false;
-        }
+        SaveNotesOr(() => { ApplyPages(change.Before, change.After); ShowPages(change.Before); });
         AfterPagePlacesChanged(branch.Select(n => n.Id));
         RecordPageChange(change);
         return true;
@@ -129,13 +125,19 @@ public partial class MainViewModel
         var index = PageHierarchy();
         if (to.Pages.Any(p => !index.Notes.ContainsKey(p.Id))) return false;
         ApplyPages(to, from);
-        if (!TrySaveNotes()) { ApplyPages(from, to); return false; }
-        if (to.Favorites is not null || to.Pages.Any(p => p.Pinned)) SavePagePreferences();
-        var affected = to.Pages.Select(p => p.Id).ToHashSet();
+        SaveNotesOr(() => { ApplyPages(from, to); ShowPages(from); });
+        ShowPages(to);
+        return true;
+    }
+
+    /// <summary>Everything that shows these pages, told that they were put where they are.</summary>
+    private void ShowPages(PageLayout made)
+    {
+        if (made.Favorites is not null || made.Pages.Any(p => p.Pinned)) SavePagePreferences();
+        var affected = made.Pages.Select(p => p.Id).ToHashSet();
         foreach (var card in Notes.Where(n => affected.Contains(n.Document.Id))) card.NotifyPinChanged();
         AfterPagePlacesChanged(affected);
         RefreshRecentNotes(); NotifyNotesChanged();
-        return true;
     }
 
     private void AfterPagePlacesChanged(IEnumerable<Guid> pages)
@@ -198,7 +200,7 @@ public partial class MainViewModel
             if (change.Before.Pages.Any(p => trashed.Contains(p.Id) && !back.Contains(p.Id) && (p.Parent is not Guid parent || !trashed.Contains(parent)))) return false;
             // Its group first, or the pages would make a new one without its name and colour.
             foreach (var (id, data) in change.Before.Groups) if (data is not null) _groupMetadata[id] = data;
-            if (!RestorePages(cards)) { foreach (var (id, data) in change.Before.Groups) if (data is not null) _groupMetadata.Remove(id); return false; }
+            RestorePages(cards);
             var index = PageHierarchy();
             var places = change.Before with { Pages = change.Before.Pages.Where(p => index.Notes.ContainsKey(p.Id)).ToArray() };
             return (places.Favorites is null || places.Favorites.SequenceEqual(FavoritePageOrder)) && places.Pages.All(p => PagePlace.Of(index.Notes[p.Id]).Same(p)) && places.Groups.All(g => ReferenceEquals(_groupMetadata.GetValueOrDefault(g.Key), g.Value))
@@ -220,7 +222,7 @@ public partial class MainViewModel
             var back = deleted.Keys.Where(now.Notes.ContainsKey).SelectMany(now.Branch).Select(n => n.Id).ToHashSet();
             if (back.Count == 0 || !TrashPageBranches(back)) return false;
             foreach (var card in TrashedNotes) if (back.Contains(card.Document.Id) && deleted.TryGetValue(card.Document.Id, out var at)) card.Document.DeletedAt = at;
-            QueueSaveNotes(); NotifyTrashChanged();
+            SaveNotes(); NotifyTrashChanged();
             return true;
         }, () => TrashedNotes.Where(n => deleted.ContainsKey(n.Document.Id)).ToList() is { Count: > 0 } again && RestorePages(again));
         return true;
@@ -284,17 +286,21 @@ public partial class MainViewModel
         var changes = titles.Where(t => cards.ContainsKey(t.Id)).Select(t => new RenameChange(t.Id, cards[t.Id].Document.Title, t.Title.Trim()))
             .Where(c => c.After.Length > 0 && c.After != c.Before).ToArray();
         if (changes.Length == 0) return false;
-        foreach (var change in changes) cards[change.Id].Document.Title = change.After;
-        if (!TrySaveNotes())
+        void Put(IReadOnlyList<RenameChange> titles)
         {
-            foreach (var change in changes) cards[change.Id].Document.Title = change.Before;
-            throw new IOException(LocalizationService.GetString("PageSaveFailed"));
+            foreach (var change in titles) if (cards[change.Id].Document.Title == change.Before) cards[change.Id].Document.Title = change.After;
         }
-        foreach (var change in changes) cards[change.Id].NotifyTitleChanged();
-        ((ILibraryHost)this).TitlesChanged(EditorDocumentKind.Note, changes);
-        // In order of title, a card goes to its new place.
-        if (_selectedSortOptionKey.StartsWith("title", StringComparison.Ordinal)) RefreshManualOrder();
-        RefreshRecentNotes(); NotifyPageTreeChanged();
+        void Show(IReadOnlyList<RenameChange> titles)
+        {
+            foreach (var change in titles) cards[change.Id].NotifyTitleChanged();
+            ((ILibraryHost)this).TitlesChanged(EditorDocumentKind.Note, titles);
+            // In order of title, a card goes to its new place.
+            if (_selectedSortOptionKey.StartsWith("title", StringComparison.Ordinal)) RefreshManualOrder();
+            RefreshRecentNotes(); NotifyPageTreeChanged();
+        }
+        Put(changes);
+        SaveNotesOr(() => { var back = changes.Select(c => new RenameChange(c.Id, c.After, c.Before)).ToArray(); Put(back); Show(back); });
+        Show(changes);
         RecordPageRename(changes);
         return true;
     }
@@ -306,14 +312,10 @@ public partial class MainViewModel
     internal bool SetPageIcon(Guid id, string? icon)
     {
         if (FindNoteById(id) is not { } card || card.Document.Icon == icon) return false;
-        var previous = card.Document.Icon; card.Document.Icon = icon;
-        if (!TrySaveNotes())
-        {
-            card.Document.Icon = previous;
-            throw new IOException(LocalizationService.GetString("PageSaveFailed"));
-        }
-        card.NotifyIconChanged(); PageIconChanged?.Invoke(this, id);
-        NotifyPageTreeChanged();
+        var previous = card.Document.Icon;
+        void Put(string? now) { card.Document.Icon = now; card.NotifyIconChanged(); PageIconChanged?.Invoke(this, id); NotifyPageTreeChanged(); }
+        Put(icon);
+        SaveNotesOr(() => { if (card.Document.Icon == icon) Put(previous); });
         RecordPageStep(() => SetPageIcon(id, previous), () => SetPageIcon(id, icon));
         return true;
     }

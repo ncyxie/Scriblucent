@@ -126,16 +126,22 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
         if (items.Count != names.Count) return false;
         var now = DateTime.Now;
         foreach (var (item, _, _) in items) (item.Document.Title, item.Document.LastModified) = (names[item.Document.Id], now);
-        if (!TrySave())
+        void Show()
         {
-            foreach (var (item, title, modified) in items) (item.Document.Title, item.Document.LastModified) = (title, modified);
-            return false;
+            foreach (var (item, _, _) in items) item.NotifyTitleChanged();
+            ReorderItems();
+            RefreshAll();
+            RefreshRecent();
+            _host.RefreshCalendarScheduledNotes();
         }
-        foreach (var (item, _, _) in items) item.NotifyTitleChanged();
-        ReorderItems();
-        RefreshAll();
-        RefreshRecent();
-        _host.RefreshCalendarScheduledNotes();
+        SaveOr(() =>
+        {
+            foreach (var (item, title, modified) in items)
+                if (item.Document.Title == names[item.Document.Id]) (item.Document.Title, item.Document.LastModified) = (title, modified);
+            Show();
+            _host.TitlesChanged(Kind, [.. items.Select(item => new RenameChange(item.Item.Document.Id, names[item.Item.Document.Id], item.Item.Document.Title))]);
+        });
+        Show();
         return true;
     });
 

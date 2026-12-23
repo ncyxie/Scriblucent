@@ -15,9 +15,11 @@ public partial class MainWindow
         EditorWorkspace.Create(EditorDocumentKind.Note);
     }
 
-    private void DashboardQuickAddFailed(object? sender, EventArgs e)
+    /// <summary>What could not be saved has been put back: said in the window in front.</summary>
+    private void LibrarySaveFailed(object? sender, string message)
     {
         CloseNotesDashboardChrome();
-        ModernDialog.ShowError(this, LocalizationService.GetString("Error"), LocalizationService.GetString("QuickAddFailed"));
+        var front = Application.Current.Windows.OfType<Window>().FirstOrDefault(window => window.IsActive) ?? this;
+        ModernDialog.ShowError(front, LocalizationService.GetString("Error"), message);
     }
 }

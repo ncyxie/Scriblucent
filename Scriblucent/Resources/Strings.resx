@@ -652,7 +652,6 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="UnsavedChangesConfirmation" xml:space="preserve"><value>You have unsaved changes. Leave without saving them?</value></data>
   <data name="UnsavedChangesConfirmationFormat" xml:space="preserve"><value>"{0}" has unsaved changes. What would you like to do?</value></data>
   <data name="LeaveWithoutSaving" xml:space="preserve"><value>Don't save</value></data>
-  <data name="SaveAndExit" xml:space="preserve"><value>Save</value></data>
   <data name="ItemEditedFormat" xml:space="preserve"><value>Edited {0}</value></data>
   <data name="ItemReminderFormat" xml:space="preserve"><value>Reminder: {0}</value></data>
   <data name="EditedIndicator" xml:space="preserve"><value>Edited</value></data>

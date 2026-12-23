@@ -35,13 +35,6 @@ public class ManualOrderingTests
         var restored = new ManualItemOrder(); restored.Set(JsonSerializer.Deserialize<List<Guid>>(JsonSerializer.Serialize(state.Ids)));
         Assert.Equal(state.Ids, restored.Ids);
     }
-    [Fact]
-    public void Notes_save_signature_covers_manual_order_even_when_content_and_dates_are_unchanged()
-    {
-        var notes = new[] { new NoteDocument(), new NoteDocument() };
-        string Signature(IEnumerable<Guid> order) => MainViewModel.ComputeNotesStoreSignature(notes, [], 0, [], order);
-        Assert.NotEqual(Signature(notes.Select(item => item.Id)), Signature(notes.Reverse().Select(item => item.Id)));
-    }
     [Theory]
     [InlineData(DashboardMotionScope.Notes)] [InlineData(DashboardMotionScope.Flashcards)]
     [InlineData(DashboardMotionScope.MindMaps)] [InlineData(DashboardMotionScope.Quizzes)]
@@ -124,17 +117,7 @@ public class ManualOrderingTests
             Cache.SetValue(null, settings);
             Model = new MainViewModel(settings, false, false) { PersistenceDirectoryOverride = Documents };
         }
-        public void FlushNotes()
-        {
-            var pending = typeof(MainViewModel).GetField("_notesWriteInFlight", BindingFlags.Instance | BindingFlags.NonPublic)!;
-            var deadline = DateTime.UtcNow.AddSeconds(8);
-            while ((bool)pending.GetValue(Model)! && DateTime.UtcNow < deadline)
-            {
-                var frame = new DispatcherFrame(); Dispatcher.CurrentDispatcher.BeginInvoke(() => frame.Continue = false, DispatcherPriority.Background);
-                Dispatcher.PushFrame(frame); Thread.Sleep(5);
-            }
-            Assert.False((bool)pending.GetValue(Model)!);
-        }
+        public void FlushNotes() => Assert.True(Model.FinishSaving(TimeSpan.FromSeconds(8)));
         public void Dispose()
         {
             FlushNotes(); AppSettingsService.Flush(); AppSettingsService.SettingsDirectoryOverride = _settingsDirectory; Cache.SetValue(null, _cache);

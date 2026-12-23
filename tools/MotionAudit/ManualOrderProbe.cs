@@ -284,7 +284,7 @@ internal static partial class Program
                 report.Add($"{theme}/{mode}/{kind}: 1,000-item real library, nested routed insertion, group-container order, cancellation, selected block and bounded realization passed.");
             }
             ProbeSettingsOrdering(window, theme, mode, report);
-            model.FlushPendingNotesSaveBeforeExit(TimeSpan.FromSeconds(5));
+            model.SaveNotes(); model.FinishSaving(TimeSpan.FromSeconds(5));
         }
         finally { CloseLoadingWindow(window); }
         // A fresh real startup must use the persisted IDs rather than the stored document/date sequence.
@@ -356,7 +356,7 @@ internal static partial class Program
         {
             try
             {
-                flashcards.MarkCurrentStateAutoSaved();
+                flashcards.CaptureSaved()();
                 var list = (ItemsControl)flashcards.FindName("FlashcardsItemsControl");
                 Require(ControlTree(list).OfType<ItemReorderGrip>().Any(grip => grip.IsVisible && grip.IsHitTestVisible), "Flashcard cache hid the drag handle.");
                 Require(!ControlTree(list).OfType<ItemReorderControls>().Any(), "Flashcard grid duplicated its drag grips with list-style arrow controls.");
@@ -430,7 +430,7 @@ internal static partial class Program
                     report.Add($"{theme}/{mode}: native flashcard drop, cancellation and source recycling retained opaque live faces and scroll tiles.");
                 }
             }
-            finally { flashcards.MarkCurrentStateAutoSaved(); }
+            finally { flashcards.CaptureSaved()(); }
         }
         flashcards.DisposeWorkspaceEditor();
         var quiz = new QuizPreviewWindow(new QuizDocument { Title = "Arrange your quiz", Questions = Enumerable.Range(0, 12).Select(i => new QuizQuestion
@@ -440,7 +440,7 @@ internal static partial class Program
         {
             try
             {
-                quiz.MarkCurrentStateAutoSaved(); Pump(150);
+                quiz.CaptureSaved()(); Pump(150);
                 var list = (ItemsControl)quiz.FindName("QuestionsItemsControl"); var items = list.Items.Cast<object>().ToArray();
                 RoutedReorder(list, [items[1]], items[0], false, $"order-{theme}-{mode}-quiz");
                 Require(quiz.WorkspaceDirty && ReferenceEquals(list.Items[0], items[1]), "Quiz question insertion did not change authored order.");
@@ -481,7 +481,7 @@ internal static partial class Program
                 SaveControlCapture(blockPreview, $"order-{theme}-{mode}-block-preview");
                 if (_pointerControls) ProbeReorderPointer(list, list.Items[1], list.Items[0], $"pointer-{theme}-{mode}-editor-questions");
             }
-            finally { quiz.MarkCurrentStateAutoSaved(); }
+            finally { quiz.CaptureSaved()(); }
         }
         quiz.DisposeWorkspaceEditor();
         report.Add($"{theme}/{mode}: compiled editor grips, routed question/answer insertion, flashcard blocks, saved sequence, dirty status and metadata retention passed.");

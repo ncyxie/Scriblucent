@@ -37,14 +37,8 @@ namespace Scriblucent
         // AppSettings.SpellCheckCustomWords - resets the next time this note is opened.
         private readonly HashSet<string> _sessionIgnoredWords = new(StringComparer.OrdinalIgnoreCase);
 
-        // Auto-save fields
-        public event Action<NoteDocument>? DocumentAutoSaved;
         public static event EventHandler? AiGenerationStateChanged;
         private static int _activeAiGenerationCount;
-        private System.Threading.Timer? _autoSaveTimer;
-        private bool _isAutoSaveEnabled = true;
-        private int _autoSaveIntervalMs = 30000; // 30 seconds (default)
-        private DateTime _lastAutoSaveTime = DateTime.MinValue;
         private string _lastSavedSnapshot = string.Empty;
         private NoteDocument? _currentDocument;
         private bool _aiReviewNoticeDismissedWithoutDocument;
@@ -83,7 +77,6 @@ namespace Scriblucent
         // sharp and match the UI chrome better than color emoji bitmaps.
         private const string EditorSymbolFontFallback = "Segoe UI Symbol";
         private long _editorChangeVersion;
-        private long _lastSavedEditorChangeVersion;
         private const double DefaultIndentSize = 48.0;
         private const double MinimumIndentSize = 24.0;
         private const double MaximumIndentSize = 144.0;
@@ -131,7 +124,6 @@ namespace Scriblucent
             OpeningStage?.Invoke("formatting choices ready");
             InitializeEditorUiPreferences();
             OpeningStage?.Invoke("preferences ready");
-            InitializeAutoSave();
             UpdateCounter();
             DataContextChanged += NoteEditorWindow_DataContextChanged;
             AttachEditorSettingsSource(DataContext as INotifyPropertyChanged);
@@ -468,7 +460,6 @@ namespace Scriblucent
             // No per-tab backend teardown: AiBackendHost.Shared is singleton, disposed only on App.OnExit.
             _ = disposeAiBackendSynchronously;
 
-            StopAutoSaveTimer();
             FindBar.Stop();
             Loaded -= NoteEditorWindow_Loaded;
             RootGrid.Loaded -= NoteEditorWindow_Loaded;
@@ -493,36 +484,6 @@ namespace Scriblucent
         private Window GetDialogOwnerWindow()
         {
             return _workspaceOwner ?? Window.GetWindow(RootGrid) ?? Application.Current.MainWindow ?? this;
-        }
-
-        public bool ConfirmWorkspaceClose()
-        {
-            var snapshotReady = FlushWebEditor();
-            if (snapshotReady && !HasUnsavedChanges())
-                return true;
-            if (!snapshotReady) ReportWorkspaceSaveFailure();
-
-            var documentTitle = ResolveEditorTitleForPrompt();
-            var result = ModernDialog.Show(
-                GetDialogOwnerWindow(),
-                LocalizationService.GetString("UnsavedChanges"),
-                string.Format(LocalizationService.GetString("UnsavedChangesConfirmationFormat"), documentTitle),
-                ModernDialogTone.Warning,
-                LocalizationService.GetString("LeaveWithoutSaving"),
-                LocalizationService.GetString("Cancel"),
-                LocalizationService.GetString("SaveAndExit"),
-                primaryStyle: ModernDialogButtonStyle.Danger,
-                secondaryStyle: ModernDialogButtonStyle.Primary);
-
-            switch (result)
-            {
-                case ModernDialogResult.Primary:
-                    return true;
-                case ModernDialogResult.Secondary:
-                    return SaveCurrentDocument();
-                default:
-                    return false;
-            }
         }
 
         private string ResolveEditorTitleForPrompt()
@@ -773,10 +734,8 @@ namespace Scriblucent
                 DismissStatusIndicator();
             }
 
-            var restoreAutoSave = false;
             try
             {
-                restoreAutoSave = TemporarilyDisableAutoSaveForAi();
                 await EnsureAiModelAvailableAsync(selectedModel, progress, cts.Token);
                 var documentTitle = ResolveEditorTitleForPrompt();
                 var studyContext = await _studyPlanCoordinator.GetOrCreateAsync(
@@ -789,7 +748,6 @@ namespace Scriblucent
                     studyContext,
                     progress,
                     cts.Token);
-                RestoreAutoSaveAfterAi(ref restoreAutoSave);
 
                 if (_isDisposed) return;
 
@@ -868,7 +826,6 @@ namespace Scriblucent
             }
             finally
             {
-                RestoreAutoSaveAfterAi(ref restoreAutoSave);
                 _isConvertingToFlashcards = false;
                 EndAiGeneration();
                 SetAiConversionButtonsEnabled(true);
@@ -940,10 +897,8 @@ namespace Scriblucent
                 DismissStatusIndicator();
             }
 
-            var restoreAutoSave = false;
             try
             {
-                restoreAutoSave = TemporarilyDisableAutoSaveForAi();
                 await EnsureAiModelAvailableAsync(selectedModel, progress, cts.Token);
                 var documentTitle = ResolveEditorTitleForPrompt();
                 var studyContext = await _studyPlanCoordinator.GetOrCreateAsync(
@@ -957,7 +912,6 @@ namespace Scriblucent
                     studyContext,
                     progress,
                     cts.Token);
-                RestoreAutoSaveAfterAi(ref restoreAutoSave);
 
                 if (_isDisposed) return;
 
@@ -1038,7 +992,6 @@ namespace Scriblucent
             }
             finally
             {
-                RestoreAutoSaveAfterAi(ref restoreAutoSave);
                 _isConvertingToMindMap = false;
                 EndAiGeneration();
                 SetAiConversionButtonsEnabled(true);
@@ -1110,10 +1063,8 @@ namespace Scriblucent
                 DismissStatusIndicator();
             }
 
-            var restoreAutoSave = false;
             try
             {
-                restoreAutoSave = TemporarilyDisableAutoSaveForAi();
                 await EnsureAiModelAvailableAsync(selectedModel, progress, cts.Token);
                 var documentTitle = ResolveEditorTitleForPrompt();
                 var studyContext = await _studyPlanCoordinator.GetOrCreateAsync(
@@ -1128,7 +1079,6 @@ namespace Scriblucent
                     _currentDocument?.Id,
                     progress,
                     cts.Token);
-                RestoreAutoSaveAfterAi(ref restoreAutoSave);
 
                 if (_isDisposed) return;
 
@@ -1208,7 +1158,6 @@ namespace Scriblucent
             }
             finally
             {
-                RestoreAutoSaveAfterAi(ref restoreAutoSave);
                 _isConvertingToTest = false;
                 EndAiGeneration();
                 SetAiConversionButtonsEnabled(true);
@@ -1434,15 +1383,6 @@ namespace Scriblucent
             return true;
         }
 
-        // Initialize auto-save timer
-        private void InitializeAutoSave()
-        {
-            var settings = AppSettingsService.Load();
-            _isAutoSaveEnabled = settings.EnableAutoSave;
-            _autoSaveIntervalMs = settings.AutoSaveIntervalSeconds * 1000;
-            if (_isAutoSaveEnabled) StartAutoSaveTimer();
-        }
-
         private static byte[]? TryExtractPngBytes(IDataObject data)
         {
             // 1. Raw PNG bytes first: browsers and screenshot tools put the PNG on the
@@ -1558,44 +1498,6 @@ namespace Scriblucent
             return Math.Clamp((int)Math.Round(_indentSize / Math.Max(1, space.WidthIncludingTrailingWhitespace)), 1, MaximumInsertedIndentSpaces);
         }
 
-        // Start the auto-save timer
-        private void StartAutoSaveTimer()
-        {
-            if (_workspaceSave is not null) return;
-            if (_isAutoSaveEnabled)
-            {
-                _autoSaveTimer?.Dispose();
-
-                _autoSaveTimer = new System.Threading.Timer(
-                    AutoSaveCallback,
-                    null,
-                    _autoSaveIntervalMs,
-                    _autoSaveIntervalMs);
-            }
-        }
-
-        // Stop the auto-save timer
-        private void StopAutoSaveTimer()
-        {
-            _autoSaveTimer?.Dispose();
-            _autoSaveTimer = null;
-        }
-
-        public void SetAutoSaveInterval(int intervalSeconds)
-        {
-            if (intervalSeconds <= 0)
-                return;
-
-            // Update the interval
-            _autoSaveIntervalMs = intervalSeconds * 1000;
-
-            // Restart timer with new interval if auto-save is enabled
-            if (_isAutoSaveEnabled)
-            {
-                StartAutoSaveTimer();
-            }
-        }
-
         private static void BeginAiGeneration()
         {
             if (Interlocked.Increment(ref _activeAiGenerationCount) == 1)
@@ -1608,49 +1510,6 @@ namespace Scriblucent
             {
                 _activeAiGenerationCount = 0;
                 AiGenerationStateChanged?.Invoke(null, EventArgs.Empty);
-            }
-        }
-
-        private bool TemporarilyDisableAutoSaveForAi()
-        {
-            if (!_isAutoSaveEnabled)
-                return false;
-
-            _isAutoSaveEnabled = false;
-            StopAutoSaveTimer();
-            return true;
-        }
-
-        private void RestoreAutoSaveAfterAi(ref bool shouldRestore)
-        {
-            if (!shouldRestore)
-                return;
-
-            shouldRestore = false;
-            if (!AppSettingsService.Load().EnableAutoSave)
-                return;
-
-            _isAutoSaveEnabled = true;
-            StopAutoSaveTimer();
-            StartAutoSaveTimer();
-        }
-
-        private void AutoSaveCallback(object? state)
-        {
-            // Switch to the UI thread asynchronously. This runs on a System.Threading.Timer
-            // thread; a synchronous Invoke from here while a modal dialog is open throws
-            // "Dispatcher processing has been suspended, but messages are still being processed".
-            try
-            {
-                Application.Current.Dispatcher.BeginInvoke(() =>
-                {
-                    if (!_isDisposed && !_webEditorFailed && _isAutoSaveEnabled && _currentDocument != null && HasContentChanged())
-                        PerformAutoSave();
-                });
-            }
-            catch
-            {
-                // Application may be shutting down (dispatcher closing) - nothing to save.
             }
         }
 
@@ -1675,7 +1534,6 @@ namespace Scriblucent
 
         private void MarkCurrentStateSaved()
         {
-            _lastSavedEditorChangeVersion = _editorChangeVersion;
             _lastSavedSnapshot = GetEditorSnapshot();
             _lastSavedTagsPanelOpen = _isTagsPanelOpen;
             UpdateEditedIndicator();
@@ -1707,40 +1565,6 @@ namespace Scriblucent
             return WebEditorAiText();
         }
 
-        // Perform auto-save
-        private void PerformAutoSave()
-        {
-            if (_webEditorFailed) return;
-            try
-            {
-                if (_currentDocument != null)
-                {
-                    // Save to document
-                    SaveToDocument(_currentDocument);
-
-                    // A status reports the confirmed write, rather than a queued background save.
-                    if (Application.Current.MainWindow?.DataContext is MainViewModel mainVm)
-                    {
-                        mainVm.RefreshTagFiltersAfterNoteEdit();
-                        if (!mainVm.TrySaveNotes()) { ReportWorkspaceSaveFailure(); return; }
-                    }
-
-                    // Cosmetic wrap/spell-check work does not advance the authored revision.
-                    // Acknowledge this write now, before a subsequent user edit can arrive.
-                    MarkCurrentStateSaved();
-                    _lastAutoSaveTime = DateTime.Now;
-                    DocumentAutoSaved?.Invoke(_currentDocument);
-                    if (Application.Current.MainWindow?.DataContext is MainViewModel) ShowAutoSaveIndicator();
-                }
-            }
-            catch (Exception ex)
-            {
-                // Don't disturb the user during auto-save; log for later diagnosis instead.
-                CrashLog.Append("AutoSave", ex);
-                ReportWorkspaceSaveFailure();
-            }
-        }
-
         // Show visual auto-save indicator beside the title (same slot as Edited).
         private void ShowAutoSaveIndicator()
         {
@@ -1748,26 +1572,6 @@ namespace Scriblucent
         }
 
         public void ReportWorkspaceSaveFailure() => EditedIndicatorText?.ShowFailure();
-
-        // Enable/disable auto-save
-        public void SetAutoSaveEnabled(bool enabled)
-        {
-            _isAutoSaveEnabled = enabled;
-
-            if (enabled)
-            {
-                StartAutoSaveTimer();
-            }
-            else
-            {
-                StopAutoSaveTimer();
-            }
-
-            // Save preference to app settings
-            var settings = AppSettingsService.Load();
-            settings.EnableAutoSave = enabled;
-            AppSettingsService.Save(settings);
-        }
 
         // Set the current document being edited
         public void SetCurrentDocument(NoteDocument document)
@@ -1829,51 +1633,10 @@ namespace Scriblucent
                 return;
             }
             if (!ApplyWebEditorContent(content, dialog.SelectedVersion.Format, dialog.SelectedVersion.Images ?? _currentDocument.Images)) return;
-            if (_workspaceSave is not null)
-            {
-                if (_workspaceSave()) ShowStatusIndicator(LocalizationService.GetString("VersionRestored"));
-                return;
-            }
-            SaveToDocument(_currentDocument);
-            MarkCurrentStateSaved();
-
-            if (Application.Current.MainWindow?.DataContext is MainViewModel mainVm)
-            {
-                mainVm.SaveNotes();
-            }
-
-            DocumentAutoSaved?.Invoke(_currentDocument);
-            ShowStatusIndicator(LocalizationService.GetString("VersionRestored"));
+            _workspaceSave?.Invoke(saved => { if (saved && !_isDisposed) ShowStatusIndicator(LocalizationService.GetString("VersionRestored")); });
         }
 
-        private void SaveButton_Click(object sender, RoutedEventArgs e) => SaveCurrentDocument();
-
-        private bool SaveCurrentDocument()
-        {
-            if (_workspaceSave is not null) return _workspaceSave();
-            if (_currentDocument == null)
-                return true;
-
-            try
-            {
-                SaveToDocument(_currentDocument);
-                if (Application.Current.MainWindow?.DataContext is MainViewModel mainVm)
-                {
-                    mainVm.RefreshTagFiltersAfterNoteEdit();
-                    if (!mainVm.TrySaveNotes()) { ReportWorkspaceSaveFailure(); return false; }
-                }
-                MarkCurrentStateSaved();
-                ShowAutoSaveIndicator();
-                DocumentAutoSaved?.Invoke(_currentDocument);
-                return true;
-            }
-            catch (Exception ex)
-            {
-                CrashLog.Append("SaveNote", ex);
-                ReportWorkspaceSaveFailure();
-                return false;
-            }
-        }
+        private void SaveButton_Click(object sender, RoutedEventArgs e) => _workspaceSave?.Invoke(null);
 
         private bool ApplyContentToEditor(string? content, string? format = null)
         {

@@ -9,51 +9,47 @@ public partial class MainViewModel
     internal bool NotesEditorLoadFailed => _notesLoadFailed;
     public Func<IReadOnlyList<EditorDocumentKey>, bool>? EditorRemovalGuard { get; set; }
 
-    public bool TrySaveNotes()
+    /// <summary>What a note's editor holds, saved; or, when it cannot be, the note as it was.</summary>
+    internal void CommitEditorNote(NoteCardViewModel note, NoteDocument snapshot, Action<bool> done)
     {
-        if (_notesLoadFailed) return false;
-        // Existing dashboard writes may already be queued. Let them settle before the confirmed
-        // editor write so an older snapshot cannot overwrite the newly saved document.
-        FlushPendingNotesSaveBeforeExit(TimeSpan.FromSeconds(10), queueLatest: false);
-        if (_notesWriteInFlight || _notesWritePending || _saveNotesQueued) return false;
-        try
-        {
-            var signature = BuildNotesStoreSignature();
-            if (signature == _lastSavedNotesSignature) return true;
-            var store = BuildNotesStoreSnapshot();
-            var inside = TextsToMove(store);
-            if (WriteNotesStore(GetNotesFilePath(), store, inside, TimeSpan.FromMilliseconds(100))) MoveMoreTexts();
-            _lastSavedNotesSignature = signature;
-            if (inside.Texts.Count > 0) IndexNoteTexts();
-            NotifyPageTreeChanged();
-            return true;
-        }
-        catch { return false; }
-    }
-
-    internal bool CommitEditorNote(NoteCardViewModel note, NoteDocument snapshot)
-    {
-        // The editor owns a working copy; dashboard-owned structure remains authoritative.
-        snapshot.GroupId = note.Document.GroupId;
-        snapshot.ParentNoteId = note.Document.ParentNoteId;
-        snapshot.IsPinned = note.Document.IsPinned;
-        snapshot.Icon = note.Document.Icon;
-        snapshot.Schedules = note.Document.Schedules;
-        snapshot.ScheduledAt = note.Document.ScheduledAt;
-        snapshot.ScheduleNote = note.Document.ScheduleNote;
-        snapshot.ImportOrigin = note.Document.ImportOrigin;
+        KeepPlace(note.Document, snapshot);
         var previous = EditorHosting.Clone(note.Document);
         CopyNote(snapshot, note.Document);
         // Only this page changed: the tree compares it alone rather than every page.
-        bool saved;
         _pageTreeCheckHeld = true;
-        try { saved = TrySaveNotes(); }
+        try
+        {
+            SaveNotes(saved =>
+            {
+                if (saved)
+                {
+                    note.NotifyContentChanged();
+                    PageSavedFromEditor(previous, note.Document);
+                    RefreshTagFiltersAfterNoteEdit();
+                }
+                else
+                {
+                    KeepPlace(note.Document, previous);
+                    CopyNote(previous, note.Document);
+                }
+                done(saved);
+            });
+        }
         finally { _pageTreeCheckHeld = false; }
-        if (!saved) { CopyNote(previous, note.Document); return false; }
-        note.NotifyContentChanged();
-        PageSavedFromEditor(previous, note.Document);
-        RefreshTagFiltersAfterNoteEdit();
-        return true;
+    }
+
+    /// <summary>The editor owns a note's content; where it stands, its icon and its schedule are the
+    /// dashboard's, and stay as they are there.</summary>
+    private static void KeepPlace(NoteDocument live, NoteDocument copy)
+    {
+        copy.GroupId = live.GroupId;
+        copy.ParentNoteId = live.ParentNoteId;
+        copy.IsPinned = live.IsPinned;
+        copy.Icon = live.Icon;
+        copy.Schedules = live.Schedules;
+        copy.ScheduledAt = live.ScheduledAt;
+        copy.ScheduleNote = live.ScheduleNote;
+        copy.ImportOrigin = live.ImportOrigin;
     }
 
     private static void CopyNote(NoteDocument source, NoteDocument target)

@@ -158,7 +158,7 @@ public class LibraryRecordTests
 
         // Imports, and one quickly made.
         record.Step("imported", () => hand.Import([New(11, "Imported one"), New(12, "Imported two", d => Tags(d, "new"))]));
-        record.Step("quickly made", () => hand.Run(vm.QuickAddDashboardItemCommand));
+        record.Quick("quickly made", () => hand.Run(vm.QuickAddDashboardItemCommand));
         record.Rest();
 
         // A file that cannot be written.
@@ -168,7 +168,7 @@ public class LibraryRecordTests
             record.Step("not saved: new", () => hand.Commit(New(14, "Lost")));
             record.Step("not saved: renamed in the panel", () => vm.LibraryOf(hand.Kind)!.RenameItem(Id("Imported one"), "Lost"));
             record.Step("not saved: undone", () => vm.UndoStep(hand.Kind));
-            record.Step("not saved: quickly made", () => hand.Run(vm.QuickAddDashboardItemCommand));
+            record.Quick("not saved: quickly made", () => hand.Run(vm.QuickAddDashboardItemCommand));
             record.Rest();
         }
         record.Step("saved after all", () => hand.Save());

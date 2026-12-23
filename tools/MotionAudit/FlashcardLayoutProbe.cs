@@ -62,9 +62,9 @@ internal static partial class Program
         {
             var workspace = new Scriblucent.EditorWorkspaceWindow { ShowActivated = false, ShowInTaskbar = false };
             owner = workspace;
-            root = editor.AttachToWorkspace(owner, () => true, () => { });
+            root = editor.AttachToWorkspace(owner, done => done?.Invoke(true), () => { });
             workspace.AddSession(new EditorSession { Key = new EditorDocumentKey(EditorDocumentKind.Flashcards, Guid.NewGuid()),
-                Editor = editor, Content = root, Save = () => true }, false);
+                Editor = editor, Content = root, Save = done => done(true) }, false);
         }
         string suffix = $"{theme}-{language}-{mode}-{(media ? "media" : "text")}";
         SurfaceMaterialBorder Face(DependencyObject parent) => ControlTree(parent).OfType<SurfaceMaterialBorder>()

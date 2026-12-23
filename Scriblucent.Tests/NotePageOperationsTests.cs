@@ -28,7 +28,7 @@ public class NotePageOperationsTests
             catch (Exception error) { failure = error; }
             finally
             {
-                vm?.FlushPendingNotesSaveBeforeExit(TimeSpan.FromSeconds(5)); AppSettingsService.Flush();
+                vm?.SaveNotes(); vm?.FinishSaving(TimeSpan.FromSeconds(5)); AppSettingsService.Flush();
                 AppSettingsService.SettingsDirectoryOverride = oldDirectory; cache.SetValue(null,previous);
             }
         });
@@ -110,9 +110,9 @@ public class NotePageOperationsTests
     [Fact] public void Move_failure_restores_parent_and_group() => Run((vm,folder) =>
     {
         var root = vm.CreateNoteForEditor(); var child = vm.CreateSubpage(root.Document.Id); var target = vm.CreateNoteForEditor();
-        vm.FlushPendingNotesSaveBeforeExit(TimeSpan.FromSeconds(5));
+        vm.SaveNotes(); vm.FinishSaving(TimeSpan.FromSeconds(5));
         var blocker = Path.Combine(folder,"blocker"); File.WriteAllText(blocker,"not a directory"); vm.PersistenceDirectoryOverride = blocker;
-        Assert.False(vm.MovePage(child.Document.Id,target.Document.Id)); Assert.Equal(root.Document.Id,child.Document.ParentNoteId);
+        Assert.True(vm.MovePage(child.Document.Id,target.Document.Id)); Assert.True(vm.FinishSaving(TimeSpan.FromSeconds(5))); Assert.Equal(root.Document.Id,child.Document.ParentNoteId);
         vm.PersistenceDirectoryOverride = Path.Combine(folder,"library");
     });
     [Fact] public void Single_package_import_detaches_external_parent() => Run((vm,_) =>

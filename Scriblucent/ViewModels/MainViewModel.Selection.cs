@@ -35,14 +35,20 @@ public partial class MainViewModel
         if (notes.Count != names.Count) return false;
         var now = DateTime.Now;
         foreach (var (card, _, _) in notes) (card.Document.Title, card.Document.LastModified) = (names[card.Document.Id], now);
-        if (!TrySaveNotes())
+        void Show()
         {
-            foreach (var (card, title, modified) in notes) (card.Document.Title, card.Document.LastModified) = (title, modified);
-            return false;
+            foreach (var (card, _, _) in notes) card.NotifyTitleChanged();
+            RefreshAvailableTags(); ApplyFilters(); NotifyNotesChanged();
+            RefreshRecentNotes(); RefreshCalendarScheduledNotes();
         }
-        foreach (var (card, _, _) in notes) card.NotifyTitleChanged();
-        RefreshAvailableTags(); ApplyFilters(); NotifyNotesChanged();
-        RefreshRecentNotes(); RefreshCalendarScheduledNotes();
+        SaveNotesOr(() =>
+        {
+            foreach (var (card, title, modified) in notes)
+                if (card.Document.Title == names[card.Document.Id]) (card.Document.Title, card.Document.LastModified) = (title, modified);
+            Show();
+            ((ILibraryHost)this).TitlesChanged(EditorDocumentKind.Note, [.. notes.Select(note => new RenameChange(note.Card.Document.Id, names[note.Card.Document.Id], note.Card.Document.Title))]);
+        });
+        Show();
         return true;
     }
 

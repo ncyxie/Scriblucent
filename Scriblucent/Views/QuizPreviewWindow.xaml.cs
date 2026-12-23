@@ -368,11 +368,15 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
     // flash) on every single toggle click.
     public bool HasPendingAutoSaveChanges() => HasUnsavedChanges() || _isTagsPanelOpen != _lastSavedTagsPanelOpen;
 
-    public void MarkCurrentStateAutoSaved()
+    public Action CaptureSaved()
     {
-        _lastSavedSnapshot = GetEditorSnapshot();
-        _lastSavedTagsPanelOpen = _isTagsPanelOpen;
-        ShowAutoSaveIndicator();
+        var (snapshot, tagsPanelOpen) = (GetEditorSnapshot(), _isTagsPanelOpen);
+        return () =>
+        {
+            _lastSavedSnapshot = snapshot;
+            _lastSavedTagsPanelOpen = tagsPanelOpen;
+            ShowAutoSaveIndicator();
+        };
     }
 
     private void ShowAutoSaveIndicator()
@@ -427,40 +431,6 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
 
     private string GetSourceNoteIdForSnapshot()
         => (SelectedLinkedNote?.Id ?? _sourceDocument.SourceNoteId)?.ToString() ?? string.Empty;
-
-    public bool ConfirmWorkspaceClose()
-    {
-        CommitWorkspaceEdits();
-        if (!HasUnsavedChanges())
-            return true;
-
-        var documentTitle = ResolveEditorTitleForPrompt();
-        var result = ModernDialog.Show(
-            WorkspaceOwner,
-            LocalizationService.GetString("UnsavedChanges"),
-            string.Format(LocalizationService.GetString("UnsavedChangesConfirmationFormat"), documentTitle),
-            ModernDialogTone.Warning,
-            LocalizationService.GetString("LeaveWithoutSaving"),
-            LocalizationService.GetString("Cancel"),
-            LocalizationService.GetString("SaveAndExit"),
-            primaryStyle: ModernDialogButtonStyle.Danger,
-            secondaryStyle: ModernDialogButtonStyle.Primary);
-
-        return result switch
-        {
-            ModernDialogResult.Primary => true,
-            ModernDialogResult.Secondary => _workspaceSave?.Invoke() == true,
-            _ => false
-        };
-    }
-
-    private string ResolveEditorTitleForPrompt()
-    {
-        var title = EditorTitle;
-        return string.IsNullOrWhiteSpace(title)
-            ? LocalizationService.GetString("QuizUntitled")
-            : title;
-    }
 
     private void CommitFocusedTextBoxBinding()
     {
@@ -889,7 +859,7 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
         UpdateEditedIndicator();
     }
 
-    private void SaveButton_Click(object sender, RoutedEventArgs e) => _workspaceSave?.Invoke();
+    private void SaveButton_Click(object sender, RoutedEventArgs e) => _workspaceSave?.Invoke(null);
 
     private void TagsPanelToggleButton_Click(object sender, RoutedEventArgs e)
         => SetTagsPanelOpen(!_isTagsPanelOpen, animate: true);

@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../TestSupport/LegacyTableFixtures.cs" Link="Support/LegacyTableFixtures.cs" />
+    <Compile Include="../TestSupport/SavingNow.cs" Link="Support/SavingNow.cs" />
     <PackageReference Include="PdfPig" Version="0.1.16"/>
     <ProjectReference Include="../../Scriblucent/Scriblucent.csproj"/>
     <!-- The compiled shell resolves its icon and brand SVGs relative to the entry assembly. -->

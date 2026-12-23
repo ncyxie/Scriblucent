@@ -109,11 +109,18 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
         return true;
     }
 
+    /// <summary>A change already made and shown, saved; when it cannot be, it is put back, with the steps
+    /// that could be undone before it, and that is told.</summary>
     private void SaveOr(Action putBack)
     {
-        if (TrySave()) return;
-        putBack();
-        throw new IOException(LocalizationService.GetString("LibrarySaveFailed"));
+        var steps = _history.Keep();
+        Save(saved =>
+        {
+            if (saved) return;
+            putBack();
+            steps();
+            _host.SaveFailed();
+        });
     }
 
     // ---- Taking back, and making again -----------------------------------------------------------------------

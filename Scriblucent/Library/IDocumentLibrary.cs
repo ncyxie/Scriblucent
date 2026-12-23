@@ -37,11 +37,13 @@ internal interface IDocumentLibrary : INotifyPropertyChanged, ITreeSource
     void Load();
     void RetryLoad();
     void StopLoading();
-    bool TrySave();
+    void Save(Action<bool>? done = null);
+    bool IsSaving { get; }
+    bool FinishSaving(TimeSpan limit);
     void ReadSections(AppSettings settings);
     void WriteSections(AppSettings settings);
     /// <summary>The same document from its editor, saved, or put back as it was.</summary>
-    bool CommitFromEditor(ILibraryDocument snapshot);
+    void CommitFromEditor(ILibraryDocument snapshot, Action<bool> done);
 
     // ---- How it is looked at ------------------------------------------------------------------------------
 
