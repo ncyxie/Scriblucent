@@ -24,7 +24,8 @@ import { refreshImageWrap } from './imageWrap';
 import { ImageSlot, clipboardText, countDocument } from './text';
 import { refreshTables, tableResizeCursor, clearCellSelection, pasteGrid, tableClipboard, tableCommand, targetTableContext, toggleTableBold } from './tables';
 import { prepareOutput, type OutputPage } from './output';
-import { selectionFragment, fragmentSlice, insertPasted, parseClipboardHtml, pastedBlocks } from './clipboard';
+import { selectionFragment, fragmentSlice, insertPasted, pastedBlocks } from './clipboard';
+import { readClipboard, textTableBlocks } from './textTables';
 import { growDocument, loadDocument } from './documentLoad';
 import { mathReady } from './math';
 import { createElement, FileText, PanelLeft, Plus, type IconNode } from 'lucide';
@@ -44,7 +45,7 @@ type HostMessage =
   | { type: 'load'; id: number; documentGeneration?: number; doc: JSONContent; options: EditorOptions; picturePositions?: { id:string; x:number; y:number }[] | null }
   | { type: 'flush'; id: number }
   | { type: 'copySelection'; id: number }
-  | { type: 'parseClipboardHtml'; id: number; html:string }
+  | { type: 'parseClipboardHtml'; id: number; html:string; text?:string }
   | ({ type:'prepareOutput';id:number } & OutputPage)
   | { type: 'selectionText'; id: number }
   | { type: 'pictureInsertion'; id: number; at?: number }
@@ -415,10 +416,17 @@ function runCommand(name: Command, args: Record<string, unknown>) {
     case 'paste':
       editor.commands.focus();
       if (typeof args.html === 'string') editor.view.pasteHTML(args.html);
-      else if (typeof args.text === 'string' && !(args.literal !== true && pasteFormulaText(args.text)) && !pasteListText(editor, args.text)) editor.view.pasteText(args.text);
+      else if (typeof args.text === 'string' && !(args.literal !== true && (pasteTextTable(args.text) || pasteFormulaText(args.text))) && !pasteListText(editor, args.text)) editor.view.pasteText(args.text);
       break;
     default: name satisfies never;
   }
+}
+
+/** Plain text with a table written in it pastes a real one (with the Markdown setting, outside code). */
+function pasteTextTable(text: string): boolean {
+  const { selection } = editor.state, blocks = selection.$from.parent.type.spec.code ? null : textTableBlocks(editor, text);
+  if (blocks) insertPasted(editor, withNoteLineSpacing(pastedBlocks(blocks, selection)), selection);
+  return !!blocks;
 }
 
 /** Plain text with $...$ formulas pastes them as formulas (with the Markdown setting, outside code). */
@@ -568,7 +576,7 @@ function receive(message: HostMessage) {
       } else sendSnapshot(message.id);
       break;
     case 'parseClipboardHtml':
-      post({replyTo:message.id,type:'parsedClipboardHtml',...parseClipboardHtml(editor,message.html)});break;
+      post({replyTo:message.id,type:'parsedClipboardHtml',...readClipboard(editor,message.html,message.text)});break;
     case 'copySelection': {
       const text = clipboardText(editor.state.doc, editor.state.selection.from, editor.state.selection.to);
       const grid = tableClipboard(editor.state);

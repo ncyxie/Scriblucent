@@ -39,7 +39,7 @@ public partial class NoteEditorWindow
                 _ = PasteWebPictureAsync(data);
                 return;
             case EditorPaste.PasteAction.RichFragment when ClipboardHtml.Page(data.GetData(DataFormats.Html) as string) is { Length: > 0 } html:
-                _ = PasteWebHtmlAsync(html, data.GetData(DataFormats.Rtf) as string);
+                _ = PasteWebHtmlAsync(html, EditorPaste.PlainText(data), data.GetData(DataFormats.Rtf) as string);
                 return;
             case EditorPaste.PasteAction.RichFragment when data.GetData(DataFormats.Rtf) is string rtf:
                 _ = PasteWebRtfAsync(rtf);
@@ -159,10 +159,10 @@ public partial class NoteEditorWindow
         return missing;
     }
 
-    private async Task PasteWebHtmlAsync(string html, string? rtf)
+    private async Task PasteWebHtmlAsync(string html, string? text, string? rtf)
         => await PasteWebContentAsync(async (surface, generation) =>
         {
-            var parsed = await surface.RequestAsync(HostMessage.ParseClipboardHtml, new JsonObject { ["html"] = html });
+            var parsed = await surface.RequestAsync(HostMessage.ParseClipboardHtml, new JsonObject { ["html"] = html, ["text"] = text });
             if (parsed["doc"] is not JsonObject doc || parsed["sources"] is not JsonArray sources) throw new InvalidDataException("Clipboard HTML could not be read.");
             var missing = 0;
             foreach (var source in sources.OfType<JsonObject>())

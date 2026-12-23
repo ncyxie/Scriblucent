@@ -159,7 +159,7 @@ export function latexFromClipboard(data: DataTransfer | null): string | null {
 // typing reads it, styles.ts: not after a letter, digit, $ or backslash, not ending in a space,
 // so prices stay text) and \(...\) sit in a line.
 const BlockFormula = /\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]/g;
-const InlineFormula = /(?<![$\\\p{L}\p{N}])\$([^$\s](?:[^$\n]*[^$\s])?)\$(?![\p{N}$])|\\\(([^\n]+?)\\\)/gu;
+export const InlineFormula = /(?<![$\\\p{L}\p{N}])\$([^$\s](?:[^$\n]*[^$\s])?)\$(?![\p{N}$])|\\\(([^\n]+?)\\\)/gu;
 
 export interface TextPiece { text?: string; latex?: string; block?: boolean }
 

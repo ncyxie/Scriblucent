@@ -123,6 +123,14 @@ internal static partial class Program
             Start(); Paste(null, Written, null); Check(Short(Note()) == "The area is <\\pi r^2>.", "a formula written between dollar signs is one by default: " + Short(Note()));
             Start(); Paste(null, Written, EditorPasteMode.TextOnly); Check(Short(Note()) == Written, "Paste as text pastes the same characters: " + Short(Note()));
             Start(); Paste("<p>x</p>", "\\frac{a}{b}", EditorPasteMode.TextOnly); Check(Short(Note()) == "\\frac{a}{b}", "Paste as text leaves a formula's source as text: " + Short(Note()));
+            // A table written as text: a table by default, exactly itself as text.
+            const string Drawn = "Prices:\n\n| Item | Price |\n|:-----|------:|\n| **Tea** | 3.50 |\n| $x^2$ | 4 |\n\nDone";
+            Start(); Paste(null, Drawn, null); var drawn = Note(); Check(Short(drawn).Trim() == "Prices: |Item|Price| |Tea|3.50| |<x^2>|4| Done" && Nodes(drawn, "tableHeader").Count() == 2 && Nodes(drawn, "table").All(t => ScribDocTables.TryRead(t, out _)), "a table written as text is a table: " + Short(drawn)); Pump(400); Shot("text-table");
+            Js("scriblucent.editor().commands.undo()"); Pump(150); Check(Short(Note()).Trim().Length == 0, "one undo takes it back: " + Short(Note()));
+            Start(); Paste(null, Drawn, EditorPasteMode.TextOnly); Check(!Nodes(Note(), "table").Any() && Short(Note()).Contains("| **Tea** | 3.50 |"), "as text it stays as written: " + Short(Note()));
+            Start(); Paste("<pre>| a | b |\n|---|---|\n| 1 | 2 |</pre>", "| a | b |\n|---|---|\n| 1 | 2 |", null); Check(Short(Note()).StartsWith("|a|b| |1|2|", StringComparison.Ordinal), "copied from a chat's code box it is a table: " + Short(Note()));
+            Start(Table(["a", "b"], ["c", "d"])); Js("(()=>{const e=scriblucent.editor();let at=0;e.state.doc.descendants((n,p)=>{if(n.isText&&n.text==='a')at=p+1});e.commands.setTextSelection(at)})()"); Pump(250);
+            Paste(null, "| x | y |\n|---|---|\n| 1 | 2 |", null); Check(Nodes(Note(), "table").Count() == 1 && Short(Note()).StartsWith("|x|y| |1|2|", StringComparison.Ordinal), "in a table it fills the cells: " + Short(Note()));
             // A formula's place, changed from the right-click menu as a user does it.
             static JsonObject Formula(string type) => new() { ["type"] = type, ["attrs"] = new JsonObject { ["latex"] = "x^2" } };
             string Places() => string.Join(" / ", Note()["content"]!.AsArray().Select(n => (ScribDoc.Text(n!["type"]) == "mathBlock" ? "own:" : "") + Short(n)));
