@@ -1,4 +1,5 @@
 import { noteOptions } from './options';
+import type { RestingTextInput } from './textInput';
 
 /**
  * The editor's scrollbars as the old editor drew them (its mirror bars): 8 px, the theme's track
@@ -12,7 +13,7 @@ const HideDelayMs = 1200;
 
 interface Bar { track: HTMLDivElement; thumb: HTMLDivElement; vertical: boolean }
 
-export function noteScrollbars(scroller: HTMLElement, hasFocus: () => boolean) {
+export function noteScrollbars(scroller: HTMLElement, hasFocus: () => boolean, input: RestingTextInput) {
   const make = (vertical: boolean): Bar => {
     const track = document.createElement('div');
     track.className = `note-scrollbar ${vertical ? 'vertical' : 'horizontal'}`;
@@ -31,6 +32,8 @@ export function noteScrollbars(scroller: HTMLElement, hasFocus: () => boolean) {
   const range = (bar: Bar) => (bar.vertical ? scroller.scrollHeight - scroller.clientHeight : scroller.scrollWidth - scroller.clientWidth);
   const allowed = (bar: Bar) => (bar.vertical ? noteOptions.verticalScrollbar !== false : noteOptions.horizontalScrollbar !== false && noteOptions.wordWrap === false);
 
+  // The thumbs move by transform: a changed top or left lays the page out again, and after every
+  // layout the browser collects the whole note's text for Windows' text input (10 ms at a million characters).
   const layout = () => {
     queued = false;
     const box = scroller.getBoundingClientRect();
@@ -45,10 +48,10 @@ export function noteScrollbars(scroller: HTMLElement, hasFocus: () => boolean) {
       const offset = (bar.vertical ? scroller.scrollTop : scroller.scrollLeft) / max * (size - thumb);
       if (bar.vertical) {
         Object.assign(bar.track.style, { top: `${box.top}px`, left: `${box.right - 8}px`, height: `${scroller.clientHeight}px` });
-        Object.assign(bar.thumb.style, { top: `${offset}px`, height: `${thumb}px` });
+        Object.assign(bar.thumb.style, { transform: `translateY(${offset}px)`, height: `${thumb}px` });
       } else {
         Object.assign(bar.track.style, { left: `${box.left}px`, top: `${box.bottom - 8}px`, width: `${scroller.clientWidth}px` });
-        Object.assign(bar.thumb.style, { left: `${offset}px`, width: `${thumb}px` });
+        Object.assign(bar.thumb.style, { transform: `translateX(${offset}px)`, width: `${thumb}px` });
       }
     }
   };
@@ -87,6 +90,7 @@ export function noteScrollbars(scroller: HTMLElement, hasFocus: () => boolean) {
       bar.thumb.setPointerCapture(event.pointerId);
       dragging = true;
       bar.thumb.classList.add('pressed');
+      input.rest();
       const start = bar.vertical ? event.clientY : event.clientX;
       const origin = bar.vertical ? scroller.scrollTop : scroller.scrollLeft;
       const size = bar.vertical ? scroller.clientHeight : scroller.clientWidth;
@@ -99,6 +103,7 @@ export function noteScrollbars(scroller: HTMLElement, hasFocus: () => boolean) {
       const up = () => {
         dragging = false;
         bar.thumb.classList.remove('pressed');
+        input.wake();
         bar.thumb.removeEventListener('pointermove', move);
         bar.thumb.removeEventListener('pointerup', up);
         show();

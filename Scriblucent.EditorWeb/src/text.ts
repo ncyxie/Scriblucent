@@ -97,51 +97,39 @@ export function clipboardText(doc: PMNode, from: number, to: number): string {
   const lines: string[] = [];
   const leaf = (node: PMNode) => (node.type.name === 'hardBreak' ? '\n' : ' ');
   const textOf = (node: PMNode, pos: number) => {
-    const start = Math.max(0, from - pos - 1);
+    const start = Math.min(node.content.size, Math.max(0, from - pos - 1));
     const end = Math.min(node.content.size, to - pos - 1);
     return node.textBetween(start, Math.max(start, end), undefined, leaf).split(ImageSlot).join(' ');
   };
-  const prefixOf = (node: PMNode, pos: number): string => {
-    const $pos = doc.resolve(pos + 1);
-    let lists = 0;
-    let marker = '';
-    for (let depth = $pos.depth - 1; depth > 0; depth--) {
-      const ancestor = $pos.node(depth);
-      if (ancestor.type.spec.tableRole) break;
-      if (ListNames.includes(ancestor.type.name)) {
-        lists++;
-        // The marker belongs to the item's first paragraph only.
-        if (lists === 1 && $pos.index(depth + 1) === 0 && $pos.node(depth + 1).firstChild === node) {
-          marker = listMarker(ancestor, $pos.index(depth), $pos.node(depth + 1));
-        }
-      }
-    }
-    if (lists) return '\t'.repeat(lists - 1) + marker;
-    const indent = (node.attrs.indent as number | null) ?? 0;
-    return '\t'.repeat(Math.round(indent / Math.max(24, noteOptions.indentSize)) * indentTabCount());
-  };
-  doc.nodesBetween(from, to, (node, pos) => {
-    if (node.type.name === 'tableRow') {
-      const cells: string[] = [];
-      node.forEach((cell, offset) => {
-        const parts: string[] = [];
-        cell.descendants((child, childPos) => {
-          if (!child.isTextblock) return true;
-          parts.push(textOf(child, pos + 1 + offset + 1 + childPos).replace(/\n/g, ' '));
-          return false;
+  // Walks down with the list levels in hand: asking the note where each line lies searches it from
+  // its start again, which for a very long note took longer than everything else of a copy.
+  const visit = (parent: PMNode, start: number, lists: number, marker: string) => {
+    const inList = ListNames.includes(parent.type.name);
+    for (let i = 0, pos = start; i < parent.childCount && pos < to; pos += parent.child(i++).nodeSize) {
+      const node = parent.child(i);
+      if (pos + node.nodeSize <= from) continue;
+      if (node.type.name === 'tableRow') {
+        const cells: string[] = [];
+        node.forEach((cell, offset) => {
+          const parts: string[] = [];
+          cell.descendants((child, childPos) => {
+            if (!child.isTextblock) return true;
+            parts.push(textOf(child, pos + 1 + offset + 1 + childPos).replace(/\n/g, ' '));
+            return false;
+          });
+          cells.push(parts.join(' '));
         });
-        cells.push(parts.join(' '));
-      });
-      lines.push(cells.join('\t'));
-      return false;
+        lines.push(cells.join('\t'));
+      } else if (node.type.name === 'horizontalRule') lines.push('---');
+      else if (node.type.name === 'attachment') lines.push(`[${node.attrs.name}]`);
+      else if (node.isTextblock) {
+        const indent = Math.round(((node.attrs.indent as number | null) ?? 0) / Math.max(24, noteOptions.indentSize)) * indentTabCount();
+        // The marker belongs to the item's first paragraph only.
+        const tabs = '\t'.repeat(lists ? lists - 1 : indent), first = tabs + (i === 0 ? marker : '');
+        textOf(node, pos).split('\n').forEach((part, line) => lines.push((line === 0 ? first : tabs) + part));
+      } else visit(node, pos + 1, lists + (ListNames.includes(node.type.name) ? 1 : 0), inList ? listMarker(parent, i, node) : '');
     }
-    if (node.type.name === 'horizontalRule') { lines.push('---'); return false; }
-    if (node.type.name === 'attachment') { lines.push(`[${node.attrs.name}]`); return false; }
-    if (!node.isTextblock) return true;
-    const prefix = prefixOf(node, pos);
-    const continuation = prefix.replace(/[^\t].*$/, '');
-    textOf(node, pos).split('\n').forEach((part, i) => lines.push((i === 0 ? prefix : continuation) + part));
-    return false;
-  });
+  };
+  visit(doc, 0, 0, '');
   return lines.join('\r\n');
 }

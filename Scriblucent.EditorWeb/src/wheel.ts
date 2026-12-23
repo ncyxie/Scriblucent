@@ -1,4 +1,5 @@
 import { noteOptions } from './options';
+import type { RestingTextInput } from './textInput';
 
 /**
  * The old editor's wheel scrolling, as the rest of the app scrolls (SmoothScrollBehavior): a notch
@@ -18,20 +19,30 @@ const StopDistance = 0.3;
  * painting it again each frame); after it settles the layer goes, so typing is not slowed. */
 const LayerHoldMs = 300;
 
-export function smoothWheel(scroller: HTMLElement) {
+export function smoothWheel(scroller: HTMLElement, input?: RestingTextInput) {
   const target = { x: scroller.scrollLeft, y: scroller.scrollTop };
   let running = false;
   let lastFrame = 0;
   let stillFrames = 0;
   let layerTimer = 0;
   let animationFrame = 0;
+  // While the text moves, the mouse meets this instead: after each frame the browser looks for what
+  // lies under the mouse, and among the lines of a long note that takes most of a frame.
+  const cover = document.createElement('div');
+  cover.className = 'wheel-cover';
+  cover.style.cssText = 'position: fixed; inset: 0; z-index: 4; pointer-events: none';
+  document.body.append(cover);
+  const uncover = () => { cover.style.pointerEvents = 'none'; };
+  // A press goes to the text: with its target gone, the browser looks again for what was pressed.
+  cover.addEventListener('pointerdown', () => { cover.remove(); uncover(); });
   const holdLayer = () => {
     clearTimeout(layerTimer);
     scroller.classList.add('wheel-scrolling');
+    input?.rest();
   };
   const releaseLayer = () => {
     clearTimeout(layerTimer);
-    layerTimer = window.setTimeout(() => scroller.classList.remove('wheel-scrolling'), LayerHoldMs);
+    layerTimer = window.setTimeout(() => { scroller.classList.remove('wheel-scrolling'); input?.wake(); }, LayerHoldMs);
   };
 
   const frame = (time: number) => {
@@ -57,7 +68,7 @@ export function smoothWheel(scroller: HTMLElement) {
     const arrived = Math.abs(target.y - y) < StopDistance && Math.abs(target.x - x) < StopDistance;
     const moved = Math.abs(scroller.scrollTop - fromY) >= 0.01 || Math.abs(scroller.scrollLeft - fromX) >= 0.01;
     stillFrames = moved ? 0 : stillFrames + 1;
-    if (arrived || stillFrames >= 3) { running = false; lastFrame = 0; stillFrames = 0; releaseLayer(); return; }
+    if (arrived || stillFrames >= 3) { running = false; lastFrame = 0; stillFrames = 0; uncover(); releaseLayer(); return; }
     animationFrame = requestAnimationFrame(frame);
   };
 
@@ -68,7 +79,7 @@ export function smoothWheel(scroller: HTMLElement) {
     target.y = scroller.scrollTop;
   }, { passive: true });
 
-  scroller.addEventListener('wheel', event => {
+  const wheel = (event: WheelEvent) => {
     if (event.ctrlKey) return;
     // A menu or a field of the page's own scrolls itself (the / menu, a callout's kinds, a formula's source).
     if (event.target instanceof Element && event.target.closest('.slash-menu, .note-math-source')) return;
@@ -93,12 +104,22 @@ export function smoothWheel(scroller: HTMLElement) {
       running = true;
       lastFrame = 0;
       holdLayer();
+      // Not while the mouse is choosing text.
+      if (!event.buttons && event.target instanceof Element) {
+        const cursor = getComputedStyle(event.target).cursor;
+        cover.style.cursor = cursor === 'auto' ? 'text' : cursor;
+        if (!cover.isConnected) document.body.append(cover);
+        cover.style.pointerEvents = 'auto';
+      }
       animationFrame = requestAnimationFrame(frame);
     }
-  }, { passive: false });
+  };
+  for (const element of [scroller, cover]) element.addEventListener('wheel', wheel, { passive: false });
   return () => {
     cancelAnimationFrame(animationFrame);
     clearTimeout(layerTimer);
+    uncover();
+    input?.wake();
     running = false; lastFrame = 0; stillFrames = 0;
     target.x = target.y = 0;
     scroller.scrollLeft = scroller.scrollTop = 0;

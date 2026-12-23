@@ -1,4 +1,5 @@
 using System.IO;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace Scriblucent.Services.WebEditor;
@@ -20,13 +21,16 @@ internal static class DocumentFragment
 
     internal static JsonObject Read(string json)
     {
-        if (JsonNode.Parse(json) is not JsonObject envelope || ScribDoc.Integer(envelope["version"]) != 1
+        // The text itself is checked as text and stays text: as nodes, a very long one takes several times as long.
+        var root = JsonElement.Parse(json);
+        if (root.ValueKind != JsonValueKind.Object || JsonObject.Create(root) is not { } envelope || ScribDoc.Integer(envelope["version"]) != 1
             || envelope["slice"] is not JsonObject slice || envelope["media"] is not JsonObject media
-            || !ScribDoc.TryParse(ScribDoc.Serialize(Document(slice)), out _)) throw new InvalidDataException("Invalid note clipboard fragment.");
+            || !root.GetProperty("slice").TryGetProperty("content", out var content)
+            || !ScribDoc.TryParse($$"""{"type":"doc","content":{{content.GetRawText()}}}""", out var doc)) throw new InvalidDataException("Invalid note clipboard fragment.");
         foreach (var key in new[] { "openStart", "openEnd" })
             if (slice[key] is not null && (ScribDoc.Integer(slice[key]) is not { } depth || depth < 0 || depth > 64))
                 throw new InvalidDataException("Invalid clipboard selection depth.");
-        foreach (var file in ScribDocFiles.FileNames(Document(slice)))
+        if (ScribDocFiles.MayHave(json)) foreach (var file in ScribDocFiles.FileNames(doc!))
         {
             if (!media.ContainsKey(file) || NoteMediaStore.Resolve("media", file) is null) throw new InvalidDataException("Invalid clipboard picture.");
             if (media[file] is { } bytes) _ = Convert.FromBase64String(ScribDoc.Text(bytes) ?? throw new InvalidDataException("Invalid clipboard bytes."));

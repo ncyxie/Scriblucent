@@ -13,6 +13,7 @@ import { applyBlockType, runStyleEdit, type BlockType } from './styles';
 import { isSlashMenuOpen, onSlashLink } from './slashMenu';
 import { smoothWheel } from './wheel';
 import { noteScrollbars } from './scrollbar';
+import { restingTextInput } from './textInput';
 import { clearFind, find, findStep, refreshFindHighlights, replaceAll, replaceMatch, type FindQuery } from './find';
 import { applySpelling, misspelledWords, onSpellRequest, relayoutSpelling, resetSpelling, spellingAt } from './spell';
 import { perf } from './perf';
@@ -573,7 +574,7 @@ function receive(message: HostMessage) {
     case 'parseClipboardHtml':
       post({replyTo:message.id,type:'parsedClipboardHtml',...parseClipboardHtml(editor,message.html)});break;
     case 'copySelection': {
-      const { text } = editor.view.serializeForClipboard(editor.state.selection.content());
+      const text = clipboardText(editor.state.doc, editor.state.selection.from, editor.state.selection.to);
       const grid = tableClipboard(editor.state);
       post({ replyTo: message.id, type: 'clipboard', image:imageState(editor), text: grid ?? text, ...selectionFragment(editor), grid, version, selection: editor.state.selection.toJSON() });
       break;
@@ -717,9 +718,10 @@ document.addEventListener('click', event => {
 onFontLineRequest(families => post({ type: 'fontLines', families }));
 onSpellRequest(post);
 const scroller = document.getElementById('editor')!;
-const resetScroll = smoothWheel(scroller);
+const textInput = restingTextInput(() => editor?.view, scroller);
+const resetScroll = smoothWheel(scroller, textInput);
 // The page keeps its active element when the app takes the focus, so both must say so.
-const scrollbars = noteScrollbars(scroller, () => document.hasFocus() && !!editor?.view.hasFocus());
+const scrollbars = noteScrollbars(scroller, () => document.hasFocus() && !!editor?.view.hasFocus(), textInput);
 onSlashLink(() => post({ type: 'slashLink' }));
 editor = createEditor(undefined);
 guardHalfLoaded(editor.view.dom);

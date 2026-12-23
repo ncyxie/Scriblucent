@@ -74,6 +74,7 @@ public partial class NoteEditorWindow
     {
         if (_webEditor is not { } surface) return;
         var generation = surface.DocumentGeneration;
+        List<IDisposable> held = [];
         try
         {
             var reply = await surface.RequestAsync(HostMessage.CopySelection, new JsonObject());
@@ -84,18 +85,22 @@ public partial class NoteEditorWindow
             if (text.Length == 0 && html.Length == 0) return;
             var slice = reply["slice"]?.DeepClone().AsObject() ?? throw new InvalidDataException("Missing clipboard selection.");
             var directory = WebEditorHost.MediaDirectory;
-            var doc = DocumentFragment.Document(slice);
-            var note = new NoteDocument { Content = ScribDoc.Serialize(doc), ContentFormat = ScribDoc.Format, FontFamily = GetPrimaryFontFamily(_editorFontFamily.Source), FontSize = _editorFontSize, IndentSize = _indentSize };
-            using var snapshot = new NoteOutputSnapshot(note, WebEditorOptions(), directory);
-            var lineSpacing = ScribDoc.Number(snapshot.Options["lineSpacingMultiplier"]) ?? 1;
-            var fragment = await Task.Run(() => DocumentFragment.Capture(slice, directory));
+            var note = new NoteDocument { FontFamily = GetPrimaryFontFamily(_editorFontFamily.Source), FontSize = _editorFontSize, IndentSize = _indentSize };
+            var (doc, fragment, missing) = await Task.Run(() =>
+            {
+                var document = DocumentFragment.Document(slice);
+                // Not deleted while the copy is made, whatever happens to the note meanwhile.
+                held.AddRange(ScribDocFiles.FileNames(document).Where(file => NoteMediaStore.Resolve(directory, file) is not null).Select(file => NoteMediaStore.Retain(directory, file)));
+                var captured = DocumentFragment.Capture(slice, directory);
+                return (document, captured.ToJsonString(), captured["media"]!.AsObject().Any(pair => pair.Value is null));
+            });
             // Portable HTML comes from the same projected selection, with real picture bytes.
             html = await EmbedWebClipboardPicturesAsync(html);
-            var rtf = await PortableRichText.CreateAsync(doc, note, directory, reply["pictureLayout"] as JsonArray, lineSpacing, reply["captions"] as JsonObject);
+            var rtf = await PortableRichText.CreateAsync(doc, note, directory, reply["pictureLayout"] as JsonArray, _lineSpacingMultiplier, reply["captions"] as JsonObject);
             if (!ReferenceEquals(_webEditor, surface) || generation != surface.DocumentGeneration) return;
             var data = new DataObject();
             data.SetText(text, TextDataFormat.UnicodeText);
-            data.SetData(DocumentFragment.ClipboardFormat, fragment.ToJsonString());
+            data.SetData(DocumentFragment.ClipboardFormat, fragment);
             data.SetData(DataFormats.Rtf, rtf);
             if (html.Length > 0) data.SetData(DataFormats.Html, ClipboardHtml.Wrap(html));
             if (ScribDoc.Text(reply["grid"]) is { } grid) data.SetData(NoteTableData.ClipboardGridFormat, grid);
@@ -113,38 +118,48 @@ public partial class NoteEditorWindow
                 ["version"] = reply["version"]?.DeepClone(),
                 ["selection"] = reply["selection"]?.DeepClone()
             });
-            if (fragment["media"]!.AsObject().Any(pair => pair.Value is null)) ShowStatusIndicator(LocalizationService.GetString("NotePasteMissingPictures"));
+            if (missing) ShowStatusIndicator(LocalizationService.GetString("NotePasteMissingPictures"));
         }
         catch (Exception error) { if (!_isDisposed) ShowWebPictureError(error); }
+        finally { held.ForEach(file => file.Dispose()); }
     }
 
     private async Task PasteWebFragmentAsync(string json)
         => await PasteWebContentAsync(async (surface, generation) =>
         {
             var envelope = await Task.Run(() => DocumentFragment.Read(json));
-            var slice = envelope["slice"]!.AsObject(); var doc = DocumentFragment.Document(slice); var missing = 0;
-            foreach (var file in ScribDocFiles.Attachments(doc))
-            {
-                var data = ScribDoc.Text(envelope["media"]?[file.DataFilePath]);
-                if (data is null) { missing++; continue; }
-                await Task.Run(() => NoteMediaStore.RestoreFile(WebEditorHost.MediaDirectory, file.DataFilePath, Convert.FromBase64String(data)));
-                if (!_isDisposed && generation == surface.DocumentGeneration) surface.RetainMedia(file.DataFilePath);
-            }
-            foreach (var image in ScribDocImages.Nodes(doc))
-            {
-                var attrs = image["attrs"]!.AsObject(); var src = ScribDoc.Text(attrs["src"])!;
-                var id = Guid.NewGuid(); var data = ScribDoc.Text(envelope["media"]?[src]);
-                attrs["mediaId"] = id.ToString();
-                if (!string.IsNullOrEmpty(data))
-                {
-                    var bytes = await Task.Run(() => Convert.FromBase64String(data));
-                    attrs["src"] = await StoreWebPictureAsync(surface, generation, id, bytes) ?? throw new OperationCanceledException();
-                }
-                else { attrs["src"] = id.ToString("N") + "-missing.png"; missing++; }
-            }
-            slice["content"] = doc["content"]!.DeepClone();
-            return (EditorCommand.PasteFragment, new JsonObject { ["slice"] = slice.DeepClone() }, missing);
+            var slice = envelope["slice"]!.AsObject(); var missing = 0;
+            if (ScribDocFiles.MayHave(json)) missing = await RestoreFragmentFilesAsync(surface, generation, envelope, slice);
+            envelope.Remove("slice");
+            return (EditorCommand.PasteFragment, new JsonObject { ["slice"] = slice }, missing);
         });
+
+    /// <summary>The pictures and files that came with a copied fragment, stored in this library; how many it lacks.</summary>
+    private async Task<int> RestoreFragmentFilesAsync(WebEditorSurface surface, int generation, JsonObject envelope, JsonObject slice)
+    {
+        var doc = DocumentFragment.Document(slice); var missing = 0;
+        foreach (var file in ScribDocFiles.Attachments(doc))
+        {
+            var data = ScribDoc.Text(envelope["media"]?[file.DataFilePath]);
+            if (data is null) { missing++; continue; }
+            await Task.Run(() => NoteMediaStore.RestoreFile(WebEditorHost.MediaDirectory, file.DataFilePath, Convert.FromBase64String(data)));
+            if (!_isDisposed && generation == surface.DocumentGeneration) surface.RetainMedia(file.DataFilePath);
+        }
+        foreach (var image in ScribDocImages.Nodes(doc))
+        {
+            var attrs = image["attrs"]!.AsObject(); var src = ScribDoc.Text(attrs["src"])!;
+            var id = Guid.NewGuid(); var data = ScribDoc.Text(envelope["media"]?[src]);
+            attrs["mediaId"] = id.ToString();
+            if (!string.IsNullOrEmpty(data))
+            {
+                var bytes = await Task.Run(() => Convert.FromBase64String(data));
+                attrs["src"] = await StoreWebPictureAsync(surface, generation, id, bytes) ?? throw new OperationCanceledException();
+            }
+            else { attrs["src"] = id.ToString("N") + "-missing.png"; missing++; }
+        }
+        slice["content"] = doc["content"]!.DeepClone();
+        return missing;
+    }
 
     private async Task PasteWebHtmlAsync(string html)
         => await PasteWebContentAsync(async (surface, generation) =>

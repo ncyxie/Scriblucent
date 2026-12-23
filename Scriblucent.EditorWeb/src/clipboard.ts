@@ -25,7 +25,7 @@ export function selectionFragment(editor: Editor) {
   const slice = new Slice(Fragment.fromArray(Array.from({length:selected.content.childCount},(_,i)=>inherit(selected.content.child(i)))),selected.openStart,selected.openEnd);
   // Caption numbering belongs to the whole note, including pictures outside this selection.
   const counts = new Map<string,number>(), captions = new Map<string,string>();
-  const order = new Map(pictureLayout(editor).map(p=>[p.id,p.y]));
+  const layout = pictureLayout(editor), order = new Map(layout.map(p=>[p.id,p.y]));
   const pictures: PMNode[]=[];editor.state.doc.descendants(n=>{if(n.type.name==='image') pictures.push(n);});
   pictures.sort((a,b)=>(order.get(a.attrs.mediaId)??0)-(order.get(b.attrs.mediaId)??0));
   for(const image of pictures) if(image.attrs.caption) {
@@ -45,20 +45,20 @@ export function selectionFragment(editor: Editor) {
     }
     img.style.verticalAlign='middle';
   }
-  return {slice:slice.toJSON(),html:wrapper.innerHTML,pictureLayout:pictureLayout(editor),captions:Object.fromEntries(captions)};
+  return {slice:slice.toJSON(),html:wrapper.innerHTML,pictureLayout:layout,captions:Object.fromEntries(captions)};
 }
 
 export function fragmentSlice(editor: Editor, value: unknown): Slice {
   const data=value as {content?:JSONContent[];openStart?:number;openEnd?:number};
   if (!data || !Array.isArray(data.content) || !Number.isInteger(data.openStart??0) || !Number.isInteger(data.openEnd??0)
     || (data.openStart??0)<0 || (data.openEnd??0)<0 || (data.openStart??0)>64 || (data.openEnd??0)>64) throw Error('Invalid clipboard fragment');
-  // Validate the full structure before Slice.fromJSON can discard unknown attributes.
+  // Reading alone would discard unknown attributes silently.
   const doc=validatedDocument(editor.schema,{type:'doc',content:data.content});
   let start=doc.firstChild,end=doc.lastChild,left=0,right=0;
   while(start && !start.isLeaf) {left++;start=start.firstChild;}
   while(end && !end.isLeaf) {right++;end=end.lastChild;}
   if((data.openStart??0)>left || (data.openEnd??0)>right) throw Error('Invalid open fragment depth');
-  return Slice.fromJSON(editor.schema,data);
+  return new Slice(doc.content,data.openStart??0,data.openEnd??0);
 }
 
 /** Parse HTML without loading its image URLs. Native code imports only embedded/local bytes. */

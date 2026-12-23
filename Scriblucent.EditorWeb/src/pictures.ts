@@ -173,6 +173,9 @@ export function imageCommand(editor: Editor, action: PictureAction, args: Record
 
 /** Pasted pictures get new media ids, so a copy never shares its original's identity. */
 export function freshImageSlice(slice: Slice): Slice {
+  let pictures = false;
+  slice.content.descendants(node => { pictures ||= node.type.name === 'image'; return !pictures; });
+  if (!pictures) return slice;
   const copy = (node: PMNode): PMNode => node.type.name === 'image'
     ? node.type.create({ ...node.attrs, mediaId: crypto.randomUUID() }, null, node.marks)
     : node.copy(Fragment.fromArray(Array.from({ length: node.childCount }, (_, i) => copy(node.child(i)))));
