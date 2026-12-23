@@ -95,7 +95,6 @@ public partial class MainWindow
                 view.IsHitTestVisible = true;
         _lastActiveDashboard = dashboard;
         _dashboardTransitionActive = false;
-        DashboardShadowSuspender.TryResume(DashboardTransitionShadowScope);
         Dispatcher.BeginInvoke(EnsureAllListingDashboardsInteractive, DispatcherPriority.Loaded);
     }
 

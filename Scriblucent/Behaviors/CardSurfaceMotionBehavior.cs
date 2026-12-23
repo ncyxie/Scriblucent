@@ -4,7 +4,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Effects;
 using System.Windows.Threading;
 using Scriblucent.Animations;
 using Scriblucent.Controls;
@@ -141,7 +140,6 @@ public static class CardSurfaceMotionBehavior
         translate.X = 0;
         translate.Y = 0;
 
-        ClearLiveShadowEffect(hoverTarget);
         SurfaceLight.Reset(hoverTarget);
         if (TryResolveBakedShadowPlate(hoverTarget, element, out var plate)
             && plate is not CardShadowLayer { FollowsFace: true }
@@ -639,7 +637,6 @@ public static class CardSurfaceMotionBehavior
         if (!layoutRoot.IsMouseOver)
             translate.Y = 0;
 
-        ClearLiveShadowEffect(motionSurface);
         if (!layoutRoot.IsMouseOver
             && TryResolveBakedShadowPlate(motionSurface, layoutRoot, out var plate)
             && plate is not CardShadowLayer { FollowsFace: true }
@@ -666,7 +663,6 @@ public static class CardSurfaceMotionBehavior
         translate.X = 0;
         translate.Y = 0;
 
-        ClearLiveShadowEffect(motionSurface);
         if (TryResolveBakedShadowPlate(motionSurface, layoutRoot, out var plate)
             && plate is not CardShadowLayer { FollowsFace: true }
             && !IsVisualDescendantOf(plate, motionSurface))
@@ -743,11 +739,6 @@ public static class CardSurfaceMotionBehavior
         var translate = UiMotion.ChannelTranslate(hoverTarget, MotionChannel.Interaction);
         // Rest size is always 1 (0.88 is enter start only). Hover animates lift, not scale.
 
-
-        // Prefer the shared nine-slice plate (no live DropShadowEffect). Clear any leftover
-        // Effect from older sessions so hover never reintroduces per-card blur cost.
-        ClearLiveShadowEffect(hoverTarget);
-
         if (!isEnter && translate.Y == 0
             && !NativeSurfaceMotion.IsRunning(hoverTarget, MotionChannel.Interaction)
             && !SurfaceLight.HasHighlight(hoverTarget))
@@ -776,16 +767,6 @@ public static class CardSurfaceMotionBehavior
         }
         UiMotion.Stop(UiMotion.Channel(hoverTarget, MotionChannel.Interaction));
         SurfaceMotion.AnimateTracks(hoverTarget, MotionChannel.Interaction, tracks, durationMs, UiMotion.OutCubic);
-    }
-
-    private static void ClearLiveShadowEffect(FrameworkElement hoverTarget)
-    {
-        var shadowHost = ResolveShadowHostElement(hoverTarget);
-        if (shadowHost.Effect is DropShadowEffect { IsFrozen: false })
-            shadowHost.Effect = null;
-        if (!ReferenceEquals(shadowHost, hoverTarget)
-            && hoverTarget.Effect is DropShadowEffect { IsFrozen: false })
-            hoverTarget.Effect = null;
     }
 
     private static FrameworkElement ResolveHoverTarget(FrameworkElement element, CardSurfaceMotionProfile profile)
@@ -853,17 +834,6 @@ public static class CardSurfaceMotionBehavior
 
     private static bool ShouldSuppressShadowMotion(FrameworkElement element)
         => DashboardScrollRenderGate.IsSmoothScrollRendering(element);
-
-    /// <summary>Named face border when <see cref="ShadowElementNameProperty"/> is set; otherwise the element.</summary>
-    private static FrameworkElement ResolveShadowHostElement(FrameworkElement element)
-    {
-        var shadowName = GetShadowElementName(element);
-        if (!string.IsNullOrWhiteSpace(shadowName)
-            && element.FindName(shadowName) is FrameworkElement namedShadowHost)
-            return namedShadowHost;
-
-        return element;
-    }
 
     private static State GetOrCreateState(FrameworkElement element)
     {

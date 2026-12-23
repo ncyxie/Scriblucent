@@ -11,7 +11,6 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Effects;
 using System.Windows.Threading;
 using Scriblucent.Animations;
 using Scriblucent.Controls;
@@ -2197,8 +2196,6 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
 
         if (CollectionSelectionFrame.For(surface) is { } selectionFrame) { selectionFrame.SyncHover(); return; }
 
-        ClearStudyCardLiveShadow(surface);
-
         if (surface.Parent is not FrameworkElement cardRoot)
             return;
 
@@ -2227,8 +2224,6 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
 
         if (CollectionSelectionFrame.For(surface) is { } selectionFrame) { selectionFrame.SyncHover(); return; }
 
-        ClearStudyCardLiveShadow(surface);
-
         if (surface.Parent is not FrameworkElement cardRoot)
             return;
 
@@ -2240,19 +2235,6 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         {
             UiMotion.Track(UiMotion.HoverOutMs, UiMotion.OutCubic, liftFrom, 0, value => translate.Y = value)
         });
-    }
-
-    private static void ClearStudyCardLiveShadow(FrameworkElement surface)
-    {
-        if (surface.Effect is DropShadowEffect)
-            surface.Effect = null;
-
-        if (surface.FindName("ShadowLayer") is FrameworkElement shadowLayer
-            && shadowLayer.Effect is DropShadowEffect)
-        {
-            UiMotion.Stop(shadowLayer);
-            shadowLayer.Effect = null;
-        }
     }
 
     private void InitializeFlipSpeedSlider(int preferredFlipDelayMilliseconds = 0)

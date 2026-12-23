@@ -4,7 +4,6 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
-using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
 using Scriblucent.Behaviors;
 using Scriblucent.Controls;
@@ -236,11 +235,11 @@ public static class DashboardDragGhost
             faceScale.ScaleY = 1;
             faceTranslate.X = 0;
             faceTranslate.Y = 0;
-            ResetShadowToRest(face);
+            UiMotion.Stop(face);
         }
         else
         {
-            ResetShadowToRest(ResolveShadowHost(dragSource));
+            UiMotion.Stop(ResolveShadowHost(dragSource));
         }
 
         dragSource.UpdateLayout();
@@ -248,7 +247,7 @@ public static class DashboardDragGhost
 
     private static void DimDragSource(FrameworkElement dragSource)
     {
-        ResetShadowToRest(ResolveShadowHost(dragSource));
+        UiMotion.Stop(ResolveShadowHost(dragSource));
         HideShadowPlates(dragSource);
 
         if (dragSource is NoteCardControl noteCard)
@@ -312,14 +311,6 @@ public static class DashboardDragGhost
             return listingFace;
 
         return dragSource;
-    }
-
-    private static void ResetShadowToRest(FrameworkElement shadowHost)
-    {
-        // Listing/note tiles already use CardShadowLayer; do not reattach a live DropShadowEffect.
-        UiMotion.Stop(shadowHost);
-        if (shadowHost.Effect is DropShadowEffect)
-            shadowHost.Effect = null;
     }
 
     private static (double Width, double Height) GetRestCaptureSize(

@@ -627,7 +627,6 @@ public sealed class DashboardVirtualizationHost : Decorator
             _smoothScrollDepth = 0;
             WpfToolkit.Controls.VirtualizingWrapPanel.LeaveScroll();
         }
-        DashboardShadowSuspender.TryResume(this);
         DetachScrollViewer();
         _motionViewportFrozen = false;
         _motionViewportFrozenSinceMs = 0;
@@ -688,12 +687,7 @@ public sealed class DashboardVirtualizationHost : Decorator
     private void OnPageScrollViewerSizeChanged(object sender, SizeChangedEventArgs e)
     {
         if (!IsScrollViewportViable())
-        {
-            DashboardShadowSuspender.TrySuspend(this, this);
             return;
-        }
-
-        DashboardShadowSuspender.TryResume(this);
 
         if (e.WidthChanged)
         {

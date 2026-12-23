@@ -25,7 +25,7 @@ public partial class MindMaps : ResourceDictionary
         MoveHoverPreview(popup, target);
 
         if (TryGetHoverPreviewShadowPlate(child) is Border shadowPlate)
-            UiMotion.BeginMotionPrep(shadowPlate, suppressEffect: false);
+            UiMotion.BeginMotionPrep(shadowPlate);
 
         UiMotion.AttachPopupOpenAnimation(popup);
     }

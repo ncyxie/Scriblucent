@@ -6,7 +6,6 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Threading;
 using System.Windows.Media.Animation;
-using System.Windows.Media.Effects;
 
 namespace Scriblucent.Animations;
 
@@ -60,7 +59,6 @@ public static class UiMotion
     public const double EnterScale = 0.94;
     public const double ExitScale = 0.96;
     public const double CollapsedScale = 0.98;
-    public const double ShadowBlurRest = 8;
     public const double ShadowBlurHover = 14;
     public const double ShadowOpacityRest = 0.08;
     public const double ShadowOpacityHover = 0.18;
@@ -127,7 +125,6 @@ public static class UiMotion
     private sealed class MotionPrepState
     {
         public CacheMode? PreviousCacheMode;
-        public Effect? SavedEffect;
         public int Depth;
         public double ReservedPixels;
         public RoutedEventHandler? Unloaded;
@@ -224,7 +221,7 @@ public static class UiMotion
 
     /// <param name="glides">Moves by parts of a pixel. A picture held to whole pixels stands still, then
     /// jumps, where an easing slows down.</param>
-    public static void BeginMotionPrep(FrameworkElement element, bool suppressEffect = true, bool glides = false)
+    public static void BeginMotionPrep(FrameworkElement element, bool glides = false)
     {
         var state = MotionPrepStates.GetValue(element, _ => new MotionPrepState());
         if (state.Depth == 0)
@@ -235,12 +232,6 @@ public static class UiMotion
                 element.CacheMode = new BitmapCache { SnapsToDevicePixels = !glides };
             state.Unloaded = (_, _) => { state.Depth = 1; EndMotionPrep(element); };
             element.Unloaded += state.Unloaded;
-
-            if (suppressEffect && element.Effect is not null)
-            {
-                state.SavedEffect = element.Effect;
-                element.Effect = null;
-            }
         }
 
         state.Depth++;
@@ -260,35 +251,13 @@ public static class UiMotion
         state.Unloaded = null;
         MotionCacheBudget.Release(state.ReservedPixels);
         state.ReservedPixels = 0;
-        if (state.SavedEffect is Effect savedEffect)
-        {
-            // If a scroll gesture is still under way, restoring here would stomp the scroll
-            // shadow suspension (this element's shadow would go live again mid-scroll even
-            // though DashboardShadowSuspender still considers it suspended). Hand the saved
-            // effect to that system instead so it stays off until the scroll actually ends.
-            if (savedEffect is DropShadowEffect dropShadow
-                && Scriblucent.Controls.DashboardScrollRenderGate.IsSmoothScrollRendering(element))
-            {
-                DashboardShadowSuspender.AdoptSuspendedEffect(
-                    DashboardShadowSuspender.AnimatedScrollShadowScope,
-                    element,
-                    dropShadow);
-            }
-            else
-            {
-                element.Effect = savedEffect;
-            }
-        }
-
         state.PreviousCacheMode = null;
-        state.SavedEffect = null;
     }
 
     public static void RunComposited(
         FrameworkElement element,
         IEnumerable<RenderTransitionClock.Track> tracks,
         Action? onComplete = null,
-        bool suppressEffect = true,
         bool glides = false)
     {
         if (IsMotionDisabled)
@@ -298,7 +267,7 @@ public static class UiMotion
         }
 
         Stop(element);
-        BeginMotionPrep(element, suppressEffect, glides);
+        BeginMotionPrep(element, glides);
         Clocks.GetValue(element, _ => new RenderTransitionClock()).Run(
             tracks, onComplete, onStopped: () => EndMotionPrep(element));
     }
@@ -500,23 +469,6 @@ public static class UiMotion
         {
             Track(180, OutCubic, scale.ScaleX, target, v => scale.ScaleX = v)
         });
-    }
-
-    public static void AnimateShadowOpacity(
-        DropShadowEffect shadow,
-        object key,
-        double from,
-        double to,
-        int durationMs,
-        IEasingFunction? easing = null,
-        Action? onComplete = null)
-    {
-        Run(
-            key,
-            new[]
-            {
-                Track(durationMs, easing ?? EaseOutCubic, from, to, value => shadow.Opacity = value, onComplete)
-            });
     }
 
     /// <summary>Reveals stationary content by expanding its clipped layout slot.</summary>
@@ -1356,48 +1308,11 @@ public static class UiMotion
         return (scale, translate);
     }
 
-    public static DropShadowEffect EnsureShadow(FrameworkElement element)
-    {
-        if (element.Effect is DropShadowEffect existing
-            && element.ReadLocalValue(UIElement.EffectProperty) != DependencyProperty.UnsetValue
-            && !existing.IsFrozen)
-            return existing;
-
-        if (element.Effect is DropShadowEffect frozen)
-        {
-            var mutable = CloneShadow(frozen);
-            element.Effect = mutable;
-            return mutable;
-        }
-
-        var shadow = new DropShadowEffect
-        {
-            Color = Colors.Black,
-            Opacity = ShadowOpacityRest,
-            BlurRadius = ShadowBlurRest,
-            ShadowDepth = 1,
-            Direction = 270
-        };
-        element.Effect = shadow;
-        return shadow;
-    }
-
     private static void ResetTranslate(FrameworkElement element)
     {
         if (element.RenderTransform is TranslateTransform translate && !translate.IsFrozen)
             translate.X = translate.Y = 0;
     }
-
-    private static DropShadowEffect CloneShadow(DropShadowEffect source)
-        => new()
-        {
-            Color = source.Color,
-            Opacity = source.Opacity,
-            BlurRadius = source.BlurRadius,
-            ShadowDepth = source.ShadowDepth,
-            Direction = source.Direction,
-            RenderingBias = source.RenderingBias
-        };
 
     private static IEasingFunction Freeze(IEasingFunction easing)
     {

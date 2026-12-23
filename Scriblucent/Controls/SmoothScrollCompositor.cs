@@ -148,20 +148,10 @@ internal static class SmoothScrollCompositor
         if (Scriblucent.Services.ScrollPerfDiag.Enabled)
             Scriblucent.Services.ScrollPerfDiag.Log($"reclaimed\t{reclaimedHold}");
 
-        DashboardShadowSuspender.BeginScope(DashboardShadowSuspender.AnimatedScrollShadowScope);
-
-        // Live DropShadowEffect leftovers (chrome/popups) are suspended for the scroll
-        // session. Dashboard section shells and listing tiles use bake-once CardShadowLayer
-        // and do not need this walk for blur cost — the suspender still strips any stray
-        // live Effects in the scrolled content.
-        if (!reclaimedHold && session.ContentElement is { } shadowRoot)
-            DashboardShadowSuspender.TrySuspend(DashboardShadowSuspender.AnimatedScrollShadowScope, shadowRoot);
-
         session.CachedShells = CacheScrollShells(session.ContentElement);
         if (Scriblucent.Services.ScrollPerfDiag.Enabled)
             Scriblucent.Services.ScrollPerfDiag.Log($"shellCache\t{session.CachedShells?.Count ?? 0}");
 
-        DashboardScrollRenderGate.StripRealizedCardShadows(hosts);
         DashboardScrollRenderGate.SetRealizedCardShadowVisibility(hosts, visible: false);
         DashboardScrollRenderGate.SetRealizedCardBitmapMode(hosts, bitmapMode: true);
 
@@ -239,7 +229,7 @@ internal static class SmoothScrollCompositor
 
     /// <summary>
     /// Cancels a pending surface release. Returns true when the hold belonged to the same
-    /// viewer, so its stripped shadows and card caches can be reused as-is.
+    /// viewer, so its card caches can be reused as-is.
     /// </summary>
     private static bool TryReclaimSurfaceHold(ScrollViewer scrollViewer)
     {
@@ -255,7 +245,6 @@ internal static class SmoothScrollCompositor
 
         RestoreCachedShells(_surfaceHoldShells);
         _surfaceHoldShells = null;
-        DashboardShadowSuspender.TryResume(DashboardShadowSuspender.AnimatedScrollShadowScope);
         return false;
     }
 
@@ -300,8 +289,6 @@ internal static class SmoothScrollCompositor
 
         RestoreCachedShells(_surfaceHoldShells);
         _surfaceHoldShells = null;
-
-        DashboardShadowSuspender.TryResumeStaggered(DashboardShadowSuspender.AnimatedScrollShadowScope);
     }
 
     public static bool TryApply(

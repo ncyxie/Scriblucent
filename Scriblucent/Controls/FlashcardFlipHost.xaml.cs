@@ -49,7 +49,7 @@ public partial class FlashcardFlipHost : UserControl
     {
         InitializeComponent();
         Loaded += (_, _) => ApplyFlippedVisual(IsFlipped);
-        Unloaded += (_, _) => { UiMotion.Cleanup(this); StopFaceTimelines(); RestoreBakedShadowPlates(); DashboardShadowSuspender.TryResume(this); _isAnimating = false; };
+        Unloaded += (_, _) => { UiMotion.Cleanup(this); StopFaceTimelines(); RestoreBakedShadowPlates(); _isAnimating = false; };
         SizeChanged += OnSizeChanged;
         IsVisibleChanged += (_, _) =>
         {
@@ -129,8 +129,6 @@ public partial class FlashcardFlipHost : UserControl
 
         UiMotion.Stop(this);
         UiMotion.Clear(FlipScale, ScaleTransform.ScaleYProperty);
-        DashboardShadowSuspender.TrySuspend(this, FrontHost);
-        DashboardShadowSuspender.TrySuspend(this, BackFace);
         HideBakedShadowPlates();
         ApplyScale(fromScale);
 
@@ -140,7 +138,7 @@ public partial class FlashcardFlipHost : UserControl
             () =>
             {
                 StopFaceTimelines();
-                DashboardShadowSuspender.TryResume(this); RestoreBakedShadowPlates();
+                RestoreBakedShadowPlates();
                 ApplyScale(toScale); CommitFlipState(targetFlipped);
                 _isAnimating = false; onComplete?.Invoke();
             });
@@ -187,7 +185,6 @@ public partial class FlashcardFlipHost : UserControl
     /// <summary>
     /// Replace the two face shadows with one shadow inside the flip transform, so it
     /// contracts with the face instead of exposing a full-size shaded rectangle behind it.
-    /// Live Effects are handled by <see cref="DashboardShadowSuspender"/>.
     /// </summary>
     private void HideBakedShadowPlates()
     {
@@ -239,7 +236,6 @@ public partial class FlashcardFlipHost : UserControl
         UiMotion.Stop(this);
         StopFaceTimelines();
         RestoreBakedShadowPlates();
-        DashboardShadowSuspender.TryResume(this);
         _isAnimating = false;
         if (!EnsureExtents())
             return;
@@ -261,7 +257,6 @@ public partial class FlashcardFlipHost : UserControl
     {
         UiMotion.Cleanup(this);
         StopFaceTimelines();
-        DashboardShadowSuspender.TryResume(this);
         RestoreBakedShadowPlates();
         _isAnimating = false;
         FlipShade.Opacity = 0;

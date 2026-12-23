@@ -136,9 +136,6 @@ public sealed class DashboardMotionEngine
 
     public void BeginLayoutAnimation()
     {
-        if (_layoutAnimationDepth == 0)
-            SuspendCardShadowsForMotion();
-
         _layoutAnimationDepth++;
     }
 
@@ -148,20 +145,7 @@ public sealed class DashboardMotionEngine
             return;
 
         _layoutAnimationDepth--;
-        if (_layoutAnimationDepth == 0)
-            ResumeCardShadowsForMotion();
     }
-
-    private void SuspendCardShadowsForMotion()
-    {
-        if (_scrollViewer is not null)
-            DashboardShadowSuspender.TrySuspend(_scope, _scrollViewer);
-        else if (_dashboardRoot is not null)
-            DashboardShadowSuspender.TrySuspend(_scope, _dashboardRoot);
-    }
-
-    private void ResumeCardShadowsForMotion()
-        => DashboardShadowSuspender.TryResume(_scope);
 
     public DashboardMotionEngine(Dispatcher dispatcher, DashboardMotionScope scope)
     {
@@ -1422,7 +1406,7 @@ public sealed class DashboardMotionEngine
         }
 
         foreach (var layoutRoot in animatedRoots)
-            UiMotion.BeginMotionPrep(layoutRoot, suppressEffect: true);
+            UiMotion.BeginMotionPrep(layoutRoot);
 
         UiMotion.Run(
             _reflowBatchKey,
@@ -1523,7 +1507,7 @@ public sealed class DashboardMotionEngine
     {
         if (_dashboardRoot is null) return [];
         var cards = DashboardMotionCardCatalog.EnumerateLayoutRoots(_dashboardRoot, _scope).Where(card => card.IsVisible).ToList();
-        foreach (var card in cards) UiMotion.BeginMotionPrep(card, suppressEffect: true);
+        foreach (var card in cards) UiMotion.BeginMotionPrep(card);
         return cards;
     }
 
@@ -2229,7 +2213,7 @@ public sealed class DashboardMotionEngine
             return;
         }
 
-        UiMotion.BeginMotionPrep(layoutRoot, suppressEffect: true);
+        UiMotion.BeginMotionPrep(layoutRoot);
         UiMotion.Run(
             exitKey,
             new[]

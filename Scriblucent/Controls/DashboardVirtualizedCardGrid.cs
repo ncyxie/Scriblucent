@@ -607,7 +607,6 @@ public class DashboardVirtualizedCardGrid : ItemsControl
     private void PrepareContainerForItemCore(DependencyObject element, object item)
     {
         base.PrepareContainerForItemOverride(element, item);
-        DashboardScrollRenderGate.TryStripContainerShadow(element);
         IndicatorRevealMotionBehavior.SyncContainer(element);
         if (!DashboardScrollRenderGate.IsSmoothScrollRendering(element))
         {

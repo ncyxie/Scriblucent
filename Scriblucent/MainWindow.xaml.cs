@@ -19,7 +19,6 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
 
-using System.Windows.Media.Effects;
 using System.Windows.Threading;
 using System.Windows.Interop;
 using System.Windows.Markup;
@@ -191,44 +190,16 @@ namespace Scriblucent
             Language = XmlLanguage.GetLanguage(CultureInfo.CurrentUICulture.IetfLanguageTag);
         }
 
-        private static readonly object ListingShadowSuspendScope = new();
-        private static readonly object SidebarAnimationShadowScope = new();
-        private static readonly object DashboardTransitionShadowScope = new();
-
         private void MainWindow_StateChanged(object? sender, EventArgs e)
         {
-            if (WindowState == WindowState.Minimized)
-            {
-                SuspendListingCardShadows();
-                return;
-            }
-
             if (WindowState is not (WindowState.Normal or WindowState.Maximized))
                 return;
 
-            DashboardShadowSuspender.TryResume(ListingShadowSuspendScope);
             Dispatcher.BeginInvoke(() =>
             {
                 RefreshDashboardVirtualizationHosts();
                 EnsureActiveListingDashboardInteractive();
             }, DispatcherPriority.Loaded);
-        }
-
-        private void SuspendListingCardShadows()
-        {
-            foreach (var list in PartsOf("DashboardScrollViewer").Append(RecentNotesScrollViewer)) DashboardShadowSuspender.TrySuspend(ListingShadowSuspendScope, list);
-        }
-
-        private void SuspendDashboardShadowsForSidebarAnimation()
-        {
-            DashboardShadowSuspender.TryResume(SidebarAnimationShadowScope);
-            foreach (var list in PartsOf("DashboardScrollViewer").Append(RecentNotesScrollViewer)) DashboardShadowSuspender.TrySuspend(SidebarAnimationShadowScope, list);
-        }
-
-        private void CompleteSidebarAnimation()
-        {
-            EndSidebarSlide();
-            DashboardShadowSuspender.TryResume(SidebarAnimationShadowScope);
         }
 
         private void OnNotesDashboardReady(object? sender, EventArgs e)
@@ -555,7 +526,7 @@ namespace Scriblucent
             if (Math.Abs(currentWidth - targetWidth) < 0.5)
             {
                 SidebarColumnElement.Width = new GridLength(targetWidth, GridUnitType.Pixel);
-                CompleteSidebarAnimation();
+                EndSidebarSlide();
                 return;
             }
 
@@ -563,20 +534,19 @@ namespace Scriblucent
             {
                 // A reversal starts a new slide over the cards the last one had on screen.
                 EndSidebarSlide();
-                SuspendDashboardShadowsForSidebarAnimation();
                 UiMotion.AnimateSidebarChrome(
                     SidebarChromeElement,
                     SidebarColumnElement,
                     currentWidth,
                     targetWidth,
                     UiMotion.SidebarResizeMs,
-                    CompleteSidebarAnimation,
+                    EndSidebarSlide,
                     CommitSidebarLayout);
                 return;
             }
 
             SidebarColumnElement.Width = new GridLength(targetWidth, GridUnitType.Pixel);
-            CompleteSidebarAnimation();
+            EndSidebarSlide();
         }
 
         /// <summary>
@@ -934,9 +904,6 @@ namespace Scriblucent
             _dashboardTransitionActive = true;
             UiMotion.SuppressChildEntrances = true;
 
-            DashboardShadowSuspender.TrySuspend(DashboardTransitionShadowScope, outgoing);
-            DashboardShadowSuspender.TrySuspend(DashboardTransitionShadowScope, incoming);
-
             incoming.Visibility = Visibility.Visible;
             incoming.Opacity = 0;
             incoming.IsHitTestVisible = true;
@@ -968,7 +935,6 @@ namespace Scriblucent
                             SetDashboardViewImmediate(_lastActiveDashboard);
                             outgoing.IsHitTestVisible = true;
                             incoming.IsHitTestVisible = true;
-                            DashboardShadowSuspender.TryResume(DashboardTransitionShadowScope);
                             return;
                         }
 
@@ -978,7 +944,6 @@ namespace Scriblucent
                         ShowOnly(newDashboard);
                         _dashboardTransitionActive = false;
                         UiMotion.SuppressChildEntrances = false;
-                        DashboardShadowSuspender.TryResume(DashboardTransitionShadowScope);
 
                         QueueDashboardLayoutRefresh();
 

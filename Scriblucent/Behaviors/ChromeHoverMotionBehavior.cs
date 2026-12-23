@@ -2,7 +2,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Effects;
 using Scriblucent.Animations;
 using Scriblucent.Controls;
 
@@ -253,9 +252,6 @@ public static class ChromeHoverMotionBehavior
             shadowTranslate.Y = 0;
             return;
         }
-
-        if (host.Effect is DropShadowEffect { IsFrozen: false })
-            host.Effect = null;
     }
 
     private static void ResetRestState(FrameworkElement element)
