@@ -120,10 +120,10 @@ internal static partial class Program
                         var header = (FrameworkElement)options.Template.FindName("HeaderSite", options);
                         var scroll = ControlTree(configuration).OfType<ScrollViewer>().First();
                         var bounds = header.TransformToAncestor(scroll).TransformBounds(new Rect(header.RenderSize));
-                        if (bounds.Top < -1 || bounds.Bottom > scroll.ViewportHeight + 1)
+                        if (bounds.Top < -1 || bounds.Bottom > scroll.ActualHeight + 1 || scroll.ScrollableHeight > 1)
                             SaveControlCapture((FrameworkElement)window.Content, label + "-header-failure");
-                        Require(bounds.Top >= -1 && bounds.Bottom <= scroll.ViewportHeight + 1,
-                            $"Compact options header is cut off at {size}: header={bounds}, viewport={scroll.ViewportHeight}, panel={configuration.RenderSize}, padding={((Border)configuration).Padding}, expander padding={options.Padding}.");
+                        Require(bounds.Top >= -1 && bounds.Bottom <= scroll.ActualHeight + 1 && scroll.ScrollableHeight <= 1,
+                            $"Compact options header is cut off at {size}: header={bounds}, view={scroll.ActualHeight}, scrolls={scroll.ScrollableHeight}, panel={configuration.RenderSize}, padding={((Border)configuration).Padding}, expander padding={options.Padding}.");
                         options.IsExpanded = true; Pump(220); window.UpdateLayout();
                         Require(viewport.ViewportHeight > 40, "Expanding options consumed the source viewport.");
                         options.IsExpanded = false; Pump(220); window.UpdateLayout();

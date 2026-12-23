@@ -88,7 +88,7 @@ internal static partial class Program
             CommandLightBehavior.PreviewPointer(border, new Point(20, 20), true); Pump(200);
             Require((int)RemainingField(map, "_tileRevision")! == revision, "Hover rebuilt the whole-map snapshot.");
             Require(CommandLightBehavior.LightFor(border) is { } light &&
-                (MotionPolicy.Quality == MotionQuality.Off ? light.Strength == 0 : light.Strength > 0), "Node feedback did not follow motion policy.");
+                (MotionPolicy.ExpressiveExtras ? light.Strength > 0 : light.Strength == 0), "Node feedback did not follow motion policy.");
             SaveControlCapture((FrameworkElement)map.Content, "map-hover-" + suffix);
             CommandLightBehavior.PreviewPointer(border, new Point(20, 20), false); Pump(200);
             var snapshot = (MindMapTileSnapshot)RemainingCall(map, "BuildTileSnapshot")!;

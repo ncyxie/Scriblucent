@@ -70,7 +70,7 @@ public static class CombineLayoutBehavior
             if (_options is not null && (modeChanged || optionsAvailable))
                 _options.SetCurrentValue(Expander.IsExpandedProperty, compact ? _compactExpanded : _wideExpanded);
             // Fit the title's two-line localized label, disclosure, padding and lower gap.
-            var maximum = compact ? Math.Max(112, _grid.ActualHeight * .4) : double.PositiveInfinity;
+            var maximum = compact ? Math.Max(120, _grid.ActualHeight * .4) : double.PositiveInfinity;
             _grid.RowDefinitions[0].MaxHeight = maximum;
             var configurationPanel = (FrameworkElement)_grid.Children[1];
             configurationPanel.MaxHeight = Math.Max(1, maximum - configurationPanel.Margin.Top - configurationPanel.Margin.Bottom);

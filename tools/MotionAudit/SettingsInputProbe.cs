@@ -110,8 +110,11 @@ internal static partial class Program
 
     private static void CheckSettingsHit(Window window, FrameworkElement control, string theme, MotionPreference mode)
     {
-        var point = control.TranslatePoint(new Point(control.ActualWidth / 2, control.ActualHeight / 2), window);
+        // A switch answers on its label and its track, by design not in the empty row between them.
+        var aim = control is CheckBox { Template: { } template } ? (FrameworkElement)template.FindName("SwitchTrack", control) : control;
+        var point = aim.TranslatePoint(new Point(aim.ActualWidth / 2, aim.ActualHeight / 2), window);
         var hit = window.InputHitTest(point) as DependencyObject;
+        if (hit is null || !ControlTree(control).Contains(hit)) SaveControlCapture((FrameworkElement)window.Content, $"settings-blocked-{theme}-{mode}");
         Require(hit is not null && ControlTree(control).Contains(hit),
             $"{theme}/{mode}: {control.GetType().Name}/{control.Name} blocked by {hit?.GetType().Name}/{(hit as FrameworkElement)?.Name}, enabled={control.IsEnabled}, hit={control.IsHitTestVisible}, bounds={control.RenderSize}, point={point}.");
     }
