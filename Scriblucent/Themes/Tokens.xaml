@@ -104,6 +104,9 @@
     <sys:Double x:Key="Space.6">24</sys:Double>
 
     <Thickness x:Key="Shell.DashboardPadding">20,6,20,20</Thickness>
+    <!-- The same frame with the scroll bar inside its right margin: 6 to the edge, 8 of bar, 6 to the cards. -->
+    <Thickness x:Key="Shell.DashboardScrollFrame">20,6,6,20</Thickness>
+    <Thickness x:Key="Shell.DashboardScrollLane">0,0,14,0</Thickness>
     <!-- One resting 52 DIP creation button, 36 DIP bottom inset, and 24 DIP card clearance. -->
     <Thickness x:Key="Shell.DashboardScrollClearance">0,0,0,112</Thickness>
     <Thickness x:Key="Shell.RecentPadding">20,14,20,4</Thickness>

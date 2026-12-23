@@ -220,10 +220,25 @@
             <Setter Property="Background" Value="Transparent"/>
             <!-- Padding scrolls away with content; margin + rounded clip keep a sticky viewport frame. -->
             <Setter Property="Padding" Value="0"/>
-            <Setter Property="Margin" Value="{StaticResource Shell.DashboardPadding}"/>
+            <Setter Property="Margin" Value="{StaticResource Shell.DashboardScrollFrame}"/>
             <Setter Property="behaviors:RoundedClipBehavior.IsEnabled" Value="True"/>
             <Setter Property="behaviors:RoundedClipBehavior.CornerRadius" Value="{StaticResource Radius.Card}"/>
             <Setter Property="behaviors:MiddleClickScrollBehavior.IsEnabled" Value="True"/>
+            <!-- The bar has its own lane beside the cards: it never touches them, and they keep their width when it comes. -->
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ScrollViewer">
+                        <Grid Background="{TemplateBinding Background}">
+                            <ScrollContentPresenter x:Name="PART_ScrollContentPresenter" Margin="{StaticResource Shell.DashboardScrollLane}"
+                                Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                CanContentScroll="{TemplateBinding CanContentScroll}"/>
+                            <ScrollBar x:Name="PART_VerticalScrollBar" HorizontalAlignment="Right" Orientation="Vertical"
+                                Minimum="0" Maximum="{TemplateBinding ScrollableHeight}" Value="{TemplateBinding VerticalOffset}"
+                                ViewportSize="{TemplateBinding ViewportHeight}" Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
         </Style>
 
     <!-- Level 4 D: CardShadowLayer + NoteCardBorder R(theme); focus A (2px). -->

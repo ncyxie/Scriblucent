@@ -329,7 +329,7 @@ public sealed class DashboardLoadingOverlay : FrameworkElement
         var recentPadding = TryFindResource("Shell.RecentPadding") is Thickness rp ? rp : new Thickness(20, 14, 20, 4);
         var stripInsets = TryFindResource("Shell.RecentStripInsets") is Thickness si ? si : new Thickness(17, 14, 17, 17);
         var left = padding.Left;
-        var fullUsable = Math.Max(0, width - padding.Left - padding.Right);
+        var usable = Math.Max(0, width - padding.Left - padding.Right);
         var top = padding.Top;
         if (_layout.ShowRecent)
         {
@@ -337,7 +337,7 @@ public sealed class DashboardLoadingOverlay : FrameworkElement
             var recentFrame = Track("Recent.Strip", recentPadding.Left, recentPadding.Top, sectionSize + trayPadding.Left + trayPadding.Right, sectionStripHeight);
             Add(controls, recentFrame.X, recentFrame.Y, recentFrame.Width, recentFrame.Height, controlRadius);
             Glyph(_layout.ExpandRecent ? AppIconKind.ChevronDown : AppIconKind.ChevronRight, recentFrame);
-            Add(titles, recentFrame.Right + 8, recentFrame.Y + 10, Math.Min(138, fullUsable * .4), 11, 5);
+            Add(titles, recentFrame.Right + 8, recentFrame.Y + 10, Math.Min(138, usable * .4), 11, 5);
             if (_layout.ExpandRecent)
             {
                 var notes = _layout.Kind == DashboardKind.Notes;
@@ -347,7 +347,7 @@ public sealed class DashboardLoadingOverlay : FrameworkElement
                 var cardHeight = Math.Ceiling(16 + titleHeight + lineHeight * (notes ? 1 : 2) + (notes ? 3 : 5));
                 var recentY = recentPadding.Top + sectionStripHeight + 6 + stripInsets.Top + 5;
                 var recentX = recentPadding.Left + stripInsets.Left;
-                var recentWidth = Math.Max(0, fullUsable - stripInsets.Left - stripInsets.Right);
+                var recentWidth = Math.Max(0, usable - stripInsets.Left - stripInsets.Right);
                 for (var i = 0; i < Math.Ceiling(recentWidth / 167); i++)
                 {
                     var x = recentX + i * 167; var w = Math.Min(160, recentX + recentWidth - x);
@@ -359,10 +359,6 @@ public sealed class DashboardLoadingOverlay : FrameworkElement
             top += recentPadding.Top + recentHeight + recentPadding.Bottom;
         }
 
-        // The scrollbar consumes viewport width; do not draw content beneath its real track.
-        var hasListingBody = _layout.ShowContent && _layout.ExpandContent && (_layout.ShowGroups || _layout.ShowUngrouped);
-        var reserveScroll = hasListingBody || (_layout.ShowCalendar && _layout.ExpandCalendar && top + 388 + 112 > height);
-        var usable = Math.Max(0, fullUsable - (reserveScroll ? Metric("GlobalVerticalScrollBarWidth", 8) : 0));
         var plannerWidth = Math.Max(0, usable - 48);
         var stacked = plannerWidth < DashboardCalendarPanel.StackBelowWidth;
         var agendaWidth = Math.Max(0, stacked ? plannerWidth : plannerWidth - DashboardCalendarPanel.Rail - DashboardCalendarPanel.Gap);

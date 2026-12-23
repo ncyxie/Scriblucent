@@ -330,6 +330,7 @@ public class MotionCoherenceTests
         Assert.NotNull(presenter.Clip);
         Assert.Equal(new CornerRadius(8), RoundedClipBehavior.GetCornerRadius(presenter));
         Assert.False(presenter.Clip.FillContains(new Point(.5, .5)));
+        Assert.Null(viewer.Clip); // the bars stand in its corners: rounding the viewer would slice them
         var clip = presenter.Clip;
         viewer.ScrollToVerticalOffset(200); host.Window.UpdateLayout(); Pump(20);
         Assert.True(viewer.VerticalOffset > 0);

@@ -192,7 +192,12 @@ public static class RoundedClipBehavior
             topInset = 0;
 
         var radius = ResolveRadius(element);
-        if (element is ScrollViewer viewer) UpdateScrollContentClip(viewer, radius);
+        if (element is ScrollViewer viewer && UpdateScrollContentClip(viewer, radius))
+        {
+            // Only the content is rounded: a clip around the whole viewer would slice the bars at its corners.
+            element.Clip = null;
+            return;
+        }
         if (element is Border border || radius.TopLeft != radius.TopRight || radius.TopLeft != radius.BottomLeft || radius.TopLeft != radius.BottomRight)
         {
             var contour = SurfaceContour.Create(new Size(width, height - topInset), radius,
@@ -233,12 +238,12 @@ public static class RoundedClipBehavior
         return default;
     }
 
-    private static void UpdateScrollContentClip(ScrollViewer viewer, CornerRadius radius)
+    private static bool UpdateScrollContentClip(ScrollViewer viewer, CornerRadius radius)
     {
         // ScrollViewer padding and scrollbar tracks sit outside the content presenter.
         // Round that stationary inner viewport as well, rather than leaving a square inset.
         var presenter = viewer.Template?.FindName("PART_ScrollContentPresenter", viewer) as ScrollContentPresenter;
-        if (presenter is null) return; // Loaded retries after the native template has been applied.
+        if (presenter is null) return false; // Loaded retries after the native template has been applied.
         var state = GetOrCreateState(viewer);
         if (!ReferenceEquals(state.ScrollContent, presenter))
         {
@@ -252,5 +257,6 @@ public static class RoundedClipBehavior
             Math.Max(0, radius.BottomRight - Math.Max(padding.Right, padding.Bottom)),
             Math.Max(0, radius.BottomLeft - Math.Max(padding.Left, padding.Bottom))));
         SetIsEnabled(presenter, true);
+        return true;
     }
 }
