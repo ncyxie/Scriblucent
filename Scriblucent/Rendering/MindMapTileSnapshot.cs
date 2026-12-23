@@ -15,6 +15,9 @@ public sealed class MindMapTileSnapshot
     public required IReadOnlyList<MindMapTileEdge> Edges;
 }
 
+/// <summary>A part of the map to draw: its corner on the map, its size in pixels and pixels per map unit.</summary>
+internal readonly record struct MindMapPart(double X, double Y, int PixelWidth, int PixelHeight, double Scale);
+
 public sealed class MindMapTileNode
 {
     public required double X, Y, Width, Height;

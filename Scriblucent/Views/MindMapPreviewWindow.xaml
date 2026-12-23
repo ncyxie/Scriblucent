@@ -605,15 +605,15 @@
                     Background="{DynamicResource CardBackground}"
                     behaviors:RoundedClipBehavior.IsEnabled="True"
                     SnapsToDevicePixels="True">
+            <Grid>
             <ScrollViewer x:Name="MapScrollViewer"
                           Focusable="True"
                           HorizontalScrollBarVisibility="Auto"
                           VerticalScrollBarVisibility="Auto"
                           Background="Transparent"
                           SizeChanged="MapScrollViewer_SizeChanged"
+                          ScrollChanged="MapScrollViewer_ScrollChanged"
                           PreviewMouseWheel="MapScrollViewer_PreviewMouseWheel">
-                <!-- The zoom transform wraps BOTH the live canvas and the tile layer so cached
-                     zoom-level tiles map 1:1 onto the device grid during zoom/pan sessions. -->
                 <Grid x:Name="MapViewport">
                     <Grid.LayoutTransform>
                         <ScaleTransform x:Name="MapScaleTransform" ScaleX="1" ScaleY="1"/>
@@ -621,14 +621,11 @@
                     <Canvas x:Name="MapCanvas"
                             MinWidth="960"
                             MinHeight="420"
-                            Background="Transparent"
-                            SizeChanged="MapCanvas_SizeChanged"/>
-                    <Image x:Name="MapSnapshotLayer"
-                           IsHitTestVisible="False"
-                           Visibility="Collapsed"
-                           Stretch="Fill"/>
+                            Background="Transparent"/>
                 </Grid>
             </ScrollViewer>
+            <controls:MapZoomPicture x:Name="ZoomPicture" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed"/>
+            </Grid>
             </controls:SurfaceMaterialBorder>
         </Grid>
 

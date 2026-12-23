@@ -84,21 +84,18 @@ internal static partial class Program
                 "Selection replaced the authored border.");
             Require(title.TranslatePoint(new Point(), border) == original && title.RenderSize == originalSize,
                 "Selection changed title layout.");
-            var revision = (int)RemainingField(map, "_tileRevision")!;
+            var revision = (int)RemainingField(map, "_mapRevision")!;
             CommandLightBehavior.PreviewPointer(border, new Point(20, 20), true); Pump(200);
-            Require((int)RemainingField(map, "_tileRevision")! == revision, "Hover rebuilt the whole-map snapshot.");
+            Require((int)RemainingField(map, "_mapRevision")! == revision, "Hover rebuilt the whole-map snapshot.");
             Require(CommandLightBehavior.LightFor(border) is { } light &&
                 (MotionPolicy.ExpressiveExtras ? light.Strength > 0 : light.Strength == 0), "Node feedback did not follow motion policy.");
             SaveControlCapture((FrameworkElement)map.Content, "map-hover-" + suffix);
             CommandLightBehavior.PreviewPointer(border, new Point(20, 20), false); Pump(200);
             var snapshot = (MindMapTileSnapshot)RemainingCall(map, "BuildTileSnapshot")!;
             CheckRemainingSnapshot(map, snapshot, suffix);
-            var sourceRevision = (int)RemainingField(map, "_snapshotSourceRevision")!;
-            Require(sourceRevision == snapshot.Revision, "The latest interaction state did not warm the snapshot.");
-            RemainingCall(map, "BeginTileSession");
-            Require(canvas.Visibility == Visibility.Collapsed, "A prepared snapshot was not used during zoom.");
-            RemainingCall(map, "EndTileSession"); Pump(450);
-            Require(canvas.Visibility == Visibility.Visible, "Zoom did not restore the live canvas.");
+            var picture = (MapZoomPicture)map.FindName("ZoomPicture");
+            Require(picture.HasPicture, "The latest interaction state did not draw the zoom picture.");
+            RemainingMapZoom(map, (Grid)map.FindName("MapViewport"), picture);
             foreach (var control in ControlTree(canvas).OfType<Button>())
                 Require(control.Focusable && control.Template.FindName("ButtonBorder", control) is InteractionSurface,
                     "A generated map command bypassed shared native button feedback.");
@@ -139,9 +136,9 @@ internal static partial class Program
                         "Wider badge spacing pushed metadata beyond the node.");
             }
             var theme = Scriblucent.ThemeManager.CurrentTheme;
-            var previousRevision = (int)RemainingField(map, "_tileRevision")!;
+            var previousRevision = (int)RemainingField(map, "_mapRevision")!;
             Scriblucent.ThemeManager.SetTheme(theme == "Light" ? "Dark" : "Light"); Pump(400);
-            Require((int)RemainingField(map, "_tileRevision")! > previousRevision,
+            Require((int)RemainingField(map, "_mapRevision")! > previousRevision,
                 "A live theme change retained the old map snapshot.");
             Scriblucent.ThemeManager.SetTheme(theme); Pump(400);
             var foldButton = ControlTree(canvas.Children.OfType<Border>().Single(b => ReferenceEquals(b.Tag, root)))
@@ -153,6 +150,24 @@ internal static partial class Program
         map.DisposeWorkspaceEditor(); Pump(350);
         checks.Add(suffix + (baseline ? ": baseline map capture." :
             ": generated map actions, authored borders, drop feedback, bounded preview, snapshot metadata, live theme refresh and zoom restoration checked."));
+    }
+    /// <summary>Each step hides the live map behind its picture, holds the middle of the view still and ends on the live map.</summary>
+    private static void RemainingMapZoom(MindMapPreviewWindow map, Grid live, MapZoomPicture picture)
+    {
+        var slider = (Slider)map.FindName("ZoomSlider"); var viewer = (ScrollViewer)map.FindName("MapScrollViewer");
+        Point Middle() => new((viewer.HorizontalOffset + viewer.ViewportWidth / 2) / slider.Value, (viewer.VerticalOffset + viewer.ViewportHeight / 2) / slider.Value);
+        foreach (var zoom in new[] { 1.1, 1.8, 1.7, 1.2 })
+        {
+            var before = Middle(); slider.Value = zoom;
+            Require((live.Opacity == 0) == MotionPolicy.Spatial && picture.IsVisible == MotionPolicy.Spatial, "The zoom picture did not stand in for the live map.");
+            Require((Middle() - before).Length < 1.5, $"Zooming to {zoom} moved the middle of the view by {(Middle() - before).Length:0.0}.");
+            var glide = Stopwatch.StartNew();
+            var settled = !MotionPolicy.Spatial; while (live.Opacity < 1 && glide.ElapsedMilliseconds < 900) { settled |= live.Opacity > 0; Pump(10); }
+            Require(settled && live.Opacity == 1 && !picture.IsVisible, $"The live map was not back when the glide ended, after {glide.ElapsedMilliseconds} ms (faint {live.Opacity}, frames to go {RemainingField(map, "_settling")}, gliding {NativeSurfaceMotion.IsRunning(picture, MotionChannel.Navigation)}).");
+        }
+        slider.Value = 1; viewer.ScrollToHorizontalOffset(viewer.HorizontalOffset > 40 ? 0 : 80); Pump(20);
+        Require(live.Opacity == 1, "Moving the map did not end the zoom.");
+        Pump(200);
     }
     private static void CheckRemainingSnapshot(MindMapPreviewWindow map, MindMapTileSnapshot snapshot, string suffix)
     {
@@ -182,7 +197,7 @@ internal static partial class Program
         var wait = Stopwatch.StartNew(); while (count < 2 && wait.ElapsedMilliseconds < 4000) Pump(20);
         Require(count == 2, "Coalesced rendering lost a completion callback.");
         // Clearing the cache invalidates the prepared layer; restore it before the zoom check.
-        RemainingCall(map, "WarmSnapshot"); Pump(150);
+        RemainingCall(map, "DrawMapPicture"); Pump(150);
     }
     private static void RemainingPicker(string suffix, List<string> checks, bool baseline)
     {

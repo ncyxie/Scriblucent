@@ -44,16 +44,14 @@ public partial class MindMapPreviewWindow
     {
         if (!active && ShellWindowChrome.IsFullscreenSuspended(WorkspaceOwner))
             ShellWindowChrome.ResumeFromFullscreen(WorkspaceOwner);
-        if (!active) { EndTileSession(); CancelManualDragPending(); }
+        if (!active) { EndZoom(); CancelManualDragPending(); }
         else QueueMapViewportRefresh();
     }
     public void DisposeWorkspaceEditor()
     {
         if (_workspaceDisposed) return;
         _workspaceDisposed = true;
-        _mapClosed = true;
-        _snapshotRequest++;
-        _tileSettleTimer?.Stop();
+        CloseMapPicture();
         if (WorkspaceOwner is not EditorWorkspaceWindow { IsCloseApproved: true }
             && ShellWindowChrome.IsFullscreenSuspended(WorkspaceOwner))
             ShellWindowChrome.ResumeFromFullscreen(WorkspaceOwner);

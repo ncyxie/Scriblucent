@@ -83,7 +83,6 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
     private MindMapLayoutMode _selectedLayoutMode = MindMapLayoutMode.BalancedTree;
     private bool _suppressLayoutModeSelectionChanged;
     private bool _suppressManualPositioningToggleChanged;
-    private bool _suppressZoomSliderViewportRecenter;
     private const double ManualDragThreshold = 4;
     private const int ConnectionZIndex = 0;
     private const int NodeZIndex = 1;
@@ -106,18 +105,6 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
     private bool _suppressManualPositionCapture;
     private bool _isViewPanning;
 
-    // Zoom-session Skia snapshots: during zoom gestures the live canvas collapses behind a cached
-    // layer rendered off-thread, masking the LayoutTransform
-    // re-raster cost on large maps. The canvas returns ~350ms after the last zoom change.
-    private int _tileRevision;
-    private readonly Guid _tileMapId = Guid.NewGuid();
-    private int _snapshotRequest;
-    private int _snapshotSourceRevision = -1;
-    private string? _snapshotSourceTheme;
-    private bool _snapshotWarmQueued, _mapClosed;
-    private DispatcherTimer? _tileSettleTimer;
-    private bool _tileSessionActive;
-    
     private Point _viewPanLastPos;
     private readonly Dictionary<MindMapNode, Point> _manualPositions = new();
     private string _lastSavedSnapshot = string.Empty;
@@ -236,9 +223,8 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
         Closed += (_, _) =>
         {
             _mapClosed = true;
-            _snapshotRequest++;
-            _tileSettleTimer?.Stop();
-            Scriblucent.Rendering.SkiaMindMapSnapshotCache.Release(_tileMapId);
+            CloseMapPicture();
+            Scriblucent.Rendering.SkiaMindMapSnapshotCache.Release(_mapPictureId);
             UiMotion.Cleanup(MapCanvas);
             foreach (var node in MapCanvas.Children.OfType<Border>()) UiMotion.Cleanup(node);
         };
@@ -741,8 +727,7 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
 
         _layouts.Clear();
         MapCanvas.Children.Clear();
-        _tileRevision++;
-        _snapshotSourceRevision = -1;
+        DropMapPicture();
         LayoutRoot = _root;
         NodeWidth = ComputeEffectiveNodeWidth(_root);
 
@@ -801,9 +786,8 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
         RefreshFontPanelFromSelection();
         SyncNodeSelection();
 
-        // The visuals were rebuilt above - warm the zoom-tile cache for the visible region so
-        // the next zoom session starts with tiles ready (deferred past the layout pass).
-        Dispatcher.BeginInvoke(new Action(WarmSnapshot), DispatcherPriority.Loaded);
+        // Deferred past the layout pass: the picture is taken from the visuals rebuilt above.
+        Dispatcher.BeginInvoke(new Action(DrawMapPicture), DispatcherPriority.Loaded);
     }
 
     /// <summary>
@@ -1373,16 +1357,6 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
 
         MapCanvas.Width = Math.Max(viewportWidth / minZoom, maxRight + CanvasPadding);
         MapCanvas.Height = Math.Max(viewportHeight / minZoom, maxBottom + CanvasPadding + NodeSelectionDock.ScrollClearance / Math.Max(.1, MapScaleTransform.ScaleY));
-
-        // Keep the transformed wrapper at the canvas size directly: during a tile session the
-        // canvas is collapsed, so its SizeChanged never fires and the wrapper (hence the
-        // scrollable extent) would go stale - which made every zoom ScrollTo land wrong and
-        // the viewport "reshift" once the canvas returned.
-        if (MapViewport is not null)
-        {
-            MapViewport.MinWidth = MapCanvas.Width;
-            MapViewport.MinHeight = MapCanvas.Height;
-        }
     }
 
     private void QueueInitialCenterOnRoot()
@@ -1412,11 +1386,8 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
     private void CenterViewOnLayout(NodeLayout layout)
     {
         var zoom = Math.Max(ZoomSlider.Value, 0.1);
-        var targetX = (layout.X + layout.Width / 2) * zoom - MapScrollViewer.ViewportWidth / 2;
-        var targetY = (layout.Y + layout.Height / 2) * zoom - MapScrollViewer.ViewportHeight / 2;
-
-        MapScrollViewer.ScrollToHorizontalOffset(Math.Clamp(targetX, 0, Math.Max(0, MapScrollViewer.ScrollableWidth)));
-        MapScrollViewer.ScrollToVerticalOffset(Math.Clamp(targetY, 0, Math.Max(0, MapScrollViewer.ScrollableHeight)));
+        ScrollMapTo((layout.X + layout.Width / 2) * zoom - MapScrollViewer.ViewportWidth / 2,
+            (layout.Y + layout.Height / 2) * zoom - MapScrollViewer.ViewportHeight / 2);
     }
 
     private double MeasureChildrenHeight(IReadOnlyList<MindMapNode> children)
@@ -1970,20 +1941,6 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
         RefreshFontPanelFromSelection();
         SyncNodeSelection();
         InvalidateMapSnapshot();
-    }
-
-    private void InvalidateMapSnapshot()
-    {
-        _tileRevision++;
-        _snapshotSourceRevision = -1;
-        if (_tileSessionActive) RestoreCanvas();
-        if (_snapshotWarmQueued || _mapClosed) return;
-        _snapshotWarmQueued = true;
-        Dispatcher.BeginInvoke(() =>
-        {
-            _snapshotWarmQueued = false;
-            if (!_mapClosed && !_tileSessionActive && !_isDraggingNode) WarmSnapshot();
-        }, DispatcherPriority.Loaded);
     }
 
     private void FinalizeManualNodeDrag(MindMapNode node, Border border, Point dropPosition)
@@ -3656,46 +3613,6 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
             SetExpanded(child, isExpanded);
     }
 
-    private void ResetZoomButton_Click(object sender, RoutedEventArgs e)
-    {
-        ZoomSlider.Value = 1;
-        Dispatcher.BeginInvoke(new Action(CenterViewOnRoot), DispatcherPriority.Loaded);
-    }
-
-    private void ZoomSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-    {
-        if (MapScaleTransform is null || MapScrollViewer is null || MapCanvas is null)
-            return;
-
-        var oldZoom = e.OldValue > 0 ? e.OldValue : 1;
-        var newZoom = Math.Max(e.NewValue, 0.1);
-        var preserveViewportCenter = !_suppressZoomSliderViewportRecenter;
-        var centerX = (MapScrollViewer.HorizontalOffset + MapScrollViewer.ViewportWidth / 2) / oldZoom;
-        var centerY = (MapScrollViewer.VerticalOffset + MapScrollViewer.ViewportHeight / 2) / oldZoom;
-
-        MapScaleTransform.ScaleX = newZoom;
-        MapScaleTransform.ScaleY = newZoom;
-        UpdateMapCanvasSize();
-        MapCanvas.InvalidateMeasure();
-        MapScrollViewer.InvalidateScrollInfo();
-
-        BeginTileSession();
-
-        if (!preserveViewportCenter)
-            return;
-
-        Dispatcher.BeginInvoke(new Action(() =>
-        {
-            MapCanvas.UpdateLayout();
-            MapScrollViewer.UpdateLayout();
-
-            var targetX = centerX * newZoom - MapScrollViewer.ViewportWidth / 2;
-            var targetY = centerY * newZoom - MapScrollViewer.ViewportHeight / 2;
-            MapScrollViewer.ScrollToHorizontalOffset(Math.Clamp(targetX, 0, Math.Max(0, MapScrollViewer.ScrollableWidth)));
-            MapScrollViewer.ScrollToVerticalOffset(Math.Clamp(targetY, 0, Math.Max(0, MapScrollViewer.ScrollableHeight)));
-        }), DispatcherPriority.Loaded);
-    }
-
     /// <summary>
     /// Left-drag empty canvas (or middle-drag anywhere on the map) pans the viewport for navigation.
     /// </summary>
@@ -3745,10 +3662,7 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
         _viewPanLastPos = pos;
 
         // Drag the map with the pointer (grab-and-drag), same direction as content under the hand.
-        MapScrollViewer.ScrollToHorizontalOffset(
-            Math.Clamp(MapScrollViewer.HorizontalOffset - dx, 0, Math.Max(0, MapScrollViewer.ScrollableWidth)));
-        MapScrollViewer.ScrollToVerticalOffset(
-            Math.Clamp(MapScrollViewer.VerticalOffset - dy, 0, Math.Max(0, MapScrollViewer.ScrollableHeight)));
+        ScrollMapTo(MapScrollViewer.HorizontalOffset - dx, MapScrollViewer.VerticalOffset - dy);
         e.Handled = true;
     }
 
@@ -3801,71 +3715,6 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
         }
 
         return false;
-    }
-
-    private void MapScrollViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
-    {
-        var ctrlHeld = (Keyboard.Modifiers & ModifierKeys.Control) == ModifierKeys.Control
-            || Keyboard.IsKeyDown(Key.LeftCtrl)
-            || Keyboard.IsKeyDown(Key.RightCtrl);
-        if (!ctrlHeld || ZoomSlider is null)
-            return;
-
-        // Zoom toward the pointer (not only viewport center).
-        var oldZoom = Math.Max(ZoomSlider.Value, 0.1);
-        var step = e.Delta > 0 ? 0.1 : -0.1;
-        var newZoom = Math.Clamp(oldZoom + step, ZoomSlider.Minimum, ZoomSlider.Maximum);
-        if (Math.Abs(newZoom - oldZoom) < 0.0001)
-        {
-            e.Handled = true;
-            return;
-        }
-
-        var pointer = e.GetPosition(MapScrollViewer);
-        var contentX = (MapScrollViewer.HorizontalOffset + pointer.X) / oldZoom;
-        var contentY = (MapScrollViewer.VerticalOffset + pointer.Y) / oldZoom;
-
-        if (Scriblucent.Services.ScrollPerfDiag.Enabled)
-        {
-            var sv = MapScrollViewer;
-            Scriblucent.Services.ScrollPerfDiag.Log(
-                $"mmWheel\treq\t{oldZoom:F3}\t{newZoom:F3}\t{sv.HorizontalOffset:F2}\t{sv.VerticalOffset:F2}\t" +
-                $"{contentX:F2}\t{contentY:F2}\t{pointer.X:F2}\t{pointer.Y:F2}\t{sv.ScrollableWidth:F2}\t{sv.ScrollableHeight:F2}");
-        }
-
-        _suppressZoomSliderViewportRecenter = true;
-        try
-        {
-            ZoomSlider.Value = newZoom;
-        }
-        finally
-        {
-            _suppressZoomSliderViewportRecenter = false;
-        }
-
-        Dispatcher.BeginInvoke(new Action(() =>
-        {
-            if (MapScrollViewer is null || MapCanvas is null)
-                return;
-
-            MapCanvas.UpdateLayout();
-            MapScrollViewer.UpdateLayout();
-            var targetX = contentX * newZoom - pointer.X;
-            var targetY = contentY * newZoom - pointer.Y;
-            MapScrollViewer.ScrollToHorizontalOffset(Math.Clamp(targetX, 0, Math.Max(0, MapScrollViewer.ScrollableWidth)));
-            MapScrollViewer.ScrollToVerticalOffset(Math.Clamp(targetY, 0, Math.Max(0, MapScrollViewer.ScrollableHeight)));
-
-            if (Scriblucent.Services.ScrollPerfDiag.Enabled)
-            {
-                var sv = MapScrollViewer;
-                Scriblucent.Services.ScrollPerfDiag.Log(
-                    $"mmWheel\tdone\t{newZoom:F3}\t{sv.HorizontalOffset:F2}\t{sv.VerticalOffset:F2}\t" +
-                    $"{Math.Clamp(targetX, 0, Math.Max(0, sv.ScrollableWidth)):F2}\t{Math.Clamp(targetY, 0, Math.Max(0, sv.ScrollableHeight)):F2}\t" +
-                    $"{sv.ScrollableWidth:F2}\t{sv.ScrollableHeight:F2}");
-            }
-        }), DispatcherPriority.Loaded);
-
-        e.Handled = true;
     }
 
     private void SaveButton_Click(object sender, RoutedEventArgs e) => _workspaceSave?.Invoke();
@@ -4406,167 +4255,6 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
 
     private sealed record NodeLayout(double X, double Y, double Width, double Height, int Direction, int Depth);
 
-    // ---------------------------------------------------------------------------------------------
-    // Zoom-session tile layer: the live canvas collapses during zoom gestures and cached off-thread
-    // snapshots (SkiaMindMapSnapshotCache) cover the viewport, so zooming never blocks on the
-    // LayoutTransform re-raster of the whole map. The canvas returns after the settle delay.
-    // ---------------------------------------------------------------------------------------------
-
-    private void MapCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        // The wrapper (MapViewport) carries the zoom transform and must keep the canvas extent
-        // even while the canvas is collapsed during a tile session, or the scrollable area
-        // would collapse mid-zoom.
-        if (MapViewport is null || MapCanvas is null || MapCanvas.ActualWidth <= 0 || MapCanvas.ActualHeight <= 0)
-            return;
-
-        MapViewport.MinWidth = MapCanvas.ActualWidth;
-        MapViewport.MinHeight = MapCanvas.ActualHeight;
-    }
-
-    /// <summary>Pre-renders the whole-canvas snapshot at the current zoom so zoom sessions
-    /// start with a snapshot ready instead of a blank flash.</summary>
-    private void WarmSnapshot()
-    {
-        if (_mapClosed || MapScaleTransform is null || _tileSessionActive)
-            return;
-
-        // Always rebuild: the canvas extent changes with the zoom (viewport fit), and a stale
-        // extent would size the snapshot image wrong and shift the scrollable area.
-        var snapshot = BuildTileSnapshot();
-        if (snapshot is null)
-            return;
-
-        var zoom = (float)Math.Max(0.1, MapScaleTransform.ScaleX);
-        var dpi = (float)VisualTreeHelper.GetDpi(ContentRoot).PixelsPerDip;
-        var request = ++_snapshotRequest;
-        var theme = ThemeManager.CurrentTheme;
-        Scriblucent.Rendering.SkiaMindMapSnapshotCache.Request(snapshot, zoom, dpi, result =>
-        {
-            if (_mapClosed || _tileSessionActive || request != _snapshotRequest
-                || snapshot.Revision != _tileRevision || theme != ThemeManager.CurrentTheme)
-                return;
-            if (result is not null) ApplySnapshot(result, snapshot);
-        });
-    }
-
-    private void BeginTileSession()
-    {
-        if (MapSnapshotLayer is null || MapCanvas is null || MapViewport is null)
-            return;
-
-        if (!_tileSessionActive)
-        {
-            if (Scriblucent.Services.ScrollPerfDiag.Enabled)
-            {
-                var sv = MapScrollViewer;
-                Scriblucent.Services.ScrollPerfDiag.Log(
-                    $"mmTile\tbegin\t{MapScaleTransform.ScaleX:F3}\t{sv.HorizontalOffset:F2}\t{sv.VerticalOffset:F2}\t" +
-                    $"{sv.ScrollableWidth:F2}\t{sv.ScrollableHeight:F2}");
-            }
-
-            _tileSessionActive = true;
-            if (MapSnapshotLayer.Source is not null && _snapshotSourceRevision == _tileRevision
-                && _snapshotSourceTheme == ThemeManager.CurrentTheme)
-            {
-                MapCanvas.Visibility = Visibility.Collapsed;
-                MapSnapshotLayer.Visibility = Visibility.Visible;
-            }
-            // Else: no snapshot yet (first session before the warm landed) - keep the live
-            // canvas; the session becomes a no-op until the warm applies.
-        }
-
-        _tileSettleTimer?.Stop();
-        _tileSettleTimer = new DispatcherTimer(DispatcherPriority.Background)
-        {
-            Interval = TimeSpan.FromMilliseconds(350)
-        };
-        _tileSettleTimer.Tick += (_, _) => EndTileSession();
-        _tileSettleTimer.Start();
-    }
-
-    private void EndTileSession()
-    {
-        _tileSettleTimer?.Stop();
-        _tileSettleTimer = null;
-
-        if (!_tileSessionActive)
-            return;
-
-        _tileSessionActive = false;
-
-        if (Scriblucent.Services.ScrollPerfDiag.Enabled)
-        {
-            var sv = MapScrollViewer;
-            Scriblucent.Services.ScrollPerfDiag.Log(
-                $"mmTile\tend\t{MapScaleTransform.ScaleX:F3}\t{sv.HorizontalOffset:F2}\t{sv.VerticalOffset:F2}\t" +
-                $"{sv.ScrollableWidth:F2}\t{sv.ScrollableHeight:F2}");
-        }
-
-        // Render the fresh snapshot at the settled zoom off-thread; when it lands, swap it in,
-        // force the live canvas's re-render underneath, then lift the snapshot - both show the
-        // same content at the same zoom, so the transition is seamless. The snapshot is rebuilt
-        // because the canvas extent changed with the zoom.
-        var snapshot = BuildTileSnapshot();
-        if (snapshot is null || MapScaleTransform is null)
-        {
-            RestoreCanvas();
-            return;
-        }
-
-        var zoom = (float)Math.Max(0.1, MapScaleTransform.ScaleX);
-        var dpi = (float)VisualTreeHelper.GetDpi(ContentRoot).PixelsPerDip;
-        var request = ++_snapshotRequest;
-        var theme = ThemeManager.CurrentTheme;
-        Scriblucent.Rendering.SkiaMindMapSnapshotCache.Request(snapshot, zoom, dpi, result =>
-        {
-            if (_mapClosed || _tileSessionActive || request != _snapshotRequest)
-                return; // a new session started - the render still warms the cache
-            if (result is not null && snapshot.Revision == _tileRevision && theme == ThemeManager.CurrentTheme)
-                ApplySnapshot(result, snapshot);
-            RestoreCanvas();
-        });
-    }
-
-    private void ApplySnapshot(Scriblucent.Rendering.SkiaMindMapSnapshotCache.SnapshotResult result,
-        Scriblucent.Rendering.MindMapTileSnapshot snapshot)
-    {
-        if (MapSnapshotLayer is null || _mapClosed)
-            return;
-
-        if (Scriblucent.Services.ScrollPerfDiag.Enabled)
-        {
-            var sv = MapScrollViewer;
-            Scriblucent.Services.ScrollPerfDiag.Log(
-                $"mmTile\tapply\t{MapScaleTransform.ScaleX:F3}\t{sv.HorizontalOffset:F2}\t{sv.VerticalOffset:F2}\t" +
-                $"{sv.ScrollableWidth:F2}\t{sv.ScrollableHeight:F2}");
-        }
-
-        MapSnapshotLayer.Source = result.Image;
-        _snapshotSourceRevision = snapshot.Revision;
-        _snapshotSourceTheme = ThemeManager.CurrentTheme;
-        // The image represents the full canvas extent; the wrapper's zoom transform scales it
-        // continuously during gestures (no per-level swaps).
-        MapSnapshotLayer.Width = snapshot.CanvasWidthDip;
-        MapSnapshotLayer.Height = snapshot.CanvasHeightDip;
-        Canvas.SetLeft(MapSnapshotLayer, 0);
-        Canvas.SetTop(MapSnapshotLayer, 0);
-    }
-
-    private void RestoreCanvas()
-    {
-        if (MapCanvas is not null)
-        {
-            MapCanvas.Visibility = Visibility.Visible;
-            // Force the re-render at the final zoom before lifting the snapshot - the canvas
-            // paints underneath the (sharp, settled-zoom) snapshot, so the swap is seamless.
-            MapCanvas.UpdateLayout();
-        }
-
-        if (MapSnapshotLayer is not null)
-            MapSnapshotLayer.Visibility = Visibility.Collapsed;
-    }
-
     /// <summary>
     /// Snapshots the already-built live visuals (node borders + connector paths) into the
     /// off-thread renderable model — extracts the fitted titles/colors/icons from the visual
@@ -4611,8 +4299,8 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
 
         return new Scriblucent.Rendering.MindMapTileSnapshot
         {
-            MapId = _tileMapId,
-            Revision = _tileRevision,
+            MapId = _mapPictureId,
+            Revision = _mapRevision,
             // Width/Height (not ActualWidth) stay current even while the canvas is collapsed
             // during a session - ActualWidth would lag behind the zoom-dependent canvas size.
             CanvasWidthDip = Math.Max(1, double.IsNaN(MapCanvas.Width) ? MapCanvas.ActualWidth : MapCanvas.Width),

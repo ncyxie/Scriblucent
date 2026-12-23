@@ -78,6 +78,20 @@ public class MindMapSnapshotTests
         Assert.Equal(96, first.Image.DpiX); Assert.Equal(120, second.Image.DpiX);
     });
     [Fact]
+    public void A_part_has_the_detail_asked_for_and_leaves_the_whole_picture_alone() => Sta(() =>
+    {
+        var snapshot = Snapshot(Guid.NewGuid(), 0xFF406080);
+        SkiaMindMapSnapshotCache.SnapshotResult? whole = null, part = null;
+        SkiaMindMapSnapshotCache.Request(snapshot, 1, 1, result => whole = result);
+        SkiaMindMapSnapshotCache.Request(snapshot, 1, 1, result => part = result, new MindMapPart(-5, 10, 40, 40, 2));
+        Until(() => whole is not null && part is not null);
+        Assert.Equal(60, whole!.Image.PixelWidth);
+        Assert.Equal((40, 40), (part!.Image.PixelWidth, part.Image.PixelHeight));
+        Assert.Equal(new byte[] { 0x80, 0x60, 0x40, 255 }, Pixel(part.Image));
+        var outside = new byte[4]; part.Image.CopyPixels(new Int32Rect(5, 5, 1, 1), outside, 4, 0);
+        Assert.Equal(new byte[4], outside);
+    });
+    [Fact]
     public void Disposing_a_map_completes_waiters_and_rejects_its_late_render() => Sta(() =>
     {
         var id = Guid.NewGuid(); var old = Snapshot(id, 0xFFFF0000);

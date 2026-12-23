@@ -4,10 +4,8 @@ using SkiaSharp.HarfBuzz;
 namespace Scriblucent.Rendering;
 
 /// <summary>
-/// Rasters the whole mind-map canvas (see <see cref="MindMapTileSnapshot"/>) off the UI thread
-/// into ONE snapshot bitmap at the given zoom. During zoom sessions the snapshot scales with
-/// the same LayoutTransform as the live canvas, so the gesture stays continuous (no per-level
-/// tile swaps); a fresh snapshot renders at settle and the live canvas returns.
+/// Rasters a mind map (see <see cref="MindMapTileSnapshot"/>) off the UI thread: the whole canvas,
+/// coarser when it is large, or one part of it at full detail.
 /// </summary>
 internal static class SkiaMindMapRenderer
 {
@@ -31,7 +29,25 @@ internal static class SkiaMindMapRenderer
 
         using var canvas = new SKCanvas(bitmap);
         canvas.Clear(SKColors.Transparent);
+        Draw(canvas, snapshot, renderScale);
+        return bitmap;
+    }
 
+    public static SKBitmap RenderPart(MindMapTileSnapshot snapshot, MindMapPart part)
+    {
+        var bitmap = new SKBitmap(Math.Max(1, part.PixelWidth), Math.Max(1, part.PixelHeight), SKColorType.Bgra8888, SKAlphaType.Premul);
+        // Text smoothed as the live map's (ClearType); it stands on filled cards.
+        using var smoothing = new SKSurfaceProperties(SKPixelGeometry.RgbHorizontal);
+        using var surface = SKSurface.Create(bitmap.Info, bitmap.GetPixels(), bitmap.RowBytes, smoothing);
+        var canvas = surface.Canvas;
+        canvas.Clear(SKColors.Transparent);
+        canvas.Translate((float)(-part.X * part.Scale), (float)(-part.Y * part.Scale));
+        Draw(canvas, snapshot, (float)part.Scale);
+        return bitmap;
+    }
+
+    private static void Draw(SKCanvas canvas, MindMapTileSnapshot snapshot, float renderScale)
+    {
         foreach (var edge in snapshot.Edges)
         {
             using var path = new SKPathBuilder();
@@ -54,10 +70,11 @@ internal static class SkiaMindMapRenderer
 
         foreach (var node in snapshot.Nodes)
         {
-            DrawNode(canvas, node, renderScale);
+            var bounds = SKRect.Create((float)node.X, (float)node.Y, (float)node.Width, (float)node.Height);
+            if (!canvas.QuickReject(new SKRect(bounds.Left * renderScale, bounds.Top * renderScale,
+                    bounds.Right * renderScale, bounds.Bottom * renderScale)))
+                DrawNode(canvas, node, renderScale);
         }
-
-        return bitmap;
     }
 
     private static void DrawNode(SKCanvas canvas, MindMapTileNode node, float scale)
@@ -114,7 +131,7 @@ internal static class SkiaMindMapRenderer
             (float)(text.X + text.Width), (float)(text.Y + text.Height)));
         canvas.Scale(1 / scale);
         SkiaCardRenderer.PaintLayout(canvas, layout, (float)text.X * scale, (float)text.Y * scale,
-            FromArgb(text.Color), scale);
+            FromArgb(text.Color), scale, moves: true);
         canvas.Restore();
     }
     internal static SKPath? GetIconPath(string data)

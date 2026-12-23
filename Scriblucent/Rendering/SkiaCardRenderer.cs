@@ -232,7 +232,7 @@ internal static class SkiaCardRenderer
     }
 
     internal static void PaintLayout(SKCanvas canvas, SkiaTextLayout layout, float x, float y, SKColor color, float scale,
-        SKColor? chipBackground = null, SKColor? chipForeground = null, bool dark = false)
+        SKColor? chipBackground = null, SKColor? chipForeground = null, bool dark = false, bool moves = false)
     {
         var lineY = y;
         foreach (var line in layout.Lines)
@@ -256,7 +256,10 @@ internal static class SkiaCardRenderer
                     // LCD subpixel antialiasing + full hinting - the ClearType analog the cards'
                     // live text uses. Without it the tile text renders aliased/rough.
                     Edging = SKFontEdging.SubpixelAntialias,
-                    Hinting = SKFontHinting.Full
+                    Hinting = moves ? SKFontHinting.None : SKFontHinting.Full,
+                    // Text in a picture that moves or grows stands where it belongs, not on whole pixels:
+                    // rounded, it would hop whenever a picture of another size takes over.
+                    Subpixel = moves, LinearMetrics = moves, BaselineSnap = !moves
                 };
                 using var builder = new SKTextBlobBuilder();
                 builder.AddPositionedRun(run.Glyphs, font, run.Positions);
