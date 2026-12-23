@@ -1805,9 +1805,7 @@ public partial class MainViewModel : ViewModelBase
             .OrderByDescending(n => n.Document.LastModified)
             .Take(_recentItemsLimit)
             .ToList();
-        RecentNotes.Clear();
-        foreach (var note in recent)
-            RecentNotes.Add(note);
+        RecentNotes.ArrangeAs(recent);
 
         Scriblucent.Services.StartupProbe.MarkOnce("recentStrip");
     }
@@ -1834,6 +1832,16 @@ public partial class MainViewModel : ViewModelBase
             return false;
 
         return ShowsOnDashboard(note);
+    }
+
+    /// <summary>Whether the notes without a group already stand as sorting and filtering them again would
+    /// put them. Doing that makes every card on the screen anew, and a note typed in is saved often.</summary>
+    private bool NotesStandInPlace()
+    {
+        if (_notesView is not ListCollectionView { CustomSort: { } order } view) return false;
+        var shown = view.Cast<object>().ToList();
+        return shown.All(FilterUngroupedNotes) && shown.Count == Notes.Count(FilterUngroupedNotes)
+            && shown.Zip(shown.Skip(1)).All(pair => order.Compare(pair.First, pair.Second) <= 0);
     }
 
     /// <summary>Whether a note has a card on the dashboard. As Notion's workspace (and its gallery
@@ -2922,7 +2930,7 @@ public partial class MainViewModel : ViewModelBase
         // Refresh() cost once per save even though the rest of the rebuild already coalesced into
         // a single background cycle; now it runs exactly once, when the batch actually applies.
         InvalidateUngroupedVisibleCount();
-        _notesView.Refresh();
+        if (!NotesStandInPlace()) _notesView.Refresh();
 
         ShowTags(result.NoteTags);
 
@@ -2953,9 +2961,7 @@ public partial class MainViewModel : ViewModelBase
         if (!TryAnimateGroupRemovals(DashboardMotionScope.Notes, removingIds, () => RebuildGroups()))
             SyncNoteGroups(desiredGroups);
 
-        RecentNotes.Clear();
-        foreach (var note in result.RecentNotes)
-            RecentNotes.Add(note);
+        RecentNotes.ArrangeAs(result.RecentNotes);
         Scriblucent.Services.StartupProbe.MarkOnce("recentStrip");
 
         // Project the current planner state; this background snapshot may predate a selection or schedule edit.

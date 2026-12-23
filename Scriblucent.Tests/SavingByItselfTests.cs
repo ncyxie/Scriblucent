@@ -210,6 +210,25 @@ public class SavingByItselfTests
         Assert.False(back); Assert.Equal("First", library.Find(id)!.Document.Title); Assert.Null(library.Describe(new DocumentVersion { Content = "{ torn" }));
     });
 
+    /// <summary>Making every card on the screen anew took 43 ms after each save in a library of 2,000 notes.</summary>
+    [Fact] public void A_saved_note_moves_among_the_cards_only_when_its_place_changed() => PageActionsTests.Run((vm, _) =>
+    {
+        var notes = new[] { "A", "B", "C" }.Select((name, i) => { var note = vm.CreateNoteForEditor(); (note.Document.Title, note.Document.LastModified) = (name, new DateTime(2030, 1, 1).AddDays(i)); return note; }).ToArray();
+        vm.NotesView.Refresh(); vm.RefreshRecentNotes(); var made = 0; var recent = 0;
+        vm.NotesView.CollectionChanged += (_, _) => made++; vm.RecentNotes.CollectionChanged += (_, _) => recent++;
+        string Shown() => string.Concat(vm.NotesView.Cast<NoteCardViewModel>().Select(note => note.Title)) + " " + string.Concat(vm.RecentNotes.Select(note => note.Title));
+        void Save(NoteCardViewModel note, int day)
+        {
+            var copy = EditorHosting.Clone(note.Document); copy.LastModified = new DateTime(2030, 1, day); var saved = false;
+            vm.CommitEditorNote(note, copy, done => saved = done); Assert.True(vm.FinishSaving(Limit)); Assert.True(saved);
+            var frame = new System.Windows.Threading.DispatcherFrame(); var end = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
+            end.Tick += (_, _) => { end.Stop(); frame.Continue = false; }; end.Start(); System.Windows.Threading.Dispatcher.PushFrame(frame);
+        }
+        Assert.Equal("CBA CBA", Shown());
+        Save(notes[2], 10); Assert.Equal(("CBA CBA", 0, 0), (Shown(), made, recent));
+        Save(notes[0], 11); Assert.Equal("ACB ACB", Shown()); Assert.True(made > 0);
+    });
+
     /// <summary>The check for changes once listed a node's fields by hand and had left out bold, italic, its
     /// colour, font, note and links: closing the map lost them.</summary>
     [Fact] public void Every_field_of_a_node_counts_as_a_change()

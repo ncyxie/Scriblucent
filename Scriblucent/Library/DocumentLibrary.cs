@@ -114,8 +114,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem> : ViewModelBase, I
     public void RefreshRecent()
     {
         var recent = _items.Where(Matches).OrderByDescending(item => item.Document.LastModified).Take(_host.RecentItemsLimit).ToList();
-        Recent.Clear();
-        foreach (var item in recent) Recent.Add(item);
+        Recent.ArrangeAs(recent);
         OnPropertyChanged(nameof(HasRecent));
     }
 
