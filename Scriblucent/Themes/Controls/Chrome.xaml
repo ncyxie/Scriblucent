@@ -1039,35 +1039,4 @@
         </ControlTemplate></Setter.Value></Setter>
     </Style>
 
-    <!-- A search field's ×: the dashboard's and the side panel's. -->
-    <Style x:Key="SearchClearButtonStyle" TargetType="Button">
-        <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
-        <Setter Property="OverridesDefaultStyle" Value="True"/>
-        <Setter Property="SnapsToDevicePixels" Value="True"/>
-        <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="Focusable" Value="False"/>
-        <Setter Property="IsTabStop" Value="False"/>
-        <Setter Property="Width" Value="22"/>
-        <Setter Property="Height" Value="22"/>
-        <Setter Property="Padding" Value="0"/>
-        <Setter Property="Margin" Value="4,0,0,0"/>
-        <Setter Property="Foreground" Value="{DynamicResource TextColorSecondary}"/>
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="BorderThickness" Value="0"/>
-        <Setter Property="VerticalAlignment" Value="Center"/>
-        <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
-        <Setter Property="ToolTip" Value="{Binding [ClearSearch], Source={StaticResource Loc}}"/>
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="Button">
-                    <controls:InteractionSurface controls:SurfaceMaterial.Kind="{TemplateBinding controls:SurfaceMaterial.Kind}" controls:SurfaceMaterial.Foreground="{TemplateBinding Foreground}" Role="Compact" HighlightWash="{TemplateBinding controls:InteractionSurface.HighlightWash}" HighlightEdge="{TemplateBinding controls:InteractionSurface.HighlightEdge}" HoverBackground="{DynamicResource IconButtonHoverBackground}" PressedBackground="{DynamicResource IconButtonPressedBackground}" x:Name="ClearBorder"
-                            Background="{TemplateBinding Background}"
-                            CornerRadius="{StaticResource Radius.Control}">
-                        <ContentPresenter HorizontalAlignment="Center"
-                                          VerticalAlignment="Center"/>
-                    </controls:InteractionSurface>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
 </ResourceDictionary>

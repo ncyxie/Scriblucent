@@ -41,11 +41,7 @@
                 </Setter.Value>
             </Setter>
         </Style>
-        <Style x:Key="QuizToolbarButtonStyle" TargetType="Button" BasedOn="{StaticResource FeatureToolbarSecondaryButtonStyle}">
-            <Setter Property="MinWidth" Value="110"/>
-        </Style>
-
-        <Style x:Key="LinkedNoteButtonStyle" TargetType="Button" BasedOn="{StaticResource LinkedNoteToolbarButtonStyle}">
+        <Style x:Key="LinkedNoteButtonStyle" TargetType="Button" BasedOn="{StaticResource ChromeLinkedNoteButtonStyle}">
             <Style.Triggers>
                 <DataTrigger Binding="{Binding Path=(controls:EditorChromeContext.Controller).IsEditMode, RelativeSource={RelativeSource Self}}" Value="True">
                     <Setter Property="Visibility" Value="Collapsed"/>
@@ -64,68 +60,15 @@
             </Style.Triggers>
         </Style>
 
-        <Style x:Key="QuizToolbarPrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource FeatureToolbarPrimaryButtonStyle}">
-            <Setter Property="MinWidth" Value="130"/>
-        </Style>
 
-        <Style x:Key="QuizFooterButtonStyle" TargetType="Button" BasedOn="{StaticResource QuizToolbarButtonStyle}">
-            <Setter Property="Margin" Value="0,4,8,4"/>
-            <Setter Property="MinHeight" Value="34"/>
-        </Style>
-
-        <Style x:Key="QuizFooterPrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource QuizToolbarPrimaryButtonStyle}">
-            <Setter Property="Margin" Value="0,4,8,4"/>
-            <Setter Property="MinHeight" Value="34"/>
-        </Style>
-
-        <Style x:Key="QuizCompactToolButtonStyle" TargetType="Button" BasedOn="{StaticResource DialogSecondaryButtonStyle}">
-            <Setter Property="Padding" Value="10,6"/>
-            <Setter Property="MinHeight" Value="30"/>
-            <Setter Property="MinWidth" Value="78"/>
-            <Setter Property="FontSize" Value="{StaticResource Type.Caption}"/>
-            <Setter Property="Margin" Value="6,0,0,0"/>
-        </Style>
-
-
-        <Style x:Key="QuizOptionRemoveButtonStyle" TargetType="Button" BasedOn="{StaticResource DialogSecondaryButtonStyle}">
-            <Setter Property="behaviors:ButtonPressMotionBehavior.IsEnabled" Value="True"/>
-            <Setter Property="behaviors:ButtonPressMotionBehavior.MotionHostName" Value="ButtonBorder"/>
-            <Setter Property="Padding" Value="0"/>
-            <Setter Property="MinWidth" Value="28"/>
+        <Style x:Key="QuizOptionRemoveButtonStyle" TargetType="Button" BasedOn="{StaticResource EditorDangerToolButtonStyle}">
+            <Setter Property="controls:InteractionSurface.Role" Value="Standard"/>
+            <Setter Property="Focusable" Value="True"/>
             <Setter Property="Width" Value="28"/>
-            <Setter Property="Height" Value="28"/>
+            <Setter Property="Height" Value="{StaticResource Control.Height.Action}"/>
+            <Setter Property="Margin" Value="4,0,0,0"/>
             <Setter Property="FontSize" Value="{StaticResource Type.Meta}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="Margin" Value="4,0,0,0"/>
-            <Setter Property="controls:InteractionSurface.HighlightWash" Value="{DynamicResource DangerControlHoverWash}"/>
-            <Setter Property="controls:InteractionSurface.HighlightEdge" Value="{DynamicResource AccentDanger}"/>
-            <Setter Property="Background" Value="{DynamicResource AccentDangerSubtle}"/>
-            <Setter Property="controls:SurfaceMaterial.Kind" Value="Tinted"/>
-            <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="Foreground" Value="{DynamicResource AccentDangerSubtleForeground}"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <controls:InteractionSurface controls:SurfaceMaterial.Kind="{TemplateBinding controls:SurfaceMaterial.Kind}" controls:SurfaceMaterial.Foreground="{TemplateBinding Foreground}" Role="Standard" HighlightWash="{TemplateBinding controls:InteractionSurface.HighlightWash}" HighlightEdge="{TemplateBinding controls:InteractionSurface.HighlightEdge}" HoverBackground="{DynamicResource AccentDangerSubtleHover}" PressedBackground="{DynamicResource AccentDangerSubtleHover}" x:Name="ButtonBorder"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="Transparent"
-                                BorderThickness="0"
-                                CornerRadius="{StaticResource Radius.Control}">
-                            <ContentPresenter HorizontalAlignment="Center"
-                                              VerticalAlignment="Center"
-                                              RecognizesAccessKey="True"/>
-                        </controls:InteractionSurface>
-                        <ControlTemplate.Triggers>
-
-
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter Property="Opacity" Value="0.45"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
 
         <Style x:Key="QuizEditorComboBoxStyle" TargetType="ComboBox" BasedOn="{StaticResource ChromeComboBoxStyle}">
@@ -725,7 +668,7 @@
                                             Margin="0,8,0,0"
                                             Visibility="{Binding Path=(controls:EditorChromeContext.Controller).IsEditMode, RelativeSource={RelativeSource Self}, Converter={StaticResource BoolToVis}}">
                                     <Button Content="{Binding [AddOption], Source={StaticResource Loc}}"
-                                            Style="{StaticResource QuizToolbarButtonStyle}"
+                                            Style="{StaticResource FeatureToolbarSecondaryButtonStyle}" MinWidth="110"
                                             HorizontalAlignment="Left"
                                             Margin="0,0,0,8"
                                             Click="AddOptionButton_Click"
@@ -773,7 +716,7 @@
                            VerticalAlignment="Center">
                     <Button controls:InteractionSurface.HoverBackground="{DynamicResource AccentSuccessHover}" controls:InteractionSurface.PressedBackground="{DynamicResource AccentSuccessPressed}" controls:SurfaceMaterial.Kind="Filled" controls:SurfaceMaterial.Foreground="{DynamicResource AccentSuccessForeground}" x:Name="StartQuizButton"
                             Content="{Binding [QuizStartButton], Source={StaticResource Loc}}"
-                            Style="{StaticResource QuizFooterPrimaryButtonStyle}"
+                            Style="{StaticResource FeatureFooterPrimaryButtonStyle}"
                             Background="{DynamicResource AccentSuccess}"
                             BorderBrush="Transparent"
                             BorderThickness="0"
@@ -782,26 +725,26 @@
                             ToolTip="{Binding [QuizStartButtonTooltip], Source={StaticResource Loc}}"/>
                     <Button x:Name="QuizOptionsButton"
                             Content="{Binding [QuizOptionsButton], Source={StaticResource Loc}}"
-                            Style="{StaticResource QuizFooterButtonStyle}"
+                            Style="{StaticResource FeatureFooterButtonStyle}"
                             Click="QuizOptionsButton_Click"
                             ToolTip="{Binding [QuizOptionsButtonTooltip], Source={StaticResource Loc}}"/>
                     <Button x:Name="PracticeMissedButton"
                             Content="{Binding [QuizPracticeMissedButton], Source={StaticResource Loc}}"
-                            Style="{StaticResource QuizFooterButtonStyle}"
+                            Style="{StaticResource FeatureFooterButtonStyle}"
                             Click="PracticeMissedButton_Click"
                             ToolTip="{Binding [QuizPracticeMissedButtonTooltip], Source={StaticResource Loc}}"
                             Visibility="Collapsed"/>
                     <Button x:Name="CheckAnswersButton"
                             Content="{Binding [QuizCheckAnswers], Source={StaticResource Loc}}"
-                            Style="{StaticResource QuizFooterPrimaryButtonStyle}"
+                            Style="{StaticResource FeatureFooterPrimaryButtonStyle}"
                             Click="CheckAnswersButton_Click"/>
                     <Button x:Name="ResetAnswersButton"
                             Content="{Binding [QuizResetAnswers], Source={StaticResource Loc}}"
-                            Style="{StaticResource QuizFooterButtonStyle}"
+                            Style="{StaticResource FeatureFooterButtonStyle}"
                             Click="ResetAnswersButton_Click"/>
                     <Button x:Name="AddQuestionButton"
                             Content="{Binding [AddQuestion], Source={StaticResource Loc}}"
-                            Style="{StaticResource QuizFooterButtonStyle}"
+                            Style="{StaticResource FeatureFooterButtonStyle}"
                             Click="AddQuestionButton_Click"/>
                 </WrapPanel>
 
@@ -811,7 +754,7 @@
                            HorizontalAlignment="Right"
                            Margin="10,0,0,0">
                     <Button Content="{Binding [Close], Source={StaticResource Loc}}"
-                            Style="{StaticResource QuizFooterButtonStyle}"
+                            Style="{StaticResource FeatureFooterButtonStyle}"
                             Margin="0,4,0,4"
                             Click="CloseButton_Click"/>
                 </WrapPanel>

@@ -44,7 +44,7 @@
         <controls:OverlayDialogShell.Footer>
             <DockPanel LastChildFill="False">
             <Button x:Name="HelpButton" DockPanel.Dock="Left" HorizontalAlignment="Left" VerticalAlignment="Center"
-                    Style="{StaticResource EditorToolButtonBaseStyle}" Padding="8" Click="Help_Click"
+                    Style="{StaticResource ToolButtonStyle}" Padding="8" Click="Help_Click"
                     ToolTip="{Binding [TableSizeHelp], Source={StaticResource Loc}}"
                     AutomationProperties.Name="{Binding [TableSizeHelp], Source={StaticResource Loc}}">
                 <icons:AppIcon Kind="Question" Width="16" Height="16"/>

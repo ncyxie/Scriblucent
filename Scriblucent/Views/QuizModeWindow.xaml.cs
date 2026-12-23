@@ -455,10 +455,6 @@ public partial class QuizModeWindow : Window
                 "IconButtonHoverBackground");
             flagButton.SetResourceReference(Scriblucent.Controls.InteractionSurface.PressedBackgroundProperty,
                 "IconButtonPressedBackground");
-            flagButton.SetResourceReference(Scriblucent.Controls.InteractionSurface.HighlightWashProperty,
-                "ControlHoverSurfaceWash");
-            flagButton.SetResourceReference(Scriblucent.Controls.InteractionSurface.HighlightEdgeProperty,
-                "ControlHoverSurfaceEdge");
             flagButton.SetResourceReference(ForegroundProperty, isFlagged ? "AccentPrimarySubtleForeground" : "TextColor");
             flagButton.ToolTip = LocalizationService.GetString(isFlagged ? "QuizUnflagQuestion" : "QuizFlagQuestionTooltip");
             System.Windows.Automation.AutomationProperties.SetName(flagButton, LocalizationService.GetString(isFlagged ? "QuizUnflagQuestion" : "QuizFlagQuestion"));
@@ -852,7 +848,7 @@ public partial class QuizModeWindow : Window
     private void ApplyOptionSelectionVisual(Button button, bool isSelected, bool animate)
     {
         button.ApplyTemplate();
-        if (button.Template.FindName("OptionBorder", button) is Border face)
+        if (button.Template.FindName("ButtonBorder", button) is Border face)
         {
             button.Background = (Brush)FindResource("IconButtonBackground");
             SurfaceFill.Select(face, isSelected, animate, "SelectionBackground");

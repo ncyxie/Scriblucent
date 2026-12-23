@@ -16,13 +16,10 @@
         TextOptions.TextFormattingMode="Ideal"
         TextOptions.TextRenderingMode="ClearType">
     <Window.Resources>
-        <!-- EditorToolButtonBaseStyle/EditorToolIconButtonStyle/EditorDangerToolButtonStyle/
-             EditorToolSearchInputStyle/EditorPrimarySaveButtonStyle/EditorSideToolButtonStyle now
-             live in Themes/Controls/Buttons.xaml (shared with MindMapPreviewWindow chrome). -->
         <Style x:Key="EditorFontComboBoxStyle" TargetType="ComboBox" BasedOn="{StaticResource FeatureToolbarComboBoxStyle}">
             <Setter Property="Height" Value="32"/>
         </Style>
-        <Style x:Key="EditorFormattingToolButtonStyle" TargetType="Button" BasedOn="{StaticResource EditorToolButtonBaseStyle}">
+        <Style x:Key="EditorFormattingToolButtonStyle" TargetType="Button" BasedOn="{StaticResource ToolButtonStyle}">
             <Setter Property="Width" Value="32"/>
             <Setter Property="Height" Value="32"/>
             <Setter Property="Margin" Value="0,0,4,0"/>
@@ -34,43 +31,22 @@
             <Setter Property="controls:SurfaceMaterial.Kind" Value="Tinted"/>
             <Setter Property="Background" Value="{DynamicResource AccentPrimarySubtle}"/>
             <Setter Property="Foreground" Value="{DynamicResource AccentPrimarySubtleForeground}"/>
-            <Setter Property="controls:InteractionSurface.HighlightEdge" Value="{DynamicResource AccentPrimary}"/>
             <Setter Property="controls:InteractionSurface.HoverBackground" Value="{DynamicResource AccentPrimarySubtleHover}"/>
             <Setter Property="controls:InteractionSurface.PressedBackground" Value="{DynamicResource AccentPrimarySubtleHover}"/>
         </Style>
         <Style x:Key="EditorSplitMainButtonStyle" TargetType="Button" BasedOn="{StaticResource EditorFormattingToolButtonStyle}">
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <controls:InteractionSurface controls:SurfaceMaterial.Kind="{TemplateBinding controls:SurfaceMaterial.Kind}" controls:SurfaceMaterial.Foreground="{TemplateBinding Foreground}" Role="Compact" HighlightWash="{TemplateBinding controls:InteractionSurface.HighlightWash}" HighlightEdge="{TemplateBinding controls:InteractionSurface.HighlightEdge}" HoverBackground="{DynamicResource IconButtonHoverBackground}" PressedBackground="{DynamicResource IconButtonPressedBackground}" x:Name="ButtonBorder" CornerRadius="10,0,0,10"
-                                Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </controls:InteractionSurface>
-                        <ControlTemplate.Triggers>
-
-
-                            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.55"/></Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
+            <Setter Property="Border.CornerRadius" Value="10,0,0,10"/>
         </Style>
         <Style x:Key="EditorSplitArrowButtonStyle" TargetType="Button" BasedOn="{StaticResource EditorFormattingToolButtonStyle}">
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <controls:InteractionSurface controls:SurfaceMaterial.Kind="{TemplateBinding controls:SurfaceMaterial.Kind}" controls:SurfaceMaterial.Foreground="{TemplateBinding Foreground}" Role="Compact" HighlightWash="{TemplateBinding controls:InteractionSurface.HighlightWash}" HighlightEdge="{TemplateBinding controls:InteractionSurface.HighlightEdge}" HoverBackground="{DynamicResource IconButtonHoverBackground}" PressedBackground="{DynamicResource IconButtonPressedBackground}" x:Name="ButtonBorder" CornerRadius="0,10,10,0" Background="{TemplateBinding Background}">
+                        <controls:InteractionSurface controls:SurfaceMaterial.Kind="{TemplateBinding controls:SurfaceMaterial.Kind}" controls:SurfaceMaterial.Foreground="{TemplateBinding Foreground}" Role="Compact" HoverBackground="{DynamicResource IconButtonHoverBackground}" PressedBackground="{DynamicResource IconButtonPressedBackground}" x:Name="ButtonBorder" CornerRadius="0,10,10,0" Background="{TemplateBinding Background}">
                             <Grid>
                                 <Border Width="1" Height="16" HorizontalAlignment="Left" Background="{DynamicResource SidebarSeparator}"/>
                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Grid>
                         </controls:InteractionSurface>
-                        <ControlTemplate.Triggers>
-
-
-                            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.55"/></Trigger>
-                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -523,7 +499,7 @@
                                     Width="32"
                                     Height="32"
                                     Margin="0"
-                                    Style="{StaticResource EditorToolButtonBaseStyle}"
+                                    Style="{StaticResource ToolButtonStyle}"
                                     ToolTip="{Binding [InsertTable], Source={StaticResource Loc}}"
                                     Click="InsertTableButton_Click"/>
                                 <Popup x:Name="TableSizePickerPopup" Opened="TableSizePickerPopup_Opened"
@@ -553,7 +529,7 @@
                                                         SelectionChanged="TableSizePicker_SelectionChanged"
                                                         InsertRequested="TableSizePicker_InsertRequested"
                                                         DismissRequested="TableSizePicker_DismissRequested"/>
-                                                    <Button Content="{Binding [CustomTableSize], Source={StaticResource Loc}}" Style="{StaticResource EditorToolButtonBaseStyle}" HorizontalAlignment="Stretch" Margin="0,8,0,0" Padding="10,6" Click="CustomTableSize_Click"/>
+                                                    <Button Content="{Binding [CustomTableSize], Source={StaticResource Loc}}" Style="{StaticResource ToolButtonStyle}" HorizontalAlignment="Stretch" Margin="0,8,0,0" Padding="10,6" Click="CustomTableSize_Click"/>
                                                 </StackPanel>
                                             </controls:SurfaceMaterialBorder>
                                         </Grid>
@@ -836,9 +812,9 @@
                         <StackPanel Margin="0,0,0,12">
                             <TextBlock x:Name="RecoveryMessage" TextWrapping="Wrap" Foreground="{DynamicResource TextColorSecondary}" Margin="0,0,0,10"/>
                             <StackPanel Orientation="Horizontal">
-                                <Button x:Name="RetryEditorButton" Style="{StaticResource EditorToolButtonBaseStyle}" Padding="12,6" Margin="0,0,8,0" Click="RetryEditor_Click" Content="{Binding [RetryEditorAction], Source={StaticResource Loc}}"/>
-                                <Button x:Name="SimplifyNoteButton" Style="{StaticResource EditorToolButtonBaseStyle}" Padding="12,6" Margin="0,0,8,0" Click="SimplifyNote_Click" Content="{Binding [SimplifyNoteAction], Source={StaticResource Loc}}"/>
-                                <Button Style="{StaticResource EditorToolButtonBaseStyle}" Padding="12,6" Click="ExportRecovery_Click" Content="{Binding [ExportRecoveryCopy], Source={StaticResource Loc}}"/>
+                                <Button x:Name="RetryEditorButton" Style="{StaticResource ToolButtonStyle}" Padding="12,6" Margin="0,0,8,0" Click="RetryEditor_Click" Content="{Binding [RetryEditorAction], Source={StaticResource Loc}}"/>
+                                <Button x:Name="SimplifyNoteButton" Style="{StaticResource ToolButtonStyle}" Padding="12,6" Margin="0,0,8,0" Click="SimplifyNote_Click" Content="{Binding [SimplifyNoteAction], Source={StaticResource Loc}}"/>
+                                <Button Style="{StaticResource ToolButtonStyle}" Padding="12,6" Click="ExportRecovery_Click" Content="{Binding [ExportRecoveryCopy], Source={StaticResource Loc}}"/>
                             </StackPanel>
                         </StackPanel>
                         <ContentControl x:Name="RecoveryPreview" Grid.Row="1"/>
@@ -854,7 +830,7 @@
             <DockPanel LastChildFill="True">
                 <Button x:Name="SpellCheckLanguageChooserButton"
                         DockPanel.Dock="Left"
-                        Style="{StaticResource EditorToolButtonBaseStyle}"
+                        Style="{StaticResource ToolButtonStyle}"
                         ToolTip="{Binding [SpellCheckLanguageChooserTooltip], Source={StaticResource Loc}}"
                         Click="SpellCheckLanguageChooserButton_Click">
                     <StackPanel Orientation="Horizontal" Margin="6,3">

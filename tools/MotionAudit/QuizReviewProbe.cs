@@ -73,7 +73,7 @@ internal static partial class Program
                         Require(ReferenceEquals(flag.Background, taking.FindResource("AccentRimBrush")), "Review marker lost the app's accent material.");
                     }
                     Require(AutomationProperties.GetName(chip) == item.NavToolTip, "Navigator accessibility lost the visible question states.");
-                    var face = (InteractionSurface)chip.Template.FindName("NavChipBorder", chip);
+                    var face = (InteractionSurface)chip.Template.FindName("ButtonBorder", chip);
                     face.AnimateState(true, false, false);
                     if (flagged) Require(flag.IsVisible, "Hover hid the review marker.");
                     face.AnimateState(false, false, false);

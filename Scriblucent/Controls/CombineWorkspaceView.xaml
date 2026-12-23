@@ -31,8 +31,7 @@
             <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
                 <controls:InteractionSurface Background="{TemplateBinding Background}" Role="Compact" BorderThickness="0"
                     CornerRadius="{StaticResource Radius.Control}" Padding="{TemplateBinding Padding}"
-                    HoverBackground="{DynamicResource IconButtonHoverBackground}" PressedBackground="{DynamicResource IconButtonPressedBackground}"
-                    HighlightWash="{DynamicResource ControlHoverSurfaceWash}" HighlightEdge="{DynamicResource ControlHoverSurfaceEdge}">
+                    HoverBackground="{DynamicResource IconButtonHoverBackground}" PressedBackground="{DynamicResource IconButtonPressedBackground}">
                     <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center" RecognizesAccessKey="True"/>
                 </controls:InteractionSurface>
             </ControlTemplate></Setter.Value></Setter>
@@ -62,7 +61,7 @@
                             </StackPanel>
                         </Border>
                         <Button DockPanel.Dock="Right" Content="{Binding [PremiumClearSelection], Source={StaticResource Loc}}" Command="{Binding Workspace.ClearSelectionCommand}" Style="{StaticResource FeatureToolbarSecondaryButtonStyle}" IsEnabled="{Binding Workspace.HasSelection}" Margin="8,3,0,3"/>
-                        <Button Command="{Binding Workspace.SelectAllCommand}" ToolTip="{Binding [EditorSelectAllMatching], Source={StaticResource Loc}}" Style="{StaticResource EditorToolButtonBaseStyle}" Padding="4,0,8,0" DockPanel.Dock="Right" Margin="8,3,0,3">
+                        <Button Command="{Binding Workspace.SelectAllCommand}" ToolTip="{Binding [EditorSelectAllMatching], Source={StaticResource Loc}}" Style="{StaticResource ToolButtonStyle}" Padding="4,0,8,0" DockPanel.Dock="Right" Margin="8,3,0,3">
                             <StackPanel Orientation="Horizontal"><CheckBox Style="{StaticResource CollectionSelectionCheckBoxStyle}" IsChecked="{Binding PickerAllChecked, Mode=OneWay}" IsHitTestVisible="False" Focusable="False" Margin="0,0,8,0"/><TextBlock Text="{Binding Workspace.VisibleCountText}" FontSize="{StaticResource Type.Control.Toolbar}" FontWeight="SemiBold" VerticalAlignment="Center"/></StackPanel>
                         </Button>
                     </DockPanel>

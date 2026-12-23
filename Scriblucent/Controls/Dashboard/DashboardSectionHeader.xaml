@@ -22,7 +22,7 @@
                     </Style.Triggers></Style></Border.Style>
                 </Border>
                 <Button x:Name="ToggleButton"
-                        Style="{StaticResource DashboardSectionToggleButtonStyle}"
+                        Style="{StaticResource DashboardDisclosureButtonStyle}"
                         Click="ToggleButton_Click"/>
             </StackPanel>
         </Border>

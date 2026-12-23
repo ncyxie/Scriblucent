@@ -111,8 +111,6 @@
         <Setter Property="TextWrapping" Value="NoWrap"/>
     </Style>
 
-    <Style x:Key="DashboardSectionToggleButtonStyle" TargetType="Button" BasedOn="{StaticResource DashboardDisclosureButtonStyle}"/>
-
 
     <Style x:Key="SortOptionRadioButtonStyle" TargetType="RadioButton">
         <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
@@ -380,31 +378,16 @@
 		</Style>
 
         <!-- How many pages a card holds: quiet metadata in its footer, a surface only under the pointer. -->
-        <Style x:Key="NoteSubpagesChipStyle" TargetType="Button">
-            <Setter Property="FocusVisualStyle" Value="{StaticResource ButtonKeyboardFocusStyle}"/>
+        <Style x:Key="NoteSubpagesChipStyle" TargetType="Button" BasedOn="{StaticResource ButtonFaceStyle}">
             <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
-            <Setter Property="behaviors:ButtonPressMotionBehavior.IsEnabled" Value="True"/>
-            <Setter Property="behaviors:ButtonPressMotionBehavior.MotionHostName" Value="ChipSurface"/>
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Foreground" Value="{DynamicResource TextColorSecondary}"/>
+            <Setter Property="Border.CornerRadius" Value="{StaticResource Radius.Chip}"/>
             <Setter Property="Height" Value="24"/>
             <Setter Property="Padding" Value="7,0"/>
             <Setter Property="Margin" Value="8,10,-7,0"/>
             <Setter Property="HorizontalAlignment" Value="Right"/>
             <Setter Property="VerticalAlignment" Value="Bottom"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <controls:InteractionSurface x:Name="ChipSurface" Role="Compact"
-                                controls:SurfaceMaterial.Kind="{TemplateBinding controls:SurfaceMaterial.Kind}"
-                                HoverBackground="{DynamicResource IconButtonHoverBackground}" PressedBackground="{DynamicResource IconButtonPressedBackground}"
-                                Background="{TemplateBinding Background}" CornerRadius="{StaticResource Radius.Chip}" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter VerticalAlignment="Center"/>
-                        </controls:InteractionSurface>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
             <Style.Triggers>
                 <DataTrigger Binding="{Binding SubpageCount}" Value="0">
                     <Setter Property="Visibility" Value="Collapsed"/>
@@ -412,40 +395,8 @@
             </Style.Triggers>
         </Style>
 
-        <Style x:Key="NoteDashboardListingMenuButtonStyle" TargetType="Button">
-            <Setter Property="FocusVisualStyle" Value="{StaticResource ButtonKeyboardFocusStyle}"/>
-            <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
-            <Setter Property="behaviors:ButtonPressMotionBehavior.IsEnabled" Value="True"/>
-            <Setter Property="behaviors:ButtonPressMotionBehavior.MotionHostName" Value="MenuButtonBorder"/>
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
+        <Style x:Key="NoteDashboardListingMenuButtonStyle" TargetType="Button" BasedOn="{StaticResource CardMenuButtonStyle}">
             <Setter Property="Foreground" Value="{DynamicResource NoteCardTitle}"/>
-            <Setter Property="Width" Value="28"/>
-            <Setter Property="Height" Value="28"/>
-            <Setter Property="Padding" Value="0"/>
-            <Setter Property="FontSize" Value="{StaticResource Type.BlockTitle}"/>
-            <Setter Property="FontWeight" Value="Bold"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Visibility" Value="Hidden"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <controls:InteractionSurface controls:SurfaceMaterial.Kind="{TemplateBinding controls:SurfaceMaterial.Kind}" controls:SurfaceMaterial.Foreground="{TemplateBinding Foreground}" Role="Compact" HighlightWash="{TemplateBinding controls:InteractionSurface.HighlightWash}" HighlightEdge="{TemplateBinding controls:InteractionSurface.HighlightEdge}" HoverBackground="{DynamicResource IconButtonHoverBackground}" PressedBackground="{DynamicResource IconButtonPressedBackground}" x:Name="MenuButtonBorder"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="Transparent"
-                                BorderThickness="0"
-                                CornerRadius="{StaticResource Radius.Control}">
-                            <ContentPresenter HorizontalAlignment="Center"
-                                              VerticalAlignment="Center"/>
-                        </controls:InteractionSurface>
-                        <ControlTemplate.Triggers>
-
-
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsMenuVisible}" Value="True">
                     <Setter Property="Visibility" Value="Visible"/>

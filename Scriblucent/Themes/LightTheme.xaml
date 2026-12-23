@@ -305,14 +305,4 @@
     </LinearGradientBrush>
     <SolidColorBrush x:Key="EditorFindMatchBackground" Color="#FEF3C7"/>
     <SolidColorBrush x:Key="EditorFindActiveMatchBackground" Color="#FBBF24"/>
-
-    <LinearGradientBrush x:Key="FilledControlHoverWash" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#70FFFFFF" Offset="0"/>
-        <GradientStop Color="#3AFFFFFF" Offset="0.08"/>
-        <GradientStop Color="#00FFFFFF" Offset="0.22"/>
-        <GradientStop Color="#00FFFFFF" Offset="1"/>
-    </LinearGradientBrush>
-    <!-- Filled faces use one continuous sheen; a separate rim leaves a pale seam at the curves. -->
-    <SolidColorBrush x:Key="FilledControlHoverEdge" Color="Transparent"/>
-    <SolidColorBrush x:Key="DangerControlHoverWash" Color="#20EF5350"/>
 </ResourceDictionary>

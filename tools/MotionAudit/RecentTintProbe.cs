@@ -164,8 +164,10 @@ internal static partial class Program
     private static FrameworkElement SetCardTintMask(FrameworkElement face)
     {
         var tracks = new List<NativeMotionTrack>();
-        SurfaceLight.AddTracks(face, tracks, true, wash: Brushes.Blue, edge: Brushes.Blue);
-        var tint = (FrameworkElement)tracks.Single().Target; tint.Opacity = 1; return tint;
+        SurfaceLight.AddTracks(face, tracks, true);
+        var tint = (FrameworkElement)tracks.Single().Target; tint.Opacity = 1;
+        tint.SetCurrentValue(SurfaceLight.Light.WashProperty, Brushes.Blue); tint.SetCurrentValue(SurfaceLight.Light.EdgeProperty, Brushes.Blue);
+        return tint;
     }
     private static void SettleCardTint(FrameworkElement face)
     {
@@ -174,8 +176,11 @@ internal static partial class Program
         Require(!NativeSurfaceMotion.IsRunning(face, MotionChannel.Interaction), "Card hover failed to settle.");
     }
     private static void RestoreCardTint(FrameworkElement face)
-        => SurfaceLight.AddTracks(face, new List<NativeMotionTrack>(), true,
-            wash: (Brush)_app.FindResource("HoverSurfaceWash"), edge: (Brush)_app.FindResource("HoverSurfaceEdge"));
+    {
+        var tint = ControlTree(face).OfType<SurfaceLight.Light>().Single(light => ReferenceEquals(light.GetValue(SurfaceLight.Light.WashProperty), Brushes.Blue));
+        tint.SetCurrentValue(SurfaceLight.Light.WashProperty, _app.FindResource("HoverSurfaceWash"));
+        tint.SetCurrentValue(SurfaceLight.Light.EdgeProperty, _app.FindResource("HoverSurfaceEdge"));
+    }
     private static void CheckCardTint(FrameworkElement face)
     {
         var tint = ControlTree(face).OfType<SurfacePaint>().Single(p => p.GetType().Name == "Light" && p.Opacity > .9);

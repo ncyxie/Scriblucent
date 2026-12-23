@@ -138,7 +138,7 @@ internal static partial class Program
     private static void RecordCoherenceButtons(Window owner, string suffix)
     {
         var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        var buttons = new[] { "DialogSecondaryButtonStyle", "DialogPrimaryButtonStyle", "DialogDangerButtonStyle", "EditorColorSwatchButtonStyle" }
+        var buttons = new[] { "DialogSecondaryButtonStyle", "DialogPrimaryButtonStyle", "DialogDangerButtonStyle", "ColorSwatchButtonStyle" }
             .Select((key, i) => new Button { Content = i == 3 ? null : new[] { "Keep editing", "Save changes", "Delete" }[i],
                 Style = (Style)_app.FindResource(key), MinWidth = i == 3 ? 38 : 150, Margin = new(12), Background = i == 3 ? Brushes.Orange : null }).ToArray();
         // Preserve each production action's themed fill; the swatch alone supplies its color.

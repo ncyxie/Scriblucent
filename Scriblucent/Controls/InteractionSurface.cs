@@ -21,16 +21,6 @@ public sealed class InteractionSurface : Border
     public static InteractionRole GetRole(DependencyObject target) => (InteractionRole)target.GetValue(RoleProperty);
     public static void SetRole(DependencyObject target, InteractionRole value) => target.SetValue(RoleProperty, value);
     public InteractionRole Role { get => GetRole(this); set => SetRole(this, value); }
-    public static readonly DependencyProperty HighlightWashProperty = DependencyProperty.RegisterAttached(
-        "HighlightWash", typeof(Brush), typeof(InteractionSurface), new PropertyMetadata(null, PaletteChanged));
-    public static readonly DependencyProperty HighlightEdgeProperty = DependencyProperty.RegisterAttached(
-        "HighlightEdge", typeof(Brush), typeof(InteractionSurface), new PropertyMetadata(null, PaletteChanged));
-    public static Brush? GetHighlightWash(DependencyObject target) => (Brush?)target.GetValue(HighlightWashProperty);
-    public static void SetHighlightWash(DependencyObject target, Brush? value) => target.SetValue(HighlightWashProperty, value);
-    public static Brush? GetHighlightEdge(DependencyObject target) => (Brush?)target.GetValue(HighlightEdgeProperty);
-    public static void SetHighlightEdge(DependencyObject target, Brush? value) => target.SetValue(HighlightEdgeProperty, value);
-    public Brush? HighlightWash { get => GetHighlightWash(this); set => SetHighlightWash(this, value); }
-    public Brush? HighlightEdge { get => GetHighlightEdge(this); set => SetHighlightEdge(this, value); }
     public static readonly DependencyProperty HoverBackgroundProperty = DependencyProperty.RegisterAttached(
         nameof(HoverBackground), typeof(Brush), typeof(InteractionSurface), new PropertyMetadata(null, PaletteChanged));
     public static readonly DependencyProperty PressedBackgroundProperty = DependencyProperty.RegisterAttached(
@@ -230,12 +220,7 @@ public sealed class InteractionSurface : Border
         }
         var chromeOwnsCardTint = !ownsMovement && _button is not null
             && Behaviors.ChromeHoverMotionBehavior.GetProfile(_button) == Behaviors.ChromeHoverMotionProfile.RecentCard;
-        if (!chromeOwnsCardTint)
-        {
-            if (Behaviors.CommandLightBehavior.LightFor(this) is not null) SurfaceLight.Reset(this);
-            else SurfaceLight.AddTracks(this, tracks, hovered, pressed ? .35 : 1, neutral: true,
-                wash: HighlightWash, edge: HighlightEdge);
-        }
+        if (!chromeOwnsCardTint) SurfaceLight.Reset(this);
         if (_button?.Template.FindName("ButtonShadow", _button) is BakedElevationLayer shadow)
         {
             if (MotionPolicy.ExpressiveExtras)

@@ -338,8 +338,7 @@ internal static partial class Program
         XNamespace wpf = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
         var group = new XElement(source.Descendants().Single(e => e.Attributes().Any(a => a.Name.LocalName == "SidebarNavMotionBehavior.IsGroupHost")));
-        var keys = new[] { "SidebarNavIconStyle", "SidebarActionButtonStyle", "SidebarLabelTextStyle",
-            "SidebarNotesDashboardButtonStyle", "SidebarFlashcardsDashboardButtonStyle", "SidebarMindMapsDashboardButtonStyle", "SidebarQuizzesDashboardButtonStyle" };
+        var keys = new[] { "SidebarNavIconStyle", "SidebarActionButtonStyle", "SidebarLabelTextStyle" };
         var dictionary = new XElement(wpf + "ResourceDictionary");
         foreach (var key in keys)
             if (source.Descendants().FirstOrDefault(e => (string?)e.Attribute(x + "Key") == key) is { } style)

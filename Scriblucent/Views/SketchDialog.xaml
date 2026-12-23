@@ -14,7 +14,7 @@
         <Style x:Key="SketchToolButtonStyle" TargetType="ToggleButton" BasedOn="{StaticResource EditorToolIconToggleButtonStyle}">
             <Style.Triggers><Trigger Property="IsChecked" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource AccentRimBrush}"/></Trigger></Style.Triggers>
         </Style>
-        <Style x:Key="SketchCommandButtonStyle" TargetType="Button" BasedOn="{StaticResource EditorToolButtonBaseStyle}">
+        <Style x:Key="SketchCommandButtonStyle" TargetType="Button" BasedOn="{StaticResource ToolButtonStyle}">
             <Setter Property="Height" Value="32"/><Setter Property="FontSize" Value="13"/>
             <Setter Property="FontWeight" Value="Normal"/><Setter Property="Padding" Value="10,6"/>
         </Style>

@@ -18,15 +18,8 @@
         SnapsToDevicePixels="True"
         ShowInTaskbar="False">
     <Window.Resources>
-        <Style x:Key="RecentColorSwatchStyle" TargetType="Button">
-            <Setter Property="behaviors:CommandLightBehavior.Role" Value="Value"/>
-            <Setter Property="Width" Value="32"/>
-            <Setter Property="Height" Value="32"/>
+        <Style x:Key="RecentColorSwatchStyle" TargetType="Button" BasedOn="{StaticResource ColorSwatchButtonStyle}">
             <Setter Property="Margin" Value="0,0,8,8"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Focusable" Value="True"/>
             <Setter Property="FocusVisualStyle">
                 <Setter.Value>
                     <Style TargetType="Control">
@@ -38,19 +31,7 @@
                     </Style>
                 </Setter.Value>
             </Setter>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <controls:InteractionSurface controls:SurfaceMaterial.Kind="{TemplateBinding controls:SurfaceMaterial.Kind}" controls:SurfaceMaterial.Foreground="{TemplateBinding Foreground}" Role="Compact" HighlightWash="Transparent" HighlightEdge="{DynamicResource AccentPrimary}" x:Name="SwatchBorder"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="6"
-                                SnapsToDevicePixels="True"
-                                behaviors:RoundedClipBehavior.IsEnabled="True"/>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
+            <Setter Property="Border.CornerRadius" Value="6"/>
         </Style>
     </Window.Resources>
 

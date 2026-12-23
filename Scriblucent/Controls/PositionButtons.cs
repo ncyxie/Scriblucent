@@ -38,7 +38,7 @@ public sealed class PositionButtons : Border
         var size = DashboardChromeMetrics.Number(this, "Control.Size.Section", 28);
         var button = new Button { Width = size, Height = size, MinWidth = 0, MinHeight = 0, Padding = new Thickness(), Focusable = true,
             Content = new AppIcon { Kind = down ? AppIconKind.ArrowDown : AppIconKind.ArrowUp, Width = 14, Height = 14 } };
-        button.SetResourceReference(StyleProperty, "ReorderTrayButtonStyle");
+        button.SetResourceReference(StyleProperty, "QuietIconButtonStyle");
         button.SetBinding(IsEnabledProperty, new Binding(down ? nameof(CanMoveDown) : nameof(CanMoveUp)) { Source = this });
         var label = new Binding(down ? nameof(DownLabel) : nameof(UpLabel)) { Source = this };
         button.SetBinding(ToolTipProperty, label);

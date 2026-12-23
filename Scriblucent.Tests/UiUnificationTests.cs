@@ -37,8 +37,8 @@ public class UiUnificationTests
     {
         var sample = new Button { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
         using var host = new Host(new Grid { Children = { sample } }, theme);
-        sample.Style = (Style)host.Window.FindResource("EditorColorSwatchButtonStyle"); host.Window.UpdateLayout(); Pump();
-        var face = (InteractionSurface)sample.Template.FindName("SwatchBorder", sample);
+        sample.Style = (Style)host.Window.FindResource("ColorSwatchButtonStyle"); host.Window.UpdateLayout(); Pump();
+        var face = (InteractionSurface)sample.Template.FindName("ButtonBorder", sample);
         foreach (var color in new[] { Colors.White, Colors.Black, Color.FromRgb(35, 129, 222) })
         {
             sample.Background = new SolidColorBrush(color);
@@ -64,7 +64,7 @@ public class UiUnificationTests
         var root = new StackPanel { Width = 280, VerticalAlignment = VerticalAlignment.Top, Children = { disclosure, following } };
         using var host = new Host(root); MotionPolicy.Configure(mode, false);
         var header = (System.Windows.Controls.Primitives.ToggleButton)disclosure.Template.FindName("HeaderSite", disclosure);
-        Assert.IsType<InteractionSurface>(header.Template.FindName("DisclosureHeaderFace", header));
+        Assert.IsType<InteractionSurface>(header.Template.FindName("ButtonBorder", header));
         Assert.NotNull(header.FocusVisualStyle);
         var collapsedHeight = disclosure.ActualHeight;
         var collapsedNext = following.TranslatePoint(new Point(), root);
@@ -161,7 +161,7 @@ public class UiUnificationTests
             button.Style = (Style)host.Window.FindResource(key); host.Window.UpdateLayout(); Pump();
             Assert.Equal(SurfaceMaterialKind.Neutral, SurfaceMaterial.GetKind(button));
             Assert.Same(host.Window.FindResource("IconButtonBackground"), button.Background);
-            Assert.NotNull(InteractionSurface.GetHighlightWash(button));
+            Assert.Same(host.Window.FindResource("ButtonFaceTemplate"), button.Template);
             Assert.NotNull(button.FocusVisualStyle);
         }
     });

@@ -28,7 +28,7 @@ internal static class SurfaceLight
         };
     }
     internal static void AddTracks(FrameworkElement surface, List<NativeMotionTrack> tracks, bool hover,
-        double intensity = 1, bool neutral = false, Brush? wash = null, Brush? edge = null)
+        double intensity = 1, bool neutral = false)
     {
         if (!Lights.TryGetValue(surface, out var light))
         {
@@ -41,8 +41,6 @@ internal static class SurfaceLight
             Lights.Add(surface, light);
             surface.Unloaded += (_, _) => Reset(surface);
         }
-        if (wash is not null) light.SetCurrentValue(Light.WashProperty, wash);
-        if (edge is not null) light.SetCurrentValue(Light.EdgeProperty, edge);
         tracks.Add(new(light, UIElement.OpacityProperty, hover && MotionPolicy.Spatial ? Math.Clamp(intensity, 0, 1) : 0));
     }
     internal static void Reset(FrameworkElement surface)
@@ -82,7 +80,7 @@ internal static class SurfaceLight
             light.Loaded += loaded;
         }
     }
-    private sealed class Light : SurfacePaint
+    internal sealed class Light : SurfacePaint
     {
         internal static readonly DependencyProperty WashProperty = DependencyProperty.Register("Wash", typeof(Brush), typeof(Light),
             new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));

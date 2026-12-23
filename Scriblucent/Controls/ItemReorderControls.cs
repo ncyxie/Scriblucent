@@ -25,7 +25,7 @@ public sealed class ItemReorderControls : Border
         SetResourceReference(StyleProperty, "ReorderControlTrayStyle");
         VerticalAlignment = VerticalAlignment.Center;
         EarlierButton = CreateStep(false); LaterButton = CreateStep(true);
-        Grip.SetResourceReference(StyleProperty, "ReorderTrayButtonStyle");
+        Grip.SetResourceReference(StyleProperty, "QuietIconButtonStyle");
         var buttons = new StackPanel { Orientation = Orientation.Horizontal };
         buttons.Children.Add(Grip); buttons.Children.Add(EarlierButton); buttons.Children.Add(LaterButton);
         Child = buttons;
@@ -40,7 +40,7 @@ public sealed class ItemReorderControls : Border
         var button = new Button { Width = size, Height = size, MinWidth = 0, MinHeight = 0,
             Padding = new Thickness(), Margin = new Thickness(2, 0, 0, 0),
             Content = new AppIcon { Kind = after ? AppIconKind.ArrowDown : AppIconKind.ArrowUp, Width = 14, Height = 14 } };
-        button.SetResourceReference(StyleProperty, "ReorderTrayButtonStyle");
+        button.SetResourceReference(StyleProperty, "QuietIconButtonStyle");
         var label = new Binding(after ? "[ReorderLater]" : "[ReorderEarlier]") { Source = LocalizationProvider.Instance };
         button.SetBinding(ToolTipProperty, label);
         button.SetBinding(System.Windows.Automation.AutomationProperties.NameProperty, label);

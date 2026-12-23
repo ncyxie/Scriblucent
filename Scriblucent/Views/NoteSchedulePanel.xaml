@@ -85,21 +85,7 @@
         <Style x:Key="ScheduleReminderEditButtonStyle" TargetType="Button" BasedOn="{StaticResource CalendarHeaderButtonStyle}">
             <Setter Property="Padding" Value="8,4"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-            <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-                <controls:InteractionSurface x:Name="HeaderButtonBorder" Role="Compact"
-                    controls:SurfaceMaterial.Kind="{TemplateBinding controls:SurfaceMaterial.Kind}"
-                    controls:SurfaceMaterial.Foreground="{TemplateBinding Foreground}"
-                    HighlightWash="{TemplateBinding controls:InteractionSurface.HighlightWash}"
-                    HighlightEdge="{TemplateBinding controls:InteractionSurface.HighlightEdge}"
-                    Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="0"
-                    HoverBackground="{DynamicResource IconButtonHoverBackground}"
-                    PressedBackground="{DynamicResource IconButtonPressedBackground}"
-                    CornerRadius="{StaticResource Radius.Chip}" Padding="{TemplateBinding Padding}">
-                    <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                        VerticalAlignment="{TemplateBinding VerticalContentAlignment}" RecognizesAccessKey="True"/>
-                </controls:InteractionSurface>
-                <ControlTemplate.Triggers><Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.45"/></Trigger></ControlTemplate.Triggers>
-            </ControlTemplate></Setter.Value></Setter>
+            <Setter Property="Border.CornerRadius" Value="{StaticResource Radius.Chip}"/>
         </Style>
     </UserControl.Resources>
     <Grid x:Name="OverlayRoot">

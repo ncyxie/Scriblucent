@@ -24,44 +24,13 @@
     <Window.Resources>
 		<!-- Calendar reminders use the shared raised item face without separate elevation. -->
 
-		<Style x:Key="TopBarIconButtonStyle" TargetType="Button">
-			<Setter Property="FocusVisualStyle" Value="{StaticResource ButtonKeyboardFocusStyle}"/>
-      <Setter Property="controls:SurfaceMaterial.Kind" Value="Neutral"/>
-			<Setter Property="behaviors:ButtonPressMotionBehavior.IsEnabled" Value="True"/>
-			<Setter Property="behaviors:ButtonPressMotionBehavior.MotionHostName" Value="TopBarIconBorder"/>
-			<Setter Property="OverridesDefaultStyle" Value="True"/>
-			<Setter Property="SnapsToDevicePixels" Value="True"/>
-			<Setter Property="Cursor" Value="Hand"/>
-			<Setter Property="FontSize" Value="{StaticResource Type.BlockTitle}"/>
-			<Setter Property="Foreground" Value="{DynamicResource IconButtonForeground}"/>
-			<Setter Property="Background" Value="{DynamicResource IconButtonBackground}"/>
-			<Setter Property="BorderBrush" Value="Transparent"/>
-			<Setter Property="BorderThickness" Value="0"/>
+		<Style x:Key="TopBarIconButtonStyle" TargetType="Button" BasedOn="{StaticResource ToolbarIconButtonStyle}">
+			<Setter Property="Focusable" Value="True"/>
 			<Setter Property="Width" Value="34"/>
-			<Setter Property="Height" Value="32"/>
-			<Setter Property="Padding" Value="0"/>
-			<Setter Property="Template">
-				<Setter.Value>
-					<ControlTemplate TargetType="Button">
-						<controls:InteractionSurface controls:SurfaceMaterial.Kind="{TemplateBinding controls:SurfaceMaterial.Kind}" controls:SurfaceMaterial.Foreground="{TemplateBinding Foreground}" Role="Compact" HighlightWash="{TemplateBinding controls:InteractionSurface.HighlightWash}" HighlightEdge="{TemplateBinding controls:InteractionSurface.HighlightEdge}" HoverBackground="{DynamicResource IconButtonHoverBackground}" PressedBackground="{DynamicResource IconButtonPressedBackground}" x:Name="TopBarIconBorder"
-								Background="{TemplateBinding Background}"
-								BorderBrush="Transparent"
-								BorderThickness="0"
-								CornerRadius="{StaticResource Radius.Control}">
-							<ContentPresenter HorizontalAlignment="Center"
-											  VerticalAlignment="Center"/>
-						</controls:InteractionSurface>
-						<ControlTemplate.Triggers>
-
-
-						</ControlTemplate.Triggers>
-					</ControlTemplate>
-				</Setter.Value>
-			</Setter>
+			<Setter Property="FontSize" Value="{StaticResource Type.BlockTitle}"/>
 			<Style.Triggers>
 				<DataTrigger Binding="{Binding IsMassSelectMode}" Value="True">
 					<Setter Property="IsEnabled" Value="False"/>
-					<Setter Property="Opacity" Value="0.55"/>
 				</DataTrigger>
 			</Style.Triggers>
 		</Style>
@@ -70,41 +39,12 @@
 		     dashboard is choosing several items. -->
 		<Style x:Key="SidebarActionButtonStyle" TargetType="Button" BasedOn="{StaticResource SidebarButtonStyle}">
             <Style.Triggers>
+				<Trigger Property="behaviors:SidebarNavMotionBehavior.IsActive" Value="True">
+					<Setter Property="FontWeight" Value="SemiBold"/>
+				</Trigger>
 				<DataTrigger Binding="{Binding DataContext.IsMassSelectMode, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
 					<Setter Property="IsEnabled" Value="False"/>
 					<Setter Property="Opacity" Value="0.55"/>
-				</DataTrigger>
-			</Style.Triggers>
-		</Style>
-
-		<Style x:Key="SidebarNotesDashboardButtonStyle" TargetType="Button" BasedOn="{StaticResource SidebarActionButtonStyle}">
-			<Style.Triggers>
-				<DataTrigger Binding="{Binding IsNotesView}" Value="True">
-					<Setter Property="FontWeight" Value="SemiBold"/>
-				</DataTrigger>
-			</Style.Triggers>
-		</Style>
-
-		<Style x:Key="SidebarFlashcardsDashboardButtonStyle" TargetType="Button" BasedOn="{StaticResource SidebarActionButtonStyle}">
-			<Style.Triggers>
-				<DataTrigger Binding="{Binding IsFlashcardsView}" Value="True">
-					<Setter Property="FontWeight" Value="SemiBold"/>
-				</DataTrigger>
-			</Style.Triggers>
-		</Style>
-
-		<Style x:Key="SidebarQuizzesDashboardButtonStyle" TargetType="Button" BasedOn="{StaticResource SidebarActionButtonStyle}">
-			<Style.Triggers>
-				<DataTrigger Binding="{Binding IsQuizzesView}" Value="True">
-					<Setter Property="FontWeight" Value="SemiBold"/>
-				</DataTrigger>
-			</Style.Triggers>
-		</Style>
-
-		<Style x:Key="SidebarMindMapsDashboardButtonStyle" TargetType="Button" BasedOn="{StaticResource SidebarActionButtonStyle}">
-			<Style.Triggers>
-				<DataTrigger Binding="{Binding IsMindMapsView}" Value="True">
-					<Setter Property="FontWeight" Value="SemiBold"/>
 				</DataTrigger>
 			</Style.Triggers>
 		</Style>
@@ -114,8 +54,6 @@
 		<Style x:Key="PopupMenuButtonStyle" TargetType="Button">
 			<Setter Property="FocusVisualStyle" Value="{StaticResource ButtonKeyboardFocusStyle}"/>
       <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
-			<Setter Property="behaviors:ButtonPressMotionBehavior.IsEnabled" Value="True"/>
-			<Setter Property="behaviors:ButtonPressMotionBehavior.MotionHostName" Value="PopupItemBorder"/>
 			<Setter Property="OverridesDefaultStyle" Value="True"/>
 			<Setter Property="Background" Value="Transparent"/>
 			<Setter Property="BorderThickness" Value="0"/>
@@ -129,7 +67,7 @@
 			<Setter Property="Template">
 				<Setter.Value>
 					<ControlTemplate TargetType="{x:Type Button}">
-						<controls:InteractionSurface controls:SurfaceMaterial.Kind="{TemplateBinding controls:SurfaceMaterial.Kind}" controls:SurfaceMaterial.Foreground="{TemplateBinding Foreground}" Role="Compact" HighlightWash="{TemplateBinding controls:InteractionSurface.HighlightWash}" HighlightEdge="{TemplateBinding controls:InteractionSurface.HighlightEdge}" HoverBackground="{DynamicResource IconButtonHoverBackground}" PressedBackground="{DynamicResource IconButtonPressedBackground}" x:Name="PopupItemBorder"
+						<controls:InteractionSurface controls:SurfaceMaterial.Kind="{TemplateBinding controls:SurfaceMaterial.Kind}" controls:SurfaceMaterial.Foreground="{TemplateBinding Foreground}" Role="Compact" HoverBackground="{DynamicResource IconButtonHoverBackground}" PressedBackground="{DynamicResource IconButtonPressedBackground}" x:Name="PopupItemBorder"
 								Background="{TemplateBinding Background}"
 								CornerRadius="{StaticResource Radius.Control}"
 								Padding="{TemplateBinding Padding}"
@@ -194,57 +132,13 @@
             <Setter Property="BorderThickness" Value="1"/>
         </Style>
 
-		<Style x:Key="GroupHeaderIconButtonStyle" TargetType="Button" BasedOn="{StaticResource ReorderTrayButtonStyle}">
-            <Setter Property="Focusable" Value="True"/>
+		<Style x:Key="GroupHeaderIconButtonStyle" TargetType="Button" BasedOn="{StaticResource QuietIconButtonStyle}">
             <Setter Property="Width" Value="{StaticResource Control.Size.Reorder}"/>
             <Setter Property="Height" Value="{StaticResource Control.Size.Reorder}"/>
-            <Setter Property="MinWidth" Value="0"/>
-            <Setter Property="MinHeight" Value="0"/>
-            <Setter Property="Padding" Value="0"/>
             <Setter Property="Margin" Value="0,0,2,0"/>
-            <Setter Property="FocusVisualStyle" Value="{StaticResource ButtonKeyboardFocusStyle}"/>
-            <Style.Triggers>
-                <Trigger Property="IsEnabled" Value="False">
-                    <Setter Property="Opacity" Value="0.55"/>
-                    <Setter Property="Cursor" Value="Arrow"/>
-                </Trigger>
-            </Style.Triggers>
         </Style>
 
-        <Style x:Key="DashboardListingMenuButtonStyle" TargetType="Button">
-			<Setter Property="FocusVisualStyle" Value="{StaticResource ButtonKeyboardFocusStyle}"/>
-      <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
-			<Setter Property="behaviors:ButtonPressMotionBehavior.IsEnabled" Value="True"/>
-			<Setter Property="behaviors:ButtonPressMotionBehavior.MotionHostName" Value="MenuButtonBorder"/>
-			<Setter Property="Background" Value="Transparent"/>
-			<Setter Property="BorderBrush" Value="Transparent"/>
-			<Setter Property="BorderThickness" Value="0"/>
-			<Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
-			<Setter Property="Width" Value="28"/>
-			<Setter Property="Height" Value="28"/>
-			<Setter Property="Padding" Value="0"/>
-			<Setter Property="FontSize" Value="{StaticResource Type.BlockTitle}"/>
-			<Setter Property="FontWeight" Value="Bold"/>
-			<Setter Property="Cursor" Value="Hand"/>
-			<Setter Property="Visibility" Value="Hidden"/>
-			<Setter Property="Template">
-				<Setter.Value>
-					<ControlTemplate TargetType="Button">
-						<controls:InteractionSurface controls:SurfaceMaterial.Kind="{TemplateBinding controls:SurfaceMaterial.Kind}" controls:SurfaceMaterial.Foreground="{TemplateBinding Foreground}" Role="Compact" HighlightWash="{TemplateBinding controls:InteractionSurface.HighlightWash}" HighlightEdge="{TemplateBinding controls:InteractionSurface.HighlightEdge}" HoverBackground="{DynamicResource IconButtonHoverBackground}" PressedBackground="{DynamicResource IconButtonPressedBackground}" x:Name="MenuButtonBorder"
-								Background="{TemplateBinding Background}"
-								BorderBrush="Transparent"
-								BorderThickness="0"
-								CornerRadius="{StaticResource Radius.Control}">
-							<ContentPresenter HorizontalAlignment="Center"
-											  VerticalAlignment="Center"/>
-						</controls:InteractionSurface>
-						<ControlTemplate.Triggers>
-
-
-						</ControlTemplate.Triggers>
-					</ControlTemplate>
-				</Setter.Value>
-			</Setter>
+        <Style x:Key="DashboardListingMenuButtonStyle" TargetType="Button" BasedOn="{StaticResource CardMenuButtonStyle}">
 			<Style.Triggers>
 				<DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Border, AncestorLevel=2}}" Value="True">
 					<Setter Property="Visibility" Value="Visible"/>
@@ -304,7 +198,7 @@
                                     Fill="{DynamicResource ControlHoverSurfaceWash}" Edge="{DynamicResource ControlHoverSurfaceEdge}"/>
                             </Canvas>
                             <StackPanel>
-<Button Style="{StaticResource SidebarNotesDashboardButtonStyle}"
+<Button Style="{StaticResource SidebarActionButtonStyle}"
 								behaviors:SidebarNavMotionBehavior.IsActive="{Binding IsNotesView}"
 								Command="{Binding ShowNotesCommand}"
 								Margin="0,5"
@@ -320,7 +214,7 @@
 							</Grid>
 						</Button>
 
-                        <Button Style="{StaticResource SidebarFlashcardsDashboardButtonStyle}"
+                        <Button Style="{StaticResource SidebarActionButtonStyle}"
 								behaviors:SidebarNavMotionBehavior.IsActive="{Binding IsFlashcardsView}"
 								Command="{Binding ShowFlashcardsCommand}"
 								Margin="0,5"
@@ -336,7 +230,7 @@
 							</Grid>
 						</Button>
 
-                        <Button Style="{StaticResource SidebarMindMapsDashboardButtonStyle}"
+                        <Button Style="{StaticResource SidebarActionButtonStyle}"
 								behaviors:SidebarNavMotionBehavior.IsActive="{Binding IsMindMapsView}"
 								Command="{Binding ShowMindMapsCommand}"
 								Margin="0,5"
@@ -352,7 +246,7 @@
 							</Grid>
 						</Button>
 
-                        <Button Style="{StaticResource SidebarQuizzesDashboardButtonStyle}"
+                        <Button Style="{StaticResource SidebarActionButtonStyle}"
 								behaviors:SidebarNavMotionBehavior.IsActive="{Binding IsQuizzesView}"
 								Command="{Binding ShowQuizzesCommand}"
 								Margin="0,5"

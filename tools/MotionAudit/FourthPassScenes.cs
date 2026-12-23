@@ -30,7 +30,7 @@ internal static partial class Program
             var heading = new TextBlock { Text = "Scriblucent: everyday feedback", FontSize = 22, Margin = new Thickness(0, 0, 0, 20) };
             heading.SetResourceReference(TextBlock.ForegroundProperty, "TextColor"); stack.Children.Add(heading);
             var actions = new StackPanel { Orientation = Orientation.Horizontal }; stack.Children.Add(actions);
-            foreach (var (title, style) in new[] { ("Keep editing", "DialogSecondaryButtonStyle"), ("Save note", "DialogPrimaryButtonStyle"), ("Remove", "ChromeDangerIconButtonStyle") })
+            foreach (var (title, style) in new[] { ("Keep editing", "DialogSecondaryButtonStyle"), ("Save note", "DialogPrimaryButtonStyle"), ("Remove", "DialogDangerButtonStyle") })
                 actions.Children.Add(new Button { Content = title, Width = 135, Height = 40, Margin = new Thickness(0, 0, 12, 0), Style = (Style)_app.FindResource(style) });
             Selection.SetResourceReference(Border.BackgroundProperty, "NoteCardBackground");
             ((TextBlock)Selection.Child).SetResourceReference(TextBlock.ForegroundProperty, "TextColor"); stack.Children.Add(Selection);

@@ -49,7 +49,7 @@
 									ToolTip="{Binding [ToggleRecentNotesSection], Source={StaticResource Loc}}"
 									Click="ToggleRecentSectionButton_Click"
 
-						Style="{StaticResource DashboardSectionToggleButtonStyle}"
+						Style="{StaticResource DashboardDisclosureButtonStyle}"
 
 						behaviors:SectionChevronMotionBehavior.IsExpanded="{Binding IsRecentSectionExpanded}" />
                                 </Border>
@@ -172,7 +172,7 @@
                                                     <Button
                                                         ToolTip="{Binding [ToggleCalendarSection], Source={StaticResource Loc}}"
                                                         Click="ToggleCalendarSectionButton_Click"
-                                                        Style="{StaticResource DashboardSectionToggleButtonStyle}"
+                                                        Style="{StaticResource DashboardDisclosureButtonStyle}"
                                                         behaviors:SectionChevronMotionBehavior.IsExpanded="{Binding IsCalendarSectionExpanded}" />
                                                 </StackPanel>
                                             </Border>
@@ -254,7 +254,7 @@
                                                     <Button
                                                         ToolTip="{Binding [ToggleNotesDashboardSection], Source={StaticResource Loc}}"
                                                         Click="ToggleNotesDashboardSectionButton_Click"
-                                                        Style="{StaticResource DashboardSectionToggleButtonStyle}"
+                                                        Style="{StaticResource DashboardDisclosureButtonStyle}"
                                                         behaviors:SectionChevronMotionBehavior.IsExpanded="{Binding IsNotesDashboardSectionExpanded}" />
                                                 </StackPanel>
                                             </Border>
@@ -332,7 +332,7 @@
                                                     </controls:PositionButtons>
                                                     <Border Style="{StaticResource ActionStripDividerStyle}"/>
                                                     <Button  ToolTip="{Binding [ToggleGroupsSection], Source={StaticResource Loc}}" Click="ToggleGroupsSectionButton_Click"
-                                                        Style="{StaticResource DashboardSectionToggleButtonStyle}"
+                                                        Style="{StaticResource DashboardDisclosureButtonStyle}"
                                                         behaviors:SectionChevronMotionBehavior.IsExpanded="{Binding IsGroupsSectionExpanded}" />
                                                 </StackPanel>
                                             </Border>
@@ -471,7 +471,7 @@
                                                     </controls:PositionButtons>
                                                     <Border Style="{StaticResource ActionStripDividerStyle}"/>
                                                     <Button  ToolTip="{Binding [ToggleUngroupedSection], Source={StaticResource Loc}}" Click="ToggleUngroupedSectionButton_Click"
-                                                        Style="{StaticResource DashboardSectionToggleButtonStyle}"
+                                                        Style="{StaticResource DashboardDisclosureButtonStyle}"
                                                         behaviors:SectionChevronMotionBehavior.IsExpanded="{Binding IsUngroupedSectionExpanded}" />
                                                 </StackPanel>
                                             </Border>

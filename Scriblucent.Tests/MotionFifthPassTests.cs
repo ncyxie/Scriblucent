@@ -82,7 +82,7 @@ public class MotionFifthPassTests
         var button = new Button { Content = "Action", Width = 140, Height = 42 };
         using var host = new Host(new Grid { Children = { button } }, theme);
         button.Style = (Style)button.FindResource(style); button.ApplyTemplate(); Pump(30);
-        var face = (InteractionSurface)(button.Template.FindName("ButtonBorder", button) ?? button.Template.FindName("SaveButtonBorder", button));
+        var face = (InteractionSurface)button.Template.FindName("ButtonBorder", button);
         var rect = button.TransformToAncestor(host.Window).TransformBounds(new Rect(button.RenderSize)); var rest = Raster(face);
         Pointer(button, true); Seek(face, MotionChannel.Interaction, 180);
         Assert.True(UiMotion.ChannelTranslate(face, MotionChannel.Interaction).Y <= 0);

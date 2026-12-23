@@ -31,7 +31,7 @@ internal static partial class Program
             XNamespace wpf = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
             var clone = new XElement(source.Descendants().Single(e => (string?)e.Attribute(x + "Name") == "SidebarChrome"));
             StripHandlers(clone);
-            var keys = new[] { "SidebarNavIconStyle", "SidebarActionButtonStyle", "SidebarLabelTextStyle", "SidebarNotesDashboardButtonStyle", "SidebarFlashcardsDashboardButtonStyle", "SidebarMindMapsDashboardButtonStyle", "SidebarQuizzesDashboardButtonStyle" };
+            var keys = new[] { "SidebarNavIconStyle", "SidebarActionButtonStyle", "SidebarLabelTextStyle" };
             clone.AddFirst(new XElement(wpf + "Border.Resources", keys.Select(key => source.Descendants().FirstOrDefault(e => (string?)e.Attribute(x + "Key") == key)).Where(e => e is not null).Select(e => new XElement(e!))));
             Sidebar = (Border)Fragment(clone, source.Root!);
             Sidebar.IsEnabled = true;
@@ -185,7 +185,7 @@ internal static partial class Program
         history.Close(); Pump(40);
         var save = new Button { Content = "Save note", Width = 140, Height = 40, Style = (Style)_app.FindResource("EditorPrimarySaveButtonStyle") };
         var saveWindow = StageFixture(scene.Window, new Grid { Children = { save } }, "Editor action feedback"); saveWindow.Show(); Pump(380);
-        var saveFace = (InteractionSurface)save.Template.FindName("SaveButtonBorder", save);
+        var saveFace = (InteractionSurface)save.Template.FindName("ButtonBorder", save);
         SaveGif(CaptureFeedback((FrameworkElement)saveWindow.Content, () => save.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, Environment.TickCount) { RoutedEvent = Mouse.MouseEnterEvent }), 24,
             new() { [5] = () => saveFace.AnimateState(true, true), [9] = () => saveFace.AnimateState(true, false),
                 [15] = () => save.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, Environment.TickCount) { RoutedEvent = Mouse.MouseLeaveEvent }) }), $"editor-save-feedback-{suffix}.gif");

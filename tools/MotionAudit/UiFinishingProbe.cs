@@ -99,7 +99,7 @@ internal static partial class Program
             var bounds = FinishingBounds(sample, viewport);
             Require(bounds.Top >= -.1 && bounds.Bottom <= viewport.ActualHeight + .1, "Recent sample cannot be reached by scrolling.");
             Require(CommandLightBehavior.GetRole(sample) == CommandLightRole.Value, "Sample inherited command lighting.");
-            var face = (InteractionSurface)sample.Template.FindName("SwatchBorder", sample);
+            var face = (InteractionSurface)sample.Template.FindName("ButtonBorder", sample);
             var expected = ((SolidColorBrush)sample.Background).Color;
             foreach (var pressed in new[] { false, true })
             {
@@ -127,13 +127,13 @@ internal static partial class Program
     {
         var disclosure = new Expander { Header = new TextBlock { Text = "A descriptive expandable section header that wraps at narrow widths", TextWrapping = TextWrapping.Wrap },
             Content = new Border { Height = 52, Style = (Style)_app.FindResource("ContentInsetBorderStyle"), Child = new TextBlock { Text = "Inset content" } } };
-        var swatch = new Button { Width = 32, Height = 32, Background = new SolidColorBrush(Color.FromRgb(40, 120, 210)), Style = (Style)_app.FindResource("EditorColorSwatchButtonStyle") };
+        var swatch = new Button { Width = 32, Height = 32, Background = new SolidColorBrush(Color.FromRgb(40, 120, 210)), Style = (Style)_app.FindResource("ColorSwatchButtonStyle") };
         var stack = new StackPanel { Width = 280, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(24), Children = { disclosure, swatch } };
         var root = new Grid { Children = { stack } };
         var window = new Window { Width = 380, Height = 400, Content = root, ShowInTaskbar = false };
         window.Show(); Pump(50); window.UpdateLayout();
         var header = (ToggleButton)disclosure.Template.FindName("HeaderSite", disclosure);
-        var face = (InteractionSurface)header.Template.FindName("DisclosureHeaderFace", header);
+        var face = (InteractionSurface)header.Template.FindName("ButtonBorder", header);
         var content = (FrameworkElement)disclosure.Template.FindName("DisclosureContent", disclosure);
         var reveal = (LayoutRevealHost)VisualTreeHelper.GetParent(content);
         Require(header.FocusVisualStyle is not null && header.MinHeight == 36, "Disclosure lost focus/target size.");
@@ -170,7 +170,7 @@ internal static partial class Program
         }
         var node = new StyleNodeDialog(); node.Show(); Pump(350);
         Check((FrameworkElement)node.Content, "ContentInsetBorderStyle", 1);
-        foreach (var swatch in ControlTree(node).OfType<Button>().Where(b => ReferenceEquals(b.Style, node.FindResource("StyleNodeColorSwatchButtonStyle"))))
+        foreach (var swatch in ControlTree(node).OfType<Button>().Where(b => ReferenceEquals(b.Style, node.FindResource("ColorSwatchButtonStyle"))))
             Require(CommandLightBehavior.GetRole(swatch) == CommandLightRole.Value && swatch.FocusVisualStyle is not null, "Node sample role/focus differs from editor samples.");
         SaveControlCapture((FrameworkElement)node.Content, "node-style-" + suffix); node.Close(); Pump(100);
         var caption = new InsertCaptionDialog("Figure", "A useful caption", CaptionNumbering.Arabic, ": ", CaptionPosition.Below, false, new[] { "Figure", "Diagram" }, new[] { "Figure" }, _ => 1, false);

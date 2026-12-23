@@ -19,27 +19,6 @@
         TextOptions.TextRenderingMode="ClearType"
         ShowInTaskbar="False">
     <Window.Resources>
-        <Style x:Key="StyleNodeColorSwatchButtonStyle" TargetType="Button">
-            <Setter Property="FocusVisualStyle" Value="{StaticResource ButtonKeyboardFocusStyle}"/>
-            <Setter Property="behaviors:CommandLightBehavior.Role" Value="Value"/>
-            <Setter Property="Width" Value="32"/>
-            <Setter Property="Height" Value="32"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <controls:InteractionSurface controls:SurfaceMaterial.Kind="{TemplateBinding controls:SurfaceMaterial.Kind}" controls:SurfaceMaterial.Foreground="{TemplateBinding Foreground}" Role="Compact" HighlightWash="Transparent" HighlightEdge="{DynamicResource AccentPrimary}" x:Name="SwatchBorder"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="{StaticResource Radius.Control}"/>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
         <Style x:Key="StyleNodeClearButtonStyle" TargetType="Button" BasedOn="{StaticResource DialogSecondaryButtonStyle}">
             <Setter Property="Width" Value="28"/>
             <Setter Property="Height" Value="28"/><Setter Property="MinHeight" Value="28"/>
@@ -62,7 +41,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <controls:InteractionSurface controls:SurfaceMaterial.Kind="{TemplateBinding controls:SurfaceMaterial.Kind}" controls:SurfaceMaterial.Foreground="{TemplateBinding Foreground}" Role="Compact" HighlightWash="{TemplateBinding controls:InteractionSurface.HighlightWash}" HighlightEdge="{TemplateBinding controls:InteractionSurface.HighlightEdge}" HoverBackground="{DynamicResource IconButtonHoverBackground}" PressedBackground="{DynamicResource IconButtonPressedBackground}" x:Name="IconButtonBorder" behaviors:StateSurfaceMotionBehavior.IsEnabled="True" behaviors:StateSurfaceMotionBehavior.IsSelected="{Binding (behaviors:StateSurfaceMotionBehavior.IsSelected), RelativeSource={RelativeSource TemplatedParent}}" behaviors:StateSurfaceMotionBehavior.SelectionThickness="2"
+                        <controls:InteractionSurface controls:SurfaceMaterial.Kind="{TemplateBinding controls:SurfaceMaterial.Kind}" controls:SurfaceMaterial.Foreground="{TemplateBinding Foreground}" Role="Compact" HoverBackground="{DynamicResource IconButtonHoverBackground}" PressedBackground="{DynamicResource IconButtonPressedBackground}" x:Name="IconButtonBorder" behaviors:StateSurfaceMotionBehavior.IsEnabled="True" behaviors:StateSurfaceMotionBehavior.IsSelected="{Binding (behaviors:StateSurfaceMotionBehavior.IsSelected), RelativeSource={RelativeSource TemplatedParent}}" behaviors:StateSurfaceMotionBehavior.SelectionThickness="2"
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
@@ -109,7 +88,7 @@
                                        Foreground="{DynamicResource TextColor}"/>
                             <StackPanel Grid.Column="1" Orientation="Horizontal">
                                 <Button x:Name="BackgroundColorButton"
-                                        Style="{StaticResource StyleNodeColorSwatchButtonStyle}"
+                                        Style="{StaticResource ColorSwatchButtonStyle}"
                                         Click="BackgroundColorButton_Click"
                                         ToolTip="{Binding [SelectColor], Source={StaticResource Loc}}"/>
                                 <Button Content="{icons:Icon Kind=Close, Size=12}"
@@ -131,7 +110,7 @@
                                        Foreground="{DynamicResource TextColor}"/>
                             <StackPanel Grid.Column="1" Orientation="Horizontal">
                                 <Button x:Name="BorderColorButton"
-                                        Style="{StaticResource StyleNodeColorSwatchButtonStyle}"
+                                        Style="{StaticResource ColorSwatchButtonStyle}"
                                         Click="BorderColorButton_Click"
                                         ToolTip="{Binding [SelectColor], Source={StaticResource Loc}}"/>
                                 <Button Content="{icons:Icon Kind=Close, Size=12}"
@@ -218,7 +197,7 @@
                                        Foreground="{DynamicResource TextColorSecondary}"/>
                             <StackPanel Grid.Column="1" Orientation="Horizontal">
                                 <Button x:Name="IconBadgeColorButton"
-                                        Style="{StaticResource StyleNodeColorSwatchButtonStyle}"
+                                        Style="{StaticResource ColorSwatchButtonStyle}"
                                         Click="IconBadgeColorButton_Click"
                                         ToolTip="{Binding [SelectColor], Source={StaticResource Loc}}"/>
                                 <Button Content="{icons:Icon Kind=Close, Size=12}"

@@ -17,8 +17,6 @@
         <Setter Property="FocusVisualStyle" Value="{DynamicResource CardButtonKeyboardFocusStyle}"/>
         <Setter Property="behaviors:CommandLightBehavior.Role" Value="Navigation"/>
         <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
-        <Setter Property="behaviors:ButtonPressMotionBehavior.IsEnabled" Value="True"/>
-        <Setter Property="behaviors:ButtonPressMotionBehavior.MotionHostName" Value="SidebarButtonBorder"/>
         <Setter Property="OverridesDefaultStyle" Value="True"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Margin" Value="0,0,0,6"/>
@@ -42,8 +40,6 @@
                         <controls:InteractionSurface controls:SurfaceMaterial.Kind="{TemplateBinding controls:SurfaceMaterial.Kind}" controls:SurfaceMaterial.Foreground="{TemplateBinding Foreground}" x:Name="SidebarButtonBorder" Role="Compact"
                                 HoverBackground="{DynamicResource IconButtonHoverBackground}"
                                 PressedBackground="{DynamicResource IconButtonPressedBackground}"
-                                HighlightWash="{DynamicResource ControlHoverSurfaceWash}"
-                                HighlightEdge="{DynamicResource ControlHoverSurfaceEdge}"
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="Transparent"
                                 BorderThickness="0"
@@ -64,8 +60,6 @@
         <Setter Property="FocusVisualStyle" Value="{DynamicResource CardButtonKeyboardFocusStyle}"/>
         <Setter Property="behaviors:CommandLightBehavior.Role" Value="Navigation"/>
         <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
-        <Setter Property="behaviors:ButtonPressMotionBehavior.IsEnabled" Value="True"/>
-        <Setter Property="behaviors:ButtonPressMotionBehavior.MotionHostName" Value="SidebarButtonBorder"/>
         <Setter Property="OverridesDefaultStyle" Value="True"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Height" Value="32"/>
@@ -77,8 +71,6 @@
                     <controls:InteractionSurface controls:SurfaceMaterial.Kind="{TemplateBinding controls:SurfaceMaterial.Kind}" controls:SurfaceMaterial.Foreground="{TemplateBinding Foreground}" x:Name="SidebarButtonBorder" Role="Compact"
                             HoverBackground="{DynamicResource IconButtonHoverBackground}"
                             PressedBackground="{DynamicResource IconButtonPressedBackground}"
-                            HighlightWash="{DynamicResource ControlHoverSurfaceWash}"
-                            HighlightEdge="{DynamicResource ControlHoverSurfaceEdge}"
                             Background="Transparent" BorderBrush="Transparent" BorderThickness="0"
                             CornerRadius="{StaticResource Radius.Card}">
                         <ContentPresenter x:Name="TabIcon" Opacity="0.68" HorizontalAlignment="Center" VerticalAlignment="Center"/>

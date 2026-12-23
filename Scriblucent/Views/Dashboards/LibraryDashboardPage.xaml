@@ -209,7 +209,7 @@
                             </Grid.ColumnDefinitions>
                             <Border Grid.Column="0" Style="{StaticResource ReorderControlTrayStyle}">
                                 <Button ToolTip="{Binding Path={StaticResource Words.ToggleRecent}, Source={StaticResource Loc}}" Click="ToggleRecent_Click"
-                                    Style="{StaticResource DashboardSectionToggleButtonStyle}"
+                                    Style="{StaticResource DashboardDisclosureButtonStyle}"
                                     behaviors:SectionChevronMotionBehavior.IsExpanded="{Binding IsRecentSectionExpanded}"/>
                             </Border>
                             <TextBlock Grid.Column="1" Text="{Binding Path={StaticResource Words.Recent}, Source={StaticResource Loc}}"
@@ -284,7 +284,7 @@
                                                 </controls:PositionButtons>
                                                 <Border Style="{StaticResource ActionStripDividerStyle}"/>
                                                 <Button ToolTip="{Binding [ToggleCalendarSection], Source={StaticResource Loc}}" Click="ToggleCalendar_Click"
-                                                    Style="{StaticResource DashboardSectionToggleButtonStyle}"
+                                                    Style="{StaticResource DashboardDisclosureButtonStyle}"
                                                     behaviors:SectionChevronMotionBehavior.IsExpanded="{Binding IsCalendarSectionExpanded}"/>
                                             </StackPanel>
                                         </Border>
@@ -354,7 +354,7 @@
                                             </controls:PositionButtons>
                                             <Border Style="{StaticResource ActionStripDividerStyle}"/>
                                             <Button ToolTip="{Binding Path={StaticResource Words.ToggleSection}, Source={StaticResource Loc}}" Click="ToggleSection_Click"
-                                                Style="{StaticResource DashboardSectionToggleButtonStyle}"
+                                                Style="{StaticResource DashboardDisclosureButtonStyle}"
                                                 behaviors:SectionChevronMotionBehavior.IsExpanded="{Binding Library.IsSectionExpanded, ElementName=Page}"/>
                                         </StackPanel>
                                     </Border>
@@ -426,7 +426,7 @@
                                                                 </controls:PositionButtons>
                                                                 <Border Style="{StaticResource ActionStripDividerStyle}"/>
                                                                 <Button ToolTip="{Binding [ToggleGroupsSection], Source={StaticResource Loc}}" Click="ToggleGroups_Click"
-                                                                    Style="{StaticResource DashboardSectionToggleButtonStyle}"
+                                                                    Style="{StaticResource DashboardDisclosureButtonStyle}"
                                                                     behaviors:SectionChevronMotionBehavior.IsExpanded="{Binding Library.IsGroupsExpanded, ElementName=Page}"/>
                                                             </StackPanel>
                                                         </Border>
@@ -498,7 +498,7 @@
                                                                 </controls:PositionButtons>
                                                                 <Border Style="{StaticResource ActionStripDividerStyle}"/>
                                                                 <Button ToolTip="{Binding [ToggleUngroupedSection], Source={StaticResource Loc}}" Click="ToggleUngrouped_Click"
-                                                                    Style="{StaticResource DashboardSectionToggleButtonStyle}"
+                                                                    Style="{StaticResource DashboardDisclosureButtonStyle}"
                                                                     behaviors:SectionChevronMotionBehavior.IsExpanded="{Binding Library.IsUngroupedExpanded, ElementName=Page}"/>
                                                             </StackPanel>
                                                         </Border>

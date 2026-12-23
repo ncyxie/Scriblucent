@@ -220,7 +220,7 @@ public class MotionCoherenceTests
     {
         var face = new InteractionSurface { Width = 160, Height = 44, Padding = new(13, 7, 11, 9),
             CornerRadius = new(10, 0, 0, 10), BorderThickness = new(1), Background = Brushes.White, Child = new Grid(),
-            HoverBackground = Brushes.CornflowerBlue, HighlightWash = Brushes.LightBlue, HighlightEdge = Brushes.Blue, Role = InteractionRole.Compact };
+            HoverBackground = Brushes.CornflowerBlue, Role = InteractionRole.Compact };
         using var host = new Host(new Grid { Children = { face } }, theme);
         face.AnimateState(false, false, false); Pump(20); var rest = ScaledRaster(face, scale);
         face.AnimateState(true, false, false); Pump(20); var hover = ScaledRaster(face, scale);
@@ -241,7 +241,7 @@ public class MotionCoherenceTests
     {
         InteractionSurface Face(Brush background) => new() { Width = 160, Height = 44, Padding = new(13, 7, 11, 9), CornerRadius = new(10),
             BorderThickness = new(1), BorderBrush = Brushes.Gray, Background = background, Child = new TextBlock { Text = "2" },
-            HoverBackground = Brushes.CornflowerBlue, HighlightWash = Brushes.LightBlue, HighlightEdge = Brushes.Blue, Role = InteractionRole.Compact };
+            HoverBackground = Brushes.CornflowerBlue, Role = InteractionRole.Compact };
         var clear = Face(Brushes.Transparent); var filled = Face(Brushes.White);
         var picture = new BitmapCache { EnableClearType = true };
         var card = new Border { Background = Brushes.White, CacheMode = picture, Child = new StackPanel { Children = { clear, filled } } };

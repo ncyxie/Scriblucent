@@ -66,7 +66,7 @@
                 Cursor="Hand"
                 IsTabStop="False"
                 Focusable="False"
-                Style="{DynamicResource EditorToolButtonBaseStyle}"
+                Style="{DynamicResource ToolButtonStyle}"
                 Click="LockAspectButton_Click"
                 Content="{icons:Icon Kind=Lock, Size=12}"/>
         <Button x:Name="DeleteButton"

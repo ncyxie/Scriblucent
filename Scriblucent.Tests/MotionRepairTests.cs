@@ -131,7 +131,7 @@ public class MotionRepairTests
                 original.Elements().Where(e => e.Name.LocalName != "ResourceDictionary.MergedDictionaries" && (string?)e.Attribute(XName.Get("Key", "http://schemas.microsoft.com/winfx/2006/xaml")) is not "Loc").Select(e => new XElement(e)));
         }
         var dictionary = new XElement(wpf + "ResourceDictionary",
-            new XElement(wpf + "ResourceDictionary.MergedDictionaries", new[] { "LightTheme", "Generic", "Controls/Shared", "Controls/Chrome", "Controls/Buttons" }.Select(InlineDictionary)),
+            new XElement(wpf + "ResourceDictionary.MergedDictionaries", new[] { "LightTheme", "Generic", "Controls/Shared", "Controls/Chrome", "Controls/ButtonFace", "Controls/Buttons" }.Select(InlineDictionary)),
             tokens.Root!.Elements().Where(e => e.Name.LocalName != "ResourceDictionary.MergedDictionaries").Select(e => new XElement(e)),
             resources.Elements().Select(e => new XElement(e)));
         resources.ReplaceNodes(dictionary);
@@ -267,12 +267,12 @@ public class MotionRepairTests
     {
         var button = new Button { Background = Brushes.Orange };
         using var host = new Host(new Grid { Children = { button } });
-        button.Style = (Style)button.FindResource("EditorColorSwatchButtonStyle"); button.ApplyTemplate(); Pump(20);
-        var face = (InteractionSurface)button.Template.FindName("SwatchBorder", button);
+        button.Style = (Style)button.FindResource("ColorSwatchButtonStyle"); button.ApplyTemplate(); Pump(20);
+        var face = (InteractionSurface)button.Template.FindName("ButtonBorder", button);
         CommandLightBehavior.PreviewPointer(button, new Point(16, 16), true); Pump(230);
         face.AnimateState(true, false, false); host.Window.UpdateLayout();
         Assert.Single(Tree(face).OfType<SurfacePaint>());
-        Assert.Same(Brushes.Orange, face.Background); Assert.Equal(Colors.Transparent, Assert.IsType<SolidColorBrush>(face.HighlightWash).Color);
+        Assert.Same(Brushes.Orange, face.Background); Assert.Null(face.HoverBackground);
     });
 
     [Fact]

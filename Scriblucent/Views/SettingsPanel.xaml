@@ -68,7 +68,7 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
-        <Style x:Key="SettingsCategoryButtonStyle" TargetType="Button" BasedOn="{StaticResource ToolbarIconButtonBaseStyle}">
+        <Style x:Key="SettingsCategoryButtonStyle" TargetType="Button" BasedOn="{StaticResource ToolButtonStyle}">
             <Setter Property="behaviors:CommandLightBehavior.Role" Value="Navigation"/>
             <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
             <Setter Property="Focusable" Value="True" />

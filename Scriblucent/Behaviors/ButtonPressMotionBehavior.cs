@@ -8,8 +8,8 @@ using Scriblucent.Animations;
 namespace Scriblucent.Behaviors;
 
 /// <summary>
-/// Subtle press motion for chrome buttons (section toggles, calendar days, dialog actions)
-/// and pressable surfaces such as calendar event cards. Uses a downward nudge instead of scale
+/// Subtle press motion for pressable surfaces that are not buttons, such as calendar event cards
+/// (a button's face, <see cref="Controls.InteractionSurface"/>, moves by itself). Uses a downward nudge instead of scale
 /// so label text stays sharp while pressed. Does not capture the mouse - capturing during
 /// PreviewMouseLeftButtonDown breaks WPF Button.Click routing. Optional
 /// <see cref="PressedBackgroundProperty"/> swaps fill for the press on non-Button surfaces.
@@ -40,12 +40,6 @@ public static class ButtonPressMotionBehavior
         typeof(ButtonPressMotionBehavior),
         new PropertyMetadata(false, OnIsEnabledChanged));
 
-    public static readonly DependencyProperty MotionHostNameProperty = DependencyProperty.RegisterAttached(
-        "MotionHostName",
-        typeof(string),
-        typeof(ButtonPressMotionBehavior),
-        new PropertyMetadata(string.Empty));
-
     /// <summary>
     /// Optional fill applied while the pointer is pressed (Border / non-Button surfaces).
     /// Cleared on release so style triggers can drive the brush again.
@@ -61,12 +55,6 @@ public static class ButtonPressMotionBehavior
 
     public static bool GetIsEnabled(DependencyObject element)
         => (bool)element.GetValue(IsEnabledProperty);
-
-    public static void SetMotionHostName(DependencyObject element, string value)
-        => element.SetValue(MotionHostNameProperty, value);
-
-    public static string GetMotionHostName(DependencyObject element)
-        => (string)element.GetValue(MotionHostNameProperty);
 
     public static void SetPressedBackground(DependencyObject element, Brush? value)
         => element.SetValue(PressedBackgroundProperty, value);
@@ -155,7 +143,7 @@ public static class ButtonPressMotionBehavior
     private static void OnLoaded(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement element || !GetIsEnabled(element)) return;
-        if (ResolveMotionHost(element) is Scriblucent.Controls.InteractionSurface || ChromeHoverMotionBehavior.GetIsEnabled(element))
+        if (ChromeHoverMotionBehavior.GetIsEnabled(element))
             Detach(element);
         else Attach(element);
     }
@@ -176,9 +164,8 @@ public static class ButtonPressMotionBehavior
         element.PreviewKeyDown -= state.KeyDownHandler;
         element.PreviewKeyUp -= state.KeyUpHandler;
         element.LostKeyboardFocus -= state.LostFocusHandler;
-        var host = ResolveMotionHost(element);
-        UiMotion.Stop(UiMotion.Channel(host, MotionChannel.Interaction));
-        var translate = UiMotion.ChannelTranslate(host, MotionChannel.Interaction);
+        UiMotion.Stop(UiMotion.Channel(element, MotionChannel.Interaction));
+        var translate = UiMotion.ChannelTranslate(element, MotionChannel.Interaction);
         translate.X = 0;
         translate.Y = 0;
         ClearPressedBackground(element);
@@ -189,21 +176,20 @@ public static class ButtonPressMotionBehavior
 
     private static void PlayPress(FrameworkElement element, bool isPressed)
     {
-        // Shared button faces and lifted chrome already own this interaction channel.
-        if (ResolveMotionHost(element) is Scriblucent.Controls.InteractionSurface || ChromeHoverMotionBehavior.GetIsEnabled(element)) return;
+        // Lifted chrome already owns this interaction channel.
+        if (ChromeHoverMotionBehavior.GetIsEnabled(element)) return;
         ApplyPressedBackground(element, isPressed);
 
         if (UiMotion.IsMotionDisabled)
             return;
 
-        var host = ResolveMotionHost(element);
-        var translate = UiMotion.ChannelTranslate(host, MotionChannel.Interaction);
+        var translate = UiMotion.ChannelTranslate(element, MotionChannel.Interaction);
 
         var targetNudge = isPressed ? UiMotion.PressNudgeY : 0.0;
         var nudgeFrom = translate.Y;
 
         UiMotion.Run(
-            host, MotionChannel.Interaction,
+            element, MotionChannel.Interaction,
             new[]
             {
                 UiMotion.Track(isPressed ? 80 : 120, UiMotion.OutCubic, nudgeFrom, targetNudge, value => translate.Y = value)
@@ -236,28 +222,6 @@ public static class ButtonPressMotionBehavior
 
         if (element is Border)
             element.ClearValue(Border.BackgroundProperty);
-    }
-
-    private static FrameworkElement ResolveMotionHost(FrameworkElement element)
-    {
-        if (element is not Control control)
-        {
-            element.RenderTransformOrigin = new Point(0.5, 0.5);
-            return element;
-        }
-
-        control.ApplyTemplate();
-        var hostName = GetMotionHostName(element);
-        if (!string.IsNullOrWhiteSpace(hostName)
-            && control.Template != null
-            && control.Template.FindName(hostName, control) is FrameworkElement namedHost)
-        {
-            namedHost.RenderTransformOrigin = new Point(0.5, 0.5);
-            return namedHost;
-        }
-
-        element.RenderTransformOrigin = new Point(0.5, 0.5);
-        return element;
     }
 
     private static State GetOrCreateState(FrameworkElement element)

@@ -161,7 +161,7 @@ internal static partial class Program
         root.Children.Add(new TextBlock { Text = "Control families · the same material wherever used", FontSize = 18 });
         var actions = new WrapPanel { Margin = new Thickness(0, 20, 0, 16) };
         foreach (var (text, style) in new[] { ("Ordinary", ""), ("Standalone Close", "DialogSecondaryButtonStyle"),
-            ("Toolbar", "ToolbarIconButtonStyle"), ("Editor", "EditorToolButtonBaseStyle"), ("Delete", "DialogDangerButtonStyle"), ("+", "FabStyle") })
+            ("Toolbar", "ToolbarIconButtonStyle"), ("Editor", "ToolButtonStyle"), ("Delete", "DialogDangerButtonStyle"), ("+", "FabStyle") })
         {
             var button = new Button { Content = text, Width = text == "+" ? 52 : text == "Standalone Close" ? 180 : 132, Height = 42, Margin = new Thickness(0, 0, 8, 0) };
             if (style.Length != 0) button.Style = (Style)_app.FindResource(style);

@@ -47,32 +47,6 @@
             </Setter>
         </Style>
 
-        <Style x:Key="CreateSetButtonStyle" TargetType="Button" BasedOn="{StaticResource DialogSecondaryButtonStyle}">
-            <Setter Property="Padding" Value="12,6"/>
-            <Setter Property="MinHeight" Value="32"/>
-            <Setter Property="FontSize" Value="{StaticResource Type.Caption}"/>
-        </Style>
-
-        <Style x:Key="FlashcardToolbarButtonStyle" TargetType="Button" BasedOn="{StaticResource FeatureToolbarSecondaryButtonStyle}">
-            <Setter Property="MinWidth" Value="110"/>
-        </Style>
-
-        <Style x:Key="FlashcardToolbarPrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource FeatureToolbarPrimaryButtonStyle}">
-            <Setter Property="MinWidth" Value="130"/>
-        </Style>
-
-        <Style x:Key="FlashcardFooterButtonStyle" TargetType="Button" BasedOn="{StaticResource FlashcardToolbarButtonStyle}">
-            <Setter Property="Margin" Value="0,4,8,4"/>
-            <Setter Property="MinHeight" Value="34"/>
-        </Style>
-
-        <Style x:Key="FlashcardFooterPrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource FlashcardToolbarPrimaryButtonStyle}">
-            <Setter Property="Margin" Value="0,4,8,4"/>
-            <Setter Property="MinHeight" Value="34"/>
-        </Style>
-
-        <Style x:Key="FlashcardLinkedNoteButtonStyle" TargetType="Button" BasedOn="{StaticResource LinkedNoteToolbarButtonStyle}"/>
-
         <Style x:Key="FlashcardLinkedNoteComboBoxStyle" TargetType="ComboBox" BasedOn="{StaticResource LinkedNoteComboBoxStyle}">
             <Setter Property="HorizontalContentAlignment" Value="Left"/>
             <Setter Property="Margin" Value="0,0,8,0"/>
@@ -83,23 +57,7 @@
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="Width" Value="24"/>
             <Setter Property="Height" Value="24"/>
-            <Setter Property="MinWidth" Value="0"/>
-            <Setter Property="MinHeight" Value="0"/>
-            <Setter Property="Padding" Value="0"/>
             <Setter Property="Focusable" Value="True"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <controls:InteractionSurface controls:SurfaceMaterial.Kind="{TemplateBinding controls:SurfaceMaterial.Kind}" controls:SurfaceMaterial.Foreground="{TemplateBinding Foreground}" Role="Compact" HighlightWash="{TemplateBinding controls:InteractionSurface.HighlightWash}" HighlightEdge="{TemplateBinding controls:InteractionSurface.HighlightEdge}" HoverBackground="{DynamicResource IconButtonHoverBackground}" PressedBackground="{DynamicResource IconButtonPressedBackground}" x:Name="ButtonBorder"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="Transparent"
-                                BorderThickness="0"
-                                CornerRadius="{StaticResource Radius.Control}">
-                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </controls:InteractionSurface>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
         </Style>
         <!-- Study/grid faces use bake-once CardShadowLayer (sibling of CardSurface). Hover is
              lift-only on the parent Grid via FlashcardStudyCardSurface_MouseEnter/Leave —
@@ -232,33 +190,18 @@
             <Setter Property="controls:SurfaceMaterial.Kind" Value="Tinted"/>
         </Style>
 
-        <Style x:Key="FlashcardHintButtonStyle" TargetType="ToggleButton" BasedOn="{StaticResource EditorToolIconToggleButtonStyle}">
-            <Setter Property="Width" Value="Auto"/>
+        <Style x:Key="FlashcardHintButtonStyle" TargetType="ToggleButton" BasedOn="{StaticResource ButtonFaceStyle}">
+            <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
             <Setter Property="Height" Value="24"/>
-            <Setter Property="Margin" Value="0"/>
+            <Setter Property="Padding" Value="4,0"/>
             <Setter Property="FontSize" Value="{StaticResource Type.Control.Helper}"/>
             <Setter Property="Foreground" Value="{DynamicResource AccentPrimary}"/>
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Focusable" Value="True"/>
-            <Setter Property="FocusVisualStyle" Value="{StaticResource ButtonKeyboardFocusStyle}"/>
             <Setter Property="Visibility" Value="Collapsed"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ToggleButton">
-                        <controls:InteractionSurface x:Name="ButtonBorder" Background="{TemplateBinding Background}" Role="Compact"
-                                HoverBackground="{DynamicResource IconButtonHoverBackground}" PressedBackground="{DynamicResource IconButtonPressedBackground}"
-                                CornerRadius="{StaticResource Radius.Control}">
-                            <ContentPresenter Margin="4,2" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </controls:InteractionSurface>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsChecked" Value="True">
-                                <Setter Property="Background" Value="{DynamicResource IconButtonHoverBackground}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
             <Style.Triggers>
+                <Trigger Property="IsChecked" Value="True">
+                    <Setter Property="Background" Value="{DynamicResource IconButtonHoverBackground}"/>
+                </Trigger>
                 <MultiDataTrigger>
                     <MultiDataTrigger.Conditions>
                         <Condition Binding="{Binding Path=(controls:FlashcardFaceContext.IsStudy), RelativeSource={RelativeSource Self}}" Value="True"/>
@@ -728,7 +671,7 @@
                                                     </DockPanel>
                                                 </Border>
                                                 <Button Content="{Binding [ClearFilters], Source={StaticResource Loc}}"
-                                                        Style="{StaticResource FlashcardToolbarButtonStyle}"
+                                                        Style="{StaticResource FeatureToolbarSecondaryButtonStyle}" MinWidth="110"
                                                         HorizontalAlignment="Left"
                                                         Margin="0"
                                                         Click="ClearFiltersButton_Click"/>
@@ -775,7 +718,7 @@
 
                         <Button x:Name="LinkedNoteButton"
                                 Content="{Binding Path=(controls:EditorChromeContext.Controller).LinkedNoteButtonText, RelativeSource={RelativeSource Self}}"
-                                Style="{StaticResource FlashcardLinkedNoteButtonStyle}"
+                                Style="{StaticResource ChromeLinkedNoteButtonStyle}"
                                 VerticalAlignment="Center"
                                 Click="LinkedNoteButton_Click"
                                 ToolTip="{Binding Path=(controls:EditorChromeContext.Controller).LinkedNoteButtonToolTip, RelativeSource={RelativeSource Self}}"
@@ -1247,21 +1190,21 @@
                            VerticalAlignment="Center">
                     <Button x:Name="QuestionAnswerToggleButton"
                             Content="{Binding [FlashcardsShowAnswers], Source={StaticResource Loc}}"
-                            Style="{StaticResource FlashcardFooterPrimaryButtonStyle}"
+                            Style="{StaticResource FeatureFooterPrimaryButtonStyle}"
                             Click="QuestionAnswerToggleButton_Click"/>
                     <Button x:Name="FlashcardStatisticsButton"
                             Content="{Binding [FlashcardStatistics], Source={StaticResource Loc}}"
-                            Style="{StaticResource FlashcardFooterButtonStyle}"
+                            Style="{StaticResource FeatureFooterButtonStyle}"
                             ToolTip="{Binding [FlashcardStatisticsTooltip], Source={StaticResource Loc}}"
                             Click="FlashcardStatisticsButton_Click"/>
                     <Button x:Name="CramModeButton"
                             Content="{Binding [FlashcardCramStart], Source={StaticResource Loc}}"
-                            Style="{StaticResource FlashcardFooterButtonStyle}"
+                            Style="{StaticResource FeatureFooterButtonStyle}"
                             ToolTip="{Binding [FlashcardCramTooltip], Source={StaticResource Loc}}"
                             Click="CramModeButton_Click"/>
                     <Button controls:InteractionSurface.HoverBackground="{DynamicResource AccentSuccessHover}" controls:InteractionSurface.PressedBackground="{DynamicResource AccentSuccessPressed}" controls:SurfaceMaterial.Kind="Filled" controls:SurfaceMaterial.Foreground="{DynamicResource AccentSuccessForeground}" x:Name="StartStudyModeButton"
                             Content="{Binding [StudyModeStart], Source={StaticResource Loc}}"
-                            Style="{StaticResource FlashcardFooterPrimaryButtonStyle}"
+                            Style="{StaticResource FeatureFooterPrimaryButtonStyle}"
                             Background="{DynamicResource AccentSuccess}"
                             BorderBrush="Transparent"
                             BorderThickness="0"
@@ -1274,7 +1217,7 @@
                            HorizontalAlignment="Right"
                            Margin="10,0,0,0">
                     <Button Content="{Binding [Close], Source={StaticResource Loc}}"
-                            Style="{StaticResource FlashcardFooterButtonStyle}"
+                            Style="{StaticResource FeatureFooterButtonStyle}"
                             Margin="0,4,0,4"
                             Click="CloseButton_Click"/>
                 </WrapPanel>

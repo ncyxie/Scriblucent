@@ -3,6 +3,9 @@
              xmlns:controls="clr-namespace:Scriblucent.Controls"
                     xmlns:icons="clr-namespace:Scriblucent.Icons"
                     xmlns:behaviors="clr-namespace:Scriblucent.Behaviors">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="/Scriblucent;component/Themes/Controls/ButtonFace.xaml"/>
+    </ResourceDictionary.MergedDictionaries>
 
     <Style x:Key="CalendarScheduledListStyle" TargetType="{x:Type ItemsControl}">
         <Setter Property="MaxHeight" Value="218"/>
@@ -44,8 +47,6 @@
     </Style>
     <Style x:Key="CalendarDayButtonStyle" TargetType="CalendarDayButton">
         <Setter Property="FocusVisualStyle" Value="{StaticResource CalendarDayKeyboardFocusStyle}"/>
-        <Setter Property="behaviors:ButtonPressMotionBehavior.IsEnabled" Value="True"/>
-        <Setter Property="behaviors:ButtonPressMotionBehavior.MotionHostName" Value="DayFace"/>
         <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderBrush" Value="Transparent"/>
@@ -100,50 +101,22 @@
         </Setter>
     </Style>
 
-    <Style x:Key="CalendarHeaderButtonStyle" TargetType="Button">
-        <Setter Property="FocusVisualStyle" Value="{DynamicResource ButtonKeyboardFocusStyle}"/>
-        <Setter Property="FontFamily" Value="{StaticResource FontFamily.UI}"/>
+    <Style x:Key="CalendarHeaderButtonStyle" TargetType="Button" BasedOn="{StaticResource ButtonFaceStyle}">
         <Setter Property="FontSize" Value="{StaticResource Type.Control.Toolbar}"/>
         <Setter Property="MinHeight" Value="36"/>
         <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
-        <Setter Property="behaviors:ButtonPressMotionBehavior.IsEnabled" Value="True"/>
-        <Setter Property="behaviors:ButtonPressMotionBehavior.MotionHostName" Value="HeaderButtonBorder"/>
         <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="BorderBrush" Value="Transparent"/>
-        <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
         <Setter Property="Padding" Value="8,0"/>
-        <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="HorizontalContentAlignment" Value="Center"/>
-        <Setter Property="VerticalContentAlignment" Value="Center"/>
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="Button">
-                    <controls:InteractionSurface controls:SurfaceMaterial.Kind="{TemplateBinding controls:SurfaceMaterial.Kind}" controls:SurfaceMaterial.Foreground="{TemplateBinding Foreground}" Role="Compact" HighlightWash="{TemplateBinding controls:InteractionSurface.HighlightWash}" HighlightEdge="{TemplateBinding controls:InteractionSurface.HighlightEdge}" HoverBackground="{DynamicResource IconButtonHoverBackground}" PressedBackground="{DynamicResource IconButtonPressedBackground}" x:Name="HeaderButtonBorder"
-                            Background="{TemplateBinding Background}"
-                            BorderBrush="Transparent"
-                            BorderThickness="0"
-                            CornerRadius="{StaticResource Radius.Control}" Padding="{TemplateBinding Padding}">
-                        <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                          VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                          RecognizesAccessKey="True"/>
-                    </controls:InteractionSurface>
-                    <ControlTemplate.Triggers>
-
-
-                        <Trigger Property="IsEnabled" Value="False">
-                            <Setter Property="Opacity" Value="0.45"/>
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsEnabled" Value="False">
+                <Setter Property="Opacity" Value="0.45"/>
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <Style x:Key="CalendarButtonStyle" TargetType="CalendarButton">
-        <Setter Property="FocusVisualStyle" Value="{DynamicResource ButtonKeyboardFocusStyle}"/>
-        <Setter Property="behaviors:ButtonPressMotionBehavior.IsEnabled" Value="True"/>
-        <Setter Property="behaviors:ButtonPressMotionBehavior.MotionHostName" Value="CalendarButtonBorder"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource ButtonKeyboardFocusStyle}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderBrush" Value="Transparent"/>
