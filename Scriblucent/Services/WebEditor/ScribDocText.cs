@@ -93,24 +93,28 @@ internal static partial class ScribDocText
 
     private static void AppendList(JsonObject list, StringBuilder target, int depth, bool ai, string indent)
     {
-        var type = ScribDoc.Text(list["type"]);
-        var attrs = list["attrs"] as JsonObject;
-        var style = ScribDoc.Text(attrs?["listStyle"]);
-        var number = ScribDoc.Integer(attrs?["start"]) ?? 1;
+        var index = 0;
         foreach (var item in (list["content"] as JsonArray)?.OfType<JsonObject>() ?? [])
         {
-            var marker = type switch
-            {
-                "taskList" => ScribDoc.Flag((item["attrs"] as JsonObject)?["checked"]) == true ? "☑ " : "☐ ",
-                "orderedList" => LegacyDocument.Marker(OrderedStyle(style), number),
-                _ => LegacyDocument.Marker(BulletStyle(style), number)
-            };
-            target.Append(string.Concat(Enumerable.Repeat(indent, depth))).Append(marker);
+            target.Append(string.Concat(Enumerable.Repeat(indent, depth))).Append(Marker(list, item, index++));
             var start = target.Length;
             AppendBlocks(item["content"] as JsonArray, target, depth + 1, ai, indent);
             if (target.Length == start) target.Append('\n');
-            number++;
         }
+    }
+
+    /// <summary>What stands before a list's item in plain text: its bullet, number or checkbox, and a space.</summary>
+    internal static string Marker(JsonObject list, JsonObject item, int index)
+    {
+        var attrs = list["attrs"] as JsonObject;
+        var style = ScribDoc.Text(attrs?["listStyle"]);
+        var number = (ScribDoc.Integer(attrs?["start"]) ?? 1) + index;
+        return ScribDoc.Text(list["type"]) switch
+        {
+            "taskList" => ScribDoc.Flag((item["attrs"] as JsonObject)?["checked"]) == true ? LegacyDocument.CheckedPrefix : LegacyDocument.UncheckedPrefix,
+            "orderedList" => LegacyDocument.Marker(OrderedStyle(style), number),
+            _ => LegacyDocument.Marker(BulletStyle(style), number)
+        };
     }
 
     internal static System.Windows.TextMarkerStyle BulletStyle(string? style) => style switch

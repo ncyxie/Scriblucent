@@ -7,7 +7,7 @@ namespace Scriblucent.Services.WebEditor;
 
 /// <summary>
 /// Builds a WPF FlowDocument from a <see cref="ScribDoc"/>, so code that reads notes as
-/// FlowDocuments (card previews, edit history, RTF/TXT export) handles the web editor's notes.
+/// FlowDocuments (card previews, edit history) handles the web editor's notes.
 /// Lists and checklists use the same shapes the RichTextBox editor stored (checklists as a
 /// marker-less list whose items start with "☐ " or "☑ "), and inline pictures become the U+FFFC
 /// marker that previews already map to the note's attachments.
@@ -191,7 +191,7 @@ internal static class ScribDocFlowBuilder
 
     /// <summary>Heading 1-6 as the page shows them: the note's font, bold, at the page's sizes
     /// (editor.css); the sixth in the secondary text colour.</summary>
-    private static readonly double[] HeadingScale = [1.6, 1.35, 1.15, 1.05, 1, 0.9];
+    internal static readonly double[] HeadingScale = [1.6, 1.35, 1.15, 1.05, 1, 0.9];
 
     private static Section BuildContainer(JsonObject block)
     {
@@ -408,7 +408,7 @@ internal static class ScribDocFlowBuilder
     }
 
     /// <summary>Font sizes are CSS lengths in the page ("14px"); bare numbers are DIPs too.</summary>
-    private static double? FontSize(JsonNode? value)
+    internal static double? FontSize(JsonNode? value)
     {
         var text = value?.ToString().Trim();
         if (string.IsNullOrEmpty(text)) return null;
