@@ -102,11 +102,10 @@ internal static partial class Program
             {
                 var side = (FrameworkElement)editor.FindName("PagesSide");
                 var dip = PresentationSource.FromVisual(editor)!.CompositionTarget!.TransformFromDevice;
-                T Field<T>(string name) => (T)typeof(EditorWorkspaceWindow).GetField(name, BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(editor)!;
                 double CardTop()
                 {
-                    var face = (FrameworkElement)Field<System.Windows.Controls.Border>("_pagesSheetFace");
-                    var root = Field<System.Windows.Controls.Grid>("_pagesSheetRoot");
+                    var face = (FrameworkElement)CardOf(editor)!.Face;
+                    var root = CardOf(editor)!.Root;
                     var sideAt = dip.Transform(side.PointToScreen(new Point()));
                     var rootAt = dip.Transform(root.PointToScreen(new Point()));
                     Console.WriteLine($"  side at {sideAt.X:0.#},{sideAt.Y:0.#} h {side.ActualHeight:0.#}; root at {rootAt.X:0.#},{rootAt.Y:0.#} size {root.ActualWidth:0.#}x{root.ActualHeight:0.#} (set {root.Width:0.#}x{root.Height:0.#}); face h {face.ActualHeight:0.#}; work {SystemParameters.WorkArea}; window {editor.Left:0.#},{editor.Top:0.#} {editor.ActualWidth:0.#}x{editor.ActualHeight:0.#}");
@@ -120,7 +119,7 @@ internal static partial class Program
                 var treeView = (Scriblucent.Controls.PageTree.PageTreeView)editor.FindName("PagesTree");
                 var geneticsRow = treeView.Model!.Rows.First(r => r.Kind == PageRowKind.Page && r.Title == "Genetics");
                 input.Click(TreeList(), RowPoint(geneticsRow), 3000);
-                var closed = typeof(EditorWorkspaceWindow).GetField("_pagesPopup", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(editor) is not System.Windows.Controls.Primitives.Popup { IsOpen: true };
+                var closed = CardOf(editor) is not { IsOpen: true };
                 Console.WriteLine($"launched '{geneticsRow.Title}': tabs {((System.Windows.Controls.TabControl)editor.FindName("EditorTabs")).Items.Count}, sheet put away {closed}");
                 if (!closed) throw new Exception("The card stayed after a page was launched from it.");
                 window.EditorWorkspace.ShowPageNavigator(); Pump(1200);

@@ -42,7 +42,7 @@ public partial class EditorWorkspaceWindow
             grip.CaptureMouse();
             // Docked, the note beside it would re-wrap on every step: it stands still as a
             // picture of itself until the edge is let go, as while the panel opens.
-            if (!_pagesSheet && (native = FindNativePage(EditorTabs)) is not null) await native.FreezeAsync();
+            if (!_pagesSheet && (native = PagesDock.FindNativePage(EditorTabs)) is not null) await native.FreezeAsync();
         };
         grip.MouseMove += (_, e) =>
         {
@@ -135,8 +135,7 @@ public partial class EditorWorkspaceWindow
         if (!IsLoaded || !GetCursorPos(out var cursor)) return false;
         var screen = new Point(cursor.X, cursor.Y);
         if (InPeekTrigger(PointFromScreen(screen), toggle: card)) return true;
-        if (!card || _pagesSheetCard is not { IsVisible: true } face) return false;
-        return new Rect(face.RenderSize).Contains(face.PointFromScreen(screen));
+        return card && _pagesCard?.Contains(screen) == true;
     }
 
     /// <summary>The card floats out without being asked to stay: nothing remembered, the keyboard

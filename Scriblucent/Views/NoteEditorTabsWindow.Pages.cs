@@ -1,10 +1,8 @@
-using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using Scriblucent.Animations;
 using Scriblucent.Controls;
 using Scriblucent.Localization;
@@ -22,14 +20,10 @@ namespace Scriblucent;
 public partial class EditorWorkspaceWindow
 {
     private const double EditorMinimumWidth = 910;
-    private const double SheetBleed = 32;
-    private const double WindowCornerRadius = 8;
-    private bool _pagesOpen, _pagesSheet, _pagesMoving, _pagesPeek;
-    private Grid? _pagesSheetCard, _pagesSheetRoot;
-    private Popup? _pagesPopup;
-    // Over the rest of the window beside the card: a click there puts the card away.
-    private ClickCatcher? _pagesBeside;
-    private Border? _pagesSheetFace;
+    private bool _pagesOpen, _pagesSheet, _pagesPeek;
+    // The two places the pages can be: the side of the window, moving as they open, or a floating card.
+    private PagesDock _pagesDock = null!;
+    private PagesCard? _pagesCard;
     private IInputElement? _pagesReturnFocus;
     // The document in front when the panel took the keyboard: it is given back only to that one.
     private EditorSession? _pagesReturnSession;
@@ -43,6 +37,8 @@ public partial class EditorWorkspaceWindow
 
     private void InitializePages()
     {
+        _pagesDock = new PagesDock(Shell, EditorTabs, PagesSide, PagesHost, () => PagesWidth, settled: HidePagesIfAway,
+            arrived: () => { if (!_isWindowClosing) PlacePages(animate: true); });
         PagesTree.PageOpened += _ => { if (_pagesSheet) ClosePages(remember: false); };
         PagesTree.SelectionChanged += UpdatePagesSelection;
         PagesTree.TrashTarget = PagesTrash;
@@ -102,7 +98,7 @@ public partial class EditorWorkspaceWindow
         // window); it is put away the moment the window starts to close, before any question.
         Activated += (_, _) =>
         {
-            KeepSheetInWindowOrder();
+            _pagesCard?.KeepInWindowOrder();
             // A question asked over the floating card leaves the keyboard on the window itself:
             // back to the list, so what was just done can be undone.
             Dispatcher.BeginInvoke(() =>
@@ -114,9 +110,6 @@ public partial class EditorWorkspaceWindow
         Closed += (_, _) => PutSheetAway();
     }
 
-    /// <summary>The stage's gaps to the window (Workspace.FrameInset), kept by the floating card.</summary>
-    private static readonly Thickness SheetInset = new(10, 6, 10, 10);
-
     /// <summary>The panel's own dress for where it stands. On the sidebar's fill its search is the
     /// canvas field; on the raised floating card, the inset field (Tokens.xaml field contract).
     /// The header row stays on the tab strip's centre line in both.</summary>
@@ -124,7 +117,7 @@ public partial class EditorWorkspaceWindow
     {
         PagesSearchField.SetResourceReference(StyleProperty, floating ? "ChromeInsetFieldBorderStyle" : "ChromeFieldBorderStyle");
         PagesPanel.Margin = floating
-            ? new Thickness(8, 22 - SheetInset.Top - 1, 8, 8)
+            ? new Thickness(8, 22 - PagesCard.Inset.Top - 1, 8, 8)
             : new Thickness(8, 22, 8, 14);
     }
 
@@ -147,35 +140,18 @@ public partial class EditorWorkspaceWindow
         DiscardSheet();
     }
 
-    /// <summary>The floating card is taken apart when it goes and built afresh when it comes back.
-    /// WPF places a reopened popup from what it kept of its last showing, not from where it is
-    /// told: reopened, the card stood 21.6 above its place. Built new, every showing is placed
-    /// as the first one is.</summary>
+    /// <summary>The floating card gone, the pages are back at the window's side.</summary>
     private void DiscardSheet()
     {
-        if (_pagesSheetCard is not null) UiMotion.Stop(_pagesSheetCard);
-        if (_pagesPopup is not null)
-        {
-            _pagesPopup.Closed -= PagesSheetClosed;
-            // The pages leave the card first, and the pointer is told while they are nowhere: a row's
-            // name card (tooltip) still showing lets go. Moved along with them it kept measuring
-            // against the card's window, gone by then, which WPF answers with a fault.
-            if (_pagesSheetFace is not null) _pagesSheetFace.Child = null;
-            Mouse.Synchronize();
-            _pagesPopup.IsOpen = false;
-            _pagesPopup.Child = null;
-            WorkspaceGrid.Children.Remove(_pagesPopup);
-        }
-        _pagesBeside?.Dispose(); _pagesBeside = null;
-        _pagesPopup = null; _pagesSheetRoot = null; _pagesSheetCard = null; _pagesSheetFace = null;
+        _pagesCard?.TakeApart(); _pagesCard = null;
         if (PagesSide.Child is null) PagesSide.Child = PagesHost;
         DressPages(floating: false);
         HidePagesIfAway();
     }
 
+    private void PlaceSheet() => _pagesCard?.Place();
+
     [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern IntPtr GetFocus();
-    [System.Runtime.InteropServices.DllImport("user32.dll")]
-    private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
 
     /// <summary>Takes keyboard focus back from the native note page, so typing reaches the pages.
     /// Focusing this window as an element brings native focus to it for good (a bare SetFocus is
@@ -219,95 +195,6 @@ public partial class EditorWorkspaceWindow
     // A click beside the floating card is passed on to what it was meant for, which takes the
     // keyboard with it.
     private bool _keyboardGoesWithClick;
-
-    /// <summary>The sheet is ordered as this window's own: above it, below its dialogs and below
-    /// other apps, not always on top as a popup would be. Windows keeps it there only while it is
-    /// owned: without that, a dialog closing brought this window up over the sheet, hiding it.</summary>
-    private void KeepSheetInWindowOrder()
-    {
-        if (_pagesPopup?.IsOpen != true || _pagesSheetRoot is null || PresentationSource.FromVisual(_pagesSheetRoot) is not System.Windows.Interop.HwndSource { Handle: var sheet } || sheet == IntPtr.Zero) return;
-        var mine = new System.Windows.Interop.WindowInteropHelper(this).Handle;
-        if (mine != IntPtr.Zero && GetWindow(sheet, 4 /* its owner */) != mine) SetWindowLongPtr(sheet, -8 /* its owner */, mine);
-        SetWindowPos(sheet, new IntPtr(-2) /* not topmost */, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010 /* no size, move, activate */);
-        _pagesBeside?.PutUnder(sheet);
-    }
-
-    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr window, uint which);
-    [System.Runtime.InteropServices.DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] private static extern IntPtr SetWindowLongPtr(IntPtr window, int index, IntPtr value);
-
-    /// <summary>Keeps the sheet on the window's edge as the window moves, resizes or maximizes
-    /// (a popup is its own window and keeps its place unless told), and inside the window's
-    /// rounded corners.</summary>
-    private void PlaceSheet()
-    {
-        if (_pagesPopup?.IsOpen != true || _pagesSheetRoot is null || _pagesSheetFace is null) return;
-        FitSheet();
-        _pagesSheetRoot.UpdateLayout();
-        ClipSheet();
-        _pagesPopup.HorizontalOffset += .01; _pagesPopup.HorizontalOffset -= .01;
-        KeepSheetInWindowOrder();
-    }
-
-    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
-    private struct ScreenRect { public int Left, Top, Right, Bottom; }
-    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
-    private struct MonitorInfo { public int Size; public ScreenRect Monitor, Work; public uint Flags; }
-    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);
-    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
-
-    /// <summary>Fits the sheet's popup to what of the window is on the screen. WPF moves a popup
-    /// that would cross the screen's usable area (a window reaching under the taskbar or past an
-    /// edge), which set the card above or beside its place; fitted, it is never moved. The card
-    /// keeps the stage's gaps to the window, or to the usable area where the window runs past it,
-    /// and its shadow rises into the title bar only as far as the screen allows. The popup is no
-    /// larger than the card and its shadow: over the whole window it passed the three quarters of
-    /// the screen WPF allows a popup, and lost its lower end.</summary>
-    private void FitSheet()
-    {
-        if (_pagesSheetRoot is null || _pagesSheetFace is null || _pagesSheetCard is null || _pagesPopup is null || PagesSide.ActualHeight <= 0) return;
-        if (PresentationSource.FromVisual(this) is not System.Windows.Interop.HwndSource { CompositionTarget: { } target } source) return;
-        var info = new MonitorInfo { Size = System.Runtime.InteropServices.Marshal.SizeOf<MonitorInfo>() };
-        if (!GetMonitorInfo(MonitorFromWindow(source.Handle, 2 /* nearest */), ref info)) return;
-        var toDip = target.TransformFromDevice;
-        var workTop = toDip.Transform(new Point(info.Work.Left, info.Work.Top));
-        var workEnd = toDip.Transform(new Point(info.Work.Right, info.Work.Bottom));
-        var side = toDip.Transform(PagesSide.PointToScreen(new Point()));
-        var windowRight = side.X + (Content is FrameworkElement content ? content.ActualWidth - PagesSide.TranslatePoint(new Point(), content).X : ActualWidth);
-        var rise = Math.Clamp(side.Y - workTop.Y, 0, SheetBleed);
-        var shift = Math.Max(0, workTop.X - side.X);
-        var bottom = Math.Min(side.Y + PagesSide.ActualHeight, workEnd.Y);
-        var right = Math.Min(windowRight, workEnd.X);
-        _pagesPopup.VerticalOffset = -rise;
-        _pagesPopup.HorizontalOffset = shift;
-        _pagesSheetCard.Margin = new Thickness(SheetInset.Left, rise + SheetInset.Top, SheetBleed, 0);
-        PagesHost.Width = PagesWidth;
-        _pagesSheetFace.Height = Math.Max(120, bottom - SheetInset.Bottom - (side.Y + SheetInset.Top) - 2);
-        _pagesSheetRoot.Height = Math.Max(0, bottom - (side.Y - rise));
-        _pagesSheetRoot.Width = SheetInset.Left + PagesWidth + 2 + SheetBleed;
-        var left = side.X + shift;
-        _pagesBeside ??= new ClickCatcher(source.Handle, ClickedBeside);
-        _pagesBeside.Place(Rect.Transform(new Rect(left, side.Y, Math.Max(0, right - left), Math.Max(0, bottom - side.Y)), target.TransformToDevice));
-    }
-
-    /// <summary>Windows 11 rounds a window's lower corners (not while maximized); the sheet, a
-    /// window of its own over the left one, is rounded with it so it never pokes past it.</summary>
-    private void ClipSheet()
-    {
-        if (_pagesSheetRoot is not { ActualWidth: > 0, ActualHeight: > 0 } root) return;
-        double w = root.ActualWidth, h = root.ActualHeight;
-        var r = WindowState == WindowState.Maximized || Environment.OSVersion.Version.Build < 22000 ? 0 : WindowCornerRadius;
-        var shape = new StreamGeometry();
-        using (var path = shape.Open())
-        {
-            path.BeginFigure(new Point(0, 0), true, true);
-            path.LineTo(new Point(w, 0), false, false);
-            path.LineTo(new Point(w, h), false, false);
-            path.LineTo(new Point(r, h), false, false);
-            if (r > 0) path.ArcTo(new Point(0, h - r), new Size(r, r), 0, false, SweepDirection.Clockwise, false, false);
-        }
-        shape.Freeze();
-        root.Clip = shape;
-    }
 
     public void ShowPageNavigator(Guid? revealNoteId = null)
     {
@@ -483,133 +370,7 @@ public partial class EditorWorkspaceWindow
         var docked = _pagesOpen && !_pagesPeek && CanPinPages(ActualWidth, PagesWidth);
         var sheet = _pagesOpen && !docked && !_sheetWaits;
         if (sheet != _pagesSheet) ShowAsSheet(sheet, animate, takeKeyboard);
-        var target = docked ? PagesWidth : 0;
-        if (_pagesMoving)
-        {
-            // Turned around, or the window resized, on its way.
-            if (_pagesTarget != target) { _pagesTarget = target; if (_pagesHold is not null) { WrapPage(); MovePagesEdge(); } }
-            return;
-        }
-        if (Math.Abs(PagesSide.Width - target) < .5) { RestPagesContent(); return; }
-        if (!animate || !MotionPolicy.Spatial || !IsLoaded)
-        {
-            PagesSide.Width = target;
-            RestPagesContent();
-            return;
-        }
-        _pagesMoving = true;
-        _pagesTarget = target;
-        // The page beside the panel is a native view that would break its lines anew on every frame,
-        // late: it stands as a picture of itself, its lines broken once, for the narrower room.
-        _pagesPage = FindNativePage(EditorTabs);
-        WhenDone(_pagesPage?.FreezeAsync() ?? Task.CompletedTask, () =>
-        {
-            (_pagesPage as WebEditorSurface)?.AnchorStill();
-            HoldStage();
-            WrapPage();
-            // A frame to draw the held parts in, before the first one that moves.
-            WhenDone(Task.CompletedTask, MovePagesEdge);
-        });
-    }
-
-    /// <summary>Has the page break its lines for the room it will have while the edge is on its way.
-    /// Fewer fit in a narrower room, so they come as soon as they are ready, in the edge's first, slowest
-    /// pixels; a wider room's come with its last.</summary>
-    private async void WrapPage()
-    {
-        _pagesWrapped = null;
-        if (_pagesPage is not WebEditorSurface page) return;
-        var narrower = _pagesTarget > PagesSide.Width;
-        var wrapped = _pagesWrapped = page.WrappedPictureAsync(page.ActualWidth + PagesSide.Width - _pagesTarget);
-        if (await wrapped is { } lines && narrower && _pagesHold is not null && ReferenceEquals(_pagesWrapped, wrapped)) page.ReplaceStill(lines);
-    }
-    private Task<BitmapSource?>? _pagesWrapped;
-
-    // A very long note can take longer to break its lines: the panel does not wait for it.
-    private const int PageWrapLimitMs = 160;
-    private static void WhenDone(Task page, Action next)
-    {
-        var waited = Stopwatch.StartNew();
-        WhenFrame(() => page.IsCompleted || waited.ElapsedMilliseconds > PageWrapLimitMs, next);
-    }
-
-    private double _pagesTarget;
-    private ResizeHold? _pagesHold;
-    private IWindowMotionParticipant? _pagesPage;
-    private UIElement? _pagesDocument;
-
-    /// <summary>Runs <paramref name="next"/> as the first frame begins for which <paramref name="ready"/> holds.
-    /// Awaited, the steps would each queue behind whatever else is waiting.</summary>
-    private static void WhenFrame(Func<bool> ready, Action next)
-    {
-        void Frame(object? sender, EventArgs e)
-        {
-            if (!ready()) return;
-            CompositionTarget.Rendering -= Frame;
-            next();
-        }
-        CompositionTarget.Rendering += Frame;
-    }
-
-    private void HoldStage()
-    {
-        var from = PagesSide.Width;
-        var target = _pagesTarget;
-        _pagesHold = ResizeHold.Begin(Shell, atEnd => { PagesSide.Width = atEnd ? target : from; UpdateLayout(); });
-        // Moving past a still pointer, cards would lift under it one after another.
-        _pagesDocument = EditorTabs.Template?.FindName("EditorHost", EditorTabs) as UIElement;
-        if (_pagesDocument is not null) _pagesDocument.IsHitTestVisible = false;
-    }
-
-    /// <summary>Moves the panel's edge from where it is; the documents are laid out beside it on every
-    /// frame, as the dashboard is beside the main window's sidebar.</summary>
-    private void MovePagesEdge()
-    {
-        // The panel's contents come in with its edge, as the main sidebar's labels do: they fade
-        // up and drift into place while the edge opens, and leave the same way.
-        var beside = ReferenceEquals(PagesSide.Child, PagesHost);
-        var drift = PagesHost.RenderTransform as TranslateTransform ?? new TranslateTransform();
-        if (beside) PagesHost.RenderTransform = drift;
-        var scale = VisualTreeHelper.GetDpi(this).DpiScaleX;
-        UiMotion.Run(PagesSide,
-            [UiMotion.Track(UiMotion.SidebarResizeMs, UiMotion.InOutSine, PagesSide.Width, _pagesTarget, width =>
-            {
-                PagesSide.Width = Math.Round(width * scale) / scale;
-                if (!beside) return;
-                var shown = Math.Clamp(width / PagesWidth, 0, 1);
-                PagesHost.Opacity = Math.Clamp(shown * 1.5 - .35, 0, 1);
-                drift.X = -(1 - shown) * 18;
-            })],
-            RestPagesEdge);
-    }
-
-    private void RestPagesEdge()
-    {
-        PagesSide.Width = _pagesTarget;
-        _pagesHold?.Release(); _pagesHold = null;
-        _pagesDocument?.ClearValue(IsHitTestVisibleProperty); _pagesDocument = null;
-        RestPagesContent();
-        if (_pagesWrapped is { IsCompleted: false } wrapped) WhenDone(wrapped, ShowPage); else ShowPage();
-    }
-
-    private void ShowPage()
-    {
-        var page = _pagesPage as WebEditorSurface;
-        if (_pagesWrapped is { IsCompletedSuccessfully: true, Result: { } lines }) page?.ReplaceStill(lines);
-        _pagesWrapped = null;
-        WhenDone(page?.WrapAsync() ?? Task.CompletedTask, () =>
-        {
-            _pagesPage?.Thaw(); _pagesPage = null;
-            _pagesMoving = false;
-            if (!_isWindowClosing) PlacePages(animate: true);
-        });
-    }
-
-    private void RestPagesContent()
-    {
-        PagesHost.Opacity = 1;
-        if (PagesHost.RenderTransform is TranslateTransform drift) drift.X = 0;
-        HidePagesIfAway();
+        _pagesDock.MoveTo(docked ? PagesWidth : 0, animate && MotionPolicy.Spatial && IsLoaded);
     }
 
     /// <summary>Put away, the panel is collapsed: the tree in it stops listening and working.</summary>
@@ -625,117 +386,32 @@ public partial class EditorWorkspaceWindow
         _pagesSheet = sheet;
         if (!sheet)
         {
-            if (_pagesPopup is not null) _pagesPopup.Closed -= PagesSheetClosed;
-            void Dock() => DiscardSheet();
-            // Put away, the sheet slides back out the way it came; moving to the side, it docks at once.
-            if (animate && !_pagesOpen && MotionPolicy.Enabled && _pagesPopup is { IsOpen: true } && _pagesSheetCard is { } leaving)
-            {
-                var back = leaving.RenderTransform as TranslateTransform ?? new TranslateTransform();
-                leaving.RenderTransform = back;
-                UiMotion.RunComposited(leaving,
-                [
-                    UiMotion.Track(140, UiMotion.InSine, leaving.Opacity, 0, value => leaving.Opacity = value),
-                    UiMotion.Track(160, UiMotion.InCubic, back.X, MotionPolicy.Spatial ? -24 : 0, value => back.X = value)
-                ], () => { if (!_pagesSheet) Dock(); }, glides: true);
-                return;
-            }
-            Dock();
+            // Put away, the card slides back out the way it came; moving to the side, it docks at once.
+            if (_pagesCard is { } leaving) leaving.Leave(animate && !_pagesOpen, () => { if (!_pagesSheet) DiscardSheet(); });
+            else DiscardSheet();
             return;
         }
         PagesSide.Child = null;
-        if (_pagesPopup is null)
-        {
-            // The same face as the docked panel (the sidebar's surface, square, full height): over
-            // the note it differs only by its shadow.
-            // Floating, the pages are the app's floating card, as its menus and drop-down panels
-            // (App.xaml ContextMenu): the PopupCard shadow, a raised CardBackground surface with
-            // the PopupBorder edge, Radius.Card corners clipping what is inside. It stands inset
-            // from the window's edges by the stage's own gaps (Workspace.FrameInset).
-            _pagesSheetFace = new Border { CornerRadius = new CornerRadius(14) };
-            Behaviors.RoundedClipBehavior.SetIsEnabled(_pagesSheetFace, true);
-            var surface = new SurfaceMaterialBorder { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14), Child = _pagesSheetFace, SnapsToDevicePixels = true };
-            SurfaceMaterial.SetKind(surface, SurfaceMaterialKind.Raised);
-            surface.SetResourceReference(Border.BackgroundProperty, "CardBackground");
-            surface.SetResourceReference(Border.BorderBrushProperty, "PopupBorder");
-            // Room around it for the shadow's whole falloff (it may rise into the title bar).
-            _pagesSheetCard = new Grid
-            {
-                Margin = new Thickness(SheetInset.Left, SheetBleed + SheetInset.Top, SheetBleed, 0),
-                HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, UseLayoutRounding = true
-            };
-            _pagesSheetCard.Children.Add(new BakedElevationLayer { Kind = BakedElevationLayer.ElevationKind.PopupCard, IsHitTestVisible = false });
-            _pagesSheetCard.Children.Add(surface);
-            _pagesSheetRoot = new Grid { ClipToBounds = true, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
-            _pagesSheetRoot.Children.Add(_pagesSheetCard);
-            _pagesSheetRoot.SizeChanged += (_, _) => ClipSheet();
-            // A peek takes the keyboard only once the pointer comes onto the card.
-            _pagesSheetCard.MouseMove += (_, _) => { if (PointerMovedSincePeek()) PeekTakesKeyboard(); };
-            _pagesSheetCard.PreviewMouseDown += (_, _) => { PeekTakesKeyboard(); HoldPeek(); };
-            _pagesSheetCard.PreviewTextInput += (_, _) => HoldPeek();
-            _pagesPopup = new BlendedPopup(_pagesSheetRoot)
-            {
-                // It stays while the app works with it (dialogs, menus); this window decides
-                // when it goes: a click beside it, Escape, a page chosen, another app in front.
-                StaysOpen = true, Placement = PlacementMode.Relative, PlacementTarget = PagesSide,
-                VerticalOffset = -SheetBleed, PopupAnimation = PopupAnimation.None
-            };
-            // WPF raises a popup above every window as it shows it; once shown, it is put back in
-            // this window's own order.
-            _pagesPopup.Opened += (_, _) => Dispatcher.BeginInvoke(KeepSheetInWindowOrder, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
-            // A logical child of this window, so its dialogs (rename, move, delete) are owned
-            // by the window, centred on it and kept above it.
-            WorkspaceGrid.Children.Add(_pagesPopup);
-        }
-        _pagesSheetFace!.Child = PagesHost;
+        var card = _pagesCard ??= NewPagesCard();
         DressPages(floating: true);
-        // Sized and placed before it shows, so nothing about it changes while it arrives.
-        FitSheet();
-        _pagesPopup.Closed -= PagesSheetClosed;
-        _pagesPopup.IsOpen = true;
-        _pagesPopup.Closed += PagesSheetClosed;
-        KeepSheetInWindowOrder();
-        PlaceSheet();
+        card.Open();
         // Over the note, the keyboard belongs to the pages: arrows move through them, Escape puts
         // them away, and nothing typed lands in the note hidden beneath.
         if (animate && takeKeyboard && !_pagesPeek) { TakeKeyboardFromPage(); PagesTree.FocusList(); }
         // Placed again once the window has settled, so it never opens off the window's edge.
         Dispatcher.BeginInvoke(PlaceSheet, System.Windows.Threading.DispatcherPriority.Loaded);
-        _pagesPopup.Opened -= SheetArrive;
-        if ((!animate || _pagesInPlace) && _pagesSheetCard is { } still)
-        {
-            // Reopened without motion (a resize, or where its picture stands): whatever was leaving
-            // stands fully in place.
-            UiMotion.Stop(still); still.Opacity = 1;
-            if (still.RenderTransform is TranslateTransform rest) rest.X = 0;
-        }
-        else if (animate && _pagesSheetCard is { } face)
-        {
-            face.RenderTransform = face.RenderTransform as TranslateTransform ?? new TranslateTransform();
-            face.Opacity = MotionPolicy.Enabled ? 0 : 1;
-            // WPF makes a popup's window only after the frame it was asked to open in, and making it
-            // takes 15-30 ms: begun before, the motion would spend its first frames where nothing shows.
-            if (PresentationSource.FromVisual(face) is null) _pagesPopup.Opened += SheetArrive;
-            else SheetArrive(null, EventArgs.Empty);
-        }
+        if (animate && !_pagesInPlace) card.Arrive(); else card.StandStill();
     }
 
-    /// <summary>The floating card arrives from the window's edge, as the side panel would. It is still
-    /// while it moves, so it moves as a picture (as when it leaves): drawn part by part, it came at half
-    /// the screen's rate.</summary>
-    private void SheetArrive(object? sender, EventArgs e)
+    private PagesCard NewPagesCard()
     {
-        _pagesPopup!.Opened -= SheetArrive;
-        if (_pagesSheetCard is not { RenderTransform: TranslateTransform slide } face) return;
-        UiMotion.RunComposited(face,
-        [
-            UiMotion.Track(120, UiMotion.OutSine, 0, 1, value => face.Opacity = value),
-            UiMotion.Track(UiMotion.OpenMs, UiMotion.OutCubic, MotionPolicy.Spatial ? -24 : 0, 0, value => slide.X = value)
-        ], glides: true);
-    }
-
-    private void PagesSheetClosed(object? sender, EventArgs e)
-    {
-        if (_pagesSheet && !_pagesMoving) ClosePages(remember: false);
+        var card = new PagesCard(this, WorkspaceGrid, PagesSide, PagesHost, () => PagesWidth, ClickedBeside);
+        card.ClosedByItself += () => { if (_pagesSheet && !_pagesDock.IsMoving) ClosePages(remember: false); };
+        // A peek takes the keyboard only once the pointer comes onto the card.
+        card.Body.MouseMove += (_, _) => { if (PointerMovedSincePeek()) PeekTakesKeyboard(); };
+        card.Body.PreviewMouseDown += (_, _) => { PeekTakesKeyboard(); HoldPeek(); };
+        card.Body.PreviewTextInput += (_, _) => HoldPeek();
+        return card;
     }
 
     private void UpdatePagesSelection()
@@ -828,12 +504,4 @@ public partial class EditorWorkspaceWindow
     }
 
     private void PagesSelectionMore_Click(object sender, RoutedEventArgs e) => PagesTree.OpenSelectionMenu((FrameworkElement)sender);
-
-    private static IWindowMotionParticipant? FindNativePage(DependencyObject root)
-    {
-        if (root is IWindowMotionParticipant participant) return participant;
-        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
-            if (FindNativePage(VisualTreeHelper.GetChild(root, i)) is { } found) return found;
-        return null;
-    }
 }

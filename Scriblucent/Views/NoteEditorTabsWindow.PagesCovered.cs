@@ -1,7 +1,5 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Scriblucent.Animations;
 
@@ -26,43 +24,20 @@ public partial class EditorWorkspaceWindow : IFloatsOverWindow
         // Covered again before the page was back: it stays still, for the new cover to bring back.
         _thaw = null;
         RemovePagesPicture();
-        if (_pagesPopup?.IsOpen != true || _pagesSheetRoot is not { ActualWidth: > 0, ActualHeight: > 0 } sheet
-            || PresentationSource.FromVisual(sheet) is null || PresentationSource.FromVisual(WorkspaceGrid) is null) return;
-        var size = sheet.RenderSize;
-        var dpi = VisualTreeHelper.GetDpi(sheet);
-        var drawing = new DrawingVisual();
-        using (var context = drawing.RenderOpen())
-            context.DrawRectangle(new VisualBrush(sheet) { ViewboxUnits = BrushMappingMode.Absolute, Viewbox = new Rect(size), Stretch = Stretch.Fill }, null, new Rect(size));
-        // Blurred, it needs no more detail than the backdrop has, and is drawn in a fraction of the time.
-        var detail = MotionPolicy.BackdropBlur ? .5 : 1;
-        var picture = new RenderTargetBitmap((int)Math.Ceiling(size.Width * dpi.DpiScaleX * detail), (int)Math.Ceiling(size.Height * dpi.DpiScaleY * detail),
-            dpi.PixelsPerInchX * detail, dpi.PixelsPerInchY * detail, PixelFormats.Pbgra32);
-        picture.Render(drawing);
-        picture.Freeze();
-        var at = WorkspaceGrid.PointFromScreen(sheet.PointToScreen(new Point()));
-        _pagesPicture = new Image
-        {
-            Source = picture, Stretch = Stretch.Fill, Width = size.Width, Height = size.Height, IsHitTestVisible = false,
-            HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
-            // Its far edges may pass the grid's: never squeezed to fit.
-            Margin = new Thickness(at.X, at.Y, -size.Width, -size.Height)
-        };
-        WorkspaceGrid.Children.Add(_pagesPicture);
+        _pagesPicture = _pagesCard?.Picture(WorkspaceGrid);
+        if (_pagesPicture is not null) WorkspaceGrid.Children.Add(_pagesPicture);
     }
 
     // Covered from inside this window, the card itself would stand sharp above the cover.
     void IFloatsOverWindow.Veil(bool instant)
     {
-        if (!_pagesSheet || _pagesSheetRoot is not { } sheet) return;
-        if (_pagesBeside is { } beside) beside.Catches = false;
-        if (instant) { UiMotion.Stop(sheet); sheet.Opacity = 0; } else UiMotion.Fade(sheet, 0, 160);
+        if (_pagesSheet) _pagesCard?.Veil(instant);
     }
 
     void IFloatsOverWindow.Uncovered(Action thaw)
     {
         _thaw = thaw;
-        if (_pagesSheetRoot is { } sheet) { UiMotion.Stop(sheet); sheet.Opacity = 1; }
-        if (_pagesBeside is { } beside) beside.Catches = true;
+        _pagesCard?.Unveil();
         // The picture stays until the card is drawn again (or is back, told so next), so nothing blinks.
         if (_pagesPicture is null || !_pagesSheet && !_pagesReturn) RemovePagesPicture();
         else if (_pagesSheet) RemovePagesPictureSoon();

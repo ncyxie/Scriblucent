@@ -25,6 +25,9 @@ using static PageTreeHands;
 
 internal static partial class Program
 {
+    /// <summary>The window's floating pages card, if it has one now.</summary>
+    private static PagesCard? CardOf(EditorWorkspaceWindow window) => window.Private<PagesCard?>("_pagesCard");
+
     /// <summary>
     /// The pages panel in the real editor window, used as a person uses it (posted input): docked
     /// and floating, its width, peek, clicks beside the card, another app in front, what is
@@ -107,7 +110,7 @@ internal static partial class Program
             return false;
         }
         bool Remembered() => AppSettingsService.Load().NoteNavigatorPinned;
-        UIElement Away() => Field<ClickCatcher>("_pagesBeside")!.Surface;
+        UIElement Away() => CardOf(window)!.Beside!.Surface;
         // A click where a person would click: on whatever window is at that point on screen.
         // A modal confirmation: a timer (running inside its loop) pictures it and answers yes.
         var answered = new HashSet<Window>();
@@ -428,7 +431,7 @@ internal static partial class Program
             window.ShowPageNavigator(); Pump(900);
             Check(Open() && Floating(), $"(shown again after a page was chosen: open {Open()}, floating {Floating()}, active {window.IsActive}, tabs {tabs.Items.Count})");
             // A tab the card does not cover (one under it is the card's to click).
-            var cardFace = Field<Grid>("_pagesSheetCard")!;
+            var cardFace = CardOf(window)!.Body;
             var beside = tabs.Items.OfType<TabItem>().Where(t => !ReferenceEquals(t, tabs.SelectedItem))
                 .FirstOrDefault(t => !new Rect(cardFace.RenderSize).Contains(cardFace.PointFromScreen(t.PointToScreen(Middle(t)))));
             if (beside is null) Check(false, "(a tab beside the card to click)");
@@ -548,7 +551,7 @@ internal static partial class Program
             Check(Open() && Peeking(), "(peeking again, from the edge)");
             // Over the toggle the peek's card lies, its own Pages button in the toggle's place:
             // that is what a click there meets.
-            var peekCard = Field<Grid>("_pagesSheetCard")!;
+            var peekCard = CardOf(window)!.Body;
             var toggleOnCard = peekCard.PointFromScreen(Toggle().PointToScreen(Middle(Toggle())));
             input.Move(peekCard, toggleOnCard, steps: 4); Pump(150);
             Check(peekCard.InputHitTest(toggleOnCard) is DependencyObject onCard && IsWithin(onCard, (Button)window.FindName("PagesHide")), "the peek's card has its Pages button where the toggle is");

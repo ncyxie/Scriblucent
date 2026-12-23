@@ -192,7 +192,7 @@ internal static partial class Program
                 var rest = Look(); input.Leave(); Pump(300);
                 Check(Field<bool>("_pagesOpen") && Field<bool>("_pagesSheet") && Like(Look().Blocks, with.Blocks) > .95, $"{what}: the card is back ({Like(rest.Blocks, with.Blocks):0.00})");
                 Check(worst > .8, $"{what}: and was never missing on the way ({worst:0.00} at worst, {frames} looks)"); if (low.Count > 0) Console.WriteLine($"       below .85 at (ms) {string.Join(" ", low)}");
-                Check(Field<Image?>("_pagesPicture") is null && Math.Abs(Field<Grid>("_pagesSheetRoot").Opacity - 1) < .01, $"{what}: nothing of the picture is left");
+                Check(Field<Image?>("_pagesPicture") is null && Math.Abs(CardOf(window)!.Root.Opacity - 1) < .01, $"{what}: nothing of the picture is left");
             }
             void Dialog(Window over, string what, string shot)
             {

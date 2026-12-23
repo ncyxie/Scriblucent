@@ -84,7 +84,7 @@ internal static partial class Program
             Func<string> Docked(EditorWorkspaceWindow w) => () => $"{((FrameworkElement)w.FindName("PagesSide")).ActualWidth:0}";
             Func<string> Sheet(EditorWorkspaceWindow w) => () =>
             {
-                var card = typeof(EditorWorkspaceWindow).GetField("_pagesSheetCard", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(w) as FrameworkElement;
+                var card = (FrameworkElement?)CardOf(w)?.Body;
                 return card is null ? "-" : $"{(card.RenderTransform as TranslateTransform)?.X ?? 0:0}/{card.Opacity:0.00}";
             };
             Button Toggle(EditorWorkspaceWindow w) => (Button)((Control)w.FindName("EditorTabs")).Template.FindName("PagesToggle", (Control)w.FindName("EditorTabs"));
