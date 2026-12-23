@@ -37,18 +37,20 @@ export const PartialNote = Extension.create<object, { shown: boolean }>({
   },
 });
 
-const StepMs = 80;
-const FirstStep = 1500;
+const StepMs = 40;
+const FirstStep = 900;
 
 /** Runs soon, after the page has drawn and answered input. A hidden page draws nothing and its
  * timers wait a second each, so there it is simply the next task. */
 export function nextTurn(action: () => void) {
   let done = false, frame = 0;
   const run = () => { if (done) return; cancel(); action(); };
-  const cancel = () => { done = true; cancelAnimationFrame(frame); document.removeEventListener('visibilitychange', task); };
-  const task = () => { if (document.visibilityState !== 'hidden') return; const { port1, port2 } = new MessageChannel(); port1.onmessage = () => { port1.close(); run(); }; port2.postMessage(0); };
-  document.addEventListener('visibilitychange', task);
-  if (document.visibilityState === 'hidden') task(); else frame = requestAnimationFrame(run);
+  const cancel = () => { done = true; cancelAnimationFrame(frame); document.removeEventListener('visibilitychange', hidden); };
+  const task = () => { const { port1, port2 } = new MessageChannel(); port1.onmessage = () => { port1.close(); run(); }; port2.postMessage(0); };
+  const hidden = () => { if (document.visibilityState === 'hidden') task(); };
+  document.addEventListener('visibilitychange', hidden);
+  // A frame's callback runs before the frame is drawn; the task it leaves, after.
+  if (document.visibilityState === 'hidden') task(); else frame = requestAnimationFrame(task);
   return cancel;
 }
 
@@ -69,7 +71,8 @@ export function growDocument(editor: Editor, doc: PMNode, finished: () => void, 
       const part = shown === blocks.length ? doc : doc.copy(Fragment.fromArray(blocks.slice(0, shown)));
       const same = selection.to <= part.content.size ? Selection.fromJSON(part, selection.toJSON()) : Selection.atStart(part);
       view.updateState(EditorState.create({ schema, doc: part, plugins, selection: same, storedMarks }));
-      if (shown === blocks.length) { finished(); return; }
+      // What follows goes over the whole note once more: it waits until these blocks are drawn.
+      if (shown === blocks.length) { cancel = nextTurn(finished); return; }
       void view.dom.offsetHeight; // the new blocks' layout belongs to this step's time
       size = Math.round(Math.min(6000, Math.max(200, size * StepMs / Math.max(1, performance.now() - began))));
       cancel = nextTurn(step);
