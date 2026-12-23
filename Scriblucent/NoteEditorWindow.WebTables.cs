@@ -80,13 +80,15 @@ public partial class NoteEditorWindow
             ("None", null), ("Gray", "rgba(128,128,128,0.176)"), ("Blue", "rgba(80,140,230,0.216)"),
             ("Green", "rgba(70,170,105,0.216)"), ("Yellow", "rgba(220,175,50,0.216)"), ("Red", "rgba(220,85,90,0.216)")
         }) Item(shading, "TableShading" + key, TableAction.Shade, value: value is null ? null : JsonValue.Create(value));
+        Item(menu, "TableMergeCells", TableAction.MergeCells, ScribDoc.Flag(table["canMerge"]) == true);
+        Item(menu, "TableSplitCell", TableAction.SplitCell, ScribDoc.Flag(table["canSplit"]) == true);
         menu.Items.Add(new Separator());
         var insert = Group("TableInsert");
-        Item(insert, "TableInsertRowAbove", TableAction.RowAbove, rectangular);
-        Item(insert, "TableInsertRowBelow", TableAction.RowBelow, rectangular);
+        Item(insert, "TableInsertRowAbove", TableAction.RowAbove);
+        Item(insert, "TableInsertRowBelow", TableAction.RowBelow);
         insert.Items.Add(new Separator());
-        Item(insert, "TableInsertColumnLeft", TableAction.ColumnLeft, rectangular);
-        Item(insert, "TableInsertColumnRight", TableAction.ColumnRight, rectangular);
+        Item(insert, "TableInsertColumnLeft", TableAction.ColumnLeft);
+        Item(insert, "TableInsertColumnRight", TableAction.ColumnRight);
         var duplicate = Group("TableDuplicate");
         Item(duplicate, "TableDuplicateRow", TableAction.DuplicateRow, rectangular);
         Item(duplicate, "TableDuplicateColumn", TableAction.DuplicateColumn, rectangular);
@@ -109,8 +111,8 @@ public partial class NoteEditorWindow
         Item(select, "TableSelectColumn", TableAction.SelectColumn);
         Item(select, "TableSelectTable", TableAction.SelectTable);
         var delete = Group("TableDelete");
-        Item(delete, "TableDeleteRow", TableAction.DeleteRow, rectangular);
-        Item(delete, "TableDeleteColumn", TableAction.DeleteColumn, rectangular);
+        Item(delete, "TableDeleteRow", TableAction.DeleteRow);
+        Item(delete, "TableDeleteColumn", TableAction.DeleteColumn);
         delete.Items.Add(new Separator());
         Item(delete, "TableDeleteTable", TableAction.DeleteTable);
         menu.Items.Add(new Separator());

@@ -127,6 +127,23 @@ internal static partial class Program
             surface.Command("undo"); Pump(120);
             Pass("native cell cut clears without removing structure; Ctrl+V fills a custom grid and both undo cleanly");
 
+            // Joining cells from the menu, also whole rows, and saving a note that holds them.
+            void Cells(int from, int to) { SelectCell(); Js($"(()=>{{const e=scriblucent.editor(),c=[];e.state.doc.descendants((n,p)=>{{if(/^table(Cell|Header)$/.test(n.type.name))c.push(p)}});e.commands.setCellSelection({{anchorCell:c[{from}],headCell:c[{to}]}})}})()"); Pump(200); }
+            string Grid() => string.Join(" ", FirstTable()["content"]!.AsArray().Select(r => "|" + string.Join("|", (r!["content"] as JsonArray ?? []).Select(c => $"{c!["attrs"]!["colspan"]}x{c["attrs"]!["rowspan"]}")) + "|"));
+            void Shot(string name) => File.WriteAllBytes(Path.Combine(_output, name), Convert.FromBase64String(JsonNode.Parse(Wait(core.CallDevToolsProtocolMethodAsync("Page.captureScreenshot", "{}")))!["data"]!.GetValue<string>()));
+            var plain = Doc().ToJsonString(); var plainGrid = Grid();
+            Cells(0, 1); ClickMenu("TableMergeCells");
+            Require(Grid().StartsWith("|2x1|1x1| |1x1|1x1|1x1|", StringComparison.Ordinal), "Merge cells did not join two cells: " + Grid());
+            Shot("web-table-joined.png");
+            ClickMenu("TableInsertRowBelow"); Require(Grid().StartsWith("|2x1|1x1| |1x1|1x1|1x1| |1x1", StringComparison.Ordinal), "A row could not be added under a joined cell: " + Grid());
+            surface.Command("undo"); Pump(150); SelectCell(); ClickMenu("TableSplitCell");
+            Require(Grid() == plainGrid && Doc().ToJsonString().Contains("Topic"), "Split cell did not give the cells back: " + Grid());
+            surface.Command("undo"); surface.Command("undo"); Pump(200); Require(Doc().ToJsonString() == plain, "Joining and splitting did not undo in two steps.");
+            Cells(0, 5); ClickMenu("TableMergeCells"); Require(Grid().StartsWith("|3x2| ||", StringComparison.Ordinal), "Two whole rows did not join: " + Grid()); Shot("web-table-rows-joined.png");
+            Require(window.SaveSession(session, false) && ScribDoc.TryParse(note.Document.Content, out var savedNote) && ScribDocTables.TryRead(savedNote!["content"]!.AsArray().First(n => ScribDoc.Text(n!["type"]) == "table")!.AsObject(), out _), "A note with whole rows joined was not saved as a note the app can read.");
+            surface.Command("undo"); Pump(200); Require(Doc().ToJsonString() == plain, "Joining whole rows did not undo.");
+            Pass("cells join and split from the menu, rows are added beside them, and a note with whole rows joined saves");
+
             // DevTools mouse input does not activate a native workspace after clipboard/menu
             // operations. Establish the same focus a real click provides before pointer capture.
             JsonObject Divider() => JsonNode.Parse(JsonNode.Parse(Js("JSON.stringify((()=>{const c=document.querySelector('tr').children[0],r=c.getBoundingClientRect();return {x:r.right+1,y:r.top+12};})())"))!.GetValue<string>())!.AsObject();

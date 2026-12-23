@@ -481,7 +481,7 @@ internal static class ScribDocFlowBuilder
         foreach (var rowNode in Children(block))
         {
             var row = new TableRow();
-            var headerRow = Children(rowNode).All(cell => ScribDoc.Text(cell["type"]) == "tableHeader");
+            var headerRow = Children(rowNode).Any() && Children(rowNode).All(cell => ScribDoc.Text(cell["type"]) == "tableHeader");
             if (headerRow) { row.FontWeight = FontWeights.Bold; row.Background = headerBrush; }
             foreach (var cellNode in Children(rowNode))
             {

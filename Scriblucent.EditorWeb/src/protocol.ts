@@ -24,7 +24,7 @@ export const Commands = ['cancelInsertion', 'image', 'table', 'pasteGrid', 'bold
 export const TableActions = ['insert', 'pasteTable', 'fit', 'distribute', 'header', 'shade', 'align', 'rowAbove',
   'rowBelow', 'columnLeft', 'columnRight', 'duplicateRow', 'duplicateColumn', 'moveRowUp', 'moveRowDown',
   'moveColumnLeft', 'moveColumnRight', 'clearCell', 'clearRow', 'clearColumn', 'selectRow', 'selectColumn',
-  'selectTable', 'deleteRow', 'deleteColumn', 'deleteTable'] as const;
+  'selectTable', 'deleteRow', 'deleteColumn', 'deleteTable', 'mergeCells', 'splitCell'] as const;
 
 /** The 'image' command's actions. */
 export const PictureActions = ['insert', 'update', 'delete', 'lock', 'forward', 'backward'] as const;

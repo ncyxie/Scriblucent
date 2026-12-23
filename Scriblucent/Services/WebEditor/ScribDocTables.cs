@@ -18,9 +18,10 @@ internal static class ScribDocTables
         var columns = 0;
         for (var r = 0; r < rows.Count; r++)
         {
-            if (rows[r]?["content"] is not JsonArray row) return false;
+            // A row whose places all belong to cells joined from above has none of its own.
+            if (rows[r] is not JsonObject line || line["content"] is not (null or JsonArray)) return false;
             var c = 0;
-            foreach (var node in row)
+            foreach (var node in line["content"] as JsonArray ?? [])
             {
                 if (node is not JsonObject cell) return false;
                 while (occupied.ContainsKey((r, c))) c++;

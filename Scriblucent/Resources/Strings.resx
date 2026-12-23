@@ -1136,6 +1136,8 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="TableDistributeColumns" xml:space="preserve"><value>Distribute columns evenly</value></data>
   <data name="TableHeaderRow" xml:space="preserve"><value>Header row</value></data>
   <data name="TableCellShading" xml:space="preserve"><value>Cell background</value></data>
+  <data name="TableMergeCells" xml:space="preserve"><value>Merge cells</value></data>
+  <data name="TableSplitCell" xml:space="preserve"><value>Split cell</value></data>
   <data name="TableShadingNone" xml:space="preserve"><value>No fill</value></data>
   <data name="TableShadingGray" xml:space="preserve"><value>Gray</value></data>
   <data name="TableShadingBlue" xml:space="preserve"><value>Blue</value></data>

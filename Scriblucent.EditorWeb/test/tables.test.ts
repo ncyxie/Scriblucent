@@ -167,11 +167,11 @@ describe('web tables', () => {
     expect(texts(editor)[0][0]).toBe('before after'); editor.destroy();
   });
 
-  it('preserves merged/nested tables and restricts unsafe structural operations', () => {
+  it('preserves merged/nested tables and does not move or duplicate across joined cells', () => {
     const editor = makeEditor(doc(table(row(cell('Span', { colspan: 2, colwidth: [200, 100] })), row(cell('A', { colwidth: [200] }), cell('B', { colwidth: [100] })))));
     position(editor); expect(tableState(editor.state)?.rectangular).toBe(false);
     const before = editor.state.doc;
-    for (const action of ['rowAbove', 'rowBelow', 'columnLeft', 'columnRight', 'duplicateRow', 'duplicateColumn', 'moveRowDown', 'moveColumnRight', 'deleteRow', 'deleteColumn'] as const) expect(tableCommand(editor, action)).toBe(false);
+    for (const action of ['duplicateRow', 'duplicateColumn', 'moveRowDown', 'moveColumnRight'] as const) expect(tableCommand(editor, action)).toBe(false);
     expect(editor.state.doc.eq(before)).toBe(true); validateTables(editor.state.doc);
     tableCommand(editor, 'selectTable'); tableCommand(editor, 'shade', { value: '#FFF0DD' });
     validateTables(editor.state.doc); editor.destroy();
@@ -179,6 +179,63 @@ describe('web tables', () => {
     let inner = 0; nested.state.doc.descendants((node, pos) => { if (node.type.name === 'text' && node.text === 'Inner') inner = pos; });
     nested.commands.setTextSelection(inner); tableCommand(nested, 'rowBelow');
     expect(tableState(nested.state)?.rows).toBe(2); expect(nested.state.doc.firstChild!.childCount).toBe(1); nested.destroy();
+  });
+
+  /** Each row's cells with what they span: "A 2x1" is two columns wide. */
+  const spans = (editor: Editor) => { const rows: string[][] = []; activeTable(editor.state)!.table.forEach(r => { const cells: string[] = []; r.forEach(c => { cells.push(c.textContent + (c.attrs.colspan * c.attrs.rowspan > 1 ? ` ${c.attrs.colspan}x${c.attrs.rowspan}` : '')); }); rows.push(cells); }); return rows; };
+  const pick = (editor: Editor, from: [number, number], to: [number, number]) => {
+    const ref = activeTable(editor.state)!, at = ([r, c]: [number, number]) => ref.start + ref.map.map[r * ref.map.width + c];
+    editor.view.dispatch(editor.state.tr.setSelection(CellSelection.create(editor.state.doc, at(from), at(to))));
+  };
+  const joined = () => { const editor = setup(); position(editor); pick(editor, [0, 0], [0, 1]); expect(tableCommand(editor, 'mergeCells')).toBe(true); return editor; };
+
+  it('joins chosen cells with all they hold and splits them again, each in one undo step', () => {
+    const editor = setup(); position(editor);
+    expect(tableState(editor.state)).toMatchObject({ canMerge: false, canSplit: false });
+    pick(editor, [0, 0], [0, 1]); expect(tableState(editor.state)).toMatchObject({ canMerge: true, canSplit: false });
+    const before = editor.state.doc;
+    tableCommand(editor, 'mergeCells');
+    expect(spans(editor)).toEqual([['AB 2x1'], ['C', 'D']]); expect(columnWidths(activeTable(editor.state)!.table)).toEqual([220, 100]);
+    validateTables(editor.state.doc);
+    expect(editor.state.selection).toBeInstanceOf(TextSelection); expect(tableState(editor.state)).toMatchObject({ canMerge: false, canSplit: true });
+    editor.commands.undo(); expect(editor.state.doc.eq(before)).toBe(true);
+    editor.commands.redo(); position(editor); const merged = editor.state.doc;
+    tableCommand(editor, 'splitCell');
+    expect(spans(editor)).toEqual([['AB', ''], ['C', 'D']]); expect(columnWidths(activeTable(editor.state)!.table)).toEqual([220, 100]);
+    validateTables(editor.state.doc); editor.commands.undo(); expect(editor.state.doc.eq(merged)).toBe(true); editor.destroy();
+  });
+  it.each([
+    ['rowAbove', [['', ''], ['AB 2x1'], ['C', 'D']], [220, 100]],
+    ['rowBelow', [['AB 2x1'], ['', ''], ['C', 'D']], [220, 100]],
+    ['columnLeft', [['', 'AB 2x1'], ['', 'C', 'D']], [160, 220, 100]],
+    ['columnRight', [['AB 2x1', ''], ['C', 'D', '']], [220, 100, 160]],
+    ['deleteRow', [['C', 'D']], [220, 100]],
+  ])('%s works beside a joined cell', (command, expected, widths) => {
+    const editor = joined(), before = editor.state.doc;
+    expect(tableCommand(editor, command as TableAction)).toBe(true);
+    expect(spans(editor)).toEqual(expected); expect(columnWidths(activeTable(editor.state)!.table)).toEqual(widths);
+    validateTables(editor.state.doc); editor.commands.undo(); expect(editor.state.doc.eq(before)).toBe(true); editor.destroy();
+  });
+  it('a joined cell grows and shrinks with a column or row inside it', () => {
+    const editor = joined(); position(editor, 1, 0);
+    tableCommand(editor, 'columnRight'); expect(spans(editor)).toEqual([['AB 3x1'], ['C', '', 'D']]); expect(columnWidths(activeTable(editor.state)!.table)).toEqual([220, 160, 100]);
+    tableCommand(editor, 'deleteColumn'); expect(spans(editor)).toEqual([['AB 2x1'], ['C', 'D']]); expect(columnWidths(activeTable(editor.state)!.table)).toEqual([220, 100]);
+    position(editor, 1, 1); tableCommand(editor, 'deleteColumn'); expect(spans(editor)).toEqual([['AB'], ['C']]);
+    validateTables(editor.state.doc); editor.destroy();
+  });
+  it('joins whole rows, whole columns and a whole table', () => {
+    for (const [from, to, expected] of [[[0, 0], [1, 1], [['ABCD 2x2'], []]], [[0, 0], [1, 0], [['AC 1x2', 'B'], ['D']]]] as [[number, number], [number, number], string[][]][]) {
+      const editor = setup(); position(editor); pick(editor, from, to); tableCommand(editor, 'mergeCells');
+      expect(spans(editor)).toEqual(expected); validateTables(editor.state.doc);
+      expect(validatedDocument(editor.schema, editor.getJSON()).eq(editor.state.doc)).toBe(true);
+      tableCommand(editor, 'splitCell'); expect(spans(editor).map(r => r.length)).toEqual([2, 2]); editor.destroy();
+    }
+    const all = setup(); position(all); pick(all, [0, 0], [1, 1]); tableCommand(all, 'mergeCells'); tableCommand(all, 'deleteRow');
+    expect(activeTable(all.state)).toBeNull(); all.destroy();
+  });
+  it('Tab in the last cell adds a row under joined cells too', () => {
+    const editor = joined(); position(editor, 1, 1); press(editor, 'Tab');
+    expect(spans(editor)).toEqual([['AB 2x1'], ['C', 'D'], ['', '']]); expect(activeTable(editor.state)).toMatchObject({ row: 2, column: 0 }); editor.destroy();
   });
 
   it('right-click preserves a selected rectangle and retargets an unselected cell', () => {

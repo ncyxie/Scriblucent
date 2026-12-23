@@ -133,6 +133,8 @@ internal static class TableAction
     internal const string DeleteRow = "deleteRow";
     internal const string DeleteColumn = "deleteColumn";
     internal const string DeleteTable = "deleteTable";
+    internal const string MergeCells = "mergeCells";
+    internal const string SplitCell = "splitCell";
 }
 
 /// <summary>Actions of the <see cref="EditorCommand.Image"/> command.</summary>

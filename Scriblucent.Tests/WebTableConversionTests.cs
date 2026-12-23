@@ -137,6 +137,20 @@ public class WebTableConversionTests
         Assert.Equal(128, ((SolidColorBrush)cell.BorderBrush).Color.A);
     });
 
+    /// <summary>Whole rows joined into one cell: the second row has no cells of its own, and the page leaves its content out.</summary>
+    [Theory]
+    [InlineData("{\"type\":\"tableRow\"}")]
+    [InlineData("{\"type\":\"tableRow\",\"content\":[]}")]
+    public void Whole_rows_joined_into_one_cell_stay_a_table(string empty) => Sta(() =>
+    {
+        var json = $$"""{"type":"doc","content":[{"type":"table","content":[{"type":"tableRow","content":[{"type":"tableCell","attrs":{"colspan":2,"rowspan":2,"colwidth":[160,90]},"content":[{"type":"paragraph","content":[{"type":"text","text":"joined"}]}]}]},{{empty}},{"type":"tableRow","content":[{"type":"tableCell","content":[{"type":"paragraph"}]},{"type":"tableCell","content":[{"type":"paragraph"}]}]}]}]}""";
+        Assert.True(ScribDoc.TryParse(json, out var doc));
+        Assert.True(ScribDocTables.TryRead(doc!["content"]![0]!.AsObject(), out var grid));
+        Assert.Equal((3, 2), (grid.Rows, grid.Columns));
+        var table = (Table)ScribDocFlowBuilder.Build(doc).Blocks.FirstBlock;
+        Assert.Equal(new[] { 1, 0, 2 }, NoteTableData.Rows(table).Select(row => row.Cells.Count));
+    });
+
     /// <summary>A card draws a filled cell's words so they read on the fill, whatever the theme; a tint leaves them the note's.</summary>
     [Theory]
     [InlineData("#00b0f0", "#FF000000")]

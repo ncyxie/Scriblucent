@@ -2,7 +2,7 @@ import { Table } from '@tiptap/extension-table';
 import { Extension, type Editor } from '@tiptap/core';
 import { Fragment, Slice, type Mark, type Node as PMNode } from '@tiptap/pm/model';
 import { Plugin, TextSelection, type EditorState, type Transaction } from '@tiptap/pm/state';
-import { CellSelection, TableMap, goToNextCell } from '@tiptap/pm/tables';
+import { CellSelection, TableMap, addColumn, addRow, goToNextCell, mergeCells, removeColumn, removeRow, splitCell } from '@tiptap/pm/tables';
 import type { EditorView, NodeView, ViewMutationRecord } from '@tiptap/pm/view';
 import { FormattingStep, sameStructure } from './paragraphs';
 import { withFreshListIds } from './lists';
@@ -131,7 +131,7 @@ export function validateTables(doc: PMNode): void {
 export function tableState(state: EditorState) {
   const ref = activeTable(state);
   return ref ? { row: ref.row, column: ref.column, rows: ref.map.height, columns: ref.map.width,
-    rectangular: rectangular(ref.table), header: [...Array(ref.table.firstChild!.childCount)].every((_, i) => ref.table.firstChild!.child(i).type.name === 'tableHeader') } : null;
+    rectangular: rectangular(ref.table), canMerge: mergeCells(state), canSplit: splitCell(state), header: [...Array(ref.table.firstChild!.childCount)].every((_, i) => ref.table.firstChild!.child(i).type.name === 'tableHeader') } : null;
 }
 
 export function effectiveBold(state: EditorState, marks: readonly Mark[], pos = state.selection.from): boolean {
@@ -331,7 +331,12 @@ export function tableCommand(editor: Editor, name: TableAction, args: Record<str
     });
     return dispatch(editor, tr);
   }
-  if (!rectangular(table)) return false;
+  if (name === 'mergeCells' || name === 'splitCell') {
+    let tr: Transaction | undefined;
+    (name === 'mergeCells' ? mergeCells : splitCell)(editor.state, change => { tr = change; });
+    return !!tr && reshape(editor, ref, tr, widths);
+  }
+  if (!rectangular(table)) return changeJoined(editor, ref, name, widths);
   const rows: PMNode[][] = [];
   table.forEach(r => { const cells: PMNode[] = []; r.forEach(c => cells.push(c)); rows.push(cells); });
   let focusRow = row, focusColumn = column;
@@ -362,6 +367,48 @@ export function tableCommand(editor: Editor, name: TableAction, args: Record<str
   }
   const replacement = table.type.create(table.attrs, rows.map(r => editor.schema.nodes.tableRow.create(null, r)));
   return replaceTable(editor, ref, replacement, focusRow, focusColumn);
+}
+
+/** A changed grid with its columns' widths written back (the library leaves zeros) and new cells in the note's line spacing. */
+function reshape(editor: Editor, ref: TableRef, tr: Transaction, widths: number[], row = ref.row, column = ref.column): boolean {
+  const known = new Set<PMNode>();
+  ref.table.descendants(node => { known.add(node); });
+  const table = tr.doc.nodeAt(ref.pos)!, fresh: number[] = [];
+  table.descendants((node, pos) => { if (node.type.name === 'paragraph' && !node.content.size && !known.has(node)) fresh.push(ref.start + pos); });
+  for (const [offset, left] of firstColumns(TableMap.get(table))) {
+    const cell = table.nodeAt(offset)!;
+    tr.setNodeMarkup(ref.start + offset, undefined, { ...cell.attrs, colwidth: widths.slice(left, left + cell.attrs.colspan) });
+  }
+  for (const pos of fresh) tr.setNodeAttribute(pos, 'lineHeight', noteOptions.lineSpacingMultiplier);
+  focusCell(tr, ref.pos, row, column);
+  return dispatch(editor, tr);
+}
+
+/** Adding and deleting rows and columns where cells are joined: a joined cell grows or shrinks with them. */
+function changeJoined(editor: Editor, ref: TableRef, name: TableAction, widths: number[]): boolean {
+  const { map, table, start: tableStart } = ref, rect = map.findCell(ref.cell), tr = editor.state.tr, grid = { map, table, tableStart, ...rect };
+  const now = () => { const changed = tr.doc.nodeAt(ref.pos)!; return { ...grid, table: changed, map: TableMap.get(changed) }; };
+  switch (name) {
+    case 'rowAbove': case 'rowBelow': {
+      const at = name === 'rowAbove' ? rect.top : rect.bottom;
+      addRow(tr, grid, at);
+      return reshape(editor, ref, tr, widths, at);
+    }
+    case 'columnLeft': case 'columnRight': {
+      const at = name === 'columnLeft' ? rect.left : rect.right;
+      addColumn(tr, grid, at);
+      return reshape(editor, ref, tr, [...widths.slice(0, at), DefaultColumnWidth, ...widths.slice(at)], ref.row, at);
+    }
+    case 'deleteRow':
+      if (rect.bottom - rect.top === map.height) return deleteTable(editor);
+      for (let row = rect.bottom - 1; row >= rect.top; row--) removeRow(tr, now(), row);
+      return reshape(editor, ref, tr, widths);
+    case 'deleteColumn':
+      if (rect.right - rect.left === map.width) return deleteTable(editor);
+      for (let column = rect.right - 1; column >= rect.left; column--) removeColumn(tr, now(), column);
+      return reshape(editor, ref, tr, [...widths.slice(0, rect.left), ...widths.slice(rect.right)]);
+    default: return false;
+  }
 }
 
 export function validGrid(grid: unknown): grid is string[][] {
@@ -590,7 +637,7 @@ export const NoteTable = Table.extend({
       const ref = activeTable(editor.state);
       if (!ref) return false;
       if (goToNextCell(direction)(editor.state, editor.view.dispatch)) return true;
-      if (direction > 0 && rectangular(ref.table)) {
+      if (direction > 0) {
         // Add after the final row, then focus its first cell, independent of the last column.
         tableCommand(editor, 'rowBelow');
         const next = activeTable(editor.state)!;
