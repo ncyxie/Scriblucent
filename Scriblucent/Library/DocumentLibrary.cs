@@ -230,6 +230,8 @@ public sealed partial class DocumentLibrary<TDocument, TItem> : ViewModelBase, I
         CommandManager.InvalidateRequerySuggested();
     }
 
+    bool IDocumentLibrary.ContainsText(ILibraryItem item, string text) => _kind.ContainsText(((TItem)item).Document, text);
+
     private bool Matches(TItem item)
     {
         if (_tags.Count > 0 && item.Document.Tags?.Any(_tags.Contains) != true) return false;

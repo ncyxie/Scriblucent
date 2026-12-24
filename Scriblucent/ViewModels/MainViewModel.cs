@@ -1986,6 +1986,24 @@ public partial class MainViewModel : ViewModelBase
         return true;
     }
 
+    /// <summary>The documents of every kind whose content holds each of the words: notes by the index of
+    /// their texts, the rest as they are in memory.</summary>
+    internal async Task<HashSet<Guid>> FindInContents(string query)
+    {
+        var words = query.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (words.Length == 0) return [];
+        var holding = Libraries.SelectMany(library => library.Items.Where(item => words.All(word => library.ContainsText(item, word)))).Select(item => item.Document.Id).ToHashSet();
+        if (_searchIndex is null) return holding;
+        try
+        {
+            var found = await _searchIndex.Find(words);
+            holding.UnionWith(Notes.Select(note => note.Document).Where(note => note.Text.File is { } file && words.All(word => found[word].Contains(file))).Select(note => note.Id));
+        }
+        // Unanswered, titles are still found.
+        catch (Exception error) when (error is Microsoft.Data.Sqlite.SqliteException or IOException) { CrashLog.Append("FindInContents", error); }
+        return holding;
+    }
+
     /// <summary>Indexes the texts that have their files, then asks again for a search under way.</summary>
     private void IndexNoteTexts()
     {

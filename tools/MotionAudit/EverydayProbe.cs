@@ -102,6 +102,7 @@ internal static partial class Program
                 case "dashboard": Dashboard(); break;
                 case "recent": Recent(); break;
                 case "undo": Undo(); break;
+                case "goto": GoTo(); break;
                 case "study": Study(); break;
                 case "study-keys": StudyKeys(); break;
                 case "quiz": Quiz(); break;
@@ -308,6 +309,37 @@ internal static partial class Program
                 Check(notice.IsVisible, "pointed at, it stays"); input.Move((FrameworkElement)main.Content, new Point(400, 300)); Check(Soon(() => !notice.IsVisible, (int)TrashedNotice.Stays.TotalMilliseconds + 1500), "left alone, it goes by itself");
                 static Point Middle(FrameworkElement on) => new(on.ActualWidth / 2, on.ActualHeight / 2);
                 static Guid IdOf(CollectionSelectionFrame on) => on.DataContext is NoteCardViewModel note ? note.Document.Id : ((Scriblucent.Library.ILibraryItem)on.DataContext).Document.Id;
+            }
+
+            // Ctrl+K: any document, by its name or by what is in it.
+            void GoTo()
+            {
+                var set = new FlashcardSetDocument { Title = "Cell words", Cards = [new FlashcardItem { Question = "Powerhouse?", Answer = "Mitochondrion" }] }; vm.FlashcardSets.CommitFromEditor(set);
+                var quiz = new QuizDocument { Title = "Cell quiz" }; vm.Quizzes.CommitFromEditor(quiz); var map = new MindMapDocument { Title = "Cell map", Root = new MindMapNode { Text = "Cell" } }; vm.MindMaps.CommitFromEditor(map); Pump(500);
+                void CtrlK(FrameworkElement on, Func<PageSearchDialog, bool> then) => Asked(() => { input.Modifiers = ModifierKeys.Control; input.Key(on, Key.K, 0); input.Modifiers = ModifierKeys.None; Pump(300); }, d => { input.Modifiers = ModifierKeys.None; return then((PageSearchDialog)d); });
+                static ListBox List(PageSearchDialog d) => (ListBox)d.FindName("Places"); static TextBox Box(PageSearchDialog d) => (TextBox)d.FindName("SearchBox");
+                static string Listed(PageSearchDialog d) => string.Join(", ", List(d).Items.OfType<PageMoveDestination>().Select(p => p.Title));
+                bool Open(Guid id) => service.Window?.Sessions.Any(s => s.Key.Id == id) == true; Guid? Front() => (typeof(EditorWorkspaceWindow).GetField("_activeSession", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(service.Window) as EditorSession)?.Key.Id;
+                CtrlK(main, d =>
+                {
+                    Check(Box(d).IsKeyboardFocused && List(d).Items.Count == vm.Notes.Count + 3, $"Ctrl+K lists everything there is ({List(d).Items.Count})"); SaveControlCapture((FrameworkElement)d.Content, $"goto-{theme}");
+                    input.Type(Box(d), "cell", 500); Check(Listed(d).Contains("Cell map") && Listed(d).Contains("Cell quiz") && Listed(d).Contains("Cell words") && Listed(d).Contains("The cell cycle"), "of every kind: " + Listed(d)); SaveControlCapture((FrameworkElement)d.Content, $"goto-typed-{theme}");
+                    Press(Key.Escape, 500); return true;
+                });
+                Check(service.Window is null, "Escape opens nothing");
+                CtrlK(main, d => { input.Type(Box(d), "mitochondrion", 900); Check(Listed(d) == "Cell words", "found by what is in it: " + Listed(d)); Check(((PageMoveDestination)List(d).Items[0]!).Path.EndsWith(Word("GoToFoundInside")), "and said so"); Press(Key.Enter, 600); return true; });
+                Pump(1500); Check(Open(set.Id) && Front() == set.Id, "Enter opens it"); main.Activate(); Pump(400);
+                CtrlK(main, d => { input.Type(Box(d), "cell", 500); Press(Key.Down); var second = (PageMoveDestination)List(d).SelectedItem; Check(List(d).SelectedIndex == 1, "the arrows go through them"); Press(Key.Up); input.Type(Box(d), " quiz", 500);
+                    input.Modifiers = ModifierKeys.Control; Press(Key.Enter, 600); input.Modifiers = ModifierKeys.None; return true; });
+                Pump(1500); Check(Open(quiz.Id) && Front() == set.Id, "Ctrl+Enter opens it behind");
+                // From the editors' window, by a click; and nothing found is said.
+                service.Window!.Activate(); Pump(500);
+                CtrlK((FrameworkElement)service.Window!.Content, d => { Check(ReferenceEquals(d.Owner, service.Window), "Ctrl+K in the editors' window asks over it"); input.Type(Box(d), "zzzz", 900); Check(((TextBlock)d.FindName("NothingFound")).IsVisible && List(d).Items.Count == 0, "nothing found is said");
+                    Box(d).Clear(); input.Type(Box(d), "cell map", 500); Click((FrameworkElement)List(d).ItemContainerGenerator.ContainerFromIndex(0), 600); return true; });
+                Pump(1500); Check(Front() == map.Id, $"a click opens it in front ({service.Window.Sessions.FirstOrDefault(s => s.Key.Id == Front())?.Editor.WorkspaceTitle}; open: {string.Join(", ", service.Window.Sessions.Select(s => s.Editor.WorkspaceTitle))})");
+                // Under a panel that covers the dashboard, nothing.
+                main.Activate(); Click((FrameworkElement)main.FindName("SidebarSettingsButton"), 1200); input.Modifiers = ModifierKeys.Control; input.Key(main, Key.K, 700); input.Modifiers = ModifierKeys.None;
+                Check(!_app.Windows.OfType<PageSearchDialog>().Any(), "settings open, Ctrl+K does nothing");
             }
 
             void Recent()

@@ -360,7 +360,7 @@
 								Grid.Column="1"
                                 Style="{StaticResource TopBarIconButtonStyle}"
                               Content="{icons:Icon Search}"
-								ToolTip="{Binding [Search], Source={StaticResource Loc}}"
+								ToolTip="{Binding [SearchHereTip], Source={StaticResource Loc}}"
 								Click="TopSearchButton_Click"/>
 
 						<StackPanel Grid.Column="2" Orientation="Horizontal"><Button Content="{icons:Icon Notes}" Style="{StaticResource TopBarIconButtonStyle}" Click="PageNavigator_Click" ToolTip="{Binding [PagesView],Source={StaticResource Loc}}" Visibility="{Binding IsNotesView,Converter={StaticResource BoolToVis}}"/><Button x:Name="SortNotesButton"

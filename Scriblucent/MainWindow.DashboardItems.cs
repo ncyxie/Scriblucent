@@ -20,6 +20,12 @@ public partial class MainWindow
 
     internal void OpenDashboardItem(object? item, bool background = false) => EditorWorkspace.OpenItem(item, background);
 
+    /// <summary>Any document there is, found by its name or by what is in it (Ctrl+K), and opened.</summary>
+    internal void GoToDocument(Window owner)
+    {
+        if (DataContext is MainViewModel vm && PageSearchDialog.ChooseDocument(vm, owner, out var behind) is { } item) OpenDashboardItem(item, behind);
+    }
+
     private static (EditorDocumentKey Key, string Title)? Identify(object? item) => item switch
     {
         NoteCardViewModel note => (new(EditorDocumentKind.Note, note.Document.Id), note.Title),

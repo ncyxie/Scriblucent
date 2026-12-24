@@ -478,7 +478,7 @@ public partial class EditorWorkspaceWindow : Window
                 e.Handled = true; return;
             }
             // Ctrl+K in a page's text is the page's to answer: over chosen text it makes a link, else it
-            // comes back (HandleEditorShortcut) and goes to the pages' search. The key is seen here first.
+            // comes back (HandleEditorShortcut) and finds a document. The key is seen here first.
             if (e.Key == Key.K && FindAncestor<Scriblucent.Controls.WebEditorSurface>(e.OriginalSource as Visual) is not null) return;
             if (modifiers == ModifierKeys.Control && e.Key switch { Key.Oem5 => "ctrl+\\", Key.P => "ctrl+p", Key.K => "ctrl+k", Key.N => "ctrl+n", _ => null } is { } pages
                 && PagesShortcut(pages)) { e.Handled = true; return; }

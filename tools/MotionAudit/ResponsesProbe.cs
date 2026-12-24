@@ -126,6 +126,26 @@ internal static partial class Program
                 Measure($"search \"{word}\"", () => vm.SearchQuery = word, () => LargeField<string?>(vm, "_textMatchesQuery") == word, 600);
                 Measure("clear the search", () => vm.SearchQuery = string.Empty, settle: 1200);
             }
+            // The window waits in this dialog: timed from a timer running inside it.
+            foreach (var pass in new[] { "first", "again" })
+            {
+                static T Of<T>(object on, string name) => (T)on.GetType().GetField(name, System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)!.GetValue(on)!;
+                var start = Stopwatch.GetTimestamp();
+                var look = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(2) };
+                look.Tick += (_, _) =>
+                {
+                    if (_app.Windows.OfType<Scriblucent.Views.PageSearchDialog>().FirstOrDefault(d => d.IsVisible) is not { } dialog) return;
+                    var places = (ListBox)dialog.FindName("Places");
+                    if (places.ItemContainerGenerator.ContainerFromIndex(0) is null) return;
+                    look.Stop();
+                    Mark($"{"Ctrl+K, " + pass,-34} {Stopwatch.GetElapsedTime(start).TotalMilliseconds,6:0} ms   {places.Items.Count} documents");
+                    Pump(600);
+                    foreach (var word in new[] { "note", "the" })
+                        Measure($"  type \"{word}\"", () => ((TextBox)dialog.FindName("SearchBox")).Text = word, () => !Of<DispatcherTimer>(dialog, "_searchPause").IsEnabled && Of<Task>(dialog, "_finding").IsCompleted, 600);
+                    dialog.Close();
+                };
+                look.Start(); window.GoToDocument(window); Pump(600);
+            }
             for (var i = 0; i < 4; i++) Measure($"sidebar fold {(i % 2 == 0 ? "in" : "out")} {i / 2 + 1}", () => vm.ToggleSidebarCommand.Execute(null), settle: 900);
             foreach (var pass in new[] { "first", "again" })
                 foreach (var (name, command) in new[] { ("flashcards", vm.ShowFlashcardsCommand), ("mind maps", vm.ShowMindMapsCommand), ("quizzes", vm.ShowQuizzesCommand), ("notes", vm.ShowNotesCommand) })

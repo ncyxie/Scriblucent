@@ -1,12 +1,17 @@
+using Scriblucent.Library;
+using Scriblucent.Localization;
 using Scriblucent.Models;
+using Scriblucent.Services;
 
 namespace Scriblucent.ViewModels;
 
-/// <summary>A place pages can be moved to: a group's top level, or under a page. Compared by
-/// identity (the list keeps track of the one reached by it).</summary>
+/// <summary>A place pages can be moved to: a group's top level, or under a page; or a document to
+/// choose. Compared by identity (the list keeps track of the one reached by it).</summary>
 internal sealed class PageMoveDestination(Guid? parent, Guid? group, string title, string path, string? icon, string? groupColor, bool isGroup, bool flat = false)
 {
     public Guid? Parent { get; } = parent;
+    /// <summary>What the document is, where any may be chosen.</summary>
+    public EditorDocumentKind Kind { get; init; }
     public Guid? Group { get; } = group;
     public string Title { get; } = title;
     /// <summary>The way down to it: its group and the pages above it.</summary>
@@ -16,6 +21,9 @@ internal sealed class PageMoveDestination(Guid? parent, Guid? group, string titl
     public bool IsGroup { get; } = isGroup;
     /// <summary>A group whose documents stand only in it: there is no "top level" to speak of.</summary>
     public bool IsFlat { get; } = flat;
+
+    /// <summary>The same document, saying that it was found by what is in it.</summary>
+    internal PageMoveDestination FoundInside() => new(Parent, Group, Title, Path + " · " + LocalizationService.GetString("GoToFoundInside"), Icon, GroupColor, IsGroup, IsFlat) { Kind = Kind };
 
     /// <summary>The path and title as one line: "Biology / Cell biology / Organelles".</summary>
     public string FullPath { get; } = path.Length == 0 ? title : path + PageMoveDestinations.PathSeparator + title;
@@ -53,6 +61,23 @@ internal static class PageMoveDestinations
 
     /// <summary>Every note, to choose one of them.</summary>
     internal static IReadOnlyList<PageMoveDestination> Notes(IPageTreeSource source, Guid? except) => Walk(source, [], _ => false, page => page != except);
+
+    /// <summary>Every document of every kind, the one changed last first.</summary>
+    internal static IReadOnlyList<PageMoveDestination> Documents(MainViewModel vm)
+    {
+        var pages = vm.PageHierarchy().Notes;
+        var all = Walk(vm, [], _ => false, _ => true).Select(page => (page, pages[page.Parent!.Value].LastModified)).ToList();
+        foreach (var library in vm.Libraries)
+        {
+            var groups = library.PageGroups();
+            var names = groups.Where(group => group.Id is not null).ToDictionary(group => group.Id!.Value, group => group.Name);
+            var ungrouped = groups[^1].Name;
+            var icon = library.Kind.Icon().ToString();
+            all.AddRange(library.Items.Select(item => item.Document).Select(document => (new PageMoveDestination(document.Id, document.GroupId, document.Title,
+                document.GroupId is Guid group ? names.GetValueOrDefault(group, ungrouped) : ungrouped, icon, null, false) { Kind = library.Kind }, document.LastModified)));
+        }
+        return [.. all.OrderByDescending(document => document.LastModified).Select(document => document.Item1)];
+    }
 
     // The groups in their order, under each its pages as the tree shows them.
     private static List<PageMoveDestination> Walk(IPageTreeSource source, HashSet<Guid> excluded, Func<Guid?, bool> takesGroup, Func<Guid, bool> takesPage)

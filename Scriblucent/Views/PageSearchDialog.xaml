@@ -108,7 +108,7 @@
                         <TextBox x:Name="SearchBox" Grid.Column="1" Style="{StaticResource EmbeddedFieldTextBoxStyle}"
                                  TextChanged="SearchBox_TextChanged" PreviewKeyDown="SearchBox_PreviewKeyDown"
                                  AutomationProperties.Name="{Binding [Search], Source={StaticResource Loc}}"/>
-                        <TextBlock x:Name="SearchHint" Grid.Column="1" Text="{Binding [Search], Source={StaticResource Loc}}" Margin="2,0,0,0"
+                        <TextBlock x:Name="SearchHint" Grid.Column="1" Text="{Binding [Search], Source={StaticResource Loc}}" Margin="2,0,0,0" TextTrimming="CharacterEllipsis"
                                    VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource TextColorSecondary}"/>
                     </Grid>
                 </Border>

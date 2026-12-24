@@ -397,6 +397,25 @@ public class LibraryTreeTests
         Assert.True(library.DuplicateItems([alpha])); Assert.Equal(2, told.Count);
     });
 
+    [Fact]
+    public void Every_document_of_every_kind_can_be_gone_to() => PageActionsTests.Run((vm, _) =>
+    {
+        var note = vm.CreateNoteForEditor(); Assert.True(vm.RenamePage(note.Document.Id, "Alpha note"));
+        var now = DateTime.UtcNow; var ids = new Dictionary<EditorDocumentKind, Guid>();
+        foreach (var kind in new[] { "Flashcards", "Quiz", "MindMap" }.Select(Kind))
+        {
+            var id = ids[kind] = Add(vm, kind, "Alpha " + kind);
+            vm.LibraryOf(kind)!.Find(id)!.Document.LastModified = now.AddMinutes((int)kind);
+        }
+        var gone = Add(vm, EditorDocumentKind.Quiz, "Alpha gone"); Assert.True(vm.LibraryOf(EditorDocumentKind.Quiz)!.TrashItems([gone]));
+        var all = PageMoveDestinations.Documents(vm);
+        Assert.Equal(4, all.Count); Assert.All(all, place => Assert.NotNull(place.Parent));
+        // The one changed last first, each with its kind; what is in the trash is not there.
+        Assert.Equal(ids.OrderByDescending(pair => (int)pair.Key).Select(pair => pair.Value), all.Where(place => place.Kind != EditorDocumentKind.Note).Select(place => place.Parent!.Value));
+        Assert.Equal(4, PageMoveDestinations.Search(all, "alpha").Count);
+        Assert.Equal(note.Document.Id, Assert.Single(PageMoveDestinations.Search(all, "alpha note")).Parent);
+    });
+
     [Theory] [MemberData(nameof(Kinds))]
     public void Move_to_offers_the_other_groups_only(string name) => PageActionsTests.Run((vm, _) =>
     {

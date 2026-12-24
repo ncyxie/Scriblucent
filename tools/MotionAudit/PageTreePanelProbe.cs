@@ -661,9 +661,9 @@ internal static partial class Program
                 lookForDialog.Start();
                 PressInPage(mitoPage, Key.K, "k", first: "scriblucent.editor().commands.setTextSelection({ from: 1, to: 4 })"); Pump(1500); lookForDialog.Stop();
                 Check(askedForLink, $"Ctrl+K over chosen text asks for a link (nothing chosen now: {Js(mitoPage, "scriblucent.editor().state.selection.empty")}, keyboard on the search: {search.IsKeyboardFocused})");
-                PressInPage(mitoPage, Key.K, "k", first: "scriblucent.editor().commands.setTextSelection(1)"); Pump(700);
-                Check(Open() && search.IsKeyboardFocused, "Ctrl+K with nothing chosen goes to the pages' search");
-                input.Key(search, Key.Escape, 400);
+                var searched = DriveNextDialog(dialog => { DialogShot("go-to"); input.Key((TextBox)dialog.FindName("SearchBox"), Key.Escape, 300); });
+                PressInPage(mitoPage, Key.K, "k", first: "scriblucent.editor().commands.setTextSelection(1)"); Pump(1500);
+                Check(searched() && Open(), "Ctrl+K with nothing chosen searches every document");
                 var notesBefore = vm.Notes.Count;
                 PressInPage(mitoPage, Key.N, "n"); Pump(2200);
                 var madePage = vm.Notes.Count == notesBefore + 1 ? vm.Notes.OrderByDescending(n => n.Document.CreatedAt).First() : null;

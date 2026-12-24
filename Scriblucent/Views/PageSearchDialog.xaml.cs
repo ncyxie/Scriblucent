@@ -11,14 +11,17 @@ using Scriblucent.ViewModels;
 namespace Scriblucent.Views;
 
 /// <summary>One search over the pages: where pages (with their subpages) or other documents are to
-/// go, or which note is meant.</summary>
+/// go, or which note is meant; or over every document there is, to open one.</summary>
 public partial class PageSearchDialog : DialogWindow
 {
-    private readonly IReadOnlyList<PageMoveDestination> _all;
+    private IReadOnlyList<PageMoveDestination> _all;
     private readonly Func<PageSearchDialog, PageMoveDestination, bool> _take;
     // Typing settles before the list is filtered again (a long library's search is not free).
     private readonly DispatcherTimer _searchPause = new() { Interval = TimeSpan.FromMilliseconds(120) };
     private bool _taken;
+    // Finds documents by what is in them too, after those found by name.
+    private Func<string, Task<HashSet<Guid>>>? _inContents;
+    private Task _finding = Task.CompletedTask;
 
     /// <summary>Asks where <paramref name="pages"/> go, and moves them there (undoable in the
     /// tree). Whether they moved.</summary>
@@ -57,6 +60,33 @@ public partial class PageSearchDialog : DialogWindow
         return chosen;
     }
 
+    /// <summary>Asks for any document there is, and whether it is to open behind (Ctrl held); null when
+    /// none was chosen.</summary>
+    internal static object? ChooseDocument(MainViewModel vm, Window owner, out bool behind)
+    {
+        object? chosen = null; var ctrl = false;
+        var dialog = new PageSearchDialog(LocalizationService.GetString("GoToTitle"), PageMoveDestinations.Documents(vm), (_, place) =>
+        {
+            ctrl = MainWindow.OpensBehind;
+            chosen = place.Parent is not Guid id ? null : vm.LibraryOf(place.Kind) is { } library ? library.Find(id) : vm.FindNoteById(id);
+            return chosen is not null;
+        }) { Owner = owner, _inContents = vm.FindInContents };
+        dialog.SearchHint.Text = LocalizationService.GetString("GoToHint");
+        // Asked for right after the start, some may still be being read.
+        foreach (var kind in Enum.GetValues<EditorDocumentKind>()) vm.EnsureEditorStoreLoaded(kind);
+        void Arrived(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName != nameof(MainViewModel.IsActiveDashboardReady)) return;
+            dialog._all = PageMoveDestinations.Documents(vm);
+            dialog._finding = dialog.Find();
+        }
+        vm.PropertyChanged += Arrived;
+        try { dialog.Ask("GoToNoMatches"); }
+        finally { vm.PropertyChanged -= Arrived; }
+        behind = ctrl;
+        return chosen;
+    }
+
     private bool Ask(string nothingFound)
     {
         NothingFound.Text = LocalizationService.GetString(nothingFound);
@@ -69,18 +99,36 @@ public partial class PageSearchDialog : DialogWindow
         InitializeComponent();
         (Title, _all, _take) = (title, places, take);
         ShowPlaces(_all);
-        _searchPause.Tick += (_, _) => { _searchPause.Stop(); ShowPlaces(PageMoveDestinations.Search(_all, SearchBox.Text)); };
+        _searchPause.Tick += (_, _) => _finding = Find();
         Closed += (_, _) => _searchPause.Stop();
     }
 
     protected override void OnOpened() => SearchBox.Focus();
 
-    /// <summary>The places listed, the first one reached (Enter takes it).</summary>
-    private void ShowPlaces(IReadOnlyList<PageMoveDestination> places)
+    private async Task Find()
+    {
+        _searchPause.Stop();
+        var query = SearchBox.Text;
+        var places = query.Trim().Length == 0 ? _all : PageMoveDestinations.Search(_all, query);
+        ShowPlaces(places);
+        if (_inContents is null || ReferenceEquals(places, _all)) return;
+        // Not said before the contents were asked too.
+        NothingFound.Visibility = Visibility.Collapsed;
+        var holding = await _inContents(query);
+        if (query != SearchBox.Text || IsLeaving) return;
+        var named = places.ToHashSet();
+        var reached = Math.Max(0, Places.SelectedIndex);
+        var more = _all.Where(place => holding.Contains(place.Parent!.Value) && !named.Contains(place)).Select(place => place.FoundInside()).ToList();
+        if (more.Count == 0 && places.Count > 0) return;
+        ShowPlaces([.. places, .. more], reached);
+    }
+
+    /// <summary>The places listed, and the one reached (Enter takes it).</summary>
+    private void ShowPlaces(IReadOnlyList<PageMoveDestination> places, int reached = 0)
     {
         Places.ItemsSource = places;
-        Places.SelectedIndex = places.Count > 0 ? 0 : -1;
-        if (places.Count > 0) Places.ScrollIntoView(places[0]);
+        Places.SelectedIndex = places.Count > 0 ? reached : -1;
+        if (places.Count > 0) Places.ScrollIntoView(places[reached]);
         NothingFound.Visibility = places.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -93,7 +141,7 @@ public partial class PageSearchDialog : DialogWindow
     }
 
     /// <summary>The arrows move through the places while typing; Enter takes the one reached.</summary>
-    private void SearchBox_PreviewKeyDown(object sender, KeyEventArgs e)
+    private async void SearchBox_PreviewKeyDown(object sender, KeyEventArgs e)
     {
         var count = Places.Items.Count;
         int? to = e.Key switch
@@ -116,7 +164,8 @@ public partial class PageSearchDialog : DialogWindow
         {
             e.Handled = true;
             // What was typed last is searched now, not after the pause.
-            if (_searchPause.IsEnabled) { _searchPause.Stop(); ShowPlaces(PageMoveDestinations.Search(_all, SearchBox.Text)); }
+            if (_searchPause.IsEnabled) _finding = Find();
+            if (Places.SelectedItem is null) await _finding;
             if (Places.SelectedItem is PageMoveDestination place) Take(place);
         }
     }

@@ -429,7 +429,7 @@ public partial class EditorWorkspaceWindow
     private void PagesTrash_Click(object sender, RoutedEventArgs e) => ShowTrash();
 
     /// <summary>Notion's keys for the pages: Ctrl+\ shows or hides them (as their button), Ctrl+P
-    /// and Ctrl+K go to their search, Ctrl+N makes a page, whichever kind is listed. Not over a panel of the
+    /// goes to their search, Ctrl+N makes a page, whichever kind is listed. Ctrl+K finds any document, as on the dashboard. Not over a panel of the
     /// window's own (the trash, a schedule).</summary>
     internal bool PagesShortcut(string name)
     {
@@ -437,7 +437,9 @@ public partial class EditorWorkspaceWindow
         switch (name)
         {
             case "ctrl+\\": PagesToggle_Click(this, new RoutedEventArgs()); return true;
-            case "ctrl+p" or "ctrl+k": FocusPagesSearch(); return true;
+            case "ctrl+p": FocusPagesSearch(); return true;
+            // Not from inside the page's own message: the search waits for an answer.
+            case "ctrl+k": Dispatcher.BeginInvoke(() => (Application.Current.MainWindow as MainWindow)?.GoToDocument(this), System.Windows.Threading.DispatcherPriority.Input); return true;
             case "ctrl+n": NewPage(); return true;
             default: return false;
         }

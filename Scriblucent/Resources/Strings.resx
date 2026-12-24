@@ -236,6 +236,11 @@
   <data name="ZoomReset" xml:space="preserve"><value>Reset zoom</value></data>
   <data name="EditorCounterFormat" xml:space="preserve"><value>Words: {0} | Characters: {1} | Lines: {2}</value></data>
   <data name="Search" xml:space="preserve"><value>Search</value></data>
+  <data name="SearchHereTip" xml:space="preserve"><value>Search here · Ctrl+K searches everything</value></data>
+  <data name="GoToTitle" xml:space="preserve"><value>Go to…</value></data>
+  <data name="GoToHint" xml:space="preserve"><value>Notes, flashcards, quizzes and mind maps</value></data>
+  <data name="GoToNoMatches" xml:space="preserve"><value>Nothing found.</value></data>
+  <data name="GoToFoundInside" xml:space="preserve"><value>found in its text</value></data>
   <data name="Font" xml:space="preserve"><value>Font</value></data>
   <data name="File" xml:space="preserve"><value>File</value></data>
   <data name="FontLabel" xml:space="preserve"><value>Font</value></data>

@@ -22,6 +22,8 @@ internal interface IDocumentLibrary : INotifyPropertyChanged, ITreeSource
     /// <summary>The items its dashboard shows, in order: in their groups and beside them.</summary>
     IEnumerable<ILibraryItem> Shown { get; }
     ILibraryItem? Find(Guid id);
+    /// <summary>Whether what is in it (cards, questions, nodes) holds this.</summary>
+    bool ContainsText(ILibraryItem item, string text);
     bool HasItems { get; }
     bool HasGroups { get; }
     bool HasUngrouped { get; }

@@ -23,6 +23,7 @@ public partial class MainWindow
     }
     private void DashboardSelection_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (e.Key == Key.K && Keyboard.Modifiers == ModifierKeys.Control && !IsDashboardCovered) { e.Handled = true; GoToDocument(this); return; }
         // The keyboard falls back to the window when its card goes (trashed, or scrolled away).
         if (DataContext is not MainViewModel vm || e.OriginalSource is not DependencyObject source || IsDashboardCovered
             || !ReferenceEquals(source, this) && !ReferenceEquals(CollectionSelectionFrame.GetSelection(source), vm.DashboardSelection)) return;
