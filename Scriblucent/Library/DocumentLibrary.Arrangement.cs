@@ -161,10 +161,11 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
 
     string IDocumentLibrary.NameOfGroup(Guid id) => EnsureGroup(id).Name;
 
-    /// <summary>A group is of two or more.</summary>
+    /// <summary>A group is of two or more: one alone stands by itself again.</summary>
     private void DropSmallGroups()
     {
-        foreach (var group in _items.Where(item => item.Document.GroupId.HasValue).GroupBy(item => item.Document.GroupId!.Value).Where(group => group.Count() < 2).ToList())
+        var small = _items.Where(item => item.Document.GroupId.HasValue).GroupBy(item => item.Document.GroupId!.Value).Where(group => group.Count() < 2).ToList();
+        foreach (var group in small)
         {
             foreach (var item in group)
             {
@@ -173,6 +174,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
             }
             _groupData.Remove(group.Key);
         }
+        if (small.Count > 0) View.Refresh();
     }
 
     private void RebuildGroups()
