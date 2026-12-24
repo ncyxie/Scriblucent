@@ -136,6 +136,7 @@ internal static class LayoutRevealMotion
         var clip = new RectangleGeometry(new Rect(0, 0, width, Math.Max(0, from)));
         host.Clip = clip;
         if (root is not null && before is not null) LayoutFlipTransition.Play(root, before);
+        if (state.Soften) UiMotion.Fade(content, 1, 160, UiMotion.OutSine);
         UiMotion.Run(host, [UiMotion.Track(220, UiMotion.InOutSine, from, state.Target,
             extent => clip.Rect = new Rect(0, 0, width, Math.Max(0, extent)))], () => Finish(host, content, state));
     }

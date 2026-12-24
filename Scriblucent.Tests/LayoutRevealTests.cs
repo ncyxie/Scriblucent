@@ -64,6 +64,19 @@ public class LayoutRevealTests
         Assert.True(h.Host.IsHitTestVisible);
     });
 
+    [Theory]
+    [InlineData(60)]
+    [InlineData(500)]
+    public void Softened_content_is_seen_while_it_opens_however_tall(double height) => Sta(() =>
+    {
+        using var h = new Harness(); h.Content.Height = height; var seen = 0d;
+        UiMotion.AnimateLayoutReveal(h.Content, true, soften: true);
+        for (var i = 0; i < 60 && !h.Host.IsHitTestVisible; i++) { seen = Math.Max(seen, h.Content.Opacity); h.Pump(10); }
+        if (!UiMotion.IsMotionDisabled) Assert.True(seen > .2, $"Nothing was seen until it stood open ({seen:0.00}).");
+        h.Pump(100);
+        Assert.Equal(1, h.Content.Opacity);
+    });
+
     [Fact]
     public void Reversal_cancels_old_callbacks_and_finishes_the_latest_request() => Sta(() =>
     {
