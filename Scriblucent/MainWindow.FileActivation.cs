@@ -52,9 +52,8 @@ public partial class MainWindow
                 }
                 catch (Exception ex)
                 {
-                    if (IsLoaded) ModernMessageBox.Show(
-                        $"{LocalizationService.GetString("ImportError")}\n{Path.GetFileName(path)}\n\n{ex.Message}",
-                        LocalizationService.GetString("Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+                    if (IsLoaded) ModernDialog.ShowError(this, LocalizationService.GetString("Error"),
+                        $"{LocalizationService.GetString("ImportError")}\n{Path.GetFileName(path)}\n\n{ex.Message}");
                 }
                 finally { queue.Complete(); }
             }

@@ -8,13 +8,6 @@ namespace Scriblucent;
 
 public partial class MainWindow
 {
-    internal void CreateNoteButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (DataContext is not MainViewModel { CanCreateDashboardItem: true }) return;
-        CloseNotesDashboardChrome();
-        EditorWorkspace.Create(EditorDocumentKind.Note);
-    }
-
     /// <summary>What could not be saved has been put back: said in the window in front.</summary>
     private void LibrarySaveFailed(object? sender, string message)
     {

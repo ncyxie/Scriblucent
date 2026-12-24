@@ -243,7 +243,7 @@ internal static partial class Program
                 closer.Tick += (_, _) =>
                 {
                     closer.Stop(); Volatile.Write(ref sampling, false);
-                    var dialog = Application.Current.Windows.OfType<Scriblucent.Views.PageMoveDialog>().FirstOrDefault();
+                    var dialog = Application.Current.Windows.OfType<Scriblucent.Views.PageSearchDialog>().FirstOrDefault();
                     if (dialog is null) return;
                     shown = true;
                     NoteMotionNative.GetWindowRect(new WindowInteropHelper(editor).Handle, out var r);

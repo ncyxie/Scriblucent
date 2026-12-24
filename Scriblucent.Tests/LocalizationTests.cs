@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Windows.Controls;
 using System.Windows.Markup;
 using System.Xml.Linq;
+using Scriblucent.Library;
 using Scriblucent.Localization;
 using Scriblucent.Models;
 using Scriblucent.Services;
@@ -31,6 +32,22 @@ public class LocalizationTests
         }
     }
 
+    [Fact]
+    public void Every_date_is_written_one_way_and_another_years_says_which()
+    {
+        var before = CultureInfo.CurrentCulture;
+        try
+        {
+            CultureInfo.CurrentCulture = new("en");
+            var year = DateTime.Today.Year;
+            Assert.Equal("4 Jan, 09:05", LocalizationService.When(new DateTime(year, 1, 4, 9, 5, 30)));
+            Assert.Equal($"24 Dec {year - 1}, 14:39", LocalizationService.When(new DateTime(year - 1, 12, 24, 14, 39, 0)));
+            var utc = new DateTime(year, 6, 15, 12, 0, 0, DateTimeKind.Utc);
+            Assert.Equal(LocalizationService.When(utc.ToLocalTime()), LocalizationService.When(utc));
+        }
+        finally { CultureInfo.CurrentCulture = before; }
+    }
+
     [Theory]
     [InlineData("metric", "Metric")]
     [InlineData("Imperial", "Imperial")]
@@ -53,6 +70,7 @@ public class LocalizationTests
             foreach (var language in new[] { "en", "lt" })
             {
                 LocalizationService.SetCulture(language);
+                if (language == "lt") expected = expected.Replace('.', ',');
                 Assert.Equal(system, MeasurementUnitService.Resolve(AppSettings.UnitSystemSystem));
                 Assert.Equal(expected, typeof(Views.SettingsPanel).GetMethod("FormatTemplateIndent", flags)!
                     .Invoke(null, new object[] { 48d, AppSettings.UnitSystemSystem }));
@@ -120,39 +138,48 @@ public class LocalizationTests
         }
     }
 
+    /// <summary>A name without a text shows as itself on screen, so every name the app asks for needs one.</summary>
+    [Fact]
+    public void Every_name_the_app_asks_for_has_a_text()
+    {
+        var names = new ResourceManager("Scriblucent.Resources.Strings", typeof(LocalizationService).Assembly)
+            .GetResourceSet(CultureInfo.InvariantCulture, true, false)!.Cast<DictionaryEntry>().Select(entry => (string)entry.Key).ToHashSet();
+        var app = Path.Combine(Path.GetDirectoryName(ThisFile())!, "..", "Scriblucent");
+        var asked = Directory.EnumerateFiles(app, "*.*", SearchOption.AllDirectories)
+            .Where(file => file.EndsWith(".cs") || file.EndsWith(".xaml"))
+            .Where(file => !Path.GetRelativePath(app, file).Split(Path.DirectorySeparatorChar).Any(part => part is "obj" or "bin"))
+            .SelectMany(file => System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(file),
+                """\bGetString\("(\w+)"\)|\[(\w+)\], Source=\{StaticResource Loc\}""")
+                .Select(match => match.Groups[1].Success ? match.Groups[1].Value : match.Groups[2].Value))
+            // These are put together from two parts.
+            .Concat(DocumentKinds.All.Where(kind => kind != EditorDocumentKind.Note).SelectMany(kind => new[] { kind.Words().Import + "DialogTitle", kind.Words().Import + "DialogFilter" }))
+            .Concat(new[] { new FlashcardKind().DeleteKey, new QuizKind().DeleteKey, new MindMapKind().DeleteKey }.SelectMany(key => new[] { key, key + "ConfirmationFormat" }))
+            .ToHashSet();
+        Assert.True(asked.Count > 500);
+        Assert.Empty(asked.Except(names).Order());
+    }
+    private static string ThisFile([System.Runtime.CompilerServices.CallerFilePath] string path = "") => path;
+
     private static string[] CompositeFormat(string value) => System.Text.RegularExpressions.Regex
         .Matches(value, @"(?<!\{)\{(\d+)(?:[^{}]*)\}(?!\})")
         .Select(match => match.Groups[1].Value).Distinct().Order().ToArray();
 
     [Fact]
-    public void Quiz_action_labels_follow_language_changes() => Sta(() =>
+    public void A_label_follows_language_changes() => Sta(() =>
     {
-        var folder = new DirectoryInfo(AppContext.BaseDirectory);
-        while (folder is not null && !Directory.Exists(Path.Combine(folder.FullName, "Scriblucent"))) folder = folder.Parent;
-        Assert.NotNull(folder);
-        var source = XDocument.Load(Path.Combine(folder.FullName, "Scriblucent/Views/QuizModeWindow.xaml"));
-        XNamespace xaml = "http://schemas.microsoft.com/winfx/2006/xaml";
         var original = CultureInfo.CurrentUICulture.Name;
         try
         {
-            foreach (var (name, english, lithuanian) in new[]
+            var label = (TextBlock)XamlReader.Parse("""
+                <TextBlock xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                           xmlns:localization="clr-namespace:Scriblucent.Localization;assembly=Scriblucent"
+                           Text="{Binding [Cancel], Source={x:Static localization:LocalizationProvider.Instance}}"/>
+                """);
+            foreach (var (culture, expected) in new[] { ("en", "Cancel"), ("lt", "Atšaukti"), ("en", "Cancel") })
             {
-                ("ShowHintButton", "Show hint", "Rodyti užuominą"),
-                ("RetryAllButton", "Retry all", "Kartoti visus"),
-                ("RetryWrongButton", "Retry incorrect", "Kartoti klaidingus")
-            })
-            {
-                var button = source.Descendants().Single(node => (string?)node.Attribute(xaml + "Name") == name);
-                var labelSource = new XElement(button.Descendants().Single(node => node.Name.LocalName == "TextBlock"));
-                labelSource.SetAttributeValue(XNamespace.Xmlns + "x", xaml.NamespaceName);
-                labelSource.SetAttributeValue(XNamespace.Xmlns + "localization", "clr-namespace:Scriblucent.Localization;assembly=Scriblucent");
-                var label = (TextBlock)XamlReader.Parse(labelSource.ToString().Replace("{StaticResource Loc}", "{x:Static localization:LocalizationProvider.Instance}"));
-                foreach (var (culture, expected) in new[] { ("en", english), ("lt", lithuanian), ("en", english) })
-                {
-                    LocalizationService.SetCulture(culture);
-                    label.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.DataBind);
-                    Assert.Equal(expected, label.Text);
-                }
+                LocalizationService.SetCulture(culture);
+                label.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.DataBind);
+                Assert.Equal(expected, label.Text);
             }
         }
         finally { LocalizationService.SetCulture(original); }

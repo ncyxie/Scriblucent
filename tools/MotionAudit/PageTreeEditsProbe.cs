@@ -87,7 +87,7 @@ internal static partial class Program
             timer.Tick += (_, _) =>
             {
                 if (Application.Current.Windows.OfType<T>().FirstOrDefault(w => w.IsVisible) is not { } dialog) { if (++since > 60) timer.Stop(); return; }
-                if (++since < 6 || (dialog is PageMoveDialog && since < 50 && (dialog.FindName("SearchBox") as TextBox)?.IsKeyboardFocused != true)) return;
+                if (++since < 6 || (dialog is PageSearchDialog && since < 50 && (dialog.FindName("SearchBox") as TextBox)?.IsKeyboardFocused != true)) return;
                 timer.Stop(); owner = dialog.Owner; answered = true; if (!Field<bool>("_pagesOpen")) Check(false, "the list goes while a question is asked");
                 said = string.Join(" / ", Below(dialog).OfType<TextBlock>().Where(t => t.IsVisible && t.Text.Length > 0).Select(t => t.Text));
                 if (shot is not null) Shot(shot, dialog);
@@ -182,7 +182,7 @@ internal static partial class Program
 
         // ---- The menu's actions
         OpenMenu(Row("Delta")); Pick("Add to favorites"); Undone("a favorite");
-        OnDialog<PageMoveDialog>(d => input.Key((TextBox)d.FindName("SearchBox"), Key.Enter), "move-to");
+        OnDialog<PageSearchDialog>(d => input.Key((TextBox)d.FindName("SearchBox"), Key.Enter), "move-to");
         OpenMenu(Row("Delta")); Pick("Move to…"); Pump(500);
         Check(answered && ReferenceEquals(owner, window) && said.Contains("Move “Delta” to…") && said.Contains("Biology") && said.Contains("Exams") && !said.Contains("Ungrouped"), "Move to offers the other groups: " + said);
         Undone("moved to a group", "#Favorites | Gamma | #Biology | Alpha | Beta | Delta | #Exams | #Ungrouped | Gamma | Epsilon");
@@ -220,7 +220,7 @@ internal static partial class Program
         var buttons = Below(bar).OfType<Button>().ToDictionary(b => b.ToolTip as string ?? "");
         Two(); input.Click(buttons["Duplicate"], Middle(buttons["Duplicate"])); Pump(600); Undone("two copies");
         Two(); Answer("PrimaryButton"); input.Click(buttons["Delete"], Middle(buttons["Delete"])); Pump(1200); Check(said.Contains("2"), "asked about both: " + said); Undone("two trashed");
-        OnDialog<PageMoveDialog>(d => input.Key((TextBox)d.FindName("SearchBox"), Key.Enter)); Two(); input.Click(more, Middle(more)); Pump(400); Pick("Move to…"); Pump(700);
+        OnDialog<PageSearchDialog>(d => input.Key((TextBox)d.FindName("SearchBox"), Key.Enter)); Two(); input.Click(more, Middle(more)); Pump(400); Pick("Move to…"); Pump(700);
         Check(said.Contains("Move 2 items to…") && !tree.Model.IsSelecting, "both moved, and done with: " + said); Undone("two moved");
 
         // ---- A group
@@ -230,7 +230,7 @@ internal static partial class Program
         string Colour() => vm.TreeSource(kind).PageGroups()[0].Color ?? ""; Check(Colour() == "#ECFDF3", "a group's colour"); Ctrl(Key.Z); Check(Colour() != "#ECFDF3", "  undone");
         OnDialog<SimpleInputDialog>(d => { ((TextBox)d.FindName("InputBox")).Text = "Cells"; Press((Button)d.FindName("ConfirmButton")); });
         GroupMenu(); Pick(LocalizationService.GetString("RenameGroup")); Pump(600); Undone("a group renamed", start.Replace("#Biology", "#Cells"));
-        Answer("NoButton"); GroupMenu(); Pick(LocalizationService.GetString("DisbandGroup")); Pump(700); Check(Trashed() == "", "kept ungrouped: " + said); Undone("a group disbanded");
+        Answer("SecondaryButton"); GroupMenu(); Pick(LocalizationService.GetString("DisbandGroup")); Pump(700); Check(Trashed() == "", "kept ungrouped: " + said); Undone("a group disbanded");
         Answer("PrimaryButton"); GroupMenu(); Pick(LocalizationService.GetString("DisbandGroup")); Pump(900);
         if (Trashed() == "") { Console.WriteLine("  (an open one asked)"); Pump(800); }
         Undone("a group deleted with what it holds");
@@ -276,7 +276,7 @@ internal static partial class Program
         Keys("Eclipse"); Check(Shape() == start, "Ctrl+Z on the dashboard undoes it in both");
         if (Card("Epsilon") is { } card)
         {
-            OnDialog<PageMoveDialog>(d => input.Key((TextBox)d.FindName("SearchBox"), Key.Enter));
+            OnDialog<PageSearchDialog>(d => input.Key((TextBox)d.FindName("SearchBox"), Key.Enter));
             input.RightClick(card, Middle(card), 500); MainShot("menu"); for (var waited = 0; Menu() is null && waited < 3000; waited += 100) Pump(100);
             Pick("Move to…"); Pump(900);
             Check(ReferenceEquals(owner, main) && said.Contains("Move “Epsilon” to…"), "the card's Move to: " + said);

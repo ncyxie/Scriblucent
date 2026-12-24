@@ -81,7 +81,6 @@ internal static partial class Program
                     else if (args.Contains("--recent-edges")) ProbeRecentEdges();
                     else if (args.Contains("--editor-duplicate")) ProbeEditorDuplicate();
                     else if (args.Contains("--quiz-review")) ProbeQuizReview();
-                    else if (args.Contains("--calendar-resize")) ProbeCalendarResize();
                     else if (args.Contains("--spell-check-words")) ProbeWebEditorSpell();
                     else if (args.Contains("--spell-check")) ProbeWebEditorSpell();
                     else if (args.Contains("--painting")) ProbePaintingWorkspace();
@@ -96,7 +95,6 @@ internal static partial class Program
                     else if (args.Contains("--page-tree-panel")) ProbePageTreePanel();
                     else if (args.Contains("--consistency")) ProbeConsistency();
                     else if (args.Contains("--dashboard-toolbar")) ProbeDashboardToolbar(args.Contains("--dark") ? "Dark" : "Light");
-                    else if (args.Contains("--ordering-settings")) ProbeSettingsOrderingOnly(args.Contains("--dark") ? "Dark" : "Light");
                     else if (args.Contains("--manual-order")) ProbeManualOrder(args.FirstOrDefault(a => a.StartsWith("--case="))?["--case=".Length..], args.Contains("--editors-only"));
                     else if (args.Contains("--combine-workspace")) ProbeCombineWorkspace(args.FirstOrDefault(a => a.StartsWith("--case="))?["--case=".Length..]);
                     else if (args.Contains("--update-dialog-shadow")) ProbeUpdateDialogShadow();
@@ -125,6 +123,8 @@ internal static partial class Program
                     else if (args.Contains("--editor-blocks")) ProbeEditorBlocks();
                     else if (args.Contains("--paste-formatted")) ProbePasteFormatted();
                     else if (args.Contains("--page-tree-look")) ProbePageTreeLook();
+                    else if (args.Contains("--look")) ProbeLook();
+                    else if (args.Contains("--everyday")) ProbeEveryday(args.First(a => a.StartsWith("--part="))["--part=".Length..], args.Contains("--dark") ? "Dark" : "Light", args.Contains("--lt") ? "lt" : "en");
                     else if (args.Contains("--interaction-frames")) ProbeInteractionFrames();
                     else if (args.Contains("--web-editor-structure")) ProbeWebEditorStructure();
                     else if (args.Contains("--web-editor-frames")) ProbeWebEditorFrames();
@@ -149,23 +149,19 @@ internal static partial class Program
                     else if (args.Contains("--web-editor-real-open")) ProbeRealNoteOpen();
                     else if (args.Contains("--note-toolbar-fit")) ProbeNoteToolbarFit();
                     else if (args.Contains("--note-dialog-film")) ProbeNoteDialogFilm();
-                    else if (args.Contains("--calendar-week-start")) ProbeCalendarWeekStart();
                     else if (args.Contains("--dashboard-chrome-regressions")) ProbeDashboardChromeRegressions();
                     else if (args.Contains("--dashboard-loading-geometry")) ProbeLoadingGeometry(args.Contains("--dark") ? "Dark" : "Light");
                     else if (args.Contains("--dashboard-loading")) ProbeDashboardLoading(args.Contains("--dark") ? "Dark" : "Light");
                     else if (args.Contains("--creation-menu-paint")) ProbeCreationMenuPaint();
                     else if (args.Contains("--creation-menu")) ProbeGroupStartup(checkCreationMenus: true, theme: args.Contains("--dark") ? "Dark" : "Light");
-                    else if ((args.Contains("--dashboard-ordering") || args.Contains("--dashboard-arrows"))) ProbeGroupStartup(checkSectionOrdering: true, theme: args.Contains("--dark") ? "Dark" : "Light");
                     else if (args.Contains("--group-startup")) ProbeGroupStartup();
-                    else if (args.Contains("--recent-tint")) ProbeRecentTint();
                     else if (args.Contains("--smooth-caret")) ProbeSmoothCaret();
                     else if (args.Contains("--dashboard-calendar")) ProbeDashboardCalendar();
                     else if (args.Contains("--save-status")) ProbeEditorSaveStatus();
                     else if (args.Contains("--saving")) ProbeSavingByItself(Enum.Parse<Scriblucent.Services.EditorDocumentKind>(args.First(a => a.StartsWith("--kind="))["--kind=".Length..]), args.Contains("--dark") ? "Dark" : "Light");
                     else if (args.Contains("--caption-layout")) ProbeCaptionLayout();
                     else if (args.Contains("--ui-finishing")) ProbeUiFinishing(args.Contains("--quick"));
-                    else if (args.Contains("--dashboard-groups")) ProbeDashboardGroups(args.FirstOrDefault(a => a.StartsWith("--case="))?["--case=".Length..]);
-                    else if (args.Contains("--group-arrival-shadow")) ProbeGroupArrivalShadows();
+                    else if (args.Contains("--dashboard-groups")) ProbeDashboardGroups(args.Contains("--dark") ? "Dark" : "Light");
                     else if (args.Contains("--popup-bounds")) ProbePopupBounds();
                     else if (args.Contains("--ui-fixes")) ProbeUiFixes();
                     else if (args.Contains("--ui-unification")) ProbeUiUnification(args.Contains("--quick"));
@@ -181,23 +177,17 @@ internal static partial class Program
                     else if (args.Contains("--add-choreography")) ProbeRapidDashboardAdd(captureChoreography: true);
                     else if (args.Contains("--rapid-dashboard-add")) ProbeRapidDashboardAdd();
                     else if (args.Contains("--context-chrome")) ProbeContextualChrome();
-                    else if (args.Contains("--editor-spacing")) ProbeEditorToolbar(includeTabScroll: false, includeSpacing: true);
-                    else if (args.Contains("--linked-details")) ProbeEditorToolbar(includeTabScroll: false);
                     else if (args.Contains("--editor-toolbar")) ProbeEditorToolbar();
                     else if (args.Contains("--editor-workspace")) ProbeEditorWorkspace();
-                    else if (args.Contains("--settings-input")) ProbeSettingsInput();
                     else if (args.Contains("--command-places")) ProbeCommandPlaces();
                     else if (args.Contains("--command-light")) ProbeCommandLight();
                     else if (args.Contains("--gradient")) ProbeWorkspaceGradient();
-                    else if (args.Contains("--fluent-surfaces")) ProbeFluentSurfaces();
                     else if (args.Contains("--workspaces")) ProbeWorkspaces();
                     else if (args.Contains("--premium-ui")) ProbePremiumUi();
                     else if (args.Contains("--hover-corners")) ProbeButtonHoverEdge(corners: true);
                     else if (args.Contains("--hover-edge")) ProbeButtonHoverEdge();
-                    else if (args.Contains("--surface-cards")) ProbeSurfaceCards();
                     else if (args.Contains("--surface-coherence")) ProbeSurfaceCoherence();
                     else if (args.Contains("--surfaces")) ProbeColoredSurfaces();
-                    else if (args.Contains("--dictionary-scroll")) ProbeDictionaryScrolling();
                     else if (args.Contains("--controls")) ProbeControlRevamp();
                     else if (args.Contains("--drag-shadow")) ProbeDragShadows();
                     else if (args.Contains("--compiled-shell")) ProbeCompiledShell();
@@ -218,7 +208,7 @@ internal static partial class Program
     {
         _app.Resources.MergedDictionaries.Clear();
         foreach (var path in new[] { "Tokens", theme + "Theme", "Generic", "Controls/Shared", "Controls/Chrome",
-            "Controls/Calendar", "Controls/Buttons", "Controls/Sidebar", "Controls/Dashboard", "Controls/Quiz" })
+            "Controls/Calendar", "Controls/Buttons", "Controls/Lists", "Controls/Sidebar", "Controls/Dashboard", "Controls/Quiz" })
             _app.Resources.MergedDictionaries.Add(new ResourceDictionary
             { Source = new Uri($"pack://application:,,,/Scriblucent;component/Themes/{path}.xaml") });
         _app.Resources["BooleanToVisibilityConverter"] = new BooleanToVisibilityConverter();
@@ -262,7 +252,7 @@ internal static partial class Program
             Score = (StudyResultEmblem)Summary.FindName("ResultsEmblem"); Score.Ratio = .9;
             ((TextBlock)Summary.FindName("ResultsTitleText")).Text = "Well done";
             ((TextBlock)Summary.FindName("ResultsScoreText")).Text = "9 / 10 correct";
-            ((TextBlock)Summary.FindName("ResultsTimeText")).Text = "Completed in 2:14";
+            ((TextBlock)Summary.FindName("ResultsDetailText")).Text = "Completed in 2:14";
             aside.Children.Add(Summary);
             Navigation = LoadSidebarNavigation();
             NavigationButtons = Navigation.Children.OfType<StackPanel>().Single().Children.OfType<Button>().ToArray();
@@ -316,6 +306,7 @@ internal static partial class Program
             foreach (var attribute in node.Attributes().Where(a => !a.IsNamespaceDeclaration).ToArray())
             {
                 ns = attribute.Name.NamespaceName;
+                if (attribute.Name.LocalName == "Shared") { attribute.Remove(); continue; } // compiled dictionaries only
                 if (!ns.StartsWith("clr-namespace:") || ns.Contains("assembly=")) continue;
                 attribute.Remove(); node.SetAttributeValue(XName.Get(attribute.Name.LocalName, ns + ";assembly=Scriblucent"), attribute.Value);
             }
@@ -330,10 +321,11 @@ internal static partial class Program
     }
     private static FrameworkElement LoadResultsSummary()
     {
-        var source = XDocument.Load("Scriblucent/Views/QuizModeWindow.xaml");
+        var source = XDocument.Load("Scriblucent/Views/QuizTaking.xaml");
         XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
         var title = source.Descendants().Single(e => (string?)e.Attribute(x + "Name") == "ResultsTitleText");
-        return Fragment(title.Parent!.Parent!, source.Root!);
+        var panel = new XElement(title.Parent!.Parent!); StripHandlers(panel);
+        return Fragment(panel, source.Root!);
     }
     private static Grid LoadSidebarNavigation()
     {

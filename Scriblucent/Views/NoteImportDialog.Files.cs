@@ -26,7 +26,6 @@ public partial class NoteImportDialog
             if (VaultList.SelectedItem is ObsidianVaultInfo selected) _ = PreviewAsync(selected.Path);
             else if (_vaults.Count > 0) VaultList.SelectedIndex = 0;
         }
-        else PrimaryButton.IsEnabled = _files.Length > 0;
     }
 
     private void ChooseFiles_Click(object sender, RoutedEventArgs e)
@@ -36,13 +35,12 @@ public partial class NoteImportDialog
         if (picker.ShowDialog(this) != true) return;
         _files = picker.FileNames.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
         FilesList.ItemsSource = _files.Select(path => new { Name = Path.GetFileName(path), FullPath = path }).ToArray();
-        PrimaryButton.IsEnabled = _files.Length > 0;
+        ShowNextStep();
         ValidationText.Hide();
     }
 
     private async Task ImportFilesAsync()
     {
-        if (_files.Length == 0) return;
         var work = _work = new CancellationTokenSource();
         SetStage(Stage.Importing);
         SummaryPanel.Visibility = Visibility.Visible;
@@ -75,8 +73,8 @@ public partial class NoteImportDialog
             ReportScroll.Visibility = report.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             SecondaryButton.Visibility = Visibility.Collapsed;
         }
-        catch (OperationCanceledException) { SetStage(Stage.Choosing); PrimaryButton.IsEnabled = _files.Length > 0; SummaryPanel.Visibility = Visibility.Collapsed; }
+        catch (OperationCanceledException) { SetStage(Stage.Choosing); SummaryPanel.Visibility = Visibility.Collapsed; }
         catch (Exception error) when (error is not OutOfMemoryException)
-        { SetStage(Stage.Choosing); PrimaryButton.IsEnabled = true; SummaryPanel.Visibility = Visibility.Collapsed; ValidationText.Show(error.Message); }
+        { SetStage(Stage.Choosing); SummaryPanel.Visibility = Visibility.Collapsed; ValidationText.Show(error.Message); }
     }
 }

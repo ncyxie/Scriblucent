@@ -22,16 +22,13 @@
    filtered by tags: no
    search: 
    sort: last-modified-desc
-   setting section: yes
-   setting section open: yes
    setting groups: yes
-   setting groups open: yes
    setting ungrouped: yes
    setting ungrouped open: yes
    setting groups first: yes
    ActiveSearchQuery: 
    ActiveSortButtonText: Sort: Recently edited
-   ActiveTagFilterButtonText: Filter Tags
+   ActiveTagFilterButtonText: Filter tags
    ActiveHasTagFilters: no
    ActiveHasActiveTagFilters: no
    ActiveMassSelectedCount: 0
@@ -56,7 +53,7 @@
    has items: yes
    has ungrouped: yes
    count: 1
-   count text: 1 mind maps
+   count text: 1 mind map
    empty screen: no
    content: yes
    told the panel: yes
@@ -328,11 +325,11 @@
    recent: *Alpha
    has ungrouped: no
    filtered by tags: yes
-   ActiveTagFilterButtonText: Filter Tags (1)
+   ActiveTagFilterButtonText: Filter tags (1)
    ActiveHasActiveTagFilters: yes
 
 == and another
-   ActiveTagFilterButtonText: Filter Tags (2)
+   ActiveTagFilterButtonText: Filter tags (2)
 
 == by no tags
    groups: Nature #FFE4E6 (*Alpha | Beta | Delta | Epsilon | Untitled mind map)
@@ -340,14 +337,8 @@
    recent: *Gamma | Delta | *Alpha | Beta | Epsilon | Untitled mind map
    has ungrouped: yes
    filtered by tags: no
-   ActiveTagFilterButtonText: Filter Tags
+   ActiveTagFilterButtonText: Filter tags
    ActiveHasActiveTagFilters: no
-
-== section open off
-   setting section open: no
-
-== groups open off
-   setting groups open: no
 
 == ungrouped open off
    setting ungrouped open: no
@@ -361,30 +352,14 @@
 == ungrouped off
    setting ungrouped: no
 
-== section off
-   groups: 
-   ungrouped: 
-   recent: 
-   has groups: no
-   has ungrouped: no
-   has recent: no
-   setting section: no
-   motion: groups leave #79
-
-== section on
-   groups: Nature #FFE4E6 (*Alpha | Beta | Delta | Epsilon | Untitled mind map)
-   ungrouped: *Gamma
-   recent: *Gamma | Delta | *Alpha | Beta | Epsilon | Untitled mind map
-   has groups: yes
-   has ungrouped: yes
-   has recent: yes
-   setting section: yes
-
 == groups on
    setting groups: yes
 
 == ungrouped on
    setting ungrouped: yes
+
+== ungrouped open on
+   setting ungrouped open: yes
 
 == groups first on
    setting groups first: yes
@@ -1636,7 +1611,7 @@
 == a pause
    recent: Untitled mind map | Gamma (Copy) | Gamma two | *Alpha (Copy) | Imported two | Imported one
    calendar: 2024-05-14 Imported one:  Note 11.95  | 2024-05-14 Imported two:  Note 12.95  | 2024-05-17 Imported one:  Note 11.98  | 2024-05-17 Imported two:  Note 12.98 
-   saved: 383A0FED
+   saved: 2E594D09
    changed unheard: Group 1.BackgroundColor, Nature.BackgroundColor, Nature.BackgroundColor
 
 == not saved: edited
@@ -1701,7 +1676,7 @@ ManualOrder: 16
   "#23"
 Maps: 6
   {"Id":"#85","Title":"Alpha (Copy)","Tags":["Biology","cells"],"IsEditorTagsPanelOpen":null,"Root":{"Id":"#86","Text":"Text 1.10","Children":[{"Id":"#87","Text":"Text 1.14","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 1.17 ","BorderColor":" BorderColor 1.18 ","BorderThickness":5,"NodeShape":" NodeShape 1.20 ","Icons":[],"Icon":null,"IconBadgeColor":" IconBadgeColor 1.23 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 1.26 ","FontFamily":" FontFamily 1.27 ","FontSize":4,"Note":" Note 1.29 ","LinkedNoteId":"#4","CrossLinkTargetIds":[],"ManualX":3,"ManualY":4,"HasChildren":false},{"Id":"#88","Text":"Text 1.38","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 1.41 ","BorderColor":" BorderColor 1.42 ","BorderThickness":4,"NodeShape":" NodeShape 1.44 ","Icons":[],"Icon":null,"IconBadgeColor":" IconBadgeColor 1.47 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 1.50 ","FontFamily":" FontFamily 1.51 ","FontSize":3,"Note":" Note 1.53 ","LinkedNoteId":"#6","CrossLinkTargetIds":[],"ManualX":2,"ManualY":3,"HasChildren":false}],"IsExpanded":true,"BackgroundColor":" BackgroundColor 1.61 ","BorderColor":" BorderColor 1.62 ","BorderThickness":4,"NodeShape":" NodeShape 1.64 ","Icons":[" Icons 1.66 "," Icons 1.67 "],"Icon":null,"IconBadgeColor":" IconBadgeColor 1.69 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 1.72 ","FontFamily":" FontFamily 1.73 ","FontSize":5,"Note":" Note 1.75 ","LinkedNoteId":"#7","CrossLinkTargetIds":["#8","#9"],"ManualX":1,"ManualY":2,"HasChildren":true},"LayoutMode":"BalancedTree","UseManualPositions":true,"CreatedAt":"now","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 1.88","AiReviewNoticeDismissed":false,"SourceNoteId":"#10","GroupId":null,"Schedules":[],"IsPinned":true,"IsDeleted":false,"DeletedAt":null}
-  {"Id":"#134","Title":"Untitled mind map","Tags":[],"IsEditorTagsPanelOpen":null,"Root":{"Id":"#135","Text":"Central Topic","Children":[],"IsExpanded":true,"BackgroundColor":null,"BorderColor":null,"BorderThickness":1,"NodeShape":"Rounded","Icons":[],"Icon":null,"IconBadgeColor":"#F59E0B","IsBold":false,"IsItalic":false,"TextColor":null,"FontFamily":null,"Note":null,"CrossLinkTargetIds":[],"HasChildren":false},"LayoutMode":"BalancedTree","UseManualPositions":false,"CreatedAt":"now","LastModified":"now","AiModelDisplayName":"","AiReviewNoticeDismissed":false,"SourceNoteId":null,"GroupId":null,"Schedules":[],"IsPinned":false,"IsDeleted":false,"DeletedAt":null}
+  {"Id":"#134","Title":"Untitled mind map","Tags":[],"IsEditorTagsPanelOpen":null,"Root":{"Id":"#135","Text":"Central topic","Children":[],"IsExpanded":true,"BackgroundColor":null,"BorderColor":null,"BorderThickness":1,"NodeShape":"Rounded","Icons":[],"Icon":null,"IconBadgeColor":"#F59E0B","IsBold":false,"IsItalic":false,"TextColor":null,"FontFamily":null,"Note":null,"CrossLinkTargetIds":[],"HasChildren":false},"LayoutMode":"BalancedTree","UseManualPositions":false,"CreatedAt":"now","LastModified":"now","AiModelDisplayName":"","AiReviewNoticeDismissed":false,"SourceNoteId":null,"GroupId":null,"Schedules":[],"IsPinned":false,"IsDeleted":false,"DeletedAt":null}
   {"Id":"#81","Title":"Gamma (Copy)","Tags":["Tags 4.5","Tags 4.6"],"IsEditorTagsPanelOpen":null,"Root":{"Id":"#82","Text":"Text 4.10","Children":[{"Id":"#83","Text":"Text 4.14","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 4.17 ","BorderColor":" BorderColor 4.18 ","BorderThickness":5,"NodeShape":" NodeShape 4.20 ","Icons":[],"Icon":null,"IconBadgeColor":" IconBadgeColor 4.23 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 4.26 ","FontFamily":" FontFamily 4.27 ","FontSize":4,"Note":" Note 4.29 ","LinkedNoteId":"#62","CrossLinkTargetIds":[],"ManualX":3,"ManualY":4,"HasChildren":false},{"Id":"#84","Text":"Text 4.38","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 4.41 ","BorderColor":" BorderColor 4.42 ","BorderThickness":4,"NodeShape":" NodeShape 4.44 ","Icons":[],"Icon":null,"IconBadgeColor":" IconBadgeColor 4.47 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 4.50 ","FontFamily":" FontFamily 4.51 ","FontSize":3,"Note":" Note 4.53 ","LinkedNoteId":"#64","CrossLinkTargetIds":[],"ManualX":2,"ManualY":3,"HasChildren":false}],"IsExpanded":true,"BackgroundColor":" BackgroundColor 4.61 ","BorderColor":" BorderColor 4.62 ","BorderThickness":4,"NodeShape":" NodeShape 4.64 ","Icons":[" Icons 4.66 "," Icons 4.67 "],"Icon":null,"IconBadgeColor":" IconBadgeColor 4.69 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 4.72 ","FontFamily":" FontFamily 4.73 ","FontSize":5,"Note":" Note 4.75 ","LinkedNoteId":"#65","CrossLinkTargetIds":["#66","#67"],"ManualX":1,"ManualY":2,"HasChildren":true},"LayoutMode":"BalancedTree","UseManualPositions":true,"CreatedAt":"now","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 4.88","AiReviewNoticeDismissed":false,"SourceNoteId":"#68","GroupId":null,"Schedules":[],"IsPinned":false,"IsDeleted":false,"DeletedAt":null}
   {"Id":"#21","Title":"Gamma two","Tags":["Tags 4.5","Tags 4.6"],"IsEditorTagsPanelOpen":true,"Root":{"Id":"#60","Text":"Text 4.10","Children":[{"Id":"#61","Text":"Text 4.14","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 4.17 ","BorderColor":" BorderColor 4.18 ","BorderThickness":5,"NodeShape":" NodeShape 4.20 ","Icons":[],"Icon":" Icon 4.22 ","IconBadgeColor":" IconBadgeColor 4.23 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 4.26 ","FontFamily":" FontFamily 4.27 ","FontSize":4,"Note":" Note 4.29 ","LinkedNoteId":"#62","CrossLinkTargetIds":[],"ManualX":3,"ManualY":4,"PendingFreeMindOffsetX":5,"PendingFreeMindOffsetY":1,"HasChildren":false},{"Id":"#63","Text":"Text 4.38","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 4.41 ","BorderColor":" BorderColor 4.42 ","BorderThickness":4,"NodeShape":" NodeShape 4.44 ","Icons":[],"Icon":" Icon 4.46 ","IconBadgeColor":" IconBadgeColor 4.47 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 4.50 ","FontFamily":" FontFamily 4.51 ","FontSize":3,"Note":" Note 4.53 ","LinkedNoteId":"#64","CrossLinkTargetIds":[],"ManualX":2,"ManualY":3,"PendingFreeMindOffsetX":4,"PendingFreeMindOffsetY":5,"HasChildren":false}],"IsExpanded":true,"BackgroundColor":" BackgroundColor 4.61 ","BorderColor":" BorderColor 4.62 ","BorderThickness":4,"NodeShape":" NodeShape 4.64 ","Icons":[" Icons 4.66 "," Icons 4.67 "],"Icon":" Icon 4.68 ","IconBadgeColor":" IconBadgeColor 4.69 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 4.72 ","FontFamily":" FontFamily 4.73 ","FontSize":5,"Note":" Note 4.75 ","LinkedNoteId":"#65","CrossLinkTargetIds":["#66","#67"],"ManualX":1,"ManualY":2,"PendingFreeMindOffsetX":3,"PendingFreeMindOffsetY":4,"HasChildren":true},"LayoutMode":"BalancedTree","UseManualPositions":true,"CreatedAt":"2024-01-05T08:00:00Z","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 4.88","AiReviewNoticeDismissed":true,"SourceNoteId":"#68","GroupId":null,"Schedules":[],"IsPinned":false,"IsDeleted":false,"DeletedAt":null}
   {"Id":"#115","Title":"Imported two","Tags":["new"],"IsEditorTagsPanelOpen":true,"Root":{"Id":"#116","Text":"Text 12.10","Children":[{"Id":"#117","Text":"Text 12.14","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 12.17 ","BorderColor":" BorderColor 12.18 ","BorderThickness":5,"NodeShape":" NodeShape 12.20 ","Icons":[],"Icon":" Icon 12.22 ","IconBadgeColor":" IconBadgeColor 12.23 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 12.26 ","FontFamily":" FontFamily 12.27 ","FontSize":4,"Note":" Note 12.29 ","LinkedNoteId":"#118","CrossLinkTargetIds":[],"ManualX":3,"ManualY":4,"PendingFreeMindOffsetX":5,"PendingFreeMindOffsetY":1,"HasChildren":false},{"Id":"#119","Text":"Text 12.38","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 12.41 ","BorderColor":" BorderColor 12.42 ","BorderThickness":4,"NodeShape":" NodeShape 12.44 ","Icons":[],"Icon":" Icon 12.46 ","IconBadgeColor":" IconBadgeColor 12.47 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 12.50 ","FontFamily":" FontFamily 12.51 ","FontSize":3,"Note":" Note 12.53 ","LinkedNoteId":"#120","CrossLinkTargetIds":[],"ManualX":2,"ManualY":3,"PendingFreeMindOffsetX":4,"PendingFreeMindOffsetY":5,"HasChildren":false}],"IsExpanded":true,"BackgroundColor":" BackgroundColor 12.61 ","BorderColor":" BorderColor 12.62 ","BorderThickness":4,"NodeShape":" NodeShape 12.64 ","Icons":[" Icons 12.66 "," Icons 12.67 "],"Icon":" Icon 12.68 ","IconBadgeColor":" IconBadgeColor 12.69 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 12.72 ","FontFamily":" FontFamily 12.73 ","FontSize":5,"Note":" Note 12.75 ","LinkedNoteId":"#121","CrossLinkTargetIds":["#122","#123"],"ManualX":1,"ManualY":2,"PendingFreeMindOffsetX":3,"PendingFreeMindOffsetY":4,"HasChildren":true},"LayoutMode":"BalancedTree","UseManualPositions":true,"CreatedAt":"2024-01-13T08:00:00Z","LastModified":"2024-03-13T09:00:00","AiModelDisplayName":"AiModelDisplayName 12.88","AiReviewNoticeDismissed":true,"SourceNoteId":"#124","GroupId":null,"Schedules":[{"ScheduledAt":"2024-05-14T12:00:00","Note":" Note 12.95 "},{"ScheduledAt":"2024-05-17T12:00:00","Note":" Note 12.98 "}],"IsPinned":false,"IsDeleted":false,"DeletedAt":null}
@@ -1723,14 +1698,11 @@ Groups: 0
    trash: 
    trash panel: 
    TrashItemCount: 0
-   saved: A857FDE4
+   saved: 5550070C
 
 == the settings
    IsMindMapDashboardGroupsFirst: true
-   IsMindMapDashboardGroupsSectionExpanded: false
    IsMindMapDashboardGroupsSectionVisible: true
-   IsMindMapDashboardUngroupedSectionExpanded: false
+   IsMindMapDashboardUngroupedSectionExpanded: true
    IsMindMapDashboardUngroupedSectionVisible: true
-   IsMindMapGroupsSectionExpanded: false
-   IsMindMapGroupsSectionVisible: true
    MindMapSortOptionKey: "manual"

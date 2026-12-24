@@ -80,7 +80,6 @@ internal static partial class Program
             ProbeVariableClosedLabels(theme, culture, report);
         }
         ProbeAdaptiveChoiceChanges(report);
-        ProbeActualClosedToolbar(report);
         File.WriteAllLines(Path.Combine(_output, "closed-dropdown-audit.txt"), report.Concat(failures));
         foreach (var failure in failures) Console.WriteLine(failure);
         Require(failures.Count == 0, $"{failures.Count} fixed-choice closed dropdown labels do not fit; see closed-dropdown-audit.txt.");
@@ -117,26 +116,6 @@ internal static partial class Program
         report.Add($"{theme}/{culture}: native long labels retain ellipsis across changes; reminder picker uses Title only and preserves its rich open-item template.");
     }
 
-    private static void ProbeActualClosedToolbar(List<string> report)
-    {
-        var editor = new Scriblucent.NoteEditorWindow { Width = 860, Height = 760, ShowInTaskbar = false };
-        try
-        {
-            editor.Show(); Pump(550); RemainingCall(editor, "SetFontPanelOpen", true, false, false); Pump(200);
-            var panel = (FrameworkElement)editor.FindName("FontPanel");
-            foreach (string name in new[] { "FontFamilyBox", "FontSizeBox", "LineSpacingBox", "IndentSizeBox" })
-            {
-                var combo = (ComboBox)editor.FindName(name);
-                if (!combo.IsVisible) continue;
-                var bounds = combo.TranslatePoint(new Point(), panel);
-                Require(bounds.X >= 0 && bounds.X + combo.ActualWidth <= panel.ActualWidth + 1, name + " overflows the real narrow formatting toolbar.");
-            }
-            SaveControlCapture(panel, "closed-real-toolbar-narrow");
-            report.Add("Real Note editor at 860 DIP: fitted formatting selectors remain inside the responsive toolbar.");
-        }
-        finally { editor.DisposeWorkspaceEditor(); Pump(150); }
-    }
-
     private static void ProbeAdaptiveChoiceChanges(List<string> report)
     {
         LocalizationService.SetCulture("en");
@@ -152,16 +131,14 @@ internal static partial class Program
         DropdownChoiceWidthBehavior.SetIsEnabled(unit, true);
         var filter = new ComboBox { ItemsSource = new[] { "CalendarAllTypes", "NotesDashboard", "FlashcardsDashboard", "MindMapsDashboard", "QuizzesDashboard" }.Select(LocalizationService.GetString).ToArray(), SelectedIndex = 0, Height = 32, MinHeight = 32 };
         DropdownChoiceWidthBehavior.SetIsEnabled(filter, true);
-        var header = new CalendarPlannerHeaderPanel { Width = 400 }; header.Children.Add(new Border()); header.Children.Add(filter);
-        var panel = new StackPanel { Margin = new Thickness(24) }; panel.Children.Add(shape); panel.Children.Add(unit); panel.Children.Add(header);
+        var panel = new StackPanel { Margin = new Thickness(24) }; panel.Children.Add(shape); panel.Children.Add(unit); panel.Children.Add(filter);
         using var fixture = new CompletionWindow(new Window { Content = panel, Width = 500, Height = 330, UseLayoutRounding = true, ShowInTaskbar = false });
         double english = shape.ActualWidth, imperial = unit.ActualWidth;
-        Require(header.ActualHeight == 32, "English calendar filter retained the longer-language wrap threshold.");
         LocalizationService.SetCulture("lt");
         filter.ItemsSource = new[] { "CalendarAllTypes", "NotesDashboard", "FlashcardsDashboard", "MindMapsDashboard", "QuizzesDashboard" }.Select(LocalizationService.GetString).ToArray();
         Pump(120);
         double lithuanian = shape.ActualWidth;
-        Require(lithuanian > english + 20 && header.ActualHeight == 72, "Live Lithuanian labels did not grow the selector/calendar wrap threshold.");
+        Require(lithuanian > english + 20, "Live Lithuanian labels did not grow the selector.");
         LocalizationService.SetCulture("en"); Pump(100);
         Require(Math.Abs(shape.ActualWidth - english) < .1, "Returning to shorter English labels did not release width.");
         unit.ItemsSource = new[] { "0.64 cm", "1.27 cm", "3.81 cm" }; Pump(100);

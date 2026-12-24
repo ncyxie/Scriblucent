@@ -100,61 +100,21 @@ public partial class MainWindow
 
     private DashboardLoadingOverlay.Layout BuildDashboardSkeletonLayout(MainViewModel vm)
     {
-        double Metric(string key, double fallback) => TryFindResource(key) is double value ? value : fallback;
-        var common = new DashboardLoadingOverlay.Layout
+        var library = vm.ActiveLibrary;
+        return new DashboardLoadingOverlay.Layout
         {
             ShowRecent = vm.IsRecentSectionVisible,
             ExpandRecent = vm.IsRecentSectionExpanded,
             ShowCalendar = vm.IsCalendarSectionVisible,
             ExpandCalendar = vm.IsCalendarSectionExpanded,
-            CalendarFirst = vm.IsCalendarFirst
-        };
-
-        if (vm.ActiveLibrary is { } library)
-        {
-            // Mind maps' cards are wider, for the picture of the map.
-            var card = library.Kind == EditorDocumentKind.MindMap ? "Dashboard.MindMapUngroupedCard" : "Dashboard.UngroupedCard";
-            var (width, height) = library.Kind == EditorDocumentKind.MindMap ? (360, 224) : (330, 204);
-            return common with
-            {
-                Kind = Enum.Parse<DashboardLoadingOverlay.DashboardKind>(library.Kind.Dashboard()),
-                ShowContent = library.IsSectionVisible,
-                ExpandContent = library.IsSectionExpanded,
-                ShowGroups = library.IsGroupsVisible,
-                ExpandGroups = library.IsGroupsExpanded,
-                ShowUngrouped = library.IsUngroupedVisible,
-                ExpandUngrouped = library.IsUngroupedExpanded,
-                GroupsFirst = library.GroupsFirst,
-                CardWidth = Metric(card + "Width", width),
-                CardHeight = Metric(card + "Height", height)
-            };
-        }
-        return vm.ActiveDashboard switch
-        {
-            DashboardNotes => common with
-            {
-                Kind = DashboardLoadingOverlay.DashboardKind.Notes,
-                ShowContent = vm.IsNotesDashboardSectionVisible,
-                ExpandContent = vm.IsNotesDashboardSectionExpanded,
-                ShowGroups = vm.IsGroupsSectionVisible,
-                ExpandGroups = vm.IsGroupsSectionExpanded,
-                ShowUngrouped = vm.IsUngroupedSectionVisible,
-                ExpandUngrouped = vm.IsUngroupedSectionExpanded,
-                GroupsFirst = vm.IsGroupsFirst,
-                CardWidth = DashboardVirtualizedNoteCardGrid.GridCellWidth,
-                CardHeight = DashboardVirtualizedNoteCardGrid.GridCellHeight
-            },
-            _ => common with
-            {
-                Kind = DashboardLoadingOverlay.DashboardKind.Notes,
-                ShowContent = true,
-                ExpandContent = true,
-                ShowUngrouped = true,
-                ExpandUngrouped = true,
-                GroupsFirst = true,
-                CardWidth = DashboardVirtualizedNoteCardGrid.GridCellWidth,
-                CardHeight = DashboardVirtualizedNoteCardGrid.GridCellHeight
-            }
+            CalendarFirst = vm.IsCalendarFirst,
+            CalendarAtSide = Views.Dashboards.DashboardPage.StandsAtSide((DashboardLoadingLayer.Parent as FrameworkElement)?.ActualWidth ?? 0,
+                (ResolveDashboardView(vm.ActiveDashboard) as Views.Dashboards.DashboardPage)?.CalendarAtSide == true),
+            MonthOpen = vm.CalendarPlanner.IsMonthOpen,
+            ShowGroups = library?.IsGroupsVisible ?? vm.IsGroupsSectionVisible,
+            ShowUngrouped = library?.IsUngroupedVisible ?? vm.IsUngroupedSectionVisible,
+            ExpandUngrouped = library?.IsUngroupedExpanded ?? vm.IsUngroupedSectionExpanded,
+            GroupsFirst = library?.GroupsFirst ?? vm.IsGroupsFirst
         };
     }
 
@@ -233,7 +193,7 @@ public partial class MainWindow
             && grid.IsVisible && IsInDashboardViewport(grid) && !grid.HasRealizedContainers())
             return false;
 
-        if (node is NoteCardControl { IsBitmapMode: false, DataContext: NoteCardViewModel note } card
+        if (node is NoteCardControl { DataContext: NoteCardViewModel note } card
             && card.IsVisible && IsInDashboardViewport(card) && !note.IsContentPreviewCached)
             return false;
 

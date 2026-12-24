@@ -27,12 +27,11 @@ public partial class NoteEditorWindow
         UiMotion.ConfigurePopupsForWindow(this);
     }
     private void ListRemoveButton_Click(object sender, RoutedEventArgs e) => SendWebEditorCommand(EditorCommand.RemoveList);
-    private void ClearContentButton_Click(object sender, RoutedEventArgs e)
+    private void ClearContent()
     {
         if (_protectedWebContent || _webEditorFailed) return;
-        if (ModernDialog.Show(GetDialogOwnerWindow(), LocalizationService.GetString("ClearContentTitle"),
-            LocalizationService.GetString("ClearContentPrompt"), ModernDialogTone.Danger,
-            LocalizationService.GetString("ClearContent"), LocalizationService.GetString("Cancel")) == ModernDialogResult.Primary)
+        if (ModernDialog.ConfirmDanger(GetDialogOwnerWindow(), LocalizationService.GetString("ClearContentTitle"),
+            LocalizationService.GetString("ClearContentPrompt"), LocalizationService.GetString("ClearContent")))
             SendWebEditorCommand(EditorCommand.ReplaceDocument, new System.Text.Json.Nodes.JsonObject { ["doc"] = null });
     }
 
@@ -48,17 +47,15 @@ public partial class NoteEditorWindow
             _sessionIgnoredWords.Clear();
             FindBar.ClearHighlights();
             var settings = AppSettingsService.Load();
-            TitleTextBox.Text = document.Title;
-            TagsTextBox.Text = string.Join(", ", document.Tags.Where(t => !string.IsNullOrWhiteSpace(t)).Select(t => t.Trim()));
+            Bar.TitleBox.Text = document.Title;
+            Bar.SetTags(document.Tags);
             _indentSize = NormalizeIndentSize(document.IndentSize ?? settings.PreferredIndentSize);
-            _isWordWrapEnabled = document.IsWordWrapEnabled ?? settings.IsEditorWordWrapEnabled;
-            _lineSpacingMultiplier = NormalizeLineSpacingMultiplier(settings.PreferredLineSpacing);
+            _isFullWidth = document.IsFullWidth;
+            _lineSpacingMultiplier = NormalizeLineSpacingMultiplier(document.LineSpacing ?? settings.PreferredLineSpacing);
             _editorFontFamily = CreateEditorFontFamily(string.IsNullOrWhiteSpace(document.FontFamily) ? settings.PreferredFontFamily : document.FontFamily);
             _editorFontSize = NormalizeEditorFontSize(document.FontSize > 0 ? document.FontSize : settings.PreferredFontSize);
-            SyncIndentSizeSelectorFromPreference();
-            SyncLineSpacingSelectorFromPreference();
             SetFontPanelOpen(document.IsEditorFontPanelOpen ?? settings.IsEditorFontPanelOpen, animate: false, persist: false);
-            SetTagsPanelOpen(document.IsEditorTagsPanelOpen ?? false, animate: false, persist: false);
+            Bar.ShowTags(document.IsEditorTagsPanelOpen ?? false, animate: false);
             ApplyAiReviewNoticeVisibility();
             SyncFontSelectorsFromSelection();
             UpdateFontButtonText();
@@ -84,15 +81,15 @@ public partial class NoteEditorWindow
         if (_protectedWebContent && _currentDocument is { } original)
         {
             var copy = EditorHosting.Clone(original);
-            copy.Title = TitleTextBox.Text; copy.Tags = ParseTags(TagsTextBox.Text); copy.EditHistory = [];
+            copy.Title = Bar.TitleBox.Text; copy.Tags = [.. Bar.Tags]; copy.EditHistory = [];
             return copy;
         }
         if (flush && !FlushWebEditor() || _webEditor?.Mirror is not { } snapshot)
             throw new IOException(LocalizationService.GetString("WebEditorSnapshotUnavailable"));
         return new NoteDocument
         {
-            Title = TitleTextBox.Text,
-            Tags = ParseTags(TagsTextBox.Text),
+            Title = Bar.TitleBox.Text,
+            Tags = [.. Bar.Tags],
             Content = snapshot.Content,
             ContentFormat = ScribDoc.Format,
             FontFamily = GetPrimaryFontFamily(_editorFontFamily.Source),
@@ -100,9 +97,10 @@ public partial class NoteEditorWindow
             IndentSize = _indentSize,
             Images = ScribDocImages.Attachments(ScribDoc.Parse(snapshot.Content), WebEditorHost.MediaDirectory, selfContained: selfContained, layout: snapshot.PictureLayout),
             Attachments = ScribDocFiles.Attachments(ScribDoc.Parse(snapshot.Content)),
-            IsWordWrapEnabled = _isWordWrapEnabled,
+            IsFullWidth = _isFullWidth,
+            LineSpacing = _currentDocument?.LineSpacing,
             IsEditorFontPanelOpen = _isFontPanelOpen,
-            IsEditorTagsPanelOpen = _isTagsPanelOpen,
+            IsEditorTagsPanelOpen = Bar.AreTagsOpen,
             PreviewLayoutWidth = _currentDocument?.PreviewLayoutWidth,
             CreatedAt = _currentDocument?.CreatedAt ?? DateTime.UtcNow,
             LastModified = DateTime.Now

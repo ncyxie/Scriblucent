@@ -1,70 +1,25 @@
-<Window x:Class="Scriblucent.Views.InsertTableDialog"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:services="clr-namespace:Scriblucent.Services"
-        xmlns:controls="clr-namespace:Scriblucent.Controls"
-        xmlns:icons="clr-namespace:Scriblucent.Icons"
-        Title="{Binding [InsertTable], Source={StaticResource Loc}}"
-        MinHeight="320"
-        Height="320"
-        Width="420"
-        WindowStartupLocation="CenterOwner"
-        TextOptions.TextFormattingMode="Ideal"
-        TextOptions.TextRenderingMode="ClearType"
-        WindowStyle="None"
-        services:WindowBlending.IsBlended="True"
-        Background="Transparent"
-        ResizeMode="NoResize"
-        UseLayoutRounding="True"
-        SnapsToDevicePixels="True"
-        ShowInTaskbar="False">
+<controls:DialogWindow x:Class="Scriblucent.Views.InsertTableDialog"
+                       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                       xmlns:controls="clr-namespace:Scriblucent.Controls"
+                       Title="{Binding [InsertTable], Source={StaticResource Loc}}">
 
-    <controls:OverlayDialogShell
-                                 MaxCardWidth="420"
-                                 CardPadding="18">
-        <controls:OverlayDialogShell.Header>
-            <TextBlock Text="{Binding [InsertTable], Source={StaticResource Loc}}"
-                       FontWeight="SemiBold"
-                       FontSize="{StaticResource Type.DialogTitle}"
-                       Foreground="{DynamicResource TextColor}"
-                       TextWrapping="Wrap"
-                       Margin="0,0,0,10"/>
-        </controls:OverlayDialogShell.Header>
-
+    <controls:OverlayDialogShell MaxCardWidth="380">
         <controls:OverlayDialogShell.Body>
             <StackPanel>
-                <TextBlock Text="{Binding [TableRows], Source={StaticResource Loc}}" Style="{StaticResource FormOptionLabelStyle}"/>
-                <Border Style="{StaticResource ChromeInsetFieldBorderStyle}" Margin="{StaticResource Field.RowMargin}"><TextBox x:Name="RowsBox" Style="{StaticResource EmbeddedFieldTextBoxStyle}" TextChanged="Size_Changed"/></Border>
-                <TextBlock Text="{Binding [TableColumns], Source={StaticResource Loc}}" Style="{StaticResource FormOptionLabelStyle}"/>
-                <Border Style="{StaticResource ChromeInsetFieldBorderStyle}" Margin="{StaticResource Field.RowMargin}"><TextBox x:Name="ColumnsBox" Style="{StaticResource EmbeddedFieldTextBoxStyle}" TextChanged="Size_Changed"/></Border>
-                <controls:InlineValidationPresenter x:Name="ValidationText" Margin="0,0,0,12"/>
+                <controls:RowGroup><StackPanel>
+                <controls:SettingRow Title="{Binding [TableRows], Source={StaticResource Loc}}"><Border Style="{StaticResource ChromeInsetFieldBorderStyle}" Width="72"><TextBox x:Name="RowsBox" Style="{StaticResource EmbeddedFieldTextBoxStyle}" TextAlignment="Center" TextChanged="Size_Changed"/></Border></controls:SettingRow>
+                <controls:SettingRow Title="{Binding [TableColumns], Source={StaticResource Loc}}"><Border Style="{StaticResource ChromeInsetFieldBorderStyle}" Width="72"><TextBox x:Name="ColumnsBox" Style="{StaticResource EmbeddedFieldTextBoxStyle}" TextAlignment="Center" TextChanged="Size_Changed"/></Border></controls:SettingRow>
+                </StackPanel></controls:RowGroup>
+                <controls:InlineValidationPresenter x:Name="ValidationText"/>
             </StackPanel>
         </controls:OverlayDialogShell.Body>
 
         <controls:OverlayDialogShell.Footer>
-            <DockPanel LastChildFill="False">
-            <Button x:Name="HelpButton" DockPanel.Dock="Left" HorizontalAlignment="Left" VerticalAlignment="Center"
-                    Style="{StaticResource ToolButtonStyle}" Padding="8" Click="Help_Click"
-                    ToolTip="{Binding [TableSizeHelp], Source={StaticResource Loc}}"
-                    AutomationProperties.Name="{Binding [TableSizeHelp], Source={StaticResource Loc}}">
-                <icons:AppIcon Kind="Question" Width="16" Height="16"/>
-            </Button>
-            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal"
-                        HorizontalAlignment="Right">
-                <Button Content="{Binding [Cancel], Source={StaticResource Loc}}"
-                        Style="{StaticResource DialogSecondaryButtonStyle}"
-                        MinWidth="84"
-                        Padding="14,7"
-                        Margin="0,0,8,0"
-                        Click="Cancel_Click"/>
-                <Button x:Name="ConfirmButton" Content="{Binding [InsertTable], Source={StaticResource Loc}}"
-                        IsDefault="True"
-                        Style="{StaticResource DialogPrimaryButtonStyle}"
-                        MinWidth="84"
-                        Padding="14,7"
-                        Click="Ok_Click"/>
+            <StackPanel Style="{StaticResource DialogButtonsStyle}">
+                <Button Content="{Binding [Cancel], Source={StaticResource Loc}}" Style="{StaticResource DialogSecondaryButtonStyle}" Click="Cancel_Click"/>
+                <Button x:Name="ConfirmButton" Content="{Binding [Insert], Source={StaticResource Loc}}" Style="{StaticResource DialogPrimaryButtonStyle}" Margin="8,0,0,0" IsDefault="True" Click="Ok_Click"/>
             </StackPanel>
-            </DockPanel>
         </controls:OverlayDialogShell.Footer>
     </controls:OverlayDialogShell>
-</Window>
+</controls:DialogWindow>

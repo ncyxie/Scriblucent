@@ -66,11 +66,6 @@ public partial class NoteFindBar : UserControl
             FindWrapAroundToggle.IsChecked = _wrapAround;
             FindReplacementBox.Text = _replacement;
             FindQueryBox.Text = SelectionText() ?? _query ?? string.Empty;
-            SetReplaceRowVisible(focusReplace);
-        }
-        else if (focusReplace)
-        {
-            SetReplaceRowVisible(true);
         }
 
         IsOpen = true;
@@ -93,7 +88,7 @@ public partial class NoteFindBar : UserControl
         _refreshTimer?.Stop();
         OpenChanged?.Invoke();
         ClearHighlights();
-        FindStatusText.Text = LocalizationService.GetString("FindReplaceEnterSearch");
+        FindStatusText.Text = string.Empty;
         Reveal(expand: false, () => { if (!IsOpen) Visibility = Visibility.Collapsed; });
         Editor()?.Focus();
     }
@@ -135,12 +130,6 @@ public partial class NoteFindBar : UserControl
     internal void ClearHighlights() => Editor()?.Command(EditorCommand.FindClear);
 
     internal void Stop() => _refreshTimer?.Stop();
-
-    private void SetReplaceRowVisible(bool visible)
-    {
-        FindReplaceToggle.IsChecked = visible;
-        ReplaceRow.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
-    }
 
     private void Reveal(bool expand, Action? onCollapsed = null)
         => UiMotion.AnimateLayoutReveal(this, expand, () => { if (!expand) onCollapsed?.Invoke(); }, row: RevealRow);
@@ -190,7 +179,7 @@ public partial class NoteFindBar : UserControl
         if (FindQueryBox.Text.Length == 0)
         {
             editor.Command(EditorCommand.FindClear);
-            FindStatusText.Text = LocalizationService.GetString("FindReplaceEnterSearch");
+            FindStatusText.Text = string.Empty;
             return;
         }
         var reply = await editor.RequestAsync(HostMessage.Find, CurrentQuery());
@@ -240,7 +229,7 @@ public partial class NoteFindBar : UserControl
             return;
         }
         var prefix = result.ReplacedCount > 0 ? Text("FindReplaceReplacedCountFormat", result.ReplacedCount) + " - " : string.Empty;
-        FindStatusText.Text = string.IsNullOrEmpty(FindQueryBox.Text) ? LocalizationService.GetString("FindReplaceEnterSearch")
+        FindStatusText.Text = string.IsNullOrEmpty(FindQueryBox.Text) ? string.Empty
             : result.MatchCount == 0 ? prefix + LocalizationService.GetString("FindReplaceNoMatches")
             : !result.Found ? prefix + Text("FindReplaceMatchesFormat", result.MatchCount)
             : prefix + Text(result.Wrapped ? "FindReplaceWrappedResultFormat" : "FindReplaceResultFormat", result.ActiveIndex + 1, result.MatchCount);
@@ -268,13 +257,6 @@ public partial class NoteFindBar : UserControl
         _replaced = 0;
         Remember();
         Refresh();
-    }
-
-    private void FindReplaceToggle_Changed(object sender, RoutedEventArgs e)
-    {
-        if (!IsOpen) return;
-        ReplaceRow.Visibility = FindReplaceToggle.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        Reveal(expand: true);
     }
 
     private void FindQueryBox_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -309,5 +291,4 @@ public partial class NoteFindBar : UserControl
     private void FindNextButton_Click(object sender, RoutedEventArgs e) => Step(1);
     private void ReplaceButton_Click(object sender, RoutedEventArgs e) => Replace(all: false);
     private void ReplaceAllButton_Click(object sender, RoutedEventArgs e) => Replace(all: true);
-    private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
 }

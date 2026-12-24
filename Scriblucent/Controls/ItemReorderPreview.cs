@@ -20,7 +20,7 @@ internal static class ItemReorderPreview
             NoteCardViewModel value => (value.Title, AppIconKind.Notes),
             ILibraryItem value => (value.Title, value.Kind.Icon()),
             FlashcardsPreviewWindow.FlashcardPreviewItem value => (value.Question, AppIconKind.Flashcards),
-            QuizPreviewWindow.QuizPreviewQuestion value => (string.IsNullOrWhiteSpace(value.Question) ? value.HeaderText : value.Question, AppIconKind.Quizzes),
+            QuizPreviewWindow.QuizPreviewQuestion value => (string.IsNullOrWhiteSpace(value.Question) ? value.NumberText : value.Question, AppIconKind.Quizzes),
             NoteGroupViewModel value => (value.Name, AppIconKind.Group),
             LibraryGroupViewModel value => (value.Name, AppIconKind.Group),
             _ => (LocalizationService.GetString("ReorderDrag"), AppIconKind.GripVertical)

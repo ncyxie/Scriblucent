@@ -39,19 +39,6 @@ internal static partial class Program
             HoverButtons(false); Pump(220);
             SaveGif(CaptureFeedback(buttonRoot, () => HoverButtons(true), 24, new() { [11] = () => HoverButtons(false), [18] = () => HoverButtons(true) }), $"filled-button-light-{suffix}.gif");
 
-            // Production Settings overlay XAML, handlers removed; no SettingsPanel constructor/settings reads.
-            var source = XDocument.Load("Scriblucent/Views/SettingsPanel.xaml");
-            var clone = new XElement(source.Root!); XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
-            clone.Attribute(x + "Class")!.Remove(); StripHandlers(clone);
-            var settings = Fragment(clone, source.Root!); owner.Content = settings; owner.UpdateLayout(); Pump(80);
-            var viewer = Descendants(settings).OfType<ScrollViewer>().First(v => v.Content is StackPanel);
-            Scriblucent.Behaviors.SmoothScrollBehavior.SetIsEnabled(viewer, true);
-            if (viewer.ScrollableHeight <= 500 || viewer.CanContentScroll) throw new InvalidOperationException("Settings must have a pixel scroll viewport.");
-            SaveGif(CaptureFeedback(settings, () => viewer.RaiseEvent(new MouseWheelEventArgs(Mouse.PrimaryDevice, Environment.TickCount, -120)
-                { RoutedEvent = Mouse.PreviewMouseWheelEvent }), 36, new() { [18] = () => viewer.ScrollToEnd() }), $"settings-wheel-to-lower-sections-{suffix}.gif");
-            if (viewer.VerticalOffset < viewer.ScrollableHeight - 1) throw new InvalidOperationException("Settings lower sections must be reachable.");
-            Console.WriteLine($"Settings {theme}: viewport {viewer.ViewportHeight:F1}, extent {viewer.ExtentHeight:F1}, final offset {viewer.VerticalOffset:F1}");
-
             var cards = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             var cardFaces = new List<Border>();
             foreach (var title in new[] { "Flashcards", "Quizzes", "Mind maps" })

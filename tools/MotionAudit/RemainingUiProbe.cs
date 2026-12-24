@@ -69,7 +69,7 @@ internal static partial class Program
         var root = new MindMapNode { Text = "Connected ideas", Note = "A note preview with the same floating surface as other app popups.\n\n" +
             string.Join("\n", Enumerable.Repeat("Long notes remain readable and scroll inside the preview.", 20)),
             LinkedNoteId = Guid.NewGuid(), Icons = new() { "📌", "⭐" }, Children = new() { child, folded } };
-        var map = new MindMapPreviewWindow(root, openNoteAction: _ => { });
+        var map = new MindMapPreviewWindow(root, new NoteLinks(_ => null, _ => { }, (_, _) => null));
         map.Show(); Pump(550);
         var canvas = (Canvas)map.FindName("MapCanvas");
         var border = canvas.Children.OfType<Border>().Single(b => ReferenceEquals(b.Tag, child));
@@ -154,18 +154,18 @@ internal static partial class Program
     /// <summary>Each step hides the live map behind its picture, holds the middle of the view still and ends on the live map.</summary>
     private static void RemainingMapZoom(MindMapPreviewWindow map, Grid live, MapZoomPicture picture)
     {
-        var slider = (Slider)map.FindName("ZoomSlider"); var viewer = (ScrollViewer)map.FindName("MapScrollViewer");
-        Point Middle() => new((viewer.HorizontalOffset + viewer.ViewportWidth / 2) / slider.Value, (viewer.VerticalOffset + viewer.ViewportHeight / 2) / slider.Value);
+        var viewer = (ScrollViewer)map.FindName("MapScrollViewer");
+        Point Middle() => new((viewer.HorizontalOffset + viewer.ViewportWidth / 2) / map.Zoom, (viewer.VerticalOffset + viewer.ViewportHeight / 2) / map.Zoom);
         foreach (var zoom in new[] { 1.1, 1.8, 1.7, 1.2 })
         {
-            var before = Middle(); slider.Value = zoom;
+            var before = Middle(); map.Zoom = zoom;
             Require((live.Opacity == 0) == MotionPolicy.Spatial && picture.IsVisible == MotionPolicy.Spatial, "The zoom picture did not stand in for the live map.");
             Require((Middle() - before).Length < 1.5, $"Zooming to {zoom} moved the middle of the view by {(Middle() - before).Length:0.0}.");
             var glide = Stopwatch.StartNew();
             var settled = !MotionPolicy.Spatial; while (live.Opacity < 1 && glide.ElapsedMilliseconds < 900) { settled |= live.Opacity > 0; Pump(10); }
             Require(settled && live.Opacity == 1 && !picture.IsVisible, $"The live map was not back when the glide ended, after {glide.ElapsedMilliseconds} ms (faint {live.Opacity}, frames to go {RemainingField(map, "_settling")}, gliding {NativeSurfaceMotion.IsRunning(picture, MotionChannel.Navigation)}).");
         }
-        slider.Value = 1; viewer.ScrollToHorizontalOffset(viewer.HorizontalOffset > 40 ? 0 : 80); Pump(20);
+        map.Zoom = 1; viewer.ScrollToHorizontalOffset(viewer.HorizontalOffset > 40 ? 0 : 80); Pump(20);
         Require(live.Opacity == 1, "Moving the map did not end the zoom.");
         Pump(200);
     }
@@ -237,8 +237,8 @@ internal static partial class Program
             var message = (InlineValidationPresenter)dialog.FindName("LabelValidationMessage");
             Require(message.IsError && ((TextBlock)message.Child).Opacity == 1, "Inline caption error was not shown.");
             Require(entry.IsKeyboardFocusWithin, "Invalid caption did not focus the label.");
-            Require(caption.TranslatePoint(new Point(), (UIElement)dialog.Content) == position,
-                $"Validation shifted the form: {position} to {caption.TranslatePoint(new Point(), (UIElement)dialog.Content)}.");
+            // What is wrong stands under its field and takes room only then.
+            Require(caption.TranslatePoint(new Point(), (UIElement)dialog.Content).Y > position.Y, "The message has no room.");
             SaveControlCapture((FrameworkElement)dialog.Content, "caption-error-" + suffix);
             var edit = (TextBox)entry.Template.FindName("PART_EditableTextBox", entry);
             edit.Text = "Pasted label"; Pump(170);
@@ -258,7 +258,7 @@ internal static partial class Program
         SaveControlCapture((FrameworkElement)cards.Content, "study-hint-" + suffix);
         if (!baseline)
         {
-            var hint = ControlTree(cards).OfType<ToggleButton>().First(b => b.IsVisible && b.Content as string == LocalizationService.GetString("FlashcardShowHint"));
+            var hint = ControlTree(cards).OfType<ToggleButton>().First(b => b.IsVisible && b.Content is IconLabel { Text: var words } && words == LocalizationService.GetString("FlashcardShowHint"));
             var host = (FlashcardFlipHost)cards.FindName("StudyModeFlipHost");
             var popup = (Popup)cards.FindName("FlashcardHintPopup");
             Require(hint.Focusable && hint.Template.FindName("ButtonBorder", hint) is InteractionSurface, "Hint is not a shared native command.");
@@ -268,19 +268,13 @@ internal static partial class Program
             SaveControlCapture((FrameworkElement)popup.Child, "study-hint-popup-" + suffix);
         }
         cards.DisposeWorkspaceEditor(); Pump(300);
-        var quiz = new QuizModeWindow(new QuizDocument { Questions = new() { new() { Question = "Keep the timer steady", Options = new() { new() { Text = "First", IsCorrect = true }, new() { Text = "Second" } } } } }, 60);
-        quiz.Show(); Pump(350);
-        RemainingCall(quiz, "UpdateTimerDisplay", TimeSpan.FromSeconds(30));
-        RemainingCall(quiz, "HighlightTimerWarning"); Pump(180);
-        SaveControlCapture((FrameworkElement)quiz.Content, "quiz-warning-" + suffix);
-        if (!baseline)
-        {
-            var timer = (TextBlock)quiz.FindName("TimerText");
-            Require(ReferenceEquals(timer.Foreground, quiz.FindResource("AccentWarningSubtleForeground")), "Timer bypassed semantic warning colors.");
-            RemainingCall(quiz, "ResetTimerForNewSession"); Pump(60);
-            Require(ReferenceEquals(timer.Foreground, quiz.FindResource("TextColor")), "Timer warning did not reset.");
-        }
-        quiz.Close(); Pump(350);
+        TimeSpan? left = null; var isShort = false;
+        var quiz = new QuizTaking(new QuizDocument { Questions = new() { new() { Question = "Keep the timer steady", Options = new() { new() { Text = "First", IsCorrect = true }, new() { Text = "Second" } } } } }, 30);
+        quiz.ClockChanged += (time, warned) => (left, isShort) = (time, warned);
+        var quizWindow = new Window { Width = 920, Height = 720, ShowInTaskbar = false, Content = quiz };
+        quizWindow.Show(); quiz.Start(); Pump(350);
+        if (!baseline) Require(left is { TotalSeconds: > 25 and <= 30 } && isShort, "The last half minute was not told.");
+        quiz.Stop(); quizWindow.Close(); Pump(350);
         var image = new FlashcardImageViewerWindow(PhotoFixture()); image.Show(); Pump(450);
         SaveControlCapture((FrameworkElement)image.Content, "photo-close-" + suffix);
         if (!baseline)

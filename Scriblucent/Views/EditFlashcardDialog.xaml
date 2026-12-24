@@ -1,46 +1,15 @@
-<Window x:Class="Scriblucent.Views.EditFlashcardDialog"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:services="clr-namespace:Scriblucent.Services"
-        xmlns:controls="clr-namespace:Scriblucent.Controls"
-        xmlns:motion="clr-namespace:Scriblucent.Animations"
-        xmlns:icons="clr-namespace:Scriblucent.Icons"
-        xmlns:behaviors="clr-namespace:Scriblucent.Behaviors"
-        Title="{Binding [EditFlashcard], Source={StaticResource Loc}}"
-        Height="630"
-        Width="520"
-        WindowStartupLocation="CenterOwner"
-        TextOptions.TextFormattingMode="Ideal"
-        TextOptions.TextRenderingMode="ClearType"
-        WindowStyle="None"
-        services:WindowBlending.IsBlended="True"
-        Background="Transparent"
-        ResizeMode="NoResize"
-        UseLayoutRounding="True"
-        SnapsToDevicePixels="True"
-        ShowInTaskbar="False">
+<controls:DialogWindow x:Class="Scriblucent.Views.EditFlashcardDialog"
+                       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                       xmlns:controls="clr-namespace:Scriblucent.Controls"
+                       xmlns:motion="clr-namespace:Scriblucent.Animations"
+                       xmlns:icons="clr-namespace:Scriblucent.Icons"
+                       xmlns:behaviors="clr-namespace:Scriblucent.Behaviors">
 
-    <controls:OverlayDialogShell
-                                 MaxCardWidth="480"
-                                 CardPadding="28">
-        <controls:OverlayDialogShell.Header>
-            <StackPanel Margin="0,0,0,20">
-                <TextBlock x:Name="DialogTitleTextBlock"
-                           Text="{Binding DialogTitle}"
-                           FontSize="{StaticResource Type.DialogTitle}"
-                           FontWeight="SemiBold"
-                           Foreground="{DynamicResource TextColor}"
-                           Margin="0,0,0,6"/>
-                <TextBlock x:Name="DialogHintTextBlock"
-                           Text="{Binding DialogHint}"
-                           FontSize="{StaticResource Type.Control.Helper}"
-                           Foreground="{DynamicResource TextColorSecondary}"/>
-            </StackPanel>
-        </controls:OverlayDialogShell.Header>
-
+    <controls:OverlayDialogShell MaxCardWidth="480">
         <controls:OverlayDialogShell.Body>
             <ScrollViewer VerticalScrollBarVisibility="Auto"
-                          Style="{StaticResource RoundedCompactScrollViewerStyle}"
+                          Style="{StaticResource DialogScrollViewerStyle}"
                           HorizontalScrollBarVisibility="Disabled"
                           Background="Transparent">
             <StackPanel>
@@ -61,14 +30,13 @@
                              HorizontalScrollBarVisibility="Disabled"/>
                 </Border>
                 <controls:InlineValidationPresenter x:Name="QuestionValidation"
-                    Text="{Binding [FlashcardQuestionRequired], Source={StaticResource Loc}}" Margin="0,4,0,8"/>
+                    Text="{Binding [FlashcardQuestionRequired], Source={StaticResource Loc}}" Margin="0,0,0,4"/>
 
                 <motion:LayoutRevealHost x:Name="QuestionAttachmentsHost" Margin="0,0,0,16">
-                <WrapPanel Margin="0,0,-12,-8">
+                <WrapPanel Margin="-11,0,-12,-8">
                     <StackPanel x:Name="QuestionImageEmptyPanel" Orientation="Horizontal" Margin="0,0,12,8" VerticalAlignment="Center">
                         <Button Content="{Binding [FlashcardAddImage], Source={StaticResource Loc}}"
-                                Style="{StaticResource DialogSecondaryButtonStyle}"
-                                Padding="10,6"
+                                Style="{StaticResource QuietWordButtonStyle}"
                                 Click="QuestionAddImageButton_Click"/>
                     </StackPanel>
                     <StackPanel x:Name="QuestionImageAttachedPanel" Orientation="Horizontal" Visibility="Collapsed" Margin="0,0,12,8" VerticalAlignment="Center">
@@ -81,41 +49,38 @@
                             <Image x:Name="QuestionImagePreview" Stretch="Uniform"/>
                         </Border>
                         <Button VerticalAlignment="Center" Content="{Binding [Remove], Source={StaticResource Loc}}"
-                                Style="{StaticResource DialogSecondaryButtonStyle}"
-                                Padding="8,5"
+                                Style="{StaticResource QuietWordButtonStyle}"
                                 Click="QuestionRemoveImageButton_Click"/>
                     </StackPanel>
                     <StackPanel x:Name="QuestionAudioEmptyPanel" Orientation="Horizontal" Margin="0,0,12,8" VerticalAlignment="Center">
                         <Button Content="{Binding [FlashcardAddAudio], Source={StaticResource Loc}}"
-                                Style="{StaticResource DialogSecondaryButtonStyle}"
-                                Padding="10,6"
+                                Style="{StaticResource QuietWordButtonStyle}"
                                 Click="QuestionAddAudioButton_Click"/>
                     </StackPanel>
                     <StackPanel x:Name="QuestionAudioAttachedPanel" Orientation="Horizontal" Visibility="Collapsed" Margin="0,0,12,8" VerticalAlignment="Center">
                         <Grid Margin="0,0,6,0">
                             <Button VerticalAlignment="Center" x:Name="QuestionPlayButton"
                                     Content="{icons:Icon Kind=Play, Size=13}"
-                                    Style="{StaticResource ToolbarIconButtonStyle}"
-                                    Width="26" Height="24" Padding="0"
+                                    Style="{StaticResource QuietIconButtonStyle}"
+                                    Width="28" Height="28"
                                     ToolTip="{Binding [FlashcardPlayAudio], Source={StaticResource Loc}}"
                                     Click="QuestionPlayAudioButton_Click"/>
                             <Button VerticalAlignment="Center" x:Name="QuestionPauseButton"
                                     Content="{icons:Icon Kind=Pause, Size=13}"
-                                    Style="{StaticResource ToolbarIconButtonStyle}"
-                                    Width="26" Height="24" Padding="0"
+                                    Style="{StaticResource QuietIconButtonStyle}"
+                                    Width="28" Height="28"
                                     Visibility="Collapsed"
                                     ToolTip="{Binding [FlashcardPauseAudio], Source={StaticResource Loc}}"
                                     Click="QuestionPlayAudioButton_Click"/>
                         </Grid>
                         <Button VerticalAlignment="Center" Content="{icons:Icon Kind=Refresh, Size=13}"
-                                Style="{StaticResource ToolbarIconButtonStyle}"
-                                Width="26" Height="24" Padding="0"
+                                Style="{StaticResource QuietIconButtonStyle}"
+                                Width="28" Height="28"
                                 Margin="0,0,6,0"
                                 ToolTip="{Binding [FlashcardRestartAudio], Source={StaticResource Loc}}"
                                 Click="QuestionRestartAudioButton_Click"/>
                         <Button VerticalAlignment="Center" Content="{Binding [Remove], Source={StaticResource Loc}}"
-                                Style="{StaticResource DialogSecondaryButtonStyle}"
-                                Padding="8,5"
+                                Style="{StaticResource QuietWordButtonStyle}"
                                 Click="QuestionRemoveAudioButton_Click"/>
                     </StackPanel>
                 </WrapPanel>
@@ -138,14 +103,13 @@
                              HorizontalScrollBarVisibility="Disabled"/>
                 </Border>
                 <controls:InlineValidationPresenter x:Name="AnswerValidation"
-                    Text="{Binding [FlashcardAnswerRequired], Source={StaticResource Loc}}" Margin="0,4,0,8"/>
+                    Text="{Binding [FlashcardAnswerRequired], Source={StaticResource Loc}}" Margin="0,0,0,4"/>
 
                 <motion:LayoutRevealHost x:Name="AnswerAttachmentsHost" Margin="0,0,0,20">
-                <WrapPanel Margin="0,0,-12,-8">
+                <WrapPanel Margin="-11,0,-12,-8">
                     <StackPanel x:Name="AnswerImageEmptyPanel" Orientation="Horizontal" Margin="0,0,12,8" VerticalAlignment="Center">
                         <Button Content="{Binding [FlashcardAddImage], Source={StaticResource Loc}}"
-                                Style="{StaticResource DialogSecondaryButtonStyle}"
-                                Padding="10,6"
+                                Style="{StaticResource QuietWordButtonStyle}"
                                 Click="AnswerAddImageButton_Click"/>
                     </StackPanel>
                     <StackPanel x:Name="AnswerImageAttachedPanel" Orientation="Horizontal" Visibility="Collapsed" Margin="0,0,12,8" VerticalAlignment="Center">
@@ -158,41 +122,38 @@
                             <Image x:Name="AnswerImagePreview" Stretch="Uniform"/>
                         </Border>
                         <Button VerticalAlignment="Center" Content="{Binding [Remove], Source={StaticResource Loc}}"
-                                Style="{StaticResource DialogSecondaryButtonStyle}"
-                                Padding="8,5"
+                                Style="{StaticResource QuietWordButtonStyle}"
                                 Click="AnswerRemoveImageButton_Click"/>
                     </StackPanel>
                     <StackPanel x:Name="AnswerAudioEmptyPanel" Orientation="Horizontal" Margin="0,0,12,8" VerticalAlignment="Center">
                         <Button Content="{Binding [FlashcardAddAudio], Source={StaticResource Loc}}"
-                                Style="{StaticResource DialogSecondaryButtonStyle}"
-                                Padding="10,6"
+                                Style="{StaticResource QuietWordButtonStyle}"
                                 Click="AnswerAddAudioButton_Click"/>
                     </StackPanel>
                     <StackPanel x:Name="AnswerAudioAttachedPanel" Orientation="Horizontal" Visibility="Collapsed" Margin="0,0,12,8" VerticalAlignment="Center">
                         <Grid Margin="0,0,6,0">
                             <Button VerticalAlignment="Center" x:Name="AnswerPlayButton"
                                     Content="{icons:Icon Kind=Play, Size=13}"
-                                    Style="{StaticResource ToolbarIconButtonStyle}"
-                                    Width="26" Height="24" Padding="0"
+                                    Style="{StaticResource QuietIconButtonStyle}"
+                                    Width="28" Height="28"
                                     ToolTip="{Binding [FlashcardPlayAudio], Source={StaticResource Loc}}"
                                     Click="AnswerPlayAudioButton_Click"/>
                             <Button VerticalAlignment="Center" x:Name="AnswerPauseButton"
                                     Content="{icons:Icon Kind=Pause, Size=13}"
-                                    Style="{StaticResource ToolbarIconButtonStyle}"
-                                    Width="26" Height="24" Padding="0"
+                                    Style="{StaticResource QuietIconButtonStyle}"
+                                    Width="28" Height="28"
                                     Visibility="Collapsed"
                                     ToolTip="{Binding [FlashcardPauseAudio], Source={StaticResource Loc}}"
                                     Click="AnswerPlayAudioButton_Click"/>
                         </Grid>
                         <Button VerticalAlignment="Center" Content="{icons:Icon Kind=Refresh, Size=13}"
-                                Style="{StaticResource ToolbarIconButtonStyle}"
-                                Width="26" Height="24" Padding="0"
+                                Style="{StaticResource QuietIconButtonStyle}"
+                                Width="28" Height="28"
                                 Margin="0,0,6,0"
                                 ToolTip="{Binding [FlashcardRestartAudio], Source={StaticResource Loc}}"
                                 Click="AnswerRestartAudioButton_Click"/>
                         <Button VerticalAlignment="Center" Content="{Binding [Remove], Source={StaticResource Loc}}"
-                                Style="{StaticResource DialogSecondaryButtonStyle}"
-                                Padding="8,5"
+                                Style="{StaticResource QuietWordButtonStyle}"
                                 Click="AnswerRemoveAudioButton_Click"/>
                     </StackPanel>
                 </WrapPanel>
@@ -226,20 +187,10 @@
         </controls:OverlayDialogShell.Body>
 
         <controls:OverlayDialogShell.Footer>
-            <StackPanel Orientation="Horizontal"
-                        HorizontalAlignment="Right">
-                <Button Content="{Binding [Cancel], Source={StaticResource Loc}}"
-                        Style="{StaticResource DialogSecondaryButtonStyle}"
-                        Padding="20,10"
-                        MinWidth="110"
-                        Click="CancelButton_Click"/>
-                <Button Content="{Binding [Save], Source={StaticResource Loc}}"
-                        Margin="12,0,0,0"
-                        Style="{StaticResource DialogPrimaryButtonStyle}"
-                        Padding="20,10"
-                        MinWidth="110"
-                        Click="SaveButton_Click"/>
+            <StackPanel Style="{StaticResource DialogButtonsStyle}">
+                <Button Content="{Binding [Cancel], Source={StaticResource Loc}}" Style="{StaticResource DialogSecondaryButtonStyle}" Click="Cancel_Click"/>
+                <Button Content="{Binding [Save], Source={StaticResource Loc}}" Style="{StaticResource DialogPrimaryButtonStyle}" IsDefault="True" Margin="8,0,0,0" Click="SaveButton_Click"/>
             </StackPanel>
         </controls:OverlayDialogShell.Footer>
     </controls:OverlayDialogShell>
-</Window>
+</controls:DialogWindow>

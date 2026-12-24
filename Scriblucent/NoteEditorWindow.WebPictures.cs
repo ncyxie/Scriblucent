@@ -220,8 +220,8 @@ public partial class NoteEditorWindow
     {
         if (_isDisposed) return;
         CrashLog.Append("WebPicture", error);
-        ModernMessageBox.Show(LocalizationService.GetString("FailedToInsertPicture") + "\n\n" + error.Message,
-            LocalizationService.GetString("InsertPicture"), MessageBoxButton.OK, MessageBoxImage.Error);
+        ModernDialog.ShowError(GetDialogOwnerWindow(), LocalizationService.GetString("InsertPicture"),
+            LocalizationService.GetString("FailedToInsertPicture") + "\n\n" + error.Message);
     }
 
     private bool AddWebPictureMenu(ContextMenu menu, JsonObject info)

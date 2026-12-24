@@ -33,7 +33,7 @@ internal static partial class Program
                 try
                 {
                     var buttons = ControlTree(gallery).OfType<Button>().Where(b => b.Tag is string).ToArray();
-                    Require(buttons.Length == 16, "Colored action gallery is incomplete.");
+                    Require(buttons.Length == 12, "Colored action gallery is incomplete.");
                     foreach (var button in buttons)
                     {
                         var clicked = 0; button.Click += (_, _) => clicked++;
@@ -81,7 +81,7 @@ internal static partial class Program
                 {
                     var chip = renderer == "attached" ? new Border() : NewMaterialFace();
                     chip.Width = 140; chip.Height = 36; chip.Margin = new(4); chip.CornerRadius = new(10);
-                    chip.Background = (Brush)_app.FindResource("FlashcardKnownChipBackground");
+                    chip.Background = (Brush)_app.FindResource("AccentSuccessSubtle");
                     if (material) SurfaceMaterial.SetKind(chip, SurfaceMaterialKind.Tinted);
                     panel.Children.Add(chip);
                 }
@@ -111,10 +111,10 @@ internal static partial class Program
         stack.Children.Add(new TextBlock { Text = "Colored surfaces", Foreground = (Brush)_app.FindResource("TextColor"), FontSize = 24, FontWeight = FontWeights.SemiBold });
         foreach (var pose in new[] { "Flat", "Rest", "Hover", "Press" })
         {
-            stack.Children.Add(Label(pose == "Flat" ? "Flat reference" : pose)); var row = new UniformGrid { Columns = 4 };
-            foreach (var tone in new[] { "Primary", "Success", "Warning", "Danger" })
+            stack.Children.Add(Label(pose == "Flat" ? "Flat reference" : pose)); var row = new UniformGrid { Columns = 3 };
+            foreach (var tone in new[] { "Primary", "Secondary", "Danger" })
             {
-                var button = new Button { Content = tone switch { "Primary" => "Save changes", "Success" => "Begin study", "Warning" => "Review changes", _ => "Delete item" },
+                var button = new Button { Content = tone switch { "Primary" => "Save changes", "Secondary" => "Review changes", _ => "Delete item" },
                     Style = (Style)_app.FindResource("Dialog" + tone + "ButtonStyle"), Margin = new(0, 0, 12, 0), Tag = pose + ":" + tone };
                 if (pose == "Flat") SurfaceMaterial.SetKind(button, SurfaceMaterialKind.None);
                 row.Children.Add(button);

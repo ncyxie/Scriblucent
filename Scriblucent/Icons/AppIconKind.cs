@@ -110,7 +110,18 @@ public enum AppIconKind
     [Lucide("Files")] Files,
     [Lucide("ArrowUpRight")] ArrowUpRight,
     [Lucide("Square")] Rectangle,
-    [Lucide("Circle")] Ellipse
+    [Lucide("Circle")] Ellipse,
+    [Lucide("MoveHorizontal")] FullWidth,
+    [Lucide("Maximize")] FullScreen,
+    [Lucide("UnfoldVertical")] ExpandAll,
+    [Lucide("FoldVertical")] CollapseAll,
+    [Lucide("Gauge")] Speed,
+    [Lucide("Repeat")] Repeat,
+    [Lucide("Eye")] Eye,
+    [Lucide("EyeOff")] EyeOff,
+    [Lucide("ListFilter")] Filter,
+    [Lucide("Move")] Move,
+    [Lucide("Network")] Arrange
 }
 
 /// <summary>The Lucide icon an <see cref="AppIconKind"/> is drawn with (read by tools/IconOutlines).</summary>

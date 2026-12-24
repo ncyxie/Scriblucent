@@ -177,8 +177,7 @@ public partial class NoteEditorWindow
                     if (save.ShowDialog(GetDialogOwnerWindow()) == true) await Task.Run(() => File.Copy(path, save.FileName, true));
                     break;
                 case "openFile":
-                    if (ModernDialog.Show(GetDialogOwnerWindow(), fileRef.Name, LocalizationService.GetString("NoteOpenAttachmentPrompt"), ModernDialogTone.Question,
-                        LocalizationService.GetString("Open"), LocalizationService.GetString("Cancel")) == ModernDialogResult.Primary)
+                    if (ModernDialog.ConfirmWarning(GetDialogOwnerWindow(), fileRef.Name, LocalizationService.GetString("NoteOpenAttachmentPrompt"), LocalizationService.GetString("Open")))
                         Process.Start(new ProcessStartInfo(path) { UseShellExecute = true });
                     break;
                 case "previewFile":

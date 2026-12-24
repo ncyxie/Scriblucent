@@ -58,7 +58,7 @@ public class MotionRepairTests
         internal Host(FrameworkElement content, string theme = "Light")
         {
             Window = new Window { Width = 760, Height = 580, Content = content, Opacity = 0, IsHitTestVisible = false, ShowActivated = false, ShowInTaskbar = false };
-            foreach (var name in new[] { "Tokens", theme + "Theme", "Generic", "Controls/Shared", "Controls/Chrome", "Controls/Buttons", "Controls/Sidebar", "Controls/Dashboard", "Controls/Calendar", "Controls/Quiz" })
+            foreach (var name in new[] { "Tokens", theme + "Theme", "Generic", "Controls/Shared", "Controls/Chrome", "Controls/Buttons", "Controls/Lists", "Controls/Sidebar", "Controls/Dashboard", "Controls/Calendar", "Controls/Quiz" })
                 Window.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri($"pack://application:,,,/Scriblucent;component/Themes/{name}.xaml") });
             Window.Resources["Loc"] = new Labels();
             Window.Show(); Window.UpdateLayout(); Pump(40);
@@ -109,52 +109,6 @@ public class MotionRepairTests
         text = System.Text.RegularExpressions.Regex.Replace(text, "clr-namespace:(Scriblucent[^\";]*)", "clr-namespace:$1;assembly=Scriblucent");
         return (FrameworkElement)XamlReader.Parse(text);
     }
-
-    [Fact]
-    public void Production_settings_has_a_pixel_viewport_and_wheel_reaches_lower_sections() => Sta(() =>
-    {
-        var doc = XDocument.Load(Source("Views/SettingsPanel.xaml"));
-        // Plain UserControl, production layout/resources; no settings constructor or personal data.
-        var clone = new XElement(doc.Root!);
-        XNamespace wpf = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
-        // This read-only notice loads App-scoped BAML resources in its constructor.
-        // Its fixed placeholder preserves the scroll layout without creating Scriblucent.App.
-        foreach (var notice in clone.Descendants().Where(e => e.Name.LocalName == "AiReviewNotice").ToArray())
-            notice.ReplaceWith(new XElement(wpf + "Border", new XAttribute("Height", "64"), new XAttribute("Margin", "0,12,0,12")));
-        var resources = clone.Element(wpf + "UserControl.Resources")!;
-        var tokens = XDocument.Load(Source("Themes/Tokens.xaml"));
-        XElement InlineDictionary(string name)
-        {
-            var original = XDocument.Load(Source("Themes/" + name + ".xaml")).Root!;
-            return new XElement(wpf + "ResourceDictionary", original.Attributes().Where(a => a.IsNamespaceDeclaration),
-                tokens.Root!.Elements().Where(e => e.Name.LocalName != "ResourceDictionary.MergedDictionaries").Select(e => new XElement(e)),
-                original.Elements().Where(e => e.Name.LocalName != "ResourceDictionary.MergedDictionaries" && (string?)e.Attribute(XName.Get("Key", "http://schemas.microsoft.com/winfx/2006/xaml")) is not "Loc").Select(e => new XElement(e)));
-        }
-        var dictionary = new XElement(wpf + "ResourceDictionary",
-            new XElement(wpf + "ResourceDictionary.MergedDictionaries", new[] { "LightTheme", "Generic", "Controls/Shared", "Controls/Chrome", "Controls/ButtonFace", "Controls/Buttons" }.Select(InlineDictionary)),
-            tokens.Root!.Elements().Where(e => e.Name.LocalName != "ResourceDictionary.MergedDictionaries").Select(e => new XElement(e)),
-            resources.Elements().Select(e => new XElement(e)));
-        resources.ReplaceNodes(dictionary);
-        var panel = Parse(clone, doc.Root!);
-        using var host = new Host(panel);
-        var viewer = Tree(panel).OfType<ScrollViewer>().First(v => v.Content is StackPanel);
-        Assert.False(viewer.CanContentScroll); Assert.InRange(viewer.ViewportHeight, 100, 540);
-        Assert.True(viewer.ScrollableHeight > 500);
-        SmoothScrollBehavior.SetIsEnabled(viewer, true);
-        viewer.RaiseEvent(new MouseWheelEventArgs(Mouse.PrimaryDevice, Environment.TickCount, -120) { RoutedEvent = Mouse.PreviewMouseWheelEvent });
-        // Invisible test windows do not reliably receive compositor frames, especially after
-        // other STA fixtures. Advance the real scroll frame callback at a deterministic cadence.
-        var render = typeof(SmoothScrollBehavior).GetMethod("OnRendering", BindingFlags.Static | BindingFlags.NonPublic)!;
-        for (int tick = 0; tick < 100; tick++)
-        {
-            var args = (RenderingEventArgs)Activator.CreateInstance(typeof(RenderingEventArgs), BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance,
-                null, [TimeSpan.FromMilliseconds(100_000 + tick * 16)], null)!;
-            render.Invoke(null, [null, args]); viewer.UpdateLayout();
-        }
-        Assert.True(viewer.VerticalOffset > 20);
-        viewer.ScrollToEnd(); Pump(160);
-        Assert.InRange(viewer.VerticalOffset, viewer.ScrollableHeight - 1, viewer.ScrollableHeight);
-    });
 
     [Fact]
     public void Selection_outline_moves_with_compositor_drift_and_offset_commits() => Sta(() =>
@@ -362,7 +316,7 @@ public class MotionRepairTests
     });
 
     [Theory]
-    [InlineData(.72)] [InlineData(.85)] [InlineData(1)] [InlineData(.4)]
+    [InlineData(CardShadowAsset.RestStrength)] [InlineData(.85)] [InlineData(1)] [InlineData(.4)]
     public void Shadow_strength_matches_layer_opacity_and_rests_without_translucent_tiles(double strength) => Sta(() =>
     {
         // Layer opacity renders the shadow through an intermediate surface whenever the card
@@ -376,7 +330,7 @@ public class MotionRepairTests
             using var host = new Host(scene); configure(shadow); Pump(20);
             return (Raster(scene), FadedSlices(shadow));
         }
-        var layered = Render(shadow => shadow.Opacity = strength);
+        var layered = Render(shadow => { shadow.Strength = 1; shadow.Opacity = strength; });
         var baked = Render(shadow => shadow.Strength = strength);
         Assert.Equal(layered.Pixels.Length, baked.Pixels.Length);
         Assert.InRange(layered.Pixels.Zip(baked.Pixels, (a, b) => Math.Abs(a - b)).Max(), 0, 2);
@@ -407,35 +361,9 @@ public class MotionRepairTests
     });
     private static int FadedSlices(CardShadowLayer shadow)
     {
-        static int Count(DrawingGroup group) => (group.Opacity < 1 ? 1 : 0) + group.Children.OfType<DrawingGroup>().Sum(Count);
+        static int Count(DrawingGroup group) => (group.Opacity < 1 ? 1 : 0) + group.Children.OfType<DrawingGroup>().Sum(Count)
+            + group.Children.OfType<GeometryDrawing>().Count(drawing => drawing.Brush is { Opacity: < 1 });
         return VisualTreeHelper.GetDrawing(shadow) is { } drawing ? Count(drawing) : 0;
     }
 
-    [Theory]
-    [InlineData(1)] [InlineData(1.25)] [InlineData(1.5)] [InlineData(2)]
-    public void Note_scroll_paint_uses_the_face_size_without_counting_grid_margins_twice(double scale) => Sta(() =>
-    {
-        int width = (int)Math.Ceiling(244 * scale), height = (int)Math.Ceiling(164 * scale);
-        var tile = BitmapSource.Create(width, height, 96 * scale, 96 * scale, PixelFormats.Pbgra32, null, new byte[width * height * 4], width * 4);
-        tile.Freeze();
-        var face = NoteCardControl.CropScrollTile(tile);
-        Assert.Equal(220 * scale, face.PixelWidth);
-        Assert.Equal(140 * scale, face.PixelHeight);
-        Assert.Equal(220, face.Width, 4); Assert.Equal(140, face.Height, 4);
-        Assert.True(face.IsFrozen); Assert.Same(face, NoteCardControl.CropScrollTile(tile));
-    });
-
-    [Theory]
-    [InlineData("Quiz")]
-    [InlineData("MindMap")]
-    [InlineData("Flashcard")]
-    public void Dashboard_selection_keeps_listing_tiles_and_signatures_reusable(string kind) => Sta(() =>
-    {
-        object model = kind switch { "Quiz" => new QuizViewModel(new QuizDocument()), "MindMap" => new MindMapViewModel(new MindMapDocument()), _ => new FlashcardSetViewModel(new FlashcardSetDocument()) };
-        var renderer = kind switch { "Quiz" => SkiaTileRenderers.QuizUngrouped, "MindMap" => SkiaTileRenderers.MindMapUngrouped, _ => SkiaTileRenderers.FlashcardSetUngrouped };
-        var signature = renderer.BuildSignature(model); using var rest = renderer.Render(model, 1.5, 0, out _);
-        model.GetType().GetProperty("IsSelectedInMassSelect")!.SetValue(model, true);
-        Assert.Equal(signature, renderer.BuildSignature(model)); using var selected = renderer.Render(model, 1.5, 0, out _);
-        Assert.Equal(rest.Bytes, selected.Bytes);
-    });
 }

@@ -15,33 +15,26 @@ internal static partial class Program
     private static void InvokeOrderingButton(Button button)
         => ((IInvokeProvider)new ButtonAutomationPeer(button).GetPattern(PatternInterface.Invoke)!).Invoke();
 
+    /// <summary>Opens an item's grip as a click does and takes one of its two moves; false when that move is not offered.</summary>
+    private static bool StepByGrip(ItemReorderGrip grip, bool later)
+    {
+        InvokeOrderingButton(grip); Pump(100);
+        Require(grip.ContextMenu.IsOpen && grip.ContextMenu.Items.Count == 2, "A click on the grip did not open its move menu.");
+        var move = (MenuItem)grip.ContextMenu.Items[later ? 1 : 0]; bool offered = move.IsEnabled;
+        if (offered) move.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+        grip.ContextMenu.IsOpen = false; Pump(350); return offered;
+    }
+
+    private static ItemReorderGrip GripOf(ItemsControl list, object item)
+        => ControlTree((FrameworkElement)list.ItemContainerGenerator.ContainerFromItem(item)).OfType<ItemReorderGrip>().First(grip => ReferenceEquals(ItemReorderBehavior.FindReorderList(grip), list));
+
     private static void ProbeDirectItemSteps(ItemsControl list)
     {
         var original = list.Items.Cast<object>().ToArray();
         var moving = original[1];
-        ItemReorderControls Controls() => ControlTree((FrameworkElement)list.ItemContainerGenerator.ContainerFromItem(moving))
-            .OfType<ItemReorderControls>().First(control => ReferenceEquals(ItemReorderBehavior.FindReorderList(control), list));
-        Pump(100);
-        Require(Controls().EarlierButton.IsEnabled, "Direct earlier arrow disabled a valid step.");
-        InvokeOrderingButton(Controls().EarlierButton); Pump(300);
-        Require(ReferenceEquals(list.Items[0], moving) && !Controls().EarlierButton.IsEnabled, "Direct arrow did not move immediately or failed to update its boundary.");
-        InvokeOrderingButton(Controls().LaterButton); Pump(300);
-        Require(original.SequenceEqual(list.Items.Cast<object>()), "Direct arrows could not restore the authored order.");
-    }
-
-    private static void ProbeSettingsOrderingOnly(string theme)
-    {
-        LoadNativeControlResources(theme);
-        var (window, model, _) = LoadingWindow(theme, MotionPreference.Full, 0);
-        try
-        {
-            window.Show(); WaitLoading(() => model.IsActiveDashboardReady); Pump(300);
-            var report = new List<string>();
-            ProbeSettingsOrdering(window, theme, MotionPreference.Full, report);
-            File.WriteAllLines(Path.Combine(_output, "ordering-settings.txt"), report);
-            foreach (var line in report) Console.WriteLine(line);
-        }
-        finally { CloseLoadingWindow(window); }
+        Require(StepByGrip(GripOf(list, moving), later: false) && ReferenceEquals(list.Items[0], moving), "The grip's menu did not move the item earlier.");
+        Require(!StepByGrip(GripOf(list, moving), later: false), "The grip's menu offers a move before the first item.");
+        Require(StepByGrip(GripOf(list, moving), later: true) && original.SequenceEqual(list.Items.Cast<object>()), "The grip's menu could not restore the order.");
     }
 
     private static void ProbeSettingsOrdering(MainWindow window, string theme, MotionPreference mode, List<string> report)
@@ -49,32 +42,23 @@ internal static partial class Program
         var panel = (SettingsPanel)window.FindName("SettingsPanelControl");
         try
         {
-            var list = (ListBox)panel.FindName("AiToolsListBox");
+            var list = (ItemsControl)panel.FindName("AiToolsList");
             panel.ShowAnimated();
             WaitLoading(() => list.Items.Count >= 2 && ((FrameworkElement)panel.FindName("PanelMotionHost")).Opacity >= .999);
             Pump(120);
             // Reveal the configuration list for the fixture without enabling any AI backend.
             UiMotion.AnimateLayoutReveal((FrameworkElement)panel.FindName("AiToolsDetailPanel"), true, animate: false);
-            Pump(400); window.UpdateLayout();
+            ((RadioButton)panel.FindName("AiToolsTab")).IsChecked = true; Pump(100);
+            ControlTree((FrameworkElement)panel.FindName("AiToolsSection")).OfType<SettingRow>().Single(row => row.Details is not null).IsOpen = true;
+            Pump(600); window.UpdateLayout();
             Require(list.Items.Count >= 2 && ItemReorderBehavior.GetKind(list) == ItemReorderKind.AiTools, "Settings tools did not attach shared ordering.");
             list.BringIntoView(); Pump(350); window.UpdateLayout();
             var originals = list.Items.Cast<object>().ToArray();
-            var second = (FrameworkElement)list.ItemContainerGenerator.ContainerFromIndex(1);
-            var grip = ControlTree(second).OfType<ItemReorderGrip>().Single();
-            InvokeOrderingButton(grip); Pump(100);
-            Require(grip.ContextMenu.IsOpen && grip.ContextMenu.Items.Count == 2, "Settings grip click did not open its move menu.");
-            ((MenuItem)grip.ContextMenu.Items[0]).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); grip.ContextMenu.IsOpen = false; Pump(350);
-            Require(ReferenceEquals(list.Items[0], originals[1]) && ReferenceEquals(list.SelectedItem, originals[1]), "Settings move menu did not preserve the moved selection.");
-            var selectedGrip = ControlTree((FrameworkElement)list.ItemContainerGenerator.ContainerFromIndex(0)).OfType<ItemReorderGrip>().Single();
-            Require(ItemReorderBehavior.MoveFromHandle(selectedGrip, true), "Settings keyboard-step route did not move the tool."); Pump(350);
+            ProbeDirectItemSteps(list);
+            var grip = GripOf(list, originals[1]);
+            Require(ItemReorderBehavior.MoveFromHandle(grip, false) && ReferenceEquals(list.Items[0], originals[1]), "Settings keyboard step did not move the tool."); Pump(350);
+            Require(ItemReorderBehavior.MoveFromHandle(GripOf(list, originals[1]), true), "Settings keyboard step could not go back."); Pump(350);
             Require(originals.SequenceEqual(list.Items.Cast<object>()), "Settings precise moves disagreed with each other.");
-            var direct = ControlTree((FrameworkElement)list.ItemContainerGenerator.ContainerFromIndex(1)).OfType<ItemReorderControls>().Single();
-            Require(direct.EarlierButton.IsEnabled, "Settings direct arrow is unavailable on the second item.");
-            InvokeOrderingButton(direct.EarlierButton); Pump(220);
-            Require(ReferenceEquals(list.Items[0], originals[1]), "Settings direct arrow required another interaction to move.");
-            direct = ControlTree((FrameworkElement)list.ItemContainerGenerator.ContainerFromIndex(0)).OfType<ItemReorderControls>().Single();
-            InvokeOrderingButton(direct.LaterButton); Pump(220);
-            Require(originals.SequenceEqual(list.Items.Cast<object>()), "Settings direct arrows could not restore the order.");
             var adapter = panel.CreateAiToolReorderAdapter();
             var keys = originals.Select(item => (string)item.GetType().GetProperty("Key")!.GetValue(item)!).ToArray();
             var enabled = originals.Select(item => (bool)item.GetType().GetProperty("IsEnabled")!.GetValue(item)!).ToArray();
@@ -111,7 +95,7 @@ internal static partial class Program
                 double previous = window.Width;
                 window.Width = width; Pump(300); list.BringIntoView(); Pump(200); window.UpdateLayout();
                 foreach (var row in ControlTree(list).OfType<ItemReorderGrip>())
-                    Require(row.ActualWidth == 24 && row.ActualHeight == 24, "Settings handle changed size in compact layout.");
+                    Require(row.ActualWidth == 28 && row.ActualHeight == 28, "Settings handle changed size in compact layout.");
                 SaveControlCapture(list, $"ordering-tools-{theme}-{mode}-{width}");
                 window.Width = previous; Pump(200);
             }
@@ -123,7 +107,7 @@ internal static partial class Program
                     && ((FrameworkElement)panel.FindName("PanelMotionHost")).Opacity >= .999);
                 Pump(150); window.UpdateLayout();
             }
-            report.Add($"{theme}/{mode}: Settings uses the shared grip/menu/step/insertion routes, retains selection and enabled states, persists tool order and fits wide/compact layouts; repeated row refresh/opening stays stable and actual switch changes persist.");
+            report.Add($"{theme}/{mode}: Settings uses the shared grip/menu/step/insertion routes, retains enabled states, persists tool order and fits wide/compact layouts; repeated row refresh/opening stays stable and actual switch changes persist.");
         }
         finally { panel.HideAnimated(); Pump(500); }
     }

@@ -13,10 +13,8 @@ using Scriblucent.Controls;
 
 namespace Scriblucent.Views
 {
-    public partial class EditFlashcardDialog : Window
+    public partial class EditFlashcardDialog : DialogWindow
     {
-        private readonly OverlayDialogAnimator _overlayAnimator;
-        private bool _pendingDialogResult;
         private string? _questionImageFileName;
         private string? _questionAudioFileName;
         private string? _answerImageFileName;
@@ -24,8 +22,6 @@ namespace Scriblucent.Views
         private AudioClipPlayer? _audioPlayer;
         private string? _activePlaybackFileName;
 
-        public string DialogTitle { get; }
-        public string DialogHint { get; }
         public IReadOnlyList<string> CategoryOptions { get; }
 
         public string Question
@@ -94,8 +90,6 @@ namespace Scriblucent.Views
 
         public EditFlashcardDialog(bool isNew = false, IEnumerable<string>? categoryOptions = null)
         {
-            DialogTitle = LocalizationService.GetString(isNew ? "AddFlashcard" : "EditFlashcard");
-            DialogHint = LocalizationService.GetString(isNew ? "AddFlashcardDialogHint" : "EditFlashcardDialogHint");
             CategoryOptions = categoryOptions is null
                 ? Array.Empty<string>()
                 : categoryOptions
@@ -105,31 +99,11 @@ namespace Scriblucent.Views
                     .OrderBy(category => category, StringComparer.CurrentCultureIgnoreCase)
                     .ToList();
             InitializeComponent();
-            _overlayAnimator = ((OverlayDialogShell)Content).BindAnimator(this);
-            Scriblucent.Services.WindowThemeService.Register(this);
+            Title = LocalizationService.GetString(isNew ? "AddFlashcard" : "EditFlashcard");
             DataContext = this;
             QuestionTextBox.TextChanged += (_, _) => { if (!string.IsNullOrWhiteSpace(Question)) QuestionValidation.Hide(); };
             AnswerTextBox.TextChanged += (_, _) => { if (!string.IsNullOrWhiteSpace(Answer)) AnswerValidation.Hide(); };
-            Loaded += EditFlashcardDialog_Loaded;
             Closed += (_, _) => _audioPlayer?.Dispose();
-        }
-
-        protected override void OnSourceInitialized(EventArgs e)
-        {
-            base.OnSourceInitialized(e);
-            ApplyOwnerBounds();
-        }
-
-        private void ApplyOwnerBounds()
-        {
-            OverlayDialogBoundsHelper.Apply(this);
-        }
-
-        private void EditFlashcardDialog_Loaded(object sender, RoutedEventArgs e)
-        {
-            UiMotion.ConfigurePopupsForWindow(this);
-            ApplyOwnerBounds();
-            _overlayAnimator.BeginOpen();
         }
 
         private void SaveButton_Click(object sender, RoutedEventArgs e)
@@ -144,12 +118,7 @@ namespace Scriblucent.Views
                 return;
             }
 
-            BeginCloseAnimation(true);
-        }
-
-        private void CancelButton_Click(object sender, RoutedEventArgs e)
-        {
-            BeginCloseAnimation(false);
+            Leave(true);
         }
 
         private void QuestionAddImageButton_Click(object sender, RoutedEventArgs e) => AddImage(fileName => QuestionImageFileName = fileName);
@@ -210,11 +179,7 @@ namespace Scriblucent.Views
 
         private void ShowMediaAttachError()
         {
-            ModernMessageBox.Show(
-                LocalizationService.GetString("FlashcardMediaAttachError"),
-                LocalizationService.GetString("EditFlashcard"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+            ModernDialog.ShowInfo(this, LocalizationService.GetString("EditFlashcard"), LocalizationService.GetString("FlashcardMediaAttachError"));
         }
 
         private void TogglePlayPauseAudio(string? fileName)
@@ -282,11 +247,8 @@ namespace Scriblucent.Views
 
         private void ShowAudioPlaybackError(string reason)
         {
-            ModernMessageBox.Show(
-                string.Format(LocalizationService.GetString("FlashcardAudioPlaybackError"), reason),
-                LocalizationService.GetString("FlashcardPlayAudio"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+            ModernDialog.ShowInfo(this, LocalizationService.GetString("FlashcardPlayAudio"),
+                string.Format(LocalizationService.GetString("FlashcardAudioPlaybackError"), reason));
         }
 
         private static void UpdateImagePanelState(LayoutRevealHost row, StackPanel emptyPanel, StackPanel attachedPanel, Image previewImage, string? fileName)
@@ -314,26 +276,6 @@ namespace Scriblucent.Views
                 incoming.Opacity = changed && row.IsLoaded ? 0 : 1;
             });
             if (changed) UiMotion.Fade(incoming, 1, MotionTokens.InteractionIn, UiMotion.InOutSine);
-        }
-
-        protected override void OnKeyDown(System.Windows.Input.KeyEventArgs e)
-        {
-            base.OnKeyDown(e);
-            if (e.Key == System.Windows.Input.Key.Escape)
-            {
-                BeginCloseAnimation(false);
-                e.Handled = true;
-            }
-        }
-
-        private void BeginCloseAnimation(bool dialogResult)
-        {
-            _pendingDialogResult = dialogResult;
-            _overlayAnimator.BeginClose(() =>
-            {
-                DialogResult = _pendingDialogResult;
-                Close();
-            });
         }
     }
 }

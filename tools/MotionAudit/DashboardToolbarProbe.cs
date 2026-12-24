@@ -31,7 +31,7 @@ internal static partial class Program
                 Require(actions.IsVisible == hasActions, "Collection actions did not follow the active dashboard.");
                 if (!hasActions) continue;
                 var buttons = ControlTree(actions).OfType<Button>().Where(button => button.IsVisible).ToArray();
-                Require(buttons.Length == (kind == "Flashcards" ? 3 : 2), "Dashboard exposed an irrelevant collection action.");
+                Require(buttons.Length == 2, "Dashboard exposed an irrelevant collection action.");
                 foreach (var culture in new[] { "en", "lt" })
                 foreach (var width in new[] { 1280d, 900d, 760d })
                 {
@@ -53,8 +53,7 @@ internal static partial class Program
                     string expected = button.Name switch
                     {
                         "DashboardCombineButton" => kind == "Flashcards" ? "FlashcardCombineWindow" : "QuizLibraryWindow",
-                        "DashboardHistoryButton" => kind == "Flashcards" ? "FlashcardStudyHistoryWindow" : "QuizAttemptHistoryWindow",
-                        _ => "FlashcardStatisticsWindow"
+                        _ => kind == "Flashcards" ? "FlashcardStatisticsWindow" : "QuizAttemptHistoryWindow"
                     };
                     string? actual = null;
                     var closer = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(60) };

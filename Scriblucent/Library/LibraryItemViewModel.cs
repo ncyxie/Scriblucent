@@ -55,7 +55,7 @@ public abstract class LibraryItemViewModel<TDocument>(TDocument document) : View
 
     public bool HasSchedule => Document.Schedules?.Any() == true;
     public string NextScheduleDisplay => _nextScheduleDisplay ??= HasSchedule
-        ? Document.Schedules.Min(schedule => schedule.ScheduledAt).ToString("yyyy-MM-dd HH:mm")
+        ? LocalizationService.When(Document.Schedules.Min(schedule => schedule.ScheduledAt))
         : string.Empty;
 
     public bool IsAiGenerated => !string.IsNullOrWhiteSpace(Document.AiModelDisplayName);

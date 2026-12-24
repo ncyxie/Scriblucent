@@ -14,7 +14,7 @@ REFINED = {
     "ColorPickerDialog.xaml", "ItemInfoDialog.xaml", "FlashcardCombineWindow.xaml", "QuizLibraryWindow.xaml",
     "FlashcardStatisticsWindow.xaml", "FlashcardsPreviewWindow.xaml", "QuizPreviewWindow.xaml",
     "NoteSchedulePanel.xaml", "FlashcardsDashboardPage.xaml", "MindMapPreviewWindow.xaml",
-    "FlashcardStudyHistoryWindow.xaml", "QuizAttemptHistoryWindow.xaml", "EditHistoryWindow.xaml",
+    "QuizAttemptHistoryWindow.xaml", "EditHistoryWindow.xaml",
 }
 
 

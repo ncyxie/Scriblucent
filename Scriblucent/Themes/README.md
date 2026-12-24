@@ -25,16 +25,24 @@ Application-level styles supply scrollbars, sliders, and menus. Use `DynamicReso
 | Workspace | `WorkspaceFrameStyle` over the shared workspace backdrop |
 | Content and nested sections | `CardBackground` and `ContentInsetSurface`; use surface contrast for separation |
 | Fields | `InputSurface` or `InputSurfaceInset`, with shared Chrome styles |
-| Buttons | Shared Dialog, toolbar, and creation-button styles; semantic primary/danger roles |
-| Action groups | One neutral tray, transparent child targets, and `ActionDividerBrush` separators |
+| Buttons | Quiet at rest, tinted under the pointer, when pressed and when on, all drawn by `ButtonFace.xaml`; one filled main button per screen, last on the right; red only for what removes something |
+| Editor bar | `DocumentBar`: title and state, daily tools, one `MoreMenu`, the main button |
+| Headings and cards | `SectionHeading` and `CardActions`: a faint "…" at rest, the other actions under the pointer or keyboard |
+| Settings and options | `SettingRow`: a flat row with a switch or a dropdown and a hairline |
+| Rows and fields on a page | `RowCard` on the ground of `WorkspaceFrameStyle`; long lists draw it row by row (`Part`, `CardRow.Join`) |
+| Rows in a dialog | `RowGroup`: the dialog is the card already |
 | Selection and focus | Shared accent rim, matching the rendered face contour |
 | Floating surfaces | Shared rounded shell and cached elevation |
 
 Neutral controls share the theme action palette. Closed non-editable dropdowns use that palette; editable dropdowns use the input palette. Popup lists use the content palette.
 
-Separate surfaces primarily through fill and elevation. Resting hairlines serve form affordance, dark content-card edges, checkboxes, and colour swatches. Accent borders identify focus, selection, and drop destinations. Mind-map node outlines represent diagram content and retain their own styling.
+Rows and fields always stand on one card, everywhere: headings and cards stand on the background, rows are parted by hairlines, and the last row has none. Do not put boxes in boxes: a card holds no other card, and a dialog is one card by itself. Separate surfaces primarily through fill and elevation. Accent borders identify focus, selection, and drop destinations. Mind-map node outlines represent diagram content and retain their own styling.
 
-Use `OverlayDialogShell` for standard dialogs and `FeatureWindowShell` for secondary workspaces. Keep header and footer actions outside a bounded scrolling body when content may exceed the owner height.
+A dialog derives from `DialogWindow`, which covers its owner, animates and answers Escape; its content is an `OverlayDialogShell`. Its main button says what it does, and Enter takes it except where something would be removed. Secondary workspaces use `FeatureWindowShell`. Keep header and footer actions outside a bounded scrolling body when content may exceed the owner height.
+
+## Icons and wording
+
+Icons are drawn at one scale, so give an `AppIcon` its size and never stretch it. Names use sentence case. A counted word goes through `LocalizationService.Count`, since Lithuanian has three plural forms.
 
 ## Typography and fields
 
@@ -62,7 +70,7 @@ Use shared motion channels and profiles. Retarget interrupted motion from its vi
 
 Browsed cards share hover light, lift, and selection treatment. The card face, shadow, checkbox, tint, and rim move together. Editable containers keep their body quiet while their fields and commands provide feedback. Native keyboard and text-editing behavior remains available.
 
-Card grids use body dragging or a grip without duplicate direction arrows. Linear lists and group headers provide grips with direct earlier/later arrows. Fixed dashboard sections use paired arrows. Drag, keyboard, menu, and arrow routes share ordering, boundary, and persistence logic.
+Cards are dragged by their body, rows and headings by a grip. Moving one step is in the "…" menu and on the keyboard, never a pair of arrows. All routes share ordering, boundary, and persistence logic.
 
 ## Rendering and lifecycle
 

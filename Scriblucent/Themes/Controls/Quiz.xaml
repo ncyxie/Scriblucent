@@ -7,70 +7,41 @@
         <ResourceDictionary Source="/Scriblucent;component/Themes/Controls/Buttons.xaml"/>
     </ResourceDictionary.MergedDictionaries>
 
-    <!-- Letter chip defaults: circle for single/TF; MultipleChoice trigger makes rounded square. -->
-    <Style x:Key="QuizOptionLetterChipBaseStyle" TargetType="Border">
-        <Setter Property="Width" Value="26"/>
-        <Setter Property="Height" Value="26"/>
-        <Setter Property="CornerRadius" Value="13"/>
-        <Setter Property="Background" Value="{DynamicResource InputSurface}"/>
-        <Setter Property="BorderBrush" Value="Transparent"/>
-        <Setter Property="BorderThickness" Value="0"/>
-        <Setter Property="SnapsToDevicePixels" Value="True"/>
+    <!-- The letter of an answer being written: a click makes it the right one. -->
+    <Style x:Key="QuizRightAnswerStyle" TargetType="CheckBox">
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource ButtonKeyboardFocusStyle}"/>
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
+            <controls:QuizOptionMark x:Name="Mark" Letter="{Binding MarkerLetter}" IsSquare="{Binding HasSquareMark}"/>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsChecked" Value="True"><Setter TargetName="Mark" Property="State" Value="Chosen"/></Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate></Setter.Value></Setter>
     </Style>
 
-    <!-- Letter chip on option rows: white well on gray row; selection / submit states via bindings. -->
-    <Style x:Key="QuizOptionLetterChipStyle" TargetType="Border" BasedOn="{StaticResource QuizOptionLetterChipBaseStyle}">
-        <Style.Triggers>
-            <DataTrigger Binding="{Binding Parent.Type}" Value="MultipleChoice">
-                <Setter Property="CornerRadius" Value="6"/>
-            </DataTrigger>
-            <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                <Setter Property="Background" Value="{DynamicResource SelectionBackground}"/>
-                <Setter Property="controls:SurfaceMaterial.Kind" Value="Tinted"/>
-                <Setter Property="BorderBrush" Value="{DynamicResource AccentRimBrush}"/>
-                <Setter Property="BorderThickness" Value="1.5"/>
-            </DataTrigger>
-            <DataTrigger Binding="{Binding IsCorrectAfterSubmit}" Value="True">
-                <Setter Property="Background" Value="{DynamicResource AccentSuccessSubtle}"/>
-                <Setter Property="controls:SurfaceMaterial.Kind" Value="Tinted"/>
-                <Setter Property="BorderBrush" Value="Transparent"/>
-                <Setter Property="behaviors:SelectionRimBehavior.IsSelected" Value="False"/>
-                <Setter Property="BorderThickness" Value="0"/>
-            </DataTrigger>
-            <DataTrigger Binding="{Binding IsIncorrectSelectedAfterSubmit}" Value="True">
-                <Setter Property="Background" Value="{DynamicResource AccentDangerSubtle}"/>
-                <Setter Property="controls:SurfaceMaterial.Kind" Value="Tinted"/>
-                <Setter Property="BorderBrush" Value="Transparent"/>
-                <Setter Property="behaviors:SelectionRimBehavior.IsSelected" Value="False"/>
-                <Setter Property="BorderThickness" Value="0"/>
-            </DataTrigger>
-        </Style.Triggers>
-    </Style>
-
-    <!-- Base option row chrome for take mode (imperative selection) and preview. -->
-    <Style x:Key="QuizOptionButtonBaseStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+    <!-- An answer to a question, in the editor and while the quiz is taken. -->
+    <Style x:Key="QuizOptionButtonStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="controls:InteractionSurface.HoverBackground" Value="{DynamicResource IconButtonHoverBackground}"/>
         <Setter Property="controls:InteractionSurface.PressedBackground" Value="{DynamicResource IconButtonPressedBackground}"/>
-        <Setter Property="Background" Value="{DynamicResource IconButtonBackground}"/>
+        <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
+        <Setter Property="Background" Value="{DynamicResource InputSurfaceInset}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
         <Setter Property="Padding" Value="10,9"/>
         <Setter Property="Margin" Value="0,0,0,8"/>
         <Setter Property="MinHeight" Value="44"/>
         <Setter Property="Focusable" Value="False"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-    </Style>
-
-    <!-- Preview/editor: selection + post-submit success/danger via QuizPreviewOption bindings. -->
-    <Style x:Key="QuizOptionButtonStyle" TargetType="Button" BasedOn="{StaticResource QuizOptionButtonBaseStyle}">
         <Style.Triggers>
+            <!-- Its text is being written. -->
+            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                <Setter Property="behaviors:SelectionRimBehavior.IsSelected" Value="True"/>
+            </Trigger>
             <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                <Setter Property="Background" Value="{DynamicResource SelectionBackground}"/>
-                <Setter Property="controls:SurfaceMaterial.Kind" Value="Tinted"/>
+                <Setter Property="Background" Value="{DynamicResource AccentPrimarySubtleHover}"/>
                 <Setter Property="behaviors:SelectionRimBehavior.IsSelected" Value="True"/>
             </DataTrigger>
             <DataTrigger Binding="{Binding IsCorrectAfterSubmit}" Value="True">
                 <Setter Property="Background" Value="{DynamicResource AccentSuccessSubtle}"/>
-                <Setter Property="controls:SurfaceMaterial.Kind" Value="Tinted"/>
                 <Setter Property="BorderBrush" Value="Transparent"/>
                 <Setter Property="behaviors:SelectionRimBehavior.IsSelected" Value="False"/>
                 <Setter Property="BorderThickness" Value="0"/>
@@ -78,7 +49,6 @@
             </DataTrigger>
             <DataTrigger Binding="{Binding IsIncorrectSelectedAfterSubmit}" Value="True">
                 <Setter Property="Background" Value="{DynamicResource AccentDangerSubtle}"/>
-                <Setter Property="controls:SurfaceMaterial.Kind" Value="Tinted"/>
                 <Setter Property="BorderBrush" Value="Transparent"/>
                 <Setter Property="behaviors:SelectionRimBehavior.IsSelected" Value="False"/>
                 <Setter Property="BorderThickness" Value="0"/>
@@ -86,18 +56,20 @@
             </DataTrigger>
         </Style.Triggers>
     </Style>
-    <!-- Question jump chips; review status and current position use independent paint. -->
+    <!-- A question's number at the side of a quiz. -->
     <Style x:Key="QuizNavQuestionButtonStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="controls:InteractionSurface.Role" Value="Compact"/>
-        <Setter Property="Width" Value="32"/>
-        <Setter Property="Height" Value="32"/>
-        <Setter Property="Margin" Value="0,0,6,6"/>
+        <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
+        <Setter Property="Width" Value="34"/>
+        <Setter Property="Height" Value="34"/>
+        <Setter Property="HorizontalAlignment" Value="Left"/>
+        <Setter Property="VerticalAlignment" Value="Top"/>
         <Setter Property="Padding" Value="0"/>
-        <Setter Property="FontSize" Value="{StaticResource Type.Caption}"/>
+        <Setter Property="FontSize" Value="{StaticResource Type.Meta}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Focusable" Value="False"/>
-        <Setter Property="Background" Value="{DynamicResource IconButtonBackground}"/>
-        <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextColorSecondary}"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
         <Setter Property="VerticalContentAlignment" Value="Stretch"/>
     </Style>

@@ -7,13 +7,11 @@ namespace Scriblucent.Views;
 public partial class QuizPreviewWindow
 {
     private Window? _workspaceOwner;
-    private Action<Action<bool>?>? _workspaceSave;
-    private Action? _workspaceClose;
     private bool _workspaceDisposed;
     private Window WorkspaceOwner => _workspaceOwner ?? this;
     public string WorkspaceTitle => EditorTitle;
     private static readonly Library.QuizKind Kind = new();
-    private SavedState Saved => field ??= new(() => Kind.State(ToDocument()) + _isTagsPanelOpen);
+    private SavedState Saved => field ??= new(() => Kind.State(ToDocument()) + Bar.AreTagsOpen);
     public bool WorkspaceDirty => !_isInitializing && Saved.Differs;
     public bool WorkspaceCanSave => true;
     public Action CaptureSaved() => Saved.Capture();
@@ -22,14 +20,16 @@ public partial class QuizPreviewWindow
     public FrameworkElement AttachToWorkspace(Window owner, Action<Action<bool>?> save, Action close)
     {
         _workspaceOwner = owner;
-        _workspaceSave = save;
-        _workspaceClose = close;
         var root = EditorHosting.Detach(this, owner);
         root.PreviewKeyDown += QuizPreviewWindow_PreviewKeyDown;
 
         return root;
     }
-    public void CommitWorkspaceEdits(bool exact = false) => EditorHosting.CommitBindings(ContentRoot);
+    public void CommitWorkspaceEdits(bool exact = false)
+    {
+        EditorHosting.CommitBindings(ContentRoot);
+        KeepProgress();
+    }
     public void SetWorkspaceActive(bool active)
     {
         if (!active && ShellWindowChrome.IsFullscreenSuspended(WorkspaceOwner))
@@ -43,8 +43,7 @@ public partial class QuizPreviewWindow
         if (WorkspaceOwner is not EditorWorkspaceWindow { IsCloseApproved: true }
             && ShellWindowChrome.IsFullscreenSuspended(WorkspaceOwner))
             ShellWindowChrome.ResumeFromFullscreen(WorkspaceOwner);
-        _workspaceSave = null;
-        _workspaceClose = null;
+        _taking?.Stop();
         foreach (var question in _questions) DetachQuestionChangeTracking(question);
         _questions.CollectionChanged -= Questions_CollectionChanged;
 

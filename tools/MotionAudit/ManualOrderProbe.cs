@@ -163,28 +163,7 @@ internal static partial class Program
         // Ordering starts at the groups in every case, then scrolls the real viewport.
         model.IsGroupsFirst = true; model.FlashcardSets.GroupsFirst = true;
         model.MindMaps.GroupsFirst = true; model.Quizzes.GroupsFirst = true;
-        var group = Guid.NewGuid(); var secondGroup = Guid.NewGuid();
-        Guid? Group(int i) => i < 4 ? group : i < 8 ? secondGroup : null;
-        File.WriteAllText(Path.Combine(store, "notes.json"), JsonSerializer.Serialize(new NotesStoreData
-        {
-            Notes = Enumerable.Range(0, 1000).Select(i => new NoteDocument { Title = $"Planning {i:D4}", Content = "A short thought.", GroupId = Group(i), LastModified = new DateTime(2026, 1, 1).AddMinutes(i) }).ToList(),
-            Groups = [new() { GroupId = group, Name = "First group", SortOrder = 0 }, new() { GroupId = secondGroup, Name = "Second group", SortOrder = 1 }]
-        }));
-        File.WriteAllText(Path.Combine(store, "flashcard-sets.json"), JsonSerializer.Serialize(new FlashcardSetStoreData
-        {
-            Sets = Enumerable.Range(0, 1000).Select(i => new FlashcardSetDocument { Title = $"Practice {i:D4}", GroupId = Group(i) }).ToList(),
-            Groups = [new() { GroupId = group, Name = "First group", SortOrder = 0 }, new() { GroupId = secondGroup, Name = "Second group", SortOrder = 1 }]
-        }));
-        File.WriteAllText(Path.Combine(store, "mind-maps.json"), JsonSerializer.Serialize(new MindMapStoreData
-        {
-            Maps = Enumerable.Range(0, 1000).Select(i => { var item = NewDocumentDefaults.MindMap(); item.Title = $"Explore {i:D4}"; item.GroupId = Group(i); return item; }).ToList(),
-            Groups = [new() { GroupId = group, Name = "First group", SortOrder = 0 }, new() { GroupId = secondGroup, Name = "Second group", SortOrder = 1 }]
-        }));
-        File.WriteAllText(Path.Combine(store, "quizzes.json"), JsonSerializer.Serialize(new QuizStoreData
-        {
-            Quizzes = Enumerable.Range(0, 1000).Select(i => new QuizDocument { Title = $"Knowledge {i:D4}", GroupId = Group(i) }).ToList(),
-            Groups = [new() { GroupId = group, Name = "First group", SortOrder = 0 }, new() { GroupId = secondGroup, Name = "Second group", SortOrder = 1 }]
-        }));
+        WriteGroupedLibraries(store, 1000);
         try
         {
             window.Show(); window.Activate();
@@ -195,7 +174,6 @@ internal static partial class Program
                 WaitLoading(() => !window.IsDashboardTransitionActive);
                 Pump(250);
                 var page = (FrameworkElement)window.FindName(model.ActiveDashboard + "DashboardView");
-                ProbeDashboardSectionOrdering(page, model.ActiveDashboard, report.Add);
                 var scope = kind switch { EditorDocumentKind.Flashcards => DashboardMotionScope.Flashcards, EditorDocumentKind.MindMap => DashboardMotionScope.MindMaps, EditorDocumentKind.Quiz => DashboardMotionScope.Quizzes, _ => DashboardMotionScope.Notes };
                 var grids = ControlTree(page).OfType<DashboardVirtualizedCardGrid>().ToArray();
                 var grouped = grids.First(grid => grid.Items.Count == 4);
@@ -360,7 +338,6 @@ internal static partial class Program
                 flashcards.CaptureSaved()();
                 var list = (ItemsControl)flashcards.FindName("FlashcardsItemsControl");
                 Require(ControlTree(list).OfType<ItemReorderGrip>().Any(grip => grip.IsVisible && grip.IsHitTestVisible), "Flashcard cache hid the drag handle.");
-                Require(!ControlTree(list).OfType<ItemReorderControls>().Any(), "Flashcard grid duplicated its drag grips with list-style arrow controls.");
                 var items = list.Items.Cast<object>().ToArray();
                 ProbeFlashcardMarkerGeometry(flashcards, list, items, $"marker-{theme}-{mode}-viewport");
                 report.Add($"{theme}/{mode}: flashcard insertion marker passed adaptive geometry, viewport clipping and rejection of drops outside the card viewport.");
@@ -400,7 +377,7 @@ internal static partial class Program
                 continueStudy.Tick += (_, _) =>
                 {
                     if (_app.Windows.OfType<ModernMessageDialog>().FirstOrDefault() is not { } dialog) return;
-                    continueStudy.Stop(); SelectionClick((Button)dialog.FindName("NoButton"));
+                    continueStudy.Stop(); SelectionClick((Button)dialog.FindName("PrimaryButton"));
                 };
                 var start = (Button)flashcards.FindName("StartStudyModeButton");
                 continueStudy.Start();
@@ -412,7 +389,7 @@ internal static partial class Program
                 Require(menu.Items.Count == 0, "Study mode retained stale reorder commands.");
                 var dueDates = list.Items.Cast<FlashcardsPreviewWindow.FlashcardPreviewItem>().Select(item => item.DueDate).ToArray();
                 Require(dueDates.Distinct().Count() > 2 && dueDates.SequenceEqual(dueDates.Order()), $"Starting study lost due-date priority: distinct={dueDates.Distinct().Count()}, dueOnly={typeof(FlashcardsPreviewWindow).GetField("_dueOnly", ReorderFlags)!.GetValue(flashcards)}, dates={string.Join(",", dueDates.Take(12))}.");
-                SelectionClick(start); Pump(180);
+                RemainingCall(flashcards, "ExitStudyModeButton_Click", flashcards, new RoutedEventArgs()); Pump(180);
                 Require(authored.SequenceEqual(list.Items.Cast<FlashcardsPreviewWindow.FlashcardPreviewItem>().Select(item => item.Id)), "Leaving study did not restore authored order.");
                 var adapter = flashcards.CreateCardReorderAdapter();
                 for (int burst = 0; burst < 12; burst++)
@@ -435,7 +412,7 @@ internal static partial class Program
         }
         flashcards.DisposeWorkspaceEditor();
         var quiz = new QuizPreviewWindow(new QuizDocument { Title = "Arrange your quiz", Questions = Enumerable.Range(0, 12).Select(i => new QuizQuestion
-        { Question = $"Question {i}", Options = [new() { Text = "Correct", IsCorrect = true }, new() { Text = "Second" }, new() { Text = "Third" }] }).ToList() }, noteOptions: null)
+        { Question = $"Question {i}", Options = [new() { Text = "Correct", IsCorrect = true }, new() { Text = "Second" }, new() { Text = "Third" }] }).ToList() })
         { Width = 1180, Height = 900, ShowInTaskbar = false, IsEditMode = true };
         using (var fixture = new CompletionWindow(quiz))
         {
@@ -457,14 +434,9 @@ internal static partial class Program
                 RoutedReorder(list, selected, items[0], false);
                 Require(ReferenceEquals(list.Items[0], items[1]) && ReferenceEquals(list.Items[1], items[2]) && quiz.BulkSelection.Count == 2,
                     "Quiz selection did not move as one retained block.");
-                var selectedControls = ControlTree((FrameworkElement)list.ItemContainerGenerator.ContainerFromIndex(0)).OfType<ItemReorderControls>().First();
-                Pump(100);
-                Require(!selectedControls.EarlierButton.IsEnabled && selectedControls.LaterButton.IsEnabled, "Selected-block arrows ignored its boundary.");
-                InvokeOrderingButton(selectedControls.LaterButton); Pump(300);
-                Require(ReferenceEquals(list.Items[1], items[1]) && ReferenceEquals(list.Items[2], items[2]) && quiz.BulkSelection.Count == 2, "Direct arrow split or deselected the question block.");
-                selectedControls = ControlTree((FrameworkElement)list.ItemContainerGenerator.ContainerFromIndex(1)).OfType<ItemReorderControls>().First();
-                InvokeOrderingButton(selectedControls.EarlierButton); Pump(300);
-                Require(ReferenceEquals(list.Items[0], items[1]) && ReferenceEquals(list.Items[1], items[2]), "Direct block movement could not reverse.");
+                Require(!StepByGrip(GripOf(list, items[1]), later: false), "The selected block's menu ignored its boundary.");
+                Require(StepByGrip(GripOf(list, items[1]), later: true) && ReferenceEquals(list.Items[1], items[1]) && ReferenceEquals(list.Items[2], items[2]) && quiz.BulkSelection.Count == 2, "The grip's menu split or deselected the question block.");
+                Require(StepByGrip(GripOf(list, items[1]), later: false) && ReferenceEquals(list.Items[0], items[1]) && ReferenceEquals(list.Items[1], items[2]), "The block could not go back.");
                 quiz.BulkSelection.End();
                 ProbeDirectItemSteps(list);
                 var secondFrame = (FrameworkElement)list.ItemContainerGenerator.ContainerFromIndex(1);

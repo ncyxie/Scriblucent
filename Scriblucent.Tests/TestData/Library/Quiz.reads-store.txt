@@ -22,16 +22,13 @@
    filtered by tags: no
    search: 
    sort: last-modified-desc
-   setting section: yes
-   setting section open: yes
    setting groups: yes
-   setting groups open: yes
    setting ungrouped: yes
    setting ungrouped open: yes
    setting groups first: yes
    ActiveSearchQuery: 
    ActiveSortButtonText: Sort: Recently edited
-   ActiveTagFilterButtonText: Filter Tags
+   ActiveTagFilterButtonText: Filter tags
    ActiveHasTagFilters: no
    ActiveHasActiveTagFilters: no
    ActiveMassSelectedCount: 0
@@ -46,7 +43,7 @@
 == a pause
    items: *Beta | Mixed | Gamma | Alone in its group | Alpha | Untitled quiz
    groups: Named #FFE4E6 (Mixed | Alpha)  Group 1 #F8FAFF (*Beta | Gamma)
-   ungrouped: Untitled quiz
+   ungrouped: Alone in its group | Untitled quiz
    recent: Mixed | Gamma | Alone in its group | *Beta | Alpha | Untitled quiz
    trash: In the trash | Deleted among the rest
    trash panel: In the trash | Deleted among the rest
@@ -98,7 +95,6 @@ Groups: 2
    answered yes
    items: *Renamed | Mixed | Gamma | Alone in its group | Alpha | Untitled quiz
    groups: Named #FFE4E6 (Mixed | Alpha)  Group 1 #F8FAFF (*Renamed | Gamma)
-   ungrouped: Alone in its group | Untitled quiz
    recent: *Renamed | Mixed | Gamma | Alone in its group | Alpha | Untitled quiz
    calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Renamed:  Note 2.56  | 2024-05-02 Alone in its group:  Note 4.56  | 2024-05-02 Gamma:  Note 7.56  | 2024-05-02 Mixed:  Note 8.56  | 2024-05-05 Alpha:  Note 1.59  | 2024-05-05 Renamed:  Note 2.59  | 2024-05-05 Alone in its group:  Note 4.59  | 2024-05-05 Gamma:  Note 7.59  | 2024-05-05 Mixed:  Note 8.59 
    told the panel: yes

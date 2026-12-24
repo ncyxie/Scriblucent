@@ -134,7 +134,7 @@ public partial class MainViewModel
     {
         var template = GetCachedNoteTemplate();
         var document = new NoteDocument { Title = LocalizationService.GetString("NewNoteTitle"), ParentNoteId = parent, GroupId = group,
-            FontFamily = template.FontFamily, FontSize = template.FontSize, IndentSize = template.IndentSize, IsWordWrapEnabled = template.WordWrap };
+            FontFamily = template.FontFamily, FontSize = template.FontSize, IndentSize = template.IndentSize, LineSpacing = template.LineSpacing };
         AddNoteCards([document]); var page = Notes.First(n => n.Document.Id == document.Id);
         RecordPagesAdded([document.Id]);
         return page;

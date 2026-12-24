@@ -75,7 +75,6 @@ internal static partial class Program
 
             Js("scriblucent.editor().commands.setTextSelection(2)"); Pump(300);
             var styleBox = (ComboBox)editor.FindName("StyleBox");
-            Require(((FrameworkElement)editor.FindName("StyleToolsGroup")).Visibility == Visibility.Visible, "The Style box is not shown for the web editor.");
             Require((string?)(styleBox.SelectedItem as ComboBoxItem)?.Tag == "paragraph", "The Style box does not show Normal for a paragraph.");
             styleBox.SelectedItem = styleBox.Items.OfType<ComboBoxItem>().First(item => (string)item.Tag == "heading1"); Pump(300);
             Require(Shape() == "h1,paragraph", $"The Style box did not make a heading: {Shape()}.");
@@ -105,9 +104,9 @@ internal static partial class Program
             Type("x = 1");
             pass("the / menu filters and makes a code block");
 
-            ((Button)editor.FindName("InsertDividerButton")).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); Pump(300);
-            Require(Shape().Contains("horizontalRule", StringComparison.Ordinal), $"The divider button did not add a divider: {Shape()}.");
-            pass("the divider button");
+            typeof(NoteEditorWindow).GetMethod("SendWebEditorCommand", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(editor, [EditorCommand.InsertDivider, null]); Pump(300);
+            Require(Shape().Contains("horizontalRule", StringComparison.Ordinal), $"The divider command did not add a divider: {Shape()}.");
+            pass("inserting a divider");
 
             End();
             editor.WebEditor.Command("paste", new JsonObject { ["html"] = "<h5>Pasted</h5><blockquote><p>quoted</p></blockquote><pre><code>y = 2</code></pre><hr><p>tail</p>" });

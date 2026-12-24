@@ -27,9 +27,6 @@ public static class CombineLayoutBehavior
     {
         private readonly Grid _grid;
         private bool? _compact;
-        private bool _compactExpanded;
-        private bool _wideExpanded = true;
-        private Expander? _options;
         internal State(Grid grid) { _grid = grid; grid.Loaded += Loaded; grid.SizeChanged += Sized; }
         private void Loaded(object sender, RoutedEventArgs e) => Update();
         private void Sized(object sender, SizeChangedEventArgs e) => Update();
@@ -37,24 +34,15 @@ public static class CombineLayoutBehavior
         {
             if (_grid.Children.Count != 2 || _grid.ActualWidth <= 0) return;
             var compact = _grid.ActualWidth < 880;
-            var optionsAvailable = _options is null;
-            _options ??= LogicalTreeHelper.FindLogicalNode(_grid, "ConfigurationOptions") as Expander;
-            optionsAvailable &= _options is not null;
-            var modeChanged = _compact != compact;
-            if (modeChanged)
+            if (_compact != compact)
             {
-                if (_options is not null && !optionsAvailable && _compact is { } previous)
-                {
-                    if (previous) _compactExpanded = _options.IsExpanded;
-                    else _wideExpanded = _options.IsExpanded;
-                }
                 _compact = compact;
                 _grid.SetValue(IsCompactPropertyKey, compact);
                 _grid.ColumnDefinitions.Clear(); _grid.RowDefinitions.Clear();
                 _grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(3, GridUnitType.Star) });
                 if (!compact)
                 {
-                    _grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(20) });
+                    _grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(32) });
                     _grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(2, GridUnitType.Star) });
                 }
                 _grid.RowDefinitions.Add(new RowDefinition { Height = compact ? GridLength.Auto : new GridLength(1, GridUnitType.Star) });
@@ -67,10 +55,8 @@ public static class CombineLayoutBehavior
                 System.Windows.Input.KeyboardNavigation.SetTabIndex(configuration, compact ? 0 : 1);
                 configuration.Margin = compact ? new Thickness(0, 0, 0, 16) : new Thickness(0);
             }
-            if (_options is not null && (modeChanged || optionsAvailable))
-                _options.SetCurrentValue(Expander.IsExpandedProperty, compact ? _compactExpanded : _wideExpanded);
-            // Fit the title's two-line localized label, disclosure, padding and lower gap.
-            var maximum = compact ? Math.Max(120, _grid.ActualHeight * .4) : double.PositiveInfinity;
+            // The title and the two choices; the rest is the list's.
+            var maximum = compact ? Math.Max(140, _grid.ActualHeight * .4) : double.PositiveInfinity;
             _grid.RowDefinitions[0].MaxHeight = maximum;
             var configurationPanel = (FrameworkElement)_grid.Children[1];
             configurationPanel.MaxHeight = Math.Max(1, maximum - configurationPanel.Margin.Top - configurationPanel.Margin.Bottom);

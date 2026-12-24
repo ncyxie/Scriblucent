@@ -32,7 +32,7 @@ internal static partial class Program
             var actions = new StackPanel { Orientation = Orientation.Horizontal }; stack.Children.Add(actions);
             foreach (var (title, style) in new[] { ("Keep editing", "DialogSecondaryButtonStyle"), ("Save note", "DialogPrimaryButtonStyle"), ("Remove", "DialogDangerButtonStyle") })
                 actions.Children.Add(new Button { Content = title, Width = 135, Height = 40, Margin = new Thickness(0, 0, 12, 0), Style = (Style)_app.FindResource(style) });
-            Selection.SetResourceReference(Border.BackgroundProperty, "NoteCardBackground");
+            Selection.SetResourceReference(Border.BackgroundProperty, "CardBackground");
             ((TextBlock)Selection.Child).SetResourceReference(TextBlock.ForegroundProperty, "TextColor"); stack.Children.Add(Selection);
             var contextRow = new StackPanel { Orientation = Orientation.Horizontal };
             var tag = new Border { CornerRadius = new CornerRadius(12), Padding = new Thickness(12, 6, 12, 6),

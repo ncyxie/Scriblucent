@@ -24,17 +24,30 @@ public sealed class CardShadowLayer : FrameworkElement
         "FaceOpacity", typeof(double), typeof(CardShadowLayer), new FrameworkPropertyMetadata(1d, FrameworkPropertyMetadataOptions.AffectsRender));
 
     /// <summary>
-    /// Shadow strength: <see cref="CardShadowAsset.RestStrength"/> for a resting hoverable card, 1 on
-    /// hover. Use this rather than <see cref="UIElement.Opacity"/>, which renders the whole layer
+    /// Shadow strength: <see cref="CardShadowAsset.RestStrength"/> unless the card is pointed at, then 1.
+    /// Use this rather than <see cref="UIElement.Opacity"/>, which renders the whole layer
     /// through an intermediate surface on every frame the card is redrawn (scrolling, reflow).
     /// </summary>
     public static readonly DependencyProperty StrengthProperty = DependencyProperty.Register(
-        nameof(Strength), typeof(double), typeof(CardShadowLayer), new FrameworkPropertyMetadata(1d, FrameworkPropertyMetadataOptions.AffectsRender));
+        nameof(Strength), typeof(double), typeof(CardShadowLayer), new FrameworkPropertyMetadata(CardShadowAsset.RestStrength, FrameworkPropertyMetadataOptions.AffectsRender));
     public double Strength
     {
         get => (double)GetValue(StrengthProperty);
         set => SetValue(StrengthProperty, value);
     }
+
+    /// <summary>Which piece of a card drawn row by row this shadow lies around.</summary>
+    public static readonly DependencyProperty PartProperty = DependencyProperty.Register(
+        nameof(Part), typeof(CardPart), typeof(CardShadowLayer), new FrameworkPropertyMetadata(CardPart.Whole, FrameworkPropertyMetadataOptions.AffectsRender,
+            (layer, e) => ((CardShadowLayer)layer).Margin = new Thickness(-Fringe, HasTop((CardPart)e.NewValue) ? -Fringe : 0, -Fringe, HasBottom((CardPart)e.NewValue) ? -Fringe : 0)));
+    public CardPart Part
+    {
+        get => (CardPart)GetValue(PartProperty);
+        set => SetValue(PartProperty, value);
+    }
+    private const double Fringe = 17;
+    private static bool HasTop(CardPart part) => part is CardPart.Whole or CardPart.Top;
+    private static bool HasBottom(CardPart part) => part is CardPart.Whole or CardPart.Bottom;
 
     /// <summary>The dependency property that drives an elevation plate's strength.</summary>
     internal static DependencyProperty StrengthPropertyFor(DependencyObject plate) =>
@@ -58,7 +71,7 @@ public sealed class CardShadowLayer : FrameworkElement
     static CardShadowLayer()
     {
         IsHitTestVisibleProperty.OverrideMetadata(typeof(CardShadowLayer), new UIPropertyMetadata(false));
-        MarginProperty.OverrideMetadata(typeof(CardShadowLayer), new FrameworkPropertyMetadata(new Thickness(-17)));
+        MarginProperty.OverrideMetadata(typeof(CardShadowLayer), new FrameworkPropertyMetadata(new Thickness(-Fringe)));
     }
     public CardShadowLayer()
     {
@@ -74,12 +87,13 @@ public sealed class CardShadowLayer : FrameworkElement
         if (strength <= 0 || RenderSize.Width <= 0 || RenderSize.Height <= 0) return;
         var rest = strength <= CardShadowAsset.RestStrength + 1e-6;
         var opacity = rest ? strength / CardShadowAsset.RestStrength : strength;
+        if (Part != CardPart.Whole) { DrawSlices(drawing, RenderSize, rest, opacity, Part); return; }
         var dpi = VisualTreeHelper.GetDpi(this);
         var key = new PictureKey(RenderSize.Width, RenderSize.Height, rest, dpi.DpiScaleX, dpi.DpiScaleY);
         if (Pictures.TryGetValue(key, out var picture))
         {
             Pictures[key] = picture with { Drawn = ++_draws };
-            Fade(drawing, opacity, () => drawing.DrawImage(picture.Image, new Rect(RenderSize)));
+            Draw(drawing, picture.Image, opacity, new Rect(RenderSize));
         }
         else
         {
@@ -88,27 +102,37 @@ public sealed class CardShadowLayer : FrameworkElement
         }
     }
 
-    // Each image fades by itself: an opacity around several would render the whole shadow
-    // through an intermediate surface on every frame it is redrawn.
-    private static void Fade(DrawingContext drawing, double opacity, Action draw)
+    // A fading image is painted by a brush of that opacity. A pushed opacity is a layer of its own on
+    // every frame, and drawn by the processor its last row stayed on screen where a lifted card had been.
+    private static void Draw(DrawingContext drawing, ImageSource image, double opacity, Rect place)
     {
-        if (opacity < 1) drawing.PushOpacity(opacity);
-        draw();
-        if (opacity < 1) drawing.Pop();
+        if (opacity >= 1) { drawing.DrawImage(image, place); return; }
+        var brush = new ImageBrush(image) { Opacity = opacity, Stretch = Stretch.Fill };
+        RenderOptions.SetBitmapScalingMode(brush, BitmapScalingMode.Fant);
+        brush.Freeze();
+        drawing.DrawRectangle(brush, null, place);
     }
 
-    private static void DrawSlices(DrawingContext drawing, Size size, bool rest, double opacity = 1)
+    private static void DrawSlices(DrawingContext drawing, Size size, bool rest, double opacity = 1, CardPart part = CardPart.Whole)
     {
         const double corner = CardShadowAsset.CornerTileSize;
-        double right = Math.Max(corner, size.Width - corner), bottom = Math.Max(corner, size.Height - corner);
+        double right = Math.Max(corner, size.Width - corner), bottom = HasTop(part) ? Math.Max(corner, size.Height - corner) : size.Height - corner;
         void Slice(int index, double x, double y, double width, double height)
         {
-            if (width > 0 && height > 0) Fade(drawing, opacity, () => drawing.DrawImage(CardShadowAsset.Slice(index, rest), new Rect(x, y, width, height)));
+            if (width > 0 && height > 0) Draw(drawing, CardShadowAsset.Slice(index, rest), opacity, new Rect(x, y, width, height));
         }
-        Slice(0, 0, 0, corner, corner); Slice(1, right, 0, corner, corner);
-        Slice(2, 0, bottom, corner, corner); Slice(3, right, bottom, corner, corner);
-        Slice(4, corner, 0, right - corner, corner); Slice(5, corner, bottom, right - corner, corner);
-        Slice(6, 0, corner, corner, bottom - corner); Slice(7, right, corner, corner, bottom - corner);
+        double from = 0, to = size.Height;
+        if (HasTop(part))
+        {
+            Slice(0, 0, 0, corner, corner); Slice(1, right, 0, corner, corner); Slice(4, corner, 0, right - corner, corner);
+            from = corner;
+        }
+        if (HasBottom(part))
+        {
+            Slice(2, 0, bottom, corner, corner); Slice(3, right, bottom, corner, corner); Slice(5, corner, bottom, right - corner, corner);
+            to = bottom;
+        }
+        Slice(6, 0, from, corner, to - from); Slice(7, right, from, corner, to - from);
     }
 
     // The picture is made once its size has gone unchanged for a moment, so a resize makes none per frame.

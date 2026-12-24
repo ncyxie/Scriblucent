@@ -130,7 +130,7 @@ public static class CommandLightBehavior
         {
             if ((GetIsSelected(Face) && !EditorChromeContext.GetIsTabDragging(Face)) || !Face.IsEnabled) return;
             var filled = Face is InteractionSurface && SurfaceMaterial.GetKind(Face) == SurfaceMaterialKind.Filled;
-            Light.Draw(drawing, Contour(), filled ? null : Rim(1, openTop: Face is Border border && SurfaceMaterial.GetOpenTop(border)));
+            Light.Draw(drawing, Contour(), filled || SurfaceMaterial.GetJoined(Face) ? null : Rim(1));
         }
     }
     private sealed class Target

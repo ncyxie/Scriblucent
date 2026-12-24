@@ -122,15 +122,15 @@ internal static class SkiaMindMapRenderer
     }
     private static void DrawText(SKCanvas canvas, MindMapTileText text, float scale)
     {
-        var typeface = SkiaCardRenderer.GetTypeface(text.FontFamily, text.FontWeight, text.Italic);
+        var typeface = SkiaText.GetTypeface(text.FontFamily, text.FontWeight, text.Italic);
         // Shape at the raster scale for the same crispness as other tiles; the canvas is in DIPs.
         var layout = SkiaTextLayout.Layout(text.Text, (float)text.Width * scale, typeface,
-            text.FontSizeDip * scale, text.MaxLines, SKFontManager.Default, SkiaCardRenderer.GetShaper);
+            text.FontSizeDip * scale, text.MaxLines, SKFontManager.Default, SkiaText.GetShaper);
         canvas.Save();
         canvas.ClipRect(new SKRect((float)text.X, (float)text.Y,
             (float)(text.X + text.Width), (float)(text.Y + text.Height)));
         canvas.Scale(1 / scale);
-        SkiaCardRenderer.PaintLayout(canvas, layout, (float)text.X * scale, (float)text.Y * scale,
+        SkiaText.PaintLayout(canvas, layout, (float)text.X * scale, (float)text.Y * scale,
             FromArgb(text.Color), scale, moves: true);
         canvas.Restore();
     }

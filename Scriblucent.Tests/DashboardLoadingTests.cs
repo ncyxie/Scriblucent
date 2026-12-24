@@ -53,7 +53,7 @@ public class DashboardLoadingTests
     });
 
     [Fact]
-    public void Inset_surfaces_are_opaque_and_theme_changes_refresh_the_retained_drawing() => Sta(() =>
+    public void Cards_are_opaque_and_theme_changes_refresh_the_retained_drawing() => Sta(() =>
     {
         var overlay = CreateOverlay();
         overlay.SetLayout(new() { ShowCalendar = true, ExpandCalendar = true, CalendarFirst = true });
@@ -61,9 +61,9 @@ public class DashboardLoadingTests
         overlay.UpdateLayout(); Pump(20);
         var image = new RenderTargetBitmap(850, 680, 96, 96, PixelFormats.Pbgra32); image.Render(overlay);
         var pixel = new byte[4]; image.CopyPixels(new Int32Rect(40, 75, 1, 1), pixel, 4, 0);
-        Assert.Equal(255, pixel[3]); Assert.InRange(pixel[2], 239, 241);
+        Assert.Equal(255, pixel[3]); Assert.Equal(255, pixel[2]);
         var builds = overlay.DrawingBuildCount;
-        overlay.InsetBrush = Brushes.DimGray;
+        overlay.SurfaceBrush = Brushes.DimGray;
         overlay.UpdateLayout(); image.Render(overlay);
         image.CopyPixels(new Int32Rect(40, 75, 1, 1), pixel, 4, 0);
         Assert.InRange(pixel[2], 104, 106);
@@ -73,7 +73,7 @@ public class DashboardLoadingTests
     private static DashboardLoadingOverlay CreateOverlay() => new()
     {
         Background = Brushes.Transparent, SurfaceBrush = Brushes.White,
-        InsetBrush = new SolidColorBrush(Color.FromRgb(240, 241, 246)), DetailBrush = Brushes.Gray,
+        ControlBrush = new SolidColorBrush(Color.FromRgb(240, 241, 246)), DetailBrush = Brushes.Gray,
         AccentBrush = new SolidColorBrush(Color.FromRgb(67, 92, 236))
     };
     private static void Pump(int milliseconds)

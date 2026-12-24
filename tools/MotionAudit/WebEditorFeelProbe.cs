@@ -100,7 +100,7 @@ internal static partial class Program
             Require(Js("document.body.classList.contains('scrollbars-shown')") == "true", "The scrollbar hid while the note had focus.");
             ((TextBox)editor.FindName("TitleTextBox")).Focus(); Pump(2800);
             Require(Js("document.body.classList.contains('scrollbars-shown')") == "false", "The scrollbar did not fade without focus.");
-            var thumb = Js("getComputedStyle(document.querySelector('.note-scrollbar.vertical .note-scrollbar-thumb')).backgroundColor");
+            var thumb = Js("getComputedStyle(document.querySelector('.note-scrollbar .note-scrollbar-thumb')).backgroundColor");
             Require(thumb.Contains("143, 143, 151", StringComparison.Ordinal), $"The scrollbar thumb is not the theme's colour: {thumb}.");
             pass("the scrollbar stays while focused, fades without focus, in the theme's colours");
 

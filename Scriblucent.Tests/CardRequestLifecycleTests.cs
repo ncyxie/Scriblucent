@@ -44,12 +44,11 @@ public class CardRequestLifecycleTests
         Assert.NotNull(SkiaCardTileCache.GetReady(vm, 1, renderer, 20));
     });
 
-    [Theory]
-    [InlineData("Flashcard")] [InlineData("MindMap")] [InlineData("Quiz")]
-    public void Listing_cards_replay_their_frozen_live_drawing_on_the_worker(string kind) => Sta(() =>
+    [Fact]
+    public void A_card_replays_its_frozen_live_drawing_on_the_worker() => Sta(() =>
     {
-        object model = kind switch { "Quiz" => new QuizViewModel(new QuizDocument()), "MindMap" => new MindMapViewModel(new MindMapDocument()), _ => new FlashcardSetViewModel(new FlashcardSetDocument()) };
-        var renderer = kind switch { "Quiz" => SkiaTileRenderers.QuizUngrouped, "MindMap" => SkiaTileRenderers.MindMapUngrouped, _ => SkiaTileRenderers.FlashcardSetUngrouped };
+        object model = new Scriblucent.Views.FlashcardsPreviewWindow.FlashcardPreviewItem(Guid.NewGuid(), "Question", "Answer", 0);
+        var renderer = SkiaTileRenderers.FlashcardGridCard;
         var drawing = new System.Windows.Media.DrawingGroup();
         drawing.Children.Add(new System.Windows.Media.GeometryDrawing(System.Windows.Media.Brushes.Blue, null,
             new System.Windows.Media.RectangleGeometry(new System.Windows.Rect(0, 0, 32, 20))));
@@ -92,18 +91,6 @@ public class CardRequestLifecycleTests
         Assert.True(renderer.Started.Wait(TimeSpan.FromSeconds(5)));
         lease.Dispose(); renderer.Gate.Set(); Until(() => renderer.Finished == 1); Pump();
         Assert.Equal(0, callbacks); Assert.Null(SkiaCardTileCache.GetReady(vm, 1, renderer, 20));
-    });
-
-    [Fact]
-    public void Abandoned_note_preview_is_removed_before_it_decodes() => Sta(() =>
-    {
-        var note = new NoteCardViewModel(new NoteDocument { Content = "Not needed" }, _ => { });
-        using var lease = new CardTileRequestLease();
-        var before = NotePreviewWarmQueue.PendingCount;
-        NotePreviewWarmQueue.Enqueue(note, () => Assert.Fail("Cancelled preview"), lease: lease);
-        Assert.Equal(before + 1, NotePreviewWarmQueue.PendingCount);
-        lease.Dispose(); Assert.Equal(before, NotePreviewWarmQueue.PendingCount);
-        Pump(); Assert.False(note.IsContentPreviewCached);
     });
 
     private static void Pump()

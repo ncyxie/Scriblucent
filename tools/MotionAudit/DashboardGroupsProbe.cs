@@ -1,159 +1,122 @@
-using System.Collections;
 using System.IO;
-using System.Reflection;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
-using System.Xml.Linq;
-using Scriblucent.Library;
+using System.Windows.Controls.Primitives;
 using Scriblucent;
 using Scriblucent.Animations;
-using Scriblucent.Behaviors;
 using Scriblucent.Controls;
+using Scriblucent.Library;
+using Scriblucent.Localization;
 using Scriblucent.Models;
 using Scriblucent.Services;
 using Scriblucent.ViewModels;
+using Scriblucent.Views.Dashboards;
 
 internal static partial class Program
 {
-    private static void ProbeDashboardGroups(string? only = null)
+    /// <summary>Four libraries of the same shape: two groups of four, the rest in none.</summary>
+    private static void WriteGroupedLibraries(string store, int count)
     {
-        XNamespace wpf = "http://schemas.microsoft.com/winfx/2006/xaml/presentation", x = "http://schemas.microsoft.com/winfx/2006/xaml";
-        var main = XDocument.Load("Scriblucent/MainWindow.xaml");
-        var settings = new AppSettings { EnableAiFeatures = false };
-        typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, settings);
+        var first = Guid.NewGuid(); var second = Guid.NewGuid();
+        Guid? Group(int i) => i < 4 ? first : i < 8 ? second : null;
+        var groups = new[] { new { GroupId = first, Name = "First group", SortOrder = 0 }, new { GroupId = second, Name = "Second group", SortOrder = 1 } };
+        void Write<T>(string file, T data) => File.WriteAllText(Path.Combine(store, file), JsonSerializer.Serialize(data));
+        Write("notes.json", new { Notes = Enumerable.Range(0, count).Select(i => new NoteDocument { Title = $"Planning {i:D4}", Content = "A short thought.", GroupId = Group(i), LastModified = new DateTime(2026, 1, 1).AddMinutes(i) }).ToList(), Groups = groups });
+        Write("flashcard-sets.json", new { Sets = Enumerable.Range(0, count).Select(i => new FlashcardSetDocument { Title = $"Practice {i:D4}", GroupId = Group(i) }).ToList(), Groups = groups });
+        Write("mind-maps.json", new { Maps = Enumerable.Range(0, count).Select(i => { var item = NewDocumentDefaults.MindMap(); item.Title = $"Explore {i:D4}"; item.GroupId = Group(i); return item; }).ToList(), Groups = groups });
+        Write("quizzes.json", new { Quizzes = Enumerable.Range(0, count).Select(i => new QuizDocument { Title = $"Knowledge {i:D4}", GroupId = Group(i) }).ToList(), Groups = groups });
+    }
+
+    /// <summary>The groups, headings and calendar of all four dashboards, in the real window.</summary>
+    private static void ProbeDashboardGroups(string theme)
+    {
+        LoadNativeControlResources(theme);
         var checks = new List<string>();
-        foreach (var theme in new[] { "Light", "Dark" })
+        var (window, vm, store) = LoadingWindow(theme, MotionPreference.Off, 1);
+        WriteGroupedLibraries(store, 40);
+        vm.IsRecentSectionVisible = true; vm.IsCalendarSectionVisible = true; vm.IsCalendarSectionExpanded = true; vm.IsCalendarFirst = true;
+        try
         {
-            LoadNativeControlResources(theme); MotionPolicy.Configure(MotionPreference.Off, false);
-            var shell = new MainWindow(settings); // Never shown; no persisted-content startup.
-            ((MainViewModel)shell.DataContext).PersistenceDirectoryOverride = Path.Combine(_output, "stores", theme);
-            void Drop(Border face, bool active) => typeof(MainWindow).GetMethod("SetDropZoneBorderVisual", BindingFlags.NonPublic | BindingFlags.Instance)!
-                .Invoke(shell, [face, active]);
-            try
+            window.Show();
+            foreach (var kind in Enum.GetValues<EditorDocumentKind>())
             {
-                foreach (var dashboard in new[] { "Notes", "Flashcards", "MindMaps", "Quizzes" })
+                SelectLoadingDashboard(vm, kind); WaitLoading(() => vm.IsActiveDashboardReady && !window.IsDashboardTransitionActive); Pump(400);
+                var page = (DashboardPage)window.FindName(vm.ActiveDashboard + "DashboardView");
+                var groups = (ItemsControl)page.FindName("GroupsItemsControl"); var where = $"{theme}/{kind}";
+                SectionHeading Heading(object group) => ControlTree(groups).OfType<SectionHeading>().Single(heading => ReferenceEquals(heading.DataContext, group));
+                void Fits()
                 {
-                    if (only is not null && only != $"{theme}/{dashboard}") continue;
-                    MotionPolicy.Configure(MotionPreference.Off, false);
-                    var source = DashboardSource(dashboard);
-                    var markup = source.Descendants().Single(e => ((string?)e.Attribute("Style"))?.Contains("GroupCardStyle") == true);
-                    var wrapper = new XElement(wpf + "Grid", new XAttribute("Margin", "20"),
-                        new XElement(wpf + "Grid.Resources", main.Root!.Element(wpf + "Window.Resources")!.Elements()), new XElement(markup));
-                    StripFixtureEvents(wrapper);
-                    var root = (Grid)Fragment(wrapper, source.Root!);
-                    var face = root.Children.OfType<Border>().Single(); face.VerticalAlignment = VerticalAlignment.Top;
-                    var (model, items) = GroupFixture(dashboard); face.DataContext = model;
-                    var scene = new Grid { Background = (Brush)_app.FindResource("CardBackground"),
-                        Children = { new ScrollViewer { Content = root, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled } } };
-                    var window = new Window { Width = 920, Height = 560, Content = scene, ShowActivated = false, ShowInTaskbar = false, UseLayoutRounding = true };
-                    try
+                    window.UpdateLayout();
+                    foreach (var heading in ControlTree(page).OfType<SectionHeading>().Where(heading => heading.IsVisible))
                     {
-                        _app.MainWindow = window; window.Show(); Pump(80); CardSurfaceMotionBehavior.PlayGroupEnter(face); window.UpdateLayout();
-                        var header = ControlTree(face).OfType<DashboardGroupHeader>().Single();
-                        var name = (TextBlock)header.Template.FindName("GroupName", header);
-                        var count = (TextBlock)header.Template.FindName("GroupCount", header);
-                        var naturalName = new TextBlock { Text = name.Text, FontFamily = name.FontFamily, FontSize = name.FontSize, FontWeight = name.FontWeight, FontStyle = name.FontStyle, FontStretch = name.FontStretch,
-                            Visibility = Visibility.Hidden, UseLayoutRounding = false };
-                        TextOptions.SetTextFormattingMode(naturalName, TextOptions.GetTextFormattingMode(name));
-                        scene.Children.Add(naturalName); // Match the real window's DPI/font metrics.
-                        naturalName.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-                        double naturalNameWidth = naturalName.DesiredSize.Width;
-                        scene.Children.Remove(naturalName);
-                        var titleArea = (FrameworkElement)header.Template.FindName("TitleArea", header);
-                        var disclosureButton = FindGroupDisclosure(header);
-                        Require(name.ActualWidth + .01 >= naturalNameWidth, $"An unconstrained group name was truncated: slot={name.ActualWidth}, natural={naturalNameWidth}, panel={titleArea.DesiredSize}/{titleArea.RenderSize}/round={titleArea.UseLayoutRounding}, button={disclosureButton.DesiredSize}/{disclosureButton.RenderSize}/round={disclosureButton.UseLayoutRounding}, family={name.FontFamily}.");
-                        var actions = ((StackPanel)header.Content).Children.OfType<Button>().ToArray();
-                        Require(header.ItemCount == 2 && count.Text == "2", $"Initial group count was not rendered: {dashboard}/{theme}, value={header.ItemCount}, text='{count.Text}'.");
-                        Require(actions.Length == 3 && actions.All(b => b.RenderSize == new Size(24, 24)),
-                            $"Group management actions lost their compact pair: count={actions.Length}, sizes={string.Join(", ", actions.Select(b => $"{b.RenderSize}/{b.Visibility}/style={b.Style is not null}"))}, header={header.RenderSize}.");
-                        Require(actions.Take(2).All(button => button.Margin == new Thickness(0, 0, 2, 0)) && actions[2].Margin == new Thickness(), "Group action gaps differ.");
-                        Require(((StackPanel)header.Content).Children.OfType<ItemReorderControls>().Count() == 1, "Group lost its movement controls inside the shared action strip.");
-                        Require(!ControlTree(titleArea).OfType<Button>().Any() && disclosureButton.ActualWidth == 24,
-                            "Group title retained disclosure behavior or the dedicated chevron lost its target.");
-                        Require(face.Background == _app.FindResource("ContentInsetSurface") && face.Padding == new Thickness(12)
-                            && face.CornerRadius == new CornerRadius(14) && face.Effect is null, "Group shell diverged from its inset material.");
-                        var neutral = face.Background;
-                        foreach (var colour in new[] { "#F8FAFF", "#EEF0FE", "#ECFDF3", "#FFF1F2", "#FFFBEB", "#F5F3FF", "#F0FDFA", "#F8FAFC", "#FFF7ED" })
+                        Require(Math.Abs(heading.ActualHeight - SectionHeadingPanel.RowHeight) < 1, $"{where}: the heading '{heading.Header}' is {heading.ActualHeight:0.#} high.");
+                        foreach (var button in ControlTree(heading).OfType<Button>().Where(button => button.IsVisible))
                         {
-                            model.GetType().GetMethod("SetBackground")!.Invoke(model, [colour]); window.UpdateLayout(); Pump(10);
-                            Require(ReferenceEquals(neutral, face.Background), "Group colour changed the neutral body.");
-                            Require(header.GroupBrush == model.GetType().GetProperty("BackgroundBrush")!.GetValue(model), "Group accent failed to follow its saved colour.");
+                            var bounds = button.TransformToAncestor(heading).TransformBounds(new Rect(button.RenderSize));
+                            Require(bounds.Left >= -1 && bounds.Right <= heading.ActualWidth + 1, $"{where}: a button leaves the heading '{heading.Header}'.");
                         }
-                        model.GetType().GetMethod("SetBackground")!.Invoke(model, ["#ECFDF3"]); Pump(20);
-                        SaveControlCapture(scene, $"groups-{dashboard}-{theme}-wide");
-                        var originalItems = items.Cast<object>().ToArray(); items.Clear(); Pump(20);
-                        Require(header.ItemCount == 0 && count.Text == "0", "Group count did not follow removal.");
-                        foreach (var item in originalItems) items.Add(item); Pump(20);
-                        Require(header.ItemCount == 2 && count.Text == "2", "Group count did not follow additions.");
-                        model.GetType().GetProperty("Name")!.SetValue(model, "A deliberately long collection name that must leave every group action usable");
-                        Pump(20); Require(name.Text == header.Header as string && name.ToolTip as string == name.Text, "Group rename/full-name tooltip failed.");
-                        foreach (var width in new[] { 920d, 420d, 300d })
-                        {
-                            window.Width = width; window.UpdateLayout(); Pump(20);
-                            var wrapped = header.ActualWidth < DashboardGroupHeaderPanel.CompactWidth;
-                            Require(Math.Abs(header.ActualHeight - (wrapped ? 80 : 36)) < .01, "Group header did not use its expected row arrangement.");
-                            Require(name.ActualWidth > 0 && name.TranslatePoint(new(), header).X >= 0, "Group title lost its bounded slot.");
-                            Require(actions.All(b => b.TranslatePoint(new(), header).X >= 0 && b.TranslatePoint(new(b.ActualWidth, 0), header).X <= header.ActualWidth + .01), "Group action overflowed its header.");
-                            SaveControlCapture(scene, $"groups-{dashboard}-{theme}-{(wrapped ? "narrow" : "long")}");
-                        }
-                        window.Width = 920; Pump(40); window.UpdateLayout();
-                        var size = face.RenderSize; var padding = face.Padding; var radius = face.CornerRadius; var frame = face.BorderThickness;
-                        var namePosition = name.TranslatePoint(new(), face);
-                        MotionPolicy.Configure(MotionPreference.Full, false); Drop(face, true); Pump(180); window.UpdateLayout();
-                        Require(face.RenderSize == size && face.Padding == padding && face.CornerRadius == radius && face.BorderThickness == frame
-                            && name.TranslatePoint(new(), face) == namePosition, "Group drop feedback changed layout or contour.");
-                        SaveControlCapture(scene, $"groups-{dashboard}-{theme}-drop");
-                        Drop(face, false); Pump(170);
-                        Drop(face, true); root.Children.Remove(face); Pump(30);
-                        Require(typeof(MainWindow).GetField("_activeGroupDropBorder", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(shell) is null,
-                            "Group drop feedback retained an unloaded target.");
-                        root.Children.Add(face); Pump(30);
-                        CardSurfaceMotionBehavior.PlayGroupEnter(face); Pump(70);
-                        var (scale, _) = UiMotion.EnsureScaleTranslateGroup(face);
-                        Require(scale.ScaleX == 1 && scale.ScaleY == 1, "Group entrance scaled its contents.");
-                        foreach (var mode in new[] { MotionPreference.Reduced, MotionPreference.Off })
-                        {
-                            MotionPolicy.Configure(mode, false); CardSurfaceMotionBehavior.PlayGroupEnter(face); Pump(300);
-                            Require(face.Opacity == 1 && scale.ScaleX == 1 && scale.ScaleY == 1 && UiMotion.EnsureScaleTranslateGroup(face).Translate.Y == 0,
-                                "Group entrance did not settle at rest.");
-                        }
-                        checks.Add($"PASS {dashboard}/{theme}: actual group template, 9 colours, live count/name, compact actions, 4-scale captures, fixed drop contour, unload cleanup, and motion preferences.");
-                        Console.WriteLine(checks[^1]);
                     }
-                    finally { window.Close(); Pump(20); }
-                    ProbeGroupPageFinishing(dashboard, theme, source, main, checks);
                 }
+                Require(groups.Items.Count == 2, $"{where}: {groups.Items.Count} groups show.");
+                var group = groups.Items[0]; var name = group.GetType().GetProperty("Name")!;
+                Require(Heading(group).ItemCount == 4 && Heading(group).Header as string == "First group", $"{where}: the heading does not tell its group's name and count.");
+                Fits(); SaveControlCapture(page, $"page-{kind}-{theme}");
+                var before = name.GetValue(group);
+                name.SetValue(group, "A deliberately long collection name that must leave every one of its small buttons in its place, however narrow");
+                foreach (var width in new[] { 1500d, 900, 640 })
+                {
+                    window.Width = width; Pump(200); Fits();
+                    Require(page.CalendarAtSide == (page.ActualWidth >= 1278 && width > 1400), $"{where}: the calendar stands in the wrong place at {page.ActualWidth:0}.");
+                    SaveControlCapture(page, $"page-{kind}-{theme}-{width:0}");
+                }
+                window.Width = 1280; name.SetValue(group, before); Pump(200);
+                Require(!page.CalendarAtSide, $"{where}: the calendar stayed at the side of a narrow page.");
+                foreach (var button in ControlTree(page).OfType<SectionHeading>().Where(heading => heading.IsVisible)
+                    .Select(heading => ControlTree(heading).OfType<CardActions>().FirstOrDefault()?.Children.OfType<Button>().First()).OfType<Button>().ToArray())
+                {
+                    button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); Pump(200);
+                    Require(button.ContextMenu is { IsOpen: true } menu && menu.Items.Count > 0, $"{where}: a heading's menu did not open.");
+                    button.ContextMenu!.IsOpen = false; Pump(120);
+                }
+                ProbeGroupFolding(page, groups, group, where);
+                var viewer = (ScrollViewer)page.FindName("DashboardScrollViewer"); var launcher = ControlTree(page).OfType<DashboardCreateMenu>().Single().LauncherButton;
+                viewer.ScrollToBottom(); Pump(150);
+                var last = ControlTree(page).OfType<FrameworkElement>().Where(card => card.IsVisible && card is CollectionSelectionFrame).Max(card => card.TranslatePoint(new Point(0, card.ActualHeight), page).Y);
+                Require(last <= launcher.TranslatePoint(new Point(), page).Y, $"{where}: the last card stays behind the round button.");
+                checks.Add($"PASS {where}: headings, long names at three widths, the calendar's place, menus, folding, room for the round button.");
+                Console.WriteLine(checks[^1]);
             }
-            finally { shell.Close(); }
         }
-        Require(typeof(AppSettingsService).GetField("_pendingJson", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null) is null,
-            "Group fixtures queued a preferences write.");
-        Require(checks.Count != 0, "No dashboard group case matched.");
+        finally { CloseLoadingWindow(window); }
         File.WriteAllLines(Path.Combine(_output, "group-checks.txt"), checks);
     }
 
-    private static (object Model, IList Items) GroupFixture(string dashboard)
+    private static void ProbeGroupFolding(DashboardPage page, ItemsControl groups, object group, string where)
     {
-        const string title = "Planning & ideas", colour = "#F8FAFF";
-        switch (dashboard)
+        SectionHeading Heading() => ControlTree(groups).OfType<SectionHeading>().Single(heading => ReferenceEquals(heading.DataContext, group));
+        Border Face() => ControlTree(groups).OfType<DashboardGroupCard>().Single(card => ReferenceEquals(card.Tag, group));
+        DashboardGroupRevealHost Body() => ControlTree(Face()).OfType<DashboardGroupRevealHost>().Single();
+        void Click() => SectionHeading.ToggleExpansionCommand.Execute(null, ControlTree(Heading()).OfType<Button>().First());
+        void Settle()
         {
-            case "Notes":
-                var notes = new NoteGroupViewModel(Guid.NewGuid(), title, colour,
-                    Enumerable.Range(1, 2).Select(i => new NoteCardViewModel(new NoteDocument { Title = $"Project note {i}" }, _ => { })));
-                return (notes, notes.Notes);
-            case "Flashcards":
-                var sets = new LibraryGroupViewModel(EditorDocumentKind.Flashcards, Guid.NewGuid(), title, colour,
-                    Enumerable.Range(1, 2).Select(i => new FlashcardSetViewModel(new FlashcardSetDocument { Title = $"Vocabulary {i}" })));
-                return (sets, sets.Items);
-            case "MindMaps":
-                var maps = new LibraryGroupViewModel(EditorDocumentKind.MindMap, Guid.NewGuid(), title, colour,
-                    Enumerable.Range(1, 2).Select(i => new MindMapViewModel(new MindMapDocument { Title = $"Connections {i}" })));
-                return (maps, maps.Items);
-            default:
-                var quizzes = new LibraryGroupViewModel(EditorDocumentKind.Quiz, Guid.NewGuid(), title, colour,
-                    Enumerable.Range(1, 2).Select(i => new QuizViewModel(new QuizDocument { Title = $"Practice {i}" })));
-                return (quizzes, quizzes.Items);
+            Pump(40); WaitLoading(() => double.IsNaN(Body().Extent) && !NativeSurfaceMotion.IsRunning(Body(), MotionChannel.Layout)); page.UpdateLayout(); Pump(40);
         }
+        foreach (var mode in new[] { MotionPreference.Full, MotionPreference.Reduced, MotionPreference.Off })
+        {
+            MotionPolicy.Configure(mode, false);
+            Click(); Settle();
+            Require(!Heading().IsExpanded && Body().Visibility == Visibility.Collapsed && Heading().IsVisible && Heading().ItemCount == 4 && Face().AllowDrop, $"{where}/{mode}: a folded group lost its heading, its count or its place to drop on.");
+            Require(Math.Abs(Face().ActualHeight - Heading().ActualHeight) < 1, $"{where}/{mode}: a folded group keeps {Face().ActualHeight - Heading().ActualHeight:0.#} of empty room.");
+            Require(ControlTree(groups).OfType<SectionHeading>().Count(heading => heading.IsExpanded) == 1, $"{where}/{mode}: folding one group changed the other.");
+            groups.Items.Filter = item => !ReferenceEquals(item, group); Pump(60); groups.Items.Filter = null; Pump(80); page.UpdateLayout();
+            Require(!Heading().IsExpanded && Body().Visibility == Visibility.Collapsed, $"{where}/{mode}: searching opened a folded group.");
+            MainWindow.ExpandDroppedGroup(group); Settle();
+            Require(Heading().IsExpanded && Body() is { Visibility: Visibility.Visible, IsEnabled: true, IsHitTestVisible: true }, $"{where}/{mode}: dropping on a folded group did not open it.");
+            for (var i = 0; i < 8; i++) { Click(); Pump(20); }
+            Settle();
+            Require(Heading().IsExpanded && Body().Visibility == Visibility.Visible && Body().Child.Opacity == 1 && !Body().ClipToBounds, $"{where}/{mode}: quick folding back and forth left the cards hidden, faint or cut.");
+        }
+        MotionPolicy.Configure(MotionPreference.Off, false);
     }
 }

@@ -35,7 +35,7 @@ internal static partial class Program
             source.Root!.Elements().Where(e => e.Name.LocalName != "Window.Resources").Select(e => new XElement(e)));
         foreach (var notice in clone.Descendants().Where(e => e.Name.LocalName == "AiReviewNotice").ToArray())
             notice.ReplaceWith(new XElement(wpf + "Border", new XAttribute("Height", "64")));
-        StripHandlers(clone); return Fragment(clone, source.Root!);
+        StripFixtureEvents(clone); return Fragment(clone, source.Root!);
     }
     private static List<System.Windows.Media.Imaging.BitmapSource> CaptureCoherenceSidebar(SidebarFixture fixture, string suffix)
     {
@@ -124,8 +124,8 @@ internal static partial class Program
         fields.Children.Add(title); fields.Children.Add(second);
         var selected = CoherenceCard("Selection"); var target = CoherenceCard("Drop target");
         var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-        row.Children.Add(fields); row.Children.Add(new ElevationHost { Width = 244, Height = 164, Margin = new(18), Children = { selected } });
-        row.Children.Add(new ElevationHost { Width = 244, Height = 164, Margin = new(18), Children = { target } });
+        row.Children.Add(fields); row.Children.Add(new Grid { Width = 244, Height = 164, Margin = new(18), Children = { new CardShadowLayer(), selected } });
+        row.Children.Add(new Grid { Width = 244, Height = 164, Margin = new(18), Children = { new CardShadowLayer(), target } });
         var root = new Grid { Children = { row } }; root.SetResourceReference(Panel.BackgroundProperty, "WindowBackground");
         owner.Content = root; owner.UpdateLayout(); Pump(50);
         var firstRing = (AccentRim)title.Template.FindName("FocusRing", title); var secondRing = (AccentRim)second.Template.FindName("FocusRing", second);
@@ -149,24 +149,6 @@ internal static partial class Program
         void State(bool hover, bool press = false) { foreach (var face in faces) face.AnimateState(hover, press); }
         SaveGif(CaptureFeedback(root, () => State(true), 38, new() { [12] = () => State(true, true), [17] = () => State(true), [27] = () => State(false) }), $"button-corners-hover-press-{suffix}.gif");
     }
-    private static void RecordCoherenceRows(Window owner, string suffix)
-    {
-        FrameworkElement Row(string key, object model)
-        {
-            var source = XDocument.Load("Scriblucent/Controls/CombineWorkspaceView.xaml"); XNamespace wpf = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
-            var tile = new XElement(source.Descendants().First(e => e.Name.LocalName == "DashboardTileHost")); tile.SetAttributeValue("RendererKey", key); StripHandlers(tile);
-            var root = Fragment(new XElement(wpf + "Grid", new XAttribute("Width", "410"), new XAttribute("Margin", "15"),
-                tile), source.Root!);
-            root.DataContext = model; return root;
-        }
-        var quiz = new QuizLibraryItemViewModel(new Scriblucent.ViewModels.QuizViewModel(new QuizDocument { Title = "A living library" }));
-        var combine = new FlashcardCombineWindow.FlashcardCombineItem(new Scriblucent.ViewModels.FlashcardSetViewModel(new FlashcardSetDocument { Title = "Ideas to keep" }));
-        var left = Row("QuizLibraryRow", quiz); var right = Row("CombineRow", combine);
-        var content = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Children = { left, right } };
-        var root = new Grid { Children = { content } }; root.SetResourceReference(Panel.BackgroundProperty, "WindowBackground"); owner.Content = root; owner.UpdateLayout(); Pump(50);
-        SaveGif(CaptureFeedback(root, () => { quiz.IsSelected = true; combine.IsSelected = true; }, 30,
-            new() { [18] = () => { quiz.IsSelected = false; combine.IsSelected = false; } }), $"secondary-collection-row-feedback-{suffix}.gif");
-    }
     private static void RecordCoherence(bool sidebarOnly = false)
     {
         foreach (var theme in new[] { "Light", "Dark" })
@@ -180,14 +162,7 @@ internal static partial class Program
                 sidebar.Resize(64); Pump(300); MeasureCoherenceSidebar(sidebar, theme);
             }
             if (sidebarOnly) { owner.Close(); Pump(60); WaitForRest(); continue; }
-            RecordCoherenceBlue(owner, suffix); RecordCoherenceButtons(owner, suffix); RecordCoherenceRows(owner, suffix);
-            var stats = CoherenceSecondary("Scriblucent/Views/FlashcardStatisticsWindow.xaml");
-            var rows = new[] { new { Label = "New", Count = 24, ChipKind = "New" }, new { Label = "Learning", Count = 18, ChipKind = "Learning" }, new { Label = "Mature", Count = 42, ChipKind = "Mature" } };
-            stats.DataContext = new { HeaderSubtitleText = "A steady rhythm of learning", DueTodayCountText = "12", TotalCountText = "84", NewCountText = "24", LearningCountText = "18", MatureCountText = "42",
-                MaturityRows = rows, ForecastRows = rows, IntervalRows = rows, DifficultySignalRows = rows, DifficultySignalTitleText = "Learning rhythm" };
-            owner.Content = stats; owner.UpdateLayout(); Pump(60);
-            foreach (var fill in Descendants(stats).OfType<Border>().Where(b => b.Name == "StatBarFill")) fill.Width = 150;
-            SaveGif(CaptureFeedback(stats, () => ArrivalGroups.Start(stats, true), 30), $"secondary-statistics-elevation-{suffix}.gif");
+            RecordCoherenceBlue(owner, suffix); RecordCoherenceButtons(owner, suffix);
             var quiz = CoherenceSecondary("Scriblucent/Views/QuizPreviewWindow.xaml"); owner.Content = quiz; owner.UpdateLayout(); Pump(50);
             foreach (var titleField in Descendants(quiz).OfType<TextBox>().Where(t => t.Name == "TitleTextBox")) titleField.Text = "A living library";
             var questions = Descendants(quiz).OfType<ItemsControl>().First(c => c.Name == "QuestionsItemsControl");
@@ -195,7 +170,7 @@ internal static partial class Program
             questions.ItemsSource = new[] { question, new QuizPreviewWindow.QuizPreviewQuestion(2, new QuizQuestion { Question = "What makes a useful daily tool?", Options = [new QuizOption { Text = "Clear, responsive feedback", IsCorrect = true }, new QuizOption { Text = "Room for expression" }] }) };
             owner.UpdateLayout(); Pump(60);
             SaveGif(CaptureFeedback(quiz, () => { question.IsFocused = true; ArrivalGroups.Start(quiz, true); }, 30), $"secondary-quiz-card-elevation-{suffix}.gif");
-            var dialog = new OverlayDialogShell { Header = CoherenceLabel("Keep this idea?", 24), Body = new TextBox { Text = "A little more alive", Height = 46, Margin = new(0, 4, 0, 22) },
+            var dialog = new OverlayDialogShell { Note = "Keep this idea?", Body = new TextBox { Text = "A little more alive", Height = 40 },
                 Footer = new Button { Content = "Save idea", Style = (Style)_app.FindResource("DialogPrimaryButtonStyle"), HorizontalAlignment = HorizontalAlignment.Right } };
             var dialogRoot = new Grid(); dialogRoot.SetResourceReference(Panel.BackgroundProperty, "WindowBackground"); owner.Content = dialogRoot; owner.UpdateLayout(); Pump(30);
             SaveGif(CaptureFeedback(dialogRoot, () => { dialogRoot.Children.Add(dialog); owner.UpdateLayout(); dialog.BindAnimator(owner).BeginOpen(); }, 35), $"floating-dialog-elevation-{suffix}.gif");

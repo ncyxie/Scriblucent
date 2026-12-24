@@ -1,0 +1,357 @@
+using System.Diagnostics;
+using System.IO;
+using System.Reflection;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Threading;
+using Scriblucent;
+using Scriblucent.Animations;
+using Scriblucent.Controls;
+using Scriblucent.Localization;
+using Scriblucent.Models;
+using Scriblucent.Services;
+using Scriblucent.Services.WebEditor;
+using Scriblucent.ViewModels;
+using Scriblucent.Views;
+
+internal static partial class Program
+{
+    /// <summary>A choice of the open menu, clicked where it stands.</summary>
+    private static bool ChooseInMenu(PostedInput input, string words)
+    {
+        var item = PresentationSource.CurrentSources.OfType<System.Windows.Interop.HwndSource>().Where(source => source.RootVisual is not null)
+            .SelectMany(source => ControlTree(source.RootVisual)).OfType<MenuItem>()
+            .FirstOrDefault(each => each.IsVisible && (each.Header as string ?? System.Windows.Automation.AutomationProperties.GetName(each)) == words);
+        if (item is not null) input.Click(item, new Point(24, item.ActualHeight / 2), 450);
+        return item is not null;
+    }
+
+    /// <summary>
+    /// The app's screens used as a person uses them, with real clicks and keys, and what comes of it on
+    /// the screen and on the disk: --everyday --part=settings|trash|dialogs|dashboard|study|quiz|note [--dark] [--lt].
+    /// </summary>
+    private static void ProbeEveryday(string part, string theme, string language)
+    {
+        var store = Path.Combine(_output, "store-" + part); if (Directory.Exists(store)) Directory.Delete(store, true); Directory.CreateDirectory(store);
+        var genetics = Guid.NewGuid();
+        NoteDocument Note(string title, Guid? group = null, bool gone = false) => new()
+        {
+            Title = title, GroupId = group, Content = ScribDoc.Serialize(ScribDoc.FromPlainText(title + ". " + string.Concat(Enumerable.Repeat("A cell spends most of its time growing. ", 12)))),
+            ContentFormat = ScribDoc.Format, IsDeleted = gone, DeletedAt = gone ? DateTime.UtcNow.AddDays(-2) : null
+        };
+        File.WriteAllText(Path.Combine(store, "notes.json"), JsonSerializer.Serialize(new NotesStoreData
+        {
+            Notes = [Note("The cell cycle", genetics), Note("Mendel's laws", genetics), Note("Exam plan"), Note("Reading list"), Note("Old seminar", gone: true), Note("Old lecture", gone: true), Note("Old draft", gone: true)],
+            Groups = [new NoteGroupData { GroupId = genetics, Name = "Genetics", NameVersion = 1, SortOrder = 0 }]
+        }));
+        var settings = new AppSettings { Theme = theme, LastView = "Notes", EnableSpellCheck = false, NoteNavigatorPinned = false, Language = language };
+        AppSettingsService.SettingsDirectoryOverride = store;
+        typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, settings);
+        ThemeManager.SetTheme(theme); LoadNativeControlResources(theme); LocalizationService.SetCulture(language); MotionPolicy.Configure(MotionPreference.Full, false);
+
+        var failed = 0;
+        void Check(bool ok, string what) { if (!ok) failed++; Console.WriteLine((ok ? "PASS " : "FAIL ") + what); }
+        bool Soon(Func<bool> met, int ms = 3000) { var wait = Stopwatch.StartNew(); while (!met() && wait.ElapsedMilliseconds < ms) Pump(15); return met(); }
+        string Word(string key) => LocalizationService.GetString(key);
+        JsonNode Kept() { AppSettingsService.Flush(); return JsonNode.Parse(File.ReadAllText(Path.Combine(store, "settings.json")))!; }
+        string Disk() { try { return string.Concat(Directory.GetFiles(store, "*.json", SearchOption.AllDirectories).Where(f => !f.Contains("-history")).Select(File.ReadAllText)); } catch (IOException) { return ""; } }
+
+        var main = new MainWindow(settings) { Width = 1200, Height = 800, Left = 10, Top = 10, WindowStartupLocation = WindowStartupLocation.Manual };
+        _app.MainWindow = main; var vm = (MainViewModel)main.DataContext; vm.PersistenceDirectoryOverride = store;
+        var input = new PostedInput(Pump);
+        // Near its left end: a wide one can reach past what covers it (the narrow sidebar).
+        void Click(FrameworkElement on, int settle = 250) { on.BringIntoView(); Pump(60); input.Click(on, new Point(Math.Min(on.ActualWidth / 2, 24), on.ActualHeight / 2), settle); }
+        void Press(Key key, int settle = 150) => input.Key((Visual)(Keyboard.FocusedElement as DependencyObject is Visual focused ? focused : main), key, settle);
+        void Choose(string words) => Check(ChooseInMenu(input, words), $"the menu offers '{words}'");
+        // What a question or a form is answered while the app waits for it.
+        T Asked<T>(Action ask, Func<DialogWindow, T> answer)
+        {
+            T? got = default; var seen = false; Exception? wrong = null;
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(60) };
+            timer.Tick += (_, _) =>
+            {
+                if (_app.Windows.OfType<DialogWindow>().FirstOrDefault(w => w.IsVisible && w.IsLoaded) is not { } dialog) return;
+                timer.Stop(); seen = true; Pump(700);
+                try { got = answer(dialog); } catch (Exception error) { wrong = error; }
+                if (!Soon(() => !dialog.IsVisible, 1500)) { Check(false, "the dialog went away"); dialog.Close(); }
+            };
+            timer.Start(); ask(); Pump(300); timer.Stop();
+            if (wrong is not null) throw new InvalidOperationException("The dialog could not be answered.", wrong);
+            Check(seen, "it asked"); return got!;
+        }
+        try
+        {
+            main.Show(); main.Activate();
+            var layer = (FrameworkElement)main.FindName("DashboardLoadingLayer");
+            WaitLoading(() => vm.IsActiveDashboardReady && layer.Visibility == Visibility.Collapsed, 30000); Pump(900);
+            foreach (var kind in Enum.GetValues<EditorDocumentKind>()) vm.EnsureEditorStoreLoaded(kind);
+            Until(() => new[] { EditorDocumentKind.Flashcards, EditorDocumentKind.Quiz, EditorDocumentKind.MindMap }.All(k => vm.LibraryOf(k)!.IsReady), "The libraries did not load.");
+            EditorWorkspaceWindow.SavesByItself = true;
+            var service = main.EditorWorkspace;
+            var page = (FrameworkElement)main.FindName("NotesDashboardView");
+            switch (part)
+            {
+                case "settings": Settings(); break;
+                case "trash": Trash(); break;
+                case "dialogs": Dialogs(); break;
+                case "dashboard": Dashboard(); break;
+                case "study": Study(); break;
+                case "quiz": Quiz(); break;
+                case "note": NotePage(); break;
+                default: throw new ArgumentException("Which part? " + part);
+            }
+
+            void Settings()
+            {
+                // Listing the installed fonts can take long: nothing waits for it.
+                var fonts = new TaskCompletionSource<List<string>>(TaskCreationOptions.RunContinuationsAsynchronously);
+                typeof(SettingsPanel).GetField("_templateFontNamesTask", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, fonts.Task);
+                var panel = main.SettingsPanelControl; T Part<T>(string name) where T : FrameworkElement => (T)panel.FindName(name);
+                Click((FrameworkElement)main.FindName("SidebarSettingsButton"), 1200);
+                Check(panel.IsVisible && Part<FrameworkElement>("PanelMotionHost").Opacity > .99, "the sidebar's button opens settings");
+                foreach (var name in new[] { "NoteEditor", "AiTools", "Workspace", "Flashcards", "Activity", "Data", "Appearance" })
+                {
+                    Click(Part<RadioButton>(name + "Tab"), 350);
+                    var shown = Part<Grid>("Sections").Children.OfType<FrameworkElement>().Where(s => s.IsVisible).Select(s => s.Name).ToArray();
+                    Check(shown.SequenceEqual([name + "Section"]) && Part<ScrollViewer>("SettingsScrollViewer").VerticalOffset == 0, $"the {name} tab shows its own page from its top ({string.Join(",", shown)})");
+                }
+                Part<RadioButton>("AppearanceTab").Focus(); Press(Key.Right); Press(Key.Space, 300);
+                Check(Part<RadioButton>("NoteEditorTab").IsChecked == true, "the keyboard goes through the tabs");
+
+                var lists = Part<CheckBox>("AutoFormatListsCheckBox"); var was = lists.IsChecked; Click(lists);
+                Check(lists.IsChecked != was && Kept()["AutoFormatLists"]!.GetValue<bool>() == lists.IsChecked, "a switch is kept at once");
+                lists.Focus(); Press(Key.Space); Check(lists.IsChecked == was, "and the space key turns it back");
+                var font = Part<ComboBox>("DefaultNoteFontFamilyBox"); font.SelectedItem = font.Items.OfType<ComboBoxItem>().First(i => (string)i.Content == "Georgia");
+                fonts.SetResult([.. Enumerable.Range(0, 96).Select(n => "Installed font " + n)]);
+                Check(Soon(() => font.Items.Count >= 96) && (font.SelectedItem as ComboBoxItem)?.Content as string == "Georgia", "the installed fonts come later and leave the choice alone");
+
+                Click(Part<RadioButton>("WorkspaceTab"), 350);
+                var recent = Part<ComboBox>("RecentItemsLimitBox"); Click(recent, 400); Check(recent.IsDropDownOpen, "a click opens a dropdown");
+                // By the keyboard: after a posted click into the list it keeps the mouse, as with a real one it does not.
+                Press(Key.Home); Press(Key.Down); Press(Key.Enter, 400);
+                Check(!recent.IsDropDownOpen && vm.RecentNotes.Count <= 10 && Kept()["RecentItemsLimit"]!.GetValue<int>() == 10, "a choice in it is used and kept");
+                var week = Part<ComboBox>("CalendarWeekStartBox");
+                foreach (var day in new[] { DayOfWeek.Sunday, DayOfWeek.Monday, DayOfWeek.Saturday })
+                {
+                    week.SelectedValue = day.ToString(); Pump(80);
+                    var calendar = ControlTree(page).OfType<CalendarPlannerView>().First();
+                    Check(calendar.CalendarControl.FirstDayOfWeek == day && ((Calendar)calendar.FindName("MoveCalendar")).FirstDayOfWeek == day && Kept()["CalendarFirstDayOfWeek"]!.GetValue<int>() == (int)day, $"weeks begin on {day} everywhere");
+                }
+
+                Click(Part<RadioButton>("AppearanceTab"), 350);
+                var words = Part<ComboBox>("LanguageBox"); words.SelectedIndex = 1 - words.SelectedIndex; Pump(500);
+                Check(vm.SelectedLanguage != language && ControlTree(Part<FrameworkElement>("AppearanceSection")).OfType<SettingRow>().Any(r => r.Title == Word("Language")), "the language changes while settings are open");
+                words.SelectedIndex = 1 - words.SelectedIndex; Pump(500);
+
+                main.Height = 480; Pump(300); var viewer = Part<ScrollViewer>("SettingsScrollViewer");
+                Click(Part<RadioButton>("WorkspaceTab"), 350); var languages = ControlTree(Part<FrameworkElement>("WorkspaceSection")).OfType<SettingRow>().First(r => r.Details is not null);
+                Click(ControlTree(languages).OfType<ButtonBase>().First(b => b.IsVisible), 500); Check(languages.IsOpen && viewer.ScrollableHeight > 40, "the dictionaries open under their row");
+                input.Move(viewer, new Point(30, 40)); input.Wheel(viewer, new Point(30, 40), -240, 700);
+                Check(viewer.VerticalOffset > 40, $"in a low window the page scrolls ({viewer.VerticalOffset:0})"); main.Height = 800; Pump(300);
+                Press(Key.Escape, 700); Check(!panel.IsVisible, "Escape closes settings");
+                panel.ShowAnimated(); Pump(1100); Click(ControlTree(panel).OfType<Button>().First(b => b.Style == panel.FindResource("OverlayCloseIconButtonStyle")), 700); Check(!panel.IsVisible, "so does its X");
+                panel.ShowAnimated(); Pump(1100); input.Click(panel, new Point(20, panel.ActualHeight / 2), 700); Check(!panel.IsVisible, "and a click beside it");
+
+                var about = main.AboutPanelControl; Click(ControlTree(main).OfType<Button>().First(b => b.IsVisible && b.ToolTip as string == Word("About")), 1200); Check(about.IsVisible, "the sidebar's button opens About");
+                var links = ControlTree(about).OfType<Button>().Where(b => b.IsVisible && b.Tag is string).ToArray();
+                Check(links.Length == 9 && links.All(b => ((string)b.Tag).StartsWith("https://github.com/") && b.ActualHeight >= 30 && b.ToolTip is string { Length: > 0 }), $"six people and three pages to open ({links.Length})");
+                Check(((ScrollViewer)about.FindName("AboutContentScroll")).ScrollableHeight == 0, "all of it is in sight");
+                Press(Key.Escape, 700); Check(!about.IsVisible, "Escape closes About");
+                about.ShowAnimated(); Pump(1100); Click((Button)about.FindName("AboutCloseButton"), 700); Check(!about.IsVisible, "so does its X");
+                about.ShowAnimated(); Pump(1100); input.Click(about, new Point(20, about.ActualHeight / 2), 700); Check(!about.IsVisible, "and a click beside it");
+            }
+
+            void Trash()
+            {
+                var panel = main.TrashPanelControl; var list = (ListBox)panel.FindName("TrashedItemsListBox"); panel.DataContext = vm;
+                panel.ShowAnimated(); Pump(1200); Check(list.Items.Count == 3, $"three things are in the trash ({list.Items.Count})");
+                FrameworkElement Row(int n) => (FrameworkElement)list.ItemContainerGenerator.ContainerFromIndex(n);
+                Button Do(FrameworkElement row, int n) => ControlTree(row).OfType<Button>().Where(b => b.IsVisible).ElementAt(n);
+                Click((RadioButton)panel.FindName("FilterQuizzesRadio"), 400); Check(list.Items.Count == 0 && ((FrameworkElement)panel.FindName("EmptyStateHost")).IsVisible, "a tab shows only its kind");
+                Click((RadioButton)panel.FindName("FilterNotesRadio"), 400); Check(list.Items.Count == 3, "notes are under theirs");
+                var search = (TextBox)panel.FindName("TrashSearchBox"); Click(search); input.Type(search, "lecture", 300); Check(list.Items.Count == 1, "searching finds one");
+                Press(Key.Escape, 400); Check(panel.IsVisible && search.Text.Length == 0 && list.Items.Count == 3, "Escape clears the search first");
+                Click(Do(Row(0), 0), 600); Check(list.Items.Count == 2 && vm.Notes.Count == 5, "Restore puts it back on the dashboard");
+                Asked(() => Click(Do(Row(0), 1), 100), d => { Press(Key.Enter, 500); return true; });
+                Check(list.Items.Count == 2, "Enter on the red question calls it off");
+                Asked(() => Click(Do(Row(0), 1), 100), d => { Click((Button)d.FindName("PrimaryButton"), 500); return true; });
+                Check(Soon(() => list.Items.Count == 1), "its red button deletes for good");
+                input.Modifiers = ModifierKeys.Control; Click(Row(0)); input.Modifiers = ModifierKeys.None;
+                Check(((FrameworkElement)panel.FindName("TrashSelectionDock")).IsVisible, "Ctrl and a click choose"); Press(Key.Escape, 400); Check(panel.IsVisible, "Escape gives up choosing first");
+                Asked(() => Click((Button)panel.FindName("EmptyTrashButton"), 100), d => { Click((Button)d.FindName("PrimaryButton"), 500); return true; });
+                Check(Soon(() => vm.TrashItemCount == 0) && !((Button)panel.FindName("EmptyTrashButton")).IsEnabled, "Empty Trash empties it");
+                Press(Key.Escape, 700); Check(!panel.IsVisible, "Escape closes the trash");
+
+                var note = vm.Notes.First(n => n.Title == "Exam plan"); var plan = main.NoteSchedulePanelControl; plan.ShowAnimated(vm, note); Pump(1200);
+                var what = (TextBox)plan.FindName("ScheduleNoteTextBox"); Click(what); input.Type(what, "Read chapter two", 100);
+                ((DatePicker)plan.FindName("ScheduleDatePicker")).SelectedDate = DateTime.Today.AddDays(3); Click((Button)plan.FindName("StageReminderButton"));
+                Check(plan.ScheduleItems.Count == 1 && what.Text.Length == 0, "a reminder is added to the list");
+                Click(ControlTree((FrameworkElement)plan.FindName("ScheduleItemsControl")).OfType<Button>().First(b => b.IsVisible)); Check(what.Text == "Read chapter two", "a click on it opens it to change");
+                Click(what); Press(Key.End); input.Type(what, " again", 100); Click(ControlTree(plan).OfType<Button>().First(b => b.Content as string == Word("Save")), 800);
+                Check(!plan.IsVisible && note.Document.Schedules.Single() is { Note: "Read chapter two again" } kept && kept.ScheduledAt.Date == DateTime.Today.AddDays(3), "Save keeps the change");
+                Check(vm.CalendarPlanner.LaterRows.Any(r => r.Item.Title == "Exam plan"), "and the calendar shows it");
+            }
+
+            void Dialogs()
+            {
+                bool? Name(Func<DialogWindow, bool> answer, out string text, string first = "Genetics", Func<string, bool>? valid = null)
+                {
+                    bool? result = null; var form = new SimpleInputDialog(Word("RenameGroup"), Word("RenameGroupPrompt"), first, Word("Rename"), valid, "Write a name") { Owner = main };
+                    Asked(() => result = form.ShowDialog(), answer); text = form.InputText; return result;
+                }
+                var info = new ItemInfoDialog("Cells", [("Type", "Note")], [("Id", "1"), ("Characters", "812")]) { Owner = main };
+                Asked(() => info.ShowDialog(), d =>
+                {
+                    var row = ControlTree(d).OfType<SettingRow>().Single(r => r.Details is not null); var low = d.ActualHeight; double Shown() => ((FrameworkElement)row.Details!).IsVisible ? ((FrameworkElement)row.Details!).ActualHeight : 0;
+                    input.Click(row, new Point(30, 23), 700); Check(row.IsOpen && Shown() > 60, $"a click on the words Advanced details opens them ({Shown():0})"); if (row.IsOpen) input.Click(row, new Point(30, 23), 700);
+                    Click(ControlTree(row).OfType<ButtonBase>().First(b => b.IsVisible), 700); Check(row.IsOpen && Shown() > 60, $"so does the arrow ({Shown():0})"); Press(Key.Escape, 600); return true;
+                });
+                TextBox Field(DialogWindow d) => ControlTree(d).OfType<TextBox>().First(t => t.IsVisible);
+                Check(Name(d => { var field = Field(d); Check(field.IsKeyboardFocusWithin && field.SelectedText == "Genetics", "a name is ready to be typed over"); input.Type(field, "Cells", 100); Press(Key.Enter, 500); return true; }, out var typed) == true && typed == "Cells", $"Enter renames ({typed})");
+                Check(Name(d => { input.Type(Field(d), "Other", 100); Press(Key.Escape, 500); return true; }, out _) == false, "Escape calls it off");
+                Check(Name(d =>
+                {
+                    var button = ControlTree(d).OfType<Button>().First(b => b.IsDefault); var before = button.TranslatePoint(new Point(), d).Y;
+                    Press(Key.Back, 100); Press(Key.Enter, 500); Check(d.IsVisible && button.TranslatePoint(new Point(), d).Y > before, "nothing written: it says so and makes room for it");
+                    input.Type(Field(d), "Named", 100); Press(Key.Enter, 500); return true;
+                }, out typed, valid: text => !string.IsNullOrWhiteSpace(text)) == true && typed == "Named", "then a name is taken");
+
+                ModernDialogResult Ask(ModernDialogTone tone, Func<DialogWindow, bool> answer)
+                { var got = ModernDialogResult.Cancel; Asked(() => got = ModernDialog.Show(main, "Title", "A few words.", tone, "Yes", Word("Cancel"), "Other"), answer); return got; }
+                Check(Ask(ModernDialogTone.Question, d => { Press(Key.Enter, 500); return true; }) == ModernDialogResult.Primary, "Enter answers a question with its main button");
+                Check(Ask(ModernDialogTone.Danger, d => { Press(Key.Enter, 500); return true; }) == ModernDialogResult.Cancel, "and calls off a dangerous one");
+                Check(Ask(ModernDialogTone.Question, d => { Press(Key.Escape, 500); return true; }) == ModernDialogResult.Cancel, "Escape calls off");
+                Check(Ask(ModernDialogTone.Question, d => { Press(Key.Tab); Press(Key.Tab); Press(Key.Enter, 500); return true; }) != ModernDialogResult.Primary, "Tab goes to the other buttons");
+                Check(Ask(ModernDialogTone.Question, d => { Click((Button)d.FindName("SecondaryButton"), 500); return true; }) == ModernDialogResult.Secondary, "the middle one is its own answer");
+
+                var options = new QuizStartOptionsDialog(0, 60, false, false, false, false) { Owner = main }; bool? done = null;
+                Asked(() => done = options.ShowDialog(), d => { Click((CheckBox)d.FindName("ShuffleQuestionsCheckBox")); Click((CheckBox)d.FindName("ExamModeCheckBox")); Click(ControlTree(d).OfType<Button>().First(b => b.IsDefault), 500); return true; });
+                Check(done == true && options.ShuffleQuestions && options.ExamMode && options.PassingScorePercent == 60, "quiz options are switches, and are taken");
+
+                var many = new BulkRenameDialog([.. vm.Notes.Select(n => new RenameTarget(n.Document.Id, n.Title))]) { Owner = main };
+                Asked(() => done = many.ShowDialog(), d => { ((ComboBox)d.FindName("ModeBox")).SelectedIndex = (int)BulkRenameMode.Affixes; Pump(300); var prefix = (TextBox)d.FindName("PrefixBox"); Click(prefix); input.Type(prefix, "New ", 700); Click((Button)d.FindName("ApplyButton"), 500); return true; });
+                Check(done == true, "renaming many");
+
+                var table = new InsertTableDialog(3, 3) { Owner = main }; Asked(() => done = table.ShowDialog(), d => { Press(Key.Enter, 500); return true; }); Check(done == true, "Enter inserts a table");
+            }
+
+            void Dashboard()
+            {
+                var cards = ControlTree(page).OfType<CollectionSelectionFrame>().Where(f => f.IsVisible).ToArray(); Check(cards.Length > 0, "cards are shown");
+                CardActions Actions(FrameworkElement on) => ControlTree(on).OfType<CardActions>().First(a => !a.StartsWithMore);
+                var group = (FrameworkElement)page.FindName("GroupsItemsControl"); var heading = ControlTree(group).OfType<CardActions>().First(a => a.StartsWithMore);
+                // A favourite from the card itself.
+                var card = cards.First(c => c.TranslatePoint(new Point(), main).Y > group.TranslatePoint(new Point(), main).Y); var model = (NoteCardViewModel)card.DataContext;
+                Check(Actions(card).Children.OfType<Button>().First().Opacity == 0, "a card's star is away"); input.Move(card, new Point(60, 60)); Pump(400);
+                var star = Actions(card).Children.OfType<Button>().First(b => b.IsVisible); Check(star.Opacity > .95, "and comes with the pointer");
+                Click(star, 500); Check(model.IsPinned, "a click on it makes a favourite and opens nothing"); Check(service.Window is null, "no editor opened");
+                input.Leave(); Pump(500);
+                // The month opens under the week, or the calendar stands beside in a wide window.
+                var shape = (Button)page.FindName("CalendarShapeButton"); var tall = ((FrameworkElement)page.FindName("CalendarSectionBody")).ActualHeight; Click(shape, 900);
+                Check(((FrameworkElement)page.FindName("CalendarSectionBody")).ActualHeight > tall + 100, "Month shows the whole month"); Click(shape, 900);
+                // Its heading's menu hides it, Sections brings it back.
+                var calendar = (SectionHeading)page.FindName("CalendarHeading"); input.Move(calendar, new Point(60, 18)); Pump(300);
+                Click(ControlTree(calendar).OfType<CardActions>().First().Children.OfType<Button>().First(), 450); Choose(Word("HideSection")); Pump(600);
+                Check(!vm.IsCalendarSectionVisible && !calendar.IsVisible, "Hide takes the calendar away"); Click((Button)main.FindName("DashboardSectionsButton"), 450); Choose(Word("CalendarSection")); Pump(600);
+                Check(vm.IsCalendarSectionVisible, "Sections brings it back"); Press(Key.Escape, 300);
+                // Sorting is a menu.
+                var before = vm.ActiveSortButtonText; Click((Button)main.FindName("SortNotesButton"), 450);
+                var others = PresentationSource.CurrentSources.OfType<System.Windows.Interop.HwndSource>().Where(s => s.RootVisual is not null).SelectMany(s => ControlTree(s.RootVisual)).OfType<MenuItem>().Where(i => i.IsVisible && i.IsEnabled).ToArray();
+                Check(others.Length > 3, $"Sort offers its orders ({others.Length})"); if (others.Length > 1) Click(others[^1], 600); Check(vm.ActiveSortButtonText != before, $"another order is used ({vm.ActiveSortButtonText})");
+                // Folding a group.
+                var fold = ControlTree(group).OfType<SectionHeading>().First(); Click(ControlTree(fold).OfType<Button>().First(), 600); Check(!fold.IsExpanded, "its arrow folds a group"); Click(ControlTree(fold).OfType<Button>().First(), 600); Check(fold.IsExpanded, "and another opens it");
+                // Searching.
+                var search = (TextBox)main.FindName("TopSearchTextBox"); Click((Button)main.FindName("TopSearchButton"), 500); search.Focus(); input.Type(search, "Mendel", 900);
+                Check(vm.NoteGroups.Count == 1 && vm.NoteGroups[0].Notes.Count == 1 && !vm.NotesView.Cast<object>().Any(), "searching leaves what was found"); search.Clear(); Pump(700);
+                // A new note in a group, from its "+".
+                heading = ControlTree(group).OfType<CardActions>().First(a => a.StartsWithMore); input.Move(heading, new Point(10, 10)); Pump(400); var ids = vm.Notes.Select(n => n.Document.Id).ToHashSet();
+                Click(heading.Children.OfType<Button>().Last(), 1500); Check(Soon(() => vm.Notes.Count == ids.Count + 1, 6000), "+ on a group makes a note");
+                Check(vm.Notes.FirstOrDefault(n => !ids.Contains(n.Document.Id))?.Document.GroupId == genetics, "in that group"); Check(service.Window is not null, "and opens it");
+            }
+
+            void Study()
+            {
+                var set = new FlashcardSetDocument { Title = "Cells", Cards = [.. Enumerable.Range(1, 8).Select(n => new FlashcardItem { Question = "Question " + n, Answer = "Answer " + n })] };
+                bool? saved = null; vm.FlashcardSets.CommitFromEditor(set, r => saved = r); vm.FlashcardSets.FinishSaving(TimeSpan.FromSeconds(10)); Require(saved == true, "fixture");
+                service.OpenFlashcards(set); var window = service.Window!; Pump(1200); var session = window.Sessions.Single(); var content = session.Content; var editor = (FlashcardsPreviewWindow)session.Editor;
+                T Part<T>(string name) where T : FrameworkElement => (T)content.FindName(name);
+                bool Turned() => (bool)typeof(FlashcardsPreviewWindow).GetProperty("IsStudyCardTurned", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(editor)!;
+                int Graded(FlashcardReviewGrade grade) => ((Dictionary<FlashcardReviewGrade, int>)typeof(FlashcardsPreviewWindow).GetField("_sessionGradeCounts", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(editor)!).GetValueOrDefault(grade);
+                string Where() => (Keyboard.FocusedElement as FrameworkElement) is { } on ? on.GetType().Name + " " + on.Name : "nothing";
+                Click(Part<Button>("StartStudyModeButton"), 1200); Check(Part<FrameworkElement>("StudyModeCard").IsVisible, "Study begins"); Console.WriteLine("  the keyboard is on " + Where());
+                var grades = new[] { FlashcardReviewGrade.Again, FlashcardReviewGrade.Hard, FlashcardReviewGrade.Good, FlashcardReviewGrade.Easy };
+                for (var n = 0; n < 4; n++)
+                {
+                    Press(Key.Space, 900); Check(Turned(), $"Space turns card {n + 1}"); if (!Turned()) Click(Part<Button>("StudyModeTurnButton"), 900);
+                    var before = Graded(grades[n]); Press(Key.D1 + n, 1200); Check(Graded(grades[n]) == before + 1 && !Turned(), $"the key {n + 1} grades it and brings the next");
+                    if (Turned()) Click(Part<Button>("StudyModeGoodButton"), 1200);
+                }
+                foreach (var (by, turn) in new (string, Action)[] { ("the button", () => Click(Part<Button>("StudyModeTurnButton"), 900)), ("a click on the card", () => input.Click(Part<FrameworkElement>("StudyModeCard"), new Point(60, 90), 900)) })
+                {
+                    turn(); Check(Turned(), "turned by " + by); Console.WriteLine("  the keyboard is on " + Where());
+                    var before = Graded(FlashcardReviewGrade.Easy); Press(Key.NumPad4, 1200); Check(Graded(FlashcardReviewGrade.Easy) == before + 1, "then the number pad's 4 grades it");
+                }
+                Click(Part<Button>("StudyModeTurnButton"), 900); var good = Graded(FlashcardReviewGrade.Good); Click(Part<Button>("StudyModeGoodButton"), 1200); Check(Graded(FlashcardReviewGrade.Good) == good + 1, "the button Good grades too");
+            }
+
+            void Quiz()
+            {
+                QuizQuestion Question(string text) => new() { Question = text, Type = QuizQuestionType.SingleChoice, Options = [new() { Text = "Right", IsCorrect = true }, new() { Text = "Wrong" }] };
+                var quiz = new QuizDocument { Title = "Cells", Questions = [Question("First?"), Question("Second?"), Question("Third?")] };
+                bool? saved = null; vm.Quizzes.CommitFromEditor(quiz, r => saved = r); vm.Quizzes.FinishSaving(TimeSpan.FromSeconds(10)); Require(saved == true, "fixture");
+                service.OpenQuiz(quiz); var window = service.Window!; Pump(900); var session = window.Sessions.Single(); var content = session.Content; var editor = (QuizPreviewWindow)session.Editor;
+                T Part<T>(string name) where T : FrameworkElement => (T)content.FindName(name);
+                QuizTaking? Taking() => Part<Border>("TakingHost").Child as QuizTaking;
+                void Pick(int n) => Click(ControlTree((FrameworkElement)Taking()!.FindName("OptionsList")).OfType<Button>().ElementAt(n), 350);
+                Check(!editor.IsEditMode, "a quiz with questions opens to be answered"); Click(Part<Button>("StartQuizButton"), 900); Check(Taking() is not null, "Start begins it in the tab");
+                Pick(0); Press(Key.Right, 400); Click((Button)Taking()!.FindName("NextButton"), 400); Click(Part<Button>("ExitQuizButton"), 900);
+                Check(Taking() is null && Part<Button>("StartQuizButton").IsVisible, "Exit goes back to the questions");
+                Check(Soon(() => vm.Quizzes.Items.Single().Document.ProgressSession is not null, 4000), "what was answered is kept");
+                Asked(() => Click(Part<Button>("StartQuizButton"), 100), d => { Press(Key.Enter, 600); return true; }); Pump(900);
+                Check(Taking() is { } on && on.CaptureProgress() is { } progress && JsonSerializer.Serialize(progress).Length > 20, "Enter goes on with it");
+                for (var n = 0; n < 6 && Taking() is { ShowsResults: false }; n++)
+                {
+                    var next = (Button)Taking()!.FindName("NextButton"); if (n > 0) Pick(n % 2);
+                    var finishing = next.Content is not string text || text != Word("Next");
+                    if (_app.Windows.OfType<DialogWindow>().Any()) break;
+                    var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(200) }; timer.Tick += (_, _) => { if (_app.Windows.OfType<ModernMessageDialog>().FirstOrDefault(w => w.IsVisible && w.IsLoaded) is { } ask) { timer.Stop(); Pump(500); Click((Button)ask.FindName("PrimaryButton"), 400); } };
+                    timer.Start(); Click(next, 700); timer.Stop();
+                }
+                Check(Soon(() => Taking()?.ShowsResults == true, 2000), "it ends with its results"); Pump(2500);
+                Check(vm.Quizzes.Items.Single().Document.Attempts.Count == 1 || Soon(() => vm.Quizzes.Items.Single().Document.Attempts.Count == 1, 4000), "the attempt is recorded");
+                Click(Part<Button>("ExitQuizButton"), 900); Check(Taking() is null, "Exit leaves the results without asking");
+
+                quiz = vm.Quizzes.Items.Single().Document; Click(Part<Button>("ModeToggleButton"), 700); Check(editor.IsEditMode, "Edit edits");
+                var title = Part<TextBox>("TitleTextBox"); Click(title); Press(Key.End); input.Type(title, " 1", 100); Press(Key.Enter, 300); Check(title.Text == "Cells 1" && editor.IsEditMode && Taking() is null, "keys in a field stay in the field");
+                Check(Soon(() => Disk().Contains("Cells 1"), 6000), "and are saved");
+            }
+
+            void NotePage()
+            {
+                var note = vm.Notes.Single(n => n.Title == "Exam plan"); service.OpenNote(note); var window = service.Window!; window.Width = 1300; window.Height = 800;
+                var editor = (NoteEditorWindow)window.Sessions.Single().Editor; Until(() => editor.WebEditorDocumentReady, "The note did not open."); Pump(900);
+                var content = window.Sessions.Single().Content; string Js(string script) => Wait(editor.WebEditor!.Core!.ExecuteScriptAsync(script)); double Width() => double.Parse(Js("document.querySelector('.note-surface p').getBoundingClientRect().width"), System.Globalization.CultureInfo.InvariantCulture);
+                double Left() => double.Parse(Js("document.querySelector('.note-surface p').getBoundingClientRect().left"), System.Globalization.CultureInfo.InvariantCulture);
+                double Page() => double.Parse(Js("document.getElementById('editor').clientWidth"), System.Globalization.CultureInfo.InvariantCulture);
+                var column = Width(); Check(column < Page() - 200 && Math.Abs(Left() - (Page() - column) / 2) < 12, $"a note is a column in the middle ({column:0} of {Page():0})");
+                Click((Button)content.FindName("MoreMenuButton"), 450); Choose(Word("NoteFullWidth")); Pump(500); Press(Key.Escape, 300);
+                Check(Width() > column + 200, $"Full width fills the page ({Width():0})"); Check(Soon(() => Disk().Contains("\"IsFullWidth\":true") || Disk().Contains("\"IsFullWidth\": true"), 6000), "and is remembered with the note");
+                Click((Button)content.FindName("MoreMenuButton"), 450); Choose(Word("NoteFullWidth")); Pump(500); Press(Key.Escape, 300); Check(Math.Abs(Width() - column) < 2, "and back");
+                foreach (var width in new[] { 900d, 640 })
+                {
+                    window.Width = width; Pump(700);
+                    Check(Js("document.getElementById('editor').scrollWidth <= document.getElementById('editor').clientWidth + 1") == "true", $"at {width:0} nothing is cut at the side (text {Width():0} of {Page():0})");
+                    var bar = ControlTree(content).OfType<DocumentBar>().Single(); var past = ControlTree(bar).OfType<Button>().Where(b => b.IsVisible && b.ActualWidth > 0 && b.TranslatePoint(new Point(b.ActualWidth, 0), bar).X > bar.ActualWidth + 1).Select(b => b.Name).ToArray();
+                    Check(past.Length == 0, $"and every button of the bar is in sight ({string.Join(",", past)})"); SaveControlCapture((FrameworkElement)window.Content, $"note-{width:0}-{theme}");
+                }
+            }
+        }
+        finally { foreach (Window window in _app.Windows.Cast<Window>().ToList()) window.Close(); }
+        Console.WriteLine(failed == 0 ? "ALL PASS" : $"{failed} FAILED"); if (failed > 0) throw new InvalidOperationException($"{failed} checks failed in {part}.");
+    }
+}

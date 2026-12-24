@@ -441,6 +441,25 @@ public class LibraryTreeTests
         Assert.False(vm.TreeSource(EditorDocumentKind.Note).CountsDue);
     });
 
+    /// <summary>The list on the dashboard was made while it still had its group.</summary>
+    [Theory] [InlineData("Note")] [InlineData("Flashcards")] [InlineData("Quiz")] [InlineData("MindMap")]
+    public void One_left_alone_in_a_group_stands_by_itself_on_the_dashboard(string name) => PageActionsTests.Run((vm, _) =>
+    {
+        var kind = Kind(name); var group = Guid.NewGuid();
+        if (kind == EditorDocumentKind.Note)
+        {
+            vm.Notes.Add(new NoteCardViewModel(new NoteDocument { Title = "Alone", GroupId = group }, _ => { }));
+            typeof(MainViewModel).GetMethod("NormalizeGroups", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(vm, null);
+            Assert.Single(vm.NotesView.Cast<object>());
+            return;
+        }
+        var item = LibraryKit.Item(kind, "Alone", group); vm.Put(item);
+        var library = vm.LibraryOf(kind)!; var view = (System.ComponentModel.ICollectionView)library.GetType().GetProperty("View")!.GetValue(library)!;
+        Assert.Empty(view.Cast<object>());
+        library.GetType().GetMethod("DropSmallGroups", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(library, null);
+        Assert.Same(item, Assert.Single(view.Cast<object>()));
+    });
+
     /// <summary>One menu for a card and its row in the panel: what it offers, in order, and that a page
     /// keeps none of its own beside it.</summary>
     [Theory] [MemberData(nameof(Kinds))]
@@ -461,7 +480,7 @@ public class LibraryTreeTests
         Assert.Empty(run); // only once the menu is closed
         System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
         Assert.Equal(PageActionCatalog.ItemMenu(grouped: false).SelectMany(group => group), run);
-        Assert.DoesNotContain("<MenuItem", File.ReadAllText(Path.Combine(Root(), "Scriblucent", "Views", "Dashboards", "LibraryDashboardPage.xaml")));
+        Assert.DoesNotContain("<MenuItem", File.ReadAllText(Path.Combine(Root(), "Scriblucent", "Views", "Dashboards", "DashboardPage.xaml")));
     });
 
     /// <summary>The page asks for its words and its look by name: each kind has them all, in both languages.</summary>
@@ -469,7 +488,7 @@ public class LibraryTreeTests
     public void Every_kind_has_the_words_and_the_look_the_page_asks_for(string name)
     {
         var kind = Kind(name); var folder = Path.Combine(Root(), "Scriblucent", "Views", "Dashboards");
-        var page = File.ReadAllText(Path.Combine(folder, "LibraryDashboardPage.xaml")); var look = File.ReadAllText(Path.Combine(folder, "Looks", kind.Dashboard() + ".xaml"));
+        var page = File.ReadAllText(Path.Combine(folder, "DashboardPage.xaml")); var look = File.ReadAllText(Path.Combine(folder, "Looks", kind.Dashboard() + ".xaml"));
         string[] Asked(string group) => [.. Regex.Matches(page, $@"\{{StaticResource {group}\.(\w+)\}}").Select(m => m.Groups[1].Value).Distinct().Order()];
         Assert.Equal(Asked("Words"), kind.Words().All.Select(word => word.Name).Order());
         Assert.Equal(Asked("Look").Except(["Icon", "Scope"]), Regex.Matches(look, @"x:Key=""Look\.(\w+)""").Select(m => m.Groups[1].Value).Order());

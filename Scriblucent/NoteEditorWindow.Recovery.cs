@@ -22,10 +22,8 @@ public partial class NoteEditorWindow
 
     private void SetContentToolsEnabled(bool enabled)
     {
-        FormattingToolbarRow.IsEnabled = StructureToolbarRow.IsEnabled = enabled;
-        FontToolsGroup.IsEnabled = TextToolsGroup.IsEnabled = SpacingToolsGroup.IsEnabled = enabled;
-        ListCreationToolsGroup.IsEnabled = IndentStepToolsGroup.IsEnabled = enabled;
-        ClearContentButton.IsEnabled = enabled;
+        FormattingToolbarRow.IsEnabled = enabled;
+        FontToolsGroup.IsEnabled = TextToolsGroup.IsEnabled = InsertToolsGroup.IsEnabled = ListCreationToolsGroup.IsEnabled = enabled;
     }
 
     private void ShowProtectedDocument(string message, bool simplify = false)
@@ -71,7 +69,7 @@ public partial class NoteEditorWindow
             _recoverySnapshot?.Dispose();
             var note = EditorHosting.Clone(current);
             note.Content = mirror.Content; note.ContentFormat = ScribDoc.Format;
-            note.Title = TitleTextBox.Text; note.Tags = ParseTags(TagsTextBox.Text);
+            note.Title = Bar.TitleBox.Text; note.Tags = [.. Bar.Tags];
             note.FontFamily = GetPrimaryFontFamily(_editorFontFamily.Source); note.FontSize = _editorFontSize;
             _recoverySnapshot = new NoteOutputSnapshot(note, WebEditorOptions(), WebEditorHost.MediaDirectory, mirror.PictureLayout);
         }
@@ -79,7 +77,7 @@ public partial class NoteEditorWindow
         _webOutputCancellation?.Cancel();
         ShowRecovery(message, retry: true);
         if (unconfirmed || _recoveryDirty) RecoveryMessage.Text += "\n" + LocalizationService.GetString("WebEditorUnconfirmedChanges");
-        EditedIndicatorText.ShowFailure();
+        Bar.Status.ShowFailure();
     }
 
     private void ShowRecovery(string message, bool retry, bool simplify = false)
@@ -211,7 +209,7 @@ public partial class NoteEditorWindow
         try
         {
             var note = EditorHosting.Clone(_recoverySnapshot?.Note ?? _currentDocument);
-            note.Title = TitleTextBox.Text; note.Tags = ParseTags(TagsTextBox.Text);
+            note.Title = Bar.TitleBox.Text; note.Tags = [.. Bar.Tags];
             await Task.Run(() => NoteFileService.SaveNotePackage(path, note, WebEditorHost.MediaDirectory));
             ShowStatusIndicator(LocalizationService.GetString("ExportComplete"));
         }

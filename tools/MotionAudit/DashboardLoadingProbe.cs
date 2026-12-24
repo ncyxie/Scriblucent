@@ -85,7 +85,7 @@ internal static partial class Program
                     reported = true;
                     var active = (FrameworkElement)window.FindName(vm.ActiveDashboard + "DashboardView");
                     var grids = ControlTree(active).OfType<DashboardVirtualizedCardGrid>().Where(g => g.IsVisible && g.HasItems).ToArray();
-                    var notes = ControlTree(active).OfType<NoteCardControl>().Where(c => c.IsVisible && !c.IsBitmapMode).ToArray();
+                    var notes = ControlTree(active).OfType<NoteCardControl>().Where(c => c.IsVisible).ToArray();
                     Mark($"WAIT {theme}/{kind}/{mode}: view visible={active.IsVisible}; grids={string.Join(',', grids.Select(g => g.HasRealizedContainers()))}; cached note previews={notes.Count(c => c.DataContext is NoteCardViewModel n && n.IsContentPreviewCached)}/{notes.Length}");
                 };
                 CompositionTarget.Rendering += readiness;

@@ -98,6 +98,9 @@ internal sealed class SkiaTextLayout
 
             if (current.Count > 0 && currentWidth + tokenWidth > maxWidth)
             {
+                // The space a line breaks at belongs to neither line; what follows it starts the next.
+                if (token.Text == " ") { currentWidth = maxWidth; continue; }
+
                 if (lines.Count >= maxLines)
                 {
                     layout.Truncated = true;

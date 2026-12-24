@@ -113,10 +113,42 @@ public class DashboardVirtualizedCardGrid : ItemsControl
         set => SetValue(LayoutProperty, value);
     }
 
+    /// <summary>The least room a card gets, margin included: a row holds as many as fit, and they widen to fill it.</summary>
     public Size ItemCellSize
     {
         get => (Size)GetValue(ItemCellSizeProperty);
         set => SetValue(ItemCellSizeProperty, value);
+    }
+
+    internal int ColumnsIn(double width) => VirtualizingWrapPanel.ItemsAcross(_slideWidth > 0 ? _slideWidth : width, ResolveEffectiveCellWidth());
+
+    // Laying the cards out again costs several frames' time, so not every frame of a changing width
+    // does it: meanwhile the picture of the cards, as last laid out, is widened or narrowed to it.
+    private const double FollowedWidthChange = .06;
+    private readonly ScaleTransform _follow = new();
+    private readonly DispatcherTimer _settle = new(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(120) };
+    private double _cardsWidth, _slideWidth;
+
+    /// <summary>The width the cards are laid out in.</summary>
+    internal double CardsWidth => _cardsWidth > 0 ? _cardsWidth : ActualWidth;
+
+    /// <summary>For a slide whose end is known: lays the cards out once, for the width it ends at. Null lets go.</summary>
+    internal void HoldWidth(double? width)
+    {
+        _slideWidth = Math.Max(0, width ?? 0);
+        InvalidateMeasure();
+        InvalidateArrange();
+    }
+
+    private double LayOutWidth(double width)
+    {
+        _settle.Stop();
+        if (_slideWidth > 0) return _cardsWidth = _slideWidth;
+        // A window dragged by its edge: small steps, one after another, in the same columns.
+        if (_cardsWidth <= 0 || width == _cardsWidth || !IsVisible || ColumnsIn(width) != ColumnsIn(_cardsWidth)
+            || Math.Abs(width / _cardsWidth - 1) > FollowedWidthChange || !HasRealizedContainers()) return _cardsWidth = width;
+        _settle.Start();
+        return _cardsWidth;
     }
 
     public DashboardVirtualizedCardGrid()
@@ -143,6 +175,8 @@ public class DashboardVirtualizedCardGrid : ItemsControl
         };
         ItemContainerGenerator.StatusChanged += OnItemContainerGeneratorStatusChanged;
         SizeChanged += OnGridSizeChanged;
+        RenderTransform = _follow;
+        _settle.Tick += (_, _) => { _settle.Stop(); _cardsWidth = 0; InvalidateMeasure(); };
     }
 
     internal void ApplyPageViewport(double verticalOffset, double viewportHeight)
@@ -170,6 +204,7 @@ public class DashboardVirtualizedCardGrid : ItemsControl
         var width = double.IsPositiveInfinity(availableSize.Width) ? ActualWidth : availableSize.Width;
         if (width <= 0)
             width = Math.Max(ActualWidth, 1);
+        width = LayOutWidth(width);
 
         var height = _pageViewportHeight > 0
             ? _pageViewportHeight
@@ -231,11 +266,18 @@ public class DashboardVirtualizedCardGrid : ItemsControl
         if (ResolveItemsPanel() is IScrollInfo measuredPanel)
             _lastPanelExtentHeight = measuredPanel.ExtentHeight;
 
-        return result;
+        // Never more than was offered: cards laid out wider are drawn narrower, not cut off.
+        return new Size(Math.Min(result.Width, availableSize.Width), result.Height);
     }
 
     protected override Size ArrangeOverride(Size arrangeBounds)
-        => _pageViewportActive ? base.ArrangeOverride(arrangeBounds) : arrangeBounds;
+    {
+        if (!_pageViewportActive) return arrangeBounds;
+        var follows = _slideWidth > 0 || _settle.IsEnabled;
+        _follow.ScaleX = follows ? arrangeBounds.Width / _cardsWidth : 1;
+        base.ArrangeOverride(follows ? new Size(_cardsWidth, arrangeBounds.Height) : arrangeBounds);
+        return arrangeBounds;
+    }
 
     private Size RemeasureForRealization(double width, double height)
     {
@@ -269,14 +311,9 @@ public class DashboardVirtualizedCardGrid : ItemsControl
         VirtualizingPanel.SetCacheLength(this, new VirtualizationCacheLength(before, after));
     }
 
-    // Notes never sets ItemCellSize (it configures VirtualizingWrapPanel.ItemSize directly from
-    // its own private 244/164 constants), so this mirrors the same fallback idiom already used
-    // for it in DashboardMotionEngine.ResolveGridReflowMetrics.
-    private double ResolveEffectiveCellWidth()
-        => this is DashboardVirtualizedNoteCardGrid ? 244 : ItemCellSize.Width > 0 ? ItemCellSize.Width : 244;
+    private double ResolveEffectiveCellWidth() => ItemCellSize.Width > 0 ? ItemCellSize.Width : 256;
 
-    private double ResolveEffectiveCellHeight()
-        => this is DashboardVirtualizedNoteCardGrid ? 164 : ItemCellSize.Height > 0 ? ItemCellSize.Height : 164;
+    private double ResolveEffectiveCellHeight() => ItemCellSize.Height > 0 ? ItemCellSize.Height : 144;
 
     /// <summary>
     /// A maximized window packs more columns per row, so a fixed pixel cache margin would
@@ -289,10 +326,7 @@ public class DashboardVirtualizedCardGrid : ItemsControl
         if (Layout != DashboardCardGridLayout.WrapGrid)
             return fallbackPixels;
 
-        var cellWidth = ResolveEffectiveCellWidth();
         var cellHeight = ResolveEffectiveCellHeight();
-        if (cellWidth <= 0 || cellHeight <= 0)
-            return fallbackPixels;
 
         var width = ActualWidth;
         if (width <= 0 && Parent is FrameworkElement parent)
@@ -300,7 +334,7 @@ public class DashboardVirtualizedCardGrid : ItemsControl
         if (width <= 0)
             return fallbackPixels;
 
-        var columns = Math.Max(1, Math.Floor(width / cellWidth));
+        var columns = ColumnsIn(width);
         var targetExtraCards = fallbackPixels / cellHeight;
         var rows = Math.Max(1, targetExtraCards / columns);
         var budgeted = rows * cellHeight;
@@ -312,16 +346,7 @@ public class DashboardVirtualizedCardGrid : ItemsControl
         if (!e.WidthChanged || Layout != DashboardCardGridLayout.WrapGrid)
             return;
 
-        var cellWidth = ResolveEffectiveCellWidth();
-        if (cellWidth <= 0)
-            return;
-
-        var previousColumns = Math.Max(1, Math.Floor(e.PreviousSize.Width / cellWidth));
-        var newColumns = Math.Max(1, Math.Floor(e.NewSize.Width / cellWidth));
-        if (previousColumns == newColumns)
-            return;
-
-        SyncVirtualizationCache();
+        if (ColumnsIn(e.PreviousSize.Width) != ColumnsIn(e.NewSize.Width)) SyncVirtualizationCache();
     }
 
     /// <summary>Stop container recycling during add so sorted inserts bind to the correct slot.</summary>
@@ -386,14 +411,10 @@ public class DashboardVirtualizedCardGrid : ItemsControl
 
     internal double GetExtentHeight()
     {
-        var estimatedExtent = EstimateVariableLayoutExtent();
         var uniformExtent = ComputeUniformExtentFallback();
         var panelExtent = ResolvePanelExtentHeight();
 
-        if (Items.Count >= LargeListItemThreshold && UsesUniformPanelLayout())
-            return Math.Max(estimatedExtent, Math.Max(uniformExtent, panelExtent));
-
-        return Math.Max(panelExtent, Math.Max(uniformExtent, estimatedExtent));
+        return Math.Max(panelExtent, uniformExtent);
     }
 
     internal double GetPanelExtentHeight()
@@ -407,9 +428,6 @@ public class DashboardVirtualizedCardGrid : ItemsControl
 
     internal virtual bool UsesUniformPanelLayout()
     {
-        if (this is DashboardVirtualizedNoteCardGrid { IsListLayout: false } && Items.Count >= LargeListItemThreshold)
-            return true;
-
         return ResolveItemsPanel() is VirtualizingWrapPanel { AllowDifferentSizedItems: false };
     }
 
@@ -420,18 +438,6 @@ public class DashboardVirtualizedCardGrid : ItemsControl
             VirtualizingStackPanel stackPanel => ((IScrollInfo)stackPanel).ExtentHeight,
             _ => 0
         };
-
-    private double EstimateVariableLayoutExtent()
-    {
-        if (this is not DashboardVirtualizedNoteCardGrid noteGrid)
-            return 0;
-
-        var width = ActualWidth;
-        if (width <= 0 && Parent is FrameworkElement parent)
-            width = parent.ActualWidth;
-
-        return width > 0 ? noteGrid.EstimateLayoutExtent(width) : 0;
-    }
 
     private double ComputeUniformExtentFallback()
     {
@@ -448,7 +454,7 @@ public class DashboardVirtualizedCardGrid : ItemsControl
         if (width <= 0)
             return 0;
 
-        var perRow = Math.Max(1, (int)Math.Floor(width / cellSize.Width));
+        var perRow = ColumnsIn(width);
         var rows = (int)Math.Ceiling(Items.Count / (double)perRow);
         return rows * cellSize.Height;
     }
@@ -765,7 +771,7 @@ public class DashboardVirtualizedCardGrid : ItemsControl
         var wrapFactory = new FrameworkElementFactory(typeof(VirtualizingWrapPanel));
         wrapFactory.SetValue(VirtualizingWrapPanel.OrientationProperty, Orientation.Horizontal);
         wrapFactory.SetValue(VirtualizingWrapPanel.SpacingModeProperty, SpacingMode.None);
-        wrapFactory.SetValue(VirtualizingWrapPanel.StretchItemsProperty, false);
+        wrapFactory.SetValue(VirtualizingWrapPanel.StretchItemsProperty, true);
 
         if (!ItemCellSize.IsEmpty)
             wrapFactory.SetValue(VirtualizingWrapPanel.ItemSizeProperty, ItemCellSize);

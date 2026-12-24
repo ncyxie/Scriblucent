@@ -1,7 +1,10 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using System.Windows.Threading;
-using Scriblucent.Animations;
+using Scriblucent.Behaviors;
+using Scriblucent.Icons;
+using Scriblucent.Library;
 using Scriblucent.Localization;
 using Scriblucent.Services;
 using Scriblucent.ViewModels;
@@ -34,34 +37,33 @@ internal static class GroupActionMenu
         AddColors(color, hex => Later(() => { if (Find() is { } group) vm.ColorGroup(group, hex); }));
         menu.Items.Add(color);
         menu.Items.Add(new Separator());
-        AddActions(menu, vm, Find, owner, line: false);
+        AddActions(menu, vm, Find, owner);
         return menu;
     }
 
-    // ---- The two buttons of a group's header on a dashboard: each has a menu, filled as it opens ---------
-
-    internal static void OpenColors(object button) { FillColors(button); Open(button); }
-    internal static void OpenActions(object button) { FillActions(button); Open(button); }
-
-    internal static void FillColors(object button)
+    /// <summary>The "..." of a group's heading on a dashboard.</summary>
+    internal static void Open(Button button)
     {
-        if (button is not FrameworkElement { ContextMenu: { } menu } element) return;
-        menu.Items.Clear();
-        // At once: the palette marks the group's colour right after.
-        AddColors(menu, hex => { if (element.DataContext is { } group && Window.GetWindow(element)?.DataContext is MainViewModel vm) vm.ColorGroup(group, hex); });
+        if (button.DataContext is not { } group || Window.GetWindow(button) is not { DataContext: MainViewModel vm } owner) return;
+        var color = (group as NoteGroupViewModel)?.BackgroundColor ?? (group as LibraryGroupViewModel)?.BackgroundColor;
+        var chosen = Colors.FirstOrDefault(entry => string.Equals(entry.Color, color, StringComparison.OrdinalIgnoreCase));
+        new MoreMenu()
+            .Add(AppIconKind.ArrowUp, "MoveUp", () => ItemReorderBehavior.MoveFromHandle(button, after: false), enabled: ItemReorderBehavior.CanMoveFromHandle(button, after: false))
+            .Add(AppIconKind.ArrowDown, "MoveDown", () => ItemReorderBehavior.MoveFromHandle(button, after: true), enabled: ItemReorderBehavior.CanMoveFromHandle(button, after: true))
+            .Line()
+            .Add(AppIconKind.Edit, "RenameGroup", () => Rename(vm, group, owner))
+            .Sub(AppIconKind.Color, "GroupBackgroundColor", chosen.Key is { } key ? MoreMenu.Text(key) : null, menu =>
+            {
+                foreach (var (name, hex) in Colors) menu.Choice(MoreMenu.Text(name), hex == chosen.Color, () => vm.ColorGroup(group, hex), Accent(button, hex));
+            })
+            .Line()
+            .Add(AppIconKind.Ungroup, "DisbandGroup", () => Disband(vm, group, owner))
+            .Open(button);
     }
 
-    internal static void FillActions(object button)
-    {
-        if (button is not FrameworkElement { ContextMenu: { } menu } element || Window.GetWindow(element) is not { DataContext: MainViewModel vm } owner) return;
-        menu.Items.Clear();
-        AddActions(menu, vm, () => element.DataContext, owner, line: true);
-    }
-
-    private static void Open(object button)
-    {
-        if (button is FrameworkElement { ContextMenu: { } menu } element) UiMotion.OpenContextMenu(menu, element);
-    }
+    /// <summary>The colour as a heading's bar shows it.</summary>
+    private static Brush? Accent(FrameworkElement on, string hex) => new Converters.GroupAccentConverter().Convert(
+        [hex, on.TryFindResource("ContentInsetSurface"), on.TryFindResource("AccentPrimary")], typeof(Brush), null!, System.Globalization.CultureInfo.InvariantCulture) as Brush;
 
     private static void AddColors(ItemsControl menu, Action<string> choose)
     {
@@ -73,7 +75,7 @@ internal static class GroupActionMenu
         }
     }
 
-    private static void AddActions(ContextMenu menu, MainViewModel vm, Func<object?> find, Window? owner, bool line)
+    private static void AddActions(ContextMenu menu, MainViewModel vm, Func<object?> find, Window? owner)
     {
         void Add(string key, Action<object> run)
         {
@@ -82,13 +84,12 @@ internal static class GroupActionMenu
             menu.Items.Add(item);
         }
         Add("RenameGroup", group => Rename(vm, group, owner));
-        if (line) menu.Items.Add(new Separator());
         Add("DisbandGroup", group => Disband(vm, group, owner));
     }
 
     internal static void Rename(MainViewModel vm, object group, Window? owner)
     {
-        var dialog = new SimpleInputDialog(LocalizationService.GetString("RenameGroup"), LocalizationService.GetString("RenameGroupPrompt"), MainViewModel.GroupName(group));
+        var dialog = new SimpleInputDialog(LocalizationService.GetString("RenameGroup"), LocalizationService.GetString("RenameGroupPrompt"), MainViewModel.GroupName(group), LocalizationService.GetString("Rename"));
         if (owner is { IsVisible: true }) dialog.Owner = owner;
         if (dialog.ShowDialog() == true) vm.NameGroup(group, dialog.InputText);
     }
@@ -98,9 +99,9 @@ internal static class GroupActionMenu
     {
         var notes = group is NoteGroupViewModel;
         var result = ModernDialog.Show(owner, LocalizationService.GetString("DisbandGroup"), LocalizationService.GetString("DisbandGroupPrompt"),
-            ModernDialogTone.Warning, LocalizationService.GetString(notes ? "DeleteGroupNotes" : "DeleteGroupItems"), LocalizationService.GetString("Cancel"),
-            LocalizationService.GetString(notes ? "KeepNotesUngrouped" : "KeepItemsUngrouped"), primaryStyle: ModernDialogButtonStyle.Danger, secondaryStyle: ModernDialogButtonStyle.Warning);
-        if (result is ModernDialogResult.Cancel or ModernDialogResult.None) return;
+            ModernDialogTone.Danger, LocalizationService.GetString(notes ? "DeleteGroupNotes" : "DeleteGroupItems"), LocalizationService.GetString("Cancel"),
+            LocalizationService.GetString(notes ? "KeepNotesUngrouped" : "KeepItemsUngrouped"));
+        if (result == ModernDialogResult.Cancel) return;
         vm.DisbandAnyGroup(group, deleteItems: result == ModernDialogResult.Primary);
     }
 

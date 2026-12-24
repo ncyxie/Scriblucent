@@ -9,35 +9,21 @@ namespace Scriblucent.Converters;
 /// <summary>Saved pastel colours identify a group; the theme owns its neutral body and readable text.</summary>
 public sealed class GroupAccentConverter : IMultiValueConverter
 {
-    private static readonly ConcurrentDictionary<(Color Source, Color Primary, bool Dark, bool Wash), Brush> Cache = new();
+    private static readonly ConcurrentDictionary<(Color Source, Color Primary, bool Dark), Brush> Cache = new();
 
     public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
     {
-        if (parameter as string == "Selected")
-            return values.ElementAtOrDefault(0) is SolidColorBrush selected && selected.Color == ReadColour(values.ElementAtOrDefault(1));
         var primary = (values.ElementAtOrDefault(2) as SolidColorBrush ?? Application.Current?.TryFindResource("AccentPrimary") as SolidColorBrush)?.Color
             ?? Color.FromRgb(67, 92, 236);
         var source = ReadColour(values.ElementAtOrDefault(0));
-        // Menus supply their live foreground; headers supply their live background.
-        // Both update on theme changes without reaching across a popup's visual tree.
+        // Headings supply their live background, so the bar follows a theme change.
         var dark = values.ElementAtOrDefault(1) is SolidColorBrush surface
-            ? (.2126 * surface.Color.R + .7152 * surface.Color.G + .0722 * surface.Color.B < 128) != (parameter as string == "Swatch")
+            ? .2126 * surface.Color.R + .7152 * surface.Color.G + .0722 * surface.Color.B < 128
             : values.ElementAtOrDefault(1) is bool mode ? mode : Application.Current?.TryFindResource("SurfaceMaterialIsDark") is true;
-        var wash = parameter as string == "Wash";
         if (Cache.Count >= 256) Cache.Clear();
-        return Cache.GetOrAdd((source, primary, dark, wash), static key =>
+        return Cache.GetOrAdd((source, primary, dark), static key =>
         {
-            var tone = Accent(key.Source, key.Primary, key.Dark);
-            Brush result;
-            if (key.Wash)
-            {
-                var gradient = new LinearGradientBrush { StartPoint = new(0, 0), EndPoint = new(1, 0) };
-                gradient.GradientStops.Add(new(Color.FromArgb(key.Dark ? (byte)40 : (byte)28, tone.R, tone.G, tone.B), 0));
-                gradient.GradientStops.Add(new(Color.FromArgb(key.Dark ? (byte)18 : (byte)12, tone.R, tone.G, tone.B), .45));
-                gradient.GradientStops.Add(new(Color.FromArgb(0, tone.R, tone.G, tone.B), 1));
-                result = gradient;
-            }
-            else result = new SolidColorBrush(tone);
+            var result = new SolidColorBrush(Accent(key.Source, key.Primary, key.Dark));
             result.Freeze();
             return result;
         });

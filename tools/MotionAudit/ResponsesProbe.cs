@@ -102,7 +102,8 @@ internal static partial class Program
             }
 
             var page = (FrameworkElement)window.FindName("NotesDashboardView");
-            List<NoteCardControl> Cards() => Descendants<NoteCardControl>(page).Where(c => c.IsVisible && c.ActualWidth > 0).ToList();
+            List<NoteCardControl> Cards() => Descendants<NoteCardControl>(page).Where(c => c.IsVisible && c.ActualWidth > 0
+                && new Rect(window.RenderSize).Contains(c.TranslatePoint(new Point(c.ActualWidth / 2, c.ActualHeight / 2), window))).ToList();
             void Menu(string name, NoteCardControl card)
             {
                 opened = null;

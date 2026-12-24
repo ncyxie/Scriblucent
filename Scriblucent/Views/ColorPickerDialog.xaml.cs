@@ -11,14 +11,13 @@ using System.Windows.Media;
 
 namespace Scriblucent.Views;
 
-public partial class ColorPickerDialog : Window
+public partial class ColorPickerDialog : DialogWindow
 {
     private const int MaxRecentColors = 8;
     private static readonly Regex HexRegex = new(
         @"^#?([0-9A-Fa-f]{6})$",
         RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
-    private readonly OverlayDialogAnimator _overlayAnimator;
     private bool _spectrumDragging;
     private bool _updatingHex;
     private double _hue;
@@ -33,22 +32,11 @@ public partial class ColorPickerDialog : Window
     public ColorPickerDialog()
     {
         InitializeComponent();
-        _overlayAnimator = ((OverlayDialogShell)Content).BindAnimator(this);
-        WindowThemeService.Register(this);
-        Loaded += ColorPickerDialog_Loaded;
         SpectrumBorder.SizeChanged += (_, _) => UpdateSpectrumVisuals(updateThumb: true);
     }
 
-    protected override void OnSourceInitialized(EventArgs e)
+    protected override void OnOpening()
     {
-        base.OnSourceInitialized(e);
-        OverlayDialogBoundsHelper.Apply(this);
-    }
-
-    private void ColorPickerDialog_Loaded(object sender, RoutedEventArgs e)
-    {
-        OverlayDialogBoundsHelper.Apply(this);
-        UiMotion.ConfigurePopupsForWindow(this);
         BuildRecentColors();
 
         if (InitialColor is { } initial)
@@ -57,7 +45,6 @@ public partial class ColorPickerDialog : Window
             SetFromRgb(Color.FromRgb(0x1A, 0x1A, 0x1A), syncHex: true);
 
         UpdateSpectrumVisuals(updateThumb: true);
-        _overlayAnimator.BeginOpen();
     }
 
     private void BuildRecentColors()
@@ -234,37 +221,7 @@ public partial class ColorPickerDialog : Window
             SelectedColor = ColorFromHsv(_hue, _saturation, _value);
 
         RememberRecent(SelectedColor.Value);
-        BeginCloseAnimation(true);
-    }
-
-    private void Cancel_Click(object sender, RoutedEventArgs e)
-    {
-        SelectedColor = null;
-        BeginCloseAnimation(false);
-    }
-
-    protected override void OnKeyDown(KeyEventArgs e)
-    {
-        base.OnKeyDown(e);
-        if (e.Key == Key.Escape)
-        {
-            Cancel_Click(this, e);
-            e.Handled = true;
-        }
-        else if (e.Key == Key.Enter && !ReferenceEquals(e.OriginalSource, HexTextBox))
-        {
-            Confirm_Click(this, e);
-            e.Handled = true;
-        }
-    }
-
-    private void BeginCloseAnimation(bool accepted)
-    {
-        _overlayAnimator.BeginClose(() =>
-        {
-            DialogResult = accepted;
-            Close();
-        });
+        Leave(true);
     }
 
     private static List<Color> LoadRecentColors()

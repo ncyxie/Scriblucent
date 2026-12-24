@@ -106,6 +106,12 @@ public partial class EditorWorkspaceWindow : Window
         AddSession(session, animateContent, background);
     }
 
+    private static string NameOf(EditorSession session)
+        => string.IsNullOrWhiteSpace(session.Editor.WorkspaceTitle) ? Localization.LocalizationService.GetString("Untitled") : session.Editor.WorkspaceTitle;
+
+    /// <summary>The window is called after the document it shows, for the taskbar and Alt+Tab.</summary>
+    private void NameWindow() => Title = _activeSession is { } shown ? NameOf(shown) + " - Scriblucent" : "Scriblucent";
+
     internal void AddSession(EditorSession session, bool animate = true, bool background = false)
     {
         var icon = new AppIcon { Kind = TabIconKind(session), Style = (Style)FindResource("EditorTabIconStyle") };
@@ -121,12 +127,13 @@ public partial class EditorWorkspaceWindow : Window
         tab.LostMouseCapture += TabItem_LostMouseCapture;
         void Update()
         {
-            var text = string.IsNullOrWhiteSpace(session.Editor.WorkspaceTitle) ? Localization.LocalizationService.GetString("Untitled") : session.Editor.WorkspaceTitle;
+            var text = NameOf(session);
             title.Text = (session.SaveFailed ? "•  " : "") + text;
             tab.ToolTip = text;
             // The document's row in the side panel reads as its tab does.
             PagesTree.SetLiveTitle(session.Key.Id, text);
             System.Windows.Automation.AutomationProperties.SetName(tab, text);
+            if (ReferenceEquals(_activeSession, session)) NameWindow();
         }
         Action update = () => { Update(); Edited(session); };
         session.Editor.WorkspaceStateChanged += update;
@@ -285,11 +292,10 @@ public partial class EditorWorkspaceWindow : Window
             {
                 var result = ModernDialog.Show(this, Localization.LocalizationService.GetString("CloseNotSavedTitle"),
                     string.Format(Localization.LocalizationService.GetString("CloseNotSavedFormat"), session.Editor.WorkspaceTitle),
-                    ModernDialogTone.Error, Localization.LocalizationService.GetString("CloseAnyway"),
-                    Localization.LocalizationService.GetString("Cancel"), Localization.LocalizationService.GetString("TryAgain"),
-                    primaryStyle: ModernDialogButtonStyle.Danger, secondaryStyle: ModernDialogButtonStyle.Primary);
-                if (result == ModernDialogResult.Primary) return true;
-                if (result != ModernDialogResult.Secondary) return false;
+                    ModernDialogTone.Error, Localization.LocalizationService.GetString("TryAgain"),
+                    Localization.LocalizationService.GetString("Cancel"), Localization.LocalizationService.GetString("CloseAnyway"));
+                if (result == ModernDialogResult.Secondary) return true;
+                if (result != ModernDialogResult.Primary) return false;
             }
             return true;
         }
@@ -357,7 +363,7 @@ public partial class EditorWorkspaceWindow : Window
         state.TabItem.PreviewMouseMove -= TabItem_PreviewMouseMove;
         state.TabItem.PreviewMouseLeftButtonUp -= TabItem_PreviewMouseLeftButtonUp;
         state.TabItem.LostMouseCapture -= TabItem_LostMouseCapture;
-        if (ReferenceEquals(_activeSession, state.Session)) _activeSession = null;
+        if (ReferenceEquals(_activeSession, state.Session)) { _activeSession = null; NameWindow(); }
         var host = GetEditorHost();
         if (host is not null && ReferenceEquals(host.Content, state.HostedContent)) host.Content = null;
         state.Session.Dispose();
@@ -400,6 +406,7 @@ public partial class EditorWorkspaceWindow : Window
         host.Content = state.HostedContent;
         NoteEditorWindow.OpeningStage?.Invoke("hosted content attached");
         _activeSession = state.Session;
+        NameWindow();
         NoPageState.Visibility=Visibility.Collapsed;
         if (_pagesOpen) RevealCurrent();
         state.Session.Editor.SetWorkspaceActive(true);
@@ -458,9 +465,6 @@ public partial class EditorWorkspaceWindow : Window
     {
         if (_saving) { e.Handled = true; return; }
         if (e.Handled) return;
-        // Esc closes the trash, once it has nothing of its own to give up (choosing, a search).
-        if (e.Key == Key.Escape && PagesTrashPanel.IsVisible) { PagesTrashPanel.Escape(); e.Handled = true; return; }
-        if (e.Key == Key.Escape && SchedulePanel.IsVisible) { SchedulePanel.Escape(); e.Handled = true; return; }
         var modifiers = Keyboard.Modifiers;
         // AltGr reports Ctrl+Alt on many keyboards; keep normal language input intact.
         if ((modifiers & (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Windows)) == ModifierKeys.Control)

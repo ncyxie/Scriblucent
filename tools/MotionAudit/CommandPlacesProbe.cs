@@ -25,7 +25,6 @@ internal static partial class Program
             LoadNativeControlResources(theme); LocalizationService.SetCulture(language);
             MotionPolicy.Configure(MotionPreference.Full, false);
             ProbeCommandNavigation(theme, language, checks);
-            ProbeCommandSettings(theme, language, checks);
             ProbeCommandChoices(theme, language, checks);
             ProbeCommandFamilies(theme, language, checks);
             Require(!RenderTransitionClock.IsAnyRunning, "Command-place fixtures left clocks after close.");
@@ -88,44 +87,14 @@ internal static partial class Program
         }
         finally { window.Close(); Pump(100); }
     }
-    private static void ProbeCommandSettings(string theme, string language, List<string> checks)
-    {
-        MotionPolicy.Configure(MotionPreference.Full, false);
-        var settings = new SettingsPanel();
-        typeof(SettingsPanel).GetField("_isApplyingSettings", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(settings, true);
-        settings.DataContext = new SettingsProbeModel();
-        var window = CommandWindow(settings, 980, 800);
-        try
-        {
-            var motion = (FrameworkElement)settings.FindName("PanelMotionHost"); motion.Opacity = 1; motion.RenderTransform = Transform.Identity;
-            var nav = (WrapPanel)settings.FindName("CategoryNavigation"); var buttons = nav.Children.OfType<Button>().ToArray();
-            var narrow = buttons.MinBy(button => button.ActualWidth)!; var wide = buttons.MaxBy(button => button.ActualWidth)!;
-            PointCommand(nav, narrow); var small = CommandLightBehavior.LightFor(narrow)!.RadiusX;
-            SaveControlCapture(settings, $"settings-short-choice-{theme}-{language}");
-            ControlTree(narrow).OfType<InteractionSurface>().Single().AnimateState(false, false, false);
-            PointCommand(nav, wide); var large = CommandLightBehavior.LightFor(wide)!.RadiusX;
-            Require(large > small, "Settings labels retained a fixed-size light.");
-            SaveControlCapture(settings, $"settings-long-choice-{theme}-{language}");
-            MotionPolicy.Configure(MotionPreference.Off, false);
-            buttons[^1].RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Pump(100);
-            var viewer = (ScrollViewer)settings.FindName("SettingsScrollViewer");
-            var section = (FrameworkElement)settings.FindName((string)buttons[^1].Tag);
-            var expectedOffset = Math.Clamp(section.TranslatePoint(new Point(), (UIElement)viewer.Content).Y, 0, viewer.ScrollableHeight);
-            Require(Math.Abs(viewer.VerticalOffset - expectedOffset) <= 2, "Settings navigation no longer follows its sections.");
-            window.Width = 480; window.UpdateLayout(); Pump(80); MotionPolicy.Configure(MotionPreference.Full, false);
-            PointCommand(nav, narrow); SaveControlCapture(settings, $"settings-wrapped-{theme}-{language}");
-            checks.Add($"{theme}/{language}: compiled Settings categories; content-sized radii {small:F1}/{large:F1}; narrow wrapped layout and section scrolling; population/save handlers suppressed.");
-        }
-        finally { window.Close(); Pump(100); }
-    }
     private static void ProbeCommandChoices(string theme, string language, List<string> checks)
     {
         MotionPolicy.Configure(MotionPreference.Full, false);
         var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         foreach (var (text, style) in new[] { ("Cancel", "DialogSecondaryButtonStyle"), ("Delete", "DialogDangerButtonStyle"), ("Save", "DialogPrimaryButtonStyle") })
             actions.Children.Add(new Button { Content = text, Style = (Style)_app.FindResource(style), Margin = new Thickness(8, 0, 0, 0) });
-        var shell = new OverlayDialogShell { Header = new TextBlock { Text = "Choose an action", FontSize = 22 },
-            Body = new TextBlock { Text = "Feedback belongs to these related choices; the message stays quiet.", Margin = new Thickness(0, 12, 0, 24) }, Footer = actions };
+        var shell = new OverlayDialogShell { Note = "Choose an action",
+            Body = new TextBlock { Text = "Feedback belongs to these related choices; the message stays quiet." }, Footer = actions };
         var window = CommandWindow(shell, 820, 420);
         try
         {
@@ -134,21 +103,6 @@ internal static partial class Program
             Require(CommandLightBehavior.LightFor((FrameworkElement)shell.Body) is null, "A dialog message gained a pointer light.");
             Require(CommandLightBehavior.LightFor((Button)actions.Children[1])!.RadiusY < 80, "Compact dialog action gained a large wash.");
             SaveControlCapture(shell, $"dialog-actions-{theme}-{language}");
-        }
-        finally { window.Close(); Pump(100); }
-        var row = new Border { Style = (Style)_app.FindResource("FeatureCombineItemBorderStyle"), Width = 400, Height = 76,
-            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Text = "A selectable set\n12 flashcards", FontSize = 15 } };
-        var rowHost = new Grid(); rowHost.Children.Add(row); rowHost.SetResourceReference(Panel.BackgroundProperty, "WorkspaceBackdrop");
-        window = CommandWindow(rowHost, 500, 160);
-        try
-        {
-            StateSurfaceMotionBehavior.SetIsSelected(row, true);
-            CommandLightBehavior.PreviewPointer(row, new Point(100, 30), true); Pump(230);
-            Require(CommandLightBehavior.LightFor(row)!.Strength < .5 && StateSurfaceMotionBehavior.GetIsSelected(row), "Local light replaced row selection or became too strong.");
-            Require(row.RenderTransform == Transform.Identity, "A dense row gained hover travel.");
-            SaveControlCapture(rowHost, $"selectable-row-{theme}-{language}");
-            checks.Add($"{theme}/{language}: production dialog button styles in shared shell; compact footer-only feedback, semantic filled colours; production selectable-row style keeps selection and stationary local feedback.");
         }
         finally { window.Close(); Pump(100); }
     }

@@ -180,9 +180,9 @@ internal static partial class Program
         Require(selected() == 1 && scope.SelectedIds.Single() == ids[^1], "Matching clear discarded hidden selection.");
         unfilter(); WaitLoading(() => visible() == ids.Length); Pump(150);
         var checkbox = ControlTree(window).OfType<CheckBox>().First(item => item.DataContext is FlashcardCombineWindow.FlashcardCombineItem or QuizLibraryItemViewModel);
-        var peer = new System.Windows.Automation.Peers.CheckBoxAutomationPeer(checkbox);
-        ((System.Windows.Automation.Provider.IToggleProvider)peer.GetPattern(System.Windows.Automation.Peers.PatternInterface.Toggle)).Toggle(); Pump(120);
-        Require(selected() == 2 && checkbox.IsChecked == true, "Picker's native checkbox did not update selection exactly once.");
+        DependencyObject row = checkbox; while (row is not Button) row = System.Windows.Media.VisualTreeHelper.GetParent(row);
+        ((Button)row).RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Pump(120);
+        Require(selected() == 2 && checkbox.IsChecked == true, "A picker's row did not update selection exactly once.");
         var all = (bool?)window.GetType().GetProperty("PickerAllChecked")!.GetValue(window);
         Require(all is null, "Picker header lost its mixed state.");
         var header = ControlTree(window).OfType<CheckBox>().Single(item => item.DataContext == window && item.Style == window.FindResource("CollectionSelectionCheckBoxStyle"));

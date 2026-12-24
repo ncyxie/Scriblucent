@@ -32,8 +32,8 @@ public partial class MindMapPreviewWindow
     private void SyncNodeSelection()
     {
         if (_selectedNodes.Count > 1) _nodeSelectionMode = true;
-        if (AddNodeMenuButton is not null) AddNodeMenuButton.IsEnabled = _selectedNodes.Count == 1;
-        if (DeleteSelectedNodeButton is not null) DeleteSelectedNodeButton.IsEnabled = CanDeleteSelection();
+        AddNodeMenuButton.IsEnabled = _selectedNodes.Count <= 1;
+        DeleteSelectedNodeButton.Visibility = CanDeleteSelection() ? Visibility.Visible : Visibility.Collapsed;
         _nodeSelectionScope?.Notify(); UpdateMapCanvasSize();
     }
     private void UseContextSelection(MindMapNode node)

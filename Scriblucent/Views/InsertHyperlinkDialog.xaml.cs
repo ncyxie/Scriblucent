@@ -11,11 +11,10 @@ using System.Windows.Threading;
 
 namespace Scriblucent.Views;
 
-public partial class InsertHyperlinkDialog : Window
+public partial class InsertHyperlinkDialog : DialogWindow
 {
     private const string InternalNoteScheme = "scriblucent-note";
 
-    private readonly OverlayDialogAnimator _overlayAnimator;
     private readonly IReadOnlyList<NoteCardViewModel> _noteOptions;
     private int _searchGeneration;
 
@@ -27,12 +26,9 @@ public partial class InsertHyperlinkDialog : Window
     {
         _noteOptions = noteOptions;
         InitializeComponent();
-        _overlayAnimator = ((OverlayDialogShell)Content).BindAnimator(this);
-        Scriblucent.Services.WindowThemeService.Register(this);
-        Loaded += InsertHyperlinkDialog_Loaded;
 
         NoteResultsListBox.ItemsSource = _noteOptions;
-            UpdateSearchState();
+        UpdateSearchState();
         DisplayTextBox.Text = initialDisplayText;
         Closed += (_, _) => _searchGeneration++;
 
@@ -54,19 +50,7 @@ public partial class InsertHyperlinkDialog : Window
         }
     }
 
-    protected override void OnSourceInitialized(EventArgs e)
-    {
-        base.OnSourceInitialized(e);
-        OverlayDialogBoundsHelper.Apply(this);
-    }
-
-    private void InsertHyperlinkDialog_Loaded(object sender, RoutedEventArgs e)
-    {
-        OverlayDialogBoundsHelper.Apply(this);
-        UiMotion.ConfigurePopupsForWindow(this);
-        _overlayAnimator.BeginOpen();
-        UrlTextBox.Focus();
-    }
+    protected override void OnOpened() => (NoteModeRadioButton.IsChecked == true ? NoteSearchTextBox : UrlTextBox).Focus();
 
     private void ModeRadioButton_Checked(object sender, RoutedEventArgs e)
     {
@@ -135,8 +119,6 @@ public partial class InsertHyperlinkDialog : Window
             DisplayTextBox.Text = option.Title;
     }
 
-    private void Cancel_Click(object sender, RoutedEventArgs e) => BeginCloseAnimation(false);
-
     private void Insert_Click(object sender, RoutedEventArgs e)
     {
         var isWebMode = WebModeRadioButton.IsChecked == true;
@@ -165,7 +147,7 @@ public partial class InsertHyperlinkDialog : Window
         var displayText = DisplayTextBox.Text?.Trim();
         LinkText = string.IsNullOrEmpty(displayText) ? uri!.ToString() : displayText;
         ResultUri = uri;
-        BeginCloseAnimation(true);
+        Leave(true);
     }
 
     private static bool TryNormalizeWebUrl(string rawUrl, out Uri? uri)
@@ -199,24 +181,5 @@ public partial class InsertHyperlinkDialog : Window
     private void HideValidationMessage()
     {
         ValidationText.Hide();
-    }
-
-    protected override void OnKeyDown(KeyEventArgs e)
-    {
-        base.OnKeyDown(e);
-        if (e.Key == Key.Escape)
-        {
-            BeginCloseAnimation(false);
-            e.Handled = true;
-        }
-    }
-
-    private void BeginCloseAnimation(bool accepted)
-    {
-        _overlayAnimator.BeginClose(() =>
-        {
-            DialogResult = accepted;
-            Close();
-        });
     }
 }

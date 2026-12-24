@@ -39,6 +39,27 @@ public static class LocalizationService
         return LocalizationProvider.Instance[key];
     }
 
+    /// <summary>"1 card", "2 cards": a number with its word in the form it asks for. The resource holds
+    /// the forms with | between them: one and many in English; in Lithuanian one (1, 21), a few (2-9,
+    /// 22) and many (10-20, 30).</summary>
+    public static string Count(string key, int number)
+    {
+        var forms = GetString(key).Split('|');
+        var tens = number % 100 / 10;
+        var ones = number % 10;
+        var form = forms.Length == 3
+            ? ones == 0 || tens == 1 ? 2 : ones == 1 ? 0 : 1
+            : number == 1 ? 0 : forms.Length - 1;
+        return string.Format(CultureInfo.CurrentCulture, forms[form], number);
+    }
+
+    /// <summary>A day and time as the whole app writes it: "24 Dec, 14:39", another year's with its year.</summary>
+    public static string When(DateTime at)
+    {
+        if (at.Kind == DateTimeKind.Utc) at = at.ToLocalTime();
+        return at.ToString(at.Year == DateTime.Today.Year ? "d MMM, HH:mm" : "d MMM yyyy, HH:mm", CultureInfo.CurrentCulture);
+    }
+
     public static string FormatAiGeneratedTooltip(
         string generatedWithFormatKey,
         string modelDisplayName,

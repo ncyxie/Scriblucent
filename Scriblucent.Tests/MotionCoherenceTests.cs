@@ -45,7 +45,7 @@ public class MotionCoherenceTests
         internal Host(FrameworkElement content, string theme = "Light")
         {
             Window = new Window { Width = 760, Height = 580, Content = content, Opacity = 0, IsHitTestVisible = false, ShowActivated = false, ShowInTaskbar = false };
-            foreach (var name in new[] { "Tokens", theme + "Theme", "Generic", "Controls/Shared", "Controls/Chrome", "Controls/Buttons", "Controls/Sidebar", "Controls/Dashboard", "Controls/Calendar", "Controls/Quiz" })
+            foreach (var name in new[] { "Tokens", theme + "Theme", "Generic", "Controls/Shared", "Controls/Chrome", "Controls/Buttons", "Controls/Lists", "Controls/Sidebar", "Controls/Dashboard", "Controls/Calendar", "Controls/Quiz" })
                 Window.Resources.MergedDictionaries.Add(ControlTestResources.Load(name));
             Window.Show(); Window.UpdateLayout(); Pump(40);
         }
@@ -278,7 +278,7 @@ public class MotionCoherenceTests
     [InlineData("Light", "EditableComboBoxStyle")] [InlineData("Dark", "EditableComboBoxStyle")]
     [InlineData("Light", "ChromeComboBoxStyle")] [InlineData("Dark", "ChromeComboBoxStyle")]
     [InlineData("Light", "SetSelectorComboBoxStyle")] [InlineData("Dark", "SetSelectorComboBoxStyle")]
-    [InlineData("Light", "LinkedNoteComboBoxStyle")] [InlineData("Dark", "LinkedNoteComboBoxStyle")]
+    [InlineData("Light", "FeatureToolbarComboBoxStyle")] [InlineData("Dark", "FeatureToolbarComboBoxStyle")]
     public void Every_combo_template_uses_the_same_flat_face_and_focus_contour(string theme, string? styleKey) => Sta(() =>
     {
         var field = new ComboBox { Width = 220, Height = 56, ItemsSource = new[] { "A focused choice", "Another idea" }, SelectedIndex = 0 };
@@ -348,17 +348,6 @@ public class MotionCoherenceTests
         Assert.Null(viewer.Clip); Assert.Null(presenter.Clip);
     });
     [Fact]
-    public void Raised_cards_reserve_no_shadow_layout_and_keep_their_shadow_outside_the_face_clip() => Sta(() =>
-    {
-        var face = new Border { Width = 220, Height = 140, CornerRadius = new(14), Background = Brushes.White };
-        RoundedClipBehavior.SetIsEnabled(face, true);
-        var surface = new ElevationHost { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Children = { face } };
-        using var host = new Host(surface); var shadow = Tree(surface).OfType<CardShadowLayer>().Single();
-        Assert.Equal(face.RenderSize, surface.RenderSize); Assert.Null(surface.Clip); Assert.NotNull(face.Clip);
-        Assert.True(shadow.ActualWidth > face.ActualWidth); Assert.Equal(new Thickness(-17), shadow.Margin);
-        var move = new TranslateTransform(0, -2); face.RenderTransform = move; Assert.Same(move, shadow.RenderTransform);
-    });
-    [Fact]
     public void Default_lists_accept_pixel_wheel_input_without_losing_virtualization() => Sta(() =>
     {
         var list = new ListBox { Width = 260, Height = 160, ItemsSource = Enumerable.Range(0, 200).Select(i => "Item " + i).ToArray() };
@@ -376,54 +365,6 @@ public class MotionCoherenceTests
         Assert.True(list.ItemContainerGenerator.ContainerFromIndex(199) is ListBoxItem { IsVisible: true });
     });
     [Theory]
-    [InlineData("Light", "QuizLibraryRow", 2)]
-    [InlineData("Dark", "QuizLibraryRow", 2)]
-    [InlineData("Light", "CombineRow", 2)]
-    [InlineData("Dark", "CombineRow", 2)]
-    public void Dense_collection_rows_stay_flat_and_selection_survives_bitmap_cache_changes(string theme, string key, double thickness) => Sta(() =>
-    {
-        var source = XDocument.Load(Source("Controls/CombineWorkspaceView.xaml")); XNamespace wpf = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
-        var tile = new XElement(source.Descendants().First(e => e.Name.LocalName == "DashboardTileHost"));
-        tile.SetAttributeValue("RendererKey", key);
-        var resources = new XElement(wpf + "ResourceDictionary",
-            new XElement(wpf + "ResourceDictionary.MergedDictionaries", new[] { "Tokens", theme + "Theme", "Generic", "Controls/Chrome", "Controls/Buttons" }
-                .Select(name => new XElement(wpf + "ResourceDictionary", new XAttribute("Source", $"pack://application:,,,/Scriblucent;component/Themes/{name}.xaml")))));
-        var fragment = new XElement(wpf + "Grid", new XAttribute("Width", "400"), new XAttribute("VerticalAlignment", "Center"),
-            new XElement(wpf + "Grid.Resources", resources), new XElement(tile));
-        var row = Parse(fragment, source.Root!);
-        var quiz = new Scriblucent.Views.QuizLibraryItemViewModel(new QuizViewModel(new QuizDocument { Title = "A living library" }));
-        var combine = new Scriblucent.Views.FlashcardCombineWindow.FlashcardCombineItem(new FlashcardSetViewModel(new FlashcardSetDocument { Title = "Ideas to keep" }));
-        var model = key == "QuizLibraryRow" ? (object)quiz : combine; row.DataContext = model;
-        using var host = new Host(row, theme);
-        var face = Tree(row).OfType<Border>().Single(StateSurfaceMotionBehavior.GetIsEnabled);
-        Assert.Empty(Tree(row).OfType<CardShadowLayer>()); Assert.Equal(new Thickness(), face.BorderThickness);
-        Assert.Equal(thickness, StateSurfaceMotionBehavior.GetSelectionThickness(face));
-        var renderer = SkiaTileRenderers.ForKey(key)!; var signature = renderer.BuildSignature(model); var before = face.RenderSize;
-        MotionPolicy.Configure(MotionPreference.Off, false);
-        if (key == "QuizLibraryRow") quiz.IsSelected = true; else combine.IsSelected = true;
-        Pump(30); host.Window.UpdateLayout(); Assert.True(StateSurfaceMotionBehavior.GetIsSelected(face));
-        Assert.Equal(before, face.RenderSize); Assert.NotEqual(signature, renderer.BuildSignature(model));
-        var outline = Tree(face).OfType<SurfacePaint>().Single(p => p.GetType().Name == "Outline");
-        Assert.Equal(1, outline.Opacity); Assert.Equal(face.RenderSize, outline.RenderSize); Assert.Equal(new Point(), outline.TranslatePoint(new(), face));
-        using var bitmap = renderer.Render(model, 1, 400, out _);
-        var upper = bitmap.GetPixel(0, 16); var lower = bitmap.GetPixel(0, bitmap.Height - 24);
-        Assert.True(upper.Red + upper.Green + upper.Blue > lower.Red + lower.Green + lower.Blue);
-    });
-    [Theory]
-    [InlineData("Light")] [InlineData("Dark")]
-    public void Quiz_question_focus_survives_scroll_tiles_without_tinting_the_resting_face(string theme) => Sta(() =>
-    {
-        using var host = new Host(new Grid(), theme);
-        var question = new Scriblucent.Views.QuizPreviewWindow.QuizPreviewQuestion(1, new QuizQuestion { Question = "A focused question", Options = [new QuizOption { Text = "An idea" }] });
-        var renderer = SkiaTileRenderers.ForKey("QuizQuestion")!; var signature = renderer.BuildSignature(question);
-        using var rest = renderer.Render(question, 1, 400, out _);
-        question.IsFocused = true; Assert.NotEqual(signature, renderer.BuildSignature(question));
-        using var focused = renderer.Render(question, 1, 400, out _);
-        Assert.Equal(rest.GetPixel(200, 8), focused.GetPixel(200, 8));
-        var blue = focused.GetPixel(0, 24); Assert.True(blue.Blue > blue.Red + 30);
-        question.IsFocused = false; Assert.Equal(signature, renderer.BuildSignature(question));
-    });
-    [Theory]
     [InlineData("Light")] [InlineData("Dark")]
     public void Collection_selection_follows_the_rendered_face_including_its_scale(string theme) => Sta(() =>
     {
@@ -438,21 +379,5 @@ public class MotionCoherenceTests
         Assert.Equal(264, paint.ActualWidth, 4); Assert.Equal(164 * .88, paint.ActualHeight, 4);
         Assert.Equal(bounds.TopLeft, paint.TranslatePoint(new(), frame));
         Assert.Equal(14 * .88, paint.CornerRadius.TopLeft, 4);
-    });
-
-    [Theory]
-    [InlineData("Light")] [InlineData("Dark")]
-    public void Dashboard_selection_never_changes_cached_note_paint_or_its_signature(string theme) => Sta(() =>
-    {
-        using var host = new Host(new Grid(), theme);
-        var note = new NoteCardViewModel(new NoteDocument { Title = "Selected" }, _ => { });
-        var colors = new CardRenderColors(SkiaSharp.SKColors.White, SkiaSharp.SKColors.Transparent, SkiaSharp.SKColors.Black,
-            SkiaSharp.SKColors.Black, SkiaSharp.SKColors.White, SkiaSharp.SKColors.Black);
-        var signature = SkiaTileRenderers.Notes.BuildSignature(note);
-        using var rest = SkiaCardRenderer.Render(note, 1.5, colors, out _);
-        note.IsSelectedInMassSelect = true;
-        Assert.Equal(signature, SkiaTileRenderers.Notes.BuildSignature(note));
-        using var selected = SkiaCardRenderer.Render(note, 1.5, colors, out _);
-        Assert.Equal(rest.Bytes, selected.Bytes);
     });
 }

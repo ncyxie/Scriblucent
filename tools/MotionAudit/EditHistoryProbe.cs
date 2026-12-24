@@ -171,7 +171,7 @@ internal static partial class Program
                     try { act(window); } catch (Exception error) { failure = error; if (window.IsVisible) window.Close(); }
                 };
                 timer.Start();
-                typeof(NoteEditorWindow).GetMethod("EditHistoryButton_Click", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(owner, [owner, new RoutedEventArgs()]);
+                typeof(NoteEditorWindow).GetMethod("OpenEditHistory", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(owner, null);
                 if (failure is not null) throw failure;
                 return seen ?? throw new InvalidOperationException("The history window did not open.");
             }

@@ -75,8 +75,6 @@ public class MotionFifthPassTests
     [InlineData("Dark", "DialogPrimaryButtonStyle", -2)]
     [InlineData("Light", "ToolbarIconButtonStyle", 0)]
     [InlineData("Dark", "ToolbarIconButtonStyle", 0)]
-    [InlineData("Light", "EditorPrimarySaveButtonStyle", -2)]
-    [InlineData("Dark", "EditorPrimarySaveButtonStyle", -2)]
     public void Routed_pointer_feedback_is_visible_and_keeps_the_button_hit_root_still(string theme, string style, double lift) => Sta(() =>
     {
         var button = new Button { Content = "Action", Width = 140, Height = 42 };

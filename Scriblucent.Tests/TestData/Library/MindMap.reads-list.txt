@@ -22,16 +22,13 @@
    filtered by tags: no
    search: 
    sort: last-modified-desc
-   setting section: yes
-   setting section open: yes
    setting groups: yes
-   setting groups open: yes
    setting ungrouped: yes
    setting ungrouped open: yes
    setting groups first: yes
    ActiveSearchQuery: 
    ActiveSortButtonText: Sort: Recently edited
-   ActiveTagFilterButtonText: Filter Tags
+   ActiveTagFilterButtonText: Filter tags
    ActiveHasTagFilters: no
    ActiveHasActiveTagFilters: no
    ActiveMassSelectedCount: 0

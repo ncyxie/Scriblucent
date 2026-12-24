@@ -67,11 +67,11 @@ for path, tree in trees.items():
                 decision, rule = 'keep', 'Explicit quiet/transparent/content role.'
             elif preset and prop in ('Background', 'Fill'):
                 decision, rule = 'refine', preset
-            elif 'MaterialCalendarSelectedFill' in tokens or 'MaterialMarkerEdge' in tokens:
+            elif 'MaterialCalendarSelectedFill' in tokens:
                 decision, rule = 'replace', 'Shared compact selected-calendar material.'
             elif path.name in ('ColorPickerDialog.xaml', 'SketchDialog.xaml') or prop == 'Tag':
                 decision, rule = 'keep', 'Exact content/swatch values or drawing/preview assets.'
-            elif path.name in ('FlashcardsPreviewWindow.xaml', 'QuizModeWindow.xaml') and literal:
+            elif path.name in ('FlashcardsPreviewWindow.xaml', 'QuizPreviewWindow.xaml') and literal:
                 decision, rule = 'keep', 'Celebration artwork; preserve the expressive particle palette.'
             elif tag in ('GradientStop', 'Path', 'Polygon', 'GeometryDrawing', 'AppIcon') or prop in ('Color', 'Brush'):
                 decision, rule = 'keep', 'Existing directional paint, artwork, or solid glyph.'
@@ -79,7 +79,7 @@ for path, tree in trees.items():
                 decision, rule = 'keep', 'State paint is composed by the owning material/interaction controller.'
             elif tag not in ('Border', 'SurfaceMaterialBorder', 'Button', 'InteractionSurface', 'Setter'):
                 decision, rule = 'keep', 'Native selection/viewport background; the bounded face receives material separately.'
-            elif path.name in ('NoteCardControl.xaml', 'FlashcardImageViewerWindow.xaml', 'PrintPreviewWindow.xaml') and literal:
+            elif path.name in ('NoteCardControl.xaml', 'FlashcardImageViewerWindow.xaml') and literal:
                 decision, rule = 'keep', 'Shadow/scrim or paper ink; preserve the established elevation/content treatment.'
             elif args.include_neutral and prop == 'Background' and value in ('Transparent', '{x:Null}'):
                 decision, rule = 'keep', 'Transparent structural/input host; feedback belongs to its bounded face.'
@@ -91,8 +91,6 @@ for path, tree in trees.items():
                 decision, rule = 'keep', 'Native/content background binding; foreground material belongs to its owning template.'
             elif args.include_neutral and prop == 'Background' and any(t in ('SidebarSeparator', 'BorderColor', 'SliderTrackBackground', 'ProgressTrackBackground', 'MassSelectBoxBackground', 'NoteSurfaceBackground', 'AboutStageBase') for t in matches):
                 decision, rule = 'keep', 'Divider, unfilled track/indicator, text canvas or established showcase backdrop.'
-            elif args.include_neutral and path.name == 'PrintPreviewWindow.xaml' and value == 'White':
-                decision, rule = 'keep', 'Exact white print paper; preserve paper ink and established elevation.'
             elif args.include_neutral and prop.endswith('PressedBackground'):
                 decision, rule = 'keep', 'Existing state token composed by its owning interaction controller.'
             else:
@@ -111,10 +109,6 @@ for path in root.rglob('*.cs'):
             decision, rule = 'refine', 'Shared WPF/Skia material palette, with theme/version-aware tile signatures.'
         elif 'SurfaceMaterial.SetKind' in around:
             decision, rule = 'refine', 'Explicit preset on a code-created surface.'
-        elif path.name == 'ModernMessageDialog.xaml.cs':
-            decision, rule = 'refine', 'IconBackground is consumed by the tinted production dialog face.'
-        elif path.name == 'QuizModeWindow.xaml.cs' and 'AccentDangerSubtle' in around:
-            decision, rule = 'refine', 'Flag button selects its tinted material together with its semantic state.'
         elif 'Rendering' in path.parts:
             decision, rule = 'keep', 'Solid renderer inputs, content colors and existing selection outlines; material is applied at audited fill paths.'
         else:

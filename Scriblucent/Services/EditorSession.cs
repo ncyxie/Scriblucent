@@ -35,6 +35,8 @@ public interface IHostedDocumentEditor
     Action CaptureSaved();
     void SetWorkspaceActive(bool active);
     void DisposeWorkspaceEditor();
+    /// <summary>Opens the kept versions; the workspace sets it for the kinds whose versions the library keeps.</summary>
+    Action? OpenHistory { get => null; set { } }
 }
 
 internal sealed class EditorSession : IDisposable

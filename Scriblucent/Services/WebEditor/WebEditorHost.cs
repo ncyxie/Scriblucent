@@ -16,7 +16,8 @@ internal static class WebEditorHost
 {
     internal const string EditorHostName = "editor.scriblucent";
     internal const string MediaHostName = "media.scriblucent";
-    internal static readonly Uri PageUri = new($"https://{EditorHostName}/index.html");
+    /// <summary>With the page's own age, so an updated app never opens the one the browser kept.</summary>
+    internal static readonly Uri PageUri = new($"https://{EditorHostName}/index.html?{File.GetLastWriteTimeUtc(Path.Combine(AppContext.BaseDirectory, "EditorWeb", "index.html")).Ticks}");
 
     private static Task<CoreWebView2Environment>? _environment;
 

@@ -14,27 +14,21 @@ internal static partial class Program
 {
     private static void ProbeRecentEdges()
     {
-        XNamespace wpf = "http://schemas.microsoft.com/winfx/2006/xaml/presentation", x = "http://schemas.microsoft.com/winfx/2006/xaml";
-        var main = XDocument.Load("Scriblucent/MainWindow.xaml");
         foreach (var theme in new[] { "Light", "Dark" })
         {
             LoadNativeControlResources(theme); MotionPolicy.Configure(MotionPreference.Off, false);
             ProbeRecentEdgePixels(theme);
-            foreach (var dashboard in new[] { "Notes", "Flashcards", "MindMaps", "Quizzes" })
             {
-                var source = DashboardSource(dashboard);
-                var body = source.Descendants().Single(node => ((string?)node.Attribute(x + "Name"))?.EndsWith("RecentSectionBody") == true);
-                var wrapper = new XElement(wpf + "Grid", new XAttribute("Margin", "20"),
-                    new XElement(wpf + "Grid.Resources", main.Root!.Element(wpf + "Window.Resources")!.Elements()),
-                    new XElement(body.Ancestors().Last(node => node.Name.LocalName == "LayoutRevealHost")));
-                StripFixtureEvents(wrapper); var root = Fragment(wrapper, source.Root!);
-                var fixture = new RecentTintFixture(); fixture.Fill(firstWide: false); root.DataContext = fixture;
+                var cards = new StackPanel { Orientation = Orientation.Horizontal };
+                void Fill(int count) { cards.Children.Clear(); for (var i = 0; i < count; i++) cards.Children.Add(new Border { Width = 142, Height = 58, Margin = new Thickness(0, 0, 10, 0), Background = Brushes.SteelBlue }); }
+                Fill(8);
+                var root = new ScrollViewer { Style = (Style)_app.FindResource("RecentItemsStripScrollViewerStyle"), Content = cards, Margin = new Thickness(20), VerticalAlignment = VerticalAlignment.Top };
                 var surface = new SurfaceMaterialBorder { Style = (Style)_app.FindResource("WorkspaceFrameStyle"), Child = root };
                 var window = new Window { Content = surface, Width = 720, Height = 240, ShowInTaskbar = false, ShowActivated = false, UseLayoutRounding = true };
                 try
                 {
                     window.Show(); Pump(180);
-                    var viewer = ControlTree(root).OfType<ScrollViewer>().First();
+                    var viewer = root;
                     var fade = ControlTree(viewer).OfType<RecentStripEdgeFade>().Single();
                     var presenter = (ScrollContentPresenter)viewer.Template.FindName("PART_ScrollContentPresenter", viewer);
                     var bar = (ScrollBar)viewer.Template.FindName("PART_HorizontalScrollBar", viewer);
@@ -47,7 +41,7 @@ internal static partial class Program
                         "Recent fade covered the scrollbar.");
                     viewer.ScrollToHorizontalOffset(viewer.ScrollableWidth / 2); Pump(80);
                     Require(fade.LeftFadeWidth == 20 && fade.RightFadeWidth == 20, "Middle of Recents lost an overflowing edge.");
-                    SaveControlCapture(surface, $"recent-edges-{dashboard}-{theme}");
+                    SaveControlCapture(surface, $"recent-edges-{theme}");
                     viewer.ScrollToRightEnd(); Pump(80);
                     Require(fade.LeftFadeWidth == 20 && fade.RightFadeWidth == 0, "Final recent card retained its trailing fade.");
                     viewer.ScrollToHorizontalOffset(4); Pump(60);
@@ -65,11 +59,10 @@ internal static partial class Program
                     SmoothScrollCompositor.End(viewer, 8, 0); Pump(40);
                     Require(Math.Abs(fade.LeftFadeWidth - 8) < .1, "Fade jumped when the glide finished.");
                     MotionPolicy.Configure(MotionPreference.Off, false);
-                    foreach (var collection in new IList[] { fixture.RecentNotes, fixture.FlashcardSets.Recent, fixture.MindMaps.Recent, fixture.Quizzes.Recent })
-                        while (collection.Count > 1) collection.RemoveAt(collection.Count - 1);
+                    Fill(1);
                     Pump(100);
                     Require(viewer.ScrollableWidth == 0 && fade.LeftFadeWidth == 0 && fade.RightFadeWidth == 0, "Fades remained when all recent cards fit.");
-                    window.Width = 420; Pump(80); fixture.Fill(firstWide: true); Pump(100);
+                    window.Width = 420; Pump(80); Fill(8); Pump(100);
                     Require(fade.RightFadeWidth > 0 && fade.ActualWidth <= viewer.ActualWidth, "Resized recent viewport did not update overflow.");
                     foreach (var mode in new[] { MotionPreference.Full, MotionPreference.Reduced, MotionPreference.Off })
                     {
@@ -78,7 +71,7 @@ internal static partial class Program
                         viewer.ScrollToLeftEnd(); Pump(60);
                     }
                     MotionPolicy.Configure(MotionPreference.Off, false);
-                    Console.WriteLine($"{dashboard}/{theme}: all overflow states, shrink-to-fit, resize, scrollbar exclusion and motion settings passed.");
+                    Console.WriteLine($"{theme}: all overflow states, shrink-to-fit, resize, scrollbar exclusion and motion settings passed.");
                 }
                 finally { window.Close(); Pump(40); }
             }

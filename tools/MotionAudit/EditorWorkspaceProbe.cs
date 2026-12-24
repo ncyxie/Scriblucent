@@ -70,7 +70,7 @@ internal static partial class Program
             if (Application.Current.Windows.OfType<ModernMessageDialog>().FirstOrDefault(w => w.IsVisible) is not { } dialog) return;
             var result = pending.Dequeue();
             if (pending.Count == 0) timer.Stop();
-            var name = result switch { ModernDialogResult.Primary => "PrimaryButton", ModernDialogResult.Secondary => "NoButton", _ => "CancelButton" };
+            var name = result switch { ModernDialogResult.Primary => "PrimaryButton", ModernDialogResult.Secondary => "SecondaryButton", _ => "CancelButton" };
             ((Button)dialog.FindName(name)).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         };
         timer.Start();

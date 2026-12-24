@@ -1,136 +1,207 @@
+using System.Globalization;
+using System.Windows;
+using System.Windows.Controls;
+using Scriblucent.Controls;
+using Scriblucent.Icons;
 using Scriblucent.Localization;
-using Scriblucent.Animations;
 using Scriblucent.Models;
 using Scriblucent.Services;
 using Scriblucent.ViewModels;
-using System.Windows;
-using System.Windows.Controls;
 
 namespace Scriblucent.Views;
 
-/// <summary>
-/// Log-free flashcard statistics - a read-only snapshot computed once at construction from each
-/// card's current stored state (see FlashcardStatisticsCalculator), never from a review history
-/// this app doesn't keep. Two scopes mirror FlashcardStudyHistoryWindow's existing pattern: one
-/// set, or every set.
-/// </summary>
+internal sealed record StatisticsDay(DateTime Date, string Name, string Number, double Height, string Tip, bool IsToday);
+internal sealed record StatisticsLevel(CardMaturity Maturity, string Name, int Count, string Meaning);
+internal sealed record StatisticsSummary(int Today, string TodayWords, string TodayDetail, bool CanStudy, IReadOnlyList<StatisticsDay> Days,
+    int Mature, int Learning, int New, IReadOnlyList<StatisticsLevel> Levels);
+internal sealed record StatisticsCard(FlashcardItem Card, string Question, CardMaturity Maturity, string LevelName, string Due, bool IsHard) : CardRow
+{
+    public bool IsMissed => IsHard && Card.IsUnknown;
+}
+internal sealed record StatisticsSet(FlashcardSetViewModel Set, string Title, string Known, string Today, FlashcardStatisticsSnapshot Figures) : CardRow;
+
+/// <summary>A heading and the rows it holds; folding it takes them out of the list.</summary>
+internal sealed class StatisticsSection(string title, IReadOnlyList<object> rows, Action changed)
+{
+    private bool _isOpen = true;
+    public string Title { get; } = title;
+    public IReadOnlyList<object> Rows { get; } = rows;
+    public bool IsOpen { get => _isOpen; set { if (_isOpen == value) return; _isOpen = value; changed(); } }
+}
+
+/// <summary>What there is to study and how well it is known: of one document of flashcards, with its
+/// cards, or of all of them, with a row for each.</summary>
 public partial class FlashcardStatisticsWindow : Window
 {
-    private const double StatBarTrackFallbackWidth = 280;
+    private const int MostHard = 5;
+    private const double ColumnHeight = 112;
 
-    public sealed class StatBarRow
+    private readonly MainViewModel? _all;
+    private readonly FlashcardsPreviewWindow? _editor;
+    private readonly Func<FlashcardSetDocument>? _document;
+    private readonly BulkObservableCollection<object> _rows = [];
+    private StatisticsSummary? _summary;
+    private StatisticsSection[] _sections = [];
+
+    /// <summary>Of every set there is.</summary>
+    public FlashcardStatisticsWindow(MainViewModel mainViewModel) : this()
     {
-        public string Label { get; init; } = string.Empty;
-        public int Count { get; init; }
-        public double Ratio { get; init; }
-        public string CountDescription => $"{Label}: {Count}";
-        public string ChipKind { get; init; } = "Neutral";
+        _all = mainViewModel;
+        Subject.Text = LocalizationService.GetString("PremiumAllFlashcardSets");
+        Fill();
     }
 
-    public string HeaderSubtitleText { get; private set; } = string.Empty;
-    public string TotalCountText { get; private set; } = "0";
-    public string DueTodayCountText { get; private set; } = "0";
-    public string NewCountText { get; private set; } = "0";
-    public string LearningCountText { get; private set; } = "0";
-    public string MatureCountText { get; private set; } = "0";
-    public string DifficultySignalTitleText { get; private set; } = string.Empty;
-
-    public IReadOnlyList<StatBarRow> MaturityRows { get; private set; } = Array.Empty<StatBarRow>();
-    public IReadOnlyList<StatBarRow> ForecastRows { get; private set; } = Array.Empty<StatBarRow>();
-    public IReadOnlyList<StatBarRow> IntervalRows { get; private set; } = Array.Empty<StatBarRow>();
-    public IReadOnlyList<StatBarRow> DifficultySignalRows { get; private set; } = Array.Empty<StatBarRow>();
-
-    /// <summary>Statistics across every flashcard set.</summary>
-    public FlashcardStatisticsWindow(MainViewModel mainViewModel)
+    /// <summary>Of the document an editor has open, as it stands there. The editor studies it, opens
+    /// its cards and clears its progress.</summary>
+    internal FlashcardStatisticsWindow(FlashcardsPreviewWindow editor, Func<FlashcardSetDocument> document, int cardSet) : this()
     {
-        InitializeComponent();
-        Scriblucent.Services.WindowThemeService.Register(this);
-        Scriblucent.Services.FeatureWindowBounds.Attach(this);
-
-        var cards = mainViewModel.FlashcardSets.Items.SelectMany(set => set.Document.Cards ?? new List<FlashcardItem>());
-        Initialize(cards, LocalizationService.GetString("PremiumAllFlashcardSets"));
-
-    }
-
-    /// <summary>Statistics for a single flashcard set.</summary>
-    public FlashcardStatisticsWindow(Func<FlashcardSetDocument> documentProvider)
-    {
-        InitializeComponent();
-        Scriblucent.Services.WindowThemeService.Register(this);
-        Scriblucent.Services.FeatureWindowBounds.Attach(this);
-
-        var document = documentProvider();
-        Initialize(document.Cards ?? new List<FlashcardItem>(), document.Title);
-
-    }
-
-    private void Initialize(IEnumerable<FlashcardItem> cards, string scopeTitle)
-    {
-        var algorithm = AppSettingsService.Load().FlashcardSchedulingAlgorithm;
-        var snapshot = FlashcardStatisticsCalculator.Calculate(cards, algorithm, DateTime.Now);
-
-        HeaderSubtitleText = scopeTitle;
-        TotalCountText = snapshot.TotalCount.ToString();
-        DueTodayCountText = snapshot.DueTodayCount.ToString();
-        NewCountText = snapshot.NewCount.ToString();
-        LearningCountText = snapshot.LearningCount.ToString();
-        MatureCountText = snapshot.MatureCount.ToString();
-        DifficultySignalTitleText = LocalizationService.GetString(snapshot.DifficultySignalLabel == "Difficulty"
-            ? "PremiumDifficulty" : "PremiumEaseFactor");
-
-        var maturityMax = Math.Max(snapshot.NewCount, Math.Max(snapshot.LearningCount, snapshot.MatureCount));
-        MaturityRows = new List<StatBarRow>
+        _editor = editor;
+        _document = document;
+        var now = document();
+        Subject.Text = now.Title;
+        var sets = now.Cards.Select(card => Math.Max(1, card.SetIndex)).Distinct().Order().ToArray();
+        if (sets.Length > 1)
         {
-            BuildRow(LocalizationService.GetString("PremiumNew"), snapshot.NewCount, maturityMax, "New"),
-            BuildRow(LocalizationService.GetString("PremiumLearning"), snapshot.LearningCount, maturityMax, "Learning"),
-            BuildRow(LocalizationService.GetString("PremiumMature"), snapshot.MatureCount, maturityMax, "Mature")
+            var choices = new List<KeyValuePair<int, string>> { new(0, LocalizationService.GetString("StatisticsAllCardSets")) };
+            choices.AddRange(sets.Select(set => new KeyValuePair<int, string>(set, now.SetNames.GetValueOrDefault(set) is { Length: > 0 } name
+                ? name : string.Format(LocalizationService.GetString("WorkspaceHistorySet"), set))));
+            CardSets.ItemsSource = choices;
+            CardSets.SelectedIndex = Math.Max(0, choices.FindIndex(choice => choice.Key == cardSet));
+            CardSets.Visibility = Visibility.Visible;
+        }
+        Fill();
+    }
+
+    private FlashcardStatisticsWindow()
+    {
+        InitializeComponent();
+        WindowThemeService.Register(this);
+        FeatureWindowBounds.Attach(this);
+        Rows.ItemsSource = _rows;
+    }
+
+    private int CardSet => CardSets.SelectedItem is KeyValuePair<int, string> choice ? choice.Key : 0;
+    private static string Text(string key) => LocalizationService.GetString(key);
+
+    private void Fill()
+    {
+        var now = DateTime.Now;
+        var figures = _all is not null ? AllSets(_all, now) : OneDocument(_document!(), now);
+        _summary = figures.Total == 0 ? null : Summary(figures);
+        Rows.Visibility = figures.Total == 0 ? Visibility.Collapsed : Visibility.Visible;
+        Empty.Visibility = figures.Total == 0 ? Visibility.Visible : Visibility.Collapsed;
+        MoreButton.IsEnabled = figures.New < figures.Total;
+        ShowRows();
+    }
+
+    private FlashcardStatisticsSnapshot AllSets(MainViewModel all, DateTime now)
+    {
+        var sets = all.FlashcardSets.Items.Where(set => set.Document.Cards.Count > 0).Select(set =>
+        {
+            var figures = FlashcardStatisticsCalculator.Calculate(set.Document.Cards, now);
+            return new StatisticsSet(set, set.Title, string.Format(Text("StatisticsKnownOf"), figures.Mature, figures.Total),
+                figures.Today == 0 ? Text("StatisticsNothingToday") : string.Format(Text("StatisticsSetToday"), figures.Today), figures);
+        }).OrderByDescending(set => set.Figures.Today).ThenBy(set => set.Title, StringComparer.CurrentCultureIgnoreCase).ToArray();
+        _sections = [new(Text("StatisticsSets"), CardRow.Join(sets), ShowRows)];
+        return FlashcardStatisticsCalculator.Calculate(sets.SelectMany(set => set.Set.Document.Cards), now);
+    }
+
+    private FlashcardStatisticsSnapshot OneDocument(FlashcardSetDocument document, DateTime now)
+    {
+        var set = CardSet;
+        var cards = document.Cards.Where(card => set == 0 || Math.Max(1, card.SetIndex) == set).ToArray();
+        StatisticsCard Row(FlashcardItem card, bool hard)
+        {
+            var maturity = FlashcardStatisticsCalculator.ClassifyMaturity(card.DueDate, card.LastReviewedAt);
+            var question = card.Question.ReplaceLineEndings(" ").Trim();
+            return new(card, question.Length > 0 ? question : Text("Untitled"), maturity, Level(maturity), Due(card, now.Date), hard);
+        }
+        var hardest = FlashcardStatisticsCalculator.Hardest(cards, AppSettingsService.Load().FlashcardSchedulingAlgorithm, MostHard);
+        _sections = [new(Text("StatisticsHardest"), CardRow.Join(hardest.Select(card => Row(card, true))), ShowRows),
+            new(Text("StatisticsAllCards"), CardRow.Join(cards.Select(card => Row(card, false))), ShowRows)];
+        return FlashcardStatisticsCalculator.Calculate(cards, now);
+    }
+
+    private void ShowRows() => _rows.ReplaceAll(_summary is null ? []
+        : [_summary, .. _sections.Where(section => section.Rows.Count > 0).SelectMany(section => section.IsOpen ? section.Rows.Prepend(section) : [section])]);
+
+    private StatisticsSummary Summary(FlashcardStatisticsSnapshot figures)
+    {
+        var most = figures.Forecast.Max(day => day.Count);
+        // Two numbers tell the scale: today's, and the busiest day still to come.
+        var busiest = figures.Forecast.Skip(1).MaxBy(day => day.Count);
+        var days = figures.Forecast.Select((day, index) => new StatisticsDay(day.Date,
+            index == 0 ? Text("PremiumToday") : day.Date.ToString("ddd", CultureInfo.CurrentCulture),
+            day.Count > 0 && (index == 0 || day == busiest) ? day.Count.ToString(CultureInfo.CurrentCulture) : string.Empty,
+            day.Count == 0 ? 0 : Math.Max(4, ColumnHeight * day.Count / most),
+            $"{day.Date.ToString("dddd, d MMMM", CultureInfo.CurrentCulture)} · {LocalizationService.Count("StatisticsCards", day.Count)}", index == 0)).ToArray();
+        return new(figures.Today, LocalizationService.Count("StatisticsToStudyToday", figures.Today),
+            figures.Today == 0 ? Text("StatisticsDoneToday") : string.Format(Text("StatisticsRepeatAndNew"), figures.Repeat, figures.Today - figures.Repeat),
+            _editor is not null && figures.Today > 0, days, figures.Mature, figures.Learning, figures.New,
+            [new(CardMaturity.Mature, Level(CardMaturity.Mature), figures.Mature, Text("StatisticsWellKnownMeaning")),
+             new(CardMaturity.Learning, Level(CardMaturity.Learning), figures.Learning, Text("StatisticsLearningMeaning")),
+             new(CardMaturity.New, Level(CardMaturity.New), figures.New, Text("StatisticsNewMeaning"))]);
+    }
+
+    private static string Level(CardMaturity maturity) => Text("FlashcardStatus" + maturity);
+
+    private static string Due(FlashcardItem card, DateTime today)
+    {
+        if (card.LastReviewedAt is null || card.DueDate is not { } due) return string.Empty;
+        return (due.Date - today).Days switch
+        {
+            <= 0 => Text("PremiumToday"),
+            1 => Text("PremiumTomorrow"),
+            < 7 => due.ToString("ddd d", CultureInfo.CurrentCulture),
+            _ => due.ToString(due.Year == today.Year ? "d MMM" : "d MMM yyyy", CultureInfo.CurrentCulture)
         };
+    }
 
-        ForecastRows = BuildRows(snapshot.Forecast.Select((day, index) => (index switch
+    private void CardSets_SelectionChanged(object sender, SelectionChangedEventArgs e) { if (IsLoaded) Fill(); }
+
+    private void Study_Click(object sender, RoutedEventArgs e)
+    {
+        // Of all the card sets, the first that has something to study today.
+        var now = DateTime.Now;
+        var set = CardSet > 0 ? CardSet : _document!().Cards.Where(card => FlashcardStatisticsCalculator.IsDueOrOverdue(card.DueDate, now)).Min(card => Math.Max(1, card.SetIndex));
+        Close();
+        _editor!.StudySet(set);
+    }
+
+    private void Card_Click(object sender, RoutedEventArgs e)
+    {
+        if (((FrameworkElement)sender).DataContext is not StatisticsCard row) return;
+        _editor!.EditCard(row.Card.Id, this);
+        Fill();
+    }
+
+    private void Set_Click(object sender, RoutedEventArgs e)
+    {
+        if (((FrameworkElement)sender).DataContext is not StatisticsSet row) return;
+        var main = Owner as MainWindow;
+        Close();
+        main?.OpenDashboardItem(row.Set);
+    }
+
+    private void More_Click(object sender, RoutedEventArgs e) => new MoreMenu()
+        .Add(AppIconKind.Clear, _all is null ? "StatisticsClear" : "StatisticsClearAll", Clear, danger: true).Open(MoreButton);
+
+    private void Clear()
+    {
+        if (!ModernDialog.ConfirmDanger(this, Text(_all is null ? "StatisticsClearTitle" : "StatisticsClearAllTitle"),
+                Text(_all is null ? "StatisticsClearMessage" : "StatisticsClearAllMessage"), Text("StatisticsClearButton"))) return;
+        if (_all is null) _editor!.ClearProgress();
+        else ClearAllProgress(_all);
+        Fill();
+    }
+
+    internal static void ClearAllProgress(MainViewModel all)
+    {
+        foreach (var set in all.FlashcardSets.Items)
         {
-            0 => LocalizationService.GetString("PremiumToday"),
-            1 => LocalizationService.GetString("PremiumTomorrow"),
-            _ => day.Date.ToString("ddd", System.Globalization.CultureInfo.CurrentCulture)
-        }, day.Count)));
-        IntervalRows = BuildRows(snapshot.IntervalBuckets.Select(bucket => (bucket.Label, bucket.Count)));
-        DifficultySignalRows = BuildRows(snapshot.DifficultySignalBuckets.Select(bucket => (bucket.Label, bucket.Count)));
-
-        DataContext = this;
+            FlashcardStatisticsCalculator.ClearProgress(set.Document);
+            set.NotifyChanged();
+        }
+        all.FlashcardSets.Save();
     }
-
-    private static List<StatBarRow> BuildRows(IEnumerable<(string Label, int Count)> items)
-    {
-        var list = items.ToList();
-        var maxCount = list.Count == 0 ? 0 : list.Max(item => item.Count);
-        return list.Select(item => BuildRow(item.Label, item.Count, maxCount)).ToList();
-    }
-
-    private static StatBarRow BuildRow(string label, int count, int maxCount, string chipKind = "Neutral")
-    {
-        var ratio = maxCount > 0 ? Math.Clamp((double)count / maxCount, 0, 1) : 0;
-        return new StatBarRow { Label = label, Count = count, Ratio = ratio, ChipKind = chipKind };
-    }
-
-    /// <summary>Fires exactly once per row - ItemsSource is set once at construction and never
-    /// rebound, so there's no re-entrancy/re-animate-on-scroll risk here (unlike a virtualized,
-    /// recycled list).</summary>
-    private void StatBarTrack_Loaded(object sender, RoutedEventArgs e)
-    {
-        if (sender is not Border { Child: Border fill, DataContext: StatBarRow row } track)
-            return;
-
-        var trackWidth = track.ActualWidth > 1 ? track.ActualWidth : StatBarTrackFallbackWidth;
-        UiMotion.EnsureScale(fill).ScaleX = 0;
-        UiMotion.AnimateProgress(fill, trackWidth, row.Ratio);
-        track.SizeChanged -= StatBarTrack_SizeChanged;
-        track.SizeChanged += StatBarTrack_SizeChanged;
-    }
-
-    private void StatBarTrack_SizeChanged(object sender, SizeChangedEventArgs e)
-    {
-        if (sender is Border { Child: Border fill, DataContext: StatBarRow row } track)
-            UiMotion.AnimateProgress(fill, track.ActualWidth, row.Ratio, animate: false);
-    }
-
-    private void CloseButton_Click(object sender, RoutedEventArgs e) => Close();
 }

@@ -12,7 +12,7 @@ using Scriblucent.Controls;
 
 namespace Scriblucent.Views
 {
-    public partial class StyleNodeDialog : Window
+    public partial class StyleNodeDialog : DialogWindow
     {
         public string? BackgroundColor { get; set; }
         public string? BorderColor { get; set; }
@@ -23,15 +23,10 @@ namespace Scriblucent.Views
         public string? Note { get; set; }
         public Guid? LinkedNoteId { get; set; }
 
-    private readonly OverlayDialogAnimator _overlayAnimator;
-    private bool _pendingDialogResult;
 
     public StyleNodeDialog()
     {
         InitializeComponent();
-        _overlayAnimator = ((OverlayDialogShell)Content).BindAnimator(this);
-        Scriblucent.Services.WindowThemeService.Register(this);
-        Loaded += StyleNodeDialog_Loaded;
 
         if (FindName("BorderThicknessSlider") is Slider slider)
         {
@@ -66,24 +61,6 @@ namespace Scriblucent.Views
             button.Click += IconButton_Click;
             iconGrid.Children.Add(button);
         }
-    }
-
-    protected override void OnSourceInitialized(EventArgs e)
-    {
-        base.OnSourceInitialized(e);
-        ApplyOwnerBounds();
-    }
-
-    private void ApplyOwnerBounds()
-    {
-        OverlayDialogBoundsHelper.Apply(this);
-    }
-
-    private void StyleNodeDialog_Loaded(object sender, RoutedEventArgs e)
-    {
-        ApplyOwnerBounds();
-        UiMotion.ConfigurePopupsForWindow(this);
-        _overlayAnimator.BeginOpen();
     }
 
         public void LoadFromNode(MindMapNode node)
@@ -166,39 +143,29 @@ namespace Scriblucent.Views
             if (FindName("NoteTextBox") is TextBox noteBox)
                 noteBox.Text = Note ?? string.Empty;
 
-            if (FindName("LinkedNoteComboBox") is ComboBox linkCombo)
-                linkCombo.SelectedValue = LinkedNoteId;
+            ShowLinkedNote();
         }
 
-        // Populated from MindMapPreviewWindow.NoteLinkOptions (the same collection the document-
-        // level linked-note picker already uses) - call before LoadFromNode so the combo's items
-        // exist by the time LoadFromNode tries to select one.
-        public void SetNoteLinkOptions(IEnumerable<MindMapPreviewWindow.MindMapNoteLinkOption> options)
+        internal NoteLinks? Notes { get; set; }
+
+        private void ShowLinkedNote()
         {
-            if (FindName("LinkedNoteComboBox") is not ComboBox combo)
-                return;
-
-            combo.Items.Clear();
-            combo.Items.Add(new ComboBoxItem
-            {
-                Content = LocalizationService.GetString("QuizLinkedNoteNone"),
-                Tag = null
-            });
-
-            foreach (var option in options)
-            {
-                combo.Items.Add(new ComboBoxItem
-                {
-                    Content = option.Title,
-                    Tag = option.Id
-                });
-            }
+            var title = LinkedNoteId is { } id ? Notes?.Title(id) : null;
+            LinkedNoteButton.Content = title ?? LocalizationService.GetString("LinkNote");
+            LinkedNoteClearButton.Visibility = LinkedNoteId is null ? Visibility.Collapsed : Visibility.Visible;
         }
 
-        private void LinkedNoteComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private void LinkedNoteButton_Click(object sender, RoutedEventArgs e)
         {
-            if (FindName("LinkedNoteComboBox") is ComboBox combo)
-                LinkedNoteId = combo.SelectedValue as Guid?;
+            if (Notes?.Choose(this, LinkedNoteId) is not { } chosen) return;
+            LinkedNoteId = chosen;
+            ShowLinkedNote();
+        }
+
+        private void LinkedNoteClearButton_Click(object sender, RoutedEventArgs e)
+        {
+            LinkedNoteId = null;
+            ShowLinkedNote();
         }
 
         public void ApplyToNode(MindMapNode node)
@@ -362,32 +329,7 @@ namespace Scriblucent.Views
         if (FindName("BorderThicknessSlider") is Slider slider)
             BorderThickness = slider.Value;
 
-        BeginCloseAnimation(true);
-    }
-
-    private void CancelButton_Click(object sender, RoutedEventArgs e)
-    {
-        BeginCloseAnimation(false);
-    }
-
-    protected override void OnKeyDown(System.Windows.Input.KeyEventArgs e)
-    {
-        base.OnKeyDown(e);
-        if (e.Key == System.Windows.Input.Key.Escape)
-        {
-            BeginCloseAnimation(false);
-            e.Handled = true;
-        }
-    }
-
-    private void BeginCloseAnimation(bool dialogResult)
-    {
-        _pendingDialogResult = dialogResult;
-        _overlayAnimator.BeginClose(() =>
-        {
-            DialogResult = _pendingDialogResult;
-            Close();
-        });
+        Leave(true);
     }
     }
 }

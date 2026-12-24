@@ -12,7 +12,7 @@ public sealed class QuizViewModel(QuizDocument document) : LibraryItemViewModel<
     protected override string UntitledKey => "QuizUntitled";
     protected override string GeneratedKey => "QuizGeneratedWithModel";
 
-    public string QuestionCountText => string.Format(LocalizationService.GetString("QuizQuestionCountFormat"), Count);
+    public string QuestionCountText => LocalizationService.Count("QuizQuestionCountFormat", Count);
 
     protected override void NotifyContentChanged()
     {

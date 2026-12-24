@@ -39,9 +39,7 @@ public partial class FlashcardsPreviewWindow
     private void SyncBulkSelectionChrome()
     {
         BulkSelection.SetAvailable(!_isStudyMode && !_isCramMode);
-        StartStudyModeButton.IsEnabled = !BulkSelection.IsActive && _items.Count > 0 && !_isCramMode;
-        CramModeButton.IsEnabled = !BulkSelection.IsActive && (_isCramMode || (!_isStudyMode && _allItems.Any(item => item.SetIndex == _currentSetIndex)));
-        AddCardToolButton.IsEnabled = ImportCardsButton.IsEnabled = true;
+        StartStudyModeButton.IsEnabled = !BulkSelection.IsActive && _allItems.Any(item => item.SetIndex == _currentSetIndex);
         ShuffleModeButton.IsEnabled = !BulkSelection.IsActive && _items.Count >= 2;
         QuestionAnswerToggleButton.IsEnabled = !BulkSelection.IsActive && _items.Count > 0;
     }
@@ -89,7 +87,7 @@ public partial class FlashcardsPreviewWindow
         category.Items.Add(SelectionAction("EditorCustomCategory", () =>
         {
             var dialog = new SimpleInputDialog(LocalizationService.GetString("EditorChangeCategory"),
-                LocalizationService.GetString("EditorCategoryPrompt"), string.Empty) { Owner = WorkspaceOwner };
+                LocalizationService.GetString("EditorCategoryPrompt"), string.Empty, LocalizationService.GetString("Save")) { Owner = WorkspaceOwner };
             if (dialog.ShowDialog() == true) ChangeSelectedFlashcardCategory(dialog.InputText);
         }));
         category.Items.Add(SelectionAction("EditorClearCategory", () => ChangeSelectedFlashcardCategory(string.Empty)));

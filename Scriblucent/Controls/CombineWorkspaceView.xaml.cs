@@ -35,23 +35,17 @@ public partial class CombineWorkspaceView : UserControl
     {
         if (_workspace is not null) _workspace.PropertyChanged -= WorkspaceChanged;
         _workspace = null;
-        TagFilterButton.IsChecked = false;
         SurfaceMotion.Stop(ResultSummary);
     }
     private void WorkspaceChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName == nameof(CombineWorkspacePresentation.ShowSelectedOnly)) TagFilterButton.IsChecked = false;
         if (e.PropertyName == nameof(CombineWorkspacePresentation.HasSelection) && _workspace?.HasSelection == true)
             SurfaceMotion.Arrive(ResultSummary, 220);
     }
-    private void SourceRow_Click(object sender, MouseButtonEventArgs e)
+    private void TagFilter_Click(object sender, RoutedEventArgs e)
     {
-        if (EditorSelectionInput.IsInteractive(e.OriginalSource as DependencyObject)) return;
-        if (sender is FrameworkElement row && row.DataContext is { } item && _workspace is not null)
-        {
-            _workspace.ToggleSourceCommand.Execute(item);
-            row.Focusable = true; row.Focus(); e.Handled = true;
-        }
+        TagFilterItemViewModel[] tags = [.. _workspace?.Tags.Cast<TagFilterItemViewModel>() ?? []];
+        MoreMenu.OpenTags((Button)sender, tags, "CombineNoTags", () => { foreach (var tag in tags) tag.IsSelected = false; });
     }
-    private void SelectionCheckBox_Click(object sender, RoutedEventArgs e) => e.Handled = true;
+    private void SourceRow_Click(object sender, RoutedEventArgs e) => _workspace?.ToggleSourceCommand.Execute(((FrameworkElement)sender).DataContext);
 }

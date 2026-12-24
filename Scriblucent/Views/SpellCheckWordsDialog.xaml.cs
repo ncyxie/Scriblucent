@@ -1,3 +1,4 @@
+using Scriblucent.Controls;
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
@@ -8,12 +9,11 @@ using Scriblucent.Services;
 
 namespace Scriblucent.Views;
 
-public partial class SpellCheckWordsDialog : Window
+public partial class SpellCheckWordsDialog : DialogWindow
 {
     private readonly HashSet<string> _original, _words;
     private readonly bool _ignored;
-    private readonly OverlayDialogAnimator _animator;
-    private bool _ready, _closing, _allowClose;
+    private bool _ready;
     internal IReadOnlyList<string> Words => _words.OrderBy(w => w, StringComparer.CurrentCultureIgnoreCase).ToArray();
 
     internal SpellCheckWordsDialog(IEnumerable<string> words, bool ignored = false)
@@ -22,17 +22,11 @@ public partial class SpellCheckWordsDialog : Window
         _words = new HashSet<string>(_original, StringComparer.OrdinalIgnoreCase);
         _ignored = ignored;
         InitializeComponent();
-        Title = HeadingText.Text = LocalizationService.GetString(ignored ? "SpellCheckIgnoredWords" : "SpellCheckCustomDictionary");
-        DescriptionText.Text = LocalizationService.GetString(ignored ? "SpellCheckIgnoredWordsDescription" : "SpellCheckCustomWordsDescription");
+        Title = LocalizationService.GetString(ignored ? "SpellCheckIgnoredWords" : "SpellCheckCustomDictionary");
+        DialogShell.Note = LocalizationService.GetString(ignored ? "SpellCheckIgnoredWordsDescription" : "SpellCheckCustomWordsDescription");
         AddRow.Visibility = ignored ? Visibility.Collapsed : Visibility.Visible;
         ResetIgnoredButton.Visibility = ignored ? Visibility.Visible : Visibility.Collapsed;
-        _animator = DialogShell.BindAnimator(this); WindowThemeService.Register(this);
         _ready = true; RefreshWords();
-        Loaded += (_, _) =>
-        {
-            OverlayDialogBoundsHelper.Apply(this); UiMotion.ConfigurePopupsForWindow(this);
-            _animator.BeginOpen(() => SearchBox.Focus());
-        };
     }
 
     internal static void ManageCustomDictionary(Window owner)
@@ -42,6 +36,8 @@ public partial class SpellCheckWordsDialog : Window
         var settings = AppSettingsService.Load(); settings.SpellCheckCustomWords = dialog.Words.ToList();
         AppSettingsService.Save(settings); NoteEditorWindow.RefreshOpenSpellCheckEditors();
     }
+
+    protected override void OnOpened() => SearchBox.Focus();
 
     private void RefreshWords()
     {
@@ -79,24 +75,5 @@ public partial class SpellCheckWordsDialog : Window
         if (e.Key == Key.Delete) { Remove_Click(sender, e); e.Handled = true; }
         else if (e.Key == Key.A && Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) { WordsList.SelectAll(); e.Handled = true; }
     }
-    protected override void OnPreviewKeyDown(KeyEventArgs e)
-    { base.OnPreviewKeyDown(e); if (e.Key == Key.Escape) { CloseDialog(false); e.Handled = true; } }
-    protected override void OnSourceInitialized(EventArgs e) { base.OnSourceInitialized(e); OverlayDialogBoundsHelper.Apply(this); }
-    protected override void OnClosing(CancelEventArgs e)
-    {
-        base.OnClosing(e); if (_allowClose) return;
-        e.Cancel = true; Dispatcher.BeginInvoke(() => { if (IsVisible) CloseDialog(false); });
-    }
-    private void Cancel_Click(object sender, RoutedEventArgs e) => CloseDialog(false);
-    private void Save_Click(object sender, RoutedEventArgs e) { if (SaveButton.IsEnabled) CloseDialog(true); }
-    private void CloseDialog(bool accepted)
-    {
-        if (_closing) return; _closing = true; DialogShell.IsEnabled = false;
-        _animator.BeginClose(() =>
-        {
-            _allowClose = true;
-            if (System.Windows.Interop.ComponentDispatcher.IsThreadModal) DialogResult = accepted;
-            Close();
-        });
-    }
+    private void Save_Click(object sender, RoutedEventArgs e) { if (SaveButton.IsEnabled) Leave(true); }
 }

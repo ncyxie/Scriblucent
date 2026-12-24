@@ -67,7 +67,7 @@ internal static partial class Program
                 Require(card.ActualHeight<=dialog.ActualHeight-47,"The update card exceeds the owner viewport.");
                 Require(card.ActualWidth<=560.5,"The update card exceeds the standard dialog width.");
                 var notesFrame=(Border)dialog.FindName("ReleaseNotesFrame");
-                var versionFrame=(Border)dialog.FindName("VersionSummaryFrame");
+                var versionFrame=(FrameworkElement)dialog.FindName("VersionSummaryFrame");
                 var notesBounds=notesFrame.TransformToAncestor(shell).TransformBounds(new Rect(notesFrame.RenderSize));
                 var versionBounds=versionFrame.TransformToAncestor(shell).TransformBounds(new Rect(versionFrame.RenderSize));
                 Require(Math.Abs(notesBounds.Left-versionBounds.Left)<=1 && Math.Abs(notesBounds.Right-versionBounds.Right)<=1,
@@ -80,7 +80,6 @@ internal static partial class Program
                 var readerBounds=new Rect(reader.RenderSize);
                 Require(reader.Clip is { } clip && !clip.FillContains(new Point(0,0)) && clip.FillContains(new Point(readerBounds.Width/2,readerBounds.Height/2)),
                     "The inner release reading area is not rounded.");
-                Require(dialog.FindName("ReleaseNotesFrame") is Border { Clip: not null },"The release surface does not clip to its rounded shape.");
 
                 var bar=ControlTree(scroller).OfType<ScrollBar>().Single(b=>b.Orientation==Orientation.Vertical);
                 var barPoint=bar.PointToScreen(new Point(bar.ActualWidth/2,bar.ActualHeight/2));

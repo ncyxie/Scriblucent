@@ -12,9 +12,8 @@ using Scriblucent.ViewModels;
 
 internal static partial class Program
 {
-    /// <summary>The note editor's formatting toolbar keeps to its two rows at the window's default
-    /// and narrowest widths, in each language, whichever selection tools it shows; its group names
-    /// show at the default width.</summary>
+    /// <summary>The note editor's formatting toolbar keeps to one row at the window's default width and
+    /// to two at its narrowest, in each language, whichever selection tools it shows.</summary>
     private static void ProbeNoteToolbarFit()
     {
         var settings = new AppSettings { EnableAiFeatures = false, EnableSpellCheck = false };
@@ -39,7 +38,7 @@ internal static partial class Program
                 var window = service.Window!;
                 var editor = (NoteEditorWindow)window.Sessions.Single().Editor;
                 T Named<T>(string name) where T : class => (T)editor.FindName(name)!;
-                var rows = new[] { Named<WrapPanel>("FormattingGroups"), Named<WrapPanel>("StructureGroups") };
+                var rows = new[] { Named<WrapPanel>("FormattingToolbarRow") };
                 var slots = new[] { "ClearFormattingSlot", "ListActionsSlot", "CaptionActionsSlot" };
                 // The tools a selection can show together: a selected picture shows only its own.
                 var states = new[] { Array.Empty<string>(), ["ClearFormattingSlot"], ["ListActionsSlot"], ["CaptionActionsSlot"],
@@ -61,10 +60,9 @@ internal static partial class Program
                             var tops = visible.Select(c => Math.Round(c.TranslatePoint(default, wrap).Y)).Distinct().Count();
                             var used = visible.Sum(c => c.ActualWidth);
                             report.Add($"row {r + 1}: {tops} line(s), groups {string.Join("+", visible.Select(c => c.ActualWidth.ToString("0")))} = {used:0} of {wrap.ActualWidth:0}");
-                            if (tops > 1) failures.Add($"{language} {width:0} [{string.Join(",", shown)}] row {r + 1} wraps");
+                            if (tops > (width == normal ? 1 : 2)) failures.Add($"{language} {width:0} [{string.Join(",", shown)}] row {r + 1} wraps");
                         }
                         var named = editor.FindName("FontToolsGroup") is Panel font && font.Children.OfType<TextBlock>().All(t => t.Visibility == Visibility.Visible);
-                        if (width == normal && !named) failures.Add($"{language} {width:0} [{string.Join(",", shown)}] hides the group names");
                         lines.Add($"{language} {width:0} [{string.Join(",", shown)}]: {string.Join("; ", report)}; names {(named ? "shown" : "hidden")}");
                         var pictured = string.Join(",", shown) switch
                         {
@@ -100,8 +98,8 @@ internal static partial class Program
             File.WriteAllLines(Path.Combine(_output, "note-toolbar-fit.txt"), lines.Concat(failures.Select(f => "FAIL " + f)));
         }
         foreach (var failure in failures) Console.WriteLine("FAIL " + failure);
-        Require(failures.Count == 0, $"The note toolbar wraps beyond its two rows in {failures.Count} cases.");
-        Console.WriteLine("PASS the note toolbar keeps to two rows at the default and narrowest widths, in English and Lithuanian, with every selection tool, its names showing at the default width.");
+        Require(failures.Count == 0, $"The note toolbar wraps too far in {failures.Count} cases.");
+        Console.WriteLine("PASS the note toolbar keeps to one row at the default width and to two at the narrowest, in English and Lithuanian, with every selection tool.");
     }
 
     /// <summary>Films the selection group's changes frame by frame: its arrival, a tool leaving,

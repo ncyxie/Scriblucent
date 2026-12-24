@@ -359,7 +359,8 @@ public partial class QuizLibraryWindow : Window, INotifyPropertyChanged, ICombin
         var selectedQuizzes = _selectedQuizzes.Select(quiz => quiz.Model).ToList();
         if (selectedQuizzes.Count == 0)
         {
-            ModernMessageBox.Show(LocalizationService.GetString("PremiumSelectQuizFirst"), LocalizationService.GetString("PremiumCombineQuizzes"), MessageBoxButton.OK, MessageBoxImage.Information);
+            ModernDialog.ShowInfo(this, LocalizationService.GetString("PremiumCombineQuizzes"),
+                LocalizationService.GetString("PremiumSelectQuizFirst"));
             return;
         }
 

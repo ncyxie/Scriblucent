@@ -30,7 +30,7 @@ internal static partial class Program
             var searchHost = (LayoutRevealHost)search.Parent;
             var searchGrid = (Grid)searchHost.Parent;
             var searchBand = (Border)searchGrid.Parent;
-            ((Grid)searchBand.Parent).Children.Remove(searchBand);
+            ((Panel)searchBand.Parent).Children.Remove(searchBand);
             var overlay = (FrameworkElement)shell.FindName("DashboardSelectionDock");
             var overlayHost = (LayoutRevealHost)overlay.Parent;
             ((Grid)overlayHost.Parent).Children.Remove(overlayHost);
@@ -106,7 +106,7 @@ internal static partial class Program
         {
             window.Show(); Pump(60);
             typeof(TrashPanel).GetMethod("PopulatePanelContent", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(trash, null);
-            var surface = (Grid)trash.FindName("TrashSurface");
+            var surface = (FrameworkElement)trash.FindName("PanelMotionHost");
             foreach (var size in new[] { new Size(1020, 780), new Size(820, 560) })
             {
                 window.Width = size.Width; window.Height = size.Height; Pump(40); window.UpdateLayout();

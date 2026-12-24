@@ -42,7 +42,7 @@ internal static class NotePreviewService
         hash.AppendData(MemoryMarshal.AsBytes(text.AsSpan()));
         var layout = new StringBuilder().Append(note.FontFamily).Append('|')
             .Append(note.FontSize.ToString("R", CultureInfo.InvariantCulture)).Append('|')
-            .Append(note.PreviewLayoutWidth?.ToString("R", CultureInfo.InvariantCulture)).Append('|').Append(note.IsWordWrapEnabled);
+            .Append(note.PreviewLayoutWidth?.ToString("R", CultureInfo.InvariantCulture)).Append("|True");
         if (!string.IsNullOrEmpty(note.ContentFormat)) layout.Append('|').Append(note.ContentFormat);
         foreach (var image in note.Images ?? [])
             layout.Append(CultureInfo.InvariantCulture, $"|{image.Left:R},{image.Top:R},{image.Width:R},{image.Height:R},{(int)image.WrapMode},{image.InlineAnchorOffset}");
@@ -94,7 +94,7 @@ internal static class NotePreviewService
         document.FontFamily = SafeFont(note.FontFamily);
         document.FontSize = double.IsFinite(note.FontSize) ? Math.Clamp(note.FontSize, 1, 300) : 14;
         var width = ResolveWidth(note.PreviewLayoutWidth);
-        return Complete(Capture(document, note.Images ?? [], width, wordWrap: note.IsWordWrapEnabled != false), hash);
+        return Complete(Capture(document, note.Images ?? [], width), hash);
     }
 
     internal static NotePreviewSnapshot Complete(NotePreviewSnapshot result, string hash)
@@ -110,7 +110,7 @@ internal static class NotePreviewService
     }
 
     internal static NotePreviewSnapshot Capture(FlowDocument document, IReadOnlyList<NoteImageAttachment> images,
-        double width, bool wordWrap = true)
+        double width)
     {
         var text = new StringBuilder(MaxCharacters + 8);
         var positions = new List<Position>();
@@ -211,7 +211,7 @@ internal static class NotePreviewService
         }
         else if (floating.Length > 0)
         {
-            var lines = NotePreviewSourceLayout.Measure(document, text.ToString(), positions, images, width, wordWrap);
+            var lines = NotePreviewSourceLayout.Measure(document, text.ToString(), positions, images, width);
             if (lines.Count > 0)
             {
                 var excerptBottom = lines.Max(line => line.Rect.Bottom);

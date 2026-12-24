@@ -60,7 +60,7 @@ internal static partial class Program
                     Require(viewer.VerticalOffset > 1, "Scrolling stopped after editing the rename rule.");
                     checks.Add($"{theme}/{mode}/{count}: wheel, reverse, scrollbar endpoints, virtualization, rounded viewport and preview refresh passed.");
                 }
-                RemainingCall(current, "CancelClick", current, new RoutedEventArgs());
+                RemainingCall(current, "Cancel_Click", current, new RoutedEventArgs());
             }, () => dialog.ShowDialog());
             Require(targets[0].Name == "Original 0", "Scroll fixture mutated an item.");
         }

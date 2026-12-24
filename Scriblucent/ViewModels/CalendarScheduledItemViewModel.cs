@@ -1,5 +1,6 @@
 using Scriblucent.Icons;
 using Scriblucent.Library;
+using Scriblucent.Localization;
 using Scriblucent.Services;
 
 namespace Scriblucent.ViewModels;
@@ -15,7 +16,7 @@ public sealed class CalendarScheduledItemViewModel
     public bool IsDeleted => Note?.Document.IsDeleted ?? Item?.Document.IsDeleted ?? true;
     public Guid OwnerId => Note?.Document.Id ?? Item?.Document.Id ?? Guid.Empty;
     public string TypeText => Scriblucent.Localization.LocalizationService.GetString(ItemType.NameKey());
-    public string OwnerDescription => TypeText + " \u00b7 " + (Note?.Document.LastModified ?? Item?.Document.LastModified ?? ScheduledAt).ToString("g");
+    public string OwnerDescription => TypeText + " \u00b7 " + LocalizationService.When(Note?.Document.LastModified ?? Item?.Document.LastModified ?? ScheduledAt);
     public bool HasDescription => !string.IsNullOrWhiteSpace(ScheduleNote);
     public string TimeText => ScheduledAt.ToString("HH:mm");
 

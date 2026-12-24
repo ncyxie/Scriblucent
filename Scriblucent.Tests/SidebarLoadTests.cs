@@ -97,8 +97,8 @@ public class SidebarLoadTests
     public void Short_group_titles_reuse_their_measurement_but_long_and_changed_titles_still_fit() => Sta(() =>
     {
         var title = new CountingTitle { NaturalWidth = 160 };
-        var panel = new DashboardGroupTitlePanel();
-        panel.Children.Add(new Border()); panel.Children.Add(title);
+        var panel = new SectionHeadingPanel();
+        panel.Children.Add(new Border()); panel.Children.Add(new Border()); panel.Children.Add(title);
         for (int i = 0; i < 32; i++)
         {
             panel.Measure(new Size(700 - i * 3, 36));

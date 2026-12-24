@@ -6,7 +6,7 @@ using Scriblucent.Animations;
 
 namespace Scriblucent.Controls;
 
-/// <summary>One reserved helper line; wrapped errors expand locally without blocking form input.</summary>
+/// <summary>What is wrong with the field above. It takes no room until there is something to say.</summary>
 public sealed class InlineValidationPresenter : LayoutRevealHost
 {
     private readonly TextBlock _label;
@@ -20,7 +20,7 @@ public sealed class InlineValidationPresenter : LayoutRevealHost
     public InlineValidationPresenter()
     {
         IsHitTestVisible = false;
-        _label = new TextBlock { MinHeight = 18, TextWrapping = TextWrapping.Wrap, Opacity = 0 };
+        _label = new TextBlock { Margin = new Thickness(0, 6, 0, 0), TextWrapping = TextWrapping.Wrap, Opacity = 0, Visibility = Visibility.Collapsed };
         _label.SetResourceReference(TextBlock.FontFamilyProperty, "FontFamily.UI");
         _label.SetResourceReference(TextBlock.FontSizeProperty, "Type.Control.Helper");
         _label.SetResourceReference(TextBlock.ForegroundProperty, "AccentDangerSubtleForeground");
@@ -29,7 +29,7 @@ public sealed class InlineValidationPresenter : LayoutRevealHost
         Unloaded += (_, _) =>
         {
             SurfaceMotion.Stop(this, MotionChannel.Presence);
-            _label.Text = IsError ? Text : string.Empty;
+            Say();
             _label.Opacity = IsError ? 1 : 0;
         };
     }
@@ -41,18 +41,24 @@ public sealed class InlineValidationPresenter : LayoutRevealHost
     }
     public void Hide() => SetCurrentValue(IsErrorProperty, false);
 
+    private void Say()
+    {
+        _label.Text = IsError ? Text : string.Empty;
+        _label.Visibility = IsError ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private static void Changed(DependencyObject target, DependencyPropertyChangedEventArgs e)
     {
         var presenter = (InlineValidationPresenter)target;
         if (e.Property == TextProperty)
         {
-            if (presenter.IsError) presenter.ChangeContent(() => presenter._label.Text = presenter.Text);
+            if (presenter.IsError) presenter.ChangeContent(presenter.Say);
             return;
         }
-        if (presenter.IsError) presenter.ChangeContent(() => presenter._label.Text = presenter.Text);
+        if (presenter.IsError) presenter.ChangeContent(presenter.Say);
         SurfaceMotion.AnimateTracks(presenter, MotionChannel.Presence,
             [new(presenter._label, OpacityProperty, presenter.IsError ? 1 : 0)], 140, UiMotion.InOutSine,
-            () => { if (!presenter.IsError) presenter.ChangeContent(() => presenter._label.Text = string.Empty); });
+            () => { if (!presenter.IsError) presenter.ChangeContent(presenter.Say); });
         if (presenter.IsError && UIElementAutomationPeer.FromElement(presenter) is { } peer)
             peer.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
     }

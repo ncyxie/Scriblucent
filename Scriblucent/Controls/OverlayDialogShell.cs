@@ -28,8 +28,8 @@ public class OverlayDialogShell : Control
             new FrameworkPropertyMetadata(typeof(OverlayDialogShell)));
     }
 
-    public static readonly DependencyProperty HeaderProperty =
-        DependencyProperty.Register(nameof(Header), typeof(object), typeof(OverlayDialogShell));
+    public static readonly DependencyProperty NoteProperty =
+        DependencyProperty.Register(nameof(Note), typeof(string), typeof(OverlayDialogShell));
 
     public static readonly DependencyProperty BodyProperty =
         DependencyProperty.Register(nameof(Body), typeof(object), typeof(OverlayDialogShell));
@@ -41,14 +41,11 @@ public class OverlayDialogShell : Control
         DependencyProperty.Register(nameof(MaxCardWidth), typeof(double), typeof(OverlayDialogShell),
             new PropertyMetadata(540d));
 
-    public static readonly DependencyProperty CardPaddingProperty =
-        DependencyProperty.Register(nameof(CardPadding), typeof(Thickness), typeof(OverlayDialogShell),
-            new PropertyMetadata(new Thickness(30, 28, 30, 24)));
-
-    public object Header
+    /// <summary>What the dialog is about, in grey under its heading (the window's title).</summary>
+    public string? Note
     {
-        get => GetValue(HeaderProperty);
-        set => SetValue(HeaderProperty, value);
+        get => (string?)GetValue(NoteProperty);
+        set => SetValue(NoteProperty, value);
     }
 
     public object Body
@@ -67,12 +64,6 @@ public class OverlayDialogShell : Control
     {
         get => (double)GetValue(MaxCardWidthProperty);
         set => SetValue(MaxCardWidthProperty, value);
-    }
-
-    public Thickness CardPadding
-    {
-        get => (Thickness)GetValue(CardPaddingProperty);
-        set => SetValue(CardPaddingProperty, value);
     }
 
     public FrameworkElement? OverlayRoot { get; private set; }

@@ -66,7 +66,7 @@ public partial class PageTreeView : IPageActionHost
             case PageAction.MoveTo:
                 // A chosen one moves with the others chosen; any other, alone.
                 var chosen = model.IsSelecting && model.Selected.Contains(row.Id);
-                if (Views.PageMoveDialog.Show(vm, chosen ? model.Selected.ToList() : [row.Id], owner, kind) && chosen) EndChoosing();
+                if (Views.PageSearchDialog.Move(vm, chosen ? model.Selected.ToList() : [row.Id], owner, kind) && chosen) EndChoosing();
                 break;
             case PageAction.RemoveFromGroup: library.MoveItems([row.Id], group: null); break;
             case PageAction.Duplicate: library.DuplicateItems([row.Id]); break;
@@ -81,7 +81,7 @@ public partial class PageTreeView : IPageActionHost
         if (_vm is not { } vm || Kind != kind || vm.LibraryOf(kind) is not { } library) return;
         switch (action)
         {
-            case PageSelectionAction.MoveTo: if (Views.PageMoveDialog.Show(vm, chosen, Window.GetWindow(this), kind)) EndChoosing(); break;
+            case PageSelectionAction.MoveTo: if (Views.PageSearchDialog.Move(vm, chosen, Window.GetWindow(this), kind)) EndChoosing(); break;
             case PageSelectionAction.AddToFavorites: library.SetFavorites(chosen, true); break;
             case PageSelectionAction.RemoveFromFavorites: library.SetFavorites(chosen, false); break;
         }
@@ -126,7 +126,7 @@ public partial class PageTreeView : IPageActionHost
                 var chosen = model.IsSelecting && model.Selected.Contains(row.Id);
                 var pages = chosen ? model.Selected.ToList() : [row.Id];
                 // Moved, the chosen pages are done with, as after the bar's actions.
-                if (Views.PageMoveDialog.Show(vm, pages, Window.GetWindow(this)) && chosen) EndChoosing();
+                if (Views.PageSearchDialog.Move(vm, pages, Window.GetWindow(this)) && chosen) EndChoosing();
                 return true;
             case PageAction.Select: model.BeginSelecting(row.Id); return true;
             case PageAction.Delete: Trash([row.Id]); return true;

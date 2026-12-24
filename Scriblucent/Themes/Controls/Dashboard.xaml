@@ -6,71 +6,128 @@
                     xmlns:converters="clr-namespace:Scriblucent.Converters">
 
     <converters:GroupAccentConverter x:Key="GroupAccentConverter"/>
-    <converters:DashboardSectionMoveConverter x:Key="DashboardSectionMoveConverter"/>
-    <Style x:Key="GroupDisclosureButtonStyle" TargetType="Button" BasedOn="{StaticResource DashboardDisclosureButtonStyle}">
-        <Setter Property="Width" Value="{StaticResource Control.Size.Reorder}"/>
-        <Setter Property="Height" Value="{StaticResource Control.Size.Reorder}"/>
-        <Setter Property="Margin" Value="0,0,2,0"/>
-        <Setter Property="ToolTip" Value="{Binding [CollapseGroup], Source={StaticResource Loc}}"/>
-        <Style.Triggers>
-            <DataTrigger Binding="{Binding IsExpanded, RelativeSource={RelativeSource AncestorType=controls:DashboardGroupHeader}}" Value="False">
-                <Setter Property="ToolTip" Value="{Binding [ExpandGroup], Source={StaticResource Loc}}"/>
-            </DataTrigger>
-        </Style.Triggers>
-    </Style>
-    <Style x:Key="DashboardGroupHeaderStyle" TargetType="controls:DashboardGroupHeader">
+    <!-- The heading of a section or a group: directly on the page, its buttons there while it is pointed at. -->
+    <Style x:Key="SectionHeadingStyle" TargetType="controls:SectionHeading">
         <Setter Property="Focusable" Value="False"/>
         <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
         <Setter Property="Background" Value="{DynamicResource ContentInsetSurface}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource AccentPrimary}"/>
         <Setter Property="FontFamily" Value="{StaticResource FontFamily.UI}"/>
         <Setter Property="FontSize" Value="{StaticResource Type.SectionTitle}"/>
-        <Setter Property="Margin" Value="0"/>
+        <Setter Property="Margin" Value="4,0,8,0"/>
+        <Setter Property="controls:CardActions.IsHost" Value="True"/>
         <Setter Property="Template">
             <Setter.Value>
-                <ControlTemplate TargetType="controls:DashboardGroupHeader">
-                    <controls:DashboardGroupHeaderPanel>
-                        <Border x:Name="GroupActionsTray" Style="{StaticResource ReorderControlTrayStyle}" VerticalAlignment="Center">
-                            <ContentPresenter ContentSource="Content" VerticalAlignment="Center"/>
+                <ControlTemplate TargetType="controls:SectionHeading">
+                    <controls:SectionHeadingPanel Background="Transparent" Title="{TemplateBinding Header}">
+                        <Button x:Name="FoldButton" Style="{StaticResource DashboardDisclosureButtonStyle}" Command="{x:Static controls:SectionHeading.ToggleExpansionCommand}"
+                                Foreground="{DynamicResource TextColorSecondary}" ToolTip="{Binding [CollapseSection], Source={StaticResource Loc}}"
+                                behaviors:SectionChevronMotionBehavior.IsExpanded="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}}"/>
+                        <Border x:Name="GroupBar" Width="4" Height="18" CornerRadius="2" Margin="3,0,3,0" VerticalAlignment="Center" IsHitTestVisible="False">
+                            <Border.Background>
+                                <MultiBinding Converter="{StaticResource GroupAccentConverter}">
+                                    <Binding Path="GroupBrush" RelativeSource="{RelativeSource TemplatedParent}"/>
+                                    <Binding Path="Background" RelativeSource="{RelativeSource TemplatedParent}"/>
+                                    <Binding Path="BorderBrush" RelativeSource="{RelativeSource TemplatedParent}"/>
+                                </MultiBinding>
+                            </Border.Background>
                         </Border>
-                        <controls:DashboardGroupTitlePanel x:Name="TitleArea" Title="{TemplateBinding Header}" ItemCount="{TemplateBinding ItemCount}">
-                            <Border x:Name="TitleWash" IsHitTestVisible="False" CornerRadius="{StaticResource Radius.Control}">
-                                <Border.Background>
-                                    <MultiBinding Converter="{StaticResource GroupAccentConverter}" ConverterParameter="Wash">
-                                        <Binding Path="GroupBrush" RelativeSource="{RelativeSource TemplatedParent}"/>
-                                        <Binding Path="Background" RelativeSource="{RelativeSource TemplatedParent}"/>
-                                        <Binding Path="BorderBrush" RelativeSource="{RelativeSource TemplatedParent}"/>
-                                    </MultiBinding>
-                                </Border.Background>
-                            </Border>
-                            <Grid x:Name="TitleContent" Margin="8,0" UseLayoutRounding="False">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="4"/>
-                                    <ColumnDefinition Width="8"/>
-                                    <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
-                                </Grid.ColumnDefinitions>
-                                <Border Grid.Column="0" Height="18" CornerRadius="2" VerticalAlignment="Center" IsHitTestVisible="False">
-                                    <Border.Background>
-                                        <MultiBinding Converter="{StaticResource GroupAccentConverter}">
-                                            <Binding Path="GroupBrush" RelativeSource="{RelativeSource TemplatedParent}"/>
-                                            <Binding Path="Background" RelativeSource="{RelativeSource TemplatedParent}"/>
-                                            <Binding Path="BorderBrush" RelativeSource="{RelativeSource TemplatedParent}"/>
-                                        </MultiBinding>
-                                    </Border.Background>
-                                </Border>
-                                <TextBlock x:Name="GroupName" Grid.Column="2" Text="{TemplateBinding Header}"
-                                           FontWeight="SemiBold" Foreground="{TemplateBinding Foreground}"
-                                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{TemplateBinding Header}"/>
-                                <TextBlock x:Name="GroupCount" Grid.Column="3" Text="{Binding ItemCount, RelativeSource={RelativeSource TemplatedParent}}"
-                                           FontSize="{StaticResource Type.Meta}" Foreground="{DynamicResource TextColorSecondary}"
-                                           VerticalAlignment="Center" Margin="10,0,0,0"/>
-                            </Grid>
-                        </controls:DashboardGroupTitlePanel>
-                    </controls:DashboardGroupHeaderPanel>
+                        <TextBlock x:Name="HeadingName" Text="{TemplateBinding Header}" FontWeight="SemiBold" Foreground="{TemplateBinding Foreground}" Margin="4,0"
+                                   VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{TemplateBinding Header}"/>
+                        <TextBlock x:Name="HeadingCount" Text="{Binding ItemCount, RelativeSource={RelativeSource TemplatedParent}}" FontSize="{StaticResource Type.Meta}"
+                                   Foreground="{DynamicResource TextColorSecondary}" Margin="2,0,0,0" VerticalAlignment="Center"/>
+                        <ContentPresenter ContentSource="Content" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                        <ContentPresenter ContentSource="End" VerticalAlignment="Center"/>
+                    </controls:SectionHeadingPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsExpanded" Value="False">
+                            <Setter TargetName="FoldButton" Property="ToolTip" Value="{Binding [ExpandSection], Source={StaticResource Loc}}"/>
+                        </Trigger>
+                        <Trigger Property="GroupBrush" Value="{x:Null}">
+                            <Setter TargetName="GroupBar" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                        <Trigger Property="ItemCount" Value="{x:Null}">
+                            <Setter TargetName="HeadingCount" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+    <Style x:Key="SectionHeadingTextButtonStyle" TargetType="Button" BasedOn="{StaticResource QuietIconButtonStyle}">
+        <Setter Property="Width" Value="NaN"/>
+        <Setter Property="Height" Value="28"/>
+        <Setter Property="Padding" Value="8,0"/>
+        <Setter Property="Margin" Value="0,0,2,0"/>
+        <Setter Property="Border.CornerRadius" Value="8"/>
+        <Setter Property="FontSize" Value="{StaticResource Type.Meta}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextColorSecondary}"/>
+    </Style>
+
+    <!-- A card, whichever kind it is of (NoteCardControl and the page's ItemCard). -->
+    <Style x:Key="DashboardCardFaceStyle" TargetType="Border">
+        <Setter Property="controls:SurfaceMaterial.Kind" Value="Raised"/>
+        <Setter Property="Background" Value="{DynamicResource CardBackground}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource NoteCardBorder}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="{StaticResource Radius.Card}"/>
+        <Setter Property="Padding" Value="15,14,11,9"/>
+    </Style>
+    <Style x:Key="DashboardCardTitleRowStyle" TargetType="DockPanel">
+        <Setter Property="Margin" Value="0,0,28,0"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding (controls:CardActions.AreShown), RelativeSource={RelativeSource AncestorType=controls:CollectionSelectionFrame}}" Value="True">
+                <Setter Property="Margin" Value="0,0,56,0"/>
+            </DataTrigger>
+            <DataTrigger Binding="{Binding IsPinned}" Value="True">
+                <Setter Property="Margin" Value="0,0,56,0"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="DashboardCardTitleStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="{StaticResource Type.CardTitle}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="DashboardCardTextStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="13.5"/>
+        <Setter Property="LineHeight" Value="20"/>
+        <Setter Property="LineStackingStrategy" Value="BlockLineHeight"/>
+        <Setter Property="MaxHeight" Value="40"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        <Setter Property="VerticalAlignment" Value="Top"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextColorSecondary}"/>
+    </Style>
+    <Style x:Key="DashboardCardFootTextStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="{StaticResource Type.Caption}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextColorSecondary}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Margin" Value="0,0,10,0"/>
+    </Style>
+    <Style x:Key="DashboardCardActionsStyle" TargetType="controls:CardActions">
+        <Setter Property="HorizontalAlignment" Value="Right"/>
+        <Setter Property="VerticalAlignment" Value="Top"/>
+        <Setter Property="Margin" Value="0,-6,-4,0"/>
+        <Style.Triggers>
+            <!-- The mark of selection stands there instead. -->
+            <DataTrigger Binding="{Binding IsSelecting, RelativeSource={RelativeSource AncestorType=controls:CollectionSelectionFrame}}" Value="True">
+                <Setter Property="Visibility" Value="Hidden"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="DashboardFavoriteButtonStyle" TargetType="Button" BasedOn="{StaticResource CardActionButtonStyle}">
+        <Setter Property="IsTabStop" Value="False"/>
+        <Setter Property="ToolTip" Value="{Binding [AddToFavorites], Source={StaticResource Loc}}"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsPinned}" Value="True">
+                <Setter Property="ToolTip" Value="{Binding [RemoveFromFavorites], Source={StaticResource Loc}}"/>
+                <Setter Property="Foreground" Value="{DynamicResource AccentWarning}"/>
+                <Setter Property="controls:CardActions.Stays" Value="True"/>
+            </DataTrigger>
+        </Style.Triggers>
     </Style>
 
     <Style x:Key="DashboardRevealIconStyle" TargetType="{x:Type icons:AppIcon}">
@@ -80,10 +137,8 @@
         <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
         <Setter Property="Visibility" Value="Collapsed"/>
-    </Style>
-    <Style x:Key="DashboardPinIconStyle" TargetType="{x:Type icons:AppIcon}" BasedOn="{StaticResource DashboardRevealIconStyle}">
-        <Setter Property="behaviors:IndicatorRevealMotionBehavior.SourceProperty" Value="IsPinned"/>
-        <Setter Property="Kind" Value="Star"/>
+        <Setter Property="Margin" Value="0,0,6,0"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextColorSecondary}"/>
     </Style>
     <Style x:Key="DashboardScheduleIconStyle" TargetType="{x:Type icons:AppIcon}" BasedOn="{StaticResource DashboardRevealIconStyle}">
         <Setter Property="behaviors:IndicatorRevealMotionBehavior.SourceProperty" Value="HasSchedule"/>
@@ -91,8 +146,10 @@
     </Style>
 
     <Style x:Key="DashboardTagChipStyle" TargetType="Border">
-        <Setter Property="Margin" Value="0,10,0,0"/>
-        <Setter Property="Padding" Value="8,4"/>
+        <Setter Property="Height" Value="22"/>
+        <Setter Property="Padding" Value="9,0"/>
+        <Setter Property="HorizontalAlignment" Value="Left"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
         <Setter Property="Background" Value="{DynamicResource TagChipBackground}"/>
         <Setter Property="controls:SurfaceMaterial.Kind" Value="Tinted"/>
         <Setter Property="BorderBrush" Value="Transparent"/>
@@ -107,10 +164,10 @@
     <Style x:Key="DashboardTagTextStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="{StaticResource Type.Chip}"/>
         <Setter Property="Foreground" Value="{DynamicResource TagChipForeground}"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
         <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
         <Setter Property="TextWrapping" Value="NoWrap"/>
     </Style>
-
 
     <Style x:Key="SortOptionRadioButtonStyle" TargetType="RadioButton">
         <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
@@ -133,14 +190,14 @@
                                 Grid.Column="0"
                                 Width="18"
                                 Height="18"
-                                Background="{DynamicResource CardBackground}"
+                                Background="{DynamicResource MassSelectBoxBackground}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="1"
                                 CornerRadius="9">
                             <Ellipse x:Name="RadioGlyph"
                                      Width="6"
                                      Height="6"
-                                     Fill="{DynamicResource TextColor}"
+                                     Fill="{DynamicResource MassSelectBoxGlyph}"
                                      HorizontalAlignment="Center"
                                      VerticalAlignment="Center"
                                      Opacity="0"/>
@@ -151,12 +208,13 @@
                                           RecognizesAccessKey="True"/>
                     </Grid>
                     <ControlTemplate.Triggers>
-                        <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="RadioButtonBorder" Property="BorderBrush" Value="{DynamicResource TextColor}"/>
-                        </Trigger>
                         <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="RadioButtonBorder" Property="Background" Value="{DynamicResource HoverBackground}"/>
-                            <Setter TargetName="RadioButtonBorder" Property="BorderBrush" Value="{DynamicResource BorderColor}"/>
+                        </Trigger>
+                        <!-- As a chosen tick box. -->
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="RadioButtonBorder" Property="Background" Value="{DynamicResource MassSelectBoxCheckedBackground}"/>
+                            <Setter TargetName="RadioButtonBorder" Property="BorderBrush" Value="{DynamicResource MassSelectBoxCheckedBackground}"/>
                         </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.6"/>
@@ -189,7 +247,7 @@
             <Setter Property="CanContentScroll" Value="False"/>
             <Setter Property="PanningMode" Value="HorizontalOnly"/>
             <!-- Keep first/last card edges and shadow clearance inside the fixed rounded viewport. -->
-            <Setter Property="Padding" Value="6,0,6,0"/>
+            <Setter Property="Margin" Value="{StaticResource Shell.RecentFrame}"/>
             <Setter Property="behaviors:RoundedClipBehavior.IsEnabled" Value="True"/>
             <Setter Property="behaviors:RoundedClipBehavior.CornerRadius" Value="{StaticResource Radius.Card}"/>
             <Setter Property="behaviors:MiddleClickScrollBehavior.IsEnabled" Value="True"/>
@@ -197,7 +255,8 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="ScrollViewer">
                         <Grid Background="{TemplateBinding Background}">
-                            <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <!-- The bar keeps its room when there is none: what stands below stays in its place. -->
+                            <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto" MinHeight="8"/></Grid.RowDefinitions>
                             <ScrollContentPresenter x:Name="PART_ScrollContentPresenter" Margin="{TemplateBinding Padding}"
                                 Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
                                 CanContentScroll="{TemplateBinding CanContentScroll}"/>
@@ -239,7 +298,13 @@
             </Setter>
         </Style>
 
-    <!-- Level 4 D: CardShadowLayer + NoteCardBorder R(theme); focus A (2px). -->
+    <!-- The calendar's column in a wide window. -->
+    <Style x:Key="DashboardSideScrollViewerStyle" TargetType="ScrollViewer" BasedOn="{StaticResource DashboardListingScrollViewerStyle}">
+        <Setter Property="Margin" Value="0,0,2,20"/>
+        <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+        <Setter Property="HorizontalScrollBarVisibility" Value="Disabled"/>
+    </Style>
+
     <Style x:Key="RecentNoteCardStyle" TargetType="Button">
         <Setter Property="controls:SurfaceMaterial.Kind" Value="Raised"/>
         <Setter Property="behaviors:CommandLightBehavior.Role" Value="Item"/>
@@ -254,8 +319,12 @@
 			<Setter Property="ClipToBounds" Value="False"/>
 			<Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
 			<Setter Property="Background" Value="{DynamicResource CardBackground}"/>
-			<Setter Property="Padding" Value="11,8"/>
-			<Setter Property="Margin" Value="0,5,7,5"/>
+			<Setter Property="Width" Value="142"/>
+			<Setter Property="Height" Value="58"/>
+			<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+			<Setter Property="VerticalContentAlignment" Value="Center"/>
+			<Setter Property="Padding" Value="12,0"/>
+			<Setter Property="Margin" Value="0,0,10,0"/>
 			<Setter Property="VerticalAlignment" Value="Center"/>
 			<Setter Property="FontFamily" Value="{StaticResource FontFamily.UI}"/>
 			<Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
@@ -269,7 +338,7 @@
 									PressedBackground="{DynamicResource SelectionBackground}"
 									BorderBrush="{DynamicResource NoteCardBorder}"
 									BorderThickness="1"
-									CornerRadius="{StaticResource Radius.Control}"
+									CornerRadius="{StaticResource Radius.Card}"
 									Padding="{TemplateBinding Padding}">
 								<ContentPresenter Content="{TemplateBinding Content}"
 												  ContentTemplate="{TemplateBinding ContentTemplate}"
@@ -294,26 +363,6 @@
 					<Setter Property="Opacity" Value="0.55"/>
 				</DataTrigger>
 			</Style.Triggers>
-		</Style>
-
-    <!-- Nested calendar-rail event cards (inside rounded/clipped tray):
-         no DropShadow — parent RoundedClip/ClipToBounds was clipping Elevation.Card unevenly
-         so some rows looked raised and others flat. Lift comes from CardBackground on the tray
-         (+ theme NoteCardBorder on dark). Hover uses the shared item wash and pointer light; press stays compact. -->
-    <Style x:Key="CalendarScheduledItemCardStyle" TargetType="Border">
-        <Setter Property="controls:SurfaceMaterial.Kind" Value="Raised"/>
-        <Setter Property="behaviors:StateSurfaceMotionBehavior.IsEnabled" Value="True"/>
-			<Setter Property="Background" Value="{DynamicResource CardBackground}"/>
-			<Setter Property="BorderBrush" Value="{DynamicResource NoteCardBorder}"/>
-			<Setter Property="BorderThickness" Value="1"/>
-			<Setter Property="CornerRadius" Value="{StaticResource Radius.Card}"/>
-			<Setter Property="Padding" Value="11"/>
-			<Setter Property="Margin" Value="0,0,0,8"/>
-			<Setter Property="Cursor" Value="Hand"/>
-			<Setter Property="SnapsToDevicePixels" Value="True"/>
-			<Setter Property="Effect" Value="{x:Null}"/>
-			<Setter Property="behaviors:ButtonPressMotionBehavior.IsEnabled" Value="True"/>
-			<Setter Property="behaviors:ButtonPressMotionBehavior.PressedBackground" Value="{DynamicResource CalendarPressedBackground}"/>
 		</Style>
 
     <!-- moved from MainWindow: FabStyle -->
@@ -377,15 +426,17 @@
 			</Style.Triggers>
 		</Style>
 
-        <!-- How many pages a card holds: quiet metadata in its footer, a surface only under the pointer. -->
+        <!-- How many pages a card holds; a press shows them in the pages tree. -->
         <Style x:Key="NoteSubpagesChipStyle" TargetType="Button" BasedOn="{StaticResource ButtonFaceStyle}">
-            <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="{DynamicResource TextColorSecondary}"/>
+            <Setter Property="controls:SurfaceMaterial.Kind" Value="Tinted"/>
+            <Setter Property="Background" Value="{DynamicResource TagChipBackground}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TagChipForeground}"/>
             <Setter Property="Border.CornerRadius" Value="{StaticResource Radius.Chip}"/>
-            <Setter Property="Height" Value="24"/>
-            <Setter Property="Padding" Value="7,0"/>
-            <Setter Property="Margin" Value="8,10,-7,0"/>
+            <Setter Property="controls:InteractionSurface.HoverBackground" Value="{DynamicResource AccentPrimarySubtleHover}"/>
+            <Setter Property="FontSize" Value="{StaticResource Type.Chip}"/>
+            <Setter Property="Height" Value="22"/>
+            <Setter Property="Padding" Value="7,0,9,0"/>
+            <Setter Property="Margin" Value="8,0,0,0"/>
             <Setter Property="HorizontalAlignment" Value="Right"/>
             <Setter Property="VerticalAlignment" Value="Bottom"/>
             <Style.Triggers>
@@ -394,17 +445,4 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
-
-        <Style x:Key="NoteDashboardListingMenuButtonStyle" TargetType="Button" BasedOn="{StaticResource CardMenuButtonStyle}">
-            <Setter Property="Foreground" Value="{DynamicResource NoteCardTitle}"/>
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding IsMenuVisible}" Value="True">
-                    <Setter Property="Visibility" Value="Visible"/>
-                </DataTrigger>
-                <DataTrigger Binding="{Binding DataContext.IsMassSelectMode, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
-                    <Setter Property="Visibility" Value="Hidden"/>
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
 </ResourceDictionary>
-

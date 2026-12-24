@@ -1,4 +1,6 @@
 using Scriblucent.Animations;
+using Scriblucent.Controls;
+using Scriblucent.Icons;
 using Scriblucent.Localization;
 using Scriblucent.Models;
 using Scriblucent.Services;
@@ -22,7 +24,7 @@ using System.Windows.Xps.Packaging;
 
 namespace Scriblucent.Views;
 
-public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblucent.Services.IHostedDocumentEditor
+public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDocumentEditor
 {
     private ScrollViewer? QuestionsScrollViewer
     {
@@ -51,57 +53,20 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
     private static Brush IncorrectBrush => ResolveThemeBrush("AccentDanger", Color.FromRgb(220, 38, 38));
     private static Brush UnansweredBrush => ResolveThemeBrush("TextColorSecondary", Color.FromRgb(107, 114, 128));
 
-    public sealed class QuizNoteLinkOption
-    {
-        public QuizNoteLinkOption(Guid id, string title)
-        {
-            Id = id;
-            Title = string.IsNullOrWhiteSpace(title) ? LocalizationService.GetString("QuizUntitled") : title.Trim();
-        }
-
-        public Guid Id { get; }
-        public string Title { get; }
-    }
-
     private readonly Scriblucent.ViewModels.BulkObservableCollection<QuizPreviewQuestion> _questions;
     private readonly QuizDocument _sourceDocument;
-    private readonly ObservableCollection<QuizNoteLinkOption> _noteLinkOptions = new();
-    private Action<Guid>? _openNoteAction;
     private readonly Action? _requestImmediateSave;
     private string _modelDisplayName = string.Empty;
     private bool _isSubmitted;
-    private QuizNoteLinkOption? _selectedLinkedNote;
     private bool _isInitializing = true;
-    private bool _isTagsPanelOpen;
     private bool _aiReviewNoticeDismissed;
 
     public QuizPreviewWindow(
         QuizDocument document,
-        IEnumerable<QuizNoteLinkOption>? noteOptions = null,
+        NoteLinks? notes = null,
         string? modelDisplayName = null,
         string? title = null,
-        Action<Guid>? openNoteAction = null,
         Action? requestImmediateSave = null)
-        : this(document, noteOptions, modelDisplayName, title, openNoteAction, requestImmediateSave, initializeOnly: false)
-    {
-    }
-
-    public QuizPreviewWindow(
-        QuizDocument document,
-        string? modelDisplayName = null,
-        string? title = null)
-        : this(document, null, modelDisplayName, title, null, null, initializeOnly: false)
-    {
-    }
-
-    private QuizPreviewWindow(
-        QuizDocument document,
-        IEnumerable<QuizNoteLinkOption>? noteOptions,
-        string? modelDisplayName,
-        string? title,
-        Action<Guid>? openNoteAction,
-        Action? requestImmediateSave,
-        bool initializeOnly)
     {
         _sourceDocument = document;
         _requestImmediateSave = requestImmediateSave;
@@ -113,30 +78,24 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
 
         InitializeComponent();
         Scriblucent.Services.WindowThemeService.Register(this);
-        RefreshProgressPanel();
+        UpdateStartQuizButtonLabel();
 
-        _openNoteAction = openNoteAction;
-        if (noteOptions != null)
-        {
-            foreach (var option in noteOptions)
-                _noteLinkOptions.Add(option);
-        }
-
-        _selectedLinkedNote = _noteLinkOptions.FirstOrDefault(option => option.Id == document.SourceNoteId);
-
+        Bar.RegisterNames(this);
+        Bar.Link(notes, document.SourceNoteId);
         var displayTitle = string.IsNullOrWhiteSpace(title)
             ? document.Title
             : title;
-        TitleTextBox.Text = string.IsNullOrWhiteSpace(displayTitle)
+        Bar.TitleBox.Text = string.IsNullOrWhiteSpace(displayTitle)
             ? LocalizationService.GetString("QuizUntitled")
             : displayTitle.Trim();
-        TagsTextBox.Text = document.Tags is null
-            ? string.Empty
-            : string.Join(", ", document.Tags.Where(tag => !string.IsNullOrWhiteSpace(tag)).Select(tag => tag.Trim()));
-        SetTagsPanelOpen(document.IsEditorTagsPanelOpen ?? false, animate: false);
+        Bar.SetTags(document.Tags);
+        Bar.ShowTags(document.IsEditorTagsPanelOpen ?? false, animate: false);
+        Bar.Changed += NotifyEdited;
+        Bar.AiNoticeDismissed += AiReviewNoticeDismissed;
         _aiReviewNoticeDismissed = document.AiReviewNoticeDismissed;
         QuestionsItemsControl.ItemsSource = _questions;
-        ConfigureAiGeneratedIndicator(modelDisplayName ?? document.AiModelDisplayName);
+        _modelDisplayName = (modelDisplayName ?? document.AiModelDisplayName)?.Trim() ?? string.Empty;
+        ShowAiMade();
         AiFeatureGate.Changed += QuizPreviewWindow_AiFeatureGateChanged;
         Closed += (_, _) => AiFeatureGate.Changed -= QuizPreviewWindow_AiFeatureGateChanged;
         UpdateModeChrome();
@@ -147,68 +106,22 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
             SetQuestionFocus(0);
         }
 
-        OnPropertyChanged(nameof(LinkedNoteVisibility));
-        OnPropertyChanged(nameof(LinkedNoteEditorVisibility));
-        OnPropertyChanged(nameof(LinkedNoteButtonText));
-        OnPropertyChanged(nameof(LinkedNoteButtonToolTip));
-
         PreviewKeyDown += QuizPreviewWindow_PreviewKeyDown;
         TrackQuestionChanges();
         _isInitializing = false;
         MarkCurrentStateSaved();
         InitializeBulkSelection();
     }
-    public string EditorTitle => TitleTextBox.Text.Trim();
+    public string EditorTitle => Bar.TitleBox.Text.Trim();
 
-    public IReadOnlyList<string> Tags => ParseTags(TagsTextBox.Text);
+    public IReadOnlyList<string> Tags => Bar.Tags;
 
     public string AiModelDisplayName => _modelDisplayName;
-
-    public string LinkedNoteDisplayText => _selectedLinkedNote?.Title ?? string.Empty;
-
-    public string LinkedNoteButtonText => string.IsNullOrWhiteSpace(LinkedNoteDisplayText)
-        ? LocalizationService.GetString("QuizLinkedNoteNone")
-        : LinkedNoteDisplayText;
-
-    public string LinkedNoteButtonToolTip => string.IsNullOrWhiteSpace(LinkedNoteDisplayText)
-        ? LocalizationService.GetString("QuizLinkedNoteNoneTooltip")
-        : string.Format(LocalizationService.GetString("QuizLinkedNoteOpenTooltip"), LinkedNoteDisplayText);
-
-    public Visibility LinkedNoteVisibility => HasLinkedNote() ? Visibility.Visible : Visibility.Collapsed;
-
-    public Visibility LinkedNoteEditorVisibility => IsEditMode ? Visibility.Visible : Visibility.Collapsed;
-
-    public ObservableCollection<QuizNoteLinkOption> NoteLinkOptions => _noteLinkOptions;
-
-    public QuizNoteLinkOption? SelectedLinkedNote
-    {
-        get => _selectedLinkedNote;
-        set
-        {
-            if (ReferenceEquals(_selectedLinkedNote, value))
-                return;
-
-            _selectedLinkedNote = value;
-            OnPropertyChanged();
-            OnPropertyChanged(nameof(LinkedNoteDisplayText));
-            OnPropertyChanged(nameof(LinkedNoteButtonText));
-            OnPropertyChanged(nameof(LinkedNoteButtonToolTip));
-            OnPropertyChanged(nameof(LinkedNoteVisibility));
-            NotifyEdited();
-        }
-    }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public bool IsEditMode
     {
         get => (bool)GetValue(IsEditModeProperty);
         set => SetValue(IsEditModeProperty, value);
-    }
-
-    private void EditorField_TextChanged(object sender, TextChangedEventArgs e)
-    {
-        NotifyEdited();
     }
 
     private void TrackQuestionChanges()
@@ -387,14 +300,14 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
                 ? LocalizationService.GetString("QuizUntitled")
                 : EditorTitle,
             Tags = Tags.ToList(),
-            IsEditorTagsPanelOpen = _isTagsPanelOpen,
+            IsEditorTagsPanelOpen = Bar.AreTagsOpen,
             Questions = _questions.Select(question => question.ToModel()).ToList(),
             CreatedAt = existingDocument?.CreatedAt ?? _sourceDocument.CreatedAt,
             LastModified = DateTime.Now,
             AiModelDisplayName = string.IsNullOrWhiteSpace(_modelDisplayName)
                 ? existingDocument?.AiModelDisplayName ?? _sourceDocument.AiModelDisplayName
                 : _modelDisplayName,
-            SourceNoteId = SelectedLinkedNote?.Id ?? existingDocument?.SourceNoteId ?? _sourceDocument.SourceNoteId,
+            SourceNoteId = Bar.LinkedNote,
             GroupId = existingDocument?.GroupId ?? _sourceDocument.GroupId,
             Schedules = existingDocument?.Schedules?.ToList() ?? _sourceDocument.Schedules?.ToList() ?? new List<NoteScheduleEntry>(),
             IsPinned = existingDocument?.IsPinned ?? _sourceDocument.IsPinned,
@@ -435,7 +348,7 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
             foreach (var question in _questions)
                 question.Submit();
 
-            UpdateSummary(animateScore: true);
+            UpdateSummary();
         }
 
         var questionsScrollViewer = QuestionsScrollViewer;
@@ -461,141 +374,17 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
             foreach (var question in _questions)
                 question.Reset();
 
-            UpdateSummary(animateScore: false);
+            UpdateSummary();
         }
 
         // The accepted reset is a model operation, independent of visual completion.
         ResetAnswers();
     }
 
-    private void CloseButton_Click(object sender, RoutedEventArgs e) => _workspaceClose?.Invoke();
-
-    private void StartQuizButton_Click(object sender, RoutedEventArgs e)
-    {
-        // Use the live editor snapshot — _sourceDocument.Questions is not updated until Save.
-        var quizDocument = ToDocument(_sourceDocument);
-        if (quizDocument.Questions == null || quizDocument.Questions.Count == 0)
-        {
-            ModernMessageBox.Show(
-                LocalizationService.GetString("QuizNoQuestions"),
-                LocalizationService.GetString("QuizMode"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
-            return;
-        }
-
-        // A saved ProgressSession means a previous attempt was closed mid-way - ask before
-        // dropping back in, rather than silently resuming or silently discarding it. Exam mode
-        // never offers a resume (closing mid-attempt forfeits it), so skip straight past this -
-        // any leftover session is just stale state from before exam mode was turned on.
-        var resumeFrom = _sourceDocument.ProgressSession;
-        if (resumeFrom is not null && _sourceDocument.ExamMode)
-        {
-            resumeFrom = null;
-            _sourceDocument.ProgressSession = null;
-        }
-        else if (resumeFrom is not null)
-        {
-            var choice = ModernDialog.Show(
-                WorkspaceOwner,
-                LocalizationService.GetString("QuizResumePromptTitle"),
-                LocalizationService.GetString("QuizResumePromptMessage"),
-                ModernDialogTone.Question,
-                LocalizationService.GetString("QuizResumePromptResume"),
-                LocalizationService.GetString("Cancel"),
-                LocalizationService.GetString("QuizResumePromptStartOver"),
-                primaryStyle: ModernDialogButtonStyle.Primary,
-                secondaryStyle: ModernDialogButtonStyle.Secondary,
-                defaultChoice: ModernDialogResult.Primary);
-
-            switch (choice)
-            {
-                case ModernDialogResult.Primary:
-                    break;
-                case ModernDialogResult.Secondary:
-                    resumeFrom = null;
-                    _sourceDocument.ProgressSession = null;
-                    UpdateStartQuizButtonLabel();
-                    _requestImmediateSave?.Invoke();
-                    break;
-                default:
-                    return;
-            }
-        }
-
-        try
-        {
-            // Preferences (time limit, passing score, shuffle, partial credit, exam mode) are
-            // configured ahead of time via the standalone Options button - starting a quiz
-            // launches straight in with whatever is already saved on the document, instead of
-            // re-asking every time.
-            var quizModeWindow = new QuizModeWindow(
-                quizDocument,
-                quizDocument.TimeLimitSeconds ?? 0,
-                resumeFrom)
-            {
-                Owner = WorkspaceOwner
-            };
-            // The actual status of the quiz - not which button closed the window - decides
-            // whether an attempt gets recorded. This fires the instant a score is computed
-            // (Submit confirmed, or the timer running out), so it's recorded immediately and
-            // survives no matter how the window is closed afterward (Done, system X, ...).
-            quizModeWindow.AttemptSubmitted += attempt => RecordCompletedAttempt(quizDocument, attempt);
-            // Not submitted - capture wherever the attempt was left off so Start Quiz resumes
-            // there next time, instead of silently discarding an in-progress attempt. Fires on
-            // Closing so this runs no matter how the window closed (Done, X, Alt+F4, or an owner
-            // window cascading its own close into this one).
-            quizModeWindow.ProgressAbandoned += session =>
-            {
-                if (_sourceDocument.ExamMode)
-                    return;
-
-                _sourceDocument.ProgressSession = session;
-                SaveQuizProgress();
-                RefreshProgressPanel();
-                _requestImmediateSave?.Invoke();
-            };
-            quizModeWindow.ShowDialog();
-        }
-        catch (Exception ex)
-        {
-            ModernMessageBox.Show(
-                $"Error starting quiz: {ex.Message}",
-                "Error",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
-        }
-    }
-
-    // QuizModeWindow.LastAttempt/AttemptSubmitted track correctness on attemptedDocument.Questions,
-    // which ToDocument() always builds as brand-new QuizQuestion objects (see ToModel()) - not the
-    // same references as _sourceDocument.Questions. Match by the now-stable Id to fold
-    // LastAttemptCorrect back into the real saved questions so "Practice Missed Questions" can
-    // find them later.
-    private void RecordCompletedAttempt(QuizDocument attemptedDocument, QuizAttempt attempt)
-    {
-        var attemptedById = attemptedDocument.Questions.ToDictionary(q => q.Id);
-        foreach (var sourceQuestion in _sourceDocument.Questions ?? new List<QuizQuestion>())
-        {
-            if (attemptedById.TryGetValue(sourceQuestion.Id, out var attempted))
-                sourceQuestion.LastAttemptCorrect = attempted.LastAttemptCorrect;
-        }
-
-        _sourceDocument.ProgressSession = null;
-        _sourceDocument.Attempts ??= new List<QuizAttempt>();
-        _sourceDocument.Attempts.Add(attempt);
-        SaveQuizProgress();
-        RefreshProgressPanel();
-        // A finished attempt (new attempt-history entry, updated LastAttemptCorrect) is exactly
-        // the kind of change that shouldn't wait on the ~30s autosave timer - save it immediately,
-        // same as Flashcards effectively does since study progress rides along on every edit.
-        _requestImmediateSave?.Invoke();
-    }
-
     // The only place quiz preferences (time limit, passing score, shuffle, partial credit, exam
     // mode) get configured - Start Quiz and Practice Missed both launch straight in with whatever's
     // saved here instead of asking again.
-    private void QuizOptionsButton_Click(object sender, RoutedEventArgs e)
+    private void ChooseQuizOptions()
     {
         var quizDocument = ToDocument(_sourceDocument);
         var optionsDialog = new QuizStartOptionsDialog(
@@ -629,142 +418,30 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
         _requestImmediateSave?.Invoke();
     }
 
-    // Launches an ephemeral, filtered QuizModeWindow containing only the questions the last
-    // attempt got wrong (per-question LastAttemptCorrect, not the in-session-only wrong list
-    // QuizModeWindow's own "Retry Wrong Only" uses) - the persisted equivalent of that button,
-    // reachable after reopening the quiz in a new session. Never offers/captures resume - a
-    // filtered missed-only set would hijack the main Start Quiz button into resuming the wrong
-    // question set.
-    private void PracticeMissedButton_Click(object sender, RoutedEventArgs e)
-    {
-        var quizDocument = ToDocument(_sourceDocument);
-        var missedQuestions = quizDocument.Questions.Where(q => q.LastAttemptCorrect == false).ToList();
-        if (missedQuestions.Count == 0)
-        {
-            ModernMessageBox.Show(
-                LocalizationService.GetString("QuizNoMissedQuestions"),
-                LocalizationService.GetString("QuizMode"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
-            UpdatePracticeMissedVisibility();
-            return;
-        }
-
-        var practiceDocument = new QuizDocument
-        {
-            Id = quizDocument.Id,
-            // Matches QuizModeWindow.RetryWrongButton_Click's own "(Wrong Only)" convention, so a
-            // partial-question attempt is never confused with a full-quiz one in history.
-            Title = quizDocument.Title + " (Missed Only)",
-            Tags = quizDocument.Tags,
-            Questions = missedQuestions,
-            CreatedAt = quizDocument.CreatedAt,
-            AiModelDisplayName = quizDocument.AiModelDisplayName,
-            SourceNoteId = quizDocument.SourceNoteId,
-            GroupId = quizDocument.GroupId,
-            PassingScorePercent = quizDocument.PassingScorePercent,
-            ShuffleQuestions = quizDocument.ShuffleQuestions,
-            ShuffleOptions = quizDocument.ShuffleOptions,
-            PartialCreditMultipleChoice = quizDocument.PartialCreditMultipleChoice,
-            ExamMode = quizDocument.ExamMode
-        };
-
-        try
-        {
-            // No time limit for missed-question practice by default (the main quiz's limit was
-            // calibrated for the full question set) - same "launch straight in" rule as Start
-            // Quiz applies here too, using whatever's already configured via the Options button.
-            var quizModeWindow = new QuizModeWindow(practiceDocument, practiceDocument.TimeLimitSeconds ?? 0)
-            {
-                Owner = WorkspaceOwner
-            };
-            quizModeWindow.AttemptSubmitted += attempt => RecordCompletedAttempt(practiceDocument, attempt);
-            quizModeWindow.ShowDialog();
-        }
-        catch (Exception ex)
-        {
-            ModernMessageBox.Show(
-                $"Error starting quiz: {ex.Message}",
-                "Error",
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
-        }
-    }
-
-    private void SaveQuizProgress()
-    {
-        // Keep the quiz editor open after a test run. Attempts are part of the editor
-        // snapshot, so leaving the document dirty lets autosave persist them.
-        NotifyEdited();
-    }
-
-    private void UpdatePracticeMissedVisibility()
-    {
-        if (FindName("PracticeMissedButton") is not System.Windows.Controls.Button button)
-            return;
-
-        var hasMissed = _sourceDocument.Questions?.Any(q => q.LastAttemptCorrect == false) == true;
-        button.Visibility = hasMissed ? Visibility.Visible : Visibility.Collapsed;
-    }
+    private int MissedQuestions => _sourceDocument.Questions?.Count(question => question.LastAttemptCorrect == false) ?? 0;
 
     private void UpdateStartQuizButtonLabel()
-    {
-        if (FindName("StartQuizButton") is not System.Windows.Controls.Button button)
-            return;
+        => StartQuizLabel.Text = LocalizationService.GetString(_sourceDocument.ProgressSession is not null ? "QuizResumeButton" : "QuizStartButton");
 
-        button.Content = LocalizationService.GetString(
-            _sourceDocument.ProgressSession is not null ? "QuizResumeButton" : "QuizStartButton");
+    public Action? OpenHistory { get; set; }
+
+    private void MoreMenuButton_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = new MoreMenu();
+        menu.Add(AppIconKind.Settings, "QuizOptionsButton", ChooseQuizOptions, enabled: !BulkSelection.IsActive);
+        if (MissedQuestions is > 0 and var missed)
+            menu.Add(AppIconKind.Repeat, "QuizPracticeMissedButton", PracticeMissed, note: missed.ToString(CultureInfo.CurrentCulture), enabled: !BulkSelection.IsActive);
+        menu.Add(AppIconKind.Chart, "QuizHistory", OpenPastAttempts).Line();
+        Bar.AddTo(menu, () => OpenHistory?.Invoke())
+            .Line()
+            .Add(AppIconKind.Import, "QuizImportQuestions", ImportQuestions)
+            .Add(AppIconKind.Download, "Export", Export, enabled: _questions.Count > 0)
+            .Line()
+            .Add(AppIconKind.FullScreen, "FullScreen", ToggleFullscreen, note: "F11")
+            .Open(MoreMenuButton);
     }
 
-    private void RefreshProgressPanel()
-    {
-        UpdatePracticeMissedVisibility();
-        UpdateStartQuizButtonLabel();
-        if (_sourceDocument.Attempts.Count == 0) return;
-
-        var avg = _sourceDocument.Attempts.Average(a => a.Percentage);
-        var count = _sourceDocument.Attempts.Count;
-        var best = _sourceDocument.Attempts.Max(a => a.Percentage);
-
-        if (FindName("StatsAvgText") is System.Windows.Controls.TextBlock avgTb)
-            avgTb.Text = $"{avg:F1}%";
-        if (FindName("StatsTotalText") is System.Windows.Controls.TextBlock totalTb)
-            totalTb.Text = count.ToString();
-        if (FindName("StatsBestText") is System.Windows.Controls.TextBlock bestTb)
-            bestTb.Text = $"{best:F1}%";
-
-        if (FindName("AttemptsListPanel") is System.Windows.Controls.StackPanel panel)
-        {
-            panel.Children.Clear();
-            foreach (var attempt in _sourceDocument.Attempts.OrderByDescending(a => a.Date))
-            {
-                var row = new System.Windows.Controls.TextBlock
-                {
-                    Text = $"{attempt.Date:yyyy-MM-dd HH:mm}  —  {attempt.CorrectCount}/{attempt.TotalQuestions} ({attempt.Percentage:F1}%)  ⏱ {attempt.TimeTaken:hh\\:mm\\:ss}",
-                    Margin = new System.Windows.Thickness(0, 4, 0, 4),
-                    Foreground = (System.Windows.Media.Brush)FindResource("TextColor")
-                };
-                panel.Children.Add(row);
-            }
-        }
-    }
-
-    private void ResetProgressButton_Click(object sender, System.Windows.RoutedEventArgs e)
-    {
-        var result = ModernMessageBox.Show(
-            "Ar tikrai norite ištrinti visą šio kvizo progreso istoriją?",
-            "Resetuoti progresą",
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Warning);
-
-        if (result == MessageBoxResult.Yes)
-        {
-            _sourceDocument.Attempts.Clear();
-            RefreshProgressPanel();
-        }
-    }
-
-    private void QuizHistoryButton_Click(object sender, RoutedEventArgs e)
+    private void OpenPastAttempts()
     {
         var window = new QuizAttemptHistoryWindow(_sourceDocument)
         {
@@ -772,25 +449,14 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
         };
 
         window.ShowDialog();
-        RefreshProgressPanel();
+        UpdateStartQuizButtonLabel();
         NotifyEdited();
-    }
-
-    private void SaveButton_Click(object sender, RoutedEventArgs e) => _workspaceSave?.Invoke(null);
-
-    private void TagsPanelToggleButton_Click(object sender, RoutedEventArgs e)
-        => SetTagsPanelOpen(!_isTagsPanelOpen, animate: true);
-
-    private void SetTagsPanelOpen(bool isOpen, bool animate)
-    {
-        _isTagsPanelOpen = isOpen;
-        UiMotion.AnimateLayoutReveal(TagsPanel, isOpen, animate: animate);
     }
 
     // GIFT/CSV only - both are just question lists, unlike .scribquiz/.json which carry a whole
     // document's metadata. To bring in a .scribquiz as a whole, use the dashboard's Import button
     // (creates a new quiz) and "Combine quizzes" to fold it into this one afterward.
-    private void ImportQuestionsButton_Click(object sender, RoutedEventArgs e)
+    private void ImportQuestions()
     {
         var openFileDialog = new OpenFileDialog
         {
@@ -831,11 +497,8 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
 
             if (imported.Count == 0)
             {
-                ModernMessageBox.Show(
-                    LocalizationService.GetString("QuizImportNoQuestionsFound"),
-                    LocalizationService.GetString("QuizImportQuestions"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
+                ModernDialog.ShowInfo(WorkspaceOwner, LocalizationService.GetString("QuizImportQuestions"),
+                    LocalizationService.GetString("QuizImportNoQuestionsFound"));
                 return;
             }
 
@@ -852,23 +515,16 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
             if (warnings.Count > 0)
                 summary += "\n\n" + string.Join("\n", warnings);
 
-            ModernMessageBox.Show(
-                summary,
-                LocalizationService.GetString("QuizImportQuestions"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+            ModernDialog.ShowInfo(WorkspaceOwner, LocalizationService.GetString("QuizImportQuestions"), summary);
         }
         catch (Exception ex)
         {
-            ModernMessageBox.Show(
-                string.Format(CultureInfo.CurrentCulture, LocalizationService.GetString("QuizImportFailedFormat"), ex.Message),
-                LocalizationService.GetString("ImportError"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+            ModernDialog.ShowError(WorkspaceOwner, LocalizationService.GetString("ImportError"),
+                string.Format(CultureInfo.CurrentCulture, LocalizationService.GetString("QuizImportFailedFormat"), ex.Message));
         }
     }
 
-    private void ExportButton_Click(object sender, RoutedEventArgs e)
+    private void Export()
     {
         if (_questions.Count == 0)
             return;
@@ -919,11 +575,8 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
         }
         catch (Exception ex)
         {
-            ModernMessageBox.Show(
-                string.Format(CultureInfo.CurrentCulture, LocalizationService.GetString("QuizExportFailedFormat"), ex.Message),
-                LocalizationService.GetString("ExportError"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+            ModernDialog.ShowError(WorkspaceOwner, LocalizationService.GetString("ExportError"),
+                string.Format(CultureInfo.CurrentCulture, LocalizationService.GetString("QuizExportFailedFormat"), ex.Message));
         }
     }
 
@@ -1069,12 +722,9 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
         e.Handled = true;
     }
 
-    private void DeleteQuestionButton_Click(object sender, RoutedEventArgs e)
+    private void DeleteQuestionMenuItem_Click(object sender, RoutedEventArgs e)
     {
-        if (!IsEditMode)
-            return;
-
-        if ((sender as FrameworkElement)?.DataContext is not QuizPreviewQuestion question)
+        if (!IsEditMode || QuestionOfMenu(sender) is not { } question)
             return;
 
         if (_questions.Count <= 1)
@@ -1093,38 +743,17 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
         UpdateSummary();
     }
 
-    private void FullscreenButton_Click(object sender, RoutedEventArgs e)
-    {
-        ToggleFullscreen();
-    }
+    private bool IsFullscreen => ShellWindowChrome.IsFullscreenSuspended(WorkspaceOwner);
 
-    private void LinkedNoteButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (SelectedLinkedNote is null)
-            return;
-
-        _openNoteAction?.Invoke(SelectedLinkedNote.Id);
-    }
-
-    private static IReadOnlyList<string> ParseTags(string? rawTags)
-    {
-        if (string.IsNullOrWhiteSpace(rawTags))
-            return Array.Empty<string>();
-
-        return rawTags
-            .Split([',', ';', '|'], StringSplitOptions.RemoveEmptyEntries)
-            .Select(tag => tag.Trim())
-            .Where(tag => !string.IsNullOrWhiteSpace(tag))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
-    }
+    private void FullscreenButton_Click(object sender, RoutedEventArgs e) => ToggleFullscreen();
 
     private void ToggleFullscreen()
     {
-        if (ShellWindowChrome.IsFullscreenSuspended(WorkspaceOwner))
+        if (IsFullscreen)
             ShellWindowChrome.ResumeFromFullscreen(WorkspaceOwner);
         else
             ShellWindowChrome.SuspendForFullscreen(WorkspaceOwner);
+        FullscreenButton.ToolTip = LocalizationService.GetString(IsFullscreen ? "StudyModeExitFullscreen" : "StudyModeFullscreenTooltip");
     }
 
     private void RenumberQuestions()
@@ -1173,23 +802,9 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
 
     private void UpdateModeChrome()
     {
-        if (TitleTextBox is null)
-            return;
-
-        TitleTextBox.IsReadOnly = !IsEditMode;
         ModeToggleButton.ToolTip = LocalizationService.GetString(IsEditMode ? "ViewQuiz" : "EditQuiz");
-        CheckAnswersButton.Visibility = IsEditMode ? Visibility.Collapsed : Visibility.Visible;
-        ResetAnswersButton.Visibility = IsEditMode ? Visibility.Collapsed : Visibility.Visible;
-        AddQuestionButton.Visibility = IsEditMode ? Visibility.Visible : Visibility.Collapsed;
-        OnPropertyChanged(nameof(LinkedNoteVisibility));
-        OnPropertyChanged(nameof(LinkedNoteEditorVisibility));
-        OnPropertyChanged(nameof(LinkedNoteButtonText));
-        OnPropertyChanged(nameof(LinkedNoteButtonToolTip));
-    }
-
-    private bool HasLinkedNote()
-    {
-        return SelectedLinkedNote is not null;
+        EditorChromeContext.SetIsActive(ModeToggleButton, IsEditMode);
+        AnswerLine.Visibility = IsEditMode || _taking is not null ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private string GetExportFileName()
@@ -1236,6 +851,7 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
 
     private void QuizPreviewWindow_PreviewKeyDown(object sender, KeyEventArgs e)
     {
+        if (_taking is not null && e.Key is not (Key.Escape or Key.F11)) { _taking.HandleKey(e); return; }
         if (BulkSelectionBar.HandleOperationKey(e)) return;
         if (Scriblucent.Controls.EditorSelectionInput.HandleDuplicateKey(e, Keyboard.Modifiers, () => DuplicateCurrentQuestions(e.OriginalSource as DependencyObject))) return;
         if (Scriblucent.Controls.EditorSelectionInput.HandleKey(e, BulkSelection, ConfirmDeleteSelectedQuestions)) return;
@@ -1246,28 +862,24 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
                 ToggleFullscreen();
                 e.Handled = true;
             }
-            else
-            {
-                Close();
-            }
         }
         else if (e.Key == Key.F11)
         {
             ToggleFullscreen();
             e.Handled = true;
         }
-        else if (IsEditMode)
+        else if (IsEditMode || e.OriginalSource is TextBox)
         {
             return;
         }
         else if (e.Key == Key.Enter)
         {
-            if (CheckAnswersButton.IsEnabled && CheckAnswersButton.Visibility == Visibility.Visible)
+            if (CheckAnswersButton.IsEnabled)
             {
                 CheckAnswersButton_Click(this, new RoutedEventArgs());
                 e.Handled = true;
             }
-            else if (ResetAnswersButton.IsEnabled && ResetAnswersButton.Visibility == Visibility.Visible)
+            else if (ResetAnswersButton.IsEnabled)
             {
                 ResetAnswersButton_Click(this, new RoutedEventArgs());
                 e.Handled = true;
@@ -1308,103 +920,35 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
         }
     }
 
-    private void ConfigureAiGeneratedIndicator(string? modelDisplayName)
-    {
-        _modelDisplayName = modelDisplayName?.Trim() ?? string.Empty;
-
-        if (string.IsNullOrWhiteSpace(_modelDisplayName) || !AiFeatureGate.IsEnabled)
-        {
-            AiGeneratedInfoBadge.ToolTip = null;
-            if (_isInitializing)
-            {
-                UiMotion.AnimateLayoutReveal(AiGeneratedInfoBadge, false, axis: Orientation.Horizontal, animate: false);
-                UiMotion.AnimateLayoutReveal(AiReviewNotice, false, animate: false);
-                return;
-            }
-
-            UiMotion.AnimateLayoutReveal(AiGeneratedInfoBadge, false, axis: Orientation.Horizontal);
-            UiMotion.AnimateLayoutReveal(AiReviewNotice, false);
-            return;
-        }
-
-        AiGeneratedInfoBadge.ToolTip = LocalizationService.FormatAiGeneratedTooltip(
-            "QuizGeneratedWithModel",
-            _modelDisplayName,
-            includeReviewDisclaimer: !_aiReviewNoticeDismissed);
-
-        if (_isInitializing)
-        {
-            UiMotion.AnimateLayoutReveal(AiGeneratedInfoBadge, true, axis: Orientation.Horizontal, animate: false);
-            UiMotion.AnimateLayoutReveal(AiReviewNotice, !_aiReviewNoticeDismissed, animate: false);
-            return;
-        }
-
-        UiMotion.AnimateLayoutReveal(AiGeneratedInfoBadge, true, axis: Orientation.Horizontal);
-        UiMotion.AnimateLayoutReveal(AiReviewNotice, !_aiReviewNoticeDismissed);
-    }
+    private void ShowAiMade() => Bar.ShowAiMade(_modelDisplayName, "QuizGeneratedWithModel", _aiReviewNoticeDismissed);
 
     public event EventHandler? AiReviewNoticeDismissedPersistRequested;
 
-    private void AiReviewNotice_Dismissed(object sender, RoutedEventArgs e)
+    private void AiReviewNoticeDismissed()
     {
-        if (_aiReviewNoticeDismissed)
-            return;
-
-        _aiReviewNoticeDismissed = true;
-        _sourceDocument.AiReviewNoticeDismissed = true;
-        ConfigureAiGeneratedIndicator(_modelDisplayName);
+        _aiReviewNoticeDismissed = _sourceDocument.AiReviewNoticeDismissed = true;
+        ShowAiMade();
         AiReviewNoticeDismissedPersistRequested?.Invoke(this, EventArgs.Empty);
     }
 
     private void QuizPreviewWindow_AiFeatureGateChanged(object? sender, EventArgs e)
     {
-        Dispatcher.Invoke(() => ConfigureAiGeneratedIndicator(_modelDisplayName));
+        Dispatcher.Invoke(ShowAiMade);
     }
 
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private void UpdateSummary(bool animateScore = false)
+    private void UpdateSummary()
     {
         if (_bulkQuestionEdit) return;
         var questionCount = _questions.Count;
         var answeredCount = _questions.Count(question => question.HasSelection);
-        QuestionCountTextBlock.Text = string.Format(LocalizationService.GetString("QuizQuestionCountFormat"), questionCount);
-        AnsweredCountTextBlock.Text = string.Format(LocalizationService.GetString("QuizAnsweredCountFormat"), answeredCount, questionCount);
-
         CheckAnswersButton.IsEnabled = !_isSubmitted && questionCount > 0;
         ResetAnswersButton.IsEnabled = _isSubmitted || answeredCount > 0;
-        if (ShuffleQuestionsButton is not null)
-            ShuffleQuestionsButton.IsEnabled = !BulkSelection.IsActive && questionCount >= 2;
-
-        if (!_isSubmitted)
-        {
-            if (ScoreBadge.Visibility == Visibility.Visible && !animateScore)
-            {
-                UiMotion.AnimateLayoutReveal(ScoreBadge, false, axis: Orientation.Horizontal, animate: false);
-                ScoreTextBlock.Text = string.Empty;
-            }
-            else if (!animateScore)
-            {
-                ScoreTextBlock.Text = string.Empty;
-            }
-
-            return;
-        }
+        ShuffleQuestionsButton.IsEnabled = !BulkSelection.IsActive && questionCount >= 2;
 
         var correctCount = _questions.Count(question => question.IsCorrect == true);
-        var percent = questionCount == 0
-            ? 0
-            : (int)Math.Round((double)correctCount / questionCount * 100);
-
-        ScoreTextBlock.Text = string.Format(LocalizationService.GetString("QuizScoreFormat"), correctCount, questionCount, percent);
-
-        if (animateScore && !UiMotion.IsMotionDisabled)
-            UiMotion.AnimateLayoutReveal(ScoreBadge, true, axis: Orientation.Horizontal);
-        else
-            UiMotion.AnimateLayoutReveal(ScoreBadge, true, axis: Orientation.Horizontal, animate: false);
+        AnsweredCountTextBlock.Text = _isSubmitted
+            ? string.Format(LocalizationService.GetString("QuizScoreFormat"), correctCount, questionCount, questionCount == 0 ? 0 : (int)Math.Round((double)correctCount / questionCount * 100))
+            : string.Format(LocalizationService.GetString("QuizAnsweredCountFormat"), answeredCount, questionCount);
     }
 
     private void SetQuestionFocus(int index)
@@ -1594,7 +1138,7 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
 
                 _number = value;
                 OnPropertyChanged();
-                OnPropertyChanged(nameof(HeaderText));
+                OnPropertyChanged(nameof(NumberText));
             }
         }
 
@@ -1609,7 +1153,7 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
                 _type = value;
                 NormalizeOptionsForType();
                 OnPropertyChanged();
-                OnPropertyChanged(nameof(HeaderText));
+                OnPropertyChanged(nameof(TypeText));
                 OnPropertyChanged(nameof(CanAddOption));
                 OnPropertyChanged(nameof(CanReorderOptions));
                 OnPropertyChanged(nameof(IsPlainText));
@@ -1670,16 +1214,8 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
 
         public bool? IsCorrect { get; private set; }
 
-        public string HeaderText => string.Format(
-            LocalizationService.GetString("QuizQuestionHeaderFormat"),
-            Number,
-            Type switch
-            {
-                QuizQuestionType.TrueFalse => LocalizationService.GetString("QuizTypeTrueFalse"),
-                QuizQuestionType.MultipleChoice => LocalizationService.GetString("QuizTypeMultipleChoice"),
-                QuizQuestionType.PlainText => LocalizationService.GetString("QuizTypePlainText"),
-                _ => LocalizationService.GetString("QuizTypeSingleChoice")
-            });
+        public string NumberText => string.Format(LocalizationService.GetString("QuizQuestionNumberFormat"), Number);
+        public string TypeText => LocalizationService.GetString("QuizType" + Type);
 
         public bool HasResult => _isSubmitted;
 
@@ -2106,11 +1642,11 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
 
         public string MarkerLetter => QuizOptionMarker.LetterFromIndex(Parent.Options.IndexOf(this));
 
-        public bool ShowSubmitCorrectIcon => Parent.IsSubmitted && IsCorrect;
+        public bool HasSquareMark => Parent.Type == QuizQuestionType.MultipleChoice;
 
-        public bool ShowSubmitIncorrectIcon => Parent.IsSubmitted && IsSelected && !IsCorrect;
-
-        public bool ShowMarkerLetter => !ShowSubmitCorrectIcon && !ShowSubmitIncorrectIcon;
+        public QuizOptionState Mark => IsCorrectAfterSubmit ? QuizOptionState.Right
+            : IsIncorrectSelectedAfterSubmit ? QuizOptionState.Wrong
+            : IsSelected ? QuizOptionState.Chosen : QuizOptionState.None;
 
         public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -2120,9 +1656,8 @@ public partial class QuizPreviewWindow : Window, INotifyPropertyChanged, Scriblu
             OnPropertyChanged(nameof(IsCorrectAfterSubmit));
             OnPropertyChanged(nameof(IsIncorrectSelectedAfterSubmit));
             OnPropertyChanged(nameof(MarkerLetter));
-            OnPropertyChanged(nameof(ShowSubmitCorrectIcon));
-            OnPropertyChanged(nameof(ShowSubmitIncorrectIcon));
-            OnPropertyChanged(nameof(ShowMarkerLetter));
+            OnPropertyChanged(nameof(HasSquareMark));
+            OnPropertyChanged(nameof(Mark));
         }
 
         public void SetCorrectSilently(bool value)

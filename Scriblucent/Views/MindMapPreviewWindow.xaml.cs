@@ -26,7 +26,7 @@ using ShapeLine = System.Windows.Shapes.Line;
 
 namespace Scriblucent.Views;
 
-public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scriblucent.Services.IHostedDocumentEditor
+public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHostedDocumentEditor
 {
     private const double BaseNodeWidth = 190;
     private const double MaxNodeWidth = 420;
@@ -69,8 +69,7 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
     private static readonly double DefaultNodeFontSize = TypeScale.Px(TypeScale.Body, 14);
     private readonly MindMapNode _root;
     private readonly Dictionary<MindMapNode, NodeLayout> _layouts = new();
-    private readonly ObservableCollection<MindMapNoteLinkOption> _noteLinkOptions = new();
-    private Action<Guid>? _openNoteAction;
+    private readonly NoteLinks? _notes;
     private string _modelDisplayName = string.Empty;
     private bool _hasCenteredOnRootInitially;
     private MindMapNode? _selectedNode;
@@ -81,8 +80,6 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
     private int _currentSearchMatchIndex = -1;
     private HashSet<MindMapNode>? _renderOnlyNodes;
     private MindMapLayoutMode _selectedLayoutMode = MindMapLayoutMode.BalancedTree;
-    private bool _suppressLayoutModeSelectionChanged;
-    private bool _suppressManualPositioningToggleChanged;
     private const double ManualDragThreshold = 4;
     private const int ConnectionZIndex = 0;
     private const int NodeZIndex = 1;
@@ -108,18 +105,10 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
     private Point _viewPanLastPos;
     private readonly Dictionary<MindMapNode, Point> _manualPositions = new();
     private bool _isInitializing = true;
-    private MindMapNoteLinkOption? _selectedLinkedNote;
 
-    // Collapsible chrome panels (Arrange & View / Search) - session-only, not persisted, mutually
-    // exclusive (opening one closes the other) so they never stack. Mirrors NoteEditorWindow's
-    // FontPanel show/hide animation.
-    private bool _isArrangePanelOpen;
+    // One row of tools at a time under the bar.
     private bool _isSearchPanelOpen;
     private bool _isFontPanelOpen;
-
-    // Tags panel is independent of the group above (different row, no visual overlap) so it does
-    // not participate in their mutual exclusion, and its state is persisted per-document.
-    private bool _isTagsPanelOpen;
     private bool _suppressFontPanelChangeHandlers;
 
     // Snapshot-based undo/redo, scoped to content edits only (add/delete/reparent/edit text/
@@ -154,18 +143,6 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
         string? FontFamily,
         double? FontSize);
 
-    public sealed class MindMapNoteLinkOption
-    {
-        public MindMapNoteLinkOption(Guid id, string title)
-        {
-            Id = id;
-            Title = string.IsNullOrWhiteSpace(title) ? LocalizationService.GetString("QuizLinkedNoteNone") : title.Trim();
-        }
-
-        public Guid Id { get; }
-        public string Title { get; }
-    }
-
     private static SolidColorBrush FrozenBrush(Color color)
     {
         var brush = new SolidColorBrush(color);
@@ -175,44 +152,40 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
 
     public MindMapPreviewWindow(
         MindMapNode root,
-        IEnumerable<MindMapNoteLinkOption>? noteOptions = null,
+        NoteLinks? notes = null,
         string? modelDisplayName = null,
         string? title = null,
         IEnumerable<string>? tags = null,
         string? layoutMode = null,
         bool useManualPositions = false,
         Guid? sourceNoteId = null,
-        Action<Guid>? openNoteAction = null,
         bool? isTagsPanelOpen = null,
         bool aiReviewNoticeDismissed = false)
     {
         _root = root;
         MindMapNodeIconCatalog.NormalizeTreeIcons(_root);
         MindMapFileService.SoftMigrateLegacyRectangleDefault(_root);
-        _openNoteAction = openNoteAction;
-        if (noteOptions != null)
-        {
-            foreach (var option in noteOptions)
-                _noteLinkOptions.Add(option);
-        }
-        _selectedLinkedNote = _noteLinkOptions.FirstOrDefault(option => option.Id == sourceNoteId);
+        _notes = notes;
         _selectedLayoutMode = ParseLayoutMode(layoutMode);
         LoadManualPositionsFromNodes(_root);
         _isManualPositioningMode = useManualPositions || _manualPositions.Count > 0;
         InitializeComponent();
+        Bar.RegisterNames(this);
+        Bar.Link(notes, sourceNoteId);
         InitializeNodeSelection();
         Scriblucent.Services.WindowThemeService.Register(this);
         PopulateFontFamilyBox();
 
-        TitleTextBox.Text = string.IsNullOrWhiteSpace(title)
+        Bar.TitleBox.Text = string.IsNullOrWhiteSpace(title)
             ? (string.IsNullOrWhiteSpace(root.Text) ? LocalizationService.GetString("MindMapUntitled") : root.Text.Trim())
             : title.Trim();
-        TagsTextBox.Text = tags is null
-            ? string.Empty
-            : string.Join(", ", tags.Where(tag => !string.IsNullOrWhiteSpace(tag)).Select(tag => tag.Trim()));
-        SetTagsPanelOpen(isTagsPanelOpen ?? false, animate: false);
+        Bar.SetTags(tags);
+        Bar.ShowTags(isTagsPanelOpen ?? false, animate: false);
+        Bar.Changed += NotifyEdited;
+        Bar.AiNoticeDismissed += AiReviewNoticeDismissed;
         _aiReviewNoticeDismissed = aiReviewNoticeDismissed;
-        ConfigureAiGeneratedIndicator(modelDisplayName);
+        _modelDisplayName = modelDisplayName?.Trim() ?? string.Empty;
+        ShowAiMade();
         AiFeatureGate.Changed += MindMapPreviewWindow_AiFeatureGateChanged;
         Closed += (_, _) => AiFeatureGate.Changed -= MindMapPreviewWindow_AiFeatureGateChanged;
         ThemeManager.ThemeChanged += MindMapPreviewWindow_ThemeChanged;
@@ -227,18 +200,7 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
         };
         UpdateSearchResultsText();
 
-        _suppressLayoutModeSelectionChanged = true;
-        SelectLayoutComboBoxItem(_selectedLayoutMode);
-        _suppressLayoutModeSelectionChanged = false;
-        _suppressManualPositioningToggleChanged = true;
-        ManualPositioningToggle.IsChecked = _isManualPositioningMode;
-        _suppressManualPositioningToggleChanged = false;
-        UpdateManualPositioningVisualState();
         UpdateUndoRedoButtonStates();
-        OnPropertyChanged(nameof(NoteLinkOptions));
-        OnPropertyChanged(nameof(LinkedNoteButtonText));
-        OnPropertyChanged(nameof(LinkedNoteButtonToolTip));
-
         Loaded += (_, _) => InitializeWorkspaceMap();
         SizeChanged += (_, _) => QueueMapViewportRefresh();
         StateChanged += (_, _) => QueueMapViewportRefresh();
@@ -272,80 +234,21 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
         NotifyEdited();
         }
 
-    public string EditorTitle => TitleTextBox.Text.Trim();
+    public string EditorTitle => Bar.TitleBox.Text.Trim();
 
-    public IReadOnlyList<string> Tags => ParseTags(TagsTextBox.Text);
+    public IReadOnlyList<string> Tags => Bar.Tags;
 
     public string AiModelDisplayName => _modelDisplayName;
-
-    public ObservableCollection<MindMapNoteLinkOption> NoteLinkOptions => _noteLinkOptions;
-
-    public string LinkedNoteButtonText => _selectedLinkedNote?.Title ?? LocalizationService.GetString("QuizLinkedNoteNone");
-
-    public string LinkedNoteButtonToolTip => _selectedLinkedNote is null
-        ? LocalizationService.GetString("QuizLinkedNoteNoneTooltip")
-        : string.Format(LocalizationService.GetString("QuizLinkedNoteOpenTooltip"), _selectedLinkedNote.Title);
-
-    public MindMapNoteLinkOption? SelectedLinkedNote
-    {
-        get => _selectedLinkedNote;
-        set
-        {
-            if (ReferenceEquals(_selectedLinkedNote, value))
-                return;
-
-            _selectedLinkedNote = value;
-            OnPropertyChanged();
-            OnPropertyChanged(nameof(LinkedNoteButtonText));
-            OnPropertyChanged(nameof(LinkedNoteButtonToolTip));
-            NotifyEdited();
-        }
-    }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
-
-    private void EditorField_TextChanged(object sender, TextChangedEventArgs e)
-    {
-        NotifyEdited();
-    }
-
-    private void LinkedNoteButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (_selectedLinkedNote is null)
-            return;
-
-        _openNoteAction?.Invoke(_selectedLinkedNote.Id);
-    }
 
     private void OpenNodeLink(MindMapNode node)
     {
         if (node.LinkedNoteId is { } noteId)
-            _openNoteAction?.Invoke(noteId);
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+            _notes?.Open(noteId);
     }
 
     private void MarkCurrentStateSaved() => Saved.Capture()();
 
     private void NotifyEdited() { if (!_isInitializing) WorkspaceStateChanged?.Invoke(); }
-
-    private void SelectLayoutComboBoxItem(MindMapLayoutMode mode)
-    {
-        var targetKey = GetLayoutModeKey(mode);
-        foreach (var item in LayoutModeComboBox.Items.OfType<ComboBoxItem>())
-        {
-            if (string.Equals(item.Tag as string, targetKey, StringComparison.OrdinalIgnoreCase))
-            {
-                LayoutModeComboBox.SelectedItem = item;
-                return;
-            }
-        }
-
-        LayoutModeComboBox.SelectedIndex = 0;
-    }
 
     private static MindMapLayoutMode ParseLayoutMode(string? value)
     {
@@ -386,7 +289,7 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
                 ? LocalizationService.GetString("MindMapUntitled")
                 : EditorTitle,
             Tags = Tags.ToList(),
-            IsEditorTagsPanelOpen = _isTagsPanelOpen,
+            IsEditorTagsPanelOpen = Bar.AreTagsOpen,
             Root = _root,
             LayoutMode = GetLayoutModeKey(_selectedLayoutMode),
             UseManualPositions = _isManualPositioningMode,
@@ -395,7 +298,7 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
             AiModelDisplayName = string.IsNullOrWhiteSpace(_modelDisplayName)
                 ? existingDocument?.AiModelDisplayName ?? string.Empty
                 : _modelDisplayName,
-            SourceNoteId = _selectedLinkedNote?.Id ?? existingDocument?.SourceNoteId,
+            SourceNoteId = Bar.LinkedNote,
             GroupId = existingDocument?.GroupId,
             Schedules = existingDocument?.Schedules?.ToList() ?? new List<NoteScheduleEntry>(),
             IsPinned = existingDocument?.IsPinned ?? false,
@@ -449,85 +352,20 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
     private static bool IsFinite(double value)
         => !double.IsNaN(value) && !double.IsInfinity(value);
 
-    private void UpdateManualPositioningVisualState()
-    {
-        if (ManualPositioningToggle is null
-            || ManualPositioningStatusDot is null
-            || ManualPositioningStateBadge is null
-            || ManualPositioningStateText is null)
-        {
-            return;
-        }
-
-        if (_isManualPositioningMode)
-        {
-            ManualPositioningStateText.Text = LocalizationService.GetString("MindMapManualPositioningOn");
-            ManualPositioningStatusDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "AccentPrimaryForeground");
-            ManualPositioningStateBadge.SetResourceReference(Border.BackgroundProperty, "AccentPrimarySubtle");
-            ManualPositioningStateBadge.BorderBrush = Brushes.Transparent;
-            ManualPositioningStateText.SetResourceReference(TextBlock.ForegroundProperty, "AccentPrimarySubtleForeground");
-            ManualPositioningToggle.ToolTip = LocalizationService.GetString("MindMapManualPositioningOnHint");
-            return;
-        }
-
-        ManualPositioningStateText.Text = LocalizationService.GetString("MindMapManualPositioningOff");
-        ManualPositioningStatusDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, "TextColorSecondary");
-        ManualPositioningStateBadge.SetResourceReference(Border.BackgroundProperty, "IconButtonBackground");
-        ManualPositioningStateBadge.BorderBrush = Brushes.Transparent;
-        ManualPositioningStateText.SetResourceReference(TextBlock.ForegroundProperty, "TextColorSecondary");
-        ManualPositioningToggle.ToolTip = LocalizationService.GetString("MindMapManualPositioningOffHint");
-    }
-
-    private void ConfigureAiGeneratedIndicator(string? modelDisplayName)
-    {
-        _modelDisplayName = modelDisplayName?.Trim() ?? string.Empty;
-
-        if (string.IsNullOrWhiteSpace(_modelDisplayName) || !AiFeatureGate.IsEnabled)
-        {
-            AiGeneratedInfoBadge.ToolTip = null;
-            if (_isInitializing)
-            {
-                UiMotion.AnimateLayoutReveal(AiGeneratedInfoBadge, false, axis: Orientation.Horizontal, animate: false);
-                UiMotion.AnimateLayoutReveal(AiReviewNotice, false, animate: false);
-                return;
-            }
-
-            UiMotion.AnimateLayoutReveal(AiGeneratedInfoBadge, false, axis: Orientation.Horizontal);
-            UiMotion.AnimateLayoutReveal(AiReviewNotice, false);
-            return;
-        }
-
-        AiGeneratedInfoBadge.ToolTip = LocalizationService.FormatAiGeneratedTooltip(
-            "MindMapGeneratedWithModel",
-            _modelDisplayName,
-            includeReviewDisclaimer: !_aiReviewNoticeDismissed);
-
-        if (_isInitializing)
-        {
-            UiMotion.AnimateLayoutReveal(AiGeneratedInfoBadge, true, axis: Orientation.Horizontal, animate: false);
-            UiMotion.AnimateLayoutReveal(AiReviewNotice, !_aiReviewNoticeDismissed, animate: false);
-            return;
-        }
-
-        UiMotion.AnimateLayoutReveal(AiGeneratedInfoBadge, true, axis: Orientation.Horizontal);
-        UiMotion.AnimateLayoutReveal(AiReviewNotice, !_aiReviewNoticeDismissed);
-    }
+    private void ShowAiMade() => Bar.ShowAiMade(_modelDisplayName, "MindMapGeneratedWithModel", _aiReviewNoticeDismissed);
 
     public event EventHandler? AiReviewNoticeDismissedPersistRequested;
 
-    private void AiReviewNotice_Dismissed(object sender, RoutedEventArgs e)
+    private void AiReviewNoticeDismissed()
     {
-        if (_aiReviewNoticeDismissed)
-            return;
-
         _aiReviewNoticeDismissed = true;
-        ConfigureAiGeneratedIndicator(_modelDisplayName);
+        ShowAiMade();
         AiReviewNoticeDismissedPersistRequested?.Invoke(this, EventArgs.Empty);
     }
 
     private void MindMapPreviewWindow_AiFeatureGateChanged(object? sender, EventArgs e)
     {
-        Dispatcher.Invoke(() => ConfigureAiGeneratedIndicator(_modelDisplayName));
+        Dispatcher.Invoke(ShowAiMade);
     }
 
     private void RebuildMap(bool animate = true, bool moveNodes = false)
@@ -643,14 +481,8 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
         // we can know), then let it flow into the same manual-position capture below like any
         // other manually-placed node. See MindMapNode.PendingFreeMindOffsetX/Y and
         // ApplyPendingFreeMindOffsets for why this can only happen here, not at import time.
-        if (ApplyPendingFreeMindOffsets(_root) && !_isManualPositioningMode)
-        {
+        if (ApplyPendingFreeMindOffsets(_root))
             _isManualPositioningMode = true;
-            _suppressManualPositioningToggleChanged = true;
-            ManualPositioningToggle.IsChecked = true;
-            _suppressManualPositioningToggleChanged = false;
-            UpdateManualPositioningVisualState();
-        }
 
         if (_isManualPositioningMode)
             ApplyManualPositionsToLayouts();
@@ -1164,7 +996,7 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
 
         if (string.IsNullOrWhiteSpace(_searchQuery))
         {
-            SearchResultsTextBlock.Text = LocalizationService.GetString("MindMapSearchNoResults");
+            SearchResultsTextBlock.Text = string.Empty;
             UpdateSearchReplaceButtonStates();
             return;
         }
@@ -1273,7 +1105,7 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
 
     private void CenterViewOnLayout(NodeLayout layout)
     {
-        var zoom = Math.Max(ZoomSlider.Value, 0.1);
+        var zoom = Math.Max(Zoom, 0.1);
         ScrollMapTo((layout.X + layout.Width / 2) * zoom - MapScrollViewer.ViewportWidth / 2,
             (layout.Y + layout.Height / 2) * zoom - MapScrollViewer.ViewportHeight / 2);
     }
@@ -2971,7 +2803,7 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
     {
         if (_selectedNodes.Count > 1) return;
         var dialog = new StyleNodeDialog { Owner = WorkspaceOwner };
-        dialog.SetNoteLinkOptions(NoteLinkOptions);
+        dialog.Notes = _notes;
         dialog.LoadFromNode(node);
 
         if (dialog.ShowDialog() == true)
@@ -2988,7 +2820,7 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
         var dialog = new SimpleInputDialog(
             LocalizationService.GetString("MindMapAddChild"),
             LocalizationService.GetString("MindMapAddChildPrompt"),
-            string.Empty)
+            string.Empty, LocalizationService.GetString("Add"))
         {
             Owner = WorkspaceOwner
         };
@@ -3014,11 +2846,8 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
         if (_selectedNodes.Count > 1) return;
         if (ReferenceEquals(node, _root))
         {
-            ModernMessageBox.Show(
-                LocalizationService.GetString("MindMapCannotAddSiblingToRoot"),
-                LocalizationService.GetString("MindMapAddSibling"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
+            ModernDialog.ShowInfo(WorkspaceOwner, LocalizationService.GetString("MindMapAddSibling"),
+                LocalizationService.GetString("MindMapCannotAddSiblingToRoot"));
             return;
         }
 
@@ -3029,7 +2858,7 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
         var dialog = new SimpleInputDialog(
             LocalizationService.GetString("MindMapAddSibling"),
             LocalizationService.GetString("MindMapAddSiblingPrompt"),
-            string.Empty)
+            string.Empty, LocalizationService.GetString("Add"))
         {
             Owner = WorkspaceOwner
         };
@@ -3057,7 +2886,7 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
         var dialog = new SimpleInputDialog(
             LocalizationService.GetString("Edit"),
             LocalizationService.GetString("MindMapEditNodePrompt"),
-            node.Text)
+            node.Text, LocalizationService.GetString("Save"))
         {
             Owner = WorkspaceOwner
         };
@@ -3155,63 +2984,9 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
         RebuildMap();
     }
 
-    private void AddNodeMenuButton_Click(object sender, RoutedEventArgs e)
-    {
-        // One combined "+" button popping out Add Child / Add Sibling instead of two separate
-        // always-visible Plus buttons - opened on left-click rather than the default right-click,
-        // matching how the button reads as a primary action, not a context menu.
-        if (sender is Button { ContextMenu: { } menu } button)
-        {
-            menu.PlacementTarget = button;
-            if (menu.Items.OfType<MenuItem>().Skip(1).FirstOrDefault() is { } sibling)
-                sibling.IsEnabled = _selectedNodes.Count == 1 && _selectedNode != _root;
-            menu.IsOpen = true;
-        }
-    }
-
-    private void AddChildButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (_selectedNode is null)
-        {
-            ModernMessageBox.Show(
-                LocalizationService.GetString("MindMapSelectNodeToAddChild"),
-                LocalizationService.GetString("MindMapAddChild"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
-            return;
-        }
-
-        AddChildNode(_selectedNode);
-    }
-
-    private void AddSiblingButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (_selectedNode is null)
-        {
-            ModernMessageBox.Show(
-                LocalizationService.GetString("MindMapSelectNodeToAddSibling"),
-                LocalizationService.GetString("MindMapAddSibling"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
-            return;
-        }
-
-        AddSiblingNode(_selectedNode);
-    }
-
     private void DeleteNodeButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_selectedNode is null)
-        {
-            ModernMessageBox.Show(
-                LocalizationService.GetString("MindMapSelectNodeToDelete"),
-                LocalizationService.GetString("Delete"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Warning);
-            return;
-        }
-
-        DeleteNodeWithConfirmation(_selectedNode);
+        if (_selectedNode is not null) DeleteNodeWithConfirmation(_selectedNode);
     }
 
     private MindMapNode? FindParentNode(MindMapNode root, MindMapNode target)
@@ -3247,14 +3022,14 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
         return normalized;
     }
 
-    private void ExpandAllButton_Click(object sender, RoutedEventArgs e)
+    private void ExpandAll()
     {
         SetExpanded(_root, true);
         RebuildMap(moveNodes: true);
         Dispatcher.BeginInvoke(CenterViewOnRoot, DispatcherPriority.Loaded);
     }
 
-    private void CollapseAllButton_Click(object sender, RoutedEventArgs e)
+    private void CollapseAll()
     {
         foreach (var node in EnumerateAllNodes(_root))
         {
@@ -3267,85 +3042,18 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
         Dispatcher.BeginInvoke(CenterViewOnRoot, DispatcherPriority.Loaded);
     }
 
-    private void LayoutModeComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (_suppressLayoutModeSelectionChanged)
-            return;
-
-        if (LayoutModeComboBox.SelectedItem is not ComboBoxItem selectedItem)
-            return;
-
-        _selectedLayoutMode = ParseLayoutMode(selectedItem.Tag as string);
-        _hasCenteredOnRootInitially = false;
-        RebuildMap(moveNodes: true);
-        Dispatcher.BeginInvoke(new Action(CenterViewOnRoot), DispatcherPriority.Loaded);
-    }
-
-    private void AutoLayoutButton_Click(object sender, RoutedEventArgs e)
-    {
-        _isManualPositioningMode = false;
-        _manualPositions.Clear();
-        ClearManualPositions(_root);
-        _suppressManualPositioningToggleChanged = true;
-        ManualPositioningToggle.IsChecked = false;
-        _suppressManualPositioningToggleChanged = false;
-        UpdateManualPositioningVisualState();
-
-        RebuildMap(moveNodes: true);
-        Dispatcher.BeginInvoke(new Action(CenterViewOnRoot), DispatcherPriority.Loaded);
-    }
-    private void ManualPositioningToggle_Checked(object sender, RoutedEventArgs e)
-    {
-        if (_suppressManualPositioningToggleChanged)
-            return;
-
-        _isManualPositioningMode = true;
-        CaptureVisibleLayoutAsManualPositions();
-        UpdateManualPositioningVisualState();
-        RebuildMap(animate: false);
-    }
-
-    private void ManualPositioningToggle_Unchecked(object sender, RoutedEventArgs e)
-    {
-        if (_suppressManualPositioningToggleChanged)
-            return;
-
-        _isManualPositioningMode = false;
-        _manualPositions.Clear();
-        ClearManualPositions(_root);
-        UpdateManualPositioningVisualState();
-        RebuildMap(animate: false);
-    }
-
-    private void ArrangePanelToggleButton_Click(object sender, RoutedEventArgs e)
-        => SetArrangePanelOpen(!_isArrangePanelOpen);
-
     private void SearchPanelToggleButton_Click(object sender, RoutedEventArgs e)
         => SetSearchPanelOpen(!_isSearchPanelOpen);
 
     private void FontPanelToggleButton_Click(object sender, RoutedEventArgs e)
         => SetFontPanelOpen(!_isFontPanelOpen);
 
-    private void SetArrangePanelOpen(bool isOpen)
-    {
-        _isArrangePanelOpen = isOpen;
-        if (isOpen)
-        {
-            if (_isSearchPanelOpen) SetSearchPanelOpen(false);
-            if (_isFontPanelOpen) SetFontPanelOpen(false);
-        }
-        UiMotion.AnimateLayoutReveal(ArrangePanel, isOpen);
-    }
-
     private void SetSearchPanelOpen(bool isOpen)
     {
         _isSearchPanelOpen = isOpen;
-        if (isOpen)
-        {
-            if (_isArrangePanelOpen) SetArrangePanelOpen(false);
-            if (_isFontPanelOpen) SetFontPanelOpen(false);
-        }
+        if (isOpen && _isFontPanelOpen) SetFontPanelOpen(false);
         UiMotion.AnimateLayoutReveal(SearchPanel, isOpen);
+        EditorChromeContext.SetIsActive(SearchPanelToggleButton, isOpen);
         if (isOpen)
             SearchTextBox.Focus();
     }
@@ -3353,24 +3061,12 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
     private void SetFontPanelOpen(bool isOpen)
     {
         _isFontPanelOpen = isOpen;
-        if (isOpen)
-        {
-            if (_isArrangePanelOpen) SetArrangePanelOpen(false);
-            if (_isSearchPanelOpen) SetSearchPanelOpen(false);
-        }
+        if (isOpen && _isSearchPanelOpen) SetSearchPanelOpen(false);
         UiMotion.AnimateLayoutReveal(FontPanel, isOpen);
+        EditorChromeContext.SetIsActive(FontPanelToggleButton, isOpen);
         if (isOpen)
             RefreshFontPanelFromSelection();
         SyncNodeSelection();
-    }
-
-    private void TagsPanelToggleButton_Click(object sender, RoutedEventArgs e)
-        => SetTagsPanelOpen(!_isTagsPanelOpen);
-
-    private void SetTagsPanelOpen(bool isOpen, bool animate = true)
-    {
-        _isTagsPanelOpen = isOpen;
-        UiMotion.AnimateLayoutReveal(TagsPanel, isOpen, animate: animate);
     }
 
     // FreeMind's own font toolbar lists every font the OS has installed, not a curated handful -
@@ -3605,26 +3301,6 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
         return false;
     }
 
-    private void SaveButton_Click(object sender, RoutedEventArgs e) => _workspaceSave?.Invoke(null);
-
-    private void ExportAllButton_Click(object sender, RoutedEventArgs e)
-    {
-        ExportMindMap(exportSelectedBranchOnly: false);
-    }
-
-    private void ExportSelectedBranchButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (!HasSelectedNodes())
-        {
-            ShowExportDialog(
-                LocalizationService.GetString("Export"),
-                LocalizationService.GetString("MindMapExportSelectBranchFirst"));
-            return;
-        }
-
-        ExportMindMap(exportSelectedBranchOnly: true);
-    }
-
     private void ExportMindMap(bool exportSelectedBranchOnly)
     {
         var saveDialog = new SaveFileDialog
@@ -3833,7 +3509,7 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
             RebuildMap();
 
         var previousSearchQuery = _searchQuery;
-        var previousZoom = ZoomSlider.Value;
+        var previousZoom = Zoom;
         var previousRenderFilter = _renderOnlyNodes;
         var previousSuppressManualPositionCapture = _suppressManualPositionCapture;
         _searchQuery = string.Empty;
@@ -3843,7 +3519,7 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
         try
         {
             _suppressManualPositionCapture = true;
-            ZoomSlider.Value = 1;
+            Zoom = 1;
             SetExpanded(exportRoot, true);
             SetExpanded(_root, true);
 
@@ -3925,7 +3601,7 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
         finally
         {
             RestoreExpansionState(expansionState);
-            ZoomSlider.Value = previousZoom;
+            Zoom = previousZoom;
             _renderOnlyNodes = previousRenderFilter;
             _suppressManualPositionCapture = previousSuppressManualPositionCapture;
             _searchQuery = previousSearchQuery;
@@ -4085,8 +3761,6 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
         return false;
     }
 
-    private void CloseButton_Click(object sender, RoutedEventArgs e) => _workspaceClose?.Invoke();
-
     private Brush GetThemeBrush(string resourceKey, Color fallbackColor)
     {
         if (TryFindResource(resourceKey) is Brush brush)
@@ -4118,19 +3792,6 @@ public partial class MindMapPreviewWindow : Window, INotifyPropertyChanged, Scri
             return !IsLightColor(background.Color);
 
         return false;
-    }
-
-    private static IReadOnlyList<string> ParseTags(string? rawTags)
-    {
-        if (string.IsNullOrWhiteSpace(rawTags))
-            return Array.Empty<string>();
-
-        return rawTags
-            .Split([',', ';', '|'], StringSplitOptions.RemoveEmptyEntries)
-            .Select(tag => tag.Trim())
-            .Where(tag => !string.IsNullOrWhiteSpace(tag))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
     }
 
     private enum MindMapLayoutMode

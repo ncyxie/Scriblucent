@@ -211,7 +211,8 @@ export function anchorFloatingPictures(editor: Editor, positions?: { id: string;
     const caption = picture.querySelector<HTMLElement>('.picture-caption'), above = node.attrs.caption?.position === 1 && caption ? caption.getBoundingClientRect().height / zoom + 8 : 0;
     let x = position ? rootRect.left / zoom + parseFloat(rootStyle.paddingLeft) + position.x : layout.originX + Math.max(0, node.attrs.offsetX);
     const y = position ? rootRect.top / zoom + parseFloat(rootStyle.paddingTop) + position.y : layout.originY + Math.max(above, node.attrs.offsetY);
-    if (noteOptions.wordWrap || scope !== root) x = Math.max(layout.originX, Math.min(x, layout.originX + layout.width - parseFloat(box.style.width)));
+    // Right of the text column it is only drawn at its edge (pictureView): the note keeps the place it was given.
+    x = Math.max(layout.originX, x);
     const paragraph = layout.paragraphs.filter(p => p.rect.top / zoom <= y - ImageGap - above + .5).at(-1) ?? layout.paragraphs[0];
     const attrs = { ...node.attrs, positioning: null, offsetX: x - paragraph.rect.left / zoom, offsetY: y - paragraph.rect.top / zoom };
     const at = tr.mapping.map(pos); tr.delete(at, at + 1);

@@ -17,12 +17,21 @@ public partial class AboutPanel : UserControl
     private bool _isClosing;
     private int _brandGeneration;
 
+    private sealed record Person(string Name, string Login)
+    {
+        public string Handle => "@" + Login;
+        public string Url => "https://github.com/" + Login;
+    }
+
     private Window? _owner;
     private bool _ambientRunning;
 
     public AboutPanel()
     {
         InitializeComponent();
+        Maintainers.ItemsSource = new Person[] { new("Mantas Gaižutis", "ncyxie"), new("Jaunius Pigaga", "JauniusP") };
+        Contributors.ItemsSource = new Person[] { new("Gustas Valaika", "gustas215"), new("Deividas Kepenis", "deikep"),
+            new("Mantas Brūžė", "Mantelio626"), new("Rapolas Turauskas", "Rapol05") };
         Loaded += (_, _) =>
         {
             MotionPolicy.DecorationBudgetChanged += DecorationChanged; MotionPolicy.Changed += DecorationChanged;
@@ -39,7 +48,7 @@ public partial class AboutPanel : UserControl
             StopAmbient();
         };
         IsVisibleChanged += (_, _) => RefreshAmbient();
-        _overlayAnimator = OverlayPanelAnimator.Bind(this, OverlayDim, PanelMotionHost, BackdropSnapshot, ScrimHost);
+        _overlayAnimator = OverlayPanelAnimator.Bind(this, OverlayDim, PanelMotionHost, BackdropSnapshot, ScrimHost, HideAnimated);
         _overlayAnimator.AdditionalEntranceRunning = () =>
             NativeSurfaceMotion.IsRunning(BrandLogoHost, MotionChannel.Showcase)
             || NativeSurfaceMotion.IsRunning(MeshField, MotionChannel.Showcase)
@@ -298,7 +307,7 @@ public partial class AboutPanel : UserControl
         HideAnimated();
     }
 
-    private void GitHubProfile_Click(object sender, RoutedEventArgs e)
+    private void Link_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { Tag: string url } || string.IsNullOrWhiteSpace(url))
             return;

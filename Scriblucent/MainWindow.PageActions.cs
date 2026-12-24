@@ -93,7 +93,7 @@ public partial class MainWindow : IPageActionHost
             var message = ex is InvalidOperationException && !string.IsNullOrWhiteSpace(ex.Message)
                 ? ex.Message
                 : LocalizationService.GetString("FailedToOpenFile");
-            ModernMessageBox.Show(message, LocalizationService.GetString("Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            ModernDialog.ShowError(this, LocalizationService.GetString("Error"), message);
         }
     }
 }

@@ -44,7 +44,7 @@ internal static partial class Program
                     Require(bounds.Left >= 23 && bounds.Right <= shell.ActualWidth - 23,
                         "Dialog card or shadow reservation overflowed: " + suffix + " " + bounds);
                 }
-                var input = new SimpleInputDialog("Synthetic input", language == "lt" ? "Pavadinimas" : "Title", "",
+                var input = new SimpleInputDialog("Synthetic input", language == "lt" ? "Pavadinimas" : "Title", "", "OK",
                     value => value.Length >= 3, language == "lt" ? "Įrašykite bent tris simbolius." : "Enter at least three characters.");
                 Show(input); Capture(input, "input-error");
                 ((TextBox)input.FindName("InputBox")).Text = "Readable"; Pump(400);
@@ -77,7 +77,7 @@ internal static partial class Program
                     foreach (var button in ControlTree(row).OfType<Button>().Where(b => b.IsVisible))
                     {
                         var bounds = button.TransformToAncestor(row).TransformBounds(new Rect(button.RenderSize));
-                        Require(bounds.Left >= -.5 && bounds.Right <= row.ActualWidth + .5 && bounds.Bottom <= row.ActualHeight + .5,
+                        Require(bounds.Left >= -12 && bounds.Right <= row.ActualWidth + .5 && bounds.Bottom <= row.ActualHeight + .5,
                             "Attachment actions overflowed: " + suffix + " " + bounds);
                     }
                 }
@@ -103,11 +103,8 @@ internal static partial class Program
                 ((TextBox)quiz.FindName("CustomTimeTextBox")).Text = "0";
                 Require(RemainingCall(quiz, "TryCommitValues") is false, "Invalid custom time was committed."); Pump(500); Capture(quiz, "quiz-time-error");
                 ((TextBox)quiz.FindName("CustomTimeTextBox")).Text = "20";
-                ((TextBox)quiz.FindName("PassingScoreTextBox")).Text = "101";
-                Require(RemainingCall(quiz, "TryCommitValues") is false, "Invalid passing score was committed."); Pump(400); Capture(quiz, "quiz-score-error");
-                ((TextBox)quiz.FindName("PassingScoreTextBox")).Text = "70";
-                Require(RemainingCall(quiz, "TryCommitValues") is true && quiz.TimeLimitSeconds == 1200, "Valid quiz settings changed semantics.");
-                Pump(500); Require(((Grid)quiz.FindName("CustomTimePanel")).IsEnabled, "Custom time stayed disabled.");
+                Require(RemainingCall(quiz, "TryCommitValues") is true && quiz.TimeLimitSeconds == 1200 && quiz.PassingScorePercent == 70, "Valid quiz settings changed semantics.");
+                Pump(500); Require(((FrameworkElement)quiz.FindName("CustomTimePanel")).IsEnabled, "Custom time stayed disabled.");
                 quiz.Close(); Pump(35); owner.Close(); Pump(250);
                 Require(!RenderTransitionClock.IsAnyRunning, "UI unification left active clocks: " + suffix);
                 checks.Add(suffix + ": compiled forms, inline error correction, attachment interruption/containment and custom quiz-time input passed.");

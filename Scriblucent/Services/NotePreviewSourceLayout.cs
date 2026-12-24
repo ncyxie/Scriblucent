@@ -14,7 +14,7 @@ internal static class NotePreviewSourceLayout
 
     internal static List<(int Offset, Rect Rect)> Measure(FlowDocument document, string text,
         IReadOnlyList<NotePreviewService.Position> positions, IReadOnlyList<NoteImageAttachment> images,
-        double width, bool wrap)
+        double width)
     {
         var result = new List<(int, Rect)>();
         if (positions.Count == 0) return result;
@@ -58,7 +58,7 @@ internal static class NotePreviewSourceLayout
             }
             y += Finite(margin.Top);
             var source = new Source(text.Substring(start, end - start), positions.Skip(start).Take(end - start).ToArray());
-            var properties = new ParagraphProperties(source.Props(0), wrap, paragraph?.FlowDirection ?? FlowDirection.LeftToRight,
+            var properties = new ParagraphProperties(source.Props(0), paragraph?.FlowDirection ?? FlowDirection.LeftToRight,
                 paragraph is not null && double.IsFinite(paragraph.LineHeight) ? paragraph.LineHeight : 0);
             var left = cellLeft + Finite(margin.Left);
             var available = Math.Max(24, cellWidth - Finite(margin.Left) - Finite(margin.Right));
@@ -86,7 +86,7 @@ internal static class NotePreviewSourceLayout
                             { laneLeft = left + insets.LeftInset; laneWidth = Math.Max(24, available - insets.LeftInset - insets.RightInset); }
                         }
                     }
-                    using var line = formatter.FormatLine(source, offset, wrap ? laneWidth : 10000, properties, previous);
+                    using var line = formatter.FormatLine(source, offset, laneWidth, properties, previous);
                     result.Add((positions[start + offset].Offset, new Rect(laneLeft, y, Math.Max(1, line.Width), line.Height)));
                     y += line.Height;
                     offset += Math.Max(1, line.Length);
@@ -192,14 +192,14 @@ internal static class NotePreviewSourceLayout
         public override TextEffectCollection? TextEffects => null;
     }
 
-    private sealed class ParagraphProperties(TextRunProperties defaults, bool wrap, FlowDirection direction, double height) : TextParagraphProperties
+    private sealed class ParagraphProperties(TextRunProperties defaults, FlowDirection direction, double height) : TextParagraphProperties
     {
         public override FlowDirection FlowDirection => direction;
         public override TextAlignment TextAlignment => TextAlignment.Left;
         public override double LineHeight => height;
         public override bool FirstLineInParagraph => true;
         public override TextRunProperties DefaultTextRunProperties => defaults;
-        public override TextWrapping TextWrapping => wrap ? TextWrapping.Wrap : TextWrapping.NoWrap;
+        public override TextWrapping TextWrapping => TextWrapping.Wrap;
         public override TextMarkerProperties? TextMarkerProperties => null;
         public override double Indent => 0;
     }

@@ -22,8 +22,8 @@ internal static class NotePreviewRaster
                     : string.Format(CultureInfo.CurrentCulture, LocalizationService.GetString("NotePreviewImages"), part.ImageCount));
             }
         }
-        return SkiaTextLayout.Layout(text.ToString(), width, SkiaCardRenderer.GetTypeface(SkiaCardRenderer.ResolveFontFamily()),
-            14 * scale, lines, SKFontManager.Default, SkiaCardRenderer.GetShaper, labels);
+        return SkiaTextLayout.Layout(text.ToString(), width, SkiaText.GetTypeface(SkiaText.ResolveFontFamily()),
+            14 * scale, lines, SKFontManager.Default, SkiaText.GetShaper, labels);
     }
 
     internal static void PaintChip(SKCanvas canvas, SkiaTextRun run, float x, float top, float lineHeight,
@@ -47,8 +47,8 @@ internal static class NotePreviewRaster
         mountains.LineTo(icon.Right - 1 * scale, icon.Top + 7 * scale);
         canvas.DrawPath(mountains.Detach(), stroke);
         var labelLayout = SkiaTextLayout.Layout(run.ImageLabel!, run.Width - 32 * scale + 1,
-            run.Typeface, 12 * scale, 1, SKFontManager.Default, SkiaCardRenderer.GetShaper);
-        SkiaCardRenderer.PaintLayout(canvas, labelLayout, rect.Left + 22 * scale,
+            run.Typeface, 12 * scale, 1, SKFontManager.Default, SkiaText.GetShaper);
+        SkiaText.PaintLayout(canvas, labelLayout, rect.Left + 22 * scale,
             rect.Top + (rect.Height - labelLayout.Height) / 2, foreground, scale);
     }
 }

@@ -53,15 +53,11 @@ internal static partial class Program
     }
     private static (Window Window, OverlayDialogShell Shell) DialogFixture(Window owner)
     {
-        var title = new TextBlock { Text = "Keep this idea?", FontSize = 24, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 14) };
-        title.SetResourceReference(TextBlock.ForegroundProperty, "TextColor");
-        var body = new TextBlock { Text = "Save your changes before moving to another note.", FontSize = 16, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 24) };
-        body.SetResourceReference(TextBlock.ForegroundProperty, "TextColorSecondary");
         var actions = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right };
         actions.Children.Add(new Button { Content = "Keep editing", Padding = new Thickness(16, 8, 16, 8), Margin = new Thickness(0, 0, 8, 0) });
         actions.Children.Add(new Button { Content = "Save note", Padding = new Thickness(16, 8, 16, 8) });
-        var shell = new OverlayDialogShell { Header = title, Body = body, Footer = actions };
-        var window = new Window { Content = shell, Owner = owner, WindowStyle = WindowStyle.None, AllowsTransparency = true,
+        var shell = new OverlayDialogShell { Note = "Save your changes before moving to another note.", Footer = actions };
+        var window = new Window { Title = "Keep this idea?", Content = shell, Owner = owner, WindowStyle = WindowStyle.None, AllowsTransparency = true,
             Background = Brushes.Transparent, ShowInTaskbar = false, ResizeMode = ResizeMode.NoResize };
         OverlayDialogAnimator? animator = null; var closing = false;
         window.SourceInitialized += (_, _) => OverlayDialogBoundsHelper.Apply(window);

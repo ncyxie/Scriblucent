@@ -1,6 +1,7 @@
 // Bundles the editor page into Scriblucent/EditorWeb, which the app ships and serves to WebView2,
 // with the license texts of exactly the packages that end up in the bundle.
 import { build } from 'esbuild';
+import { createHash } from 'node:crypto';
 import { copyFile, cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 
 const out = new URL('../Scriblucent/EditorWeb/', import.meta.url);
@@ -17,8 +18,15 @@ const result = await build({
   metafile: true,
   outfile: path(new URL('editor.js', out)),
 });
-for (const file of ['index.html', 'editor.css', 'preview.html', 'preview.css'])
+for (const file of ['editor.css', 'preview.html', 'preview.css'])
   await copyFile(new URL(`src/${file}`, import.meta.url), new URL(file, out));
+// The browser keeps files between runs: a changed file has another address, so an updated app
+// never shows the old page's looks with the new page's script.
+const stamp = async file => createHash('sha256').update(await readFile(new URL(file, out))).digest('hex').slice(0, 10);
+const page = await readFile(new URL('src/index.html', import.meta.url), 'utf8');
+await writeFile(new URL('index.html', out), page
+  .replace('"editor.css"', `"editor.css?${await stamp('editor.css')}"`)
+  .replace('"editor.js"', `"editor.js?${await stamp('editor.js')}"`));
 // The PDF engine is a separate entry point. Ordinary note views never parse or load it.
 await build({ entryPoints: ['src/preview.ts'], bundle: true, minify: true, format: 'esm', target: 'chrome120', legalComments: 'none', outfile: path(new URL('preview.js', out)) });
 const pdf = new URL('node_modules/pdfjs-dist/', import.meta.url);

@@ -18,8 +18,9 @@ public static class SurfaceMaterial
         typeof(SurfaceMaterial), new FrameworkPropertyMetadata(SurfaceMaterialKind.None, FrameworkPropertyMetadataOptions.AffectsRender, Changed));
     public static readonly DependencyProperty ForegroundProperty = DependencyProperty.RegisterAttached("Foreground", typeof(Brush),
         typeof(SurfaceMaterial), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender, Changed));
-    // A connected header continues into its tab above. An internal top rim would divide that face.
-    public static readonly DependencyProperty OpenTopProperty = DependencyProperty.RegisterAttached("OpenTop", typeof(bool),
+    // One piece with what lies beside it: a sheet with its tab, a bar with its sheet. It has no edge, not
+    // at rest and not in the pointer's light: only a piece of one could be drawn, ending at nothing.
+    public static readonly DependencyProperty JoinedProperty = DependencyProperty.RegisterAttached("Joined", typeof(bool),
         typeof(SurfaceMaterial), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender, Changed));
     internal static readonly DependencyProperty DarkProperty = DependencyProperty.RegisterAttached("Dark", typeof(bool),
         typeof(SurfaceMaterial), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender, Changed));
@@ -28,8 +29,8 @@ public static class SurfaceMaterial
     public static SurfaceMaterialKind GetKind(DependencyObject target) => (SurfaceMaterialKind)target.GetValue(KindProperty);
     public static void SetForeground(DependencyObject target, Brush? value) => target.SetValue(ForegroundProperty, value);
     public static Brush? GetForeground(DependencyObject target) => (Brush?)target.GetValue(ForegroundProperty);
-    public static void SetOpenTop(DependencyObject target, bool value) => target.SetValue(OpenTopProperty, value);
-    public static bool GetOpenTop(DependencyObject target) => (bool)target.GetValue(OpenTopProperty);
+    public static void SetJoined(DependencyObject target, bool value) => target.SetValue(JoinedProperty, value);
+    public static bool GetJoined(DependencyObject target) => (bool)target.GetValue(JoinedProperty);
     internal static bool IsDark(DependencyObject target) => (bool)target.GetValue(DarkProperty);
     internal static SurfaceMaterialPalette.Paint? Paint(Brush? background, SurfaceMaterialKind kind, bool dark, Brush? foreground = null)
         => kind != SurfaceMaterialKind.None && background is SolidColorBrush { Color.A: > 0 } solid
@@ -88,10 +89,8 @@ public static class SurfaceMaterial
             if (inset > 0) drawing.PushClip(Contour(inset));
             if (OwnerClipsContour) drawing.DrawRectangle(fill, null, contour.Bounds);
             else drawing.DrawGeometry(fill, null, contour);
-            if ((SurfaceMaterialKind)GetValue(KindProperty) != SurfaceMaterialKind.Data)
-            {
-                drawing.DrawGeometry(paint.Edge, null, Rim(1, inset, GetOpenTop(_face)));
-            }
+            if ((SurfaceMaterialKind)GetValue(KindProperty) != SurfaceMaterialKind.Data && !GetJoined(_face))
+                drawing.DrawGeometry(paint.Edge, null, Rim(1, inset));
             if (inset > 0) drawing.Pop();
         }
     }

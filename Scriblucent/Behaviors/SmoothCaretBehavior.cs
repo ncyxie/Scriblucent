@@ -275,10 +275,11 @@ public static class SmoothCaretBehavior
             Cancel();
         }
         private void Scrolled(object sender, ScrollChangedEventArgs e)
-        { if (e.HorizontalChange != 0 || e.VerticalChange != 0 || e.ViewportWidthChange != 0 || e.ViewportHeightChange != 0) Cancel(); }
+        { if (e.HorizontalChange != 0 || e.VerticalChange != 0 || (!_gesture && e.ViewportWidthChange != 0) || e.ViewportHeightChange != 0) Cancel(); }
         private void MouseDown(object sender, MouseButtonEventArgs e) => Cancel();
         private void MouseWheel(object sender, MouseWheelEventArgs e) => Cancel();
-        private void SizeChanged(object sender, SizeChangedEventArgs e) => Cancel();
+        // A field as wide as its text grows with every letter; where the caret lands is read after that.
+        private void SizeChanged(object sender, SizeChangedEventArgs e) { if (!_gesture || e.HeightChanged) Cancel(); }
         private void Availability(object sender, DependencyPropertyChangedEventArgs e) => Cancel();
         private void ReadOnlyChanged(object? sender, EventArgs e) => Cancel();
         private void SystemChanged(object? sender, PropertyChangedEventArgs e) => Cancel();

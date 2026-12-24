@@ -12,7 +12,7 @@ import { removeLink, selectLink, setLink } from './links';
 import { applyBlockType, runStyleEdit, type BlockType } from './styles';
 import { isSlashMenuOpen, onSlashLink } from './slashMenu';
 import { smoothWheel } from './wheel';
-import { noteScrollbars } from './scrollbar';
+import { noteScrollbar } from './scrollbar';
 import { restingTextInput } from './textInput';
 import { clearFind, find, findStep, refreshFindHighlights, replaceAll, replaceMatch, type FindQuery } from './find';
 import { applySpelling, misspelledWords, onSpellRequest, relayoutSpelling, resetSpelling, spellingAt } from './spell';
@@ -281,7 +281,7 @@ function applyOptions(options: EditorOptions) {
   root.setProperty('--note-zoom', String(noteOptions.zoom));
   root.setProperty('--indent', `${Math.max(24, noteOptions.indentSize)}px`);
   root.setProperty('--lh', String(noteOptions.lineSpacingMultiplier));
-  document.body.classList.toggle('no-wrap', noteOptions.wordWrap === false);
+  root.setProperty('--column', noteOptions.fullWidth ? '100vw' : null);
   document.body.classList.toggle('reduced-motion', noteOptions.reducedMotion === true);
   document.body.classList.toggle('no-pointer-light', !noteOptions.pointerLight);
   root.setProperty('--table-resize-cursor', tableResizeCursor(root.getPropertyValue('--rim-body') || '#435cec', root.getPropertyValue('--background') || '#ffffff'));
@@ -729,7 +729,7 @@ const scroller = document.getElementById('editor')!;
 const textInput = restingTextInput(() => editor?.view, scroller);
 const resetScroll = smoothWheel(scroller, textInput);
 // The page keeps its active element when the app takes the focus, so both must say so.
-const scrollbars = noteScrollbars(scroller, () => document.hasFocus() && !!editor?.view.hasFocus(), textInput);
+const scrollbars = noteScrollbar(scroller, () => document.hasFocus() && !!editor?.view.hasFocus(), textInput);
 onSlashLink(() => post({ type: 'slashLink' }));
 editor = createEditor(undefined);
 guardHalfLoaded(editor.view.dom);

@@ -3,12 +3,12 @@ using System.Windows.Controls;
 
 namespace Scriblucent.Controls;
 
-/// <summary>A command band stays on one line until the shared header explicitly gives it a full row.</summary>
+/// <summary>A row of commands: on one line, or on more when it is given less room than it needs.</summary>
 public sealed class EditorCommandPanel : Panel
 {
-    public static readonly DependencyProperty CanWrapProperty = DependencyProperty.Register(nameof(CanWrap), typeof(bool),
-        typeof(EditorCommandPanel), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsMeasure));
-    public bool CanWrap { get => (bool)GetValue(CanWrapProperty); set => SetValue(CanWrapProperty, value); }
+    /// <summary>The words beside its icons are left out (<see cref="IconLabel"/>).</summary>
+    public bool IsCompact { set => EditorChromeContext.SetIsCompact(this, value); }
+
     protected override Size MeasureOverride(Size available)
     {
         double x = 0, y = 0, height = 0, width = 0;
@@ -16,7 +16,7 @@ public sealed class EditorCommandPanel : Panel
         {
             child.Measure(new Size(double.PositiveInfinity, available.Height));
             var size = child.DesiredSize;
-            if (CanWrap && x > 0 && x + size.Width > available.Width + .5) { width = Math.Max(width, x); x = 0; y += height; height = 0; }
+            if (x > 0 && x + size.Width > available.Width + .5) { width = Math.Max(width, x); x = 0; y += height; height = 0; }
             x += size.Width; height = Math.Max(height, size.Height);
         }
         return new Size(Math.Max(width, x), y + height);
@@ -34,7 +34,7 @@ public sealed class EditorCommandPanel : Panel
         foreach (UIElement child in InternalChildren)
         {
             var size = child.DesiredSize;
-            if (CanWrap && x > 0 && x + size.Width > available.Width + .5) ArrangeRow();
+            if (x > 0 && x + size.Width > available.Width + .5) ArrangeRow();
             row.Add((child, x, size));
             x += size.Width; height = Math.Max(height, size.Height);
         }

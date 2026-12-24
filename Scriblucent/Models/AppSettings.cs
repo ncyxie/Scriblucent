@@ -47,12 +47,6 @@ public class AppSettings
     public string NoteSortOptionKey { get; set; } = "last-modified-desc";
     public Dictionary<string, HashSet<Guid>> CollapsedDashboardGroups { get; set; } = new();
 
-    public bool EnableScrollbar { get; set; } = true;
-
-    public bool EnableVerticalScrollbar { get; set; } = true;
-
-    public bool EnableHorizontalScrollbar { get; set; } = true;
-
     /// <summary>
     /// When true, UI motion is minimized regardless of Windows accessibility settings.
     /// When false, Windows system animation preferences are respected.
@@ -62,13 +56,7 @@ public class AppSettings
 
     public bool IsRecentSectionExpanded { get; set; } = true;
 
-    public bool IsGroupsSectionExpanded { get; set; } = true;
-
     public bool IsUngroupedSectionExpanded { get; set; } = true;
-
-    public bool IsNotesDashboardSectionVisible { get; set; } = true;
-
-    public bool IsNotesDashboardSectionExpanded { get; set; } = true;
 
     public bool IsRecentSectionVisible { get; set; } = true;
 
@@ -80,47 +68,29 @@ public class AppSettings
 
     public bool IsCalendarSectionVisible { get; set; } = true;
 
-    public bool IsFlashcardGroupsSectionExpanded { get; set; } = true;
-
-    public bool IsFlashcardGroupsSectionVisible { get; set; } = true;
-
     public bool IsFlashcardDashboardGroupsSectionVisible { get; set; } = true;
 
     public bool IsFlashcardDashboardUngroupedSectionVisible { get; set; } = true;
-
-    public bool IsFlashcardDashboardGroupsSectionExpanded { get; set; } = true;
 
     public bool IsFlashcardDashboardUngroupedSectionExpanded { get; set; } = true;
 
     public bool IsFlashcardDashboardGroupsFirst { get; set; } = true;
 
-    public bool IsMindMapGroupsSectionExpanded { get; set; } = true;
-
     public bool IsMindMapDashboardGroupsSectionVisible { get; set; } = true;
 
     public bool IsMindMapDashboardUngroupedSectionVisible { get; set; } = true;
-
-    public bool IsMindMapDashboardGroupsSectionExpanded { get; set; } = true;
 
     public bool IsMindMapDashboardUngroupedSectionExpanded { get; set; } = true;
 
     public bool IsMindMapDashboardGroupsFirst { get; set; } = true;
 
-    public bool IsQuizGroupsSectionVisible { get; set; } = true;
-
-    public bool IsQuizGroupsSectionExpanded { get; set; } = true;
-
     public bool IsQuizDashboardGroupsSectionVisible { get; set; } = true;
 
     public bool IsQuizDashboardUngroupedSectionVisible { get; set; } = true;
 
-    public bool IsQuizDashboardGroupsSectionExpanded { get; set; } = true;
-
     public bool IsQuizDashboardUngroupedSectionExpanded { get; set; } = true;
 
     public bool IsQuizDashboardGroupsFirst { get; set; } = true;
-
-    public bool IsMindMapGroupsSectionVisible { get; set; } = true;
 
     public bool IsCalendarFirst { get; set; } = true;
 
@@ -144,11 +114,11 @@ public class AppSettings
 
     public string PreferredFontFamily { get; set; } = "Calibri";
 
+    /// <summary>The text size and line spacing notes had by default before they each kept their own.
+    /// Still what such notes show, so nothing chosen for new notes ever changes an old one.</summary>
     public double PreferredFontSize { get; set; } = 14;
 
-    public bool IsEditorFontPanelOpen { get; set; } = false;
-
-    public bool IsEditorWordWrapEnabled { get; set; } = true;
+    public bool IsEditorFontPanelOpen { get; set; } = true;
 
     public bool AutoFormatLists { get; set; } = true;
     /// <summary>Typed Markdown (# headings, > quotes, **bold**...) and the / menu in the web editor.</summary>
@@ -178,13 +148,21 @@ public class AppSettings
 
     public double PreferredLineSpacing { get; set; } = 1.0;
 
+    /// <summary>What new notes start with, once chosen in Settings.</summary>
+    public double? NewNoteFontSize { get; set; }
+    public double? NewNoteLineSpacing { get; set; }
+
+    /// <summary>Until then, a default someone changed earlier stays theirs, and the rest start with
+    /// text that reads easily.</summary>
+    internal double StartingFontSize => NewNoteFontSize ?? (PreferredFontSize is > 0 and not 14 ? PreferredFontSize : 15);
+    internal double StartingLineSpacing => NewNoteLineSpacing ?? (PreferredLineSpacing is > 0 and not 1 ? PreferredLineSpacing : 1.5);
+
     public double PreferredIndentSize { get; set; } = 48.0;
 
     /// <summary>What Ctrl+V does with formatted text. Keep formatting is Word's default.</summary>
     public EditorPasteMode DefaultPasteMode { get; set; } = EditorPasteMode.KeepFormatting;
 
     public string FlashcardModelKey { get; set; } = "AutoSelect";
-    public bool UseGpuAcceleration { get; set; } = true;
     /// <summary>When false, Convert, model download, and AI chrome are hidden so the app is a
     /// classical notes-and-study editor. On by default. Existing generated sets are kept.</summary>
     public bool EnableAiFeatures { get; set; } = true;

@@ -1,15 +1,13 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Threading;
 using Scriblucent.Animations;
 using Scriblucent.Behaviors;
 
 namespace Scriblucent.Controls;
 
 /// <summary>
-/// Detects active smooth-scroll compositor sessions and holds dashboard cards in their light
-/// scrolling form (picture, no hover, no shadow plate) until the scroll settles.
+/// Tells whether a list glides under the pointer, and keeps its cards from answering it meanwhile.
 /// </summary>
 internal static class DashboardScrollRenderGate
 {
@@ -49,130 +47,6 @@ internal static class DashboardScrollRenderGate
                 CardSurfaceMotionBehavior.SyncPointerState(element);
             if (ChromeHoverMotionBehavior.GetIsEnabled(element))
                 ChromeHoverMotionBehavior.SyncPointerState(element);
-        }
-    }
-
-    /// <summary>
-    /// Switches every realized dashboard card into or out of bitmap mode (see
-    /// NoteCardControl.IsBitmapMode / NoteCardBitmapCache). While a smooth-scroll session is
-    /// active the containers show only their cached per-note bitmap, so recycling them costs a
-    /// source swap instead of a full re-rasterization; when the session ends the live template
-    /// returns so hover/menu/drag/mass-select behave normally.
-    /// </summary>
-    public static void SetRealizedCardBitmapMode(IReadOnlyList<DashboardVirtualizationHost> hosts, bool bitmapMode)
-    {
-        foreach (var host in hosts)
-        {
-            if (host.Child is not DashboardVirtualizedCardGrid grid)
-                continue;
-
-            if (grid.ResolveItemsPanel() is not Panel panel)
-                continue;
-
-            foreach (var child in panel.Children)
-            {
-                if (child is ContentPresenter { Content: NoteCardControl card })
-                    card.IsBitmapMode = bitmapMode;
-                else if (child is ContentPresenter { Content: DashboardTileHost tileHost })
-                    tileHost.IsBitmapMode = bitmapMode;
-            }
-        }
-    }
-
-    /// <summary>
-    /// Collapses the nine-slice CardShadowLayer of every realized card during a smooth-scroll
-    /// session and restores it afterwards. The shadow layer (8 stretched images + grid + per-card
-    /// BitmapCache) is a significant part of each card's scroll-time draw cost.
-    /// </summary>
-    private const int LiveRestorePerFrame = 8;
-    private static readonly Queue<Action> LiveRestore = new();
-    private static bool _liveRestoreScheduled;
-
-    /// <summary>Drops a pending post-scroll return to live cards. A new scroll session must
-    /// not have a leftover callback flip cards back to the live template mid-glide.</summary>
-    public static void CancelStaggeredLiveRestore()
-    {
-        LiveRestore.Clear();
-        _liveRestoreScheduled = false;
-    }
-
-    /// <summary>Returns realized cards to the live template a few per frame, the same way
-    /// scroll surface caches are released, so settle does not rebuild every preview at once.</summary>
-    public static void RestoreRealizedCardsStaggered(IReadOnlyList<DashboardVirtualizationHost> hosts)
-    {
-        CancelStaggeredLiveRestore();
-        foreach (var host in hosts)
-        {
-            if (host.Child is not DashboardVirtualizedCardGrid grid)
-                continue;
-
-            if (grid.ResolveItemsPanel() is not Panel panel)
-                continue;
-
-            foreach (var child in panel.Children)
-            {
-                if (child is ContentPresenter { Content: NoteCardControl card })
-                {
-                    var captured = card;
-                    LiveRestore.Enqueue(() =>
-                    {
-                        captured.IsBitmapMode = false;
-                        captured.SetScrollShadowVisible(true);
-                    });
-                }
-                else if (child is ContentPresenter { Content: DashboardTileHost tileHost })
-                {
-                    var captured = tileHost;
-                    LiveRestore.Enqueue(() => captured.IsBitmapMode = false);
-                }
-            }
-        }
-
-        ScheduleLiveRestore();
-    }
-
-    private static void ScheduleLiveRestore()
-    {
-        if (_liveRestoreScheduled || LiveRestore.Count == 0)
-            return;
-
-        var dispatcher = Application.Current?.Dispatcher;
-        if (dispatcher is null)
-            return;
-
-        _liveRestoreScheduled = true;
-        dispatcher.BeginInvoke(RestoreLiveBatch, DispatcherPriority.Background);
-    }
-
-    private static void RestoreLiveBatch()
-    {
-        _liveRestoreScheduled = false;
-        var restored = 0;
-        while (restored < LiveRestorePerFrame && LiveRestore.Count > 0)
-        {
-            LiveRestore.Dequeue().Invoke();
-            restored++;
-        }
-
-        if (LiveRestore.Count > 0)
-            ScheduleLiveRestore();
-    }
-
-    public static void SetRealizedCardShadowVisibility(IReadOnlyList<DashboardVirtualizationHost> hosts, bool visible)
-    {
-        foreach (var host in hosts)
-        {
-            if (host.Child is not DashboardVirtualizedCardGrid grid)
-                continue;
-
-            if (grid.ResolveItemsPanel() is not Panel panel)
-                continue;
-
-            foreach (var child in panel.Children)
-            {
-                if (child is ContentPresenter { Content: NoteCardControl card })
-                    card.SetScrollShadowVisible(visible);
-            }
         }
     }
 

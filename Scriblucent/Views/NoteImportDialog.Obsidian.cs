@@ -27,8 +27,6 @@ public partial class NoteImportDialog
         else VaultList.SelectedItem = vault;
     }
 
-    private void UpdateNoVaults() => NoVaults.Visibility = _vaults.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-
     private void SetDetail(string text)
     {
         DetailText.Text = text;

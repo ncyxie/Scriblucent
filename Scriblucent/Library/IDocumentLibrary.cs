@@ -61,10 +61,7 @@ internal interface IDocumentLibrary : INotifyPropertyChanged, ITreeSource
     int ActiveTagFilterCount { get; }
     string SearchQuery { get; set; }
     bool GroupsFirst { get; set; }
-    bool IsSectionVisible { get; set; }
-    bool IsSectionExpanded { get; set; }
     bool IsGroupsVisible { get; set; }
-    bool IsGroupsExpanded { get; set; }
     bool IsUngroupedVisible { get; set; }
     bool IsUngroupedExpanded { get; set; }
     void ClearTagFilters();

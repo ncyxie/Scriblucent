@@ -68,8 +68,7 @@ internal sealed class LibraryHand(MainViewModel vm, EditorDocumentKind kind)
 
     private static readonly (string Label, string Name)[] Sections =
     [
-        ("section", "IsSectionVisible"), ("section open", "IsSectionExpanded"), ("groups", "IsGroupsVisible"), ("groups open", "IsGroupsExpanded"),
-        ("ungrouped", "IsUngroupedVisible"), ("ungrouped open", "IsUngroupedExpanded"), ("groups first", "GroupsFirst")
+        ("groups", "IsGroupsVisible"), ("ungrouped", "IsUngroupedVisible"), ("ungrouped open", "IsUngroupedExpanded"), ("groups first", "GroupsFirst")
     ];
 
     // ---- What can be done -------------------------------------------------------------------------

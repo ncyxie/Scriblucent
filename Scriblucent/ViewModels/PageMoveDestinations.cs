@@ -46,7 +46,18 @@ internal static class PageMoveDestinations
         var places = roots.Select(id => (index.Notes[id].ParentNoteId is Guid p && index.Notes.ContainsKey(p) ? p : (Guid?)null, index.Notes[id].GroupId)).Distinct().ToList();
         var (hereParent, hereGroup) = places.Count == 1 ? places[0] : default;
         var samePlace = places.Count == 1;
+        return Walk(source, excluded,
+            group => !(samePlace && hereParent is null && hereGroup == group),
+            page => !(samePlace && hereParent == page));
+    }
 
+    /// <summary>Every note, to choose one of them.</summary>
+    internal static IReadOnlyList<PageMoveDestination> Notes(IPageTreeSource source, Guid? except) => Walk(source, [], _ => false, page => page != except);
+
+    // The groups in their order, under each its pages as the tree shows them.
+    private static List<PageMoveDestination> Walk(IPageTreeSource source, HashSet<Guid> excluded, Func<Guid?, bool> takesGroup, Func<Guid, bool> takesPage)
+    {
+        var index = source.PageHierarchy();
         var order = source.PageSiblingOrder();
         var children = new Dictionary<Guid, List<NoteDocument>>();
         var tops = new Dictionary<Guid, List<NoteDocument>>();
@@ -62,7 +73,7 @@ internal static class PageMoveDestinations
         var pending = new Stack<(NoteDocument Page, string Path)>();
         foreach (var group in source.PageGroups())
         {
-            if (!(samePlace && hereParent is null && hereGroup == group.Id))
+            if (takesGroup(group.Id))
                 result.Add(new PageMoveDestination(null, group.Id, group.Name, "", null, group.Color, true));
             if (!tops.TryGetValue(group.Id ?? Guid.Empty, out var top)) continue;
             top.Sort(order);
@@ -70,7 +81,7 @@ internal static class PageMoveDestinations
             while (pending.TryPop(out var next))
             {
                 var page = next.Page;
-                if (!(samePlace && hereParent == page.Id))
+                if (takesPage(page.Id))
                     result.Add(new PageMoveDestination(page.Id, page.GroupId, page.Title, next.Path, page.Icon, null, false));
                 if (!children.TryGetValue(page.Id, out var under)) continue;
                 under.Sort(order);

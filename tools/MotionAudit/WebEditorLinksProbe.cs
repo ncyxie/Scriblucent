@@ -72,14 +72,13 @@ internal static partial class Program
                 };
                 timer.Start();
             }
-            var insertLink = (Button)editor.FindName("InsertLinkButton");
             surface.Focus(); Pump(150);
 
             // "web here and note there": "here" is 5..9, "there" is 19..24 (document positions).
             Select(5, 9);
             string? shownText = null;
             AnswerDialog(dialog => { shownText = ((TextBox)dialog.FindName("DisplayTextBox")).Text; ((TextBox)dialog.FindName("UrlTextBox")).Text = "example.com"; });
-            insertLink.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            _ = (Task)typeof(NoteEditorWindow).GetMethod("EditWebLinkAsync", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(editor, [false])!;
             Pump(1200);
             Require(shownText == "here", $"The dialog did not get the selected text: '{shownText}'.");
             Require(HrefOf("here") == "https://example.com", $"The web link was not applied: {Runs().ToJsonString()}.");
@@ -92,7 +91,7 @@ internal static partial class Program
                 var list = (ListBox)dialog.FindName("NoteResultsListBox");
                 list.SelectedItem = list.Items.OfType<NoteCardViewModel>().First(option => option.Document.Id == target.Document.Id);
             });
-            insertLink.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+            _ = (Task)typeof(NoteEditorWindow).GetMethod("EditWebLinkAsync", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(editor, [false])!;
             Pump(1200);
             var noteHref = $"scriblucent-note://{target.Document.Id:D}";
             Require(HrefOf("there") == noteHref, $"The note link was not applied: {Runs().ToJsonString()}.");

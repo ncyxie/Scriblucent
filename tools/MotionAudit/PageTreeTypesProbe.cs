@@ -197,7 +197,7 @@ internal static partial class Program
             void Dialog(Window over, string what, string shot)
             {
                 var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1400) }; ModernMessageDialog? seen = null;
-                timer.Tick += (_, _) => { timer.Stop(); seen = Application.Current.Windows.OfType<ModernMessageDialog>().First(d => d.IsVisible); Shot(shot); NoteMotionNative.BringToForeground(seen); Pump(200); Behind(what); ((Button)seen.FindName("NoButton") ?? (Button)seen.FindName("OkButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); };
+                timer.Tick += (_, _) => { timer.Stop(); seen = Application.Current.Windows.OfType<ModernMessageDialog>().First(d => d.IsVisible); Shot(shot); NoteMotionNative.BringToForeground(seen); Pump(200); Behind(what); ((Button)seen.FindName("CancelButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); };
                 timer.Start(); Back(what, () => Scriblucent.ModernDialog.ConfirmDanger(over, "Delete set", "Move it to Trash?", "Delete"));
             }
             var floats = (IFloatsOverWindow)window; var costs = new List<double>();

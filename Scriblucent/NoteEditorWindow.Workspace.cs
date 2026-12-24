@@ -14,7 +14,7 @@ public partial class NoteEditorWindow
     private NoteDocument? _workspaceInactiveSnapshot;
     private string? _workspaceCaptureFingerprint;
     public event Action? WorkspaceStateChanged;
-    public string WorkspaceTitle => TitleTextBox.Text.Trim();
+    public string WorkspaceTitle => Bar.TitleBox.Text.Trim();
     public bool WorkspaceDirty => HasUnsavedChanges();
     public bool WorkspaceCanSave => !_isLoadingDocument && !_webEditorFailed && (WebEditorDocumentReady || _protectedWebContent && !_isWebEditorLoading);
     /// <summary>When the editing began whose first state the History keeps (UTC); null keeps each.</summary>

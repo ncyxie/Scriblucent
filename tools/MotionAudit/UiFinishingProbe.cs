@@ -75,7 +75,7 @@ internal static partial class Program
         var footerBounds = FinishingBounds(footer, root);
         Require(footerBounds.Bottom <= root.ActualHeight && footerBounds.Top >= 0, "Picker footer was clipped: " + suffix);
         Require(viewer.ViewportHeight > 0 && viewer.ActualWidth > 0, "Picker body was unbounded.");
-        if (owner is null) Require(picker.Width == 400 && picker.Height == 480, "Standalone picker fallback changed.");
+        if (owner is null) Require(picker.ActualWidth > 0 && picker.ActualWidth <= SystemParameters.WorkArea.Width && picker.ActualHeight <= SystemParameters.WorkArea.Height, $"A picker of its own does not fit the screen: {picker.ActualWidth}x{picker.ActualHeight}.");
         else Require(picker.ActualWidth <= owner.ActualWidth && picker.ActualHeight <= owner.ActualHeight, "Picker exceeded owner bounds.");
         var spectrum = (Border)picker.FindName("SpectrumBorder");
         var thumb = (FrameworkElement)picker.FindName("SpectrumThumb");
@@ -126,7 +126,7 @@ internal static partial class Program
     private static void FinishingDisclosure(string suffix)
     {
         var disclosure = new Expander { Header = new TextBlock { Text = "A descriptive expandable section header that wraps at narrow widths", TextWrapping = TextWrapping.Wrap },
-            Content = new Border { Height = 52, Style = (Style)_app.FindResource("ContentInsetBorderStyle"), Child = new TextBlock { Text = "Inset content" } } };
+            Content = new Border { Height = 52, Child = new TextBlock { Text = "Inset content" } } };
         var swatch = new Button { Width = 32, Height = 32, Background = new SolidColorBrush(Color.FromRgb(40, 120, 210)), Style = (Style)_app.FindResource("ColorSwatchButtonStyle") };
         var stack = new StackPanel { Width = 280, HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(24), Children = { disclosure, swatch } };
         var root = new Grid { Children = { stack } };
@@ -158,35 +158,24 @@ internal static partial class Program
 
     private static void FinishingNested(string suffix)
     {
-        void Check(FrameworkElement root, string styleName, int minimum)
-        {
-            var shared = (Style)root.FindResource(styleName);
-            bool Inherits(Style? style) => style is not null && (ReferenceEquals(style, shared) || Inherits(style.BasedOn));
-            var faces = ControlTree(root).OfType<Border>().Where(b => Inherits(b.Style)).ToArray();
-            Require(faces.Length >= minimum, "Compiled nested surface missing: " + styleName);
-            foreach (var face in faces)
-                Require(face.Effect is null && face.CornerRadius == new CornerRadius(14) && face.BorderThickness == new Thickness()
-                    && ReferenceEquals(face.Background, face.FindResource("ContentInsetSurface")), "Nested face bypassed shared neutral recess.");
-        }
         var node = new StyleNodeDialog(); node.Show(); Pump(350);
-        Check((FrameworkElement)node.Content, "ContentInsetBorderStyle", 1);
         foreach (var swatch in ControlTree(node).OfType<Button>().Where(b => ReferenceEquals(b.Style, node.FindResource("ColorSwatchButtonStyle"))))
             Require(CommandLightBehavior.GetRole(swatch) == CommandLightRole.Value && swatch.FocusVisualStyle is not null, "Node sample role/focus differs from editor samples.");
         SaveControlCapture((FrameworkElement)node.Content, "node-style-" + suffix); node.Close(); Pump(100);
         var caption = new InsertCaptionDialog("Figure", "A useful caption", CaptionNumbering.Arabic, ": ", CaptionPosition.Below, false, new[] { "Figure", "Diagram" }, new[] { "Figure" }, _ => 1, false);
-        caption.Show(); Pump(350); Check((FrameworkElement)caption.Content, "ContentInsetBorderStyle", 1);
+        caption.Show(); Pump(350);
         SaveControlCapture((FrameworkElement)caption.Content, "caption-" + suffix); caption.Close(); Pump(100);
         var schedule = new NoteSchedulePanel { Visibility = Visibility.Visible, IsHitTestVisible = true };
         var scheduleMotion = (FrameworkElement)schedule.FindName("PanelMotionHost"); scheduleMotion.Opacity = 1; scheduleMotion.RenderTransform = Transform.Identity;
         var owner = new Window { Width = 980, Height = 800, Content = schedule, ShowInTaskbar = false };
-        owner.Show(); Pump(100); Check(schedule, "ScheduleSectionCardStyle", 2);
+        owner.Show(); Pump(100);
         SaveControlCapture(schedule, "schedule-" + suffix); owner.Close(); Pump(100);
-        var quiz = new QuizModeWindow(new QuizDocument { Questions = new() { new() { Question = "A question", Options = new() { new() { Text = "An answer", IsCorrect = true } } } } });
-        quiz.Show(); Pump(200); RemainingCall(quiz, "ShowResults"); Pump(850);
-        Check((FrameworkElement)quiz.Content, "ContentInsetBorderStyle", 1);
-        var reviewText = ControlTree((ItemsControl)quiz.FindName("ResultsQuestionsList")).OfType<TextBlock>().Select(t => t.Text).ToArray();
+        var quiz = new QuizTaking(new QuizDocument { Questions = new() { new() { Question = "A question", Options = new() { new() { Text = "An answer", IsCorrect = true } } } } });
+        var quizWindow = new Window { Width = 920, Height = 720, ShowInTaskbar = false, Content = quiz };
+        quizWindow.Show(); Pump(200); RemainingCall(quiz, "ShowResults"); Pump(850);
+        var reviewText = ControlTree((ItemsControl)quiz.FindName("ResultsQuestionsList")).OfType<TextBlock>().Select(t => new System.Windows.Documents.TextRange(t.ContentStart, t.ContentEnd).Text).ToArray();
         Require(reviewText.Any(t => t.Contains("A question")) && reviewText.Any(t => t.Contains("An answer")), "Native quiz review lost bound question/answer text.");
-        SaveControlCapture((FrameworkElement)quiz.Content, "quiz-results-" + suffix); quiz.Close(); Pump(350);
+        SaveControlCapture(quiz, "quiz-results-" + suffix); quiz.Stop(); quizWindow.Close(); Pump(350);
     }
 
     private static void RemainingKeyboardClickForToggle(ToggleButton toggle)
@@ -213,9 +202,6 @@ internal static partial class Program
         Require(StateSurfaceMotionBehavior.GetIsSelected(first) && StateSurfaceMotionBehavior.GetIsSelected(second), "Native multi-selection lost row feedback.");
         list.SelectedItems.Remove(items[1]); Pump(180);
         Require(!StateSurfaceMotionBehavior.GetIsSelected(second), "Removed native selection retained feedback.");
-        Require(first.CornerRadius == new CornerRadius(14) && StateSurfaceMotionBehavior.GetSelectionThickness(first) == 2 && SurfaceMaterial.GetKind(first) == SurfaceMaterialKind.Raised, "Trash row material/rim mismatch.");
-        var outer = (Border)Container(0).Template.FindName("Row", Container(0));
-        Require(outer.Background is SolidColorBrush { Color.A: 0 }, "Trash still has a second container paint.");
         Require(Container(0).FocusVisualStyle is null, "Trash acquired a second native focus decoration.");
         Container(1).Focus(); Pump(180);
         Require(StateSurfaceMotionBehavior.GetActiveState(second) == true, "Keyboard focus has no row feedback.");

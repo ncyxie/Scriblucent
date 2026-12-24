@@ -8,7 +8,7 @@
              behaviors:CardSurfaceMotionBehavior.IsEnabled="True"
              behaviors:CardSurfaceMotionBehavior.Profile="NoteCard"
              behaviors:CardSurfaceMotionBehavior.ShadowElementName="CardBorder"
-             Width="220" MinHeight="140" Margin="12"
+             Height="{StaticResource Dashboard.CardHeight}" Margin="{StaticResource Dashboard.CardMargin}"
              RenderTransformOrigin="0.5,0.5"
              UseLayoutRounding="True"
              SnapsToDevicePixels="True"
@@ -19,32 +19,15 @@
              DataContextChanged="OnDataContextChanged"
              PreviewMouseLeftButtonDown="OnPreviewMouseLeftButtonDown"
              PreviewMouseRightButtonUp="OnPreviewMouseRightButtonUp"
-             MouseMove="OnMouseMove"
-             MouseEnter="OnMouseEnter" MouseLeave="OnMouseLeave">
+             MouseMove="OnMouseMove">
     <UserControl.RenderTransform>
         <ScaleTransform x:Name="CardScale" ScaleX="1" ScaleY="1"/>
     </UserControl.RenderTransform>
     <Border Background="Transparent">
-    <controls:CollectionSelectionFrame ItemId="{Binding Document.Id}" SelectionLabel="{Binding Title}" FaceName="CardBorder" SelectionInset="0,13,13,0">
+    <controls:CollectionSelectionFrame ItemId="{Binding Document.Id}" SelectionLabel="{Binding Title}" FaceName="CardBorder" SelectionInset="0,11,11,0" controls:CardActions.IsHost="True">
     <Grid x:Name="HoverMotionSurface">
-        <Image x:Name="BitmapLayer"
-               Stretch="Fill"
-               Visibility="Collapsed"
-               IsHitTestVisible="False"
-               SnapsToDevicePixels="True"/>
         <controls:CardShadowLayer x:Name="CardShadow"/>
-        <controls:SurfaceMaterialBorder x:Name="CardBorder"
-            CornerRadius="{StaticResource Radius.Card}"
-            Padding="14">
-        <!-- The shared selection frame paints its contour outside live and cached card content. -->
-        <Border.Style>
-            <Style TargetType="Border">
-                <Setter Property="controls:SurfaceMaterial.Kind" Value="Raised"/>
-                <Setter Property="Background" Value="{DynamicResource NoteCardBackground}"/>
-                <Setter Property="BorderBrush" Value="{DynamicResource NoteCardBorder}"/>
-                <Setter Property="BorderThickness" Value="1"/>
-            </Style>
-        </Border.Style>
+        <controls:SurfaceMaterialBorder x:Name="CardBorder" Style="{StaticResource DashboardCardFaceStyle}">
         <!-- The face is kept as one picture: a list that moves only moves pictures, and the
              card's text is drawn again only when the card itself changes. -->
         <controls:SurfaceMaterialBorder.CacheMode>
@@ -65,65 +48,43 @@
                     Grid.RowSpan="3"
                     Panel.ZIndex="50"
                     IsHitTestVisible="False"/>
-            <Grid Grid.Row="0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-
-                <Grid Grid.Column="0" Margin="0,0,8,4">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                    <icons:AppIcon Grid.Column="0" Kind="Star" Style="{StaticResource DashboardPinIconStyle}" Width="14" Height="14" Foreground="{DynamicResource NoteCardTitle}" Margin="0,0,6,0" ToolTip="{Binding [Pin], Source={StaticResource Loc}}"/>
-                    <icons:AppIcon Grid.Column="1" Kind="Schedule" Style="{StaticResource DashboardScheduleIconStyle}" Width="14" Height="14" Foreground="{DynamicResource NoteCardTitle}" Margin="0,0,6,0" ToolTip="{Binding Document.ScheduledAt, StringFormat='{}{0:yyyy-MM-dd HH:mm}'}"/>
-                    <!-- The page's own icon, as the pages tree shows it; none for the default. -->
-                    <icons:AppIcon Grid.Column="2" Kind="{Binding PageIcon}" Width="14" Height="14" Foreground="{DynamicResource NoteCardTitle}" Margin="0,0,6,0"
-                                   Visibility="{Binding HasPageIcon, Converter={StaticResource BooleanToVisibilityConverter}}"/>
-                    <TextBlock Grid.Column="3" Text="{Binding Title}"
-                               FontSize="{StaticResource Type.CardTitle}" FontWeight="SemiBold"
-                               Foreground="{DynamicResource NoteCardTitle}"
-                               TextTrimming="CharacterEllipsis"
-                               VerticalAlignment="Center"/>
-                </Grid>
-
-                <Button x:Name="MenuButton"
-                        Grid.Column="1"
-                        Content="{icons:Icon Kind=MoreVertical, Size=14}"
-                        HorizontalAlignment="Right"
-                        VerticalAlignment="Top"
-                        Style="{StaticResource NoteDashboardListingMenuButtonStyle}"
-                        Click="OnMenuButtonClick">
-                </Button>
-
-
-            </Grid>
+            <DockPanel Style="{StaticResource DashboardCardTitleRowStyle}">
+                <icons:AppIcon Style="{StaticResource DashboardScheduleIconStyle}" ToolTip="{Binding Document.ScheduledAt, Converter={StaticResource When}}"/>
+                <!-- The page's own icon, as the pages tree shows it; none for the default. -->
+                <icons:AppIcon Kind="{Binding PageIcon}" Width="14" Height="14" Foreground="{DynamicResource TextColorSecondary}" Margin="0,0,6,0"
+                               Visibility="{Binding HasPageIcon, Converter={StaticResource BooleanToVisibilityConverter}}"/>
+                <TextBlock Text="{Binding Title}" Style="{StaticResource DashboardCardTitleStyle}"/>
+            </DockPanel>
             <!-- The page's place (when it is a subpage) above its preview; the preview takes only
                  the whole lines that fit below it. -->
-            <Grid Grid.Row="1"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions><TextBlock Text="{Binding ParentPath}" FontSize="11" Margin="0,4,0,0" Foreground="{DynamicResource TextColorSecondary}" TextTrimming="CharacterEllipsis"><TextBlock.Style><Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding ParentPath}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style></TextBlock.Style></TextBlock>
-            <controls:NotePreviewPresenter x:Name="ContentPreview"
-                       Grid.Row="1"
-                       Margin="0,4,0,0"
-                       HasTags="{Binding HasFooter}"
-                       TextBrush="{DynamicResource TextColor}"
-                       ChipBackground="{DynamicResource TagChipBackground}"
-                       ChipForeground="{DynamicResource TagChipForeground}"/></Grid>
-            <!-- The card's footer: its tags, and how many pages it holds (quiet, on the right). -->
-            <Grid Grid.Row="2">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <controls:SurfaceMaterialBorder Style="{StaticResource DashboardTagChipStyle}">
-                    <TextBlock Text="{Binding TagsDisplay}"
-                               Style="{StaticResource DashboardTagTextStyle}"/>
-                </controls:SurfaceMaterialBorder>
-                <Button x:Name="SubpagesButton" Grid.Column="1" Style="{StaticResource NoteSubpagesChipStyle}" Click="SubpagesButton_Click"
+            <Grid Grid.Row="1" Margin="0,5,4,0">
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <TextBlock Text="{Binding ParentPath}" FontSize="{StaticResource Type.Caption}" Foreground="{DynamicResource TextColorSecondary}" TextTrimming="CharacterEllipsis">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding ParentPath}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style>
+                    </TextBlock.Style>
+                </TextBlock>
+                <controls:NotePreviewPresenter x:Name="ContentPreview" Grid.Row="1" TextBrush="{DynamicResource TextColorSecondary}"
+                       ChipBackground="{DynamicResource TagChipBackground}" ChipForeground="{DynamicResource TagChipForeground}"/>
+            </Grid>
+            <!-- Its tags, and how many pages it holds. -->
+            <DockPanel Grid.Row="2" VerticalAlignment="Bottom">
+                <Button x:Name="SubpagesButton" DockPanel.Dock="Right" Style="{StaticResource NoteSubpagesChipStyle}" Click="SubpagesButton_Click"
                         ToolTip="{Binding [Subpages], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [Subpages], Source={StaticResource Loc}}">
                     <StackPanel Orientation="Horizontal">
                         <icons:AppIcon Kind="Files" Width="13" Height="13" VerticalAlignment="Center"/>
-                        <TextBlock Text="{Binding SubpageCount}" Margin="5,0,0,0" VerticalAlignment="Center" FontSize="{StaticResource Type.Caption}"/>
+                        <TextBlock Text="{Binding SubpageCountText}" Margin="5,0,0,0" VerticalAlignment="Center"/>
                     </StackPanel>
                 </Button>
-            </Grid>
+                <controls:SurfaceMaterialBorder Style="{StaticResource DashboardTagChipStyle}">
+                    <TextBlock Text="{Binding TagsDisplay}" Style="{StaticResource DashboardTagTextStyle}"/>
+                </controls:SurfaceMaterialBorder>
+            </DockPanel>
+            <controls:CardActions x:Name="Actions" Grid.RowSpan="3" Style="{StaticResource DashboardCardActionsStyle}">
+                <Button x:Name="FavoriteButton" Content="{icons:Icon Kind=Star, Size=13.5}" Style="{StaticResource DashboardFavoriteButtonStyle}" Click="FavoriteButton_Click"/>
+                <Button x:Name="MenuButton" Content="{icons:Icon Kind=MoreHorizontal, Size=13.5}" Style="{StaticResource CardActionButtonStyle}"
+                        ToolTip="{Binding [Menu], Source={StaticResource Loc}}" Click="OnMenuButtonClick"/>
+            </controls:CardActions>
         </Grid>
         </controls:SurfaceMaterialBorder>
     </Grid>

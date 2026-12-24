@@ -111,9 +111,7 @@ public sealed class DashboardGroupLayoutPanel : Panel
         var header = InternalChildren[0];
         var width = double.IsFinite(available.Width) ? Math.Max(0, available.Width) : 800;
         // Hidden titles still react to changed content, but do not reflow per pixel.
-        // Crossing the compact/two-row threshold must update their reserved height.
-        var measureWidth = _active || double.IsNaN(_headerWidth) || (_headerWidth < DashboardGroupHeaderPanel.CompactWidth) != (width < DashboardGroupHeaderPanel.CompactWidth)
-            ? width : _headerWidth;
+        var measureWidth = _active || double.IsNaN(_headerWidth) ? width : _headerWidth;
         header.Measure(new Size(measureWidth, double.PositiveInfinity));
         _headerWidth = measureWidth; _headerHeight = header.DesiredSize.Height;
         InternalChildren[1].Measure(new Size(width, double.PositiveInfinity));

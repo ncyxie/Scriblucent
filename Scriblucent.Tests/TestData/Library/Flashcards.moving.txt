@@ -22,16 +22,13 @@
    filtered by tags: no
    search: 
    sort: last-modified-desc
-   setting section: yes
-   setting section open: yes
    setting groups: yes
-   setting groups open: yes
    setting ungrouped: yes
    setting ungrouped open: yes
    setting groups first: yes
    ActiveSearchQuery: 
    ActiveSortButtonText: Sort: Recently edited
-   ActiveTagFilterButtonText: Filter Tags
+   ActiveTagFilterButtonText: Filter tags
    ActiveHasTagFilters: no
    ActiveHasActiveTagFilters: no
    ActiveMassSelectedCount: 0
@@ -56,7 +53,7 @@
    has items: yes
    has ungrouped: yes
    count: 1
-   count text: 1 sets
+   count text: 1 set
    empty screen: no
    content: yes
    told the panel: yes
@@ -328,11 +325,11 @@
    recent: *Alpha
    has ungrouped: no
    filtered by tags: yes
-   ActiveTagFilterButtonText: Filter Tags (1)
+   ActiveTagFilterButtonText: Filter tags (1)
    ActiveHasActiveTagFilters: yes
 
 == and another
-   ActiveTagFilterButtonText: Filter Tags (2)
+   ActiveTagFilterButtonText: Filter tags (2)
 
 == by no tags
    groups: Nature #FFE4E6 (*Alpha | Beta | Delta | Epsilon | Untitled flashcards)
@@ -340,14 +337,8 @@
    recent: *Gamma | Delta | *Alpha | Beta | Epsilon | Untitled flashcards
    has ungrouped: yes
    filtered by tags: no
-   ActiveTagFilterButtonText: Filter Tags
+   ActiveTagFilterButtonText: Filter tags
    ActiveHasActiveTagFilters: no
-
-== section open off
-   setting section open: no
-
-== groups open off
-   setting groups open: no
 
 == ungrouped open off
    setting ungrouped open: no
@@ -361,30 +352,14 @@
 == ungrouped off
    setting ungrouped: no
 
-== section off
-   groups: 
-   ungrouped: 
-   recent: 
-   has groups: no
-   has ungrouped: no
-   has recent: no
-   setting section: no
-   motion: groups leave #47
-
-== section on
-   groups: Nature #FFE4E6 (*Alpha | Beta | Delta | Epsilon | Untitled flashcards)
-   ungrouped: *Gamma
-   recent: *Gamma | Delta | *Alpha | Beta | Epsilon | Untitled flashcards
-   has groups: yes
-   has ungrouped: yes
-   has recent: yes
-   setting section: yes
-
 == groups on
    setting groups: yes
 
 == ungrouped on
    setting ungrouped: yes
+
+== ungrouped open on
+   setting ungrouped open: yes
 
 == groups first on
    setting groups first: yes
@@ -1732,9 +1707,6 @@ Groups: 0
    FlashcardSchedulingAlgorithm: 0
    FlashcardSortOptionKey: "manual"
    IsFlashcardDashboardGroupsFirst: true
-   IsFlashcardDashboardGroupsSectionExpanded: false
    IsFlashcardDashboardGroupsSectionVisible: true
-   IsFlashcardDashboardUngroupedSectionExpanded: false
+   IsFlashcardDashboardUngroupedSectionExpanded: true
    IsFlashcardDashboardUngroupedSectionVisible: true
-   IsFlashcardGroupsSectionExpanded: false
-   IsFlashcardGroupsSectionVisible: true

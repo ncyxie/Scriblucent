@@ -10,7 +10,7 @@ namespace Scriblucent.Library;
 /// <summary>Which parts of a dashboard are shown and open, and its order, as the settings keep them.</summary>
 internal struct LibrarySections
 {
-    internal bool Visible, Expanded, GroupsVisible, GroupsExpanded, UngroupedVisible, UngroupedExpanded, GroupsFirst;
+    internal bool GroupsVisible, UngroupedVisible, UngroupedExpanded, GroupsFirst;
     internal string Sort;
 }
 

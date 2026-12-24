@@ -14,18 +14,16 @@ public sealed class NotePreviewPresenter : FrameworkElement
 {
     public static readonly DependencyProperty PreviewProperty = DependencyProperty.Register(nameof(Preview), typeof(NotePreviewSnapshot),
         typeof(NotePreviewPresenter), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender, Changed));
-    public static readonly DependencyProperty HasTagsProperty = DependencyProperty.Register(nameof(HasTags), typeof(bool),
-        typeof(NotePreviewPresenter), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsMeasure | FrameworkPropertyMetadataOptions.AffectsRender, Changed));
     public static readonly DependencyProperty TextBrushProperty = BrushProperty(nameof(TextBrush));
     public static readonly DependencyProperty ChipBackgroundProperty = BrushProperty(nameof(ChipBackground));
     public static readonly DependencyProperty ChipForegroundProperty = BrushProperty(nameof(ChipForeground));
     private static DependencyProperty BrushProperty(string name) => DependencyProperty.Register(name, typeof(Brush), typeof(NotePreviewPresenter),
         new FrameworkPropertyMetadata(Brushes.Transparent, FrameworkPropertyMetadataOptions.AffectsRender, Changed));
     public NotePreviewSnapshot? Preview { get => (NotePreviewSnapshot?)GetValue(PreviewProperty); set => SetValue(PreviewProperty, value); }
-    public bool HasTags { get => (bool)GetValue(HasTagsProperty); set => SetValue(HasTagsProperty, value); }
     public Brush TextBrush { get => (Brush)GetValue(TextBrushProperty); set => SetValue(TextBrushProperty, value); }
     public Brush ChipBackground { get => (Brush)GetValue(ChipBackgroundProperty); set => SetValue(ChipBackgroundProperty, value); }
     public Brush ChipForeground { get => (Brush)GetValue(ChipForegroundProperty); set => SetValue(ChipForegroundProperty, value); }
+    private const int Lines = 2;
     private BitmapSource? _bitmap;
     private SkiaTextLayout? _layout;
     private float _layoutWidth, _layoutScale;
@@ -36,7 +34,7 @@ public sealed class NotePreviewPresenter : FrameworkElement
     {
         var presenter = (NotePreviewPresenter)sender;
         presenter._bitmap = null;
-        if (args.Property == PreviewProperty || args.Property == HasTagsProperty) presenter._layout = null;
+        if (args.Property == PreviewProperty) presenter._layout = null;
     }
     public NotePreviewPresenter()
     {
@@ -56,7 +54,7 @@ public sealed class NotePreviewPresenter : FrameworkElement
         var dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
         // Only whole lines: offered less room than its lines need (a path above it, a footer
         // below), it asks for the lines that fit rather than be cut through a line.
-        var lines = HasTags ? 2 : 3;
+        var lines = Lines;
         if (double.IsFinite(availableSize.Height))
             lines = Math.Max(1, Math.Min(lines, (int)Math.Floor((availableSize.Height + .1) / NotePreviewRaster.LineHeight)));
         var layout = Layout((float)(width * dpi), lines, (float)dpi);
@@ -70,11 +68,11 @@ public sealed class NotePreviewPresenter : FrameworkElement
         if (_bitmap is null || _paintSize != RenderSize || _paintDpi != dpi)
         {
             var scale = (float)dpi;
-            var lines = Math.Max(1, Math.Min(HasTags ? 2 : 3, (int)Math.Floor((ActualHeight + .1) / NotePreviewRaster.LineHeight)));
+            var lines = Math.Max(1, Math.Min(Lines, (int)Math.Floor((ActualHeight + .1) / NotePreviewRaster.LineHeight)));
             var layout = Layout((float)ActualWidth * scale, lines, scale);
             using var bitmap = new SKBitmap((int)Math.Ceiling(ActualWidth * dpi), (int)Math.Ceiling(ActualHeight * dpi), SKColorType.Bgra8888, SKAlphaType.Premul);
             using var canvas = new SKCanvas(bitmap); canvas.Clear(SKColors.Transparent);
-            SkiaCardRenderer.PaintLayout(canvas, layout, 0, 0, Color(TextBrush), scale, Color(ChipBackground), Color(ChipForeground), SurfaceMaterialRaster.ResourceDark);
+            SkiaText.PaintLayout(canvas, layout, 0, 0, Color(TextBrush), scale, Color(ChipBackground), Color(ChipForeground), SurfaceMaterialRaster.ResourceDark);
             _bitmap = SkiaMindMapSnapshotCache.ToBitmapSource(bitmap, scale);
             _paintSize = RenderSize; _paintDpi = dpi;
         }

@@ -14,10 +14,14 @@ public sealed class FlashcardSetViewModel(FlashcardSetDocument document) : Libra
     protected override string UntitledKey => "FlashcardSetUntitled";
     protected override string GeneratedKey => "FlashcardsGeneratedWithModel";
 
-    public string CardCountText => string.Format(LocalizationService.GetString("FlashcardCardsCountFormat"), Count);
+    public string CardCountText => LocalizationService.Count("FlashcardCardsCountFormat", Count);
 
     public int SetCount => _setCount ??= Document.Cards?.Select(card => Math.Max(1, card.SetIndex)).Distinct().Count() ?? 0;
-    public string SetCountText => string.Format(LocalizationService.GetString("FlashcardSetCountFormat"), SetCount);
+    private string SetCountText => LocalizationService.Count("FlashcardSetCountFormat", SetCount);
+
+    /// <summary>"24 cards in 2 sets"; one set goes without saying.</summary>
+    public string ContentText => SetCount > 1
+        ? string.Format(LocalizationService.GetString("FlashcardCardsInSetsFormat"), CardCountText, SetCountText) : CardCountText;
 
     /// <summary>How many cards are due right now - algorithm-agnostic, since IsDue only reads
     /// DueDate, which SM-2 and FSRS populate identically. This is the dashboard's only standing
@@ -60,7 +64,7 @@ public sealed class FlashcardSetViewModel(FlashcardSetDocument document) : Libra
         OnPropertyChanged(nameof(Count));
         OnPropertyChanged(nameof(CardCountText));
         OnPropertyChanged(nameof(SetCount));
-        OnPropertyChanged(nameof(SetCountText));
+        OnPropertyChanged(nameof(ContentText));
         OnPropertyChanged(nameof(DueCount));
         OnPropertyChanged(nameof(HasDueCards));
         OnPropertyChanged(nameof(DueStatusText));

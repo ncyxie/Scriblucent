@@ -13,14 +13,14 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="DatePicker">
-                        <Border x:Name="DatePickerFace" CornerRadius="10" Background="{DynamicResource InputSurface}" BorderBrush="{DynamicResource InputRestBorder}" BorderThickness="{DynamicResource Field.RestBorderThickness}">
+                        <Border x:Name="DatePickerFace" CornerRadius="10" Background="{DynamicResource InputSurfaceInset}" BorderBrush="{DynamicResource InputRestBorder}" BorderThickness="{DynamicResource Field.RestBorderThickness}">
                             <Grid x:Name="PART_Root" Background="Transparent">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="32"/>
                                 </Grid.ColumnDefinitions>
                                 <primitives:DatePickerTextBox x:Name="PART_TextBox" Margin="10,0,4,0" VerticalContentAlignment="Center" FontFamily="{TemplateBinding FontFamily}" FontSize="{TemplateBinding FontSize}" Foreground="{TemplateBinding Foreground}"/>
-                                <Button x:Name="PART_Button" Grid.Column="1" Style="{StaticResource ToolbarIconButtonStyle}" Width="28" Height="28" MinWidth="28" MinHeight="28" Padding="0" VerticalAlignment="Center" Margin="0,0,4,0" Content="{icons:Icon Kind=Schedule, Size=16}" ToolTip="{Binding [Calendar], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [Calendar], Source={StaticResource Loc}}"/>
+                                <Button x:Name="PART_Button" Grid.Column="1" Style="{StaticResource QuietIconButtonStyle}" Focusable="False" Width="28" Height="28" MinWidth="28" MinHeight="28" Padding="0" VerticalAlignment="Center" Margin="0,0,4,0" Content="{icons:Icon Kind=Schedule, Size=16}" ToolTip="{Binding [Calendar], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [Calendar], Source={StaticResource Loc}}"/>
                                 <Popup x:Name="PART_Popup" Placement="Bottom" PlacementTarget="{Binding RelativeSource={RelativeSource TemplatedParent}}" StaysOpen="False" AllowsTransparency="True"/>
                                 <controls:AccentRim x:Name="DateFocusRim" Grid.ColumnSpan="2" IsHitTestVisible="False" Surface="{Binding ElementName=DatePickerFace}" IsActive="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource TemplatedParent}}" Brush="{DynamicResource AccentRimBrush}" Thickness="2"/>
                             </Grid>
@@ -73,15 +73,9 @@
             <Setter Property="CalendarDayButtonStyle" Value="{StaticResource ScheduleCalendarDayButtonStyle}"/>
             <Setter Property="CalendarItemStyle" Value="{StaticResource ScheduleCalendarItemStyle}"/>
         </Style>
-        <!-- Nested group: surface contrast only (no box stroke). -->
-        <Style x:Key="ScheduleSectionCardStyle" TargetType="Border" BasedOn="{StaticResource ContentInsetBorderStyle}">
-            <Setter Property="Padding" Value="12"/>
-        </Style>
-        <Style x:Key="ScheduleRemoveButtonStyle" TargetType="Button" BasedOn="{StaticResource OverlayCloseIconButtonStyle}">
-            <Setter Property="Width" Value="28"/>
-            <Setter Property="Height" Value="28"/>
-            <Setter Property="Foreground" Value="{DynamicResource AccentDanger}"/>
-        </Style>
+        <!-- Fields on the card itself. -->
+        <Style TargetType="ComboBox" BasedOn="{StaticResource InsetComboBoxStyle}"/>
+        <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}"><Setter Property="Background" Value="{DynamicResource InputSurfaceInset}"/></Style>
         <Style x:Key="ScheduleReminderEditButtonStyle" TargetType="Button" BasedOn="{StaticResource CalendarHeaderButtonStyle}">
             <Setter Property="Padding" Value="8,4"/>
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -96,8 +90,8 @@
         <Border x:Name="PanelMotionHost" Margin="20" HorizontalAlignment="Center" VerticalAlignment="Center" RenderTransformOrigin="0.5,1" UseLayoutRounding="True" SnapsToDevicePixels="True">
             <Grid Width="Auto" MaxHeight="{Binding ActualHeight, ElementName=OverlayRoot}" MaxWidth="780" UseLayoutRounding="True" SnapsToDevicePixels="True">
                 <controls:BakedElevationLayer Kind="Dialog"/>
-                <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Raised" x:Name="PanelCard" Background="{DynamicResource CardBackground}" BorderThickness="0" CornerRadius="{StaticResource Radius.Overlay}">
-                    <Grid Margin="20,18,20,18">
+                <controls:SurfaceMaterialBorder x:Name="PanelCard" Style="{StaticResource WorkspaceFrameStyle}">
+                    <Grid Margin="26,22,26,20">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
@@ -110,12 +104,12 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel>
                                 <TextBlock x:Name="ScheduleTitleText" Text="{Binding [CalendarAssignTitle], Source={StaticResource Loc}}" FontSize="{StaticResource Type.DialogTitle}" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}"/>
-                                <TextBlock x:Name="ScheduleSubtitleText" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextColorSecondary}" Margin="1,5,0,0" Visibility="Collapsed"/>
+                                <TextBlock x:Name="ScheduleSubtitleText" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextColorSecondary}" Margin="0,4,0,0" Visibility="Collapsed"/>
                             </StackPanel>
-                            <Button Grid.Column="1" Style="{StaticResource OverlayCloseIconButtonStyle}" Content="{icons:Icon Close}" Click="CloseButton_Click"/>
+                            <Button Grid.Column="1" VerticalAlignment="Top" Style="{StaticResource OverlayCloseIconButtonStyle}" Content="{icons:Icon Close}" Click="CloseButton_Click"/>
                         </Grid>
-                        <ScrollViewer Style="{StaticResource RoundedCompactScrollViewerStyle}" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="4" MaxHeight="440">
-                            <StackPanel>
+                        <ScrollViewer Style="{StaticResource DialogScrollViewerStyle}" Grid.Row="1" MaxHeight="480" Margin="-16" Padding="0">
+                            <StackPanel Margin="16">
                                         <StackPanel x:Name="OwnerPickerSection" Visibility="Collapsed" Margin="0,0,0,16">
                                             <TextBlock Text="{Binding [CalendarChooseItem], Source={StaticResource Loc}}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}" Margin="{StaticResource Field.LabelMargin}"/>
                                             <Grid Margin="0,0,0,8">
@@ -129,36 +123,36 @@
                                                 <ComboBox.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal"><icons:AppIcon Kind="{Binding TypeIconKind}" Width="16" Height="16" Margin="0,0,8,0"/><StackPanel><TextBlock Text="{Binding Title}" FontSize="14" TextWrapping="Wrap"/><TextBlock Text="{Binding OwnerDescription}" FontSize="13" Foreground="{DynamicResource TextColorSecondary}"/></StackPanel></StackPanel></DataTemplate></ComboBox.ItemTemplate>
                                             </ComboBox>
                                         </StackPanel>
-                            <controls:ResponsiveSectionPanel Breakpoint="600" Gap="16">
-                                <controls:SurfaceMaterialBorder Style="{StaticResource ScheduleSectionCardStyle}">
-                                    <StackPanel>
+                            <controls:ResponsiveSectionPanel Breakpoint="600" Gap="32">
+                                <StackPanel>
                                         <Grid Margin="0,0,0,12"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                            <TextBlock Text="{Binding [CalendarExistingSchedules], Source={StaticResource Loc}}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                                            <Button Grid.Column="1" Content="{icons:Icon Kind=Plus, Size=16}" Style="{StaticResource ToolbarIconButtonStyle}" Click="NewReminder_Click" ToolTip="{Binding [CalendarNewReminder], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [CalendarNewReminder], Source={StaticResource Loc}}" Margin="8,0,0,0"/>
+                                            <TextBlock Text="{Binding [CalendarExistingSchedules], Source={StaticResource Loc}}" FontSize="{StaticResource Type.SectionTitle}" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                            <Button Grid.Column="1" Content="{icons:Icon Kind=Plus, Size=16}" Style="{StaticResource CardActionButtonStyle}" Click="NewReminder_Click" ToolTip="{Binding [CalendarNewReminder], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [CalendarNewReminder], Source={StaticResource Loc}}" Margin="8,0,0,0"/>
                                         </Grid>
-                                        <ItemsControl x:Name="ScheduleItemsControl" MaxHeight="320" Style="{StaticResource CalendarScheduledListStyle}" ItemsSource="{Binding ScheduleItems, RelativeSource={RelativeSource AncestorType=UserControl}}">
+                                        <controls:RowCard Visibility="{Binding HasItems, ElementName=ScheduleItemsControl, Converter={StaticResource BoolToVis}}">
+                                        <ItemsControl x:Name="ScheduleItemsControl" Margin="-8,0" MaxHeight="320" Style="{StaticResource CalendarScheduledListStyle}" ItemsSource="{Binding ScheduleItems, RelativeSource={RelativeSource AncestorType=UserControl}}">
                                             <ItemsControl.ItemTemplate><DataTemplate DataType="{x:Type models:NoteScheduleEntry}">
-                                                <controls:SurfaceMaterialBorder Style="{StaticResource CalendarScheduledItemCardStyle}" Padding="10" behaviors:ButtonPressMotionBehavior.IsEnabled="False" behaviors:CommandLightBehavior.IsScope="True">
+                                                <Border Style="{StaticResource ListRowLineStyle}" Margin="8,0" Padding="0,4">
                                                     <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="32"/></Grid.ColumnDefinitions>
-                                                        <Button Tag="{Binding}" Click="EditReminder_Click" Style="{StaticResource ScheduleReminderEditButtonStyle}" ToolTip="{Binding [CalendarEditSchedule], Source={StaticResource Loc}}">
+                                                        <Button Tag="{Binding}" Margin="-8,0,0,0" Click="EditReminder_Click" Style="{StaticResource ScheduleReminderEditButtonStyle}" ToolTip="{Binding [CalendarEditSchedule], Source={StaticResource Loc}}">
                                                             <StackPanel HorizontalAlignment="Left">
                                                                 <TextBlock Text="{Binding ScheduledAt, StringFormat='{}{0:ddd, dd MMM &#183; HH:mm}'}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}"/>
                                                                 <TextBlock Text="{Binding Note}" FontSize="13" TextWrapping="Wrap" MaxHeight="36" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextColorSecondary}" Margin="0,4,8,0"/>
                                                             </StackPanel>
                                                         </Button>
-                                                        <Button Grid.Column="1" Content="{icons:Icon Delete}" Style="{StaticResource ScheduleRemoveButtonStyle}" ToolTip="{Binding [CalendarRemoveSchedule], Source={StaticResource Loc}}" Tag="{Binding}" Click="RemoveScheduleButton_Click" VerticalAlignment="Center"/>
+                                                        <Button Grid.Column="1" Content="{icons:Icon Delete}" Style="{StaticResource CardActionButtonStyle}" ToolTip="{Binding [CalendarRemoveSchedule], Source={StaticResource Loc}}" Tag="{Binding}" Click="RemoveScheduleButton_Click" VerticalAlignment="Center"/>
                                                     </Grid>
-                                                </controls:SurfaceMaterialBorder>
+                                                </Border>
                                             </DataTemplate></ItemsControl.ItemTemplate>
                                         </ItemsControl>
+                                        </controls:RowCard>
                                         <TextBlock Text="{Binding [CalendarNoReminders], Source={StaticResource Loc}}" FontSize="13" Foreground="{DynamicResource TextColorSecondary}" Margin="0,12,0,0" TextWrapping="Wrap">
                                             <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding ScheduleItems.Count, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
                                         </TextBlock>
                                     </StackPanel>
-                                </controls:SurfaceMaterialBorder>
-                                <controls:SurfaceMaterialBorder Style="{StaticResource ScheduleSectionCardStyle}">
-                                    <StackPanel>
-                                        <TextBlock x:Name="ComposerHeading" Text="{Binding [CalendarNewReminder], Source={StaticResource Loc}}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}" Margin="0,0,0,12"/>
+                                <StackPanel>
+                                        <TextBlock x:Name="ComposerHeading" Height="28" Padding="0,4,0,0" Text="{Binding [CalendarNewReminder], Source={StaticResource Loc}}" FontSize="{StaticResource Type.SectionTitle}" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}" Margin="0,0,0,12"/>
+                                        <controls:RowCard><StackPanel Margin="0,12,0,14">
                                         <TextBlock Text="{Binding [CalendarDay], Source={StaticResource Loc}}" FontSize="13" Foreground="{DynamicResource TextColorSecondary}" Margin="0,0,0,6"/>
                                         <DatePicker x:Name="ScheduleDatePicker" Style="{StaticResource ScheduleDatePickerStyle}" Margin="0,0,0,12"/>
                                         <Grid Margin="0,0,0,12"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -167,18 +161,18 @@
                                         </Grid>
                                         <TextBlock Text="{Binding [CalendarNote], Source={StaticResource Loc}}" FontSize="14" Foreground="{DynamicResource TextColor}" Margin="{StaticResource Field.LabelMargin}"/>
                                         <TextBox x:Name="ScheduleNoteTextBox" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" MaxLength="500" MinHeight="80" MaxHeight="132"/>
-                                        <controls:InlineValidationPresenter x:Name="ReminderValidation" Margin="0,8,0,0"/>
-                                        <Button x:Name="StageReminderButton" Content="{Binding [CalendarAddSchedule], Source={StaticResource Loc}}" Style="{StaticResource DialogSecondaryButtonStyle}" HorizontalAlignment="Right" Margin="0,8,0,0" Click="AddScheduleButton_Click"/>
+                                        <controls:InlineValidationPresenter x:Name="ReminderValidation"/>
+                                        <Button x:Name="StageReminderButton" Content="{Binding [CalendarAddSchedule], Source={StaticResource Loc}}" Style="{StaticResource QuietWordButtonStyle}" HorizontalAlignment="Right" Margin="0,10,0,0" Click="AddScheduleButton_Click"/>
+                                        </StackPanel></controls:RowCard>
                                     </StackPanel>
-                                </controls:SurfaceMaterialBorder>
                             </controls:ResponsiveSectionPanel>
                             </StackPanel>
                         </ScrollViewer>
-                        <StackPanel Grid.Row="2" motion:ArrivalGroups.Role="Actions" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,14,0,0"
+                        <StackPanel Grid.Row="2" motion:ArrivalGroups.Role="Actions" Style="{StaticResource DialogButtonsStyle}" Margin="0,20,0,0"
                                     behaviors:CommandLightBehavior.IsScope="True">
-                            <Button Content="{Binding [CalendarClearDraft], Source={StaticResource Loc}}" Style="{StaticResource DialogSecondaryButtonStyle}" Margin="0,0,8,0" Click="ClearButton_Click"/>
-                            <Button Content="{Binding [Cancel], Source={StaticResource Loc}}" Style="{StaticResource DialogSecondaryButtonStyle}" Margin="0,0,8,0" Click="CloseButton_Click"/>
-                            <Button Content="{Binding [Save], Source={StaticResource Loc}}" Style="{StaticResource DialogPrimaryButtonStyle}" Click="SaveButton_Click"/>
+                            <Button Content="{Binding [CalendarClearDraft], Source={StaticResource Loc}}" Style="{StaticResource DialogSecondaryButtonStyle}" Click="ClearButton_Click"/>
+                            <Button Content="{Binding [Cancel], Source={StaticResource Loc}}" Style="{StaticResource DialogSecondaryButtonStyle}" Click="CloseButton_Click"/>
+                            <Button Content="{Binding [Save], Source={StaticResource Loc}}" Style="{StaticResource DialogPrimaryButtonStyle}" Margin="8,0,0,0" Click="SaveButton_Click"/>
                         </StackPanel>
                     </Grid>
                 </controls:SurfaceMaterialBorder>

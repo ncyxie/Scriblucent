@@ -1,46 +1,16 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:sys="clr-namespace:System;assembly=mscorlib"
     xmlns:controls="clr-namespace:Scriblucent.Controls">
-    <!-- What sets the flashcards' dashboard apart: its sizes, and the line under a card's title (the
-         cards, the sets, and what is due or when the next review is). -->
-    <sys:String x:Key="Look.RecentTile">RecentFlashcardSet</sys:String>
-    <sys:String x:Key="Look.GroupedTile">FlashcardSet</sys:String>
-    <sys:String x:Key="Look.CardTile">FlashcardSetUngrouped</sys:String>
-    <Size x:Key="Look.GroupedCell">240,128</Size>
-    <sys:Double x:Key="Look.GroupedHeight">112</sys:Double>
-    <GridLength x:Key="Look.GroupedRow">Auto</GridLength>
-    <Thickness x:Key="Look.GroupsMargin">0</Thickness>
-    <Thickness x:Key="Look.DetailsMargin">0,14,0,0</Thickness>
-    <Size x:Key="Look.Cell">330,204</Size>
-    <sys:Double x:Key="Look.Width">320</sys:Double>
-    <sys:Double x:Key="Look.Height">184</sys:Double>
-    <DataTemplate x:Key="Look.RecentDetails">
-        <TextBlock Text="{Binding SetCountText}" FontSize="{StaticResource Type.Meta}" Foreground="{DynamicResource TextColorSecondary}"/>
+    <!-- How much there is to learn, and at the bottom what is due now or when the next review is. -->
+    <DataTemplate x:Key="Look.Body">
+        <TextBlock Text="{Binding ContentText}" Style="{StaticResource DashboardCardTextStyle}"/>
     </DataTemplate>
-    <DataTemplate x:Key="Look.GroupedDetails">
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
-            <TextBlock Text="{Binding CardCountText}" FontSize="{StaticResource Type.Caption}" Foreground="{DynamicResource TextColorSecondary}" VerticalAlignment="Center"/>
-            <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Tinted" Margin="6,0,0,0" Padding="6,1" VerticalAlignment="Center"
-                CornerRadius="{StaticResource Radius.Chip}" Background="{DynamicResource FlashcardUnknownChipBackground}"
-                Visibility="{Binding HasDueCards, Converter={StaticResource BoolToVis}}">
-                <TextBlock Text="{Binding DueStatusText}" FontSize="{StaticResource Type.Control.Badge}" Foreground="{DynamicResource FlashcardUnknownChipForeground}"/>
+    <DataTemplate x:Key="Look.Foot">
+        <Grid>
+            <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Tinted" Height="22" Margin="0,0,8,0" Padding="9,0" CornerRadius="{StaticResource Radius.Chip}"
+                Background="{DynamicResource FlashcardUnknownChipBackground}" Visibility="{Binding HasDueCards, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="{Binding DueStatusText}" FontSize="{StaticResource Type.Caption}" Foreground="{DynamicResource FlashcardUnknownChipForeground}" VerticalAlignment="Center"/>
             </controls:SurfaceMaterialBorder>
-            <TextBlock Text="{Binding DueStatusText}" FontSize="{StaticResource Type.Caption}" Foreground="{DynamicResource TextColorSecondary}" Margin="6,0,0,0"
-                VerticalAlignment="Center" Visibility="{Binding ShowNextReviewText, Converter={StaticResource BoolToVis}}"/>
-        </StackPanel>
-    </DataTemplate>
-    <DataTemplate x:Key="Look.CardDetails">
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Top">
-            <TextBlock Text="{Binding CardCountText}" FontSize="{StaticResource Type.Body}" Foreground="{DynamicResource TextColorSecondary}" VerticalAlignment="Center"/>
-            <TextBlock Text="  •  " FontSize="{StaticResource Type.Body}" Foreground="{DynamicResource TextColorSecondary}" VerticalAlignment="Center"/>
-            <TextBlock Text="{Binding SetCountText}" FontSize="{StaticResource Type.Body}" Foreground="{DynamicResource TextColorSecondary}" VerticalAlignment="Center"/>
-            <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Tinted" Margin="6,0,0,0" Padding="6,1" VerticalAlignment="Center"
-                CornerRadius="{StaticResource Radius.Chip}" Background="{DynamicResource FlashcardUnknownChipBackground}"
-                Visibility="{Binding HasDueCards, Converter={StaticResource BoolToVis}}">
-                <TextBlock Text="{Binding DueStatusText}" FontSize="{StaticResource Type.Control.Badge}" Foreground="{DynamicResource FlashcardUnknownChipForeground}"/>
-            </controls:SurfaceMaterialBorder>
-            <TextBlock Text="{Binding DueStatusText}" FontSize="{StaticResource Type.Body}" Foreground="{DynamicResource TextColorSecondary}" Margin="6,0,0,0"
-                VerticalAlignment="Center" Visibility="{Binding ShowNextReviewText, Converter={StaticResource BoolToVis}}"/>
-        </StackPanel>
+            <TextBlock Text="{Binding DueStatusText}" Style="{StaticResource DashboardCardFootTextStyle}" Visibility="{Binding ShowNextReviewText, Converter={StaticResource BoolToVis}}"/>
+        </Grid>
     </DataTemplate>
 </ResourceDictionary>

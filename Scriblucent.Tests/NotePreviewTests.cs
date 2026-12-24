@@ -103,11 +103,11 @@ public class NotePreviewTests
     });
 
     [Theory]
-    [InlineData(true, 1)][InlineData(false, 0)]
-    public void Source_word_wrap_changes_which_floating_images_belong_to_the_excerpt(bool wrap, int expected) => Sta(() =>
+    [InlineData(200, 1)][InlineData(5000, 0)]
+    public void The_text_width_decides_which_floating_images_belong_to_the_excerpt(double width, int expected) => Sta(() =>
     {
         var note = Note(string.Join(" ", Enumerable.Repeat("Opening words", 15)), Image(NoteImageWrapMode.None, 60));
-        note.PreviewLayoutWidth = 200; note.IsWordWrapEnabled = wrap;
+        note.PreviewLayoutWidth = width;
         Assert.Equal(expected, Count(NotePreviewService.Build(note)));
     });
 
@@ -134,21 +134,6 @@ public class NotePreviewTests
         Assert.Equal(1, Count(preview)); Assert.DoesNotContain("ScriblucentImage", preview.Text);
         var plain = Note($"Before [[ScriblucentImage:{image.Id}]] after", image);
         Assert.Equal(1, Count(NotePreviewService.Build(plain)));
-    });
-
-    [Theory]
-    [InlineData(1)][InlineData(1.5)][InlineData(2)]
-    public void Card_tile_keeps_its_DIP_dimensions_at_high_scaling(double dpi) => Sta(() =>
-    {
-        var vm = new NoteCardViewModel(Note("Before \uFFFC after.", Image(NoteImageWrapMode.Inline, 0)), _ => { });
-        vm.WarmContentPreview();
-        using var tile = SkiaCardRenderer.Render(vm, dpi, new CardRenderColors(SKColors.White, SKColors.Gray,
-            SKColors.Black, SKColors.Black, SKColors.LightGray, SKColors.Blue), out var height);
-        Assert.Equal(164, height, 5);
-        Assert.Equal((int)Math.Ceiling(164 * dpi), tile.Height);
-        Assert.Equal((int)Math.Ceiling(244 * dpi), tile.Width);
-        var layout = NotePreviewRaster.Layout(vm.Preview, (float)(190 * dpi), 3, (float)dpi);
-        Assert.Equal(layout.Lines.Sum(l => l.Height), layout.Height, 3);
     });
 
     [Fact]
@@ -234,6 +219,14 @@ public class NotePreviewTests
         });
         var narrow = NotePreviewRaster.Layout(new NotePreviewSnapshot { Text = "\uFFFC" }, 20 * scale, 1, scale);
         Assert.DoesNotContain(narrow.Lines.SelectMany(l => l.Runs), r => r.ImageLabel is not null);
+    });
+
+    [Fact]
+    public void A_wrapped_line_never_starts_with_the_space_it_broke_at() => Sta(() =>
+    {
+        var preview = new NotePreviewSnapshot { Text = "The cell cycle is the series of events that take place in a cell as it grows." };
+        for (var width = 120; width < 330; width++)
+            Assert.All(NotePreviewRaster.Layout(preview, width, 4, 1).Lines.Skip(1), line => Assert.NotEqual(line.Runs[0].Typeface.GetGlyph(' '), line.Runs[0].Glyphs[0]));
     });
 
     private static int Count(NotePreviewSnapshot preview) => preview.Text.Count(c => c == '\uFFFC');

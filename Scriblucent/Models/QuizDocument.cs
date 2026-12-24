@@ -43,7 +43,7 @@ public sealed class QuizDocument : Library.ILibraryDocument
 public sealed class QuizProgressSession
 {
     // Full snapshot of the questions as they were actually presented (already shuffled, if
-    // shuffle was on) - resuming rebuilds QuizModeWindow from this exact list instead of the
+    // shuffle was on) - resuming rebuilds QuizTaking from this exact list instead of the
     // live document, so stored answers/positions stay aligned no matter what shuffle settings
     // say by the time you come back.
     public List<QuizQuestion> Questions { get; set; } = new();
@@ -68,7 +68,7 @@ public sealed class QuizAttempt
     public int CorrectCount { get; set; }
     public int TotalQuestions { get; set; }
 
-    // Fractional running score - QuizModeWindow.ShowResults always populates this on new
+    // Fractional running score - QuizTaking.ShowResults always populates this on new
     // attempts (equal to CorrectCount when no partial credit was awarded, the common case).
     // Defaults to 0 for attempts recorded before this field existed, which is why Percentage only
     // trusts it when it's not a whole number - a fractional value can only come from real partial

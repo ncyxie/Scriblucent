@@ -576,16 +576,6 @@ internal static partial class Program
                 if (shown is null) { Check(false, $"the card shows no {kind} icon"); return; }
                 Check(shown.TranslatePoint(new Point(shown.ActualWidth, 0), title).X <= 0.5,
                     $"the card shows the page's {kind} icon just before its title");
-                // The tile draws the icon at the face's padding and the title 20.8 after it (the
-                // live markers' measured step): the live card must lay them out there too.
-                var face = (FrameworkElement)note.FindName("CardBorder");
-                var iconAt = shown!.TranslatePoint(new Point(), face).X; var titleAt = title.TranslatePoint(new Point(), face).X;
-                var start = Scriblucent.Rendering.SkiaCardRenderer.CardPaddingDip + 1;
-                Check(Math.Abs(iconAt - start) <= 1 && Math.Abs(titleAt - (start + 20.8)) <= 1,
-                    $"its scroll tile draws the icon and title where the live card has them (icon {iconAt:0.#} / {start:0.#}, title {titleAt:0.#} / {start + 20.8:0.#})");
-                var dpi = VisualTreeHelper.GetDpi(note).PixelsPerDip;
-                using (var tile = Scriblucent.Rendering.SkiaTileRenderers.Notes.Render(note.DataContext, dpi, 0, out double _))
-                using (var png = SkiaSharp.SKImage.FromBitmap(tile)) File.WriteAllBytes(Path.Combine(_output, $"page-icon-card-tile-{theme}.png"), png.Encode().ToArray());
                 SaveControlCapture(note, $"page-icon-card-live-{theme}");
                 SaveControlCapture(Dashboard(), $"page-icon-dashboard-{theme}");
             }

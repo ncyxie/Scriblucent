@@ -65,8 +65,6 @@ public partial class MainWindow
                 () => ScheduleVirtualizationRefreshAfterSectionAnimation(() => RefreshDashboardVirtualizationHosts(library.Scope)));
             switch (e.PropertyName)
             {
-                case nameof(IDocumentLibrary.IsSectionExpanded): Fold("DashboardSectionBody", library.IsSectionExpanded); break;
-                case nameof(IDocumentLibrary.IsGroupsExpanded): Fold("GroupsSectionBody", library.IsGroupsExpanded); break;
                 case nameof(IDocumentLibrary.IsUngroupedExpanded): Fold("UngroupedSectionBody", library.IsUngroupedExpanded); break;
                 case nameof(IDocumentLibrary.HasItems) when !library.HasItems:
                     EnsureDashboardContentHostRestState(library.Scope);
@@ -97,29 +95,27 @@ public partial class MainWindow
         if (vm.ActiveLibrary is not { } library) return;
         if (library.HasItems) EnsureDashboardContentHostRestState(library.Scope);
         InvalidateDashboardBlockLayout(PartOf(library.Kind, "GroupsItemsControl"), PartOf(library.Kind, "UngroupedItemsControl"),
-            PartOf(library.Kind, "DashboardSectionBody"), PartOf(library.Kind, "GroupsSectionBody"), PartOf(library.Kind, "UngroupedSectionBody"),
+            PartOf(library.Kind, "DashboardSectionBody"), PartOf(library.Kind, "UngroupedSectionBody"),
             PartOf(library.Kind, "DashboardScrollViewer"));
         RefreshDashboardVirtualizationHosts(library.Scope);
     }
 
     private void ShowSectionsImmediately(IDocumentLibrary library)
-    {
-        SetSectionVisibilityImmediately(PartOf(library.Kind, "DashboardSectionBody"), library.IsSectionExpanded);
-        SetSectionVisibilityImmediately(PartOf(library.Kind, "GroupsSectionBody"), library.IsGroupsExpanded);
-        SetSectionVisibilityImmediately(PartOf(library.Kind, "UngroupedSectionBody"), library.IsUngroupedExpanded);
-    }
+        => SetSectionVisibilityImmediately(PartOf(library.Kind, "UngroupedSectionBody"), library.IsUngroupedExpanded);
 
     private void AllowExpandedSections(IDocumentLibrary library)
     {
-        if (library.IsGroupsExpanded && PartOf(library.Kind, "GroupsSectionBody") is { } groups) AllowExpandedSectionContent(groups);
         if (library.IsUngroupedExpanded && PartOf(library.Kind, "UngroupedSectionBody") is { } ungrouped) AllowExpandedSectionContent(ungrouped);
     }
 
     internal void SwapGroupsAndUngrouped(EditorDocumentKind kind, bool groupsFirst)
     {
-        if ((DataContext as MainViewModel)?.LibraryOf(kind) is not { } library || library.GroupsFirst == groupsFirst) return;
+        if (DataContext is not MainViewModel vm) return;
+        var library = vm.LibraryOf(kind);
+        if ((library?.GroupsFirst ?? vm.IsGroupsFirst) == groupsFirst) return;
         AnimateDashboardSectionPairSwap(PartOf(kind, "GroupsSectionContainer"), PartOf(kind, "UngroupedSectionContainer"),
-            () => library.GroupsFirst = groupsFirst, library.Scope, () => ScheduleReflowVirtualizationRefresh(library.Scope));
+            () => { if (library is not null) library.GroupsFirst = groupsFirst; else vm.IsGroupsFirst = groupsFirst; },
+            kind.Scope(), () => ScheduleReflowVirtualizationRefresh(kind.Scope()));
     }
 
     internal void SwapCalendarAndDashboard(EditorDocumentKind kind, bool calendarFirst)
@@ -151,7 +147,7 @@ public partial class MainWindow
             case PageAction.OpenInNewTab: OpenDashboardItem(item, background: true); break;
             case PageAction.Favorite: library.TogglePin(item); break;
             case PageAction.Rename: RenameDashboardItem(vm, item); break;
-            case PageAction.MoveTo: PageMoveDialog.Show(vm, [id], this, item.Kind); break;
+            case PageAction.MoveTo: PageSearchDialog.Move(vm, [id], this, item.Kind); break;
             case PageAction.RemoveFromGroup: library.RemoveFromGroup(item); break;
             case PageAction.Duplicate: library.DuplicateItems([id]); break;
             case PageAction.Info: ShowItemInfo(item, this); break;

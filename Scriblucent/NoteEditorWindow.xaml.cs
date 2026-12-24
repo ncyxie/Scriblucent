@@ -59,9 +59,6 @@ namespace Scriblucent
         private bool _isSyncingFontSelectors;
         private bool _isLoadingDocument;
         private bool _isFontPanelOpen;
-        private bool _isTagsPanelOpen;
-        private bool _isSyncingLineSpacingSelector;
-        private bool _isSyncingIndentSizeSelector;
         private readonly Dictionary<string, ComboBoxItem> _fontFamilyItemsByName =
             new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<string, ComboBoxItem> _fontSizeItemsByContent =
@@ -82,8 +79,7 @@ namespace Scriblucent
         private const double CentimetersPerInch = 2.54;
         private const int MaximumInsertedIndentSpaces = 96;
         private const double StatusIndicatorExpandedHeight = 24;
-        private INotifyPropertyChanged? _editorSettingsSource;
-        private static readonly double[] WordFontSizes = [8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72];
+        private static readonly double[] WordFontSizes = [8, 9, 10, 11, 12, 14, 15, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72];
         private static readonly double[] WordIndentSizes = [24, 48, 72, 96, 120, 144];
         private static readonly string[] PreferredFontFamilyOptions =
         [
@@ -108,6 +104,9 @@ namespace Scriblucent
         {
             OpeningStage?.Invoke("native constructor");
             InitializeComponent();
+            Bar.RegisterNames(this);
+            // A late photo-load settle must not acknowledge title/tag edits made after load.
+            Bar.Changed += NotifyEdited;
             AttachPageNavigation();
             OpeningStage?.Invoke("native XAML ready");
             FontButton.ToolTipOpening += FontButton_ToolTipOpening;
@@ -123,8 +122,6 @@ namespace Scriblucent
             InitializeEditorUiPreferences();
             OpeningStage?.Invoke("preferences ready");
             UpdateCounter();
-            DataContextChanged += NoteEditorWindow_DataContextChanged;
-            AttachEditorSettingsSource(DataContext as INotifyPropertyChanged);
             AiGenerationStateChanged += NoteEditorWindow_AiGenerationStateChanged;
             ApplyEditorTextLayout();
             UpdateEditorToolButtonStates();
@@ -147,90 +144,16 @@ namespace Scriblucent
         {
             var settings = AppSettingsService.Load();
             _measurementUnitSystem = MeasurementUnitService.Resolve(settings.MeasurementUnitSystem);
-            _isWordWrapEnabled = settings.IsEditorWordWrapEnabled;
             ApplySpellCheckPreference(settings.EnableSpellCheck);
-            _lineSpacingMultiplier = NormalizeLineSpacingMultiplier(settings.PreferredLineSpacing);
+            _lineSpacingMultiplier = NormalizeLineSpacingMultiplier(settings.StartingLineSpacing);
             _indentSize = NormalizeIndentSize(settings.PreferredIndentSize);
-            PopulateIndentSizeOptions();
-            SyncLineSpacingSelectorFromPreference();
-            SyncIndentSizeSelectorFromPreference();
             SetFontPanelOpen(settings.IsEditorFontPanelOpen, animate: false, persist: false);
-            SetTagsPanelOpen(false, animate: false, persist: false);
-        }
-
-        private void NoteEditorWindow_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
-        {
-            AttachEditorSettingsSource(e.NewValue as INotifyPropertyChanged);
-            ApplyEditorTextLayout();
-        }
-
-        private void AttachEditorSettingsSource(INotifyPropertyChanged? source)
-        {
-            if (ReferenceEquals(_editorSettingsSource, source))
-                return;
-
-            if (_editorSettingsSource != null)
-                _editorSettingsSource.PropertyChanged -= EditorSettingsSource_PropertyChanged;
-
-            _editorSettingsSource = source;
-
-            if (_editorSettingsSource != null)
-                _editorSettingsSource.PropertyChanged += EditorSettingsSource_PropertyChanged;
-        }
-
-        private void EditorSettingsSource_PropertyChanged(object? sender, PropertyChangedEventArgs e)
-        {
-            if (!string.IsNullOrEmpty(e.PropertyName)
-                && !string.Equals(e.PropertyName, nameof(MainViewModel.EnableScrollbar), StringComparison.Ordinal)
-                && !string.Equals(e.PropertyName, nameof(MainViewModel.EnableVerticalScrollbar), StringComparison.Ordinal)
-                && !string.Equals(e.PropertyName, nameof(MainViewModel.EnableHorizontalScrollbar), StringComparison.Ordinal))
-            {
-                return;
-            }
-
-            Dispatcher.Invoke(ApplyEditorTextLayout);
-        }
-
-        private (bool Vertical, bool Horizontal) ResolveEditorScrollbarSettings()
-        {
-            if (DataContext is MainViewModel mainViewModel)
-            {
-                return (
-                    mainViewModel.EnableScrollbar && mainViewModel.EnableVerticalScrollbar,
-                    mainViewModel.EnableScrollbar && mainViewModel.EnableHorizontalScrollbar);
-            }
-
-            var settings = AppSettingsService.Load();
-            return (
-                settings.EnableScrollbar && settings.EnableVerticalScrollbar,
-                settings.EnableScrollbar && settings.EnableHorizontalScrollbar);
         }
 
         private void UpdateEditorToolButtonStates()
         {
-            var horizontalScrollbarAvailable = ResolveEditorScrollbarSettings().Horizontal;
-            SetEditorToolButtonActive(WordWrapButton, _isWordWrapEnabled || !horizontalScrollbarAvailable);
-            SetEditorToolButtonActive(FontButton, _isFontPanelOpen);
-            SetEditorToolButtonActive(SearchButton, FindBar.IsOpen);
-            SetEditorToolButtonActive(TagsPanelToggleButton, _isTagsPanelOpen);
-            SetEditorToolButtonActive(ZoomMenuButton, Math.Abs(_zoomLevel - 1.0) > 0.0001);
-        }
-
-        private static void SetEditorToolButtonActive(Button button, bool isActive)
-        {
-            if (isActive)
-            {
-                button.SetResourceReference(Control.BackgroundProperty, "EditorToolActiveBackground");
-                button.SetResourceReference(Control.BorderBrushProperty, "EditorToolActiveBorder");
-                button.SetResourceReference(Control.ForegroundProperty, "EditorToolActiveForeground");
-                button.BorderThickness = new Thickness(2);
-                return;
-            }
-
-            button.SetResourceReference(Control.BackgroundProperty, "IconButtonBackground");
-            button.BorderBrush = Brushes.Transparent;
-            button.SetResourceReference(Control.ForegroundProperty, "IconButtonForeground");
-            button.BorderThickness = new Thickness(0);
+            EditorChromeContext.SetIsActive(FontButton, _isFontPanelOpen);
+            EditorChromeContext.SetIsActive(SearchButton, FindBar.IsOpen);
         }
 
         public void ApplyMeasurementUnitSystemPreference(string unitSystem)
@@ -240,8 +163,6 @@ namespace Scriblucent
                 return;
 
             _measurementUnitSystem = normalized;
-            PopulateIndentSizeOptions();
-            SyncIndentSizeSelectorFromPreference();
         }
 
         public void ApplySpellCheckPreference(bool enabled)
@@ -462,8 +383,6 @@ namespace Scriblucent
             RootGrid.Loaded -= NoteEditorWindow_Loaded;
             RootGrid.PreviewKeyDown -= RootGrid_PreviewKeyDown;
             FontButton.ToolTipOpening -= FontButton_ToolTipOpening;
-            DataContextChanged -= NoteEditorWindow_DataContextChanged;
-            AttachEditorSettingsSource(null);
             _flashcardConversionCancellationSource?.Cancel();
             _flashcardConversionCancellationSource?.Dispose();
             _flashcardConversionCancellationSource = null;
@@ -485,7 +404,7 @@ namespace Scriblucent
 
         private string ResolveEditorTitleForPrompt()
         {
-            var title = TitleTextBox.Text.Trim();
+            var title = Bar.TitleBox.Text.Trim();
             if (!string.IsNullOrWhiteSpace(title))
                 return title;
 
@@ -512,12 +431,6 @@ namespace Scriblucent
             }
 
             RefreshOpenSpellCheckEditors();
-        }
-
-        private void EditorField_TextChanged(object sender, TextChangedEventArgs e)
-        {
-            // A late photo-load settle must not acknowledge title/tag edits made after load.
-            NotifyEdited();
         }
 
         private void SearchButton_Click(object sender, RoutedEventArgs e) => FindBar.Toggle();
@@ -662,18 +575,6 @@ namespace Scriblucent
             StudyCoverageThoroughMenuItem.IsChecked = coverage == StudyCoverageMode.Thorough;
         }
 
-        private void FileMenuButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is Button { ContextMenu: { } menu } button)
-                UiMotion.OpenContextMenu(menu, button);
-        }
-
-        private void ZoomMenuButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is Button { ContextMenu: { } menu } button)
-                UiMotion.OpenContextMenu(menu, button);
-        }
-
         private async void ConvertToFlashcardsButton_Click(object sender, RoutedEventArgs e)
         {
             if (!AiFeatureGate.IsEnabled)
@@ -685,11 +586,8 @@ namespace Scriblucent
             var plainText = GetEditorAiText();
             if (string.IsNullOrWhiteSpace(plainText))
             {
-                ModernMessageBox.Show(
-                    LocalizationService.GetString("ConvertToFlashcardsEmpty"),
-                    LocalizationService.GetString("Error"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
+                ModernDialog.ShowInfo(GetDialogOwnerWindow(), LocalizationService.GetString("Error"),
+                    LocalizationService.GetString("ConvertToFlashcardsEmpty"));
                 return;
             }
 
@@ -751,11 +649,8 @@ namespace Scriblucent
                 if (flashcards.Count == 0)
                 {
                     CloseAiStatus();
-                    ModernMessageBox.Show(
-                        LocalizationService.GetString("ConvertToFlashcardsParseFailed"),
-                        LocalizationService.GetString("Error"),
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Warning);
+                    ModernDialog.ShowInfo(GetDialogOwnerWindow(), LocalizationService.GetString("Error"),
+                        LocalizationService.GetString("ConvertToFlashcardsParseFailed"));
                     return;
                 }
 
@@ -764,7 +659,7 @@ namespace Scriblucent
 
                 flashcardsMainWindow?.EditorWorkspace.OpenFlashcards(new FlashcardSetDocument
                 {
-                    Cards = flashcards.ToList(), Title = documentTitle, Tags = ParseTags(TagsTextBox.Text).ToList(),
+                    Cards = flashcards.ToList(), Title = documentTitle, Tags = [.. Bar.Tags],
                     AiModelDisplayName = modelDisplayName, SourceNoteId = _currentDocument?.Id
                 }, draft: true);
 
@@ -783,29 +678,19 @@ namespace Scriblucent
             catch (OperationCanceledException ex) when (!_isDisposed)
             {
                 CloseAiStatus();
-                ModernMessageBox.Show(
-                    $"{LocalizationService.GetString("ConvertToFlashcardsFailed")}\n\n{ex.Message}",
-                    LocalizationService.GetString("Error"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                ModernDialog.ShowError(GetDialogOwnerWindow(), LocalizationService.GetString("Error"),
+                    $"{LocalizationService.GetString("ConvertToFlashcardsFailed")}\n\n{ex.Message}");
             }
             catch (AiInputRejectedException ex) when (!_isDisposed)
             {
                 CloseAiStatus();
-                ModernMessageBox.Show(
-                    ex.Message,
-                    LocalizationService.GetString("AiInputRejectedTitle"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
+                ModernDialog.ShowInfo(GetDialogOwnerWindow(), LocalizationService.GetString("AiInputRejectedTitle"), ex.Message);
             }
             catch (TimeoutException ex) when (!_isDisposed)
             {
                 CloseAiStatus();
-                ModernMessageBox.Show(
-                    $"{LocalizationService.GetString("AiGenerationTimedOut")}\n\n{ex.Message}",
-                    LocalizationService.GetString("Error"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
+                ModernDialog.ShowInfo(GetDialogOwnerWindow(), LocalizationService.GetString("Error"),
+                    $"{LocalizationService.GetString("AiGenerationTimedOut")}\n\n{ex.Message}");
             }
             catch (AiModelDownloadException ex) when (!_isDisposed)
             {
@@ -815,11 +700,8 @@ namespace Scriblucent
             catch (Exception ex) when (!_isDisposed)
             {
                 CloseAiStatus();
-                ModernMessageBox.Show(
-                    $"{LocalizationService.GetString("ConvertToFlashcardsFailed")}\n\n{ex.Message}",
-                    LocalizationService.GetString("Error"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                ModernDialog.ShowError(GetDialogOwnerWindow(), LocalizationService.GetString("Error"),
+                    $"{LocalizationService.GetString("ConvertToFlashcardsFailed")}\n\n{ex.Message}");
             }
             finally
             {
@@ -844,11 +726,8 @@ namespace Scriblucent
             var plainText = GetEditorAiText();
             if (string.IsNullOrWhiteSpace(plainText))
             {
-                ModernMessageBox.Show(
-                    LocalizationService.GetString("ConvertToMindMapEmpty"),
-                    LocalizationService.GetString("Error"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
+                ModernDialog.ShowInfo(GetDialogOwnerWindow(), LocalizationService.GetString("Error"),
+                    LocalizationService.GetString("ConvertToMindMapEmpty"));
                 return;
             }
 
@@ -915,11 +794,8 @@ namespace Scriblucent
                 if (mindMap is null || mindMap.Children.Count == 0)
                 {
                     CloseMindMapStatus();
-                    ModernMessageBox.Show(
-                        LocalizationService.GetString("ConvertToMindMapParseFailed"),
-                        LocalizationService.GetString("Error"),
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Warning);
+                    ModernDialog.ShowInfo(GetDialogOwnerWindow(), LocalizationService.GetString("Error"),
+                        LocalizationService.GetString("ConvertToMindMapParseFailed"));
                     return;
                 }
 
@@ -930,7 +806,7 @@ namespace Scriblucent
 
                 mainWindow?.EditorWorkspace.OpenMindMap(new MindMapDocument
                 {
-                    Root = mindMap, Title = documentTitle, Tags = ParseTags(TagsTextBox.Text).ToList(),
+                    Root = mindMap, Title = documentTitle, Tags = [.. Bar.Tags],
                     AiModelDisplayName = modelDisplayName, SourceNoteId = _currentDocument?.Id
                 }, draft: true);
 
@@ -949,29 +825,19 @@ namespace Scriblucent
             catch (OperationCanceledException ex) when (!_isDisposed)
             {
                 CloseMindMapStatus();
-                ModernMessageBox.Show(
-                    $"{LocalizationService.GetString("ConvertToMindMapFailed")}\n\n{ex.Message}",
-                    LocalizationService.GetString("Error"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                ModernDialog.ShowError(GetDialogOwnerWindow(), LocalizationService.GetString("Error"),
+                    $"{LocalizationService.GetString("ConvertToMindMapFailed")}\n\n{ex.Message}");
             }
             catch (AiInputRejectedException ex) when (!_isDisposed)
             {
                 CloseMindMapStatus();
-                ModernMessageBox.Show(
-                    ex.Message,
-                    LocalizationService.GetString("AiInputRejectedTitle"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
+                ModernDialog.ShowInfo(GetDialogOwnerWindow(), LocalizationService.GetString("AiInputRejectedTitle"), ex.Message);
             }
             catch (TimeoutException ex) when (!_isDisposed)
             {
                 CloseMindMapStatus();
-                ModernMessageBox.Show(
-                    $"{LocalizationService.GetString("AiGenerationTimedOut")}\n\n{ex.Message}",
-                    LocalizationService.GetString("Error"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
+                ModernDialog.ShowInfo(GetDialogOwnerWindow(), LocalizationService.GetString("Error"),
+                    $"{LocalizationService.GetString("AiGenerationTimedOut")}\n\n{ex.Message}");
             }
             catch (AiModelDownloadException ex) when (!_isDisposed)
             {
@@ -981,11 +847,8 @@ namespace Scriblucent
             catch (Exception ex) when (!_isDisposed)
             {
                 CloseMindMapStatus();
-                ModernMessageBox.Show(
-                    $"{LocalizationService.GetString("ConvertToMindMapFailed")}\n\n{ex.Message}",
-                    LocalizationService.GetString("Error"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                ModernDialog.ShowError(GetDialogOwnerWindow(), LocalizationService.GetString("Error"),
+                    $"{LocalizationService.GetString("ConvertToMindMapFailed")}\n\n{ex.Message}");
             }
             finally
             {
@@ -1010,11 +873,8 @@ namespace Scriblucent
             var plainText = GetEditorAiText();
             if (string.IsNullOrWhiteSpace(plainText))
             {
-                ModernMessageBox.Show(
-                    LocalizationService.GetString("ConvertToTestEmpty"),
-                    LocalizationService.GetString("Error"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
+                ModernDialog.ShowInfo(GetDialogOwnerWindow(), LocalizationService.GetString("Error"),
+                    LocalizationService.GetString("ConvertToTestEmpty"));
                 return;
             }
 
@@ -1082,18 +942,15 @@ namespace Scriblucent
                 if (quiz is null || quiz.Questions.Count == 0)
                 {
                     CloseQuizStatus();
-                    ModernMessageBox.Show(
-                        LocalizationService.GetString("ConvertToTestParseFailed"),
-                        LocalizationService.GetString("Error"),
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Warning);
+                    ModernDialog.ShowInfo(GetDialogOwnerWindow(), LocalizationService.GetString("Error"),
+                        LocalizationService.GetString("ConvertToTestParseFailed"));
                     return;
                 }
 
                 var modelDisplayName = BundledModelHostService.Instance.GetSelectedModelDisplayName();
                 quiz.AiModelDisplayName = modelDisplayName;
                 quiz.SourceNoteId = _currentDocument?.Id;
-                quiz.Tags = ParseTags(TagsTextBox.Text).ToList();
+                quiz.Tags = [.. Bar.Tags];
 
                 var quizMainWindow = Application.Current.MainWindow as MainWindow;
 
@@ -1115,29 +972,19 @@ namespace Scriblucent
             catch (OperationCanceledException ex) when (!_isDisposed)
             {
                 CloseQuizStatus();
-                ModernMessageBox.Show(
-                    $"{LocalizationService.GetString("ConvertToTestFailed")}\n\n{ex.Message}",
-                    LocalizationService.GetString("Error"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                ModernDialog.ShowError(GetDialogOwnerWindow(), LocalizationService.GetString("Error"),
+                    $"{LocalizationService.GetString("ConvertToTestFailed")}\n\n{ex.Message}");
             }
             catch (AiInputRejectedException ex) when (!_isDisposed)
             {
                 CloseQuizStatus();
-                ModernMessageBox.Show(
-                    ex.Message,
-                    LocalizationService.GetString("AiInputRejectedTitle"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
+                ModernDialog.ShowInfo(GetDialogOwnerWindow(), LocalizationService.GetString("AiInputRejectedTitle"), ex.Message);
             }
             catch (TimeoutException ex) when (!_isDisposed)
             {
                 CloseQuizStatus();
-                ModernMessageBox.Show(
-                    $"{LocalizationService.GetString("AiGenerationTimedOut")}\n\n{ex.Message}",
-                    LocalizationService.GetString("Error"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
+                ModernDialog.ShowInfo(GetDialogOwnerWindow(), LocalizationService.GetString("Error"),
+                    $"{LocalizationService.GetString("AiGenerationTimedOut")}\n\n{ex.Message}");
             }
             catch (AiModelDownloadException ex) when (!_isDisposed)
             {
@@ -1147,11 +994,8 @@ namespace Scriblucent
             catch (Exception ex) when (!_isDisposed)
             {
                 CloseQuizStatus();
-                ModernMessageBox.Show(
-                    $"{LocalizationService.GetString("ConvertToTestFailed")}\n\n{ex.Message}",
-                    LocalizationService.GetString("Error"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                ModernDialog.ShowError(GetDialogOwnerWindow(), LocalizationService.GetString("Error"),
+                    $"{LocalizationService.GetString("ConvertToTestFailed")}\n\n{ex.Message}");
             }
             finally
             {
@@ -1234,14 +1078,8 @@ namespace Scriblucent
                 selectedModel.DisplayName,
                 minimumSizeMb);
 
-            return ModernDialog.Show(
-                GetDialogOwnerWindow(),
-                LocalizationService.GetString("AiModelDownloadRequiredTitle"),
-                message,
-                ModernDialogTone.Question,
-                LocalizationService.GetString("AiModelDownloadAndContinue"),
-                LocalizationService.GetString("Cancel"),
-                defaultChoice: ModernDialogResult.Cancel) == ModernDialogResult.Primary;
+            return ModernDialog.ConfirmWarning(GetDialogOwnerWindow(), LocalizationService.GetString("AiModelDownloadRequiredTitle"),
+                message, LocalizationService.GetString("AiModelDownloadAndContinue"));
         }
 
         private static async Task EnsureAiModelAvailableAsync(
@@ -1503,11 +1341,11 @@ namespace Scriblucent
         {
             return string.Join(
                 '\u001F',
-                TitleTextBox.Text,
-                string.Join('\u001E', ParseTags(TagsTextBox.Text)),
+                Bar.TitleBox.Text,
+                string.Join('\u001E', Bar.Tags),
                 GetPrimaryFontFamily(_editorFontFamily.Source),
                 _editorFontSize.ToString(CultureInfo.InvariantCulture),
-                _isTagsPanelOpen.ToString(),
+                Bar.AreTagsOpen.ToString(),
                 _editorChangeVersion.ToString(CultureInfo.InvariantCulture));
         }
 
@@ -1524,19 +1362,6 @@ namespace Scriblucent
             MarkCurrentStateSaved();
         }
 
-        private static List<string> ParseTags(string? rawTags)
-        {
-            if (string.IsNullOrWhiteSpace(rawTags))
-                return new List<string>();
-
-            return rawTags
-                .Split([',', ';', '|'], StringSplitOptions.RemoveEmptyEntries)
-                .Select(tag => tag.Trim())
-                .Where(tag => !string.IsNullOrWhiteSpace(tag))
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .ToList();
-        }
-
         private void UndoButton_Click(object sender, RoutedEventArgs e)
         {
             SendWebEditorCommand(EditorCommand.Undo);
@@ -1547,7 +1372,7 @@ namespace Scriblucent
             SendWebEditorCommand(EditorCommand.Redo);
         }
 
-        private void EditHistoryButton_Click(object sender, RoutedEventArgs e)
+        private void OpenEditHistory()
         {
             if (_currentDocument == null)
                 return;
@@ -1568,8 +1393,8 @@ namespace Scriblucent
                 return;
             }
             if (!ApplyWebEditorContent(content, version.Format, version.Images ?? _currentDocument.Images)) return;
-            if (version.Title is { } title) TitleTextBox.Text = title;
-            if (version.Tags is { } tags) TagsTextBox.Text = string.Join(", ", tags);
+            if (version.Title is { } title) Bar.TitleBox.Text = title;
+            if (version.Tags is { } tags) Bar.SetTags(tags);
             // A step of its own: what it replaces becomes a version, whatever is kept already.
             VersionsSince = DateTime.UtcNow;
             _workspaceSave?.Invoke(saved => { if (saved && !_isDisposed) ShowStatusIndicator(LocalizationService.GetString("VersionRestored")); });
@@ -1587,8 +1412,6 @@ namespace Scriblucent
             // The formats of the old editor are read with its document, on the screen's thread.
             return content is null || modern ? text : NoteContentReader.Plain(content, version.Format);
         }
-
-        private void SaveButton_Click(object sender, RoutedEventArgs e) => _workspaceSave?.Invoke(null);
 
         private bool ApplyContentToEditor(string? content, string? format = null)
         {
@@ -1659,26 +1482,6 @@ namespace Scriblucent
                 else if (!isOpen && !_isFontPanelOpen)
                     FontPanel.Visibility = Visibility.Collapsed;
             }, row: FontPanelRow);
-        }
-
-        private void TagsPanelToggleButton_Click(object sender, RoutedEventArgs e)
-            // How the note is looked at, no edit: saved with the next one, or when the note is closed.
-            => SetTagsPanelOpen(!_isTagsPanelOpen, animate: true, persist: false);
-
-        private void SetTagsPanelOpen(bool isOpen, bool animate, bool persist = true)
-        {
-            _isTagsPanelOpen = isOpen;
-            if (persist) PersistCurrentDocumentEditorUiState();
-            UpdateEditorToolButtonStates();
-            UiMotion.AnimateLayoutReveal(TagsPanel, isOpen, animate: animate);
-        }
-
-        /// <summary>Opens the same dialog for both a plain web link and a link to another note in
-        /// this app - the two share all their insertion/click mechanics, only the resulting Uri's
-        /// scheme differs.</summary>
-        private void InsertLinkButton_Click(object sender, RoutedEventArgs e)
-        {
-            _ = EditWebLinkAsync(existing: false);
         }
 
         private static IReadOnlyList<NoteCardViewModel> ResolveNoteLinkOptions()
@@ -1842,15 +1645,19 @@ namespace Scriblucent
             if (_currentDocument == null)
                 return;
 
-            _currentDocument.IsEditorFontPanelOpen = _isFontPanelOpen;
-            _currentDocument.IsEditorTagsPanelOpen = _isTagsPanelOpen;
-            _currentDocument.IsWordWrapEnabled = _isWordWrapEnabled;
-
-            if (Application.Current.MainWindow?.DataContext is MainViewModel mainViewModel)
-                mainViewModel.SaveNotes();
+            var mainViewModel = Application.Current.MainWindow?.DataContext as MainViewModel;
+            // How the note is looked at, not what it says: the library's own copy takes it at once, without a new version.
+            foreach (var document in new[] { _currentDocument, mainViewModel?.Notes.FirstOrDefault(note => note.Document.Id == _currentDocument.Id)?.Document })
+            {
+                if (document is null) continue;
+                document.IsEditorFontPanelOpen = _isFontPanelOpen;
+                document.IsEditorTagsPanelOpen = Bar.AreTagsOpen;
+                document.IsFullWidth = _isFullWidth;
+            }
+            mainViewModel?.SaveNotes();
         }
 
-        private void OpenFromFileButton_Click(object sender, RoutedEventArgs e)
+        private void OpenFromFile()
         {
             var dlg = new Microsoft.Win32.OpenFileDialog();
             dlg.Filter = LocalizationService.GetString("OpenFileDialogFilter");
@@ -1876,11 +1683,8 @@ namespace Scriblucent
             }
             catch (Exception ex)
             {
-                ModernMessageBox.Show(
-                    $"{LocalizationService.GetString("FailedToOpenFile")}\n\n{ex.Message}",
-                    LocalizationService.GetString("Error"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Error);
+                ModernDialog.ShowError(GetDialogOwnerWindow(), LocalizationService.GetString("Error"),
+                    $"{LocalizationService.GetString("FailedToOpenFile")}\n\n{ex.Message}");
             }
         }
 
@@ -1891,14 +1695,15 @@ namespace Scriblucent
             if (read.Document is null) { ShowStatusIndicator(LocalizationService.GetString("WebEditorUnsupportedReplacement")); return false; }
             NotePackageMedia.Materialize(document, WebEditorHost.MediaDirectory);
             if (!ApplyWebEditorContent(document.Content, document.ContentFormat, document.Images)) return false;
-            TitleTextBox.Text = document.Title;
-            TagsTextBox.Text = string.Join(", ", document.Tags.Where(t => !string.IsNullOrWhiteSpace(t)).Select(t => t.Trim()));
+            Bar.TitleBox.Text = document.Title;
+            Bar.SetTags(document.Tags);
             _editorFontFamily = CreateEditorFontFamily(document.FontFamily);
             _editorFontSize = NormalizeEditorFontSize(document.FontSize);
-            _isWordWrapEnabled = document.IsWordWrapEnabled ?? _isWordWrapEnabled;
+            _isFullWidth = document.IsFullWidth;
+            if (document.LineSpacing is { } spacing) _lineSpacingMultiplier = NormalizeLineSpacingMultiplier(spacing);
             SyncWebLineSpacing(read.Document);
             SetFontPanelOpen(document.IsEditorFontPanelOpen ?? _isFontPanelOpen, animate: false);
-            SetTagsPanelOpen(document.IsEditorTagsPanelOpen ?? false, animate: false);
+            Bar.ShowTags(document.IsEditorTagsPanelOpen ?? false, animate: false);
             SyncFontSelectorsFromSelection();
             PostWebEditorOptions();
             if (_currentDocument is not null) _currentDocument.SourceContentHash = document.SourceContentHash ?? NoteContentReader.Hash(document.Content);
@@ -1923,11 +1728,6 @@ namespace Scriblucent
             _ = WebPictureActionAsync("caption");
         }
 
-        private async void InsertSketchButton_Click(object sender, RoutedEventArgs e)
-        {
-            await OpenWebSketchAsync();
-        }
-
         private void PaintSelectedImage_Click(object sender, RoutedEventArgs e)
         {
             _ = WebPictureActionAsync("paint");
@@ -1935,38 +1735,7 @@ namespace Scriblucent
 
         private double _zoomLevel = 1.0;
 
-        private void ZoomInButton_Click(object sender, RoutedEventArgs e)
-        {
-            _zoomLevel += 0.1;
-            ApplyZoom();
-        }
-
-        private void ZoomOutButton_Click(object sender, RoutedEventArgs e)
-        {
-            _zoomLevel -= 0.1;
-            ApplyZoom();
-        }
-
-        private void ZoomResetButton_Click(object sender, RoutedEventArgs e)
-        {
-            _zoomLevel = 1.0;
-            ApplyZoom();
-        }
-
-        private void ApplyZoom()
-        {
-            _zoomLevel = Math.Clamp(_zoomLevel, 0.5, 3.0);
-            PostWebEditorOptions();
-            UpdateEditorToolButtonStates();
-        }
-        private bool _isWordWrapEnabled = true;
-
-        private void ToggleWordWrap_Click(object sender, RoutedEventArgs e)
-        {
-            _isWordWrapEnabled = !_isWordWrapEnabled;
-            PersistCurrentDocumentEditorUiState();
-            ApplyEditorTextLayout();
-        }
+        private bool _isFullWidth;
 
         private sealed class AiModelDownloadException : Exception
         {

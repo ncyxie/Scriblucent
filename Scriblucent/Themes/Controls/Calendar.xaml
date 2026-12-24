@@ -101,6 +101,50 @@
         </Setter>
     </Style>
 
+    <!-- A day of the week's line: the same face as in the month, its weekday above. -->
+    <Style TargetType="controls:CalendarWeekDay" x:Key="CalendarWeekDayStyle">
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
+        <Setter Property="FontSize" Value="{StaticResource Type.Calendar.Day}"/>
+        <Setter Property="FontFamily" Value="{StaticResource FontFamily.UI}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="controls:CalendarWeekDay">
+                    <Grid Background="Transparent">
+                        <TextBlock Text="{TemplateBinding Weekday}" FontSize="{StaticResource Type.Caption}" Foreground="{DynamicResource TextColorSecondary}"
+                            HorizontalAlignment="Center" VerticalAlignment="Top"/>
+                        <Grid Width="36" Height="36" VerticalAlignment="Bottom" Margin="0,0,0,2" UseLayoutRounding="False">
+                            <controls:InteractionSurface Role="Compact" CornerRadius="10" Background="Transparent" HoverBackground="{DynamicResource CalendarHoverBackground}"
+                                PressedBackground="{DynamicResource CalendarPressedBackground}" Width="32" Height="32" SnapsToDevicePixels="False">
+                                <Grid>
+                                    <Rectangle x:Name="DayMarker" RadiusX="10" RadiusY="10" Fill="Transparent" Stroke="Transparent" StrokeThickness="1"/>
+                                    <controls:CalendarDayLabel Content="{TemplateBinding Content}" FontWeight="{TemplateBinding FontWeight}" Foreground="{TemplateBinding Foreground}"/>
+                                </Grid>
+                            </controls:InteractionSurface>
+                            <Border Width="{TemplateBinding MarkWidth}" Height="2" CornerRadius="1" VerticalAlignment="Bottom" HorizontalAlignment="Center"
+                                Background="{DynamicResource AccentPrimary}" IsHitTestVisible="False"/>
+                        </Grid>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsToday" Value="True">
+                            <Setter TargetName="DayMarker" Property="Stroke" Value="{DynamicResource AccentRimBrush}"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
+                        </Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="DayMarker" Property="Stroke" Value="Transparent"/>
+                            <Setter Property="FontWeight" Value="SemiBold"/>
+                        </Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="DayMarker" Property="Stroke" Value="{DynamicResource AccentRimBrush}"/>
+                            <Setter TargetName="DayMarker" Property="StrokeThickness" Value="2"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="CalendarHeaderButtonStyle" TargetType="Button" BasedOn="{StaticResource ButtonFaceStyle}">
         <Setter Property="FontSize" Value="{StaticResource Type.Control.Toolbar}"/>
         <Setter Property="MinHeight" Value="36"/>
@@ -113,6 +157,31 @@
                 <Setter Property="Opacity" Value="0.45"/>
             </Trigger>
         </Style.Triggers>
+    </Style>
+
+    <Style x:Key="CalendarReminderRowStyle" TargetType="Button" BasedOn="{StaticResource ButtonFaceStyle}">
+        <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="controls:InteractionSurface.HoverBackground" Value="{DynamicResource QuietHoverBackground}"/>
+        <Setter Property="controls:InteractionSurface.PressedBackground" Value="{DynamicResource QuietPressedBackground}"/>
+        <Setter Property="Border.CornerRadius" Value="8"/>
+        <Setter Property="Height" Value="30"/>
+        <Setter Property="Margin" Value="-8,0"/>
+        <Setter Property="Padding" Value="8,0"/>
+        <Setter Property="FontSize" Value="{StaticResource Type.Body}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    </Style>
+    <Style x:Key="CalendarMoreButtonStyle" TargetType="Button" BasedOn="{StaticResource CalendarHeaderButtonStyle}">
+        <Setter Property="MinHeight" Value="28"/>
+        <Setter Property="FontSize" Value="{StaticResource Type.Meta}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextColorSecondary}"/>
+        <Setter Property="Border.CornerRadius" Value="8"/>
+    </Style>
+    <Style x:Key="CalendarLineStyle" TargetType="Border">
+        <Setter Property="Height" Value="1"/>
+        <Setter Property="Margin" Value="0,12"/>
+        <Setter Property="Background" Value="{DynamicResource SidebarSeparator}"/>
     </Style>
 
     <Style x:Key="CalendarButtonStyle" TargetType="CalendarButton">
@@ -200,8 +269,7 @@
                                         AutomationProperties.Name="{Binding [CalendarPreviousPeriod], Source={StaticResource Loc}}"
                                         Style="{StaticResource CalendarHeaderButtonStyle}"
                                         Width="36"
-                                        Height="36" Padding="0"
-                                        Background="{DynamicResource IconButtonBackground}" controls:SurfaceMaterial.Kind="Neutral">
+                                        Height="36" Padding="0">
                                     <icons:AppIcon Kind="ChevronRight" Width="16" Height="16" RenderTransformOrigin="0.5,0.5">
                                         <icons:AppIcon.RenderTransform><RotateTransform Angle="180"/></icons:AppIcon.RenderTransform>
                                     </icons:AppIcon>
@@ -220,8 +288,7 @@
                                         Grid.Column="2"
                                         Style="{StaticResource CalendarHeaderButtonStyle}"
                                         Width="36"
-                                        Height="36" Padding="0"
-                                        Background="{DynamicResource IconButtonBackground}" controls:SurfaceMaterial.Kind="Neutral">
+                                        Height="36" Padding="0">
                                     <icons:AppIcon Kind="ChevronRight" Width="16" Height="16"/>
                                 </Button>
                             </Grid>

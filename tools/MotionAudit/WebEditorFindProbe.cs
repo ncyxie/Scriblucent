@@ -89,7 +89,6 @@ internal static partial class Program
             Require(Status() == string.Format(LocalizationService.GetString("FindReplaceMatchesFormat"), 2), $"Match case did not narrow the count: '{Status()}'.");
             Find<ToggleButton>("FindMatchCaseToggle").IsChecked = false; Pump(400);
 
-            Find<ToggleButton>("FindReplaceToggle").IsChecked = true; Pump(200);
             Find<TextBox>("FindReplacementBox").Text = "omega";
             Js("scriblucent.editor().commands.setTextSelection(3)"); Pump(150);
             Click("ReplaceButton");

@@ -155,13 +155,6 @@ public partial class NoteEditorWindow
         }
     }
 
-    private void PopulateIndentSizeOptions()
-    {
-        IndentSizeBox.Items.Clear();
-        foreach (var indentSize in WordIndentSizes)
-            IndentSizeBox.Items.Add(CreateEditorComboBoxItem(FormatIndentSizeLabel(indentSize, _measurementUnitSystem), indentSize));
-    }
-
     private ComboBoxItem CreateEditorComboBoxItem(string content, object? tag = null)
     {
         var item = new ComboBoxItem
@@ -209,53 +202,6 @@ public partial class NoteEditorWindow
         ApplyEditorFontSize(NormalizeEditorFontSize(size));
     }
 
-    private void IncreaseFontSizeButton_Click(object sender, RoutedEventArgs e)
-        => BumpEditorFontSize(+1);
-
-    private void DecreaseFontSizeButton_Click(object sender, RoutedEventArgs e)
-        => BumpEditorFontSize(-1);
-
-    private void BumpEditorFontSize(int direction)
-    {
-        var currentSize = NormalizeEditorFontSize(ResolveCurrentSelectionTypography().FontSize);
-        var nextSize = ResolveAdjacentFontSize(currentSize, direction);
-        if (Math.Abs(nextSize - currentSize) < 0.01)
-            return;
-
-        ApplyEditorFontSize(nextSize);
-        _isSyncingFontSelectors = true;
-        try
-        {
-            SelectOrAddFontSizeItem(nextSize);
-        }
-        finally
-        {
-            _isSyncingFontSelectors = false;
-        }
-    }
-
-    private static double ResolveAdjacentFontSize(double currentSize, int direction)
-    {
-        if (direction > 0)
-        {
-            foreach (var size in WordFontSizes)
-            {
-                if (size > currentSize + 0.01)
-                    return size;
-            }
-
-            return WordFontSizes[^1];
-        }
-
-        for (var i = WordFontSizes.Length - 1; i >= 0; i--)
-        {
-            if (WordFontSizes[i] < currentSize - 0.01)
-                return WordFontSizes[i];
-        }
-
-        return WordFontSizes[0];
-    }
-
     private void ApplyEditorFontSize(double size)
     {
         ApplyWebFontSize(NormalizeEditorFontSize(size));
@@ -266,19 +212,15 @@ public partial class NoteEditorWindow
         SendWebEditorCommand(EditorCommand.ClearFormatting);
     }
 
-    private void LineSpacingBox_Changed(object sender, SelectionChangedEventArgs e)
+    private void SetLineSpacing(double spacing)
     {
-        if (_isSyncingLineSpacingSelector || LineSpacingBox.SelectedItem is not ComboBoxItem item
-            || !double.TryParse(item.Content?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var spacing)) return;
         var multiplier = NormalizeLineSpacingMultiplier(spacing);
         if (WebStateFlag("empty")) _lineSpacingMultiplier = multiplier;
         SendWebEditorCommand(EditorCommand.LineSpacing, new System.Text.Json.Nodes.JsonObject { ["value"] = multiplier });
     }
 
-    private void IndentSizeBox_Changed(object sender, SelectionChangedEventArgs e)
+    private void SetIndentSize(double size)
     {
-        if (_isSyncingIndentSizeSelector || IndentSizeBox.SelectedItem is not ComboBoxItem item
-            || !double.TryParse(item.Tag?.ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out var size)) return;
         var previous = _indentSize;
         _indentSize = NormalizeIndentSize(size);
         PostWebEditorOptions();
@@ -292,40 +234,6 @@ public partial class NoteEditorWindow
             return 14;
 
         return Math.Clamp(fontSize, 1, 300);
-    }
-
-    private void SyncLineSpacingSelectorFromPreference()
-    {
-        _isSyncingLineSpacingSelector = true;
-
-        try
-        {
-            var spacingText = _lineSpacingMultiplier.ToString("0.##", CultureInfo.InvariantCulture);
-            SelectComboBoxItemByContent(LineSpacingBox, spacingText, "1.0", StringComparison.Ordinal);
-        }
-        finally
-        {
-            _isSyncingLineSpacingSelector = false;
-        }
-    }
-
-    private void SyncIndentSizeSelectorFromPreference()
-    {
-        _isSyncingIndentSizeSelector = true;
-
-        try
-        {
-            _indentSize = NormalizeIndentSize(_indentSize);
-            if (!TrySelectComboBoxItemByTag(IndentSizeBox, _indentSize))
-            {
-                _indentSize = DefaultIndentSize;
-                TrySelectComboBoxItemByTag(IndentSizeBox, DefaultIndentSize);
-            }
-        }
-        finally
-        {
-            _isSyncingIndentSizeSelector = false;
-        }
     }
 
     private static double NormalizeLineSpacingMultiplier(double spacing)
@@ -581,25 +489,6 @@ public partial class NoteEditorWindow
         return !string.IsNullOrWhiteSpace(content);
     }
 
-    private static bool TrySelectComboBoxItemByTag(ComboBox comboBox, double tagValue)
-    {
-        foreach (var option in comboBox.Items.OfType<ComboBoxItem>())
-        {
-            if (!TryGetFontSize(option.Tag, out var optionValue)
-                || Math.Abs(optionValue - tagValue) >= 0.1)
-            {
-                continue;
-            }
-
-            if (!ReferenceEquals(comboBox.SelectedItem, option))
-                comboBox.SelectedItem = option;
-
-            return true;
-        }
-
-        return false;
-    }
-
     private static string FormatFontSize(double fontSize)
     {
         fontSize = NormalizeEditorFontSize(fontSize);
@@ -613,10 +502,10 @@ public partial class NoteEditorWindow
                 AppSettings.UnitSystemMetric,
                 StringComparison.Ordinal))
         {
-            return $"{FormatCompactNumber(indentSize / DipsPerInch * CentimetersPerInch)} cm";
+            return $"{indentSize / DipsPerInch * CentimetersPerInch:0.##} cm";
         }
 
-        return $"{FormatCompactNumber(indentSize / DipsPerInch)} in";
+        return $"{indentSize / DipsPerInch:0.##} in";
     }
 
     private static string FormatCompactNumber(double value)

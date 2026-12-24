@@ -70,7 +70,7 @@ public sealed class TrashItemViewModel : ViewModelBase
         }
     }
 
-    public string DeletedAtDisplay => DeletedAtLocal.ToString("g");
+    public string DeletedAtDisplay => LocalizationService.When(DeletedAtLocal);
 
     public string DaysLeftDisplay => DaysLeft <= 0
         ? LocalizationService.GetString("TrashExpiresToday")

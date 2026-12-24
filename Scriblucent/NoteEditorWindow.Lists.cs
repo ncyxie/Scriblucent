@@ -13,19 +13,22 @@ public partial class NoteEditorWindow
 {
     private TextMarkerStyle _lastBulletStyle = TextMarkerStyle.Disc;
     private TextMarkerStyle _lastNumberStyle = TextMarkerStyle.Decimal;
-    // The formatting toolbar's two rows each stay on one line.
-    private ToolbarRowFit? _toolbarFit;
 
     private void InitializeListToolbar()
     {
-        _toolbarFit = new(FormattingGroups, StructureGroups);
+        FormattingToolbarRow.SizeChanged += (_, _) => UpdateSelectionToolsGroup();
         FontPanel.Loaded += (_, _) => { UpdateInsertCaptionAvailability(); UpdateFormattingToolbarState(); };
         NumberedListButton.ContextMenu.Opened += (_, _) => UpdateNumberingMenuState();
     }
 
-    /// <summary>The selection's group shows while any of its tools does; call it once every slot is set.</summary>
+    /// <summary>The selection's own tools close the row while it has any and they fit; the row never
+    /// takes a second line for them, since "More" holds them too. Call it once every slot is set.</summary>
     internal void UpdateSelectionToolsGroup()
-        => EditorToolbarReveal.SetGroupVisible(SelectionToolsGroup, SelectionToolSlots.Children.OfType<Border>());
+    {
+        var used = FormattingToolbarRow.Children.OfType<FrameworkElement>().Where(g => g != SelectionToolsGroup).Sum(g => g.ActualWidth);
+        var fits = used + 160 <= FormattingToolbarRow.ActualWidth;
+        EditorToolbarReveal.SetGroupVisible(SelectionToolsGroup, fits ? SelectionToolSlots.Children.OfType<Border>() : []);
+    }
 
     internal static string WebListStyle(TextMarkerStyle style) => style switch
     {
@@ -75,7 +78,7 @@ public partial class NoteEditorWindow
     {
         if (ScribDoc.Integer(_webToolbarState?["currentNumber"]) is not { } current) return;
         var dialog = new SimpleInputDialog(LocalizationService.GetString("ListStartingValueTitle"),
-            LocalizationService.GetString("ListStartingValueTitle"), current.ToString(CultureInfo.InvariantCulture),
+            LocalizationService.GetString("ListStartingValueTitle"), current.ToString(CultureInfo.InvariantCulture), LocalizationService.GetString("Save"),
             input => int.TryParse(input.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n > 0,
             LocalizationService.GetString("ListStartingValueInvalid"))
         { Owner = GetDialogOwnerWindow() };

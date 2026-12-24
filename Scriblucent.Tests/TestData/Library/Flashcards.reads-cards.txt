@@ -22,16 +22,13 @@
    filtered by tags: no
    search: 
    sort: last-modified-desc
-   setting section: yes
-   setting section open: yes
    setting groups: yes
-   setting groups open: yes
    setting ungrouped: yes
    setting ungrouped open: yes
    setting groups first: yes
    ActiveSearchQuery: 
    ActiveSortButtonText: Sort: Recently edited
-   ActiveTagFilterButtonText: Filter Tags
+   ActiveTagFilterButtonText: Filter tags
    ActiveHasTagFilters: no
    ActiveHasActiveTagFilters: no
    ActiveMassSelectedCount: 0
@@ -44,24 +41,24 @@
    changed unheard: 
 
 == a pause
-   items: Flashcard Editor
-   ungrouped: Flashcard Editor
-   recent: Flashcard Editor
+   items: Flashcard editor
+   ungrouped: Flashcard editor
+   recent: Flashcard editor
    has items: yes
    has ungrouped: yes
    has recent: yes
    count: 1
-   count text: 1 sets
+   count text: 1 set
    loading: no
    IsActiveDashboardReady: yes
    told the panel: yes
-   panel: Group:Ungrouped | Page:Flashcard Editor
-   saved: 58CD245A
+   panel: Group:Ungrouped | Page:Flashcard editor
+   saved: 3F9EF352
 
 == the file
 ManualOrder: 0
 Sets: 1
-  {"Id":"#1","Title":"Flashcard Editor","Tags":[],"IsEditorTagsPanelOpen":null,"SetNames":{},"Cards":[{"Id":"#2","Question":"What?","Answer":"That.","Category":"Old","Hint":"","SetIndex":1,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":null,"IsStarred":false,"EaseFactor":2.5,"IntervalDays":0,"Repetitions":0,"DueDate":null,"LastReviewedAt":null,"Stability":0,"Difficulty":0,"QuestionImageFileName":null,"QuestionAudioFileName":null,"AnswerImageFileName":null,"AnswerAudioFileName":null},{"Id":"#3","Question":"Again?","Answer":"Yes","Category":"","Hint":"","SetIndex":1,"IsKnown":true,"IsUnknown":false,"LinkedNoteId":null,"IsStarred":false,"EaseFactor":2.5,"IntervalDays":6,"Repetitions":1,"DueDate":"2026-12-25T00:00:00+02:00","LastReviewedAt":null,"Stability":0,"Difficulty":0,"QuestionImageFileName":null,"QuestionAudioFileName":null,"AnswerImageFileName":null,"AnswerAudioFileName":null}],"StudySession":{"IsStudyMode":false,"CurrentSetIndex":1,"CurrentCardId":null,"History":[],"HistoryPosition":-1},"CreatedAt":"now","LastModified":"now","AiModelDisplayName":"","AiReviewNoticeDismissed":false,"SourceNoteId":null,"GroupId":null,"Schedules":[],"IsPinned":false,"IsDeleted":false,"DeletedAt":null,"FlipDelayMilliseconds":0,"StudyDueCardsOnly":true}
+  {"Id":"#1","Title":"Flashcard editor","Tags":[],"IsEditorTagsPanelOpen":null,"SetNames":{},"Cards":[{"Id":"#2","Question":"What?","Answer":"That.","Category":"Old","Hint":"","SetIndex":1,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":null,"IsStarred":false,"EaseFactor":2.5,"IntervalDays":0,"Repetitions":0,"DueDate":null,"LastReviewedAt":null,"Stability":0,"Difficulty":0,"QuestionImageFileName":null,"QuestionAudioFileName":null,"AnswerImageFileName":null,"AnswerAudioFileName":null},{"Id":"#3","Question":"Again?","Answer":"Yes","Category":"","Hint":"","SetIndex":1,"IsKnown":true,"IsUnknown":false,"LinkedNoteId":null,"IsStarred":false,"EaseFactor":2.5,"IntervalDays":6,"Repetitions":1,"DueDate":"2026-12-25T00:00:00+02:00","LastReviewedAt":null,"Stability":0,"Difficulty":0,"QuestionImageFileName":null,"QuestionAudioFileName":null,"AnswerImageFileName":null,"AnswerAudioFileName":null}],"StudySession":{"IsStudyMode":false,"CurrentSetIndex":1,"CurrentCardId":null,"History":[],"HistoryPosition":-1},"CreatedAt":"now","LastModified":"now","AiModelDisplayName":"","AiReviewNoticeDismissed":false,"SourceNoteId":null,"GroupId":null,"Schedules":[],"IsPinned":false,"IsDeleted":false,"DeletedAt":null,"FlipDelayMilliseconds":0,"StudyDueCardsOnly":true}
 TrashedFlashcardSets: 0
 Groups: 0
 

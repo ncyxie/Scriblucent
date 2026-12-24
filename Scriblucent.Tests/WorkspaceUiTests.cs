@@ -65,28 +65,19 @@ public class WorkspaceUiTests
         protected override Size MeasureOverride(Size availableSize) { Measures++; return base.MeasureOverride(availableSize); }
     }
 
-    [Fact]
-    public void Connected_header_rim_keeps_side_and_bottom_lighting_without_a_line_across_the_join() => Sta(() =>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void A_joined_surface_has_no_edge_at_all(bool joined) => Sta(() =>
     {
-        var (size, radius) = (new Size(240, 56), new CornerRadius(14));
-        var original = SurfaceContour.Ring(size, radius, new Thickness(), 0, 1);
-        var connected = SurfaceContour.OpenRing(size, radius, new Thickness(), 0, 1);
-        Assert.True(original.FillContains(new Point(120, .5)));
-        Assert.False(connected.FillContains(new Point(120, .5)));
-        Assert.True(connected.FillContains(new Point(.5, 28)));
-        Assert.True(connected.FillContains(new Point(120, 55.5)));
-        // Pixel for pixel the whole ring with its top cut off.
-        byte[] Draw(Geometry shape)
-        {
-            var visual = new DrawingVisual();
-            using (var drawing = visual.RenderOpen()) drawing.DrawGeometry(Brushes.Black, null, shape);
-            var bitmap = new RenderTargetBitmap(300, 70, 120, 120, PixelFormats.Pbgra32); bitmap.Render(visual);
-            var pixels = new byte[300 * 70 * 4]; bitmap.CopyPixels(pixels, 1200, 0); return pixels;
-        }
-        var cut = Draw(new CombinedGeometry(GeometryCombineMode.Exclude, original, new RectangleGeometry(new Rect(-1, -1, 242, 15))));
-        var path = Draw(connected);
-        Assert.True(cut.Zip(path).Max(p => Math.Abs(p.First - p.Second)) <= 3);
-        Assert.True(connected.IsFrozen);
+        var face = new SurfaceMaterialBorder { Width = 120, Height = 60, CornerRadius = new CornerRadius(14), Background = new SolidColorBrush(Color.FromRgb(44, 44, 44)) };
+        SurfaceMaterial.SetKind(face, SurfaceMaterialKind.Raised); SurfaceMaterial.SetJoined(face, joined); face.SetValue(SurfaceMaterial.DarkProperty, true);
+        face.Measure(new Size(120, 60)); face.Arrange(new Rect(0, 0, 120, 60));
+        var bitmap = new RenderTargetBitmap(120, 60, 96, 96, PixelFormats.Pbgra32); bitmap.Render(face);
+        var pixels = new byte[120 * 60 * 4]; bitmap.CopyPixels(pixels, 480, 0);
+        int Off(int x, int y, int inX, int inY) => Math.Abs(pixels[(y * 120 + x) * 4] - pixels[(inY * 120 + inX) * 4]);
+        var most = new[] { Off(0, 30, 5, 30), Off(119, 30, 114, 30), Off(60, 0, 60, 4), Off(60, 59, 60, 55) }.Max();
+        if (joined) Assert.InRange(most, 0, 2); else Assert.True(most > 4, $"The edge is not there ({most}).");
     });
 
     [Theory]
@@ -110,28 +101,6 @@ public class WorkspaceUiTests
         Assert.Equal(measures, parent.Measures); Assert.Equal(0, AlphaAt(30, 24));
         Assert.Equal(0, AlphaAt(70, 4)); Assert.True(AlphaAt(80, 24) > 200);
         Assert.False(face.IsHitTestVisible);
-    });
-
-    [Theory]
-    [InlineData(1d)] [InlineData(1.25)] [InlineData(1.5)] [InlineData(2d)]
-    public void History_scroll_tiles_preserve_live_row_height_at_fractional_dpi(double scale) => Sta(() =>
-    {
-        var fixtures = new (string Key, object Item)[] {
-            (SkiaTileRenderers.KeyStudyHistoryRow, new FlashcardStudyHistoryWindow.StudyDisplayItem {
-                Title = "A deliberately long history title to exercise narrow cards", Details = "Set 1 — Practice", StatusText = "Unknown", StatusKind = "Unknown" }),
-            (SkiaTileRenderers.KeyAttemptHistoryRow, new QuizAttemptHistoryWindow.AttemptDisplayItem {
-                QuizTitle = "A deliberately long quiz title to exercise narrow cards", DateDisplay = "08 Oct", ScoreDisplay = "9/10", TimeDisplay = "4 min", Passed = true }) };
-        foreach (var fixture in fixtures)
-        foreach (var width in new[] { 380f, 560f })
-        {
-            var renderer = SkiaTileRenderers.ForKey(fixture.Key)!;
-            using var image = renderer.Render(fixture.Item, scale, width, out var height);
-            Assert.InRange(Math.Abs(height - 84), 0, .01);
-            Assert.Equal((int)Math.Ceiling(84 * scale), image.Height);
-            Assert.Equal((int)Math.Ceiling(width * scale), image.Width);
-            Assert.Equal(0, image.GetPixel(0, 0).Alpha);
-            Assert.True(image.GetPixel((int)(20 * scale), (int)(20 * scale)).Alpha > 200);
-        }
     });
 
     private sealed class ResourceHost : IDisposable

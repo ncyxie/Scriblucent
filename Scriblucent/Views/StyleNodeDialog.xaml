@@ -1,47 +1,24 @@
-<Window x:Class="Scriblucent.Views.StyleNodeDialog"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:services="clr-namespace:Scriblucent.Services"
-        xmlns:behaviors="clr-namespace:Scriblucent.Behaviors"
-        xmlns:controls="clr-namespace:Scriblucent.Controls"
-        xmlns:icons="clr-namespace:Scriblucent.Icons"
-        Title="{Binding [MindMapStyleOrganizeTitle], Source={StaticResource Loc}}"
-        Height="560"
-        Width="480"
-        WindowStartupLocation="CenterOwner"
-        WindowStyle="None"
-        services:WindowBlending.IsBlended="True"
-        Background="Transparent"
-        ResizeMode="NoResize"
-        UseLayoutRounding="True"
-        SnapsToDevicePixels="True"
-        TextOptions.TextFormattingMode="Ideal"
-        TextOptions.TextRenderingMode="ClearType"
-        ShowInTaskbar="False">
+<controls:DialogWindow x:Class="Scriblucent.Views.StyleNodeDialog"
+                       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                       xmlns:behaviors="clr-namespace:Scriblucent.Behaviors"
+                       xmlns:controls="clr-namespace:Scriblucent.Controls"
+                       xmlns:icons="clr-namespace:Scriblucent.Icons"
+                       Title="{Binding [MindMapStyleOrganizeTitle], Source={StaticResource Loc}}">
     <Window.Resources>
-        <Style x:Key="StyleNodeClearButtonStyle" TargetType="Button" BasedOn="{StaticResource DialogSecondaryButtonStyle}">
-            <Setter Property="Width" Value="28"/>
-            <Setter Property="Height" Value="28"/><Setter Property="MinHeight" Value="28"/>
-            <Setter Property="MinWidth" Value="28"/>
-            <Setter Property="Padding" Value="0"/>
-            <Setter Property="Margin" Value="6,0,0,0"/>
-            <Setter Property="FontSize" Value="{StaticResource Type.Control.Helper}"/>
-        </Style>
-
         <Style x:Key="StyleNodeIconButtonStyle" TargetType="Button">
             <Setter Property="FocusVisualStyle" Value="{StaticResource ButtonKeyboardFocusStyle}"/>
-            <Setter Property="controls:SurfaceMaterial.Kind" Value="Neutral"/>
+            <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
             <Setter Property="Width" Value="44"/>
             <Setter Property="Height" Value="44"/>
             <Setter Property="Margin" Value="3"/>
-            <Setter Property="Background" Value="{DynamicResource CardBackground}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource BorderColor}"/>
-            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <controls:InteractionSurface controls:SurfaceMaterial.Kind="{TemplateBinding controls:SurfaceMaterial.Kind}" controls:SurfaceMaterial.Foreground="{TemplateBinding Foreground}" Role="Compact" HoverBackground="{DynamicResource IconButtonHoverBackground}" PressedBackground="{DynamicResource IconButtonPressedBackground}" x:Name="IconButtonBorder" behaviors:StateSurfaceMotionBehavior.IsEnabled="True" behaviors:StateSurfaceMotionBehavior.IsSelected="{Binding (behaviors:StateSurfaceMotionBehavior.IsSelected), RelativeSource={RelativeSource TemplatedParent}}" behaviors:StateSurfaceMotionBehavior.SelectionThickness="2"
+                        <controls:InteractionSurface controls:SurfaceMaterial.Kind="{TemplateBinding controls:SurfaceMaterial.Kind}" controls:SurfaceMaterial.Foreground="{TemplateBinding Foreground}" Role="Compact" HoverBackground="{DynamicResource QuietHoverBackground}" PressedBackground="{DynamicResource QuietPressedBackground}" x:Name="IconButtonBorder" behaviors:StateSurfaceMotionBehavior.IsEnabled="True" behaviors:StateSurfaceMotionBehavior.IsSelected="{Binding (behaviors:StateSurfaceMotionBehavior.IsSelected), RelativeSource={RelativeSource TemplatedParent}}" behaviors:StateSurfaceMotionBehavior.SelectionThickness="2"
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
@@ -49,9 +26,6 @@
                             <ContentPresenter HorizontalAlignment="Center"
                                               VerticalAlignment="Center"/>
                         </controls:InteractionSurface>
-                        <ControlTemplate.Triggers>
-
-                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -59,159 +33,51 @@
 
     </Window.Resources>
 
-    <controls:OverlayDialogShell
-                                 MaxCardWidth="480"
-                                 CardPadding="24">
-        <controls:OverlayDialogShell.Header>
-            <TextBlock Text="{Binding [MindMapStyleOrganizeTitle], Source={StaticResource Loc}}"
-                       FontSize="{StaticResource Type.DialogTitle}"
-                       FontWeight="SemiBold"
-                       Foreground="{DynamicResource TextColor}"
-                       Margin="0,0,0,20"/>
-        </controls:OverlayDialogShell.Header>
-
+    <controls:OverlayDialogShell MaxCardWidth="480">
         <controls:OverlayDialogShell.Body>
                 <ScrollViewer
-                              Style="{StaticResource RoundedCompactScrollViewerStyle}"
-                              VerticalScrollBarVisibility="Auto"
-                              HorizontalScrollBarVisibility="Disabled">
+                              Style="{StaticResource DialogScrollViewerStyle}"
+                              VerticalScrollBarVisibility="Auto">
                     <StackPanel>
-                        <Grid Margin="0,0,0,16">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="{Binding [NodeBackgroundColor], Source={StaticResource Loc}}"
-                                       VerticalAlignment="Center"
-                                       FontSize="{StaticResource Type.Control.Form}"
-                                       FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextColor}"/>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                <Button x:Name="BackgroundColorButton"
-                                        Style="{StaticResource ColorSwatchButtonStyle}"
-                                        Click="BackgroundColorButton_Click"
-                                        ToolTip="{Binding [SelectColor], Source={StaticResource Loc}}"/>
-                                <Button Content="{icons:Icon Kind=Close, Size=12}"
-                                        Style="{StaticResource StyleNodeClearButtonStyle}"
-                                        Click="ClearBackgroundColorButton_Click"
-                                        ToolTip="{Binding [ClearColor], Source={StaticResource Loc}}"/>
-                            </StackPanel>
-                        </Grid>
-
-                        <Grid Margin="0,0,0,16">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="{Binding [NodeBorderColor], Source={StaticResource Loc}}"
-                                       VerticalAlignment="Center"
-                                       FontSize="{StaticResource Type.Control.Form}"
-                                       FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextColor}"/>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                <Button x:Name="BorderColorButton"
-                                        Style="{StaticResource ColorSwatchButtonStyle}"
-                                        Click="BorderColorButton_Click"
-                                        ToolTip="{Binding [SelectColor], Source={StaticResource Loc}}"/>
-                                <Button Content="{icons:Icon Kind=Close, Size=12}"
-                                        Style="{StaticResource StyleNodeClearButtonStyle}"
-                                        Click="ClearBorderColorButton_Click"
-                                        ToolTip="{Binding [ClearColor], Source={StaticResource Loc}}"/>
-                            </StackPanel>
-                        </Grid>
-
-                        <Grid Margin="0,0,0,16">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="{Binding [NodeBorderThickness], Source={StaticResource Loc}}"
-                                       VerticalAlignment="Center"
-                                       FontSize="{StaticResource Type.Control.Form}"
-                                       FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextColor}"/>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                <Slider x:Name="BorderThicknessSlider"
-                                        Width="120"
-                                        Minimum="0" Maximum="5"
-                                        TickFrequency="0.5"
-                                        IsSnapToTickEnabled="True"
-                                        VerticalAlignment="Center"
-                                        Margin="0,0,8,0"/>
-                                <TextBlock x:Name="BorderThicknessText"
-                                           Text="1"
-                                           VerticalAlignment="Center"
-                                           FontSize="{StaticResource Type.Control.Helper}"
-                                           Foreground="{DynamicResource TextColorSecondary}"
-                                           MinWidth="20"/>
-                            </StackPanel>
-                        </Grid>
-
-                        <Grid Margin="0,0,0,16">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="{Binding [NodeShape], Source={StaticResource Loc}}"
-                                       VerticalAlignment="Center"
-                                       FontSize="{StaticResource Type.Control.Form}"
-                                       FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextColor}"/>
-                            <ComboBox behaviors:DropdownChoiceWidthBehavior.IsEnabled="True" x:Name="ShapeComboBox" Style="{StaticResource ChromeComboBoxStyle}"
-                                      Grid.Column="1"
-                                      SelectedValuePath="Tag"
-                                      SelectionChanged="ShapeComboBox_SelectionChanged">
-                                <ComboBoxItem Content="{Binding [ShapeRounded], Source={StaticResource Loc}}" Tag="Rounded"/>
-                                <ComboBoxItem Content="{Binding [ShapeRectangle], Source={StaticResource Loc}}" Tag="Rectangle"/>
-                                <ComboBoxItem Content="{Binding [ShapeCircle], Source={StaticResource Loc}}" Tag="Circle"/>
-                                <ComboBoxItem Content="{Binding [ShapeEllipse], Source={StaticResource Loc}}" Tag="Ellipse"/>
-                            </ComboBox>
-                        </Grid>
-
-                        <Grid Margin="0,0,0,8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="{Binding [NodeIcon], Source={StaticResource Loc}}"
-                                       VerticalAlignment="Center"
-                                       FontSize="{StaticResource Type.Control.Form}"
-                                       FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextColor}"/>
-                            <Button Grid.Column="1"
-                                    Content="{icons:Icon Kind=Close, Size=12}"
-                                    Style="{StaticResource StyleNodeClearButtonStyle}"
-                                    Margin="0"
-                                    Click="ClearIconButton_Click"
-                                    ToolTip="{Binding [ClearIcon], Source={StaticResource Loc}}"/>
-                        </Grid>
-
-                        <Grid Margin="0,0,0,12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="{Binding [NodeIconBadgeColor], Source={StaticResource Loc}}"
-                                       VerticalAlignment="Center"
-                                       FontSize="{StaticResource Type.Control.Helper}"
-                                       Foreground="{DynamicResource TextColorSecondary}"/>
-                            <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                <Button x:Name="IconBadgeColorButton"
-                                        Style="{StaticResource ColorSwatchButtonStyle}"
-                                        Click="IconBadgeColorButton_Click"
-                                        ToolTip="{Binding [SelectColor], Source={StaticResource Loc}}"/>
-                                <Button Content="{icons:Icon Kind=Close, Size=12}"
-                                        Style="{StaticResource StyleNodeClearButtonStyle}"
-                                        Click="ClearIconBadgeColorButton_Click"
-                                        ToolTip="{Binding [ClearColor], Source={StaticResource Loc}}"/>
-                            </StackPanel>
-                        </Grid>
-
-                        <Border Style="{StaticResource ContentInsetBorderStyle}" Margin="0,0,0,4"
-                                Padding="12">
-                            <WrapPanel x:Name="IconGrid" Orientation="Horizontal"/>
-                        </Border>
-                <StackPanel Margin="0,20,0,0">
+                    <controls:RowGroup><StackPanel>
+                    <controls:SettingRow Title="{Binding [NodeBackgroundColor], Source={StaticResource Loc}}">
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="BackgroundColorButton" Style="{StaticResource ColorSwatchButtonStyle}" ToolTip="{Binding [SelectColor], Source={StaticResource Loc}}" Click="BackgroundColorButton_Click"/>
+                            <Button Content="{icons:Icon Close}" Style="{StaticResource CardActionButtonStyle}" Margin="4,0,0,0" ToolTip="{Binding [ClearColor], Source={StaticResource Loc}}" Click="ClearBackgroundColorButton_Click"/>
+                        </StackPanel>
+                    </controls:SettingRow>
+                    <controls:SettingRow Title="{Binding [NodeBorderColor], Source={StaticResource Loc}}">
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="BorderColorButton" Style="{StaticResource ColorSwatchButtonStyle}" ToolTip="{Binding [SelectColor], Source={StaticResource Loc}}" Click="BorderColorButton_Click"/>
+                            <Button Content="{icons:Icon Close}" Style="{StaticResource CardActionButtonStyle}" Margin="4,0,0,0" ToolTip="{Binding [ClearColor], Source={StaticResource Loc}}" Click="ClearBorderColorButton_Click"/>
+                        </StackPanel>
+                    </controls:SettingRow>
+                    <controls:SettingRow Title="{Binding [NodeBorderThickness], Source={StaticResource Loc}}">
+                        <StackPanel Orientation="Horizontal">
+                            <Slider x:Name="BorderThicknessSlider" Width="120" Minimum="0" Maximum="5" TickFrequency="0.5" IsSnapToTickEnabled="True" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBlock x:Name="BorderThicknessText" Text="1" MinWidth="20" VerticalAlignment="Center" Foreground="{DynamicResource TextColorSecondary}"/>
+                        </StackPanel>
+                    </controls:SettingRow>
+                    <controls:SettingRow Title="{Binding [NodeShape], Source={StaticResource Loc}}">
+                        <ComboBox x:Name="ShapeComboBox" Style="{StaticResource SettingComboBoxStyle}" SelectedValuePath="Tag" SelectionChanged="ShapeComboBox_SelectionChanged">
+                            <ComboBoxItem Content="{Binding [ShapeRounded], Source={StaticResource Loc}}" Tag="Rounded"/>
+                            <ComboBoxItem Content="{Binding [ShapeRectangle], Source={StaticResource Loc}}" Tag="Rectangle"/>
+                            <ComboBoxItem Content="{Binding [ShapeCircle], Source={StaticResource Loc}}" Tag="Circle"/>
+                            <ComboBoxItem Content="{Binding [ShapeEllipse], Source={StaticResource Loc}}" Tag="Ellipse"/>
+                        </ComboBox>
+                    </controls:SettingRow>
+                    <controls:SettingRow Title="{Binding [NodeIcon], Source={StaticResource Loc}}"><Button Content="{icons:Icon Close}" Style="{StaticResource CardActionButtonStyle}" Margin="4,0,0,0" ToolTip="{Binding [ClearIcon], Source={StaticResource Loc}}" Click="ClearIconButton_Click"/></controls:SettingRow>
+                    </StackPanel></controls:RowGroup>
+                    <WrapPanel x:Name="IconGrid" Margin="-3,8,-3,4"/>
+                    <controls:RowGroup>
+                    <controls:SettingRow Title="{Binding [NodeIconBadgeColor], Source={StaticResource Loc}}">
+                        <StackPanel Orientation="Horizontal">
+                            <Button x:Name="IconBadgeColorButton" Style="{StaticResource ColorSwatchButtonStyle}" ToolTip="{Binding [SelectColor], Source={StaticResource Loc}}" Click="IconBadgeColorButton_Click"/>
+                            <Button Content="{icons:Icon Close}" Style="{StaticResource CardActionButtonStyle}" Margin="4,0,0,0" ToolTip="{Binding [ClearColor], Source={StaticResource Loc}}" Click="ClearIconBadgeColorButton_Click"/>
+                        </StackPanel>
+                    </controls:SettingRow>
+                    </controls:RowGroup>
+                    <StackPanel Margin="0,20,0,0">
                     <TextBlock Text="{Binding [NodeNote], Source={StaticResource Loc}}"
                                FontSize="{StaticResource Type.Control.Form}"
                                FontWeight="SemiBold"
@@ -233,32 +99,21 @@
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource TextColor}"
                                Margin="{StaticResource Field.SectionLabelMargin}"/>
-                    <ComboBox x:Name="LinkedNoteComboBox"
-                              HorizontalAlignment="Stretch"
-                              Style="{StaticResource ChromeComboBoxStyle}"
-                              SelectedValuePath="Tag"
-                              SelectionChanged="LinkedNoteComboBox_SelectionChanged" ToolTip="{Binding SelectedItem.Content, RelativeSource={RelativeSource Self}}"/>
+                    <DockPanel>
+                        <Button x:Name="LinkedNoteClearButton" DockPanel.Dock="Right" Content="{icons:Icon Close}" Style="{StaticResource QuietIconButtonStyle}" Margin="4,0,0,0"
+                                ToolTip="{Binding [LinkedNoteRemove], Source={StaticResource Loc}}" Click="LinkedNoteClearButton_Click"/>
+                        <Button x:Name="LinkedNoteButton" Style="{StaticResource QuietWordButtonStyle}" HorizontalAlignment="Left" Margin="-11,0,0,0" Click="LinkedNoteButton_Click"/>
+                    </DockPanel>
                 </StackPanel>
-                    </StackPanel>
+                </StackPanel>
                 </ScrollViewer>
         </controls:OverlayDialogShell.Body>
 
         <controls:OverlayDialogShell.Footer>
-            <StackPanel Orientation="Horizontal"
-                        HorizontalAlignment="Right"
-                        Margin="0,20,0,0">
-                <Button Content="{Binding [Cancel], Source={StaticResource Loc}}"
-                        Style="{StaticResource DialogSecondaryButtonStyle}"
-                        Padding="20,10"
-                        MinWidth="110"
-                        Click="CancelButton_Click"/>
-                <Button Content="{Binding [Save], Source={StaticResource Loc}}"
-                        Style="{StaticResource DialogPrimaryButtonStyle}"
-                        Padding="20,10"
-                        MinWidth="110"
-                        Margin="12,0,0,0"
-                        Click="SaveButton_Click"/>
+            <StackPanel Style="{StaticResource DialogButtonsStyle}">
+                <Button Content="{Binding [Cancel], Source={StaticResource Loc}}" Style="{StaticResource DialogSecondaryButtonStyle}" Click="Cancel_Click"/>
+                <Button Content="{Binding [Save], Source={StaticResource Loc}}" Style="{StaticResource DialogPrimaryButtonStyle}" IsDefault="True" Margin="8,0,0,0" Click="SaveButton_Click"/>
             </StackPanel>
         </controls:OverlayDialogShell.Footer>
     </controls:OverlayDialogShell>
-</Window>
+</controls:DialogWindow>

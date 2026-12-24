@@ -23,16 +23,14 @@ internal sealed class QuizKind : LibraryKind<QuizDocument, QuizViewModel>
 
     internal override LibrarySections ReadSections(AppSettings settings) => new()
     {
-        Visible = settings.IsQuizGroupsSectionVisible, Expanded = settings.IsQuizGroupsSectionExpanded,
-        GroupsVisible = settings.IsQuizDashboardGroupsSectionVisible, GroupsExpanded = settings.IsQuizDashboardGroupsSectionExpanded,
+        GroupsVisible = settings.IsQuizDashboardGroupsSectionVisible,
         UngroupedVisible = settings.IsQuizDashboardUngroupedSectionVisible, UngroupedExpanded = settings.IsQuizDashboardUngroupedSectionExpanded,
         GroupsFirst = settings.IsQuizDashboardGroupsFirst, Sort = settings.QuizSortOptionKey
     };
 
     internal override void WriteSections(AppSettings settings, in LibrarySections sections)
     {
-        settings.IsQuizGroupsSectionVisible = sections.Visible; settings.IsQuizGroupsSectionExpanded = sections.Expanded;
-        settings.IsQuizDashboardGroupsSectionVisible = sections.GroupsVisible; settings.IsQuizDashboardGroupsSectionExpanded = sections.GroupsExpanded;
+        settings.IsQuizDashboardGroupsSectionVisible = sections.GroupsVisible;
         settings.IsQuizDashboardUngroupedSectionVisible = sections.UngroupedVisible; settings.IsQuizDashboardUngroupedSectionExpanded = sections.UngroupedExpanded;
         settings.IsQuizDashboardGroupsFirst = sections.GroupsFirst; settings.QuizSortOptionKey = sections.Sort;
     }

@@ -1,11 +1,9 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using System.Windows.Data;
 using System.Windows.Input;
 using Scriblucent.Animations;
 using Scriblucent.Controls;
-using Scriblucent.Localization;
 using Scriblucent.Services;
 
 namespace Scriblucent.Views;
@@ -37,40 +35,24 @@ public partial class FlashcardsPreviewWindow
 
     private void CardAudioButton_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is DependencyObject source && FlashcardFaceContext.GetIsAnswer(source))
-            PlayAnswerAudioButton_Click(sender, e);
-        else
-            PlayQuestionAudioButton_Click(sender, e);
+        if (sender is DependencyObject source && ResolveFlashcardFromElement(sender) is { } card)
+            TogglePlayPauseAudio(card, isQuestion: !FlashcardFaceContext.GetIsAnswer(source));
         e.Handled = true;
     }
 
+    private void CardImage_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        e.Handled = true;
+        if (ResolveFlashcardFromElement(sender) is { } card)
+            ShowImageViewer(FlashcardFaceContext.GetIsAnswer((DependencyObject)sender) ? card.AnswerImageFileName : card.QuestionImageFileName, (FrameworkElement)sender);
+    }
+
+    // The same menu as under the right button.
     private void CardMoreButton_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button { DataContext: FlashcardPreviewItem item } button) return;
+        if (sender is not Button button) return;
         CloseFlashcardHint();
-        var menu = new ContextMenu();
-        menu.SetBinding(DataContextProperty, new Binding("PlacementTarget.DataContext") { RelativeSource = new RelativeSource(RelativeSourceMode.Self) });
-        void Command(string key, RoutedEventHandler handler)
-        {
-            var command = new MenuItem();
-            command.SetBinding(HeaderedItemsControl.HeaderProperty,
-                new Binding($"[{key}]") { Source = LocalizationProvider.Instance });
-            command.Click += handler;
-            menu.Items.Add(command);
-        }
-
-        Command("MoveToSet", MoveToSetMenuItem_Click);
-        Command("AddFlashcardToSet", AddFlashcardToSetMenuItem_Click);
-        bool answer = FlashcardFaceContext.GetIsAnswer(button);
-        if (answer ? item.HasAnswerAudio : item.HasQuestionAudio)
-            Command("FlashcardRestartAudio", (_, args) =>
-            {
-                if (answer) RestartAnswerAudioButton_Click(button, args);
-                else RestartQuestionAudioButton_Click(button, args);
-            });
-        menu.Items.Add(new Separator());
-        if (!FlashcardFaceContext.GetIsStudy(button)) Command("MassSelectModeTitle", SelectFlashcardMenuItem_Click);
-        Command("Delete", DeleteFlashcardMenuItem_Click);
+        var menu = (ContextMenu)FindResource("FlashcardCardContextMenu");
         button.ContextMenu = menu;
         menu.Closed += (_, _) =>
         {
@@ -94,8 +76,7 @@ public partial class FlashcardsPreviewWindow
     private void RestartFlashcardAudioMenuItem_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not MenuItem { Parent: ContextMenu { PlacementTarget: FrameworkElement target } }) return;
-        if (FlashcardFaceContext.GetIsAnswer(target)) RestartAnswerAudioButton_Click(target, e);
-        else RestartQuestionAudioButton_Click(target, e);
+        if (ResolveFlashcardFromElement(target) is { } card) RestartAudio(card, isQuestion: !FlashcardFaceContext.GetIsAnswer(target));
     }
 
     private void CardHintButton_Checked(object sender, RoutedEventArgs e)

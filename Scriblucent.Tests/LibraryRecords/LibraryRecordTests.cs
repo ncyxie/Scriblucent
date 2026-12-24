@@ -101,8 +101,8 @@ public class LibraryRecordTests
         record.Step("by a tag", () => hand.Tag("Biology", true));
         record.Step("and another", () => hand.Tag("cells", true));
         record.Step("by no tags", () => hand.Run(vm.ClearTagFiltersCommand));
-        foreach (var section in new[] { "section open", "groups open", "ungrouped open", "groups first", "groups", "ungrouped", "section" }) record.Step(section + " off", () => hand.Section(section, false));
-        foreach (var section in new[] { "section", "groups", "ungrouped", "groups first" }) record.Step(section + " on", () => hand.Section(section, true));
+        foreach (var section in new[] { "ungrouped open", "groups first", "groups", "ungrouped" }) record.Step(section + " off", () => hand.Section(section, false));
+        foreach (var section in new[] { "groups", "ungrouped", "ungrouped open", "groups first" }) record.Step(section + " on", () => hand.Section(section, true));
 
         // Copies.
         record.Step("copied", () => hand.Duplicate(I("Gamma")));

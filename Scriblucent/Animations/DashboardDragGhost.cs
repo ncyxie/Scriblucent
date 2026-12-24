@@ -24,8 +24,6 @@ public static class DashboardDragGhost
     private const double GhostLiftAboveGrabY = 14;
     private const double GhostShadowPad = 24;
     private const double CaptureMargin = 16;
-    private const double NoteCardRestWidth = 220;
-    private const double NoteCardRestMinHeight = 140;
 
     private static WeakReference<FrameworkElement>? _activeDragSource;
     private static object? _activeDragItem;
@@ -94,8 +92,7 @@ public static class DashboardDragGhost
             var captureSurface = preview ?? ResolveCaptureSurface(dragSource);
             captureSurface.UpdateLayout();
 
-            var (captureWidth, captureHeight) = preview is null ? GetRestCaptureSize(dragSource, captureSurface)
-                : (captureSurface.ActualWidth, captureSurface.ActualHeight);
+            var (captureWidth, captureHeight) = (captureSurface.ActualWidth, captureSurface.ActualHeight);
             if (captureWidth <= 1 || captureHeight <= 1)
             {
                 result = DragDrop.DoDragDrop(dragSource, data, allowedEffects);
@@ -311,23 +308,6 @@ public static class DashboardDragGhost
             return listingFace;
 
         return dragSource;
-    }
-
-    private static (double Width, double Height) GetRestCaptureSize(
-        FrameworkElement dragSource,
-        FrameworkElement captureSurface)
-    {
-        if (dragSource is NoteCardControl)
-        {
-            return (
-                NoteCardRestWidth,
-                Math.Max(NoteCardRestMinHeight, captureSurface.ActualHeight));
-        }
-
-        captureSurface.UpdateLayout();
-        return (
-            Math.Max(1, captureSurface.ActualWidth),
-            Math.Max(1, captureSurface.ActualHeight));
     }
 
     private static bool IsListingDragSource(FrameworkElement dragSource)

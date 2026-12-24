@@ -5,7 +5,8 @@ export interface EditorOptions {
   fontFamily?: string;
   fontSize?: number;
   lineSpacing?: number;
-  wordWrap?: boolean;
+  /** The text runs to the page's edges instead of keeping a readable column. */
+  fullWidth?: boolean;
   zoom?: number;
   reducedMotion?: boolean;
   /** Optional pointer lighting follows the app's Full-mode decoration budget. */
@@ -18,9 +19,6 @@ export interface EditorOptions {
   autoFormat?: boolean;
   /** Typed Markdown and the / menu (headings, quote, code, divider, bold, italic...). */
   markdownShortcuts?: boolean;
-  /** The app's scrollbar settings (Settings > scrollbars). */
-  verticalScrollbar?: boolean;
-  horizontalScrollbar?: boolean;
   /** Paste and drop as plain text (the app's default paste mode). */
   pasteTextOnly?: boolean;
   /** The / menu's item names in the app's language. */
@@ -43,7 +41,7 @@ export const noteOptions: Required<Omit<EditorOptions, 'theme' | 'fontLines'>> =
   fontFamily: 'Calibri',
   fontSize: 14,
   lineSpacing: 1.2207,
-  wordWrap: true,
+  fullWidth: false,
   zoom: 1,
   reducedMotion: false,
   pointerLight: true,
@@ -55,8 +53,6 @@ export const noteOptions: Required<Omit<EditorOptions, 'theme' | 'fontLines'>> =
   lineSpacingMultiplier: 1,
   markdownShortcuts: true,
   menuStrings: {},
-  verticalScrollbar: true,
-  horizontalScrollbar: true,
   pasteTextOnly: false,
   lastBulletStyle: 'disc',
   lastNumberStyle: 'decimal',

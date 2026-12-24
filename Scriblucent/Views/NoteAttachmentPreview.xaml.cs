@@ -13,29 +13,27 @@ using Scriblucent.Services.WebEditor;
 namespace Scriblucent.Views;
 
 /// <summary>Disposable preview. Only the requested file can be read by this page.</summary>
-public partial class NoteAttachmentPreview : Window
+public partial class NoteAttachmentPreview : DialogWindow
 {
     private readonly NoteFileAttachment _file;
     private readonly JsonObject _options;
-    private readonly OverlayDialogAnimator _animator;
-    private bool _closing;
     private readonly IDisposable _lease;
     public NoteAttachmentPreview(NoteFileAttachment file, JsonObject options)
     {
         _file = file; _options = options;
-        InitializeComponent(); FileTitle.Text = file.Name; Title = file.Name;
+        InitializeComponent(); Title = file.Name;
         _lease = NoteMediaStore.Retain(WebEditorHost.MediaDirectory, file.DataFilePath);
-        _animator = ((OverlayDialogShell)Content).BindAnimator(this);
-        WindowThemeService.Register(this);
-        Loaded += (_, _) => { OverlayDialogBoundsHelper.Apply(this); PreviewBody.Height = Math.Clamp(ActualHeight - 230, 150, 480); _animator.BeginOpen(() => _ = InitializeAsync()); };
-        Closed += (_, _) => { _closing = true; Preview.Dispose(); _lease.Dispose(); };
+
+        Closed += (_, _) => { Preview.Dispose(); _lease.Dispose(); };
     }
+    protected override void OnOpening() => PreviewBody.Height = Math.Clamp(ActualHeight - 230, 150, 480);
+    protected override void OnOpened() => _ = InitializeAsync();
     private async Task InitializeAsync()
     {
         try
         {
             await Preview.EnsureCoreWebView2Async(await WebEditorHost.EnvironmentAsync());
-            if (_closing) return;
+            if (IsLeaving) return;
             var core = Preview.CoreWebView2;
             core.Settings.AreDefaultContextMenusEnabled = false; core.Settings.AreDevToolsEnabled = false;
             core.Settings.AreBrowserAcceleratorKeysEnabled = false; core.Settings.IsStatusBarEnabled = false;
@@ -45,7 +43,7 @@ public partial class NoteAttachmentPreview : Window
             var directory = WebEditorHost.MediaDirectory;
             core.WebResourceRequested += (_, e) =>
             {
-                if (_closing) return;
+                if (IsLeaving) return;
                 try
                 {
                     var requested = Uri.UnescapeDataString(new Uri(e.Request.Uri).AbsolutePath.TrimStart('/'));
@@ -67,14 +65,11 @@ public partial class NoteAttachmentPreview : Window
                     core.PostWebMessageAsJson(new JsonObject { ["src"] = $"https://media.scriblucent/{Uri.EscapeDataString(_file.DataFilePath)}", ["mime"] = _file.Mime, ["options"] = _options.DeepClone() }.ToJsonString());
                 }
                 else if (e.TryGetWebMessageAsString() == "styled") { LoadingText.Visibility = Visibility.Collapsed; Preview.Visibility = Visibility.Visible; }
-                else if (e.TryGetWebMessageAsString() == "close") Finish();
+                else if (e.TryGetWebMessageAsString() == "close") Leave(false);
             };
             core.Navigate("https://editor.scriblucent/preview.html");
         }
         catch (Exception error) when (error is not OutOfMemoryException)
-        { if (!_closing) { LoadingText.Text = LocalizationService.GetString("NoteAttachmentUnavailable"); CrashLog.Append("NotePreview", error); } }
+        { if (!IsLeaving) { LoadingText.Text = LocalizationService.GetString("NoteAttachmentUnavailable"); CrashLog.Append("NotePreview", error); } }
     }
-    private void Close_Click(object sender, RoutedEventArgs e) => Finish();
-    protected override void OnKeyDown(KeyEventArgs e) { base.OnKeyDown(e); if (e.Key == Key.Escape) { e.Handled = true; Finish(); } }
-    private void Finish() { if (_closing) return; _closing = true; _animator.BeginClose(() => Close()); }
 }

@@ -53,21 +53,29 @@ public sealed class CalendarPlannerTests
     private static CalendarScheduledItemViewModel Item(EditorDocumentKind type, DateTime date, string title="A thought", NoteScheduleEntry? entry=null)
         => new() { ItemType=type, ScheduledAt=date, Title=title, SourceEntry=entry ?? new() { ScheduledAt=date } };
     [Fact]
-    public void Upcoming_groups_today_and_future_and_filters_every_item_type()
+    public void What_is_ahead_leaves_out_the_day_shown_and_follows_the_filter()
     {
         var vm=new CalendarPlannerViewModel();
         vm.ReplaceIndex([Item(EditorDocumentKind.Note,DateTime.Today.AddDays(-1)),Item(EditorDocumentKind.Note,DateTime.Today),Item(EditorDocumentKind.Flashcards,DateTime.Today.AddYears(2))]);
-        vm.Mode = CalendarPlannerMode.Upcoming;
-        Assert.Equal(2,vm.Rows.Count(row=>!row.IsHeading)); Assert.Equal(2,vm.Rows.Count(row=>row.IsHeading));
-        vm.FilterIndex=2; Assert.Single(vm.DateCounts); Assert.Single(vm.Rows, row=>!row.IsHeading);
-        Assert.Equal(EditorDocumentKind.Flashcards,vm.Rows.Last().Item!.ItemType);
+        Assert.Equal(EditorDocumentKind.Note,Assert.Single(vm.DayRows).Item.ItemType);
+        Assert.Equal(EditorDocumentKind.Flashcards,Assert.Single(vm.LaterRows).Item.ItemType);
+        vm.SelectedDate=DateTime.Today.AddDays(3); Assert.Empty(vm.DayRows); Assert.Equal(2,vm.LaterRows.Count);
+        vm.FilterIndex=2; Assert.Single(vm.DateCounts); Assert.Equal(EditorDocumentKind.Flashcards,Assert.Single(vm.LaterRows).Item.ItemType);
+    }
+    [Fact]
+    public void A_long_list_shows_a_few_and_more_when_asked()
+    {
+        var vm=new CalendarPlannerViewModel(); vm.ReplaceIndex(Enumerable.Range(1,30).Select(i=>Item(EditorDocumentKind.Note,DateTime.Today.AddDays(i))).ToArray());
+        Assert.Equal(6,vm.LaterRows.Count); Assert.True(vm.HasMoreLater); Assert.Contains("24",vm.MoreLaterText);
+        vm.ShowMoreLater(); Assert.Equal(26,vm.LaterRows.Count); vm.ShowMoreLater(); Assert.Equal(30,vm.LaterRows.Count); Assert.False(vm.HasMoreLater);
+        vm.ShowsPast=true; vm.ShowsPast=false; Assert.Equal(6,vm.LaterRows.Count);
     }
     [Fact]
     public void Rapid_navigation_projects_cached_index_without_rebuilding_density()
     {
         var vm=new CalendarPlannerViewModel(); vm.ReplaceIndex(Enumerable.Range(0,10000).Select(i=>Item((EditorDocumentKind)(i%4),DateTime.Today.AddDays(i%90).AddMinutes(i))).ToArray());
         var revision=vm.IndexRevision; var counts=vm.DateCounts;
-        for(var i=0;i<100;i++) { vm.SelectedDate=DateTime.Today.AddDays(i%90); vm.Mode=(CalendarPlannerMode)(i%3); }
+        for(var i=0;i<100;i++) { vm.SelectedDate=DateTime.Today.AddDays(i%90); vm.ShowsPast=i%3==0; }
         Assert.Equal(revision,vm.IndexRevision); Assert.Same(counts,vm.DateCounts);
         vm.FilterIndex=4; Assert.Equal(revision,vm.IndexRevision); Assert.All(vm.DayItems,item=>Assert.Equal(EditorDocumentKind.Quiz,item.ItemType));
     }
@@ -79,7 +87,7 @@ public sealed class CalendarPlannerTests
         var items=new[] { Item(EditorDocumentKind.Note,vm.SelectedDate,entry:entryA),Item(EditorDocumentKind.Note,vm.SelectedDate,entry:entryB) };
         vm.ReplaceIndex(items); var revision=vm.IndexRevision; vm.ReplaceIndex(items);
         Assert.Equal(revision,vm.IndexRevision); Assert.Equal(2,vm.DayItems.Count); Assert.Same(entryB,vm.DayItems[1].SourceEntry);
-        vm.Mode = CalendarPlannerMode.Upcoming; vm.ReplaceIndex([items[0]]); Assert.Equal(CalendarPlannerMode.Upcoming,vm.Mode); Assert.Equal(DateTime.Today.AddDays(5),vm.SelectedDate);
+        vm.ShowsPast=true; vm.ReplaceIndex([items[0]]); Assert.True(vm.ShowsPast); Assert.Equal(DateTime.Today.AddDays(5),vm.SelectedDate);
     }
     [Fact]
     public void Library_chooser_does_not_read_note_content_and_legacy_reminders_are_retained()
@@ -106,32 +114,29 @@ public sealed class CalendarPlannerTests
         vm.CalendarPlanner.SelectedDate=DateTime.Today; Assert.Equal(EditorDocumentKind.Quiz,Assert.Single(vm.CalendarPlanner.DayItems).ItemType);
     });
     [Fact]
-    public void Past_groups_newest_days_first_with_chronological_rows_and_neutral_semantics()
+    public void The_past_shows_the_newest_first_and_stays_while_days_are_chosen()
     {
         var vm = new CalendarPlannerViewModel();
         vm.ReplaceIndex([Item(EditorDocumentKind.Note,DateTime.Today.AddDays(-3)),
             Item(EditorDocumentKind.Quiz,DateTime.Today.AddDays(-1).AddHours(15)),
             Item(EditorDocumentKind.Note,DateTime.Today.AddDays(-1).AddHours(9)),
             Item(EditorDocumentKind.Note,DateTime.Today),Item(EditorDocumentKind.Flashcards,DateTime.Today.AddDays(1))]);
-        vm.Mode = CalendarPlannerMode.Past;
-        Assert.Equal(new[] { DateTime.Today.AddDays(-1),DateTime.Today.AddDays(-3) },vm.Rows.Where(row=>row.IsHeading).Select(row=>row.Date));
-        Assert.Equal(new[] { 9,15 },vm.Rows.Where(row=>!row.IsHeading && row.Date==DateTime.Today.AddDays(-1)).Select(row=>row.Item!.ScheduledAt.Hour));
-        Assert.Equal(DateTime.Today,vm.AddDate);
-        vm.FilterIndex=1; Assert.Equal(2,vm.Rows.Count(row=>!row.IsHeading)); Assert.Equal(CalendarPlannerMode.Past,vm.Mode);
-        vm.SelectedDate=DateTime.Today.AddDays(-3); Assert.Equal(CalendarPlannerMode.Day,vm.Mode);
-        Assert.Equal(vm.SelectedDate,vm.AddDate);
+        vm.ShowsPast = true;
+        Assert.Equal(new[] { DateTime.Today.AddDays(-1).AddHours(15),DateTime.Today.AddDays(-1).AddHours(9),DateTime.Today.AddDays(-3) },vm.LaterRows.Select(row=>row.Item.ScheduledAt));
+        vm.FilterIndex=1; Assert.Equal(2,vm.LaterRows.Count); Assert.True(vm.ShowsPast);
+        vm.SelectedDate=DateTime.Today.AddDays(-3); Assert.True(vm.ShowsPast);
+        Assert.Single(vm.DayRows); Assert.Equal(DateTime.Today.AddDays(-1).AddHours(9),Assert.Single(vm.LaterRows).Item.ScheduledAt);
     }
     [Fact]
     public void Midnight_refresh_reprojects_past_and_upcoming_without_changing_mode_or_selection()
     {
         var vm = new CalendarPlannerViewModel { SelectedDate=DateTime.Today.AddDays(-1) };
         vm.ReplaceIndex([Item(EditorDocumentKind.Note,DateTime.Today.AddDays(-1)),Item(EditorDocumentKind.Note,DateTime.Today)]);
-        vm.Mode=CalendarPlannerMode.Past;
+        vm.ShowsPast=true;
         typeof(CalendarPlannerViewModel).GetField("_indexedToday",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance)!.SetValue(vm,DateTime.Today.AddDays(-1));
         var revision=vm.IndexRevision; vm.RefreshToday();
-        Assert.Equal(revision,vm.IndexRevision); Assert.Equal(CalendarPlannerMode.Past,vm.Mode);
-        Assert.Single(vm.Rows,row=>!row.IsHeading); Assert.Equal(DateTime.Today.AddDays(-1),vm.SelectedDate);
-        vm.Mode=CalendarPlannerMode.Upcoming; Assert.Single(vm.Rows,row=>!row.IsHeading);
-        Assert.Equal(DateTime.Today,vm.Rows.Last().Date);
+        Assert.Equal(revision,vm.IndexRevision); Assert.True(vm.ShowsPast);
+        Assert.Empty(vm.LaterRows); Assert.Single(vm.DayRows); Assert.Equal(DateTime.Today.AddDays(-1),vm.SelectedDate);
+        vm.ShowsPast=false; Assert.Equal(DateTime.Today,Assert.Single(vm.LaterRows).Item.ScheduledAt);
     }
 }

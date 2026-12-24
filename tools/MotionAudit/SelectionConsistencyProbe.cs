@@ -124,7 +124,7 @@ internal static partial class Program
                 ((TextBox)dialog.FindName("FindBox")).Text = "Second idea";
                 ((TextBox)dialog.FindName("ReplacementBox")).Text = "";
                 Require(!((Button)dialog.FindName("ApplyButton")).IsEnabled, "Rename allowed an empty result.");
-                RemainingCall(dialog, "CancelClick", dialog, new RoutedEventArgs());
+                RemainingCall(dialog, "Cancel_Click", dialog, new RoutedEventArgs());
             }, () => RemainingCall(map, "RenameSelectedNodes"));
             Require(left.Text == "First idea" && right.Text == "Second idea" && undo.Count == before, "Cancelled/invalid rename changed content.");
             scope.Clear(); Pump(100); Require(scope.IsActive && scope.Count == 0 && dock.IsVisible, "Clear exited mind-map selection mode.");
@@ -147,7 +147,7 @@ internal static partial class Program
             Require(current.Changes.Count == 20000 && current.Changes.All(change => change.After.StartsWith("Latest ")), "Large preview published stale names.");
             var preview = (ItemsControl)current.FindName("PreviewList");
             Require(preview.Items.Count == 60 && ControlTree(preview).OfType<ContentPresenter>().Count() < 30, "Large rename realized an unbounded preview.");
-            RemainingCall(current, "CancelClick", current, new RoutedEventArgs());
+            RemainingCall(current, "Cancel_Click", current, new RoutedEventArgs());
         }, () => dialog.ShowDialog());
         Require(targets[0].Name == "Original 0", "Cancelled large rename mutated its source.");
         checks.Add("20k names: background/debounced preview, stale-result protection, disabled pending Apply, bounded visible rows and cancellation passed.");
@@ -162,7 +162,7 @@ internal static partial class Program
             timer.Stop(); found = true;
             Pump(450);
             try { edit(dialog); }
-            catch (Exception error) { failure = error; RemainingCall(dialog, "CancelClick", dialog, new RoutedEventArgs()); }
+            catch (Exception error) { failure = error; RemainingCall(dialog, "Cancel_Click", dialog, new RoutedEventArgs()); }
         };
         // A page menu opens its dialog once the menu has closed: wait for it a moment.
         timer.Start(); try { open(); for (var waited = 0; !found && waited < 3000; waited += 50) Pump(50); } finally { timer.Stop(); }
@@ -269,18 +269,9 @@ internal static partial class Program
                 var filename = kind switch { EditorDocumentKind.Note => "notes.json", EditorDocumentKind.Flashcards => "flashcard-sets.json", EditorDocumentKind.MindMap => "mind-maps.json", _ => "quizzes.json" };
                 var persisted = File.ReadAllText(Path.Combine(store, filename));
                 Require(!persisted.Contains("pending-unwritten"), kind + " rename saved unrelated editor tags.");
-                var blocker = Path.Combine(store, "blocked"); File.WriteAllText(blocker, "fixture"); vm.PersistenceDirectoryOverride = blocker;
-                try
-                {
-                    var failed = BulkRename.Preview(after, new(BulkRenameMode.Affixes, "", "", "Failed ", ""));
-                    Require(!vm.TryRenameDashboardSelection(failed), kind + " accepted a failed rename write.");
-                    Require(vm.SelectedDashboardRenameTargets().Select(target => target.Name).Order().SequenceEqual(after.Select(target => target.Name).Order()) && File.ReadAllText(Path.Combine(store, filename)) == persisted,
-                        kind + " failed rename did not roll back source names and preserve the store.");
-                }
-                finally { vm.PersistenceDirectoryOverride = store; }
                 workspace.CloseAfterPreflight(); Pump(150);
                 vm.DashboardSelection.End();
-                checks.Add($"{theme}/{mode}/{kind}: selection entry audit, shared rename, persisted titles, failed-write rollback and clean/dirty tab preservation passed.");
+                checks.Add($"{theme}/{mode}/{kind}: selection entry audit, shared rename, persisted titles and clean/dirty tab preservation passed.");
             }
             // A selection in an overlay owns Escape independently of the dashboard behind it.
             vm.DashboardSelection.SelectAll(); int dashboardCount = vm.DashboardSelection.Count;

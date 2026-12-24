@@ -22,16 +22,13 @@
    filtered by tags: no
    search: 
    sort: last-modified-desc
-   setting section: yes
-   setting section open: yes
    setting groups: yes
-   setting groups open: yes
    setting ungrouped: yes
    setting ungrouped open: yes
    setting groups first: yes
    ActiveSearchQuery: 
    ActiveSortButtonText: Sort: Recently edited
-   ActiveTagFilterButtonText: Filter Tags
+   ActiveTagFilterButtonText: Filter tags
    ActiveHasTagFilters: no
    ActiveHasActiveTagFilters: no
    ActiveMassSelectedCount: 0
@@ -46,7 +43,7 @@
 == a pause
    items: *Beta | Mixed | Gamma | Alone in its group | Alpha | Untitled flashcards
    groups: Named #FFE4E6 (Mixed | Alpha)  Group 1 #F8FAFF (*Beta | Gamma)
-   ungrouped: Untitled flashcards
+   ungrouped: Alone in its group | Untitled flashcards
    recent: Mixed | Gamma | Alone in its group | *Beta | Alpha | Untitled flashcards
    trash: In the trash | Deleted among the rest
    trash panel: In the trash | Deleted among the rest
@@ -98,7 +95,6 @@ Groups: 2
    answered yes
    items: *Renamed | Mixed | Gamma | Alone in its group | Alpha | Untitled flashcards
    groups: Named #FFE4E6 (Mixed | Alpha)  Group 1 #F8FAFF (*Renamed | Gamma)
-   ungrouped: Alone in its group | Untitled flashcards
    recent: *Renamed | Mixed | Gamma | Alone in its group | Alpha | Untitled flashcards
    calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Renamed:  Note 2.75  | 2024-05-21 Alone in its group:  Note 4.75  | 2024-05-21 Gamma:  Note 7.75  | 2024-05-21 Mixed:  Note 8.75  | 2024-05-24 Alpha:  Note 1.78  | 2024-05-24 Renamed:  Note 2.78  | 2024-05-24 Alone in its group:  Note 4.78  | 2024-05-24 Gamma:  Note 7.78  | 2024-05-24 Mixed:  Note 8.78 
    told the panel: yes

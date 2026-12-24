@@ -2,6 +2,7 @@ import type { Editor } from '@tiptap/core';
 import type { Mark } from '@tiptap/pm/model';
 import { redoDepth, undoDepth } from '@tiptap/pm/history';
 import { imageState } from './pictures';
+import { noteOptions } from './options';
 import { listState } from './lists';
 import { blockTypeOf } from './styles';
 import { effectiveBold, tableState } from './tables';
@@ -12,7 +13,7 @@ const SelectionTextLimit = 160;
 export interface ToolbarState {
   [key: string]: unknown;
   bold: boolean; italic: boolean; underline: boolean; strike: boolean; subscript: boolean; superscript: boolean;
-  fontFamily: string | null; fontSize: string | null; mixedFontFamily: boolean; mixedFontSize: boolean;
+  fontFamily: string | null; fontSize: string | null; mixedFontFamily: boolean; mixedFontSize: boolean; lineSpacing: number;
   color: string | null; highlight: string | null; hasFormatting: boolean;
   align: string | null; list: string | null; inTable: boolean; linkHref: string | null;
   empty: boolean; docEmpty: boolean; selectionText: string | null; canUndo: boolean; canRedo: boolean;
@@ -89,6 +90,7 @@ export function toolbarState(editor: Editor): ToolbarState {
     subscript: all.subscript, superscript: all.superscript,
     fontFamily: mixedFamily ? null : family ?? null, fontSize: mixedSize ? null : size ?? null,
     mixedFontFamily: mixedFamily, mixedFontSize: mixedSize,
+    lineSpacing: (paragraph.attrs.lineHeight as number | null | undefined) ?? noteOptions.lineSpacingMultiplier,
     color, highlight, hasFormatting, align, list, inTable, image: imageState(editor),
     linkHref: (editor.getAttributes('link').href as string | undefined) ?? null,
     empty, selectionText,

@@ -13,7 +13,7 @@ using Scriblucent.ViewModels;
 
 internal static partial class Program
 {
-    private static void ProbeGroupStartup(bool checkSectionOrdering = false, string? theme = null, bool checkCreationMenus = false)
+    private static void ProbeGroupStartup(string? theme = null, bool checkCreationMenus = false)
     {
         // Exercise the real shell/loading sequence; fixture pages do not cover this path.
         // Copy input files and redirect every preference/document write to this run's output.
@@ -80,28 +80,23 @@ internal static partial class Program
                 while ((!vm.IsActiveDashboardReady || loading.Visibility == Visibility.Visible) && clock.ElapsedMilliseconds < deadline) Pump(50);
                 Pump(650);
                 Require(vm.IsActiveDashboardReady && loading.Visibility != Visibility.Visible, $"{vm.ActiveDashboard} stayed behind its loading skeleton.");
-                if (checkSectionOrdering)
-                    ProbeDashboardSectionOrdering((FrameworkElement)window.FindName(vm.ActiveDashboard + "DashboardView"), vm.ActiveDashboard, Mark);
                 if (checkCreationMenus)
                     ProbeDashboardCreationMenu(window, (FrameworkElement)window.FindName(vm.ActiveDashboard + "DashboardView"), vm, settings.Theme, Mark);
-                var headers = ControlTree(window).OfType<DashboardGroupHeader>().Where(h => h.IsVisible).ToArray();
-                foreach (var header in headers)
+                var headings = ControlTree(window).OfType<SectionHeading>().Where(heading => heading.IsVisible).ToArray();
+                foreach (var heading in headings)
                 {
-                    var toggle = FindGroupDisclosure(header);
-                    Require(toggle.Style is not null && toggle.Template is not null && toggle.ActualWidth == 24,
-                        $"{vm.ActiveDashboard} disclosure did not resolve the window-owned style.");
-                    var expanded = header.IsExpanded;
-                    DashboardGroupHeader.ToggleExpansionCommand.Execute(null, toggle); Pump(400);
-                    Require(header.IsExpanded != expanded, "Real-shell group toggle did not respond.");
-                    DashboardGroupHeader.ToggleExpansionCommand.Execute(null, toggle); Pump(400);
-                    Require(header.IsExpanded == expanded, "Real-shell group toggle did not restore its state.");
+                    var toggle = ControlTree(heading).OfType<Button>().First(); var expanded = heading.IsExpanded;
+                    SectionHeading.ToggleExpansionCommand.Execute(null, toggle); Pump(400);
+                    Require(heading.IsExpanded != expanded, "A heading did not fold.");
+                    SectionHeading.ToggleExpansionCommand.Execute(null, toggle); Pump(400);
+                    Require(heading.IsExpanded == expanded, "A heading did not open again.");
                 }
                 if (vm.ActiveDashboard == "Notes")
-                    foreach (var card in ControlTree(window).OfType<NoteCardControl>().Where(card => card.IsVisible && !card.IsBitmapMode))
+                    foreach (var card in ControlTree(window).OfType<NoteCardControl>().Where(card => card.IsVisible))
                         if (card.DataContext is NoteCardViewModel note && note.IsContentPreviewCached && !string.IsNullOrWhiteSpace(note.Content))
                             Require(((Scriblucent.Controls.NotePreviewPresenter)card.FindName("ContentPreview")).Preview is not null,
                                 "A returned note card retained an empty preview after reloading.");
-                Mark($"PASS {vm.ActiveDashboard}: loaded, {headers.Length} visible group styles/toggles checked");
+                Mark($"PASS {vm.ActiveDashboard}: loaded, {headings.Length} visible headings folded and opened");
             }
             if (checkCreationMenus) ProbeCreationMenuLifecycle(settings.Theme, Mark);
             File.WriteAllLines(Path.Combine(_output, "startup-checks.txt"), report);

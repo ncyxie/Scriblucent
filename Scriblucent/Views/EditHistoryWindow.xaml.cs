@@ -114,7 +114,7 @@ public partial class EditHistoryWindow : Window
         {
             Version = version;
             _describe = describe;
-            TimestampText = version.Timestamp.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.CurrentCulture);
+            TimestampText = LocalizationService.When(version.Timestamp.ToLocalTime());
             Remark = string.Join("  ·  ", new[] { opened ? LocalizationService.GetString("EditHistoryOpened") : null, version.Title }.Where(text => !string.IsNullOrWhiteSpace(text)));
         }
 

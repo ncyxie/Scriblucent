@@ -443,61 +443,30 @@ public sealed class DashboardVirtualizationHost : Decorator
 
     private double ResolveLayoutColumns()
     {
-        if (!TryResolveCellSize(out var cellWidth, out _))
+        if (Grid is not { ItemCellSize: { Width: > 0, Height: > 0 } } grid)
             return 1;
 
-        var width = _lastMeasureWidth > 0 ? _lastMeasureWidth : Grid?.ActualWidth ?? 0;
+        var width = _lastMeasureWidth > 0 ? _lastMeasureWidth : grid.ActualWidth;
         if (width <= 0 && _pageScrollViewer is { ViewportWidth: > 0 } viewer)
             width = viewer.ViewportWidth;
 
         if (width <= 0)
             return 1;
 
-        return Math.Max(1, Math.Floor(width / cellWidth));
-    }
-
-    private bool TryResolveCellSize(out double cellWidth, out double cellHeight)
-    {
-        cellWidth = 0;
-        cellHeight = 0;
-
-        if (Grid is not { } grid)
-            return false;
-
-        // DashboardVirtualizedNoteCardGrid never sets ItemCellSize (it drives the wrap panel's
-        // ItemSize from its own private constants instead), so without this special case Notes -
-        // the dashboard with the narrowest cards and therefore the most columns - silently never
-        // gets a column-aware budget. Mirrors the same idiom used in
-        // DashboardVirtualizedCardGrid.ResolveEffectiveCellWidth/Height and DashboardMotionEngine.
-        if (grid is DashboardVirtualizedNoteCardGrid)
-        {
-            cellWidth = 244;
-            cellHeight = 164;
-            return true;
-        }
-
-        if (grid.ItemCellSize is { Width: > 0, Height: > 0 } cell)
-        {
-            cellWidth = cell.Width;
-            cellHeight = cell.Height;
-            return true;
-        }
-
-        return false;
+        return grid.ColumnsIn(width);
     }
 
     private double ResolveCardBudgetPixels(double targetExtraCards, double fallbackPixels)
     {
-        if (!TryResolveCellSize(out var cellWidth, out var cellHeight))
+        if (Grid is not { ItemCellSize: { Width: > 0, Height: > 0 } cell } grid)
             return fallbackPixels;
 
-        var width = _lastMeasureWidth > 0 ? _lastMeasureWidth : Grid?.ActualWidth ?? 0;
+        var width = _lastMeasureWidth > 0 ? _lastMeasureWidth : grid.ActualWidth;
         if (width <= 0)
             return fallbackPixels;
 
-        var columns = Math.Max(1, Math.Floor(width / cellWidth));
-        var rows = Math.Max(1, targetExtraCards / columns);
-        var budgeted = rows * cellHeight;
+        var rows = Math.Max(1, targetExtraCards / grid.ColumnsIn(width));
+        var budgeted = rows * cell.Height;
         return Math.Clamp(budgeted, fallbackPixels * 0.4, fallbackPixels * 2.0);
     }
 
@@ -1296,12 +1265,9 @@ public sealed class DashboardVirtualizationHost : Decorator
         if (grid.Items.Count == 0 || width <= 0)
             return 0;
 
-        if (grid is DashboardVirtualizedNoteCardGrid noteGrid)
-            return noteGrid.EstimateLayoutExtent(width);
-
         if (grid.ItemCellSize is { Width: > 0, Height: > 0 } cellSize)
         {
-            var perRow = Math.Max(1, (int)Math.Floor(width / cellSize.Width));
+            var perRow = grid.ColumnsIn(width);
             var rows = (int)Math.Ceiling(grid.Items.Count / (double)perRow);
             return rows * cellSize.Height;
         }

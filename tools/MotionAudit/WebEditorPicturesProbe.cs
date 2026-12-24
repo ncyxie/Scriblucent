@@ -58,8 +58,14 @@ internal static partial class Program
             Require(window.SaveSession(session, false) && note.Document.Content == original, "Metadata-only save migrated a picture.");
             Pump(500);
             Require(Js("[...document.images].some(i=>i.naturalWidth>0)") == "true", "Local picture endpoint did not decode the image.");
-            var placement = JsonNode.Parse(JsonNode.Parse(Js($"JSON.stringify((()=>{{const root=document.querySelector('.note-surface'),r=root.getBoundingClientRect(),s=getComputedStyle(root),b=document.querySelector('[data-picture-id=\"{floating.Id}\"] .picture-box').getBoundingClientRect();return {{x:b.left-r.left-parseFloat(s.paddingLeft),y:b.top-r.top-parseFloat(s.paddingTop)}}}})())"))!.GetValue<string>())!;
-            Require(Math.Abs((double)placement["x"]!-floating.Left)<1&&Math.Abs((double)placement["y"]!-floating.Top)<1,"Legacy floating picture moved during paragraph anchoring: "+placement);
+            // A place further right than the text column shows at the column's edge; at full width it is where it was put.
+            foreach (var full in new[] { false, true })
+            {
+                surface.Post(new JsonObject { ["type"] = "options", ["options"] = new JsonObject { ["fullWidth"] = full } }); Pump(300);
+                var placement = JsonNode.Parse(JsonNode.Parse(Js($"JSON.stringify((()=>{{const root=document.querySelector('.note-surface'),r=root.getBoundingClientRect(),s=getComputedStyle(root),b=document.querySelector('[data-picture-id=\"{floating.Id}\"] .picture-box').getBoundingClientRect();return {{x:b.left-r.left-parseFloat(s.paddingLeft),y:b.top-r.top-parseFloat(s.paddingTop),column:root.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight)}}}})())"))!.GetValue<string>())!;
+                Require(Math.Abs((double)placement["x"]! - Math.Min(floating.Left, (double)placement["column"]! - floating.Width)) < 1 && Math.Abs((double)placement["y"]! - floating.Top) < 1, $"Legacy floating picture moved (full width {full}): {placement}");
+            }
+            surface.Post(new JsonObject { ["type"] = "options", ["options"] = new JsonObject { ["fullWidth"] = false } }); Pump(300);
             Pass("legacy inline image and caption open; local bounded decoding; opening/metadata saves retain original bytes");
             if (upgradeOnly) { VerifyOlderPictureNote(vm, service, (JsonObject)ScribDocImages.Nodes(Doc()).First()["attrs"]!.DeepClone(), Pass); return; }
             Command("update", new JsonObject { ["width"] = 300, ["height"] = 200 });
@@ -87,7 +93,7 @@ internal static partial class Program
             Pass("all four wrap modes; every character clears Square and Top/Bottom pictures");
             var unwrapped=Doc();unwrapped["content"]![0]!["content"]![1]!["text"]=string.Join("\n",Enumerable.Range(0,24).Select(i=>"Line "+i+" "+string.Concat(Enumerable.Repeat("Words across the line. ",35))));
             surface.Command("replaceDocument",new JsonObject { ["doc"]=unwrapped });
-            surface.Post(new JsonObject { ["type"]="options",["options"]=new JsonObject { ["wordWrap"]=false } });Pump(100);
+            surface.Post(new JsonObject { ["type"]="options",["options"]=new JsonObject { ["fullWidth"]=true } });Pump(100);
             foreach(var mode in new[]{"square","topBottom"}) {
                 Command("update",new JsonObject { ["wrap"]=mode });Pump(150);
                 Require(double.Parse(Js("document.querySelector('.note-surface').clientWidth"))<200000,"Unwrapped picture layout expanded without settling.");
@@ -95,7 +101,7 @@ internal static partial class Program
                 Require(settled==Js("document.querySelector('.note-surface').clientWidth"),"Unwrapped layout kept changing its width.");
                 Require(Collisions()=="0","Unwrapped text remained under a "+mode+" picture.");
             }
-            surface.Post(new JsonObject { ["type"]="options",["options"]=new JsonObject { ["wordWrap"]=true } });Pump(150);
+            surface.Post(new JsonObject { ["type"]="options",["options"]=new JsonObject { ["fullWidth"]=false } });Pump(150);
             Pass("wrapping modes with word wrap disabled settle without intrinsic-width loops");
             var stacked = Doc(); var firstPicture = ScribDocImages.Nodes(stacked).Single()["attrs"]!.AsObject();
             firstPicture["wrap"] = "square"; firstPicture["offsetX"] = 120; firstPicture["offsetY"] = 90;
@@ -237,8 +243,8 @@ internal static partial class Program
                     var lightVisible=Js("getComputedStyle(document.querySelector('.picture-actions button'),'::after').display!=='none'")=="true";
                     Require(lightVisible==MotionPolicy.DecorativeMotion,"Picture command lighting did not respect the app's motion budget.");
                 }
-                using var photo = File.Create(Path.Combine(_output, "pictures-" + theme.ToLowerInvariant() + ".png"));
-                Wait(core.CapturePreviewAsync(Microsoft.Web.WebView2.Core.CoreWebView2CapturePreviewImageFormat.Png, photo));
+                File.WriteAllBytes(Path.Combine(_output, "pictures-" + theme.ToLowerInvariant() + ".png"), Convert.FromBase64String(
+                    JsonNode.Parse(Wait(core.CallDevToolsProtocolMethodAsync("Page.captureScreenshot", "{}")))!["data"]!.GetValue<string>()));
             }
             Require(window.SaveSession(session, false), "Final picture state did not save.");
             Pass("both themes, all motion modes, final save and private screenshots");
@@ -299,7 +305,7 @@ internal static partial class Program
             var doc = ScribDoc.Doc([ScribDoc.Paragraph("Text before the attached paragraph."),
                 new JsonObject { ["type"] = "paragraph", ["content"] = new JsonArray(new JsonObject { ["type"] = "image", ["attrs"] = attrs },
                     new JsonObject { ["type"] = "text", ["text"] = string.Concat(Enumerable.Repeat("Text stays readable around the picture. ", 15)) }) }, ScribDoc.Paragraph("Text afterwards.")]);
-            surface.Post(new JsonObject { ["type"] = "options", ["options"] = new JsonObject { ["zoom"] = zoom, ["wordWrap"] = true } });
+            surface.Post(new JsonObject { ["type"] = "options", ["options"] = new JsonObject { ["zoom"] = zoom, ["fullWidth"] = false } });
             surface.Command("replaceDocument", new JsonObject { ["doc"] = doc }); Pump(200);
             Js("window.pictureOffset=()=>{const b=document.querySelector('.picture-box').getBoundingClientRect(),r=document.querySelector('.note-surface').getBoundingClientRect();return b.top-r.top};window.initialPictureY=window.pictureOffset()");
             Js("(() => {const e=scriblucent.editor(),p=e.schema.nodes.paragraph.create(null,e.schema.text('Added text above.'));window.addedPicturePrefix=p.nodeSize*20;e.view.dispatch(e.state.tr.insert(0,Array(20).fill(p)));})()"); Pump(200);

@@ -30,6 +30,6 @@ public sealed class QuizQuestion
     // Result of the most recently completed full attempt this question was part of - null means
     // never attempted. Mirrors FlashcardItem.IsKnown/IsUnknown's per-item persisted-progress
     // pattern, so "Practice Missed Questions" can filter to these across app restarts instead of
-    // only within one still-open QuizModeWindow session.
+    // only within one still-open QuizTaking session.
     public bool? LastAttemptCorrect { get; set; }
 }

@@ -294,7 +294,7 @@ internal static partial class Program
             vaults.Insert(0, new ObsidianVaultInfo(root, "Fixture vault", DateTime.Now));
             ((ListBox)dialog.FindName("VaultList")).SelectedIndex = 0;
             ((RadioButton)dialog.FindName("FilesMode")).IsChecked = true; Pump(150);
-            Require(!((Button)dialog.FindName("PrimaryButton")).IsEnabled, "A stale vault preview enabled file import.");
+            Require(Equals(((Button)dialog.FindName("PrimaryButton")).Content, LocalizationService.GetString("ChooseImportFiles")), "With no files chosen, the main button does not choose them.");
             ((RadioButton)dialog.FindName("VaultMode")).IsChecked = true;
             var status = (TextBlock)dialog.FindName("StatusText");
             var clock = Stopwatch.StartNew();
@@ -330,12 +330,6 @@ internal static partial class Program
             timer.Tick += (_, _) => {
                 timer.Stop(); var size = Application.Current.Windows.OfType<Scriblucent.Views.InsertTableDialog>().Single();
                 Require(!((Scriblucent.Controls.InlineValidationPresenter)size.FindName("ValidationText")).IsError, "Default sizes triggered an opening error.");
-                var help = (Button)size.FindName("HelpButton");
-                help.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Pump(100);
-                var helpPopup = (System.Windows.Controls.Primitives.Popup)typeof(Scriblucent.Views.InsertTableDialog).GetField("_help", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(size)!;
-                Require(helpPopup.IsOpen, "Size help did not open.");
-                help.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                Require(!helpPopup.IsOpen, "Size help did not toggle closed.");
                 ((TextBox)size.FindName("RowsBox")).Text = "100"; ((TextBox)size.FindName("ColumnsBox")).Text = "20";
                 Pump(200); CaptureScreen(size, "custom-table-" + theme + ".png");
                 ((Button)size.FindName("ConfirmButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

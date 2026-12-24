@@ -12,6 +12,9 @@
   --note-zoom: 1;
   --padding-x: 18px;
   --padding-y: 10px;
+  /* A line of about 80 characters reads best; "Full width" lets the text run to the edges. */
+  --column: calc(40 * var(--note-size));
+  --page-width: calc((100vw - 8px) / var(--note-zoom) - var(--padding-x) * 2);
   /* The note's line spacing; a paragraph with its own sets --lh on itself. */
   --lh: 1;
   /* WPF's default tab stop: four times the note's font size. */
@@ -36,7 +39,7 @@ html, body {
   zoom: var(--note-zoom);
   min-height: calc(100% / var(--note-zoom));
   box-sizing: border-box;
-  padding: var(--padding-y) var(--padding-x);
+  padding: var(--padding-y) calc(var(--padding-x) + max(0px, (var(--page-width) - var(--column)) / 2));
   /* The old editor's room below the last line. */
   padding-bottom: 12px;
   outline: none;
@@ -48,13 +51,6 @@ html, body {
   overflow-wrap: break-word;
   caret-color: var(--foreground);
   -webkit-font-smoothing: subpixel-antialiased;
-}
-
-.no-wrap .note-surface {
-  white-space: pre;
-  overflow-wrap: normal;
-  width: max-content;
-  min-width: 100%;
 }
 
 .note-surface p { margin: 0; line-height: calc(var(--lh) * var(--note-line, 1.2207)); }
@@ -263,14 +259,14 @@ body.output-mode { width:var(--output-width); height:auto; overflow:visible; bac
 .note-surface :is(td,th) pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .note-surface th { font-weight: bold; background: var(--table-header, rgba(127, 127, 127, 0.12)); }
 .note-surface .selectedCell::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: color-mix(in srgb, var(--selection) 55%, transparent); border: 1px solid var(--link); }
-.note-surface .tableWrapper { position: relative; min-width: 0; width: calc((100vw - 8px) / var(--note-zoom) - var(--padding-x) * 2); max-width: 100%; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
+.note-surface .tableWrapper { position: relative; min-width: 0; width: 100%; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
 .note-surface .tableWrapper::-webkit-scrollbar { height: 6px; }
 .note-surface .tableWrapper::-webkit-scrollbar-thumb { border-radius: 3px; background: var(--scroll-thumb); }
-.no-wrap .note-surface .tableWrapper { width: max-content; max-width: none; overflow: visible; }
+/* A table wider than the text column may grow past it, up to the page's right edge. */
+.note-surface > .tableWrapper { width: max(100%, min(var(--table-width, 0px), (100% + var(--page-width)) / 2)); }
 .note-surface .table-resize-guide { position: absolute; top: 4px; bottom: 4px; width: 2px; border-radius: 2px; background: linear-gradient(var(--rim-top,var(--link)),var(--rim-body,var(--link)),var(--rim-bottom,var(--link))); pointer-events: none; transform: translateX(-1px); }
 .note-surface.resize-cursor, body.table-resizing, body.table-resizing * { cursor: var(--table-resize-cursor,col-resize) !important; }
 body.table-resizing { user-select: none; }
-.output-mode.no-wrap .note-surface .tableWrapper { width: 100%; max-width: 100%; }
 
 /* Scrollbars are drawn by scrollbar.ts (the old editor's bars), so the browser's are hidden; the
    note keeps an 8 px strip for them, as the old editor's column did. */
@@ -280,19 +276,15 @@ body.table-resizing { user-select: none; }
 .caret-rest { position: fixed; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; caret-color: transparent; }
 .note-scrollbar {
   position: fixed;
+  width: 8px;
   z-index: 5;
-  background: var(--scroll-track, transparent);
   opacity: 0;
   transition: opacity 120ms cubic-bezier(0.215, 0.61, 0.355, 1);
 }
 .note-scrollbar[hidden] { display: none; }
 .scrollbars-shown .note-scrollbar { opacity: 1; }
 .reduced-motion .note-scrollbar { transition: none; }
-.note-scrollbar.vertical { width: 8px; }
-.note-scrollbar.horizontal { height: 8px; }
-.note-scrollbar-thumb { position: absolute; border-radius: 3px; background: var(--scroll-thumb, rgba(127, 127, 127, 0.6)); }
-.note-scrollbar.vertical .note-scrollbar-thumb { left: 1px; right: 1px; }
-.note-scrollbar.horizontal .note-scrollbar-thumb { top: 1px; bottom: 1px; }
+.note-scrollbar-thumb { position: absolute; left: 1px; right: 1px; border-radius: 3px; background: var(--scroll-thumb, rgba(127, 127, 127, 0.6)); }
 .note-scrollbar:hover .note-scrollbar-thumb { background: var(--scroll-thumb-hover, rgba(127, 127, 127, 0.75)); }
 .note-scrollbar-thumb.pressed { background: var(--scroll-thumb-pressed, rgba(127, 127, 127, 0.9)) !important; }
 /* The smooth caret: drawn while it glides, when the browser's own caret is hidden. */
@@ -456,10 +448,6 @@ body.table-resizing { user-select: none; }
 body.columns-resizing, body.columns-resizing * { cursor:col-resize !important; user-select:none; }
 .stacked-columns > .column-content { display:flex; flex-direction:column; gap:16px; }
 .stacked-columns > .column-divider:not(.column-edge) { display:none; }
-.no-wrap :is([data-note-column],[data-toggle-body],.note-callout-body) { white-space:normal; }
-.no-wrap .note-surface :is([data-note-column],[data-toggle-body],.note-callout-body) .tableWrapper { width:100%; max-width:100%; overflow-x:auto; }
-.no-wrap .note-columns { width:var(--columns-width,calc((100vw - 8px) / var(--note-zoom) - var(--padding-x) * 2)); max-width:none; }
-.no-wrap :is([data-note-column],[data-toggle-body],.note-callout-body,td,th) .note-columns { width:var(--columns-width,100%); max-width:100%; }
 :is([data-toggle-body],.note-callout-body) { display:flow-root; }
 .output-mode .note-toggle.folded > div > [data-toggle-body] { display:block; }
 .output-mode :is(.container-actions,.column-tools,.column-divider,.toggle-disclosure) { display:none !important; }
@@ -521,7 +509,7 @@ body.columns-resizing, body.columns-resizing * { cursor:col-resize !important; u
 .slash-item.active { background: var(--menu-hover, rgba(127, 127, 127, 0.15)); }
 
 /* The note's subpages, below its text: a quiet heading over rows like the editor's menus. */
-.page-navigation { margin: 28px var(--padding-x) 12px; padding-top: 12px; border-top: 1px solid var(--table-border, rgba(127, 127, 127, 0.35)); max-width: 680px; }
+.page-navigation { margin: 28px calc(var(--padding-x) + max(0px, (var(--page-width) - var(--column)) / 2)) 12px; padding-top: 12px; border-top: 1px solid var(--table-border, rgba(127, 127, 127, 0.35)); max-width: 680px; }
 .page-navigation[hidden] { display: none; }
 .page-navigation h3 { margin: 0 0 6px 10px; font: 600 12px "Segoe UI", sans-serif; color: var(--text-secondary, inherit); }
 .page-navigation .page-link { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 36px; box-sizing: border-box; border: 0; border-radius: 10px; padding: 8px 10px; text-align: left; background: transparent; color: var(--foreground); font: 14px "Segoe UI", sans-serif; cursor: pointer; }

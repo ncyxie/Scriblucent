@@ -33,10 +33,6 @@
         <Setter Property="Background" Value="{DynamicResource InputSurfaceInset}"/>
     </Style>
 
-    <Style x:Key="ChromeTitleFieldBorderStyle" TargetType="Border" BasedOn="{StaticResource ChromeInsetFieldBorderStyle}">
-        <Setter Property="MinHeight" Value="40"/>
-    </Style>
-
     <Style x:Key="ChromeMultilineFieldBorderStyle" TargetType="Border" BasedOn="{StaticResource ChromeInsetFieldBorderStyle}">
         <Setter Property="Padding" Value="{StaticResource Field.MultilinePadding}"/>
     </Style>
@@ -65,10 +61,6 @@
     </Style>
 
     <!-- Role E: a neutral recess within a content face, with no additional elevation. -->
-    <Style x:Key="ContentInsetBorderStyle" TargetType="Border" BasedOn="{StaticResource ChromePanelBorderStyle}">
-        <Setter Property="Background" Value="{DynamicResource ContentInsetSurface}"/>
-        <Setter Property="Padding" Value="14,12"/>
-    </Style>
 
     <!-- A shared pointer light belongs to command bands, never to content cards or forms. -->
     <Style x:Key="CommandSurfaceBorderStyle" TargetType="Border" BasedOn="{StaticResource ChromePanelBorderStyle}">
@@ -142,12 +134,20 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type TextBox}">
-                    <ScrollViewer x:Name="PART_ContentHost"
-                                  Background="Transparent"
-                                  Padding="0"
-                                  Margin="{TemplateBinding Padding}"
-                                  VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                  HorizontalAlignment="Stretch"/>
+                    <Grid>
+                        <TextBlock x:Name="Hint" Text="{TemplateBinding controls:FieldHint.Text}" Visibility="Collapsed" IsHitTestVisible="False"
+                                   Margin="2,0" FontWeight="Normal" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextColorSecondary}"
+                                   VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                        <ScrollViewer x:Name="PART_ContentHost"
+                                      Background="Transparent"
+                                      Padding="0"
+                                      Margin="{TemplateBinding Padding}"
+                                      VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
+                                      HorizontalAlignment="Stretch"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Text" Value=""><Setter TargetName="Hint" Property="Visibility" Value="Visible"/></Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -190,6 +190,13 @@
         <Setter Property="behaviors:RoundedClipBehavior.CornerRadius" Value="{StaticResource Radius.Control}"/>
     </Style>
 
+    <!-- What a dialog asks when it may not fit: in line with the heading, room for focus rings outside. -->
+    <Style x:Key="DialogScrollViewerStyle" TargetType="ScrollViewer" BasedOn="{StaticResource RoundedCompactScrollViewerStyle}">
+        <Setter Property="Margin" Value="-4"/>
+        <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+        <Setter Property="HorizontalScrollBarVisibility" Value="Disabled"/>
+    </Style>
+
     <Style x:Key="PopupListScrollViewerStyle" TargetType="{x:Type ScrollViewer}">
         <Setter Property="behaviors:PopupListSizeBehavior.IsEnabled" Value="True"/>
         <Setter Property="behaviors:RoundedClipBehavior.IsEnabled" Value="True"/>
@@ -205,7 +212,7 @@
     </Style>
 
     <ControlTemplate x:Key="AppComboBoxToggleButtonTemplate" TargetType="ToggleButton">
-        <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Neutral" x:Name="ComboBorder"
+        <controls:SurfaceMaterialBorder x:Name="ComboBorder"
                 Background="{TemplateBinding Background}"
                 BorderBrush="{TemplateBinding BorderBrush}"
                 BorderThickness="{TemplateBinding BorderThickness}"
@@ -233,13 +240,13 @@
         </controls:SurfaceMaterialBorder>
         <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="ComboBorder" Property="Background" Value="{DynamicResource IconButtonHoverBackground}"/>
+                <Setter TargetName="ComboBorder" Property="Background" Value="{DynamicResource AccentPrimarySubtle}"/>
             </Trigger>
             <Trigger Property="IsChecked" Value="True">
-                <Setter TargetName="ComboBorder" Property="Background" Value="{DynamicResource IconButtonPressedBackground}"/>
+                <Setter TargetName="ComboBorder" Property="Background" Value="{DynamicResource AccentPrimarySubtleHover}"/>
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
-                <Setter TargetName="ComboBorder" Property="Background" Value="{DynamicResource IconButtonPressedBackground}"/>
+                <Setter TargetName="ComboBorder" Property="Background" Value="{DynamicResource AccentPrimarySubtleHover}"/>
             </Trigger>
         </ControlTemplate.Triggers>
     </ControlTemplate>
@@ -247,10 +254,9 @@
     <Style TargetType="{x:Type ComboBox}">
         <Setter Property="FontFamily" Value="{StaticResource FontFamily.UI}"/>
         <Setter Property="FontSize" Value="{StaticResource Type.Control.Form}"/>
-        <!-- Non-editable dropdowns are neutral actions; editable variants retain field surfaces. -->
-        <Setter Property="Background" Value="{DynamicResource IconButtonBackground}"/>
+        <Setter Property="Background" Value="{DynamicResource InputSurfaceInset}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
-        <Setter Property="BorderBrush" Value="{DynamicResource InputRestBorder}"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="{DynamicResource Field.RestBorderThickness}"/>
         <Setter Property="Padding" Value="{StaticResource Field.ContentPadding}"/>
         <Setter Property="MinHeight" Value="{StaticResource Control.Height.Form}"/>
@@ -368,7 +374,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type ComboBox}">
                     <Grid SnapsToDevicePixels="True">
-                        <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Neutral" x:Name="ComboBorder"
+                        <controls:SurfaceMaterialBorder x:Name="ComboBorder"
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
@@ -488,7 +494,7 @@
             <Setter.Value>
                 <ControlTemplate TargetType="{x:Type ComboBox}">
                     <Grid SnapsToDevicePixels="True">
-                        <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Neutral" x:Name="ComboBorder"
+                        <controls:SurfaceMaterialBorder x:Name="ComboBorder"
                                 Background="{TemplateBinding Background}"
                                 BorderBrush="{TemplateBinding BorderBrush}"
                                 BorderThickness="{TemplateBinding BorderThickness}"
@@ -582,13 +588,13 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="ComboBorder" Property="Background" Value="{DynamicResource IconButtonHoverBackground}"/>
+                            <Setter TargetName="ComboBorder" Property="Background" Value="{DynamicResource AccentPrimarySubtle}"/>
                         </Trigger>
                         <Trigger Property="IsKeyboardFocusWithin" Value="True">
                             <Setter TargetName="FocusRing" Property="IsActive" Value="True"/>
                         </Trigger>
                         <Trigger Property="IsDropDownOpen" Value="True">
-                            <Setter TargetName="ComboBorder" Property="Background" Value="{DynamicResource IconButtonPressedBackground}"/>
+                            <Setter TargetName="ComboBorder" Property="Background" Value="{DynamicResource AccentPrimarySubtleHover}"/>
                             <Setter TargetName="FocusRing" Property="IsActive" Value="True"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
@@ -745,177 +751,86 @@
         <Setter Property="Padding" Value="6,2"/>
     </Style>
 
-    <!-- Link controls share density and insets; selection belongs to the ComboBox itself. -->
-    <Style x:Key="LinkedNoteComboBoxStyle" TargetType="{x:Type ComboBox}" BasedOn="{StaticResource FeatureToolbarComboBoxStyle}">
-        <Setter Property="ToolTip" Value="{Binding SelectedItem.Title, RelativeSource={RelativeSource Self}}"/>
-        <Setter Property="Width" Value="{StaticResource Control.Width.LinkedNote}"/>
-        <Setter Property="Height" Value="{StaticResource Control.Height.Toolbar}"/>
-        <Setter Property="Margin" Value="0,0,8,0"/>
-        <Setter Property="Padding" Value="{StaticResource Field.ContentPadding}"/>
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type ComboBox}">
-                    <Grid SnapsToDevicePixels="True">
-                        <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Neutral" x:Name="ComboBorder"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="{StaticResource Radius.Control}"
-                                SnapsToDevicePixels="True"/>
-                        <controls:AccentRim x:Name="FocusRing" Surface="{Binding ElementName=ComboBorder}" Thickness="2"/>
-                        <Grid Margin="{TemplateBinding Padding}" IsHitTestVisible="False">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="18"/>
-                            </Grid.ColumnDefinitions>
-                            <icons:AppIcon Kind="Link" Width="16" Height="16" Margin="0,0,8,0"
-                                           VerticalAlignment="Center" Foreground="{DynamicResource AccentPrimarySubtleForeground}"/>
-                            <TextBlock x:Name="LinkedNoteLabel" Grid.Column="1"
-                                       Text="{Binding SelectedItem.Title, RelativeSource={RelativeSource TemplatedParent}}"
-                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                                       Foreground="{TemplateBinding Foreground}"/>
-                            <Border Grid.Column="2" Width="12" Height="12" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                <icons:AppIcon x:Name="Chevron" Kind="ChevronDown" Width="12" Height="12"
-                                               behaviors:ControlDetailMotionBehavior.IsExpanded="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}}"
-                                               Foreground="{DynamicResource TextColorSecondary}" RenderTransformOrigin="0.5,0.5">
-                                    <icons:AppIcon.RenderTransform><RotateTransform Angle="0"/></icons:AppIcon.RenderTransform>
-                                </icons:AppIcon>
-                            </Border>
-                        </Grid>
-                        <ToggleButton x:Name="DropDownToggle"
-                                      HorizontalAlignment="Stretch"
-                                      Focusable="False"
-                                      Background="Transparent"
-                                      BorderThickness="0"
-                                      IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}"
-                                      ClickMode="Press">
-                            <ToggleButton.Template>
-                                <ControlTemplate TargetType="ToggleButton">
-                                    <Border Background="Transparent"/>
-                                </ControlTemplate>
-                            </ToggleButton.Template>
-                        </ToggleButton>
-                        <Popup x:Name="PART_Popup"
-                               Placement="Bottom"
-                               PlacementTarget="{Binding RelativeSource={RelativeSource TemplatedParent}}"
-                               HorizontalOffset="-32"
-                               VerticalOffset="-28"
-                               IsOpen="{TemplateBinding IsDropDownOpen}"
-                               AllowsTransparency="True"
-                               Focusable="False"
-                               PopupAnimation="None">
-                            <Border Padding="32"
-                                    ClipToBounds="False">
-                                <Grid HorizontalAlignment="Left"
-                                      UseLayoutRounding="True"
-                                      SnapsToDevicePixels="True"
-                                      MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}">
-                                    <controls:BakedElevationLayer Kind="Popup"/>
-                                    <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Raised" Background="{DynamicResource CardBackground}"
-                                            BorderBrush="{DynamicResource PopupBorder}"
-                                            BorderThickness="1"
-                                            CornerRadius="{StaticResource Radius.Control}"
-                                            SnapsToDevicePixels="True">
-                                        <Border Background="Transparent"
-                                                CornerRadius="{StaticResource Radius.Control}"
-                                                behaviors:RoundedClipBehavior.IsEnabled="True"
-                                                SnapsToDevicePixels="True">
-                                            <ScrollViewer Style="{StaticResource PopupListScrollViewerStyle}"
-                                                          MaxHeight="{TemplateBinding MaxDropDownHeight}">
-                                                <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
-                                            </ScrollViewer>
-                                        </Border>
-                                    </controls:SurfaceMaterialBorder>
-                                </Grid>
-                            </Border>
-                        </Popup>
-                    </Grid>
-                    <ControlTemplate.Triggers>
-                        <Trigger Property="SelectedItem" Value="{x:Null}">
-                            <Setter TargetName="LinkedNoteLabel" Property="Text" Value="{Binding [QuizLinkedNoteNone], Source={StaticResource Loc}}"/>
-                        </Trigger>
-                        <Trigger Property="IsMouseOver" Value="True">
-                            <Setter TargetName="ComboBorder" Property="Background" Value="{DynamicResource IconButtonHoverBackground}"/>
-                        </Trigger>
-                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                            <Setter TargetName="FocusRing" Property="IsActive" Value="True"/>
-                        </Trigger>
-                        <Trigger Property="IsDropDownOpen" Value="True">
-                            <Setter TargetName="ComboBorder" Property="Background" Value="{DynamicResource IconButtonPressedBackground}"/>
-                            <Setter TargetName="FocusRing" Property="IsActive" Value="True"/>
-                        </Trigger>
-                    </ControlTemplate.Triggers>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
-
-    <!-- The document tab and title/toolbar area are one chrome group when hosted. -->
-    <Style x:Key="EditorChromeStyle" TargetType="Border">
-        <Setter Property="behaviors:CommandLightBehavior.IsEnabled" Value="True"/>
+    <!-- An editor is one sheet joined to its tab: the bar lies at its top above a thin line, the
+         document fills the rest, and a status line stands under the sheet. -->
+    <Style x:Key="EditorSheetStyle" TargetType="Border">
         <Setter Property="controls:SurfaceMaterial.Kind" Value="Raised"/>
         <Setter Property="Background" Value="{DynamicResource CardBackground}"/>
         <Setter Property="CornerRadius" Value="{StaticResource Radius.Card}"/>
-        <Setter Property="Margin" Value="24,16,24,4"/>
-        <Setter Property="Padding" Value="12"/>
+        <Setter Property="Margin" Value="24,16,24,0"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Style.Triggers>
             <Trigger Property="controls:EditorChromeContext.IsTabbed" Value="True">
-                <Setter Property="Margin" Value="24,0,24,4"/>
-                <Setter Property="CornerRadius" Value="14"/>
-                <Setter Property="controls:SurfaceMaterial.OpenTop" Value="True"/>
+                <Setter Property="Margin" Value="24,0,24,0"/>
+                <Setter Property="controls:SurfaceMaterial.Joined" Value="True"/>
             </Trigger>
         </Style.Triggers>
     </Style>
+    <Style x:Key="EditorChromeStyle" TargetType="Border">
+        <Setter Property="behaviors:CommandLightBehavior.IsEnabled" Value="True"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <!-- The top of the sheet, with its corners. -->
+        <Setter Property="controls:SurfaceMaterial.Joined" Value="True"/>
+        <Setter Property="CornerRadius" Value="14,14,0,0"/>
+        <Setter Property="Margin" Value="24,16,24,0"/>
+        <Setter Property="Padding" Value="14,8,12,8"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource SidebarSeparator}"/>
+        <Setter Property="BorderThickness" Value="0,0,0,1"/>
+        <Style.Triggers>
+            <Trigger Property="controls:EditorChromeContext.IsTabbed" Value="True">
+                <Setter Property="Margin" Value="24,0,24,0"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="EditorTitleFieldStyle" TargetType="Border" BasedOn="{StaticResource ChromeFieldBorderStyle}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Padding" Value="8,0"/>
+        <Setter Property="MinHeight" Value="34"/>
+        <Setter Property="MinWidth" Value="90"/>
+        <Setter Property="Margin" Value="0,0,14,0"/>
+        <Setter Property="HorizontalAlignment" Value="Left"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Style.Triggers>
+            <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Background" Value="{DynamicResource QuietHoverBackground}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <!-- A row of tools that opens under the bar. -->
+    <Style x:Key="EditorToolRowStyle" TargetType="Border">
+        <Setter Property="controls:SurfaceMaterial.Joined" Value="True"/>
+        <Setter Property="behaviors:CommandLightBehavior.IsEnabled" Value="True"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Margin" Value="24,0,24,0"/>
+        <Setter Property="Padding" Value="20,6,12,6"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource SidebarSeparator}"/>
+        <Setter Property="BorderThickness" Value="0,0,0,1"/>
+    </Style>
+    <Style x:Key="EditorToolComboBoxStyle" TargetType="ComboBox" BasedOn="{StaticResource FeatureToolbarComboBoxStyle}">
+        <Setter Property="Height" Value="32"/>
+    </Style>
+    <Style x:Key="EditorStatusLineStyle" TargetType="Border">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Margin" Value="28,4,28,0"/>
+        <Setter Property="MinHeight" Value="26"/>
+    </Style>
 
     <!-- Integrated workspaces: headings/actions belong to the background; content earns a face. -->
-    <Style x:Key="WorkspaceHeadingStyle" TargetType="Border">
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="Padding" Value="24,20,24,14"/>
-    </Style>
     <Style x:Key="WorkspaceFooterStyle" TargetType="Border">
         <Setter Property="behaviors:CommandLightBehavior.IsScope" Value="True"/>
         <Setter Property="CornerRadius" Value="{StaticResource Radius.Card}"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Padding" Value="24,14,24,18"/>
     </Style>
-    <Style x:Key="WorkspaceSectionStyle" TargetType="Border">
-        <Setter Property="controls:SurfaceMaterial.Kind" Value="Raised"/>
-        <Setter Property="Background" Value="{DynamicResource CardBackground}"/>
-        <Setter Property="CornerRadius" Value="{StaticResource Radius.Card}"/>
-        <Setter Property="Padding" Value="20,18"/>
-        <Setter Property="BorderThickness" Value="0"/>
-    </Style>
 
     <!-- Shared chrome for QuizLibrary / FlashcardCombine twin windows. -->
     <Style x:Key="FeatureCombineTextBoxStyle" TargetType="{x:Type TextBox}" BasedOn="{StaticResource {x:Type TextBox}}">
-        <Setter Property="Background" Value="{DynamicResource InputSurfaceInset}"/>
+        <Setter Property="Background" Value="{DynamicResource InputSurface}"/>
         <Setter Property="MinHeight" Value="{StaticResource Control.Height.Form}"/>
         <Setter Property="VerticalContentAlignment" Value="Center"/>
     </Style>
 
-    <Style x:Key="FeatureCombineOptionCheckBoxStyle" TargetType="{x:Type CheckBox}" BasedOn="{StaticResource FormCheckBoxStyle}">
-        <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
-        <Setter Property="Margin" Value="0,0,0,6"/>
-        <Setter Property="VerticalContentAlignment" Value="Center"/>
-    </Style>
-
-    <!-- Dense collection rows stay flat; selection paints a 2 DIP rim without moving content. -->
-    <Style x:Key="FeatureCombineItemBorderStyle" TargetType="Border">
-        <Setter Property="controls:SurfaceMaterial.Kind" Value="Raised"/>
-        <Setter Property="Background" Value="{DynamicResource CardBackground}"/>
-        <Setter Property="BorderBrush" Value="Transparent"/>
-        <Setter Property="BorderThickness" Value="0"/>
-        <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}"/>
-        <Setter Property="Padding" Value="12"/>
-        <Setter Property="Margin" Value="0"/>
-        <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="Effect" Value="{x:Null}"/>
-        <Setter Property="behaviors:StateSurfaceMotionBehavior.IsEnabled" Value="True"/>
-        <Setter Property="behaviors:StateSurfaceMotionBehavior.SelectionThickness" Value="2"/>
-        <Setter Property="behaviors:StateSurfaceMotionBehavior.IsSelected" Value="{Binding IsSelected}"/>
-    </Style>
     <!-- A slider never animates its value: feedback belongs to the grabber. -->
     <ControlTemplate x:Key="ModernSliderThumbTemplate" TargetType="Thumb">
         <Grid Width="18" Height="18">
@@ -996,14 +911,16 @@
         <Setter Property="FontFamily" Value="{StaticResource FontFamily.UI}"/>
         <Setter Property="FontSize" Value="{StaticResource Type.Control.Toolbar}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
-        <Setter Property="MinHeight" Value="32"/><Setter Property="Padding" Value="10,6"/>
+        <Setter Property="MinHeight" Value="41"/><Setter Property="Padding" Value="8,6"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
-            <Border x:Name="StateRow" Background="Transparent" CornerRadius="{StaticResource Radius.Control}" Padding="{TemplateBinding Padding}"
+            <Border Margin="8,0" BorderBrush="{DynamicResource SidebarSeparator}" BorderThickness="0,0,0,1">
+            <Border x:Name="StateRow" Margin="-8,0" Background="Transparent" CornerRadius="{StaticResource Radius.Control}" Padding="{TemplateBinding Padding}"
                     behaviors:StateSurfaceMotionBehavior.IsEnabled="True"
                     behaviors:StateSurfaceMotionBehavior.IsSelected="{Binding IsSelected, RelativeSource={RelativeSource TemplatedParent}}"
                     behaviors:StateSurfaceMotionBehavior.SelectionThickness="2">
                 <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
+            </Border>
             </Border>
             <ControlTemplate.Triggers>
                 <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="StateRow" Property="behaviors:StateSurfaceMotionBehavior.ActiveState" Value="True"/></Trigger>

@@ -43,8 +43,7 @@ public partial class TrashPanel : UserControl
     {
         InitializeComponent();
         InitializeTrashSelection();
-        _overlayAnimator = OverlayPanelAnimator.Bind(this, OverlayDim, PanelMotionHost, BackdropSnapshot, ScrimHost);
-        OverlayRoot.SizeChanged += (_, _) => UpdatePanelBounds();
+        _overlayAnimator = OverlayPanelAnimator.Bind(this, OverlayDim, PanelMotionHost, BackdropSnapshot, ScrimHost, Escape);
         LocalizationProvider.Instance.PropertyChanged += LocalizationProvider_PropertyChanged;
         Unloaded += (_, _) =>
         {
@@ -54,13 +53,6 @@ public partial class TrashPanel : UserControl
             if (_boundViewModel is not null) _boundViewModel.PropertyChanged -= ViewModel_PropertyChanged;
             _boundViewModel = null;
         };
-    }
-
-    private void UpdatePanelBounds()
-    {
-        if (OverlayRoot.ActualWidth <= 0 || OverlayRoot.ActualHeight <= 0) return;
-        TrashSurface.Width = Math.Min(700, Math.Max(1, OverlayRoot.ActualWidth - 40));
-        TrashSurface.Height = Math.Min(620, Math.Max(1, OverlayRoot.ActualHeight - 40));
     }
 
     /// <summary>Opened from the side panel: what it lists, the other kinds a chip away.</summary>
@@ -89,7 +81,7 @@ public partial class TrashPanel : UserControl
     }
 
     /// <summary>Esc gives up choosing first, then the search, then the panel.</summary>
-    internal void Escape()
+    private void Escape()
     {
         if (IsTrashSelecting) EndTrashSelection();
         else if (TrashSearchBox.Text.Length > 0) TrashSearchBox.Clear();
@@ -331,7 +323,7 @@ public partial class TrashPanel : UserControl
             Window.GetWindow(this),
             LocalizationService.GetString("ConfirmDelete"),
             DeleteQuestion([item]),
-            LocalizationService.GetString("Confirm"));
+            LocalizationService.GetString("Delete"));
 
         if (confirmed)
             _boundViewModel.PurgeTrashItemPermanently(item);
@@ -371,7 +363,7 @@ public partial class TrashPanel : UserControl
             Window.GetWindow(this),
             LocalizationService.GetString("ConfirmDelete"),
             DeleteQuestion(selected),
-            LocalizationService.GetString("Confirm"));
+            LocalizationService.GetString("Delete"));
 
         if (confirmed)
             _boundViewModel.PurgeTrashItemsPermanently(selected);
@@ -390,7 +382,7 @@ public partial class TrashPanel : UserControl
             Window.GetWindow(this),
             LocalizationService.GetString("TrashEmptyAction"),
             LocalizationService.GetString(confirmationKey),
-            LocalizationService.GetString("Confirm"));
+            LocalizationService.GetString("TrashEmptyAction"));
 
         if (confirmed)
             _boundViewModel.EmptyTrash(_activeFilter);

@@ -182,7 +182,7 @@ internal static partial class Program
                 Require(returned < 1000 && longest < 250, $"The window stood still while the disk did not answer (opening {returned} ms, then up to {longest:0} ms).");
                 Require(!editor.WebEditorDocumentReady && editor.WebEditor!.IsParked, "The note opened, or its empty page came into the window, without its file.");
                 Require(!editor.WorkspaceDirty && !editor.WorkspaceCanSave, "A note waiting for its file counts as edited.");
-                editor.TitleTextBox.Text = "Slow, renamed";
+                editor.Bar.TitleBox.Text = "Slow, renamed";
                 disk.Release();
                 ArrivesDrawn(editor, "A note from a slow disk");
                 Until(() => editor.WebEditorDocumentReady, "The note did not open after its file came.");
@@ -302,15 +302,15 @@ internal static partial class Program
 
             var named = Add("Named", Long("Named", lines: 16000));
             (_, editor) = Started(named);
-            editor.TitleTextBox.Focus(); System.Windows.Input.Keyboard.Focus(editor.TitleTextBox);
-            Require(editor.TitleTextBox.IsKeyboardFocused, "The title did not take the keyboard.");
+            editor.Bar.TitleBox.Focus(); System.Windows.Input.Keyboard.Focus(editor.Bar.TitleBox);
+            Require(editor.Bar.TitleBox.IsKeyboardFocused, "The title did not take the keyboard.");
             Until(() => editor.WebEditorDocumentReady, "The note did not load."); Pump(400);
-            Require(editor.TitleTextBox.IsKeyboardFocused, "The arriving note took the keyboard from its title.");
+            Require(editor.Bar.TitleBox.IsKeyboardFocused, "The arriving note took the keyboard from its title.");
             Pass("the title keeps the keyboard while the note arrives");
 
             var early = Add("Early", Long("Early")); var before = early.Document.Content;
             (session, editor) = Start(early);
-            editor.TitleTextBox.Text = "Early, renamed";
+            editor.Bar.TitleBox.Text = "Early, renamed";
             Require(service.Window.SaveSession(session, false), "Saving while the note opens failed.");
             Require(early.Document.Title == "Early, renamed" && early.Document.Content == before, "Saving while the note opens changed its text or lost the title.");
             Require(editor.WebEditorDocumentReady && editor.WebEditor!.Mirror!.Content == before, "The note was not fully open after an early save.");
@@ -318,7 +318,7 @@ internal static partial class Program
 
             var titled = Add("Titled", Long("Titled"));
             (_, editor) = Start(titled);
-            editor.TitleTextBox.Text = "Titled, changed";
+            editor.Bar.TitleBox.Text = "Titled, changed";
             Until(() => editor.WebEditorDocumentReady, "The note did not load.");
             Require(editor.WorkspaceDirty, "A title changed while the note was opening counts as saved.");
             Pass("a title changed while the note opens still counts as unsaved");
@@ -346,12 +346,12 @@ internal static partial class Program
                 Until(() => (bool)Field(editor, "_protectedWebContent")!, $"A damaged long note ({name}) is not shown protected.");
                 Pump(600);
                 Require(!InSight(editor), $"The start of a damaged long note ({name}) stayed open for editing.");
-                editor.TitleTextBox.Text = "Damaged, renamed";
+                editor.Bar.TitleBox.Text = "Damaged, renamed";
                 Require(service.Window.SaveSession(session, false) && damaged.Document.Title == "Damaged, renamed" && damaged.Document.Content == before && damaged.Document.ContentFormat == ScribDoc.Format,
                     $"Saving a damaged long note ({name}) touched its text.");
                 var rushed = Add("Rushed " + name, before);
                 (session, editor) = Start(rushed);
-                editor.TitleTextBox.Text = "Rushed, renamed";
+                editor.Bar.TitleBox.Text = "Rushed, renamed";
                 Require(service.Window.SaveSession(session, false) && rushed.Document.Content == before, $"Saving a damaged long note ({name}) while it opens touched its text.");
             }
             Pass("a damaged long note is shown protected and its text is never overwritten, not even by an early save");
@@ -395,7 +395,7 @@ internal static partial class Program
         }
         finally
         {
-            RespondToWorkspaceDialogs(Enumerable.Repeat(ModernDialogResult.Primary, 12).ToArray());
+            RespondToWorkspaceDialogs(Enumerable.Repeat(ModernDialogResult.Secondary, 12).ToArray());
             WindowCloseCascade.TryCloseOwnedWindows(dashboard); dashboard.Close();
             File.WriteAllLines(Path.Combine(_output, "web-editor-long.txt"), checks);
         }

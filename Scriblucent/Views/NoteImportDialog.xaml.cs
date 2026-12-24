@@ -13,14 +13,13 @@ namespace Scriblucent.Views;
 /// <summary>
 /// One import window for note files and Obsidian vaults, with shared progress and results.
 /// </summary>
-public partial class NoteImportDialog : Window
+public partial class NoteImportDialog : DialogWindow
 {
     private bool _vaultMode;
     private bool _vaultsLoaded;
     private string[] _files = [];
     private enum Stage { Choosing, Importing, Done }
 
-    private readonly OverlayDialogAnimator _overlayAnimator;
     private readonly MainViewModel _viewModel;
     private readonly ObservableCollection<ObsidianVaultInfo> _vaults = [];
     private CancellationTokenSource? _work;
@@ -32,27 +31,10 @@ public partial class NoteImportDialog : Window
     {
         _viewModel = viewModel;
         InitializeComponent();
-        _overlayAnimator = ((OverlayDialogShell)Content).BindAnimator(this);
-        Scriblucent.Services.WindowThemeService.Register(this);
-
         VaultList.ItemsSource = _vaults;
-        _vaults.CollectionChanged += (_, _) => UpdateNoVaults();
-        UpdateNoVaults();
-        Loaded += Dialog_Loaded;
+        _vaults.CollectionChanged += (_, _) => ShowNextStep();
+        ShowNextStep();
         Closed += (_, _) => _work?.Cancel();
-    }
-
-    protected override void OnSourceInitialized(EventArgs e)
-    {
-        base.OnSourceInitialized(e);
-        OverlayDialogBoundsHelper.Apply(this);
-    }
-
-    private void Dialog_Loaded(object sender, RoutedEventArgs e)
-    {
-        OverlayDialogBoundsHelper.Apply(this);
-        UiMotion.ConfigurePopupsForWindow(this);
-        _overlayAnimator.BeginOpen(() => ChooseFilesButton.Focus());
     }
 
     private void SetStage(Stage stage)
@@ -68,14 +50,30 @@ public partial class NoteImportDialog : Window
         SecondaryButton.Visibility = Visibility.Visible;
         SecondaryButton.IsEnabled = true;
         SecondaryButton.Content = LocalizationService.GetString(stage == Stage.Done ? "ObsidianUndo" : "Cancel");
-        PrimaryButton.Content = LocalizationService.GetString(stage == Stage.Done ? "Close" : "Import");
-        PrimaryButton.IsEnabled = stage == Stage.Done;
+        ShowNextStep();
+    }
+
+    private bool NothingChosen => _vaultMode ? _vaults.Count == 0 : _files.Length == 0;
+
+    /// <summary>The main button is the next step: choosing what to import, then importing it. A
+    /// vault is read first; its preview says when it may be imported.</summary>
+    private void ShowNextStep()
+    {
+        NoVaults.Visibility = _vaults.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        ChooseFilesButton.Visibility = ChooseFolderButton.Visibility = NothingChosen ? Visibility.Hidden : Visibility.Visible;
+        var choose = _stage == Stage.Choosing && NothingChosen;
+        PrimaryButton.Content = LocalizationService.GetString(_stage == Stage.Done ? "Close"
+            : !choose ? "Import" : _vaultMode ? "ObsidianChooseFolder" : "ChooseImportFiles");
+        PrimaryButton.IsEnabled = choose || _stage == Stage.Done || _stage == Stage.Choosing && !_vaultMode;
     }
 
     private void Primary_Click(object sender, RoutedEventArgs e)
     {
-        if (_stage == Stage.Done) { BeginCloseAnimation(true); return; }
-        if (_stage == Stage.Choosing) { if (_vaultMode) _ = ImportAsync(); else _ = ImportFilesAsync(); }
+        if (_stage == Stage.Done) { Leave(true); return; }
+        if (_stage != Stage.Choosing) return;
+        if (_vaultMode) { if (NothingChosen) ChooseFolder_Click(sender, e); else _ = ImportAsync(); }
+        else if (NothingChosen) ChooseFiles_Click(sender, e);
+        else _ = ImportFilesAsync();
     }
 
     private void Secondary_Click(object sender, RoutedEventArgs e)
@@ -94,28 +92,19 @@ public partial class NoteImportDialog : Window
                 SecondaryButton.IsEnabled = false;
                 break;
             default:
-                BeginCloseAnimation(false);
+                Leave(false);
                 break;
         }
     }
 
+    protected override void OnOpened() => PrimaryButton.Focus();
+
+    /// <summary>Escape does not stop an import; its own Cancel does.</summary>
     protected override void OnKeyDown(KeyEventArgs e)
     {
+        if (e.Key == Key.Escape && _stage == Stage.Importing) e.Handled = true;
         base.OnKeyDown(e);
-        if (e.Key == Key.Escape && _stage != Stage.Importing)
-        {
-            BeginCloseAnimation(_stage == Stage.Done);
-            e.Handled = true;
-        }
     }
 
-    private void BeginCloseAnimation(bool accepted)
-    {
-        _work?.Cancel();
-        _overlayAnimator.BeginClose(() =>
-        {
-            DialogResult = accepted;
-            Close();
-        });
-    }
+    protected override bool MayLeave(bool accepted) { _work?.Cancel(); return true; }
 }

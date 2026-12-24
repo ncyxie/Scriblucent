@@ -8,7 +8,6 @@ namespace Scriblucent.ViewModels;
 
 public class NoteCardViewModel : ViewModelBase
 {
-    private bool _isMenuVisible;
     private bool _isSelectedInMassSelect;
     private int _contentGeneration;
     private string? _cachedContentPreview;
@@ -44,8 +43,6 @@ public class NoteCardViewModel : ViewModelBase
     }
 
     public bool HasTags => Document.Tags?.Count > 0;
-    /// <summary>The card's footer holds its tags and its count of subpages; the preview gives it a line.</summary>
-    public bool HasFooter => HasTags || SubpageCount > 0;
 
     public bool HasSchedule => Document.ScheduledAt.HasValue || (Document.Schedules?.Count ?? 0) > 0;
 
@@ -97,9 +94,10 @@ public class NoteCardViewModel : ViewModelBase
     internal Func<string>? ResolveParentPath { get; set; }
     internal Func<int>? ResolveSubpageCount { get; set; }
     public int SubpageCount { get; private set; }
+    public string SubpageCountText => Localization.LocalizationService.Count("SubpageCountFormat", SubpageCount);
     private string _parentPath = "";
     public string ParentPath => _parentPath;
-    internal void NotifyParentPathChanged() { SubpageCount=ResolveSubpageCount?.Invoke()??0; OnPropertyChanged(nameof(SubpageCount)); OnPropertyChanged(nameof(HasFooter)); _parentPath = Document.ParentNoteId is null ? "" : ResolveParentPath?.Invoke() ?? ""; OnPropertyChanged(nameof(ParentPath)); }
+    internal void NotifyParentPathChanged() { SubpageCount=ResolveSubpageCount?.Invoke()??0; OnPropertyChanged(nameof(SubpageCount)); OnPropertyChanged(nameof(SubpageCountText)); _parentPath = Document.ParentNoteId is null ? "" : ResolveParentPath?.Invoke() ?? ""; OnPropertyChanged(nameof(ParentPath)); }
     public string Title => Document.Title;
 
     /// <summary>Bumped when the note body changes so tile signatures invalidate without reading
@@ -201,12 +199,6 @@ public class NoteCardViewModel : ViewModelBase
 
     internal NotePreviewSnapshot Preview { get { _ = Content; return _cachedPreview!; } }
 
-    public bool IsMenuVisible
-    {
-        get => _isMenuVisible;
-        set => SetProperty(ref _isMenuVisible, value);
-    }
-
     public bool IsSelectedInMassSelect
     {
         get => _isSelectedInMassSelect;
@@ -244,7 +236,7 @@ public class NoteCardViewModel : ViewModelBase
         OnPropertyChanged(nameof(Content));
         OnPropertyChanged(nameof(HasPictures));
         OnPropertyChanged(nameof(HasTags));
-        OnPropertyChanged(nameof(HasFooter));
+        OnPropertyChanged(nameof(SubpageCountText));
         OnPropertyChanged(nameof(HasSchedule));
         OnPropertyChanged(nameof(TagsDisplay));
         OnPropertyChanged(nameof(TagsSearchText));

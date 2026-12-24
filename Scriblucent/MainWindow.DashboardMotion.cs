@@ -27,8 +27,8 @@ public partial class MainWindow : IDashboardMotionHost
         engine.OnCollectionLayoutChanged = () => RefreshVirtualizationViewportForScope(scope);
 
         var kind = scope.Kind();
-        // Notes' sections above its own body (recents, the calendar) stay out of its motion.
-        engine.Bind(kind == EditorDocumentKind.Note ? NotesPart("DashboardSectionBody") : DashboardOf(kind), PartOf(kind, "UngroupedSectionBody"),
+        // What stands above the cards (recents, the calendar) stays out of their motion.
+        engine.Bind(PartOf(kind, "DashboardSectionBody"), PartOf(kind, "UngroupedSectionBody"),
             PartOf(kind, "UngroupedItemsControl"), PartOf(kind, "DashboardScrollViewer") as ScrollViewer);
 
         engine.Activate();

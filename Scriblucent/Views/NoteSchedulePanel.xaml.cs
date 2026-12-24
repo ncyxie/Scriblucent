@@ -31,7 +31,7 @@ public partial class NoteSchedulePanel : UserControl
     {
         InitializeComponent();
         UiMotion.ConfigurePopupsForElement(this);
-        _overlayAnimator = OverlayPanelAnimator.Bind(this, OverlayDim, PanelMotionHost, BackdropSnapshot, ScrimHost);
+        _overlayAnimator = OverlayPanelAnimator.Bind(this, OverlayDim, PanelMotionHost, BackdropSnapshot, ScrimHost, HideAnimated);
         DataContext = this;
     }
 
@@ -264,12 +264,13 @@ public partial class NoteSchedulePanel : UserControl
     public event EventHandler? Hidden;
 
     /// <summary>Esc closes an open list or calendar first, then the panel, as its Cancel does.</summary>
-    internal void Escape()
+    // The calendar closes at Escape without keeping the key, which would then close the panel too.
+    protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
-        if (ScheduleDatePicker.IsDropDownOpen) { ScheduleDatePicker.IsDropDownOpen = false; return; }
-        foreach (var list in new[] { OwnerPicker, HourComboBox, MinuteComboBox })
-            if (list.IsDropDownOpen) { list.IsDropDownOpen = false; return; }
-        HideAnimated();
+        base.OnPreviewKeyDown(e);
+        if (e.Handled || e.Key != Key.Escape || !ScheduleDatePicker.IsDropDownOpen) return;
+        ScheduleDatePicker.IsDropDownOpen = false;
+        e.Handled = true;
     }
 
     public void HideAnimated()

@@ -86,8 +86,8 @@ internal sealed class NoteOutput : IDisposable
             token.ThrowIfCancellationRequested();
             await output.Surface.InitializeAsync(Colors.White).WaitAsync(token);
             var options = (JsonObject)snapshot.Options.DeepClone();
-            options["zoom"] = 1; options["wordWrap"] = true; options["spellCheck"] = false; options["imageDpi"] = 300;
-            options["reducedMotion"] = true; options["pointerLight"] = false; options["verticalScrollbar"] = false; options["horizontalScrollbar"] = false;
+            options["zoom"] = 1; options["spellCheck"] = false; options["imageDpi"] = 300;
+            options["reducedMotion"] = true; options["pointerLight"] = false;
             options["theme"] = new JsonObject
             {
                 ["background"] = "white",

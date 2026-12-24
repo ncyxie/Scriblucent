@@ -11,14 +11,11 @@ public partial class MainWindow
         if (vm.ActiveDashboard == DashboardFlashcards) OpenFlashcardCombineMenuItem_Click(sender, e);
         else if (vm.ActiveDashboard == DashboardQuizzes) OpenQuizLibraryButton_Click(sender, e);
     }
-    private void DashboardHistoryButton_Click(object sender, RoutedEventArgs e)
+    private void DashboardFiguresButton_Click(object sender, RoutedEventArgs e)
     {
         if (DataContext is not MainViewModel vm) return;
-        if (vm.ActiveDashboard == DashboardFlashcards) OpenFlashcardHistoryMenuItem_Click(sender, e);
-        else if (vm.ActiveDashboard == DashboardQuizzes) OpenAttemptHistoryButton_Click(sender, e);
-    }
-    private void DashboardStatisticsButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (DataContext is MainViewModel { ActiveDashboard: DashboardFlashcards }) OpenFlashcardStatisticsMenuItem_Click(sender, e);
+        Window window = vm.ActiveDashboard == DashboardFlashcards ? new Views.FlashcardStatisticsWindow(vm) : new Views.QuizAttemptHistoryWindow(vm);
+        window.Owner = this;
+        window.ShowDialog();
     }
 }

@@ -46,33 +46,10 @@ public class OrderingControlsTests
     }
 
     [Fact]
-    public void Section_arrows_are_direct_and_follow_live_boundaries() => Sta(() =>
-    {
-        var control = new PositionButtons { UpLabel = "Earlier", DownLabel = "Later", CanMoveDown = true };
-        int up = 0, down = 0;
-        control.MoveUp += (sender, _) => { Assert.Same(control, sender); up++; };
-        control.MoveDown += (sender, _) => { Assert.Same(control, sender); down++; };
-        var window = new Window { Content = control, Width = 300, Height = 200, Opacity = 0, ShowActivated = false, ShowInTaskbar = false };
-        try
-        {
-            window.Show(); Pump();
-            Assert.False(control.UpButton.IsEnabled); Assert.True(control.DownButton.IsEnabled);
-            Click(control.DownButton); Assert.Equal(1, down); Assert.Equal(0, up);
-            control.CanMoveUp = true; control.CanMoveDown = false; Pump();
-            Assert.True(control.UpButton.IsEnabled); Assert.False(control.DownButton.IsEnabled);
-            Click(control.UpButton); Assert.Equal(1, up);
-            control.UpLabel = "Translated earlier"; Pump(); Assert.Equal("Translated earlier", control.UpButton.ToolTip);
-            Assert.Null(control.UpButton.ContextMenu); Assert.Null(control.DownButton.ContextMenu);
-            control.CanMoveUp = false; Pump(); Assert.False(control.UpButton.IsEnabled);
-        }
-        finally { window.Close(); Pump(); }
-    });
-
-    [Fact]
     public void Grip_click_step_commands_and_menu_actions_use_the_same_order_and_boundaries() => Sta(() =>
     {
         object a = new(), b = new(), c = new(); var rows = new ObservableCollection<object> { a, b, c };
-        var list = new ItemsControl { ItemsSource = rows, ItemTemplate = new DataTemplate { VisualTree = new FrameworkElementFactory(typeof(ItemReorderControls)) } };
+        var list = new ItemsControl { ItemsSource = rows, ItemTemplate = new DataTemplate { VisualTree = new FrameworkElementFactory(typeof(ItemReorderGrip)) } };
         ItemReorderBehavior.SetKind(list, ItemReorderKind.QuizQuestions);
         var window = new Window { Content = list, Width = 300, Height = 200, Opacity = 0, ShowActivated = false, ShowInTaskbar = false };
         try
@@ -96,11 +73,6 @@ public class OrderingControlsTests
             Assert.Equal(new[] { a, c, b }, rows);
             Assert.True(ItemReorderBehavior.MoveFromHandle(Grip(c), true)); Pump();
             Assert.Equal(new[] { a, b, c }, rows);
-            var direct = Children<ItemReorderControls>((DependencyObject)list.ItemContainerGenerator.ContainerFromItem(c)).Single();
-            Assert.True(direct.EarlierButton.IsEnabled); Assert.False(direct.LaterButton.IsEnabled);
-            Click(direct.EarlierButton); Assert.Equal(new[] { a, c, b }, rows);
-            direct = Children<ItemReorderControls>((DependencyObject)list.ItemContainerGenerator.ContainerFromItem(c)).Single();
-            Click(direct.LaterButton); Assert.Equal(new[] { a, b, c }, rows);
             Assert.False(ItemReorderBehavior.MoveFromHandle(Grip(a), false));
             var first = Grip(a); Click(first);
             Assert.False(((MenuItem)first.ContextMenu.Items[0]).IsEnabled); Assert.True(((MenuItem)first.ContextMenu.Items[1]).IsEnabled);

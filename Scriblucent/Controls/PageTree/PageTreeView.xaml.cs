@@ -106,11 +106,9 @@ public partial class PageTreeView : UserControl
         };
         if (inside.Length == 0) return [];
         var now = DateTime.Now;
-        // As the dashboard's cards say it; another year's says which.
-        string When(DateTime at) => at.ToString(at.Year == now.Year ? "dd MMM, HH:mm" : "dd MMM yyyy", CultureInfo.CurrentCulture);
-        string Said(string key, DateTime at) => string.Format(Localization.LocalizationService.GetString(key), When(at));
+        string Said(string key, DateTime at) => string.Format(Localization.LocalizationService.GetString(key), Localization.LocalizationService.When(at));
         List<string> lines = [inside];
-        if (modified != default) lines.Add(Said("ItemEditedFormat", modified.Kind == DateTimeKind.Utc ? modified.ToLocalTime() : modified));
+        if (modified != default) lines.Add(Said("ItemEditedFormat", modified));
         if (reminders?.Where(r => r.ScheduledAt >= now).Select(r => r.ScheduledAt).Order().ToList() is { Count: > 0 } ahead) lines.Add(Said("ItemReminderFormat", ahead[0]));
         return lines;
     }

@@ -42,9 +42,9 @@ internal static class NoteFileImport
                                 SourceContentHash = NoteContentReader.Hash(content) };
                         }
                         note.FontFamily = string.IsNullOrWhiteSpace(settings.PreferredFontFamily) ? "Calibri" : settings.PreferredFontFamily;
-                        note.FontSize = settings.PreferredFontSize > 0 ? settings.PreferredFontSize : 14;
+                        note.FontSize = settings.StartingFontSize;
                         note.IndentSize = settings.PreferredIndentSize > 0 ? settings.PreferredIndentSize : 48;
-                        note.IsWordWrapEnabled = settings.IsEditorWordWrapEnabled;
+                        note.LineSpacing = settings.StartingLineSpacing;
                     }
                     notes.Add(note);
                 }

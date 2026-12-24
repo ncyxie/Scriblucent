@@ -38,10 +38,25 @@ public partial class MindMapPreviewWindow
         }
     }
 
-    private void ResetZoomButton_Click(object sender, RoutedEventArgs e)
+    private const double MinZoom = .45, MaxZoom = 1.8;
+
+    /// <summary>How large the map is drawn.</summary>
+    internal double Zoom
+    {
+        get;
+        set
+        {
+            value = Math.Clamp(value, MinZoom, MaxZoom);
+            if (value == field) return;
+            field = value;
+            ShowZoom(value);
+        }
+    } = 1;
+
+    private void ResetZoom()
     {
         _zoomToRoot = true;
-        try { ZoomSlider.Value = 1; }
+        try { Zoom = 1; }
         finally { _zoomToRoot = false; }
         CenterViewOnRoot();
     }
@@ -59,18 +74,14 @@ public partial class MindMapPreviewWindow
 
         // Zoom toward the pointer, not the middle of the view.
         _zoomAnchor = e.GetPosition(MapScrollViewer);
-        try { ZoomSlider.Value += e.Delta > 0 ? 0.1 : -0.1; }
+        try { Zoom += e.Delta > 0 ? 0.1 : -0.1; }
         finally { _zoomAnchor = null; }
         e.Handled = true;
     }
 
-    private void ZoomSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    private void ShowZoom(double zoom)
     {
-        if (MapScaleTransform is null || MapScrollViewer is null || MapCanvas is null)
-            return;
-
         var from = CurrentMapView;
-        var zoom = Math.Max(e.NewValue, 0.1);
         var anchor = _zoomAnchor ?? new Point(MapScrollViewer.ViewportWidth / 2, MapScrollViewer.ViewportHeight / 2);
         BeginZoom(from);
         _placingZoom = true;

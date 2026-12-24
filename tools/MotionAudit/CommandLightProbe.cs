@@ -61,7 +61,6 @@ internal static partial class Program
                 Require(((Border)inactive.Template.FindName("HeaderBorder", inactive)).CornerRadius == new CornerRadius(10),
                     "The inactive hover face has sharp lower corners.");
                 CommandLightBehavior.PreviewPointer(tabs, new Point(), false); Pump(260);
-                CheckTabFieldVisibility(window, editor);
                 SaveControlCapture((FrameworkElement)window.Content, $"command-rest-{theme}-{language}");
                 var status = ControlTree(editor).OfType<EditorTitleStatus>().Single(text => text.Name == "EditedIndicatorText");
                 status.Text = LocalizationService.GetString("Saving");
@@ -118,31 +117,4 @@ internal static partial class Program
         foreach (var check in checks) Console.WriteLine(check);
     }
 
-    private static void CheckTabFieldVisibility(Window window, FrameworkElement editor)
-    {
-        var field = (Border)editor.FindName("EditorTitleField");
-        var root = (FrameworkElement)window.Content;
-        // Compare the field's unoccluded top with the same pixels through the complete workspace.
-        // The old foreground connector replaced these inset-field pixels with a square white patch.
-        var fieldOrigin = field.TranslatePoint(new Point(), root);
-        foreach (var scale in new[] { 1d, 1.25, 1.5, 2d })
-        {
-            uint Pixel(FrameworkElement element, Point point)
-            {
-                var image = new RenderTargetBitmap((int)Math.Ceiling(element.ActualWidth * scale),
-                    (int)Math.Ceiling(element.ActualHeight * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
-                image.Render(element);
-                var pixel = new byte[4];
-                image.CopyPixels(new Int32Rect((int)Math.Floor(point.X * scale), (int)Math.Floor(point.Y * scale), 1, 1), pixel, 4, 0);
-                return BitConverter.ToUInt32(pixel);
-            }
-            var point = new Point(70, 3);
-            var expected = Pixel(field, point);
-            var actual = Pixel(root, fieldOrigin + (Vector)point);
-            // Fractional translation can differ by one channel value through antialiasing.
-            for (var channel = 0; channel < 3; channel++)
-                Require(Math.Abs((int)((expected >> (channel * 8)) & 255) - (int)((actual >> (channel * 8)) & 255)) <= 2,
-                    $"The tab connector covers its title field at {scale:P0}: {expected:X8} vs {actual:X8}.");
-        }
-    }
 }

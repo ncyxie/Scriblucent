@@ -93,7 +93,7 @@ internal static partial class Program
             Js("scriblucent.editor().commands.selectAll()"); Pump(150);
             Click(Find<Button>("BulletListButton"));
             Require(Shape() == "bulletList", $"The bullet button did not make a list: {Shape()}.");
-            Require(Find<Button>("BulletListButton").BorderThickness.Left > 0, "The bullet button does not show its active state.");
+            Require(EditorChromeContext.GetIsActive(Find<Button>("BulletListButton")), "The bullet button does not show its active state.");
             Click(Find<Button>("BulletListButton"));
             Require(Shape() == "paragraph,paragraph,paragraph", $"The bullet button did not toggle the list off: {Shape()}.");
             pass("the bullet button toggles a list on and off and shows its state");
@@ -227,7 +227,7 @@ internal static partial class Program
                 rich.IsReadOnly = true;
                 Wait(surface.LoadAsync(doc, new JsonObject
                 {
-                    ["fontFamily"] = "Calibri", ["fontSize"] = fontSize, ["indentSize"] = 48, ["lineSpacing"] = family.LineSpacing,
+                    ["fontFamily"] = "Calibri", ["fontSize"] = fontSize, ["indentSize"] = 48, ["lineSpacing"] = family.LineSpacing, ["fullWidth"] = true,
                     ["theme"] = new JsonObject { ["padding-x"] = "0px", ["padding-y"] = "0px", ["background"] = "#FFFFFF", ["foreground"] = "#000000" },
                 }));
                 Pump(400);

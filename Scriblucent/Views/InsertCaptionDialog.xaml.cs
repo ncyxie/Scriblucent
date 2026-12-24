@@ -18,7 +18,7 @@ namespace Scriblucent.Views;
 /// dialogs: label (category) with custom labels, caption text, numbering, separator, position
 /// (above/below), and "exclude label from caption".
 /// </summary>
-public partial class InsertCaptionDialog : Window
+public partial class InsertCaptionDialog : DialogWindow
 {
     private static readonly string[] NumberingOptions =
     {
@@ -30,7 +30,6 @@ public partial class InsertCaptionDialog : Window
         LocalizationService.GetString("CaptionNumberingNone")
     };
 
-    private readonly OverlayDialogAnimator _overlayAnimator;
     private readonly Func<string, int> _nextNumberForLabel;
     private readonly IReadOnlyList<string> _defaultLabels;
     private List<string> _currentLabels = new();
@@ -74,9 +73,6 @@ public partial class InsertCaptionDialog : Window
         bool hasExistingCaption)
     {
         InitializeComponent();
-        _overlayAnimator = ((OverlayDialogShell)Content).BindAnimator(this);
-        WindowThemeService.Register(this);
-        Loaded += InsertCaptionDialog_Loaded;
 
         _currentLabels = labels.ToList();
         _defaultLabels = defaultLabels;
@@ -97,21 +93,8 @@ public partial class InsertCaptionDialog : Window
         Preview_Changed(null, EventArgs.Empty);
     }
 
-    private void InsertCaptionDialog_Loaded(object sender, RoutedEventArgs e)
-    {
-        OverlayDialogBoundsHelper.Apply(this);
-        UiMotion.ConfigurePopupsForWindow(this);
-        // Let the dialog arrive without an input ring competing with its entrance.
-        // Tab/click still enters the native fields; validation focuses the invalid label.
-        CaptionDialogShell.Focus();
-        _overlayAnimator.BeginOpen();
-    }
-
-    protected override void OnSourceInitialized(EventArgs e)
-    {
-        base.OnSourceInitialized(e);
-        OverlayDialogBoundsHelper.Apply(this);
-    }
+    /// <summary>It arrives without the ring of a field competing with it; Tab or a click enters the fields.</summary>
+    protected override void OnOpening() => CaptionDialogShell.Focus();
 
     private void Preview_Changed(object? sender, EventArgs e)
     {
@@ -164,10 +147,8 @@ public partial class InsertCaptionDialog : Window
     private void Remove_Click(object sender, RoutedEventArgs e)
     {
         ResultRemoved = true;
-        BeginCloseAnimation(true);
+        Leave(true);
     }
-
-    private void Cancel_Click(object sender, RoutedEventArgs e) => BeginCloseAnimation(false);
 
     private void Ok_Click(object sender, RoutedEventArgs e)
     {
@@ -181,26 +162,7 @@ public partial class InsertCaptionDialog : Window
             return;
         }
 
-        BeginCloseAnimation(true);
-    }
-
-    private void BeginCloseAnimation(bool accepted)
-    {
-        _overlayAnimator.BeginClose(() =>
-        {
-            DialogResult = accepted;
-            Close();
-        });
-    }
-
-    protected override void OnKeyDown(KeyEventArgs e)
-    {
-        base.OnKeyDown(e);
-        if (e.Key == Key.Escape)
-        {
-            BeginCloseAnimation(false);
-            e.Handled = true;
-        }
+        Leave(true);
     }
 
     private void Label_TextChanged(object sender, TextChangedEventArgs e) => Preview_Changed(sender, e);

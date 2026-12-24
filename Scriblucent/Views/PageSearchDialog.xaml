@@ -1,0 +1,131 @@
+<controls:DialogWindow Tag="{DynamicResource ContentInsetSurface}" FontFamily="{StaticResource FontFamily.UI}"
+                       x:Class="Scriblucent.Views.PageSearchDialog"
+                       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                       xmlns:controls="clr-namespace:Scriblucent.Controls"
+                       xmlns:pagetree="clr-namespace:Scriblucent.Controls.PageTree"
+                       xmlns:converters="clr-namespace:Scriblucent.Converters"
+                       xmlns:icons="clr-namespace:Scriblucent.Icons">
+    <!-- Where pages go: one search over every place they may go (a group's top level, or under a
+         page), each shown with the way down to it (or over every note, to choose one). A click, or Enter on the
+         row the arrows reach, takes it. -->
+    <Window.Resources>
+        <converters:GroupAccentConverter x:Key="GroupAccentConverter"/>
+        <pagetree:PageIconConverter x:Key="IconKind"/>
+        <pagetree:GroupColorConverter x:Key="GroupColor"/>
+
+        <Style x:Key="PlaceContainerStyle" TargetType="ListBoxItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="AutomationProperties.Name" Value="{Binding FullPath}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border Margin="12,0" BorderBrush="{DynamicResource SidebarSeparator}" BorderThickness="0,0,0,1">
+                        <Grid Margin="-12,0">
+                            <!-- The row the arrows have reached: the tree's resting plate. -->
+                            <controls:SidebarSelectionSurface x:Name="Plate" Visibility="Collapsed" IsHitTestVisible="False"
+                                                              PaintedWidth="{Binding ActualWidth, RelativeSource={RelativeSource Self}}"
+                                                              Fill="{DynamicResource ControlHoverSurfaceWash}" Edge="{DynamicResource ControlHoverSurfaceEdge}"/>
+                            <ContentPresenter/>
+                        </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Plate" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- A place: its icon (a page's own, or the group's dot), its title, and the way down to it. -->
+        <DataTemplate x:Key="PlaceTemplate">
+            <Button Style="{DynamicResource SidebarTreeRowButtonStyle}" Height="44" Click="Place_Click" Tag="{Binding}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="40"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <icons:AppIcon x:Name="Icon" Kind="{Binding Icon, Converter={StaticResource IconKind}}" Style="{DynamicResource SidebarNavIconStyle}"
+                                   Foreground="{DynamicResource TextColor}"/>
+                    <Border x:Name="GroupDot" Width="8" Height="8" CornerRadius="4" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Border.Background>
+                            <MultiBinding Converter="{StaticResource GroupAccentConverter}">
+                                <Binding Path="GroupColor" Converter="{StaticResource GroupColor}"/>
+                                <Binding Path="Tag" RelativeSource="{RelativeSource AncestorType=Window}"/>
+                            </MultiBinding>
+                        </Border.Background>
+                    </Border>
+                    <Border x:Name="PlainDot" Width="8" Height="8" CornerRadius="4" Opacity=".55" Visibility="Collapsed"
+                            HorizontalAlignment="Center" VerticalAlignment="Center" Background="{DynamicResource TextColorSecondary}"/>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="4,0,12,0">
+                        <TextBlock x:Name="Title" Text="{Binding Title}" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="Path" Text="{Binding Path}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"
+                                   FontSize="{DynamicResource Type.Caption}" Foreground="{DynamicResource TextColorSecondary}"/>
+                    </StackPanel>
+                </Grid>
+            </Button>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsGroup}" Value="True">
+                    <Setter TargetName="Icon" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="GroupDot" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="Title" Property="FontWeight" Value="SemiBold"/>
+                    <Setter TargetName="Path" Property="Text" Value="{Binding [PageMoveTopLevel], Source={StaticResource Loc}}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsFlat}" Value="True">
+                    <Setter TargetName="Path" Property="Visibility" Value="Collapsed"/>
+                </DataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding IsGroup}" Value="True"/>
+                        <Condition Binding="{Binding GroupColor}" Value="{x:Null}"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter TargetName="GroupDot" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="PlainDot" Property="Visibility" Value="Visible"/>
+                </MultiDataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </Window.Resources>
+
+    <controls:OverlayDialogShell MaxCardWidth="490">
+        <controls:OverlayDialogShell.Body>
+            <Grid Height="400">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Border Style="{StaticResource ChromeInsetFieldBorderStyle}" Margin="0,0,0,10">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <icons:AppIcon Kind="Search" Width="14" Height="14" Margin="{StaticResource Field.InlineLabelMargin}" VerticalAlignment="Center" Foreground="{DynamicResource TextColorSecondary}"/>
+                        <TextBox x:Name="SearchBox" Grid.Column="1" Style="{StaticResource EmbeddedFieldTextBoxStyle}"
+                                 TextChanged="SearchBox_TextChanged" PreviewKeyDown="SearchBox_PreviewKeyDown"
+                                 AutomationProperties.Name="{Binding [Search], Source={StaticResource Loc}}"/>
+                        <TextBlock x:Name="SearchHint" Grid.Column="1" Text="{Binding [Search], Source={StaticResource Loc}}" Margin="2,0,0,0"
+                                   VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource TextColorSecondary}"/>
+                    </Grid>
+                </Border>
+                <Grid Grid.Row="1">
+                    <controls:RowGroup>
+                        <ListBox x:Name="Places" Style="{StaticResource RowListStyle}" Margin="-12,0" FocusVisualStyle="{x:Null}" Focusable="False"
+                                 Foreground="{DynamicResource TextColor}" FontSize="{x:Static SystemFonts.MessageFontSize}"
+                                 ItemContainerStyle="{StaticResource PlaceContainerStyle}" ItemTemplate="{StaticResource PlaceTemplate}"
+                                 KeyboardNavigation.TabNavigation="None"/>
+                    </controls:RowGroup>
+                    <TextBlock x:Name="NothingFound" Visibility="Collapsed"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextColorSecondary}"/>
+                </Grid>
+            </Grid>
+        </controls:OverlayDialogShell.Body>
+        <controls:OverlayDialogShell.Footer>
+            <Button Content="{Binding [Cancel], Source={StaticResource Loc}}" Style="{StaticResource DialogSecondaryButtonStyle}" HorizontalAlignment="Right" Click="Cancel_Click"/>
+        </controls:OverlayDialogShell.Footer>
+    </controls:OverlayDialogShell>
+</controls:DialogWindow>

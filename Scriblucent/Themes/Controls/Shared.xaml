@@ -5,6 +5,7 @@
                     xmlns:localization="clr-namespace:Scriblucent.Localization">
     <x:Static x:Key="Loc" Member="localization:LocalizationProvider.Instance"/>
     <converters:BoolToVisibilityConverter x:Key="BoolToVis"/>
+    <converters:WhenConverter x:Key="When"/>
     <converters:InverseBoolToVisibilityConverter x:Key="InverseBoolToVis"/>
     <converters:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibilityConverter"/>
     <converters:NullToVisibilityConverter x:Key="NullToVisibilityConverter"/>
@@ -71,84 +72,6 @@
         <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
 
-    <Style x:Key="FormSectionTitleStyle" TargetType="{x:Type TextBlock}">
-        <Setter Property="FontFamily" Value="{StaticResource FontFamily.UI}"/>
-        <Setter Property="FontSize" Value="{StaticResource Type.Body}"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
-        <Setter Property="Margin" Value="0,0,0,12"/>
-    </Style>
-
-    <!-- Settings scroll category labels above card groups. -->
-    <Style x:Key="FormCategoryTitleStyle" TargetType="{x:Type TextBlock}">
-        <Setter Property="FontFamily" Value="{StaticResource FontFamily.UI}"/>
-        <Setter Property="FontSize" Value="{StaticResource Type.Caption}"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="Foreground" Value="{DynamicResource TextColorSecondary}"/>
-        <Setter Property="Margin" Value="2,18,0,8"/>
-    </Style>
-
-    <!-- Metrics are content surfaces, not badges. One family serves history/statistics summaries. -->
-    <Style x:Key="MetricTileStyle" TargetType="Border">
-        <Setter Property="controls:SurfaceMaterial.Kind" Value="Metric"/>
-        <Setter Property="Background" Value="{DynamicResource CardBackground}"/>
-        <Setter Property="Padding" Value="16,14"/>
-        <Setter Property="MinWidth" Value="124"/>
-        <Setter Property="CornerRadius" Value="{StaticResource Radius.Card}"/>
-        <Setter Property="BorderThickness" Value="0"/>
-        <Setter Property="Margin" Value="0,0,12,12"/>
-        <Setter Property="Effect" Value="{x:Null}"/>
-        <Setter Property="SnapsToDevicePixels" Value="True"/>
-        <Setter Property="UseLayoutRounding" Value="True"/>
-    </Style>
-    <Style x:Key="MetricPrimaryTileStyle" TargetType="Border" BasedOn="{StaticResource MetricTileStyle}">
-        <Setter Property="controls:SurfaceMaterial.Foreground" Value="{DynamicResource AccentPrimarySubtleForeground}"/>
-    </Style>
-    <Style x:Key="MetricSuccessTileStyle" TargetType="Border" BasedOn="{StaticResource MetricTileStyle}">
-        <Setter Property="controls:SurfaceMaterial.Foreground" Value="{DynamicResource AccentSuccessSubtleForeground}"/>
-    </Style>
-    <Style x:Key="MetricWarningTileStyle" TargetType="Border" BasedOn="{StaticResource MetricTileStyle}">
-        <Setter Property="controls:SurfaceMaterial.Foreground" Value="{DynamicResource AccentWarningSubtleForeground}"/>
-    </Style>
-    <Style x:Key="MetricDangerTileStyle" TargetType="Border" BasedOn="{StaticResource MetricTileStyle}">
-        <Setter Property="controls:SurfaceMaterial.Foreground" Value="{DynamicResource AccentDangerSubtleForeground}"/>
-    </Style>
-    <Style x:Key="MetricLabelStyle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="{StaticResource Type.Control.Toolbar}"/>
-        <Setter Property="Foreground" Value="{DynamicResource TextColorSecondary}"/>
-        <Setter Property="Margin" Value="0,4,0,0"/>
-    </Style>
-    <Style x:Key="MetricCompactValueStyle" TargetType="TextBlock">
-        <Setter Property="FontSize" Value="24"/>
-        <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
-    </Style>
-    <Style x:Key="MetricValueStyle" TargetType="TextBlock" BasedOn="{StaticResource MetricCompactValueStyle}">
-        <Setter Property="FontSize" Value="{StaticResource Type.Metric.Secondary}"/>
-    </Style>
-    <Style x:Key="MetricPrimaryValueStyle" TargetType="TextBlock" BasedOn="{StaticResource MetricValueStyle}">
-        <Setter Property="FontSize" Value="{StaticResource Type.Metric.Primary}"/>
-    </Style>
-    <Style x:Key="HistoryStatusChipStyle" TargetType="{x:Type Border}">
-        <Setter Property="controls:SurfaceMaterial.Kind" Value="Tinted"/>
-        <Setter Property="Padding" Value="{x:Static controls:StatusChipMetrics.Padding}"/>
-        <Setter Property="MinHeight" Value="{x:Static controls:StatusChipMetrics.Height}"/>
-        <Setter Property="CornerRadius" Value="{x:Static controls:StatusChipMetrics.CornerRadius}"/>
-        <Setter Property="BorderThickness" Value="0"/>
-        <Setter Property="VerticalAlignment" Value="Center"/>
-        <Setter Property="Margin" Value="14,0,0,0"/>
-        <Setter Property="SnapsToDevicePixels" Value="True"/>
-        <Setter Property="UseLayoutRounding" Value="True"/>
-    </Style>
-
-    <Style x:Key="HistoryStatusChipTextStyle" TargetType="{x:Type TextBlock}">
-        <Setter Property="FontSize" Value="{x:Static controls:StatusChipMetrics.FontSize}"/>
-        <Setter Property="FontWeight" Value="{x:Static controls:StatusChipMetrics.TextWeight}"/>
-        <Setter Property="VerticalAlignment" Value="Center"/>
-        <Setter Property="SnapsToDevicePixels" Value="True"/>
-    </Style>
-
-
     <!-- Available before Chrome.xaml resolves BasedOn styles; prevents framework-theme fallback. -->
     <Style TargetType="{x:Type CheckBox}">
                 <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
@@ -175,13 +98,13 @@
                                         Grid.Column="0"
                                         Width="18"
                                         Height="18"
-                                        Background="{DynamicResource CardBackground}"
+                                        Background="{DynamicResource MassSelectBoxBackground}"
                                         BorderBrush="{TemplateBinding BorderBrush}"
                                         BorderThickness="1"
-                                        CornerRadius="4">
+                                        CornerRadius="6">
                                     <Path x:Name="CheckGlyph"
                                           Data="M 2,5.5 L 5.5,9 L 12,2.5"
-                                          Stroke="{DynamicResource TextColor}"
+                                          Stroke="{DynamicResource MassSelectBoxGlyph}"
                                           StrokeThickness="1.75"
                                           StrokeStartLineCap="Round"
                                           StrokeEndLineCap="Round"
@@ -198,14 +121,13 @@
                                                   RecognizesAccessKey="True"/>
                             </Grid>
                             <ControlTemplate.Triggers>
-                                <Trigger Property="IsChecked" Value="True">
-                                    <Setter TargetName="CheckBoxBorder" Property="Background" Value="{DynamicResource SelectionBackground}"/>
-                                    <Setter TargetName="CheckBoxBorder" Property="controls:SurfaceMaterial.Kind" Value="Tinted"/>
-                                    <Setter TargetName="CheckBoxBorder" Property="BorderBrush" Value="{DynamicResource BorderColor}"/>
-                                </Trigger>
                                 <Trigger Property="IsMouseOver" Value="True">
                                     <Setter TargetName="CheckBoxBorder" Property="Background" Value="{DynamicResource HoverBackground}"/>
-                                    <Setter TargetName="CheckBoxBorder" Property="BorderBrush" Value="{DynamicResource BorderColor}"/>
+                                </Trigger>
+                                <!-- As a chosen card's box (CollectionSelectionCheckBoxStyle). -->
+                                <Trigger Property="IsChecked" Value="True">
+                                    <Setter TargetName="CheckBoxBorder" Property="Background" Value="{DynamicResource MassSelectBoxCheckedBackground}"/>
+                                    <Setter TargetName="CheckBoxBorder" Property="BorderBrush" Value="{DynamicResource MassSelectBoxCheckedBackground}"/>
                                 </Trigger>
                                 <Trigger Property="IsEnabled" Value="False">
                                     <Setter Property="Opacity" Value="0.6"/>

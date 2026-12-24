@@ -10,58 +10,6 @@
              d:DesignHeight="560"
              d:DesignWidth="720" xmlns:controls="clr-namespace:Scriblucent.Controls" xmlns:views="clr-namespace:Scriblucent.Views">
     <UserControl.Resources>
-        <Style x:Key="TrashListBoxItemStyle" TargetType="{x:Type ListBoxItem}">
-            <!-- The inner card owns keyboard focus feedback, as well as hover and selection. -->
-            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Padding" Value="0"/>
-            <Setter Property="Margin" Value="0,0,0,6"/>
-            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-            <Setter Property="SnapsToDevicePixels" Value="True"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="{x:Type ListBoxItem}">
-                        <Border x:Name="Row"
-                                Background="Transparent"
-                                CornerRadius="{StaticResource Radius.Control}"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                              VerticalAlignment="{TemplateBinding VerticalAlignment}"/>
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style x:Key="TrashFilterChipStyle" TargetType="RadioButton" BasedOn="{StaticResource SortOptionRadioButtonStyle}">
-            <Setter Property="Margin" Value="0,0,8,8"/>
-            <Setter Property="Padding" Value="2,0,0,0"/>
-        </Style>
-
-        <!-- The list owns a bounded viewport so its VirtualizingStackPanel can recycle rows.
-             Smooth scrolling comes from the app-wide ScrollViewer style. -->
-        <Style x:Key="TrashListBoxStyle" TargetType="{x:Type ListBox}">
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="{x:Type ListBox}">
-                        <Border Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}">
-                            <ScrollViewer Focusable="False"
-                                          CanContentScroll="True"
-                                          VerticalScrollBarVisibility="Auto"
-                                          HorizontalScrollBarVisibility="Disabled"
-                                          Background="Transparent"
-                                          behaviors:MiddleClickScrollBehavior.IsEnabled="True"
-                                          behaviors:RoundedClipBehavior.IsEnabled="True"
-                                          behaviors:RoundedClipBehavior.CornerRadius="{StaticResource Radius.Control}">
-                                <ItemsPresenter/>
-                            </ScrollViewer>
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
     </UserControl.Resources>
     <Grid x:Name="OverlayRoot">
         <Grid x:Name="ScrimHost"
@@ -75,138 +23,62 @@
                        Fill="{DynamicResource OverlayScrim}"
                        MouseDown="OverlayDim_MouseDown"/>
         </Grid>
-        <Border x:Name="PanelMotionHost"
-                Margin="20"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center"
-                RenderTransformOrigin="0.5,1"
-                UseLayoutRounding="True"
-                SnapsToDevicePixels="True">
-            <Grid x:Name="TrashSurface" Width="700" Height="620"
-                  MaxWidth="720"
-                  UseLayoutRounding="True"
-                  SnapsToDevicePixels="True">
+        <Border x:Name="PanelMotionHost" Margin="20" MaxWidth="700" MaxHeight="620" RenderTransformOrigin="0.5,1" UseLayoutRounding="True" SnapsToDevicePixels="True">
+            <Grid>
                 <controls:BakedElevationLayer Kind="Dialog"/>
-                <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Raised" Background="{DynamicResource CardBackground}"
-                        BorderThickness="0"
-                        CornerRadius="{StaticResource Radius.Overlay}"
-                        Padding="24">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-
-                        <Grid Grid.Row="0" motion:ArrivalGroups.Role="Heading">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-
-                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <icons:AppIcon Kind="Trash" Width="20" Height="20" Margin="0,0,10,0"
-                                               Foreground="{DynamicResource TextColor}"/>
-                                <TextBlock Text="{Binding [Trash], Source={StaticResource Loc}}"
-                                           FontSize="{StaticResource Type.PageTitle}"
-                                           FontWeight="SemiBold"
-                                           Foreground="{DynamicResource TextColor}"
-                                           VerticalAlignment="Center"/>
+                <controls:SurfaceMaterialBorder Style="{StaticResource WorkspaceFrameStyle}">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top" Margin="26,20,20,0" motion:ArrivalGroups.Role="Heading">
+                            <Button DockPanel.Dock="Right" VerticalAlignment="Top" Style="{StaticResource OverlayCloseIconButtonStyle}" Content="{icons:Icon Close}" Click="CloseButton_Click"/>
+                            <StackPanel>
+                                <TextBlock Text="{Binding [Trash], Source={StaticResource Loc}}" Style="{StaticResource PageTitleStyle}"/>
+                                <TextBlock Text="{Binding [TrashRetentionNotice], Source={StaticResource Loc}}" TextWrapping="Wrap" Margin="0,4,0,0"
+                                           FontSize="{StaticResource Type.Meta}" Foreground="{DynamicResource TextColorSecondary}"/>
                             </StackPanel>
-
-                            <Button Grid.Column="1"
-                                    Style="{StaticResource OverlayCloseIconButtonStyle}"
-                                    Content="{icons:Icon Close}"
-                                    Click="CloseButton_Click"/>
-                        </Grid>
-
-                        <TextBlock Grid.Row="1" motion:ArrivalGroups.Role="Content"
-                                   Margin="0,6,0,12"
-                                   Text="{Binding [TrashRetentionNotice], Source={StaticResource Loc}}"
-                                   Style="{StaticResource FormHelperTextStyle}"/>
-
-                        <Border Grid.Row="2" motion:ArrivalGroups.Role="Content"
-                                Margin="0,0,0,10"
-                                Style="{StaticResource ChromeInsetFieldBorderStyle}"
-                                Height="36">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="Auto"/>
-                                    <ColumnDefinition Width="*"/>
-                                </Grid.ColumnDefinitions>
-                                <icons:AppIcon Kind="Search" Width="14" Height="14" Margin="0,0,8,0"
-                                               Foreground="{DynamicResource TextColorSecondary}"
-                                               VerticalAlignment="Center"/>
-                                <TextBox x:Name="TrashSearchBox"
-                                         Grid.Column="1"
-                                         Style="{StaticResource EmbeddedFieldTextBoxStyle}"
-                                         VerticalContentAlignment="Center"
-                                         TextChanged="TrashSearchBox_TextChanged"
-                                         ToolTip="{Binding [TrashSearchHint], Source={StaticResource Loc}}"/>
-                            </Grid>
+                        </DockPanel>
+                        <Border DockPanel.Dock="Top" Margin="26,14,26,0" Style="{StaticResource ChromeFieldBorderStyle}" Height="36" motion:ArrivalGroups.Role="Content">
+                            <DockPanel>
+                                <icons:AppIcon Kind="Search" Width="14" Height="14" Margin="0,0,8,0" Foreground="{DynamicResource TextColorSecondary}" VerticalAlignment="Center"/>
+                                <TextBox x:Name="TrashSearchBox" Style="{StaticResource EmbeddedFieldTextBoxStyle}" VerticalContentAlignment="Center" TextChanged="TrashSearchBox_TextChanged"
+                                         controls:FieldHint.Text="{Binding [TrashSearchHint], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [TrashSearchHint], Source={StaticResource Loc}}"/>
+                            </DockPanel>
                         </Border>
-
-                        <WrapPanel x:Name="TrashFilterPanel" motion:ArrivalGroups.Role="Content"
-                                   Grid.Row="3"
-                                   Margin="0,0,0,8">
-                            <RadioButton x:Name="FilterAllRadio"
-                                         Style="{StaticResource TrashFilterChipStyle}"
-                                         GroupName="TrashFilterGroup"
-                                         Content="{Binding [TrashFilterAll], Source={StaticResource Loc}}"
-                                         IsChecked="True"
-                                         Checked="TrashFilter_Checked"
-                                         Tag="All"/>
-                            <RadioButton x:Name="FilterNotesRadio"
-                                         Style="{StaticResource TrashFilterChipStyle}"
-                                         GroupName="TrashFilterGroup"
-                                         Checked="TrashFilter_Checked"
-                                         Tag="Note"/>
-                            <RadioButton x:Name="FilterFlashcardsRadio"
-                                         Style="{StaticResource TrashFilterChipStyle}"
-                                         GroupName="TrashFilterGroup"
-                                         Checked="TrashFilter_Checked"
-                                         Tag="FlashcardSet"/>
-                            <RadioButton x:Name="FilterMindMapsRadio"
-                                         Style="{StaticResource TrashFilterChipStyle}"
-                                         GroupName="TrashFilterGroup"
-                                         Checked="TrashFilter_Checked"
-                                         Tag="MindMap"/>
-                            <RadioButton x:Name="FilterQuizzesRadio"
-                                         Style="{StaticResource TrashFilterChipStyle}"
-                                         GroupName="TrashFilterGroup"
-                                         Checked="TrashFilter_Checked"
-                                         Tag="Quiz"/>
+                        <WrapPanel x:Name="TrashFilterPanel" DockPanel.Dock="Top" Margin="18,10,18,10" motion:ArrivalGroups.Role="Content">
+                            <RadioButton x:Name="FilterAllRadio" GroupName="TrashFilterGroup" Style="{StaticResource TabButtonStyle}" Tag="All" Content="{Binding [TrashFilterAll], Source={StaticResource Loc}}" IsChecked="True" Checked="TrashFilter_Checked"/>
+                            <RadioButton x:Name="FilterNotesRadio" GroupName="TrashFilterGroup" Style="{StaticResource TabButtonStyle}" Tag="Note" Checked="TrashFilter_Checked"/>
+                            <RadioButton x:Name="FilterFlashcardsRadio" GroupName="TrashFilterGroup" Style="{StaticResource TabButtonStyle}" Tag="FlashcardSet" Checked="TrashFilter_Checked"/>
+                            <RadioButton x:Name="FilterMindMapsRadio" GroupName="TrashFilterGroup" Style="{StaticResource TabButtonStyle}" Tag="MindMap" Checked="TrashFilter_Checked"/>
+                            <RadioButton x:Name="FilterQuizzesRadio" GroupName="TrashFilterGroup" Style="{StaticResource TabButtonStyle}" Tag="Quiz" Checked="TrashFilter_Checked"/>
                         </WrapPanel>
-
-                        <Grid Grid.Row="4">
+                        <!-- The island of the chosen ones overhangs into the padding around this line. -->
+                        <DockPanel DockPanel.Dock="Bottom" Margin="15,8,20,14" motion:ArrivalGroups.Role="Actions">
+                            <Button x:Name="EmptyTrashButton" Content="{Binding [TrashEmptyAction], Source={StaticResource Loc}}" Style="{StaticResource QuietWordButtonStyle}" Height="36" Margin="0,0,12,0" Click="EmptyTrashButton_Click"/>
+                            <motion:LayoutRevealHost HorizontalAlignment="Right" VerticalAlignment="Center" Height="48" Margin="0,-6,0,-6">
+                                <controls:CollectionSelectionDock x:Name="TrashSelectionDock" Visibility="Collapsed"/>
+                            </motion:LayoutRevealHost>
+                        </DockPanel>
+                        <Grid Margin="26,0">
                             <controls:ContextualStatePanel x:Name="EmptyStateHost" IllustrationKind="Trash" Visibility="Collapsed"
                                 Title="{Binding [TrashEmptyState], Source={StaticResource Loc}}"
                                 Description="{Binding [MotionStateTrashDescription], Source={StaticResource Loc}}"/>
 
-                            <ListBox x:Name="TrashedItemsListBox" behaviors:ItemPresenceMotionBehavior.IsEnabled="True"
-                                     Background="Transparent"
-                                     BorderThickness="0"
-                                     HorizontalContentAlignment="Stretch"
+                            <controls:RowCard VerticalAlignment="Top" Visibility="{Binding Visibility, ElementName=TrashedItemsListBox}">
+                            <ListBox x:Name="TrashedItemsListBox" Margin="-8,0" behaviors:ItemPresenceMotionBehavior.IsEnabled="True"
                                      VirtualizingPanel.IsVirtualizing="True"
                                      VirtualizingPanel.VirtualizationMode="Recycling"
                                      VirtualizingPanel.ScrollUnit="Pixel"
-                                     Style="{StaticResource TrashListBoxStyle}"
-                                     ItemContainerStyle="{StaticResource TrashListBoxItemStyle}"
+                                     Style="{StaticResource RowListStyle}"
+                                     ItemContainerStyle="{StaticResource RowListItemStyle}"
                                      SelectionMode="Extended"
                                      PreviewMouseLeftButtonDown="TrashedItemsListBox_PreviewMouseLeftButtonDown"
                                      SelectionChanged="TrashedItemsListBox_SelectionChanged">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate>
-                                            <controls:SurfaceMaterialBorder behaviors:StateSurfaceMotionBehavior.IsEnabled="True" behaviors:StateSurfaceMotionBehavior.SelectionThickness="2" Padding="12,10"
-                                                    CornerRadius="{StaticResource Radius.Card}"
+                                            <controls:SurfaceMaterialBorder behaviors:StateSurfaceMotionBehavior.IsEnabled="True" behaviors:StateSurfaceMotionBehavior.SelectionThickness="2" Padding="6,8" CornerRadius="9"
                                                     SnapsToDevicePixels="True">
                                                 <Border.Style>
                                                     <Style TargetType="Border">
-                                                        <Setter Property="controls:SurfaceMaterial.Kind" Value="Raised"/>
-                                                        <Setter Property="Background" Value="{DynamicResource CardBackground}"/>
+                                                        <Setter Property="Background" Value="Transparent"/>
                                                         <Setter Property="BorderBrush" Value="Transparent"/>
                                                         <Setter Property="BorderThickness" Value="2"/>
                                                         <Style.Triggers>
@@ -290,45 +162,25 @@
                                                     <Button Grid.Column="3"
                                                             Content="{Binding [TrashRestore], Source={StaticResource Loc}}"
                                                             Tag="{Binding}"
-                                                            Style="{StaticResource DialogSecondaryButtonStyle}"
-                                                            Padding="10,4"
-                                                            Margin="8,0,0,0"
+                                                            Style="{StaticResource QuietWordButtonStyle}"
                                                             Click="RestoreItemButton_Click"/>
 
                                                     <Button Grid.Column="4"
                                                             Content="{Binding [ConfirmDelete], Source={StaticResource Loc}}"
                                                             Tag="{Binding}"
-                                                            Style="{StaticResource DialogDangerButtonStyle}"
-                                                            Padding="10,4"
-                                                            Margin="8,0,0,0"
+                                                            Style="{StaticResource QuietWordButtonStyle}"
                                                             Click="DeleteItemPermanentlyButton_Click"/>
                                                 </Grid>
                                             </controls:SurfaceMaterialBorder>
                                         </DataTemplate>
                                     </ListBox.ItemTemplate>
                                 </ListBox>
+                            </controls:RowCard>
 
                         </Grid>
-
-                        <!-- Share the existing footer footprint. The island's overhang lives in
-                             its surrounding padding, preserving uniform virtualized row sizes. -->
-                        <Grid Grid.Row="5" Margin="0,12,0,0" motion:ArrivalGroups.Role="Actions">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                            <Button x:Name="EmptyTrashButton" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="0,0,12,0" Height="36" MinHeight="36"
-                                Content="{Binding [TrashEmptyAction], Source={StaticResource Loc}}" Style="{StaticResource DialogDangerButtonStyle}" Padding="12,6" Click="EmptyTrashButton_Click"/>
-                            <Grid Grid.Column="1">
-                                <motion:LayoutRevealHost HorizontalAlignment="Right" VerticalAlignment="Center" Height="48" Margin="0,-6,0,-6">
-                                    <controls:CollectionSelectionDock x:Name="TrashSelectionDock" Visibility="Collapsed"/>
-                                </motion:LayoutRevealHost>
-                            </Grid>
-                        </Grid>
-
-                    </Grid>
+                    </DockPanel>
                 </controls:SurfaceMaterialBorder>
             </Grid>
         </Border>
     </Grid>
 </UserControl>
-
-
-

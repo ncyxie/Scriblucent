@@ -19,13 +19,9 @@ public partial class NoteEditorWindow
 {
     private static readonly HashSet<Window> ActiveNoteOutputs = [];
 
-    private void ExportPdfButton_Click(object sender, RoutedEventArgs e) => _ = ExportWebPdfAsync();
-    private void ExportRtfMenuItem_Click(object sender, RoutedEventArgs e) => _ = ExportWebRichTextAsync();
-    private void ExportNotePackageMenuItem_Click(object sender, RoutedEventArgs e) => _ = ExportWebPackageAsync();
-    private void PrintButton_Click(object sender, RoutedEventArgs e) => _ = PrintWebNoteAsync();
 
     /// <summary>Plain text, also for a note shown read-only, from its stored content.</summary>
-    private void ExportTextMenuItem_Click(object sender, RoutedEventArgs e)
+    private void ExportPlainText()
     {
         try
         {
@@ -35,7 +31,8 @@ public partial class NoteEditorWindow
         }
         catch (Exception error)
         {
-            ModernMessageBox.Show(LocalizationService.GetString("FailedToExport") + "\n\n" + error.Message, LocalizationService.GetString("ExportError"), MessageBoxButton.OK, MessageBoxImage.Error);
+            ModernDialog.ShowError(GetDialogOwnerWindow(), LocalizationService.GetString("ExportError"),
+                LocalizationService.GetString("FailedToExport") + "\n\n" + error.Message);
         }
     }
 
@@ -52,7 +49,7 @@ public partial class NoteEditorWindow
         {
             AddExtension = true,
             DefaultExt = defaultExtension,
-            FileName = NoteFileService.CreateSafeFileName(TitleTextBox.Text, LocalizationService.GetString("NewNoteTitle")),
+            FileName = NoteFileService.CreateSafeFileName(Bar.TitleBox.Text, LocalizationService.GetString("NewNoteTitle")),
             Filter = LocalizationService.GetString(filterResourceKey),
             Title = LocalizationService.GetString("Export")
         };
@@ -83,7 +80,8 @@ public partial class NoteEditorWindow
         catch (Exception error)
         {
             if (!_isDisposed && !cancellation.IsCancellationRequested)
-                ModernMessageBox.Show(LocalizationService.GetString("FailedToExport") + "\n\n" + error.Message, LocalizationService.GetString("ExportError"), MessageBoxButton.OK, MessageBoxImage.Error);
+                ModernDialog.ShowError(GetDialogOwnerWindow(), LocalizationService.GetString("ExportError"),
+                    LocalizationService.GetString("FailedToExport") + "\n\n" + error.Message);
         }
         finally { ActiveNoteOutputs.Remove(owner); if (ReferenceEquals(_webOutputCancellation, cancellation)) _webOutputCancellation = null; }
     }
@@ -123,7 +121,7 @@ public partial class NoteEditorWindow
         var text = LocalizationService.GetString(message);
         if (attachments) text += "\n\n" + LocalizationService.GetString("NoteAttachmentExportNotice");
         if (missing > 0) text += "\n\n" + string.Format(LocalizationService.GetString("NoteOutputMissingPictures"), missing);
-        ModernMessageBox.Show(text, LocalizationService.GetString("Success"), MessageBoxButton.OK, missing > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
+        ModernDialog.ShowInfo(GetDialogOwnerWindow(), LocalizationService.GetString("Success"), text);
     }
 
     private Task PrintWebNoteAsync() => RunWebOutputAsync(async (snapshot, token) =>

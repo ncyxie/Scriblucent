@@ -94,8 +94,6 @@ internal static class SmoothScrollCompositor
         // between commits, it would show empty strips and jump by what the rows turned out to differ.
         // A dashboard's sections are laid out by their hosts, and finished content is all there already.
         session.DirectOffsetSession = hosts.Count == 0 && scrollViewer.CanContentScroll;
-        if (!session.DirectOffsetSession)
-            DashboardScrollRenderGate.CancelStaggeredLiveRestore();
 
         if (Scriblucent.Services.ScrollPerfDiag.Enabled)
             Scriblucent.Services.ScrollPerfDiag.Log("sessionBegin");
@@ -137,7 +135,7 @@ internal static class SmoothScrollCompositor
         if (hosts.Count == 0)
         {
             // Finished content (recent strip, settings, dialogs) glides as a picture and no more. The
-            // dashboard's shadow strip, card pictures and surface hold are not its own, and a nested
+            // dashboard's surface hold is not its own, and a nested
             // scroller must not cancel them.
             session.CachedShells = CacheScrollShells(session.ContentElement);
             AddViewerThumbCompensations(session, scrollViewer);
@@ -151,9 +149,6 @@ internal static class SmoothScrollCompositor
         session.CachedShells = CacheScrollShells(session.ContentElement);
         if (Scriblucent.Services.ScrollPerfDiag.Enabled)
             Scriblucent.Services.ScrollPerfDiag.Log($"shellCache\t{session.CachedShells?.Count ?? 0}");
-
-        DashboardScrollRenderGate.SetRealizedCardShadowVisibility(hosts, visible: false);
-        DashboardScrollRenderGate.SetRealizedCardBitmapMode(hosts, bitmapMode: true);
 
         AddViewerThumbCompensations(session, scrollViewer);
     }
@@ -213,14 +208,11 @@ internal static class SmoothScrollCompositor
                 teardown.ContentElement = null;
             }
 
-            // Cards STAY in tile mode after the session ends: flipping back to the live template
-            // per burst re-flowed the grid (live card heights vary; tiles are fixed-cell) - the
-            // visible readjusting during scroll. The flip happens once, at the true settle (the
-            // surface hold release).
+            // A dashboard's cards stay pictures between two bursts, and are let go once it has settled.
             // Finished content holds fields and buttons and is live again at once, but for what a
             // newer glide on this same viewer already pictures.
             if (endedHosts is { Count: > 0 })
-                BeginSurfaceHold(scrollViewer, endedHosts, endedShells);
+                BeginSurfaceHold(scrollViewer, endedShells);
             else
                 RestoreCachedShells(teardown is { Active: true, CachedShells: { } current } ? endedShells?.Except(current).ToList() : endedShells);
             RestoreThumbCompensations(teardown);
@@ -248,13 +240,11 @@ internal static class SmoothScrollCompositor
         return false;
     }
 
-    private static IReadOnlyList<DashboardVirtualizationHost>? _surfaceHoldHosts;
     private static List<FrameworkElement>? _surfaceHoldShells;
 
-    private static void BeginSurfaceHold(ScrollViewer scrollViewer, IReadOnlyList<DashboardVirtualizationHost>? hosts, List<FrameworkElement>? shells)
+    private static void BeginSurfaceHold(ScrollViewer scrollViewer, List<FrameworkElement>? shells)
     {
         _surfaceHoldScrollViewer = scrollViewer;
-        _surfaceHoldHosts = hosts;
         _surfaceHoldShells = shells;
 
         if (_surfaceHoldTimer is null)
@@ -278,15 +268,7 @@ internal static class SmoothScrollCompositor
 
         _surfaceHoldScrollViewer = null;
         if (Scriblucent.Services.ScrollPerfDiag.Enabled)
-            Scriblucent.Services.ScrollPerfDiag.Log($"holdRelease\thosts={_surfaceHoldHosts?.Count ?? -1}");
-        if (_surfaceHoldHosts is { } holdHosts)
-        {
-            // The true settle: cards flip back to the live template (hover/menu/drag/mass-select)
-            // and the shadows return. A few cards per frame, so the handoff is not one hitch.
-            DashboardScrollRenderGate.RestoreRealizedCardsStaggered(holdHosts);
-            _surfaceHoldHosts = null;
-        }
-
+            Scriblucent.Services.ScrollPerfDiag.Log("holdRelease");
         RestoreCachedShells(_surfaceHoldShells);
         _surfaceHoldShells = null;
     }

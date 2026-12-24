@@ -29,7 +29,7 @@ internal static class ReleaseNotesDocumentBuilder
     {
         var document = new FlowDocument
         {
-            PagePadding = new Thickness(6, 4, 6, 4), ColumnWidth = double.PositiveInfinity,
+            PagePadding = new Thickness(0, 4, 6, 4), ColumnWidth = double.PositiveInfinity,
             FontSize = 14, LineHeight = 20, TextAlignment = TextAlignment.Left
         };
         document.SetResourceReference(TextElement.FontFamilyProperty, "FontFamily.UI");

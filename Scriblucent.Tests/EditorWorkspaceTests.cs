@@ -90,7 +90,7 @@ public class EditorWorkspaceTests
     }
 
     [Fact]
-    public void FractionalCommandBandDoesNotWrapItsLastActionUntilRequested() => Sta(() =>
+    public void CommandsStayOnOneLineWhenAFractionShortAndWrapWithLessRoom() => Sta(() =>
     {
         var panel = new EditorCommandPanel();
         foreach (var width in new[] { 37.6, 43.2, 38.4 }) panel.Children.Add(new Border { Width = width, Height = 32 });
@@ -98,7 +98,6 @@ public class EditorWorkspaceTests
         panel.Arrange(new Rect(0, 0, panel.DesiredSize.Width - .4, panel.DesiredSize.Height));
         Assert.Equal(32, panel.DesiredSize.Height);
         Assert.Equal(0, panel.Children[2].TranslatePoint(new Point(), panel).Y);
-        panel.CanWrap = true;
         panel.Measure(new Size(81, 100)); panel.Arrange(new Rect(0, 0, 81, panel.DesiredSize.Height));
         Assert.Equal(64, panel.DesiredSize.Height);
         Assert.Equal(32, panel.Children[2].TranslatePoint(new Point(), panel).Y);

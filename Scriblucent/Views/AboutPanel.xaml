@@ -16,7 +16,7 @@
             <Setter Property="FontSize" Value="{StaticResource Type.Chip}"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Foreground" Value="{DynamicResource TextColorSecondary}"/>
-            <Setter Property="Margin" Value="0,0,0,8"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
             <Setter Property="FontFamily" Value="{StaticResource FontFamily.UI}"/>
         </Style>
 
@@ -27,44 +27,39 @@
             <Setter Property="BorderThickness" Value="0"/>
         </Style>
 
-        <Style x:Key="AboutHandleChipStyle" TargetType="Border">
-            <Setter Property="Padding" Value="8,3"/>
-            <Setter Property="Margin" Value="8,0,0,0"/>
-            <Setter Property="CornerRadius" Value="{StaticResource Radius.Chip}"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-            <Setter Property="SnapsToDevicePixels" Value="True"/>
-        </Style>
+        <!-- A person: the whole row opens their GitHub page. -->
+        <DataTemplate x:Key="AboutMaintainerTemplate">
+            <Border Style="{StaticResource ListRowLineStyle}" Margin="0">
+                <Button Style="{StaticResource LinkRowButtonStyle}" Margin="-8,0" Padding="8,7" Tag="{Binding Url}" Click="Link_Click"
+                        AutomationProperties.Name="{Binding Name}" ToolTip="{Binding [OpenGitHubProfile], Source={StaticResource Loc}}">
+                    <DockPanel>
+                        <icons:AppIcon DockPanel.Dock="Right" Kind="Github" Width="15" Height="15" Margin="12,0,0,0" Foreground="{DynamicResource AccentPrimarySubtleForeground}" VerticalAlignment="Center"/>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="{Binding Name}" FontSize="{StaticResource Type.Body}" VerticalAlignment="Center"/>
+                            <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Tinted" Background="{DynamicResource AccentPrimarySubtle}" CornerRadius="{StaticResource Radius.Chip}" Padding="8,3" Margin="10,0,0,0">
+                                <TextBlock Text="{Binding Handle}" FontSize="{StaticResource Type.Control.Badge}" Foreground="{DynamicResource AccentPrimarySubtleForeground}"/>
+                            </controls:SurfaceMaterialBorder>
+                        </StackPanel>
+                    </DockPanel>
+                </Button>
+            </Border>
+        </DataTemplate>
+        <DataTemplate x:Key="AboutContributorTemplate">
+            <controls:RowCard Margin="4">
+                <Button Style="{StaticResource LinkRowButtonStyle}" Margin="-8,0" Padding="8,4" Tag="{Binding Url}" Click="Link_Click"
+                        AutomationProperties.Name="{Binding Name}" ToolTip="{Binding [OpenGitHubProfile], Source={StaticResource Loc}}">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Right" Text="{Binding Handle}" FontSize="{StaticResource Type.Caption}" Margin="8,0,0,0"
+                                   Foreground="{DynamicResource TextColorSecondary}" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding Name}" FontSize="{StaticResource Type.Meta}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
+                    </DockPanel>
+                </Button>
+            </controls:RowCard>
+        </DataTemplate>
 
-        <Style x:Key="AboutHandleChipMaintainerStyle" TargetType="Border" BasedOn="{StaticResource AboutHandleChipStyle}">
-            <Setter Property="Background" Value="{DynamicResource AccentPrimarySubtle}"/>
-            <Setter Property="controls:SurfaceMaterial.Kind" Value="Tinted"/>
-            <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
-        </Style>
-
-        <Style x:Key="AboutHandleChipContributorStyle" TargetType="Border" BasedOn="{StaticResource AboutHandleChipStyle}">
-            <Setter Property="Background" Value="{DynamicResource TagChipBackground}"/>
-            <Setter Property="controls:SurfaceMaterial.Kind" Value="Tinted"/>
-            <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
-        </Style>
-
-        <Style x:Key="AboutHandleTextMaintainerStyle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="{StaticResource Type.Control.Badge}"/>
-            <Setter Property="Foreground" Value="{DynamicResource AccentPrimary}"/>
-            <Setter Property="FontFamily" Value="{StaticResource FontFamily.UI}"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-        </Style>
-
-        <Style x:Key="AboutHandleTextContributorStyle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="{StaticResource Type.Control.Badge}"/>
-            <Setter Property="Foreground" Value="{DynamicResource TagChipForeground}"/>
-            <Setter Property="FontFamily" Value="{StaticResource FontFamily.UI}"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-        </Style>
-
-        <Style x:Key="AboutPersonButtonStyle" TargetType="Button" BasedOn="{StaticResource LinkRowButtonStyle}">
-            <Setter Property="Margin" Value="0,0,0,2"/>
+        <Style x:Key="AboutLinkButtonStyle" TargetType="Button" BasedOn="{StaticResource QuietWordButtonStyle}">
+            <Setter Property="Padding" Value="8,0"/>
+            <Setter Property="ToolTip" Value="{Binding Tag, RelativeSource={RelativeSource Self}}"/>
         </Style>
     </UserControl.Resources>
 
@@ -103,12 +98,9 @@
                   Level 2 documented exception: stroke overlay avoids the classic 1px banner inset seam
                   under RoundedClip (not a general floating-surface rest hairline).
                 -->
-                <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Raised" x:Name="PanelCard"
+                <controls:SurfaceMaterialBorder x:Name="PanelCard" Style="{StaticResource WorkspaceFrameStyle}"
                         MaxHeight="{Binding ActualHeight, ElementName=OverlayRoot}"
                         VerticalAlignment="Top"
-                        Background="{DynamicResource CardBackground}"
-                        BorderThickness="0"
-                        CornerRadius="{StaticResource Radius.Overlay}"
                         behaviors:RoundedClipBehavior.IsEnabled="True"
                         SnapsToDevicePixels="True">
                     <Grid>
@@ -199,6 +191,8 @@
                                         </Ellipse>
                                     </Canvas>
                                 </Grid>
+                                <!-- Dark theme: a calm ground under the wordmark, so its blue half stands out from the blue field. -->
+                                <Rectangle Width="440" Height="230" Margin="100,24,0,0" IsHitTestVisible="False" Fill="{DynamicResource AboutStageCalm}"/>
                                 <!--
                                   "Lucent" light: a soft ray burst radiating from the sparkle in the logo mark.
                                   The rays are baked once into a small blurred bitmap and only rotated/scaled here.
@@ -257,7 +251,7 @@
                                                    VerticalAlignment="Center"
                                                    FontFamily="{StaticResource FontFamily.UI}"/>
 
-                                        <Button HorizontalAlignment="Right"
+                                        <Button x:Name="AboutCloseButton" HorizontalAlignment="Right"
                                                 Style="{StaticResource AboutStageCloseButtonStyle}"
                                                 Content="{icons:Icon Kind=Close, Size=14}"
                                                 Foreground="{DynamicResource AboutStageForeground}"
@@ -287,12 +281,13 @@
 
                         <ScrollViewer x:Name="AboutContentScroll" Grid.Row="1"
                                       Style="{StaticResource RoundedCompactScrollViewerStyle}"
-                                      Margin="22,0,20,0"
+                                      Margin="0" Padding="0"
                                       VerticalScrollBarVisibility="Auto"
                                       HorizontalScrollBarVisibility="Disabled"
                                       CanContentScroll="False"
                                       behaviors:SmoothScrollBehavior.IsEnabled="True">
-                        <StackPanel>
+                        <!-- The room around is inside the view, or it would cut the shadows of the cards. -->
+                        <StackPanel Margin="26,0,26,14">
                                 <TextBlock Text="{Binding [AboutTagline], Source={StaticResource Loc}}"
                                            FontSize="{StaticResource Type.SectionTitle}"
                                            FontWeight="SemiBold"
@@ -307,208 +302,34 @@
                                            TextAlignment="Center"
                                            FontSize="{StaticResource Type.Meta}"
                                            Foreground="{DynamicResource TextColorSecondary}"
-                                           Margin="4,8,4,18"
+                                           Margin="-2,8,-2,14"
                                            LineHeight="20"
                                            FontFamily="{StaticResource FontFamily.UI}"/>
 
-                                <Border Background="{DynamicResource BorderColor}"
-                                        Height="1"
-                                        Opacity="0.7"
-                                        Margin="0,0,0,16"/>
-
                                 <TextBlock Style="{StaticResource AboutSectionLabelStyle}"
                                            Text="{Binding [AboutMaintainedBy], Source={StaticResource Loc}}"/>
+                                <controls:RowCard><ItemsControl x:Name="Maintainers" ItemTemplate="{StaticResource AboutMaintainerTemplate}" Focusable="False"/></controls:RowCard>
 
-                                <Button Style="{StaticResource AboutPersonButtonStyle}"
-                                        Tag="https://github.com/ncyxie"
-                                        ToolTip="{Binding [OpenGitHubProfile], Source={StaticResource Loc}}"
-                                        Click="GitHubProfile_Click">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <TextBlock Text="Mantas Gaižutis"
-                                                       FontSize="{StaticResource Type.Body}"
-                                                       Foreground="{DynamicResource TextColor}"
-                                                       VerticalAlignment="Center"
-                                                       FontFamily="{StaticResource FontFamily.UI}"/>
-                                            <controls:SurfaceMaterialBorder Style="{StaticResource AboutHandleChipMaintainerStyle}">
-                                                <TextBlock Text="@ncyxie" Style="{StaticResource AboutHandleTextMaintainerStyle}"/>
-                                            </controls:SurfaceMaterialBorder>
-                                        </StackPanel>
-                                        <icons:AppIcon Grid.Column="1"
-                                                       Kind="Github"
-                                                       Width="15"
-                                                       Height="15"
-                                                       Foreground="{DynamicResource AccentPrimary}"
-                                                       VerticalAlignment="Center"/>
-                                    </Grid>
-                                </Button>
-
-                                <Button Style="{StaticResource AboutPersonButtonStyle}"
-                                        Tag="https://github.com/JauniusP"
-                                        ToolTip="{Binding [OpenGitHubProfile], Source={StaticResource Loc}}"
-                                        Click="GitHubProfile_Click"
-                                        Margin="0,0,0,12">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <TextBlock Text="Jaunius Pigaga"
-                                                       FontSize="{StaticResource Type.Body}"
-                                                       Foreground="{DynamicResource TextColor}"
-                                                       VerticalAlignment="Center"
-                                                       FontFamily="{StaticResource FontFamily.UI}"/>
-                                            <controls:SurfaceMaterialBorder Style="{StaticResource AboutHandleChipMaintainerStyle}">
-                                                <TextBlock Text="@JauniusP" Style="{StaticResource AboutHandleTextMaintainerStyle}"/>
-                                            </controls:SurfaceMaterialBorder>
-                                        </StackPanel>
-                                        <icons:AppIcon Grid.Column="1"
-                                                       Kind="Github"
-                                                       Width="15"
-                                                       Height="15"
-                                                       Foreground="{DynamicResource AccentPrimary}"
-                                                       VerticalAlignment="Center"/>
-                                    </Grid>
-                                </Button>
-
-                                <TextBlock Style="{StaticResource AboutSectionLabelStyle}"
+                                <TextBlock Style="{StaticResource AboutSectionLabelStyle}" Margin="0,14,0,6"
                                            Text="{Binding [AboutOriginalContributors], Source={StaticResource Loc}}"/>
-
-                                <Button Style="{StaticResource AboutPersonButtonStyle}"
-                                        Tag="https://github.com/gustas215"
-                                        ToolTip="{Binding [OpenGitHubProfile], Source={StaticResource Loc}}"
-                                        Click="GitHubProfile_Click">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <TextBlock Text="Gustas Valaika"
-                                                       FontSize="{StaticResource Type.Body}"
-                                                       Foreground="{DynamicResource TextColor}"
-                                                       VerticalAlignment="Center"
-                                                       FontFamily="{StaticResource FontFamily.UI}"/>
-                                            <controls:SurfaceMaterialBorder Style="{StaticResource AboutHandleChipContributorStyle}">
-                                                <TextBlock Text="@gustas215" Style="{StaticResource AboutHandleTextContributorStyle}"/>
-                                            </controls:SurfaceMaterialBorder>
-                                        </StackPanel>
-                                        <icons:AppIcon Grid.Column="1"
-                                                       Kind="Github"
-                                                       Width="15"
-                                                       Height="15"
-                                                       Foreground="{DynamicResource TextColorSecondary}"
-                                                       VerticalAlignment="Center"/>
-                                    </Grid>
-                                </Button>
-
-                                <Button Style="{StaticResource AboutPersonButtonStyle}"
-                                        Tag="https://github.com/deikep"
-                                        ToolTip="{Binding [OpenGitHubProfile], Source={StaticResource Loc}}"
-                                        Click="GitHubProfile_Click">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <TextBlock Text="Deividas Kepenis"
-                                                       FontSize="{StaticResource Type.Body}"
-                                                       Foreground="{DynamicResource TextColor}"
-                                                       VerticalAlignment="Center"
-                                                       FontFamily="{StaticResource FontFamily.UI}"/>
-                                            <controls:SurfaceMaterialBorder Style="{StaticResource AboutHandleChipContributorStyle}">
-                                                <TextBlock Text="@deikep" Style="{StaticResource AboutHandleTextContributorStyle}"/>
-                                            </controls:SurfaceMaterialBorder>
-                                        </StackPanel>
-                                        <icons:AppIcon Grid.Column="1"
-                                                       Kind="Github"
-                                                       Width="15"
-                                                       Height="15"
-                                                       Foreground="{DynamicResource TextColorSecondary}"
-                                                       VerticalAlignment="Center"/>
-                                    </Grid>
-                                </Button>
-
-                                <Button Style="{StaticResource AboutPersonButtonStyle}"
-                                        Tag="https://github.com/Mantelio626"
-                                        ToolTip="{Binding [OpenGitHubProfile], Source={StaticResource Loc}}"
-                                        Click="GitHubProfile_Click">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <TextBlock Text="Mantas Brūžė"
-                                                       FontSize="{StaticResource Type.Body}"
-                                                       Foreground="{DynamicResource TextColor}"
-                                                       VerticalAlignment="Center"
-                                                       FontFamily="{StaticResource FontFamily.UI}"/>
-                                            <controls:SurfaceMaterialBorder Style="{StaticResource AboutHandleChipContributorStyle}">
-                                                <TextBlock Text="@Mantelio626" Style="{StaticResource AboutHandleTextContributorStyle}"/>
-                                            </controls:SurfaceMaterialBorder>
-                                        </StackPanel>
-                                        <icons:AppIcon Grid.Column="1"
-                                                       Kind="Github"
-                                                       Width="15"
-                                                       Height="15"
-                                                       Foreground="{DynamicResource TextColorSecondary}"
-                                                       VerticalAlignment="Center"/>
-                                    </Grid>
-                                </Button>
-
-                                <Button Style="{StaticResource AboutPersonButtonStyle}"
-                                        Tag="https://github.com/Rapol05"
-                                        ToolTip="{Binding [OpenGitHubProfile], Source={StaticResource Loc}}"
-                                        Click="GitHubProfile_Click">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="Auto"/>
-                                        </Grid.ColumnDefinitions>
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                            <TextBlock Text="Rapolas Turauskas"
-                                                       FontSize="{StaticResource Type.Body}"
-                                                       Foreground="{DynamicResource TextColor}"
-                                                       VerticalAlignment="Center"
-                                                       FontFamily="{StaticResource FontFamily.UI}"/>
-                                            <controls:SurfaceMaterialBorder Style="{StaticResource AboutHandleChipContributorStyle}">
-                                                <TextBlock Text="@Rapol05" Style="{StaticResource AboutHandleTextContributorStyle}"/>
-                                            </controls:SurfaceMaterialBorder>
-                                        </StackPanel>
-                                        <icons:AppIcon Grid.Column="1"
-                                                       Kind="Github"
-                                                       Width="15"
-                                                       Height="15"
-                                                       Foreground="{DynamicResource TextColorSecondary}"
-                                                       VerticalAlignment="Center"/>
-                                    </Grid>
-                                </Button>
-
-                                <TextBlock Text="{Binding [AboutLicenseFooter], Source={StaticResource Loc}}"
-                                           FontSize="{StaticResource Type.Caption}"
-                                           Foreground="{DynamicResource TextColorSecondary}"
-                                           Opacity="0.75"
-                                           HorizontalAlignment="Center"
-                                           Margin="0,16,0,0"
-                                           FontFamily="{StaticResource FontFamily.UI}"/>
-
+                                <ItemsControl x:Name="Contributors" ItemTemplate="{StaticResource AboutContributorTemplate}" Focusable="False" Margin="-4">
+                                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                </ItemsControl>
                         </StackPanel>
                         </ScrollViewer>
 
-                        <Button x:Name="AboutCloseButton" Grid.Row="2"
-                                Content="{Binding [Close], Source={StaticResource Loc}}"
-                                Style="{StaticResource DialogSecondaryButtonStyle}"
-                                HorizontalAlignment="Center"
-                                Padding="28,8"
-                                Margin="0,14,0,28"
-                                Click="CloseButton_Click"/>
+                        <DockPanel x:Name="AboutFooter" Grid.Row="2" Margin="18,0,26,12">
+                            <TextBlock DockPanel.Dock="Right" Text="{Binding [AboutLicenseFooter], Source={StaticResource Loc}}" FontSize="{StaticResource Type.Caption}"
+                                       Foreground="{DynamicResource TextColorSecondary}" VerticalAlignment="Center"/>
+                            <StackPanel Orientation="Horizontal">
+                                <Button Style="{StaticResource AboutLinkButtonStyle}" Content="{Binding [AboutWhatsNew], Source={StaticResource Loc}}"
+                                        Tag="{x:Static services:GitHubUpdateService.ReleasesUrl}" Click="Link_Click"/>
+                                <Button Style="{StaticResource AboutLinkButtonStyle}" Content="{Binding [AboutReportProblem], Source={StaticResource Loc}}"
+                                        Tag="https://github.com/ncyxie/Scriblucent/issues" Click="Link_Click"/>
+                                <Button Style="{StaticResource AboutLinkButtonStyle}" Content="{Binding [AboutLicenses], Source={StaticResource Loc}}"
+                                        Tag="https://github.com/ncyxie/Scriblucent/blob/main/THIRD-PARTY-NOTICES.md" Click="Link_Click"/>
+                            </StackPanel>
+                        </DockPanel>
 
                         <!-- Stroke overlay: draws the outline without insetting content -->
                         <Border Grid.RowSpan="3"

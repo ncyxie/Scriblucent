@@ -9,12 +9,6 @@ public partial class MainWindow
     {
         if (DataContext is not MainViewModel vm) return;
         e.Handled = true; var item = e.Item;
-        if (e.Action == CalendarPlannerAction.Today)
-        {
-            vm.CalendarPlanner.Mode = CalendarPlannerMode.Day; vm.CalendarPlanner.SelectedDate = DateTime.Today; vm.CalendarPlanner.DisplayedDate = DateTime.Today;
-            if (NotesPart("CalendarSectionBodySurface") is CalendarPlannerView view) view.CalendarControl.DisplayMode = System.Windows.Controls.CalendarMode.Month;
-            return;
-        }
         if (e.Action == CalendarPlannerAction.Open && item is not null)
         {
             if (item.Note is not null) OpenNoteEditor(item.Note);
@@ -36,7 +30,7 @@ public partial class MainWindow
             {
                 vm.SetCalendarOwnerSchedules(owner, entries);
                 if (vm.CalendarPlanner.FilterKind is { } shown && shown != owner.ItemType) vm.CalendarPlanner.FilterIndex = 0;
-                vm.CalendarPlanner.Mode = CalendarPlannerMode.Day; vm.CalendarPlanner.SelectedDate = date; vm.CalendarPlanner.DisplayedDate = date;
+                vm.CalendarPlanner.SelectedDate = date; vm.CalendarPlanner.DisplayedDate = date;
             });
     }
 }

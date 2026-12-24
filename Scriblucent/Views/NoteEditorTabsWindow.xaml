@@ -6,7 +6,7 @@
         xmlns:behaviors="clr-namespace:Scriblucent.Behaviors"
         xmlns:icons="clr-namespace:Scriblucent.Icons"
         xmlns:views="clr-namespace:Scriblucent.Views"
-        Title="{Binding [WorkspaceWindowTitle], Source={StaticResource Loc}}"
+        Title="Scriblucent"
         Height="780"
         Width="1080" MinWidth="910" MinHeight="650"
         WindowStartupLocation="CenterOwner"
@@ -159,11 +159,11 @@
                                 </Grid.ColumnDefinitions>
                                 <!-- The pages beside the documents: the + button's mirror at the strip's other end. -->
                                 <Button x:Name="PagesToggle" Grid.Column="0" Width="32" Height="32" Margin="0,0,6,0"
-                                    Style="{StaticResource ToolbarIconButtonStyle}" Content="{icons:Icon PanelLeft}"
+                                    Style="{StaticResource QuietIconButtonStyle}" Focusable="False" Content="{icons:Icon PanelLeft}"
                                     Click="PagesToggle_Click" ToolTip="{Binding [ShowPages], Source={StaticResource Loc}}"
                                     AutomationProperties.Name="{Binding [ShowPages], Source={StaticResource Loc}}"/>
                                 <Button x:Name="ScrollTabsLeft" Grid.Column="1" Width="32" Height="32" Margin="0,0,4,0"
-                                    Style="{StaticResource ToolbarIconButtonStyle}" Content="{icons:Icon ChevronLeft}"
+                                    Style="{StaticResource QuietIconButtonStyle}" Focusable="False" Content="{icons:Icon ChevronLeft}"
                                     Visibility="Collapsed" ToolTip="{Binding [ScrollTabsLeft], Source={StaticResource Loc}}"
                                     AutomationProperties.Name="{Binding [ScrollTabsLeft], Source={StaticResource Loc}}"/>
                                 <ScrollViewer x:Name="TabHeaderScrollViewer" Grid.Column="2"
@@ -173,11 +173,11 @@
                                         Background="Transparent" ClipToBounds="False" KeyboardNavigation.TabIndex="1"/>
                                 </ScrollViewer>
                                 <Button x:Name="ScrollTabsRight" Grid.Column="3" Width="32" Height="32" Margin="4,0,0,0"
-                                    Style="{StaticResource ToolbarIconButtonStyle}" Content="{icons:Icon ChevronRight}"
+                                    Style="{StaticResource QuietIconButtonStyle}" Focusable="False" Content="{icons:Icon ChevronRight}"
                                     Visibility="Collapsed" ToolTip="{Binding [ScrollTabsRight], Source={StaticResource Loc}}"
                                     AutomationProperties.Name="{Binding [ScrollTabsRight], Source={StaticResource Loc}}"/>
                                 <Button Grid.Column="4" Width="32" Height="32" Margin="6,0,0,0"
-                                    Style="{StaticResource ToolbarIconButtonStyle}" Content="{icons:Icon Plus}"
+                                    Style="{StaticResource QuietIconButtonStyle}" Focusable="False" Content="{icons:Icon Plus}"
                                     Click="NewDocument_Click" ToolTip="{Binding [WorkspaceNewDocument], Source={StaticResource Loc}}"/>
                             </Grid>
 
@@ -295,12 +295,12 @@
                         <pagetree:PageTreeView x:Name="PagesTree" Grid.Row="4"/>
                         <!-- While several pages are chosen: how many, and what can be done with them. -->
                         <DockPanel x:Name="PagesSelectionBar" Grid.Row="5" Margin="16,8,0,0" Visibility="Collapsed">
-                            <Button x:Name="PagesSelectionMore" DockPanel.Dock="Right" Style="{StaticResource ToolbarIconButtonStyle}" Width="32" Height="32"
+                            <Button x:Name="PagesSelectionMore" DockPanel.Dock="Right" Style="{StaticResource QuietIconButtonStyle}" Focusable="False" Width="32" Height="32"
                                     Content="{icons:Icon MoreVertical}" ToolTip="{Binding [MassSelectMoreActions], Source={StaticResource Loc}}"
                                     AutomationProperties.Name="{Binding [MassSelectMoreActions], Source={StaticResource Loc}}" Click="PagesSelectionMore_Click"/>
-                            <Button DockPanel.Dock="Right" Style="{StaticResource ToolbarIconButtonStyle}" Width="32" Height="32" Margin="0,0,6,0"
+                            <Button DockPanel.Dock="Right" Style="{StaticResource QuietIconButtonStyle}" Focusable="False" Width="32" Height="32" Margin="0,0,6,0"
                                     Content="{icons:Icon Delete}" ToolTip="{Binding [Delete], Source={StaticResource Loc}}" Click="PagesTrashSelected_Click"/>
-                            <Button DockPanel.Dock="Right" Style="{StaticResource ToolbarIconButtonStyle}" Width="32" Height="32" Margin="0,0,6,0"
+                            <Button DockPanel.Dock="Right" Style="{StaticResource QuietIconButtonStyle}" Focusable="False" Width="32" Height="32" Margin="0,0,6,0"
                                     Content="{icons:Icon Duplicate}" ToolTip="{Binding [Duplicate], Source={StaticResource Loc}}" Click="PagesDuplicateSelected_Click"/>
                             <TextBlock x:Name="PagesSelectionCount" VerticalAlignment="Center" Foreground="{DynamicResource TextColorSecondary}"/>
                         </DockPanel>

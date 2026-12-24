@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
@@ -43,14 +44,25 @@ public sealed class OverlayPanelAnimator
     private Window? _backdropOwner;
     private Effect? _savedPanelEffect;
     private FrameworkElement? _panelCard;
+    private readonly Action? _escape;
+    private Window? _keyboardWindow;
+    private IInputElement? _keyboardBefore;
 
     private OverlayPanelAnimator(
         FrameworkElement host,
         UIElement? dimLayer,
         FrameworkElement motionHost,
         Image? backdropImage,
-        FrameworkElement scrimHost)
+        FrameworkElement scrimHost,
+        Action? escape)
     {
+        _escape = escape;
+        if (escape is not null)
+        {
+            host.Focusable = true; host.FocusVisualStyle = null;
+            KeyboardNavigation.SetTabNavigation(host, KeyboardNavigationMode.Cycle);
+            KeyboardNavigation.SetControlTabNavigation(host, KeyboardNavigationMode.Cycle);
+        }
         _host = host;
         _dimLayer = dimLayer;
         _motionHost = motionHost;
@@ -67,17 +79,50 @@ public sealed class OverlayPanelAnimator
             ClearBackdrop();
             ResumeBackground();
             _isClosing = false;
+            LeaveKeyboard(); _keyboardBefore = null;
             _entrySettled?.TrySetResult();
         };
     }
 
+    /// <param name="escape">For a panel inside a window (a dialog is a window of its own): what Escape does.
+    /// The panel then has the keyboard while it is shown, and gives it back.</param>
     public static OverlayPanelAnimator Bind(
         FrameworkElement host,
         UIElement? dimLayer,
         FrameworkElement motionHost,
         Image? backdropImage,
-        FrameworkElement scrimHost)
-        => new(host, dimLayer, motionHost, backdropImage, scrimHost);
+        FrameworkElement scrimHost,
+        Action? escape = null)
+        => new(host, dimLayer, motionHost, backdropImage, scrimHost, escape);
+
+    private void TakeKeyboard()
+    {
+        if (_escape is null || _keyboardWindow is not null || Window.GetWindow(_host) is not { } window) return;
+        _keyboardBefore ??= Keyboard.FocusedElement;
+        _keyboardWindow = window;
+        window.KeyDown += Window_KeyDown;
+        _host.Focus();
+    }
+
+    private void LeaveKeyboard()
+    {
+        if (_keyboardWindow is { } window) window.KeyDown -= Window_KeyDown;
+        _keyboardWindow = null;
+    }
+
+    private void ReturnKeyboard()
+    {
+        if (_keyboardBefore is UIElement { IsVisible: true } before && (Keyboard.FocusedElement is null or Window || _host.IsKeyboardFocusWithin)) before.Focus();
+        _keyboardBefore = null;
+    }
+
+    // Once nothing in the panel wanted it: an open list closes itself first.
+    private void Window_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Handled || e.Key != Key.Escape) return;
+        e.Handled = true;
+        _escape!();
+    }
 
     public bool IsClosing => _isClosing;
     internal Func<bool>? AdditionalEntranceRunning { get; set; }
@@ -106,6 +151,7 @@ public sealed class OverlayPanelAnimator
 
         _host.Visibility = Visibility.Visible;
         _host.IsHitTestVisible = true;
+        TakeKeyboard();
         _backdropOwner = backdropOwner ?? Window.GetWindow(_host);
         Cover();
         ConfigureScrim(null);
@@ -198,6 +244,7 @@ public sealed class OverlayPanelAnimator
             return;
 
         _isClosing = true;
+        LeaveKeyboard();
         _transitionVersion++;
         _pendingEntrance = null;
         FinishEntrancePreparation();
@@ -310,6 +357,7 @@ public sealed class OverlayPanelAnimator
         EndPanelMotionPrep();
         ResumeBackground();
         Uncover();
+        ReturnKeyboard();
         _isClosing = false;
         _entrySettled?.TrySetResult();
         afterHidden?.Invoke();
@@ -344,7 +392,7 @@ public sealed class OverlayPanelAnimator
             {
                 CancelBackdropRequest();
                 _host.Visibility = Visibility.Collapsed; PrepareClosedState(); ClearBackdrop();
-                EndPanelMotionPrep(); ResumeBackground(); Uncover(); _isClosing = false;
+                EndPanelMotionPrep(); ResumeBackground(); Uncover(); ReturnKeyboard(); _isClosing = false;
                 _entrySettled?.TrySetResult(); afterHidden?.Invoke();
             }, cache: true, instant: instant);
     }

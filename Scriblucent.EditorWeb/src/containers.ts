@@ -165,8 +165,7 @@ export const NoteColumns = Node.create({
         const geometry = () => {
           const fixed = 24 * node.childCount, space = Math.max(1, dom.clientWidth - fixed);
           const parent = dom.parentElement!, style = getComputedStyle(parent);
-          const free = !noteOptions.wordWrap && !parent.closest('[data-note-column],.note-callout-body,[data-toggle-body],td,th');
-          const maximum = free ? 100000 : parent.clientWidth - parseFloat(style.paddingLeft || '0') - parseFloat(style.paddingRight || '0');
+          const maximum = parent.clientWidth - parseFloat(style.paddingLeft || '0') - parseFloat(style.paddingRight || '0');
           return { fixed, widths: weights.map((w: number) => w / sum * space), maximum: Math.max(1, maximum - fixed) };
         };
         const commitSize = (next: number[], original: number[], fixed: number) => {

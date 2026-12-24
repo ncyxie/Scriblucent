@@ -1,5 +1,4 @@
-﻿using Scriblucent;
-using Scriblucent.Animations;
+﻿using Scriblucent.Animations;
 using Scriblucent.Localization;
 using Scriblucent.Models;
 using Scriblucent.Services;
@@ -10,50 +9,52 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
-using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Threading;
+
 namespace Scriblucent.Views
 {
+    /// <summary>Settings: one page of choices at a time, each choice a row (SettingRow). Everything here
+    /// is kept the moment it is chosen.</summary>
     public partial class SettingsPanel : UserControl
     {
         protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new Scriblucent.Controls.GroupAutomationPeer(this, System.Windows.Automation.Peers.AutomationControlType.Pane);
 
-        private sealed class ManagedAiToolItem
+        /// <summary>A model or a dictionary: downloaded before it works, and told apart from the rest by a switch or a choice.</summary>
+        private sealed class DownloadItem : ViewModelBase
         {
-            public string Key { get; init; } = string.Empty;
-            public string Name { get; init; } = string.Empty;
-            public bool IsEnabled { get; set; }
-            public bool IsDownloaded { get; set; }
-            public bool IsSupported { get; init; } = true;
+            private string? _progress;
+            private bool _isEnabled, _isDownloaded;
+            public required string Key { get; init; }
+            public required string Name { get; init; }
+            public bool IsModel { get; init; }
+            /// <summary>What it lacks here, when it can not be used on this computer.</summary>
+            public string? Missing { get; init; }
+            public bool IsSupported => Missing is null;
+            public bool IsEnabled { get => _isEnabled; set => SetProperty(ref _isEnabled, value); }
+            public bool IsDownloaded { get => _isDownloaded; set { if (SetProperty(ref _isDownloaded, value)) Tell(); } }
+            /// <summary>How its download goes; null when there is none.</summary>
+            public string? Progress { get => _progress; set { if (SetProperty(ref _progress, value)) Tell(); } }
+            public string State => _progress ?? Missing ?? Text(_isDownloaded ? "AiToolsDownloaded" : "AiToolsNotDownloaded");
+            public bool CanChange => _progress is null && (IsSupported || _isDownloaded);
+            private void Tell() { OnPropertyChanged(nameof(State)); OnPropertyChanged(nameof(CanChange)); }
         }
 
-        private sealed class ManagedSpellCheckLanguageItem
+        private sealed record FlashcardModelOption(string Key, string Label, bool ShowBetaBadge, bool ShowClozeOnlyBadge)
         {
-            public string Key { get; init; } = string.Empty;
-            public string DisplayName { get; init; } = string.Empty;
-            public bool IsEnabled { get; set; }
-            public bool IsDownloaded { get; set; }
-        }
-
-        private sealed class FlashcardModelOption
-        {
-            public string Key { get; init; } = string.Empty;
-            public string Label { get; init; } = string.Empty;
-            public bool ShowBetaBadge { get; init; }
-            public bool ShowClozeOnlyBadge { get; init; }
-
             public override string ToString() => Label;
         }
 
         private readonly OverlayPanelAnimator _overlayAnimator;
         private bool _isApplyingSettings;
-        private static readonly double[] DefaultNoteFontSizes = [8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72];
+        private static readonly int[] RecentItemsLimits = [5, 10, 15, 20, 30, 50];
+        private static readonly double[] DefaultNoteFontSizes = [8, 9, 10, 11, 12, 14, 15, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72];
         private static readonly double[] DefaultNoteLineSpacings = [1.0, 1.15, 1.5, 2.0];
         private static readonly double[] DefaultNoteIndentSizes = [24, 48, 72, 96, 120, 144];
         private static readonly string[] PreferredTemplateFonts =
@@ -64,32 +65,31 @@ namespace Scriblucent.Views
         private static List<string>? _templateFontNames;
         private static Task<List<string>>? _templateFontNamesTask;
         private bool _isLoadingTemplateFonts;
-        private bool _isDownloadingAiModel;
+        private bool _isDownloading;
         private bool _isCheckingForUpdates;
-        private string _lastSelectedFlashcardModelKey = "Qwen3.5-0.8B";
-        private readonly ObservableCollection<ManagedAiToolItem> _managedAiTools = new();
-        private readonly ObservableCollection<ManagedSpellCheckLanguageItem> _managedSpellCheckLanguages = new();
-        private bool _isDownloadingSpellCheckLanguage;
-        private bool _isCheckingSpellCheckUpdates;
+        private string _flashcardModelKey = string.Empty;
+        private readonly ObservableCollection<DownloadItem> _models = new();
+        private readonly ObservableCollection<DownloadItem> _languages = new();
         public AppUpdateCoordinator? Updates => (Application.Current as App)?.Updates;
-        private bool _showUpdatesOnPopulate;
+
+        private static string Text(string key) => LocalizationService.GetString(key);
 
         public SettingsPanel()
         {
             InitializeComponent();
             UiMotion.ConfigurePopupsForElement(this);
-            _overlayAnimator = OverlayPanelAnimator.Bind(this, OverlayDim, PanelMotionHost, BackdropSnapshot, ScrimHost);
-            AiToolsListBox.ItemsSource = _managedAiTools;
-            SpellCheckLanguagesListBox.ItemsSource = _managedSpellCheckLanguages;
+            _overlayAnimator = OverlayPanelAnimator.Bind(this, OverlayDim, PanelMotionHost, BackdropSnapshot, ScrimHost, HideAnimated);
+            AiToolsList.ItemsSource = _models;
+            SpellCheckLanguagesList.ItemsSource = _languages;
             LocalizationProvider.Instance.PropertyChanged += LocalizationProvider_PropertyChanged;
-            Unloaded += (_, _) => LocalizationProvider.Instance.PropertyChanged -= LocalizationProvider_PropertyChanged;
             ThemeManager.ThemeChanged += ThemeManager_ThemeChanged;
-            Unloaded += (_, _) => ThemeManager.ThemeChanged -= ThemeManager_ThemeChanged;
-            if (Updates is { } updates)
+            if (Updates is { } updates) updates.PropertyChanged += Updates_PropertyChanged;
+            Unloaded += (_, _) =>
             {
-                updates.PropertyChanged += Updates_PropertyChanged;
-                Unloaded += (_, _) => updates.PropertyChanged -= Updates_PropertyChanged;
-            }
+                LocalizationProvider.Instance.PropertyChanged -= LocalizationProvider_PropertyChanged;
+                ThemeManager.ThemeChanged -= ThemeManager_ThemeChanged;
+                if (Updates is { } known) known.PropertyChanged -= Updates_PropertyChanged;
+            };
         }
 
         private void ThemeManager_ThemeChanged(object? sender, EventArgs e)
@@ -108,582 +108,96 @@ namespace Scriblucent.Views
             }, DispatcherPriority.ApplicationIdle);
         }
 
+        /// <summary>What is put into words here, said again in the new language.</summary>
         private void LocalizationProvider_PropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
-            if (!string.Equals(e.PropertyName, "Item[]", StringComparison.Ordinal))
-                return;
-
-            var machineMemoryBytes = BundledModelHostService.GetTotalPhysicalMemoryBytesForCurrentMachine();
-            RefreshFlashcardModelOptions(machineMemoryBytes, AppSettingsService.Load());
-
-            var selectedKey = GetSelectedFlashcardModelKey() ?? _lastSelectedFlashcardModelKey;
-            UpdateFlashcardModelWarning(selectedKey, machineMemoryBytes);
-            UpdateAiToolsStatusText();
-            RefreshUpdateStatus();
+            if (e.PropertyName == "Item[]" && Visibility == Visibility.Visible) Fill();
         }
 
         public void ShowAnimated()
-        {
-            _overlayAnimator.Show(
+            => _overlayAnimator.Show(
                 () => _overlayAnimator.RunAfterFirstRender(PopulatePanelContent, DispatcherPriority.ApplicationIdle),
                 backdropOwner: Window.GetWindow(this));
+
+        /// <summary>Opens where the update waits.</summary>
+        public void ShowUpdatesSection() => DataTab.IsChecked = true;
+
+        public void HideAnimated() => _overlayAnimator.Hide();
+        private void CloseButton_Click(object sender, RoutedEventArgs e) => HideAnimated();
+        private void OverlayDim_MouseDown(object sender, MouseButtonEventArgs e) => HideAnimated();
+
+        private void Tab_Checked(object sender, RoutedEventArgs e)
+        {
+            if (!IsLoaded) return;
+            Behaviors.SmoothScrollBehavior.CancelTarget(SettingsScrollViewer);
+            SettingsScrollViewer.ScrollToTop();
+            if (MotionPolicy.Quality == MotionQuality.Off) return;
+            Sections.Opacity = 0;
+            UiMotion.Fade(Sections, 1, MotionTokens.Navigation);
+        }
+
+        /// <summary>Changes the kept settings, unless the page is only being filled from them.</summary>
+        private void Change(Action<AppSettings> change)
+        {
+            if (_isApplyingSettings) return;
+            var settings = AppSettingsService.Load();
+            change(settings);
+            AppSettingsService.Save(settings);
         }
 
         private void PopulatePanelContent()
         {
-            var settings = AppSettingsService.Load();
-            var machineMemoryBytes = BundledModelHostService.GetTotalPhysicalMemoryBytesForCurrentMachine();
-            var recommendedModelKey = BundledModelHostService.GetRecommendedFlashcardModelKey(machineMemoryBytes);
-            var flashcardModelBox = FindName("FlashcardModelBox") as ComboBox;
+            Fill();
+            _ = PopulateTemplateFontNamesAsync();
+        }
 
+        private void Fill()
+        {
+            var settings = AppSettingsService.Load();
             var wasApplying = _isApplyingSettings;
             _isApplyingSettings = true;
             try
             {
-                ApplyScrollbarPreferences(settings.EnableScrollbar, settings.EnableVerticalScrollbar, settings.EnableHorizontalScrollbar);
-                CheckForUpdatesOnStartupCheckBox.IsChecked = settings.CheckForUpdatesOnStartup;
-                RefreshUpdateStatus();
+                SelectComboBoxItemByTag(MeasurementUnitSystemBox, AppSettings.NormalizeMeasurementUnitSystem(settings.MeasurementUnitSystem), AppSettings.UnitSystemSystem);
+                MotionPreferenceBox.SelectedIndex = (int)(settings.AnimationPreference ?? (settings.ReduceAnimations ? MotionPreference.Reduced : MotionPreference.Full));
+
+                PopulateDefaultNoteTemplate(settings);
                 AutoFormatListsCheckBox.IsChecked = settings.AutoFormatLists;
                 MarkdownShortcutsCheckBox.IsChecked = settings.MarkdownShortcuts;
                 PagesPeekOnEdgeCheckBox.IsChecked = settings.PagesPeekOnEdge;
+                SelectComboBoxItemByTag(DefaultPasteModeBox, settings.DefaultPasteMode.ToString(), nameof(EditorPasteMode.KeepFormatting));
 
-                LoadManagedAiTools(settings);
-                RefreshFlashcardModelOptions(machineMemoryBytes, settings);
-                RefreshManagedAiToolDownloadState();
-                if (flashcardModelBox is not null)
-                    SelectComboBoxItemByTag(flashcardModelBox, settings.FlashcardModelKey, recommendedModelKey);
-                _lastSelectedFlashcardModelKey = GetSelectedFlashcardModelKey() ?? recommendedModelKey;
-                UpdateFlashcardModelWarning(_lastSelectedFlashcardModelKey, machineMemoryBytes);
-                SelectComboBoxItemByTag(
-                    StudyCoverageBox,
-                    settings.StudyCoverage.ToString(),
-                    StudyCoverageMode.Auto.ToString());
-
-                SelectComboBoxItemByTag(
-                    MeasurementUnitSystemBox,
-                    AppSettings.NormalizeMeasurementUnitSystem(settings.MeasurementUnitSystem),
-                    AppSettings.UnitSystemSystem);
-                SelectComboBoxItemByTag(
-                    FlashcardSchedulingAlgorithmBox,
-                    settings.FlashcardSchedulingAlgorithm == SpacedRepetitionAlgorithm.Fsrs6 ? "Fsrs6" : "Sm2",
-                    "Sm2");
-                FlashcardAudioVolumeSlider.Value = Math.Clamp(
-                    settings.FlashcardAudioVolumePercent,
-                    AppSettings.MinFlashcardAudioVolumePercent,
-                    AppSettings.MaxFlashcardAudioVolumePercent);
-                UpdateFlashcardAudioVolumeText((int)FlashcardAudioVolumeSlider.Value);
-                UpdateRecentItemsLimitControls(settings.RecentItemsLimit);
-                if (MotionPreferenceComboBox is not null)
-                    MotionPreferenceComboBox.SelectedIndex = (int)(settings.AnimationPreference ??
-                        (settings.ReduceAnimations ? MotionPreference.Reduced : MotionPreference.Full));
-                if (EnableSpellCheckCheckBox is not null)
-                    EnableSpellCheckCheckBox.IsChecked = settings.EnableSpellCheck;
-                PopulateDefaultNoteTemplate(settings);
-                if (DefaultPasteModeBox is not null)
-                    SelectComboBoxItemByTag(
-                        DefaultPasteModeBox,
-                        settings.DefaultPasteMode == EditorPasteMode.TextOnly ? "TextOnly" : "KeepFormatting",
-                        "KeepFormatting");
-                if (UseGpuAccelerationCheckBox is not null)
-                    UseGpuAccelerationCheckBox.IsChecked = settings.UseGpuAcceleration;
-                if (EnableAiFeaturesCheckBox is not null)
-                    EnableAiFeaturesCheckBox.IsChecked = settings.EnableAiFeatures;
-                if (EnableDiagnosticLoggingCheckBox is not null)
-                    EnableDiagnosticLoggingCheckBox.IsChecked = settings.EnableDiagnosticLogging;
-                if (EnableAiContentDiagnosticsCheckBox is not null)
-                    EnableAiContentDiagnosticsCheckBox.IsChecked = settings.EnableAiContentDiagnostics;
-                LoadManagedSpellCheckLanguages(settings);
-                ApplyAiFeaturesVisibility(animate: false);
-            }
-            finally
-            {
-                _isApplyingSettings = wasApplying;
-            }
-            _ = PopulateTemplateFontNamesAsync();
-            if (_showUpdatesOnPopulate)
-            {
-                _showUpdatesOnPopulate = false;
-                Dispatcher.BeginInvoke(() =>
+                EnableAiFeaturesCheckBox.IsChecked = settings.EnableAiFeatures;
+                SelectComboBoxItemByTag(StudyCoverageBox, settings.StudyCoverage.ToString(), nameof(StudyCoverageMode.Auto));
+                if (!_isDownloading)
                 {
-                    if (SettingsScrollViewer.Content is not UIElement content) return;
-                    Behaviors.SmoothScrollBehavior.CancelTarget(SettingsScrollViewer);
-                    SettingsScrollViewer.ScrollToVerticalOffset(SettingsSectionData.TranslatePoint(new Point(), content).Y);
-                }, DispatcherPriority.ContextIdle);
-            }
-        }
-
-        public void ShowUpdatesSection() => _showUpdatesOnPopulate = true;
-
-        private void Updates_PropertyChanged(object? sender, PropertyChangedEventArgs e)
-        {
-            if (e.PropertyName == nameof(AppUpdateCoordinator.HasPendingNotice)) RefreshUpdateStatus();
-        }
-
-        private void RefreshUpdateStatus()
-        {
-            AvailableUpdateVersionText.Text = Updates?.HasAvailableUpdate == true
-                ? string.Format(LocalizationService.GetString("UpdateAvailableVersionFormat"), Updates.AvailableVersion) : string.Empty;
-        }
-
-        private void CheckForUpdatesOnStartup_Changed(object sender, RoutedEventArgs e)
-        {
-            if (_isApplyingSettings) return;
-            var enabled = CheckForUpdatesOnStartupCheckBox.IsChecked == true;
-            if (Updates is { } updates) updates.SetAutomaticChecksEnabled(enabled);
-            else
-            {
-                var settings = AppSettingsService.Load();
-                settings.CheckForUpdatesOnStartup = enabled;
-                AppSettingsService.Save(settings);
-            }
-        }
-
-        private void ViewAvailableUpdate_Click(object sender, RoutedEventArgs e)
-            => (Window.GetWindow(this) as MainWindow)?.ShowAvailableUpdateDetails();
-
-        internal void ApplyScrollbarPreferences(bool enabled, bool vertical, bool horizontal)
-        {
-            // These three controls are bound to MainViewModel. SetValue/IsChecked assignments
-            // replace those bindings and leave a visually working switch disconnected from settings.
-            EnableScrollbarCheckBox.SetCurrentValue(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, enabled);
-            EnableVerticalScrollbarCheckBox.SetCurrentValue(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, vertical);
-            EnableHorizontalScrollbarCheckBox.SetCurrentValue(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty, horizontal);
-        }
-
-        private void LoadManagedAiTools(AppSettings settings)
-        {
-            var machineMemoryBytes = BundledModelHostService.GetTotalPhysicalMemoryBytesForCurrentMachine();
-            var supportedTools = BundledModelHostService.GetSupportedFlashcardTools()
-                .ToDictionary(tool => tool.Key, StringComparer.OrdinalIgnoreCase);
-
-            var orderedItems = new List<ManagedAiToolItem>();
-            foreach (var item in settings.AiTools ?? new List<AiToolSettingsItem>())
-            {
-                if (string.IsNullOrWhiteSpace(item.Key) || !supportedTools.TryGetValue(item.Key, out var supported))
-                    continue;
-
-                orderedItems.Add(new ManagedAiToolItem
-                {
-                    Key = supported.Key,
-                    Name = supported.DisplayName,
-                    IsEnabled = item.IsEnabled
-                                && BundledModelHostService.IsFlashcardModelSupportedWithMemory(supported.Key, machineMemoryBytes),
-                    IsSupported = BundledModelHostService.IsFlashcardModelSupportedWithMemory(supported.Key, machineMemoryBytes),
-                    IsDownloaded = BundledModelHostService.IsModelDownloaded(supported.Key)
-                });
-            }
-
-            foreach (var supported in supportedTools.Values)
-            {
-                if (orderedItems.Any(item => string.Equals(item.Key, supported.Key, StringComparison.OrdinalIgnoreCase)))
-                    continue;
-
-                orderedItems.Add(new ManagedAiToolItem
-                {
-                    Key = supported.Key,
-                    Name = supported.DisplayName,
-                    IsEnabled = BundledModelHostService.IsFlashcardModelSupportedWithMemory(supported.Key, machineMemoryBytes),
-                    IsSupported = BundledModelHostService.IsFlashcardModelSupportedWithMemory(supported.Key, machineMemoryBytes),
-                    IsDownloaded = BundledModelHostService.IsModelDownloaded(supported.Key)
-                });
-            }
-
-            if (!orderedItems.Any(item => item.IsEnabled) && orderedItems.Count > 0)
-                orderedItems[0].IsEnabled = true;
-
-            _managedAiTools.Clear();
-            foreach (var item in orderedItems)
-                _managedAiTools.Add(item);
-
-            if (_managedAiTools.Count > 0 && AiToolsListBox.SelectedItem is null)
-                AiToolsListBox.SelectedIndex = 0;
-
-            UpdateAiToolsStatusText();
-            UpdateAiActionButtons();
-        }
-
-        private void PersistManagedAiTools()
-        {
-            if (!_managedAiTools.Any(tool => tool.IsEnabled) && _managedAiTools.Count > 0)
-                _managedAiTools[0].IsEnabled = true;
-
-            var settings = AppSettingsService.Load();
-            settings.AiTools = _managedAiTools
-                .Select(item => new AiToolSettingsItem
-                {
-                    Key = item.Key,
-                    IsEnabled = item.IsEnabled,
-                    IsRemoved = false
-                })
-                .ToList();
-
-            if (!settings.AiTools.Any(tool => tool.IsEnabled) && settings.AiTools.Count > 0)
-                settings.AiTools[0].IsEnabled = true;
-
-            var enabledKeys = BundledModelHostService.GetEnabledFlashcardModelKeys(settings);
-            var selectedModelKey = GetSelectedFlashcardModelKey();
-
-            if (string.IsNullOrWhiteSpace(selectedModelKey)
-                || !enabledKeys.Any(key => string.Equals(key, selectedModelKey, StringComparison.OrdinalIgnoreCase)))
-            {
-                selectedModelKey = enabledKeys.FirstOrDefault()
-                    ?? BundledModelHostService.GetRecommendedFlashcardModelKeyForCurrentMachine();
-            }
-
-            settings.FlashcardModelKey = selectedModelKey;
-            AppSettingsService.Save(settings);
-
-            _lastSelectedFlashcardModelKey = selectedModelKey;
-            var machineMemoryBytes = BundledModelHostService.GetTotalPhysicalMemoryBytesForCurrentMachine();
-            RefreshFlashcardModelOptions(machineMemoryBytes, settings);
-            UpdateFlashcardModelWarning(_lastSelectedFlashcardModelKey, machineMemoryBytes);
-            UpdateAiToolsStatusText();
-            UpdateAiActionButtons();
-        }
-
-        private void LoadManagedSpellCheckLanguages(AppSettings settings)
-        {
-            _managedSpellCheckLanguages.Clear();
-            foreach (var language in SpellCheckDictionaryService.GetSupportedLanguages())
-            {
-                _managedSpellCheckLanguages.Add(new ManagedSpellCheckLanguageItem
-                {
-                    Key = language.Key,
-                    DisplayName = SpellCheckDictionaryService.GetFullLanguageLabel(language.Key),
-                    IsEnabled = string.Equals(language.Key, settings.SpellCheckLanguageKey, StringComparison.OrdinalIgnoreCase),
-                    IsDownloaded = SpellCheckDictionaryService.IsDictionaryDownloaded(language.Key)
-                });
-            }
-        }
-
-        /// <summary>Single-select, matching Word/LibreOffice's one-proofing-language model -
-        /// at most one item ever has IsEnabled true, so the persisted setting is just that item's
-        /// key (or empty when none is selected).</summary>
-        private void PersistManagedSpellCheckLanguages()
-        {
-            var settings = AppSettingsService.Load();
-            settings.SpellCheckLanguageKey = _managedSpellCheckLanguages
-                .FirstOrDefault(item => item.IsEnabled)?.Key ?? string.Empty;
-            AppSettingsService.Save(settings);
-            RefreshOpenEditorSpellCheckLanguages();
-        }
-
-        private static void RefreshOpenEditorSpellCheckLanguages()
-            => NoteEditorWindow.RefreshOpenSpellCheckEditors();
-
-        private void ManageCustomDictionary_Click(object sender, RoutedEventArgs e)
-        {
-            if (Window.GetWindow(this) is { } owner) SpellCheckWordsDialog.ManageCustomDictionary(owner);
-        }
-
-        /// <summary>Only wired to RadioButton.Checked, not Unchecked - explicitly clearing every
-        /// other item here rather than relying on WPF's own radio-group unchecking to propagate
-        /// through each item's binding avoids depending on the order Checked/Unchecked fire in.</summary>
-        private void SpellCheckLanguageRadioButton_Checked(object sender, RoutedEventArgs e)
-        {
-            if (_isApplyingSettings)
-                return;
-
-            if (sender is not RadioButton radioButton || radioButton.Tag is not string key)
-                return;
-
-            foreach (var language in _managedSpellCheckLanguages)
-                language.IsEnabled = string.Equals(language.Key, key, StringComparison.OrdinalIgnoreCase);
-
-            SpellCheckLanguagesListBox.Items.Refresh();
-            PersistManagedSpellCheckLanguages();
-        }
-
-        private async void DownloadSpellCheckLanguage_Click(object sender, RoutedEventArgs e)
-        {
-            if (_isDownloadingSpellCheckLanguage || sender is not Button { Tag: string key } || SpellCheckLanguageStatusText is null)
-                return;
-
-            var item = _managedSpellCheckLanguages.FirstOrDefault(language => string.Equals(language.Key, key, StringComparison.OrdinalIgnoreCase));
-            if (item is null)
-                return;
-
-            _isDownloadingSpellCheckLanguage = true;
-            SpellCheckLanguageStatusText.Text = string.Format(LocalizationService.GetString("SpellCheckLanguageDownloadingFormat"), item.DisplayName);
-
-            try
-            {
-                await SpellCheckDictionaryService.DownloadDictionaryAsync(key);
-                item.IsDownloaded = true;
-                SpellCheckLanguagesListBox.Items.Refresh();
-                SpellCheckLanguageStatusText.Text = string.Format(LocalizationService.GetString("SpellCheckLanguageDownloadSuccessFormat"), item.DisplayName);
-            }
-            catch (Exception ex)
-            {
-                SpellCheckLanguageStatusText.Text = string.Format(LocalizationService.GetString("SpellCheckLanguageDownloadFailedFormat"), item.DisplayName);
-                ModernDialog.ShowError(
-                    Window.GetWindow(this),
-                    LocalizationService.GetString("Error"),
-                    string.Format(LocalizationService.GetString("SpellCheckLanguageDownloadErrorDialogFormat"), item.DisplayName, ex.Message));
-            }
-            finally
-            {
-                _isDownloadingSpellCheckLanguage = false;
-            }
-        }
-
-        private void DeleteSpellCheckLanguage_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is not Button { Tag: string key } || SpellCheckLanguageStatusText is null)
-                return;
-
-            var item = _managedSpellCheckLanguages.FirstOrDefault(language => string.Equals(language.Key, key, StringComparison.OrdinalIgnoreCase));
-            if (item is null)
-                return;
-
-            SpellCheckDictionaryService.DeleteDictionary(key);
-            item.IsDownloaded = false;
-            item.IsEnabled = false;
-            SpellCheckLanguagesListBox.Items.Refresh();
-            PersistManagedSpellCheckLanguages();
-            SpellCheckLanguageStatusText.Text = string.Format(LocalizationService.GetString("SpellCheckLanguageDeletedFormat"), item.DisplayName);
-        }
-
-        /// <summary>Combines check-and-update into one action for every downloaded language -
-        /// re-checking against the LibreOffice source and re-downloading whatever changed,
-        /// rather than a separate check-only step most users would never act on anyway.</summary>
-        private async void CheckSpellCheckLanguageUpdates_Click(object sender, RoutedEventArgs e)
-        {
-            if (_isCheckingSpellCheckUpdates || _isDownloadingSpellCheckLanguage || SpellCheckLanguageStatusText is null)
-                return;
-
-            _isCheckingSpellCheckUpdates = true;
-            SpellCheckLanguageStatusText.Text = LocalizationService.GetString("SpellCheckCheckingForUpdates");
-
-            try
-            {
-                var progress = new Progress<string>(languageName =>
-                    SpellCheckLanguageStatusText.Text = string.Format(LocalizationService.GetString("SpellCheckCheckingLanguageFormat"), languageName));
-
-                var (checkedCount, updatedCount) = await SpellCheckDictionaryService.CheckAndUpdateAllAsync(progress);
-
-                SpellCheckLanguageStatusText.Text = updatedCount > 0
-                    ? string.Format(LocalizationService.GetString("SpellCheckUpdatesAppliedFormat"), updatedCount)
-                    : string.Format(LocalizationService.GetString("SpellCheckNoUpdatesFormat"), checkedCount);
-
-                RefreshOpenEditorSpellCheckLanguages();
-            }
-            catch (Exception ex)
-            {
-                SpellCheckLanguageStatusText.Text = LocalizationService.GetString("SpellCheckCheckForUpdatesFailed");
-                ModernDialog.ShowError(
-                    Window.GetWindow(this),
-                    LocalizationService.GetString("Error"),
-                    ex.Message);
-            }
-            finally
-            {
-                _isCheckingSpellCheckUpdates = false;
-            }
-        }
-
-        private void UpdateAiToolsStatusText()
-        {
-            if (AiToolsStatusText is null)
-                return;
-
-            if (_isDownloadingAiModel)
-                return;
-
-            if (AiToolsListBox.SelectedItem is not ManagedAiToolItem selected)
-            {
-                AiToolsStatusText.Text = _managedAiTools.Count == 0
-                    ? LocalizationService.GetString("AiToolsNoModelsConfigured")
-                    : LocalizationService.GetString("AiToolsSelectModelToManage");
-                UpdateAiActionButtons();
-                return;
-            }
-
-            selected.IsDownloaded = BundledModelHostService.IsModelDownloaded(selected.Key);
-
-            if (!selected.IsSupported)
-            {
-                var requiredGb = BundledModelHostService.GetFlashcardModelMinimumSupportedMemoryBytes(selected.Key)
-                                 / (1024L * 1024L * 1024L);
-                AiToolsStatusText.Text = string.Format(
-                    LocalizationService.GetString("AiToolsModelUnsupportedMemoryFormat"),
-                    selected.Name,
-                    requiredGb);
-            }
-            else
-            {
-                AiToolsStatusText.Text = selected.IsDownloaded
-                    ? string.Format(LocalizationService.GetString("AiToolsModelReadyFormat"), selected.Name)
-                    : string.Format(LocalizationService.GetString("AiToolsModelNotDownloadedFormat"), selected.Name);
-            }
-
-            AiToolsListBox.Items.Refresh();
-            UpdateAiActionButtons();
-        }
-
-        private void UpdateAiActionButtons()
-        {
-            var selected = AiToolsListBox.SelectedItem as ManagedAiToolItem;
-            var hasSelection = selected is not null;
-
-            var isSelectedModelDownloaded = false;
-            if (selected is not null)
-            {
-                isSelectedModelDownloaded = BundledModelHostService.IsModelDownloaded(selected.Key);
-                selected.IsDownloaded = isSelectedModelDownloaded;
-            }
-
-            if (FindName("DownloadSelectedAiToolButton") is Button downloadModelButton)
-                downloadModelButton.IsEnabled = hasSelection
-                                                && selected!.IsSupported
-                                                && !_isDownloadingAiModel
-                                                && !isSelectedModelDownloaded;
-
-            if (FindName("DeleteSelectedAiToolButton") is Button deleteModelButton)
-                deleteModelButton.IsEnabled = hasSelection && !_isDownloadingAiModel && isSelectedModelDownloaded;
-        }
-
-        private void RefreshManagedAiToolDownloadState()
-        {
-            foreach (var item in _managedAiTools)
-                item.IsDownloaded = BundledModelHostService.IsModelDownloaded(item.Key);
-
-            AiToolsListBox.Items.Refresh();
-            UpdateAiToolsStatusText();
-            UpdateRemoveDownloadedModelsButton();
-        }
-
-        private void RefreshFlashcardModelOptions(long machineMemoryBytes, AppSettings settings)
-        {
-            var flashcardModelBox = FindName("FlashcardModelBox") as ComboBox;
-            if (flashcardModelBox is null)
-                return;
-
-            _isApplyingSettings = true;
-            flashcardModelBox.Items.Clear();
-
-            var enabledKeys = BundledModelHostService.GetEnabledFlashcardModelKeys(settings);
-            foreach (var key in enabledKeys)
-            {
-                if (!BundledModelHostService.IsFlashcardModelSupportedWithMemory(key, machineMemoryBytes))
-                    continue;
-
-                var isCompatible = BundledModelHostService.IsFlashcardModelCompatibleWithMemory(key, machineMemoryBytes);
-                flashcardModelBox.Items.Add(CreateFlashcardModelOption(key, isCompatible));
-            }
-
-            if (FindName("FlashcardModelContextMenu") is ContextMenu flashcardModelContextMenu)
-            {
-                flashcardModelContextMenu.Items.Clear();
-                foreach (var key in enabledKeys)
-                {
-                    if (!BundledModelHostService.IsFlashcardModelSupportedWithMemory(key, machineMemoryBytes))
-                        continue;
-
-                    var isCompatible = BundledModelHostService.IsFlashcardModelCompatibleWithMemory(key, machineMemoryBytes);
-                    var menuItem = new MenuItem
-                    {
-                        Tag = key,
-                        Header = CreateFlashcardModelOptionVisual(key, isCompatible)
-                    };
-                    menuItem.Click += FlashcardModelMenuItem_Click;
-                    flashcardModelContextMenu.Items.Add(menuItem);
+                    LoadModels(settings);
+                    LoadLanguages(settings);
                 }
+                LoadModelChoices(settings);
+
+                var recent = AppSettings.NormalizeRecentItemsLimit(settings.RecentItemsLimit);
+                FillNumbers(RecentItemsLimitBox, RecentItemsLimits.Append(recent), recent, count => LocalizationService.Count("RecentItemsCount", count));
+                EnableSpellCheckCheckBox.IsChecked = settings.EnableSpellCheck;
+
+                SelectComboBoxItemByTag(FlashcardSchedulingAlgorithmBox, settings.FlashcardSchedulingAlgorithm.ToString(), nameof(SpacedRepetitionAlgorithm.Sm2));
+                var volume = Math.Clamp(settings.FlashcardAudioVolumePercent, AppSettings.MinFlashcardAudioVolumePercent, AppSettings.MaxFlashcardAudioVolumePercent);
+                FillNumbers(FlashcardAudioVolumeBox, Enumerable.Range(0, 11).Select(step => step * 10).Append(volume), volume, percent => $"{percent}%");
+
+                CheckForUpdatesOnStartupCheckBox.IsChecked = settings.CheckForUpdatesOnStartup;
+                EnableDiagnosticLoggingCheckBox.IsChecked = settings.EnableDiagnosticLogging;
+                EnableAiContentDiagnosticsCheckBox.IsChecked = settings.EnableAiContentDiagnostics;
+                RefreshUpdateStatus();
+                ShowAiFeatures(animate: false);
             }
-
-            SelectComboBoxItemByTag(flashcardModelBox, settings.FlashcardModelKey, enabledKeys.FirstOrDefault() ?? _lastSelectedFlashcardModelKey);
-            _isApplyingSettings = false;
-
-            return;
+            finally { _isApplyingSettings = wasApplying; }
         }
 
-        private static FlashcardModelOption CreateFlashcardModelOption(string key, bool isCompatible)
+        private static void FillNumbers(ComboBox box, IEnumerable<int> numbers, int chosen, Func<int, string> words)
         {
-            return new FlashcardModelOption
-            {
-                Key = key,
-                Label = BundledModelHostService.GetFlashcardModelDisplayLabel(key, includeWarningPrefix: true, isCompatible: isCompatible),
-                ShowBetaBadge = IsCompactBetaModel(key),
-                ShowClozeOnlyBadge = IsBasicModel(key)
-            };
-        }
-
-        private static FrameworkElement CreateFlashcardModelOptionVisual(string key, bool isCompatible)
-        {
-            var option = CreateFlashcardModelOption(key, isCompatible);
-            var panel = new StackPanel { Orientation = Orientation.Horizontal };
-            panel.Children.Add(new TextBlock
-            {
-                Text = option.Label,
-                VerticalAlignment = VerticalAlignment.Center
-            });
-
-            if (option.ShowBetaBadge)
-                panel.Children.Add(CreateModelBadge(LocalizationService.GetString("AiModelBetaBadge")));
-            if (option.ShowClozeOnlyBadge)
-                panel.Children.Add(CreateModelBadge(LocalizationService.GetString("AiModelClozeOnlyBadge")));
-
-            return panel;
-        }
-
-        private static Border CreateModelBadge(string text)
-        {
-            var badgeText = new TextBlock
-            {
-                Text = text,
-                FontSize = TypeScale.Px(TypeScale.Badge, 11),
-                FontWeight = FontWeights.Bold,
-                VerticalAlignment = VerticalAlignment.Center
-            };
-            badgeText.SetResourceReference(TextBlock.ForegroundProperty, "AccentPrimaryForeground");
-
-            var badge = new Scriblucent.Controls.SurfaceMaterialBorder
-            {
-                Margin = new Thickness(8, 0, 0, 0),
-                Padding = new Thickness(6, 1, 6, 1),
-                CornerRadius = new CornerRadius(8),
-                VerticalAlignment = VerticalAlignment.Center,
-                Child = badgeText
-            };
-            badge.SetResourceReference(Border.BackgroundProperty, "AccentPrimary");
-            Scriblucent.Controls.SurfaceMaterial.SetKind(badge, Scriblucent.Controls.SurfaceMaterialKind.Marker);
-            Scriblucent.Controls.SurfaceMaterial.SetForeground(badge, badgeText.Foreground);
-            return badge;
-        }
-
-        private static bool IsCompactBetaModel(string key)
-            => string.Equals(key, AiModelManifest.CompactModelKey, StringComparison.OrdinalIgnoreCase);
-
-        private static bool IsBasicModel(string key)
-            => string.Equals(key, AiModelManifest.BasicModelKey, StringComparison.OrdinalIgnoreCase);
-
-        private string? GetSelectedFlashcardModelKey()
-        {
-            return FindName("FlashcardModelBox") is ComboBox flashcardModelBox
-                ? GetComboItemTag(flashcardModelBox.SelectedItem)
-                : null;
-        }
-
-        private void UpdateFlashcardModelWarning(string selectedKey, long machineMemoryBytes)
-        {
-            var warningTextBlock = FindName("FlashcardModelWarningText") as TextBlock;
-            if (warningTextBlock is null)
-                return;
-
-            var isCompatible = BundledModelHostService.IsFlashcardModelCompatibleWithMemory(selectedKey, machineMemoryBytes);
-            if (isCompatible)
-            {
-                UiMotion.AnimateLayoutReveal(
-                    warningTextBlock,
-                    false,
-                    () => warningTextBlock.Text = string.Empty);
-                return;
-            }
-
-            warningTextBlock.Text = string.Format(
-                LocalizationService.GetString("FlashcardModelWarningText"),
-                BundledModelHostService.GetFlashcardModelDisplayName(selectedKey));
-            UiMotion.AnimateLayoutReveal(warningTextBlock, true);
+            box.Items.Clear();
+            foreach (var number in numbers.Distinct().Order())
+                box.Items.Add(new ComboBoxItem { Tag = number, Content = words(number), IsSelected = number == chosen });
         }
 
         private static string? GetComboItemTag(object? item)
@@ -719,723 +233,51 @@ namespace Scriblucent.Views
             return false;
         }
 
-        private void FlashcardModelBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        // Appearance
+
+        private void MeasurementUnitSystemBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            HandleFlashcardModelSelection(sender);
+            if (_isApplyingSettings || MeasurementUnitSystemBox.SelectedItem is not ComboBoxItem item) return;
+            var selected = AppSettings.NormalizeMeasurementUnitSystem(item.Tag?.ToString());
+            Change(settings => settings.MeasurementUnitSystem = selected);
+            RefreshOpenEditorMeasurementUnits(selected);
+            PopulateDefaultNoteTemplate(AppSettingsService.Load());
         }
 
-        private void FlashcardModelMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            HandleFlashcardModelSelection(sender);
-        }
-
-        private void HandleFlashcardModelSelection(object sender)
-        {
-            if (_isApplyingSettings)
-                return;
-
-            var selected = sender switch
-            {
-                ComboBox comboBox => GetComboItemTag(comboBox.SelectedItem),
-                MenuItem menuItem => menuItem.Tag?.ToString(),
-                _ => null
-            };
-
-            if (string.IsNullOrWhiteSpace(selected))
-                return;
-
-            var machineMemoryBytes = BundledModelHostService.GetTotalPhysicalMemoryBytesForCurrentMachine();
-            var isCompatible = BundledModelHostService.IsFlashcardModelCompatibleWithMemory(selected, machineMemoryBytes);
-            if (!isCompatible)
-            {
-                var warning = string.Format(
-                    LocalizationService.GetString("FlashcardModelWarningPrompt"),
-                    BundledModelHostService.GetFlashcardModelDisplayName(selected));
-
-                var accepted = ModernDialog.ConfirmWarning(
-                    Window.GetWindow(this),
-                    LocalizationService.GetString("FlashcardModelWarningTitle"),
-                    warning,
-                    LocalizationService.GetString("ContinueAnyway"));
-
-                if (!accepted)
-                {
-                    if (FindName("FlashcardModelBox") is ComboBox flashcardModelBox)
-                    {
-                        _isApplyingSettings = true;
-                        SelectComboBoxItemByTag(flashcardModelBox, _lastSelectedFlashcardModelKey, _lastSelectedFlashcardModelKey);
-                        _isApplyingSettings = false;
-                    }
-
-                    UpdateFlashcardModelWarning(_lastSelectedFlashcardModelKey, machineMemoryBytes);
-                    return;
-                }
-            }
-
-            if (FindName("FlashcardModelBox") is ComboBox flashcardModelBox2)
-            {
-                _isApplyingSettings = true;
-                SelectComboBoxItemByTag(flashcardModelBox2, selected, selected);
-                _isApplyingSettings = false;
-            }
-
-            var settings = AppSettingsService.Load();
-            settings.FlashcardModelKey = selected;
-            AppSettingsService.Save(settings);
-
-            _lastSelectedFlashcardModelKey = selected;
-            UpdateFlashcardModelWarning(selected, machineMemoryBytes);
-        }
-
-        private void AiToolEnabledCheckBox_Changed(object sender, RoutedEventArgs e)
-        {
-            if (_isApplyingSettings)
-                return;
-
-            if (sender is not CheckBox checkBox || checkBox.Tag is not string key)
-                return;
-
-            var item = _managedAiTools.FirstOrDefault(tool => string.Equals(tool.Key, key, StringComparison.OrdinalIgnoreCase));
-            if (item is null)
-                return;
-
-            var enabled = checkBox.IsChecked == true;
-            // A refreshed row replays Checked when its binding is applied. Only an
-            // actual user change should persist and rebuild the list again.
-            if (item.IsEnabled == enabled)
-                return;
-
-            item.IsEnabled = enabled;
-            PersistManagedAiTools();
-        }
-
-        internal ItemReorderAdapter CreateAiToolReorderAdapter() => new(this, "ai-tools",
-            item => item is ManagedAiToolItem tool && _managedAiTools.Contains(tool) ? [item] : [],
-            (moving, anchor) => moving.Count == 1 && moving[0] is ManagedAiToolItem tool && anchor is ManagedAiToolItem target
-                && _managedAiTools.Contains(tool) && _managedAiTools.Contains(target) && !ReferenceEquals(tool, target),
-            TryReorderAiTools);
-
-        private bool TryReorderAiTools(IReadOnlyList<object> moving, object anchor, bool after)
-        {
-            if (moving.Count != 1 || moving[0] is not ManagedAiToolItem selected || anchor is not ManagedAiToolItem target
-                || !_managedAiTools.Contains(selected) || !_managedAiTools.Contains(target) || ReferenceEquals(selected, target)) return false;
-            var ordered = ItemOrdering.Move(_managedAiTools, new HashSet<ManagedAiToolItem> { selected }, target, after);
-            int currentIndex = _managedAiTools.IndexOf(selected), newIndex = ordered.IndexOf(selected);
-            if (currentIndex == newIndex) return false;
-            _managedAiTools.Move(currentIndex, newIndex);
-            AiToolsListBox.SelectedItem = selected;
-            PersistManagedAiTools();
-            return true;
-        }
-
-        private void DeleteSelectedAiTool_Click(object sender, RoutedEventArgs e)
-        {
-            if (AiToolsListBox.SelectedItem is not ManagedAiToolItem selected)
-                return;
-
-            var confirmed = ModernDialog.ConfirmDanger(
-                Window.GetWindow(this),
-                LocalizationService.GetString("AiToolsDeleteTitle"),
-                string.Format(LocalizationService.GetString("AiToolsDeletePromptFormat"), selected.Name),
-                LocalizationService.GetString("Confirm"));
-
-            if (!confirmed)
-                return;
-
-            BundledModelHostService.DeleteModelArtifacts(selected.Key);
-
-            selected.IsDownloaded = false;
-
-            PersistManagedAiTools();
-            RefreshManagedAiToolDownloadState();
-        }
-
-        private async void DownloadSelectedAiTool_Click(object sender, RoutedEventArgs e)
-        {
-            if (_isDownloadingAiModel)
-                return;
-
-            if (!AiFeatureGate.IsEnabled)
-                return;
-
-            if (AiToolsListBox.SelectedItem is not ManagedAiToolItem selected)
-                return;
-
-            _isDownloadingAiModel = true;
-            AiToolsStatusText.Text = string.Format(LocalizationService.GetString("AiToolsDownloadStartingFormat"), selected.Name);
-            UpdateAiActionButtons();
-
-            try
-            {
-                var progress = new Progress<BundledModelHostService.FlashcardProgress>(p =>
-                {
-                    if (p.StatusKey == BundledModelHostService.ModelVerificationStatusKey)
-                        AiToolsStatusText.Text = LocalizationService.GetString(BundledModelHostService.ModelVerificationStatusKey);
-                    else if (p.Percent.HasValue)
-                        AiToolsStatusText.Text = string.Format(LocalizationService.GetString("AiToolsDownloadingPercentFormat"), selected.Name, p.Percent.Value);
-                    else
-                        AiToolsStatusText.Text = string.Format(LocalizationService.GetString("AiToolsDownloadPreparingFormat"), selected.Name);
-                });
-
-                await BundledModelHostService.Instance.EnsureModelAvailableAsync(selected.Key, progress);
-                RefreshManagedAiToolDownloadState();
-                AiToolsStatusText.Text = string.Format(LocalizationService.GetString("AiToolsDownloadSuccessFormat"), selected.Name);
-            }
-            catch (Exception ex)
-            {
-                AiToolsStatusText.Text = string.Format(LocalizationService.GetString("AiToolsDownloadFailedFormat"), selected.Name);
-
-                ModernDialog.ShowError(
-                    Window.GetWindow(this),
-                    LocalizationService.GetString("Error"),
-                    string.Format(LocalizationService.GetString("AiToolsDownloadErrorDialogFormat"), selected.Name, ex.Message));
-            }
-            finally
-            {
-                _isDownloadingAiModel = false;
-                UpdateAiToolsStatusText();
-                UpdateAiActionButtons();
-            }
-        }
-
-        private void AiToolsListBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            UpdateAiToolsStatusText();
-            UpdateAiActionButtons();
-        }
-
-        private void OpenAiToolsFolder_Click(object sender, RoutedEventArgs e)
-        {
-            try
-            {
-                var modelsPath = BundledModelHostService.GetModelsDirectoryPath();
-                Directory.CreateDirectory(modelsPath);
-
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = "explorer.exe",
-                    Arguments = modelsPath,
-                    UseShellExecute = true
-                });
-            }
-            catch
-            {
-            }
-        }
-
-        private void OpenSpellCheckDictionariesFolder_Click(object sender, RoutedEventArgs e)
-        {
-            try
-            {
-                var dictionariesPath = SpellCheckDictionaryService.GetDictionariesRootDirectoryPath();
-                Directory.CreateDirectory(dictionariesPath);
-
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = "explorer.exe",
-                    Arguments = dictionariesPath,
-                    UseShellExecute = true
-                });
-            }
-            catch
-            {
-            }
-        }
-
-        public void HideAnimated()
-        {
-            _overlayAnimator.Hide();
-        }
-
-        private void CloseButton_Click(object sender, RoutedEventArgs e)
-        {
-            TryCloseAnimated();
-        }
-
-        private void OverlayDim_MouseDown(object sender, MouseButtonEventArgs e)
-        {
-            TryCloseAnimated();
-        }
-
-        private bool TryCloseAnimated()
-        {
-            if (RecentItemsLimitTextBox is not null && !TryGetValidRecentItemsLimit(out _))
-            {
-                UpdateRecentItemsLimitWarning(false);
-                RecentItemsLimitTextBox.Focus();
-                RecentItemsLimitTextBox.SelectAll();
-                return false;
-            }
-
-            HideAnimated();
-            return true;
-        }
-
-        private async void CheckUpdates_Click(object sender, RoutedEventArgs e)
-        {
-            if (_isCheckingForUpdates)
-                return;
-
-            _isCheckingForUpdates = true;
-            var button = sender as Button;
-            var previousContent = button?.Content;
-
-            if (button is not null)
-            {
-                button.IsEnabled = false;
-                button.Content = LocalizationService.GetString("CheckingForUpdates");
-            }
-
-            try
-            {
-                if (Updates is not { } updates) return;
-                var result = await updates.CheckManuallyAsync();
-                if (!IsLoaded || Visibility != Visibility.Visible || Window.GetWindow(this)?.IsVisible != true) return;
-                if (result.IsUpdateAvailable) updates.AcknowledgeAvailableUpdate();
-                var dialog = new UpdateCheckDialog(result)
-                {
-                    Owner = Window.GetWindow(this)
-                };
-
-                dialog.ShowDialog();
-            }
-            catch (OperationCanceledException) when (Application.Current?.Dispatcher.HasShutdownStarted == true || !IsLoaded)
-            {
-            }
-            catch (Exception ex)
-            {
-                if (!IsLoaded || Visibility != Visibility.Visible || Window.GetWindow(this)?.IsVisible != true) return;
-                var dialog = new UpdateCheckDialog(
-                    LocalizationService.GetString("UpdateCheckFailedTitle"),
-                    string.Format(LocalizationService.GetString("UpdateCheckFailedMessageFormat"), ex.Message),
-                    GitHubUpdateService.ReleasesUrl)
-                {
-                    Owner = Window.GetWindow(this)
-                };
-
-                dialog.ShowDialog();
-            }
-            finally
-            {
-                _isCheckingForUpdates = false;
-
-                if (button is not null)
-                {
-                    button.Content = previousContent;
-                    button.IsEnabled = true;
-                }
-            }
-        }
-
-        private void ResetActivitySummary_Click(object sender, RoutedEventArgs e)
-        {
-            var confirmed = ModernDialog.ConfirmWarning(
-                Window.GetWindow(this),
-                LocalizationService.GetString("ResetActivitySummaryTitle"),
-                LocalizationService.GetString("ResetActivitySummaryPrompt"),
-                LocalizationService.GetString("ResetActivitySummary"));
-
-            if (!confirmed)
-                return;
-
-            ActivityTracker.Reset();
-
-            if (Application.Current?.MainWindow?.DataContext is MainViewModel mainVm)
-                mainVm.RefreshActivityStats();
-
-            ModernDialog.ShowSuccess(
-                Window.GetWindow(this),
-                LocalizationService.GetString("Success"),
-                LocalizationService.GetString("ResetActivitySummarySuccess"));
-        }
-
-        private void ResetFactorySettings_Click(object sender, RoutedEventArgs e)
-        {
-            var message = string.Concat(
-                LocalizationService.GetString("ResetFactorySettingsWarning"),
-                Environment.NewLine,
-                Environment.NewLine,
-                LocalizationService.GetString("ResetFactorySettingsPrompt"));
-
-            var confirmed = ModernDialog.ConfirmDanger(
-                Window.GetWindow(this),
-                LocalizationService.GetString("ResetFactorySettingsTitle"),
-                message,
-                LocalizationService.GetString("ResetFactorySettings"));
-
-            if (confirmed)
-            {
-                PerformFactoryReset();
-            }
-        }
-
-        private void PerformFactoryReset()
-        {
-            try
-            {
-                // Reset all settings to defaults
-                var defaultSettings = new AppSettings
-                {
-                    FlashcardModelKey = BundledModelHostService.GetRecommendedFlashcardModelKeyForCurrentMachine()
-                };
-
-                AppSettingsService.Save(defaultSettings);
-
-                // Apply language change to reflect new settings
-                LocalizationService.SetCulture(defaultSettings.Language);
-
-                // Apply theme change
-                ThemeManager.SetTheme(defaultSettings.Theme);
-
-                // Reload the settings in this panel to reflect the reset
-                HideAnimated();
-
-                // Show confirmation message
-                ModernDialog.ShowSuccess(
-                    Window.GetWindow(this),
-                    LocalizationService.GetString("Success"),
-                    LocalizationService.GetString("ResetFactorySettingsSuccess"));
-
-                // Restart the application
-                System.Diagnostics.Process.Start(System.Diagnostics.Process.GetCurrentProcess().MainModule?.FileName ?? "");
-                Application.Current.Shutdown();
-            }
-            catch (Exception ex)
-            {
-                ModernDialog.ShowError(
-                    Window.GetWindow(this),
-                    LocalizationService.GetString("Error"),
-                    string.Format(LocalizationService.GetString("ResetFactorySettingsFailedFormat"), ex.Message));
-            }
-        }
-
-        private void RecentItemsLimitTextBox_TextChanged(object sender, TextChangedEventArgs e)
-        {
-            if (_isApplyingSettings || sender is not TextBox textBox)
-                return;
-
-            var digitsOnly = new string(textBox.Text.Where(char.IsDigit).ToArray());
-            if (textBox.Text != digitsOnly)
-            {
-                var caretIndex = Math.Min(textBox.CaretIndex, digitsOnly.Length);
-                textBox.Text = digitsOnly;
-                textBox.CaretIndex = caretIndex;
-            }
-
-            UpdateRecentItemsLimitWarning(TryGetValidRecentItemsLimit(out _));
-        }
-
-        private bool TryGetValidRecentItemsLimit(out int limit)
-        {
-            if (RecentItemsLimitTextBox is null || !int.TryParse(RecentItemsLimitTextBox.Text, out limit))
-            {
-                limit = default;
-                return false;
-            }
-
-            return limit >= AppSettings.MinRecentItemsLimit && limit <= AppSettings.MaxRecentItemsLimit;
-        }
-
-        private void UpdateRecentItemsLimitWarning(bool isValid)
-        {
-            if (RecentItemsLimitFieldBorder is not null)
-            {
-                if (isValid)
-                {
-                    RecentItemsLimitFieldBorder.ClearValue(BorderBrushProperty);
-                    RecentItemsLimitFieldBorder.ClearValue(BorderThicknessProperty);
-                }
-                else
-                {
-                    RecentItemsLimitFieldBorder.BorderBrush = (System.Windows.Media.Brush)FindResource("AccentDanger");
-                    RecentItemsLimitFieldBorder.BorderThickness = new Thickness(2);
-                }
-            }
-
-            if (RecentItemsLimitWarningText is null)
-                return;
-
-            if (isValid)
-            {
-                UiMotion.AnimateLayoutReveal(RecentItemsLimitWarningText, false, () => RecentItemsLimitWarningText.Text = string.Empty);
-                return;
-            }
-
-            RecentItemsLimitWarningText.Text = string.Format(
-                LocalizationService.GetString("RecentItemsLimitRangeWarning"),
-                AppSettings.MinRecentItemsLimit,
-                AppSettings.MaxRecentItemsLimit);
-            UiMotion.AnimateLayoutReveal(RecentItemsLimitWarningText, true);
-        }
-
-        private void RecentItemsLimitTextBox_LostFocus(object sender, RoutedEventArgs e)
-        {
-            CommitRecentItemsLimitTextBox();
-        }
-
-        private void RecentItemsLimitTextBox_PreviewKeyDown(object sender, KeyEventArgs e)
-        {
-            if (e.Key != Key.Enter)
-                return;
-
-            CommitRecentItemsLimitTextBox();
-            e.Handled = true;
-        }
-
-        private void CommitRecentItemsLimitTextBox()
-        {
-            if (_isApplyingSettings || RecentItemsLimitTextBox is null)
-                return;
-
-            if (TryGetValidRecentItemsLimit(out var limit))
-            {
-                ApplyRecentItemsLimit(limit);
-                return;
-            }
-
-            // Out-of-range/unparseable input is left as typed (not silently clamped) so the
-            // warning stays visible and accurate; the close handlers refuse to close while
-            // this state persists, so the user has to actually fix it.
-            UpdateRecentItemsLimitWarning(false);
-        }
-
-        private void ApplyRecentItemsLimit(int limit)
-        {
-            limit = AppSettings.NormalizeRecentItemsLimit(limit);
-            UpdateRecentItemsLimitControls(limit);
-
-            var settings = AppSettingsService.Load();
-            settings.RecentItemsLimit = limit;
-            AppSettingsService.Save(settings);
-
-            if (Application.Current?.MainWindow?.DataContext is MainViewModel mainVm)
-                mainVm.RefreshRecentItemsFromSettings();
-        }
-
-        private void UpdateRecentItemsLimitControls(int limit)
-        {
-            limit = AppSettings.NormalizeRecentItemsLimit(limit);
-
-            var wasApplyingSettings = _isApplyingSettings;
-            _isApplyingSettings = true;
-
-            if (RecentItemsLimitTextBox is not null)
-            {
-                RecentItemsLimitTextBox.Text = limit.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            }
-
-            _isApplyingSettings = wasApplyingSettings;
-
-            UpdateRecentItemsLimitWarning(true);
-        }
-
-        private void MotionPreferenceComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            if (_isApplyingSettings || MotionPreferenceComboBox.SelectedIndex < 0)
-                return;
-
-            var preference = (MotionPreference)MotionPreferenceComboBox.SelectedIndex;
-            var settings = AppSettingsService.Load();
-            settings.AnimationPreference = preference;
-            settings.ReduceAnimations = preference != MotionPreference.Full;
-            AppSettingsService.Save(settings);
-            ReducedMotionPreferences.Configure(preference);
-            ReducedMotionPreferences.Refresh();
-        }
-
-        private void EnableSpellCheckCheckBox_Changed(object sender, RoutedEventArgs e)
-        {
-            if (_isApplyingSettings || EnableSpellCheckCheckBox is null)
-                return;
-
-            var enabled = EnableSpellCheckCheckBox.IsChecked == true;
-            var settings = AppSettingsService.Load();
-            settings.EnableSpellCheck = enabled;
-            AppSettingsService.Save(settings);
-            RefreshOpenEditorSpellCheck(enabled);
-        }
-
-        private void EnableDiagnosticLoggingCheckBox_Changed(object sender, RoutedEventArgs e)
-        {
-            if (_isApplyingSettings || EnableDiagnosticLoggingCheckBox is null)
-                return;
-
-            var settings = AppSettingsService.Load();
-            settings.EnableDiagnosticLogging = EnableDiagnosticLoggingCheckBox.IsChecked == true;
-            AppSettingsService.Save(settings);
-        }
-
-        private void StudyCoverageBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            if (_isApplyingSettings || StudyCoverageBox.SelectedItem is not ComboBoxItem item)
-                return;
-            if (!Enum.TryParse<StudyCoverageMode>(item.Tag?.ToString(), ignoreCase: true, out var coverage))
-                coverage = StudyCoverageMode.Auto;
-
-            var settings = AppSettingsService.Load();
-            settings.StudyCoverage = StudyPlanCoordinator.NormalizeCoverage(coverage);
-            AppSettingsService.Save(settings);
-        }
-
-        private void UseGpuAccelerationCheckBox_Changed(object sender, RoutedEventArgs e)
-        {
-            if (_isApplyingSettings || UseGpuAccelerationCheckBox is null)
-                return;
-
-            var settings = AppSettingsService.Load();
-            settings.UseGpuAcceleration = UseGpuAccelerationCheckBox.IsChecked == true;
-            AppSettingsService.Save(settings);
-        }
-
-        private void EnableAiFeaturesCheckBox_Changed(object sender, RoutedEventArgs e)
-        {
-            if (_isApplyingSettings || EnableAiFeaturesCheckBox is null)
-                return;
-
-            var settings = AppSettingsService.Load();
-            settings.EnableAiFeatures = EnableAiFeaturesCheckBox.IsChecked == true;
-            AppSettingsService.Save(settings);
-            AiFeatureGate.NotifyChanged();
-            ApplyAiFeaturesVisibility(animate: true);
-        }
-
-        private void ApplyAiFeaturesVisibility(bool animate)
-        {
-            var enabled = AiFeatureGate.IsEnabled;
-            if (AiToolsDetailPanel is not null)
-            {
-                UiMotion.AnimateLayoutReveal(AiToolsDetailPanel, enabled, animate: animate);
-            }
-
-            if (AiContentDiagnosticsPanel is not null)
-            {
-                UiMotion.AnimateLayoutReveal(AiContentDiagnosticsPanel, enabled, animate: animate);
-            }
-
-            UpdateRemoveDownloadedModelsButton();
-        }
-
-        private void UpdateRemoveDownloadedModelsButton()
-        {
-            if (RemoveDownloadedAiModelsButton is null)
-                return;
-
-            var show = !AiFeatureGate.IsEnabled && HasDownloadedAiModel();
-            RemoveDownloadedAiModelsButton.Visibility = show ? Visibility.Visible : Visibility.Collapsed;
-        }
-
-        private static bool HasDownloadedAiModel()
-        {
-            return BundledModelHostService.GetSupportedFlashcardTools()
-                .Any(tool => BundledModelHostService.IsModelDownloaded(tool.Key));
-        }
-
-        private void RemoveDownloadedAiModelsButton_Click(object sender, RoutedEventArgs e)
-        {
-            var confirmed = ModernDialog.ConfirmDanger(
-                Window.GetWindow(this),
-                LocalizationService.GetString("AiToolsRemoveDownloadedModelsTitle"),
-                LocalizationService.GetString("AiToolsRemoveDownloadedModelsPrompt"),
-                LocalizationService.GetString("Confirm"));
-
-            if (!confirmed)
-                return;
-
-            foreach (var tool in BundledModelHostService.GetSupportedFlashcardTools())
-                BundledModelHostService.DeleteModelArtifacts(tool.Key);
-
-            RefreshManagedAiToolDownloadState();
-            UpdateRemoveDownloadedModelsButton();
-        }
-
-        private void EnableAiContentDiagnosticsCheckBox_Changed(object sender, RoutedEventArgs e)
-        {
-            if (_isApplyingSettings || EnableAiContentDiagnosticsCheckBox is null)
-                return;
-
-            var settings = AppSettingsService.Load();
-            settings.EnableAiContentDiagnostics = EnableAiContentDiagnosticsCheckBox.IsChecked == true;
-            AppSettingsService.Save(settings);
-        }
-
-        private void ClearStudyPlanCache_Click(object sender, RoutedEventArgs e)
-        {
-            StudyPlanCache.Shared.Clear();
-            AiToolsStatusText.Text = LocalizationService.GetString("StudyCoveragePlansCleared");
-        }
-
-        private static void RefreshOpenEditorSpellCheck(bool enabled)
+        private static void RefreshOpenEditorMeasurementUnits(string unitSystem)
         {
             foreach (var window in Application.Current.Windows.OfType<Window>())
             {
                 switch (window)
                 {
                     case NoteEditorWindow editorWindow:
-                        editorWindow.ApplySpellCheckPreference(enabled);
+                        editorWindow.ApplyMeasurementUnitSystemPreference(unitSystem);
                         break;
                     case EditorWorkspaceWindow tabsWindow:
-                        tabsWindow.ApplySpellCheckPreference(enabled);
+                        tabsWindow.ApplyMeasurementUnitSystemPreference(unitSystem);
                         break;
                 }
             }
         }
 
-        private void MeasurementUnitSystemBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private void MotionPreferenceBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (_isApplyingSettings)
-                return;
-
-            if (MeasurementUnitSystemBox.SelectedItem is not ComboBoxItem item)
-                return;
-
-            var selected = AppSettings.NormalizeMeasurementUnitSystem(item.Tag?.ToString());
-            var settings = AppSettingsService.Load();
-            settings.MeasurementUnitSystem = selected;
-            AppSettingsService.Save(settings);
-            RefreshOpenEditorMeasurementUnits(selected);
-            PopulateDefaultNoteTemplate(settings);
+            if (_isApplyingSettings || MotionPreferenceBox.SelectedIndex < 0) return;
+            var preference = (MotionPreference)MotionPreferenceBox.SelectedIndex;
+            Change(settings => { settings.AnimationPreference = preference; settings.ReduceAnimations = preference != MotionPreference.Full; });
+            ReducedMotionPreferences.Configure(preference);
+            ReducedMotionPreferences.Refresh();
         }
 
-        private void DefaultNoteTemplate_SelectionChanged(object sender, SelectionChangedEventArgs e)
-            => SaveDefaultNoteTemplate();
+        // Note editor
 
-        private void MarkdownShortcutsCheckBox_Changed(object sender, RoutedEventArgs e)
-        {
-            if (_isApplyingSettings) return;
-            var settings = AppSettingsService.Load();
-            settings.MarkdownShortcuts = MarkdownShortcutsCheckBox.IsChecked == true;
-            AppSettingsService.Save(settings);
-        }
-
-        private void PagesPeekOnEdgeCheckBox_Changed(object sender, RoutedEventArgs e)
-        {
-            if (_isApplyingSettings) return;
-            var settings = AppSettingsService.Load();
-            settings.PagesPeekOnEdge = PagesPeekOnEdgeCheckBox.IsChecked == true;
-            AppSettingsService.Save(settings);
-        }
-
-        private void AutoFormatListsCheckBox_Changed(object sender, RoutedEventArgs e)
-        {
-            if (_isApplyingSettings) return;
-            var settings = AppSettingsService.Load();
-            settings.AutoFormatLists = AutoFormatListsCheckBox.IsChecked == true;
-            AppSettingsService.Save(settings);
-        }
-
-        private void DefaultNoteWordWrapCheckBox_Changed(object sender, RoutedEventArgs e)
-            => SaveDefaultNoteTemplate();
-
+        private void DefaultNoteTemplate_SelectionChanged(object sender, SelectionChangedEventArgs e) => SaveDefaultNoteTemplate();
+        private void AutoFormatListsCheckBox_Changed(object sender, RoutedEventArgs e) => Change(settings => settings.AutoFormatLists = AutoFormatListsCheckBox.IsChecked == true);
+        private void MarkdownShortcutsCheckBox_Changed(object sender, RoutedEventArgs e) => Change(settings => settings.MarkdownShortcuts = MarkdownShortcutsCheckBox.IsChecked == true);
+        private void PagesPeekOnEdgeCheckBox_Changed(object sender, RoutedEventArgs e) => Change(settings => settings.PagesPeekOnEdge = PagesPeekOnEdgeCheckBox.IsChecked == true);
         private void DefaultPasteModeBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (_isApplyingSettings || DefaultPasteModeBox?.SelectedItem is not ComboBoxItem item)
-                return;
-
-            var settings = AppSettingsService.Load();
-            settings.DefaultPasteMode = string.Equals(item.Tag?.ToString(), "TextOnly", StringComparison.Ordinal)
-                ? EditorPasteMode.TextOnly
-                : EditorPasteMode.KeepFormatting;
-            AppSettingsService.Save(settings);
+            if (Enum.TryParse<EditorPasteMode>(GetComboItemTag(DefaultPasteModeBox.SelectedItem), out var mode)) Change(settings => settings.DefaultPasteMode = mode);
         }
 
         private void PopulateDefaultNoteTemplate(AppSettings settings)
@@ -1464,7 +306,7 @@ namespace Scriblucent.Views
                         DefaultNoteFontSizeBox.Items.Add(new ComboBoxItem { Content = FormatTemplateNumber(size), Tag = size });
                 }
 
-                var fontSize = settings.PreferredFontSize > 0 ? settings.PreferredFontSize : 14;
+                var fontSize = settings.StartingFontSize;
                 SelectOrInsertComboTag(DefaultNoteFontSizeBox, fontSize, FormatTemplateNumber(fontSize));
 
                 if (DefaultNoteLineSpacingBox.Items.Count == 0)
@@ -1473,7 +315,7 @@ namespace Scriblucent.Views
                         DefaultNoteLineSpacingBox.Items.Add(new ComboBoxItem { Content = FormatTemplateNumber(spacing), Tag = spacing });
                 }
 
-                var lineSpacing = settings.PreferredLineSpacing > 0 ? settings.PreferredLineSpacing : 1;
+                var lineSpacing = settings.StartingLineSpacing;
                 SelectOrInsertComboTag(DefaultNoteLineSpacingBox, lineSpacing, FormatTemplateNumber(lineSpacing));
 
                 var indent = settings.PreferredIndentSize > 0 ? settings.PreferredIndentSize : 48;
@@ -1488,8 +330,6 @@ namespace Scriblucent.Views
                 }
 
                 SelectOrInsertComboTag(DefaultNoteIndentBox, indent, FormatTemplateIndent(indent, settings.MeasurementUnitSystem));
-                if (DefaultNoteWordWrapCheckBox is not null)
-                    DefaultNoteWordWrapCheckBox.IsChecked = settings.IsEditorWordWrapEnabled;
             }
             finally
             {
@@ -1503,17 +343,16 @@ namespace Scriblucent.Views
                 || DefaultNoteFontFamilyBox?.SelectedItem is not ComboBoxItem fontItem
                 || DefaultNoteFontSizeBox?.SelectedItem is not ComboBoxItem sizeItem
                 || DefaultNoteLineSpacingBox?.SelectedItem is not ComboBoxItem spacingItem
-                || DefaultNoteIndentBox?.SelectedItem is not ComboBoxItem indentItem
-                || DefaultNoteWordWrapCheckBox is null)
+                || DefaultNoteIndentBox?.SelectedItem is not ComboBoxItem indentItem)
                 return;
 
-            var settings = AppSettingsService.Load();
-            settings.PreferredFontFamily = fontItem.Content?.ToString() ?? "Calibri";
-            settings.PreferredFontSize = TemplateTag(sizeItem, 14);
-            settings.PreferredLineSpacing = TemplateTag(spacingItem, 1);
-            settings.PreferredIndentSize = TemplateTag(indentItem, 48);
-            settings.IsEditorWordWrapEnabled = DefaultNoteWordWrapCheckBox.IsChecked == true;
-            AppSettingsService.Save(settings);
+            Change(settings =>
+            {
+                settings.PreferredFontFamily = fontItem.Content?.ToString() ?? "Calibri";
+                settings.NewNoteFontSize = TemplateTag(sizeItem, 15);
+                settings.NewNoteLineSpacing = TemplateTag(spacingItem, 1.5);
+                settings.PreferredIndentSize = TemplateTag(indentItem, 48);
+            });
             if (Application.Current?.MainWindow?.DataContext is MainViewModel mainViewModel)
                 mainViewModel.InvalidatePreferredTypographyCache();
         }
@@ -1609,8 +448,8 @@ namespace Scriblucent.Views
 
         private static string FormatTemplateNumber(double value)
             => Math.Abs(value - Math.Round(value)) < 0.01
-                ? Math.Round(value).ToString(CultureInfo.InvariantCulture)
-                : value.ToString("0.##", CultureInfo.InvariantCulture);
+                ? Math.Round(value).ToString(CultureInfo.CurrentCulture)
+                : value.ToString("0.##", CultureInfo.CurrentCulture);
 
         private static string FormatTemplateIndent(double indentSize, string? unitSystem)
         {
@@ -1619,98 +458,469 @@ namespace Scriblucent.Views
             return $"{FormatTemplateNumber(indentSize / 96.0)} in";
         }
 
-        private static void RefreshOpenEditorMeasurementUnits(string unitSystem)
+        // AI tools
+
+        private void EnableAiFeaturesCheckBox_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_isApplyingSettings) return;
+            Change(settings => settings.EnableAiFeatures = EnableAiFeaturesCheckBox.IsChecked == true);
+            AiFeatureGate.NotifyChanged();
+            ShowAiFeatures(animate: true);
+        }
+
+        private void ShowAiFeatures(bool animate)
+        {
+            var enabled = AiFeatureGate.IsEnabled;
+            UiMotion.AnimateLayoutReveal(AiToolsDetailPanel, enabled, animate: animate);
+            UiMotion.AnimateLayoutReveal(AiContentDiagnosticsRow, enabled, animate: animate);
+            // Switched off, the models have no list: what is left of them on the disk can still go.
+            DownloadedModelsRow.Visibility = !enabled && _models.Any(model => model.IsDownloaded) ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void StudyCoverageBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (Enum.TryParse<StudyCoverageMode>(GetComboItemTag(StudyCoverageBox.SelectedItem), out var coverage))
+                Change(settings => settings.StudyCoverage = StudyPlanCoordinator.NormalizeCoverage(coverage));
+        }
+
+        private void ClearStudyPlanCache_Click(object sender, RoutedEventArgs e)
+        {
+            StudyPlanCache.Shared.Clear();
+            StudyPlansRow.Note = Text("StudyCoveragePlansCleared");
+        }
+
+        private void LoadModels(AppSettings settings)
+        {
+            var memory = BundledModelHostService.GetTotalPhysicalMemoryBytesForCurrentMachine();
+            var known = settings.AiTools ?? [];
+            int Place(string key) => known.FindIndex(item => string.Equals(item.Key, key, StringComparison.OrdinalIgnoreCase)) is var at and >= 0 ? at : int.MaxValue;
+            _models.Clear();
+            foreach (var tool in BundledModelHostService.GetSupportedFlashcardTools().OrderBy(tool => Place(tool.Key)))
+            {
+                var supported = BundledModelHostService.IsFlashcardModelSupportedWithMemory(tool.Key, memory);
+                var gigabytes = BundledModelHostService.GetFlashcardModelMinimumSupportedMemoryBytes(tool.Key) / (1024L * 1024L * 1024L);
+                _models.Add(new DownloadItem
+                {
+                    Key = tool.Key, Name = tool.DisplayName, IsModel = true,
+                    Missing = supported ? null : string.Format(Text("AiToolsModelUnsupportedMemoryFormat"), gigabytes),
+                    IsEnabled = supported && (Place(tool.Key) == int.MaxValue || known[Place(tool.Key)].IsEnabled),
+                    IsDownloaded = BundledModelHostService.IsModelDownloaded(tool.Key)
+                });
+            }
+            KeepOneModel();
+        }
+
+        /// <summary>Something has to answer: the last model can not be switched off.</summary>
+        private void KeepOneModel()
+        {
+            if (_models.Count > 0 && !_models.Any(model => model.IsEnabled)) _models[0].IsEnabled = true;
+        }
+
+        private void KeepModels()
+        {
+            KeepOneModel();
+            Change(settings =>
+            {
+                settings.AiTools = _models.Select(model => new AiToolSettingsItem { Key = model.Key, IsEnabled = model.IsEnabled, IsRemoved = false }).ToList();
+                var enabled = BundledModelHostService.GetEnabledFlashcardModelKeys(settings);
+                if (!enabled.Contains(settings.FlashcardModelKey ?? "", StringComparer.OrdinalIgnoreCase))
+                    settings.FlashcardModelKey = enabled.FirstOrDefault() ?? BundledModelHostService.GetRecommendedFlashcardModelKeyForCurrentMachine();
+            });
+            LoadModelChoices(AppSettingsService.Load());
+        }
+
+        private void AiToolEnabled_Changed(object sender, RoutedEventArgs e)
+        {
+            if (sender is not CheckBox { DataContext: DownloadItem model } box || model.IsEnabled == (box.IsChecked == true)) return;
+            model.IsEnabled = box.IsChecked == true;
+            KeepModels();
+        }
+
+        internal ItemReorderAdapter CreateAiToolReorderAdapter() => new(this, "ai-tools",
+            item => item is DownloadItem model && _models.Contains(model) ? [item] : [],
+            (moving, anchor) => moving.Count == 1 && moving[0] is DownloadItem model && anchor is DownloadItem target
+                && _models.Contains(model) && _models.Contains(target) && !ReferenceEquals(model, target),
+            TryReorderAiTools);
+
+        private bool TryReorderAiTools(IReadOnlyList<object> moving, object anchor, bool after)
+        {
+            if (moving.Count != 1 || moving[0] is not DownloadItem model || anchor is not DownloadItem target
+                || !_models.Contains(model) || !_models.Contains(target) || ReferenceEquals(model, target)) return false;
+            int from = _models.IndexOf(model), to = ItemOrdering.Move(_models, new HashSet<DownloadItem> { model }, target, after).IndexOf(model);
+            if (from == to) return false;
+            _models.Move(from, to);
+            KeepModels();
+            return true;
+        }
+
+        /// <summary>The models to choose the usual one from: those switched on.</summary>
+        private void LoadModelChoices(AppSettings settings)
+        {
+            var memory = BundledModelHostService.GetTotalPhysicalMemoryBytesForCurrentMachine();
+            var keys = BundledModelHostService.GetEnabledFlashcardModelKeys(settings);
+            var wasApplying = _isApplyingSettings;
+            _isApplyingSettings = true;
+            FlashcardModelBox.ItemsSource = keys.Where(key => BundledModelHostService.IsFlashcardModelSupportedWithMemory(key, memory))
+                .Select(key => new FlashcardModelOption(key,
+                    BundledModelHostService.GetFlashcardModelDisplayLabel(key, includeWarningPrefix: true, isCompatible: BundledModelHostService.IsFlashcardModelCompatibleWithMemory(key, memory)),
+                    string.Equals(key, AiModelManifest.CompactModelKey, StringComparison.OrdinalIgnoreCase), string.Equals(key, AiModelManifest.BasicModelKey, StringComparison.OrdinalIgnoreCase)))
+                .ToArray();
+            SelectComboBoxItemByTag(FlashcardModelBox, settings.FlashcardModelKey, keys.FirstOrDefault() ?? BundledModelHostService.GetRecommendedFlashcardModelKey(memory));
+            _isApplyingSettings = wasApplying;
+            UseModel(GetComboItemTag(FlashcardModelBox.SelectedItem) ?? string.Empty);
+        }
+
+        private void UseModel(string key)
+        {
+            _flashcardModelKey = key;
+            FlashcardModelRow.Note = key.Length == 0 || IsLight(key) ? string.Empty
+                : string.Format(Text("FlashcardModelWarningText"), BundledModelHostService.GetFlashcardModelDisplayName(key));
+        }
+
+        private static bool IsLight(string key)
+            => BundledModelHostService.IsFlashcardModelCompatibleWithMemory(key, BundledModelHostService.GetTotalPhysicalMemoryBytesForCurrentMachine());
+
+        private void FlashcardModelBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_isApplyingSettings || GetComboItemTag(FlashcardModelBox.SelectedItem) is not { Length: > 0 } key || key == _flashcardModelKey) return;
+            if (!IsLight(key) && !ModernDialog.ConfirmWarning(Window.GetWindow(this), Text("FlashcardModelWarningTitle"),
+                    string.Format(Text("FlashcardModelWarningPrompt"), BundledModelHostService.GetFlashcardModelDisplayName(key)), Text("ContinueAnyway")))
+            {
+                SelectComboBoxItemByTag(FlashcardModelBox, _flashcardModelKey, _flashcardModelKey);
+                return;
+            }
+            Change(settings => settings.FlashcardModelKey = key);
+            UseModel(key);
+        }
+
+        private void RemoveDownloadedAiModels_Click(object sender, RoutedEventArgs e)
+        {
+            if (!ModernDialog.ConfirmDanger(Window.GetWindow(this), Text("AiToolsRemoveDownloadedModelsTitle"), Text("AiToolsRemoveDownloadedModelsPrompt"), Text("Delete"))) return;
+            foreach (var model in _models.Where(model => model.IsDownloaded)) Remove(model);
+            ShowAiFeatures(animate: false);
+        }
+
+        private void OpenAiToolsFolder_Click(object sender, RoutedEventArgs e) => OpenFolder(BundledModelHostService.GetModelsDirectoryPath());
+
+        private static void OpenFolder(string path)
+        {
+            try
+            {
+                Directory.CreateDirectory(path);
+                Process.Start(new ProcessStartInfo { FileName = "explorer.exe", ArgumentList = { path }, UseShellExecute = true });
+            }
+            catch (Exception error) when (error is IOException or UnauthorizedAccessException or Win32Exception) { }
+        }
+
+        // Models and dictionaries
+
+        private static void Remove(DownloadItem item)
+        {
+            if (item.IsModel) BundledModelHostService.DeleteModelArtifacts(item.Key);
+            else SpellCheckDictionaryService.DeleteDictionary(item.Key);
+            item.IsDownloaded = false;
+        }
+
+        private async void Download_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isDownloading || sender is not Button { DataContext: DownloadItem item }) return;
+            if (item.IsDownloaded)
+            {
+                if (item.IsModel && !ModernDialog.ConfirmDanger(Window.GetWindow(this), Text("AiToolsDeleteTitle"),
+                        string.Format(Text("AiToolsDeletePromptFormat"), item.Name), Text("Delete"))) return;
+                Remove(item);
+                if (!item.IsModel && item.IsEnabled) { item.IsEnabled = false; KeepLanguage(); }
+                return;
+            }
+            if (item.IsModel && !AiFeatureGate.IsEnabled) return;
+            _isDownloading = true;
+            item.Progress = Text("Downloading");
+            try
+            {
+                if (item.IsModel)
+                    await BundledModelHostService.Instance.EnsureModelAvailableAsync(item.Key, new Progress<BundledModelHostService.FlashcardProgress>(step =>
+                    {
+                        if (item.Progress is null) return; // A step told after the end.
+                        item.Progress = step.StatusKey == BundledModelHostService.ModelVerificationStatusKey ? Text(step.StatusKey)
+                            : step.Percent is { } percent ? $"{Text("Downloading")} {percent}%" : Text("Downloading");
+                    }));
+                else await SpellCheckDictionaryService.DownloadDictionaryAsync(item.Key);
+                item.IsDownloaded = true;
+            }
+            catch (Exception error)
+            {
+                item.Progress = null;
+                ModernDialog.ShowError(Window.GetWindow(this), Text("Error"), string.Format(Text("AiToolsDownloadErrorDialogFormat"), item.Name, error.Message));
+            }
+            finally
+            {
+                item.Progress = null;
+                _isDownloading = false;
+            }
+        }
+
+        // Workspace
+
+        private void RecentItemsLimitBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_isApplyingSettings || RecentItemsLimitBox.SelectedItem is not ComboBoxItem { Tag: int limit }) return;
+            Change(settings => settings.RecentItemsLimit = limit);
+            (DataContext as MainViewModel)?.RefreshRecentItemsFromSettings();
+        }
+
+        private void EnableSpellCheckCheckBox_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_isApplyingSettings) return;
+            var enabled = EnableSpellCheckCheckBox.IsChecked == true;
+            Change(settings => settings.EnableSpellCheck = enabled);
+            RefreshOpenEditorSpellCheck(enabled);
+        }
+
+        private static void RefreshOpenEditorSpellCheck(bool enabled)
         {
             foreach (var window in Application.Current.Windows.OfType<Window>())
             {
                 switch (window)
                 {
                     case NoteEditorWindow editorWindow:
-                        editorWindow.ApplyMeasurementUnitSystemPreference(unitSystem);
+                        editorWindow.ApplySpellCheckPreference(enabled);
                         break;
                     case EditorWorkspaceWindow tabsWindow:
-                        tabsWindow.ApplyMeasurementUnitSystemPreference(unitSystem);
+                        tabsWindow.ApplySpellCheckPreference(enabled);
                         break;
                 }
             }
         }
 
-        /// <summary>A single, collection-wide choice - matches Anki's own FSRS toggle, which is
-        /// "shared by all presets" rather than configured per deck. SM-2's ease/interval state and
-        /// FSRS's difficulty/stability state have no meaningful conversion between them, so
-        /// switching resets every flashcard set's scheduling progress, after explicit confirmation
-        /// since it's destructive to in-progress review history.</summary>
+        private void LoadLanguages(AppSettings settings)
+        {
+            _languages.Clear();
+            foreach (var language in SpellCheckDictionaryService.GetSupportedLanguages())
+                _languages.Add(new DownloadItem
+                {
+                    Key = language.Key, Name = SpellCheckDictionaryService.GetFullLanguageLabel(language.Key),
+                    IsEnabled = string.Equals(language.Key, settings.SpellCheckLanguageKey, StringComparison.OrdinalIgnoreCase),
+                    IsDownloaded = SpellCheckDictionaryService.IsDictionaryDownloaded(language.Key)
+                });
+        }
+
+        /// <summary>Checked against one language at a time, as in Word.</summary>
+        private void SpellCheckLanguage_Checked(object sender, RoutedEventArgs e)
+        {
+            if (sender is not RadioButton { DataContext: DownloadItem { IsEnabled: false } chosen }) return;
+            foreach (var language in _languages) language.IsEnabled = ReferenceEquals(language, chosen);
+            KeepLanguage();
+        }
+
+        private void KeepLanguage()
+        {
+            Change(settings => settings.SpellCheckLanguageKey = _languages.FirstOrDefault(language => language.IsEnabled)?.Key ?? string.Empty);
+            NoteEditorWindow.RefreshOpenSpellCheckEditors();
+        }
+
+        /// <summary>Looks for newer dictionaries of the languages that are here, and takes them.</summary>
+        private async void CheckSpellCheckLanguageUpdates_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isDownloading) return;
+            _isDownloading = true;
+            SpellCheckUpdatesButton.IsEnabled = false;
+            SpellCheckStatusText.Text = Text("SpellCheckCheckingForUpdates");
+            try
+            {
+                var (checkedCount, updatedCount) = await SpellCheckDictionaryService.CheckAndUpdateAllAsync(new Progress<string>(name =>
+                {
+                    if (_isDownloading) SpellCheckStatusText.Text = string.Format(Text("SpellCheckCheckingLanguageFormat"), name);
+                }));
+                _isDownloading = false;
+                SpellCheckStatusText.Text = updatedCount > 0 ? string.Format(Text("SpellCheckUpdatesAppliedFormat"), updatedCount) : string.Format(Text("SpellCheckNoUpdatesFormat"), checkedCount);
+                NoteEditorWindow.RefreshOpenSpellCheckEditors();
+            }
+            catch (Exception error)
+            {
+                SpellCheckStatusText.Text = Text("SpellCheckCheckForUpdatesFailed");
+                ModernDialog.ShowError(Window.GetWindow(this), Text("Error"), error.Message);
+            }
+            finally
+            {
+                _isDownloading = false;
+                SpellCheckUpdatesButton.IsEnabled = true;
+            }
+        }
+
+        private void OpenSpellCheckDictionariesFolder_Click(object sender, RoutedEventArgs e) => OpenFolder(SpellCheckDictionaryService.GetDictionariesRootDirectoryPath());
+
+        private void ManageCustomDictionary_Click(object sender, RoutedEventArgs e)
+        {
+            if (Window.GetWindow(this) is { } owner) SpellCheckWordsDialog.ManageCustomDictionary(owner);
+        }
+
+        // Flashcards
+
+        /// <summary>One choice for every set. What the two ways know about a card can not be turned into
+        /// each other, so changing it starts every card over, and asks first.</summary>
         private void FlashcardSchedulingAlgorithmBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            if (_isApplyingSettings)
-                return;
-
-            if (FlashcardSchedulingAlgorithmBox.SelectedItem is not ComboBoxItem item)
-                return;
-
-            var settings = AppSettingsService.Load();
-            var newAlgorithm = string.Equals(item.Tag?.ToString(), "Fsrs6", StringComparison.OrdinalIgnoreCase)
-                ? SpacedRepetitionAlgorithm.Fsrs6
-                : SpacedRepetitionAlgorithm.Sm2;
-
-            if (newAlgorithm == settings.FlashcardSchedulingAlgorithm)
-                return;
-
-            var result = ModernMessageBox.Show(
-                LocalizationService.GetString("FlashcardSchedulingAlgorithmSwitchConfirmation"),
-                LocalizationService.GetString("FlashcardSchedulingAlgorithmSwitchTitle"),
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Warning,
-                MessageBoxResult.No);
-
-            if (result != MessageBoxResult.Yes)
+            if (_isApplyingSettings || !Enum.TryParse<SpacedRepetitionAlgorithm>(GetComboItemTag(FlashcardSchedulingAlgorithmBox.SelectedItem), out var algorithm)) return;
+            var current = AppSettingsService.Load().FlashcardSchedulingAlgorithm;
+            if (algorithm == current) return;
+            if (!ModernDialog.ConfirmDanger(Window.GetWindow(this), Text("FlashcardSchedulingAlgorithmSwitchTitle"),
+                    Text("FlashcardSchedulingAlgorithmSwitchConfirmation"), Text("FlashcardSchedulingAlgorithmSwitch")))
             {
-                _isApplyingSettings = true;
-                SelectComboBoxItemByTag(
-                    FlashcardSchedulingAlgorithmBox,
-                    settings.FlashcardSchedulingAlgorithm == SpacedRepetitionAlgorithm.Fsrs6 ? "Fsrs6" : "Sm2",
-                    "Sm2");
-                _isApplyingSettings = false;
+                SelectComboBoxItemByTag(FlashcardSchedulingAlgorithmBox, current.ToString(), nameof(SpacedRepetitionAlgorithm.Sm2));
                 return;
             }
-
-            ResetAllFlashcardSetsSchedulingProgress();
-
-            settings.FlashcardSchedulingAlgorithm = newAlgorithm;
-            AppSettingsService.Save(settings);
+            if (DataContext is MainViewModel all) FlashcardStatisticsWindow.ClearAllProgress(all);
+            Change(settings => settings.FlashcardSchedulingAlgorithm = algorithm);
         }
 
-        private void FlashcardAudioVolumeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+        private void FlashcardAudioVolumeBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
-            var percent = (int)Math.Round(e.NewValue);
-            UpdateFlashcardAudioVolumeText(percent);
+            if (FlashcardAudioVolumeBox.SelectedItem is ComboBoxItem { Tag: int percent }) Change(settings => settings.FlashcardAudioVolumePercent = percent);
+        }
 
-            if (_isApplyingSettings)
+        // Activity
+
+        private void ResetActivitySummary_Click(object sender, RoutedEventArgs e)
+        {
+            var confirmed = ModernDialog.ConfirmWarning(
+                Window.GetWindow(this),
+                LocalizationService.GetString("ResetActivitySummaryTitle"),
+                LocalizationService.GetString("ResetActivitySummaryPrompt"),
+                LocalizationService.GetString("ResetActivitySummary"));
+
+            if (!confirmed)
                 return;
 
-            var settings = AppSettingsService.Load();
-            settings.FlashcardAudioVolumePercent = percent;
-            AppSettingsService.Save(settings);
+            ActivityTracker.Reset();
+
+            if (Application.Current?.MainWindow?.DataContext is MainViewModel mainVm)
+                mainVm.RefreshActivityStats();
+
+            ModernDialog.ShowInfo(
+                Window.GetWindow(this),
+                LocalizationService.GetString("Success"),
+                LocalizationService.GetString("ResetActivitySummarySuccess"));
         }
 
-        private void UpdateFlashcardAudioVolumeText(int percent)
+        // Data
+
+        private void Updates_PropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
-            if (FlashcardAudioVolumeValueText is not null)
-                FlashcardAudioVolumeValueText.Text = $"{percent}%";
+            if (e.PropertyName == nameof(AppUpdateCoordinator.HasPendingNotice)) RefreshUpdateStatus();
         }
 
-        private static void ResetAllFlashcardSetsSchedulingProgress()
+        private void RefreshUpdateStatus()
         {
-            if (Application.Current?.MainWindow?.DataContext is not MainViewModel mainVm)
+            if (_isCheckingForUpdates) return;
+            var waits = Updates?.HasAvailableUpdate == true;
+            UpdatesRow.Note = waits ? string.Format(Text("UpdateAvailableVersionFormat"), Updates!.AvailableVersion) : string.Empty;
+            ViewUpdateButton.Visibility = waits ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void CheckForUpdatesOnStartup_Changed(object sender, RoutedEventArgs e)
+        {
+            if (_isApplyingSettings) return;
+            var enabled = CheckForUpdatesOnStartupCheckBox.IsChecked == true;
+            if (Updates is { } updates) updates.SetAutomaticChecksEnabled(enabled);
+            else Change(settings => settings.CheckForUpdatesOnStartup = enabled);
+        }
+
+        private void ViewAvailableUpdate_Click(object sender, RoutedEventArgs e)
+            => (Window.GetWindow(this) as MainWindow)?.ShowAvailableUpdateDetails();
+
+        private async void CheckUpdates_Click(object sender, RoutedEventArgs e)
+        {
+            if (_isCheckingForUpdates)
                 return;
 
-            foreach (var set in mainVm.FlashcardSets.Items)
+            _isCheckingForUpdates = true;
+            CheckUpdatesButton.IsEnabled = false;
+            UpdatesRow.Note = LocalizationService.GetString("CheckingForUpdates");
+
+            try
             {
-                FlashcardStudyHistoryWindow.ClearDocumentProgress(set.Document);
-                set.NotifyChanged();
-            }
+                if (Updates is not { } updates) return;
+                var result = await updates.CheckManuallyAsync();
+                if (!IsLoaded || Visibility != Visibility.Visible || Window.GetWindow(this)?.IsVisible != true) return;
+                if (result.IsUpdateAvailable) updates.AcknowledgeAvailableUpdate();
+                var dialog = new UpdateCheckDialog(result)
+                {
+                    Owner = Window.GetWindow(this)
+                };
 
-            mainVm.FlashcardSets.Save();
+                dialog.ShowDialog();
+            }
+            catch (OperationCanceledException) when (Application.Current?.Dispatcher.HasShutdownStarted == true || !IsLoaded)
+            {
+            }
+            catch (Exception ex)
+            {
+                if (!IsLoaded || Visibility != Visibility.Visible || Window.GetWindow(this)?.IsVisible != true) return;
+                var dialog = new UpdateCheckDialog(
+                    LocalizationService.GetString("UpdateCheckFailedTitle"),
+                    string.Format(LocalizationService.GetString("UpdateCheckFailedMessageFormat"), ex.Message),
+                    GitHubUpdateService.ReleasesUrl)
+                {
+                    Owner = Window.GetWindow(this)
+                };
+
+                dialog.ShowDialog();
+            }
+            finally
+            {
+                _isCheckingForUpdates = false;
+                CheckUpdatesButton.IsEnabled = true;
+                RefreshUpdateStatus();
+            }
+        }
+
+        private void EnableDiagnosticLoggingCheckBox_Changed(object sender, RoutedEventArgs e) => Change(settings => settings.EnableDiagnosticLogging = EnableDiagnosticLoggingCheckBox.IsChecked == true);
+        private void EnableAiContentDiagnosticsCheckBox_Changed(object sender, RoutedEventArgs e) => Change(settings => settings.EnableAiContentDiagnostics = EnableAiContentDiagnosticsCheckBox.IsChecked == true);
+
+        private void ResetFactorySettings_Click(object sender, RoutedEventArgs e)
+        {
+            if (ModernDialog.ConfirmDanger(Window.GetWindow(this), Text("ResetFactorySettingsTitle"), Text("ResetFactorySettingsPrompt"), Text("ResetFactorySettings")))
+                PerformFactoryReset();
+        }
+
+        private void PerformFactoryReset()
+        {
+            try
+            {
+                // Reset all settings to defaults
+                var defaultSettings = new AppSettings
+                {
+                    FlashcardModelKey = BundledModelHostService.GetRecommendedFlashcardModelKeyForCurrentMachine()
+                };
+
+                AppSettingsService.Save(defaultSettings);
+
+                // Apply language change to reflect new settings
+                LocalizationService.SetCulture(defaultSettings.Language);
+
+                // Apply theme change
+                ThemeManager.SetTheme(defaultSettings.Theme);
+
+                // Reload the settings in this panel to reflect the reset
+                HideAnimated();
+
+                // Show confirmation message
+                ModernDialog.ShowInfo(
+                    Window.GetWindow(this),
+                    LocalizationService.GetString("Success"),
+                    LocalizationService.GetString("ResetFactorySettingsSuccess"));
+
+                // Restart the application
+                System.Diagnostics.Process.Start(System.Diagnostics.Process.GetCurrentProcess().MainModule?.FileName ?? "");
+                Application.Current.Shutdown();
+            }
+            catch (Exception ex)
+            {
+                ModernDialog.ShowError(
+                    Window.GetWindow(this),
+                    LocalizationService.GetString("Error"),
+                    string.Format(LocalizationService.GetString("ResetFactorySettingsFailedFormat"), ex.Message));
+            }
         }
     }
 }

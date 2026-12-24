@@ -78,7 +78,7 @@ internal static partial class Program
             var bold = (Button)editor.FindName("BoldButton");
             Click(bold);
             Require(HasMark("bold"), "The Bold button did not reach the page.");
-            Require(bold.BorderThickness.Left > 0, "The Bold button does not show its active state.");
+            Require(EditorChromeContext.GetIsActive(bold), "The Bold button does not show its active state.");
             Click((Button)editor.FindName("ItalicButton"));
             Require(HasMark("italic"), "The Italic button did not reach the page.");
             Pass("bold and italic buttons format the selection and show their state");
@@ -87,9 +87,9 @@ internal static partial class Program
             var georgia = fontBox.Items.OfType<ComboBoxItem>().First(item => item.Content?.ToString() == "Georgia");
             fontBox.SelectedItem = georgia; Pump(200);
             Require(TextStyle("fontFamily") == "Georgia", $"The font box did not set the font: {TextStyle("fontFamily")}.");
-            Call("BumpEditorFontSize", 1); Pump(200);
-            Require(TextStyle("fontSize") == "16px", $"Growing the font did not step to 16: {TextStyle("fontSize")}.");
-            Pass("font family and Word-size steps");
+            var sizes = (ComboBox)editor.FindName("FontSizeBox"); sizes.SelectedItem = sizes.Items.OfType<ComboBoxItem>().First(item => item.Content?.ToString() == "16"); Pump(200);
+            Require(TextStyle("fontSize") == "16px", $"The size box did not set 16: {TextStyle("fontSize")}.");
+            Pass("font family and size");
 
             Call("ApplySelectionColor", TextElement.ForegroundProperty, (Color?)Colors.Red); Pump(200);
             Require(TextStyle("color") == "#FF0000", $"Text colour was not applied: {TextStyle("color")}.");
@@ -139,10 +139,9 @@ internal static partial class Program
             Require(Js("scriblucent.editor().state.doc.textContent").Contains("Second line pasted", StringComparison.Ordinal), "Ctrl+V did not paste through the app's paste rules.");
             Pass("Ctrl+V pastes through the app");
 
-            // Line spacing from the box: with no selection, the whole note, in WPF's own line.
+            // Line spacing: with no selection, the whole note, in WPF's own line.
             Js("scriblucent.editor().commands.setTextSelection(3)"); Pump(150);
-            var spacingBox = (ComboBox)editor.FindName("LineSpacingBox");
-            spacingBox.SelectedItem = spacingBox.Items.OfType<ComboBoxItem>().First(item => (string)item.Content == "1.5"); Pump(300);
+            Call("SetLineSpacing", 1.5); Pump(300);
             var spacings = Doc()["content"]!.AsArray().Select(block => block!["attrs"]?["lineHeight"]?.GetValue<double>()).ToList();
             Require(spacings.All(value => value == 1.5), $"Whole-note spacing did not reach every paragraph: {string.Join(",", spacings)}.");
             var expectedLine = 1.5 * ((double)typeof(NoteEditorWindow).GetField("_editorFontSize", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(editor)!) * ((System.Windows.Media.FontFamily)typeof(NoteEditorWindow).GetField("_editorFontFamily", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(editor)!).LineSpacing;
@@ -154,12 +153,12 @@ internal static partial class Program
             Call("FlushWebEditor", true);
             typeof(NoteEditorWindow).GetField("_lineSpacingMultiplier", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(editor, 1.0);
             Call("SyncWebLineSpacing", Doc());
-            Require(Field<double>("_lineSpacingMultiplier") == 1.5 && (string)((ComboBoxItem)spacingBox.SelectedItem).Content == "1.5",
+            Require(Field<double>("_lineSpacingMultiplier") == 1.5,
                 $"The note's spacing was not read back: {Field<double>("_lineSpacingMultiplier")} from {surface.Mirror?.Content[..Math.Min(300, surface.Mirror.Content.Length)]}");
             Pass("line spacing for the whole note, matching WPF's line, kept by new paragraphs and read back");
 
             SelectFirstWord();
-            spacingBox.SelectedItem = spacingBox.Items.OfType<ComboBoxItem>().First(item => (string)item.Content == "2.0"); Pump(300);
+            Call("SetLineSpacing", 2.0); Pump(300);
             Call("PostWebEditorOptions"); Pump(200);
             var selectedSpacings = Doc()["content"]!.AsArray().Select(block => block!["attrs"]?["lineHeight"]?.GetValue<double>()).ToList();
             Require(selectedSpacings[0] == 2 && selectedSpacings.Skip(1).All(value => value == 1.5),
@@ -205,11 +204,9 @@ internal static partial class Program
             Require(!Js("scriblucent.editor().state.doc.firstChild.textContent").Contains("\\t", StringComparison.Ordinal), "Shift+Tab did not remove the tab.");
             Js("scriblucent.editor().commands.selectAll()"); Pump(100);
             Key("Tab", "Tab", 9); Pump(150);
-            var indentBox = (ComboBox)editor.FindName("IndentSizeBox");
-            var indentStep = double.Parse(((ComboBoxItem)indentBox.SelectedItem).Tag.ToString()!, System.Globalization.CultureInfo.InvariantCulture);
+            double Step() => (double)typeof(NoteEditorWindow).GetField("_indentSize", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(editor)!; var indentStep = Step();
             Require(Doc()["content"]!.AsArray().All(block => block!["attrs"]?["indent"]?.GetValue<double>() == indentStep), $"Tab over whole paragraphs did not indent them: {Doc().ToJsonString()}");
-            indentBox.SelectedItem = indentBox.Items.OfType<ComboBoxItem>().First(item => Convert.ToDouble(item.Tag, System.Globalization.CultureInfo.InvariantCulture) != indentStep); Pump(300);
-            var newStep = double.Parse(((ComboBoxItem)indentBox.SelectedItem).Tag.ToString()!, System.Globalization.CultureInfo.InvariantCulture);
+            Call("SetIndentSize", indentStep * 2); Pump(300); var newStep = Step(); Require(newStep != indentStep, "The indent size did not change.");
             Require(Doc()["content"]![0]!["attrs"]?["indent"]?.GetValue<double>() == newStep, $"A new indent size did not keep the level: {Doc()["content"]![0]!["attrs"]?["indent"]} for {newStep}.");
             Key("Tab", "Tab", 9, modifiers: 8); Pump(150);
             Require(Doc()["content"]![0]!["attrs"]?["indent"] is null, "Shift+Tab over whole paragraphs did not outdent.");

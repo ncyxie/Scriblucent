@@ -240,7 +240,7 @@ internal static partial class Program
             PlainTextAnswer = "Expected", PlainTextCharLimit = 77, PlainTextMatchCase = true, PlainTextIgnorePunctuation = true,
             Options = [new QuizOption { Text = "Correct", IsCorrect = true }, new QuizOption { Text = "Alternative" }]
         }).ToArray();
-        var window = new QuizPreviewWindow(new QuizDocument { Title = "Selection practice", Questions = original.ToList() }, noteOptions: null)
+        var window = new QuizPreviewWindow(new QuizDocument { Title = "Selection practice", Questions = original.ToList() })
             { Width = theme == "Light" ? 760 : 980, Height = 760, ShowInTaskbar = false };
         try
         {
@@ -251,11 +251,11 @@ internal static partial class Program
             Require(window.BulkSelection.IsActive && !window.WorkspaceDirty, "Quiz selection dirtied the document.");
             var questionFrame = ControlTree((ItemsControl)window.FindName("QuestionsItemsControl")).OfType<CollectionSelectionFrame>().First();
             ProbeSelectionAttachment(questionFrame);
-            var headerButtons = ControlTree(questionFrame).OfType<Button>().Where(button => button.IsVisible && button.Name == "DeleteQuestionButton").ToArray();
             var selector = ControlTree(questionFrame).OfType<CollectionSelectionToggle>().Single();
             double selectorY = selector.TranslatePoint(new Point(0, selector.ActualHeight / 2), questionFrame).Y;
             if (mode == MotionPreference.Full) SaveControlCapture((FrameworkElement)window.Content, $"quiz-header-{theme}");
-            Require(headerButtons.Length == 1 && headerButtons.All(button => button.ActualHeight == 32 && Math.Abs(button.TranslatePoint(new Point(0, button.ActualHeight / 2), questionFrame).Y - selectorY) < 1), "Quiz header button/checkbox have unequal size or vertical centers.");
+            var number = ControlTree(questionFrame).OfType<TextBlock>().First(text => text.IsVisible && text.Text.Length > 0);
+            Require(Math.Abs(number.TranslatePoint(new Point(0, number.ActualHeight / 2), questionFrame).Y - selectorY) <= 1.01, "The question's checkbox does not stand in line with its number.");
             window.BulkSelection.Toggle(original[1].Id); window.BulkSelection.Toggle(original[2].Id); window.BulkSelection.Toggle(original[6].Id);
             Require(((ContextMenu)RemainingCall(window, "BuildQuestionSelectionMenu")!).Items.OfType<MenuItem>().Any(item => Equals(item.Header, LocalizationService.GetString("SelectionExportSelected"))), "Quiz More menu has no selected export.");
             CancelSelectionConfirmation((CollectionSelectionDock)window.FindName("BulkSelectionBar"));
@@ -298,7 +298,7 @@ internal static partial class Program
             var tailFrames = ControlTree(list).OfType<CollectionSelectionFrame>().ToArray();
             var newLast = list.Items.Cast<QuizPreviewWindow.QuizPreviewQuestion>().Last();
             var finalFrame = tailFrames.Single(frame => frame.ItemId == newLast.Id);
-            Require(((FrameworkElement)finalFrame.Parent).Margin.Bottom > 90 && ((FrameworkElement)tailFrames.Single(frame => frame.ItemId == formerLast.Id).Parent).Margin.Bottom == 17,
+            Require(((FrameworkElement)finalFrame.Parent).Margin.Bottom > 90 && ((FrameworkElement)tailFrames.Single(frame => frame.ItemId == formerLast.Id).Parent).Margin.Bottom == 2,
                 "Quiz reorder left clearance attached to the former last question.");
             ProbeIslandClearance(finalFrame, (CollectionSelectionDock)window.FindName("BulkSelectionBar"), window);
             var removed = list.Items.Cast<QuizPreviewWindow.QuizPreviewQuestion>().First(question => copies.Any(copy => copy.Id == question.Id));
@@ -346,7 +346,7 @@ internal static partial class Program
     {
         MotionPolicy.Configure(MotionPreference.Off, false);
         var cards = new FlashcardsPreviewWindow(Enumerable.Range(0, 24).Select(i => new FlashcardItem { Question = "Hosted " + i, Answer = "Answer" }), studyDueCardsOnly: false);
-        var quiz = new QuizPreviewWindow(new QuizDocument { Questions = [new QuizQuestion { Question = "Hosted question" }] }, noteOptions: null);
+        var quiz = new QuizPreviewWindow(new QuizDocument { Questions = [new QuizQuestion { Question = "Hosted question" }] });
         var owner = new Window { Width = 980, Height = 760, ShowInTaskbar = false };
         var tabs = new TabControl();
         var cardRoot = cards.AttachToWorkspace(owner, done => done?.Invoke(true), () => { });

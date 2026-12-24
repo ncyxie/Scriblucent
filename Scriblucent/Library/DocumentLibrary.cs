@@ -25,7 +25,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem> : ViewModelBase, I
     private readonly BulkObservableCollection<TItem> _items = new(), _trash = new();
     private LibrarySections _sections = new()
     {
-        Visible = true, Expanded = true, GroupsVisible = true, GroupsExpanded = true, UngroupedVisible = true, UngroupedExpanded = true,
+        GroupsVisible = true, UngroupedVisible = true, UngroupedExpanded = true,
         GroupsFirst = true, Sort = SortLastModifiedDesc
     };
 
@@ -64,7 +64,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem> : ViewModelBase, I
     public bool HasGroups => Groups.Count > 0;
     public bool HasRecent => Recent.Count > 0;
     public int Count => _items.Count;
-    public string CountText => string.Format(LocalizationService.GetString(_kind.CountFormatKey), Count);
+    public string CountText => LocalizationService.Count(_kind.CountFormatKey, Count);
 
     private bool? _hasUngrouped;
     public bool HasUngrouped => _hasUngrouped ??= _items.Any(item => !item.Document.GroupId.HasValue && Matches(item));
@@ -80,9 +80,6 @@ public sealed partial class DocumentLibrary<TDocument, TItem> : ViewModelBase, I
     public bool ShowsEmpty => IsReady && _items.Count == 0;
     public bool ShowsContent => _items.Count > 0 || IsLoading;
     public string EmptyPrompt => LocalizationService.GetString(AiFeatureGate.IsEnabled ? _kind.EmptyPromptKey : _kind.EmptyPromptWithoutAiKey);
-
-    public string SectionName => LocalizationService.GetString(Kind.Words().Section);
-    public string RecentName => LocalizationService.GetString(Kind.Words().Recent);
 
     public void NotifyPresentationChanged()
     {
@@ -120,21 +117,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem> : ViewModelBase, I
 
     // ---- Its sections, remembered ---------------------------------------------------------------------
 
-    /// <summary>The whole list, below what is recent. Hidden, it takes its two parts with it.</summary>
-    public bool IsSectionVisible
-    {
-        get => _sections.Visible;
-        set
-        {
-            if (!SetProperty(ref _sections.Visible, value)) return;
-            if (!value) IsGroupsVisible = IsUngroupedVisible = false;
-            ApplyFilters();
-            _host.SaveAppSettings();
-        }
-    }
-    public bool IsSectionExpanded { get => _sections.Expanded; set => Remember(ref _sections.Expanded, value); }
     public bool IsGroupsVisible { get => _sections.GroupsVisible; set => Remember(ref _sections.GroupsVisible, value); }
-    public bool IsGroupsExpanded { get => _sections.GroupsExpanded; set => Remember(ref _sections.GroupsExpanded, value); }
     public bool IsUngroupedVisible { get => _sections.UngroupedVisible; set => Remember(ref _sections.UngroupedVisible, value); }
     public bool IsUngroupedExpanded { get => _sections.UngroupedExpanded; set => Remember(ref _sections.UngroupedExpanded, value); }
     public bool GroupsFirst
@@ -158,7 +141,6 @@ public sealed partial class DocumentLibrary<TDocument, TItem> : ViewModelBase, I
     {
         _sections = _kind.ReadSections(settings);
         _sections.Sort = Known(_kind.Sorts, _sections.Sort);
-        if (!_sections.Visible) _sections.GroupsVisible = _sections.UngroupedVisible = false;
         SortView();
     }
 
@@ -191,8 +173,6 @@ public sealed partial class DocumentLibrary<TDocument, TItem> : ViewModelBase, I
     public void RefreshSortOptions()
     {
         OnPropertyChanged(nameof(EmptyPrompt));
-        OnPropertyChanged(nameof(SectionName));
-        OnPropertyChanged(nameof(RecentName));
         SortOptions.Clear();
         foreach (var (key, name) in _kind.Sorts)
             SortOptions.Add(new NoteSortOptionItemViewModel(key, LocalizationService.GetString(name), key == _sections.Sort, (chosen, on) => { if (on) SortKey = chosen; }));
@@ -253,7 +233,6 @@ public sealed partial class DocumentLibrary<TDocument, TItem> : ViewModelBase, I
 
     private bool Matches(TItem item)
     {
-        if (!_sections.Visible) return false;
         if (_tags.Count > 0 && item.Document.Tags?.Any(_tags.Contains) != true) return false;
         var query = SearchQuery.Trim();
         return query.Length == 0 || item.Title.Contains(query, StringComparison.OrdinalIgnoreCase)

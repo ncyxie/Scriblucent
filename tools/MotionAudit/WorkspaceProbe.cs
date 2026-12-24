@@ -32,7 +32,7 @@ internal static partial class Program
                 .Select(i => new QuizAttempt { QuizTitle = "Learning science", Date = new DateTime(2026, 10, 8, 14, 30, 0).AddDays(-i),
                     CorrectCount = i % 3 == 0 ? 5 : 9, TotalQuestions = 10, TimeTaken = TimeSpan.FromMinutes(4), PassingScorePercent = 70 }).ToList() };
             foreach (var window in new Window[] {
-                new FlashcardStudyHistoryWindow(() => document, () => { }), new QuizAttemptHistoryWindow(quiz),
+                new FlashcardStatisticsWindow(null!, () => document, 0), new QuizAttemptHistoryWindow(quiz),
                 new EditHistoryWindow(Enumerable.Range(0, 1000).Select(i => new DocumentVersion {
                     Timestamp = new DateTime(2026, 10, 8, 14, 30, 0, DateTimeKind.Utc).AddMinutes(-i),
                     Content = "Memory and learning\nRetrieval practice strengthens long-term memory. Space your practice across several days." }).ToArray(), version => Task.FromResult(version.Content)) })
@@ -41,35 +41,18 @@ internal static partial class Program
                 var shell = ControlTree(window).OfType<FeatureWindowShell>().Single();
                 Require(ReferenceEquals(shell.Background, window.FindResource("WorkspaceBackdrop")), "History canvas differs from the shared workspace.");
                 CheckWorkspaceCaption(window);
-                var list = ControlTree(window).OfType<ItemsControl>().First(c => c.Items.Count == 1000);
+                var list = ControlTree(window).OfType<ItemsControl>().First(c => c.Items.Count >= 1000);
                 Require(ControlTree(list).OfType<ContentPresenter>().Count() < 120, "History virtualization was lost.");
                 SaveControlCapture((FrameworkElement)window.Content, $"{window.GetType().Name}-{theme}-{language}-populated");
                 var scroll = ControlTree(list).OfType<ScrollViewer>().First();
                 scroll.ScrollToVerticalOffset(1200); Pump(100); window.UpdateLayout();
                 Require(scroll.VerticalOffset > 0, "History cannot scroll.");
                 SaveControlCapture((FrameworkElement)window.Content, $"{window.GetType().Name}-{theme}-{language}-scrolled");
-                var tiles = ControlTree(list).OfType<DashboardTileHost>().Where(t => t.IsVisible).ToArray();
-                var heights = tiles.Select(t => t.ActualHeight).ToArray();
-                foreach (var tile in tiles) tile.IsBitmapMode = true;
-                if (tiles.Length > 0)
-                {
-                    Pump(450); window.UpdateLayout();
-                    for (var i = 0; i < tiles.Length; i++)
-                    {
-                        var image = ControlTree(tiles[i]).OfType<Image>().First();
-                        Require(image.Source is BitmapSource, "History tile did not resolve.");
-                        Require(Math.Abs(tiles[i].ActualHeight - heights[i]) <= 1,
-                            $"{window.GetType().Name}/{tiles[i].RendererKey}: history height {heights[i]} -> {tiles[i].ActualHeight}; bitmap {((BitmapSource)image.Source).PixelWidth}x{((BitmapSource)image.Source).PixelHeight}, DPI {((BitmapSource)image.Source).DpiX}; width {tiles[i].ActualWidth}.");
-                    }
-                    SaveControlCapture((FrameworkElement)window.Content, $"{window.GetType().Name}-{theme}-{language}-cached");
-                    foreach (var tile in tiles) tile.IsBitmapMode = false;
-                    Pump(40);
-                }
                 window.Width = window.MinWidth; window.UpdateLayout(); Pump(40);
                 SaveControlCapture((FrameworkElement)window.Content, $"{window.GetType().Name}-{theme}-{language}-compact");
                 window.Close(); Pump(30);
             }
-            foreach (var window in new Window[] { new FlashcardStudyHistoryWindow(() => new FlashcardSetDocument(), () => { }),
+            foreach (var window in new Window[] { new FlashcardStatisticsWindow(null!, () => new FlashcardSetDocument(), 0),
                 new QuizAttemptHistoryWindow(new QuizDocument()), new EditHistoryWindow([], version => Task.FromResult(version.Content)) })
             {
                 window.Show(); Pump(60); SaveControlCapture((FrameworkElement)window.Content, $"{window.GetType().Name}-{theme}-{language}-empty");

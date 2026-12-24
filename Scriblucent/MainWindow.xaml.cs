@@ -1,5 +1,6 @@
 using Scriblucent.Animations;
 using Scriblucent.Behaviors;
+using Scriblucent.Icons;
 using Scriblucent.Controls;
 using Scriblucent.Library;
 using Scriblucent.Localization;
@@ -65,9 +66,6 @@ namespace Scriblucent
         private Border? _activeGroupDropBorder;
 
         private FrameworkElement? NotesPart(string part) => PartOf(EditorDocumentKind.Note, part);
-        private ScrollViewer? RecentNotesScrollViewer => NotesPart("RecentNotesScrollViewer") as ScrollViewer;
-        private Popup? SortNotesPopupElement => FindName("SortNotesPopup") as Popup;
-        private Popup? DashboardSectionsPopupElement => FindName("DashboardSectionsPopup") as Popup;
         private ColumnDefinition? SidebarColumnElement => FindName("SidebarColumn") as ColumnDefinition;
         private FrameworkElement? SidebarChromeElement => FindName("SidebarChrome") as FrameworkElement;
 
@@ -387,7 +385,7 @@ namespace Scriblucent
                 EnsureDashboardContentHostRestState(DashboardMotionScope.Notes);
 
             InvalidateDashboardBlockLayout(NotesPart("GroupsItemsControl"), NotesPart("DashboardScrollViewer"), NotesPart("CalendarSectionContainer"), NotesPart("CalendarSectionBody"),
-                NotesPart("GroupsSectionContainer"), NotesPart("GroupsSectionBody"), NotesPart("UngroupedSectionContainer"), NotesPart("UngroupedSectionBody"), NotesPart("DashboardSectionBody"));
+                NotesPart("GroupsSectionContainer"), NotesPart("UngroupedSectionContainer"), NotesPart("UngroupedSectionBody"), NotesPart("DashboardSectionBody"));
 
             RefreshDashboardVirtualizationHosts(DashboardMotionScope.Notes);
         }
@@ -427,12 +425,8 @@ namespace Scriblucent
                     AnimateSharedSection(vm, "RecentSectionBody", vm.IsRecentSectionExpanded);
                 else if (e.PropertyName == nameof(MainViewModel.IsCalendarSectionExpanded))
                     AnimateSharedSection(vm, "CalendarSectionBody", vm.IsCalendarSectionExpanded);
-                else if (e.PropertyName == nameof(MainViewModel.IsGroupsSectionExpanded))
-                    AnimateSectionVisibility(NotesPart("GroupsSectionBody"), vm.IsGroupsSectionExpanded, QueueNotesLayoutRefresh);
                 else if (e.PropertyName == nameof(MainViewModel.IsUngroupedSectionExpanded))
                     AnimateSectionVisibility(NotesPart("UngroupedSectionBody"), vm.IsUngroupedSectionExpanded, QueueNotesLayoutRefresh);
-                else if (e.PropertyName == nameof(MainViewModel.IsNotesDashboardSectionExpanded))
-                    AnimateSectionVisibility(NotesPart("DashboardSectionBody"), vm.IsNotesDashboardSectionExpanded, QueueNotesLayoutRefresh);
                 else if (e.PropertyName == nameof(MainViewModel.ActiveSearchQuery))
                     SyncClearSearchButton(animate: true);
                 else if (e.PropertyName == nameof(MainViewModel.HasGroups))
@@ -493,9 +487,7 @@ namespace Scriblucent
 
             foreach (var recent in PartsOf("RecentSectionBody")) SetSectionVisibilityImmediately(recent, vm.IsRecentSectionExpanded);
             foreach (var calendar in PartsOf("CalendarSectionBody")) SetSectionVisibilityImmediately(calendar, vm.IsCalendarSectionExpanded);
-            SetSectionVisibilityImmediately(NotesPart("GroupsSectionBody"), vm.IsGroupsSectionExpanded);
             SetSectionVisibilityImmediately(NotesPart("UngroupedSectionBody"), vm.IsUngroupedSectionExpanded);
-            SetSectionVisibilityImmediately(NotesPart("DashboardSectionBody"), vm.IsNotesDashboardSectionExpanded);
             foreach (var library in vm.Libraries) ShowSectionsImmediately(library);
             SetSidebarWidthImmediately(vm.SidebarWidth);
             DashboardSelectionDock.Refresh();
@@ -511,9 +503,6 @@ namespace Scriblucent
 
         private void AnimateSidebarWidth(double targetWidth)
         {
-            UiMotion.ClosePopup(SortNotesPopupElement);
-            UiMotion.ClosePopup(DashboardSectionsPopupElement);
-            UiMotion.ClosePopup(TagsFilterPopup);
             if (SidebarColumnElement is null)
                 return;
 
@@ -534,14 +523,15 @@ namespace Scriblucent
             {
                 // A reversal starts a new slide over the cards the last one had on screen.
                 EndSidebarSlide();
+                IsSidebarSliding = true;
+                HoldCardsForSlide(targetWidth);
                 UiMotion.AnimateSidebarChrome(
                     SidebarChromeElement,
                     SidebarColumnElement,
                     currentWidth,
                     targetWidth,
                     UiMotion.SidebarResizeMs,
-                    EndSidebarSlide,
-                    CommitSidebarLayout);
+                    EndSidebarSlide);
                 return;
             }
 
@@ -550,45 +540,41 @@ namespace Scriblucent
         }
 
         /// <summary>
-        /// The dashboard is laid out beside the sidebar's edge on every frame of its slide. Cards
-        /// stay in their cells until a row gains or loses a column; that frame's cards glide from
-        /// their old slots to the new ones, like any other dashboard reflow.
+        /// The dashboard is laid out beside the sidebar's edge on every frame of its slide; its cards
+        /// only once, before it starts, for the width they end at
+        /// (<see cref="DashboardVirtualizedCardGrid.HoldWidth"/>). When that gives a row another
+        /// column, they glide to their new slots like in any reflow.
         /// </summary>
-        private void CommitSidebarLayout(double width, Action commitWidth)
+        private void HoldCardsForSlide(double sidebarWidth)
         {
-            if (DataContext is MainViewModel { IsActiveDashboardReady: true } vm
-                && ResolveDashboardMotionScope(vm.ActiveDashboard) is { } scope)
-            {
-                if (_sidebarSlideGrids is null)
-                {
-                    var engine = EnsureDashboardMotionEngine(scope);
-                    _sidebarSlideGrids = engine.VisibleReflowGrids();
-                    _sidebarSlideCards = engine.CacheCardsOnScreen();
-                }
-                // The dashboard narrows by as much as the sidebar widens.
-                var delta = (SidebarColumnElement?.Width.Value ?? width) - width;
-                if (_sidebarSlideGrids.Any(grid => DashboardMotionEngine.ChangesRows(grid, delta)))
-                {
-                    PrepareMutation(scope);
-                    commitWidth();
-                    CompleteMutation(scope);
-                    return;
-                }
-            }
-
-            commitWidth();
+            if (DataContext is not MainViewModel { IsActiveDashboardReady: true } vm
+                || ResolveDashboardMotionScope(vm.ActiveDashboard) is not { } scope) return;
+            var engine = EnsureDashboardMotionEngine(scope);
+            _sidebarSlideGrids = engine.VisibleReflowGrids();
+            _sidebarSlideCards = engine.CacheCardsOnScreen();
+            // The dashboard narrows by as much as the sidebar widens.
+            var delta = SidebarColumnElement!.ActualWidth - sidebarWidth;
+            var glides = _sidebarSlideGrids.Any(grid => DashboardMotionEngine.ChangesRows(grid, delta));
+            if (glides) PrepareMutation(scope);
+            foreach (var grid in _sidebarSlideGrids) grid.HoldWidth(grid.ActualWidth + delta);
+            UpdateLayout();
+            if (glides) CompleteMutation(scope);
         }
 
-        // The grids on screen as a slide starts, so its frames do not walk the dashboard's tree,
-        // and the cards held as textures while it moves them.
-        private IReadOnlyList<DashboardVirtualizedCardGrid>? _sidebarSlideGrids;
+        // The grids and cards on screen as a slide starts, held as pictures while it moves them.
+        private IReadOnlyList<DashboardVirtualizedCardGrid> _sidebarSlideGrids = [];
         private IReadOnlyList<FrameworkElement> _sidebarSlideCards = [];
+        internal bool IsSidebarSliding { get; private set; }
 
         private void EndSidebarSlide()
         {
             DashboardMotionEngine.ReleaseCards(_sidebarSlideCards);
             _sidebarSlideCards = [];
-            _sidebarSlideGrids = null;
+            foreach (var grid in _sidebarSlideGrids) grid.HoldWidth(null);
+            _sidebarSlideGrids = [];
+            IsSidebarSliding = false;
+            // Where the calendar stands is decided once the page has its width, not on the way there.
+            foreach (var kind in DocumentKinds.All) (DashboardOf(kind) as Views.Dashboards.DashboardPage)?.PlaceCalendar();
         }
 
         private static void EnsureExpandedSectionsNotClipped(MainViewModel vm)
@@ -603,9 +589,7 @@ namespace Scriblucent
             }
             Allow(vm.IsRecentSectionExpanded, window.PartsOf("RecentSectionBody"));
             Allow(vm.IsCalendarSectionExpanded, window.PartsOf("CalendarSectionBody"));
-            Allow(vm.IsGroupsSectionExpanded, [window.NotesPart("GroupsSectionBody")]);
             Allow(vm.IsUngroupedSectionExpanded, [window.NotesPart("UngroupedSectionBody")]);
-            Allow(vm.IsNotesDashboardSectionExpanded, [window.NotesPart("DashboardSectionBody")]);
             foreach (var library in vm.Libraries) window.AllowExpandedSections(library);
         }
 
@@ -664,32 +648,6 @@ namespace Scriblucent
                 refresh();
             };
             timer.Start();
-        }
-
-        private void SwapNotesGroupsAndUngroupedSections(bool groupsFirst)
-        {
-            if (DataContext is not MainViewModel vm || vm.IsGroupsFirst == groupsFirst)
-                return;
-
-            AnimateDashboardSectionPairSwap(
-                NotesPart("GroupsSectionContainer"),
-                NotesPart("UngroupedSectionContainer"),
-                () => vm.IsGroupsFirst = groupsFirst,
-                DashboardMotionScope.Notes,
-                () => ScheduleReflowVirtualizationRefresh(DashboardMotionScope.Notes));
-        }
-
-        private void SwapNotesCalendarAndDashboard(bool calendarFirst)
-        {
-            if (DataContext is not MainViewModel vm || vm.IsCalendarFirst == calendarFirst)
-                return;
-
-            AnimateDashboardSectionPairSwap(
-                NotesPart("CalendarSectionContainer"),
-                NotesPart("DashboardContentHost"),
-                () => vm.IsCalendarFirst = calendarFirst,
-                DashboardMotionScope.Notes,
-                () => ScheduleReflowVirtualizationRefresh(DashboardMotionScope.Notes));
         }
 
         private void AnimateDashboardSectionPairSwap(
@@ -848,7 +806,7 @@ namespace Scriblucent
                 RestoreDropZoneBorderVisual(border);
         }
 
-        internal void NotesScrollViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+        internal void DashboardScrollViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
         {
             if (!IsNoteDragInProgress || sender is not ScrollViewer scrollViewer)
                 return;
@@ -1089,34 +1047,33 @@ namespace Scriblucent
             foreach (var page in AllDashboardViews())
                 (page?.FindName("CreationMenu") as DashboardCreateMenu)?.CloseImmediately();
             CollapseTopSearchPanel();
-
-            UiMotion.ClosePopup(SortNotesPopupElement);
-            UiMotion.ClosePopup(DashboardSectionsPopupElement);
-            UiMotion.ClosePopup(TagsFilterPopup);
         }
 
         private void SortNotesButton_Click(object sender, RoutedEventArgs e)
         {
             CollapseTopSearchPanel();
-            UiMotion.ClosePopup(TagsFilterPopup);
-            UiMotion.ClosePopup(DashboardSectionsPopupElement);
-            UiMotion.TogglePopup(SortNotesPopupElement);
+            var menu = new MoreMenu();
+            foreach (var option in ((MainViewModel)DataContext).ActiveSortOptions) menu.Choice(option.DisplayName, option.IsSelected, () => option.IsSelected = true);
+            menu.Open((Button)sender);
         }
 
         private void TagsFilterButton_Click(object sender, RoutedEventArgs e)
         {
             CollapseTopSearchPanel();
-            UiMotion.ClosePopup(SortNotesPopupElement);
-            UiMotion.ClosePopup(DashboardSectionsPopupElement);
-            UiMotion.TogglePopup(TagsFilterPopup);
+            var model = (MainViewModel)DataContext;
+            MoreMenu.OpenTags((Button)sender, [.. model.ActiveTagFilters], "NoTagsFound", () => model.ClearTagFiltersCommand.Execute(null));
         }
 
         private void DashboardSectionsButton_Click(object sender, RoutedEventArgs e)
         {
             CollapseTopSearchPanel();
-            UiMotion.ClosePopup(SortNotesPopupElement);
-            UiMotion.ClosePopup(TagsFilterPopup);
-            UiMotion.TogglePopup(DashboardSectionsPopupElement);
+            var model = (MainViewModel)DataContext;
+            new MoreMenu()
+                .Switch(AppIconKind.History, "RecentSection", model.IsRecentSectionVisible, on => model.IsRecentSectionVisible = on)
+                .Switch(AppIconKind.Schedule, "CalendarSection", model.IsCalendarSectionVisible, on => model.IsCalendarSectionVisible = on)
+                .Switch(AppIconKind.Group, "Groups", model.ShowsGroupsHere, on => model.ShowsGroupsHere = on)
+                .Switch(AppIconKind.Sections, "UngroupedItems", model.ShowsUngroupedHere, on => model.ShowsUngroupedHere = on)
+                .Open((Button)sender);
         }
 
         private void TopSearchButton_Click(object sender, RoutedEventArgs e)
@@ -1202,10 +1159,6 @@ namespace Scriblucent
 
         private void ExpandTopSearchPanel()
         {
-            UiMotion.ClosePopup(TagsFilterPopup);
-            UiMotion.ClosePopup(SortNotesPopupElement);
-            UiMotion.ClosePopup(DashboardSectionsPopupElement);
-
             _isTopSearchPanelOpen = true;
             TopSearchPanel.Width = TopSearchExpandedWidth;
             UiMotion.AnimateLayoutReveal(TopSearchPanel, true, axis: Orientation.Horizontal, soften: true);
@@ -1253,32 +1206,14 @@ namespace Scriblucent
             window.ShowDialog();
         }
 
-        internal void OpenFlashcardHistoryMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (DataContext is not MainViewModel vm)
-                return;
-
-            var window = new Scriblucent.Views.FlashcardStudyHistoryWindow(vm)
-            {
-                Owner = this
-            };
-            window.ShowDialog();
-        }
-
-        internal void OpenFlashcardStatisticsMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (DataContext is not MainViewModel vm)
-                return;
-
-            var window = new Scriblucent.Views.FlashcardStatisticsWindow(vm)
-            {
-                Owner = this
-            };
-            window.ShowDialog();
-        }
-
         internal void ImportDashboardItems(EditorDocumentKind kind)
         {
+            if (kind == EditorDocumentKind.Note)
+            {
+                CloseNotesDashboardChrome();
+                if (DataContext is MainViewModel vm) new Views.NoteImportDialog(vm) { Owner = this }.ShowDialog();
+                return;
+            }
             var words = kind.Words().Import;
             var files = new Microsoft.Win32.OpenFileDialog
             {
@@ -1329,20 +1264,17 @@ namespace Scriblucent
                         LocalizationService.GetString("FlashcardImportKeepProgressTitle"),
                         LocalizationService.GetString("FlashcardImportKeepProgressPrompt"),
                         ModernDialogTone.Question,
-                        LocalizationService.GetString("FlashcardImportKeepProgressKeep"),
-                        LocalizationService.GetString("Cancel"),
                         LocalizationService.GetString("FlashcardImportKeepProgressDiscard"),
-                        primaryStyle: ModernDialogButtonStyle.Secondary,
-                        secondaryStyle: ModernDialogButtonStyle.Primary,
-                        defaultChoice: ModernDialogResult.Secondary);
+                        LocalizationService.GetString("Cancel"),
+                        LocalizationService.GetString("FlashcardImportKeepProgressKeep"));
 
                     switch (choice)
                     {
                         case ModernDialogResult.Primary:
-                            keepProgress = true;
+                            keepProgress = false;
                             break;
                         case ModernDialogResult.Secondary:
-                            keepProgress = false;
+                            keepProgress = true;
                             break;
                         default:
                             return;
@@ -1366,11 +1298,8 @@ namespace Scriblucent
                 }
                 catch (Exception ex)
                 {
-                    ModernMessageBox.Show(
-                        $"{LocalizationService.GetString("ImportError")}\n{Path.GetFileName(filePath)}\n\n{ex.Message}",
-                        LocalizationService.GetString("Error"),
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Error);
+                    ModernDialog.ShowError(this, LocalizationService.GetString("Error"),
+                        $"{LocalizationService.GetString("ImportError")}\n{Path.GetFileName(filePath)}\n\n{ex.Message}");
                 }
             }
 
@@ -1390,16 +1319,16 @@ namespace Scriblucent
             if (warnings.Count > 0)
                 summary += "\n\n" + string.Join("\n", warnings);
 
-            ModernMessageBox.Show(
-                summary,
-                LocalizationService.GetString("FlashcardImport"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+            ModernDialog.ShowInfo(this, LocalizationService.GetString("FlashcardImport"), summary);
         }
 
-        internal void CreateDashboardItem(EditorDocumentKind kind)
+        /// <param name="group">The group whose heading asked for it, where the new one goes.</param>
+        internal void CreateDashboardItem(EditorDocumentKind kind, object? group = null)
         {
-            if (DataContext is MainViewModel { CanCreateDashboardItem: true }) EditorWorkspace.Create(kind);
+            if (DataContext is not MainViewModel { CanCreateDashboardItem: true }) return;
+            CloseNotesDashboardChrome();
+            ExpandDroppedGroup(group);
+            EditorWorkspace.Create(kind, (group as NoteGroupViewModel)?.GroupId ?? (group as LibraryGroupViewModel)?.GroupId);
         }
 
         private void OpenQuizLibraryButton_Click(object sender, RoutedEventArgs e)
@@ -1412,18 +1341,6 @@ namespace Scriblucent
                 Owner = this
             };
 
-            window.ShowDialog();
-        }
-
-        private void OpenAttemptHistoryButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (DataContext is not MainViewModel vm)
-                return;
-
-            var window = new Scriblucent.Views.QuizAttemptHistoryWindow(vm)
-            {
-                Owner = this
-            };
             window.ShowDialog();
         }
 
@@ -1446,12 +1363,6 @@ namespace Scriblucent
                 settingsPanel.ShowAnimated();
             }
         }
-        internal void RecentNoteButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is Button btn && btn.Tag is NoteCardViewModel noteVm)
-                OpenDashboardItem(noteVm, OpensBehind);
-        }
-
         /// <summary>The schedule of flashcards, a quiz or a mind map, in the panel of the window it was asked from.</summary>
         internal static void ShowItemSchedule(NoteSchedulePanel? panel, MainViewModel vm, ILibraryItem item)
             => panel?.ShowAnimated(vm, item.Document.Schedules ?? [], entries => vm.LibraryOf(item.Kind)!.SetSchedules(item, entries), LocalizationService.GetString("CalendarScheduleHeading"),
@@ -1532,7 +1443,7 @@ namespace Scriblucent
                 (InfoText("InfoLabelScheduled"), FormatScheduleInfo(mindMap.Document.Schedules)),
                 (InfoText("InfoLabelTags"), FormatInfoTags(mindMap.Document.Tags)),
                 (InfoText("InfoLabelNodes"), mindMap.Count.ToString(CultureInfo.CurrentCulture)),
-                (InfoText("InfoLabelBranches"), mindMap.BranchCount.ToString(CultureInfo.CurrentCulture)),
+                (InfoText("InfoLabelBranches"), (mindMap.Document.Root?.Children?.Count ?? 0).ToString(CultureInfo.CurrentCulture)),
                 (InfoText("InfoLabelLayout"), FormatMindMapLayout(mindMap.Document.LayoutMode)),
                 (InfoText("InfoLabelManualPositioning"), FormatInfoBool(mindMap.Document.UseManualPositions)),
                 (InfoText("InfoLabelSourceNote"), GetSourceNoteInfoTitle(mindMap.Document.SourceNoteId)),
@@ -1586,14 +1497,7 @@ namespace Scriblucent
             dialog.ShowDialog();
         }
 
-        private static string FormatInfoDate(DateTime value)
-        {
-            if (value == default)
-                return InfoText("InfoUnknown");
-
-            var local = value.Kind == DateTimeKind.Utc ? value.ToLocalTime() : value;
-            return local.ToString("yyyy-MM-dd HH:mm", CultureInfo.CurrentCulture);
-        }
+        private static string FormatInfoDate(DateTime value) => value == default ? InfoText("InfoUnknown") : LocalizationService.When(value);
 
         private static string FormatInfoBool(bool value) => value ? InfoText("InfoYes") : InfoText("InfoNo");
 
@@ -1719,36 +1623,6 @@ namespace Scriblucent
 
         private static string InfoText(string key) => LocalizationService.GetString(key);
 
-        internal void ToggleRecentSectionButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (DataContext is MainViewModel vm)
-                vm.IsRecentSectionExpanded = !vm.IsRecentSectionExpanded;
-        }
-
-        internal void ToggleGroupsSectionButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (DataContext is MainViewModel vm)
-                vm.IsGroupsSectionExpanded = !vm.IsGroupsSectionExpanded;
-        }
-
-        internal void ToggleCalendarSectionButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (DataContext is MainViewModel vm)
-                vm.IsCalendarSectionExpanded = !vm.IsCalendarSectionExpanded;
-        }
-
-        internal void ToggleUngroupedSectionButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (DataContext is MainViewModel vm)
-                vm.IsUngroupedSectionExpanded = !vm.IsUngroupedSectionExpanded;
-        }
-
-        internal void ToggleNotesDashboardSectionButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (DataContext is MainViewModel vm)
-                vm.IsNotesDashboardSectionExpanded = !vm.IsNotesDashboardSectionExpanded;
-        }
-
         private void AddTagsToSelectedButton_Click(object sender, RoutedEventArgs e)
         {
             if (DataContext is not MainViewModel vm || !vm.IsMassSelectMode || vm.ActiveMassSelectedCount <= 0)
@@ -1756,7 +1630,7 @@ namespace Scriblucent
 
             var dialog = new SimpleInputDialog(
                 LocalizationService.GetString("MassSelectAddTagsTitle"),
-                LocalizationService.GetString("MassSelectAddTagsPrompt"))
+                LocalizationService.GetString("MassSelectAddTagsPrompt"), string.Empty, LocalizationService.GetString("Add"))
             {
                 Owner = this
             };
@@ -1789,111 +1663,6 @@ namespace Scriblucent
                 vm.DeleteSelectedNotesCommand.Execute(null);
         }
 
-        internal void MoveGroupsUpButton_Click(object sender, RoutedEventArgs e)
-            => SwapNotesGroupsAndUngroupedSections(groupsFirst: true);
-
-        internal void MoveGroupsDownButton_Click(object sender, RoutedEventArgs e)
-            => SwapNotesGroupsAndUngroupedSections(groupsFirst: false);
-
-        internal void MoveUngroupedUpButton_Click(object sender, RoutedEventArgs e)
-            => SwapNotesGroupsAndUngroupedSections(groupsFirst: false);
-
-        internal void MoveUngroupedDownButton_Click(object sender, RoutedEventArgs e)
-            => SwapNotesGroupsAndUngroupedSections(groupsFirst: true);
-
-        internal void MoveCalendarUpButton_Click(object sender, RoutedEventArgs e)
-            => SwapActiveDashboardCalendarAndDashboard(calendarFirst: true);
-
-        internal void MoveCalendarDownButton_Click(object sender, RoutedEventArgs e)
-            => SwapActiveDashboardCalendarAndDashboard(calendarFirst: false);
-
-        internal void MoveDashboardContentUpButton_Click(object sender, RoutedEventArgs e)
-            => SwapActiveDashboardCalendarAndDashboard(calendarFirst: false);
-
-        internal void MoveDashboardContentDownButton_Click(object sender, RoutedEventArgs e)
-            => SwapActiveDashboardCalendarAndDashboard(calendarFirst: true);
-
-        private void SwapActiveDashboardCalendarAndDashboard(bool calendarFirst)
-        {
-            if (DataContext is not MainViewModel vm)
-                return;
-
-            if (vm.ActiveLibrary is { } library) SwapCalendarAndDashboard(library.Kind, calendarFirst);
-            else SwapNotesCalendarAndDashboard(calendarFirst);
-        }
-
-        internal void GroupBorder_DragOver(object sender, DragEventArgs e)
-        {
-            var canDrop = e.Data.GetData(typeof(NoteCardViewModel)) is NoteCardViewModel;
-            SetDropZoneBorderVisual(ResolveGroupDropZoneBorder(sender as DependencyObject), canDrop);
-            e.Effects = canDrop ? DragDropEffects.Move : DragDropEffects.None;
-            e.Handled = true;
-        }
-
-        internal void GroupBorder_DragLeave(object sender, DragEventArgs e)
-        {
-            SetDropZoneBorderVisual(ResolveGroupDropZoneBorder(sender as DependencyObject), false);
-            e.Handled = true;
-        }
-
-        internal void GroupBorder_Drop(object sender, DragEventArgs e)
-        {
-            try
-            {
-                if (sender is not Border border || border.Tag is not NoteGroupViewModel targetGroup)
-                    return;
-
-                var draggedNote = e.Data.GetData(typeof(NoteCardViewModel)) as NoteCardViewModel;
-                if (draggedNote is null)
-                    return;
-
-                if (DataContext is MainViewModel vm && vm.TryMoveNoteToGroup(draggedNote, targetGroup))
-                {
-                    ExpandDroppedGroup(targetGroup);
-                    QueueNotesLayoutRefresh();
-                }
-
-                e.Handled = true;
-            }
-            finally
-            {
-                SetDropZoneBorderVisual(ResolveGroupDropZoneBorder(sender as DependencyObject), false);
-            }
-        }
-
-        internal void UngroupedDropZone_DragOver(object sender, DragEventArgs e)
-        {
-            var canDrop = e.Data.GetData(typeof(NoteCardViewModel)) is NoteCardViewModel { IsGrouped: true };
-            SetDropZoneBorderVisual(ResolveUngroupedDropZoneBorder(sender as DependencyObject), canDrop);
-            e.Effects = canDrop ? DragDropEffects.Move : DragDropEffects.None;
-            e.Handled = true;
-        }
-
-        internal void UngroupedDropZone_DragLeave(object sender, DragEventArgs e)
-        {
-            SetDropZoneBorderVisual(ResolveUngroupedDropZoneBorder(sender as DependencyObject), false);
-            e.Handled = true;
-        }
-
-        internal void UngroupedDropZone_Drop(object sender, DragEventArgs e)
-        {
-            try
-            {
-                var draggedNote = e.Data.GetData(typeof(NoteCardViewModel)) as NoteCardViewModel;
-                if (draggedNote is null)
-                    return;
-
-                if (DataContext is MainViewModel vm)
-                    vm.TryDropToUngrouped(draggedNote);
-
-                e.Handled = true;
-            }
-            finally
-            {
-                SetDropZoneBorderVisual(ResolveUngroupedDropZoneBorder(sender as DependencyObject), false);
-            }
-        }
-
         internal void DashboardListing_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
         {
             _dashboardListingPress = ResolveDashboardListingFromElement(sender as FrameworkElement) is { } listing ? (listing, e.GetPosition(null)) : null;
@@ -1917,7 +1686,7 @@ namespace Scriblucent
                 return;
             }
 
-            if (IsWithinListingContextMenuButton(e.OriginalSource as DependencyObject))
+            if (IsWithinCardActions(e.OriginalSource as DependencyObject))
                 return;
 
             if (CollectionSelectionToggle.IsSelectionToggle(e.OriginalSource as DependencyObject))
@@ -1935,20 +1704,7 @@ namespace Scriblucent
         }
 
         internal void DashboardGroupBorder_PreviewDragOver(object sender, DragEventArgs e)
-        {
-            var canDrop = CanDropDashboardListingOnGroup(sender, e);
-            if (canDrop)
-            {
-                SetDropZoneBorderVisual(ResolveGroupDropZoneBorder(sender as DependencyObject), true);
-                e.Effects = DragDropEffects.Move;
-                e.Handled = true;
-                return;
-            }
-
-            SetDropZoneBorderVisual(ResolveGroupDropZoneBorder(sender as DependencyObject), false);
-            e.Effects = DragDropEffects.None;
-            e.Handled = true;
-        }
+            => ShowDropTarget(ResolveGroupDropZoneBorder(sender as DependencyObject), CanDropOnGroup((sender as FrameworkElement)?.Tag, e), e);
 
         internal void DashboardGroupBorder_PreviewDragLeave(object sender, DragEventArgs e)
         {
@@ -1960,18 +1716,19 @@ namespace Scriblucent
         {
             try
             {
-                if (DataContext is not MainViewModel vm || sender is not FrameworkElement targetElement)
+                if (DataContext is not MainViewModel vm || sender is not FrameworkElement { Tag: { } target } || !CanDropOnGroup(target, e))
                     return;
 
-                var changed = targetElement.Tag is LibraryGroupViewModel group && Dropped(e, group.Kind) is { } dragged
-                    && vm.LibraryOf(group.Kind)!.MoveToGroup(dragged, group);
-
+                var changed = target is LibraryGroupViewModel group
+                    ? vm.LibraryOf(group.Kind)!.MoveToGroup(Dropped(e, group.Kind)!, group)
+                    : vm.TryMoveNoteToGroup(DroppedNote(e)!, (NoteGroupViewModel)target);
                 if (changed)
                 {
-                    ExpandDroppedGroup(targetElement.Tag);
+                    ExpandDroppedGroup(target);
+                    QueueNotesLayoutRefresh();
                     QueueDashboardLayoutRefresh();
-                    e.Handled = true;
                 }
+                e.Handled = true;
             }
             finally
             {
@@ -1980,26 +1737,12 @@ namespace Scriblucent
         }
 
         internal void DashboardUngroupedDropZone_DragOver(object sender, DragEventArgs e)
+            => ShowDropTarget(ResolveUngroupedDropZoneBorder(sender as DependencyObject), CanDropToUngrouped(e), e);
+
+        private void ShowDropTarget(Border? border, bool canDrop, DragEventArgs e)
         {
-            if (DataContext is MainViewModel { IsMassSelectMode: true })
-            {
-                SetDropZoneBorderVisual(ResolveUngroupedDropZoneBorder(sender as DependencyObject), false);
-                e.Effects = DragDropEffects.None;
-                e.Handled = true;
-                return;
-            }
-
-            var canDrop = CanDropDashboardListingToUngrouped(e);
-            if (canDrop)
-            {
-                SetDropZoneBorderVisual(ResolveUngroupedDropZoneBorder(sender as DependencyObject), true);
-                e.Effects = DragDropEffects.Move;
-                e.Handled = true;
-                return;
-            }
-
-            SetDropZoneBorderVisual(ResolveUngroupedDropZoneBorder(sender as DependencyObject), false);
-            e.Effects = DragDropEffects.None;
+            SetDropZoneBorderVisual(border, canDrop);
+            e.Effects = canDrop ? DragDropEffects.Move : DragDropEffects.None;
             e.Handled = true;
         }
 
@@ -2013,25 +1756,11 @@ namespace Scriblucent
         {
             try
             {
-                if (DataContext is MainViewModel { IsMassSelectMode: true })
-                {
-                    e.Effects = DragDropEffects.None;
-                    e.Handled = true;
-                    return;
-                }
-
-                if (DataContext is not MainViewModel vm)
-                    return;
-
-                var changed = Dropped(e) is { Document.GroupId: not null };
-                if (changed && Dropped(e) is { } item)
-                {
-                    vm.LibraryOf(item.Kind)!.RemoveFromGroup(item);
-                    e.Handled = true;
-                }
-
-                if (changed)
-                    QueueDashboardLayoutRefresh();
+                if (DataContext is not MainViewModel vm || !CanDropToUngrouped(e)) return;
+                if (Dropped(e) is { } item) vm.LibraryOf(item.Kind)!.RemoveFromGroup(item);
+                else vm.TryDropToUngrouped(DroppedNote(e)!);
+                QueueDashboardLayoutRefresh();
+                e.Handled = true;
             }
             finally
             {
@@ -2039,7 +1768,17 @@ namespace Scriblucent
             }
         }
 
-        private static bool CanDropDashboardListingToUngrouped(DragEventArgs e) => Dropped(e) is { Document.GroupId: not null };
+        private bool CanDropToUngrouped(DragEventArgs e) => DataContext is MainViewModel { IsMassSelectMode: false }
+            && (Dropped(e) is { Document.GroupId: not null } || DroppedNote(e) is { IsGrouped: true });
+
+        private static bool CanDropOnGroup(object? target, DragEventArgs e) => target switch
+        {
+            LibraryGroupViewModel group => Dropped(e, group.Kind) is { } item && item.Document.GroupId != group.GroupId,
+            NoteGroupViewModel group => DroppedNote(e) is { } note && note.Document.GroupId != group.GroupId,
+            _ => false
+        };
+
+        private static NoteCardViewModel? DroppedNote(DragEventArgs e) => e.Data.GetData(typeof(NoteCardViewModel)) as NoteCardViewModel;
 
         /// <summary>The card being dropped, when it is a library's (of that kind).</summary>
         private static ILibraryItem? Dropped(DragEventArgs e, EditorDocumentKind? kind = null)
@@ -2047,9 +1786,6 @@ namespace Scriblucent
                 .FirstOrDefault(item => item is not null && (kind is null || item.Kind == kind));
 
         private static object? ResolveDashboardListingFromElement(FrameworkElement? element) => element?.Tag as ILibraryItem ?? element?.DataContext as ILibraryItem;
-
-        private static bool CanDropDashboardListingOnGroup(object sender, DragEventArgs e)
-            => sender is FrameworkElement { Tag: LibraryGroupViewModel group } && Dropped(e, group.Kind) is { } dragged && dragged.Document.GroupId != group.GroupId;
 
         internal void ClearAllDragDropVisuals()
         {
@@ -2209,25 +1945,10 @@ namespace Scriblucent
             UiMotion.AnimateThickness(border, border.BorderThickness, to, durationMs);
         }
 
-        private static bool IsWithinListingContextMenuButton(DependencyObject? source)
+        private static bool IsWithinCardActions(DependencyObject? source)
         {
-            while (source != null)
-            {
-                if (source is Button button && string.Equals(button.Name, "ListingContextMenuButton", StringComparison.Ordinal))
-                    return true;
-
-                source = VisualTreeHelper.GetParent(source);
-            }
-
-            return false;
-        }
-
-        internal void ImportButton_Click(object sender, RoutedEventArgs e)
-        {
-            CollapseTopSearchPanel();
-            UiMotion.ClosePopup(SortNotesPopupElement);
-            UiMotion.ClosePopup(TagsFilterPopup);
-            if (DataContext is MainViewModel vm) new Views.NoteImportDialog(vm) { Owner = this }.ShowDialog();
+            while (source is not null and not CardActions) source = source is Visual ? VisualTreeHelper.GetParent(source) : LogicalTreeHelper.GetParent(source);
+            return source is not null;
         }
 
         private void ImportMindMapFiles(string[] fileNames, bool openEditor = false)
@@ -2245,11 +1966,8 @@ namespace Scriblucent
                 }
                 catch (Exception ex)
                 {
-                    ModernMessageBox.Show(
-                        $"{LocalizationService.GetString("ImportError")}\n{Path.GetFileName(filePath)}\n\n{ex.Message}",
-                        LocalizationService.GetString("Error"),
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Error);
+                    ModernDialog.ShowError(this, LocalizationService.GetString("Error"),
+                        $"{LocalizationService.GetString("ImportError")}\n{Path.GetFileName(filePath)}\n\n{ex.Message}");
                 }
             }
 
@@ -2265,11 +1983,8 @@ namespace Scriblucent
                 return;
             }
 
-            ModernMessageBox.Show(
-                string.Format(LocalizationService.GetString("MindMapImportSuccessCount"), imported.Count),
-                LocalizationService.GetString("MindMapImport"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+            ModernDialog.ShowInfo(this, LocalizationService.GetString("MindMapImport"),
+                string.Format(LocalizationService.GetString("MindMapImportSuccessCount"), imported.Count));
         }
 
         private void ImportQuizFiles(string[] fileNames, bool openEditor = false)
@@ -2305,20 +2020,17 @@ namespace Scriblucent
                         LocalizationService.GetString("QuizImportKeepProgressTitle"),
                         LocalizationService.GetString("QuizImportKeepProgressPrompt"),
                         ModernDialogTone.Question,
-                        LocalizationService.GetString("QuizImportKeepProgressKeep"),
-                        LocalizationService.GetString("Cancel"),
                         LocalizationService.GetString("QuizImportKeepProgressDiscard"),
-                        primaryStyle: ModernDialogButtonStyle.Secondary,
-                        secondaryStyle: ModernDialogButtonStyle.Primary,
-                        defaultChoice: ModernDialogResult.Secondary);
+                        LocalizationService.GetString("Cancel"),
+                        LocalizationService.GetString("QuizImportKeepProgressKeep"));
 
                     switch (choice)
                     {
                         case ModernDialogResult.Primary:
-                            keepProgress = true;
+                            keepProgress = false;
                             break;
                         case ModernDialogResult.Secondary:
-                            keepProgress = false;
+                            keepProgress = true;
                             break;
                         default:
                             return;
@@ -2342,11 +2054,8 @@ namespace Scriblucent
                 }
                 catch (Exception ex)
                 {
-                    ModernMessageBox.Show(
-                        $"{LocalizationService.GetString("ImportError")}\n{Path.GetFileName(filePath)}\n\n{ex.Message}",
-                        LocalizationService.GetString("Error"),
-                        MessageBoxButton.OK,
-                        MessageBoxImage.Error);
+                    ModernDialog.ShowError(this, LocalizationService.GetString("Error"),
+                        $"{LocalizationService.GetString("ImportError")}\n{Path.GetFileName(filePath)}\n\n{ex.Message}");
                 }
             }
 
@@ -2366,11 +2075,7 @@ namespace Scriblucent
             if (warnings.Count > 0)
                 summary += "\n\n" + string.Join("\n", warnings);
 
-            ModernMessageBox.Show(
-                summary,
-                LocalizationService.GetString("QuizImport"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+            ModernDialog.ShowInfo(this, LocalizationService.GetString("QuizImport"), summary);
         }
 
     }

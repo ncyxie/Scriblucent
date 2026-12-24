@@ -23,8 +23,6 @@
   <data name="TrashEmptyAction" xml:space="preserve"><value>Ištuštinti šiukšlinę</value></data>
   <data name="EmptyTrashConfirmation" xml:space="preserve"><value>Ar tikrai norite negrįžtamai ištrinti visus šiukšlinėje esančius elementus? Šio veiksmo negalima atšaukti.</value></data>
   <data name="EmptyTrashFilteredConfirmation" xml:space="preserve"><value>Ar tikrai norite negrįžtamai ištrinti visus filtruotus šiukšlinės elementus? Šio veiksmo negalima atšaukti.</value></data>
-  <data name="TrashRestoreSelected" xml:space="preserve"><value>Atkurti pažymėtus</value></data>
-  <data name="TrashDeleteSelected" xml:space="preserve"><value>Ištrinti pažymėtus</value></data>
   <data name="TrashDeleteSelectedConfirmation" xml:space="preserve"><value>Negrįžtamai ištrinti {0} pažymėtą(-us) elementą(-us)? Šio veiksmo negalima atšaukti.</value></data>
   <data name="TrashDeleteBranchConfirmation" xml:space="preserve"><value>Negrįžtamai ištrinti šią šaką ({0} puslapių)? Šio veiksmo negalima atšaukti.</value></data>
   <data name="TrashDeleteSelectedBranchesConfirmation" xml:space="preserve"><value>Negrįžtamai ištrinti {0} pažymėtą(-us) elementą(-us) ir po jais esančius puslapius (iš viso {1})? Šio veiksmo negalima atšaukti.</value></data>
@@ -45,11 +43,7 @@
   <data name="SettingsCategoryActivity" xml:space="preserve"><value>Aktyvumas</value></data>
   <data name="SettingsCategoryData" xml:space="preserve"><value>Duomenys</value></data>
   <data name="SettingsCategoryNoteEditor" xml:space="preserve"><value>Užrašų rengyklė</value></data>
-  <data name="SettingsLanguageAndTheme" xml:space="preserve"><value>Kalba ir tema</value></data>
   <data name="RecentNotes" xml:space="preserve"><value>Naujausi užrašai</value></data>
-  <data name="RecentFlashcards" xml:space="preserve"><value>Naujausios kortelės</value></data>
-  <data name="RecentMindMaps" xml:space="preserve"><value>Naujausi minčių žemėlapiai</value></data>
-  <data name="RecentQuizzes" xml:space="preserve"><value>Naujausi testai</value></data>
   <data name="Open" xml:space="preserve"><value>Atidaryti</value></data>
   <data name="Delete" xml:space="preserve"><value>Ištrinti</value></data>
   <data name="DeleteFlashcard" xml:space="preserve"><value>Ištrinti kortelę</value></data>
@@ -58,102 +52,66 @@
   <data name="Close" xml:space="preserve"><value>Uždaryti</value></data>
   <data name="Cancel" xml:space="preserve"><value>Atšaukti</value></data>
   <data name="Ok" xml:space="preserve"><value>Gerai</value></data>
-  <data name="Language" xml:space="preserve"><value>Kalba:</value></data>
+  <data name="Language" xml:space="preserve"><value>Kalba</value></data>
   <data name="LanguageSystem" xml:space="preserve"><value>Naudoti sistemos</value></data>
   <data name="LanguageEnglish" xml:space="preserve"><value>Anglų</value></data>
   <data name="LanguageLithuanian" xml:space="preserve"><value>Lietuvių</value></data>
-  <data name="Scrollbar" xml:space="preserve"><value>Slinkties juosta:</value></data>
-  <data name="EnableScrollbar" xml:space="preserve"><value>Rodyti slinkties juostą</value></data>
-  <data name="EnableVerticalScrollbar" xml:space="preserve"><value>Vertikali slinkties juosta</value></data>
-  <data name="EnableHorizontalScrollbar" xml:space="preserve"><value>Horizontali slinkties juosta</value></data>
-  <data name="FlashcardModel" xml:space="preserve"><value>DI modelis:</value></data>
   <data name="FlashcardModel08BDescription" xml:space="preserve"><value>Bazinis</value></data>
   <data name="FlashcardModel2BDescription" xml:space="preserve"><value>Kompaktiškas</value></data>
   <data name="FlashcardModel4BDescription" xml:space="preserve"><value>Rekomenduojamas</value></data>
   <data name="FlashcardModel9BDescription" xml:space="preserve"><value>Pažangus</value></data>
-  <data name="FlashcardModel08B" xml:space="preserve"><value>Qwen3.5-0.8B — Bazinis</value></data>
-  <data name="FlashcardModel2B" xml:space="preserve"><value>Qwen3.5-2B — Kompaktiškas</value></data>
   <data name="AiModelBetaBadge" xml:space="preserve"><value>BETA</value></data>
   <data name="AiModelClozeOnlyBadge" xml:space="preserve"><value>TIK SPRAGOMS</value></data>
-  <data name="FlashcardModel4B" xml:space="preserve"><value>Qwen3.5-4B — Rekomenduojamas</value></data>
   <data name="FlashcardModelWarningTitle" xml:space="preserve"><value>Modelio suderinamumo įspėjimas</value></data>
   <data name="FlashcardModelWarningText" xml:space="preserve"><value>Įspėjimas: {0} gali būti per sunkus šiam kompiuteriui.</value></data>
   <data name="FlashcardModelWarningPrompt" xml:space="preserve"><value>Šis kompiuteris gali neturėti pakankamai RAM modeliui {0}. Tęsti vis tiek?</value></data>
   <data name="ContinueAnyway" xml:space="preserve"><value>Tęsti vis tiek</value></data>
   <data name="FlashcardsGeneratedWithModel" xml:space="preserve"><value>Sugeneruota su modeliu: {0}</value></data>
-  <data name="QuizLinkedNoteNone" xml:space="preserve"><value>Nėra susieto užrašo</value></data>
   <data name="MindMapNodeLink" xml:space="preserve"><value>Susietas užrašas</value></data>
   <data name="MindMapOpenLinkedNote" xml:space="preserve"><value>Atverti susietą užrašą</value></data>
   <data name="MindMapRemoveCrossLinks" xml:space="preserve"><value>Pašalinti kryžmines nuorodas</value></data>
-  <data name="QuizLinkedNoteNoneTooltip" xml:space="preserve"><value>Šis elementas nėra susietas su užrašu.</value></data>
   <data name="QuizLinkedNoteOpenTooltip" xml:space="preserve"><value>Atidaryti susietą užrašą: {0}</value></data>
-  <data name="QuizLinkedNoteSelectorTooltip" xml:space="preserve"><value>Pasirinkite šio elemento šaltinio užrašą.</value></data>
-  <data name="QuizModeTitle" xml:space="preserve"><value>Viktorinos režimas</value></data>
-  <data name="QuizMode" xml:space="preserve"><value>Viktorinos režimas</value></data>
   <data name="QuizNoQuestions" xml:space="preserve"><value>Šioje viktorinoje nėra klausimų.</value></data>
   <data name="QuizQuestionProgressFormat" xml:space="preserve"><value>Klausimas {0} iš {1}</value></data>
   <data name="QuizNavigationTitle" xml:space="preserve"><value>Klausimai</value></data>
-  <data name="QuizJumpToQuestionTooltipFormat" xml:space="preserve"><value>Eiti į klausimą {0}</value></data>
-  <data name="QuizExamNavLockedTooltip" xml:space="preserve"><value>Klausimų šokinėjimas užrakintas egzamino režime</value></data>
   <data name="QuizFlagQuestion" xml:space="preserve"><value>Pažymėti peržiūrai</value></data>
   <data name="QuizUnflagQuestion" xml:space="preserve"><value>Pašalinti žymę</value></data>
   <data name="QuizFlagQuestionTooltip" xml:space="preserve"><value>Pažymėkite klausimą, kad galėtumėte jį greitai rasti klausimų sąraše</value></data>
   <data name="QuizFlaggedNavTooltipFormat" xml:space="preserve"><value>Klausimas {0} (pažymėtas)</value></data>
   <data name="QuizAnsweredNavTooltipFormat" xml:space="preserve"><value>Klausimas {0} (atsakyta)</value></data>
   <data name="QuizAnsweredFlaggedNavTooltipFormat" xml:space="preserve"><value>Klausimas {0} (atsakyta, pažymėtas)</value></data>
-  <data name="QuizMultipleChoiceInstruction" xml:space="preserve"><value>Daugkartinis pasirinkimas – pažymėkite visus tinkamus variantus</value></data>
-  <data name="QuizResultsTitleGreat" xml:space="preserve"><value>🎉 Puikiai padirbėta!</value></data>
-  <data name="QuizResultsTitleGood" xml:space="preserve"><value>👍 Gerai padirbėta!</value></data>
-  <data name="QuizResultsTitleKeepLearning" xml:space="preserve"><value>📚 Tęskite mokymąsi!</value></data>
+  <data name="QuizMultipleChoiceInstruction" xml:space="preserve"><value>Pažymėkite visus teisingus.</value></data>
   <data name="QuizPassedResult" xml:space="preserve"><value>Išlaikyta</value></data>
   <data name="QuizFailedResult" xml:space="preserve"><value>Neišlaikyta</value></data>
-  <data name="QuizScoreWithPassingFormat" xml:space="preserve"><value>{0} / {1} ({2:F1}%) · išlaikymo riba {3}%</value></data>
-  <data name="QuizResultsLabelFormat" xml:space="preserve"><value>Rezultatai: {0}/{1}</value></data>
-  <data name="QuizTimeFormat" xml:space="preserve"><value>Laikas: {0}</value></data>
-  <data name="QuizQuestionPrefixFormat" xml:space="preserve"><value>Klausimas {0}: {1}</value></data>
-  <data name="QuizYourAnswerFormat" xml:space="preserve"><value>Jūsų atsakymas: {0}</value></data>
   <data name="QuizNoAnswer" xml:space="preserve"><value>Nėra atsakymo</value></data>
   <data name="QuizCorrectAnswerFormat" xml:space="preserve"><value>Teisingas atsakymas: {0}</value></data>
   <data name="QuizExplanationFormat" xml:space="preserve"><value>Paaiškinimas: {0}</value></data>
-  <data name="QuizSubmitButton" xml:space="preserve"><value>Pateikti viktoriną</value></data>
   <data name="QuizDoneButton" xml:space="preserve"><value>Baigta</value></data>
-  <data name="QuizPreviousButton" xml:space="preserve"><value>← Ankstesnis</value></data>
-  <data name="QuizNextButton" xml:space="preserve"><value>Kitas →</value></data>
-  <data name="QuizReviewAnswers" xml:space="preserve"><value>Peržiūrėti atsakymus:</value></data>
-  <data name="QuizStartButton" xml:space="preserve"><value>▶ PRADĖTI</value></data>
-  <data name="QuizResumeButton" xml:space="preserve"><value>▶ TĘSTI</value></data>
+  <data name="QuizPreviousButton" xml:space="preserve"><value>Ankstesnis</value></data>
+  <data name="QuizNextButton" xml:space="preserve"><value>Kitas</value></data>
+  <data name="QuizStartButton" xml:space="preserve"><value>Pradėti</value></data>
+  <data name="QuizResumeButton" xml:space="preserve"><value>Tęsti</value></data>
   <data name="QuizResumePromptTitle" xml:space="preserve"><value>Tęsti testą?</value></data>
   <data name="QuizResumePromptMessage" xml:space="preserve"><value>Turite nebaigtą šio testo bandymą. Tęsti nuo ten, kur sustojote, ar pradėti iš naujo nuo pirmo klausimo?</value></data>
   <data name="QuizResumePromptResume" xml:space="preserve"><value>Tęsti</value></data>
   <data name="QuizResumePromptStartOver" xml:space="preserve"><value>Pradėti iš naujo</value></data>
-  <data name="QuizStartButtonTooltip" xml:space="preserve"><value>Pradėti viktorinos režimą</value></data>
-  <data name="QuizOptionsButton" xml:space="preserve"><value>Parinktys</value></data>
-  <data name="QuizOptionsButtonTooltip" xml:space="preserve"><value>Nustatykite maišymo, vertinimo ir kitas viktorinos parinktis</value></data>
-  <data name="QuizPracticeMissedButton" xml:space="preserve"><value>Kartoti praleistus</value></data>
-  <data name="QuizPracticeMissedButtonTooltip" xml:space="preserve"><value>Kartokite tik tuos klausimus, kuriuos praeitą kartą atsakėte neteisingai</value></data>
-  <data name="QuizNoMissedQuestions" xml:space="preserve"><value>Nėra klausimų, kuriuos reikėtų kartoti — praeitą kartą atsakėte teisingai į viską.</value></data>
-  <data name="QuizStartOptionsTitle" xml:space="preserve"><value>Pradėti viktoriną</value></data>
-  <data name="QuizStartOptionsMessage" xml:space="preserve"><value>Prieš pradedant pasirinkite šio bandymo taisykles.</value></data>
-  <data name="QuizStartTimeLimitQuestion" xml:space="preserve"><value>Kiek laiko skirti šiam bandymui?</value></data>
-  <data name="QuizStartPassingScoreQuestion" xml:space="preserve"><value>Kokio išlaikymo balo reikia?</value></data>
-  <data name="QuizStartConfirm" xml:space="preserve"><value>Pradėti viktoriną</value></data>
+  <data name="QuizOptionsButton" xml:space="preserve"><value>Viktorinos parinktys</value></data>
+  <data name="QuizPracticeMissedButton" xml:space="preserve"><value>Kartoti klaidingus</value></data>
   <data name="QuizOptionsTitle" xml:space="preserve"><value>Viktorinos parinktys</value></data>
   <data name="QuizOptionsMessage" xml:space="preserve"><value>Nustatykite numatytąsias šios viktorinos taisykles.</value></data>
-  <data name="QuizPreferencesHeading" xml:space="preserve"><value>Nuostatos</value></data>
-  <data name="QuizShuffleQuestionsLabel" xml:space="preserve"><value>Maišyti klausimų tvarką kiekvieną bandymą</value></data>
-  <data name="QuizShuffleOptionsLabel" xml:space="preserve"><value>Maišyti atsakymų tvarką kiekviename klausime</value></data>
-  <data name="QuizPartialCreditLabel" xml:space="preserve"><value>Skirti dalinius balus už kelių atsakymų klausimus</value></data>
-  <data name="QuizExamModeLabel" xml:space="preserve"><value>Egzamino režimas (vienas bandymas, negalima grįžti atgal)</value></data>
-  <data name="QuizExamModeTooltip" xml:space="preserve"><value>Negalėsite grįžti prie ankstesnio klausimo, o testo uždarymas jo neužbaigus reikš bandymo praradimą (nebus galima tęsti) - kaip per tikrą egzaminą</value></data>
-  <data name="QuizPassingScoreValidation" xml:space="preserve"><value>Įveskite skaičių nuo 0 iki 100.</value></data>
+  <data name="QuizShuffleQuestionsLabel" xml:space="preserve"><value>Maišyti klausimus</value></data>
+  <data name="QuizShuffleOptionsLabel" xml:space="preserve"><value>Maišyti atsakymus</value></data>
+  <data name="QuizPartialCreditLabel" xml:space="preserve"><value>Daliniai balai už kelis atsakymus</value></data>
+  <data name="QuizExamModeLabel" xml:space="preserve"><value>Egzamino režimas</value></data>
+  <data name="QuizExamModeTooltip" xml:space="preserve"><value>Vienas bandymas, grįžti negalima. Uždarius anksčiau, jis baigiasi.</value></data>
   <data name="QuizTimeLimitNone" xml:space="preserve"><value>Be limito</value></data>
   <data name="QuizTimeLimitOneMinute" xml:space="preserve"><value>1 minutė</value></data>
   <data name="QuizTimeLimitFiveMinutes" xml:space="preserve"><value>5 minutės</value></data>
   <data name="QuizTimeLimitTenMinutes" xml:space="preserve"><value>10 minučių</value></data>
   <data name="QuizTimeLimitFifteenMinutes" xml:space="preserve"><value>15 minučių</value></data>
   <data name="QuizTimeLimitThirtyMinutes" xml:space="preserve"><value>30 minučių</value></data>
-  <data name="QuizTimeLimitCustom" xml:space="preserve"><value>Pasirinktinis...</value></data>
-  <data name="QuizTimeLimitCustomUnit" xml:space="preserve"><value>min.</value></data>
+  <data name="QuizTimeLimitCustom" xml:space="preserve"><value>Kita…</value></data>
+  <data name="QuizTimeLimitCustomUnit" xml:space="preserve"><value>Minutės</value></data>
   <data name="QuizTimeLimitValidation" xml:space="preserve"><value>Įveskite nuo 1 iki 1440 minučių.</value></data>
   <data name="QuizSubmitDialogTitle" xml:space="preserve"><value>Pateikti viktoriną</value></data>
   <data name="QuizSubmitDialogMessage" xml:space="preserve"><value>Ar tikrai norite pateikti viktoriną ir peržiūrėti rezultatus?</value></data>
@@ -163,45 +121,31 @@
   <data name="DeleteGroupNotes" xml:space="preserve"><value>Ištrinti grupės užrašus</value></data>
   <data name="KeepItemsUngrouped" xml:space="preserve"><value>Palikti nesugrupuotus</value></data>
   <data name="DeleteGroupItems" xml:space="preserve"><value>Ištrinti elementus</value></data>
-  <data name="Theme" xml:space="preserve"><value>Tema:</value></data>
-  <data name="ViewMode" xml:space="preserve"><value>Peržiūros režimas</value></data>
-  <data name="ViewModeGrid" xml:space="preserve"><value>Tinklelis</value></data>
-  <data name="ViewModeList" xml:space="preserve"><value>Sąrašas</value></data>
+  <data name="Theme" xml:space="preserve"><value>Tema</value></data>
   <data name="MeasurementUnitSystem" xml:space="preserve"><value>Matavimo sistema</value></data>
   <data name="MeasurementUnitSystemDefault" xml:space="preserve"><value>Naudoti sistemos</value></data>
   <data name="MeasurementUnitImperial" xml:space="preserve"><value>Imperinė (coliai)</value></data>
   <data name="MeasurementUnitMetric" xml:space="preserve"><value>Metrinė (centimetrai)</value></data>
   <data name="DefaultNoteTemplate" xml:space="preserve"><value>Numatytasis šablonas</value></data>
-  <data name="DefaultNoteTemplateDescription" xml:space="preserve"><value>Puslapis, kuriuo prasideda kiekvienas naujas užrašas: šriftas, dydis, tarpai, įtrauka ir žodžių laužymas. Jau parašyti užrašai lieka savi.</value></data>
-  <data name="WordWrap" xml:space="preserve"><value>Žodžių laužymas</value></data>
-  <data name="PasteChoiceDescription" xml:space="preserve"><value>Taip į užrašą įklijuojamas nukopijuotas tekstas, kai jis turi savo šriftą ir stilių. Kitą būdą vis vien galima pasirinkti meniu, vienam kartui.</value></data>
+  <data name="DefaultNoteTemplateDescription" xml:space="preserve"><value>Puslapis, kuriuo prasideda kiekvienas naujas užrašas. Jau parašyti užrašai lieka savi.</value></data>
+  <data name="PasteChoiceDescription" xml:space="preserve"><value>Tekstui, nukopijuotam su savo šriftu ir stiliumi. Kitas būdas lieka meniu.</value></data>
   <data name="PasteKeepFormatting" xml:space="preserve"><value>Įklijuoti su formatavimu</value></data>
   <data name="PasteAsText" xml:space="preserve"><value>Įklijuoti kaip tekstą</value></data>
   <data name="PasteAsPhoto" xml:space="preserve"><value>Įklijuoti kaip nuotrauką</value></data>
   <data name="Animations" xml:space="preserve"><value>Animacijos</value></data>
   <data name="SpellCheck" xml:space="preserve"><value>Rašybos tikrinimas</value></data>
-  <data name="EnableSpellCheck" xml:space="preserve"><value>Įjungti rašybos tikrinimą</value></data>
-  <data name="SpellCheckDescription" xml:space="preserve"><value>Pabraukti klaidingai parašytus žodžius užrašų rengyklėje. Atsisiųskite kalbą žemiau ir pasirinkite ją tikrinimui - panašiai kaip Word ar LibreOffice rašybos tikrinimo kalba.</value></data>
-  <data name="Diagnostics" xml:space="preserve"><value>Diagnostika</value></data>
-  <data name="EnableDiagnosticLogging" xml:space="preserve"><value>Įjungti vietinius diagnostikos žurnalus</value></data>
-  <data name="UseGpuAcceleration" xml:space="preserve"><value>Naudoti GPU spartinimą</value></data>
-  <data name="UseGpuAccelerationDescription" xml:space="preserve"><value>Naudoja „Vulkan“ palaikomuose „Windows“ kompiuteriuose, kad DI generavimas būtų greitesnis ir sklandesnis. Jei negalima, automatiškai tęsia su CPU.</value></data>
+  <data name="SpellCheckDescription" xml:space="preserve"><value>Pabraukia klaidingai parašytus žodžius užrašuose.</value></data>
+  <data name="EnableDiagnosticLogging" xml:space="preserve"><value>Vietiniai diagnostikos žurnalai</value></data>
   <data name="AiStatusFallingBackToCpu" xml:space="preserve"><value>GPU spartinimas nepasiekiamas. Tęsiama naudojant CPU...</value></data>
-  <data name="EnableDiagnosticLoggingDescription" xml:space="preserve"><value>Įrašo strigčių informaciją ir DI klaidų metaduomenis. Žurnalai saugomi tik šiame įrenginyje ir niekur nesiunčiami.</value></data>
-  <data name="EnableAiContentDiagnostics" xml:space="preserve"><value>Įtraukti užrašų turinį į vietinę DI diagnostiką</value></data>
-  <data name="EnableAiContentDiagnosticsDescription" xml:space="preserve"><value>Įtraukia pradinius užrašus ir modelio išvestį į apdorojimo klaidų žurnalus, saugomus tik šiame įrenginyje ir niekur nesiunčiamus. Pagal numatytuosius nustatymus išjungta, nes užrašuose gali būti privačios informacijos.</value></data>
+  <data name="EnableDiagnosticLoggingDescription" xml:space="preserve"><value>Įrašo strigtis ir DI klaidas, kad būtų lengviau rasti priežastį. Lieka šiame įrenginyje.</value></data>
+  <data name="EnableAiContentDiagnostics" xml:space="preserve"><value>Įtraukti užrašų turinį į DI diagnostiką</value></data>
+  <data name="EnableAiContentDiagnosticsDescription" xml:space="preserve"><value>DI suklydus, į žurnalą įrašomi jūsų užrašai ir modelio atsakymai. Jie gali būti privatūs.</value></data>
   <data name="SpellCheckLanguages" xml:space="preserve"><value>Kalbos</value></data>
-  <data name="SpellCheckLanguagesDescription" xml:space="preserve"><value>Pasirinkite vieną kalbą, pagal kurią bus tikrinama. Kiekvienai pirmą kartą atsisiunčiamas žodynas.</value></data>
-  <data name="SpellCheckLanguageDownload" xml:space="preserve"><value>Atsisiųsti</value></data>
-  <data name="SpellCheckLanguageDownloadingFormat" xml:space="preserve"><value>Atsisiunčiama {0}...</value></data>
-  <data name="SpellCheckLanguageDownloadSuccessFormat" xml:space="preserve"><value>{0} atsisiųsta.</value></data>
-  <data name="SpellCheckLanguageDownloadFailedFormat" xml:space="preserve"><value>Nepavyko atsisiųsti {0}.</value></data>
-  <data name="SpellCheckLanguageDownloadErrorDialogFormat" xml:space="preserve"><value>Nepavyko atsisiųsti {0} žodyno: {1}</value></data>
-  <data name="SpellCheckLanguageDeletedFormat" xml:space="preserve"><value>{0} žodynas ištrintas.</value></data>
+  <data name="SpellCheckLanguagesDescription" xml:space="preserve"><value>Viena kalba, pagal kurią tikrinama. Jos žodynas atsisiunčiamas pirmą kartą.</value></data>
   <data name="SpellCheckNoSuggestions" xml:space="preserve"><value>Pasiūlymų nėra</value></data>
   <data name="SpellCheckIgnore" xml:space="preserve"><value>Praleisti šiame užraše</value></data>
   <data name="SpellCheckCustomDictionary" xml:space="preserve"><value>Asmeninis žodynas</value></data>
-  <data name="SpellCheckCustomWordsDescription" xml:space="preserve"><value>Žodžiai, laikomi taisyklingais visuose užrašuose ir visomis kalbomis. Pašalinus žodį, jo rašyba vėl tikrinama.</value></data>
+  <data name="SpellCheckCustomWordsDescription" xml:space="preserve"><value>Žodžiai, laikomi taisyklingais visuose užrašuose ir visomis kalbomis.</value></data>
   <data name="SpellCheckManageWords" xml:space="preserve"><value>Tvarkyti žodžius</value></data>
   <data name="SpellCheckIgnoredWords" xml:space="preserve"><value>Šiame užraše praleidžiami žodžiai</value></data>
   <data name="SpellCheckIgnoredWordsDescription" xml:space="preserve"><value>Šie žodžiai praleidžiami, kol užrašas atvertas. Pašalinkite žodį, kad vėl būtų tikrinama jo rašyba.</value></data>
@@ -223,8 +167,8 @@
   <data name="SpellCheckCheckForUpdates" xml:space="preserve"><value>Tikrinti atnaujinimus</value></data>
   <data name="SpellCheckCheckingForUpdates" xml:space="preserve"><value>Tikrinami atnaujinimai...</value></data>
   <data name="SpellCheckCheckingLanguageFormat" xml:space="preserve"><value>Tikrinama {0}...</value></data>
-  <data name="SpellCheckUpdatesAppliedFormat" xml:space="preserve"><value>Atnaujinta žodynų: {0}.</value></data>
-  <data name="SpellCheckNoUpdatesFormat" xml:space="preserve"><value>Patikrinta žodynų: {0} - visi atnaujinti.</value></data>
+  <data name="SpellCheckUpdatesAppliedFormat" xml:space="preserve"><value>Atnaujinta: {0}.</value></data>
+  <data name="SpellCheckNoUpdatesFormat" xml:space="preserve"><value>Patikrinta: {0}, viskas atnaujinta.</value></data>
   <data name="SpellCheckCheckForUpdatesFailed" xml:space="preserve"><value>Nepavyko patikrinti žodynų atnaujinimų.</value></data>
   <data name="SpellCheckOpenFolder" xml:space="preserve"><value>Atverti aplanką</value></data>
   <data name="SpellCheckLanguageChooserTooltip" xml:space="preserve"><value>Rašybos tikrinimo kalba</value></data>
@@ -244,15 +188,11 @@
   <data name="SpellCheckLanguageNamePlPL" xml:space="preserve"><value>Lenkų</value></data>
   <data name="SpellCheckLanguageNameNlNL" xml:space="preserve"><value>Olandų</value></data>
   <data name="RecentItemsLimit" xml:space="preserve"><value>Rodomų naujausių elementų skaičius</value></data>
-  <data name="RecentItemsLimitUnit" xml:space="preserve"><value>vnt.</value></data>
-  <data name="RecentItemsLimitRangeWarning" xml:space="preserve"><value>Įveskite skaičių nuo {0} iki {1}.</value></data>
   <data name="ThemeLight" xml:space="preserve"><value>Šviesi</value></data>
   <data name="ThemeDark" xml:space="preserve"><value>Tamsi</value></data>
   <data name="ThemeSystem" xml:space="preserve"><value>Naudoti sistemos</value></data>
-  <data name="CheckForUpdates" xml:space="preserve"><value>Tikrinti atnaujinimus</value></data>
-  <data name="UpdatesSectionTitle" xml:space="preserve"><value>Atnaujinimai</value></data>
   <data name="CheckForUpdatesOnStartup" xml:space="preserve"><value>Tikrinti atnaujinimus paleidžiant</value></data>
-  <data name="CheckForUpdatesOnStartupDescription" xml:space="preserve"><value>Paleidus „Scriblucent“, tikrinami „GitHub“ leidimai. Jūs pasirenkate, kada atsisiųsti ir įdiegti atnaujinimus.</value></data>
+  <data name="CheckForUpdatesOnStartupDescription" xml:space="preserve"><value>Klausiama „GitHub“. Kada atsisiųsti ir įdiegti, pasirenkate jūs.</value></data>
   <data name="UpdateAvailableVersionFormat" xml:space="preserve"><value>Pasiekiama {0} versija.</value></data>
   <data name="SettingsUpdateAvailableFormat" xml:space="preserve"><value>Nuostatos · Pasiekiamas {0} atnaujinimas</value></data>
   <data name="UpdateViewDetails" xml:space="preserve"><value>Peržiūrėti atnaujinimą</value></data>
@@ -264,49 +204,20 @@
   <data name="UpdateAvailableMessageFormat" xml:space="preserve"><value>GitHub pasiekiama {0} versija. Atsisiųskite ir įdiekite ją rankiniu būdu iš leidimų puslapio.</value></data>
   <data name="UpdateNoReleasesMessage" xml:space="preserve"><value>Viešų Scriblucent leidimų GitHub nepavyko rasti.</value></data>
   <data name="UpdateVersionCompareUnavailableMessage" xml:space="preserve"><value>Naujausias GitHub leidimas rastas, bet jo versijos nepavyko automatiškai palyginti. Galite atidaryti leidimų puslapį ir patikrinti rankiniu būdu.</value></data>
-  <data name="UpdateCurrentVersionFormat" xml:space="preserve"><value>Įdiegta: {0}</value></data>
-  <data name="UpdateLatestVersionFormat" xml:space="preserve"><value>Naujausia GitHub: {0}</value></data>
-  <data name="UpdatePublishedFormat" xml:space="preserve"><value>Paskelbta: {0}</value></data>
+  <data name="UpdateInstalled" xml:space="preserve"><value>Įdiegta</value></data>
+  <data name="UpdateLatest" xml:space="preserve"><value>Naujausia GitHub</value></data>
+  <data name="UpdatePublished" xml:space="preserve"><value>Paskelbta</value></data>
   <data name="UpdateNoReleaseVersion" xml:space="preserve"><value>Leidimas nerastas</value></data>
-  <data name="UpdateLatestVersionUnavailable" xml:space="preserve"><value>Naujausia GitHub: nepasiekiama</value></data>
+  <data name="UpdateLatestVersionUnavailable" xml:space="preserve"><value>Nepasiekiama</value></data>
   <data name="UpdateCheckFailedTitle" xml:space="preserve"><value>Nepavyko patikrinti atnaujinimų</value></data>
   <data name="UpdateCheckFailedMessageFormat" xml:space="preserve"><value>Scriblucent šiuo metu nepavyko pasiekti GitHub leidimų. Galite atidaryti leidimų puslapį rankiniu būdu arba bandyti vėliau. Informacija: {0}</value></data>
   <data name="OpenRelease" xml:space="preserve"><value>Atidaryti leidimą</value></data>
   <data name="OpenReleases" xml:space="preserve"><value>Atidaryti leidimus</value></data>
   <data name="DashboardSections" xml:space="preserve"><value>Skydelio sekcijos</value></data>
   <data name="CalendarSection" xml:space="preserve"><value>Kalendorius</value></data>
-  <data name="ToggleCalendarSection" xml:space="preserve"><value>Rodyti / slėpti kalendorių</value></data>
-  <data name="ToggleRecentNotesSection" xml:space="preserve"><value>Rodyti / slėpti naujausius užrašus</value></data>
-  <data name="ToggleRecentFlashcardsSection" xml:space="preserve"><value>Rodyti / slėpti naujausias korteles</value></data>
-  <data name="ToggleRecentMindMapsSection" xml:space="preserve"><value>Rodyti / slėpti naujausius minčių žemėlapius</value></data>
-  <data name="ToggleRecentQuizzesSection" xml:space="preserve"><value>Rodyti / slėpti naujausius testus</value></data>
-  <data name="ToggleFlashcardDashboardSection" xml:space="preserve"><value>Sutraukti / išplėsti mokymosi korteles</value></data>
-  <data name="ToggleMindMapDashboardSection" xml:space="preserve"><value>Sutraukti / išplėsti minčių žemėlapius</value></data>
-  <data name="ToggleQuizDashboardSection" xml:space="preserve"><value>Sutraukti / išplėsti testus</value></data>
-  <data name="ToggleNotesDashboardSection" xml:space="preserve"><value>Sutraukti / išplėsti užrašus</value></data>
-  <data name="MoveGroupsSectionUp" xml:space="preserve"><value>Perkelti grupių sekciją aukštyn</value></data>
-  <data name="MoveGroupsSectionDown" xml:space="preserve"><value>Perkelti grupių sekciją žemyn</value></data>
-  <data name="ToggleGroupsSection" xml:space="preserve"><value>Rodyti / slėpti grupes</value></data>
-  <data name="ExpandGroup" xml:space="preserve"><value>Išskleisti grupę</value></data>
-  <data name="CollapseGroup" xml:space="preserve"><value>Suskleisti grupę</value></data>
-  <data name="MoveThisGroupUp" xml:space="preserve"><value>Perkelti šią grupę aukštyn</value></data>
-  <data name="MoveThisGroupDown" xml:space="preserve"><value>Perkelti šią grupę žemyn</value></data>
-  <data name="MoveUngroupedSectionUp" xml:space="preserve"><value>Perkelti nesugrupuotų sekciją aukštyn</value></data>
-  <data name="MoveUngroupedSectionDown" xml:space="preserve"><value>Perkelti nesugrupuotų sekciją žemyn</value></data>
-  <data name="MoveCalendarSectionUp" xml:space="preserve"><value>Perkelti kalendoriaus sekciją aukštyn</value></data>
-  <data name="MoveCalendarSectionDown" xml:space="preserve"><value>Perkelti kalendoriaus sekciją žemyn</value></data>
-  <data name="MoveSectionUp" xml:space="preserve"><value>Perkelti sekciją aukštyn</value></data>
-  <data name="MoveSectionDown" xml:space="preserve"><value>Perkelti sekciją žemyn</value></data>
-  <data name="ToggleUngroupedSection" xml:space="preserve"><value>Rodyti / slėpti nesugrupuotus užrašus</value></data>
-  <data name="UserActivitySummaryTitle" xml:space="preserve"><value>Veiklos suvestinė</value></data>
-  <data name="StatsTotalNotesFormat" xml:space="preserve"><value>Iš viso užrašų: {0}</value></data>
-  <data name="StatsWordsTypedFormat" xml:space="preserve"><value>Įvesta žodžių: {0}</value></data>
-  <data name="StatsCharactersTypedFormat" xml:space="preserve"><value>Įvesta simbolių: {0}</value></data>
-  <data name="StatsTimeSpentFormat" xml:space="preserve"><value>Praleistas laikas: {0}</value></data>
-  <data name="StatsLastActiveFormat" xml:space="preserve"><value>Paskutinis aktyvumas: {0}</value></data>
   <data name="ResetActivitySummary" xml:space="preserve"><value>Atstatyti veiklos suvestinę</value></data>
   <data name="ResetActivitySummaryTitle" xml:space="preserve"><value>Atstatyti veiklos suvestinę</value></data>
-  <data name="ResetActivitySummaryPrompt" xml:space="preserve"><value>Tai išvalys įvestų žodžių, simbolių ir praleisto laiko statistiką. Užrašų skaičius nesikeičia. Tęsti?</value></data>
+  <data name="ResetActivitySummaryPrompt" xml:space="preserve"><value>Įvesti žodžiai, simboliai ir praleistas laikas bus skaičiuojami nuo nulio.</value></data>
   <data name="ResetActivitySummarySuccess" xml:space="preserve"><value>Veiklos suvestinė atstatyta.</value></data>
   <data name="NotAvailable" xml:space="preserve"><value>Nėra duomenų</value></data>
   <data name="NoteEditorTitle" xml:space="preserve"><value>Užrašo redagavimas</value></data>
@@ -318,22 +229,17 @@
   <data name="ExportNotePackage" xml:space="preserve"><value>Scriblucent paketas (*.scribnote)</value></data>
   <data name="ExportRtf" xml:space="preserve"><value>Raiškusis tekstas (*.rtf)</value></data>
   <data name="ExportText" xml:space="preserve"><value>Paprastasis tekstas (*.txt)</value></data>
-  <data name="ToggleWordWrap" xml:space="preserve"><value>Perjungti žodžių laužymą</value></data>
   <data name="Zoom" xml:space="preserve"><value>Mastelis</value></data>
   <data name="ZoomIn" xml:space="preserve"><value>Priartinti</value></data>
   <data name="ZoomOut" xml:space="preserve"><value>Atitolinti</value></data>
   <data name="ZoomReset" xml:space="preserve"><value>Atstatyti mastelį</value></data>
   <data name="EditorCounterFormat" xml:space="preserve"><value>Žodžiai: {0} | Simboliai: {1} | Eilutės: {2}</value></data>
   <data name="Search" xml:space="preserve"><value>Ieškoti</value></data>
-  <data name="SearchOnline" xml:space="preserve"><value>Ieškoti internete</value></data>
-  <data name="SearchOnlineHint" xml:space="preserve"><value>Pažymėkite tekstą užraše arba įveskite užklausą paieškai internete</value></data>
-  <data name="SearchOnlineFailed" xml:space="preserve"><value>Nepavyko atidaryti internetinės paieškos.</value></data>
   <data name="Font" xml:space="preserve"><value>Šriftas</value></data>
   <data name="File" xml:space="preserve"><value>Failas</value></data>
-  <data name="FontLabel" xml:space="preserve"><value>Šriftas:</value></data>
-  <data name="SizeLabel" xml:space="preserve"><value>Dydis:</value></data>
-  <data name="SpacingLabel" xml:space="preserve"><value>Tarpai:</value></data>
-  <data name="TextStyleLabel" xml:space="preserve"><value>Tekstas:</value></data>
+  <data name="FontLabel" xml:space="preserve"><value>Šriftas</value></data>
+  <data name="SizeLabel" xml:space="preserve"><value>Dydis</value></data>
+  <data name="SpacingLabel" xml:space="preserve"><value>Eilučių tarpai</value></data>
   <data name="Bold" xml:space="preserve"><value>Paryškinti</value></data>
   <data name="Italic" xml:space="preserve"><value>Kursyvas</value></data>
   <data name="Underline" xml:space="preserve"><value>Pabraukti</value></data>
@@ -342,10 +248,7 @@
   <data name="Highlight" xml:space="preserve"><value>Paryškinimas</value></data>
   <data name="InsertLink" xml:space="preserve"><value>Įterpti nuorodą</value></data>
   <data name="ClearFormatting" xml:space="preserve"><value>Išvalyti formatavimą</value></data>
-  <data name="IncreaseFontSize" xml:space="preserve"><value>Didinti šrifto dydį</value></data>
-  <data name="DecreaseFontSize" xml:space="preserve"><value>Mažinti šrifto dydį</value></data>
   <data name="Checklist" xml:space="preserve"><value>Užduočių sąrašas</value></data>
-  <data name="ListStyle" xml:space="preserve"><value>Sąrašo stilius</value></data>
   <data name="BulletListStyle" xml:space="preserve"><value>Punktų sąrašo stilius</value></data>
   <data name="NumberedListStyle" xml:space="preserve"><value>Numeruoto sąrašo stilius</value></data>
   <data name="ListBulletDisc" xml:space="preserve"><value>Punktai (•)</value></data>
@@ -388,41 +291,31 @@
   <data name="InsertLinkModeNote" xml:space="preserve"><value>Užrašas šioje programoje</value></data>
   <data name="InsertLinkDisplayTextLabel" xml:space="preserve"><value>Rodomas tekstas</value></data>
   <data name="InsertLinkUrlLabel" xml:space="preserve"><value>Adresas</value></data>
-  <data name="InsertLinkUrlPlaceholder" xml:space="preserve"><value>https://example.com</value></data>
   <data name="InsertLinkNoteSearchPlaceholder" xml:space="preserve"><value>Ieškoti užrašų...</value></data>
-  <data name="InsertLinkNoNotesFound" xml:space="preserve"><value>Užrašų nerasta</value></data>
   <data name="InsertLinkInvalidUrl" xml:space="preserve"><value>Įveskite tinkamą interneto adresą, pvz., https://example.com</value></data>
   <data name="InsertLinkNoNoteSelected" xml:space="preserve"><value>Pasirinkite užrašą, į kurį nukreipti</value></data>
   <data name="InsertLinkTargetNoteMovedToTrash" xml:space="preserve"><value>Šis užrašas perkeltas į šiukšlinę</value></data>
-  <data name="DecreaseIndent" xml:space="preserve"><value>Sumažinti įtrauką</value></data>
-  <data name="IncreaseIndent" xml:space="preserve"><value>Padidinti įtrauką</value></data>
-  <data name="IndentLabel" xml:space="preserve"><value>Įtrauka:</value></data>
+  <data name="IndentLabel" xml:space="preserve"><value>Įtrauka</value></data>
   <data name="IndentSize" xml:space="preserve"><value>Įtraukos dydis</value></data>
   <data name="Cut" xml:space="preserve"><value>Iškirpti</value></data>
   <data name="Copy" xml:space="preserve"><value>Kopijuoti</value></data>
   <data name="Paste" xml:space="preserve"><value>Įklijuoti</value></data>
   <data name="SelectAll" xml:space="preserve"><value>Pažymėti viską</value></data>
-  <data name="FindInNoteTitle" xml:space="preserve"><value>Ieškoti užraše</value></data>
-  <data name="FindInNotePrompt" xml:space="preserve"><value>Įveskite ieškomą tekstą:</value></data>
   <data name="FailedToOpenFile" xml:space="preserve"><value>Nepavyko atidaryti failo.</value></data>
   <data name="Error" xml:space="preserve"><value>Klaida</value></data>
   <data name="FailedToPrintNote" xml:space="preserve"><value>Nepavyko atspausdinti užrašo:</value></data>
-  <data name="PrintError" xml:space="preserve"><value>Spausdinimo klaida</value></data>
   <data name="OpenFileDialogFilter" xml:space="preserve"><value>Palaikomi užrašų failai (*.scribnote;*.notecard;*.rtf;*.txt)|*.scribnote;*.notecard;*.rtf;*.txt|Scriblucent užrašas (*.scribnote)|*.scribnote|Senas užrašo paketas (*.notecard)|*.notecard|Rich Text Format (*.rtf)|*.rtf|Tekstiniai failai (*.txt)|*.txt|Visi failai (*.*)|*.*</value></data>
   <data name="AboutTagline" xml:space="preserve"><value>Užsirašyk. Pakartok. Išmok.</value></data>
   <data name="AboutDescription" xml:space="preserve"><value>Mokykis be interneto savo tempu. Kurk užrašus ir korteles, dėliok minčių žemėlapius ir tikrink žinias testais. Viskas vienoje privačioje erdvėje.</value></data>
   <data name="AboutMaintainedBy" xml:space="preserve"><value>Prižiūri</value></data>
   <data name="AboutOriginalContributors" xml:space="preserve"><value>Pradiniai NoteCards autoriai</value></data>
   <data name="AboutLicenseFooter" xml:space="preserve"><value>MIT licencija · 2026</value></data>
-  <data name="Authors" xml:space="preserve"><value>AUTORIAI</value></data>
+  <data name="AboutWhatsNew" xml:space="preserve"><value>Kas naujo</value></data>
+  <data name="AboutReportProblem" xml:space="preserve"><value>Pranešti apie problemą</value></data>
+  <data name="AboutLicenses" xml:space="preserve"><value>Licencijos</value></data>
   <data name="OpenGitHubProfile" xml:space="preserve"><value>Atidaryti GitHub profilį</value></data>
-  <data name="SimpleInputTitle" xml:space="preserve"><value>Paprastas įvedimas</value></data>
-  <data name="PrintPreviewTitle" xml:space="preserve"><value>Spausdinimo peržiūra</value></data>
   <data name="DocumentSentToPrinter" xml:space="preserve"><value>Dokumentas sėkmingai išsiųstas spausdintuvui!</value></data>
-  <data name="PrintComplete" xml:space="preserve"><value>Spausdinimas baigtas</value></data>
-  <data name="FailedToPrint" xml:space="preserve"><value>Nepavyko atspausdinti:</value></data>
   <data name="PdfExportComplete" xml:space="preserve"><value>PDF eksportas baigtas!</value></data>
-  <data name="FailedToExportPdf" xml:space="preserve"><value>Nepavyko eksportuoti į PDF:</value></data>
   <data name="ExportComplete" xml:space="preserve"><value>Eksportas baigtas.</value></data>
   <data name="FailedToExport" xml:space="preserve"><value>Nepavyko eksportuoti:</value></data>
   <data name="ExportNotePackageDialogFilter" xml:space="preserve"><value>Scriblucent užrašas (*.scribnote)|*.scribnote</value></data>
@@ -430,7 +323,6 @@
   <data name="ExportTextDialogFilter" xml:space="preserve"><value>Tekstiniai failai (*.txt)|*.txt</value></data>
   <data name="ExportError" xml:space="preserve"><value>Eksporto klaida</value></data>
   <data name="Success" xml:space="preserve"><value>Pavyko</value></data>
-  <data name="NoContent" xml:space="preserve"><value>(Nėra turinio)</value></data>
   <data name="ImageOpenFileDialogFilter" xml:space="preserve"><value>Paveikslėlių failai (*.jpg;*.jpeg;*.png;*.bmp;*.gif)|*.jpg;*.jpeg;*.png;*.bmp;*.gif|Visi failai (*.*)|*.*</value></data>
   <data name="AudioOpenFileDialogFilter" xml:space="preserve"><value>Garso failai (*.mp3;*.wav)|*.mp3;*.wav|Visi failai (*.*)|*.*</value></data>
   <data name="NotesLoadFailedTitle" xml:space="preserve"><value>Nepavyko nuskaityti užrašų failo</value></data>
@@ -455,7 +347,7 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="GroupTitleFormat" xml:space="preserve"><value>Grupė {0}</value></data>
   <data name="RemoveFromGroup" xml:space="preserve"><value>Pašalinti iš grupės</value></data>
   <data name="RenameGroup" xml:space="preserve"><value>Pervadinti grupę</value></data>
-  <data name="RenameGroupPrompt" xml:space="preserve"><value>Įveskite naują grupės pavadinimą:</value></data>
+  <data name="RenameGroupPrompt" xml:space="preserve"><value>Grupės pavadinimas</value></data>
   <data name="GroupBackgroundColor" xml:space="preserve"><value>Grupės spalva</value></data>
   <data name="GroupColorDefault" xml:space="preserve"><value>Numatyta mėlyna</value></data>
   <data name="GroupColorBlue" xml:space="preserve"><value>Mėlyna</value></data>
@@ -468,7 +360,6 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="GroupColorPeach" xml:space="preserve"><value>Persikinė</value></data>
   <data name="DisbandGroup" xml:space="preserve"><value>Išformuoti grupę</value></data>
   <data name="DisbandGroupPrompt" xml:space="preserve"><value>Pasirinkite, ką daryti su šia grupe.</value></data>
-  <data name="DropToUngroup" xml:space="preserve"><value>Numeskite čia, kad pašalintumėte užrašą iš grupės</value></data>
   <data name="Info" xml:space="preserve"><value>Informacija</value></data>
   <data name="InfoAdvanced" xml:space="preserve"><value>Išsamesnė informacija</value></data>
   <data name="InfoTypeNote" xml:space="preserve"><value>Užrašas</value></data>
@@ -512,8 +403,7 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="InfoNoLimit" xml:space="preserve"><value>Be limito</value></data>
   <data name="InfoScheduleNextFormat" xml:space="preserve"><value>{0} (kitas: {1})</value></data>
   <data name="InfoScheduleLatestFormat" xml:space="preserve"><value>{0} (paskutinis: {1})</value></data>
-  <data name="InfoGroupFallbackFormat" xml:space="preserve"><value>Grupė {0}</value></data>
-  <data name="Tags" xml:space="preserve"><value>Žymės:</value></data>
+  <data name="Tags" xml:space="preserve"><value>Žymės</value></data>
   <data name="TagsHint" xml:space="preserve"><value>Pavyzdys: darbas, skubu, idėja</value></data>
   <data name="FilterTags" xml:space="preserve"><value>Filtruoti žymes</value></data>
   <data name="ClearFilters" xml:space="preserve"><value>Išvalyti</value></data>
@@ -532,9 +422,7 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="Pin" xml:space="preserve"><value>Pridėti prie mėgstamų</value></data>
   <data name="Unpin" xml:space="preserve"><value>Pašalinti iš mėgstamų</value></data>
   <data name="Duplicate" xml:space="preserve"><value>Dubliuoti</value></data>
-  <data name="FindReplaceTitle" xml:space="preserve"><value>Rasti / Pakeisti</value></data>
-  <data name="FindLabel" xml:space="preserve"><value>Rasti:</value></data>
-  <data name="ReplaceLabel" xml:space="preserve"><value>Pakeisti:</value></data>
+  <data name="FindLabel" xml:space="preserve"><value>Rasti</value></data>
   <data name="Replace" xml:space="preserve"><value>Pakeisti</value></data>
   <data name="FindPrevious" xml:space="preserve"><value>Rasti ankstesnį</value></data>
   <data name="FindNext" xml:space="preserve"><value>Rasti kitą</value></data>
@@ -542,7 +430,6 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="FindReplaceMatchCase" xml:space="preserve"><value>Skirti raides</value></data>
   <data name="FindReplaceWholeWord" xml:space="preserve"><value>Visas žodis</value></data>
   <data name="FindReplaceWrapAround" xml:space="preserve"><value>Ieškoti nuo pradžios</value></data>
-  <data name="FindReplaceEnterSearch" xml:space="preserve"><value>Įveskite ieškomą tekstą.</value></data>
   <data name="FindReplaceNoMatches" xml:space="preserve"><value>Atitikimų nėra</value></data>
   <data name="FindReplaceMatchesFormat" xml:space="preserve"><value>Atitikimų: {0}</value></data>
   <data name="FindReplaceResultFormat" xml:space="preserve"><value>{0} iš {1}</value></data>
@@ -571,7 +458,6 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="Import" xml:space="preserve"><value>Importuoti</value></data>
   <data name="ImportNotes" xml:space="preserve"><value>Importuoti užrašus</value></data>
   <data name="SelectFilesToImport" xml:space="preserve"><value>Pasirinkite importuotinus failus</value></data>
-  <data name="ImportSuccess" xml:space="preserve"><value>Sėkmingai importuota {0} užrašai(-ų)</value></data>
   <data name="ImportError" xml:space="preserve"><value>Klaida importuojant failą:</value></data>
   <data name="SupportedFormats" xml:space="preserve"><value>Palaikomi užrašų failai (*.scribnote;*.notecard;*.md;*.rtf;*.txt)|*.scribnote;*.notecard;*.md;*.rtf;*.txt|Markdown (*.md)|*.md|Scriblucent užrašas (*.scribnote)|*.scribnote|Senas užrašo paketas (*.notecard)|*.notecard|Rich Text Format (*.rtf)|*.rtf|Tekstiniai failai (*.txt)|*.txt|Visi failai (*.*)|*.*</value></data>
   <data name="InsertPicture" xml:space="preserve"><value>Įterpti paveikslėlį</value></data>
@@ -595,7 +481,6 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="CaptionRemove" xml:space="preserve"><value>Pašalinti antraštę</value></data>
   <data name="CaptionLabelRequired" xml:space="preserve"><value>Įveskite antraštės etiketę.</value></data>
   <data name="UnlockAspectRatio" xml:space="preserve"><value>Atrakinti kraštinių santykį</value></data>
-  <data name="ImageWrapSquare" xml:space="preserve"><value>Apgaubti tekstą aplink paveikslėlį</value></data>
   <data name="TextWrap" xml:space="preserve"><value>Teksto apgaubimas</value></data>
   <data name="WrapNone" xml:space="preserve"><value>Prieš tekstą</value></data>
   <data name="WrapSquare" xml:space="preserve"><value>Kvadratas</value></data>
@@ -615,16 +500,11 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="SketchBackgroundTransparent" xml:space="preserve"><value>Permatomas</value></data>
   <data name="ReplaceFromFile" xml:space="preserve"><value>Pakeisti iš failo…</value></data>
   <data name="CloseTab" xml:space="preserve"><value>Uždaryti skirtuką</value></data>
-  <data name="OpenInTab" xml:space="preserve"><value>Atidaryti skirtuke</value></data>
-  <data name="NewTab" xml:space="preserve"><value>Naujas skirtukas</value></data>
   <data name="ItemEditedFormat" xml:space="preserve"><value>Redaguota {0}</value></data>
   <data name="ItemReminderFormat" xml:space="preserve"><value>Priminimas: {0}</value></data>
-  <data name="TabCloseWarning" xml:space="preserve"><value>Šis skirtukas turi neiššaugotus pakeitimus. Uždaryti vis tiek?</value></data>
   <data name="SelectMultiple" xml:space="preserve"><value>Pasirinkti elementus</value></data>
   <data name="CalendarAssignMenu" xml:space="preserve"><value>Priskirti kalendoriui…</value></data>
   <data name="CalendarAssignTitle" xml:space="preserve"><value>Užrašo planavimas</value></data>
-  <data name="CalendarAssignHint" xml:space="preserve"><value>Pridėkite vieną ar kelias priminimo datas šiam užrašui.</value></data>
-  <data name="CalendarDateTime" xml:space="preserve"><value>Data ir laikas</value></data>
   <data name="CalendarHourShort" xml:space="preserve"><value>Val.</value></data>
   <data name="CalendarMinuteShort" xml:space="preserve"><value>Min.</value></data>
   <data name="CalendarNote" xml:space="preserve"><value>Pastaba</value></data>
@@ -635,14 +515,9 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="CalendarPreviousPeriod" xml:space="preserve"><value>Ankstesnis laikotarpis</value></data>
   <data name="CalendarNextPeriod" xml:space="preserve"><value>Kitas laikotarpis</value></data>
   <data name="CalendarChoosePeriod" xml:space="preserve"><value>Pasirinkti mėnesį arba metus</value></data>
-  <data name="CalendarOpenDay" xml:space="preserve"><value>Laisva diena</value></data>
-  <data name="CalendarNoSchedulesForDay" xml:space="preserve"><value>Šiai dienai suplanuotų įrašų nėra.</value></data>
-  <data name="CalendarClearSchedule" xml:space="preserve"><value>Išvalyti planavimą</value></data>
-  <data name="CalendarDateRequired" xml:space="preserve"><value>Pasirinkite priminimo datą.</value></data>
   <data name="MassSelectModeTitle" xml:space="preserve"><value>Pažymėti elementus</value></data>
   <data name="MassSelectSelectedCount" xml:space="preserve"><value>Pažymėta: {0}</value></data>
   <data name="MassSelectMoreActions" xml:space="preserve"><value>Daugiau veiksmų</value></data>
-  <data name="MassSelectSelectAll" xml:space="preserve"><value>Pažymėti visus matomus</value></data>
   <data name="MassSelectUngroupSelected" xml:space="preserve"><value>Perkelti į nesugrupuotus</value></data>
   <data name="MassSelectAddTags" xml:space="preserve"><value>Pridėti žymes</value></data>
   <data name="MassSelectDeleteSelected" xml:space="preserve"><value>Ištrinti pažymėtus</value></data>
@@ -650,19 +525,16 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="MassSelectPinSelected" xml:space="preserve"><value>Pridėti prie mėgstamų</value></data>
   <data name="PageAlreadyFavorite" xml:space="preserve"><value>Jau tarp mėgstamų</value></data>
   <data name="MassSelectUnpinSelected" xml:space="preserve"><value>Pašalinti iš mėgstamų</value></data>
-  <data name="MassSelectDuplicateSelected" xml:space="preserve"><value>Dubliuoti pažymėtus</value></data>
   <data name="MassSelectAddTagsTitle" xml:space="preserve"><value>Pridėti žymes pažymėtiems elementams</value></data>
-  <data name="MassSelectAddTagsPrompt" xml:space="preserve"><value>Įveskite žymes atskirtas kableliais (pvz.: darbas, skubu):</value></data>
+  <data name="MassSelectAddTagsPrompt" xml:space="preserve"><value>darbas, skubu</value></data>
   <data name="ConfirmDelete" xml:space="preserve"><value>Ištrinti negrįžtamai</value></data>
   <data name="DeleteNotesTitle" xml:space="preserve"><value>Ištrinti užrašus</value></data>
-  <data name="DeleteNoteConfirmation" xml:space="preserve"><value>Ar tikrai norite negrįžtamai ištrinti šį užrašą? Šio veiksmo negalima atšaukti.</value></data>
   <data name="Confirm" xml:space="preserve"><value>Ištrinti</value></data>
   <data name="DeleteSelectedNotesConfirmation" xml:space="preserve"><value>Perkelti {0} pažymėtą(-us) elementą(-us) į šiukšlinę?</value></data>
   <data name="Convert" xml:space="preserve"><value>Konvertuoti</value></data>
   <data name="ConvertToFlashcards" xml:space="preserve"><value>Paversti į mokymosi korteles</value></data>
   <data name="ConvertToFlashcardsEmpty" xml:space="preserve"><value>Prieš konvertuodami į mokymosi korteles, įrašykite užrašo tekstą.</value></data>
   <data name="ConvertToFlashcardsInProgress" xml:space="preserve"><value>Generuojamos mokymosi kortelės...</value></data>
-  <data name="ConvertToFlashcardsUnavailable" xml:space="preserve"><value>Su programėle pateiktas Qwen modelis kortelių nesugeneravo.</value></data>
   <data name="ConvertToFlashcardsFailed" xml:space="preserve"><value>Nepavyko paversti užrašo į mokymosi korteles naudojant su programėle pateiktą Qwen modelį.</value></data>
   <data name="ConvertToFlashcardsSuccess" xml:space="preserve"><value>Mokymosi kortelės sugeneruotos</value></data>
   <data name="ConvertToFlashcardsSuccessPartialFormat" xml:space="preserve"><value>Mokymosi kortelės sugeneruotos (panaudota {0} iš {1} dalių)</value></data>
@@ -691,27 +563,17 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="AiInputRejectedLowTextRatio" xml:space="preserve"><value>Užraše nėra pakankamai skaitomo teksto (per daug skaičių ar simbolių) mokymosi medžiagai sugeneruoti.</value></data>
   <data name="AiInputRejectedLooksLikeGibberish" xml:space="preserve"><value>Užrašas nepanašus į skaitomą tekstą. Įrašykite rišlų turinį ir bandykite dar kartą.</value></data>
   <data name="AiGenerationTimedOut" xml:space="preserve"><value>DI generavimas sustabdytas, nes modelis laiku nepateikė tinkamo atsakymo.</value></data>
-  <data name="AiGenerationDiagnosticPathFormat" xml:space="preserve"><value>{0}&#10;&#10;Išsami informacija išsaugota: {1}</value></data>
-  <data name="AiGenerationPartialResults" xml:space="preserve"><value>Kai kurie skyriai nepavyko konvertuoti. Rodomi daliniai rezultatai.</value></data>
-  <data name="AiGenerationRetry" xml:space="preserve"><value>Bandyti dar kartą</value></data>
   <data name="AiGenerationDismiss" xml:space="preserve"><value>Uždaryti</value></data>
-  <data name="AiPrivacyNote" xml:space="preserve"><value>Jūsų užrašai niekada nepalieką jūsų įrenginio. DI veikia visiškai jūsų kompiuteryje.</value></data>
   <data name="AiModelDownloadRequiredTitle" xml:space="preserve"><value>Atsiųsti DI modelį</value></data>
   <data name="AiModelDownloadRequiredMessageFormat" xml:space="preserve"><value>Kad sukurtų mokymosi medžiagą, Scriblucent turi atsiųsti vietinį {0} modelį (mažiausiai {1} MB). Jūsų užrašai lieka šiame įrenginyje, o pasirinkta užduotis prasidės pasibaigus atsisiuntimui.</value></data>
   <data name="AiModelDownloadAndContinue" xml:space="preserve"><value>Atsiųsti ir tęsti</value></data>
   <data name="AiModelDownloadFailedForTaskFormat" xml:space="preserve"><value>Nepavyko atsiųsti reikalingo {0} DI modelio. Pasirinkta užduotis nebuvo pradėta.&#10;&#10;{1}</value></data>
-  <data name="AiModelDiskUsage" xml:space="preserve"><value>Modelio disko naudojimas: {0}</value></data>
   <data name="AiConvertTooltip" xml:space="preserve"><value>Konvertuoti šį užrašą į mokymosi medžiagą naudojant DI.&#10;DI gali klysti. Peržiūrėkite prieš mokydamiesi.</value></data>
   <data name="AiReviewDisclaimer" xml:space="preserve"><value>DI gali klysti. Peržiūrėkite prieš mokydamiesi.</value></data>
   <data name="EnableAiFeatures" xml:space="preserve"><value>DI funkcijos</value></data>
-  <data name="EnableAiFeaturesDescription" xml:space="preserve"><value>Išjunkite, kad paslėptumėte Konvertuoti ir modelius. Užrašai ir mokymosi rinkiniai, kuriuos sukuriate patys, lieka.</value></data>
-  <data name="AiToolsRemoveDownloadedModels" xml:space="preserve"><value>Pašalinti atsiųstus modelius</value></data>
+  <data name="EnableAiFeaturesDescription" xml:space="preserve"><value>DI gali klysti, tad peržiūrėkite, ką jis sukuria. Išjungus dingsta Konvertuoti ir modeliai, o jūsų darbai lieka.</value></data>
   <data name="AiToolsRemoveDownloadedModelsTitle" xml:space="preserve"><value>Pašalinti DI modelius</value></data>
   <data name="AiToolsRemoveDownloadedModelsPrompt" xml:space="preserve"><value>Pašalinti visus atsiųstus DI modelius iš šio kompiuterio? Užrašai ir mokymosi rinkiniai lieka.</value></data>
-  <data name="AiModel08BDescriptionDetail" xml:space="preserve"><value>Greičiausias modelis. Geriausias greitam paprastų užrašų konvertavimui.</value></data>
-  <data name="AiModel2BDescriptionDetail" xml:space="preserve"><value>Subalansuotas greitis ir kokybė. Tinka daugumai studijų užrašų.</value></data>
-  <data name="AiModel4BDescriptionDetail" xml:space="preserve"><value>Aukšta kokybė. Geriausias numatytasis pasirinkimas sudėtingiems arba detaliems užrašams.</value></data>
-  <data name="AiModel9BDescriptionDetail" xml:space="preserve"><value>Pasirinktinis pažangus modelis galingiems kompiuteriams. Reikia bent 8 GB RAM; rekomenduojama 12 GB.</value></data>
   <data name="ConvertToFlashcardsStatusPreparingAssets" xml:space="preserve"><value>Paruošiami DI resursai...</value></data>
   <data name="AiStatusVerifyingModel" xml:space="preserve"><value>Tikrinamas DI modelio vientisumas...</value></data>
   <data name="ConvertToFlashcardsStatusDownloadingModel" xml:space="preserve"><value>Atsiunčiamas pasirinktas Qwen modelis...</value></data>
@@ -735,24 +597,16 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="NotesEmptyDashboardTitle" xml:space="preserve"><value>Čia prasideda jūsų idėjos</value></data>
   <data name="NotesEmptyDashboardPrompt" xml:space="preserve"><value>Idėjos, detalės ir atradimai vienoje vietoje.</value></data>
   <data name="FlashcardsDashboard" xml:space="preserve"><value>Kortelės</value></data>
-  <data name="FlashcardGroupsDashboardTitle" xml:space="preserve"><value>Mokymosi kortelės</value></data>
   <data name="FlashcardsEmptyDashboardTitle" xml:space="preserve"><value>Įsiminkite daugiau</value></data>
   <data name="FlashcardsEmptyDashboardPrompt" xml:space="preserve"><value>Sukurkite rinkinį ir mokykitės po vieną kortelę.</value></data>
-  <data name="CreateFlashcards" xml:space="preserve"><value>Sukurti flashcards</value></data>
-  <data name="FlashcardSetCountFormat" xml:space="preserve"><value>{0} rinkiniai(-ių)</value></data>
-  <data name="FlashcardCardsCountFormat" xml:space="preserve"><value>{0} kortelės(-ių)</value></data>
+  <data name="FlashcardSetCountFormat" xml:space="preserve"><value>{0} rinkinys|{0} rinkiniai|{0} rinkinių</value></data>
+  <data name="FlashcardCardsCountFormat" xml:space="preserve"><value>{0} kortelė|{0} kortelės|{0} kortelių</value></data>
   <data name="FlashcardDueCountFormat" xml:space="preserve"><value>{0} laukia</value></data>
   <data name="FlashcardNextReviewTomorrow" xml:space="preserve"><value>Kita peržiūra: rytoj</value></data>
   <data name="FlashcardNextReviewInDaysFormat" xml:space="preserve"><value>Kita peržiūra: po {0} d.</value></data>
   <data name="FlashcardSetUntitled" xml:space="preserve"><value>Be pavadinimo</value></data>
   <data name="AddFlashcard" xml:space="preserve"><value>Pridėti kortelę</value></data>
   <data name="EditFlashcard" xml:space="preserve"><value>Kortelė</value></data>
-  <data name="FlashcardDialogHint" xml:space="preserve"><value>Redaguokite klausimą, atsakymą ir pasirenkamą kategoriją.</value></data>
-  <data name="AddFlashcardDialogHint" xml:space="preserve"><value>Pridėkite klausimą, atsakymą ir pasirenkamą kategoriją.</value></data>
-  <data name="EditFlashcardDialogHint" xml:space="preserve"><value>Redaguokite klausimą, atsakymą ir pasirenkamą kategoriją.</value></data>
-  <data name="FlashcardEditEmptyError" xml:space="preserve"><value>Klausimas ir atsakymas yra privalomi.</value></data>
-  <data name="FlashcardQuestion" xml:space="preserve"><value>Klausimas</value></data>
-  <data name="FlashcardAnswer" xml:space="preserve"><value>Atsakymas</value></data>
   <data name="FlashcardCategory" xml:space="preserve"><value>Kategorija</value></data>
   <data name="FlashcardHint" xml:space="preserve"><value>Užuomina (neprivaloma)</value></data>
   <data name="FlashcardAddImage" xml:space="preserve"><value>Pridėti paveikslėlį</value></data>
@@ -766,18 +620,15 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="Remove" xml:space="preserve"><value>Pašalinti</value></data>
   <data name="ConvertToFlashcardsParseFailed" xml:space="preserve"><value>Užraše nepakako pagrįstų mokymosi punktų kortelėms.</value></data>
   <data name="QuizPreviewTitle" xml:space="preserve"><value>Viktorina</value></data>
-  <data name="QuizTitleHint" xml:space="preserve"><value>Viktorinos pavadinimas</value></data>
   <data name="QuizUntitled" xml:space="preserve"><value>Viktorina be pavadinimo</value></data>
   <data name="QuizGeneratedWithModel" xml:space="preserve"><value>Sugeneruota su modeliu: {0}</value></data>
-  <data name="QuizQuestionCountFormat" xml:space="preserve"><value>{0} klaus.</value></data>
-  <data name="QuizAnsweredCountFormat" xml:space="preserve"><value>Atsakyta {0}/{1}</value></data>
-  <data name="QuizAnsweredLabel" xml:space="preserve"><value>Atsakyta</value></data>
-  <data name="QuizScoreFormat" xml:space="preserve"><value>Rezultatas: {0}/{1} ({2}%)</value></data>
-  <data name="QuizQuestionHeaderFormat" xml:space="preserve"><value>Klausimas {0} · {1}</value></data>
-  <data name="QuizTypeSingleChoice" xml:space="preserve"><value>vienas atsakymas</value></data>
-  <data name="QuizTypeMultipleChoice" xml:space="preserve"><value>keli atsakymai</value></data>
-  <data name="QuizTypeTrueFalse" xml:space="preserve"><value>teisinga / klaidinga</value></data>
-  <data name="QuizTypePlainText" xml:space="preserve"><value>atviras klausimas</value></data>
+  <data name="QuizQuestionCountFormat" xml:space="preserve"><value>{0} klausimas|{0} klausimai|{0} klausimų</value></data>
+  <data name="QuizAnsweredCountFormat" xml:space="preserve"><value>Atsakyta {0} iš {1}</value></data>
+  <data name="QuizScoreFormat" xml:space="preserve"><value>Teisingai {0} iš {1} ({2}%)</value></data>
+  <data name="QuizTypeSingleChoice" xml:space="preserve"><value>Vienas atsakymas</value></data>
+  <data name="QuizTypeMultipleChoice" xml:space="preserve"><value>Keli atsakymai</value></data>
+  <data name="QuizTypeTrueFalse" xml:space="preserve"><value>Teisinga ar klaidinga</value></data>
+  <data name="QuizTypePlainText" xml:space="preserve"><value>Savais žodžiais</value></data>
   <data name="QuizOptionTrue" xml:space="preserve"><value>Teisinga</value></data>
   <data name="QuizOptionFalse" xml:space="preserve"><value>Klaidinga</value></data>
   <data name="QuizCorrect" xml:space="preserve"><value>Teisingai</value></data>
@@ -785,15 +636,12 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="QuizUnanswered" xml:space="preserve"><value>Neatsakyta</value></data>
   <data name="QuizCheckAnswers" xml:space="preserve"><value>Tikrinti atsakymus</value></data>
   <data name="QuizResetAnswers" xml:space="preserve"><value>Iš naujo</value></data>
-  <data name="QuizExport" xml:space="preserve"><value>Eksportuoti</value></data>
   <data name="QuizExportDialogTitle" xml:space="preserve"><value>Eksportuoti viktoriną</value></data>
   <data name="QuizExportDialogFilter" xml:space="preserve"><value>Nuosavas viktorinos failas (*.scribquiz)|*.scribquiz|GIFT formatas (*.gift)|*.gift|CSV failai (*.csv)|*.csv|Spausdinamas failas (*.xps)|*.xps|Visi failai (*.*)|*.*</value></data>
   <data name="QuizExportComplete" xml:space="preserve"><value>Viktorina sėkmingai eksportuota.</value></data>
   <data name="QuizExportUnsupportedFormat" xml:space="preserve"><value>Nepalaikomas eksporto formatas.</value></data>
   <data name="QuizExportFailedFormat" xml:space="preserve"><value>Nepavyko eksportuoti viktorinos: {0}</value></data>
   <data name="QuizImport" xml:space="preserve"><value>Importuoti viktoriną</value></data>
-  <data name="QuizImportDialogTitle" xml:space="preserve"><value>Importuoti viktoriną</value></data>
-  <data name="QuizImportDialogFilter" xml:space="preserve"><value>Visi viktorinos failai (*.scribquiz;*.json;*.gift;*.csv)|*.scribquiz;*.json;*.gift;*.csv|Nuosavas viktorinos failas (*.scribquiz)|*.scribquiz|GIFT formatas (*.gift)|*.gift|CSV failai (*.csv)|*.csv|Visi failai (*.*)|*.*</value></data>
   <data name="QuizImportSuccessCount" xml:space="preserve"><value>Importuota {0} viktorina(-ų).</value></data>
   <data name="QuizImportFailed" xml:space="preserve"><value>Nepavyko nuskaityti šio viktorinos failo.</value></data>
   <data name="QuizImportFileNotFound" xml:space="preserve"><value>Viktorinos failas nerastas.</value></data>
@@ -812,35 +660,26 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="QuizImportNoQuestionsFound" xml:space="preserve"><value>Šiame faile klausimų nerasta.</value></data>
   <data name="QuizImportFailedFormat" xml:space="preserve"><value>Nepavyko importuoti klausimų: {0}</value></data>
   <data name="QuizzesDashboard" xml:space="preserve"><value>Viktorinos</value></data>
-  <data name="QuizzesDashboardTitle" xml:space="preserve"><value>Viktorinos</value></data>
   <data name="QuizzesEmptyDashboardTitle" xml:space="preserve"><value>Išbandykite savo žinias</value></data>
   <data name="QuizzesEmptyDashboardPrompt" xml:space="preserve"><value>Sukurkite viktoriną arba paverskite užrašą į viktoriną ir ji atsiras čia.</value></data>
   <data name="QuizzesEmptyDashboardPromptNoAi" xml:space="preserve"><value>Sukurkite viktoriną ir ji atsiras čia.</value></data>
-  <data name="CreateQuiz" xml:space="preserve"><value>Sukurti viktoriną</value></data>
-  <data name="QuizCountFormat" xml:space="preserve"><value>{0} viktorinos(-ų)</value></data>
+  <data name="QuizCountFormat" xml:space="preserve"><value>{0} viktorina|{0} viktorinos|{0} viktorinų</value></data>
   <data name="SortByQuizQuestionsDesc" xml:space="preserve"><value>Daugiausia klausimų</value></data>
   <data name="SortByQuizQuestionsAsc" xml:space="preserve"><value>Mažiausiai klausimų</value></data>
   <data name="DeleteQuiz" xml:space="preserve"><value>Ištrinti viktoriną</value></data>
-  <data name="DeleteQuizConfirmationFormat" xml:space="preserve"><value>Perkelti „{0}“ į šiukšlinę?</value></data>
   <data name="EditQuiz" xml:space="preserve"><value>Redaguoti viktoriną</value></data>
   <data name="ViewQuiz" xml:space="preserve"><value>Žiūrėti viktoriną</value></data>
   <data name="QuizShuffleTooltip" xml:space="preserve"><value>Atsitiktinai sumaišyti klausimus</value></data>
-  <data name="QuizTagsTooltip" xml:space="preserve"><value>Redaguoti viktorinos žymes</value></data>
   <data name="AddQuestion" xml:space="preserve"><value>Pridėti klausimą</value></data>
   <data name="AddOption" xml:space="preserve"><value>Pridėti variantą</value></data>
   <data name="DeleteQuestion" xml:space="preserve"><value>Ištrinti klausimą</value></data>
-  <data name="MoveQuestionUp" xml:space="preserve"><value>Perkelti klausimą aukštyn</value></data>
-  <data name="MoveQuestionDown" xml:space="preserve"><value>Perkelti klausimą žemyn</value></data>
   <data name="CorrectAnswer" xml:space="preserve"><value>Teisingas atsakymas</value></data>
-  <data name="MoveOptionUp" xml:space="preserve"><value>Perkelti variantą aukštyn</value></data>
-  <data name="MoveOptionDown" xml:space="preserve"><value>Perkelti variantą žemyn</value></data>
   <data name="RemoveOption" xml:space="preserve"><value>Pašalinti variantą</value></data>
   <data name="QuizExplanationLabel" xml:space="preserve"><value>Paaiškinimas</value></data>
-  <data name="QuizExplanationHint" xml:space="preserve"><value>Pasirenkamas paaiškinimas</value></data>
+  <data name="QuizExplanationHint" xml:space="preserve"><value>Paaiškinimas, rodomas atsakius</value></data>
   <data name="QuizPlainTextEditAnswerLabel" xml:space="preserve"><value>Tikėtinas atsakymas</value></data>
   <data name="QuizPlainTextYourAnswerLabel" xml:space="preserve"><value>Jūsų atsakymas</value></data>
   <data name="QuizPlainTextAnswerHint" xml:space="preserve"><value>Atsakymas, pagal kurį vertinamas atviras klausimas</value></data>
-  <data name="QuizPlainTextPracticeHint" xml:space="preserve"><value>Įrašykite savo atsakymą į atvirą klausimą</value></data>
   <data name="QuizPlainTextPracticePlaceholder" xml:space="preserve"><value>Rašykite atsakymą čia...</value></data>
   <data name="QuizPlainTextMatchCase" xml:space="preserve"><value>Skirti raidžių dydį</value></data>
   <data name="QuizPlainTextMatchCaseHint" xml:space="preserve"><value>Reikalauti, kad didžiosios ir mažosios raidės sutaptų tiksliai.</value></data>
@@ -858,34 +697,32 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="FlashcardsShowAnswers" xml:space="preserve"><value>Rodyti atsakymus</value></data>
   <data name="ShuffleCards" xml:space="preserve"><value>Sumaišyti</value></data>
   <data name="FlashcardSearchHint" xml:space="preserve"><value>Rašykite, kad ieškotumėte klausimuose, atsakymuose ir kategorijose...</value></data>
-  <data name="FlashcardSetLabel" xml:space="preserve"><value>Rinkinys:</value></data>
+  <data name="FlashcardSetLabel" xml:space="preserve"><value>Rinkinys</value></data>
   <data name="FlashcardSetFormat" xml:space="preserve"><value>Rinkinys {0}</value></data>
-  <data name="CreateFlashcardSet" xml:space="preserve"><value>Kurti rinkinį</value></data>
   <data name="CreateFlashcardSetTitle" xml:space="preserve"><value>Kurti kortelių rinkinį</value></data>
-  <data name="CreateFlashcardSetPrompt" xml:space="preserve"><value>Įveskite rinkinio pavadinimą:</value></data>
+  <data name="CreateFlashcardSetPrompt" xml:space="preserve"><value>Rinkinio pavadinimas</value></data>
   <data name="CreateFlashcardSetAndMove" xml:space="preserve"><value>Kurti rinkinį ir perkelti kortelę</value></data>
   <data name="MoveToSet" xml:space="preserve"><value>Perkelti į rinkinį</value></data>
   <data name="AddFlashcardToSet" xml:space="preserve"><value>Prideti kortele i rinkini</value></data>
-  <data name="CreateFlashcardSetAndAdd" xml:space="preserve"><value>Kurti rinkini ir prideti kortele</value></data>
+  <data name="CreateFlashcardSetAndAdd" xml:space="preserve"><value>Kurti rinkinį ir pridėti kortelę</value></data>
   <data name="RenameFlashcardSet" xml:space="preserve"><value>Pervadinti rinkinį</value></data>
-  <data name="RenameFlashcardSetPrompt" xml:space="preserve"><value>Įveskite naują rinkinio pavadinimą:</value></data>
+  <data name="RenameFlashcardSetPrompt" xml:space="preserve"><value>Rinkinio pavadinimas</value></data>
   <data name="DeleteFlashcardSet" xml:space="preserve"><value>Ištrinti rinkinį</value></data>
   <data name="DeleteFlashcardSetConfirmationFormat" xml:space="preserve"><value>Perkelti „{0}“ ir visas jo korteles į šiukšlinę?</value></data>
-  <data name="StudyModeStart" xml:space="preserve"><value>Pradėti mokymosi režimą</value></data>
-  <data name="StudyModeExit" xml:space="preserve"><value>Baigti mokymosi režimą</value></data>
+  <data name="StudyModeStart" xml:space="preserve"><value>Mokytis</value></data>
+  <data name="StudyModeExit" xml:space="preserve"><value>Baigti mokytis</value></data>
   <data name="StudyModeContinue" xml:space="preserve"><value>Tęsti</value></data>
   <data name="StudyModeRestart" xml:space="preserve"><value>Pradėti iš naujo</value></data>
   <data name="StudyModeResumeTitle" xml:space="preserve"><value>Mokymosi progresas</value></data>
   <data name="StudyModeResumeMessage" xml:space="preserve"><value>Šis rinkinys turi išsaugotą mokymosi progresą. Tęsti nuo ankstesnės vietos ar pradėti iš naujo?</value></data>
   <data name="StudyModeCompletedRestartMessage" xml:space="preserve"><value>Šis rinkinys jau užbaigtas. Galite pradėti iš naujo, bet nėra nebaigtos sesijos, kurią būtų galima tęsti.</value></data>
-  <data name="StudyModeFullscreen" xml:space="preserve"><value>Visas ekranas</value></data>
   <data name="StudyModeExitFullscreen" xml:space="preserve"><value>Uždaryti visą ekraną</value></data>
   <data name="StudyModeFullscreenTooltip" xml:space="preserve"><value>Spustelėkite F11, kad perjungtumėte viso ekrano režimą</value></data>
   <data name="Known" xml:space="preserve"><value>Moku</value></data>
   <data name="Unknown" xml:space="preserve"><value>Nemoku</value></data>
-  <data name="FlashcardStatusNew" xml:space="preserve"><value>Nestudijuota</value></data>
+  <data name="FlashcardStatusNew" xml:space="preserve"><value>Dar nesimokyta</value></data>
   <data name="FlashcardStatusLearning" xml:space="preserve"><value>Mokomasi</value></data>
-  <data name="FlashcardStatusMature" xml:space="preserve"><value>Įsitvirtinusi</value></data>
+  <data name="FlashcardStatusMature" xml:space="preserve"><value>Gerai mokama</value></data>
   <data name="FlashcardStatusAll" xml:space="preserve"><value>Visos</value></data>
   <data name="FlashcardGridEmptyBeginCreating" xml:space="preserve"><value>Pradėkite sukurdami kortelę</value></data>
   <data name="FlashcardGridEmptyNoMatches" xml:space="preserve"><value>Pagal jūsų filtrus kortelių nerasta.</value></data>
@@ -893,21 +730,17 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="FlashcardGridEmptyNextReviewInDaysFormat" xml:space="preserve"><value>Viskas peržiūrėta! Kita peržiūra: po {0} d.</value></data>
   <data name="FlashcardCategoryAll" xml:space="preserve"><value>Visos kategorijos</value></data>
   <data name="FlashcardFilters" xml:space="preserve"><value>Filtrai</value></data>
-  <data name="FlashcardOptionsTooltip" xml:space="preserve"><value>Parinktys</value></data>
-  <data name="FlashcardDueCardsOnly" xml:space="preserve"><value>Tik pakartotinos kortelės</value></data>
+  <data name="FlashcardDueCardsOnly" xml:space="preserve"><value>Tik kartotinos</value></data>
   <data name="FlashcardStarredOnly" xml:space="preserve"><value>Tik pažymėtos žvaigždute</value></data>
   <data name="FlashcardStarCard" xml:space="preserve"><value>Pažymėti žvaigždute</value></data>
   <data name="FlashcardUnstarCard" xml:space="preserve"><value>Nuimti žvaigždutę</value></data>
   <data name="FlashcardShowHint" xml:space="preserve"><value>Rodyti užuominą</value></data>
   <data name="FlashcardCramStart" xml:space="preserve"><value>Praktikuotis</value></data>
   <data name="FlashcardPracticeLabel" xml:space="preserve"><value>Praktika</value></data>
-  <data name="FlashcardCramTooltip" xml:space="preserve"><value>Kartokite visą rinkinį be apribojimų - tai neveikia jūsų kartojimo tvarkaraščio</value></data>
   <data name="FlashcardCramBanner" xml:space="preserve"><value>Praktikos režimas: kartojimo tvarkaraštis nekeičiamas</value></data>
   <data name="FlashcardCramLiveStatsFormat" xml:space="preserve"><value>Ratas {0}  ·  Peržiūrėta {1}</value></data>
-  <data name="StudyModeStudiedFormat" xml:space="preserve"><value>Išmoktos kortelės: {0}</value></data>
   <data name="StudyModeComplete" xml:space="preserve"><value>Mokymosi sesija baigta</value></data>
   <data name="StudyModeCompleteTitle" xml:space="preserve"><value>Mokymosi sesija baigta</value></data>
-  <data name="StudyModeCompleteMessage" xml:space="preserve"><value>Visos kortelės pažymėtos kaip žinomos. Grįžtate į kortelių sąrašą.</value></data>
   <data name="StudyModeCompleteSummaryFormat" xml:space="preserve"><value>Šioje sesijoje peržiūrėjote {0} korteles.</value></data>
   <data name="StudyModeCompleteBreakdownFormat" xml:space="preserve"><value>Vėl: {0}  ·  Sunku: {1}  ·  Gerai: {2}  ·  Lengva: {3}</value></data>
   <data name="StudyModeCompleteNextDueFormat" xml:space="preserve"><value>{0} kortelių vėl bus reikia pakartoti per 3 dienas.</value></data>
@@ -915,8 +748,6 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="StudyModeAllCaughtUpTitle" xml:space="preserve"><value>Viskas pakartota</value></data>
   <data name="StudyModeAllCaughtUpMessage" xml:space="preserve"><value>Šiuo metu nėra kortelių, kurias reikėtų pakartoti. Jei norite, galite mokytis vis tiek.</value></data>
   <data name="StudyModeStudyAnyway" xml:space="preserve"><value>Mokytis vis tiek</value></data>
-  <data name="StudyModeLiveStatsFormat" xml:space="preserve"><value>Išmokta {0}  ·  Naujos {1}  ·  Mokomos {2}  ·  Įsisavintos {3}  ·  {4} reikia kartoti šiandien</value></data>
-  <data name="StudyModeFlipToGrade" xml:space="preserve"><value>Apverskite kortelę, kad įsivertintumėte</value></data>
   <data name="StudyGradeAgain" xml:space="preserve"><value>Vėl</value></data>
   <data name="StudyGradeHard" xml:space="preserve"><value>Sunku</value></data>
   <data name="StudyGradeGood" xml:space="preserve"><value>Gerai</value></data>
@@ -924,29 +755,24 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="StudyModePrevious" xml:space="preserve"><value>Ankstesnė</value></data>
   <data name="StudyModeNext" xml:space="preserve"><value>Kita</value></data>
   <data name="StudyModeProgress" xml:space="preserve"><value>Kortelė {0} iš {1}</value></data>
-  <data name="FlashcardFlipSpeed" xml:space="preserve"><value>Apvertimo greitis:</value></data>
-  <data name="FlashcardFlipSpeedDescription" xml:space="preserve"><value>Valdykite, kaip greitai mokymosi kortelÄ—s suktÄ—s tarp klausimo ir atsakymo</value></data>
+  <data name="FlashcardFlipSpeed" xml:space="preserve"><value>Apvertimo greitis</value></data>
   <data name="FlashcardIntervalDays" xml:space="preserve"><value>{0}d.</value></data>
   <data name="FlashcardIntervalMonths" xml:space="preserve"><value>{0}mėn.</value></data>
   <data name="FlashcardIntervalYears" xml:space="preserve"><value>{0}m.</value></data>
   <data name="FlashcardAudioVolume" xml:space="preserve"><value>Kortelių garso lygis</value></data>
-  <data name="FlashcardAudioVolumeDescription" xml:space="preserve"><value>Taikoma visų mokymosi kortelių garso įrašams - nustatoma vieną kartą ir įsimenama</value></data>
+  <data name="FlashcardAudioVolumeDescription" xml:space="preserve"><value>Taikoma visoms kortelėms.</value></data>
   <data name="FlashcardSchedulingAlgorithm" xml:space="preserve"><value>Kartojimo algoritmas</value></data>
-  <data name="FlashcardSchedulingAlgorithmTooltip" xml:space="preserve"><value>Pasirinkite, kaip planuojami kortelių kartojimai. Taikoma visiems rinkiniams.</value></data>
+  <data name="FlashcardSchedulingAlgorithmTooltip" xml:space="preserve"><value>Nustato, kada kortelė grįžta. Taikoma visiems rinkiniams.</value></data>
   <data name="FlashcardSchedulingAlgorithmSwitchTitle" xml:space="preserve"><value>Keisti kartojimo algoritmą</value></data>
-  <data name="FlashcardSchedulingAlgorithmSwitchConfirmation" xml:space="preserve"><value>Pakeitus kartojimo algoritmą bus atstatyta visų mokymosi kortelių rinkinių mokymosi eiga – pakartojimo datos, žinomos ir nežinomos kortelių būsenos bei viskas, ką algoritmas išmoko apie jūsų korteles. Šio veiksmo anuliuoti negalima. Tęsti?</value></data>
+  <data name="FlashcardSchedulingAlgorithmSwitchConfirmation" xml:space="preserve"><value>Visi kortelių rinkiniai prasidės iš naujo: kartojimo datos, ką mokate ir ką algoritmas sužinojo apie jūsų korteles. To atšaukti negalima.</value></data>
   <data name="MindMapPreviewTitle" xml:space="preserve"><value>Minčių žemėlapis</value></data>
   <data name="MindMapsDashboard" xml:space="preserve"><value>Minčių žemėlapiai</value></data>
-  <data name="MindMapsDashboardTitle" xml:space="preserve"><value>Minčių žemėlapiai</value></data>
-  <data name="CreateMindMap" xml:space="preserve"><value>Sukurti minčių žemėlapį</value></data>
   <data name="MindMapsEmptyDashboardTitle" xml:space="preserve"><value>Suteikite idėjoms formą</value></data>
   <data name="MindMapsEmptyDashboardPrompt" xml:space="preserve"><value>Paverskite užrašą į minčių žemėlapį ir jis atsiras čia.</value></data>
   <data name="MindMapsEmptyDashboardPromptNoAi" xml:space="preserve"><value>Sukurkite minčių žemėlapį ir jis atsiras čia.</value></data>
   <data name="MindMapUntitled" xml:space="preserve"><value>Minčių žemėlapis be pavadinimo</value></data>
-  <data name="MindMapTitleHint" xml:space="preserve"><value>Minčių žemėlapio pavadinimas</value></data>
-  <data name="MindMapCountFormat" xml:space="preserve"><value>{0} minčių žemėlapiai(-ių)</value></data>
-  <data name="MindMapNodeCountFormat" xml:space="preserve"><value>{0} mazgai(-ų)</value></data>
-  <data name="MindMapBranchCountFormat" xml:space="preserve"><value>{0} šakos(-ų)</value></data>
+  <data name="MindMapCountFormat" xml:space="preserve"><value>{0} minčių žemėlapis|{0} minčių žemėlapiai|{0} minčių žemėlapių</value></data>
+  <data name="MindMapNodeCountFormat" xml:space="preserve"><value>{0} mazgas|{0} mazgai|{0} mazgų</value></data>
   <data name="SortByMindMapNodesDesc" xml:space="preserve"><value>Daugiausia mazgų</value></data>
   <data name="SortByMindMapNodesAsc" xml:space="preserve"><value>Mažiausia mazgų</value></data>
   <data name="MindMapGeneratedWithModel" xml:space="preserve"><value>Sugeneruota su modeliu: {0}</value></data>
@@ -958,33 +784,22 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="MindMapCollapseThisNode" xml:space="preserve"><value>Sutraukti šį mazgą</value></data>
   <data name="MindMapHiddenNodesCountFormat" xml:space="preserve"><value>Paslėpta: {0} mazgai(-ų)</value></data>
   <data name="DeleteMindMap" xml:space="preserve"><value>Ištrinti minčių žemėlapį</value></data>
-  <data name="DeleteMindMapConfirmationFormat" xml:space="preserve"><value>Perkelti „{0}“ į šiukšlinę?</value></data>
   <data name="MindMapDeleteNodeTitle" xml:space="preserve"><value>Ištrinti šakos mazgą</value></data>
   <data name="MindMapDeleteNodeConfirmationFormat" xml:space="preserve"><value>Ar tikrai norite ištrinti „{0}“? Jo vaikinės šakos bus perkeltos į tėvinę šaką.</value></data>
-  <data name="MindMapNodeDefaultName" xml:space="preserve"><value>Mazgas be pavadinimo</value></data>
   <data name="MindMapAddChild" xml:space="preserve"><value>Pridėti vaikinę šaką</value></data>
   <data name="MindMapAddSibling" xml:space="preserve"><value>Pridėti gretimą šaką</value></data>
   <data name="MindMapAddNode" xml:space="preserve"><value>Pridėti mazgą</value></data>
-  <data name="MindMapAddChildPrompt" xml:space="preserve"><value>Įveskite vaikinės šakos tekstą:</value></data>
-  <data name="MindMapAddSiblingPrompt" xml:space="preserve"><value>Įveskite gretimos šakos tekstą:</value></data>
-  <data name="MindMapEditNodePrompt" xml:space="preserve"><value>Įveskite šakos pavadinimą:</value></data>
-  <data name="MindMapSelectNodeToAddChild" xml:space="preserve"><value>Pasirinkite mazgą, kuriam pridėti vaikinę šaką.</value></data>
-  <data name="MindMapSelectNodeToAddSibling" xml:space="preserve"><value>Pasirinkite mazgą, kuriam pridėti gretimą šaką.</value></data>
+  <data name="MindMapAddChildPrompt" xml:space="preserve"><value>Šakos tekstas</value></data>
+  <data name="MindMapAddSiblingPrompt" xml:space="preserve"><value>Šakos tekstas</value></data>
+  <data name="MindMapEditNodePrompt" xml:space="preserve"><value>Šakos tekstas</value></data>
   <data name="MindMapCannotAddSiblingToRoot" xml:space="preserve"><value>Šakninis mazgas negali turėti gretimų šakų.</value></data>
-  <data name="MindMapAutoLayout" xml:space="preserve"><value>Automatinis išdėstymas</value></data>
-  <data name="MindMapManualPositioning" xml:space="preserve"><value>Rankinis</value></data>
-  <data name="MindMapManualPositioningOn" xml:space="preserve"><value>ĮJUNGTA</value></data>
-  <data name="MindMapManualPositioningOff" xml:space="preserve"><value>IŠJUNGTA</value></data>
-  <data name="MindMapManualPositioningOnHint" xml:space="preserve"><value>Rankinis pozicionavimas įjungtas. Tempkite mazgus norėdami juos perkelti.</value></data>
-  <data name="MindMapManualPositioningOffHint" xml:space="preserve"><value>Rankinis pozicionavimas išjungtas. Įjunkite, kad galėtumėte tempti mazgus.</value></data>
-  <data name="MindMapToolbarNodes" xml:space="preserve"><value>Mazgai</value></data>
+  <data name="MindMapAutoLayout" xml:space="preserve"><value>Sutvarkyti dabar</value></data>
+  <data name="MindMapManualPositioning" xml:space="preserve"><value>Dėlioti ranka</value></data>
   <data name="MindMapToolbarArrange" xml:space="preserve"><value>Išdėstymas</value></data>
-  <data name="MindMapToolbarView" xml:space="preserve"><value>Vaizdas</value></data>
   <data name="MindMapToolbarSearch" xml:space="preserve"><value>Paieška</value></data>
   <data name="MindMapToolbarFont" xml:space="preserve"><value>Šriftas</value></data>
   <data name="MindMapFontDefault" xml:space="preserve"><value>Numatytasis</value></data>
   <data name="MindMapFontNoSelectionHint" xml:space="preserve"><value>Pasirinkite mazgus, kad galėtumėte keisti jų šriftą.</value></data>
-  <data name="MindMapLayoutMode" xml:space="preserve"><value>Išdėstymas:</value></data>
   <data name="MindMapLayoutBalancedTree" xml:space="preserve"><value>Subalansuotas medis</value></data>
   <data name="MindMapLayoutRightTree" xml:space="preserve"><value>Medis į dešinę</value></data>
   <data name="MindMapLayoutLeftTree" xml:space="preserve"><value>Medis į kairę</value></data>
@@ -994,7 +809,6 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="MindMapStyleOrganizeTitle" xml:space="preserve"><value>Minčių žemėlapio stilius</value></data>
   <data name="NodeBackgroundColor" xml:space="preserve"><value>Fono spalva</value></data>
   <data name="NodeBorderColor" xml:space="preserve"><value>Rėmelio spalva</value></data>
-  <data name="NodeTextStyle" xml:space="preserve"><value>Teksto stilius</value></data>
   <data name="NodeTextColor" xml:space="preserve"><value>Teksto spalva</value></data>
   <data name="NodeBorderThickness" xml:space="preserve"><value>Rėmelio storis</value></data>
   <data name="NodeShape" xml:space="preserve"><value>Forma</value></data>
@@ -1007,42 +821,25 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="NodeNote" xml:space="preserve"><value>Pastaba</value></data>
   <data name="MindMapClickToViewNote" xml:space="preserve"><value>Spustelėkite, kad pamatytumėte pastabą</value></data>
   <data name="MindMapIconOverflowFormat" xml:space="preserve"><value>+{0}</value></data>
-  <data name="MindMapMaxIconsReachedFormat" xml:space="preserve"><value>Galite pasirinkti iki {0} piktogramų vienam mazgui.</value></data>
-  <data name="SelectIcon" xml:space="preserve"><value>Savo ikona</value></data>
-  <data name="EnterCustomIconEmoji" xml:space="preserve"><value>Įveskite šio mazgo emoji ar simbolį.</value></data>
-  <data name="AddCustomIcon" xml:space="preserve"><value>Pridėti savo ikoną</value></data>
   <data name="ClearIcon" xml:space="preserve"><value>Pašalinti ikoną</value></data>
   <data name="SelectColor" xml:space="preserve"><value>Pasirinkti spalvą</value></data>
   <data name="RecentColors" xml:space="preserve"><value>Naujausios</value></data>
   <data name="ColorHex" xml:space="preserve"><value>Hex</value></data>
   <data name="ClearColor" xml:space="preserve"><value>Išvalyti spalvą</value></data>
-  <data name="MindMapZoom" xml:space="preserve"><value>Mastelis:</value></data>
-  <data name="MindMapSearchLabel" xml:space="preserve"><value>Paieška:</value></data>
-  <data name="MindMapSearchHint" xml:space="preserve"><value>Ieškokite mazgo teksto ar raktažodžių...</value></data>
-  <data name="MindMapSearchPrevious" xml:space="preserve"><value>◀</value></data>
-  <data name="MindMapSearchNext" xml:space="preserve"><value>▶</value></data>
-  <data name="MindMapSearchNoResults" xml:space="preserve"><value>Paieškos rezultatų nėra</value></data>
+  <data name="MindMapSearchHint" xml:space="preserve"><value>Ieškoti žemėlapyje</value></data>
   <data name="MindMapSearchResultsFormat" xml:space="preserve"><value>{0} / {1}</value></data>
   <data name="MindMapCopyStyle" xml:space="preserve"><value>Kopijuoti stilių</value></data>
   <data name="MindMapPasteStyle" xml:space="preserve"><value>Įklijuoti stilių</value></data>
-  <data name="MindMapCannotCutRoot" xml:space="preserve"><value>Šakninio mazgo iškirpti negalima.</value></data>
-  <data name="MindMapCannotDeleteRoot" xml:space="preserve"><value>Šakninio mazgo ištrinti negalima.</value></data>
-  <data name="MindMapSelectNodeToDelete" xml:space="preserve"><value>Pasirinkite mazgą, kurį norite ištrinti.</value></data>
   <data name="MindMapPasteAsOutline" xml:space="preserve"><value>Įklijuoti kaip struktūrą</value></data>
   <data name="MindMapImport" xml:space="preserve"><value>Importuoti minčių žemėlapį</value></data>
-  <data name="MindMapImportDialogTitle" xml:space="preserve"><value>Importuoti minčių žemėlapį</value></data>
-  <data name="MindMapImportDialogFilter" xml:space="preserve"><value>Minčių žemėlapių failai (*.scribmap;*.mm;*.mmap)|*.scribmap;*.mm;*.mmap|Scriblucent minčių žemėlapis (*.scribmap)|*.scribmap|FreeMind failas (*.mm;*.mmap)|*.mm;*.mmap|Visi failai (*.*)|*.*</value></data>
-  <data name="MindMapImportSuccess" xml:space="preserve"><value>Minčių žemėlapis sėkmingai importuotas.</value></data>
   <data name="MindMapImportSuccessCount" xml:space="preserve"><value>Sėkmingai importuota {0} minčių žemėlapis(-iai)</value></data>
   <data name="MindMapImportFailed" xml:space="preserve"><value>Pasirinktame faile nėra tinkamo minčių žemėlapio.</value></data>
   <data name="MindMapImportFileNotFound" xml:space="preserve"><value>Failas nerastas.</value></data>
-  <data name="MindMapImportUnsupportedFormat" xml:space="preserve"><value>Nepalaikomas minčių žemėlapio failo formatas.</value></data>
   <data name="MindMapImportUnsupportedVersion" xml:space="preserve"><value>Šis minčių žemėlapio failas sukurtas naujesnės Scriblucent versijos ir čia negali būti atidarytas.</value></data>
   <data name="MindMapImportReadFailed" xml:space="preserve"><value>Nepavyko perskaityti minčių žemėlapio XML failo.</value></data>
   <data name="MindMapImportInvalidRoot" xml:space="preserve"><value>Failas nėra tinkamas minčių žemėlapis. Trūksta šakninio map elemento.</value></data>
-  <data name="MindMapExportAll" xml:space="preserve"><value>Eksportuoti viską</value></data>
+  <data name="MindMapExportAll" xml:space="preserve"><value>Eksportuoti žemėlapį</value></data>
   <data name="MindMapExportSelectedBranch" xml:space="preserve"><value>Eksportuoti pasirinktą šaką</value></data>
-  <data name="MindMapExportSelectBranchFirst" xml:space="preserve"><value>Pirma pasirinkite šakos mazgą.</value></data>
   <data name="MindMapExportDialogTitle" xml:space="preserve"><value>Eksportuoti minčių žemėlapį</value></data>
   <data name="MindMapExportDialogFilter" xml:space="preserve"><value>PNG paveikslėlis (*.png)|*.png|JPEG paveikslėlis (*.jpg)|*.jpg|Scriblucent minčių žemėlapis (*.scribmap)|*.scribmap</value></data>
   <data name="MindMapExportUnsupportedFormat" xml:space="preserve"><value>Nepalaikomas eksporto formatas.</value></data>
@@ -1052,18 +849,13 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="MindMapExportBranchFileSuffix" xml:space="preserve"><value>saka</value></data>
   <data name="MindMapExportEmptyCanvas" xml:space="preserve"><value>Minčių žemėlapyje nėra eksportuojamo turinio.</value></data>
   <data name="CombineFlashcards" xml:space="preserve"><value>Sujungti flashcards</value></data>
-  <data name="FlashcardHistory" xml:space="preserve"><value>Flashcards istorija</value></data>
   <data name="FlashcardStatistics" xml:space="preserve"><value>Statistika</value></data>
-  <data name="FlashcardStatisticsTooltip" xml:space="preserve"><value>Peržiūrėkite šio rinkinio mokymosi statistiką</value></data>
-  <data name="FlashcardActions" xml:space="preserve"><value>Flashcards veiksmai</value></data>
   <data name="FlashcardExportDialogTitle" xml:space="preserve"><value>Eksportuoti korteles</value></data>
   <data name="FlashcardExportDialogFilter" xml:space="preserve"><value>Nuosavas kortelių failas (*.scribflash)|*.scribflash|CSV failai (*.csv)|*.csv|Tekstiniai failai (*.txt)|*.txt|Visi failai (*.*)|*.*</value></data>
   <data name="FlashcardExportComplete" xml:space="preserve"><value>Kortelės sėkmingai eksportuotos.</value></data>
   <data name="FlashcardExportUnsupportedFormat" xml:space="preserve"><value>Nepalaikomas eksporto formatas.</value></data>
   <data name="FlashcardExportFailedFormat" xml:space="preserve"><value>Nepavyko eksportuoti kortelių: {0}</value></data>
   <data name="FlashcardImport" xml:space="preserve"><value>Importuoti kortelių rinkinį</value></data>
-  <data name="FlashcardImportDialogTitle" xml:space="preserve"><value>Importuoti kortelių rinkinį</value></data>
-  <data name="FlashcardImportDialogFilter" xml:space="preserve"><value>Visi kortelių failai (*.scribflash;*.csv;*.txt)|*.scribflash;*.csv;*.txt|Nuosavas kortelių failas (*.scribflash)|*.scribflash|CSV failai (*.csv)|*.csv|Tekstiniai failai (*.txt)|*.txt|Visi failai (*.*)|*.*</value></data>
   <data name="FlashcardImportSuccessCount" xml:space="preserve"><value>Importuota {0} kortelių rinkinys(-ių).</value></data>
   <data name="FlashcardImportFailed" xml:space="preserve"><value>Nepavyko nuskaityti šio kortelių failo.</value></data>
   <data name="FlashcardImportFileNotFound" xml:space="preserve"><value>Kortelių failas nerastas.</value></data>
@@ -1082,45 +874,27 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="FlashcardImportNoCardsFound" xml:space="preserve"><value>Šiame faile kortelių nerasta.</value></data>
   <data name="FlashcardImportCardsFailedFormat" xml:space="preserve"><value>Nepavyko importuoti kortelių: {0}</value></data>
   <data name="CombineQuizzes" xml:space="preserve"><value>Sujungti testus</value></data>
-  <data name="QuizHistory" xml:space="preserve"><value>Testų istorija</value></data>
-  <data name="QuizActions" xml:space="preserve"><value>Testų veiksmai</value></data>
-  <data name="ResetFactorySettings" xml:space="preserve"><value>Atstatyti gamyklos nustatymus</value></data>
-  <data name="ResetFactorySettingsTitle" xml:space="preserve"><value>Atstatyti gamyklos nustatymus</value></data>
-  <data name="ResetFactorySettingsDescription" xml:space="preserve"><value>Atstatyti visus nustatymus ir duomenis į numatytuosius. Šis veiksmas negali būti anuliuotas.</value></data>
-  <data name="ResetFactorySettingsPrompt" xml:space="preserve"><value>Tai atstatys visus nustatymus ir duomenis į numatytuosius. Šio veiksmo negalima anuliuoti. Tęsti?</value></data>
-  <data name="ResetFactorySettingsWarning" xml:space="preserve"><value>⚠ Dėmesio: Šio veiksmo negalima anuliuoti.</value></data>
+  <data name="QuizHistory" xml:space="preserve"><value>Ankstesni bandymai</value></data>
+  <data name="ResetFactorySettings" xml:space="preserve"><value>Atstatyti nustatymus</value></data>
+  <data name="ResetFactorySettingsTitle" xml:space="preserve"><value>Atstatyti nustatymus</value></data>
+  <data name="ResetFactorySettingsDescription" xml:space="preserve"><value>Grąžina visus nustatymus į pradinius. Jūsų užrašai ir rinkiniai lieka.</value></data>
+  <data name="ResetFactorySettingsPrompt" xml:space="preserve"><value>Visi nustatymai grįš į pradinius ir programa pasileis iš naujo. Jūsų užrašai ir rinkiniai liks. To atšaukti negalima.</value></data>
   <data name="ResetFactorySettingsSuccess" xml:space="preserve"><value>Nustatymai atstatyti į gamyklines reikšmes. Programa dabar bus paleista iš naujo.</value></data>
   <data name="ResetFactorySettingsFailedFormat" xml:space="preserve"><value>Nepavyko atstatyti gamyklinių nustatymų: {0}</value></data>
-  <data name="AiToolsSectionTitle" xml:space="preserve"><value>DI įrankiai</value></data>
   <data name="AiToolsDefaultModel" xml:space="preserve"><value>Numatytasis modelis</value></data>
   <data name="AiToolsAvailableModels" xml:space="preserve"><value>Galimi modeliai</value></data>
-  <data name="AiToolsEnabled" xml:space="preserve"><value>Įjungtas</value></data>
-  <data name="AiToolsDownloadSelected" xml:space="preserve"><value>Atsiųsti pasirinktą</value></data>
-  <data name="AiToolsDeleteSelected" xml:space="preserve"><value>Ištrinti</value></data>
   <data name="AiToolsOpenFolder" xml:space="preserve"><value>Atverti aplanką</value></data>
   <data name="AiToolsDownloaded" xml:space="preserve"><value>Atsiųsta</value></data>
   <data name="AiToolsNotDownloaded" xml:space="preserve"><value>Neatsiųsta</value></data>
-  <data name="AiToolsNoModelsConfigured" xml:space="preserve"><value>Nėra sukonfigūruotų DI modelių.</value></data>
-  <data name="AiToolsSelectModelToManage" xml:space="preserve"><value>Pasirinkite modelį, kad valdytumėte atsisiuntimo būseną.</value></data>
-  <data name="AiToolsModelReadyFormat" xml:space="preserve"><value>{0} yra atsiųstas ir paruoštas naudoti.</value></data>
-  <data name="AiToolsModelNotDownloadedFormat" xml:space="preserve"><value>{0} dar neatsiųstas.</value></data>
-  <data name="AiToolsModelUnsupportedMemoryFormat" xml:space="preserve"><value>Šiam modeliui ({0}) šiame kompiuteryje reikia bent {1} GB fizinės atminties.</value></data>
-  <data name="AiToolsDownloadStartingFormat" xml:space="preserve"><value>Pradedamas {0} atsisiuntimas...</value></data>
-  <data name="AiToolsDownloadPreparingFormat" xml:space="preserve"><value>Ruošiamas {0} atsisiuntimas...</value></data>
-  <data name="AiToolsDownloadingPercentFormat" xml:space="preserve"><value>Atsiunčiamas {0}: {1}%</value></data>
-  <data name="AiToolsDownloadSuccessFormat" xml:space="preserve"><value>{0} sėkmingai atsiųstas.</value></data>
-  <data name="AiToolsDownloadFailedFormat" xml:space="preserve"><value>Nepavyko atsiųsti {0}.</value></data>
+  <data name="AiToolsModelUnsupportedMemoryFormat" xml:space="preserve"><value>Reikia bent {0} GB atminties</value></data>
   <data name="AiToolsDownloadErrorDialogFormat" xml:space="preserve"><value>Nepavyko atsiųsti {0}: {1}</value></data>
   <data name="AiToolsDeleteTitle" xml:space="preserve"><value>Ištrinti DI įrankį</value></data>
   <data name="AiToolsDeletePromptFormat" xml:space="preserve"><value>Ar tikrai norite pašalinti „{0}“ iš DI įrankių?</value></data>
   <data name="StudyCoverage" xml:space="preserve"><value>Mokymosi aprėptis</value></data>
   <data name="StudyCoverageAuto" xml:space="preserve"><value>Automatinė</value></data>
-  <data name="StudyCoverageFocused" xml:space="preserve"><value>Atrinkta</value></data>
   <data name="StudyCoverageBalanced" xml:space="preserve"><value>Subalansuota</value></data>
   <data name="StudyCoverageThorough" xml:space="preserve"><value>Išsami</value></data>
-  <data name="StudyCoverageClearPlans" xml:space="preserve"><value>Išvalyti išsaugotus mokymosi planus</value></data>
   <data name="StudyCoveragePlansCleared" xml:space="preserve"><value>Išsaugoti mokymosi planai išvalyti.</value></data>
-  <data name="MindMapAdditionalFacts" xml:space="preserve"><value>Papildomi faktai</value></data>
   <data name="AiGenerationItemCoverageFormat" xml:space="preserve"><value>{0} ({1} iš {2} mokymosi punktų)</value></data>
   <data name="InsertAnotherTable" xml:space="preserve"><value>Įterpti kitą lentelę</value></data>
   <data name="TableToolsHint" xml:space="preserve"><value>Lentelės įrankiai · Ctrl+Enter išeiti iš lentelės</value></data>
@@ -1148,19 +922,16 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="ListStartingValueTitle" xml:space="preserve"><value>Pradinis skaičius</value></data>
   <data name="ListDecreaseIndent" xml:space="preserve"><value>Sumažinti sąrašo lygį (Ctrl+Shift+M)</value></data>
   <data name="ListIncreaseIndent" xml:space="preserve"><value>Padidinti sąrašo lygį (Ctrl+M)</value></data>
-  <data name="AutoFormatLists" xml:space="preserve"><value>Kurti sąrašus rašant</value></data>
-  <data name="AutoFormatListsHint" xml:space="preserve"><value>Pastraipos pradžioje įrašykite *, -, 1., [] arba [ ] ir paspauskite tarpo klavišą.</value></data>
+  <data name="AutoFormatLists" xml:space="preserve"><value>Formuoti sąrašus rašant</value></data>
+  <data name="AutoFormatListsHint" xml:space="preserve"><value>Įrašykite *, -, 1. arba [ ] ir paspauskite tarpo klavišą.</value></data>
   <data name="ListMixedStyles" xml:space="preserve"><value>Mišrūs sąrašo stiliai</value></data>
-  <data name="ListApply" xml:space="preserve"><value>Taikyti</value></data>
-  <data name="EditorListGroup" xml:space="preserve"><value>Sąrašai:</value></data>
-  <data name="EditorInsertGroup" xml:space="preserve"><value>Įterpti:</value></data>
-  <data name="EditorSelectionGroup" xml:space="preserve"><value>Pasirinkta:</value></data>
+  <data name="EditorInsertGroup" xml:space="preserve"><value>Įterpti</value></data>
   <data name="ListStartingValueInvalid" xml:space="preserve"><value>Įveskite sveikąjį skaičių nuo 1 iki 2 147 483 647.</value></data>
   <data name="EditCaption" xml:space="preserve"><value>Keisti antraštę</value></data>
   <data name="MotionFull" xml:space="preserve"><value>Visos</value></data>
   <data name="MotionReduced" xml:space="preserve"><value>Sumažintos</value></data>
   <data name="MotionOff" xml:space="preserve"><value>Išjungtos</value></data>
-  <data name="MotionDescription" xml:space="preserve"><value>Visos animacijos apima išraiškingas detales. Sumažintos išlaiko sklandų kasdienį judėjimą ir paryškinimą užvedus pelę, bet turi mažiau efektų. Išjungus pakeitimai rodomi iškart. Visada laikomasi „Windows“ animacijų nuostatų.</value></data>
+  <data name="MotionDescription" xml:space="preserve"><value>Sumažintos palieka kasdienį judėjimą su mažiau efektų. Išjungus pakeitimai rodomi iškart.</value></data>
   <data name="MotionStateTrashDescription" xml:space="preserve"><value>Ištrinti elementai bus rodomi čia, kol juos atkursite arba pašalinsite.</value></data>
   <data name="MotionStateStudyTitle" xml:space="preserve"><value>Čia prasideda jūsų mokymosi istorija</value></data>
   <data name="MotionStateStudyDescription" xml:space="preserve"><value>Užbaikite kortelių sesiją ir stebėkite savo pažangą.</value></data>
@@ -1170,18 +941,15 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="MotionStateEditDescription" xml:space="preserve"><value>Čia bus rodomos išsaugotos šio užrašo versijos.</value></data>
   <data name="MotionStateLoading" xml:space="preserve"><value>Įkeliama jūsų istorija…</value></data>
   <data name="MotionStateSelectionTitle" xml:space="preserve"><value>Sukurkite kitą testą</value></data>
-  <data name="MotionStateSelectionDescription" xml:space="preserve"><value>Pasirinkite testus bibliotekoje. Jūsų pasirinkimas bus rodomas čia.</value></data>
   <data name="MotionStateSearchDescription" xml:space="preserve"><value>Išbandykite kitą paiešką arba filtrą.</value></data>
   <data name="InsertLinkNoResults" xml:space="preserve"><value>Atitinkan?i? u?ra?? n?ra</value></data>
   <data name="InsertLinkNoResultsHint" xml:space="preserve"><value>Ie?kokite kito pavadinimo arba i?valykite paie?k?.</value></data>
-  <data name="PremiumCombineOptions" xml:space="preserve"><value>Parinktys ir filtrai</value></data>
   <data name="PremiumCombineFlashcards" xml:space="preserve"><value>Sujungti korteles</value></data>
   <data name="PremiumCombineFlashcardsHelp" xml:space="preserve"><value>Pasirinkite rinkinius ir sujunkite jų korteles į naują rinkinį.</value></data>
   <data name="PremiumAllFlashcardSets" xml:space="preserve"><value>Visi kortelių rinkiniai</value></data>
   <data name="PremiumSearchFlashcards" xml:space="preserve"><value>Ieškoti rinkinių, žymų, kortelių…</value></data>
   <data name="PremiumSetTitle" xml:space="preserve"><value>Sujungto rinkinio pavadinimas</value></data>
   <data name="PremiumFilterTag" xml:space="preserve"><value>Filtruoti pagal žymą</value></data>
-  <data name="PremiumSelectedSets" xml:space="preserve"><value>Pasirinkti rinkiniai</value></data>
   <data name="PremiumShuffleCards" xml:space="preserve"><value>Maišyti korteles</value></data>
   <data name="PremiumSkipCards" xml:space="preserve"><value>Praleisti pasikartojančias korteles</value></data>
   <data name="PremiumClearSelection" xml:space="preserve"><value>Išvalyti pasirinkimą</value></data>
@@ -1192,19 +960,10 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="PremiumAllQuizzes" xml:space="preserve"><value>Visi testai</value></data>
   <data name="PremiumSearchQuizzes" xml:space="preserve"><value>Ieškoti testų, žymų, klausimų…</value></data>
   <data name="PremiumQuizTitle" xml:space="preserve"><value>Sujungto testo pavadinimas</value></data>
-  <data name="PremiumSelectedQuizzes" xml:space="preserve"><value>Pasirinkti testai</value></data>
   <data name="PremiumShuffleQuestions" xml:space="preserve"><value>Maišyti klausimus</value></data>
   <data name="PremiumSkipQuestions" xml:space="preserve"><value>Praleisti pasikartojančius klausimus</value></data>
   <data name="PremiumCreateQuiz" xml:space="preserve"><value>Sukurti sujungtą testą</value></data>
   <data name="PremiumFlashcardStatistics" xml:space="preserve"><value>Kortelių statistika</value></data>
-  <data name="PremiumDueToday" xml:space="preserve"><value>Šiandien kartoti</value></data>
-  <data name="PremiumTotal" xml:space="preserve"><value>Iš viso</value></data>
-  <data name="PremiumNew" xml:space="preserve"><value>Naujos</value></data>
-  <data name="PremiumLearning" xml:space="preserve"><value>Mokomasi</value></data>
-  <data name="PremiumMature" xml:space="preserve"><value>Išmoktos</value></data>
-  <data name="PremiumCardBreakdown" xml:space="preserve"><value>Kortelių pasiskirstymas</value></data>
-  <data name="PremiumForecast" xml:space="preserve"><value>Prognozė · kitos 14 dienų</value></data>
-  <data name="PremiumIntervals" xml:space="preserve"><value>Intervalų trukmė</value></data>
   <data name="PremiumSetsCount" xml:space="preserve"><value>Rinkinių: {0}</value></data>
   <data name="PremiumQuizzesCount" xml:space="preserve"><value>Testų: {0}</value></data>
   <data name="PremiumSelectedCount" xml:space="preserve"><value>Pasirinkta: {0}</value></data>
@@ -1220,77 +979,13 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="PremiumSelectQuizFirst" xml:space="preserve"><value>Pirmiausia pasirinkite bent vieną testą.</value></data>
   <data name="PremiumToday" xml:space="preserve"><value>Šiandien</value></data>
   <data name="PremiumTomorrow" xml:space="preserve"><value>Rytoj</value></data>
-  <data name="PremiumDifficulty" xml:space="preserve"><value>Sudėtingumas</value></data>
-  <data name="PremiumEaseFactor" xml:space="preserve"><value>Lengvumo koeficientas</value></data>
-  <data name="WorkspaceHistoryStudied" xml:space="preserve">
-    <value>Peržiūrėta</value>
-  </data>
-  <data name="WorkspaceHistoryKnown" xml:space="preserve">
-    <value>Žinoma</value>
-  </data>
-  <data name="WorkspaceHistoryUnknown" xml:space="preserve">
-    <value>Nežinoma</value>
-  </data>
-  <data name="WorkspaceHistoryComplete" xml:space="preserve">
-    <value>Baigta</value>
-  </data>
-  <data name="WorkspaceHistoryInProgress" xml:space="preserve">
-    <value>Vykdoma</value>
-  </data>
-  <data name="WorkspaceHistoryClear" xml:space="preserve">
-    <value>Išvalyti istoriją</value>
-  </data>
-  <data name="WorkspaceHistoryClearSet" xml:space="preserve">
-    <value>Išvalyti rinkinio istoriją</value>
-  </data>
-  <data name="WorkspaceHistoryClearQuiz" xml:space="preserve">
-    <value>Išvalyti testo istoriją</value>
-  </data>
-  <data name="WorkspaceHistoryStudyEmpty" xml:space="preserve">
-    <value>Mokymosi istorija dar tuščia</value>
-  </data>
-  <data name="WorkspaceHistoryStudySummary" xml:space="preserve">
-    <value>{0} peržiūrėta · {1} žinoma · {2} nežinoma · {3} kortelių</value>
-  </data>
-  <data name="WorkspaceHistoryStudyDetails" xml:space="preserve">
-    <value>{0} peržiūrėta · {1} žinoma · {2} nežinoma · {3} kortelių</value>
-  </data>
   <data name="WorkspaceHistorySet" xml:space="preserve">
     <value>Rinkinys {0}</value>
   </data>
-  <data name="WorkspaceHistorySetCategory" xml:space="preserve">
-    <value>Rinkinys {0} · {1}</value>
-  </data>
-  <data name="WorkspaceHistoryQuizEmpty" xml:space="preserve">
-    <value>Testų bandymų dar nėra</value>
-  </data>
-  <data name="WorkspaceHistoryQuizSingle" xml:space="preserve">
-    <value>Šio testo bandymų: {0}</value>
-  </data>
-  <data name="WorkspaceHistoryQuizGlobal" xml:space="preserve">
-    <value>Bandymų: {0} · testų: {1}</value>
-  </data>
-  <data name="WorkspaceHistoryAverage" xml:space="preserve">
-    <value>Vidurkis</value>
-  </data>
-  <data name="WorkspaceHistoryBest" xml:space="preserve">
-    <value>Geriausias</value>
-  </data>
-  <data name="WorkspaceHistoryPassRate" xml:space="preserve">
-    <value>Išlaikymo rodiklis</value>
-  </data>
-  <data name="WorkspaceHistoryPass" xml:space="preserve">
-    <value>IŠLAIKYTA</value>
-  </data>
-  <data name="WorkspaceHistoryFail" xml:space="preserve">
-    <value>NEIŠLAIKYTA</value>
-  </data>
   <data name="ScrollTabsLeft" xml:space="preserve"><value>Slinkti skirtukus į kairę</value></data>
   <data name="ScrollTabsRight" xml:space="preserve"><value>Slinkti skirtukus į dešinę</value></data>
-  <data name="NoteEditorWindowTitle" xml:space="preserve"><value>Užrašų redaktorius</value></data>
   <data name="WorkspaceSaveFailed" xml:space="preserve"><value>Dokumento išsaugoti nepavyko. Pakeitimai liko atverti. Bandykite dar kartą.</value></data>
   <data name="WorkspaceNewDocument" xml:space="preserve"><value>Naujas dokumentas</value></data>
-  <data name="WorkspaceWindowTitle" xml:space="preserve"><value>Dokumentų darbo sritis</value></data>
   <data name="WorkspaceCreateNoteFailed" xml:space="preserve"><value>Užrašo nepavyko sukurti, nes nepavyko įkelti užrašų bibliotekos. Atidarykite užrašų skydelį ir peržiūrėkite įkėlimo klaidą.</value></data>
   <data name="FlashcardQuestionRequired" xml:space="preserve">
     <value>Prie? i?saugodami ?ra?ykite klausim?.</value>
@@ -1301,10 +996,7 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="CalendarAllTypes" xml:space="preserve"><value>Visi tipai</value></data>
   <data name="CalendarUpcoming" xml:space="preserve"><value>Artimiausi</value></data>
   <data name="CalendarDay" xml:space="preserve"><value>Diena</value></data>
-  <data name="CalendarReminderCount" xml:space="preserve"><value>Priminimų: {0}</value></data>
-  <data name="CalendarNothingUpcoming" xml:space="preserve"><value>Vieta naujiems planams</value></data>
-  <data name="CalendarUpcomingEmptyHint" xml:space="preserve"><value>Artimiausių priminimų nėra. Suplanuokite, prie ko norėtumėte sugrįžti.</value></data>
-  <data name="CalendarFilterTypes" xml:space="preserve"><value>Filtruoti priminimų tipus</value></data>
+  <data name="CalendarReminderCount" xml:space="preserve"><value>{0} priminimas|{0} priminimai|{0} priminimų</value></data>
   <data name="CalendarReminderActions" xml:space="preserve"><value>Priminimo veiksmai</value></data>
   <data name="CalendarManageSchedules" xml:space="preserve"><value>Tvarkyti elemento priminimus</value></data>
   <data name="CalendarChooseItem" xml:space="preserve"><value>Pasirinkite turinį</value></data>
@@ -1317,9 +1009,7 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="CalendarScheduleHeading" xml:space="preserve"><value>Priminimai</value></data>
   <data name="CalendarEditReminderHeading" xml:space="preserve"><value>Redaguoti priminimą</value></data>
   <data name="CalendarNoReminders" xml:space="preserve"><value>Priminimų dar nėra.</value></data>
-  <data name="CalendarPast" xml:space="preserve"><value>Praėję</value></data>
   <data name="CalendarNothingPast" xml:space="preserve"><value>Nėra ankstesnių priminimų</value></data>
-  <data name="CalendarPastEmptyHint" xml:space="preserve"><value>Čia bus rodomi ankstesni priminimai. Artimiausių priminimų rodinyje rasite būsimus planus.</value></data>
   <data name="CalendarViewUpcoming" xml:space="preserve"><value>Rodyti artimiausius</value></data>
   <data name="CalendarMoveTo" xml:space="preserve"><value>Perkelti į</value></data>
   <data name="CalendarChooseMoveDate" xml:space="preserve"><value>Pasirinkti datą…</value></data>
@@ -1350,7 +1040,7 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="EditorChangeCategory" xml:space="preserve"><value>Keisti kategoriją</value></data>
   <data name="EditorCustomCategory" xml:space="preserve"><value>Įvesti kategoriją…</value></data>
   <data name="EditorClearCategory" xml:space="preserve"><value>Pašalinti kategoriją</value></data>
-  <data name="EditorCategoryPrompt" xml:space="preserve"><value>Pasirinktų kortelių kategorija. Palikite tuščią, jei norite ją pašalinti.</value></data>
+  <data name="EditorCategoryPrompt" xml:space="preserve"><value>Tuščias laukas pašalina kategoriją</value></data>
   <data name="EditorStarSelected" xml:space="preserve"><value>Pažymėti žvaigždute</value></data>
   <data name="EditorUnstarSelected" xml:space="preserve"><value>Pašalinti žvaigždutes</value></data>
   <data name="EditorMoveSelectedUp" xml:space="preserve"><value>Perkelti pasirinktas aukštyn</value></data>
@@ -1367,7 +1057,6 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="SelectionExportUnsupported" xml:space="preserve"><value>Šis eksporto formatas nepalaikomas.</value></data>
   <data name="SelectionExportSelected" xml:space="preserve"><value>Eksportuoti pasirinktus…</value></data>
   <data name="SelectionExportSuffix" xml:space="preserve"><value>Pasirinkti</value></data>
-  <data name="SelectionPickerMatching" xml:space="preserve"><value>Pasirinkta {0} iš {1} atitinkančių</value></data>
   <data name="SelectionDeleteNodesConfirmation" xml:space="preserve"><value>Pašalinti {0} pasirinktų mazgų? Nepasirinkti vaikiniai mazgai liks.</value></data>
   <data name="SelectionRootProtected" xml:space="preserve"><value>Pasirinkta šaknis. Iškirpti ir pašalinti negalima.</value></data>
   <data name="SelectionExportEmpty" xml:space="preserve"><value>Nėra pasirinktų elementų eksportuoti.</value></data>
@@ -1412,7 +1101,6 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="CombineSourceQuizzes" xml:space="preserve"><value>Pasirinktų testų: {0}</value></data>
   <data name="CombineDuplicatesRemoved" xml:space="preserve"><value>Praleista pasikartojimų: {0}</value></data>
   <data name="CombineActiveTags" xml:space="preserve"><value>Žymos ({0})</value></data>
-  <data name="CombineOptions" xml:space="preserve"><value>Parinktys</value></data>
   <data name="CombineOneSet" xml:space="preserve"><value>1 rinkinys</value></data>
   <data name="CombineOneQuiz" xml:space="preserve"><value>1 testas</value></data>
   <data name="CombineOneCard" xml:space="preserve"><value>Kortelių: 1</value></data>
@@ -1429,7 +1117,6 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="ReorderSelectionScope" xml:space="preserve"><value>Norėdami perkelti kartu, pasirinkite elementus iš vienos grupės: tik mėgstamus arba tik kitus.</value></data>
   <data name="CalendarWeekStartsOn" xml:space="preserve"><value>Pirmoji kalendoriaus savaitės diena</value></data>
   <data name="CalendarWeekStartDefault" xml:space="preserve"><value>Pagal programos kalbą</value></data>
-  <data name="CalendarWeekStartDescription" xml:space="preserve"><value>Taikoma skydelių kalendoriams ir priminimų datos parinkimui.</value></data>
   <data name="CalendarMonday" xml:space="preserve"><value>Pirmadienis</value></data>
   <data name="CalendarTuesday" xml:space="preserve"><value>Antradienis</value></data>
   <data name="CalendarWednesday" xml:space="preserve"><value>Trečiadienis</value></data>
@@ -1463,8 +1150,7 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="SketchOriginalProtected" xml:space="preserve"><value>Trintukas šalina pridėtus potėpius. Pradinis paveikslėlis lieka nepakeistas.</value></data>
   <data name="SketchDiscard" xml:space="preserve"><value>Atmesti pakeitimus</value></data>
   <data name="SketchKeepDrawing" xml:space="preserve"><value>Tęsti piešimą</value></data>
-  <data name="QuizRetryAll" xml:space="preserve"><value>Kartoti visus</value></data>
-  <data name="QuizRetryWrong" xml:space="preserve"><value>Kartoti klaidingus</value></data>
+  <data name="QuizRetryAll" xml:space="preserve"><value>Bandyti dar kartą</value></data>
   <data name="AiCancelling" xml:space="preserve"><value>Atšaukiama…</value></data>
   <data name="Calendar" xml:space="preserve"><value>Kalendorius</value></data>
   <data name="QuizFlaggedForReview" xml:space="preserve"><value>Pažymėta peržiūrai</value></data>
@@ -1493,7 +1179,7 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
     <value>Pašalinti nuorodą</value>
   </data>
   <data name="BlockStyleLabel" xml:space="preserve">
-    <value>Stilius:</value>
+    <value>Stilius</value>
   </data>
   <data name="BlockStyleNormal" xml:space="preserve">
     <value>Įprastas</value>
@@ -1541,16 +1227,13 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
     <value>Nuoroda</value>
   </data>
   <data name="MarkdownShortcuts" xml:space="preserve">
-    <value>Formatuoti rašant Markdown žymėjimu</value>
+    <value>Markdown trumpiniai</value>
   </data>
   <data name="PagesPeekOnEdge" xml:space="preserve">
     <value>Rodyti puslapius, kai žymeklis sustoja prie kairiojo krašto</value>
   </data>
-  <data name="PagesPeekOnEdgeHint" xml:space="preserve">
-    <value>Užrašų lange žymekliui sustojus prie kairiojo krašto, trumpam parodomi puslapiai. Mygtukas „Puslapiai“ veikia bet kuriuo atveju.</value>
-  </data>
   <data name="MarkdownShortcutsHint" xml:space="preserve">
-    <value>Įrašykite # antraštei, &gt; citatai, ``` arba --- ir Enter kodui ar skiriamajai linijai, **paryškintą**, *pasvirąjį*, ~~perbrauktą~~ ar `kodą` tekstą arba / blokų meniu.</value>
+    <value># antraštei, &gt; citatai, / blokų meniu.</value>
   </data>
   <data name="PictureUnavailable" xml:space="preserve"><value>Paveikslėlis nepasiekiamas</value></data>
   <data name="PictureActions" xml:space="preserve"><value>Paveikslėlio veiksmai</value></data>
@@ -1631,8 +1314,6 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="TableRows" xml:space="preserve"><value>Eilutės</value></data>
   <data name="TableColumns" xml:space="preserve"><value>Stulpeliai</value></data>
   <data name="TableSizeLimits" xml:space="preserve"><value>1–100 eilučių, 1–20 stulpelių.</value></data>
-  <data name="TableSizeHelp" xml:space="preserve"><value>Lentelės dydžio ribos</value></data>
-  <data name="TableSizeInvalid" xml:space="preserve"><value>Įveskite sveikuosius skaičius nurodytose ribose.</value></data>
   <data name="ImportNoFiles" xml:space="preserve"><value>Nepasirinkta failų</value></data>
   <data name="NoteBlockMissing" xml:space="preserve"><value>Šio bloko nebėra.</value></data>
   <data name="NoteCopyBlockLink" xml:space="preserve"><value>Kopijuoti nuorodą į bloką</value></data>
@@ -1677,7 +1358,6 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="NoteBlockOptions" xml:space="preserve"><value>Bloko parinktys</value></data>
   <data name="NoteResizeColumnLayout" xml:space="preserve"><value>Keisti stulpelių išdėstymo plotį</value></data>
   <data name="NoteFitColumns" xml:space="preserve"><value>Pritaikyti prie redaktoriaus</value></data>
-  <data name="CardsView" xml:space="preserve"><value>Kortelės</value></data>
   <data name="PagesView" xml:space="preserve"><value>Puslapiai</value></data>
   <data name="Favorites" xml:space="preserve"><value>Mėgstami</value></data>
   <data name="AddToFavorites" xml:space="preserve"><value>Pridėti prie mėgstamų</value></data>
@@ -1719,4 +1399,137 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="ItemMoveTitleMany" xml:space="preserve"><value>Perkelti elementus ({0}) į…</value></data>
   <data name="ItemMoveFailed" xml:space="preserve"><value>Nepavyko ten perkelti.</value></data>
   <data name="LibrarySaveFailed" xml:space="preserve"><value>Nepavyko išsaugoti. Jūsų biblioteka nepakeista.</value></data>
-<data name="PageChoose" xml:space="preserve"><value>Pasirinkite puslapį</value></data></root>
+<data name="PageChoose" xml:space="preserve"><value>Pasirinkite puslapį</value></data>  <data name="SwitchOn" xml:space="preserve"><value>Įjungta</value></data>
+  <data name="SwitchOff" xml:space="preserve"><value>Išjungta</value></data>
+  <data name="NoteFullWidth" xml:space="preserve"><value>Visas plotis</value></data>
+  <data name="LineSpacing" xml:space="preserve"><value>Tarpai tarp eilučių</value></data>
+  <data name="History" xml:space="preserve"><value>Istorija</value></data>
+  <data name="OpenFromFile" xml:space="preserve"><value>Atidaryti iš failo…</value></data>
+  <data name="EditorMore" xml:space="preserve"><value>Daugiau</value></data>
+  <data name="EditorMoreFormatting" xml:space="preserve"><value>Daugiau formatavimo</value></data>
+  <data name="LinkedNote" xml:space="preserve"><value>Susietas užrašas</value></data>
+  <data name="LinkNote" xml:space="preserve"><value>Susieti užrašą…</value></data>
+  <data name="LinkedNoteOpen" xml:space="preserve"><value>Atidaryti</value></data>
+  <data name="LinkedNoteChange" xml:space="preserve"><value>Pakeisti…</value></data>
+  <data name="LinkedNoteRemove" xml:space="preserve"><value>Pašalinti sąsają</value></data>
+  <data name="LinkedNoteChooseTitle" xml:space="preserve"><value>Pasirinkite užrašą</value></data>
+  <data name="LinkedNoteNoMatches" xml:space="preserve"><value>Tokio užrašo nėra</value></data>
+  <data name="FlashcardDueToday" xml:space="preserve"><value>Kartoti šiandien</value></data>
+  <data name="AddCardShort" xml:space="preserve"><value>Kortelė</value></data>
+  <data name="NewCardSet" xml:space="preserve"><value>Naujas rinkinys</value></data>
+  <data name="FlashcardsShownFormat" xml:space="preserve"><value>{0} iš {1} kortelių</value></data>
+  <data name="RemoveFilterFormat" xml:space="preserve"><value>Vėl rodyti visas: pašalinti „{0}“</value></data>
+  <data name="StudyShowAnswer" xml:space="preserve"><value>Rodyti atsakymą</value></data>
+  <data name="StudyShowQuestion" xml:space="preserve"><value>Rodyti klausimą</value></data>
+  <data name="StudyDueTodayFormat" xml:space="preserve"><value>Šiandien liko: {0}</value></data>
+  <data name="StudyAnswersFirst" xml:space="preserve"><value>Atsakymu į viršų</value></data>
+  <data name="StudyKeyTurns" xml:space="preserve"><value>apverčia kortelę</value></data>
+  <data name="StudyKeyTo" xml:space="preserve"><value>–</value></data>
+  <data name="StudyKeyGrades" xml:space="preserve"><value>įvertina kortelę</value></data>
+  <data name="KeySpace" xml:space="preserve"><value>Tarpas</value></data>
+  <data name="FullScreen" xml:space="preserve"><value>Visas ekranas</value></data>
+  <data name="QuizQuestionNumberFormat" xml:space="preserve"><value>Klausimas {0}</value></data>
+  <data name="AddQuestionShort" xml:space="preserve"><value>Klausimas</value></data>
+  <data name="AddBranchShort" xml:space="preserve"><value>Šaka</value></data>
+  <data name="QuizExitButton" xml:space="preserve"><value>Baigti</value></data>
+  <data name="QuizExamExitTitle" xml:space="preserve"><value>Išeiti iš egzamino?</value></data>
+  <data name="QuizExamExitMessage" xml:space="preserve"><value>Egzaminui skiriamas vienas bandymas. Išėjus dabar, atsakymai nebus išsaugoti.</value></data>
+  <data name="QuizNavExamHint" xml:space="preserve"><value>Egzaminas: vienas bandymas, grįžti negalima</value></data>
+  <data name="QuizNavResultsHint" xml:space="preserve"><value>Spustelėkite, kad pamatytumėte</value></data>
+  <data name="QuizFlaggedChip" xml:space="preserve"><value>Pažymėta</value></data>
+  <data name="QuizRightAnswerLabel" xml:space="preserve"><value>Teisingas atsakymas</value></data>
+  <data name="QuizRightCountFormat" xml:space="preserve"><value>Teisingai {0} iš {1}</value></data>
+  <data name="QuizPassingAndTimeFormat" xml:space="preserve"><value>Riba {0} % · Laikas {1}</value></data>
+  <data name="QuizResultsMissed" xml:space="preserve"><value>Klaidingi</value></data>
+  <data name="QuizResultsRight" xml:space="preserve"><value>Teisingi</value></data>
+  <data name="QuizPracticeMissedCountFormat" xml:space="preserve"><value>Kartoti klaidingus ({0})</value></data>
+  <data name="QuizMissedOnlyTitleFormat" xml:space="preserve"><value>{0} (tik klaidingi)</value></data>
+  <data name="SubpageCountFormat" xml:space="preserve"><value>{0} puslapis|{0} puslapiai|{0} puslapių</value></data>
+  <data name="FlashcardCardsInSetsFormat" xml:space="preserve"><value>{0}, {1}</value></data>
+  <data name="RecentSection" xml:space="preserve"><value>Naujausi</value></data>
+  <data name="MoveUp" xml:space="preserve"><value>Perkelti aukštyn</value></data>
+  <data name="MoveDown" xml:space="preserve"><value>Perkelti žemyn</value></data>
+  <data name="HideSection" xml:space="preserve"><value>Slėpti</value></data>
+  <data name="CalendarGoToToday" xml:space="preserve"><value>Rodyti šiandieną</value></data>
+  <data name="CalendarShow" xml:space="preserve"><value>Rodyti</value></data>
+  <data name="CalendarPastReminders" xml:space="preserve"><value>Praėję priminimai</value></data>
+  <data name="CalendarWholeMonth" xml:space="preserve"><value>Visas mėnuo</value></data>
+  <data name="CalendarOneWeek" xml:space="preserve"><value>Savaitė</value></data>
+  <data name="CalendarNothingPlanned" xml:space="preserve"><value>Nieko nesuplanuota.</value></data>
+  <data name="CalendarNothingAhead" xml:space="preserve"><value>Artimiausiu metu nieko nėra.</value></data>
+  <data name="CalendarMoreThatDay" xml:space="preserve"><value>· dar {0}</value></data>
+  <data name="PreviousWeek" xml:space="preserve"><value>Ankstesnė savaitė</value></data>
+  <data name="NextWeek" xml:space="preserve"><value>Kita savaitė</value></data>
+  <data name="CalendarShowMore" xml:space="preserve"><value>Rodyti daugiau ({0})</value></data>
+  <data name="CollapseSection" xml:space="preserve"><value>Suskleisti</value></data>
+  <data name="ExpandSection" xml:space="preserve"><value>Išskleisti</value></data>
+  <data name="StatisticsToStudyToday" xml:space="preserve"><value>kortelė šiandien|kortelės šiandien|kortelių šiandien</value></data>
+  <data name="StatisticsRepeatAndNew" xml:space="preserve"><value>kartoti: {0}, naujų: {1}</value></data>
+  <data name="StatisticsDoneToday" xml:space="preserve"><value>Šiandien viskas padaryta</value></data>
+  <data name="StatisticsComingUp" xml:space="preserve"><value>Artimiausios dienos</value></data>
+  <data name="StatisticsHowWell" xml:space="preserve"><value>Kaip gerai jas mokate</value></data>
+  <data name="StatisticsWellKnownMeaning" xml:space="preserve"><value>Kartojama po 3 savaičių ar vėliau</value></data>
+  <data name="StatisticsLearningMeaning" xml:space="preserve"><value>Kartojama anksčiau</value></data>
+  <data name="StatisticsNewMeaning" xml:space="preserve"><value>Laukia pirmo karto</value></data>
+  <data name="StatisticsCards" xml:space="preserve"><value>{0} kortelė|{0} kortelės|{0} kortelių</value></data>
+  <data name="StatisticsHardest" xml:space="preserve"><value>Sunkiausios kortelės</value></data>
+  <data name="StatisticsAllCards" xml:space="preserve"><value>Visos kortelės</value></data>
+  <data name="StatisticsMissed" xml:space="preserve"><value>Praeitą kartą nepavyko</value></data>
+  <data name="StatisticsSets" xml:space="preserve"><value>Kortelių rinkiniai</value></data>
+  <data name="StatisticsKnownOf" xml:space="preserve"><value>gerai mokama {0} iš {1}</value></data>
+  <data name="StatisticsSetToday" xml:space="preserve"><value>šiandien {0}</value></data>
+  <data name="StatisticsNothingToday" xml:space="preserve"><value>šiandien nieko</value></data>
+  <data name="StatisticsCardSet" xml:space="preserve"><value>Rinkinys</value></data>
+  <data name="StatisticsAllCardSets" xml:space="preserve"><value>Visi rinkiniai</value></data>
+  <data name="StatisticsClear" xml:space="preserve"><value>Išvalyti mokymosi pažangą…</value></data>
+  <data name="StatisticsClearAll" xml:space="preserve"><value>Išvalyti visą mokymosi pažangą…</value></data>
+  <data name="StatisticsClearTitle" xml:space="preserve"><value>Išvalyti mokymosi pažangą</value></data>
+  <data name="StatisticsClearAllTitle" xml:space="preserve"><value>Išvalyti visą mokymosi pažangą</value></data>
+  <data name="StatisticsClearMessage" xml:space="preserve"><value>Visos šios kortelės, visuose rinkiniuose, vėl bus laikomos dar nesimokytomis. Šio veiksmo atšaukti negalima.</value></data>
+  <data name="StatisticsClearAllMessage" xml:space="preserve"><value>Visos visų rinkinių kortelės vėl bus laikomos dar nesimokytomis. Šio veiksmo atšaukti negalima.</value></data>
+  <data name="StatisticsClearButton" xml:space="preserve"><value>Išvalyti pažangą</value></data>
+  <data name="QuizAllQuizzes" xml:space="preserve"><value>Visi testai</value></data>
+  <data name="QuizAttemptsAverage" xml:space="preserve"><value>{0} bandymo vidurkis|{0} bandymų vidurkis|{0} bandymų vidurkis</value></data>
+  <data name="QuizAttemptsBestAndPassed" xml:space="preserve"><value>Geriausias {0}, išlaikyta {1} iš {2}</value></data>
+  <data name="QuizAttemptsClear" xml:space="preserve"><value>Išvalyti ankstesnius bandymus…</value></data>
+  <data name="QuizAttemptsClearAll" xml:space="preserve"><value>Išvalyti visus ankstesnius bandymus…</value></data>
+  <data name="QuizAttemptsClearTitle" xml:space="preserve"><value>Išvalyti ankstesnius bandymus</value></data>
+  <data name="QuizAttemptsClearAllTitle" xml:space="preserve"><value>Išvalyti visus ankstesnius bandymus</value></data>
+  <data name="QuizAttemptsClearMessage" xml:space="preserve"><value>Bus pašalinti visų šio testo bandymų rezultatai. Šio veiksmo atšaukti negalima.</value></data>
+  <data name="QuizAttemptsClearAllMessage" xml:space="preserve"><value>Bus pašalinti visų testų bandymų rezultatai. Šio veiksmo atšaukti negalima.</value></data>
+  <data name="QuizAttemptsClearButton" xml:space="preserve"><value>Išvalyti bandymus</value></data>
+  <data name="StatsTotalNotes" xml:space="preserve"><value>Užrašai</value></data>
+  <data name="StatsWordsTyped" xml:space="preserve"><value>Įvesta žodžių</value></data>
+  <data name="StatsCharactersTyped" xml:space="preserve"><value>Įvesta simbolių</value></data>
+  <data name="StatsTimeSpent" xml:space="preserve"><value>Praleistas laikas</value></data>
+  <data name="StatsLastActive" xml:space="preserve"><value>Paskutinis aktyvumas</value></data>
+  <data name="ActivitySummary" xml:space="preserve"><value>Veiklos suvestinė</value></data>
+  <data name="Manage" xml:space="preserve"><value>Tvarkyti</value></data>
+  <data name="Choose" xml:space="preserve"><value>Pasirinkti</value></data>
+  <data name="Reset" xml:space="preserve"><value>Atstatyti</value></data>
+  <data name="Clear" xml:space="preserve"><value>Išvalyti</value></data>
+  <data name="CheckNow" xml:space="preserve"><value>Tikrinti dabar</value></data>
+  <data name="Updates" xml:space="preserve"><value>Atnaujinimai</value></data>
+  <data name="FactorySettings" xml:space="preserve"><value>Gamyklos nustatymai</value></data>
+  <data name="SavedStudyPlans" xml:space="preserve"><value>Išsaugoti mokymosi planai</value></data>
+  <data name="RecentItemsCount" xml:space="preserve"><value>{0} elementas|{0} elementai|{0} elementų</value></data>
+  <data name="Download" xml:space="preserve"><value>Atsisiųsti</value></data>
+  <data name="Downloading" xml:space="preserve"><value>Atsiunčiama…</value></data>
+  <data name="DownloadedModels" xml:space="preserve"><value>Atsiųsti modeliai</value></data>
+  <data name="FlashcardSchedulingAlgorithmSwitch" xml:space="preserve"><value>Pakeisti ir atstatyti</value></data>
+  <data name="Insert" xml:space="preserve"><value>Įterpti</value></data>
+  <data name="Rename" xml:space="preserve"><value>Pervadinti</value></data>
+  <data name="Add" xml:space="preserve"><value>Pridėti</value></data>
+  <data name="Create" xml:space="preserve"><value>Sukurti</value></data>
+  <data name="QuizTimeLimit" xml:space="preserve"><value>Laiko riba</value></data>
+  <data name="QuizPassingScore" xml:space="preserve"><value>Išlaikymo balas</value></data>
+  <data name="DeleteQuizConfirmationFormat" xml:space="preserve"><value>Perkelti „{0}“ į šiukšlinę?</value></data>
+  <data name="DeleteMindMapConfirmationFormat" xml:space="preserve"><value>Perkelti „{0}“ į šiukšlinę?</value></data>
+  <data name="MindMapImportDialogTitle" xml:space="preserve"><value>Importuoti minčių žemėlapį</value></data>
+  <data name="MindMapImportDialogFilter" xml:space="preserve"><value>Minčių žemėlapių failai (*.scribmap;*.mm;*.mmap)|*.scribmap;*.mm;*.mmap|Scriblucent minčių žemėlapis (*.scribmap)|*.scribmap|FreeMind failas (*.mm;*.mmap)|*.mm;*.mmap|Visi failai (*.*)|*.*</value></data>
+  <data name="FlashcardImportDialogTitle" xml:space="preserve"><value>Importuoti kortelių rinkinį</value></data>
+  <data name="FlashcardImportDialogFilter" xml:space="preserve"><value>Visi kortelių failai (*.scribflash;*.csv;*.txt)|*.scribflash;*.csv;*.txt|Nuosavas kortelių failas (*.scribflash)|*.scribflash|CSV failai (*.csv)|*.csv|Tekstiniai failai (*.txt)|*.txt|Visi failai (*.*)|*.*</value></data>
+  <data name="QuizImportDialogTitle" xml:space="preserve"><value>Importuoti viktoriną</value></data>
+  <data name="QuizImportDialogFilter" xml:space="preserve"><value>Visi viktorinos failai (*.scribquiz;*.json;*.gift;*.csv)|*.scribquiz;*.json;*.gift;*.csv|Nuosavas viktorinos failas (*.scribquiz)|*.scribquiz|GIFT formatas (*.gift)|*.gift|CSV failai (*.csv)|*.csv|Visi failai (*.*)|*.*</value></data>
+  <data name="QuizQuestionHeaderFormat" xml:space="preserve"><value>Klausimas {0} · {1}</value></data>
+</root>

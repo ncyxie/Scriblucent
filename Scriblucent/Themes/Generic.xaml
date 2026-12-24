@@ -180,7 +180,7 @@
                                         BorderBrush="{DynamicResource FloatingSurfaceEdge}"
                                         BorderThickness="1"
                                         CornerRadius="{StaticResource Radius.Overlay}"
-                                        Padding="{TemplateBinding CardPadding}"
+                                        Padding="26,22,26,20"
                                         Width="{TemplateBinding CardWidth}"
                                         MaxWidth="{TemplateBinding MaxCardWidth}"
                                         behaviors:RoundedClipBehavior.IsEnabled="True"
@@ -192,11 +192,17 @@
                                             <RowDefinition Height="*"/>
                                             <RowDefinition Height="Auto"/>
                                         </Grid.RowDefinitions>
-                                        <ContentPresenter Grid.Row="0" motion:ArrivalGroups.Role="Heading"
-                                                          Content="{TemplateBinding Header}"/>
-                                        <ContentPresenter Grid.Row="1" motion:ArrivalGroups.Role="Content"
+                                        <StackPanel motion:ArrivalGroups.Role="Heading">
+                                            <TextBlock x:Name="Heading" Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="56"
+                                                       FontSize="{StaticResource Type.DialogTitle}" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}"/>
+                                            <ScrollViewer x:Name="NoteView" MaxHeight="320" Margin="-4,2,-4,-4" Focusable="False" Style="{DynamicResource DialogScrollViewerStyle}">
+                                                <TextBlock Text="{TemplateBinding Note}" TextWrapping="Wrap" LineHeight="21"
+                                                           FontSize="{StaticResource Type.Body}" Foreground="{DynamicResource TextColorSecondary}"/>
+                                            </ScrollViewer>
+                                        </StackPanel>
+                                        <ContentPresenter x:Name="BodyView" Grid.Row="1" Margin="0,14,0,0" motion:ArrivalGroups.Role="Content"
                                                           Content="{TemplateBinding Body}"/>
-                                        <ContentPresenter Grid.Row="2" motion:ArrivalGroups.Role="Actions"
+                                        <ContentPresenter x:Name="FooterView" Grid.Row="2" Margin="0,20,0,0" motion:ArrivalGroups.Role="Actions"
                                                           behaviors:CommandLightBehavior.IsScope="True"
                                                           Content="{TemplateBinding Footer}"/>
                                     </Grid>
@@ -204,6 +210,12 @@
                             </Grid>
                         </Border>
                     </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Note" Value="{x:Null}"><Setter TargetName="NoteView" Property="Visibility" Value="Collapsed"/></Trigger>
+                        <Trigger Property="Note" Value=""><Setter TargetName="NoteView" Property="Visibility" Value="Collapsed"/></Trigger>
+                        <Trigger Property="Body" Value="{x:Null}"><Setter TargetName="BodyView" Property="Visibility" Value="Collapsed"/></Trigger>
+                        <Trigger Property="Footer" Value="{x:Null}"><Setter TargetName="FooterView" Property="Visibility" Value="Collapsed"/></Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

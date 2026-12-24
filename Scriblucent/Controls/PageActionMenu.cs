@@ -72,7 +72,7 @@ internal static class PageActionMenu
                     CopyLink(page, target);
                     return;
                 case PageAction.MoveTo:
-                    Views.PageMoveDialog.Show(vm, [id], owner);
+                    Views.PageSearchDialog.Move(vm, [id], owner);
                     break;
                 case PageAction.RemoveFromGroup:
                     page.RemoveFromGroupCommand.Execute(null);
@@ -139,12 +139,13 @@ internal static class PageActionMenu
         {
             switch (action)
             {
-                case PageSelectionAction.MoveTo: Views.PageMoveDialog.Show(vm, ids, owner); break;
+                case PageSelectionAction.MoveTo: Views.PageSearchDialog.Move(vm, ids, owner); break;
                 case PageSelectionAction.AddToFavorites: vm.SetFavorites(ids, true); break;
                 case PageSelectionAction.RemoveFromFavorites: vm.SetFavorites(ids, false); break;
                 case PageSelectionAction.Rename: RenamePages(vm, ids, owner); break;
                 case PageSelectionAction.AddTags:
-                    var dialog = new Views.SimpleInputDialog(LocalizationService.GetString("MassSelectAddTagsTitle"), LocalizationService.GetString("MassSelectAddTagsPrompt"));
+                    var dialog = new Views.SimpleInputDialog(LocalizationService.GetString("MassSelectAddTagsTitle"), LocalizationService.GetString("MassSelectAddTagsPrompt"),
+                        string.Empty, LocalizationService.GetString("Add"));
                     if (owner is { IsVisible: true }) dialog.Owner = owner;
                     if (dialog.ShowDialog() == true) vm.AddTagsToPages(ids, dialog.InputText);
                     break;

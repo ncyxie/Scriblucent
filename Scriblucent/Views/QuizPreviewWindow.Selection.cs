@@ -41,13 +41,30 @@ public partial class QuizPreviewWindow
     private void SyncBulkSelectionChrome()
     {
         BulkSelection.SetAvailable(IsEditMode);
-        AddQuestionButton.IsEnabled = ImportQuestionsButton.IsEnabled = true;
-        StartQuizButton.IsEnabled = QuizOptionsButton.IsEnabled = !BulkSelection.IsActive;
+        StartQuizButton.IsEnabled = !BulkSelection.IsActive;
         ShuffleQuestionsButton.IsEnabled = !BulkSelection.IsActive && _questions.Count >= 2;
     }
     private void SelectQuestionMenuItem_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is MenuItem { Parent: ContextMenu { PlacementTarget: CollectionSelectionFrame frame } }) { BulkSelection.Begin(frame.ItemId); BulkSelectionBar.FocusOnEntry(); }
+        if (QuestionOfMenu(sender) is { } question) { BulkSelection.Begin(question.Id); BulkSelectionBar.FocusOnEntry(); }
+    }
+    /// <summary>The question whose menu this is, opened under the right button or from its "...".</summary>
+    private QuizPreviewQuestion? QuestionOfMenu(object item) => QuestionOf(((item as MenuItem)?.Parent as ContextMenu)?.PlacementTarget);
+    private QuizPreviewQuestion? QuestionOf(DependencyObject? element)
+        => element is not null && CollectionSelectionFrame.For(element)?.ItemId is { } id ? _questions.FirstOrDefault(question => question.Id == id) : null;
+    private void QuestionMoreButton_Click(object sender, RoutedEventArgs e)
+    {
+        var button = (Button)sender;
+        var menu = (ContextMenu)FindResource("QuizQuestionMenu");
+        button.ContextMenu = menu;
+        menu.Closed += (_, _) => { if (ReferenceEquals(button.ContextMenu, menu)) button.ClearValue(ContextMenuProperty); };
+        Scriblucent.Animations.UiMotion.OpenContextMenu(menu, button);
+        e.Handled = true;
+    }
+    private void DuplicateQuestionButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (QuestionOf((DependencyObject)sender) is { } question) DuplicateQuestions(new HashSet<Guid> { question.Id });
+        e.Handled = true;
     }
     private HashSet<Guid> SelectedQuestionIds() => BulkSelection.SelectedIds.ToHashSet();
     private ContextMenu BuildQuestionSelectionMenu()
@@ -104,15 +121,15 @@ public partial class QuizPreviewWindow
 
     private void DuplicateQuestionMenuItem_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not MenuItem { Parent: ContextMenu { PlacementTarget: CollectionSelectionFrame frame } }) return;
-        DuplicateQuestions(BulkSelection.IsActive && BulkSelection.Contains(frame.ItemId)
-            ? SelectedQuestionIds() : new HashSet<Guid> { frame.ItemId });
+        if (QuestionOfMenu(sender) is not { } question) return;
+        DuplicateQuestions(BulkSelection.IsActive && BulkSelection.Contains(question.Id)
+            ? SelectedQuestionIds() : new HashSet<Guid> { question.Id });
         e.Handled = true;
     }
     private void QuestionItemContextMenu_Opened(object sender, RoutedEventArgs e)
     {
         if (sender is ContextMenu menu)
-            foreach (var item in menu.Items.OfType<MenuItem>().Where(item => item.Tag as string is "Duplicate" or "Selection"))
+            foreach (var item in menu.Items.OfType<MenuItem>().Where(item => item.Tag as string is "Editing"))
                 item.IsEnabled = IsEditMode;
     }
     private bool DuplicateCurrentQuestions(DependencyObject? source)

@@ -500,12 +500,22 @@ class ResponsiveTableView implements NodeView {
     }
     this.schedule();
   }
-  schedule() { cancelAnimationFrame(this.frame); this.frame = requestAnimationFrame(() => this.layout()); }
+  /** How wide the table may get: its container, or for a table of the note itself up to the page's right edge. */
+  room() {
+    const parent = this.dom.parentElement;
+    if (parent !== this.view.dom) return this.dom.clientWidth;
+    const style = getComputedStyle(parent), edge = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--padding-x')) || 0;
+    return Math.max(this.dom.clientWidth, parent.clientWidth - parseFloat(style.paddingLeft || '0') - edge - 8 / (noteOptions.zoom || 1));
+  }
+  schedule() {
+    const widths = this.preview ?? columnWidths(this.node);
+    this.dom.style.setProperty('--table-width', `${widths.reduce((a, b) => a + b, 0) + this.node.attrs.cellSpacing * (widths.length + 1)}px`);
+    cancelAnimationFrame(this.frame); this.frame = requestAnimationFrame(() => this.layout());
+  }
   layout() {
     const widths = this.preview ?? columnWidths(this.node), total = widths.reduce((a, b) => a + b, 0);
     const spacing = this.node.attrs.cellSpacing, gaps = spacing * (widths.length + 1);
-    const fit = noteOptions.wordWrap !== false || !!this.dom.closest('[data-note-column],.note-callout-body,[data-toggle-body]') || document.body.classList.contains('output-mode');
-    const factor = fit && this.dom.clientWidth > 0 ? Math.min(1, Math.max(1, this.dom.clientWidth - gaps) / total) : 1;
+    const factor = this.dom.clientWidth > 0 ? Math.min(1, Math.max(1, this.dom.clientWidth - gaps) / total) : 1;
     while (this.colgroup.children.length > widths.length) this.colgroup.lastChild!.remove();
     widths.forEach((width, i) => {
       const col = this.colgroup.children[i] as HTMLTableColElement | undefined ?? this.colgroup.appendChild(document.createElement('col'));
@@ -534,7 +544,7 @@ function resizing(editor: Editor): Plugin {
     if (view.dom.hasPointerCapture?.(current.pointer)) view.dom.releasePointerCapture(current.pointer);
     document.body.classList.remove('table-resizing');
     hideGuide();
-    current.table.preview = null; current.table.layout();
+    current.table.preview = null; current.table.schedule(); current.table.layout();
     const pos = current.table.getPos();
     if (commit && pos !== undefined && current.preview.some((w, i) => Math.abs(w - current.original[i]) > .01)) {
       const table = view.state.doc.nodeAt(pos);
@@ -547,8 +557,7 @@ function resizing(editor: Editor): Plugin {
   };
   const move = (event: MouseEvent) => {
     if (!drag) return;
-    const maximum = noteOptions.wordWrap === false && !drag.table.dom.closest('[data-note-column],.note-callout-body,[data-toggle-body]') ? Infinity
-      : Math.max(1, drag.table.dom.clientWidth - drag.table.node.attrs.cellSpacing * (drag.original.length + 1));
+    const maximum = Math.max(1, drag.table.room() - drag.table.node.attrs.cellSpacing * (drag.original.length + 1));
     drag.preview = resizedWidths(drag.original, drag.divider, (event.clientX - drag.start) / drag.ratio, maximum);
     drag.table.preview = drag.preview; drag.table.schedule(); event.preventDefault();
   };

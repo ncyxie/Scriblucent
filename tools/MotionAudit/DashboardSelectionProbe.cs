@@ -86,50 +86,11 @@ internal static partial class Program
                     Require((feedback.TranslatePoint(new(), first) - faceBounds.TopLeft).Length < 1 && Math.Abs(feedback.ActualWidth - faceBounds.Width) < 1,
                         $"{kind} rim did not match the actual card face.");
                     ProbeSelectionAttachment(first);
-                    var margin = first.FaceMargin;
-                    var liveFrameSize = first.RenderSize;
-                    if (kind == Scriblucent.Services.EditorDocumentKind.Note)
-                    {
-                        var card = ControlTree(page).OfType<NoteCardControl>().First(c => ControlTree(c).Contains(first));
-                        card.IsBitmapMode = true; Pump(140);
-                        window.UpdateLayout();
-                        Require(first.IsItemSelected && first.FaceMargin == margin && feedback.ActualWidth > 100 && toggle.IsVisible,
-                            "Note selection disappeared or moved while using cached scroll paint.");
-                        Require(first.RenderSize == liveFrameSize, $"Cached note paint changed its frame size: {liveFrameSize} to {first.RenderSize}.");
-                        if (mode == MotionPreference.Full && theme == "Light") SaveControlCapture((FrameworkElement)window.Content, "note-selection-cached-paint");
-                        card.IsBitmapMode = false;
-                    }
-                    else
-                    {
-                        var tile = ControlTree(first).OfType<DashboardTileHost>().Single();
-                        if (mode == MotionPreference.Full)
-                        {
-                            tile.QueueWarm(); WaitLoading(() => tile.HasCachedScrollTile);
-                        }
-                        tile.IsBitmapMode = true; Pump(100);
-                        Require(first.IsItemSelected && toggle.IsVisible && feedback.Progress > .99, "Cached listing paint covered selection.");
-                        if (mode == MotionPreference.Full)
-                        {
-                            Require(tile.HasReadyScrollTile, "The warmed listing did not use its exact cached drawing.");
-                            var image = (Image)tile.Template.FindName("BitmapLayer", tile);
-                            var paint = image.Source;
-                            vm.DashboardSelection.Toggle(first.ItemId); vm.DashboardSelection.Toggle(first.ItemId);
-                            Require(tile.HasReadyScrollTile && ReferenceEquals(paint, image.Source), "Selection rebuilt the cached card image.");
-                        }
-                        if (mode == MotionPreference.Full && theme == "Light")
-                        {
-                            var ungrouped = frames.First(frame => !frame.FaceName.StartsWith("Grouped"));
-                            var ungroupedTile = ControlTree(ungrouped).OfType<DashboardTileHost>().Single();
-                            vm.DashboardSelection.Toggle(ungrouped.ItemId); ungroupedTile.QueueWarm(); WaitLoading(() => ungroupedTile.HasCachedScrollTile); ungroupedTile.IsBitmapMode = true; Pump(220);
-                            SaveControlCapture((FrameworkElement)window.Content, $"listing-selection-cached-{kind}");
-                            ungroupedTile.IsBitmapMode = false; vm.DashboardSelection.Toggle(ungrouped.ItemId);
-                        }
-                        tile.IsBitmapMode = false;
-                    }
+                    var built = ControlTree(page).OfType<CollectionSelectionFrame>().Count();
                     SelectionClick((Button)dock.FindName("AllButton")); Pump(220);
                     Require(vm.DashboardSelection.Count == 48 && ((CheckBox)dock.FindName("AllToggle")).IsChecked == true, "Select all ignored offscreen items.");
                     vm.DashboardSelection.SelectAll(); Require(vm.DashboardSelection.Count == 48, "Repeated select all cleared selection.");
-                    Require(ControlTree(page).OfType<CollectionSelectionFrame>().Count() < 48, "Select all realized the entire collection.");
+                    Require(ControlTree(page).OfType<CollectionSelectionFrame>().Count() == built, $"Select all built more cards ({built}, then {ControlTree(page).OfType<CollectionSelectionFrame>().Count()}).");
                     if (mode == MotionPreference.Full) SaveControlCapture((FrameworkElement)window.Content, $"dashboard-selection-{kind}-{theme}");
                     viewer.ScrollToEnd(); Pump(180);
                     viewer.ScrollToTop(); Pump(220);

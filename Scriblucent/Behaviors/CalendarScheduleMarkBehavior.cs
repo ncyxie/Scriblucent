@@ -64,7 +64,7 @@ public static class CalendarScheduleMarkBehavior
                 var count = counts?.GetValueOrDefault(date.Date) ?? (dates?.Contains(date.Date) == true ? 1 : 0);
                 if (day.Template.FindName("ScheduleMark", day) is FrameworkElement mark)
                 { mark.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed; mark.Width = 4 * Math.Min(4, count); }
-                var description = date.ToString("D") + (count > 0 ? " \u00b7 " + string.Format(LocalizationService.GetString("CalendarReminderCount"), count) : "");
+                var description = date.ToString("D") + (count > 0 ? " \u00b7 " + LocalizationService.Count("CalendarReminderCount", count) : "");
                 day.ToolTip = description; System.Windows.Automation.AutomationProperties.SetHelpText(day, description);
                 if (day.IsSelected) selected = day;
             }

@@ -32,7 +32,7 @@ public partial class NoteCardControl : UserControl
         protected override string GetHelpTextCore() => owner.DataContext is not NoteCardViewModel page ? string.Empty
             : string.Join(" · ", new[] { page.ParentPath, page.TagsDisplay, CreatePeerForElement(owner.ContentPreview)?.GetName() }.Where(part => !string.IsNullOrWhiteSpace(part)));
         protected override List<System.Windows.Automation.Peers.AutomationPeer>? GetChildrenCore()
-            => [.. new UIElement[] { owner.MenuButton, owner.SubpagesButton }.Where(button => button.Visibility != Visibility.Collapsed).Select(CreatePeerForElement).OfType<System.Windows.Automation.Peers.AutomationPeer>()];
+            => [.. new UIElement[] { owner.FavoriteButton, owner.MenuButton, owner.SubpagesButton }.Where(button => button.Visibility != Visibility.Collapsed).Select(CreatePeerForElement).OfType<System.Windows.Automation.Peers.AutomationPeer>()];
     }
 
     private static WeakReference<NoteCardControl>? _dropGlowOwner;
@@ -40,51 +40,6 @@ public partial class NoteCardControl : UserControl
     /// <summary>Where in the window the button went down on this card; null when it did not (or
     /// when that press became a drag). Only a card's own press opens or drags it.</summary>
     private Point? _pressedInWindow;
-    private CardTileRequestLease? _tileRequest;
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<System.Windows.Media.Imaging.BitmapSource, System.Windows.Media.Imaging.CroppedBitmap> ScrollFaces = new();
-    internal static System.Windows.Media.Imaging.BitmapSource CropScrollTile(System.Windows.Media.Imaging.BitmapSource source)
-        => ScrollFaces.GetValue(source, tile =>
-        {
-            // Tiles include the grid's outer margin; the control already owns that margin.
-            // Reuse a frozen view of just the face so cached paint never enlarges/clips the card.
-            double scaleX = tile.DpiX / 96, scaleY = tile.DpiY / 96;
-            int x = (int)Math.Round(SkiaCardRenderer.CardMarginDip * scaleX);
-            int y = (int)Math.Round(SkiaCardRenderer.CardMarginDip * scaleY);
-            var face = new System.Windows.Media.Imaging.CroppedBitmap(tile, new Int32Rect(x, y,
-                (int)Math.Round(SkiaCardRenderer.CardWidthDip * scaleX), (int)Math.Round(SkiaCardRenderer.MinCardHeightDip * scaleY)));
-            face.Freeze();
-            return face;
-        });
-    private void CancelTileRequest() { _tileRequest?.Dispose(); _tileRequest = null; }
-    private void TileCacheInvalidated() { if (IsLoaded && IsVisible && IsBitmapMode) ApplyBitmapMode(); }
-
-    /// <summary>
-    /// Bitmap mode: the card shows only its cached per-note bitmap (see NoteCardBitmapCache)
-    /// instead of the live template. During smooth-scroll sessions every container switches to
-    /// bitmap mode, so rebinding a recycled container becomes a single Image source swap instead
-    /// of re-rasterizing the live card drawing.
-    /// </summary>
-    public static readonly DependencyProperty IsBitmapModeProperty = DependencyProperty.Register(
-        nameof(IsBitmapMode),
-        typeof(bool),
-        typeof(NoteCardControl),
-        new PropertyMetadata(false, OnIsBitmapModeChanged));
-
-    public bool IsBitmapMode
-    {
-        get => (bool)GetValue(IsBitmapModeProperty);
-        set => SetValue(IsBitmapModeProperty, value);
-    }
-
-    private static void OnIsBitmapModeChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
-    {
-        var card = (NoteCardControl)d;
-        card.ApplyBitmapMode();
-        // Returning to live needs the preview built (it was skipped while in bitmap mode).
-        if (!card.IsBitmapMode && e.OldValue is true)
-            card.RebuildContentPreview(card.DataContext as NoteCardViewModel);
-    }
-
     public NoteCardControl()
     {
         InitializeComponent();
@@ -100,101 +55,18 @@ public partial class NoteCardControl : UserControl
         };
         Loaded += OnCardLoaded;
         Unloaded += OnUnloaded;
-        IsVisibleChanged += (_, e) =>
-        {
-            if (e.NewValue is false) CancelTileRequest();
-            else if (IsLoaded && IsBitmapMode) ApplyBitmapMode();
-        };
         Cursor = Cursors.Hand;
     }
 
-    protected override Size MeasureOverride(Size availableSize)
-    {
-        if (IsBitmapMode && BitmapLayer?.Source is System.Windows.Media.Imaging.BitmapSource bitmap)
-        {
-            var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(this).PixelsPerDip;
-            return new Size(bitmap.PixelWidth / dpi, bitmap.PixelHeight / dpi);
-        }
-
-        var sw = System.Diagnostics.Stopwatch.StartNew();
-        var result = base.MeasureOverride(availableSize);
-        if (Scriblucent.Services.ScrollPerfDiag.Enabled && sw.Elapsed.TotalMilliseconds > 3)
-        {
-            var vm = DataContext as NoteCardViewModel;
-            var preview = vm?.Document?.CardPreview?.Text;
-            Scriblucent.Services.ScrollPerfDiag.Log(
-                $"cardMeasure\t{sw.Elapsed.TotalMilliseconds:F2}\tpreviewLen={preview?.Length ?? 0}\tpreviewHead={(preview is null ? "" : preview.Substring(0, Math.Min(60, preview.Length))).Replace("\t", " ").Replace("\n", " ")}");
-        }
-
-        return result;
-    }
-
-    private void ApplyBitmapMode()
-    {
-        CancelTileRequest();
-        if (BitmapLayer is null || CardBorder is null || CardShadow is null)
-            return;
-
-        var bitmapMode = IsBitmapMode;
-        BitmapLayer.Visibility = bitmapMode ? Visibility.Visible : Visibility.Collapsed;
-        CardBorder.Visibility = bitmapMode ? Visibility.Collapsed : Visibility.Visible;
-        CardShadow.Visibility = bitmapMode ? Visibility.Collapsed : Visibility.Visible;
-
-        if (bitmapMode && IsLoaded && IsVisible && DataContext is NoteCardViewModel vm)
-        {
-            var lease = _tileRequest = new CardTileRequestLease();
-            var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(this).PixelsPerDip;
-            var requestedVm = vm;
-            BitmapLayer.Source = CropScrollTile(Scriblucent.Rendering.SkiaCardTileCache.GetOrRequest(
-                vm, dpi, Scriblucent.Rendering.SkiaTileRenderers.Notes, source =>
-            {
-                // The render landed on the thread pool and marshaled back; only apply if this
-                // container still shows the same note in bitmap mode.
-                if (lease.IsDisposed || !IsLoaded || !IsVisible || !IsBitmapMode || !ReferenceEquals(DataContext, requestedVm))
-                    return;
-
-                var previousHeight = (BitmapLayer.Source as System.Windows.Media.Imaging.BitmapSource)?.PixelHeight;
-                var face = CropScrollTile(source);
-                BitmapLayer.Source = face;
-                if (previousHeight != face.PixelHeight)
-                    InvalidateMeasure();
-            }, lease: lease));
-        }
-        else if (!bitmapMode)
-        {
-            BitmapLayer.Source = null;
-        }
-    }
-
     /// <summary>
-    /// Resets transient per-item visual state before this container is recycled for a different
-    /// item. DashboardMotionEngine's group-move exit animation (HideCardShadowPlates/BeginMotionPrep)
-    /// sets some of this state directly, outside the normal IsBitmapMode/DataContext-driven
-    /// ApplyBitmapMode path - if that animation is interrupted before its own completion callback
-    /// restores things (e.g. the item never actually leaves the view, or something else stops the
-    /// in-flight storyboard), the state would otherwise survive onto whatever note this container
-    /// gets rebound to next. Mirrors FlashcardFlipHost.PrepareForReuse for the same reason.
+    /// Clears what a card moving between groups had set on it, before it is used for another item:
+    /// a move cut short would otherwise leave it on whatever the card shows next.
     /// </summary>
     internal void PrepareForReuse()
     {
         IsHitTestVisible = true;
         Opacity = 1;
         UiMotion.EndMotionPrep(this);
-        ApplyBitmapMode();
-    }
-
-    /// <summary>
-    /// Hides the nine-slice shadow layer while a smooth-scroll session is active (see
-    /// DashboardScrollRenderGate.SetRealizedCardShadowVisibility) - the shadow is a notable
-    /// part of each card's scroll-time draw cost, and flat cards during motion read the same
-    /// once the elevation returns at rest.
-    /// </summary>
-    internal void SetScrollShadowVisible(bool visible)
-    {
-        if (CardShadow is null || IsBitmapMode)
-            return;
-
-        CardShadow.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void OnCardLoaded(object sender, RoutedEventArgs e)
@@ -203,24 +75,11 @@ public partial class NoteCardControl : UserControl
             return;
 
         DataContextChanged += NoteCardControl_DataContextChanged;
-        SkiaCardTileCache.Invalidated += TileCacheInvalidated;
-        ObservePreview(DataContext as NoteCardViewModel);
-        ApplyBitmapMode();
-        if (!IsBitmapMode) RebuildContentPreview(DataContext as NoteCardViewModel);
+        RebuildContentPreview(DataContext as NoteCardViewModel);
     }
-
-    protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
-    { base.OnDpiChanged(oldDpi, newDpi); TileCacheInvalidated(); }
 
     private void NoteCardControl_DataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
-    {
-        ObservePreview(e.NewValue as NoteCardViewModel);
-        ApplyBitmapMode();
-        // Defer the hidden inline preview while bitmap mode displays the cached tile.
-        // Rebuild the preview when the card returns to live rendering.
-        if (!IsBitmapMode)
-            RebuildContentPreview(e.NewValue as NoteCardViewModel);
-    }
+        => RebuildContentPreview(e.NewValue as NoteCardViewModel);
 
     private NoteCardViewModel? _previewViewModel;
     private string? _previewContent;
@@ -249,16 +108,10 @@ public partial class NoteCardControl : UserControl
 
     private void PreviewPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs args)
     {
-        if (args.PropertyName is nameof(NoteCardViewModel.ParentPath) or nameof(NoteCardViewModel.PageIcon)) { if (IsBitmapMode) ApplyBitmapMode(); return; }
-        if (args.PropertyName != nameof(NoteCardViewModel.Content)) return;
-        if (IsBitmapMode) ApplyBitmapMode();
-        else RebuildContentPreview(DataContext as NoteCardViewModel);
+        if (args.PropertyName == nameof(NoteCardViewModel.Content)) RebuildContentPreview(DataContext as NoteCardViewModel);
     }
     private void OnUnloaded(object sender, RoutedEventArgs e)
     {
-        CancelTileRequest();
-        SkiaCardTileCache.Invalidated -= TileCacheInvalidated;
-        BitmapLayer.Source = null;
         DataContextChanged -= NoteCardControl_DataContextChanged;
         ContentPreview.Preview = null;
         if (_observedNote is not null) _observedNote.PropertyChanged -= PreviewPropertyChanged;
@@ -275,8 +128,8 @@ public partial class NoteCardControl : UserControl
         if (!pressedHere)
             return;
 
-        // Don't open the editor when the three-dot menu button was clicked
-        if (MenuButton.IsMouseOver || SubpagesButton.IsMouseOver)
+        // Its buttons do their own.
+        if (Actions.IsMouseOver || SubpagesButton.IsMouseOver)
             return;
 
         // Don't open the editor when the mass-select checkbox was clicked
@@ -308,9 +161,6 @@ public partial class NoteCardControl : UserControl
     {
         if (Window.GetWindow(this) is MainWindow { DataContext: MainViewModel { IsMassSelectMode: true } })
             return;
-
-        if (DataContext is NoteCardViewModel vm)
-            vm.IsMenuVisible = true;
 
         OpenContextMenu(this, PlacementMode.MousePoint);
         e.Handled = true;
@@ -415,26 +265,14 @@ public partial class NoteCardControl : UserControl
     {
         // Reused for another page while pressed, that page was not what was pressed.
         _pressedInWindow = null;
-        if (IsBitmapMode)
-            return;
-
         ClearDragVisualState();
         IndicatorRevealMotionBehavior.SyncContainer(this);
     }
 
-    private void OnMouseEnter(object sender, MouseEventArgs e)
+    private void FavoriteButton_Click(object sender, RoutedEventArgs e)
     {
-        if (Window.GetWindow(this) is MainWindow { DataContext: MainViewModel { IsMassSelectMode: true } })
-            return;
-
-        if (DataContext is NoteCardViewModel vm)
-            vm.IsMenuVisible = true;
-    }
-
-    private void OnMouseLeave(object sender, MouseEventArgs e)
-    {
-        if (DataContext is NoteCardViewModel vm)
-            vm.IsMenuVisible = false;
+        if (DataContext is NoteCardViewModel page && Window.GetWindow(this)?.DataContext is MainViewModel vm) vm.SetFavorite(page.Document.Id, !page.Document.IsPinned);
+        e.Handled = true;
     }
 
     private void OnMenuButtonClick(object sender, RoutedEventArgs e)

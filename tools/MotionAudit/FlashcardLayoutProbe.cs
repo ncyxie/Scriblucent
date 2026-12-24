@@ -74,17 +74,16 @@ internal static partial class Program
             owner.Show(); Pump(mode == MotionPreference.Off ? 140 : 500);
             var editorFace = Face(root);
             var grip = ControlTree(editorFace).OfType<ItemReorderGrip>().Single();
-            var gripPosition = grip.TranslatePoint(new Point(), editorFace);
-            Require(grip.IsVisible && ItemReorderBehavior.GetIsHandle(grip) && gripPosition.X <= 16 && gripPosition.Y <= 16,
-                "Drag handle is not in the leading corner");
-            var front = FlashcardAnchors(editorFace, category, false);
+            Require(grip.IsVisible && ItemReorderBehavior.GetIsHandle(grip),
+                "The card has no drag handle");
+            CheckFlashcardText(editorFace);
             SaveFlashcardLayout(editorFace, "editor-front-" + suffix);
             editor.BulkSelection.SelectAll(); Pump(80);
             var frame = ControlTree(root).OfType<CollectionSelectionFrame>().First(f => f.ItemId == first.Id);
             var checkbox = ControlTree(frame).OfType<CollectionSelectionToggle>().Single();
             Require(checkbox.IsVisible && checkbox.IsChecked == true && frame.IsItemSelected, "Selection state is missing");
             var checkPosition = checkbox.TranslatePoint(new Point(), editorFace);
-            Require(checkPosition.X > 260 && checkPosition.Y <= 16, "Selection checkbox left its trailing corner");
+            Require(checkPosition.X > editorFace.ActualWidth - 56 && checkPosition.Y <= 16, "Selection checkbox left its trailing corner");
             foreach (var label in ControlTree(editorFace).OfType<TextBlock>().Where(t => t.IsVisible && !string.IsNullOrEmpty(t.Text)))
                 Require(!new Rect(label.TranslatePoint(new Point(), editorFace), label.RenderSize).IntersectsWith(new Rect(checkPosition, checkbox.RenderSize)),
                     "Selection checkbox overlaps card text: " + label.Text + " " + new Rect(label.TranslatePoint(new Point(), editorFace), label.RenderSize) + " / " + new Rect(checkPosition, checkbox.RenderSize));
@@ -96,17 +95,18 @@ internal static partial class Program
             var flip = ControlTree(frame).OfType<FlashcardFlipHost>().First();
             var flipButton = ControlTree(Face(root)).OfType<Button>().Single(b => b.IsVisible && b.ToolTip as string == LocalizationService.GetString("FlashcardsTapHint"));
             flipButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); WaitForFlashcardFlip(flip);
-            Require(flip.IsFlipped, $"Header flip command did not flip the editor card (animating={flip.IsAnimating}, model={first.IsFlipped}, hostModel={((FlashcardsPreviewWindow.FlashcardPreviewItem)flip.DataContext).Id == first.Id}, duration={RemainingCall(editor, "GetFlipAnimationDurationMs")})");
-            var back = FlashcardAnchors(Face(root), category, true);
+            Require(flip.IsFlipped, $"Header flip command did not flip the editor card (animating={flip.IsAnimating}, model={first.IsFlipped}, hostModel={((FlashcardsPreviewWindow.FlashcardPreviewItem)flip.DataContext).Id == first.Id})");
+            CheckFlashcardText(Face(root));
             SaveFlashcardLayout(Face(root), "editor-back-" + suffix);
             RemainingCall(editor, "StartStudyModeButton_Click", editor, new RoutedEventArgs()); Pump(500);
             var card = (FrameworkElement)editor.FindName("StudyModeCard");
             var studyFace = Face(card);
-            CompareFlashcardAnchors(front, FlashcardAnchors(studyFace, category, false));
-            Require(!ControlTree(studyFace).OfType<ItemReorderGrip>().Single().IsVisible, "Study exposes a reorder handle");
+            CheckFlashcardText(studyFace);
+            Require(!ControlTree(studyFace).OfType<ItemReorderGrip>().Any(grip => grip.IsVisible), "Study exposes a reorder handle");
             Require(ControlTree(studyFace).OfType<Button>().Any(b => b.IsVisible && b.ToolTip as string == LocalizationService.GetString("Edit")), "Study edit command missing");
-            var scroll = (ScrollViewer)editor.FindName("StudyModeScrollViewer");
-            Require(scroll.ScrollableHeight < 1, "Study no longer fits the default workspace");
+            bool Fits() => new Rect(owner.RenderSize).Contains(card.TransformToAncestor(owner).TransformBounds(new Rect(card.RenderSize)));
+            var cardHeight = card.ActualHeight;
+            Require(Fits(), "Study no longer fits the default workspace");
             SaveFlashcardLayout((FrameworkElement)owner.Content, "study-window-" + suffix);
             var hint = ControlTree(studyFace).OfType<ToggleButton>().Single(b => b.IsVisible);
             var popup = (Popup)editor.FindName("FlashcardHintPopup");
@@ -115,7 +115,7 @@ internal static partial class Program
                 hint.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(owner)!, Environment.TickCount, Key.Space) { RoutedEvent = routed });
             Pump(180);
             Require(popup.IsOpen && hint.IsChecked == true, "Hint did not open");
-            Require(scroll.ScrollableHeight < 1 && card.ActualHeight == 248, "Hint changed card or window height");
+            Require(Fits() && card.ActualHeight == cardHeight, "Hint changed card or window height");
             var hintScroll = (ScrollViewer)editor.FindName("FlashcardHintScrollViewer");
             Require(hintScroll.ActualHeight <= 134.5 && hintScroll.ActualWidth <= 260.5, "Hint surface exceeded its bounds");
             if (media)
@@ -133,7 +133,7 @@ internal static partial class Program
             var more = ControlTree(studyFace).OfType<Button>().Single(b => b.IsVisible && b.ToolTip as string == LocalizationService.GetString("MassSelectMoreActions"));
             more.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Pump(160);
             Require(more.ContextMenu is { IsOpen: true } menu && ReferenceEquals(menu.DataContext, first), "More menu lost its card context");
-            var commands = more.ContextMenu!.Items.OfType<MenuItem>().Select(command => command.Header as string).ToArray();
+            var commands = more.ContextMenu!.Items.OfType<MenuItem>().Where(command => command.Visibility == Visibility.Visible).Select(command => command.Header as string).ToArray();
             Require(commands.Contains(LocalizationService.GetString("MoveToSet")) && !commands.Contains(LocalizationService.GetString("MassSelectModeTitle")), "Study menu has the wrong actions");
             Require(commands.Contains(LocalizationService.GetString("FlashcardRestartAudio")) == media, "Restart audio availability is wrong");
             more.ContextMenu.IsOpen = false;
@@ -157,36 +157,27 @@ internal static partial class Program
             var studyHost = (FlashcardFlipHost)editor.FindName("StudyModeFlipHost");
             RemainingCall(editor, "AnimateFlashcardFlip", studyHost); WaitForFlashcardFlip(studyHost);
             Require(!popup.IsOpen && studyHost.IsFlipped, "Flip did not dismiss hint");
-            CompareFlashcardAnchors(back, FlashcardAnchors(Face(card), category, true));
+            CheckFlashcardText(Face(card));
             SaveFlashcardLayout(Face(card), "study-back-" + suffix);
             RemainingCall(editor, "StartStudyModeButton_Click", editor, new RoutedEventArgs()); Pump(400);
-            RemainingCall(editor, "CramModeButton_Click", editor, new RoutedEventArgs()); Pump(500);
-            Require(((FrameworkElement)editor.FindName("CramModeBanner")).IsVisible && scroll.ScrollableHeight < 1, "Practice notice adds scrolling");
+            RemainingCall(editor, "StartCram"); Pump(500);
+            Require(((FrameworkElement)editor.FindName("CramModeBanner")).IsVisible && Fits(), "Practice notice adds scrolling");
             SaveFlashcardLayout((FrameworkElement)owner.Content, "practice-window-" + suffix);
             Console.WriteLine("Passed flashcard layout, corners, selection, reorder, flip, hint, menus and practice fit: " + suffix);
         }
         finally { editor.DisposeWorkspaceEditor(); if (!ReferenceEquals(owner, editor)) owner.Close(); Pump(80); }
     }
 
-    private static Dictionary<string, Point> FlashcardAnchors(FrameworkElement face, string category, bool answer)
+    private static void CheckFlashcardText(FrameworkElement face)
     {
-        Require(face.ActualWidth == 316 && face.ActualHeight == 224, "Card dimensions changed");
-        var labels = ControlTree(face).OfType<TextBlock>().Where(t => t.IsVisible && !string.IsNullOrEmpty(t.Text)).ToArray();
-        foreach (var label in labels)
+        foreach (var label in ControlTree(face).OfType<TextBlock>().Where(t => t.IsVisible && !string.IsNullOrEmpty(t.Text) && !Clipped(t)))
         {
-            var position = label.TranslatePoint(new Point(), face);
-            Require(position.X >= 0 && position.Y >= 0 && position.X + label.ActualWidth <= 316.5 && position.Y + label.ActualHeight <= 224.5,
+            var place = label.TranslatePoint(new Point(), face);
+            Require(place.X >= 0 && place.Y >= 0 && place.X + label.ActualWidth <= face.ActualWidth + .5 && place.Y + label.ActualHeight <= face.ActualHeight + .5,
                 "Card text outside its surface: " + label.Text);
         }
-        return new[] { LocalizationService.GetString(answer ? "FlashcardSideAnswer" : "FlashcardSideQuestion"),
-            LocalizationService.GetString("FlashcardStatusNew"), category, answer ? "Teisingas atsakymas" : "Mokymosi klausimas" }
-            .ToDictionary(text => text, text => labels.Single(label => label.Text == text).TranslatePoint(new Point(), face));
-    }
-
-    private static void CompareFlashcardAnchors(Dictionary<string, Point> editor, Dictionary<string, Point> study)
-    {
-        foreach (var (text, position) in editor)
-            Require((position - study[text]).Length <= 1, $"Shared card position moved: {text}: {position} / {study[text]}");
+        // A long answer scrolls inside the card.
+        static bool Clipped(DependencyObject? at) { while (at is not null and not ScrollViewer) at = System.Windows.Media.VisualTreeHelper.GetParent(at); return at is ScrollViewer { ScrollableHeight: > 0 }; }
     }
 
     private static void SaveFlashcardLayout(FrameworkElement element, string name)

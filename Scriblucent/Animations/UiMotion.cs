@@ -471,10 +471,9 @@ public static class UiMotion
 
     public static void AnimateSidebarChrome(
         FrameworkElement sidebarChrome, ColumnDefinition column, double fromWidth,
-        double targetWidth, int durationMs = SidebarResizeMs, Action? onComplete = null,
-        Action<double, Action>? commitLayout = null)
+        double targetWidth, int durationMs = SidebarResizeMs, Action? onComplete = null)
     {
-        SidebarResizeMotion.Animate(sidebarChrome, column, fromWidth, targetWidth, durationMs, onComplete, commitLayout);
+        SidebarResizeMotion.Animate(sidebarChrome, column, fromWidth, targetWidth, durationMs, onComplete);
     }
 
     private static void SetSidebarAnimationZOrder(FrameworkElement sidebarChrome, bool elevated)
@@ -972,7 +971,34 @@ public static class UiMotion
         AttachContextMenuOpenAnimation(menu);
         menu.PlacementTarget = placementTarget;
         menu.Placement = placement;
+        if (placementTarget is ButtonBase button && placement == PlacementMode.Bottom) DropFrom(menu, button);
         menu.IsOpen = true;
+    }
+
+    /// <summary>A button's menu hangs from the button, which stays lit meanwhile: from its left edge, or
+    /// from its right one where the menu would reach past the window.</summary>
+    private static void DropFrom(ContextMenu menu, ButtonBase button)
+    {
+        // The template's room for the shadow around the card.
+        const double shadow = 32, gap = 4;
+        menu.Placement = PlacementMode.Custom;
+        menu.HorizontalOffset = menu.VerticalOffset = 0;
+        menu.CustomPopupPlacementCallback = (popup, target, _) =>
+        {
+            var scale = button.ActualWidth > 0 ? target.Width / button.ActualWidth : 1;
+            var card = popup.Width / scale - 2 * shadow;
+            var room = Window.GetWindow(button) is { } window ? window.ActualWidth - button.TranslatePoint(new Point(), window).X - 12 : double.PositiveInfinity;
+            var x = (card <= room ? -shadow : button.ActualWidth - card - shadow) * scale;
+            return
+            [
+                new CustomPopupPlacement(new Point(x, target.Height - (shadow - gap) * scale), PopupPrimaryAxis.Horizontal),
+                new CustomPopupPlacement(new Point(x, -popup.Height + (shadow - gap) * scale), PopupPrimaryAxis.Horizontal)
+            ];
+        };
+        if (Controls.EditorChromeContext.GetIsActive(button)) return;
+        Controls.EditorChromeContext.SetIsActive(button, true);
+        menu.Closed += Closed;
+        void Closed(object sender, RoutedEventArgs e) { menu.Closed -= Closed; Controls.EditorChromeContext.SetIsActive(button, false); }
     }
 
     public static void AnimateWidth(

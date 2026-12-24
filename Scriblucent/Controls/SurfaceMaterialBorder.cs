@@ -10,7 +10,7 @@ namespace Scriblucent.Controls;
 public sealed class SurfaceMaterialBorder : Border
 {
     private (Size Size, CornerRadius Radius, Thickness Frame)? _key;
-    private Geometry? _inner, _frame, _edge, _openEdge;
+    private Geometry? _inner, _frame, _edge;
     private readonly WorkspaceGradientTexture.Fill _workspace = new();
 
     public SurfaceMaterialBorder()
@@ -40,7 +40,6 @@ public sealed class SurfaceMaterialBorder : Border
         _inner = Placed(SurfaceContour.Create(size, radius, new Thickness()));
         _frame = SurfaceContour.FrameRing(RenderSize, CornerRadius, frame);
         _edge = Placed(SurfaceContour.Ring(size, radius, new Thickness(), 0, 1));
-        _openEdge = SurfaceMaterial.GetOpenTop(this) ? Placed(SurfaceContour.OpenRing(size, radius, new Thickness(), 0, 1)) : null;
     }
 
     protected override void OnRender(DrawingContext drawing)
@@ -56,15 +55,14 @@ public sealed class SurfaceMaterialBorder : Border
             drawing.DrawRoundedRectangle(fill, null, new Rect(RenderSize), round, round);
         else drawing.DrawGeometry(fill, null, _inner);
         if (metrics != new Thickness() && BorderBrush is not null) drawing.DrawGeometry(BorderBrush, null, _frame);
-        if (SurfaceMaterial.GetKind(this) != SurfaceMaterialKind.Data)
+        if (SurfaceMaterial.GetKind(this) != SurfaceMaterialKind.Data && !SurfaceMaterial.GetJoined(this))
         {
             // A raised neutral object's existing hairline is its lit perimeter, not a second parallel stroke.
             var native = BorderBrush is SolidColorBrush solid &&
                 Math.Max(solid.Color.R, Math.Max(solid.Color.G, solid.Color.B)) - Math.Min(solid.Color.R, Math.Min(solid.Color.G, solid.Color.B)) <= 8;
             var frame = SurfaceContour.EffectiveFrame(this);
             var singleHairline = Math.Max(Math.Max(frame.Left, frame.Right), Math.Max(frame.Top, frame.Bottom)) is > 0 and <= 1.5;
-            drawing.DrawGeometry(material.Edge, null, SurfaceMaterial.GetKind(this) == SurfaceMaterialKind.Raised && native && singleHairline ? _frame
-                : _openEdge ?? _edge);
+            drawing.DrawGeometry(material.Edge, null, SurfaceMaterial.GetKind(this) == SurfaceMaterialKind.Raised && native && singleHairline ? _frame : _edge);
         }
     }
 

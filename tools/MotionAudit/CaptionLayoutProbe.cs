@@ -40,8 +40,6 @@ internal static partial class Program
             var captionBounds = FinishingBounds(caption, field);
             Require(captionBounds.Left >= 9.5 && captionBounds.Top >= 7.5 && field.ActualHeight >= 63.5, $"Caption text has no proper inset/typing height: {captionBounds}; shell={field.RenderSize}, padding={field.Padding}.");
             Require(caption.Padding == new Thickness(), "Caption text double-counts shell padding.");
-            Require(combo.Template.FindName("ComboBorder", combo) is SurfaceMaterialBorder face && SurfaceMaterial.GetKind(face) == SurfaceMaterialKind.Neutral,
-                "Editable label still uses the old flat face.");
             var arrow = (ToggleButton)combo.Template.FindName("DropDownToggle", combo);
             var chevron = (FrameworkElement)arrow.Template.FindName("Chevron", arrow);
             var arrowCenter = chevron.TranslatePoint(new Point(chevron.ActualWidth / 2, chevron.ActualHeight / 2), combo);

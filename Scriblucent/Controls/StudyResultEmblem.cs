@@ -14,12 +14,17 @@ public sealed class StudyResultEmblem : Grid
         typeof(double), typeof(StudyResultEmblem), new PropertyMetadata(1d, GraphicChanged));
     public static readonly DependencyProperty IsCompletionProperty = DependencyProperty.Register(nameof(IsCompletion),
         typeof(bool), typeof(StudyResultEmblem), new PropertyMetadata(false, GraphicChanged));
-    private readonly Path _arc = new() { StrokeThickness = 4, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
+    private const double ScoreThickness = 10, CheckThickness = 4;
+    private readonly Ellipse _track = new();
+    private readonly Ellipse[] _plate;
+    private readonly Path _arc = new() { StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
     private readonly Path _check = new() { StrokeThickness = 4, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round,
         StrokeLineJoin = PenLineJoin.Round, Data = Geometry.Parse("M 51,72 L 65,86 L 96,55") };
     private readonly TextBlock _number = new() { FontSize = 29, FontWeight = FontWeights.SemiBold,
         HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
     public double Ratio { get => (double)GetValue(RatioProperty); set => SetValue(RatioProperty, value); }
+    /// <summary>The score was enough: the ring is green, otherwise amber.</summary>
+    public bool IsGood { get; set { field = value; UpdateGraphic(); } } = true;
     public bool IsCompletion { get => (bool)GetValue(IsCompletionProperty); set => SetValue(IsCompletionProperty, value); }
     private static void GraphicChanged(DependencyObject target, DependencyPropertyChangedEventArgs args)
     {
@@ -30,24 +35,31 @@ public sealed class StudyResultEmblem : Grid
     public StudyResultEmblem()
     {
         Width = Height = 144; IsHitTestVisible = false; RenderTransformOrigin = new Point(.5, .5);
-        var track = new Ellipse { Margin = new Thickness(8), StrokeThickness = 4 };
-        track.SetResourceReference(Shape.StrokeProperty, "IllustrationLayer");
-        _arc.SetResourceReference(Shape.StrokeProperty, "IllustrationInk");
+        _track.SetResourceReference(Shape.StrokeProperty, "IllustrationLayer");
         _check.SetResourceReference(Shape.StrokeProperty, "IllustrationInk");
         _number.SetResourceReference(TextBlock.ForegroundProperty, "TextColor");
-        Children.Add(track); Children.Add(_arc); Children.Add(_number); Children.Add(_check);
+        Children.Add(_track); Children.Add(_arc); Children.Add(_number); Children.Add(_check);
         var halo = new Ellipse(); halo.SetResourceReference(Shape.FillProperty, "ShowcaseHalo");
         var plate = new Ellipse { Margin = new Thickness(18) }; plate.SetResourceReference(Shape.FillProperty, "IllustrationPaper");
         var rim = new Ellipse { Margin = new Thickness(18), StrokeThickness = 1 };
         rim.SetResourceReference(Shape.StrokeProperty, "IllustrationPaperEdge");
-        foreach (var layer in new[] { halo, plate, rim }) { Panel.SetZIndex(layer, -1); Children.Add(layer); }
-        void Refresh() { foreach (var layer in new[] { halo, plate, rim }) layer.Visibility = MotionPolicy.Spatial ? Visibility.Visible : Visibility.Hidden; }
-        Loaded += (_, _) => { UpdateGraphic(); MotionPolicy.Changed += Refresh; Refresh(); };
-        Unloaded += (_, _) => MotionPolicy.Changed -= Refresh;
+        _plate = [halo, plate, rim];
+        foreach (var layer in _plate) { Panel.SetZIndex(layer, -1); Children.Add(layer); }
+                Loaded += (_, _) => { UpdateGraphic(); MotionPolicy.Changed += ShowPlate; };
+        Unloaded += (_, _) => MotionPolicy.Changed -= ShowPlate;
         Unloaded += (_, _) => { SurfaceMotion.Stop(this); SurfaceMotion.Stop(_arc); SurfaceMotion.Stop(_check); };
+    }
+    // The finished study stands on a plate; a score is only its ring.
+    private void ShowPlate()
+    {
+        foreach (var layer in _plate) layer.Visibility = IsCompletion && MotionPolicy.Spatial ? Visibility.Visible : Visibility.Hidden;
     }
     private double UpdateGraphic()
     {
+        ShowPlate();
+        _arc.StrokeThickness = _track.StrokeThickness = IsCompletion ? CheckThickness : ScoreThickness;
+        _track.Margin = new Thickness(10 - _track.StrokeThickness / 2);
+        _arc.SetResourceReference(Shape.StrokeProperty, IsCompletion ? "IllustrationInk" : IsGood ? "AccentSuccess" : "AccentWarning");
         var ratio = Math.Clamp(double.IsFinite(Ratio) ? Ratio : 0, 0, 1);
         const double radius = 62;
         if (ratio >= .9999) _arc.Data = new EllipseGeometry(new Point(72, 72), radius, radius) { Transform = new RotateTransform(-90, 72, 72) };

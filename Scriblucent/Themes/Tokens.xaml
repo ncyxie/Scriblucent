@@ -32,8 +32,6 @@
     <!-- Typography -->
     <FontFamily x:Key="FontFamily.UI">Segoe UI Variable Text, Segoe UI, sans-serif</FontFamily>
     <FontFamily x:Key="FontFamily.Display">Segoe UI Variable Display, Segoe UI, sans-serif</FontFamily>
-    <FontFamily x:Key="FontFamily.Editor">Calibri, Segoe UI, sans-serif</FontFamily>
-    <SolidColorBrush x:Key="Brand.Lucent" Color="#435CEC"/>
     <sys:Double x:Key="Type.Display">28</sys:Double>
     <sys:Double x:Key="Type.PageTitle">22</sys:Double>
     <sys:Double x:Key="Type.DialogTitle">20</sys:Double>
@@ -66,19 +64,16 @@
     <sys:Double x:Key="Control.Width.LinkedNote">180</sys:Double>
     <sys:Double x:Key="Control.Width.FontFamily">180</sys:Double>
     <sys:Double x:Key="Control.Height.Form">36</sys:Double>
-    <sys:Double x:Key="Control.Height.Action">40</sys:Double>
-    <sys:Double x:Key="Control.Height.Inline">32</sys:Double>
+    <sys:Double x:Key="Control.Height.Action">36</sys:Double>
 
     <sys:Double x:Key="Type.Control.Menu">14</sys:Double>
     <sys:Double x:Key="Control.Height.Menu">36</sys:Double>
     <!-- Shared by live dashboard chrome and its retained loading drawing. -->
-    <sys:Double x:Key="Control.Size.Reorder">24</sys:Double>
     <sys:Double x:Key="Control.Size.Section">28</sys:Double>
     <sys:Double x:Key="Control.Size.Creation">52</sys:Double>
 
     <!-- Geometry -->
     <CornerRadius x:Key="Radius.Control">10</CornerRadius>
-    <CornerRadius x:Key="Radius.CalendarDay">8</CornerRadius>
     <CornerRadius x:Key="Radius.Card">14</CornerRadius>
     <CornerRadius x:Key="Radius.Overlay">18</CornerRadius>
     <CornerRadius x:Key="Radius.Chip">7</CornerRadius>
@@ -95,34 +90,22 @@
     <Thickness x:Key="Field.SectionLabelMargin">0,16,0,6</Thickness>
     <Thickness x:Key="Field.RowMargin">0,0,0,16</Thickness>
 
-    <!-- Spacing scale (px) -->
-    <sys:Double x:Key="Space.1">4</sys:Double>
-    <sys:Double x:Key="Space.2">8</sys:Double>
-    <sys:Double x:Key="Space.3">12</sys:Double>
-    <sys:Double x:Key="Space.4">16</sys:Double>
-    <sys:Double x:Key="Space.5">20</sys:Double>
-    <sys:Double x:Key="Space.6">24</sys:Double>
-
-    <Thickness x:Key="Shell.DashboardPadding">20,6,20,20</Thickness>
-    <!-- The same frame with the scroll bar inside its right margin: 6 to the edge, 8 of bar, 6 to the cards. -->
-    <Thickness x:Key="Shell.DashboardScrollFrame">20,6,6,20</Thickness>
+    <!-- Around the list of cards. The scroll bar stands inside the right margin: 6 to the edge, 8 of bar, 6 to the cards. -->
+    <Thickness x:Key="Shell.DashboardScrollFrame">16,0,6,20</Thickness>
     <Thickness x:Key="Shell.DashboardScrollLane">0,0,14,0</Thickness>
     <!-- One resting 52 DIP creation button, 36 DIP bottom inset, and 24 DIP card clearance. -->
     <Thickness x:Key="Shell.DashboardScrollClearance">0,0,0,112</Thickness>
-    <Thickness x:Key="Shell.RecentPadding">20,14,20,4</Thickness>
-    <Thickness x:Key="Shell.RecentStripInsets">17,14,17,17</Thickness>
+    <!-- The strip cuts off what leaves it: 14 above a card is its lift under the pointer (5) and its
+         shadow (9). Four of them reach into the empty bottom of the heading. -->
+    <Thickness x:Key="Shell.RecentFrame">12,-4,20,0</Thickness>
+    <Thickness x:Key="Shell.RecentStripInsets">12,14,12,16</Thickness>
     <Thickness x:Key="Shell.TopBarPadding">20,12,20,12</Thickness>
-    <!-- Slightly more top air so the title row clears the stage rounded edge. -->
-    <Thickness x:Key="Shell.FeatureTitleRowPadding">24,16,24,4</Thickness>
-    <Thickness x:Key="Shell.DialogPadding">24</Thickness>
 
     <!-- Dashboard card metrics -->
-    <sys:Double x:Key="Dashboard.GroupedCardWidth">240</sys:Double>
-    <sys:Double x:Key="Dashboard.GroupedCardHeight">128</sys:Double>
-    <sys:Double x:Key="Dashboard.UngroupedCardWidth">330</sys:Double>
-    <sys:Double x:Key="Dashboard.UngroupedCardHeight">204</sys:Double>
-    <sys:Double x:Key="Dashboard.MindMapUngroupedCardWidth">360</sys:Double>
-    <sys:Double x:Key="Dashboard.MindMapUngroupedCardHeight">224</sys:Double>
+    <sys:Double x:Key="Dashboard.CardHeight">128</sys:Double>
+    <Thickness x:Key="Dashboard.CardMargin">8</Thickness>
+    <!-- The least room a card gets, margin included; the cards of a row widen to fill it. -->
+    <Size x:Key="Dashboard.CardCell">256,144</Size>
     <sys:Double x:Key="Dashboard.CalendarHeight">288</sys:Double>
 
     <!--
@@ -154,7 +137,6 @@
                       ShadowDepth="3"
                       Direction="270"
                       RenderingBias="Quality"/>
-
 
     <!-- Overlay scrim colors are defined by LightTheme/DarkTheme. -->
     <!-- One softly lit workspace frame for the dashboard and every feature window. -->

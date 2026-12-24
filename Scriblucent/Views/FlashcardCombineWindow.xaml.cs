@@ -375,7 +375,8 @@ public partial class FlashcardCombineWindow : Window, INotifyPropertyChanged, IC
         var selectedSets = _selectedSets.Select(set => set.Model).ToList();
         if (selectedSets.Count == 0)
         {
-            ModernMessageBox.Show(LocalizationService.GetString("PremiumSelectSetFirst"), LocalizationService.GetString("PremiumCombineFlashcards"), MessageBoxButton.OK, MessageBoxImage.Information);
+            ModernDialog.ShowInfo(this, LocalizationService.GetString("PremiumCombineFlashcards"),
+                LocalizationService.GetString("PremiumSelectSetFirst"));
             return;
         }
 

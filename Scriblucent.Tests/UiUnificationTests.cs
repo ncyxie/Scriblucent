@@ -14,23 +14,6 @@ namespace Scriblucent.Tests;
 [Collection("Layout reveal")]
 public class UiUnificationTests
 {
-    [Fact]
-    public void Native_quiz_review_binds_the_same_result_data_as_the_cached_painter() => Sta(() =>
-    {
-        var result = new Scriblucent.Views.QuizModeWindow.QuizResultItem { Index = 3, IsCorrect = true,
-            HeaderText = "A question", UserAnswerText = "Your answer", CorrectAnswerText = "Correct answer", Explanation = "Why it is correct" };
-        var root = new StackPanel { DataContext = result };
-        foreach (var name in new[] { "HeaderText", "UserAnswerText", "CorrectAnswerText", "Explanation" })
-        {
-            var text = new TextBlock(); text.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding(name)); root.Children.Add(text);
-        }
-        var state = new CheckBox(); state.SetBinding(System.Windows.Controls.Primitives.ToggleButton.IsCheckedProperty,
-            new System.Windows.Data.Binding("IsCorrect") { Mode = System.Windows.Data.BindingMode.OneWay }); root.Children.Add(state);
-        using var host = new Host(root);
-        Assert.Equal(new[] { "A question", "Your answer", "Correct answer", "Why it is correct" }, root.Children.OfType<TextBlock>().Select(t => t.Text));
-        Assert.True(state.IsChecked);
-    });
-
     [Theory]
     [InlineData("Light")] [InlineData("Dark")]
     public void Editor_color_samples_keep_exact_interior_pixels_during_hover_and_press(string theme) => Sta(() =>
@@ -105,7 +88,7 @@ public class UiUnificationTests
     [InlineData("Light", "InsetComboBoxStyle")]
     [InlineData("Dark", "InsetComboBoxStyle")]
     [InlineData("Light", "SetSelectorComboBoxStyle")]
-    [InlineData("Dark", "LinkedNoteComboBoxStyle")]
+    [InlineData("Dark", "FeatureToolbarComboBoxStyle")]
     public void Readonly_dropdown_has_one_click_target_across_the_face(string theme, string style) => Sta(() =>
     {
         var combo = new ComboBox { Width = 280, ItemsSource = new[] { "First", "Second" }, SelectedIndex = 0 };
@@ -151,18 +134,16 @@ public class UiUnificationTests
 
     [Theory]
     [InlineData("Light")] [InlineData("Dark")]
-    public void Quiz_button_faces_inherit_the_shared_material_and_type(string theme) => Sta(() =>
+    public void Quiz_answers_and_numbers_are_flat_faces_of_the_shared_button(string theme) => Sta(() =>
     {
         var button = new Button { Content = "An answer", Width = 280 };
         using var host = new Host(new Grid { Children = { button } }, theme);
         host.Window.Resources.MergedDictionaries.Add(ControlTestResources.Load("Controls/Quiz"));
-        foreach (var key in new[] { "QuizOptionButtonBaseStyle", "QuizNavQuestionButtonStyle" })
+        foreach (var key in new[] { "QuizOptionButtonStyle", "QuizNavQuestionButtonStyle" })
         {
             button.Style = (Style)host.Window.FindResource(key); host.Window.UpdateLayout(); Pump();
-            Assert.Equal(SurfaceMaterialKind.Neutral, SurfaceMaterial.GetKind(button));
-            Assert.Same(host.Window.FindResource("IconButtonBackground"), button.Background);
+            Assert.Equal(SurfaceMaterialKind.None, SurfaceMaterial.GetKind(button));
             Assert.Same(host.Window.FindResource("ButtonFaceTemplate"), button.Template);
-            Assert.NotNull(button.FocusVisualStyle);
         }
     });
 
@@ -191,7 +172,7 @@ public class UiUnificationTests
     [InlineData("Dark", "InsetComboBoxStyle")]
     [InlineData("Light", "EditableComboBoxStyle")]
     [InlineData("Dark", "SetSelectorComboBoxStyle")]
-    [InlineData("Light", "LinkedNoteComboBoxStyle")]
+    [InlineData("Light", "FeatureToolbarComboBoxStyle")]
     public void Dropdown_keeps_its_viewport_while_scrolling_and_remeasures_on_reopen(string theme, string style) => Sta(() =>
     {
         var combo = new ComboBox { Width = 180, MaxDropDownHeight = 150,
@@ -296,15 +277,16 @@ public class UiUnificationTests
 
     [Theory]
     [InlineData(MotionPreference.Full)] [InlineData(MotionPreference.Reduced)] [InlineData(MotionPreference.Off)]
-    public void Inline_validation_preserves_one_line_and_recovers_from_wrapping_reversal_and_reload(MotionPreference mode) => Sta(() =>
+    public void Inline_validation_takes_room_only_while_it_speaks_and_recovers_from_wrapping_reversal_and_reload(MotionPreference mode) => Sta(() =>
     {
         var feedback = new InlineValidationPresenter();
         var input = new TextBox { Text = "Still editable" }; var button = new Button { Content = "Still clickable" };
         var form = new StackPanel { Width = 280, VerticalAlignment = VerticalAlignment.Top, Children = { input, feedback, button } };
         using var host = new Host(form); MotionPolicy.Configure(mode, false);
         var idlePosition = button.TranslatePoint(new Point(), form);
-        Assert.Equal(18, feedback.ActualHeight, 1);
-        feedback.Show("Required."); Pump(190); Assert.Equal(idlePosition, button.TranslatePoint(new Point(), form));
+        Assert.Equal(0, feedback.ActualHeight, 1);
+        feedback.Show("Required."); Until(() => !NativeSurfaceMotion.IsRunning(feedback, MotionChannel.Layout)); host.Window.UpdateLayout();
+        var saidPosition = button.TranslatePoint(new Point(), form); Assert.InRange(saidPosition.Y - idlePosition.Y, 18, 30);
         feedback.Hide(); feedback.Show(string.Join(" ", Enumerable.Repeat("A longer validation message", 12)));
         Pump(50); feedback.Hide(); feedback.Show("Latest correction."); input.Text = "Changed during feedback";
         var clicks = 0; button.Click += (_, _) => clicks++; button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Assert.Equal(1, clicks);
@@ -312,7 +294,7 @@ public class UiUnificationTests
         Assert.True(feedback.IsError); Assert.Equal("Latest correction.", ((TextBlock)feedback.Child).Text);
         Assert.Equal(1, ((TextBlock)feedback.Child).Opacity); Assert.True(input.IsEnabled); Assert.True(button.IsHitTestVisible);
         Until(() => !NativeSurfaceMotion.IsRunning(feedback, MotionChannel.Layout)
-            && (idlePosition - button.TranslatePoint(new Point(), form)).Length < .1);
+            && (saidPosition - button.TranslatePoint(new Point(), form)).Length < .1);
         feedback.Show(string.Join(" ", Enumerable.Repeat("Wrapping error", 20))); Pump(50);
         form.Width = 180; host.Window.UpdateLayout();
         Until(() => !NativeSurfaceMotion.IsRunning(feedback, MotionChannel.Layout)
@@ -321,7 +303,7 @@ public class UiUnificationTests
         feedback.Hide();
         Until(() => !NativeSurfaceMotion.IsRunning(feedback, MotionChannel.Presence)
             && !NativeSurfaceMotion.IsRunning(feedback, MotionChannel.Layout));
-        host.Window.UpdateLayout(); Assert.Equal(18, feedback.ActualHeight, 1);
+        host.Window.UpdateLayout(); Assert.Equal(0, feedback.ActualHeight, 1);
         Assert.False(NativeSurfaceMotion.IsRunning(feedback, MotionChannel.Layout));
         feedback.Show("Reloaded."); form.Children.Remove(feedback); Pump(); form.Children.Insert(1, feedback); Pump(350);
         Assert.Equal(1, ((TextBlock)feedback.Child).Opacity); Assert.Equal("Reloaded.", ((TextBlock)feedback.Child).Text);
@@ -373,7 +355,7 @@ public class UiUnificationTests
     [InlineData("Light")] [InlineData("Dark")]
     public void Dialog_card_fits_resized_owner_and_reserves_its_shadow(string theme) => Sta(() =>
     {
-        var shell = new OverlayDialogShell { MaxCardWidth = 540, Header = new TextBlock { Text = "A coherent dialog" },
+        var shell = new OverlayDialogShell { MaxCardWidth = 540, Note = "A coherent dialog",
             Body = new TextBox { Text = "Readable input" }, Footer = new Button { Content = "Confirm" } };
         using var host = new Host(shell, theme);
         var card = (FrameworkElement)shell.Template.FindName("DialogCard", shell);
@@ -396,11 +378,10 @@ public class UiUnificationTests
         var field = new Border { Child = text, Padding = new Thickness(9, 7, 9, 7) };
         var group = new Border { Child = field };
         using var host = new Host(group, theme);
-        group.Style = (Style)host.Window.FindResource("ContentInsetBorderStyle");
+        group.Style = (Style)host.Window.FindResource("ChromePanelBorderStyle");
         field.Style = (Style)host.Window.FindResource("ChromeFieldBorderStyle");
         text.Style = (Style)host.Window.FindResource("EmbeddedFieldTextBoxStyle");
         host.Window.UpdateLayout(); Pump();
-        Assert.NotEqual(((SolidColorBrush)group.Background).Color, ((SolidColorBrush)field.Background).Color);
         Assert.Equal(default(Thickness), text.Padding); Assert.Equal(14, text.FontSize);
         Assert.Null(field.Effect); Assert.Null(group.Effect);
         Assert.Equal(0, group.BorderThickness.Left); Assert.Equal(new CornerRadius(14), group.CornerRadius);

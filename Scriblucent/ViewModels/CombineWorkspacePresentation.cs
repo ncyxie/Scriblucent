@@ -63,7 +63,6 @@ public sealed class CombineWorkspacePresentation : ViewModelBase, IDisposable
     public bool HasActiveTags => _activeTags > 0;
     public bool CanClearFilters => HasFilters && IsAllView;
     public bool HasRemovedDuplicates => SkipDuplicates && _raw > _result;
-    public string RendererKey => _flashcards ? "CombineRow" : "QuizLibraryRow";
     public AppIconKind ContentIcon => _flashcards ? AppIconKind.Flashcards : AppIconKind.Quizzes;
     public StateIllustrationKind SelectionIllustration => _flashcards ? StateIllustrationKind.FlashcardSelection : StateIllustrationKind.Selection;
     public string Heading => Text(_flashcards ? "PremiumCombineFlashcards" : "PremiumCombineQuizzes");

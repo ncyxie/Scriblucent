@@ -23,8 +23,8 @@ internal static class CardShadowAsset
     private const double RenderScale = 2.0;
     /// <summary>Shadow strength, baked into the texture rather than applied as tile opacity.</summary>
     private const double FullOpacity = .58;
-    /// <summary>Resting strength of a hoverable card's shadow, relative to its hover strength.</summary>
-    public const double RestStrength = .72;
+    /// <summary>Resting strength of every card's shadow, relative to that of a card pointed at.</summary>
+    public const double RestStrength = .45;
 
     private static readonly Lazy<BitmapSource> Swatch = new(() => Bake(FullOpacity));
     private static readonly Lazy<BitmapSource> RestSwatch = new(() => Bake(FullOpacity * RestStrength));

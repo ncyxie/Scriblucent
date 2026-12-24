@@ -5,11 +5,6 @@
 
     <sys:Boolean x:Key="SurfaceMaterialIsDark">True</sys:Boolean>
     <controls:SurfaceMaterialBrush x:Key="MaterialCalendarSelectedFill" Color="#435CEC" Foreground="#FFFFFF" Kind="Marker" Dark="True"/>
-    <LinearGradientBrush x:Key="MaterialMarkerEdge" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#48FFFFFF" Offset="0"/>
-        <GradientStop Color="#00FFFFFF" Offset="0.42"/>
-        <GradientStop Color="#14000000" Offset="1"/>
-    </LinearGradientBrush>
 
     <!-- Shared roles: navigation/frame, working canvas, content surfaces and fields. -->
     <SolidColorBrush x:Key="WindowBackground" Color="#232323"/>
@@ -63,9 +58,8 @@
     <SolidColorBrush x:Key="ActionStripBackground" Color="#323232"/>
     <!-- Divider ink is composited at quiet opacity over neutral action surfaces. -->
     <SolidColorBrush x:Key="ActionDividerBrush" Color="#8B94A8"/>
-    <SolidColorBrush x:Key="SegmentedTrackBackground" Color="#454545"/>
     <!-- An editable inset inside a card, distinct from the surrounding card surface. -->
-    <SolidColorBrush x:Key="InputSurfaceInset" Color="#292929"/>
+    <SolidColorBrush x:Key="InputSurfaceInset" Color="#323232"/>
     <SolidColorBrush x:Key="ContentInsetSurface" Color="#232323"/>
     <SolidColorBrush x:Key="MediaCanvasSurface" Color="#1A1A1A"/>
     <SolidColorBrush x:Key="BorderColor" Color="#3A3A3A"/>
@@ -74,7 +68,7 @@
     <SolidColorBrush x:Key="InputRestBorder" Color="#3A3A3A"/>
     <SolidColorBrush x:Key="SwitchTrackHoverBackground" Color="#737C91"/>
     <Thickness x:Key="Field.RestBorderThickness">1</Thickness>
-    <SolidColorBrush x:Key="SidebarSeparator" Color="#555555"/>
+    <SolidColorBrush x:Key="SidebarSeparator" Color="#3D3D3D"/>
 
     <!-- Text Colors -->
     <SolidColorBrush x:Key="TextColor" Color="#FFFFFF"/>
@@ -85,12 +79,19 @@
     <SolidColorBrush x:Key="AboutStageForeground" Color="#F4F6FF"/>
     <SolidColorBrush x:Key="AboutStageMuted" Color="#A8B0D0"/>
     <SolidColorBrush x:Key="AboutStageCloseFill" Color="#22FFFFFF"/>
-    <SolidColorBrush x:Key="AboutStageCloseBorder" Color="#33FFFFFF"/>
     <LinearGradientBrush x:Key="AboutStageBottomFade" StartPoint="0.5,0" EndPoint="0.5,1">
         <GradientStop Color="#00161926" Offset="0"/>
         <GradientStop Color="#CC161926" Offset="0.55"/>
         <GradientStop Color="#FF161926" Offset="1"/>
     </LinearGradientBrush>
+    <RadialGradientBrush x:Key="AboutStageCalm">
+        <GradientStop Color="#F4161926" Offset="0"/>
+        <GradientStop Color="#D5161926" Offset="0.2"/>
+        <GradientStop Color="#8E161926" Offset="0.4"/>
+        <GradientStop Color="#46161926" Offset="0.6"/>
+        <GradientStop Color="#16161926" Offset="0.8"/>
+        <GradientStop Color="#00161926" Offset="1"/>
+    </RadialGradientBrush>
     <RadialGradientBrush x:Key="AboutStageBlobDeep">
         <GradientStop Color="#F02A3BB8" Offset="0"/>
         <GradientStop Color="#BB2A3BB8" Offset="0.25"/>
@@ -154,11 +155,6 @@
         <GradientStop Color="{StaticResource AccentRimBottomColor}" Offset="1"/>
     </LinearGradientBrush>
     <SolidColorBrush x:Key="EditHandleContrast" Color="#E6191C28"/>
-    <LinearGradientBrush x:Key="EditSelectionWash" StartPoint="0,0" EndPoint="0,1" Opacity="0.14">
-        <GradientStop Color="{StaticResource AccentRimTopColor}" Offset="0"/>
-        <GradientStop Color="{StaticResource AccentRimBodyColor}" Offset="0.42"/>
-        <GradientStop Color="{StaticResource AccentRimBottomColor}" Offset="1"/>
-    </LinearGradientBrush>
     <LinearGradientBrush x:Key="DropTargetWash" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="#24435CEC" Offset="0"/>
         <GradientStop Color="#0A435CEC" Offset="1"/>
@@ -177,23 +173,15 @@
     <SolidColorBrush x:Key="AccentDangerForeground" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="AccentDangerSubtle" Color="#3F1D1D"/>
     <SolidColorBrush x:Key="AccentDangerSubtleHover" Color="#5A2828"/>
-    <SolidColorBrush x:Key="AccentDangerSubtleBorder" Color="#7F3A3A"/>
     <SolidColorBrush x:Key="AccentDangerSubtleForeground" Color="#FCA5A5"/>
 
     <SolidColorBrush x:Key="AccentWarning" Color="#F59E0B"/>
-    <SolidColorBrush x:Key="AccentWarningHover" Color="#D97706"/>
-    <SolidColorBrush x:Key="AccentWarningPressed" Color="#B45309"/>
-    <SolidColorBrush x:Key="AccentWarningForeground" Color="#0F172A"/>
     <SolidColorBrush x:Key="AccentWarningSubtle" Color="#4A341A"/>
     <SolidColorBrush x:Key="AccentWarningSubtleBorder" Color="#A66B18"/>
     <SolidColorBrush x:Key="AccentWarningSubtleForeground" Color="#F6C66D"/>
 
     <SolidColorBrush x:Key="AccentSuccess" Color="#79E0A5"/>
-    <SolidColorBrush x:Key="AccentSuccessHover" Color="#8AE8B4"/>
-    <SolidColorBrush x:Key="AccentSuccessPressed" Color="#67C994"/>
-    <SolidColorBrush x:Key="AccentSuccessForeground" Color="#0F172A"/>
     <SolidColorBrush x:Key="AccentSuccessSubtle" Color="#173D2D"/>
-    <SolidColorBrush x:Key="AccentSuccessSubtleBorder" Color="#2A7A52"/>
     <SolidColorBrush x:Key="AccentSuccessSubtleForeground" Color="#79E0A5"/>
 
     <SolidColorBrush x:Key="ProgressTrackBackground" Color="#3A3A3A"/>
@@ -203,9 +191,7 @@
     <SolidColorBrush x:Key="TagChipForeground" Color="#B4BBF8"/>
 
     <!-- Card/Note Colors — dark keeps soft rest hairline (shadows read poorly on dark surfaces). -->
-    <SolidColorBrush x:Key="NoteCardBackground" Color="{StaticResource Surface.Content.Color}"/>
     <SolidColorBrush x:Key="NoteCardBorder" Color="#3F3F3F"/>
-    <SolidColorBrush x:Key="NoteCardTitle" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="NoteCardSelection" Color="#30354A"/>
     <LinearGradientBrush x:Key="NoteCardSelectionBorder" StartPoint="0,0" EndPoint="0,1">
         <GradientStop Color="{StaticResource AccentRimTopColor}" Offset="0"/>
@@ -214,31 +200,20 @@
     </LinearGradientBrush>
 
     <!-- Flashcard Colors -->
+    <SolidColorBrush x:Key="StudyAgainBackground" Color="#3F1D1D"/>
+    <SolidColorBrush x:Key="StudyWellKnown" Color="#C5CDFF"/>
+    <SolidColorBrush x:Key="StudyLearning" Color="#7E92FA"/>
+    <SolidColorBrush x:Key="StudyNotStudied" Color="#5563B0"/>
+    <SolidColorBrush x:Key="StudyHardBackground" Color="#4A341A"/>
+    <SolidColorBrush x:Key="StudyGoodBackground" Color="#1D3A2C"/>
+    <SolidColorBrush x:Key="StudyEasyBackground" Color="#2B325E"/>
     <SolidColorBrush x:Key="FlashcardCardBackground" Color="{StaticResource Surface.Content.Color}"/>
     <SolidColorBrush x:Key="FlashcardCardHoverBackground" Color="#2E3145"/>
     <SolidColorBrush x:Key="FlashcardCardSelectedBackground" Color="#242A52"/>
     <SolidColorBrush x:Key="FlashcardCardSelectedHoverBackground" Color="#2A3160"/>
     <SolidColorBrush x:Key="FlashcardCardBorder" Color="#3F3F3F"/>
-    <LinearGradientBrush x:Key="FlashcardCardSelectedBorder" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="{StaticResource AccentRimTopColor}" Offset="0"/>
-        <GradientStop Color="{StaticResource AccentRimBodyColor}" Offset="0.42"/>
-        <GradientStop Color="{StaticResource AccentRimBottomColor}" Offset="1"/>
-    </LinearGradientBrush>
-    <SolidColorBrush x:Key="FlashcardSideChipBackground" Color="#373737"/>
-    <SolidColorBrush x:Key="FlashcardSideChipBorder" Color="#4A4A4A"/>
-    <SolidColorBrush x:Key="FlashcardSideChipForeground" Color="#D7DCE6"/>
-    <SolidColorBrush x:Key="FlashcardCategoryChipBackground" Color="#1E2448"/>
-    <SolidColorBrush x:Key="FlashcardCategoryChipBorder" Color="#3D4AB0"/>
-    <SolidColorBrush x:Key="FlashcardCategoryChipForeground" Color="#B4BBF8"/>
-    <SolidColorBrush x:Key="FlashcardKnownChipBackground" Color="#173D2D"/>
-    <SolidColorBrush x:Key="FlashcardKnownChipBorder" Color="#2A7A52"/>
-    <SolidColorBrush x:Key="FlashcardKnownChipForeground" Color="#79E0A5"/>
     <SolidColorBrush x:Key="FlashcardUnknownChipBackground" Color="#4A341A"/>
-    <SolidColorBrush x:Key="FlashcardUnknownChipBorder" Color="#A66B18"/>
     <SolidColorBrush x:Key="FlashcardUnknownChipForeground" Color="#F6C66D"/>
-    <SolidColorBrush x:Key="FlashcardNewChipBackground" Color="#373737"/>
-    <SolidColorBrush x:Key="FlashcardNewChipBorder" Color="#505050"/>
-    <SolidColorBrush x:Key="FlashcardNewChipForeground" Color="#D1D5DB"/>
 
     <!-- Button Colors (alias IconButton family — one button surface system) -->
     <SolidColorBrush x:Key="ButtonBackground" Color="#454545"/>
@@ -253,6 +228,9 @@
     <SolidColorBrush x:Key="IconButtonForeground" Color="#E0E0E0"/>
     <SolidColorBrush x:Key="IconButtonHoverBackground" Color="#525252"/>
     <SolidColorBrush x:Key="IconButtonPressedBackground" Color="#3D3D3D"/>
+    <!-- A button without a plate: a light tint under the pointer, a stronger one when pressed. -->
+    <SolidColorBrush x:Key="QuietHoverBackground" Color="#218597FF"/>
+    <SolidColorBrush x:Key="QuietPressedBackground" Color="#388597FF"/>
     <SolidColorBrush x:Key="EditorToolActiveBackground" Color="#1E2448"/>
     <SolidColorBrush x:Key="EditorToolActiveBorder" Color="#5A6AB8"/>
     <SolidColorBrush x:Key="EditorToolActiveForeground" Color="#B4BBF8"/>
@@ -265,8 +243,6 @@
     <!-- Selection/Hover Colors -->
     <SolidColorBrush x:Key="SelectionBackground" Color="#3A3A3A"/>
     <SolidColorBrush x:Key="HoverBackground" Color="#353535"/>
-    <SolidColorBrush x:Key="DropdownItemHoverBackground" Color="#2A3160"/>
-    <SolidColorBrush x:Key="DropdownItemHoverBorder" Color="#5A6AB8"/>
     <!-- Calendar-only: brand-tinted hover so days/header read on dark cards without shouting. -->
     <SolidColorBrush x:Key="CalendarHoverBackground" Color="#2E3458"/>
     <SolidColorBrush x:Key="CalendarPressedBackground" Color="#383F6A"/>
@@ -274,7 +250,6 @@
     <SolidColorBrush x:Key="PopupBorder" Color="#3F3F3F"/>
 
     <!-- Scrollbar Colors -->
-    <SolidColorBrush x:Key="ScrollBarTrackBackground" Color="#1E1E1E"/>
     <SolidColorBrush x:Key="ScrollBarThumbBackground" Color="#4A4A4A"/>
     <SolidColorBrush x:Key="ScrollBarThumbHoverBackground" Color="#5A5A5A"/>
     <SolidColorBrush x:Key="ScrollBarThumbPressedBackground" Color="#686868"/>
@@ -294,8 +269,6 @@
     <SolidColorBrush x:Key="MindMapNodeRootBorderBrush" Color="#5568F0"/>
     <SolidColorBrush x:Key="MindMapNodeRootBackground" Color="#2A2D3A"/>
     <SolidColorBrush x:Key="MindMapNodeBorderBrush" Color="#525E82"/>
-    <SolidColorBrush x:Key="MindMapBadgeBackground" Color="#373737"/>
-    <SolidColorBrush x:Key="MindMapBadgeForeground" Color="#B4BBF8"/>
 
     <!-- Note editing surface -->
     <SolidColorBrush x:Key="NoteSurfaceBackground" Color="{StaticResource Surface.Content.Color}"/>

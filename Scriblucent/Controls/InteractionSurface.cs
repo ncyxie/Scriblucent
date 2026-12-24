@@ -84,6 +84,15 @@ public sealed class InteractionSurface : Border
         else if (!setAside && _pictureSetAside is { } held)
         { _pictureSetAside = null; FacePictures.PutBack(held); }
     }
+    // Up to whole pixels: rounded to the nearest, as layout does, a face can end up narrower than its words.
+    protected override Size MeasureOverride(Size constraint)
+    {
+        var size = base.MeasureOverride(constraint);
+        if (!UseLayoutRounding) return size;
+        var dpi = VisualTreeHelper.GetDpi(this);
+        static double Up(double length, double scale, double most) => Math.Min(Math.Ceiling(length * scale - 0.01) / scale, most);
+        return new(Up(size.Width, dpi.DpiScaleX, constraint.Width), Up(size.Height, dpi.DpiScaleY, constraint.Height));
+    }
     protected override Size ArrangeOverride(Size finalSize)
     { var size = base.ArrangeOverride(finalSize); UpdateContour(size); return size; }
     protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)

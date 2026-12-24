@@ -122,7 +122,6 @@ public partial class App : Application
         ThemeManager.SetTheme(settings.Theme);
         ThemeManager.FreezeCurrentThemeDictionary();
         Scriblucent.Services.StartupProbe.Mark("theme");
-        GlobalScrollBarSettingsService.Apply(settings);
         EventManager.RegisterClassHandler(
             typeof(Window),
             FrameworkElement.LoadedEvent,
@@ -144,8 +143,7 @@ public partial class App : Application
             Scriblucent.Controls.WebEditorSpare.Schedule(TimeSpan.Zero);
             if (migration == LegacyMigrationResult.Conflict && !settings.LegacyMigrationConflictAcknowledged)
             {
-                ModernMessageBox.Show(LocalizationService.GetString("LegacyMigrationConflict"), "Scriblucent",
-                    MessageBoxButton.OK, MessageBoxImage.Information);
+                ModernDialog.ShowInfo(null, "Scriblucent", LocalizationService.GetString("LegacyMigrationConflict"));
                 settings.LegacyMigrationConflictAcknowledged = true;
                 AppSettingsService.Save(settings);
             }

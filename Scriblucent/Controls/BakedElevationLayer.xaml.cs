@@ -13,7 +13,6 @@ public partial class BakedElevationLayer
         Button,
         ButtonCard,
         Dialog,
-        Paper,
         Popup,
         PopupCard
     }
@@ -54,7 +53,6 @@ public partial class BakedElevationLayer
         {
             ElevationKind.Button => BakedElevationAsset.Button,
             ElevationKind.ButtonCard => BakedElevationAsset.ButtonCard,
-            ElevationKind.Paper => BakedElevationAsset.Paper,
             ElevationKind.Dialog => BakedElevationAsset.Dialog,
             ElevationKind.Popup => BakedElevationAsset.Popup,
             ElevationKind.PopupCard => BakedElevationAsset.PopupCard,

@@ -3,14 +3,11 @@ using Scriblucent.Services;
 
 namespace Scriblucent.Library;
 
-/// <summary>The resources of what a library's dashboard says; the page asks for them by these names.</summary>
-internal sealed record DashboardWords(string Section, string ToggleSection, string Recent, string ToggleRecent, string New, string QuickAdd, string Import, string Empty)
+/// <summary>The resources of what a dashboard says; the page asks for them by these names.</summary>
+internal sealed record DashboardWords(string Section, string New, string QuickAdd, string Import, string Empty)
 {
     internal IEnumerable<(string Name, string Key)> All =>
-    [
-        (nameof(Section), Section), (nameof(ToggleSection), ToggleSection), (nameof(Recent), Recent), (nameof(ToggleRecent), ToggleRecent),
-        (nameof(New), New), (nameof(QuickAdd), QuickAdd), (nameof(Import), Import), (nameof(Empty), Empty),
-    ];
+        [(nameof(Section), Section), (nameof(New), New), (nameof(QuickAdd), QuickAdd), (nameof(Import), Import), (nameof(Empty), Empty)];
 }
 
 /// <summary>What the four kinds of document are called and look like, for everything that names or
@@ -45,16 +42,13 @@ internal static class DocumentKinds
         _ => AppIconKind.Notes
     };
 
-    /// <summary>What the dashboard of a kind that is in a library says.</summary>
+    /// <summary>What the kind's dashboard says.</summary>
     internal static DashboardWords Words(this EditorDocumentKind kind) => kind switch
     {
-        EditorDocumentKind.Flashcards => new("FlashcardGroupsDashboardTitle", "ToggleFlashcardDashboardSection", "RecentFlashcards", "ToggleRecentFlashcardsSection",
-            "NewFlashcardsAction", "QuickAddFlashcards", "FlashcardImport", "FlashcardsEmptyDashboardTitle"),
-        EditorDocumentKind.Quiz => new("QuizzesDashboardTitle", "ToggleQuizDashboardSection", "RecentQuizzes", "ToggleRecentQuizzesSection",
-            "NewQuizAction", "QuickAddQuiz", "QuizImport", "QuizzesEmptyDashboardTitle"),
-        EditorDocumentKind.MindMap => new("MindMapsDashboardTitle", "ToggleMindMapDashboardSection", "RecentMindMaps", "ToggleRecentMindMapsSection",
-            "NewMindMapAction", "QuickAddMindMap", "MindMapImport", "MindMapsEmptyDashboardTitle"),
-        _ => throw new ArgumentOutOfRangeException(nameof(kind)),
+        EditorDocumentKind.Flashcards => new("FlashcardsDashboard", "NewFlashcardsAction", "QuickAddFlashcards", "FlashcardImport", "FlashcardsEmptyDashboardTitle"),
+        EditorDocumentKind.Quiz => new("QuizzesDashboard", "NewQuizAction", "QuickAddQuiz", "QuizImport", "QuizzesEmptyDashboardTitle"),
+        EditorDocumentKind.MindMap => new("MindMapsDashboard", "NewMindMapAction", "QuickAddMindMap", "MindMapImport", "MindMapsEmptyDashboardTitle"),
+        _ => new("NotesDashboard", "NewNoteAction", "QuickAddNote", "ImportNotes", "NotesEmptyDashboardTitle"),
     };
 
     /// <summary>"New page", "New quiz"...: what a kind's New makes.</summary>

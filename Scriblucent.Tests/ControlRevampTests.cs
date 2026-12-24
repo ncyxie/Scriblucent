@@ -69,7 +69,6 @@ public class ControlRevampTests
     [InlineData(BakedElevationLayer.ElevationKind.Dialog)]
     [InlineData(BakedElevationLayer.ElevationKind.Button)]
     [InlineData(BakedElevationLayer.ElevationKind.ButtonCard)]
-    [InlineData(BakedElevationLayer.ElevationKind.Paper)]
     public void Baked_shadow_stays_attached_to_face_when_content_is_remeasured(BakedElevationLayer.ElevationKind kind) => Sta(() =>
     {
         var shadow = new BakedElevationLayer { Kind = kind };
@@ -105,7 +104,7 @@ public class ControlRevampTests
     [Theory]
     [InlineData("Light", "")] [InlineData("Dark", "EditableComboBoxStyle")]
     [InlineData("Light", "ChromeComboBoxStyle")] [InlineData("Dark", "SetSelectorComboBoxStyle")]
-    [InlineData("Light", "LinkedNoteComboBoxStyle")]
+    [InlineData("Light", "FeatureToolbarComboBoxStyle")]
     public void Dropdown_padding_is_honored_and_density_matches_native_popup(string theme, string key) => Sta(() =>
     {
         var combo = new ComboBox { Width = 240, Padding = new Thickness(18, 3, 7, 3), ItemsSource = new[] { "First", "Second" }, SelectedIndex = 0 };
@@ -118,34 +117,23 @@ public class ControlRevampTests
         var content = combo.Template.FindName("PART_EditableTextBox", combo) as FrameworkElement
             ?? Tree(combo).OfType<ContentPresenter>().FirstOrDefault(p => p.TemplatedParent == combo)
             ?? (FrameworkElement)Tree(combo).OfType<TextBlock>().First(t => t.TemplatedParent == combo);
-        if (key == "LinkedNoteComboBoxStyle")
+        // Compare the actual text/caret origins rather than an implementation margin:
+        // native TextBoxView owns a caret gutter, while plain labels supply their own.
+        reference.FontFamily = combo.FontFamily; reference.FontSize = combo.FontSize;
+        reference.BorderThickness = combo.BorderThickness; reference.Height = combo.ActualHeight;
+        void AssertTextAlignment()
         {
-            // The link icon, label and chevron share one padded content grid.
-            var label = (TextBlock)combo.Template.FindName("LinkedNoteLabel", combo);
-            Assert.Equal(combo.Padding, ((Grid)label.Parent).Margin);
-            Assert.Equal(0, label.Margin.Left);
-            Assert.Equal(18, ((Grid)label.Parent).ColumnDefinitions[2].Width.Value);
+            host.Window.UpdateLayout();
+            double expected = reference.GetRectFromCharacterIndex(0).Left;
+            double actual = content is TextBox editable
+                ? editable.TranslatePoint(editable.GetRectFromCharacterIndex(0).TopLeft, combo).X
+                : content.TranslatePoint(new Point(), combo).X;
+            Assert.True(Math.Abs(actual - expected) <= 1 / VisualTreeHelper.GetDpi(combo).DpiScaleX + .01,
+                $"{theme}/{key}: dropdown text X={actual}, input caret X={expected}, padding={combo.Padding}, frame={combo.BorderThickness}.");
         }
-        else
-        {
-            // Compare the actual text/caret origins rather than an implementation margin:
-            // native TextBoxView owns a caret gutter, while plain labels supply their own.
-            reference.FontFamily = combo.FontFamily; reference.FontSize = combo.FontSize;
-            reference.BorderThickness = combo.BorderThickness; reference.Height = combo.ActualHeight;
-            void AssertTextAlignment()
-            {
-                host.Window.UpdateLayout();
-                double expected = reference.GetRectFromCharacterIndex(0).Left;
-                double actual = content is TextBox editable
-                    ? editable.TranslatePoint(editable.GetRectFromCharacterIndex(0).TopLeft, combo).X
-                    : content.TranslatePoint(new Point(), combo).X;
-                Assert.True(Math.Abs(actual - expected) <= 1 / VisualTreeHelper.GetDpi(combo).DpiScaleX + .01,
-                    $"{theme}/{key}: dropdown text X={actual}, input caret X={expected}, padding={combo.Padding}, frame={combo.BorderThickness}.");
-            }
-            AssertTextAlignment();
-            combo.Padding = reference.Padding = new Thickness(5, 1, 14, 1);
-            AssertTextAlignment();
-        }
+        AssertTextAlignment();
+        combo.Padding = reference.Padding = new Thickness(5, 1, 14, 1);
+        AssertTextAlignment();
         MotionPolicy.Configure(MotionPreference.Off, false); combo.IsDropDownOpen = true; Pump(40);
         var item = (ComboBoxItem)combo.ItemContainerGenerator.ContainerFromIndex(0);
         Assert.Equal(combo.FontSize, item.FontSize); Assert.Equal(combo.MinHeight, item.MinHeight);
@@ -243,22 +231,6 @@ public class ControlRevampTests
         StateSurfaceMotionBehavior.SetIsEnabled(row, false);
         Assert.False(NativeSurfaceMotion.IsRunning(row, MotionChannel.Interaction)); Assert.Equal(0, fill.Opacity);
     });
-    [Fact]
-    public void Adaptive_columns_restore_after_resize_and_reveal_defaults_to_bounded_width() => Sta(() =>
-    {
-        var grid = new Grid { Width = 600 };
-        grid.ColumnDefinitions.Add(new ColumnDefinition()); grid.ColumnDefinitions.Add(new ColumnDefinition());
-        var label = new TextBlock { Text = "An ordinary label" }; var combo = new ComboBox { ItemsSource = new[] { "Value" } };
-        Grid.SetColumn(combo, 1); grid.Children.Add(label); grid.Children.Add(combo); AdaptiveColumnsBehavior.SetIsEnabled(grid, true);
-        var reveal = new LayoutRevealHost { Child = grid };
-        using var host = new Host(new Grid { Children = { reveal } });
-        Assert.Equal(Orientation.Vertical, reveal.Axis); Assert.Equal(1, Grid.GetColumn(combo));
-        grid.Width = 400; host.Window.UpdateLayout(); Pump(30);
-        Assert.Equal(0, Grid.GetColumn(combo)); Assert.Equal(1, Grid.GetRow(combo));
-        grid.Width = 600; host.Window.UpdateLayout(); Pump(30);
-        Assert.Equal(1, Grid.GetColumn(combo)); Assert.Equal(0, Grid.GetRow(combo));
-    });
-
     [Fact]
     public void Button_selection_does_not_cancel_its_independent_interaction_clock() => Sta(() =>
     {

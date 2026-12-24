@@ -538,8 +538,7 @@ internal sealed class LLamaSharpWorkerAdapter : ITextGenerationBackend
 
     private WorkerBackend GetDesiredBackend()
     {
-        var enabled = _useGpuAccelerationOverride ?? AppSettingsService.Load().UseGpuAcceleration;
-        return enabled
+        return (_useGpuAccelerationOverride ?? true)
             && !_vulkanUnavailableForSession
             && RuntimeInformation.ProcessArchitecture == Architecture.X64
                 ? WorkerBackend.Vulkan

@@ -690,7 +690,7 @@ internal static partial class Program
             {
                 input.Move(groupMore, Middle(groupMore), steps: 2); Pump(120); input.Click(groupMore, Middle(groupMore), 500);
                 var items = OpenMenu()?.Items.OfType<MenuItem>().Select(i => i.Header as string).ToList() ?? [];
-                Check(items.SequenceEqual(["Group colour", "Rename Group", "Disband Group"]), $"⋯ offers the dashboard's group actions ({string.Join(", ", items)})");
+                Check(items.SequenceEqual(["Group color", "Rename group", "Disband group"]), $"⋯ offers the dashboard's group actions ({string.Join(", ", items)})");
                 Shot("group-menu");
                 if (OpenMenu() is { } groupMenu) { groupMenu.IsOpen = false; Pump(300); }
             }
@@ -714,7 +714,7 @@ internal static partial class Program
             NoteGroupViewModel? Group(Guid id) => vm.NoteGroups.FirstOrDefault(g => g.GroupId == id);
             void Undo() { Keyboard.Focus(List()); input.Modifiers = ModifierKeys.Control; input.Key(List(), Key.Z, 800); input.Modifiers = ModifierKeys.None; }
             var oldColor = Group(biology)?.BackgroundColor;
-            ChooseGroup("Biology", "Group colour");
+            ChooseGroup("Biology", "Group color");
             if (Offered("Mint") is { } mint) { input.Move(mint, new Point(20, 10), steps: 2); Pump(120); input.Click(mint, new Point(20, 10), 700); }
             Check(Group(biology)?.BackgroundColor is { } color && color != oldColor && color.EndsWith("ECFDF3", StringComparison.OrdinalIgnoreCase), $"Group colour sets the colour chosen ({oldColor} to {Group(biology)?.BackgroundColor})");
             var groupAsked = DriveNextDialog(dialog =>
@@ -722,11 +722,11 @@ internal static partial class Program
                 var box = (TextBox)dialog.FindName("InputBox"); box.SelectAll(); Keyboard.Focus(box); input.Type(box, "Life", 200);
                 var ok = (Button)dialog.FindName("ConfirmButton"); input.Click(ok, Middle(ok), 500);
             });
-            ChooseGroup("Biology", "Rename Group"); Pump(500);
-            Check(groupAsked() && Group(biology)?.Name == "Life" && model.Rows.Any(r => r.Kind == PageRowKind.Group && r.Title == "Life"), $"Rename Group names it, the tree's header too ({Group(biology)?.Name})");
-            groupAsked = DriveNextDialog(dialog => { if (dialog.FindName("NoButton") is Button keep) input.Click(keep, Middle(keep), 500); });
-            ChooseGroup("Exam prep", "Disband Group"); Pump(500);
-            Check(groupAsked() && Group(exams) is null && vm.FindNoteById(plan.Id)?.Document.GroupId is null, "Disband Group, keeping its pages, leaves them ungrouped");
+            ChooseGroup("Biology", "Rename group"); Pump(500);
+            Check(groupAsked() && Group(biology)?.Name == "Life" && model.Rows.Any(r => r.Kind == PageRowKind.Group && r.Title == "Life"), $"Rename group names it, the tree's header too ({Group(biology)?.Name})");
+            groupAsked = DriveNextDialog(dialog => { if (dialog.FindName("SecondaryButton") is Button keep) input.Click(keep, Middle(keep), 500); });
+            ChooseGroup("Exam prep", "Disband group"); Pump(500);
+            Check(groupAsked() && Group(exams) is null && vm.FindNoteById(plan.Id)?.Document.GroupId is null, "Disband group, keeping its pages, leaves them ungrouped");
             Undo();
             Check(Group(exams)?.Name == "Exam prep" && vm.FindNoteById(plan.Id)?.Document.GroupId == exams, "Ctrl+Z brings the group back with its pages");
 

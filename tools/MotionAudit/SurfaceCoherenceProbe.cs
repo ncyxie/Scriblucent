@@ -77,7 +77,7 @@ internal static partial class Program
         foreach (var pose in new[] { "Rest", "Hover", "Press" })
         {
             body.Children.Add(Label(pose)); var row = new UniformGrid { Columns = 4 };
-            foreach (var action in new[] { ("Secondary", "More options"), ("Secondary", "Check for updates"), ("Primary", "Save changes"), ("Success", "Begin study") })
+            foreach (var action in new[] { ("Secondary", "More options"), ("Secondary", "Check for updates"), ("Primary", "Save changes") })
                 row.Children.Add(new Button { Content = action.Item2, Style = (Style)_app.FindResource("Dialog" + action.Item1 + "ButtonStyle"), Margin = new(0, 0, 12, 0), Tag = pose });
             body.Children.Add(row);
         }

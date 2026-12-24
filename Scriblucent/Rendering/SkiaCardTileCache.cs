@@ -77,30 +77,11 @@ internal static class SkiaCardTileCache
     /// Returns the cached tile for the card, or the themed placeholder and queues an off-thread
     /// render. When the render lands, <paramref name="completed"/> runs on the UI thread with
     /// the frozen BitmapSource (only if the caller is still relevant).
-    /// Note cards whose preview is not cached yet stay on the placeholder until an idle slice
-    /// decodes the preview; the worker never builds a FlowDocument.
     /// </summary>
     public static BitmapSource GetOrRequest(object vm, double dpi, SkiaTileRenderer renderer, Action<BitmapSource>? completed, float widthDip = 0, CardTileRequestLease? lease = null)
     {
         lease ??= new CardTileRequestLease();
         if (lease.IsDisposed) return CreatePlaceholder(renderer, dpi);
-        if (vm is NoteCardViewModel note
-            && ReferenceEquals(renderer, SkiaTileRenderers.Notes)
-            && !note.IsContentPreviewCached)
-        {
-            if (completed is not null)
-            {
-                NotePreviewWarmQueue.Enqueue(note, () =>
-                {
-                    var ready = GetOrRequest(note, dpi, renderer, completed, widthDip, lease);
-                    if (Contains(note, dpi, widthDip, renderer))
-                        completed(ready);
-                }, lease: lease);
-            }
-
-            return CreatePlaceholder(renderer, dpi);
-        }
-
         return GetReadyOrRequest(vm, dpi, renderer, completed, widthDip, () => completed is null ? null : vm, lease) ?? CreatePlaceholder(renderer, dpi);
     }
 

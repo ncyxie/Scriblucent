@@ -75,35 +75,26 @@ internal static partial class Program
                 SaveControlCapture((FrameworkElement)window.Content, label + "-no-matches");
                 state.ShowSelectedOnly = true; Pump(100);
                 Require(list.Items.Count == 2 && !state.IsSourceListEmpty, "Selected view did not recover choices hidden by filters.");
-                var check = ControlTree(list).OfType<CheckBox>().First();
-                ((IToggleProvider)new CheckBoxAutomationPeer(check).GetPattern(PatternInterface.Toggle)!).Toggle(); Pump(150);
+                ControlTree(list).OfType<Button>().First().RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Pump(150);
                 Require(list.Items.Count == 1 && state.HasSelection, "Removing a choice from Selected view did not update its list.");
                 SaveControlCapture((FrameworkElement)window.Content, label + "-selected");
                 state.ShowSelectedOnly = false; Pump(100);
                 Require(list.Items.Count == 0 && state.SearchText == "Unmatched combine fixture phrase", "Returning to All lost the prior filter.");
                 state.ClearFiltersCommand.Execute(null); Pump(400);
                 Require(list.Items.Count == 1000 && !state.HasFilters && state.HasSelection, "Clearing filters changed selection.");
-                var filterButton = ControlTree(window).OfType<ToggleButton>().Single(item => item.Name == "TagFilterButton");
-                filterButton.IsChecked = true; Pump(100);
-                var tagPopup = ControlTree(window).OfType<Popup>().Single();
-                SaveControlCapture((FrameworkElement)tagPopup.Child, label + "-populated-tags");
-                var tagCheck = ControlTree(tagPopup.Child).OfType<CheckBox>().Single();
-                var tagLabels = ControlTree(tagCheck).OfType<TextBlock>().Where(text => text.IsVisible).Select(text => text.Text).ToArray();
-                Require(tagLabels.SequenceEqual(new[] { "Alpha" }),
-                    $"The tag picker rendered object text instead of its label: {string.Join(" / ", tagLabels)}.");
-                var popupSize = tagPopup.Child.RenderSize;
-                var filterPosition = filterButton.TranslatePoint(new Point(), window);
-                var tag = (TagFilterItemViewModel)state.Tags.Cast<object>().Single(); tag.IsSelected = true; Pump(80);
-                Require(tagPopup.IsOpen && tagPopup.Child.RenderSize == popupSize
-                    && (filterButton.TranslatePoint(new Point(), window) - filterPosition).Length < 1,
-                    "Choosing a tag resized or moved the open filter menu.");
-                filterButton.IsChecked = false;
+                var filterButton = ControlTree(window).OfType<Button>().Single(item => item.Name == "TagFilterButton");
+                filterButton.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Pump(400);
+                var tagMenu = filterButton.ContextMenu!; var choice = tagMenu.Items.OfType<MenuItem>().Single();
+                Require((string)choice.Header == "Alpha" && !choice.IsChecked, "The tag menu does not name its tag.");
+                SaveControlCapture(tagMenu, label + "-populated-tags");
+                choice.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); Pump(200);
+                Require(tagMenu.IsOpen && ((TagFilterItemViewModel)state.Tags.Cast<object>().Single()).IsSelected, "Choosing a tag closed the menu or did nothing.");
+                tagMenu.IsOpen = false; Pump(300);
                 Require(list.Items.Count == 1 && state.HasFilters, "Tag filtering did not narrow the source list.");
                 state.SelectAllCommand.Execute(null); Pump(80);
                 state.ShowSelectedOnly = true; Pump(80);
                 Require(list.Items.Count == 2 && list.Items.Contains(items[1]), "Matching select-all or Selected view lost a choice hidden by tag filtering.");
                 state.ShowSelectedOnly = false; state.ClearFiltersCommand.Execute(null); Pump(100);
-                var options = ControlTree(window).OfType<Expander>().Single(item => item.Name == "ConfigurationOptions");
                 foreach (var size in new[] { new Size(680, 520), new Size(680, 480), new Size(1180, 760), new Size(680, 520) })
                 {
                     window.Width = size.Width; window.Height = size.Height; window.UpdateLayout(); Pump(380);
@@ -112,26 +103,19 @@ internal static partial class Program
                     Require(viewport.ViewportHeight > 40 && double.IsFinite(viewport.ViewportHeight), "The source viewport became unbounded or unusable.");
                     if (size.Width == 680)
                     {
-                        Require(!options.IsExpanded, "Compact configuration did not start collapsed or recover its previous state.");
+                        var options = ControlTree(window).OfType<System.Windows.Controls.Primitives.UniformGrid>().Single(item => item.Name == "ConfigurationOptions");
                         var body = (Grid)ControlTree(window).OfType<FeatureWindowShell>().Single().Body;
                         var configuration = (FrameworkElement)body.Children[1];
                         Require(configuration.ActualHeight + configuration.Margin.Top + configuration.Margin.Bottom <= body.RowDefinitions[0].ActualHeight + 1,
                             "The result panel exceeds its row and clips off its rounded lower corners.");
-                        var header = (FrameworkElement)options.Template.FindName("HeaderSite", options);
                         var scroll = ControlTree(configuration).OfType<ScrollViewer>().First();
-                        var bounds = header.TransformToAncestor(scroll).TransformBounds(new Rect(header.RenderSize));
-                        if (bounds.Top < -1 || bounds.Bottom > scroll.ActualHeight + 1 || scroll.ScrollableHeight > 1)
-                            SaveControlCapture((FrameworkElement)window.Content, label + "-header-failure");
+                        var bounds = options.TransformToAncestor(scroll).TransformBounds(new Rect(options.RenderSize));
                         Require(bounds.Top >= -1 && bounds.Bottom <= scroll.ActualHeight + 1 && scroll.ScrollableHeight <= 1,
-                            $"Compact options header is cut off at {size}: header={bounds}, view={scroll.ActualHeight}, scrolls={scroll.ScrollableHeight}, panel={configuration.RenderSize}, padding={((Border)configuration).Padding}, expander padding={options.Padding}.");
-                        options.IsExpanded = true; Pump(220); window.UpdateLayout();
-                        Require(viewport.ViewportHeight > 40, "Expanding options consumed the source viewport.");
-                        options.IsExpanded = false; Pump(220); window.UpdateLayout();
+                            $"The options are cut off at {size}: {bounds}, view={scroll.ActualHeight}, scrolls={scroll.ScrollableHeight}.");
                     }
                 }
                 SaveControlCapture((FrameworkElement)window.Content, label + "-compact");
                 window.Width = 1180; window.Height = 760; Pump(120);
-                Require(options.IsExpanded, "Compact options state leaked into the wide layout.");
                 state.ClearSelectionCommand.Execute(null); state.ShowSelectedOnly = true; Pump(100);
                 Require(state.IsSourceListEmpty && !state.HasSelection, "Clearing Selected view did not show its empty state.");
                 report.Add(label + ": one virtualized source list; retained cross-filter selection; native checkbox removal; duplicate counts/output; responsive configuration and empty states passed.");
@@ -143,13 +127,12 @@ internal static partial class Program
                 using var fixture = new CompletionWindow(window);
                 var state = ((ICombineWorkspaceHost)window).Workspace;
                 Require(state.IsSourceListEmpty && !state.HasSelection && !state.HasTags, "Empty library was not described.");
-                var toggle = ControlTree(window).OfType<ToggleButton>().Single(item => item.Name == "TagFilterButton");
-                toggle.IsChecked = true; Pump(100);
-                var popup = ControlTree(window).OfType<Popup>().Single();
-                Require(popup.IsOpen && ControlTree(popup.Child).OfType<TextBlock>().Any(text => text.IsVisible && text.Text == LocalizationService.GetString("CombineNoTags")),
-                    $"Empty tag picker has no explanation: open={popup.IsOpen}, toggle={toggle.IsChecked}, texts={string.Join(" / ", ControlTree(popup.Child).OfType<TextBlock>().Select(text => $"{text.Text}: {text.Visibility}/{text.IsVisible}"))}.");
-                SaveControlCapture((FrameworkElement)popup.Child, $"empty-tags-{window.GetType().Name}-{theme}-{language}");
-                toggle.IsChecked = false;
+                var tags = ControlTree(window).OfType<Button>().Single(item => item.Name == "TagFilterButton");
+                tags.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); Pump(400);
+                var menu = tags.ContextMenu!;
+                Require(menu.IsOpen && menu.Items.OfType<MenuItem>().Single() is { IsEnabled: false } none && (string)none.Header == LocalizationService.GetString("CombineNoTags"), "Empty tag picker has no explanation.");
+                SaveControlCapture(menu, $"empty-tags-{window.GetType().Name}-{theme}-{language}");
+                menu.IsOpen = false; Pump(300);
             }
             report.Add($"{theme}/{language}: both empty libraries and empty tag pickers passed.");
         }

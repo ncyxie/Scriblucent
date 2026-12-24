@@ -2,7 +2,6 @@ using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Shapes;
 
 namespace Scriblucent.Animations;
 
@@ -11,6 +10,13 @@ public static class StudyCelebration
 {
     public enum Intensity { Full, Subtle }
     private static readonly ConditionalWeakTable<Panel, ConfettiVisual> Surfaces = new();
+    private static readonly Brush[] Colors = [.. new uint[] { 0x10B981, 0x3B82F6, 0xF59E0B, 0xEC4899, 0x8B5CF6, 0x22C55E, 0xFBBF24,
+        0x0EA5E9, 0xEF4444, 0xA855F7, 0x14B8A6, 0xF97316, 0xE11D48, 0x6366F1 }.Select(Colour)];
+    private static Brush Colour(uint rgb)
+    {
+        var brush = new SolidColorBrush(Color.FromRgb((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb)); brush.Freeze();
+        return brush;
+    }
     public static void PlayConfetti(Panel? overlay, Intensity intensity = Intensity.Full, FrameworkElement? origin = null)
     {
         if (overlay is null) return;
@@ -18,11 +24,7 @@ public static class StudyCelebration
         if (!MotionPolicy.Celebration) return;
         overlay.Visibility = Visibility.Visible;
         overlay.UpdateLayout();
-        var colors = overlay.Children.OfType<FrameworkElement>()
-            .Select(e => e is Shape s ? s.Fill : (e as Border)?.Background)
-            .Where(b => b is not null).Take(36).Cast<Brush>().ToArray();
-        foreach (FrameworkElement child in overlay.Children) child.Opacity = 0;
-        var surface = new ConfettiVisual(colors, Math.Min(MotionPolicy.ParticleBudget, intensity == Intensity.Full ? 36 : 20))
+        var surface = new ConfettiVisual(Math.Min(MotionPolicy.ParticleBudget, intensity == Intensity.Full ? 36 : 20))
         {
             Width = Math.Max(1, overlay.ActualWidth),
             Height = Math.Max(1, overlay.ActualHeight),
@@ -60,7 +62,6 @@ public static class StudyCelebration
             Surfaces.Remove(overlay);
         }
         overlay.Visibility = Visibility.Collapsed;
-        foreach (var child in overlay.Children.OfType<FrameworkElement>()) child.Opacity = 0;
     }
     public static void RevealScore(params FrameworkElement?[] elements) => RevealScore(0, elements);
     public static void RevealScore(int startDelayMs, params FrameworkElement?[] elements)
@@ -81,7 +82,6 @@ public static class StudyCelebration
     }
     private sealed class ConfettiVisual : FrameworkElement
     {
-        private readonly Brush[] _colors;
         private readonly MatrixTransform[] _transforms;
         internal static readonly DependencyProperty ProgressProperty = DependencyProperty.Register(nameof(Progress),
             typeof(double), typeof(ConfettiVisual), new FrameworkPropertyMetadata(0d, FrameworkPropertyMetadataOptions.AffectsRender));
@@ -92,11 +92,7 @@ public static class StudyCelebration
         internal Window? Window;
         internal EventHandler? Deactivated;
         internal Action? PolicyChanged;
-        internal ConfettiVisual(Brush[] colors, int count)
-        {
-            _colors = colors.Length == 0 ? new Brush[] { Brushes.Coral, Brushes.Gold, Brushes.MediumTurquoise } : colors;
-            _transforms = Enumerable.Range(0, count).Select(_ => new MatrixTransform()).ToArray();
-        }
+        internal ConfettiVisual(int count) => _transforms = Enumerable.Range(0, count).Select(_ => new MatrixTransform()).ToArray();
         protected override void OnRender(DrawingContext dc)
         {
             _clip.Rect = new Rect(RenderSize); dc.PushClip(_clip);
@@ -118,7 +114,7 @@ public static class StudyCelebration
                 _transforms[i].Matrix = matrix;
                 dc.PushOpacity(Math.Min(1, t * 12) * Math.Min(1, (1 - t) * 8) * .9);
                 dc.PushTransform(_transforms[i]);
-                dc.DrawRoundedRectangle(_colors[i % _colors.Length], null, new Rect(-4, -6, 8, 12), 1, 1);
+                dc.DrawRoundedRectangle(Colors[i % Colors.Length], null, new Rect(-4, -6, 8, 12), 1, 1);
                 dc.Pop();
                 dc.Pop();
             }

@@ -32,16 +32,14 @@ internal sealed class FlashcardKind : LibraryKind<FlashcardSetDocument, Flashcar
 
     internal override LibrarySections ReadSections(AppSettings settings) => new()
     {
-        Visible = settings.IsFlashcardGroupsSectionVisible, Expanded = settings.IsFlashcardGroupsSectionExpanded,
-        GroupsVisible = settings.IsFlashcardDashboardGroupsSectionVisible, GroupsExpanded = settings.IsFlashcardDashboardGroupsSectionExpanded,
+        GroupsVisible = settings.IsFlashcardDashboardGroupsSectionVisible,
         UngroupedVisible = settings.IsFlashcardDashboardUngroupedSectionVisible, UngroupedExpanded = settings.IsFlashcardDashboardUngroupedSectionExpanded,
         GroupsFirst = settings.IsFlashcardDashboardGroupsFirst, Sort = settings.FlashcardSortOptionKey
     };
 
     internal override void WriteSections(AppSettings settings, in LibrarySections sections)
     {
-        settings.IsFlashcardGroupsSectionVisible = sections.Visible; settings.IsFlashcardGroupsSectionExpanded = sections.Expanded;
-        settings.IsFlashcardDashboardGroupsSectionVisible = sections.GroupsVisible; settings.IsFlashcardDashboardGroupsSectionExpanded = sections.GroupsExpanded;
+        settings.IsFlashcardDashboardGroupsSectionVisible = sections.GroupsVisible;
         settings.IsFlashcardDashboardUngroupedSectionVisible = sections.UngroupedVisible; settings.IsFlashcardDashboardUngroupedSectionExpanded = sections.UngroupedExpanded;
         settings.IsFlashcardDashboardGroupsFirst = sections.GroupsFirst; settings.FlashcardSortOptionKey = sections.Sort;
     }

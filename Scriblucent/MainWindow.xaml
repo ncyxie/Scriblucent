@@ -24,9 +24,9 @@
     <Window.Resources>
 		<!-- Calendar reminders use the shared raised item face without separate elevation. -->
 
-		<Style x:Key="TopBarIconButtonStyle" TargetType="Button" BasedOn="{StaticResource ToolbarIconButtonStyle}">
-			<Setter Property="Focusable" Value="True"/>
+		<Style x:Key="TopBarIconButtonStyle" TargetType="Button" BasedOn="{StaticResource QuietIconButtonStyle}">
 			<Setter Property="Width" Value="34"/>
+			<Setter Property="Margin" Value="0,0,4,0"/>
 			<Setter Property="FontSize" Value="{StaticResource Type.BlockTitle}"/>
 			<Style.Triggers>
 				<DataTrigger Binding="{Binding IsMassSelectMode}" Value="True">
@@ -51,56 +51,9 @@
 
 
         <converters:BoolToScrollBarVisibilityConverter x:Key="BoolToScrollBarVisibilityConverter" />
-		<Style x:Key="PopupMenuButtonStyle" TargetType="Button">
-			<Setter Property="FocusVisualStyle" Value="{StaticResource ButtonKeyboardFocusStyle}"/>
-      <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
-			<Setter Property="OverridesDefaultStyle" Value="True"/>
-			<Setter Property="Background" Value="Transparent"/>
-			<Setter Property="BorderThickness" Value="0"/>
-			<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-			<Setter Property="VerticalContentAlignment" Value="Center"/>
-			<Setter Property="Padding" Value="12,9"/>
-			<Setter Property="FontSize" Value="{StaticResource Type.Body}"/>
-			<Setter Property="Cursor" Value="Hand"/>
-			<Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
-			<Setter Property="FontFamily" Value="{StaticResource FontFamily.UI}"/>
-			<Setter Property="Template">
-				<Setter.Value>
-					<ControlTemplate TargetType="{x:Type Button}">
-						<controls:InteractionSurface controls:SurfaceMaterial.Kind="{TemplateBinding controls:SurfaceMaterial.Kind}" controls:SurfaceMaterial.Foreground="{TemplateBinding Foreground}" Role="Compact" HoverBackground="{DynamicResource IconButtonHoverBackground}" PressedBackground="{DynamicResource IconButtonPressedBackground}" x:Name="PopupItemBorder"
-								Background="{TemplateBinding Background}"
-								CornerRadius="{StaticResource Radius.Control}"
-								Padding="{TemplateBinding Padding}"
-								Margin="2">
-							<TextBlock Text="{TemplateBinding Content}"
-									   Foreground="{TemplateBinding Foreground}"
-									   HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
-									   VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
-						</controls:InteractionSurface>
-						<ControlTemplate.Triggers>
-
-
-							<Trigger Property="IsEnabled" Value="False">
-								<Setter Property="Foreground" Value="{DynamicResource TextColorSecondary}"/>
-								<Setter Property="Opacity" Value="0.6"/>
-							</Trigger>
-						</ControlTemplate.Triggers>
-					</ControlTemplate>
-				</Setter.Value>
-			</Setter>
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding IsMassSelectMode}" Value="True">
-                    <Setter Property="IsEnabled" Value="False"/>
-                </DataTrigger>
-            </Style.Triggers>
-		</Style>
-
 		<Style x:Key="GroupCardStyle" TargetType="Border">
-			<Setter Property="Background" Value="{DynamicResource ContentInsetSurface}"/>
-			<Setter Property="controls:SurfaceMaterial.Kind" Value="Raised"/>
+			<Setter Property="Background" Value="Transparent"/>
 			<Setter Property="CornerRadius" Value="{StaticResource Radius.Card}"/>
-			<Setter Property="Padding" Value="12"/>
-			<Setter Property="ClipToBounds" Value="True"/>
 			<Setter Property="Opacity" Value="0"/>
 			<Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
 			<Setter Property="RenderTransform">
@@ -110,43 +63,6 @@
 			</Setter>
 			<Setter Property="behaviors:CardSurfaceMotionBehavior.IsEnabled" Value="True"/>
 			<Setter Property="behaviors:CardSurfaceMotionBehavior.Profile" Value="GroupSlide"/>
-		</Style>
-
-		<!-- Level 4 content card (D): CardShadowLayer at use site + NoteCardBorder R(theme); mass-select A. -->
-		<Style x:Key="DashboardGroupedListingCardStyle" TargetType="Border">
-      <Setter Property="controls:SurfaceMaterial.Kind" Value="Raised"/>
-			<Setter Property="Background" Value="{DynamicResource CardBackground}"/>
-			<Setter Property="BorderBrush" Value="{DynamicResource NoteCardBorder}"/>
-			<Setter Property="BorderThickness" Value="1"/>
-			<Setter Property="CornerRadius" Value="{StaticResource Radius.Card}"/>
-			<Setter Property="Padding" Value="12"/>
-			<Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
-			<!-- No Effect: nine-slice CardShadowLayer sibling (not live DropShadowEffect). -->
-		</Style>
-
-		<!-- Same D rest tokens as grouped listing (ungrouped / larger tiles). -->
-        <Style x:Key="DashboardListingCardSelectionStyle" TargetType="Border">
-            <Setter Property="controls:SurfaceMaterial.Kind" Value="Raised"/>
-            <Setter Property="Background" Value="{DynamicResource CardBackground}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource NoteCardBorder}"/>
-            <Setter Property="BorderThickness" Value="1"/>
-        </Style>
-
-		<Style x:Key="GroupHeaderIconButtonStyle" TargetType="Button" BasedOn="{StaticResource QuietIconButtonStyle}">
-            <Setter Property="Width" Value="{StaticResource Control.Size.Reorder}"/>
-            <Setter Property="Height" Value="{StaticResource Control.Size.Reorder}"/>
-            <Setter Property="Margin" Value="0,0,2,0"/>
-        </Style>
-
-        <Style x:Key="DashboardListingMenuButtonStyle" TargetType="Button" BasedOn="{StaticResource CardMenuButtonStyle}">
-			<Style.Triggers>
-				<DataTrigger Binding="{Binding IsMouseOver, RelativeSource={RelativeSource AncestorType=Border, AncestorLevel=2}}" Value="True">
-					<Setter Property="Visibility" Value="Visible"/>
-                </DataTrigger>
-                <DataTrigger Binding="{Binding DataContext.IsMassSelectMode, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
-                    <Setter Property="Visibility" Value="Hidden"/>
-                </DataTrigger>
-			</Style.Triggers>
 		</Style>
 
 	</Window.Resources>
@@ -368,29 +284,22 @@
 									 UseLayoutRounding="True"/>
 
                     <controls:DashboardActionStrip x:Name="DashboardCollectionActions" Dashboard="{Binding ActiveDashboard}" Height="32" Orientation="Horizontal" VerticalAlignment="Center" behaviors:CommandLightBehavior.IsEnabled="True">
-                        <Grid x:Name="DashboardCombineMotion">
-                            <Button x:Name="DashboardCombineButton" Content="{icons:Icon Group}" Margin="0,0,8,0" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}" Click="DashboardCombineButton_Click">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource TopBarIconButtonStyle}">
-                                        <Setter Property="ToolTip" Value="{Binding [CombineFlashcards], Source={StaticResource Loc}}"/>
-                                        <Style.Triggers><DataTrigger Binding="{Binding ActiveDashboard}" Value="Quizzes"><Setter Property="ToolTip" Value="{Binding [CombineQuizzes], Source={StaticResource Loc}}"/></DataTrigger></Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
-                        </Grid>
-                        <Grid x:Name="DashboardHistoryMotion">
-                            <Button x:Name="DashboardHistoryButton" Content="{icons:Icon History}" Margin="0,0,8,0" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}" Click="DashboardHistoryButton_Click">
-                                <Button.Style>
-                                    <Style TargetType="Button" BasedOn="{StaticResource TopBarIconButtonStyle}">
-                                        <Setter Property="ToolTip" Value="{Binding [FlashcardHistory], Source={StaticResource Loc}}"/>
-                                        <Style.Triggers><DataTrigger Binding="{Binding ActiveDashboard}" Value="Quizzes"><Setter Property="ToolTip" Value="{Binding [QuizHistory], Source={StaticResource Loc}}"/></DataTrigger></Style.Triggers>
-                                    </Style>
-                                </Button.Style>
-                            </Button>
-                        </Grid>
-                        <Grid x:Name="DashboardStatisticsMotion">
-                            <Button x:Name="DashboardStatisticsButton" Content="{icons:Icon Chart}" Margin="0,0,8,0" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}" ToolTip="{Binding [FlashcardStatistics], Source={StaticResource Loc}}" Click="DashboardStatisticsButton_Click" Style="{StaticResource TopBarIconButtonStyle}"/>
-                        </Grid>
+                        <Button x:Name="DashboardCombineButton" Content="{icons:Icon Group}" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}" Click="DashboardCombineButton_Click">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource TopBarIconButtonStyle}">
+                                    <Setter Property="ToolTip" Value="{Binding [CombineFlashcards], Source={StaticResource Loc}}"/>
+                                    <Style.Triggers><DataTrigger Binding="{Binding ActiveDashboard}" Value="Quizzes"><Setter Property="ToolTip" Value="{Binding [CombineQuizzes], Source={StaticResource Loc}}"/></DataTrigger></Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+                        <Button x:Name="DashboardFiguresButton" Content="{icons:Icon Chart}" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}" Click="DashboardFiguresButton_Click">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource TopBarIconButtonStyle}">
+                                    <Setter Property="ToolTip" Value="{Binding [FlashcardStatistics], Source={StaticResource Loc}}"/>
+                                    <Style.Triggers><DataTrigger Binding="{Binding ActiveDashboard}" Value="Quizzes"><Setter Property="ToolTip" Value="{Binding [QuizHistory], Source={StaticResource Loc}}"/></DataTrigger></Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
                         <Border x:Name="DashboardActionsDivider" Width="1" Height="18" Margin="4,0,0,0" CornerRadius="0.5" Background="{DynamicResource ActionDividerBrush}" Opacity="0.7" IsHitTestVisible="False"/>
                     </controls:DashboardActionStrip>
                     <Border Background="Transparent" CornerRadius="{StaticResource Radius.Card}" Padding="4,2"
@@ -451,15 +360,13 @@
 								Grid.Column="1"
                                 Style="{StaticResource TopBarIconButtonStyle}"
                               Content="{icons:Icon Search}"
-								Margin="0,0,8,0"
 								ToolTip="{Binding [Search], Source={StaticResource Loc}}"
 								Click="TopSearchButton_Click"/>
 
-						<StackPanel Grid.Column="2" Orientation="Horizontal"><Button Content="{icons:Icon Notes}" Style="{StaticResource TopBarIconButtonStyle}" Click="PageNavigator_Click" ToolTip="{Binding [PagesView],Source={StaticResource Loc}}" Visibility="{Binding IsNotesView,Converter={StaticResource BoolToVis}}" Margin="0,0,8,0"/><Button x:Name="SortNotesButton"
+						<StackPanel Grid.Column="2" Orientation="Horizontal"><Button Content="{icons:Icon Notes}" Style="{StaticResource TopBarIconButtonStyle}" Click="PageNavigator_Click" ToolTip="{Binding [PagesView],Source={StaticResource Loc}}" Visibility="{Binding IsNotesView,Converter={StaticResource BoolToVis}}"/><Button x:Name="SortNotesButton"
 								Grid.Column="2"
                              Style="{StaticResource TopBarIconButtonStyle}"
 								Content="{icons:Icon Sort}"
-								Margin="0,0,8,0"
 								ToolTip="{Binding ActiveSortButtonText}"
 								Click="SortNotesButton_Click"/></StackPanel>
 
@@ -467,7 +374,6 @@
 							 Grid.Column="3"
                               Style="{StaticResource TopBarIconButtonStyle}"
 							  Content="{icons:Icon Tag}"
-								Margin="0,0,8,0"
 								ToolTip="{Binding ActiveTagFilterButtonText}"
 								Click="TagsFilterButton_Click"/>
 
@@ -475,7 +381,6 @@
 								Grid.Column="4"
 								Style="{StaticResource TopBarIconButtonStyle}"
 								Content="{icons:Icon Sections}"
-								Margin="0,0,8,0"
                                 ToolTip="{Binding [DashboardSections], Source={StaticResource Loc}}"
 								Click="DashboardSectionsButton_Click"/>
 
@@ -483,248 +388,6 @@
 					</Border>
 				</controls:DashboardHeaderPanel>
 			</Border>
-
-			<Popup x:Name="SortNotesPopup"
-				   Grid.Row="0"
-				   PlacementTarget="{Binding ElementName=SortNotesButton}"
-				   Placement="Bottom"
-				   HorizontalOffset="-32"
-				   VerticalOffset="-28"
-				   StaysOpen="False"
-				   AllowsTransparency="True"
-				   PopupAnimation="None">
-				<Border
-						Padding="32"
-						ClipToBounds="False">
-					<Grid MinWidth="260"
-						  MaxWidth="320"
-						  HorizontalAlignment="Left"
-						  UseLayoutRounding="True"
-						  SnapsToDevicePixels="True">
-						<controls:BakedElevationLayer Kind="PopupCard"/>
-						<controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Raised" Background="{DynamicResource CardBackground}"
-								BorderBrush="{DynamicResource PopupBorder}"
-								BorderThickness="1"
-								CornerRadius="{StaticResource Radius.Card}"
-								SnapsToDevicePixels="True">
-						<Border Background="Transparent"
-								CornerRadius="{StaticResource Radius.Card}"
-								Padding="12"
-								behaviors:RoundedClipBehavior.IsEnabled="True"
-								SnapsToDevicePixels="True">
-						<StackPanel>
-							<TextBlock Text="{Binding ActiveSortButtonText}"
-									   FontWeight="SemiBold"
-									   Foreground="{DynamicResource TextColor}"
-									   Margin="0,0,0,8"/>
-							<ItemsControl ItemsSource="{Binding ActiveSortOptions}">
-								<ItemsControl.ItemTemplate>
-									<DataTemplate>
-										<RadioButton Style="{StaticResource SortOptionRadioButtonStyle}"
-													 GroupName="NoteSortOptionGroup"
-													 Content="{Binding DisplayName}"
-													 IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-													 Margin="2,4"
-													 Foreground="{DynamicResource TextColor}"/>
-									</DataTemplate>
-								</ItemsControl.ItemTemplate>
-							</ItemsControl>
-						</StackPanel>
-						</Border>
-					</controls:SurfaceMaterialBorder>
-					</Grid>
-				</Border>
-			</Popup>
-
-			<Popup x:Name="DashboardSectionsPopup"
-				   Grid.Row="0"
-				   PlacementTarget="{Binding ElementName=DashboardSectionsButton}"
-				   Placement="Bottom"
-				   HorizontalOffset="-32"
-				   VerticalOffset="-28"
-				   StaysOpen="False"
-				   AllowsTransparency="True"
-				   PopupAnimation="None">
-				<Border
-						Padding="32"
-						ClipToBounds="False">
-					<Grid MinWidth="220"
-						  MaxWidth="300"
-						  HorizontalAlignment="Left"
-						  UseLayoutRounding="True"
-						  SnapsToDevicePixels="True">
-						<controls:BakedElevationLayer Kind="PopupCard"/>
-						<controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Raised" Background="{DynamicResource CardBackground}"
-								BorderBrush="{DynamicResource PopupBorder}"
-								BorderThickness="1"
-								CornerRadius="{StaticResource Radius.Card}"
-								SnapsToDevicePixels="True">
-						<Border Background="Transparent"
-								CornerRadius="{StaticResource Radius.Card}"
-								Padding="12"
-								behaviors:RoundedClipBehavior.IsEnabled="True"
-								SnapsToDevicePixels="True">
-						<StackPanel>
-							<TextBlock Text="{Binding [DashboardSections], Source={StaticResource Loc}}"
-									   FontWeight="SemiBold"
-									   Foreground="{DynamicResource TextColor}"
-									   Margin="0,0,0,8"/>
-							<Grid>
-							<StackPanel Visibility="{Binding IsNotesView, Converter={StaticResource BoolToVis}}">
-								<CheckBox Content="{Binding [RecentNotes], Source={StaticResource Loc}}"
-										  IsChecked="{Binding IsRecentSectionVisible, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-										  Margin="0,0,0,6"
-										  Foreground="{DynamicResource TextColor}"/>
-                             <CheckBox Content="{Binding [CalendarSection], Source={StaticResource Loc}}"
-										  IsChecked="{Binding IsCalendarSectionVisible, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-										  Margin="0,0,0,6"
-										  Foreground="{DynamicResource TextColor}"/>
-                                <CheckBox Content="{Binding [NotesDashboard], Source={StaticResource Loc}}"
-                                          IsChecked="{Binding IsNotesDashboardSectionVisible, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                          Margin="0,0,0,6"
-                                          Foreground="{DynamicResource TextColor}"/>
-								<CheckBox Content="{Binding [Groups], Source={StaticResource Loc}}"
-										  IsChecked="{Binding IsGroupsSectionVisible, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                          IsEnabled="{Binding IsNotesDashboardSectionVisible}"
-										  Margin="0,0,0,6"
-										  Foreground="{DynamicResource TextColor}"/>
-								<CheckBox Content="{Binding [UngroupedItems], Source={StaticResource Loc}}"
-										  IsChecked="{Binding IsUngroupedSectionVisible, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                          IsEnabled="{Binding IsNotesDashboardSectionVisible}"
-										  Foreground="{DynamicResource TextColor}"/>
-                            </StackPanel>
-                            <StackPanel Visibility="{Binding IsNotesView, Converter={StaticResource InverseBoolToVis}}">
-                                <CheckBox Content="{Binding ShownLibrary.RecentName}"
-                                          IsChecked="{Binding IsRecentSectionVisible, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                          Margin="0,0,0,6"
-                                          Foreground="{DynamicResource TextColor}"/>
-                                <CheckBox Content="{Binding [CalendarSection], Source={StaticResource Loc}}"
-                                          IsChecked="{Binding IsCalendarSectionVisible, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                          Margin="0,0,0,6"
-                                          Foreground="{DynamicResource TextColor}"/>
-                                <CheckBox Content="{Binding ShownLibrary.SectionName}"
-                                          IsChecked="{Binding ShownLibrary.IsSectionVisible, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                          Margin="0,0,0,6"
-                                          Foreground="{DynamicResource TextColor}"/>
-                                <CheckBox Content="{Binding [Groups], Source={StaticResource Loc}}"
-                                          IsChecked="{Binding ShownLibrary.IsGroupsVisible, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                          IsEnabled="{Binding ShownLibrary.IsSectionVisible}"
-                                          Margin="0,0,0,6"
-                                          Foreground="{DynamicResource TextColor}"/>
-                                <CheckBox Content="{Binding [UngroupedItems], Source={StaticResource Loc}}"
-                                          IsChecked="{Binding ShownLibrary.IsUngroupedVisible, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                          IsEnabled="{Binding ShownLibrary.IsSectionVisible}"
-                                          Foreground="{DynamicResource TextColor}"/>
-                            </StackPanel>
-							</Grid>
-						</StackPanel>
-						</Border>
-					</controls:SurfaceMaterialBorder>
-					</Grid>
-				</Border>
-			</Popup>
-
-			<Popup x:Name="TagsFilterPopup"
-				   Grid.Row="0"
-				   PlacementTarget="{Binding ElementName=TagsFilterButton}"
-				   Placement="Bottom"
-				   HorizontalOffset="-32"
-				   VerticalOffset="-28"
-				   StaysOpen="False"
-				   AllowsTransparency="True"
-				   PopupAnimation="None">
-				<Border
-						Padding="32"
-						ClipToBounds="False">
-					<Grid MinWidth="260"
-						  MaxWidth="320"
-						  HorizontalAlignment="Left"
-						  UseLayoutRounding="True"
-						  SnapsToDevicePixels="True">
-						<controls:BakedElevationLayer Kind="PopupCard"/>
-						<controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Raised" Background="{DynamicResource CardBackground}"
-								BorderBrush="{DynamicResource PopupBorder}"
-								BorderThickness="1"
-								CornerRadius="{StaticResource Radius.Card}"
-								SnapsToDevicePixels="True">
-						<Border Background="Transparent"
-								CornerRadius="{StaticResource Radius.Card}"
-								Padding="12"
-								behaviors:RoundedClipBehavior.IsEnabled="True"
-								SnapsToDevicePixels="True">
-						<StackPanel>
-							<Grid Margin="0,0,0,8">
-								<Grid.ColumnDefinitions>
-									<ColumnDefinition Width="*"/>
-									<ColumnDefinition Width="Auto"/>
-								</Grid.ColumnDefinitions>
-								<TextBlock Text="{Binding [FilterTags], Source={StaticResource Loc}}"
-										   FontWeight="SemiBold"
-										   Foreground="{DynamicResource TextColor}"
-										   VerticalAlignment="Center"/>
-								<Button Grid.Column="1"
-										Style="{StaticResource PopupMenuButtonStyle}"
-										Padding="8,4"
-										Content="{Binding [ClearFilters], Source={StaticResource Loc}}"
-										Command="{Binding ClearTagFiltersCommand}"/>
-							</Grid>
-							<ItemsControl ItemsSource="{Binding ActiveTagFilters}"
-										  MaxHeight="230"
-										  Visibility="{Binding ActiveHasTagFilters, Converter={StaticResource BoolToVis}}"
-										  VirtualizingPanel.IsVirtualizing="True"
-										  VirtualizingPanel.VirtualizationMode="Recycling"
-										  VirtualizingPanel.ScrollUnit="Pixel"
-										  ScrollViewer.CanContentScroll="True">
-								<ItemsControl.Template>
-									<ControlTemplate TargetType="{x:Type ItemsControl}">
-										<ScrollViewer CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}"
-													  VerticalScrollBarVisibility="Auto"
-													  HorizontalScrollBarVisibility="Disabled"
-													  behaviors:RoundedClipBehavior.IsEnabled="True"
-													  behaviors:RoundedClipBehavior.CornerRadius="{StaticResource Radius.Control}">
-											<ItemsPresenter/>
-										</ScrollViewer>
-									</ControlTemplate>
-								</ItemsControl.Template>
-								<ItemsControl.ItemsPanel>
-									<ItemsPanelTemplate>
-										<VirtualizingStackPanel IsItemsHost="True"/>
-									</ItemsPanelTemplate>
-								</ItemsControl.ItemsPanel>
-									<ItemsControl.ItemTemplate>
-										<DataTemplate DataType="{x:Type vm:TagFilterItemViewModel}">
-											<CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-													  Margin="0,2"
-													  Foreground="{DynamicResource TextColor}">
-												<TextBlock Text="{Binding Tag}"
-													   Height="20"
-													   TextTrimming="CharacterEllipsis"
-													   ToolTip="{Binding Tag}"/>
-											</CheckBox>
-										</DataTemplate>
-									</ItemsControl.ItemTemplate>
-							</ItemsControl>
-							<TextBlock Text="{Binding [NoTagsFound], Source={StaticResource Loc}}"
-									   Margin="0,4,0,0"
-									   FontStyle="Italic"
-									   Foreground="{DynamicResource TextColorSecondary}">
-								<TextBlock.Style>
-									<Style TargetType="TextBlock">
-										<Setter Property="Visibility" Value="Collapsed"/>
-										<Style.Triggers>
-											<DataTrigger Binding="{Binding ActiveHasTagFilters}" Value="False">
-												<Setter Property="Visibility" Value="Visible"/>
-											</DataTrigger>
-										</Style.Triggers>
-									</Style>
-								</TextBlock.Style>
-							</TextBlock>
-						</StackPanel>
-						</Border>
-					</controls:SurfaceMaterialBorder>
-					</Grid>
-				</Border>
-			</Popup>
 
 			<!-- Dashboard + FAB overlay -->
             <Grid Grid.Row="1">
@@ -747,7 +410,6 @@
                     <controls:DashboardLoadingOverlay x:Name="DashboardLoadingShell"
                                                       Background="Transparent"
                                                       SurfaceBrush="{DynamicResource CardBackground}"
-                                                      InsetBrush="{DynamicResource ContentInsetSurface}"
                                                       DetailBrush="{DynamicResource TextColorSecondary}"
                                                       AccentBrush="{DynamicResource AccentPrimary}"
                                                       ControlBrush="{DynamicResource IconButtonBackground}"

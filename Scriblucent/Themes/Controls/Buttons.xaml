@@ -1,5 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:loc="clr-namespace:Scriblucent.Localization"
                     xmlns:behaviors="clr-namespace:Scriblucent.Behaviors"
                     xmlns:controls="clr-namespace:Scriblucent.Controls"
                     xmlns:icons="clr-namespace:Scriblucent.Icons">
@@ -51,32 +52,69 @@
         <Setter Property="FontSize" Value="{StaticResource Type.Body}"/>
     </Style>
 
-    <!-- One material for the movement cluster; individual targets reveal on interaction. -->
-    <Style x:Key="ReorderControlTrayStyle" TargetType="Border">
-        <Setter Property="Background" Value="{DynamicResource ActionStripBackground}"/>
-        <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}"/>
-        <Setter Property="Padding" Value="2"/>
-        <Setter Property="controls:SurfaceMaterial.Kind" Value="Neutral"/>
-    </Style>
     <!-- An icon that shows its face only under the pointer. -->
     <Style x:Key="QuietIconButtonStyle" TargetType="Button" BasedOn="{StaticResource ToolbarIconButtonStyle}">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
+        <Setter Property="controls:InteractionSurface.HoverBackground" Value="{DynamicResource QuietHoverBackground}"/>
+        <Setter Property="controls:InteractionSurface.PressedBackground" Value="{DynamicResource QuietPressedBackground}"/>
         <Setter Property="Focusable" Value="True"/>
     </Style>
-    <Style x:Key="EmbeddedReorderControlTrayStyle" TargetType="Border" BasedOn="{StaticResource ReorderControlTrayStyle}">
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
-        <Setter Property="Padding" Value="0"/>
+    <!-- A small action said in a word. -->
+    <Style x:Key="QuietWordButtonStyle" TargetType="Button" BasedOn="{StaticResource QuietIconButtonStyle}">
+        <Setter Property="Width" Value="NaN"/>
+        <Setter Property="Padding" Value="11,0"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
-    <Style x:Key="ActionStripDividerStyle" TargetType="Border">
-        <Setter Property="Width" Value="1"/>
-        <Setter Property="Height" Value="14"/>
-        <Setter Property="Margin" Value="6,0"/>
-        <Setter Property="VerticalAlignment" Value="Center"/>
-        <Setter Property="Background" Value="{DynamicResource ActionDividerBrush}"/>
-        <Setter Property="Opacity" Value="0.55"/>
-        <Setter Property="IsHitTestVisible" Value="False"/>
+    <!-- One of a few pages or filters: the one shown is tinted. -->
+    <Style x:Key="TabButtonStyle" TargetType="RadioButton" BasedOn="{StaticResource ButtonFaceStyle}">
+        <Setter Property="Height" Value="32"/>
+        <Setter Property="Padding" Value="11,0"/>
+        <Setter Property="Margin" Value="0,0,2,0"/>
+        <Setter Property="FontSize" Value="{StaticResource Type.Body}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextColorSecondary}"/>
+        <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
+        <Setter Property="controls:InteractionSurface.HoverBackground" Value="{DynamicResource QuietHoverBackground}"/>
+        <Setter Property="controls:InteractionSurface.PressedBackground" Value="{DynamicResource QuietPressedBackground}"/>
+        <Style.Triggers>
+            <Trigger Property="IsChecked" Value="True">
+                <Setter Property="Background" Value="{DynamicResource AccentPrimarySubtleHover}"/>
+                <Setter Property="Foreground" Value="{DynamicResource AccentPrimarySubtleForeground}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <!-- The buttons in CardActions. -->
+    <Style x:Key="CardActionButtonStyle" TargetType="Button" BasedOn="{StaticResource QuietIconButtonStyle}">
+        <Setter Property="Width" Value="28"/>
+        <Setter Property="Height" Value="28"/>
+        <Setter Property="Border.CornerRadius" Value="8"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextColorSecondary}"/>
+        <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}"/>
+    </Style>
+    <!-- What a list is narrowed by; a click takes it away. -->
+    <Style x:Key="FilterChipButtonStyle" TargetType="Button" BasedOn="{StaticResource QuietIconButtonStyle}">
+        <Setter Property="Width" Value="NaN"/>
+        <Setter Property="Height" Value="28"/>
+        <Setter Property="Margin" Value="0,0,8,0"/>
+        <Setter Property="Padding" Value="11,0,8,0"/>
+        <Setter Property="Border.CornerRadius" Value="8"/>
+        <Setter Property="FontSize" Value="{StaticResource Type.Meta}"/>
+        <Setter Property="Background" Value="{DynamicResource TagChipBackground}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TagChipForeground}"/>
+        <Setter Property="controls:SurfaceMaterial.Kind" Value="Tinted"/>
+    </Style>
+    <!-- How well a card was known: a tint of its own for each answer, its time under the word. -->
+    <Style x:Key="StudyGradeButtonStyle" TargetType="Button" BasedOn="{StaticResource QuietIconButtonStyle}">
+        <Setter Property="Width" Value="NaN"/>
+        <Setter Property="Height" Value="54"/>
+        <Setter Property="Margin" Value="5,0"/>
+        <Setter Property="Border.CornerRadius" Value="12"/>
+        <Setter Property="FontSize" Value="{StaticResource Type.Body}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="controls:SurfaceMaterial.Kind" Value="Tinted"/>
     </Style>
     <Style x:Key="DashboardDisclosureButtonStyle" TargetType="Button" BasedOn="{StaticResource QuietIconButtonStyle}">
         <Setter Property="Width" Value="{StaticResource Control.Size.Section}"/>
@@ -96,24 +134,22 @@
         </Setter>
     </Style>
 
-    <Style x:Key="OverlayCloseIconButtonStyle" TargetType="Button" BasedOn="{StaticResource ToolbarIconButtonStyle}">
-        <Setter Property="Focusable" Value="True"/>
+    <Style x:Key="OverlayCloseIconButtonStyle" TargetType="Button" BasedOn="{StaticResource QuietIconButtonStyle}">
+        <Setter Property="ToolTip" Value="{Binding [Close], Source={x:Static loc:LocalizationProvider.Instance}}"/>
+        <Setter Property="AutomationProperties.Name" Value="{Binding [Close], Source={x:Static loc:LocalizationProvider.Instance}}"/>
     </Style>
 
     <Style x:Key="DialogButtonBaseStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource {x:Type Button}}">
         <Setter Property="MinHeight" Value="{StaticResource Control.Height.Action}"/>
-        <Setter Property="MinWidth" Value="100"/>
-        <Setter Property="Padding" Value="20,10"/>
+        <Setter Property="Padding" Value="16,0"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
 
     <Style x:Key="DialogSecondaryButtonStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource DialogButtonBaseStyle}">
-        <Setter Property="controls:InteractionSurface.HoverBackground" Value="{DynamicResource IconButtonHoverBackground}"/>
-        <Setter Property="controls:InteractionSurface.PressedBackground" Value="{DynamicResource IconButtonPressedBackground}"/>
-        <!-- IconButtonBackground reads on white Card / InputSurface panels (toolbars, dialogs, question cards).
-             On neutral canvas / navigation chrome, prefer CardBackground via a local override or
-             SettingsChromeSecondaryButtonStyle for content-surface secondaries. -->
-        <Setter Property="Background" Value="{DynamicResource IconButtonBackground}"/>
+        <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
+        <Setter Property="controls:InteractionSurface.HoverBackground" Value="{DynamicResource QuietHoverBackground}"/>
+        <Setter Property="controls:InteractionSurface.PressedBackground" Value="{DynamicResource QuietPressedBackground}"/>
+        <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
     </Style>
 
@@ -134,18 +170,10 @@
         <Setter Property="Foreground" Value="{DynamicResource AccentDangerForeground}"/>
     </Style>
 
-    <Style x:Key="DialogWarningButtonStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource DialogPrimaryButtonStyle}">
-        <Setter Property="controls:InteractionSurface.HoverBackground" Value="{DynamicResource AccentWarningHover}"/>
-        <Setter Property="controls:InteractionSurface.PressedBackground" Value="{DynamicResource AccentWarningPressed}"/>
-        <Setter Property="Background" Value="{DynamicResource AccentWarning}"/>
-        <Setter Property="Foreground" Value="{DynamicResource AccentWarningForeground}"/>
-    </Style>
-
-    <Style x:Key="DialogSuccessButtonStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource DialogPrimaryButtonStyle}">
-        <Setter Property="controls:InteractionSurface.HoverBackground" Value="{DynamicResource AccentSuccessHover}"/>
-        <Setter Property="controls:InteractionSurface.PressedBackground" Value="{DynamicResource AccentSuccessPressed}"/>
-        <Setter Property="Background" Value="{DynamicResource AccentSuccess}"/>
-        <Setter Property="Foreground" Value="{DynamicResource AccentSuccessForeground}"/>
+    <!-- The answers along the bottom of a dialog, the main one last. -->
+    <Style x:Key="DialogButtonsStyle" TargetType="StackPanel">
+        <Setter Property="Orientation" Value="Horizontal"/>
+        <Setter Property="HorizontalAlignment" Value="Right"/>
     </Style>
 
     <Style x:Key="EmptyDashboardPrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource DialogPrimaryButtonStyle}">
@@ -176,86 +204,52 @@
         <Setter Property="Margin" Value="0,0,8,8"/>
     </Style>
 
-    <Style x:Key="FeatureToolbarPrimaryButtonStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource DialogPrimaryButtonStyle}">
-        <Setter Property="Padding" Value="14,0"/>
-        <Setter Property="MinHeight" Value="{StaticResource Control.Height.Toolbar}"/>
-        <Setter Property="MinWidth" Value="96"/>
-        <Setter Property="FontSize" Value="{StaticResource Type.Control.Toolbar}"/>
-        <Setter Property="Margin" Value="0,0,8,8"/>
-    </Style>
-
-    <!-- The same commands along the bottom of a feature window. -->
-    <Style x:Key="FeatureFooterButtonStyle" TargetType="Button" BasedOn="{StaticResource FeatureToolbarSecondaryButtonStyle}">
-        <Setter Property="MinWidth" Value="110"/>
-        <Setter Property="MinHeight" Value="34"/>
-        <Setter Property="Margin" Value="0,4,8,4"/>
-    </Style>
-    <Style x:Key="FeatureFooterPrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource FeatureToolbarPrimaryButtonStyle}">
-        <Setter Property="MinWidth" Value="130"/>
-        <Setter Property="MinHeight" Value="34"/>
-        <Setter Property="Margin" Value="0,4,8,4"/>
-    </Style>
-
-    <Style x:Key="ChromeLinkedNoteButtonStyle" TargetType="{x:Type Button}" BasedOn="{StaticResource FeatureToolbarSecondaryButtonStyle}">
-        <Setter Property="controls:InteractionSurface.Role" Value="Compact"/>
-        <Setter Property="Margin" Value="0,0,4,0"/>
-        <Setter Property="MaxWidth" Value="{StaticResource Control.Width.LinkedNote}"/>
-        <Setter Property="Height" Value="{StaticResource Control.Height.Toolbar}"/>
-        <Setter Property="Padding" Value="10,0,8,0"/>
-        <Setter Property="FontWeight" Value="Normal"/>
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="{x:Type Button}">
-                    <controls:InteractionSurface controls:SurfaceMaterial.Kind="{TemplateBinding controls:SurfaceMaterial.Kind}" controls:SurfaceMaterial.Foreground="{TemplateBinding Foreground}" x:Name="LinkedNoteBorder"
-                            Role="{TemplateBinding controls:InteractionSurface.Role}"
-                            HoverBackground="{TemplateBinding controls:InteractionSurface.HoverBackground}"
-                            PressedBackground="{TemplateBinding controls:InteractionSurface.PressedBackground}"
-                            Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="{StaticResource Radius.Control}"
-                            Padding="{TemplateBinding Padding}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="18"/>
-                            </Grid.ColumnDefinitions>
-                            <icons:AppIcon Kind="Link" Width="16" Height="16" Margin="0,0,8,0"
-                                           VerticalAlignment="Center" Foreground="{DynamicResource AccentPrimarySubtleForeground}"/>
-                            <TextBlock Grid.Column="1" Text="{TemplateBinding Content}" VerticalAlignment="Center"
-                                       TextTrimming="CharacterEllipsis" Foreground="{TemplateBinding Foreground}"/>
-                            <Border Grid.Column="2" Width="12" Height="12" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                <icons:AppIcon Kind="ChevronRight" Width="12" Height="12"
-                                               Foreground="{DynamicResource TextColorSecondary}"/>
-                            </Border>
-                        </Grid>
-                    </controls:InteractionSurface>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-        <Style.Triggers>
-            <Trigger Property="IsEnabled" Value="False">
-                <Setter Property="Opacity" Value="0.65"/>
-            </Trigger>
-            <DataTrigger Binding="{Binding Path=(controls:EditorChromeContext.Controller).SelectedLinkedNote, RelativeSource={RelativeSource Self}}" Value="{x:Null}">
-                <Setter Property="Visibility" Value="Collapsed"/>
-            </DataTrigger>
-        </Style.Triggers>
-    </Style>
-
     <!-- Embedded commands keep their document footprint and share toolbar feedback. -->
     <Style x:Key="CompactGlyphButtonStyle" TargetType="Button" BasedOn="{StaticResource ToolButtonStyle}">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Focusable" Value="True"/>
     </Style>
 
-    <!-- Editor icon-toolbar family, shared by every editor window. The active tool carries the
-         accent edge (SetEditorToolButtonActive). -->
-    <Style x:Key="EditorToolIconButtonStyle" TargetType="Button" BasedOn="{StaticResource ToolbarIconButtonStyle}">
-        <Setter Property="Margin" Value="0,0,6,0"/>
+    <!-- The bar at the top of every editor: quiet icons, quiet icons with a word (IconLabel), lines
+         between their groups, and one main button at the end. A tool that is switched on
+         (EditorChromeContext.IsActive) is tinted. -->
+    <Style x:Key="EditorToolIconButtonStyle" TargetType="Button" BasedOn="{StaticResource QuietIconButtonStyle}">
+        <Setter Property="Margin" Value="0,0,2,0"/>
         <Setter Property="FontSize" Value="{StaticResource Type.SectionTitle}"/>
         <Setter Property="FontWeight" Value="Normal"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Style.Triggers>
+            <Trigger Property="controls:EditorChromeContext.IsActive" Value="True">
+                <Setter Property="Background" Value="{DynamicResource AccentPrimarySubtle}"/>
+                <Setter Property="Foreground" Value="{DynamicResource AccentPrimarySubtleForeground}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="EditorBarButtonStyle" TargetType="Button" BasedOn="{StaticResource EditorToolIconButtonStyle}">
+        <Setter Property="Width" Value="NaN"/>
+        <Setter Property="Padding" Value="10,0,11,0"/>
+        <Setter Property="FontSize" Value="{StaticResource Type.Control.Toolbar}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+    </Style>
+    <!-- The note a document is linked to, beside its title. -->
+    <Style x:Key="LinkedNoteButtonStyle" TargetType="Button" BasedOn="{StaticResource EditorBarButtonStyle}">
+        <Setter Property="MaxWidth" Value="{StaticResource Control.Width.LinkedNote}"/>
+        <Setter Property="FontSize" Value="{StaticResource Type.Caption}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextColorSecondary}"/>
+    </Style>
+    <Style x:Key="EditorBarDividerStyle" TargetType="Border">
+        <Setter Property="Width" Value="1"/>
+        <Setter Property="Height" Value="20"/>
+        <Setter Property="Margin" Value="6,0,8,0"/>
+        <Setter Property="Background" Value="{DynamicResource SidebarSeparator}"/>
+    </Style>
+    <Style x:Key="EditorMainButtonStyle" TargetType="Button" BasedOn="{StaticResource DialogPrimaryButtonStyle}">
+        <Setter Property="MinWidth" Value="0"/>
+        <Setter Property="MinHeight" Value="34"/>
+        <Setter Property="Height" Value="34"/>
+        <Setter Property="Margin" Value="8,0,0,0"/>
+        <Setter Property="Padding" Value="14,0,16,0"/>
+        <Setter Property="FontSize" Value="{StaticResource Type.Control.Toolbar}"/>
     </Style>
 
     <Style x:Key="EditorDangerToolButtonStyle" TargetType="Button" BasedOn="{StaticResource ToolButtonStyle}">
@@ -266,42 +260,21 @@
         <Setter Property="Foreground" Value="{DynamicResource AccentDangerSubtleForeground}"/>
     </Style>
 
-    <Style x:Key="EditorToolSearchInputStyle" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
-        <Setter Property="Width" Value="220"/>
-        <Setter Property="Height" Value="32"/>
-        <Setter Property="Margin" Value="0,0,6,0"/>
-        <Setter Property="Padding" Value="10,0"/>
-        <Setter Property="VerticalContentAlignment" Value="Center"/>
-    </Style>
-
-    <Style x:Key="EditorPrimarySaveButtonStyle" TargetType="Button" BasedOn="{StaticResource ButtonFaceStyle}">
-        <Setter Property="controls:SurfaceMaterial.Kind" Value="Filled"/>
-        <Setter Property="controls:InteractionSurface.Role" Value="Prominent"/>
-        <Setter Property="controls:InteractionSurface.HoverBackground" Value="{DynamicResource AccentPrimaryHover}"/>
-        <Setter Property="controls:InteractionSurface.PressedBackground" Value="{DynamicResource AccentPrimaryPressed}"/>
-        <Setter Property="Width" Value="38"/>
-        <Setter Property="Height" Value="32"/>
-        <Setter Property="FontSize" Value="{StaticResource Type.SectionTitle}"/>
-        <Setter Property="FontWeight" Value="Bold"/>
-        <Setter Property="Foreground" Value="{DynamicResource AccentPrimaryForeground}"/>
-        <Setter Property="Background" Value="{DynamicResource AccentPrimary}"/>
-        <Setter Property="Template" Value="{StaticResource FilledButtonFaceTemplate}"/>
-    </Style>
-
-    <!-- ToggleButton counterpart to EditorToolIconButtonStyle. Checked state matches
-         SetEditorToolButtonActive: pastel fill plus the accent edge, not a solid fill. -->
+    <!-- ToggleButton counterpart to EditorToolIconButtonStyle: checked is switched on. -->
     <Style x:Key="EditorToolIconToggleButtonStyle" TargetType="ToggleButton" BasedOn="{StaticResource ButtonFaceStyle}">
         <Setter Property="Width" Value="32"/>
         <Setter Property="Height" Value="32"/>
-        <Setter Property="Margin" Value="0,0,6,0"/>
+        <Setter Property="Margin" Value="0,0,2,0"/>
         <Setter Property="FontSize" Value="{StaticResource Type.SectionTitle}"/>
         <Setter Property="Focusable" Value="False"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
+        <Setter Property="controls:InteractionSurface.HoverBackground" Value="{DynamicResource QuietHoverBackground}"/>
+        <Setter Property="controls:InteractionSurface.PressedBackground" Value="{DynamicResource QuietPressedBackground}"/>
         <Style.Triggers>
             <Trigger Property="IsChecked" Value="True">
-                <Setter Property="Background" Value="{DynamicResource EditorToolActiveBackground}"/>
-                <Setter Property="BorderBrush" Value="{DynamicResource EditorToolActiveBorder}"/>
-                <Setter Property="BorderThickness" Value="2"/>
-                <Setter Property="Foreground" Value="{DynamicResource EditorToolActiveForeground}"/>
+                <Setter Property="Background" Value="{DynamicResource AccentPrimarySubtle}"/>
+                <Setter Property="Foreground" Value="{DynamicResource AccentPrimarySubtleForeground}"/>
             </Trigger>
         </Style.Triggers>
     </Style>
@@ -360,16 +333,6 @@
         <Setter Property="Foreground" Value="{DynamicResource TextColorSecondary}"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Border.CornerRadius" Value="{StaticResource Radius.Chip}"/>
-    </Style>
-
-    <!-- A card's "…", there while the card is pointed at; each card says when. -->
-    <Style x:Key="CardMenuButtonStyle" TargetType="Button" BasedOn="{StaticResource QuietIconButtonStyle}">
-        <Setter Property="Width" Value="28"/>
-        <Setter Property="Height" Value="28"/>
-        <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
-        <Setter Property="FontSize" Value="{StaticResource Type.BlockTitle}"/>
-        <Setter Property="FontWeight" Value="Bold"/>
-        <Setter Property="Visibility" Value="Hidden"/>
     </Style>
 
     <!-- A search field's ×: the dashboard's and the side panel's. -->

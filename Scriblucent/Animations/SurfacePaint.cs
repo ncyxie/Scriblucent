@@ -18,7 +18,7 @@ internal abstract class SurfacePaint : FrameworkElement
         "PaintWidth", typeof(double), typeof(SurfacePaint), new FrameworkPropertyMetadata(double.NaN, FrameworkPropertyMetadataOptions.AffectsRender));
     private (Size Size, CornerRadius Radius, Thickness Frame)? _key;
     private readonly Dictionary<double, Geometry> _geometry = new();
-    private readonly Dictionary<(double Thickness, double Inset, bool OpenTop), Geometry> _rings = new();
+    private readonly Dictionary<(double Thickness, double Inset), Geometry> _rings = new();
     private Border? _metrics;
     private readonly SurfacePlacement _placement;
     protected SurfacePaint()
@@ -133,15 +133,14 @@ internal abstract class SurfacePaint : FrameworkElement
         return geometry;
     }
 
-    protected Geometry Rim(double thickness, double inset = 0, bool openTop = false)
+    protected Geometry Rim(double thickness, double inset = 0)
     {
         Contour(inset); // Refresh both caches before looking up a ring.
-        var key = (thickness, inset, openTop);
+        var key = (thickness, inset);
         if (!_rings.TryGetValue(key, out var geometry))
         {
             var metrics = _key!.Value;
-            geometry = openTop ? SurfaceContour.OpenRing(metrics.Size, metrics.Radius, metrics.Frame, inset, thickness)
-                : SurfaceContour.Ring(metrics.Size, metrics.Radius, metrics.Frame, inset, thickness);
+            geometry = SurfaceContour.Ring(metrics.Size, metrics.Radius, metrics.Frame, inset, thickness);
             _rings.Add(key, geometry);
         }
         return geometry;
@@ -263,47 +262,6 @@ internal static class SurfaceContour
             WriteContour(context, size, radius, frame, inset + thickness);
         }
         ring.Freeze(); return Remember(key, ring);
-    }
-    /// <summary>A ring without its top, down to where its upper corners end: both sides and the foot, as
-    /// one path. Cut out of the ring, WPF would work the cut out again on every pass.</summary>
-    internal static Geometry OpenRing(Size size, CornerRadius radius, Thickness frame, double inset, double thickness)
-    {
-        var top = inset + Math.Max(1, Math.Max(radius.TopLeft, radius.TopRight));
-        var geometry = new StreamGeometry();
-        using (var c = geometry.Open())
-        {
-            var (outer, inner) = (Foot(inset), Foot(inset + thickness));
-            top = Math.Min(top, Math.Min(outer.Bottom - outer.Left.Height, outer.Bottom - outer.Right.Height));
-            void Arc(Point point, Size r, SweepDirection way)
-            {
-                if (r.Width <= 0 || r.Height <= 0) c.LineTo(point, true, false);
-                else c.ArcTo(point, r, 0, false, way, true, false);
-            }
-            c.BeginFigure(new(outer.X, top), true, true);
-            c.LineTo(new(outer.X, outer.Bottom - outer.Left.Height), true, false);
-            Arc(new(outer.X + outer.Left.Width, outer.Bottom), outer.Left, SweepDirection.Counterclockwise);
-            c.LineTo(new(outer.End - outer.Right.Width, outer.Bottom), true, false);
-            Arc(new(outer.End, outer.Bottom - outer.Right.Height), outer.Right, SweepDirection.Counterclockwise);
-            c.LineTo(new(outer.End, top), true, false);
-            c.LineTo(new(inner.End, top), true, false);
-            c.LineTo(new(inner.End, inner.Bottom - inner.Right.Height), true, false);
-            Arc(new(inner.End - inner.Right.Width, inner.Bottom), inner.Right, SweepDirection.Clockwise);
-            c.LineTo(new(inner.X + inner.Left.Width, inner.Bottom), true, false);
-            Arc(new(inner.X, inner.Bottom - inner.Left.Height), inner.Left, SweepDirection.Clockwise);
-            c.LineTo(new(inner.X, top), true, false);
-        }
-        geometry.Freeze(); return geometry;
-
-        // The lower half of a contour, its corners as WriteContour has them.
-        (double X, double End, double Bottom, Size Left, Size Right) Foot(double at)
-        {
-            var w = Math.Max(0, size.Width - at * 2);
-            double R(double r, double b) => r == 0 ? 0 : Math.Max(0, r + b / 2 - at);
-            var left = new Size(R(radius.BottomLeft, frame.Left), R(radius.BottomLeft, frame.Bottom));
-            var right = new Size(R(radius.BottomRight, frame.Right), R(radius.BottomRight, frame.Bottom));
-            if (left.Width + right.Width is var both && both > w && both > 0) { left.Width *= w / both; right.Width *= w / both; }
-            return (at, at + w, Math.Max(at, size.Height - at), left, right);
-        }
     }
     // WPF's outer Border radii include half the adjacent stroke width. A zero corner stays square.
     internal static Geometry Create(Size size, CornerRadius radius, Thickness frame, double inset = 0)

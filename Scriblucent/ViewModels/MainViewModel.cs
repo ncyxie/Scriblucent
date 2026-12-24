@@ -32,7 +32,7 @@ public partial class MainViewModel : ViewModelBase
 
     private bool _isLoadingSettings;
     private DispatcherTimer? _notesMutationReactionTimer;
-    private (string FontFamily, double FontSize, double IndentSize, bool WordWrap)? _cachedNoteTemplate;
+    private (string FontFamily, double FontSize, double IndentSize, double LineSpacing)? _cachedNoteTemplate;
     private int _ungroupedVisibleCount = -1;
     private bool _notesMutationIsLightweightAdd;
     private bool _notesMutationIsLightweightDelete;
@@ -56,13 +56,11 @@ public partial class MainViewModel : ViewModelBase
     public bool IsNotesDashboardReady => _isNotesDashboardReady;
     public bool IsNotesDashboardLoading => IsNotesView && !_isNotesDashboardReady;
     public bool ShowNotesEmptyDashboard => _isNotesDashboardReady && Notes.Count == 0;
+    public string NotesEmptyPrompt => LocalizationService.GetString("NotesEmptyDashboardPrompt");
     public bool ShouldShowNotesDashboardContent => Notes.Count > 0 || IsNotesDashboardLoading;
 
     public bool IsDashboardRevealMotionEnabled { get; private set; }
     private NoteCardViewModel? _notesMutationLightweightAddedNote;
-    private bool _enableScrollbar = true;
-    private bool _enableVerticalScrollbar = true;
-    private bool _enableHorizontalScrollbar = true;
     private string _selectedLanguage = LocalizationService.SystemLanguage;
     private string _selectedTheme = ThemeManager.SystemTheme;
     private string _selectedSortOptionKey = SortLastModifiedDesc;
@@ -72,48 +70,6 @@ public partial class MainViewModel : ViewModelBase
     private readonly Dictionary<Guid, NoteCardViewModel> _selectedNotes = new();
     private bool _isMassSelectMode;
     private AppSettings _settings;
-
-    public bool EnableScrollbar
-    {
-        get => _enableScrollbar;
-        set
-        {
-            if (_enableScrollbar != value)
-            {
-                _enableScrollbar = value;
-                OnPropertyChanged(nameof(EnableScrollbar));
-                SaveAppSettings();
-            }
-        }
-    }
-
-    public bool EnableVerticalScrollbar
-    {
-        get => _enableVerticalScrollbar;
-        set
-        {
-            if (_enableVerticalScrollbar != value)
-            {
-                _enableVerticalScrollbar = value;
-                OnPropertyChanged(nameof(EnableVerticalScrollbar));
-                SaveAppSettings();
-            }
-        }
-    }
-
-    public bool EnableHorizontalScrollbar
-    {
-        get => _enableHorizontalScrollbar;
-        set
-        {
-            if (_enableHorizontalScrollbar != value)
-            {
-                _enableHorizontalScrollbar = value;
-                OnPropertyChanged(nameof(EnableHorizontalScrollbar));
-                SaveAppSettings();
-            }
-        }
-    }
 
     private bool _isCalendarFirst = true;
     public bool IsCalendarFirst
@@ -168,39 +124,21 @@ public partial class MainViewModel : ViewModelBase
         get => _isGroupsSectionVisible;
         set
         {
-            if (SetProperty(ref _isGroupsSectionVisible, value))
-                SaveAppSettings();
+            if (!SetProperty(ref _isGroupsSectionVisible, value)) return;
+            OnPropertyChanged(nameof(ShowsGroupsHere));
+            SaveAppSettings();
         }
     }
 
     private bool _isUngroupedSectionVisible = true;
-    private bool _isNotesDashboardSectionVisible = true;
-    private bool _isNotesDashboardSectionExpanded = true;
     public bool IsUngroupedSectionVisible
     {
         get => _isUngroupedSectionVisible;
         set
         {
-            if (SetProperty(ref _isUngroupedSectionVisible, value))
-                SaveAppSettings();
-        }
-    }
-
-    public bool IsNotesDashboardSectionVisible
-    {
-        get => _isNotesDashboardSectionVisible;
-        set
-        {
-            if (SetProperty(ref _isNotesDashboardSectionVisible, value))
-            {
-                if (!value)
-                {
-                    IsGroupsSectionVisible = false;
-                    IsUngroupedSectionVisible = false;
-                }
-
-                SaveAppSettings();
-            }
+            if (!SetProperty(ref _isUngroupedSectionVisible, value)) return;
+            OnPropertyChanged(nameof(ShowsUngroupedHere));
+            SaveAppSettings();
         }
     }
 
@@ -219,7 +157,6 @@ public partial class MainViewModel : ViewModelBase
                 foreach (var library in Libraries) library.RefreshSortOptions();
                 OnPropertyChanged(nameof(SortButtonText));
                 OnPropertyChanged(nameof(ActiveSortButtonText));
-                OnPropertyChanged(nameof(UserActivitySummaryTitle));
                 _calendarPlanner?.RefreshLanguage();
                 RefreshActivityStats();
                 SaveAppSettings();
@@ -269,7 +206,8 @@ public partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsFlashcardsView));
         OnPropertyChanged(nameof(IsMindMapsView));
         OnPropertyChanged(nameof(IsQuizzesView));
-        OnPropertyChanged(nameof(ShownLibrary));
+        OnPropertyChanged(nameof(ShowsGroupsHere));
+        OnPropertyChanged(nameof(ShowsUngroupedHere));
         NotifyActiveDashboardChromeChanged();
         EnsureEditorStoreLoaded(kind);
         SaveAppSettings();
@@ -610,17 +548,6 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    private bool _isGroupsSectionExpanded = true;
-    public bool IsGroupsSectionExpanded
-    {
-        get => _isGroupsSectionExpanded;
-        set
-        {
-            if (SetProperty(ref _isGroupsSectionExpanded, value))
-                SaveAppSettings();
-        }
-    }
-
     private bool _isUngroupedSectionExpanded = true;
     public bool IsUngroupedSectionExpanded
     {
@@ -628,16 +555,6 @@ public partial class MainViewModel : ViewModelBase
         set
         {
             if (SetProperty(ref _isUngroupedSectionExpanded, value))
-                SaveAppSettings();
-        }
-    }
-
-    public bool IsNotesDashboardSectionExpanded
-    {
-        get => _isNotesDashboardSectionExpanded;
-        set
-        {
-            if (SetProperty(ref _isNotesDashboardSectionExpanded, value))
                 SaveAppSettings();
         }
     }
@@ -657,15 +574,20 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    // Activity Summary Properties
-    public string UserActivitySummaryTitle => LocalizationService.GetString("UserActivitySummaryTitle");
-    public string StatsTotalNotes => string.Format(LocalizationService.GetString("StatsTotalNotesFormat"), Notes.Count);
-    public string StatsWordsTyped => string.Format(LocalizationService.GetString("StatsWordsTypedFormat"), AppSettingsService.Load().TotalWordsTyped);
-    public string StatsCharactersTyped => string.Format(LocalizationService.GetString("StatsCharactersTypedFormat"), AppSettingsService.Load().TotalCharactersTyped);
-    public string StatsTimeSpent => string.Format(LocalizationService.GetString("StatsTimeSpentFormat"), GetTotalTimeSpent());
-    public string StatsLastActive => string.Format(
-        LocalizationService.GetString("StatsLastActiveFormat"),
-        AppSettingsService.Load().LastActiveDate?.ToString("yyyy-MM-dd HH:mm") ?? LocalizationService.GetString("NotAvailable"));
+    /// <summary>What the activity page lists: a figure's name, and the figure.</summary>
+    public IReadOnlyList<KeyValuePair<string, string>> ActivityStats
+    {
+        get
+        {
+            var settings = AppSettingsService.Load();
+            return new (string Key, string Figure)[]
+            {
+                ("StatsTotalNotes", Notes.Count.ToString("N0")), ("StatsWordsTyped", settings.TotalWordsTyped.ToString("N0")),
+                ("StatsCharactersTyped", settings.TotalCharactersTyped.ToString("N0")), ("StatsTimeSpent", GetTotalTimeSpent()),
+                ("StatsLastActive", settings.LastActiveDate is { } active ? LocalizationService.When(active) : LocalizationService.GetString("NotAvailable"))
+            }.Select(stat => new KeyValuePair<string, string>(LocalizationService.GetString(stat.Key), stat.Figure)).ToArray();
+        }
+    }
 
     private string GetTotalTimeSpent()
     {
@@ -675,11 +597,7 @@ public partial class MainViewModel : ViewModelBase
 
     public void RefreshActivityStats()
     {
-        OnPropertyChanged(nameof(StatsTotalNotes));
-        OnPropertyChanged(nameof(StatsWordsTyped));
-        OnPropertyChanged(nameof(StatsCharactersTyped));
-        OnPropertyChanged(nameof(StatsTimeSpent));
-        OnPropertyChanged(nameof(StatsLastActive));
+        OnPropertyChanged(nameof(ActivityStats));
     }
 
     private string _searchQuery = string.Empty;
@@ -1051,19 +969,19 @@ public partial class MainViewModel : ViewModelBase
 
     private void AddNote() => CreateNoteForEditor();
 
-    internal NoteCardViewModel CreateNoteForEditor()
+    internal NoteCardViewModel CreateNoteForEditor(Guid? group = null)
     {
-
         var template = GetCachedNoteTemplate();
 
         var document = new NoteDocument
         {
             Title = LocalizationService.GetString("NewNoteTitle"),
             Content = string.Empty,
+            GroupId = group,
             FontFamily = template.FontFamily,
             FontSize = template.FontSize,
             IndentSize = template.IndentSize,
-            IsWordWrapEnabled = template.WordWrap
+            LineSpacing = template.LineSpacing
         };
         var created = AddNoteFromDocument(document);
         // A new page is a step of its own: undo takes it back, not the change before it.
@@ -1079,16 +997,13 @@ public partial class MainViewModel : ViewModelBase
             document.FontFamily = template.FontFamily;
 
         if (document.FontSize <= 0)
-            document.FontSize = template.FontSize;
+            document.FontSize = AppSettingsService.Load().PreferredFontSize;
 
         if (document.IndentSize is not > 0)
             document.IndentSize = template.IndentSize;
-
-        if (document.IsWordWrapEnabled is null)
-            document.IsWordWrapEnabled = template.WordWrap;
     }
 
-    private (string FontFamily, double FontSize, double IndentSize, bool WordWrap) GetCachedNoteTemplate()
+    private (string FontFamily, double FontSize, double IndentSize, double LineSpacing) GetCachedNoteTemplate()
     {
         if (_cachedNoteTemplate is { } cached)
             return cached;
@@ -1096,9 +1011,9 @@ public partial class MainViewModel : ViewModelBase
         var settings = AppSettingsService.Load();
         _cachedNoteTemplate = (
             string.IsNullOrWhiteSpace(settings.PreferredFontFamily) ? "Calibri" : settings.PreferredFontFamily,
-            settings.PreferredFontSize > 0 ? settings.PreferredFontSize : 14,
+            settings.StartingFontSize,
             settings.PreferredIndentSize > 0 ? settings.PreferredIndentSize : 48,
-            settings.IsEditorWordWrapEnabled);
+            settings.StartingLineSpacing);
         return _cachedNoteTemplate.Value;
     }
 
@@ -2026,6 +1941,7 @@ public partial class MainViewModel : ViewModelBase
         OnPropertyChanged(nameof(ActiveHasTagFilters));
         OnPropertyChanged(nameof(ActiveHasActiveTagFilters));
         NotifyNotesDashboardPresentationChanged();
+        OnPropertyChanged(nameof(NotesEmptyPrompt));
         foreach (var library in Libraries) library.NotifyPresentationChanged();
         CommandManager.InvalidateRequerySuggested();
     }
@@ -2743,8 +2659,10 @@ public partial class MainViewModel : ViewModelBase
         document.ScheduleNote = primary.Note ?? string.Empty;
     }
 
+    /// <summary>A group of one is none: its note stands by itself again.</summary>
     private void NormalizeGroups()
     {
+        var dissolved = false;
         var grouped = Notes
             .Where(n => n.Document.GroupId.HasValue)
             .GroupBy(n => n.Document.GroupId!.Value)
@@ -2762,7 +2680,9 @@ public partial class MainViewModel : ViewModelBase
             }
 
             _groupMetadata.Remove(group.Key);
+            dissolved = true;
         }
+        if (dissolved) _notesView.Refresh();
     }
 
     private sealed record NoteGroupPlan(Guid GroupId, string Name, string BackgroundColor, List<NoteCardViewModel> Notes);
@@ -3151,18 +3071,12 @@ public partial class MainViewModel : ViewModelBase
         _isLoadingSettings = true;
         _settings = settings;
 
-        _enableScrollbar = settings.EnableScrollbar;
-        _enableVerticalScrollbar = settings.EnableVerticalScrollbar;
-        _enableHorizontalScrollbar = settings.EnableHorizontalScrollbar;
         _selectedLanguage = LocalizationService.NormalizeLanguage(settings.Language);
         _selectedTheme = ThemeManager.NormalizeThemePreference(settings.Theme);
         _activeKind = DocumentKinds.OfDashboard(settings.LastView);
         _selectedSortOptionKey = NormalizeSortOptionKey(settings.NoteSortOptionKey);
         _isRecentSectionExpanded = settings.IsRecentSectionExpanded;
-        _isGroupsSectionExpanded = settings.IsGroupsSectionExpanded;
         _isUngroupedSectionExpanded = settings.IsUngroupedSectionExpanded;
-        _isNotesDashboardSectionVisible = settings.IsNotesDashboardSectionVisible;
-        _isNotesDashboardSectionExpanded = settings.IsNotesDashboardSectionExpanded;
         _isCalendarSectionExpanded = settings.IsCalendarSectionExpanded;
         _isRecentSectionVisible = settings.IsRecentSectionVisible;
         _isGroupsSectionVisible = settings.IsGroupsSectionVisible;
@@ -3172,12 +3086,6 @@ public partial class MainViewModel : ViewModelBase
         _isCalendarFirst = settings.IsCalendarFirst;
         _recentItemsLimit = AppSettings.NormalizeRecentItemsLimit(settings.RecentItemsLimit);
         foreach (var library in Libraries) library.ReadSections(settings);
-        if (!_isNotesDashboardSectionVisible)
-        {
-            _isGroupsSectionVisible = false;
-            _isUngroupedSectionVisible = false;
-        }
-
         if (applyThemeAndCulture)
         {
             LocalizationService.SetCulture(_selectedLanguage);
@@ -3198,14 +3106,8 @@ public partial class MainViewModel : ViewModelBase
         settings.CalendarFirstDayOfWeek = _settings.CalendarFirstDayOfWeek;
         settings.NoteSortOptionKey = _selectedSortOptionKey;
         settings.CollapsedDashboardGroups = _settings.CollapsedDashboardGroups ?? new();
-        settings.EnableScrollbar = _enableScrollbar;
-        settings.EnableVerticalScrollbar = _enableVerticalScrollbar;
-        settings.EnableHorizontalScrollbar = _enableHorizontalScrollbar;
         settings.IsRecentSectionExpanded = _isRecentSectionExpanded;
-        settings.IsGroupsSectionExpanded = _isGroupsSectionExpanded;
         settings.IsUngroupedSectionExpanded = _isUngroupedSectionExpanded;
-        settings.IsNotesDashboardSectionVisible = _isNotesDashboardSectionVisible;
-        settings.IsNotesDashboardSectionExpanded = _isNotesDashboardSectionExpanded;
         settings.IsCalendarSectionExpanded = _isCalendarSectionExpanded;
         settings.IsRecentSectionVisible = _isRecentSectionVisible;
         settings.IsGroupsSectionVisible = _isGroupsSectionVisible;
@@ -3219,7 +3121,6 @@ public partial class MainViewModel : ViewModelBase
         foreach (var library in Libraries) library.WriteSections(settings);
 
         AppSettingsService.Save(settings);
-        GlobalScrollBarSettingsService.Apply(settings);
     }
 
     public void SaveAllDashboardContent()

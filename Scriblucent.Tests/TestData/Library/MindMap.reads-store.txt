@@ -22,16 +22,13 @@
    filtered by tags: no
    search: 
    sort: last-modified-desc
-   setting section: yes
-   setting section open: yes
    setting groups: yes
-   setting groups open: yes
    setting ungrouped: yes
    setting ungrouped open: yes
    setting groups first: yes
    ActiveSearchQuery: 
    ActiveSortButtonText: Sort: Recently edited
-   ActiveTagFilterButtonText: Filter Tags
+   ActiveTagFilterButtonText: Filter tags
    ActiveHasTagFilters: no
    ActiveHasActiveTagFilters: no
    ActiveMassSelectedCount: 0
@@ -46,7 +43,7 @@
 == a pause
    items: *Beta | Mixed | Gamma | Alone in its group | Alpha | Untitled mind map
    groups: Named #FFE4E6 (Mixed | Alpha)  Group 1 #F8FAFF (*Beta | Gamma)
-   ungrouped: Untitled mind map
+   ungrouped: Alone in its group | Untitled mind map
    recent: Mixed | Gamma | Alone in its group | *Beta | Alpha | Untitled mind map
    trash: In the trash | Deleted among the rest
    trash panel: In the trash | Deleted among the rest
@@ -98,7 +95,6 @@ Groups: 2
    answered yes
    items: *Renamed | Mixed | Gamma | Alone in its group | Alpha | Untitled mind map
    groups: Named #FFE4E6 (Mixed | Alpha)  Group 1 #F8FAFF (*Renamed | Gamma)
-   ungrouped: Alone in its group | Untitled mind map
    recent: *Renamed | Mixed | Gamma | Alone in its group | Alpha | Untitled mind map
    calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Renamed:  Note 2.95  | 2024-05-14 Alone in its group:  Note 4.95  | 2024-05-14 Gamma:  Note 7.95  | 2024-05-14 Mixed:  Note 8.95  | 2024-05-17 Alpha:  Note 1.98  | 2024-05-17 Renamed:  Note 2.98  | 2024-05-17 Alone in its group:  Note 4.98  | 2024-05-17 Gamma:  Note 7.98  | 2024-05-17 Mixed:  Note 8.98 
    told the panel: yes

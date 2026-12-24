@@ -438,6 +438,7 @@ public class VirtualizingWrapPanel : VirtualizingPanelBase
         MeasureBringIntoViewContainer();
 
         UpdateViewport(availableSize);
+        StretchItemSize();
         UpdateCacheProperties();
         RealizeAndVirtualizeItems();
         UpdateExtent();
@@ -448,6 +449,21 @@ public class VirtualizingWrapPanel : VirtualizingPanelBase
         foreach (UIElement child in InternalChildren) measuredChildren.Add(child);
 
         return desiredSize;
+    }
+
+    /// <summary>How many items at least this long fit beside each other.</summary>
+    internal static int ItemsAcross(double length, double least) => Math.Max((int)Math.Floor(length / least), 1);
+
+    /// <summary>
+    /// Stretched items are measured at the size they get, so their text wraps and trims to it.
+    /// Rounded down to a binary fraction: a line of them adds up exactly, and never to one fewer.
+    /// </summary>
+    private void StretchItemSize()
+    {
+        if (!StretchItems || ItemSize.IsEmpty || AllowDifferentSizedItems || !double.IsFinite(viewportSizeMainAxis)) return;
+        var least = GetSizeOnMainAxis(ItemSize);
+        var stretched = Math.Floor(viewportSizeMainAxis / ItemsAcross(viewportSizeMainAxis, least) * 64) / 64;
+        itemSize = CreateSize(Math.Max(least, stretched), GetSizeOnCrossAxis(ItemSize));
     }
 
     private void MeasureBringIntoViewContainer()

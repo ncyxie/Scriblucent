@@ -161,9 +161,9 @@ public sealed class EditorWorkspaceService
         if (AlreadyOpen(window, key, background)) return;
         var working = EditorHosting.Clone(document);
         var editor = new FlashcardsPreviewWindow(working.Cards,
-            ViewModel.Notes.Select(n => new FlashcardsPreviewWindow.FlashcardNoteLinkOption(n.Document.Id, n.Document.Title)),
+            NoteLinks(),
             working.AiModelDisplayName, working.Title, working.Tags, working.SetNames, working.StudySession,
-            working.SourceNoteId, _openNote, working.FlipDelayMilliseconds,
+            working.SourceNoteId, working.FlipDelayMilliseconds,
             working.StudyDueCardsOnly, isTagsPanelOpen: working.IsEditorTagsPanelOpen,
             aiReviewNoticeDismissed: working.AiReviewNoticeDismissed);
         editor.AiReviewNoticeDismissedPersistRequested += (_, _) => KeepReviewNoticeDismissed(ViewModel.FlashcardSets, key.Id);
@@ -179,9 +179,7 @@ public sealed class EditorWorkspaceService
         if (AlreadyOpen(window, key, background)) return;
         var working = EditorHosting.Clone(document);
         Action? save = null;
-        var editor = new QuizPreviewWindow(working,
-            ViewModel.Notes.Select(n => new QuizPreviewWindow.QuizNoteLinkOption(n.Document.Id, n.Document.Title)),
-            working.AiModelDisplayName, working.Title, _openNote,
+        var editor = new QuizPreviewWindow(working, NoteLinks(), working.AiModelDisplayName, working.Title,
             requestImmediateSave: () => save?.Invoke());
         editor.AiReviewNoticeDismissedPersistRequested += (_, _) => KeepReviewNoticeDismissed(ViewModel.Quizzes, key.Id);
         save = Open(window, key, editor, draft, background, () => editor.ToDocument(ViewModel.Quizzes.Find(key.Id)?.Document ?? working));
@@ -196,13 +194,18 @@ public sealed class EditorWorkspaceService
         if (AlreadyOpen(window, key, background)) return;
         var working = EditorHosting.Clone(document);
         var editor = new MindMapPreviewWindow(working.Root,
-            ViewModel.Notes.Select(n => new MindMapPreviewWindow.MindMapNoteLinkOption(n.Document.Id, n.Document.Title)),
+            NoteLinks(),
             working.AiModelDisplayName, working.Title, working.Tags, working.LayoutMode, working.UseManualPositions,
-            working.SourceNoteId, _openNote,
+            working.SourceNoteId,
             isTagsPanelOpen: working.IsEditorTagsPanelOpen, aiReviewNoticeDismissed: working.AiReviewNoticeDismissed);
         editor.AiReviewNoticeDismissedPersistRequested += (_, _) => KeepReviewNoticeDismissed(ViewModel.MindMaps, key.Id);
         Open(window, key, editor, draft, background, () => editor.CaptureExportDocument(ViewModel.MindMaps.Find(key.Id)?.Document ?? working));
     }
+
+    private Controls.NoteLinks NoteLinks() => new(
+        id => ViewModel.Notes.FirstOrDefault(note => note.Document.Id == id)?.Document.Title,
+        _openNote,
+        (owner, linked) => Views.PageSearchDialog.ChooseNote(ViewModel, owner, linked));
 
     /// <summary>The note that AI wrote it, closed in the editor, stays closed: at once, whatever else is unsaved there.</summary>
     private static void KeepReviewNoticeDismissed(IDocumentLibrary library, Guid id)
@@ -232,7 +235,7 @@ public sealed class EditorWorkspaceService
                 library.CommitFromEditor(document(), saved => { if (saved) mark(); done(saved); }, session.OpenedAt);
             }
         };
-        if (content.FindName("EditHistoryButton") is System.Windows.Controls.Button history) history.Click += (_, _) => ShowHistory(window, library, session);
+        editor.OpenHistory = () => ShowHistory(window, library, session);
         window.AddSession(session, background: background);
         Present(window, background);
         return () => Save(null);
@@ -266,13 +269,13 @@ public sealed class EditorWorkspaceService
         }
     }
 
-    /// <param name="group">The group flashcards, a quiz or a mind map is to be saved in.</param>
+    /// <param name="group">The group it is to be saved in.</param>
     public void Create(EditorDocumentKind kind, Guid? group = null)
     {
         switch (kind)
         {
             case EditorDocumentKind.Note:
-                CreateNoteAndOpen();
+                CreateNoteAndOpen(group);
                 break;
             case EditorDocumentKind.Flashcards:
                 var cards = NewDocumentDefaults.Flashcards(); cards.GroupId = group; OpenFlashcards(cards);
@@ -286,7 +289,7 @@ public sealed class EditorWorkspaceService
         }
     }
 
-    private async void CreateNoteAndOpen()
+    private async void CreateNoteAndOpen(Guid? group)
     {
         // Startup can still be loading Notes while another dashboard/editor is already usable.
         // Creating before that read finishes could lose the new row when the library is applied.
@@ -313,7 +316,7 @@ public sealed class EditorWorkspaceService
                     LocalizationService.GetString("WorkspaceCreateNoteFailed"));
                 return;
             }
-            if (!cancelled && !window.IsCloseApproved) OpenNote(ViewModel.CreateNoteForEditor());
+            if (!cancelled && !window.IsCloseApproved) OpenNote(ViewModel.CreateNoteForEditor(group));
         }
         catch (Exception exception)
         {

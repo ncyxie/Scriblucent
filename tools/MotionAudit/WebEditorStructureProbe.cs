@@ -199,15 +199,15 @@ internal static partial class Program
         foreach (var dark in new[] { false, true })
         foreach (var zoom in new[] { 1d, 1.6 })
         {
-            window.Width = 700; var settings = options(dark); settings["zoom"] = zoom; settings["wordWrap"] = false;
+            window.Width = 1200; var settings = options(dark); settings["zoom"] = zoom; settings["fullWidth"] = true;
             Wait(surface.LoadAsync((JsonObject)document.DeepClone(), settings)); Pump(200);
             var before = Wait(surface.FlushAsync()).Content;
             Js("window.columnStart=document.querySelector('.note-columns').offsetWidth");
-            Js($"(() => {{const d=document.querySelector('.column-edge'),r=d.getBoundingClientRect();d.dispatchEvent(new PointerEvent('pointerdown',{{button:0,clientX:r.x}}));window.dispatchEvent(new PointerEvent('pointermove',{{clientX:r.x+{320 * zoom}}}));}})()"); Pump(100);
+            Js($"(() => {{const d=document.querySelector('.column-edge'),r=d.getBoundingClientRect();d.dispatchEvent(new PointerEvent('pointerdown',{{button:0,clientX:r.x}}));window.dispatchEvent(new PointerEvent('pointermove',{{clientX:r.x-{160 * zoom}}}));}})()"); Pump(100);
             Require(before == Wait(surface.FlushAsync()).Content, "A column width preview changed saved content before release.");
-            Require(True("document.querySelector('.note-columns').offsetWidth >= window.columnStart+319"), "No-wrap columns did not grow past the viewport.");
+            Require(True("document.querySelector('.note-columns').offsetWidth <= window.columnStart-159"), "Columns did not follow the drag.");
             Js("window.dispatchEvent(new PointerEvent('pointerup'))"); Pump(150);
-            Require(True("!!scriblucent.editor().state.doc.firstChild.attrs.width && JSON.stringify(scriblucent.editor().state.doc.firstChild.attrs.weights)==='[1,2]' && document.querySelector('#editor').scrollWidth>document.querySelector('#editor').clientWidth"), "Widening columns lost proportions or failed to enable horizontal scrolling.");
+            Require(True("!!scriblucent.editor().state.doc.firstChild.attrs.width && JSON.stringify(scriblucent.editor().state.doc.firstChild.attrs.weights)==='[1,2]'"), "Narrowing columns lost their proportions.");
             var saved = Wait(surface.FlushAsync()).Content;
             Require(ScribDoc.TryParse(saved, out _), "The native reader rejected saved column width.");
             surface.Command(EditorCommand.Undo); Pump(100);
@@ -216,20 +216,20 @@ internal static partial class Program
             Require(saved == Wait(surface.FlushAsync()).Content, "Column width redo did not restore the saved document.");
             Wait(surface.LoadAsync(ScribDoc.Parse(saved), (JsonObject)settings.DeepClone())); Pump(150);
             Require(True("Math.abs(document.querySelector('.note-columns').offsetWidth-scriblucent.editor().state.doc.firstChild.attrs.width)<2"), "Column width was not restored on reopen.");
-            settings["wordWrap"] = true; surface.Post(new JsonObject { ["type"] = HostMessage.Options, ["options"] = settings.DeepClone() }); Pump(150);
-            Require(True("document.querySelector('#editor').scrollWidth<=document.querySelector('#editor').clientWidth+1"), "Word-wrap columns still overflow the editor.");
-            Require(saved == Wait(surface.FlushAsync()).Content, "Toggling word wrap rewrote column width.");
-            settings["wordWrap"] = false; surface.Post(new JsonObject { ["type"] = HostMessage.Options, ["options"] = settings.DeepClone() }); Pump(150);
+            settings["fullWidth"] = false; surface.Post(new JsonObject { ["type"] = HostMessage.Options, ["options"] = settings.DeepClone() }); Pump(150);
+            Require(True("document.querySelector('#editor').scrollWidth<=document.querySelector('#editor').clientWidth+1"), "Columns overflow the text column.");
+            Require(saved == Wait(surface.FlushAsync()).Content, "Toggling full width rewrote column width.");
+            settings["fullWidth"] = true; surface.Post(new JsonObject { ["type"] = HostMessage.Options, ["options"] = settings.DeepClone() }); Pump(150);
             Js($"(() => {{const d=document.querySelector('.column-edge'),r=d.getBoundingClientRect();d.dispatchEvent(new PointerEvent('pointerdown',{{button:0,clientX:r.x}}));window.dispatchEvent(new PointerEvent('pointermove',{{clientX:r.x+{80 * zoom}}}));window.dispatchEvent(new KeyboardEvent('keydown',{{key:'Escape',bubbles:true,cancelable:true}}));}})()"); Pump(100);
             Require(saved == Wait(surface.FlushAsync()).Content && True("Math.abs(document.querySelector('.note-columns').offsetWidth-scriblucent.editor().state.doc.firstChild.attrs.width)<2 && !document.body.classList.contains('columns-resizing')"), "Canceling a column resize left a preview or changed content.");
             Js("(() => {const edge=()=>document.querySelector('.column-edge');edge().focus();for(let i=0;i<2;i++)edge().dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true,cancelable:true}));})()"); Pump(100);
-            Require(True("document.activeElement===document.querySelector('.column-edge') && scriblucent.editor().state.doc.firstChild.attrs.width>=window.columnStart+351"), "Keyboard resizing lost focus or failed to widen columns.");
+            Require(True("document.activeElement===document.querySelector('.column-edge') && scriblucent.editor().state.doc.firstChild.attrs.width>=window.columnStart-129"), "Keyboard resizing lost focus or failed to widen columns.");
             Js("document.querySelector('.container-actions > button:nth-child(3)').click()"); Pump(100);
             Require(True("scriblucent.editor().state.doc.firstChild.attrs.width===null && Math.abs(document.querySelector('.note-columns').offsetWidth-window.columnStart)<2"), "Fit to editor did not clear the authored width.");
             Require(True("scriblucent.editor().state.doc.textContent==='Left columnRight columnContent after the layout'"), "Column resizing lost note content.");
         }
         window.Width = 920;
-        pass("column layouts widen beyond the viewport with wrap off, retain ratios and saved width, clamp with wrap on, and support undo, cancellation, keyboard resize and reset in both themes and zoom");
+        pass("column layouts follow a drag, retain ratios and saved width, stay inside the page, and support undo, cancellation, keyboard resize and reset in both themes and zoom");
     }
 
     private static void VerifyNoteAttachmentTiles(WebEditorSurface surface, Window window, Func<bool, JsonObject> options, Action<string> pass)

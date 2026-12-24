@@ -67,7 +67,7 @@ internal static partial class Program
                 checks.Add(theme + ": standalone, wrapped, multiline and editable/noneditable dropdown text align; multiline padding is not doubled; form heights match and dropdowns open.");
             }
 
-            var quiz = new QuizPreviewWindow(new QuizDocument { Title = "Quiet question container", Questions = [new QuizQuestion { Question = "Question field" }] }, noteOptions: null)
+            var quiz = new QuizPreviewWindow(new QuizDocument { Title = "Quiet question container", Questions = [new QuizQuestion { Question = "Question field" }] })
                 { Width = 980, Height = 760, ShowInTaskbar = false };
             try
             {

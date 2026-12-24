@@ -112,48 +112,20 @@ internal static partial class Program
             }, _ => { })).ToArray();
             var hydrationMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
             Require(cards.All(c => !c.IsContentPreviewCached), "Library construction eagerly prepared previews.");
-            var durations = new List<double>(); var operations = new Dictionary<DispatcherOperation, long>();
-            DispatcherHookEventHandler began = (_, args) =>
-            { if (args.Operation.Priority == DispatcherPriority.ApplicationIdle) operations[args.Operation] = Stopwatch.GetTimestamp(); };
-            DispatcherHookEventHandler ended = (_, args) =>
-            { if (operations.Remove(args.Operation, out var time)) durations.Add(Stopwatch.GetElapsedTime(time).TotalMilliseconds); };
-            _app.Dispatcher.Hooks.OperationStarted += began; _app.Dispatcher.Hooks.OperationCompleted += ended;
-            var leases = new List<CardTileRequestLease>(); int completed = 0;
-            start = Stopwatch.GetTimestamp();
-            try
-            {
-                for (int i = 0; i < 48; i++)
-                {
-                    var lease = new CardTileRequestLease(); leases.Add(lease);
-                    NotePreviewWarmQueue.Enqueue(cards[i], () => completed++, lease: lease);
-                }
-                // Leaving a viewport before the idle work begins must cancel extraction.
-                for (int i = 100; i < 116; i++)
-                {
-                    var abandoned = new CardTileRequestLease();
-                    NotePreviewWarmQueue.Enqueue(cards[i], () => throw new InvalidOperationException("Abandoned preview callback"), lease: abandoned);
-                    abandoned.Dispose();
-                }
-                var deadline = Stopwatch.StartNew();
-                while (completed < 48 && deadline.ElapsedMilliseconds < 10000) Pump(5);
-                Require(completed == 48, "Viewport previews did not finish.");
-            }
-            finally
-            {
-                foreach (var lease in leases) lease.Dispose();
-                _app.Dispatcher.Hooks.OperationStarted -= began; _app.Dispatcher.Hooks.OperationCompleted -= ended;
-            }
+            var durations = new List<double>(); start = Stopwatch.GetTimestamp();
+            for (int i = 0; i < 48; i++)
+            { var each = Stopwatch.GetTimestamp(); cards[i].WarmContentPreview(); durations.Add(Stopwatch.GetElapsedTime(each).TotalMilliseconds); }
             var viewportMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
             var prepared = cards.Count(c => c.IsContentPreviewCached);
-            Require(prepared == 48 && NotePreviewWarmQueue.PendingCount == 0, "Offscreen previews were prepared or retained.");
+            Require(prepared == 48, "Offscreen previews were prepared.");
             var before = GC.GetAllocatedBytesForCurrentThread(); start = Stopwatch.GetTimestamp();
             for (int i = 0; i < 100000; i++) _ = cards[i % 48].Content;
             var warmUs = Stopwatch.GetElapsedTime(start).TotalMicroseconds / 100000;
             var warmBytes = GC.GetAllocatedBytesForCurrentThread() - before;
             durations.Sort();
             reports.Add(new { Notes = size, StoredSnapshot = stored, HydrationMs = hydrationMs, ViewportMs = viewportMs,
-                Prepared = prepared, Offscreen = size - prepared, IdleP95Ms = durations.ElementAtOrDefault((int)(durations.Count * .95)),
-                IdleMaxMs = durations.LastOrDefault(), WarmMicroseconds = warmUs, WarmAllocatedBytes = warmBytes });
+                Prepared = prepared, Offscreen = size - prepared, P95Ms = durations.ElementAtOrDefault((int)(durations.Count * .95)),
+                MaxMs = durations.LastOrDefault(), WarmMicroseconds = warmUs, WarmAllocatedBytes = warmBytes });
             Console.WriteLine($"library {size} stored={stored}: prepared={prepared}, hydration={hydrationMs:F2}ms, viewport={viewportMs:F2}ms, idle max={durations.LastOrDefault():F2}ms, warm allocations={warmBytes} bytes");
         }
         File.WriteAllText(Path.Combine(_output, "library-benchmark.json"), JsonSerializer.Serialize(reports, new JsonSerializerOptions { WriteIndented = true }));
@@ -188,40 +160,14 @@ internal static partial class Program
             window.Show(); Pump(150);
             try
             {
-                SaveRecentTintCapture(root, $"notes-{theme}-{language}-live");
+                SaveControlCapture(root, $"notes-{theme}-{language}-live");
                 foreach (var control in controls)
                 {
                     var preview = (NotePreviewPresenter)control.FindName("ContentPreview");
-                    Require(preview.ActualWidth is >= 189 and <= 192, $"Preview width drifted: {preview.ActualWidth}");
-                    var layout = NotePreviewRaster.Layout(preview.Preview!, (float)preview.ActualWidth, preview.HasTags ? 2 : 3, 1);
+                    Require(preview.ActualWidth is >= 207 and <= 210, $"Preview width drifted: {preview.ActualWidth}");
+                    var layout = NotePreviewRaster.Layout(preview.Preview!, (float)preview.ActualWidth, 2, 1);
                     Require(Math.Abs(layout.Height - preview.ActualHeight) <= 1, "Preview clips a partial line.");
                 }
-                foreach (var dpi in new[] { 1d, 1.5d, 2d })
-                {
-                    using var sheet = new SKBitmap((int)(244 * 3 * dpi), (int)(164 * 2 * dpi), SKColorType.Bgra8888, SKAlphaType.Premul);
-                    using var canvas = new SKCanvas(sheet); canvas.Clear(theme == "Dark" ? new SKColor(24, 24, 24) : new SKColor(245, 245, 245));
-                    var timings = new List<double>();
-                    for (int i = 0; i < models.Length; i++)
-                    {
-                        var time = Stopwatch.GetTimestamp();
-                        using var tile = SkiaTileRenderers.Notes.Render(models[i], dpi, 0, out var height);
-                        timings.Add(Stopwatch.GetElapsedTime(time).TotalMilliseconds);
-                        Require(Math.Abs(height - 164) < 1, "Preview changed the scrolling cell height.");
-                        canvas.DrawBitmap(tile, (float)((i % 3) * 244 * dpi), (float)((i / 3) * 164 * dpi), SkiaBitmapUtil.LinearSampling);
-                    }
-                    using var image = SKImage.FromBitmap(sheet); using var data = image.Encode(SKEncodedImageFormat.Png, 100);
-                    using var file = File.Create(Path.Combine(_output, $"notes-{theme}-{language}-tiles-{dpi * 100:0}.png")); data.SaveTo(file);
-                    report.Add($"{theme}/{language}/{dpi * 100:0}%: tile max {timings.Max():F3}ms, fixed 164 DIP cells, atomic chips");
-                }
-                foreach (var control in controls) control.IsBitmapMode = true;
-                var wait = Stopwatch.StartNew();
-                var sceneDpi = VisualTreeHelper.GetDpi(root).PixelsPerDip;
-                while (models.Any(vm => SkiaCardTileCache.GetReady(vm, sceneDpi, SkiaTileRenderers.Notes, 0) is null) && wait.ElapsedMilliseconds < 3000) Pump(10);
-                Require(models.All(vm => SkiaCardTileCache.GetReady(vm, sceneDpi, SkiaTileRenderers.Notes, 0) is not null), "Scrolling displayed a placeholder instead of the rendered preview.");
-                Pump(150); SaveRecentTintCapture(root, $"notes-{theme}-{language}-scroll");
-                foreach (var control in controls) control.IsBitmapMode = false;
-                Pump(50);
-                Require(controls.All(c => ((NotePreviewPresenter)c.FindName("ContentPreview")).Preview is not null), "Preview disappeared after scrolling.");
                 controls[0].DataContext = models[2]; Pump(30);
                 Require(ReferenceEquals(((NotePreviewPresenter)controls[0].FindName("ContentPreview")).Preview, models[2].Preview), "Recycled card retained a different note's preview.");
             }

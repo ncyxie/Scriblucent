@@ -47,29 +47,11 @@
             </Setter>
         </Style>
 
-        <Style x:Key="FlashcardLinkedNoteComboBoxStyle" TargetType="ComboBox" BasedOn="{StaticResource LinkedNoteComboBoxStyle}">
-            <Setter Property="HorizontalContentAlignment" Value="Left"/>
-            <Setter Property="Margin" Value="0,0,8,0"/>
-        </Style>
-
-        <Style x:Key="FlashcardEditorIconButtonStyle" TargetType="Button" BasedOn="{StaticResource ToolbarIconButtonStyle}">
-            <Setter Property="AutomationProperties.Name" Value="{Binding ToolTip, RelativeSource={RelativeSource Self}}"/>
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Width" Value="24"/>
-            <Setter Property="Height" Value="24"/>
-            <Setter Property="Focusable" Value="True"/>
-        </Style>
-        <!-- Study/grid faces use bake-once CardShadowLayer (sibling of CardSurface). Hover is
-             lift-only on the parent Grid via FlashcardStudyCardSurface_MouseEnter/Leave —
-             no live DropShadowEffect per card. -->
-
-        <!-- Shared card geometry and hover treatment; the editor adds selection feedback. -->
+        <!-- The faces stand on a baked shadow (CardShadowLayer); under the pointer the card only rises. -->
         <Style x:Key="FlashcardCardStyle" TargetType="Border">
             <Setter Property="controls:SurfaceMaterial.Kind" Value="Raised"/>
-            <Setter Property="Width" Value="316"/>
-            <Setter Property="Height" Value="224"/>
-            <Setter Property="Margin" Value="0"/>
-            <Setter Property="Padding" Value="14"/>
+            <Setter Property="controls:CardActions.IsHost" Value="True"/>
+            <Setter Property="Padding" Value="16"/>
             <Setter Property="Background" Value="{DynamicResource FlashcardCardBackground}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource FlashcardCardBorder}"/>
             <Setter Property="BorderThickness" Value="1"/>
@@ -106,22 +88,26 @@
             </Style.Triggers>
         </Style>
 
-        <Style x:Key="FlashcardMetaChipStyle" TargetType="Border">
-            <Setter Property="Padding" Value="8,3"/>
-            <Setter Property="CornerRadius" Value="8"/>
-            <Setter Property="BorderThickness" Value="0"/>
+        <Style x:Key="FlashcardChipStyle" TargetType="Border">
+            <Setter Property="Height" Value="22"/>
+            <Setter Property="Padding" Value="9,0"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="CornerRadius" Value="{StaticResource Radius.Chip}"/>
+            <Setter Property="Background" Value="{DynamicResource TagChipBackground}"/>
+            <Setter Property="controls:SurfaceMaterial.Kind" Value="Tinted"/>
             <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
-
-        <Style x:Key="FlashcardCategoryChipStyle" TargetType="Border" BasedOn="{StaticResource FlashcardMetaChipStyle}">
-            <Setter Property="Background" Value="{DynamicResource FlashcardCategoryChipBackground}"/>
-            <Setter Property="controls:SurfaceMaterial.Kind" Value="Tinted"/>
+        <Style x:Key="FlashcardChipTextStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="{StaticResource Type.Caption}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TagChipForeground}"/>
+            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
         </Style>
 
         <!-- Starred cards use the shared warning accent. -->
         <Style x:Key="FlashcardStarIconStyle" TargetType="icons:AppIcon" BasedOn="{StaticResource {x:Type icons:AppIcon}}">
-            <Setter Property="Width" Value="13"/>
-            <Setter Property="Height" Value="13"/>
+            <Setter Property="Width" Value="16"/>
+            <Setter Property="Height" Value="16"/>
             <Setter Property="Foreground" Value="{DynamicResource TextColorSecondary}"/>
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsStarred}" Value="True">
@@ -130,7 +116,7 @@
             </Style.Triggers>
         </Style>
 
-        <Style x:Key="FlashcardStarButtonStyle" TargetType="Button" BasedOn="{StaticResource FlashcardEditorIconButtonStyle}">
+        <Style x:Key="FlashcardStarButtonStyle" TargetType="Button" BasedOn="{StaticResource CardActionButtonStyle}">
             <Setter Property="ToolTip" Value="{Binding [FlashcardStarCard], Source={StaticResource Loc}}"/>
             <Style.Triggers>
                 <DataTrigger Binding="{Binding IsStarred}" Value="True">
@@ -139,14 +125,7 @@
             </Style.Triggers>
         </Style>
 
-        <Style x:Key="FlashcardChipTextStyle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="{StaticResource Type.Control.Helper}"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-        </Style>
-
-        <Style x:Key="SetOptionActionButtonStyle" TargetType="Button" BasedOn="{StaticResource FlashcardEditorIconButtonStyle}">
+        <Style x:Key="SetOptionActionButtonStyle" TargetType="Button" BasedOn="{StaticResource CardActionButtonStyle}">
             <Setter Property="Width" Value="22"/>
             <Setter Property="Height" Value="22"/>
             <Setter Property="FontSize" Value="{StaticResource Type.Control.Helper}"/>
@@ -174,29 +153,19 @@
             <MenuItem Header="{Binding [Edit], Source={StaticResource Loc}}"
                       Click="EditFlashcardMenuItem_Click"/>
             <Separator/>
-            <MenuItem Header="{Binding [Delete], Source={StaticResource Loc}}"
+            <MenuItem Header="{Binding [Delete], Source={StaticResource Loc}}" Foreground="{DynamicResource AccentDangerSubtleForeground}"
                       Click="DeleteFlashcardMenuItem_Click"/>
         </ContextMenu>
 
-        <!-- Long-term maturity (New/Learning/Mature), not last-grade Known/Unknown - see
-             FlashcardPreviewItem.Maturity. Mature/Learning deliberately reuse the Known/Unknown
-             chip brushes, matching FlashcardStatisticsWindow's own maturity display. -->
-
-        <Style x:Key="FlashcardFlipButtonStyle" TargetType="Button" BasedOn="{StaticResource CompactGlyphButtonStyle}">
-            <Setter Property="Height" Value="24"/>
-            <Setter Property="Padding" Value="8,2"/>
-            <Setter Property="Foreground" Value="{DynamicResource FlashcardSideChipForeground}"/>
-            <Setter Property="Background" Value="{DynamicResource FlashcardSideChipBackground}"/>
-            <Setter Property="controls:SurfaceMaterial.Kind" Value="Tinted"/>
-        </Style>
-
         <Style x:Key="FlashcardHintButtonStyle" TargetType="ToggleButton" BasedOn="{StaticResource ButtonFaceStyle}">
             <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
-            <Setter Property="Height" Value="24"/>
-            <Setter Property="Padding" Value="4,0"/>
-            <Setter Property="FontSize" Value="{StaticResource Type.Control.Helper}"/>
-            <Setter Property="Foreground" Value="{DynamicResource AccentPrimary}"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Padding" Value="10,0,12,0"/>
+            <Setter Property="FontSize" Value="{StaticResource Type.Meta}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextColorSecondary}"/>
             <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="controls:InteractionSurface.HoverBackground" Value="{DynamicResource QuietHoverBackground}"/>
+            <Setter Property="controls:InteractionSurface.PressedBackground" Value="{DynamicResource QuietPressedBackground}"/>
             <Setter Property="Visibility" Value="Collapsed"/>
             <Style.Triggers>
                 <Trigger Property="IsChecked" Value="True">
@@ -213,300 +182,250 @@
             </Style.Triggers>
         </Style>
 
-        <DataTemplate x:Key="FlashcardHeaderTemplate">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="24"/>
-                    <RowDefinition Height="28"/>
-                </Grid.RowDefinitions>
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="24"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="24"/>
-                    </Grid.ColumnDefinitions>
-                    <controls:ItemReorderGrip Width="24" Height="24" Background="Transparent"
-                        Visibility="{Binding Path=(controls:FlashcardFaceContext.IsStudy), RelativeSource={RelativeSource Self}, Converter={StaticResource InverseBoolToVis}}"/>
-                    <Button Grid.Column="1" HorizontalAlignment="Center" Style="{StaticResource FlashcardFlipButtonStyle}"
-                            ToolTip="{Binding [FlashcardsTapHint], Source={StaticResource Loc}}" Click="CardFlipButton_Click">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock>
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock" BasedOn="{StaticResource FlashcardChipTextStyle}">
-                                        <Setter Property="Text" Value="{Binding [FlashcardSideQuestion], Source={StaticResource Loc}}"/>
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Path=(controls:FlashcardFaceContext.IsAnswer), RelativeSource={RelativeSource Self}}" Value="True">
-                                                <Setter Property="Text" Value="{Binding [FlashcardSideAnswer], Source={StaticResource Loc}}"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
-                            <icons:AppIcon Kind="Swap" Width="12" Height="12" Margin="6,0,0,0" VerticalAlignment="Center"/>
+        <!-- The side a face shows: the question, or with FlashcardFaceContext.IsAnswer the answer. -->
+        <Style x:Key="FlashcardFaceTextStyle" TargetType="TextBlock">
+            <Setter Property="Text" Value="{Binding Question}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="TextAlignment" Value="Center"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Path=(controls:FlashcardFaceContext.IsAnswer), RelativeSource={RelativeSource Self}}" Value="True">
+                    <Setter Property="Text" Value="{Binding Answer}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="FlashcardFaceImageStyle" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource MediaCanvasSurface}"/>
+            <Setter Property="CornerRadius" Value="{StaticResource Radius.Control}"/>
+            <Setter Property="ToolTip" Value="{Binding [FlashcardViewImage], Source={StaticResource Loc}}"/>
+            <Setter Property="behaviors:RoundedClipBehavior.IsEnabled" Value="True"/>
+            <Setter Property="behaviors:RoundedClipBehavior.CornerRadius" Value="{StaticResource Radius.Control}"/>
+            <Setter Property="Visibility" Value="Collapsed"/>
+            <EventSetter Event="MouseLeftButtonUp" Handler="CardImage_MouseLeftButtonUp"/>
+            <Style.Triggers>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding Path=(controls:FlashcardFaceContext.IsAnswer), RelativeSource={RelativeSource Self}}" Value="False"/>
+                        <Condition Binding="{Binding HasQuestionImage}" Value="True"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Visibility" Value="Visible"/>
+                </MultiDataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding Path=(controls:FlashcardFaceContext.IsAnswer), RelativeSource={RelativeSource Self}}" Value="True"/>
+                        <Condition Binding="{Binding HasAnswerImage}" Value="True"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Visibility" Value="Visible"/>
+                </MultiDataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="FlashcardFaceImageSourceStyle" TargetType="Image">
+            <Setter Property="Source" Value="{Binding QuestionImageSource}"/>
+            <Setter Property="Stretch" Value="Uniform"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Path=(controls:FlashcardFaceContext.IsAnswer), RelativeSource={RelativeSource Self}}" Value="True">
+                    <Setter Property="Source" Value="{Binding AnswerImageSource}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="FlashcardSideTextStyle" TargetType="TextBlock">
+            <Setter Property="Text" Value="{Binding [FlashcardSideQuestion], Source={StaticResource Loc}}"/>
+            <Setter Property="FontSize" Value="{StaticResource Type.Caption}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextColorSecondary}"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Path=(controls:FlashcardFaceContext.IsAnswer), RelativeSource={RelativeSource Self}}" Value="True">
+                    <Setter Property="Text" Value="{Binding [FlashcardSideAnswer], Source={StaticResource Loc}}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <DataTemplate x:Key="FlashcardAudioTemplate">
+            <Button Click="CardAudioButton_Click">
+                <Button.Style>
+                    <Style TargetType="Button" BasedOn="{StaticResource CardActionButtonStyle}">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Setter Property="ToolTip" Value="{Binding [FlashcardPlayAudio], Source={StaticResource Loc}}"/>
+                        <Style.Triggers>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding Path=(controls:FlashcardFaceContext.IsAnswer), RelativeSource={RelativeSource Self}}" Value="False"/>
+                        <Condition Binding="{Binding HasQuestionAudio}" Value="True"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Visibility" Value="Visible"/>
+                </MultiDataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding Path=(controls:FlashcardFaceContext.IsAnswer), RelativeSource={RelativeSource Self}}" Value="True"/>
+                        <Condition Binding="{Binding HasAnswerAudio}" Value="True"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Visibility" Value="Visible"/>
+                </MultiDataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding Path=(controls:FlashcardFaceContext.IsAnswer), RelativeSource={RelativeSource Self}}" Value="False"/>
+                        <Condition Binding="{Binding IsQuestionAudioPlaying}" Value="True"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="ToolTip" Value="{Binding [FlashcardPauseAudio], Source={StaticResource Loc}}"/>
+                </MultiDataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding Path=(controls:FlashcardFaceContext.IsAnswer), RelativeSource={RelativeSource Self}}" Value="True"/>
+                        <Condition Binding="{Binding IsAnswerAudioPlaying}" Value="True"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="ToolTip" Value="{Binding [FlashcardPauseAudio], Source={StaticResource Loc}}"/>
+                </MultiDataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Button.Style>
+                <icons:AppIcon Width="16" Height="16">
+                    <icons:AppIcon.Style>
+                        <Style TargetType="icons:AppIcon" BasedOn="{StaticResource {x:Type icons:AppIcon}}">
+                            <Setter Property="Kind" Value="Play"/>
+                            <Style.Triggers>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding Path=(controls:FlashcardFaceContext.IsAnswer), RelativeSource={RelativeSource Self}}" Value="False"/>
+                        <Condition Binding="{Binding IsQuestionAudioPlaying}" Value="True"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Kind" Value="Pause"/>
+                </MultiDataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding Path=(controls:FlashcardFaceContext.IsAnswer), RelativeSource={RelativeSource Self}}" Value="True"/>
+                        <Condition Binding="{Binding IsAnswerAudioPlaying}" Value="True"/>
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Kind" Value="Pause"/>
+                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </icons:AppIcon.Style>
+                </icons:AppIcon>
+            </Button>
+        </DataTemplate>
+
+        <DataTemplate x:Key="FlashcardCategoryTemplate">
+            <controls:SurfaceMaterialBorder Style="{StaticResource FlashcardChipStyle}" MaxWidth="150" ToolTip="{Binding Category}"
+                    Visibility="{Binding HasCategory, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="{Binding Category}" Style="{StaticResource FlashcardChipTextStyle}"/>
+            </controls:SurfaceMaterialBorder>
+        </DataTemplate>
+
+        <!-- How the card stands: due now, or how well it is known. -->
+        <DataTemplate x:Key="FlashcardStateTemplate">
+            <controls:SurfaceMaterialBorder>
+                <controls:SurfaceMaterialBorder.Style>
+                    <Style TargetType="Border" BasedOn="{StaticResource FlashcardChipStyle}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsDueToday}" Value="True"><Setter Property="Background" Value="{DynamicResource StudyHardBackground}"/></DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </controls:SurfaceMaterialBorder.Style>
+                <TextBlock>
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource FlashcardChipTextStyle}">
+                            <Setter Property="Text" Value="{Binding [FlashcardStatusNew], Source={StaticResource Loc}}"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsMaturityLearning}" Value="True"><Setter Property="Text" Value="{Binding [FlashcardStatusLearning], Source={StaticResource Loc}}"/></DataTrigger>
+                                <DataTrigger Binding="{Binding IsMaturityMature}" Value="True"><Setter Property="Text" Value="{Binding [FlashcardStatusMature], Source={StaticResource Loc}}"/></DataTrigger>
+                                <DataTrigger Binding="{Binding IsDueToday}" Value="True">
+                                    <Setter Property="Text" Value="{Binding [FlashcardDueToday], Source={StaticResource Loc}}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource AccentWarningSubtleForeground}"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </controls:SurfaceMaterialBorder>
+        </DataTemplate>
+
+        <DataTemplate x:Key="FlashcardGridFaceTemplate">
+            <Grid Height="176" ClipToBounds="False" controls:FlashcardFaceContext.IsStudy="False">
+                <controls:CardShadowLayer x:Name="ShadowLayer"/>
+                <controls:SurfaceMaterialBorder x:Name="CardSurface" Style="{StaticResource FlashcardGridCardStyle}" ContextMenu="{StaticResource FlashcardCardContextMenu}"
+                        MouseEnter="FlashcardStudyCardSurface_MouseEnter" MouseLeave="FlashcardStudyCardSurface_MouseLeave">
+                    <controls:SurfaceMaterialBorder.CacheMode>
+                        <BitmapCache EnableClearType="True" SnapsToDevicePixels="True"/>
+                    </controls:SurfaceMaterialBorder.CacheMode>
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="22"/>
+                        </Grid.RowDefinitions>
+                        <Grid Margin="0,18,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource FlashcardFaceImageStyle}" Width="100" Margin="0,0,12,0">
+                                <Image Style="{StaticResource FlashcardFaceImageSourceStyle}"/>
+                            </Border>
+                            <TextBlock Grid.Column="1" Style="{StaticResource FlashcardFaceTextStyle}" FontSize="{StaticResource Type.CardTitle.Large}" LineHeight="22"
+                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                        </Grid>
+                        <TextBlock Style="{StaticResource FlashcardSideTextStyle}" VerticalAlignment="Top"
+                                   Visibility="{Binding Path=(controls:FlashcardFaceContext.IsAnswer), RelativeSource={RelativeSource Self}, Converter={StaticResource BoolToVis}}"/>
+                        <StackPanel Grid.Row="1" Orientation="Horizontal">
+                            <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource FlashcardStateTemplate}"/>
+                            <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource FlashcardCategoryTemplate}"/>
                         </StackPanel>
-                    </Button>
-                </Grid>
-                <Grid Grid.Row="1" Margin="0,4,0,0">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <controls:SurfaceMaterialBorder Style="{StaticResource FlashcardCategoryChipStyle}"
-                            Margin="0,0,8,0" HorizontalAlignment="Left" ToolTip="{Binding Category}"
-                            Visibility="{Binding HasCategory, Converter={StaticResource BoolToVis}}">
-                        <TextBlock Text="{Binding Category}" Style="{StaticResource FlashcardChipTextStyle}"
-                                   Foreground="{DynamicResource FlashcardCategoryChipForeground}"/>
-                    </controls:SurfaceMaterialBorder>
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Ellipse Width="6" Height="6" Margin="0,0,6,0" VerticalAlignment="Center">
-                            <Ellipse.Style>
-                                <Style TargetType="Ellipse">
-                                    <Setter Property="Fill" Value="{DynamicResource TextColorSecondary}"/>
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsMaturityLearning}" Value="True"><Setter Property="Fill" Value="{DynamicResource FlashcardUnknownChipForeground}"/></DataTrigger>
-                                        <DataTrigger Binding="{Binding IsMaturityMature}" Value="True"><Setter Property="Fill" Value="{DynamicResource FlashcardKnownChipForeground}"/></DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Ellipse.Style>
-                        </Ellipse>
-                        <TextBlock FontSize="{StaticResource Type.Control.Helper}" Foreground="{DynamicResource TextColorSecondary}" VerticalAlignment="Center">
-                            <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                    <Setter Property="Text" Value="{Binding [FlashcardStatusNew], Source={StaticResource Loc}}"/>
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsMaturityLearning}" Value="True"><Setter Property="Text" Value="{Binding [FlashcardStatusLearning], Source={StaticResource Loc}}"/></DataTrigger>
-                                        <DataTrigger Binding="{Binding IsMaturityMature}" Value="True"><Setter Property="Text" Value="{Binding [FlashcardStatusMature], Source={StaticResource Loc}}"/></DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </TextBlock.Style>
-                        </TextBlock>
-                    </StackPanel>
-                </Grid>
-            </Grid>
-        </DataTemplate>
-
-        <DataTemplate x:Key="FlashcardActionsTemplate">
-            <Grid Height="24">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <ToggleButton Content="{Binding [FlashcardShowHint], Source={StaticResource Loc}}" HorizontalAlignment="Left"
-                              Style="{StaticResource FlashcardHintButtonStyle}" Checked="CardHintButton_Checked" Unchecked="CardHintButton_Unchecked"/>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right">
-                    <Button Margin="0,0,6,0" Click="CardAudioButton_Click" AutomationProperties.Name="{Binding ToolTip, RelativeSource={RelativeSource Self}}">
-                        <Button.Style>
-                            <Style TargetType="Button" BasedOn="{StaticResource FlashcardEditorIconButtonStyle}">
-                                <Setter Property="Visibility" Value="Collapsed"/>
-                                <Setter Property="ToolTip" Value="{Binding [FlashcardPlayAudio], Source={StaticResource Loc}}"/>
-                                <Style.Triggers>
-                                    <MultiDataTrigger><MultiDataTrigger.Conditions>
-                                        <Condition Binding="{Binding Path=(controls:FlashcardFaceContext.IsAnswer), RelativeSource={RelativeSource Self}}" Value="False"/>
-                                        <Condition Binding="{Binding HasQuestionAudio}" Value="True"/>
-                                    </MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible"/></MultiDataTrigger>
-                                    <MultiDataTrigger><MultiDataTrigger.Conditions>
-                                        <Condition Binding="{Binding Path=(controls:FlashcardFaceContext.IsAnswer), RelativeSource={RelativeSource Self}}" Value="True"/>
-                                        <Condition Binding="{Binding HasAnswerAudio}" Value="True"/>
-                                    </MultiDataTrigger.Conditions><Setter Property="Visibility" Value="Visible"/></MultiDataTrigger>
-                                    <MultiDataTrigger><MultiDataTrigger.Conditions>
-                                        <Condition Binding="{Binding Path=(controls:FlashcardFaceContext.IsAnswer), RelativeSource={RelativeSource Self}}" Value="False"/>
-                                        <Condition Binding="{Binding IsQuestionAudioPlaying}" Value="True"/>
-                                    </MultiDataTrigger.Conditions><Setter Property="ToolTip" Value="{Binding [FlashcardPauseAudio], Source={StaticResource Loc}}"/></MultiDataTrigger>
-                                    <MultiDataTrigger><MultiDataTrigger.Conditions>
-                                        <Condition Binding="{Binding Path=(controls:FlashcardFaceContext.IsAnswer), RelativeSource={RelativeSource Self}}" Value="True"/>
-                                        <Condition Binding="{Binding IsAnswerAudioPlaying}" Value="True"/>
-                                    </MultiDataTrigger.Conditions><Setter Property="ToolTip" Value="{Binding [FlashcardPauseAudio], Source={StaticResource Loc}}"/></MultiDataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Button.Style>
-                        <icons:AppIcon Width="13" Height="13">
-                            <icons:AppIcon.Style>
-                                <Style TargetType="icons:AppIcon" BasedOn="{StaticResource {x:Type icons:AppIcon}}">
-                                    <Setter Property="Kind" Value="Play"/>
-                                    <Style.Triggers>
-                                        <MultiDataTrigger><MultiDataTrigger.Conditions>
-                                            <Condition Binding="{Binding Path=(controls:FlashcardFaceContext.IsAnswer), RelativeSource={RelativeSource Self}}" Value="False"/>
-                                            <Condition Binding="{Binding IsQuestionAudioPlaying}" Value="True"/>
-                                        </MultiDataTrigger.Conditions><Setter Property="Kind" Value="Pause"/></MultiDataTrigger>
-                                        <MultiDataTrigger><MultiDataTrigger.Conditions>
-                                            <Condition Binding="{Binding Path=(controls:FlashcardFaceContext.IsAnswer), RelativeSource={RelativeSource Self}}" Value="True"/>
-                                            <Condition Binding="{Binding IsAnswerAudioPlaying}" Value="True"/>
-                                        </MultiDataTrigger.Conditions><Setter Property="Kind" Value="Pause"/></MultiDataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </icons:AppIcon.Style>
-                        </icons:AppIcon>
-                    </Button>
-                    <Button Content="{icons:Icon Kind=Edit, Size=13}" Style="{StaticResource FlashcardEditorIconButtonStyle}"
-                            Margin="0,0,6,0" ToolTip="{Binding [Edit], Source={StaticResource Loc}}" Click="EditFlashcardButton_Click"/>
-                    <Button Style="{StaticResource FlashcardStarButtonStyle}" Margin="0,0,6,0" Click="ToggleStarButton_Click">
-                        <icons:AppIcon Kind="Star" Style="{StaticResource FlashcardStarIconStyle}"/>
-                    </Button>
-                    <Button Content="{icons:Icon Kind=MoreVertical, Size=13}" Style="{StaticResource FlashcardEditorIconButtonStyle}"
-                            ToolTip="{Binding [MassSelectMoreActions], Source={StaticResource Loc}}" Click="CardMoreButton_Click"/>
-                </StackPanel>
-            </Grid>
-        </DataTemplate>
-
-        <DataTemplate x:Key="FlashcardQuestionBodyTemplate">
-            <Border Margin="0,6,0,6" Padding="0,2">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-                    <Border Grid.Row="0"
-                            Height="76"
-                            Margin="0,0,0,6"
-                            Background="{DynamicResource MediaCanvasSurface}"
-                            CornerRadius="{StaticResource Radius.Control}"
-                            Cursor="Hand"
-                            ToolTip="{Binding [FlashcardViewImage], Source={StaticResource Loc}}"
-                            MouseLeftButtonUp="QuestionImage_MouseLeftButtonUp"
-                            behaviors:RoundedClipBehavior.IsEnabled="True"
-                            behaviors:RoundedClipBehavior.CornerRadius="{StaticResource Radius.Control}"
-                            Visibility="{Binding HasQuestionImage, Converter={StaticResource BoolToVis}}">
-                        <Image Source="{Binding QuestionImageSource}" Stretch="Uniform"/>
-                    </Border>
-                    <TextBlock Grid.Row="1"
-                               Text="{Binding Question}"
-                               TextWrapping="Wrap"
-                               TextTrimming="CharacterEllipsis"
-                               VerticalAlignment="Center"
-                               FontSize="{StaticResource Type.BlockTitle}"
-                               FontWeight="SemiBold"
-                               LineHeight="23"
-                               Foreground="{DynamicResource TextColor}">
-                        <TextBlock.ToolTip>
-                            <ToolTip MaxWidth="320"
-                                     DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-                                <TextBlock Text="{Binding Question}"
-                                           TextWrapping="Wrap"/>
-                            </ToolTip>
-                        </TextBlock.ToolTip>
-                    </TextBlock>
-                </Grid>
-            </Border>
-        </DataTemplate>
-
-        <DataTemplate x:Key="FlashcardAnswerBodyTemplate">
-            <Border Margin="0,6,0,6" Padding="0,2">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-                    <Border Grid.Row="0"
-                            Height="76"
-                            Margin="0,0,0,6"
-                            Background="{DynamicResource MediaCanvasSurface}"
-                            CornerRadius="{StaticResource Radius.Control}"
-                            Cursor="Hand"
-                            ToolTip="{Binding [FlashcardViewImage], Source={StaticResource Loc}}"
-                            MouseLeftButtonUp="AnswerImage_MouseLeftButtonUp"
-                            behaviors:RoundedClipBehavior.IsEnabled="True"
-                            behaviors:RoundedClipBehavior.CornerRadius="{StaticResource Radius.Control}"
-                            Visibility="{Binding HasAnswerImage, Converter={StaticResource BoolToVis}}">
-                        <Image Source="{Binding AnswerImageSource}" Stretch="Uniform"/>
-                    </Border>
-                    <TextBlock Grid.Row="1"
-                               Text="{Binding Answer}"
-                               TextWrapping="Wrap"
-                               TextTrimming="CharacterEllipsis"
-                               VerticalAlignment="Center"
-                               FontSize="{StaticResource Type.BlockTitle}"
-                               FontWeight="SemiBold"
-                               LineHeight="23"
-                               Foreground="{DynamicResource TextColor}">
-                        <TextBlock.ToolTip>
-                            <ToolTip MaxWidth="320"
-                                     DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
-                                <TextBlock Text="{Binding Answer}"
-                                           TextWrapping="Wrap"/>
-                            </ToolTip>
-                        </TextBlock.ToolTip>
-                    </TextBlock>
-                </Grid>
-            </Border>
-        </DataTemplate>
-
-        <DataTemplate x:Key="FlashcardGridQuestionFaceTemplate">
-            <Grid Width="316" Height="224" ClipToBounds="False" controls:FlashcardFaceContext.IsStudy="False" controls:FlashcardFaceContext.IsAnswer="False">
-                <controls:CardShadowLayer x:Name="ShadowLayer"/>
-                <controls:SurfaceMaterialBorder x:Name="CardSurface" Style="{StaticResource FlashcardGridCardStyle}" ContextMenu="{StaticResource FlashcardCardContextMenu}"
-                        MouseEnter="FlashcardStudyCardSurface_MouseEnter" MouseLeave="FlashcardStudyCardSurface_MouseLeave">
-                    <controls:SurfaceMaterialBorder.CacheMode>
-                        <BitmapCache EnableClearType="True" SnapsToDevicePixels="True"/>
-                    </controls:SurfaceMaterialBorder.CacheMode>
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-                        <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Content="{Binding}" ContentTemplate="{StaticResource FlashcardHeaderTemplate}"/>
-                        <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Grid.Row="1" Content="{Binding}" ContentTemplate="{StaticResource FlashcardQuestionBodyTemplate}"/>
-                        <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Grid.Row="2" Content="{Binding}" ContentTemplate="{StaticResource FlashcardActionsTemplate}"/>
+                        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right">
+                            <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource FlashcardAudioTemplate}" Margin="0,-3,0,-3"/>
+                            <icons:AppIcon Kind="Star" Width="14" Height="14" Margin="6,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource AccentWarning}"
+                                           Visibility="{Binding IsStarred, Converter={StaticResource BoolToVis}}"/>
+                        </StackPanel>
+                        <controls:CardActions HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-8,-8,0">
+                            <controls:ItemReorderGrip/>
+                            <Button Content="{icons:Icon Edit}" Style="{StaticResource CardActionButtonStyle}"
+                                    ToolTip="{Binding [Edit], Source={StaticResource Loc}}" Click="EditFlashcardButton_Click"/>
+                            <Button Content="{icons:Icon Swap}" Style="{StaticResource CardActionButtonStyle}"
+                                    ToolTip="{Binding [FlashcardsTapHint], Source={StaticResource Loc}}" Click="CardFlipButton_Click"/>
+                            <Button Style="{StaticResource FlashcardStarButtonStyle}" Click="ToggleStarButton_Click">
+                                <icons:AppIcon Kind="Star" Style="{StaticResource FlashcardStarIconStyle}"/>
+                            </Button>
+                            <Button Content="{icons:Icon MoreHorizontal}" Style="{StaticResource CardActionButtonStyle}"
+                                    ToolTip="{Binding [MassSelectMoreActions], Source={StaticResource Loc}}" Click="CardMoreButton_Click"/>
+                        </controls:CardActions>
                     </Grid>
                 </controls:SurfaceMaterialBorder>
             </Grid>
         </DataTemplate>
 
-        <DataTemplate x:Key="FlashcardGridAnswerFaceTemplate">
-            <Grid Width="316" Height="224" ClipToBounds="False" controls:FlashcardFaceContext.IsStudy="False" controls:FlashcardFaceContext.IsAnswer="True">
-                <controls:CardShadowLayer x:Name="ShadowLayer"/>
-                <controls:SurfaceMaterialBorder x:Name="CardSurface" Style="{StaticResource FlashcardGridCardStyle}" ContextMenu="{StaticResource FlashcardCardContextMenu}"
-                        MouseEnter="FlashcardStudyCardSurface_MouseEnter" MouseLeave="FlashcardStudyCardSurface_MouseLeave">
-                    <controls:SurfaceMaterialBorder.CacheMode>
-                        <BitmapCache EnableClearType="True" SnapsToDevicePixels="True"/>
-                    </controls:SurfaceMaterialBorder.CacheMode>
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-                        <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Content="{Binding}" ContentTemplate="{StaticResource FlashcardHeaderTemplate}"/>
-                        <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Grid.Row="1" Content="{Binding}" ContentTemplate="{StaticResource FlashcardAnswerBodyTemplate}"/>
-                        <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Grid.Row="2" Content="{Binding}" ContentTemplate="{StaticResource FlashcardActionsTemplate}"/>
-                    </Grid>
-                </controls:SurfaceMaterialBorder>
-            </Grid>
-        </DataTemplate>
-
-        <DataTemplate x:Key="FlashcardStudyQuestionFaceTemplate">
-            <Grid Width="316" Height="224" ClipToBounds="False" controls:FlashcardFaceContext.IsStudy="True" controls:FlashcardFaceContext.IsAnswer="False">
+        <!-- One large card. What is longer than it is read by scrolling. -->
+        <DataTemplate x:Key="FlashcardStudyFaceTemplate">
+            <Grid Width="600" Height="290" ClipToBounds="False" controls:FlashcardFaceContext.IsStudy="True">
                 <controls:CardShadowLayer x:Name="ShadowLayer"/>
                 <controls:SurfaceMaterialBorder x:Name="CardSurface" Style="{StaticResource FlashcardCardStyle}" ContextMenu="{StaticResource FlashcardCardContextMenu}"
                         MouseEnter="FlashcardStudyCardSurface_MouseEnter" MouseLeave="FlashcardStudyCardSurface_MouseLeave">
                     <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-                        <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Content="{Binding}" ContentTemplate="{StaticResource FlashcardHeaderTemplate}"/>
-                        <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Grid.Row="1" Content="{Binding}" ContentTemplate="{StaticResource FlashcardQuestionBodyTemplate}"/>
-                        <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Grid.Row="2" Content="{Binding}" ContentTemplate="{StaticResource FlashcardActionsTemplate}"/>
-                    </Grid>
-                </controls:SurfaceMaterialBorder>
-            </Grid>
-        </DataTemplate>
-
-        <DataTemplate x:Key="FlashcardStudyAnswerFaceTemplate">
-            <Grid Width="316" Height="224" ClipToBounds="False" controls:FlashcardFaceContext.IsStudy="True" controls:FlashcardFaceContext.IsAnswer="True">
-                <controls:CardShadowLayer x:Name="ShadowLayer"/>
-                <controls:SurfaceMaterialBorder x:Name="CardSurface" Style="{StaticResource FlashcardCardStyle}" ContextMenu="{StaticResource FlashcardCardContextMenu}"
-                        MouseEnter="FlashcardStudyCardSurface_MouseEnter" MouseLeave="FlashcardStudyCardSurface_MouseLeave">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-                        <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Content="{Binding}" ContentTemplate="{StaticResource FlashcardHeaderTemplate}"/>
-                        <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Grid.Row="1" Content="{Binding}" ContentTemplate="{StaticResource FlashcardAnswerBodyTemplate}"/>
-                        <ContentControl HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" Grid.Row="2" Content="{Binding}" ContentTemplate="{StaticResource FlashcardActionsTemplate}"/>
+                        <ScrollViewer Margin="0,30,-10,34" Padding="44,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                            <StackPanel VerticalAlignment="Center">
+                                <Border Style="{StaticResource FlashcardFaceImageStyle}" Height="130" Margin="0,0,0,12">
+                                    <Image Style="{StaticResource FlashcardFaceImageSourceStyle}"/>
+                                </Border>
+                                <TextBlock Style="{StaticResource FlashcardFaceTextStyle}" FontSize="{StaticResource Type.DialogTitle}" LineHeight="29"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Top" Margin="4,0,0,0">
+                            <TextBlock Style="{StaticResource FlashcardSideTextStyle}" Margin="0,0,10,0"/>
+                            <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource FlashcardCategoryTemplate}"/>
+                        </StackPanel>
+                        <ToggleButton HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="-6,0,0,-6"
+                                      Style="{StaticResource FlashcardHintButtonStyle}" Checked="CardHintButton_Checked" Unchecked="CardHintButton_Unchecked">
+                            <controls:IconLabel Kind="Lightbulb" Text="{Binding [FlashcardShowHint], Source={StaticResource Loc}}"/>
+                        </ToggleButton>
+                        <ContentPresenter HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-6,-6" Content="{Binding}" ContentTemplate="{StaticResource FlashcardAudioTemplate}"/>
+                        <controls:CardActions HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-8,-8,0">
+                            <Button Content="{icons:Icon Edit}" Style="{StaticResource CardActionButtonStyle}"
+                                    ToolTip="{Binding [Edit], Source={StaticResource Loc}}" Click="EditFlashcardButton_Click"/>
+                            <Button Style="{StaticResource FlashcardStarButtonStyle}" Click="ToggleStarButton_Click">
+                                <icons:AppIcon Kind="Star" Style="{StaticResource FlashcardStarIconStyle}"/>
+                            </Button>
+                            <Button Content="{icons:Icon MoreHorizontal}" Style="{StaticResource CardActionButtonStyle}"
+                                    ToolTip="{Binding [MassSelectMoreActions], Source={StaticResource Loc}}" Click="CardMoreButton_Click"/>
+                        </controls:CardActions>
                     </Grid>
                 </controls:SurfaceMaterialBorder>
             </Grid>
@@ -519,9 +438,7 @@
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
         <Popup x:Name="FlashcardHintPopup" Placement="Top" VerticalOffset="8" HorizontalOffset="-16"
                StaysOpen="True" AllowsTransparency="True" PopupAnimation="None"
@@ -543,264 +460,116 @@
             </Border>
         </Popup>
 
-        <Border motion:ArrivalGroups.Role="Heading" x:Name="FlashcardsEditorHeaderBorder"
-                Grid.Row="0" Style="{StaticResource EditorChromeStyle}">
-            <Grid behaviors:EditorHeaderLayoutBehavior.IsEnabled="True">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
+        <Border Grid.RowSpan="3" Style="{StaticResource EditorSheetStyle}"/>
+        <controls:DocumentBar x:Name="Bar">
+            <Button x:Name="FiltersButton" Content="{icons:Icon Search}" Style="{StaticResource EditorToolIconButtonStyle}"
+                    ToolTip="{Binding [FlashcardFilters], Source={StaticResource Loc}}" Click="FiltersButton_Click"/>
+            <Button x:Name="ShuffleModeButton" Content="{icons:Icon Shuffle}" Style="{StaticResource EditorToolIconButtonStyle}"
+                    ToolTip="{Binding [ShuffleCards], Source={StaticResource Loc}}" Click="ShuffleModeButton_Click"/>
+            <Button x:Name="FullscreenButton" Content="{icons:Icon FullScreen}" Style="{StaticResource EditorToolIconButtonStyle}" Visibility="Collapsed"
+                    ToolTip="{Binding [StudyModeFullscreenTooltip], Source={StaticResource Loc}}" Click="FullscreenButton_Click"/>
+            <Border Style="{StaticResource EditorBarDividerStyle}"/>
+            <Button x:Name="QuestionAnswerToggleButton" Style="{StaticResource EditorBarButtonStyle}" Click="QuestionAnswerToggleButton_Click">
+                <controls:IconLabel x:Name="QuestionAnswerLabel" Kind="Swap"/>
+            </Button>
+            <Button x:Name="AddCardToolButton" Style="{StaticResource EditorBarButtonStyle}"
+                    ToolTip="{Binding [AddFlashcard], Source={StaticResource Loc}}" Click="AddFlashcardButton_Click">
+                <controls:IconLabel Kind="Plus" Text="{Binding [AddCardShort], Source={StaticResource Loc}}"/>
+            </Button>
+            <Border x:Name="EditingToolsDivider" Style="{StaticResource EditorBarDividerStyle}"/>
+            <Button x:Name="MoreMenuButton" Content="{icons:Icon MoreHorizontal}" Style="{StaticResource EditorToolIconButtonStyle}"
+                    ToolTip="{Binding [MassSelectMoreActions], Source={StaticResource Loc}}" Click="MoreMenuButton_Click"/>
+            <Button x:Name="StartStudyModeButton" Style="{StaticResource EditorMainButtonStyle}" Click="StartStudyModeButton_Click">
+                <controls:IconLabel Kind="Play" KeepsWord="True" Text="{Binding [StudyModeStart], Source={StaticResource Loc}}"/>
+            </Button>
+            <Button x:Name="ExitStudyModeButton" Style="{StaticResource EditorBarButtonStyle}" Visibility="Collapsed" Click="ExitStudyModeButton_Click">
+                <controls:IconLabel Kind="Close" KeepsWord="True" Text="{Binding [StudyModeExit], Source={StaticResource Loc}}"/>
+            </Button>
+        </controls:DocumentBar>
+        <Popup x:Name="FiltersPopup"
+               PlacementTarget="{Binding ElementName=FiltersButton}"
+               Placement="Bottom"
+               HorizontalOffset="-32"
+               VerticalOffset="-28"
+               StaysOpen="False"
+               AllowsTransparency="True"
+               PopupAnimation="None">
+            <Border
+                    Padding="32"
+                    ClipToBounds="False">
+                <Grid MinWidth="280"
+                      HorizontalAlignment="Left"
+                      UseLayoutRounding="True"
+                      SnapsToDevicePixels="True">
+                    <controls:BakedElevationLayer Kind="PopupCard"/>
+                    <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Raised" Background="{DynamicResource CardBackground}"
+                            BorderBrush="{DynamicResource PopupBorder}"
+                            BorderThickness="1"
+                            CornerRadius="{StaticResource Radius.Card}"
+                            SnapsToDevicePixels="True">
+                        <Border Background="Transparent"
+                                CornerRadius="{StaticResource Radius.Card}"
+                                Padding="12"
+                                behaviors:RoundedClipBehavior.IsEnabled="True"
+                                SnapsToDevicePixels="True">
+                            <StackPanel Orientation="Vertical">
+                                <ComboBox x:Name="StatusFilterComboBox"
+                                          Width="260"
+                                          Style="{StaticResource InsetComboBoxStyle}"
+                                          DisplayMemberPath="DisplayName"
+                                          Margin="0,0,0,8"
+                                          SelectionChanged="StatusFilterComboBox_SelectionChanged" ToolTip="{Binding SelectedItem.DisplayName, RelativeSource={RelativeSource Self}}"/>
+                                <ComboBox x:Name="CategoryFilterComboBox"
+                                          Width="260"
+                                          Style="{StaticResource InsetComboBoxStyle}"
+                                          DisplayMemberPath="DisplayName"
+                                          Margin="0,0,0,8"
+                                          SelectionChanged="CategoryFilterComboBox_SelectionChanged" ToolTip="{Binding SelectedItem.DisplayName, RelativeSource={RelativeSource Self}}"/>
+                                <CheckBox Style="{StaticResource FormCheckBoxStyle}" x:Name="DueOnlyFilterCheckBox"
+                                          Content="{Binding [FlashcardDueCardsOnly], Source={StaticResource Loc}}"
+                                          Margin="0,0,0,8"
+                                          Click="DueOnlyFilterCheckBox_Click"/>
+                                <CheckBox Style="{StaticResource FormCheckBoxStyle}" x:Name="StarredOnlyFilterCheckBox"
+                                          Content="{Binding [FlashcardStarredOnly], Source={StaticResource Loc}}"
+                                          Margin="0,0,0,8"
+                                          Click="StarredOnlyFilterCheckBox_Click"/>
+                                <Border Height="32"
+                                        Margin="0,0,0,8"
+                                        Style="{StaticResource ChromeInsetFieldBorderStyle}"
+                                        MinHeight="32">
+                                    <DockPanel LastChildFill="True">
+                                        <icons:AppIcon Kind="Search" Width="14" Height="14"
+                                                   Foreground="{DynamicResource TextColorSecondary}"
+                                                   Margin="{StaticResource Field.InlineLabelMargin}"
+                                                   VerticalAlignment="Center"/>
+                                        <TextBox x:Name="FlashcardSearchTextBox"
+                                                 Style="{StaticResource EmbeddedFieldTextBoxStyle}"
+                                                 Background="Transparent"
+                                                 Foreground="{DynamicResource TextColor}"
+                                                 CaretBrush="{DynamicResource TextColor}"
+                                                 VerticalContentAlignment="Center"
+                                                 TextChanged="FlashcardSearchTextBox_TextChanged"
+                                                 ToolTip="{Binding [FlashcardSearchHint], Source={StaticResource Loc}}"/>
+                                    </DockPanel>
+                                </Border>
+                                <Button Content="{Binding [ClearFilters], Source={StaticResource Loc}}"
+                                        Style="{StaticResource FeatureToolbarSecondaryButtonStyle}" MinWidth="110"
+                                        HorizontalAlignment="Left"
+                                        Margin="0"
+                                        Click="ClearFiltersButton_Click"/>
+                            </StackPanel>
+                        </Border>
+                    </controls:SurfaceMaterialBorder>
+                </Grid>
+            </Border>
+        </Popup>
 
-                <Border x:Name="EditorTitleField" Grid.Column="0"
-                        Grid.Row="0"
-                        Margin="0,0,14,0"
-                        VerticalAlignment="Center"
-                        Style="{StaticResource ChromeTitleFieldBorderStyle}">
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
-                        </Grid.ColumnDefinitions>
-                        <TextBox x:Name="TitleTextBox"
-                                 Grid.Column="0"
-                                 Style="{StaticResource EmbeddedFieldTextBoxStyle}"
-                                 FontSize="{StaticResource Type.DialogTitle}"
-                                 FontWeight="SemiBold"
-                                 Foreground="{DynamicResource TextColor}"
-                                 CaretBrush="{DynamicResource TextColor}"
-                                 TextChanged="EditorField_TextChanged"
-                                 ToolTip="{Binding [FlashcardsEditorTitle], Source={StaticResource Loc}}"/>
-                        <Grid Grid.Column="1" VerticalAlignment="Center">
-                        <controls:EditorTitleStatus x:Name="EditedIndicatorText" Style="{StaticResource EditorTitleStatusStyle}"/>
-                        </Grid>
-                    </Grid>
-                </Border>
-                <Border x:Name="EditorCommandTray" Grid.Column="1"
-                        Grid.Row="0"
-                        Background="Transparent"
-                        CornerRadius="{StaticResource Radius.Control}"
-                        VerticalAlignment="Center"
-                        Padding="0,6"
-                        behaviors:RoundedClipBehavior.IsEnabled="True"
-                        SnapsToDevicePixels="True">
-                    <controls:EditorCommandPanel
-                                HorizontalAlignment="Right"
-                                VerticalAlignment="Center">
-                        <Button x:Name="AddCardToolButton" Content="{icons:Icon Plus}"
-                                Style="{StaticResource EditorToolIconButtonStyle}"
-                                ToolTip="{Binding [AddFlashcard], Source={StaticResource Loc}}"
-                                Click="AddFlashcardButton_Click"/>
-                        <Button x:Name="FiltersButton"
-                                Content="{icons:Icon Search}"
-                                Style="{StaticResource EditorToolIconButtonStyle}"
-                                ToolTip="{Binding [FlashcardFilters], Source={StaticResource Loc}}"
-                                Click="FiltersButton_Click"/>
-                        <Button x:Name="ShuffleModeButton"
-                                Content="{icons:Icon Shuffle, Size=14}"
-                                Style="{StaticResource EditorToolIconButtonStyle}"
-                                ToolTip="{Binding [ShuffleCards], Source={StaticResource Loc}}"
-                                Click="ShuffleModeButton_Click"/>
-                        <Popup x:Name="FiltersPopup"
-                               PlacementTarget="{Binding ElementName=FiltersButton}"
-                               Placement="Bottom"
-                               HorizontalOffset="-32"
-                               VerticalOffset="-28"
-                               StaysOpen="False"
-                               AllowsTransparency="True"
-                               PopupAnimation="None">
-                            <Border
-                                    Padding="32"
-                                    ClipToBounds="False">
-                                <Grid MinWidth="280"
-                                      HorizontalAlignment="Left"
-                                      UseLayoutRounding="True"
-                                      SnapsToDevicePixels="True">
-                                    <controls:BakedElevationLayer Kind="PopupCard"/>
-                                    <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Raised" Background="{DynamicResource CardBackground}"
-                                            BorderBrush="{DynamicResource PopupBorder}"
-                                            BorderThickness="1"
-                                            CornerRadius="{StaticResource Radius.Card}"
-                                            SnapsToDevicePixels="True">
-                                        <Border Background="Transparent"
-                                                CornerRadius="{StaticResource Radius.Card}"
-                                                Padding="12"
-                                                behaviors:RoundedClipBehavior.IsEnabled="True"
-                                                SnapsToDevicePixels="True">
-                                            <StackPanel Orientation="Vertical">
-                                                <ComboBox x:Name="StatusFilterComboBox"
-                                                          Width="260"
-                                                          Style="{StaticResource InsetComboBoxStyle}"
-                                                          DisplayMemberPath="DisplayName"
-                                                          Margin="0,0,0,8"
-                                                          SelectionChanged="StatusFilterComboBox_SelectionChanged" ToolTip="{Binding SelectedItem.DisplayName, RelativeSource={RelativeSource Self}}"/>
-                                                <ComboBox x:Name="CategoryFilterComboBox"
-                                                          Width="260"
-                                                          Style="{StaticResource InsetComboBoxStyle}"
-                                                          DisplayMemberPath="DisplayName"
-                                                          Margin="0,0,0,8"
-                                                          SelectionChanged="CategoryFilterComboBox_SelectionChanged" ToolTip="{Binding SelectedItem.DisplayName, RelativeSource={RelativeSource Self}}"/>
-                                                <CheckBox Style="{StaticResource FormCheckBoxStyle}" x:Name="DueOnlyFilterCheckBox"
-                                                          Content="{Binding [FlashcardDueCardsOnly], Source={StaticResource Loc}}"
-                                                          Margin="0,0,0,8"
-                                                          Click="DueOnlyFilterCheckBox_Click"/>
-                                                <CheckBox Style="{StaticResource FormCheckBoxStyle}" x:Name="StarredOnlyFilterCheckBox"
-                                                          Content="{Binding [FlashcardStarredOnly], Source={StaticResource Loc}}"
-                                                          Margin="0,0,0,8"
-                                                          Click="StarredOnlyFilterCheckBox_Click"/>
-                                                <Border Height="32"
-                                                        Margin="0,0,0,8"
-                                                        Style="{StaticResource ChromeInsetFieldBorderStyle}"
-                                                        MinHeight="32">
-                                                    <DockPanel LastChildFill="True">
-                                                        <icons:AppIcon Kind="Search" Width="14" Height="14"
-                                                                   Foreground="{DynamicResource TextColorSecondary}"
-                                                                   Margin="{StaticResource Field.InlineLabelMargin}"
-                                                                   VerticalAlignment="Center"/>
-                                                        <TextBox x:Name="FlashcardSearchTextBox"
-                                                                 Style="{StaticResource EmbeddedFieldTextBoxStyle}"
-                                                                 Background="Transparent"
-                                                                 Foreground="{DynamicResource TextColor}"
-                                                                 CaretBrush="{DynamicResource TextColor}"
-                                                                 VerticalContentAlignment="Center"
-                                                                 TextChanged="FlashcardSearchTextBox_TextChanged"
-                                                                 ToolTip="{Binding [FlashcardSearchHint], Source={StaticResource Loc}}"/>
-                                                    </DockPanel>
-                                                </Border>
-                                                <Button Content="{Binding [ClearFilters], Source={StaticResource Loc}}"
-                                                        Style="{StaticResource FeatureToolbarSecondaryButtonStyle}" MinWidth="110"
-                                                        HorizontalAlignment="Left"
-                                                        Margin="0"
-                                                        Click="ClearFiltersButton_Click"/>
-                                            </StackPanel>
-                                        </Border>
-                                    </controls:SurfaceMaterialBorder>
-                                </Grid>
-                            </Border>
-                        </Popup>
-                        <Button Content="{icons:Icon Chart}"
-                                Style="{StaticResource EditorToolIconButtonStyle}"
-                                ToolTip="{Binding [FlashcardHistory], Source={StaticResource Loc}}"
-                                Click="FlashcardHistoryButton_Click"/>
-                        <Button x:Name="ImportCardsButton"
-                                Content="{icons:Icon Import}"
-                                Style="{StaticResource EditorToolIconButtonStyle}"
-                                ToolTip="{Binding [FlashcardImportCards], Source={StaticResource Loc}}"
-                                Click="ImportCardsButton_Click"/>
-                        <Button x:Name="ExportButton"
-                                Content="{icons:Icon Download}"
-                                Style="{StaticResource EditorToolIconButtonStyle}"
-                                ToolTip="{Binding [Export], Source={StaticResource Loc}}"
-                                Click="ExportButton_Click"/>
-                        <Button x:Name="FullscreenButton"
-                                Content="{icons:Icon Monitor}"
-                                Style="{StaticResource EditorToolIconButtonStyle}"
-                                ToolTip="{Binding [StudyModeFullscreenTooltip], Source={StaticResource Loc}}"
-                                Click="FullscreenButton_Click"/>
-                        <Button x:Name="OptionsPanelToggleButton"
-                                Content="{icons:Icon Settings}"
-                                Style="{StaticResource EditorToolIconButtonStyle}"
-                                ToolTip="{Binding [FlashcardOptionsTooltip], Source={StaticResource Loc}}"
-                                Click="OptionsPanelToggleButton_Click"/>
-                        <Button x:Name="TagsPanelToggleButton"
-                                Content="{icons:Icon Tag}"
-                                Style="{StaticResource EditorToolIconButtonStyle}"
-                                ToolTip="{Binding [Tags], Source={StaticResource Loc}}"
-                                Click="TagsPanelToggleButton_Click"/>
-                        <Border Width="1"
-                                Height="22"
-                                Margin="2,0,8,0"
-                                Background="{DynamicResource SidebarSeparator}"
-                                Visibility="{Binding Visibility, ElementName=LinkedNoteButton}"/>
-
-                        <Button x:Name="LinkedNoteButton"
-                                Content="{Binding Path=(controls:EditorChromeContext.Controller).LinkedNoteButtonText, RelativeSource={RelativeSource Self}}"
-                                Style="{StaticResource ChromeLinkedNoteButtonStyle}"
-                                VerticalAlignment="Center"
-                                Click="LinkedNoteButton_Click"
-                                ToolTip="{Binding Path=(controls:EditorChromeContext.Controller).LinkedNoteButtonToolTip, RelativeSource={RelativeSource Self}}"
-                                TextOptions.TextFormattingMode="Ideal"/>
-                        <motion:LayoutRevealHost VerticalAlignment="Center">
-                        <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Tinted" x:Name="AiGeneratedInfoBadge"
-                                Width="30"
-                                Height="30"
-                                Margin="0,0,0,0"
-                                CornerRadius="15"
-                                Background="{DynamicResource IconButtonBackground}"
-                                BorderThickness="0"
-                                VerticalAlignment="Center"
-                                ToolTipService.InitialShowDelay="180"
-                                Visibility="Collapsed">
-                            <icons:AppIcon Kind="AiGenerated" Width="14" Height="14" Foreground="{DynamicResource TextColorSecondary}" VerticalAlignment="Center"/>
-                        </controls:SurfaceMaterialBorder>
-                        </motion:LayoutRevealHost>
-                        <Border Width="1"
-                                Height="22"
-                                Margin="8,0,8,0"
-                                Background="{DynamicResource SidebarSeparator}"/>
-
-                        <Button x:Name="EditHistoryButton"
-                                Content="{icons:Icon History}"
-                                Style="{StaticResource EditorToolIconButtonStyle}"
-                                ToolTip="{Binding [EditHistory], Source={StaticResource Loc}}"/>
-                        <Button Content="{icons:Icon Save}"
-                                Style="{StaticResource EditorPrimarySaveButtonStyle}"
-                                ToolTip="{Binding [Save], Source={StaticResource Loc}}"
-                                Click="SaveButton_Click"/>
-                    </controls:EditorCommandPanel>
-                </Border>
-                <motion:LayoutRevealHost Grid.Row="1" Grid.ColumnSpan="2">
-                <controls:AiReviewNotice x:Name="AiReviewNotice"
-                                         Margin="0,10,0,0"
-                                         AllowDismiss="True"
-                                         Dismissed="AiReviewNotice_Dismissed"
-                                         Visibility="Collapsed"/>
-                </motion:LayoutRevealHost>
-            </Grid>
-        </Border>
-
+        <!-- The set shown and what the cards are narrowed by; there only when there is something to tell. -->
         <motion:LayoutRevealHost Grid.Row="1">
-        <Border x:Name="FlashcardsTagsBorder"
-                Margin="20,4,20,0"
-                Style="{StaticResource ChromeInsetFieldBorderStyle}"
-                Visibility="Collapsed">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                </Grid.ColumnDefinitions>
-                <TextBlock Text="{Binding [Tags], Source={StaticResource Loc}}"
-                           VerticalAlignment="Center"
-                           Margin="{StaticResource Field.InlineLabelMargin}"
-                           Foreground="{DynamicResource TextColor}"
-                           FontWeight="SemiBold"/>
-                <TextBox x:Name="TagsTextBox"
-                         Grid.Column="1"
-                         Style="{StaticResource EmbeddedFieldTextBoxStyle}"
-                         Foreground="{DynamicResource TextColor}"
-                         CaretBrush="{DynamicResource TextColor}"
-                         TextChanged="EditorField_TextChanged"
-                         ToolTip="{Binding [TagsHint], Source={StaticResource Loc}}"/>
-            </Grid>
-        </Border>
-        </motion:LayoutRevealHost>
-
-        <!-- Collapsible options panel (sets, link, flip speed) — mind-map ArrangePanel pattern. -->
-        <motion:LayoutRevealHost Grid.Row="2">
-        <Border x:Name="FlashcardsOptionsPanel"
-                Margin="20,8,20,0"
-                Style="{StaticResource CommandSurfaceBorderStyle}"
-                Padding="12,5"
-                Visibility="Collapsed">
-            <controls:EditorCommandPanel CanWrap="True" VerticalAlignment="Center">
-                <ComboBox x:Name="SetSelectorComboBox"
-                          Width="180"
-                          Height="32"
-                          Margin="0,5,6,5"
-                          VerticalAlignment="Center"
+            <DockPanel x:Name="FilterRow" Margin="48,12,48,0" Visibility="Collapsed">
+                <TextBlock x:Name="FilterCountText" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0"
+                           FontSize="{StaticResource Type.Meta}" Foreground="{DynamicResource TextColorSecondary}"/>
+                <ComboBox x:Name="SetSelectorComboBox" Width="190" Height="32" Margin="0,0,10,0"
                           Style="{StaticResource SetSelectorComboBoxStyle}"
                           ItemContainerStyle="{StaticResource SetSelectorActionComboBoxItemStyle}"
                           SelectionChanged="SetSelectorComboBox_SelectionChanged"
@@ -831,101 +600,46 @@
                         </DataTemplate>
                     </ComboBox.ItemTemplate>
                 </ComboBox>
-                <Button Content="{icons:Icon Group}"
-                        Style="{StaticResource EditorToolIconButtonStyle}"
-                        Margin="0,5,14,5"
-                        ToolTip="{Binding [CreateFlashcardSet], Source={StaticResource Loc}}"
-                        Click="CreateSetButton_Click"/>
-
-                <Border Width="1"
-                        Height="20"
-                        Margin="0,11,14,11"
-                        Background="{DynamicResource BorderColor}"/>
-
-                <ComboBox ItemsSource="{Binding Path=(controls:EditorChromeContext.Controller).NoteLinkOptions, RelativeSource={RelativeSource Self}}"
-                          SelectedItem="{Binding Path=(controls:EditorChromeContext.Controller).SelectedLinkedNote, RelativeSource={RelativeSource Self}, Mode=TwoWay}"
-                          DisplayMemberPath="Title"
-                          Style="{StaticResource FlashcardLinkedNoteComboBoxStyle}"
-                          SelectedValuePath="Id"
-                          Margin="0,5,14,5"
-                          VerticalAlignment="Center"
-                          ToolTip="{Binding [QuizLinkedNoteSelectorTooltip], Source={StaticResource Loc}}"/>
-
-                <Border Width="1"
-                        Height="20"
-                        Margin="0,11,14,11"
-                        Background="{DynamicResource BorderColor}"/>
-
-                <StackPanel Orientation="Horizontal"
-                            VerticalAlignment="Center"
-                            Margin="0,5,0,5">
-                    <TextBlock Text="{Binding [FlashcardFlipSpeed], Source={StaticResource Loc}}"
-                               VerticalAlignment="Center"
-                               FontSize="{StaticResource Type.Control.Toolbar}"
-                               Foreground="{DynamicResource TextColor}"
-                               Margin="0,0,8,0"/>
-                    <Slider x:Name="FlipSpeedSlider"
-                            Width="120"
-                            TickPlacement="None"
-                            TickFrequency="100"
-                            SmallChange="100"
-                            LargeChange="100"
-                            IsSnapToTickEnabled="True"
-                            Height="28"
-                            VerticalAlignment="Center"
-                            Margin="0,0,8,0"/>
-                    <TextBlock VerticalAlignment="Center"
-                               FontSize="{StaticResource Type.Caption}"
-                               Foreground="{DynamicResource TextColorSecondary}"
-                               MinWidth="45">
-                        <Run Text="{Binding ElementName=FlipSpeedSlider, Path=Value, StringFormat={}{0:0}}"/>
-                        <Run Text="ms"/>
-                    </TextBlock>
-                </StackPanel>
-            </controls:EditorCommandPanel>
-        </Border>
+                <WrapPanel x:Name="FilterChips" VerticalAlignment="Center"/>
+            </DockPanel>
         </motion:LayoutRevealHost>
 
         <Grid x:Name="FlashcardsContentHost"
-              Grid.Row="3"
-              Margin="24,10,24,10">
+              Grid.Row="2"
+              Margin="24,0">
             <motion:LayoutRevealHost Panel.ZIndex="10" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="16,0,16,16">
                 <controls:CollectionSelectionDock x:Name="BulkSelectionBar" ScrollTarget="{Binding ElementName=FlashcardsItemsControl}" Visibility="Collapsed"/>
             </motion:LayoutRevealHost>
-            <Border x:Name="FlashcardsGridViewBorder"
-                    Style="{StaticResource ChromePanelBorderStyle}"
-                    Padding="0">
+            <Border x:Name="FlashcardsGridViewBorder" Background="Transparent">
                 <Grid>
                     <controls:FlashcardGridItemsControl x:Name="FlashcardsItemsControl" behaviors:ItemReorderBehavior.Kind="Flashcards" controls:CollectionSelectionDock.Clearance="{Binding ScrollClearance, ElementName=BulkSelectionBar}"
-                                  Padding="14,24,14,14"
-                                  Margin="16"
+                                  Padding="24,10,8,8"
                                   VirtualizingPanel.IsVirtualizing="True"
                                   VirtualizingPanel.VirtualizationMode="Recycling"
                                   VirtualizingPanel.ScrollUnit="Pixel">
                         <controls:FlashcardGridItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <wpftoolkit:VirtualizingWrapPanel IsItemsHost="True"
-                                                                   ItemSize="332,248"/>
+                                                                   ItemSize="332,200" StretchItems="True"/>
                             </ItemsPanelTemplate>
                         </controls:FlashcardGridItemsControl.ItemsPanel>
                         <controls:FlashcardGridItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <controls:CollectionSelectionFrame FaceName="CardSurface" SelectionInset="0,10,10,0" ItemId="{Binding Id}" SelectionLabel="{Binding Question}" Margin="0,8,16,16"
+                                <controls:CollectionSelectionFrame FaceName="CardSurface" SelectionInset="0,7,10,0" ItemId="{Binding Id}" SelectionLabel="{Binding Question}" Margin="0,8,16,16"
                                     Selection="{Binding Path=(controls:EditorChromeContext.Controller).BulkSelection, RelativeSource={RelativeSource Self}}">
                                 <controls:DashboardTileHost RendererKey="FlashcardGridCard" PreserveLiveInputInBitmapMode="True"
                                                             ClipToBounds="False">
                                     <controls:FlashcardFlipHost IsFlipped="{Binding IsFlipped, Mode=TwoWay}"
                                                                 DeferHiddenFaceLayout="True"
-                                                                Width="316"
-                                                                Height="224"
+                                                                Height="176"
                                                                 MouseLeftButtonUp="FlashcardCard_MouseLeftButtonUp">
                                         <controls:FlashcardFlipHost.FrontContent>
                                             <ContentControl Content="{Binding}"
-                                                            ContentTemplate="{StaticResource FlashcardGridQuestionFaceTemplate}"/>
+                                                            ContentTemplate="{StaticResource FlashcardGridFaceTemplate}"/>
                                         </controls:FlashcardFlipHost.FrontContent>
                                         <controls:FlashcardFlipHost.BackContent>
                                             <ContentControl Content="{Binding}"
-                                                            ContentTemplate="{StaticResource FlashcardGridAnswerFaceTemplate}"/>
+                                                            ContentTemplate="{StaticResource FlashcardGridFaceTemplate}" controls:FlashcardFaceContext.IsAnswer="True"/>
                                         </controls:FlashcardFlipHost.BackContent>
                                     </controls:FlashcardFlipHost>
                                 </controls:DashboardTileHost>
@@ -962,341 +676,111 @@
                 </Grid>
             </Border>
 
-            <Border x:Name="StudyModeViewBorder"
-                    Grid.Row="1"
-                    Visibility="Collapsed"
-                    Style="{StaticResource ChromePanelBorderStyle}"
-                    Padding="16,14">
-                <ScrollViewer x:Name="StudyModeScrollViewer"
-                              VerticalScrollBarVisibility="Auto"
-                              HorizontalScrollBarVisibility="Disabled"
-                              CanContentScroll="False"
-                              Background="Transparent"
-                              Padding="4,12,4,0"
-                              behaviors:RoundedClipBehavior.IsEnabled="True"
-                              behaviors:RoundedClipBehavior.CornerRadius="{StaticResource Radius.Card}">
-                    <StackPanel x:Name="StudyModeContentPanel"
-                                HorizontalAlignment="Center"
-                                VerticalAlignment="Center"
-                                MaxWidth="520"
-                                Margin="0">
-
-                        <StackPanel HorizontalAlignment="Stretch"
-                                    Margin="0,0,0,8">
-                            <Border x:Name="StudyModeProgressTrack"
-                                    MaxWidth="316"
-                                    HorizontalAlignment="Stretch"
-                                    Height="4"
-                                    MinHeight="4"
-                                    Background="{DynamicResource ProgressTrackBackground}"
-                                    CornerRadius="2"
-                                    ToolTipService.ShowDuration="5000"
-                                    ToolTipService.InitialShowDelay="250">
-                                <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Data" x:Name="StudyModeProgressFill"
-                                        HorizontalAlignment="Left"
-                                        VerticalAlignment="Stretch"
-                                        Width="0"
-                                        Height="4"
-                                        MinHeight="4"
-                                        Background="{DynamicResource AccentSuccess}"
-                                        CornerRadius="2"/>
-                            </Border>
-                            <Grid Margin="0,6,0,4">
-                                <controls:SurfaceMaterialBorder x:Name="CramModeBanner" controls:SurfaceMaterial.Kind="Tinted"
-                                        Visibility="Collapsed" HorizontalAlignment="Right" Height="20" Padding="6,0"
-                                        Background="{DynamicResource AccentWarningSubtle}" CornerRadius="{StaticResource Radius.Control}"
+            <!-- Everything fits at once: in a low window the card becomes smaller, never the buttons under it. -->
+            <!-- Holds the keyboard while studying: Space turns a card, 1 to 4 grade it. -->
+            <Border x:Name="StudyModeViewBorder" Visibility="Collapsed" Background="Transparent" Padding="20,16" Focusable="True" FocusVisualStyle="{x:Null}">
+                <Grid x:Name="StudyModeContentPanel" VerticalAlignment="Center" MaxWidth="716">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="54"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <StackPanel Margin="58,0">
+                        <Grid Margin="0,0,0,9">
+                            <TextBlock x:Name="StudyModeProgressText" FontSize="{StaticResource Type.Meta}" Foreground="{DynamicResource TextColorSecondary}"/>
+                            <TextBlock x:Name="StudyModeCompletionText" Visibility="Collapsed" HorizontalAlignment="Center" FontSize="{StaticResource Type.Meta}"
+                                       FontWeight="SemiBold" Foreground="{DynamicResource AccentSuccessSubtleForeground}"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <controls:SurfaceMaterialBorder x:Name="CramModeBanner" Visibility="Collapsed" Height="20" Padding="8,0" Margin="0,-1,8,-1"
+                                        controls:SurfaceMaterial.Kind="Tinted" Background="{DynamicResource StudyHardBackground}" CornerRadius="{StaticResource Radius.Chip}"
                                         ToolTip="{Binding [FlashcardCramBanner], Source={StaticResource Loc}}">
-                                    <TextBlock Text="{Binding [FlashcardPracticeLabel], Source={StaticResource Loc}}"
-                                               FontSize="{StaticResource Type.Control.Helper}" VerticalAlignment="Center"
-                                               Foreground="{DynamicResource AccentWarningSubtleForeground}"/>
+                                    <TextBlock Text="{Binding [FlashcardPracticeLabel], Source={StaticResource Loc}}" FontSize="{StaticResource Type.Caption}"
+                                               VerticalAlignment="Center" Foreground="{DynamicResource AccentWarningSubtleForeground}"/>
                                 </controls:SurfaceMaterialBorder>
-                                <TextBlock x:Name="StudyModeProgressText"
-                                           FontSize="{StaticResource Type.Caption}"
-                                           FontWeight="SemiBold"
-                                           Foreground="{DynamicResource TextColorSecondary}"
-                                           HorizontalAlignment="Center"/>
-                                <!-- Same layout slot as progress text so revealing it does not grow the panel. -->
-                                <TextBlock x:Name="StudyModeCompletionText"
-                                           Visibility="Collapsed"
-                                           FontSize="{StaticResource Type.Caption}"
-                                           FontWeight="SemiBold"
-                                           Foreground="{DynamicResource AccentSuccess}"
-                                           HorizontalAlignment="Center"/>
-                            </Grid>
-                            <TextBlock x:Name="StudyModeLiveStatsText"
-                                       FontSize="{StaticResource Type.Caption}"
-                                       Foreground="{DynamicResource TextColorSecondary}"
-                                       HorizontalAlignment="Center"
-                                       Margin="0,0,0,4"/>
-
-                            <!-- DownOnly: keep design size when roomy, scale down on short viewports. -->
-                            <Viewbox Stretch="Uniform"
-                                     StretchDirection="DownOnly"
-                                     MaxWidth="360"
-                                     MaxHeight="280"
-                                     HorizontalAlignment="Center"
-                                     Margin="0,10,0,0">
-                                <Border x:Name="StudyModeCard"
-                                        Width="332"
-                                        Height="248"
-                                        Background="Transparent"
-                                        BorderThickness="0"
-                                        ClipToBounds="False"
-                                        Cursor="Hand"
-                                        MouseLeftButtonUp="StudyModeCard_MouseLeftButtonUp">
-                                    <Border.RenderTransform>
-                                        <TranslateTransform X="0" Y="0"/>
-                                    </Border.RenderTransform>
-
-                                    <Grid>
-                                    <controls:FlashcardFlipHost x:Name="StudyModeFlipHost"
-                                                                Width="316"
-                                                                Height="224"
-                                                                Margin="8">
+                                <TextBlock x:Name="StudyModeLiveStatsText" FontSize="{StaticResource Type.Meta}" Foreground="{DynamicResource TextColorSecondary}"/>
+                            </StackPanel>
+                        </Grid>
+                        <Border x:Name="StudyModeProgressTrack" Height="4" Background="{DynamicResource ProgressTrackBackground}" CornerRadius="2">
+                            <controls:SurfaceMaterialBorder x:Name="StudyModeProgressFill" controls:SurfaceMaterial.Kind="Data" HorizontalAlignment="Left"
+                                    Width="0" Height="4" Background="{DynamicResource AccentPrimary}" CornerRadius="2"/>
+                        </Border>
+                    </StackPanel>
+                    <Grid Grid.Row="1" Margin="0,16,0,16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="StudyModePreviousButton" Content="{icons:Icon ChevronLeft}" Style="{StaticResource QuietIconButtonStyle}"
+                                ToolTip="{Binding [StudyModePrevious], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [StudyModePrevious], Source={StaticResource Loc}}"
+                                Focusable="False" Click="StudyModePreviousButton_Click"/>
+                        <Viewbox Grid.Column="1" Stretch="Uniform" StretchDirection="DownOnly">
+                            <Border x:Name="StudyModeCard" Width="616" Height="306" Background="Transparent" Cursor="Hand" MouseLeftButtonUp="StudyModeCard_MouseLeftButtonUp">
+                                <Border.RenderTransform>
+                                    <TranslateTransform X="0" Y="0"/>
+                                </Border.RenderTransform>
+                                <Grid>
+                                    <controls:FlashcardFlipHost x:Name="StudyModeFlipHost" Width="600" Height="290" Margin="8">
                                         <controls:FlashcardFlipHost.FrontContent>
-                                            <ContentControl Content="{Binding}"
-                                                            ContentTemplate="{StaticResource FlashcardStudyQuestionFaceTemplate}"/>
+                                            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource FlashcardStudyFaceTemplate}"/>
                                         </controls:FlashcardFlipHost.FrontContent>
                                         <controls:FlashcardFlipHost.BackContent>
-                                            <ContentControl Content="{Binding}"
-                                                            ContentTemplate="{StaticResource FlashcardStudyAnswerFaceTemplate}"/>
+                                            <ContentControl Content="{Binding}" ContentTemplate="{StaticResource FlashcardStudyFaceTemplate}" controls:FlashcardFaceContext.IsAnswer="True"/>
                                         </controls:FlashcardFlipHost.BackContent>
                                     </controls:FlashcardFlipHost>
-                                        <controls:StudyResultEmblem x:Name="StudyCompletionEmblem" IsCompletion="True"
+                                    <controls:StudyResultEmblem x:Name="StudyCompletionEmblem" IsCompletion="True"
                                             HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
-                                    </Grid>
-                                </Border>
-                            </Viewbox>
-                        </StackPanel>
-
-                        <WrapPanel Orientation="Horizontal"
-                                   HorizontalAlignment="Center"
-                                   ItemWidth="Auto"
-                                   Margin="0,4,0,0">
-                            <Button x:Name="StudyModePreviousButton"
-                                    Content="{Binding [StudyModePrevious], Source={StaticResource Loc}}"
-                                    Style="{StaticResource DialogSecondaryButtonStyle}"
-                                    MinWidth="100"
-                                    Margin="4,0,4,8"
-                                    Click="StudyModePreviousButton_Click"/>
-                            <Button x:Name="StudyModeNextButton"
-                                    Content="{Binding [StudyModeNext], Source={StaticResource Loc}}"
-                                    Style="{StaticResource DialogSecondaryButtonStyle}"
-                                    MinWidth="100"
-                                    Margin="4,0,4,8"
-                                    Click="StudyModeNextButton_Click"/>
-                        </WrapPanel>
-
-                        <WrapPanel Orientation="Horizontal"
-                                   HorizontalAlignment="Center"
-                                   ItemWidth="Auto"
-                                   Margin="0,0,0,0">
-                            <Button controls:SurfaceMaterial.Kind="Filled" controls:SurfaceMaterial.Foreground="{DynamicResource AccentDangerForeground}" x:Name="StudyModeAgainButton"
-                                    Style="{StaticResource DialogDangerButtonStyle}"
-                                    MinWidth="90"
-                                    Margin="4,0,4,8"
-                                    Background="{DynamicResource AccentDanger}"
-                                    BorderBrush="Transparent"
-                                    BorderThickness="0"
-                                    Foreground="{DynamicResource AccentDangerForeground}"
-                                    Click="StudyModeAgainButton_Click">
-                                <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
-                                    <TextBlock x:Name="StudyModeAgainIntervalText"
-                                               HorizontalAlignment="Center"
-                                               FontSize="{StaticResource Type.Caption}"
-                                               FontWeight="Normal"
-                                               Opacity="1"/>
-                                    <TextBlock Text="{Binding [StudyGradeAgain], Source={StaticResource Loc}}"
-                                               HorizontalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-                            <Button controls:SurfaceMaterial.Kind="Filled" controls:SurfaceMaterial.Foreground="{DynamicResource AccentWarningForeground}" x:Name="StudyModeHardButton"
-                                    Style="{StaticResource DialogWarningButtonStyle}"
-                                    MinWidth="90"
-                                    Margin="4,0,4,8"
-                                    Background="{DynamicResource AccentWarning}"
-                                    BorderBrush="Transparent"
-                                    BorderThickness="0"
-                                    Foreground="{DynamicResource AccentWarningForeground}"
-                                    Click="StudyModeHardButton_Click">
-                                <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
-                                    <TextBlock x:Name="StudyModeHardIntervalText"
-                                               HorizontalAlignment="Center"
-                                               FontSize="{StaticResource Type.Caption}"
-                                               FontWeight="Normal"
-                                               Opacity="1"/>
-                                    <TextBlock Text="{Binding [StudyGradeHard], Source={StaticResource Loc}}"
-                                               HorizontalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-                            <Button controls:SurfaceMaterial.Kind="Filled" controls:SurfaceMaterial.Foreground="{DynamicResource AccentSuccessForeground}" x:Name="StudyModeGoodButton"
-                                    Style="{StaticResource DialogSuccessButtonStyle}"
-                                    MinWidth="90"
-                                    Margin="4,0,4,8"
-                                    Background="{DynamicResource AccentSuccess}"
-                                    BorderBrush="Transparent"
-                                    BorderThickness="0"
-                                    Foreground="{DynamicResource AccentSuccessForeground}"
-                                    Click="StudyModeGoodButton_Click">
-                                <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
-                                    <TextBlock x:Name="StudyModeGoodIntervalText"
-                                               HorizontalAlignment="Center"
-                                               FontSize="{StaticResource Type.Caption}"
-                                               FontWeight="Normal"
-                                               Opacity="1"/>
-                                    <TextBlock Text="{Binding [StudyGradeGood], Source={StaticResource Loc}}"
-                                               HorizontalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-                            <Button controls:SurfaceMaterial.Kind="Filled" controls:SurfaceMaterial.Foreground="{DynamicResource AccentPrimaryForeground}" x:Name="StudyModeEasyButton"
-                                    Style="{StaticResource DialogPrimaryButtonStyle}"
-                                    MinWidth="90"
-                                    Margin="4,0,4,8"
-                                    Background="{DynamicResource AccentPrimary}"
-                                    BorderBrush="Transparent"
-                                    BorderThickness="0"
-                                    Foreground="{DynamicResource AccentPrimaryForeground}"
-                                    Click="StudyModeEasyButton_Click">
-                                <StackPanel Orientation="Vertical" HorizontalAlignment="Center">
-                                    <TextBlock x:Name="StudyModeEasyIntervalText"
-                                               HorizontalAlignment="Center"
-                                               FontSize="{StaticResource Type.Caption}"
-                                               FontWeight="Normal"
-                                               Opacity="1"/>
-                                    <TextBlock Text="{Binding [StudyGradeEasy], Source={StaticResource Loc}}"
-                                               HorizontalAlignment="Center"/>
-                                </StackPanel>
-                            </Button>
-                        </WrapPanel>
-                        <TextBlock x:Name="StudyModeFlipHintText"
-                                   Text="{Binding [StudyModeFlipToGrade], Source={StaticResource Loc}}"
-                                   HorizontalAlignment="Center"
-                                   Margin="0,0,0,4"
-                                   FontSize="{StaticResource Type.Caption}"
-                                   Foreground="{DynamicResource TextColorSecondary}"/>
-                    </StackPanel>
-                </ScrollViewer>
+                                </Grid>
+                            </Border>
+                        </Viewbox>
+                        <Button x:Name="StudyModeNextButton" Grid.Column="2" Content="{icons:Icon ChevronRight}" Style="{StaticResource QuietIconButtonStyle}"
+                                ToolTip="{Binding [StudyModeNext], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [StudyModeNext], Source={StaticResource Loc}}"
+                                Focusable="False" Click="StudyModeNextButton_Click"/>
+                    </Grid>
+                    <Button x:Name="StudyModeTurnButton" Grid.Row="2" Style="{StaticResource EditorMainButtonStyle}" Height="44" Padding="26,0" Margin="0"
+                            HorizontalAlignment="Center" VerticalAlignment="Center" Focusable="False" Click="StudyModeTurnButton_Click"/>
+                    <UniformGrid x:Name="StudyModeGrades" Grid.Row="2" Rows="1" Margin="53,0" Visibility="Hidden">
+                        <Button x:Name="StudyModeAgainButton" Style="{StaticResource StudyGradeButtonStyle}" Background="{DynamicResource StudyAgainBackground}"
+                                Foreground="{DynamicResource AccentDangerSubtleForeground}" Click="StudyModeAgainButton_Click">
+                            <StackPanel>
+                                <TextBlock Text="{Binding [StudyGradeAgain], Source={StaticResource Loc}}" HorizontalAlignment="Center"/>
+                                <TextBlock x:Name="StudyModeAgainIntervalText" HorizontalAlignment="Center" FontSize="{StaticResource Type.Caption}" FontWeight="Normal"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="StudyModeHardButton" Style="{StaticResource StudyGradeButtonStyle}" Background="{DynamicResource StudyHardBackground}"
+                                Foreground="{DynamicResource AccentWarningSubtleForeground}" Click="StudyModeHardButton_Click">
+                            <StackPanel>
+                                <TextBlock Text="{Binding [StudyGradeHard], Source={StaticResource Loc}}" HorizontalAlignment="Center"/>
+                                <TextBlock x:Name="StudyModeHardIntervalText" HorizontalAlignment="Center" FontSize="{StaticResource Type.Caption}" FontWeight="Normal"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="StudyModeGoodButton" Style="{StaticResource StudyGradeButtonStyle}" Background="{DynamicResource StudyGoodBackground}"
+                                Foreground="{DynamicResource AccentSuccessSubtleForeground}" Click="StudyModeGoodButton_Click">
+                            <StackPanel>
+                                <TextBlock Text="{Binding [StudyGradeGood], Source={StaticResource Loc}}" HorizontalAlignment="Center"/>
+                                <TextBlock x:Name="StudyModeGoodIntervalText" HorizontalAlignment="Center" FontSize="{StaticResource Type.Caption}" FontWeight="Normal"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="StudyModeEasyButton" Style="{StaticResource StudyGradeButtonStyle}" Background="{DynamicResource StudyEasyBackground}"
+                                Foreground="{DynamicResource AccentPrimarySubtleForeground}" Click="StudyModeEasyButton_Click">
+                            <StackPanel>
+                                <TextBlock Text="{Binding [StudyGradeEasy], Source={StaticResource Loc}}" HorizontalAlignment="Center"/>
+                                <TextBlock x:Name="StudyModeEasyIntervalText" HorizontalAlignment="Center" FontSize="{StaticResource Type.Caption}" FontWeight="Normal"/>
+                            </StackPanel>
+                        </Button>
+                    </UniformGrid>
+                    <StackPanel x:Name="StudyModeKeyHint" Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0"/>
+                </Grid>
             </Border>
         </Grid>
 
-        <Border motion:ArrivalGroups.Role="Actions" x:Name="FlashcardsBottomToolbarBorder"
-                Grid.Row="4"
-                Margin="24,0,24,12"
-                Style="{StaticResource CommandSurfaceBorderStyle}"
-                Padding="12,10">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <WrapPanel Grid.Column="0"
-                           Orientation="Horizontal"
-                           VerticalAlignment="Center">
-                    <Button x:Name="QuestionAnswerToggleButton"
-                            Content="{Binding [FlashcardsShowAnswers], Source={StaticResource Loc}}"
-                            Style="{StaticResource FeatureFooterPrimaryButtonStyle}"
-                            Click="QuestionAnswerToggleButton_Click"/>
-                    <Button x:Name="FlashcardStatisticsButton"
-                            Content="{Binding [FlashcardStatistics], Source={StaticResource Loc}}"
-                            Style="{StaticResource FeatureFooterButtonStyle}"
-                            ToolTip="{Binding [FlashcardStatisticsTooltip], Source={StaticResource Loc}}"
-                            Click="FlashcardStatisticsButton_Click"/>
-                    <Button x:Name="CramModeButton"
-                            Content="{Binding [FlashcardCramStart], Source={StaticResource Loc}}"
-                            Style="{StaticResource FeatureFooterButtonStyle}"
-                            ToolTip="{Binding [FlashcardCramTooltip], Source={StaticResource Loc}}"
-                            Click="CramModeButton_Click"/>
-                    <Button controls:InteractionSurface.HoverBackground="{DynamicResource AccentSuccessHover}" controls:InteractionSurface.PressedBackground="{DynamicResource AccentSuccessPressed}" controls:SurfaceMaterial.Kind="Filled" controls:SurfaceMaterial.Foreground="{DynamicResource AccentSuccessForeground}" x:Name="StartStudyModeButton"
-                            Content="{Binding [StudyModeStart], Source={StaticResource Loc}}"
-                            Style="{StaticResource FeatureFooterPrimaryButtonStyle}"
-                            Background="{DynamicResource AccentSuccess}"
-                            BorderBrush="Transparent"
-                            BorderThickness="0"
-                            Foreground="{DynamicResource AccentSuccessForeground}"
-                            Click="StartStudyModeButton_Click"/>
-                </WrapPanel>
-                <WrapPanel Grid.Column="1"
-                           Orientation="Horizontal"
-                           VerticalAlignment="Center"
-                           HorizontalAlignment="Right"
-                           Margin="10,0,0,0">
-                    <Button Content="{Binding [Close], Source={StaticResource Loc}}"
-                            Style="{StaticResource FeatureFooterButtonStyle}"
-                            Margin="0,4,0,4"
-                            Click="CloseButton_Click"/>
-                </WrapPanel>
-            </Grid>
-        </Border>
         <Canvas x:Name="CelebrationOverlay"
-              Grid.RowSpan="5"
+              Grid.RowSpan="3"
               Panel.ZIndex="999"
               Visibility="Collapsed"
               IsHitTestVisible="False"
               ClipToBounds="True">
-            <Border Width="11" Height="4" CornerRadius="1" Background="#10B981" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="8" Height="8" CornerRadius="4" Background="#3B82F6" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="12" Height="4" CornerRadius="1" Background="#F59E0B" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="9" Height="9" CornerRadius="2" Background="#EC4899" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="10" Height="5" CornerRadius="1" Background="#8B5CF6" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="5" Height="14" CornerRadius="1" Background="#22C55E" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="14" Height="5" CornerRadius="1" Background="#FBBF24" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="6" Height="6" CornerRadius="3" Background="#0EA5E9" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Ellipse Width="7" Height="7" Fill="#EF4444" Opacity="0" IsHitTestVisible="False"><Ellipse.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Ellipse.RenderTransform></Ellipse>
-            <Ellipse Width="9" Height="9" Fill="#A855F7" Opacity="0" IsHitTestVisible="False"><Ellipse.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Ellipse.RenderTransform></Ellipse>
-            <Border Width="4" Height="16" CornerRadius="1" Background="#14B8A6" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="13" Height="4" CornerRadius="1" Background="#F97316" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="11" Height="4" CornerRadius="1" Background="#E11D48" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="8" Height="8" CornerRadius="4" Background="#6366F1" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="12" Height="4" CornerRadius="1" Background="#10B981" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="9" Height="9" CornerRadius="2" Background="#3B82F6" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="10" Height="5" CornerRadius="1" Background="#F59E0B" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="5" Height="14" CornerRadius="1" Background="#EC4899" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="14" Height="5" CornerRadius="1" Background="#8B5CF6" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="6" Height="6" CornerRadius="3" Background="#22C55E" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Ellipse Width="7" Height="7" Fill="#FBBF24" Opacity="0" IsHitTestVisible="False"><Ellipse.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Ellipse.RenderTransform></Ellipse>
-            <Ellipse Width="9" Height="9" Fill="#0EA5E9" Opacity="0" IsHitTestVisible="False"><Ellipse.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Ellipse.RenderTransform></Ellipse>
-            <Border Width="4" Height="16" CornerRadius="1" Background="#EF4444" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="13" Height="4" CornerRadius="1" Background="#A855F7" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="11" Height="4" CornerRadius="1" Background="#14B8A6" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="8" Height="8" CornerRadius="4" Background="#F97316" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="12" Height="4" CornerRadius="1" Background="#E11D48" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="9" Height="9" CornerRadius="2" Background="#6366F1" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="10" Height="5" CornerRadius="1" Background="#10B981" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="5" Height="14" CornerRadius="1" Background="#3B82F6" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="14" Height="5" CornerRadius="1" Background="#F59E0B" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="6" Height="6" CornerRadius="3" Background="#EC4899" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Ellipse Width="7" Height="7" Fill="#8B5CF6" Opacity="0" IsHitTestVisible="False"><Ellipse.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Ellipse.RenderTransform></Ellipse>
-            <Ellipse Width="9" Height="9" Fill="#22C55E" Opacity="0" IsHitTestVisible="False"><Ellipse.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Ellipse.RenderTransform></Ellipse>
-            <Border Width="4" Height="16" CornerRadius="1" Background="#FBBF24" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="13" Height="4" CornerRadius="1" Background="#0EA5E9" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="11" Height="4" CornerRadius="1" Background="#EF4444" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="8" Height="8" CornerRadius="4" Background="#A855F7" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="12" Height="4" CornerRadius="1" Background="#14B8A6" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="9" Height="9" CornerRadius="2" Background="#F97316" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="10" Height="5" CornerRadius="1" Background="#E11D48" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="5" Height="14" CornerRadius="1" Background="#6366F1" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="14" Height="5" CornerRadius="1" Background="#10B981" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="6" Height="6" CornerRadius="3" Background="#3B82F6" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Ellipse Width="7" Height="7" Fill="#F59E0B" Opacity="0" IsHitTestVisible="False"><Ellipse.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Ellipse.RenderTransform></Ellipse>
-            <Ellipse Width="9" Height="9" Fill="#EC4899" Opacity="0" IsHitTestVisible="False"><Ellipse.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Ellipse.RenderTransform></Ellipse>
-            <Border Width="4" Height="16" CornerRadius="1" Background="#8B5CF6" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="13" Height="4" CornerRadius="1" Background="#22C55E" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="11" Height="4" CornerRadius="1" Background="#FBBF24" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="8" Height="8" CornerRadius="4" Background="#0EA5E9" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="12" Height="4" CornerRadius="1" Background="#EF4444" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="9" Height="9" CornerRadius="2" Background="#A855F7" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="10" Height="5" CornerRadius="1" Background="#14B8A6" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="5" Height="14" CornerRadius="1" Background="#F97316" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="14" Height="5" CornerRadius="1" Background="#E11D48" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="6" Height="6" CornerRadius="3" Background="#6366F1" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Ellipse Width="7" Height="7" Fill="#10B981" Opacity="0" IsHitTestVisible="False"><Ellipse.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Ellipse.RenderTransform></Ellipse>
-            <Ellipse Width="9" Height="9" Fill="#3B82F6" Opacity="0" IsHitTestVisible="False"><Ellipse.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Ellipse.RenderTransform></Ellipse>
-            <Border Width="4" Height="16" CornerRadius="1" Background="#F59E0B" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="13" Height="4" CornerRadius="1" Background="#EC4899" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="11" Height="4" CornerRadius="1" Background="#8B5CF6" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="8" Height="8" CornerRadius="4" Background="#22C55E" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="12" Height="4" CornerRadius="1" Background="#FBBF24" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
-            <Border Width="9" Height="9" CornerRadius="2" Background="#0EA5E9" Opacity="0" IsHitTestVisible="False"><Border.RenderTransform><TransformGroup><RotateTransform/><TranslateTransform/></TransformGroup></Border.RenderTransform></Border>
         </Canvas>
 
     </Grid>

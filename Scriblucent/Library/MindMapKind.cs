@@ -24,16 +24,14 @@ internal sealed class MindMapKind : LibraryKind<MindMapDocument, MindMapViewMode
 
     internal override LibrarySections ReadSections(AppSettings settings) => new()
     {
-        Visible = settings.IsMindMapGroupsSectionVisible, Expanded = settings.IsMindMapGroupsSectionExpanded,
-        GroupsVisible = settings.IsMindMapDashboardGroupsSectionVisible, GroupsExpanded = settings.IsMindMapDashboardGroupsSectionExpanded,
+        GroupsVisible = settings.IsMindMapDashboardGroupsSectionVisible,
         UngroupedVisible = settings.IsMindMapDashboardUngroupedSectionVisible, UngroupedExpanded = settings.IsMindMapDashboardUngroupedSectionExpanded,
         GroupsFirst = settings.IsMindMapDashboardGroupsFirst, Sort = settings.MindMapSortOptionKey
     };
 
     internal override void WriteSections(AppSettings settings, in LibrarySections sections)
     {
-        settings.IsMindMapGroupsSectionVisible = sections.Visible; settings.IsMindMapGroupsSectionExpanded = sections.Expanded;
-        settings.IsMindMapDashboardGroupsSectionVisible = sections.GroupsVisible; settings.IsMindMapDashboardGroupsSectionExpanded = sections.GroupsExpanded;
+        settings.IsMindMapDashboardGroupsSectionVisible = sections.GroupsVisible;
         settings.IsMindMapDashboardUngroupedSectionVisible = sections.UngroupedVisible; settings.IsMindMapDashboardUngroupedSectionExpanded = sections.UngroupedExpanded;
         settings.IsMindMapDashboardGroupsFirst = sections.GroupsFirst; settings.MindMapSortOptionKey = sections.Sort;
     }

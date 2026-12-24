@@ -8,13 +8,10 @@ using Scriblucent.Controls;
 
 namespace Scriblucent.Views
 {
-    public partial class QuizStartOptionsDialog : Window
+    public partial class QuizStartOptionsDialog : DialogWindow
     {
         private const int MaxCustomTimeLimitMinutes = 1440;
 
-        private readonly OverlayDialogAnimator _overlayAnimator;
-        private bool _pendingDialogResult;
-        private Window? _ownerWindow;
 
         public int TimeLimitSeconds { get; private set; }
         public int PassingScorePercent { get; private set; }
@@ -23,9 +20,6 @@ namespace Scriblucent.Views
         public bool PartialCreditMultipleChoice { get; private set; }
         public bool ExamMode { get; private set; }
 
-        // Only ever opened from QuizPreviewWindow's standalone Options button now - Start Quiz and
-        // Practice Missed both launch straight in using whatever's already saved here, instead of
-        // re-asking every time - so header/button wording is always the "configure" framing.
         public QuizStartOptionsDialog(
             int? initialTimeLimitSeconds,
             int initialPassingScorePercent,
@@ -35,87 +29,16 @@ namespace Scriblucent.Views
             bool initialExamMode = false)
         {
             InitializeComponent();
-            _overlayAnimator = ((OverlayDialogShell)Content).BindAnimator(this);
-            Scriblucent.Services.WindowThemeService.Register(this);
-            Loaded += QuizStartOptionsDialog_Loaded;
-            Closed += QuizStartOptionsDialog_Closed;
 
             SelectTimeLimit(initialTimeLimitSeconds.GetValueOrDefault());
             PassingScorePercent = Math.Clamp(initialPassingScorePercent, 0, 100);
-            PassingScoreTextBox.Text = PassingScorePercent.ToString(CultureInfo.InvariantCulture);
-            PassingScoreTextBox.SelectAll();
+            foreach (var percent in Enumerable.Range(0, 21).Select(step => step * 5).Append(PassingScorePercent).Distinct().Order())
+                PassingScoreBox.Items.Add(new ComboBoxItem { Tag = percent, Content = $"{percent}%", IsSelected = percent == PassingScorePercent });
 
             ShuffleQuestionsCheckBox.IsChecked = initialShuffleQuestions;
             ShuffleOptionsCheckBox.IsChecked = initialShuffleOptions;
             PartialCreditCheckBox.IsChecked = initialPartialCredit;
             ExamModeCheckBox.IsChecked = initialExamMode;
-        }
-
-        protected override void OnSourceInitialized(EventArgs e)
-        {
-            base.OnSourceInitialized(e);
-            ApplyOwnerBounds();
-        }
-
-        private void ApplyOwnerBounds()
-        {
-            OverlayDialogBoundsHelper.Apply(this);
-        }
-
-        private void AttachOwnerHandlers()
-        {
-            if (Owner is null)
-                return;
-
-            if (ReferenceEquals(_ownerWindow, Owner))
-                return;
-
-            DetachOwnerHandlers();
-
-            _ownerWindow = Owner;
-            _ownerWindow.LocationChanged += OwnerWindow_BoundsChanged;
-            _ownerWindow.SizeChanged += OwnerWindow_BoundsChanged;
-            _ownerWindow.StateChanged += OwnerWindow_BoundsChanged;
-        }
-
-        private void DetachOwnerHandlers()
-        {
-            if (_ownerWindow is null)
-                return;
-
-            _ownerWindow.LocationChanged -= OwnerWindow_BoundsChanged;
-            _ownerWindow.SizeChanged -= OwnerWindow_BoundsChanged;
-            _ownerWindow.StateChanged -= OwnerWindow_BoundsChanged;
-            _ownerWindow = null;
-        }
-
-        private void OwnerWindow_BoundsChanged(object? sender, EventArgs e)
-        {
-            ApplyOwnerBounds();
-        }
-
-        private void QuizStartOptionsDialog_Loaded(object sender, RoutedEventArgs e)
-        {
-            UiMotion.ConfigurePopupsForWindow(this);
-            AttachOwnerHandlers();
-            ApplyOwnerBounds();
-            _overlayAnimator.BeginOpen(() =>
-            {
-                if (CustomTimePanel.Visibility == Visibility.Visible)
-                {
-                    CustomTimeTextBox.Focus();
-                    CustomTimeTextBox.SelectAll();
-                }
-                else
-                {
-                    PassingScoreTextBox.Focus();
-                }
-            });
-        }
-
-        private void QuizStartOptionsDialog_Closed(object? sender, EventArgs e)
-        {
-            DetachOwnerHandlers();
         }
 
         private void SelectTimeLimit(int seconds)
@@ -164,33 +87,14 @@ namespace Scriblucent.Views
                 CustomTimeTextBox.Text = "20";
         }
 
-        private void StartButton_Click(object sender, RoutedEventArgs e)
+        private void Save_Click(object sender, RoutedEventArgs e)
         {
-            if (!TryCommitValues())
-                return;
-
-            BeginCloseAnimation(true);
-        }
-
-        private void CancelButton_Click(object sender, RoutedEventArgs e)
-        {
-            BeginCloseAnimation(false);
+            if (TryCommitValues()) Leave(true);
         }
 
         private bool TryCommitValues()
         {
-            if (!int.TryParse(PassingScoreTextBox.Text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out var passingScore)
-                || passingScore < 0
-                || passingScore > 100)
-            {
-                ValidationText.IsError = true;
-                PassingScoreTextBox.Focus();
-                PassingScoreTextBox.SelectAll();
-                return false;
-            }
-
-            ValidationText.Hide();
-            PassingScorePercent = passingScore;
+            PassingScorePercent = (int)((ComboBoxItem)PassingScoreBox.SelectedItem).Tag;
             ShuffleQuestions = ShuffleQuestionsCheckBox.IsChecked == true;
             ShuffleOptions = ShuffleOptionsCheckBox.IsChecked == true;
             PartialCreditMultipleChoice = PartialCreditCheckBox.IsChecked == true;
@@ -236,32 +140,5 @@ namespace Scriblucent.Views
                 e.Handled = true;
         }
 
-        protected override void OnKeyDown(KeyEventArgs e)
-        {
-            base.OnKeyDown(e);
-
-            if (e.Key == Key.Escape)
-            {
-                BeginCloseAnimation(false);
-                e.Handled = true;
-            }
-            else if (e.Key == Key.Enter)
-            {
-                if (TryCommitValues())
-                    BeginCloseAnimation(true);
-
-                e.Handled = true;
-            }
-        }
-
-        private void BeginCloseAnimation(bool dialogResult)
-        {
-            _pendingDialogResult = dialogResult;
-            _overlayAnimator.BeginClose(() =>
-            {
-                DialogResult = _pendingDialogResult;
-                Close();
-            });
-        }
     }
 }

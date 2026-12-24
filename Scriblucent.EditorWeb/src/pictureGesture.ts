@@ -125,8 +125,6 @@ export function startPictureGesture(host: GestureHost, event: PointerEvent, hand
     if (active) {
       const vertical = edgeScroll(Math.min(Math.max(0, y - r.top), Math.max(0, r.bottom - y)));
       if (vertical) viewport.scrollTop += (y < (r.top + r.bottom) / 2 ? -1 : 1) * vertical * dt / 16;
-      const horizontal = noteOptions.wordWrap ? 0 : edgeScroll(Math.min(Math.max(0, x - r.left), Math.max(0, r.right - x)));
-      if (horizontal) viewport.scrollLeft += (x < (r.left + r.right) / 2 ? -1 : 1) * horizontal * dt / 16;
       const dx = (x - startX + viewport.scrollLeft - scrollStartX) / zoom(), dy = (y - startY + viewport.scrollTop - scrollStartY) / zoom();
       if (handle) {
         size = resizeImage(start.width, start.height, dx, dy, handle, start.lockAspect !== false, start.wrap === 'inline' ? 16 : 80);

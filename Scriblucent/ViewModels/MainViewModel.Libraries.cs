@@ -31,8 +31,18 @@ public partial class MainViewModel : ILibraryHost
     internal EditorDocumentKind ActiveKind => _activeKind;
     /// <summary>The library in front; null while that is the notes.</summary>
     internal IDocumentLibrary? ActiveLibrary => LibraryOf(_activeKind);
-    /// <summary>The same, for the window to bind to.</summary>
-    public object? ShownLibrary => ActiveLibrary;
+
+    /// <summary>Which of the two card sections the dashboard in front shows; each kind keeps its own choice.</summary>
+    public bool ShowsGroupsHere
+    {
+        get => ActiveLibrary?.IsGroupsVisible ?? IsGroupsSectionVisible;
+        set { if (ActiveLibrary is { } library) library.IsGroupsVisible = value; else IsGroupsSectionVisible = value; }
+    }
+    public bool ShowsUngroupedHere
+    {
+        get => ActiveLibrary?.IsUngroupedVisible ?? IsUngroupedSectionVisible;
+        set { if (ActiveLibrary is { } library) library.IsUngroupedVisible = value; else IsUngroupedSectionVisible = value; }
+    }
 
     /// <summary>The toolbar over the dashboards shows the one in front.</summary>
     private void OnLibraryPropertyChanged(object? sender, PropertyChangedEventArgs change)
@@ -40,6 +50,8 @@ public partial class MainViewModel : ILibraryHost
         if (!ReferenceEquals(sender, ActiveLibrary)) return;
         switch (change.PropertyName)
         {
+            case nameof(IDocumentLibrary.IsGroupsVisible): OnPropertyChanged(nameof(ShowsGroupsHere)); break;
+            case nameof(IDocumentLibrary.IsUngroupedVisible): OnPropertyChanged(nameof(ShowsUngroupedHere)); break;
             case nameof(IDocumentLibrary.SearchQuery): OnPropertyChanged(nameof(ActiveSearchQuery)); break;
             case nameof(IDocumentLibrary.SortKey): OnPropertyChanged(nameof(ActiveSortButtonText)); break;
             case nameof(IDocumentLibrary.HasTagFilters): OnPropertyChanged(nameof(ActiveHasTagFilters)); break;

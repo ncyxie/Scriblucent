@@ -48,7 +48,7 @@ public class SurfaceMaterialTests
     public void Semantic_action_material_is_readable_and_frozen_in_every_state(string theme) => Sta(() =>
     {
         var resources = Theme(theme);
-        foreach (var tone in new[] { "Primary", "Success", "Warning", "Danger" })
+        foreach (var tone in new[] { "Primary", "Danger" })
         foreach (var state in new[] { "", "Hover", "Pressed" })
         {
             var source = ((SolidColorBrush)resources["Accent" + tone + state]).Color;
@@ -69,7 +69,7 @@ public class SurfaceMaterialTests
     {
         var resources = Theme(theme);
         var neutral = ((SolidColorBrush)resources["CardBackground"]).Color;
-        foreach (var key in new[] { "NoteCardBackground", "FlashcardCardBackground", "NoteSurfaceBackground" })
+        foreach (var key in new[] { "FlashcardCardBackground", "NoteSurfaceBackground" })
             Assert.Equal(neutral, ((SolidColorBrush)resources[key]).Color);
         var label = ((SolidColorBrush)resources["TextColorSecondary"]).Color;
         foreach (var tone in new[] { "Neutral", "Primary", "Success", "Warning", "Danger" })

@@ -14,9 +14,8 @@ public sealed class ItemReorderGrip : Button
 {
     public ItemReorderGrip()
     {
-        SetResourceReference(StyleProperty, "ToolbarIconButtonStyle");
+        SetResourceReference(StyleProperty, "CardActionButtonStyle");
         Content = new AppIcon { Kind = AppIconKind.GripVertical, Width = 14, Height = 14 };
-        Width = Height = DashboardChromeMetrics.Number(this, "Control.Size.Reorder", 24);
         MinWidth = 0; MinHeight = 0; Padding = new Thickness(0);
         VerticalAlignment = VerticalAlignment.Center; Cursor = Cursors.SizeAll; Focusable = true;
         ItemReorderBehavior.SetIsHandle(this, true);

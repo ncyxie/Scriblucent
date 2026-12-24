@@ -102,7 +102,7 @@ public partial class NoteEditorWindow
     internal void FocusTitleForTyping()
     {
         if (_isDisposed) return;
-        Keyboard.Focus(TitleTextBox); TitleTextBox.SelectAll();
+        Keyboard.Focus(Bar.TitleBox); Bar.TitleBox.SelectAll();
     }
 
     private void NewSubpage()

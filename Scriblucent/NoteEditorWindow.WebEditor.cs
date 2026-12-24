@@ -320,7 +320,6 @@ public partial class NoteEditorWindow
         Visit(doc);
         if (found is not { } multiplier) return;
         _lineSpacingMultiplier = NormalizeLineSpacingMultiplier(multiplier);
-        SyncLineSpacingSelectorFromPreference();
     }
 
     private Color WebEditorBackground()
@@ -362,8 +361,6 @@ public partial class NoteEditorWindow
             ["autoFormat"] = AppSettingsService.Load().AutoFormatLists,
             ["spellCheck"] = WebSpellingEnabled(),
             ["markdownShortcuts"] = AppSettingsService.Load().MarkdownShortcuts,
-            ["verticalScrollbar"] = AppSettingsService.Load() is { EnableScrollbar: true, EnableVerticalScrollbar: true },
-            ["horizontalScrollbar"] = AppSettingsService.Load() is { EnableScrollbar: true, EnableHorizontalScrollbar: true },
             ["pasteTextOnly"] = AppSettingsService.Load().DefaultPasteMode == EditorPasteMode.TextOnly,
             ["menuStrings"] = new JsonObject
             {
@@ -444,7 +441,7 @@ public partial class NoteEditorWindow
             },
             // The font's own line, as WPF lays it out (Chromium rounds the font metrics apart).
             ["lineSpacing"] = _editorFontFamily.LineSpacing,
-            ["wordWrap"] = _isWordWrapEnabled,
+            ["fullWidth"] = _isFullWidth,
             ["zoom"] = _zoomLevel,
             ["reducedMotion"] = UiMotion.IsMotionDisabled,
             ["pointerLight"] = MotionPolicy.DecorativeMotion,
@@ -454,7 +451,6 @@ public partial class NoteEditorWindow
                 ["foreground"] = Css(foreground),
                 // The old selection layer's opacity (0.40).
                 ["selection"] = Css(Color.FromArgb(102, selection.R, selection.G, selection.B)),
-                ["scroll-track"] = Css(ResourceColor("ScrollBarTrackBackground", Color.FromRgb(0xEB, 0xEB, 0xEF))),
                 ["scroll-thumb"] = Css(ResourceColor("ScrollBarThumbBackground", Color.FromRgb(0x8F, 0x8F, 0x97))),
                 ["scroll-thumb-hover"] = Css(ResourceColor("ScrollBarThumbHoverBackground", Color.FromRgb(0x73, 0x73, 0x7C))),
                 ["scroll-thumb-pressed"] = Css(ResourceColor("ScrollBarThumbPressedBackground", Color.FromRgb(0x5E, 0x5E, 0x68))),
@@ -491,8 +487,8 @@ public partial class NoteEditorWindow
                 ["find-match"] = Css(ResourceColor("EditorFindMatchBackground", Color.FromRgb(0xFE, 0xF3, 0xC7))),
                 ["find-active"] = Css(ResourceColor("EditorFindActiveMatchBackground", Color.FromRgb(0xFB, 0xBF, 0x24))),
                 // Where the RichTextBox put the first glyph (measured on screen at 100% zoom).
-                ["padding-x"] = $"{WebEditorTextLeft - WebEditorInset}px",
-                ["padding-y"] = $"{WebEditorTextTop - WebEditorInset}px"
+                ["padding-x"] = FormattableString.Invariant($"{WebEditorTextLeft - WebEditorInset}px"),
+                ["padding-y"] = FormattableString.Invariant($"{WebEditorTextTop - WebEditorInset}px")
             }
         };
     }
@@ -596,7 +592,7 @@ public partial class NoteEditorWindow
         var newFontSize = _protectedWebContent ? document.FontSize : _editorFontSize;
         var typographyChanged = document.FontFamily != newFontFamily || !document.FontSize.Equals(newFontSize);
         var (newContent, newFormat) = NoteContentSave.Resolve(document, snapshot?.Content, _webContentBaseline, _webDocumentWasLegacy, typographyChanged, _webContentBeforePictureConversion);
-        var changed = NoteContentSave.Apply(document, newContent, newFormat, TitleTextBox.Text, ParseTags(TagsTextBox.Text), VersionsSince)
+        var changed = NoteContentSave.Apply(document, newContent, newFormat, Bar.TitleBox.Text, Bar.Tags, VersionsSince)
             || !string.Equals(document.FontFamily ?? string.Empty, newFontFamily, StringComparison.Ordinal)
             || !document.FontSize.Equals(newFontSize)
             || document.IndentSize is not double storedIndent || Math.Abs(storedIndent - _indentSize) >= 0.1;
@@ -613,10 +609,14 @@ public partial class NoteEditorWindow
         document.FontSize = newFontSize;
         document.IndentSize = _indentSize;
         document.IsEditorFontPanelOpen = _isFontPanelOpen;
-        document.IsEditorTagsPanelOpen = _isTagsPanelOpen;
-        document.IsWordWrapEnabled = _isWordWrapEnabled;
+        document.IsEditorTagsPanelOpen = Bar.AreTagsOpen;
+        document.IsFullWidth = _isFullWidth;
         if (_webEditor is { ActualWidth: > 100 })
-            document.PreviewLayoutWidth = _webEditor.ActualWidth - 2 * (WebEditorTextLeft - WebEditorInset);
+        {
+            var page = _webEditor.ActualWidth - 2 * (WebEditorTextLeft - WebEditorInset);
+            // The page's own column (--column in editor.css), so the card breaks its lines alike.
+            document.PreviewLayoutWidth = _isFullWidth ? page : Math.Min(page, 40 * _editorFontSize);
+        }
         if (!_protectedWebContent)
         {
             document.CardPreview = NotePreviewService.Build(document);
@@ -666,8 +666,7 @@ public partial class NoteEditorWindow
                 break;
             case PageMessage.BlockMissing: ShowStatusIndicator(LocalizationService.GetString("NoteBlockMissing")); break;
             case PageMessage.Zoom when ScribDoc.Number(message["delta"]) is { } delta:
-                _zoomLevel = Math.Round(_zoomLevel + Math.Sign(delta) * 0.1, 1);
-                ApplyZoom();
+                SetZoom(Math.Round(_zoomLevel + Math.Sign(delta) * 0.1, 1));
                 break;
             case PageMessage.FontLines when message["families"] is JsonArray families:
                 _webEditor?.Post(new JsonObject
@@ -710,18 +709,16 @@ public partial class NoteEditorWindow
         _webToolbarState = state;
         if (ListRemoveButton is null) return;
         UpdateWebPictureToolbar();
-        FontToolsGroup.IsEnabled = TextToolsGroup.IsEnabled = SpacingToolsGroup.IsEnabled = WebSelectedPicture is null;
-        ListCreationToolsGroup.IsEnabled = IndentStepToolsGroup.IsEnabled = WebSelectedPicture is null;
-        SetEditorToolButtonActive(BoldButton, WebStateFlag("bold"));
-        SetEditorToolButtonActive(ItalicButton, WebStateFlag("italic"));
-        SetEditorToolButtonActive(UnderlineButton, WebStateFlag("underline"));
-        SetEditorToolButtonActive(StrikethroughButton, WebStateFlag("strike"));
+        FontToolsGroup.IsEnabled = TextToolsGroup.IsEnabled = InsertToolsGroup.IsEnabled = WebSelectedPicture is null;
+        ListCreationToolsGroup.IsEnabled = WebSelectedPicture is null;
+        EditorChromeContext.SetIsActive(BoldButton, WebStateFlag("bold"));
+        EditorChromeContext.SetIsActive(ItalicButton, WebStateFlag("italic"));
+        EditorChromeContext.SetIsActive(UnderlineButton, WebStateFlag("underline"));
         UndoButton.IsEnabled = WebStateFlag("canUndo");
         RedoButton.IsEnabled = WebStateFlag("canRedo");
         // A selected picture has no text or list to act on: only its own tools show.
         EditorToolbarReveal.SetVisible(ClearFormattingSlot, WebStateFlag("hasFormatting") && WebSelectedPicture is null);
         // Named styles: the box shows the selection's style (none when it is mixed).
-        StyleToolsGroup.Visibility = InsertDividerButton.Visibility = Visibility.Visible;
         SyncStyleBox(ScribDoc.Text(state["blockType"]));
         // The list buttons reflect the selection's lists.
         var hasList = WebStateFlag("hasList");
@@ -730,9 +727,9 @@ public partial class NoteEditorWindow
         ListIncreaseIndentButton.IsEnabled = hasList && WebStateFlag("canIndent");
         EditorToolbarReveal.SetVisible(ListActionsSlot, hasList && WebSelectedPicture is null);
         UpdateSelectionToolsGroup();
-        SetEditorToolButtonActive(BulletListButton, listStyle is "disc" or "circle" or "square");
-        SetEditorToolButtonActive(NumberedListButton, listStyle is "decimal" or "lowerAlpha" or "upperAlpha" or "lowerRoman" or "upperRoman");
-        SetEditorToolButtonActive(ChecklistButton, listStyle == "check");
+        EditorChromeContext.SetIsActive(BulletListButton, listStyle is "disc" or "circle" or "square");
+        EditorChromeContext.SetIsActive(NumberedListButton, listStyle is "decimal" or "lowerAlpha" or "upperAlpha" or "lowerRoman" or "upperRoman");
+        EditorChromeContext.SetIsActive(ChecklistButton, listStyle == "check");
         var mixed = WebStateFlag("mixedList") ? LocalizationService.GetString("ListMixedStyles") : string.Empty;
         foreach (var (button, key) in new[] { (BulletListButton, "BulletListStyle"), (NumberedListButton, "NumberedListStyle"), (ChecklistButton, "Checklist") })
         {
@@ -864,7 +861,6 @@ public partial class NoteEditorWindow
         SendWebEditorCommand(EditorCommand.SetBlockType, new JsonObject { ["value"] = type });
     }
 
-    private void InsertDividerButton_Click(object sender, RoutedEventArgs e) => SendWebEditorCommand(EditorCommand.InsertDivider);
 
     /// <summary>The link dialog for the web editor: a new link from the selected text (the full
     /// text, as the old editor's selection.Text), or the link at the caret, selected whole.</summary>

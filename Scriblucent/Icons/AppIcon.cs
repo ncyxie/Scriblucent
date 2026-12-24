@@ -80,6 +80,9 @@ public class AppIcon : Control
         DrawGlyph(dc, Kind, new Rect(RenderSize), Foreground);
     }
 
+    /// <summary>What a full icon spans of the outlines' 1000 units: 20 of Lucide's 24, and its line.</summary>
+    private const double FullExtent = 22 * 1000 / 24d;
+
     internal static void DrawGlyph(DrawingContext dc, AppIconKind kind, Rect frame, Brush? foreground)
     {
         var width = frame.Width;
@@ -91,16 +94,15 @@ public class AppIcon : Control
         if (geometry is null)
             return;
 
+        // One scale for every kind, so that an arrow, a plus and a page are drawn with lines equally thick:
+        // the size is that of a full icon, and a small shape stays as small beside it as it was designed.
         var bounds = geometry.Bounds;
-        if (bounds.Width <= 0 || bounds.Height <= 0)
-            return;
-
         // Small rasters make the 1.75-unit stroke land at ~1.1-1.3px, which anti-aliases into
         // a soft gray smear (thin/thick-looking strokes). Grow the glyph optically below 18 DIPs
         // so the stroke stays >= ~1.4px; the icon's internal padding absorbs the growth.
         var minSize = Math.Min(width, height);
         var opticalGrow = minSize < 18 ? Math.Min(1.15, 18.0 / minSize) : 1.0;
-        var scale = (minSize / Math.Max(bounds.Width, bounds.Height)) * opticalGrow;
+        var scale = minSize / FullExtent * opticalGrow;
 
         // The Lucide path data is authored Y-up; WPF is Y-down, so mirror the Y axis while
         // scaling, then translate so the scaled bounds center in the control.

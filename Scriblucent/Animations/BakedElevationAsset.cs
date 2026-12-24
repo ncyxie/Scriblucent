@@ -27,9 +27,6 @@ internal static class BakedElevationAsset
         public double SwatchSize => CornerTileSize * 2 + 48;
     }
 
-    // Square white paper: a restrained, cached lift with full falloff clearance.
-    public static Profile Paper { get; } = new(0, 12, 2, 0.16, 20);
-
     // Radius.Control (10) + Elevation.Button.
     public static Profile Button { get; } = new(10, 12, 1, 0.18, 27);
 

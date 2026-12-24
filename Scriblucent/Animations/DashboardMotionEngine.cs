@@ -1523,9 +1523,7 @@ public sealed class DashboardMotionEngine
     /// moves its cards to other rows.</summary>
     internal static bool ChangesRows(DashboardVirtualizedCardGrid grid, double delta)
     {
-        var metrics = ResolveGridReflowMetrics(grid);
-        return !metrics.IsListLayout && grid.ActualWidth > 0
-            && Math.Max(1, (int)Math.Floor((grid.ActualWidth + delta) / metrics.CellWidth)) != metrics.PerRow;
+        return grid.ActualWidth > 0 && grid.ColumnsIn(grid.ActualWidth + delta) != grid.ColumnsIn(grid.ActualWidth);
     }
 
     private IEnumerable<DashboardVirtualizedCardGrid> GetReflowGrids()
@@ -1819,20 +1817,16 @@ public sealed class DashboardMotionEngine
 
     private static DashboardMotionViewport.GridReflowMetrics ResolveGridReflowMetrics(DashboardVirtualizedCardGrid grid)
     {
-        if (grid is DashboardVirtualizedNoteCardGrid { IsListLayout: true })
-            return new DashboardMotionViewport.GridReflowMetrics(true, 0, 96, 1);
-
-        var width = grid.ActualWidth;
+        var width = grid.CardsWidth;
         if (width <= 0 && grid.Parent is FrameworkElement parent)
             width = parent.ActualWidth;
 
         if (width <= 0)
             width = 960;
 
-        var cellWidth = grid is DashboardVirtualizedNoteCardGrid ? 244 : grid.ItemCellSize.Width > 0 ? grid.ItemCellSize.Width : 244;
-        var cellHeight = grid is DashboardVirtualizedNoteCardGrid ? 164 : grid.ItemCellSize.Height > 0 ? grid.ItemCellSize.Height : 164;
-        var perRow = Math.Max(1, (int)Math.Floor(width / cellWidth));
-        return new DashboardMotionViewport.GridReflowMetrics(false, cellWidth, cellHeight, perRow);
+        var cellHeight = grid.ItemCellSize.Height > 0 ? grid.ItemCellSize.Height : 144;
+        var perRow = grid.ColumnsIn(width);
+        return new DashboardMotionViewport.GridReflowMetrics(false, width / perRow, cellHeight, perRow);
     }
 
     private void CaptureItemIndices()

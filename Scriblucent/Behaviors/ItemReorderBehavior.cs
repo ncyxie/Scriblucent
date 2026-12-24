@@ -167,7 +167,7 @@ public static class ItemReorderBehavior
                 ? ItemReorderPreview.Create(source, _item, items.Count) : null;
             // Group ghosts capture only the header, never a group's potentially enormous contents.
             if (GetKind(_list) == ItemReorderKind.DashboardGroups)
-                source = VisualDescendants(source).OfType<DashboardGroupHeader>().FirstOrDefault() ?? source;
+                source = VisualDescendants(source).OfType<SectionHeading>().FirstOrDefault() ?? source;
             else if (GetKind(_list) == ItemReorderKind.DashboardItems)
                 source = _item is NoteCardViewModel
                     ? VisualDescendants(source).OfType<NoteCardControl>().FirstOrDefault() ?? source
@@ -383,7 +383,10 @@ public static class ItemReorderBehavior
             var visible = _list.Items.Cast<object>().ToList();
             var indices = visible.Select((value, index) => (value, index)).Where(pair => selected.Contains(pair.value)).Select(pair => pair.index).ToArray();
             if (indices.Length == 0) return;
-            if (menu.Items.Count > 0) menu.Items.Add(new Separator { Tag = MenuTag });
+            // What removes the item stays last, behind the menu's last line.
+            int at = menu.Items.Count;
+            for (int i = menu.Items.Count - 2; i > 0; i--) if (menu.Items[i] is Separator) { at = i; break; }
+            if (menu.Items.Count > 0) menu.Items.Insert(at++, new Separator { Tag = MenuTag });
             foreach (var after in new[] { false, true })
             {
                 int index = after ? indices.Max() + 1 : indices.Min() - 1;
@@ -391,7 +394,7 @@ public static class ItemReorderBehavior
                 var action = new MenuItem { Header = LocalizationService.GetString(after ? "ReorderLater" : "ReorderEarlier"), Tag = MenuTag,
                     IsEnabled = anchor is not null && _adapter.CanDrop(_adapter, moving, anchor) };
                 action.Click += (_, e) => { if (anchor is not null) ReorderMotion.Commit(_list, () => _adapter.Move(moving, anchor, after)); e.Handled = true; };
-                menu.Items.Add(action);
+                menu.Items.Insert(at++, action);
             }
         }
         internal bool MoveStep(DependencyObject handle, bool after)

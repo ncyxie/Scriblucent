@@ -39,14 +39,12 @@ public static class SidebarResizeMotion
     }
     internal static double VisibleWidth(FrameworkElement sidebar, double fallback) =>
         States.TryGetValue(sidebar, out var state) ? state.Clip.Rect.Width : fallback;
-    /// <param name="commitLayout">Wraps each column-width commit, given the new width, so the
-    /// dashboard can glide the cards a commit moves to other rows.</param>
     internal static void Animate(FrameworkElement sidebar, ColumnDefinition column, double from, double to,
-        int duration, Action? completed, Action<double, Action>? commitLayout = null)
+        int duration, Action? completed)
     {
         if (sidebar.Parent is not Grid root) { column.Width = new(to); completed?.Invoke(); return; }
         var state = States.GetValue(sidebar, _ => new State(sidebar, root));
-        state.Animate(column, from, to, duration, completed, commitLayout);
+        state.Animate(column, from, to, duration, completed);
     }
     private sealed class State
     {
@@ -62,7 +60,6 @@ public static class SidebarResizeMotion
         private ColumnDefinition? _column;
         private double _target;
         private Action? _completed;
-        private Action<double, Action>? _commitLayout;
         private bool _disposed;
         private readonly List<FrameworkElement> _labels = new();
         private readonly List<SidebarSelectionSurface> _plates = new();
@@ -136,22 +133,13 @@ public static class SidebarResizeMotion
             // The sidebar retains its expanded layout under the animated clip. Keep both
             // divider insets inside the visible width instead of clipping off the right end.
             foreach (var divider in _dividers) divider.Width = Math.Max(0, width - 32);
-            Commit(width);
+            if (_column is not null && _column.Width.Value != width) _column.Width = new(width);
         }
-        /// <summary>Lays the dashboard out beside the edge; with a hook, cards that change rows glide.</summary>
-        private void Commit(double width)
-        {
-            if (_column is null || _column.Width.Value == width) return;
-            void Apply() => _column!.Width = new(width);
-            if (_commitLayout is not null) _commitLayout(width, Apply);
-            else Apply();
-        }
-        internal void Animate(ColumnDefinition column, double from, double to, int duration, Action? completed,
-            Action<double, Action>? commitLayout)
+        internal void Animate(ColumnDefinition column, double from, double to, int duration, Action? completed)
         {
             var visible = Clip.Rect.Width;
             StopClip(); _target = to; _completed = completed;
-            _column = column; _commitLayout = commitLayout;
+            _column = column;
             if (!MotionPolicy.Spatial || !_sidebar.IsLoaded || duration <= 0) { Settle(to); Finish(); return; }
             ApplyVisible(visible);
             int index = 0;

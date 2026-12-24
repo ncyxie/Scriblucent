@@ -163,12 +163,12 @@ internal static partial class Program
             var step = 0; picture.Tick += (_, _) =>
             {
                 if (_app.Windows.OfType<ModernMessageDialog>().FirstOrDefault(w => w.IsVisible && w.IsLoaded) is not { } dialog) return;
-                step++; if (step == 5) { dialog.UpdateLayout(); SaveControlCapture((FrameworkElement)dialog.Content, $"{kind}-{theme}-close"); vm.PersistenceDirectoryOverride = store; ((Button)dialog.FindName("NoButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); picture.Stop(); }
+                step++; if (step == 5) { dialog.UpdateLayout(); SaveControlCapture((FrameworkElement)dialog.Content, $"{kind}-{theme}-close"); vm.PersistenceDirectoryOverride = store; ((Button)dialog.FindName("PrimaryButton")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); picture.Stop(); }
             };
             picture.Start(); window.CloseDocument(a.Key); picture.Stop(); Pump(200);
             Check(a.IsDisposed && step == 5 && Disk().Contains("refused! again"), "Try again saves and closes");
             var c = Open("Physics"); window = service.Window!; vm.PersistenceDirectoryOverride = Path.Combine(store, "blocked"); Type(c, " lost");
-            RespondToWorkspaceDialogs(ModernDialogResult.Primary); window.CloseDocument(c.Key); Pump(200); vm.PersistenceDirectoryOverride = store;
+            RespondToWorkspaceDialogs(ModernDialogResult.Secondary); window.CloseDocument(c.Key); Pump(200); vm.PersistenceDirectoryOverride = store;
             Check(c.IsDisposed && Title(c.Key.Id) == "Physics", "Close anyway closes without it");
 
             // 9. Closing right after typing.
@@ -206,8 +206,7 @@ internal static partial class Program
             var versions = isNote ? vm.Notes.First(n => n.Document.Id == h.Key.Id).Document.EditHistory : library!.Versions(h.Key.Id);
             Check(versions.Count == 1 && versions[0].Title == "History", $"two saves, one version: the one it was opened in ({versions.Count})");
             var tabs = (TabControl)window.FindName("EditorTabs"); var place = tabs.Items.IndexOf(Tab(h));
-            var button = isNote ? ControlTree(h.Content).OfType<Button>().Single(x => x.ToolTip as string == Text("EditHistory")) : (Button)h.Content.FindName("EditHistoryButton");
-            Check(button.IsVisible, "the History button is there");
+            var more = (Button)h.Content.FindName("MoreMenuButton");
             var turn = 0; var choose = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
             choose.Tick += (_, _) =>
             {
@@ -218,7 +217,7 @@ internal static partial class Program
                 Check(words.Contains(Text("EditHistoryOpened")) && words.Contains(isNote ? "smallest unit" : "Cell", StringComparison.OrdinalIgnoreCase), "it tells which version was opened and what is in it");
                 history.GetType().GetMethod("RestoreButton_Click", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(history, [history, new RoutedEventArgs()]);
             };
-            choose.Start(); input.Click(button, new Point(button.ActualWidth / 2, button.ActualHeight / 2)); Soon(() => turn >= 8 && Title(h.Key.Id) == "History", 6000); choose.Stop(); Pump(700);
+            choose.Start(); input.Click(more, new Point(more.ActualWidth / 2, more.ActualHeight / 2), 450); Check(ChooseInMenu(input, Text("History")), "the menu offers its history"); Soon(() => turn >= 8 && Title(h.Key.Id) == "History", 6000); choose.Stop(); Pump(700);
             var back = Session(h.Key.Id);
             Check(Title(h.Key.Id) == "History" && Field(back).Text == "History" && !back.IsDirty, "the version is back, in the editor and in the library");
             Check(tabs.Items.IndexOf(Tab(back)) == place && tabs.SelectedItem == Tab(back), "in the same tab");

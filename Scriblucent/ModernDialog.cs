@@ -7,29 +7,22 @@ namespace Scriblucent;
 public enum ModernDialogTone
 {
     Info,
-    Success,
-    Warning,
-    Danger,
     Question,
+    Warning,
+    /// <summary>The main answer takes something away.</summary>
+    Danger,
     Error
 }
 
 public enum ModernDialogResult
 {
-    None,
+    Cancel,
     Primary,
-    Secondary,
-    Cancel
+    Secondary
 }
 
-public enum ModernDialogButtonStyle
-{
-    Primary,
-    Secondary,
-    Warning,
-    Danger
-}
-
+/// <summary>Words that need an answer, or need to be read. The main answer says what it does and is
+/// Enter's, except for one that takes something away or warns: there Enter calls it off.</summary>
 public static class ModernDialog
 {
     public static ModernDialogResult Show(
@@ -39,23 +32,9 @@ public static class ModernDialog
         ModernDialogTone tone,
         string primaryText,
         string? cancelText = null,
-        string? secondaryText = null,
-        ModernDialogButtonStyle? primaryStyle = null,
-        ModernDialogButtonStyle secondaryStyle = ModernDialogButtonStyle.Secondary,
-        ModernDialogButtonStyle cancelStyle = ModernDialogButtonStyle.Secondary,
-        ModernDialogResult? defaultChoice = null)
+        string? secondaryText = null)
     {
-        var dialog = new ModernMessageDialog(
-            title,
-            message,
-            tone,
-            primaryText,
-            cancelText,
-            secondaryText,
-            primaryStyle,
-            secondaryStyle,
-            cancelStyle,
-            defaultChoice);
+        var dialog = new ModernMessageDialog(title, message, tone, primaryText, cancelText, secondaryText);
         var resolvedOwner = owner ?? ResolveOwner();
         // A Window can only own another Window once it has been shown - assigning an unshown
         // owner (e.g. a hosted editor whose content is already detached) throws, so guard it.
@@ -86,11 +65,6 @@ public static class ModernDialog
     public static void ShowInfo(Window? owner, string title, string message)
     {
         Show(owner, title, message, ModernDialogTone.Info, LocalizationService.GetString("Ok"));
-    }
-
-    public static void ShowSuccess(Window? owner, string title, string message)
-    {
-        Show(owner, title, message, ModernDialogTone.Success, LocalizationService.GetString("Ok"));
     }
 
     public static void ShowError(Window? owner, string title, string message)

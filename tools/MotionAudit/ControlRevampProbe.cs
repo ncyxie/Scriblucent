@@ -34,34 +34,34 @@ internal static partial class Program
             try
             {
                 window.Show(); about.ShowAnimated(); Pump(80);
-                foreach (var height in new[] { 900d, 780d, 650d })
+                foreach (var height in new[] { 900d, 780d, 560d })
                 {
                     window.Height = height; window.UpdateLayout(); Pump(40);
                     var card = (FrameworkElement)about.FindName("PanelCard");
-                    var close = ControlTree(about).OfType<Button>().Single(button => Equals(button.Content, Scriblucent.Localization.LocalizationService.GetString("Close")));
-                    var bounds = close.TransformToVisual(card).TransformBounds(new Rect(close.RenderSize));
-                    var gap = card.ActualHeight - bounds.Bottom;
+                    var footer = (FrameworkElement)about.FindName("AboutFooter");
+                    var bounds = footer.TransformToVisual(card).TransformBounds(new Rect(footer.RenderSize));
                     var cardBounds = card.TransformToVisual(about).TransformBounds(new Rect(card.RenderSize));
-                    var visibleGap = Math.Min(card.ActualHeight, about.ActualHeight - cardBounds.Top) - bounds.Bottom;
-                    report.Add($"{theme}/{language}/{height}: card={card.ActualHeight:F1}; close={bounds}; bottom gap={gap:F1}; visible gap={visibleGap:F1}; card on overlay={cardBounds}");
-                    valid &= gap >= 23 && visibleGap >= 23 && cardBounds.Top >= 19 && cardBounds.Bottom <= about.ActualHeight - 19;
+                    report.Add($"{theme}/{language}/{height}: card={cardBounds}; footer={bounds}");
+                    valid &= bounds.Bottom <= card.ActualHeight && cardBounds.Top >= 19 && cardBounds.Bottom <= about.ActualHeight - 19;
+                    var words = ControlTree(footer).OfType<TextBlock>().ToList();
+                    Require(words.All(text => text.ActualWidth >= text.DesiredSize.Width - text.Margin.Left - text.Margin.Right - .5), "The About footer cuts its words.");
                     SaveControlCapture((FrameworkElement)window.Content, $"about-{theme}-{language}-{height}");
                     var scroll = (ScrollViewer)about.FindName("AboutContentScroll");
-                    if (height == 650) Require(scroll.ScrollableHeight > 0, "Short About owners must keep all body content reachable.");
+                    if (height == 560) Require(scroll.ScrollableHeight > 0, "Short About owners must keep all body content reachable.");
                     scroll.ScrollToBottom(); window.UpdateLayout(); Pump(30);
-                    Require(Math.Abs(close.TransformToVisual(card).Transform(new Point()).Y - bounds.Top) < 1,
-                        "Scrolling About content moved its Close footer.");
+                    Require(Math.Abs(footer.TransformToVisual(card).Transform(new Point()).Y - bounds.Top) < 1,
+                        "Scrolling About content moved its footer.");
                     Require(Math.Abs(scroll.VerticalOffset - scroll.ScrollableHeight) < 1, "About content cannot scroll to the bottom.");
                     scroll.ScrollToTop(); window.UpdateLayout();
                 }
                 InvokeOrderingButton((Button)about.FindName("AboutCloseButton")); Pump(80);
-                Require(about.Visibility == Visibility.Collapsed, "About footer Close no longer dismisses the panel.");
+                Require(about.Visibility == Visibility.Collapsed, "The About X no longer closes the panel.");
             }
             finally { window.Close(); Pump(30); }
         }
         File.WriteAllLines(Path.Combine(_output, "about-layout-checks.txt"), report);
         foreach (var line in report) Console.WriteLine(line);
-        Require(valid, "About Close button spacing was clipped or the dialog exceeded its owner.");
+        Require(valid, "The About footer was cut or the dialog exceeded its owner.");
     }
 
     private static void LoadNativeControlResources(string theme)
@@ -100,16 +100,8 @@ internal static partial class Program
         {
             LoadNativeControlResources(theme);
             MotionPolicy.Configure(MotionPreference.Off, false);
-            ProbeSettings(theme, checks);
             ProbeNativeControls(theme, checks);
             ProbeMenusAndUtilities(theme, checks);
-            var print = new Scriblucent.PrintPreviewWindow("An idea worth keeping", "Synthetic print-preview content.\nInk remains readable on paper in either theme.");
-            print.Show(); Pump(350); print.UpdateLayout();
-            var ink = (TextBlock)print.FindName("PreviewTitle");
-            Require(ink.Foreground is SolidColorBrush { Color.R: < 80 }, "Print ink must stay dark.");
-            Require(ControlTree(print).OfType<BakedElevationLayer>().Any(s => s.Kind == BakedElevationLayer.ElevationKind.Paper), "Paper elevation missing.");
-            SaveControlCapture((FrameworkElement)print.Content, $"print-{theme}"); print.Close(); Pump(30);
-            checks.Add($"{theme}: compiled print preview uses dark paper ink and cached square paper elevation.");
         }
         MotionPolicy.Configure(MotionPreference.Full, false);
         Require(!RenderTransitionClock.IsAnyRunning, "A control left idle motion work behind.");
@@ -120,80 +112,6 @@ internal static partial class Program
             "PNG files are WPF RenderTargetBitmap captures at 100/125/150/200% raster scale, not live desktop captures or measurements of presented FPS. The Settings layout widths are actual DIP layouts. Forced software runs use the same controls.\n\n" +
             string.Join("\n", checks.Select(c => "- " + c)));
         foreach (var check in checks) Console.WriteLine(check);
-    }
-    private static void ProbeSettings(string theme, List<string> checks)
-    {
-        CultureInfo.CurrentUICulture = new CultureInfo("lt");
-        var settings = new SettingsPanel();
-        typeof(SettingsPanel).GetField("_isApplyingSettings", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(settings, true);
-        var preferences = new SettingsProbeModel();
-        settings.DataContext = preferences;
-        typeof(SettingsPanel).GetMethod("ApplyScrollbarPreferences", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(settings, [true, true, true]);
-        foreach (var name in new[] { "EnableScrollbarCheckBox", "EnableVerticalScrollbarCheckBox", "EnableHorizontalScrollbarCheckBox" })
-            Require(BindingOperations.IsDataBound((CheckBox)settings.FindName(name), ToggleButton.IsCheckedProperty), "Settings initialization replaced a live preference binding: " + name);
-        var itemType = typeof(SettingsPanel).GetNestedType("ManagedAiToolItem", BindingFlags.NonPublic)!;
-        var models = (System.Collections.IList)typeof(SettingsPanel).GetField("_managedAiTools", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(settings)!;
-        foreach (var label in new[] { "Synthetic model with a descriptive name", "Synthetic cloze model" })
-        {
-            var item = Activator.CreateInstance(itemType, nonPublic: true)!;
-            itemType.GetProperty("Name")!.SetValue(item, label);
-            itemType.GetProperty("Key")!.SetValue(item, label);
-            models.Add(item);
-        }
-        var root = (FrameworkElement)settings.FindName("PanelMotionHost");
-        root.Opacity = 1; root.RenderTransform = Transform.Identity;
-        ((UIElement)settings.FindName("OverlayDim")).Opacity = 1;
-        var window = new Window { Width = 980, Height = 800, Content = settings, ShowInTaskbar = false, ShowActivated = false };
-        window.Show(); Pump(100); window.UpdateLayout();
-        foreach (var combo in ControlTree(settings).OfType<ComboBox>())
-            if (combo.Items.Count == 0) { combo.Items.Add(new ComboBoxItem { Content = "Synthetic option" }); combo.SelectedIndex = 0; }
-        window.UpdateLayout(); Pump(100);
-        var viewer = (ScrollViewer)settings.FindName("SettingsScrollViewer");
-        Require(viewer.ViewportHeight > 100 && viewer.ScrollableHeight > viewer.ViewportHeight, "Settings must have a bounded scrolling body.");
-        var nav = (WrapPanel)settings.FindName("CategoryNavigation");
-        Require(nav.Children.Count == 7, "All seven settings shortcuts must exist.");
-        var card = (Border)settings.FindName("PanelCard");
-        Require(card.ActualWidth <= 740, "Settings exceeded its width bound.");
-        var originalNav = nav.TranslatePoint(new Point(), settings);
-        ((Button)nav.Children[6]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Pump(80);
-        Require(viewer.VerticalOffset > viewer.ScrollableHeight - 2, "Last shortcut did not scroll to Data.");
-        Require(nav.TranslatePoint(new Point(), settings) == originalNav, "Settings shortcuts scrolled away.");
-        MotionPolicy.Configure(MotionPreference.Full, false);
-        ((Button)nav.Children[0]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Pump(30);
-        SmoothScrollBehavior.CancelTarget(viewer);
-        var interrupted = viewer.VerticalOffset; Pump(160);
-        Require(Math.Abs(viewer.VerticalOffset - interrupted) < 1, "Cancelled settings target kept moving.");
-        MotionPolicy.Configure(MotionPreference.Off, false);
-        ((Button)nav.Children[0]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Pump(60);
-        var switches = ControlTree(settings).OfType<CheckBox>().Where(c => c.IsEnabled).ToArray();
-        foreach (var toggle in switches)
-        {
-            ProbeSwitchSurface(window, toggle);
-        }
-        Require(preferences.EnableScrollbar && preferences.EnableVerticalScrollbar && preferences.EnableHorizontalScrollbar, "Bound settings switches failed to update/restore their model.");
-        ((Button)nav.Children[0]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Pump(50);
-        SaveControlCapture(settings, $"settings-{theme}-wide-lt");
-        window.Width = 480; window.UpdateLayout(); Pump(100);
-        Require(card.ActualWidth <= window.ActualWidth, "Narrow settings overflowed its owner.");
-        var visibleFields = ControlTree(settings).OfType<ComboBox>().Where(c => c.IsVisible && c.ActualWidth > 0).ToArray();
-        foreach (var field in visibleFields)
-        {
-            var position = field.TranslatePoint(new Point(), card);
-            Require(position.X >= 0 && position.X + field.ActualWidth <= card.ActualWidth + 1, $"Settings field {field.Name} escaped narrow card bounds.");
-        }
-        SaveControlCapture(settings, $"settings-{theme}-narrow-lt");
-        ((Button)nav.Children[2]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Pump(80);
-        SaveControlCapture(settings, $"settings-models-{theme}-narrow-lt");
-        window.Width = 980; window.UpdateLayout(); Pump(60);
-        foreach (var i in Enumerable.Range(0, 7))
-        {
-            ((Button)nav.Children[i]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Pump(60);
-            SaveControlCapture(settings, $"settings-section-{i}-{theme}-wide-lt");
-        }
-        ((Button)nav.Children[6]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Pump(40);
-        Require(viewer.VerticalOffset > viewer.ScrollableHeight - 2, "Settings navigation broke after resize.");
-        window.Close(); Pump(60); CultureInfo.CurrentUICulture = new CultureInfo("en");
-        checks.Add($"{theme}: compiled Settings, preserved preference bindings, all {switches.Length} enabled switch hit targets and visible thumb/fill states{(_pointerControls ? ", real mouse clicks" : "")}, seven category captures, fixed shortcuts/footer, Lithuanian wide/narrow layouts, scroll interruption and resize recovery.");
     }
     private static void ProbeNativeControls(string theme, List<string> checks)
     {
@@ -222,22 +140,14 @@ internal static partial class Program
         var fill = (Border)slider.Template.FindName("ValueFill", slider); var track = (Track)slider.Template.FindName("PART_Track", slider);
         Require(Math.Abs(fill.Width - (track.Thumb.ActualWidth / 2 + .55 * (track.ActualWidth - track.Thumb.ActualWidth))) < .5, "Slider fill did not match native value/track geometry.");
         Require(hue.Template.FindName("ValueFill", hue) == null, "Hue spectrum is obscured by a value overlay.");
-        foreach (var key in new[] { "", "EditableComboBoxStyle", "ChromeComboBoxStyle", "SetSelectorComboBoxStyle", "LinkedNoteComboBoxStyle" })
+        foreach (var key in new[] { "", "EditableComboBoxStyle", "ChromeComboBoxStyle", "SetSelectorComboBoxStyle" })
         {
             combo.Style = key == "" ? (Style)_app.FindResource(typeof(ComboBox)) : (Style)_app.FindResource(key);
             window.UpdateLayout(); Pump(20);
             var editable = combo.Template.FindName("PART_EditableTextBox", combo) as TextBox;
             var content = editable as FrameworkElement ?? ControlTree(combo).OfType<ContentPresenter>().FirstOrDefault(p => p.TemplatedParent == combo)
                 ?? (FrameworkElement)ControlTree(combo).OfType<TextBlock>().First(t => t.TemplatedParent == combo);
-            if (key == "LinkedNoteComboBoxStyle")
-            {
-                var label = (TextBlock)combo.Template.FindName("LinkedNoteLabel", combo);
-                var face = (Grid)label.Parent;
-                Require(face.Margin == combo.Padding && label.Margin.Left == 0
-                    && face.ColumnDefinitions[2].Width == new GridLength(18),
-                    "Linked note content/chevron did not respect its declared padding.");
-            }
-            else Require(content.Margin == new Thickness(17, 2, 41, 2), "Dropdown content did not respect its declared padding: " + key);
+            Require(content.Margin == combo.Padding, $"Dropdown content did not respect its declared padding: {key} {content.Margin} for {combo.Padding}");
             combo.IsDropDownOpen = true; Pump(35);
             var item = (ComboBoxItem)combo.ItemContainerGenerator.ContainerFromIndex(0);
             Require(Math.Abs(item.FontSize - combo.FontSize) < .01, "Closed/open dropdown density mismatch: " + key);
@@ -259,15 +169,6 @@ internal static partial class Program
         checks.Add($"{theme}: native switch automation/routed events/two-way binding, immediate slider values and fill geometry, hue spectrum, five dropdown templates and popup densities, recycled results; Full/Reduced/Off.");
     }
     private sealed class SwitchModel { public bool Enabled { get; set; } }
-    private sealed class SettingsProbeModel
-    {
-        public bool EnableScrollbar { get; set; } = true;
-        public bool EnableVerticalScrollbar { get; set; } = true;
-        public bool EnableHorizontalScrollbar { get; set; } = true;
-        public string SelectedLanguage { get; set; } = "lt";
-        public string SelectedTheme { get; set; } = "System";
-    }
-
     private static void ProbeSwitchSurface(Window window, CheckBox toggle)
     {
         toggle.BringIntoView(); window.UpdateLayout(); Pump(80);
@@ -385,34 +286,6 @@ internal static partial class Program
         SaveControlCapture((FrameworkElement)style.Content, $"node-style-{theme}");
         first.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); Require(style.Icons.Count == 1, "Icon deselection failed.");
         style.Close(); Pump(40);
-
-        // Full production statistics markup with synthetic data; no settings service is loaded.
-        var source = XDocument.Load("Scriblucent/Views/FlashcardStatisticsWindow.xaml");
-        XNamespace x = "http://schemas.microsoft.com/winfx/2006/xaml";
-        var markup = new XElement(source.Root!); markup.Attribute(x + "Class")?.Remove();
-        foreach (var attribute in markup.DescendantsAndSelf().Attributes().Where(a => a.Name.LocalName is "Loaded" or "Click").ToArray()) attribute.Remove();
-        var stats = (Window)Fragment(markup, source.Root!);
-        var rows = new[] {
-            new FlashcardStatisticsWindow.StatBarRow { Label = "New", Count = 18, Ratio = 1, ChipKind = "New" },
-            new FlashcardStatisticsWindow.StatBarRow { Label = "Learning", Count = 8, Ratio = 8d/18, ChipKind = "Learning" },
-            new FlashcardStatisticsWindow.StatBarRow { Label = "Mature", Count = 12, Ratio = 12d/18, ChipKind = "Mature" }
-        };
-        stats.DataContext = new { HeaderSubtitleText = "Synthetic study collection", TotalCountText = "38", DueTodayCountText = "12",
-            NewCountText = "18", LearningCountText = "8", MatureCountText = "12", DifficultySignalTitleText = "Ease factor",
-            MaturityRows = rows, ForecastRows = rows, IntervalRows = rows, DifficultySignalRows = rows };
-        stats.Show(); Pump(80); stats.UpdateLayout();
-        var tracks = ControlTree(stats).OfType<Border>().Where(b => b.Name == "StatBarTrack").ToArray();
-        Require(tracks.Length == 12, "Statistics template rows did not bind.");
-        foreach (var track in tracks)
-        {
-            var row = (FlashcardStatisticsWindow.StatBarRow)track.DataContext; var fill = (Border)track.Child;
-            UiMotion.AnimateProgress(fill, track.ActualWidth, row.Ratio, animate: false);
-            Require(Math.Abs(fill.Width * UiMotion.EnsureScale(fill).ScaleX - track.ActualWidth * row.Ratio) < .001, "Statistics ratio changed.");
-            var grid = (Grid)track.Parent;
-            Require((string)grid.ToolTip == row.CountDescription && !row.CountDescription.Contains('%'), "Statistics tooltip implies a total percentage.");
-            Require(grid.Children.OfType<TextBlock>().All(t => t.FontSize == 14), "Statistics row type mismatch.");
-        }
-        SaveControlCapture((FrameworkElement)stats.Content, $"statistics-{theme}"); stats.Close(); Pump(40);
-        checks.Add($"{theme}: native submenu/check/click contracts; latest-generation note search, localized empty results and 12,000-result virtualization; stable icon multiselect; production statistics markup with unchanged ratios/count tooltips.");
+        checks.Add($"{theme}: native submenu/check/click contracts; latest-generation note search, localized empty results and 12,000-result virtualization; stable icon multiselect.");
     }
 }

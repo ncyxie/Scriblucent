@@ -13,18 +13,16 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="Menu" xml:space="preserve"><value>Menu</value></data>
-  <data name="AddNote" xml:space="preserve"><value>Add Note</value></data>
+  <data name="AddNote" xml:space="preserve"><value>Add note</value></data>
   <data name="About" xml:space="preserve"><value>About</value></data>
   <data name="Trash" xml:space="preserve"><value>Trash</value></data>
   <data name="TrashRetentionNotice" xml:space="preserve"><value>Items are permanently deleted after 30 days in Trash.</value></data>
   <data name="TrashEmptyState" xml:space="preserve"><value>Trash is empty.</value></data>
   <data name="TrashEmptyStateFiltered" xml:space="preserve"><value>No items in this category.</value></data>
   <data name="TrashRestore" xml:space="preserve"><value>Restore</value></data>
-  <data name="TrashEmptyAction" xml:space="preserve"><value>Empty Trash</value></data>
+  <data name="TrashEmptyAction" xml:space="preserve"><value>Empty trash</value></data>
   <data name="EmptyTrashConfirmation" xml:space="preserve"><value>Are you sure you want to permanently delete all items in Trash? This action cannot be undone.</value></data>
   <data name="EmptyTrashFilteredConfirmation" xml:space="preserve"><value>Are you sure you want to permanently delete all filtered items in Trash? This action cannot be undone.</value></data>
-  <data name="TrashRestoreSelected" xml:space="preserve"><value>Restore selected</value></data>
-  <data name="TrashDeleteSelected" xml:space="preserve"><value>Delete selected</value></data>
   <data name="TrashDeleteSelectedConfirmation" xml:space="preserve"><value>Permanently delete {0} selected item(s)? This cannot be undone.</value></data>
   <data name="TrashDeleteBranchConfirmation" xml:space="preserve"><value>Permanently delete this branch ({0} pages)? This cannot be undone.</value></data>
   <data name="TrashDeleteSelectedBranchesConfirmation" xml:space="preserve"><value>Permanently delete {0} selected item(s) and the pages under them ({1} in all)? This cannot be undone.</value></data>
@@ -41,15 +39,11 @@
   <data name="SettingsCategoryAppearance" xml:space="preserve"><value>Appearance</value></data>
   <data name="SettingsCategoryWorkspace" xml:space="preserve"><value>Workspace</value></data>
   <data name="SettingsCategoryFlashcards" xml:space="preserve"><value>Flashcards</value></data>
-  <data name="SettingsCategoryAiTools" xml:space="preserve"><value>AI Tools</value></data>
+  <data name="SettingsCategoryAiTools" xml:space="preserve"><value>AI tools</value></data>
   <data name="SettingsCategoryActivity" xml:space="preserve"><value>Activity</value></data>
   <data name="SettingsCategoryData" xml:space="preserve"><value>Data</value></data>
   <data name="SettingsCategoryNoteEditor" xml:space="preserve"><value>Note editor</value></data>
-  <data name="SettingsLanguageAndTheme" xml:space="preserve"><value>Language &amp; theme</value></data>
-  <data name="RecentNotes" xml:space="preserve"><value>Recent Notes</value></data>
-  <data name="RecentFlashcards" xml:space="preserve"><value>Recent Flashcards</value></data>
-  <data name="RecentMindMaps" xml:space="preserve"><value>Recent Mind Maps</value></data>
-  <data name="RecentQuizzes" xml:space="preserve"><value>Recent Quizzes</value></data>
+  <data name="RecentNotes" xml:space="preserve"><value>Recent notes</value></data>
   <data name="Open" xml:space="preserve"><value>Open</value></data>
   <data name="Delete" xml:space="preserve"><value>Delete</value></data>
   <data name="DeleteFlashcard" xml:space="preserve"><value>Delete flashcard</value></data>
@@ -58,104 +52,68 @@
   <data name="Close" xml:space="preserve"><value>Close</value></data>
   <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Ok" xml:space="preserve"><value>OK</value></data>
-  <data name="Language" xml:space="preserve"><value>Language:</value></data>
+  <data name="Language" xml:space="preserve"><value>Language</value></data>
   <data name="LanguageSystem" xml:space="preserve"><value>Use system</value></data>
   <data name="LanguageEnglish" xml:space="preserve"><value>English</value></data>
   <data name="LanguageLithuanian" xml:space="preserve"><value>Lithuanian</value></data>
-  <data name="Scrollbar" xml:space="preserve"><value>Scrollbar:</value></data>
-  <data name="EnableScrollbar" xml:space="preserve"><value>Enable scrollbar</value></data>
-  <data name="EnableVerticalScrollbar" xml:space="preserve"><value>Vertical scrollbar</value></data>
-  <data name="EnableHorizontalScrollbar" xml:space="preserve"><value>Horizontal scrollbar</value></data>
-  <data name="FlashcardModel" xml:space="preserve"><value>AI model:</value></data>
   <data name="FlashcardModel08BDescription" xml:space="preserve"><value>Basic</value></data>
   <data name="FlashcardModel2BDescription" xml:space="preserve"><value>Compact</value></data>
   <data name="FlashcardModel4BDescription" xml:space="preserve"><value>Recommended</value></data>
   <data name="FlashcardModel9BDescription" xml:space="preserve"><value>Advanced</value></data>
-  <data name="FlashcardModel08B" xml:space="preserve"><value>Qwen3.5-0.8B — Basic</value></data>
-  <data name="FlashcardModel2B" xml:space="preserve"><value>Qwen3.5-2B — Compact</value></data>
   <data name="AiModelBetaBadge" xml:space="preserve"><value>BETA</value></data>
   <data name="AiModelClozeOnlyBadge" xml:space="preserve"><value>CLOZE ONLY</value></data>
-  <data name="FlashcardModel4B" xml:space="preserve"><value>Qwen3.5-4B — Recommended</value></data>
   <data name="FlashcardModelWarningTitle" xml:space="preserve"><value>Model compatibility warning</value></data>
   <data name="FlashcardModelWarningText" xml:space="preserve"><value>Warning: {0} may be too heavy for this computer.</value></data>
   <data name="FlashcardModelWarningPrompt" xml:space="preserve"><value>This computer may not have enough RAM for {0}. Continue anyway?</value></data>
   <data name="ContinueAnyway" xml:space="preserve"><value>Continue anyway</value></data>
   <data name="FlashcardsGeneratedWithModel" xml:space="preserve"><value>Generated with model: {0}</value></data>
-  <data name="QuizLinkedNoteNone" xml:space="preserve"><value>No linked note</value></data>
   <data name="MindMapNodeLink" xml:space="preserve"><value>Linked note</value></data>
   <data name="MindMapOpenLinkedNote" xml:space="preserve"><value>Open linked note</value></data>
   <data name="MindMapRemoveCrossLinks" xml:space="preserve"><value>Remove cross-links</value></data>
-  <data name="QuizLinkedNoteNoneTooltip" xml:space="preserve"><value>This item is not linked to a note.</value></data>
   <data name="QuizLinkedNoteOpenTooltip" xml:space="preserve"><value>Open linked note: {0}</value></data>
-  <data name="QuizLinkedNoteSelectorTooltip" xml:space="preserve"><value>Select the source note linked to this item.</value></data>
-  <data name="QuizModeTitle" xml:space="preserve"><value>Quiz Mode</value></data>
-  <data name="QuizMode" xml:space="preserve"><value>Quiz Mode</value></data>
   <data name="QuizNoQuestions" xml:space="preserve"><value>This quiz has no questions.</value></data>
   <data name="QuizQuestionProgressFormat" xml:space="preserve"><value>Question {0} of {1}</value></data>
   <data name="QuizNavigationTitle" xml:space="preserve"><value>Questions</value></data>
-  <data name="QuizJumpToQuestionTooltipFormat" xml:space="preserve"><value>Go to question {0}</value></data>
-  <data name="QuizExamNavLockedTooltip" xml:space="preserve"><value>Question jumping is locked in exam mode</value></data>
   <data name="QuizFlagQuestion" xml:space="preserve"><value>Flag for review</value></data>
   <data name="QuizUnflagQuestion" xml:space="preserve"><value>Remove flag</value></data>
   <data name="QuizFlagQuestionTooltip" xml:space="preserve"><value>Mark this question so you can find it again from the question list</value></data>
   <data name="QuizFlaggedNavTooltipFormat" xml:space="preserve"><value>Question {0} (flagged)</value></data>
   <data name="QuizAnsweredNavTooltipFormat" xml:space="preserve"><value>Question {0} (answered)</value></data>
   <data name="QuizAnsweredFlaggedNavTooltipFormat" xml:space="preserve"><value>Question {0} (answered, flagged)</value></data>
-  <data name="QuizMultipleChoiceInstruction" xml:space="preserve"><value>Multiple Choice - Select all that apply</value></data>
-  <data name="QuizResultsTitleGreat" xml:space="preserve"><value>🎉 Great Job!</value></data>
-  <data name="QuizResultsTitleGood" xml:space="preserve"><value>👍 Good Effort!</value></data>
-  <data name="QuizResultsTitleKeepLearning" xml:space="preserve"><value>📚 Keep Learning!</value></data>
+  <data name="QuizMultipleChoiceInstruction" xml:space="preserve"><value>Choose all that are right.</value></data>
   <data name="QuizPassedResult" xml:space="preserve"><value>Passed</value></data>
   <data name="QuizFailedResult" xml:space="preserve"><value>Not passed</value></data>
-  <data name="QuizScoreWithPassingFormat" xml:space="preserve"><value>{0} / {1} ({2:F1}%) · passing score {3}%</value></data>
-  <data name="QuizResultsLabelFormat" xml:space="preserve"><value>Results: {0}/{1}</value></data>
-  <data name="QuizTimeFormat" xml:space="preserve"><value>Time: {0}</value></data>
-  <data name="QuizQuestionPrefixFormat" xml:space="preserve"><value>Question {0}: {1}</value></data>
-  <data name="QuizYourAnswerFormat" xml:space="preserve"><value>Your answer: {0}</value></data>
   <data name="QuizNoAnswer" xml:space="preserve"><value>No answer</value></data>
   <data name="QuizCorrectAnswerFormat" xml:space="preserve"><value>Correct answer: {0}</value></data>
   <data name="QuizExplanationFormat" xml:space="preserve"><value>Explanation: {0}</value></data>
-  <data name="QuizSubmitButton" xml:space="preserve"><value>Submit Quiz</value></data>
   <data name="QuizDoneButton" xml:space="preserve"><value>Done</value></data>
-  <data name="QuizPreviousButton" xml:space="preserve"><value>← Previous</value></data>
-  <data name="QuizNextButton" xml:space="preserve"><value>Next →</value></data>
-  <data name="QuizReviewAnswers" xml:space="preserve"><value>Review Answers:</value></data>
-  <data name="QuizStartButton" xml:space="preserve"><value>▶ START</value></data>
-  <data name="QuizResumeButton" xml:space="preserve"><value>▶ RESUME</value></data>
+  <data name="QuizPreviousButton" xml:space="preserve"><value>Previous</value></data>
+  <data name="QuizNextButton" xml:space="preserve"><value>Next</value></data>
+  <data name="QuizStartButton" xml:space="preserve"><value>Start</value></data>
+  <data name="QuizResumeButton" xml:space="preserve"><value>Resume</value></data>
   <data name="QuizResumePromptTitle" xml:space="preserve"><value>Resume quiz?</value></data>
   <data name="QuizResumePromptMessage" xml:space="preserve"><value>You have an unfinished attempt at this quiz. Resume where you left off, or start over from the first question?</value></data>
   <data name="QuizResumePromptResume" xml:space="preserve"><value>Resume</value></data>
-  <data name="QuizResumePromptStartOver" xml:space="preserve"><value>Start Over</value></data>
-  <data name="QuizStartButtonTooltip" xml:space="preserve"><value>Start Quiz Mode</value></data>
-  <data name="QuizOptionsButton" xml:space="preserve"><value>Options</value></data>
-  <data name="QuizOptionsButtonTooltip" xml:space="preserve"><value>Set shuffle, scoring, and other quiz preferences</value></data>
-  <data name="QuizPracticeMissedButton" xml:space="preserve"><value>Practice Missed</value></data>
-  <data name="QuizPracticeMissedButtonTooltip" xml:space="preserve"><value>Practice only the questions you got wrong last time</value></data>
-  <data name="QuizNoMissedQuestions" xml:space="preserve"><value>No missed questions to practice — you got everything right last time.</value></data>
-  <data name="QuizStartOptionsTitle" xml:space="preserve"><value>Start quiz</value></data>
-  <data name="QuizStartOptionsMessage" xml:space="preserve"><value>Choose the rules for this attempt before the quiz begins.</value></data>
-  <data name="QuizStartTimeLimitQuestion" xml:space="preserve"><value>How much time should this attempt have?</value></data>
-  <data name="QuizStartPassingScoreQuestion" xml:space="preserve"><value>What passing score is required?</value></data>
-  <data name="QuizStartConfirm" xml:space="preserve"><value>Start quiz</value></data>
+  <data name="QuizResumePromptStartOver" xml:space="preserve"><value>Start over</value></data>
+  <data name="QuizOptionsButton" xml:space="preserve"><value>Quiz options</value></data>
+  <data name="QuizPracticeMissedButton" xml:space="preserve"><value>Practice missed</value></data>
   <data name="QuizOptionsTitle" xml:space="preserve"><value>Quiz options</value></data>
   <data name="QuizOptionsMessage" xml:space="preserve"><value>Set the default rules for this quiz.</value></data>
-  <data name="QuizPreferencesHeading" xml:space="preserve"><value>Preferences</value></data>
-  <data name="QuizShuffleQuestionsLabel" xml:space="preserve"><value>Shuffle question order each attempt</value></data>
-  <data name="QuizShuffleOptionsLabel" xml:space="preserve"><value>Shuffle answer order within each question</value></data>
-  <data name="QuizPartialCreditLabel" xml:space="preserve"><value>Give partial credit for multiple-choice</value></data>
-  <data name="QuizExamModeLabel" xml:space="preserve"><value>Exam mode (one attempt, no going back)</value></data>
-  <data name="QuizExamModeTooltip" xml:space="preserve"><value>No returning to a previous question, and closing mid-attempt forfeits it instead of letting you resume - just like a real exam</value></data>
-  <data name="QuizPassingScoreValidation" xml:space="preserve"><value>Enter a number from 0 to 100.</value></data>
+  <data name="QuizShuffleQuestionsLabel" xml:space="preserve"><value>Shuffle questions</value></data>
+  <data name="QuizShuffleOptionsLabel" xml:space="preserve"><value>Shuffle answers</value></data>
+  <data name="QuizPartialCreditLabel" xml:space="preserve"><value>Partial credit for multiple choice</value></data>
+  <data name="QuizExamModeLabel" xml:space="preserve"><value>Exam mode</value></data>
+  <data name="QuizExamModeTooltip" xml:space="preserve"><value>One attempt, no going back. Closing early ends it.</value></data>
   <data name="QuizTimeLimitNone" xml:space="preserve"><value>No limit</value></data>
   <data name="QuizTimeLimitOneMinute" xml:space="preserve"><value>1 minute</value></data>
   <data name="QuizTimeLimitFiveMinutes" xml:space="preserve"><value>5 minutes</value></data>
   <data name="QuizTimeLimitTenMinutes" xml:space="preserve"><value>10 minutes</value></data>
   <data name="QuizTimeLimitFifteenMinutes" xml:space="preserve"><value>15 minutes</value></data>
   <data name="QuizTimeLimitThirtyMinutes" xml:space="preserve"><value>30 minutes</value></data>
-  <data name="QuizTimeLimitCustom" xml:space="preserve"><value>Custom...</value></data>
-  <data name="QuizTimeLimitCustomUnit" xml:space="preserve"><value>minutes</value></data>
+  <data name="QuizTimeLimitCustom" xml:space="preserve"><value>Custom…</value></data>
+  <data name="QuizTimeLimitCustomUnit" xml:space="preserve"><value>Minutes</value></data>
   <data name="QuizTimeLimitValidation" xml:space="preserve"><value>Enter 1 to 1440 minutes.</value></data>
-  <data name="QuizSubmitDialogTitle" xml:space="preserve"><value>Submit Quiz</value></data>
+  <data name="QuizSubmitDialogTitle" xml:space="preserve"><value>Submit quiz</value></data>
   <data name="QuizSubmitDialogMessage" xml:space="preserve"><value>Are you sure you want to submit the quiz and view your results?</value></data>
   <data name="QuizSubmitDialogConfirm" xml:space="preserve"><value>Submit</value></data>
   <data name="QuizSubmitDialogCancel" xml:space="preserve"><value>Cancel</value></data>
@@ -163,45 +121,31 @@
   <data name="DeleteGroupNotes" xml:space="preserve"><value>Delete group notes</value></data>
   <data name="KeepItemsUngrouped" xml:space="preserve"><value>Keep ungrouped</value></data>
   <data name="DeleteGroupItems" xml:space="preserve"><value>Delete items</value></data>
-  <data name="Theme" xml:space="preserve"><value>Theme:</value></data>
-  <data name="ViewMode" xml:space="preserve"><value>View mode</value></data>
-  <data name="ViewModeGrid" xml:space="preserve"><value>Grid</value></data>
-  <data name="ViewModeList" xml:space="preserve"><value>List</value></data>
+  <data name="Theme" xml:space="preserve"><value>Theme</value></data>
   <data name="MeasurementUnitSystem" xml:space="preserve"><value>Measurement system</value></data>
   <data name="MeasurementUnitSystemDefault" xml:space="preserve"><value>Use system</value></data>
   <data name="MeasurementUnitImperial" xml:space="preserve"><value>Imperial (inches)</value></data>
   <data name="MeasurementUnitMetric" xml:space="preserve"><value>Metric (centimeters)</value></data>
   <data name="DefaultNoteTemplate" xml:space="preserve"><value>Default template</value></data>
-  <data name="DefaultNoteTemplateDescription" xml:space="preserve"><value>The page every new note opens on: font, size, spacing, indent, and word wrap. Notes already written keep their own.</value></data>
-  <data name="WordWrap" xml:space="preserve"><value>Word wrap</value></data>
-  <data name="PasteChoiceDescription" xml:space="preserve"><value>This is what Paste does when the copied text brings its own font and style. The other choice stays in the menu for a single paste.</value></data>
+  <data name="DefaultNoteTemplateDescription" xml:space="preserve"><value>The page every new note opens on. Notes already written keep their own.</value></data>
+  <data name="PasteChoiceDescription" xml:space="preserve"><value>For text copied with its own font and style. The other way stays in the menu.</value></data>
   <data name="PasteKeepFormatting" xml:space="preserve"><value>Paste with formatting</value></data>
   <data name="PasteAsText" xml:space="preserve"><value>Paste as text</value></data>
   <data name="PasteAsPhoto" xml:space="preserve"><value>Paste as photo</value></data>
   <data name="Animations" xml:space="preserve"><value>Animations</value></data>
   <data name="SpellCheck" xml:space="preserve"><value>Spell check</value></data>
-  <data name="EnableSpellCheck" xml:space="preserve"><value>Enable spell check</value></data>
-  <data name="SpellCheckDescription" xml:space="preserve"><value>Underline misspelled words in the note editor. Download a language below and select it to check against, like Word or LibreOffice's proofing language.</value></data>
-  <data name="Diagnostics" xml:space="preserve"><value>Diagnostics</value></data>
-  <data name="EnableDiagnosticLogging" xml:space="preserve"><value>Enable local diagnostic logging</value></data>
-  <data name="UseGpuAcceleration" xml:space="preserve"><value>Use GPU acceleration</value></data>
-  <data name="UseGpuAccelerationDescription" xml:space="preserve"><value>Uses Vulkan on supported Windows PCs for faster, smoother AI generation. Automatically falls back to CPU when unavailable.</value></data>
+  <data name="SpellCheckDescription" xml:space="preserve"><value>Underlines misspelled words in notes.</value></data>
+  <data name="EnableDiagnosticLogging" xml:space="preserve"><value>Local diagnostic logging</value></data>
   <data name="AiStatusFallingBackToCpu" xml:space="preserve"><value>GPU acceleration is unavailable. Continuing with CPU...</value></data>
-  <data name="EnableDiagnosticLoggingDescription" xml:space="preserve"><value>Records crash details and AI failure metadata to help troubleshoot. Logs stay on this device and are never uploaded.</value></data>
-  <data name="EnableAiContentDiagnostics" xml:space="preserve"><value>Include note content in local AI diagnostics</value></data>
-  <data name="EnableAiContentDiagnosticsDescription" xml:space="preserve"><value>Includes source notes and model output in parse-failure logs stored only on this device, never uploaded. Off by default because notes may contain private information.</value></data>
+  <data name="EnableDiagnosticLoggingDescription" xml:space="preserve"><value>Records crashes and AI errors to help find what went wrong. Stays on this device.</value></data>
+  <data name="EnableAiContentDiagnostics" xml:space="preserve"><value>Include note content in AI diagnostics</value></data>
+  <data name="EnableAiContentDiagnosticsDescription" xml:space="preserve"><value>Your notes and the model's answers are written to the log when AI fails. They may be private.</value></data>
   <data name="SpellCheckLanguages" xml:space="preserve"><value>Languages</value></data>
-  <data name="SpellCheckLanguagesDescription" xml:space="preserve"><value>Choose one language to check against. Each one downloads its dictionary the first time.</value></data>
-  <data name="SpellCheckLanguageDownload" xml:space="preserve"><value>Download</value></data>
-  <data name="SpellCheckLanguageDownloadingFormat" xml:space="preserve"><value>Downloading {0}...</value></data>
-  <data name="SpellCheckLanguageDownloadSuccessFormat" xml:space="preserve"><value>{0} downloaded.</value></data>
-  <data name="SpellCheckLanguageDownloadFailedFormat" xml:space="preserve"><value>Failed to download {0}.</value></data>
-  <data name="SpellCheckLanguageDownloadErrorDialogFormat" xml:space="preserve"><value>Could not download the {0} dictionary: {1}</value></data>
-  <data name="SpellCheckLanguageDeletedFormat" xml:space="preserve"><value>{0} dictionary deleted.</value></data>
+  <data name="SpellCheckLanguagesDescription" xml:space="preserve"><value>One language to check against. Its dictionary downloads the first time.</value></data>
   <data name="SpellCheckNoSuggestions" xml:space="preserve"><value>No suggestions</value></data>
   <data name="SpellCheckIgnore" xml:space="preserve"><value>Ignore in this note</value></data>
   <data name="SpellCheckCustomDictionary" xml:space="preserve"><value>Custom dictionary</value></data>
-  <data name="SpellCheckCustomWordsDescription" xml:space="preserve"><value>Words accepted in every note and language. Remove a word to check its spelling again.</value></data>
+  <data name="SpellCheckCustomWordsDescription" xml:space="preserve"><value>Words accepted in every note and language.</value></data>
   <data name="SpellCheckManageWords" xml:space="preserve"><value>Manage words</value></data>
   <data name="SpellCheckIgnoredWords" xml:space="preserve"><value>Ignored words in this note</value></data>
   <data name="SpellCheckIgnoredWordsDescription" xml:space="preserve"><value>Ignored until this note is closed. Remove a word to check it again.</value></data>
@@ -220,11 +164,11 @@
   <data name="SpellCheckUnignoreWord" xml:space="preserve"><value>Stop ignoring this word</value></data>
   <data name="SpellCheckRemoveCustomWord" xml:space="preserve"><value>Remove word from custom dictionary</value></data>
   <data name="SpellCheckAddToDictionary" xml:space="preserve"><value>Add to Dictionary</value></data>
-  <data name="SpellCheckCheckForUpdates" xml:space="preserve"><value>Check for Updates</value></data>
+  <data name="SpellCheckCheckForUpdates" xml:space="preserve"><value>Check for updates</value></data>
   <data name="SpellCheckCheckingForUpdates" xml:space="preserve"><value>Checking for updates...</value></data>
   <data name="SpellCheckCheckingLanguageFormat" xml:space="preserve"><value>Checking {0}...</value></data>
-  <data name="SpellCheckUpdatesAppliedFormat" xml:space="preserve"><value>Updated {0} dictionaries.</value></data>
-  <data name="SpellCheckNoUpdatesFormat" xml:space="preserve"><value>Checked {0} dictionaries - all up to date.</value></data>
+  <data name="SpellCheckUpdatesAppliedFormat" xml:space="preserve"><value>Updated: {0}.</value></data>
+  <data name="SpellCheckNoUpdatesFormat" xml:space="preserve"><value>Checked {0}, all up to date.</value></data>
   <data name="SpellCheckCheckForUpdatesFailed" xml:space="preserve"><value>Could not check for dictionary updates.</value></data>
   <data name="SpellCheckOpenFolder" xml:space="preserve"><value>Open folder</value></data>
   <data name="SpellCheckLanguageChooserTooltip" xml:space="preserve"><value>Spell check language</value></data>
@@ -244,72 +188,39 @@
   <data name="SpellCheckLanguageNamePlPL" xml:space="preserve"><value>Polish</value></data>
   <data name="SpellCheckLanguageNameNlNL" xml:space="preserve"><value>Dutch</value></data>
   <data name="RecentItemsLimit" xml:space="preserve"><value>Recent items shown</value></data>
-  <data name="RecentItemsLimitUnit" xml:space="preserve"><value>items</value></data>
-  <data name="RecentItemsLimitRangeWarning" xml:space="preserve"><value>Enter a number between {0} and {1}.</value></data>
   <data name="ThemeLight" xml:space="preserve"><value>Light</value></data>
   <data name="ThemeDark" xml:space="preserve"><value>Dark</value></data>
   <data name="ThemeSystem" xml:space="preserve"><value>Use system</value></data>
-  <data name="CheckForUpdates" xml:space="preserve"><value>Check for Updates</value></data>
-  <data name="UpdatesSectionTitle" xml:space="preserve"><value>Updates</value></data>
   <data name="CheckForUpdatesOnStartup" xml:space="preserve"><value>Check for updates at startup</value></data>
-  <data name="CheckForUpdatesOnStartupDescription" xml:space="preserve"><value>Checks GitHub after Scriblucent starts. You choose when to download and install updates.</value></data>
+  <data name="CheckForUpdatesOnStartupDescription" xml:space="preserve"><value>Asks GitHub. You choose when to download and install.</value></data>
   <data name="UpdateAvailableVersionFormat" xml:space="preserve"><value>Version {0} is available.</value></data>
   <data name="SettingsUpdateAvailableFormat" xml:space="preserve"><value>Settings · Update {0} available</value></data>
   <data name="UpdateViewDetails" xml:space="preserve"><value>View update</value></data>
   <data name="UpdateDismissNotice" xml:space="preserve"><value>Dismiss update notice</value></data>
   <data name="CheckingForUpdates" xml:space="preserve"><value>Checking...</value></data>
   <data name="LatestVersion" xml:space="preserve"><value>You are using the latest version.</value></data>
-  <data name="AppUpdate" xml:space="preserve"><value>App Update</value></data>
+  <data name="AppUpdate" xml:space="preserve"><value>App update</value></data>
   <data name="UpdateAvailableTitle" xml:space="preserve"><value>Update available</value></data>
   <data name="UpdateAvailableMessageFormat" xml:space="preserve"><value>Version {0} is available on GitHub. Download and install it manually from the releases page.</value></data>
   <data name="UpdateNoReleasesMessage" xml:space="preserve"><value>No public GitHub releases were found for Scriblucent.</value></data>
   <data name="UpdateVersionCompareUnavailableMessage" xml:space="preserve"><value>The latest GitHub release was found, but its version could not be compared automatically. You can open the releases page to review it manually.</value></data>
-  <data name="UpdateCurrentVersionFormat" xml:space="preserve"><value>Installed: {0}</value></data>
-  <data name="UpdateLatestVersionFormat" xml:space="preserve"><value>Latest on GitHub: {0}</value></data>
-  <data name="UpdatePublishedFormat" xml:space="preserve"><value>Published: {0}</value></data>
+  <data name="UpdateInstalled" xml:space="preserve"><value>Installed</value></data>
+  <data name="UpdateLatest" xml:space="preserve"><value>Latest on GitHub</value></data>
+  <data name="UpdatePublished" xml:space="preserve"><value>Published</value></data>
   <data name="UpdateNoReleaseVersion" xml:space="preserve"><value>No release found</value></data>
-  <data name="UpdateLatestVersionUnavailable" xml:space="preserve"><value>Latest on GitHub: unavailable</value></data>
+  <data name="UpdateLatestVersionUnavailable" xml:space="preserve"><value>Unavailable</value></data>
   <data name="UpdateCheckFailedTitle" xml:space="preserve"><value>Could not check for updates</value></data>
   <data name="UpdateCheckFailedMessageFormat" xml:space="preserve"><value>Scriblucent could not reach GitHub releases right now. You can open the releases page manually or try again later. Details: {0}</value></data>
   <data name="OpenRelease" xml:space="preserve"><value>Open release</value></data>
   <data name="OpenReleases" xml:space="preserve"><value>Open releases</value></data>
   <data name="DashboardSections" xml:space="preserve"><value>Dashboard sections</value></data>
   <data name="CalendarSection" xml:space="preserve"><value>Calendar</value></data>
-  <data name="ToggleCalendarSection" xml:space="preserve"><value>Show/hide calendar</value></data>
-  <data name="ToggleRecentNotesSection" xml:space="preserve"><value>Show/hide recent notes</value></data>
-  <data name="ToggleRecentFlashcardsSection" xml:space="preserve"><value>Show/hide recent flashcards</value></data>
-  <data name="ToggleRecentMindMapsSection" xml:space="preserve"><value>Show/hide recent mind maps</value></data>
-  <data name="ToggleRecentQuizzesSection" xml:space="preserve"><value>Show/hide recent quizzes</value></data>
-  <data name="ToggleFlashcardDashboardSection" xml:space="preserve"><value>Minimize/expand flashcards</value></data>
-  <data name="ToggleMindMapDashboardSection" xml:space="preserve"><value>Minimize/expand mind maps</value></data>
-  <data name="ToggleQuizDashboardSection" xml:space="preserve"><value>Minimize/expand quizzes</value></data>
-  <data name="ToggleNotesDashboardSection" xml:space="preserve"><value>Minimize/expand notes</value></data>
-  <data name="MoveGroupsSectionUp" xml:space="preserve"><value>Move groups section up</value></data>
-  <data name="MoveGroupsSectionDown" xml:space="preserve"><value>Move groups section down</value></data>
-  <data name="ToggleGroupsSection" xml:space="preserve"><value>Show/hide groups</value></data>
-  <data name="ExpandGroup" xml:space="preserve"><value>Expand group</value></data>
-  <data name="CollapseGroup" xml:space="preserve"><value>Collapse group</value></data>
-  <data name="MoveThisGroupUp" xml:space="preserve"><value>Move this group up</value></data>
-  <data name="MoveThisGroupDown" xml:space="preserve"><value>Move this group down</value></data>
-  <data name="MoveUngroupedSectionUp" xml:space="preserve"><value>Move ungrouped section up</value></data>
-  <data name="MoveUngroupedSectionDown" xml:space="preserve"><value>Move ungrouped section down</value></data>
-  <data name="MoveCalendarSectionUp" xml:space="preserve"><value>Move calendar section up</value></data>
-  <data name="MoveCalendarSectionDown" xml:space="preserve"><value>Move calendar section down</value></data>
-  <data name="MoveSectionUp" xml:space="preserve"><value>Move section up</value></data>
-  <data name="MoveSectionDown" xml:space="preserve"><value>Move section down</value></data>
-  <data name="ToggleUngroupedSection" xml:space="preserve"><value>Show/hide ungrouped notes</value></data>
-  <data name="UserActivitySummaryTitle" xml:space="preserve"><value>Activity Summary</value></data>
-  <data name="StatsTotalNotesFormat" xml:space="preserve"><value>Total notes: {0}</value></data>
-  <data name="StatsWordsTypedFormat" xml:space="preserve"><value>Words typed: {0}</value></data>
-  <data name="StatsCharactersTypedFormat" xml:space="preserve"><value>Characters typed: {0}</value></data>
-  <data name="StatsTimeSpentFormat" xml:space="preserve"><value>Time spent: {0}</value></data>
-  <data name="StatsLastActiveFormat" xml:space="preserve"><value>Last active: {0}</value></data>
   <data name="ResetActivitySummary" xml:space="preserve"><value>Reset activity summary</value></data>
   <data name="ResetActivitySummaryTitle" xml:space="preserve"><value>Reset activity summary</value></data>
-  <data name="ResetActivitySummaryPrompt" xml:space="preserve"><value>This will clear words typed, characters typed, and time spent. Note counts are unchanged. Continue?</value></data>
+  <data name="ResetActivitySummaryPrompt" xml:space="preserve"><value>Words typed, characters typed and time spent start from zero.</value></data>
   <data name="ResetActivitySummarySuccess" xml:space="preserve"><value>Activity summary has been reset.</value></data>
   <data name="NotAvailable" xml:space="preserve"><value>N/A</value></data>
-  <data name="NoteEditorTitle" xml:space="preserve"><value>Note Editor</value></data>
+  <data name="NoteEditorTitle" xml:space="preserve"><value>Note editor</value></data>
   <data name="Undo" xml:space="preserve"><value>Undo</value></data>
   <data name="Redo" xml:space="preserve"><value>Redo</value></data>
   <data name="Save" xml:space="preserve"><value>Save</value></data>
@@ -318,22 +229,17 @@
   <data name="ExportNotePackage" xml:space="preserve"><value>Scriblucent package (*.scribnote)</value></data>
   <data name="ExportRtf" xml:space="preserve"><value>Rich text (*.rtf)</value></data>
   <data name="ExportText" xml:space="preserve"><value>Plain text (*.txt)</value></data>
-  <data name="ToggleWordWrap" xml:space="preserve"><value>Toggle word wrap</value></data>
   <data name="Zoom" xml:space="preserve"><value>Zoom</value></data>
   <data name="ZoomIn" xml:space="preserve"><value>Zoom in</value></data>
   <data name="ZoomOut" xml:space="preserve"><value>Zoom out</value></data>
   <data name="ZoomReset" xml:space="preserve"><value>Reset zoom</value></data>
   <data name="EditorCounterFormat" xml:space="preserve"><value>Words: {0} | Characters: {1} | Lines: {2}</value></data>
   <data name="Search" xml:space="preserve"><value>Search</value></data>
-  <data name="SearchOnline" xml:space="preserve"><value>Search Online</value></data>
-  <data name="SearchOnlineHint" xml:space="preserve"><value>Select text in note or type a query to search online</value></data>
-  <data name="SearchOnlineFailed" xml:space="preserve"><value>Failed to open online search.</value></data>
   <data name="Font" xml:space="preserve"><value>Font</value></data>
   <data name="File" xml:space="preserve"><value>File</value></data>
-  <data name="FontLabel" xml:space="preserve"><value>Font:</value></data>
-  <data name="SizeLabel" xml:space="preserve"><value>Size:</value></data>
-  <data name="SpacingLabel" xml:space="preserve"><value>Spacing:</value></data>
-  <data name="TextStyleLabel" xml:space="preserve"><value>Text:</value></data>
+  <data name="FontLabel" xml:space="preserve"><value>Font</value></data>
+  <data name="SizeLabel" xml:space="preserve"><value>Size</value></data>
+  <data name="SpacingLabel" xml:space="preserve"><value>Line spacing</value></data>
   <data name="Bold" xml:space="preserve"><value>Bold</value></data>
   <data name="Italic" xml:space="preserve"><value>Italic</value></data>
   <data name="Underline" xml:space="preserve"><value>Underline</value></data>
@@ -342,10 +248,7 @@
   <data name="Highlight" xml:space="preserve"><value>Highlight</value></data>
   <data name="InsertLink" xml:space="preserve"><value>Insert link</value></data>
   <data name="ClearFormatting" xml:space="preserve"><value>Clear formatting</value></data>
-  <data name="IncreaseFontSize" xml:space="preserve"><value>Increase font size</value></data>
-  <data name="DecreaseFontSize" xml:space="preserve"><value>Decrease font size</value></data>
   <data name="Checklist" xml:space="preserve"><value>Checklist</value></data>
-  <data name="ListStyle" xml:space="preserve"><value>List style</value></data>
   <data name="BulletListStyle" xml:space="preserve"><value>Bullet list style</value></data>
   <data name="NumberedListStyle" xml:space="preserve"><value>Numbered list style</value></data>
   <data name="ListBulletDisc" xml:space="preserve"><value>Bullets (•)</value></data>
@@ -383,54 +286,43 @@
   <data name="TableDeleteRow" xml:space="preserve"><value>Row</value></data>
   <data name="TableDeleteColumn" xml:space="preserve"><value>Column</value></data>
   <data name="TableDeleteTable" xml:space="preserve"><value>Table</value></data>
-  <data name="InsertLinkDialogTitle" xml:space="preserve"><value>Insert Link</value></data>
+  <data name="InsertLinkDialogTitle" xml:space="preserve"><value>Insert link</value></data>
   <data name="InsertLinkModeWeb" xml:space="preserve"><value>Web address</value></data>
   <data name="InsertLinkModeNote" xml:space="preserve"><value>Note in this app</value></data>
   <data name="InsertLinkDisplayTextLabel" xml:space="preserve"><value>Text to display</value></data>
   <data name="InsertLinkUrlLabel" xml:space="preserve"><value>Address</value></data>
-  <data name="InsertLinkUrlPlaceholder" xml:space="preserve"><value>https://example.com</value></data>
   <data name="InsertLinkNoteSearchPlaceholder" xml:space="preserve"><value>Search notes...</value></data>
-  <data name="InsertLinkNoNotesFound" xml:space="preserve"><value>No notes found</value></data>
   <data name="InsertLinkInvalidUrl" xml:space="preserve"><value>Enter a valid web address, e.g. https://example.com</value></data>
   <data name="InsertLinkNoNoteSelected" xml:space="preserve"><value>Choose a note to link to</value></data>
   <data name="InsertLinkTargetNoteMovedToTrash" xml:space="preserve"><value>This note was moved to Trash</value></data>
-  <data name="DecreaseIndent" xml:space="preserve"><value>Decrease indent</value></data>
-  <data name="IncreaseIndent" xml:space="preserve"><value>Increase indent</value></data>
-  <data name="IndentLabel" xml:space="preserve"><value>Indent:</value></data>
+  <data name="IndentLabel" xml:space="preserve"><value>Indent</value></data>
   <data name="IndentSize" xml:space="preserve"><value>Indent size</value></data>
   <data name="Cut" xml:space="preserve"><value>Cut</value></data>
   <data name="Copy" xml:space="preserve"><value>Copy</value></data>
   <data name="Paste" xml:space="preserve"><value>Paste</value></data>
-  <data name="SelectAll" xml:space="preserve"><value>Select All</value></data>
-  <data name="FindInNoteTitle" xml:space="preserve"><value>Find in note</value></data>
-  <data name="FindInNotePrompt" xml:space="preserve"><value>Enter text to find:</value></data>
+  <data name="SelectAll" xml:space="preserve"><value>Select all</value></data>
   <data name="FailedToOpenFile" xml:space="preserve"><value>Failed to open file.</value></data>
   <data name="Error" xml:space="preserve"><value>Error</value></data>
   <data name="FailedToPrintNote" xml:space="preserve"><value>Failed to print note:</value></data>
-  <data name="PrintError" xml:space="preserve"><value>Print Error</value></data>
   <data name="OpenFileDialogFilter" xml:space="preserve"><value>Supported note files (*.scribnote;*.notecard;*.rtf;*.txt)|*.scribnote;*.notecard;*.rtf;*.txt|Scriblucent note (*.scribnote)|*.scribnote|Legacy note package (*.notecard)|*.notecard|Rich Text Format (*.rtf)|*.rtf|Text Files (*.txt)|*.txt|All files (*.*)|*.*</value></data>
   <data name="AboutTagline" xml:space="preserve"><value>Write. Recite. Get it right.</value></data>
   <data name="AboutDescription" xml:space="preserve"><value>Learn offline at your own pace. Take notes, build flashcards, map ideas, and test yourself, all in one private space.</value></data>
   <data name="AboutMaintainedBy" xml:space="preserve"><value>Maintained by</value></data>
   <data name="AboutOriginalContributors" xml:space="preserve"><value>Original NoteCards contributors</value></data>
   <data name="AboutLicenseFooter" xml:space="preserve"><value>MIT License · 2026</value></data>
-  <data name="Authors" xml:space="preserve"><value>AUTHORS</value></data>
+  <data name="AboutWhatsNew" xml:space="preserve"><value>What's new</value></data>
+  <data name="AboutReportProblem" xml:space="preserve"><value>Report a problem</value></data>
+  <data name="AboutLicenses" xml:space="preserve"><value>Licenses</value></data>
   <data name="OpenGitHubProfile" xml:space="preserve"><value>Open GitHub profile</value></data>
-  <data name="SimpleInputTitle" xml:space="preserve"><value>Simple Input</value></data>
-  <data name="PrintPreviewTitle" xml:space="preserve"><value>Print Preview</value></data>
   <data name="DocumentSentToPrinter" xml:space="preserve"><value>Document sent to printer successfully!</value></data>
-  <data name="PrintComplete" xml:space="preserve"><value>Print Complete</value></data>
-  <data name="FailedToPrint" xml:space="preserve"><value>Failed to print:</value></data>
   <data name="PdfExportComplete" xml:space="preserve"><value>PDF export complete!</value></data>
-  <data name="FailedToExportPdf" xml:space="preserve"><value>Failed to export PDF:</value></data>
   <data name="ExportComplete" xml:space="preserve"><value>Export complete.</value></data>
   <data name="FailedToExport" xml:space="preserve"><value>Failed to export:</value></data>
   <data name="ExportNotePackageDialogFilter" xml:space="preserve"><value>Scriblucent note (*.scribnote)|*.scribnote</value></data>
   <data name="ExportRtfDialogFilter" xml:space="preserve"><value>Rich Text Format (*.rtf)|*.rtf</value></data>
   <data name="ExportTextDialogFilter" xml:space="preserve"><value>Text Files (*.txt)|*.txt</value></data>
-  <data name="ExportError" xml:space="preserve"><value>Export Error</value></data>
+  <data name="ExportError" xml:space="preserve"><value>Export error</value></data>
   <data name="Success" xml:space="preserve"><value>Success</value></data>
-  <data name="NoContent" xml:space="preserve"><value>(No content)</value></data>
   <data name="ImageOpenFileDialogFilter" xml:space="preserve"><value>Image files (*.jpg;*.jpeg;*.png;*.bmp;*.gif)|*.jpg;*.jpeg;*.png;*.bmp;*.gif|All files (*.*)|*.*</value></data>
   <data name="AudioOpenFileDialogFilter" xml:space="preserve"><value>Audio files (*.mp3;*.wav)|*.mp3;*.wav|All files (*.*)|*.*</value></data>
   <data name="NotesLoadFailedTitle" xml:space="preserve"><value>Notes file couldn't be read</value></data>
@@ -446,7 +338,7 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="NotesLoadFailedNoBackup" xml:space="preserve"><value>Your notes file appears to be damaged and couldn't be opened. Nothing was deleted or overwritten. Please contact support if you'd like help recovering your notes.</value></data>
   <data name="FirstNoteTitle" xml:space="preserve"><value>Welcome to Scriblucent</value></data>
   <data name="FirstNoteContent" xml:space="preserve"><value>Start by creating your first note, adding tags, and organizing notes into groups.</value></data>
-  <data name="NewNoteTitle" xml:space="preserve"><value>New Note</value></data>
+  <data name="NewNoteTitle" xml:space="preserve"><value>New note</value></data>
   <data name="FontButtonFormat" xml:space="preserve"><value>Font: {0}, {1}</value></data>
   <data name="MixedSelection" xml:space="preserve"><value>Mixed</value></data>
   <data name="Groups" xml:space="preserve"><value>Groups</value></data>
@@ -454,10 +346,10 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="UngroupedItems" xml:space="preserve"><value>Ungrouped</value></data>
   <data name="GroupTitleFormat" xml:space="preserve"><value>Group {0}</value></data>
   <data name="RemoveFromGroup" xml:space="preserve"><value>Remove from group</value></data>
-  <data name="RenameGroup" xml:space="preserve"><value>Rename Group</value></data>
-  <data name="RenameGroupPrompt" xml:space="preserve"><value>Enter a new group name:</value></data>
-  <data name="GroupBackgroundColor" xml:space="preserve"><value>Group colour</value></data>
-  <data name="GroupColorDefault" xml:space="preserve"><value>Default Blue</value></data>
+  <data name="RenameGroup" xml:space="preserve"><value>Rename group</value></data>
+  <data name="RenameGroupPrompt" xml:space="preserve"><value>Group name</value></data>
+  <data name="GroupBackgroundColor" xml:space="preserve"><value>Group color</value></data>
+  <data name="GroupColorDefault" xml:space="preserve"><value>Default blue</value></data>
   <data name="GroupColorBlue" xml:space="preserve"><value>Blue</value></data>
   <data name="GroupColorMint" xml:space="preserve"><value>Mint</value></data>
   <data name="GroupColorRose" xml:space="preserve"><value>Rose</value></data>
@@ -466,9 +358,8 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="GroupColorTeal" xml:space="preserve"><value>Teal</value></data>
   <data name="GroupColorSlate" xml:space="preserve"><value>Slate</value></data>
   <data name="GroupColorPeach" xml:space="preserve"><value>Peach</value></data>
-  <data name="DisbandGroup" xml:space="preserve"><value>Disband Group</value></data>
+  <data name="DisbandGroup" xml:space="preserve"><value>Disband group</value></data>
   <data name="DisbandGroupPrompt" xml:space="preserve"><value>Choose what to do with this group.</value></data>
-  <data name="DropToUngroup" xml:space="preserve"><value>Drop here to move note out of group</value></data>
   <data name="Info" xml:space="preserve"><value>Info</value></data>
   <data name="InfoAdvanced" xml:space="preserve"><value>Advanced details</value></data>
   <data name="InfoTypeNote" xml:space="preserve"><value>Note</value></data>
@@ -512,40 +403,25 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="InfoNoLimit" xml:space="preserve"><value>No limit</value></data>
   <data name="InfoScheduleNextFormat" xml:space="preserve"><value>{0} (next: {1})</value></data>
   <data name="InfoScheduleLatestFormat" xml:space="preserve"><value>{0} (latest: {1})</value></data>
-  <data name="InfoGroupFallbackFormat" xml:space="preserve"><value>Group {0}</value></data>
-  <data name="Tags" xml:space="preserve"><value>Tags:</value></data>
+  <data name="Tags" xml:space="preserve"><value>Tags</value></data>
   <data name="TagsHint" xml:space="preserve"><value>Example: work, urgent, idea</value></data>
-  <data name="FilterTags" xml:space="preserve"><value>Filter Tags</value></data>
+  <data name="FilterTags" xml:space="preserve"><value>Filter tags</value></data>
   <data name="ClearFilters" xml:space="preserve"><value>Clear</value></data>
   <data name="NoTagsFound" xml:space="preserve"><value>No tags found yet.</value></data>
   <data name="SearchNotesHint" xml:space="preserve"><value>Search instantly by title, text, tags, group, date, font...</value></data>
   <data name="ClearSearch" xml:space="preserve"><value>Clear search</value></data>
-  <data name="ResetFactorySettings" xml:space="preserve"><value>Reset Factory Settings</value></data>
-  <data name="ResetFactorySettingsTitle" xml:space="preserve"><value>Reset Factory Settings</value></data>
-  <data name="ResetFactorySettingsDescription" xml:space="preserve"><value>Reset all settings and data to default. This action cannot be undone.</value></data>
-  <data name="ResetFactorySettingsPrompt" xml:space="preserve"><value>This will reset all settings and data to default. This action cannot be undone. Continue?</value></data>
-  <data name="ResetFactorySettingsWarning" xml:space="preserve"><value>⚠ Warning: This action cannot be undone.</value></data>
+  <data name="ResetFactorySettings" xml:space="preserve"><value>Reset settings</value></data>
+  <data name="ResetFactorySettingsTitle" xml:space="preserve"><value>Reset settings</value></data>
+  <data name="ResetFactorySettingsDescription" xml:space="preserve"><value>Puts every setting back to how it was at first. Your notes and sets stay.</value></data>
+  <data name="ResetFactorySettingsPrompt" xml:space="preserve"><value>Every setting goes back to how it was at first, and the app starts again. Your notes and sets stay. This can't be undone.</value></data>
   <data name="ResetFactorySettingsSuccess" xml:space="preserve"><value>Settings have been reset to factory defaults. The app will now restart.</value></data>
   <data name="ResetFactorySettingsFailedFormat" xml:space="preserve"><value>Failed to reset factory settings: {0}</value></data>
-  <data name="AiToolsSectionTitle" xml:space="preserve"><value>AI Tools</value></data>
   <data name="AiToolsDefaultModel" xml:space="preserve"><value>Default model</value></data>
   <data name="AiToolsAvailableModels" xml:space="preserve"><value>Available models</value></data>
-  <data name="AiToolsEnabled" xml:space="preserve"><value>Enabled</value></data>
-  <data name="AiToolsDownloadSelected" xml:space="preserve"><value>Download selected</value></data>
-  <data name="AiToolsDeleteSelected" xml:space="preserve"><value>Delete</value></data>
   <data name="AiToolsOpenFolder" xml:space="preserve"><value>Open folder</value></data>
   <data name="AiToolsDownloaded" xml:space="preserve"><value>Downloaded</value></data>
   <data name="AiToolsNotDownloaded" xml:space="preserve"><value>Not downloaded</value></data>
-  <data name="AiToolsNoModelsConfigured" xml:space="preserve"><value>No AI models configured.</value></data>
-  <data name="AiToolsSelectModelToManage" xml:space="preserve"><value>Select a model to manage download state.</value></data>
-  <data name="AiToolsModelReadyFormat" xml:space="preserve"><value>{0} is downloaded and ready to use.</value></data>
-  <data name="AiToolsModelNotDownloadedFormat" xml:space="preserve"><value>{0} is not downloaded yet.</value></data>
-  <data name="AiToolsModelUnsupportedMemoryFormat" xml:space="preserve"><value>{0} requires at least {1} GB of physical memory on this computer.</value></data>
-  <data name="AiToolsDownloadStartingFormat" xml:space="preserve"><value>Starting download for {0}...</value></data>
-  <data name="AiToolsDownloadPreparingFormat" xml:space="preserve"><value>Preparing {0} download...</value></data>
-  <data name="AiToolsDownloadingPercentFormat" xml:space="preserve"><value>Downloading {0}: {1}%</value></data>
-  <data name="AiToolsDownloadSuccessFormat" xml:space="preserve"><value>{0} downloaded successfully.</value></data>
-  <data name="AiToolsDownloadFailedFormat" xml:space="preserve"><value>Failed to download {0}.</value></data>
+  <data name="AiToolsModelUnsupportedMemoryFormat" xml:space="preserve"><value>Needs at least {0} GB of memory</value></data>
   <data name="AiToolsDownloadErrorDialogFormat" xml:space="preserve"><value>Failed to download {0}: {1}</value></data>
   <data name="AiToolsDeleteTitle" xml:space="preserve"><value>Delete AI tool</value></data>
   <data name="AiToolsDeletePromptFormat" xml:space="preserve"><value>Are you sure you want to delete '{0}' from AI tools?</value></data>
@@ -562,24 +438,21 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="Pin" xml:space="preserve"><value>Add to favorites</value></data>
   <data name="Unpin" xml:space="preserve"><value>Remove from favorites</value></data>
   <data name="Duplicate" xml:space="preserve"><value>Duplicate</value></data>
-  <data name="FindReplaceTitle" xml:space="preserve"><value>Find / Replace</value></data>
-  <data name="FindLabel" xml:space="preserve"><value>Find:</value></data>
-  <data name="ReplaceLabel" xml:space="preserve"><value>Replace:</value></data>
+  <data name="FindLabel" xml:space="preserve"><value>Find</value></data>
   <data name="Replace" xml:space="preserve"><value>Replace</value></data>
-  <data name="FindPrevious" xml:space="preserve"><value>Find Previous</value></data>
-  <data name="FindNext" xml:space="preserve"><value>Find Next</value></data>
-  <data name="ReplaceAll" xml:space="preserve"><value>Replace All</value></data>
+  <data name="FindPrevious" xml:space="preserve"><value>Find previous</value></data>
+  <data name="FindNext" xml:space="preserve"><value>Find next</value></data>
+  <data name="ReplaceAll" xml:space="preserve"><value>Replace all</value></data>
   <data name="FindReplaceMatchCase" xml:space="preserve"><value>Match case</value></data>
   <data name="FindReplaceWholeWord" xml:space="preserve"><value>Whole word</value></data>
   <data name="FindReplaceWrapAround" xml:space="preserve"><value>Wrap around</value></data>
-  <data name="FindReplaceEnterSearch" xml:space="preserve"><value>Enter text to find.</value></data>
   <data name="FindReplaceNoMatches" xml:space="preserve"><value>No matches</value></data>
   <data name="FindReplaceMatchesFormat" xml:space="preserve"><value>{0} matches</value></data>
   <data name="FindReplaceResultFormat" xml:space="preserve"><value>{0} of {1}</value></data>
   <data name="FindReplaceWrappedResultFormat" xml:space="preserve"><value>{0} of {1} (wrapped)</value></data>
   <data name="FindReplaceReplacedCountFormat" xml:space="preserve"><value>Replaced: {0}</value></data>
-  <data name="ClearContent" xml:space="preserve"><value>Clear Content</value></data>
-  <data name="ClearContentTitle" xml:space="preserve"><value>Clear Content</value></data>
+  <data name="ClearContent" xml:space="preserve"><value>Clear content</value></data>
+  <data name="ClearContentTitle" xml:space="preserve"><value>Clear content</value></data>
   <data name="ClearContentPrompt" xml:space="preserve"><value>Are you sure you want to clear all content from this note? This action cannot be undone.</value></data>
   <data name="NotSaved" xml:space="preserve"><value>Not saved</value></data>
   <data name="Saved" xml:space="preserve"><value>Saved</value></data>
@@ -589,19 +462,18 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="CloseAnyway" xml:space="preserve"><value>Close anyway</value></data>
   <data name="TryAgain" xml:space="preserve"><value>Try again</value></data>
   <data name="EditHistoryOpened" xml:space="preserve"><value>When you opened it</value></data>
-  <data name="EditHistory" xml:space="preserve"><value>Edit History</value></data>
-  <data name="EditHistoryTitle" xml:space="preserve"><value>Edit History</value></data>
+  <data name="EditHistory" xml:space="preserve"><value>Edit history</value></data>
+  <data name="EditHistoryTitle" xml:space="preserve"><value>Edit history</value></data>
   <data name="NoEditHistory" xml:space="preserve"><value>No saved versions are available yet.</value></data>
-  <data name="RestoreVersion" xml:space="preserve"><value>Restore Version</value></data>
+  <data name="RestoreVersion" xml:space="preserve"><value>Restore version</value></data>
   <data name="VersionRestored" xml:space="preserve"><value>Version restored</value></data>
   <data name="VersionUnreadable" xml:space="preserve"><value>This version could not be read. The note was left as it is.</value></data>
   <data name="EditHistoryEmptyPreview" xml:space="preserve"><value>(Empty content)</value></data>
   <data name="EditHistoryUnreadablePreview" xml:space="preserve"><value>(Unable to preview this version)</value></data>
   <data name="Export" xml:space="preserve"><value>Export</value></data>
   <data name="Import" xml:space="preserve"><value>Import</value></data>
-  <data name="ImportNotes" xml:space="preserve"><value>Import Notes</value></data>
+  <data name="ImportNotes" xml:space="preserve"><value>Import notes</value></data>
   <data name="SelectFilesToImport" xml:space="preserve"><value>Select files to import</value></data>
-  <data name="ImportSuccess" xml:space="preserve"><value>Successfully imported {0} note(s)</value></data>
   <data name="ImportError" xml:space="preserve"><value>Error importing file:</value></data>
   <data name="SupportedFormats" xml:space="preserve"><value>Supported note files (*.scribnote;*.notecard;*.md;*.rtf;*.txt)|*.scribnote;*.notecard;*.md;*.rtf;*.txt|Markdown (*.md)|*.md|Scriblucent note (*.scribnote)|*.scribnote|Legacy note package (*.notecard)|*.notecard|Rich Text Format (*.rtf)|*.rtf|Text Files (*.txt)|*.txt|All files (*.*)|*.*</value></data>
   <data name="InsertPicture" xml:space="preserve"><value>Insert picture</value></data>
@@ -625,7 +497,6 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="CaptionRemove" xml:space="preserve"><value>Remove caption</value></data>
   <data name="CaptionLabelRequired" xml:space="preserve"><value>Enter a label for the caption.</value></data>
   <data name="UnlockAspectRatio" xml:space="preserve"><value>Unlock aspect ratio</value></data>
-  <data name="ImageWrapSquare" xml:space="preserve"><value>Wrap text around image</value></data>
   <data name="TextWrap" xml:space="preserve"><value>Text wrap</value></data>
   <data name="WrapNone" xml:space="preserve"><value>In front of text</value></data>
   <data name="WrapSquare" xml:space="preserve"><value>Square</value></data>
@@ -644,17 +515,12 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="SketchBackground" xml:space="preserve"><value>Background</value></data>
   <data name="SketchBackgroundTransparent" xml:space="preserve"><value>Transparent</value></data>
   <data name="ReplaceFromFile" xml:space="preserve"><value>Replace from file…</value></data>
-  <data name="CloseTab" xml:space="preserve"><value>Close Tab</value></data>
-  <data name="OpenInTab" xml:space="preserve"><value>Open in Tab</value></data>
-  <data name="NewTab" xml:space="preserve"><value>New Tab</value></data>
+  <data name="CloseTab" xml:space="preserve"><value>Close tab</value></data>
   <data name="ItemEditedFormat" xml:space="preserve"><value>Edited {0}</value></data>
   <data name="ItemReminderFormat" xml:space="preserve"><value>Reminder: {0}</value></data>
-  <data name="TabCloseWarning" xml:space="preserve"><value>This tab has unsaved changes. Close anyway?</value></data>
   <data name="SelectMultiple" xml:space="preserve"><value>Select items</value></data>
   <data name="CalendarAssignMenu" xml:space="preserve"><value>Schedule in calendar…</value></data>
   <data name="CalendarAssignTitle" xml:space="preserve"><value>Schedule note</value></data>
-  <data name="CalendarAssignHint" xml:space="preserve"><value>Add one or more reminder dates for this note.</value></data>
-  <data name="CalendarDateTime" xml:space="preserve"><value>Date and time</value></data>
   <data name="CalendarHourShort" xml:space="preserve"><value>Hour</value></data>
   <data name="CalendarMinuteShort" xml:space="preserve"><value>Min</value></data>
   <data name="CalendarNote" xml:space="preserve"><value>Reminder note</value></data>
@@ -665,14 +531,9 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="CalendarPreviousPeriod" xml:space="preserve"><value>Previous period</value></data>
   <data name="CalendarNextPeriod" xml:space="preserve"><value>Next period</value></data>
   <data name="CalendarChoosePeriod" xml:space="preserve"><value>Choose a month or year</value></data>
-  <data name="CalendarOpenDay" xml:space="preserve"><value>An open day</value></data>
-  <data name="CalendarNoSchedulesForDay" xml:space="preserve"><value>No scheduled items for this day.</value></data>
-  <data name="CalendarClearSchedule" xml:space="preserve"><value>Clear schedule</value></data>
-  <data name="CalendarDateRequired" xml:space="preserve"><value>Please select a date for the reminder.</value></data>
   <data name="MassSelectModeTitle" xml:space="preserve"><value>Select items</value></data>
   <data name="MassSelectSelectedCount" xml:space="preserve"><value>Selected: {0}</value></data>
   <data name="MassSelectMoreActions" xml:space="preserve"><value>More actions</value></data>
-  <data name="MassSelectSelectAll" xml:space="preserve"><value>Select all visible</value></data>
   <data name="MassSelectUngroupSelected" xml:space="preserve"><value>Move to ungrouped</value></data>
   <data name="MassSelectAddTags" xml:space="preserve"><value>Add tags</value></data>
   <data name="MassSelectDeleteSelected" xml:space="preserve"><value>Delete selected</value></data>
@@ -680,19 +541,16 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="MassSelectPinSelected" xml:space="preserve"><value>Add to favorites</value></data>
   <data name="PageAlreadyFavorite" xml:space="preserve"><value>Already in Favorites</value></data>
   <data name="MassSelectUnpinSelected" xml:space="preserve"><value>Remove from favorites</value></data>
-  <data name="MassSelectDuplicateSelected" xml:space="preserve"><value>Duplicate selected</value></data>
   <data name="MassSelectAddTagsTitle" xml:space="preserve"><value>Add tags to selected items</value></data>
-  <data name="MassSelectAddTagsPrompt" xml:space="preserve"><value>Enter tags separated by commas (example: work, urgent):</value></data>
+  <data name="MassSelectAddTagsPrompt" xml:space="preserve"><value>work, urgent</value></data>
   <data name="ConfirmDelete" xml:space="preserve"><value>Delete permanently</value></data>
   <data name="DeleteNotesTitle" xml:space="preserve"><value>Delete notes</value></data>
-  <data name="DeleteNoteConfirmation" xml:space="preserve"><value>Are you sure you want to permanently delete this note? This action cannot be undone.</value></data>
   <data name="Confirm" xml:space="preserve"><value>Delete</value></data>
   <data name="DeleteSelectedNotesConfirmation" xml:space="preserve"><value>Move {0} selected item(s) to Trash?</value></data>
   <data name="Convert" xml:space="preserve"><value>Convert</value></data>
   <data name="ConvertToFlashcards" xml:space="preserve"><value>Convert to flashcards</value></data>
   <data name="ConvertToFlashcardsEmpty" xml:space="preserve"><value>Add note text before converting to flashcards.</value></data>
   <data name="ConvertToFlashcardsInProgress" xml:space="preserve"><value>Generating flashcards...</value></data>
-  <data name="ConvertToFlashcardsUnavailable" xml:space="preserve"><value>No flashcards were generated by the bundled Qwen model.</value></data>
   <data name="ConvertToFlashcardsFailed" xml:space="preserve"><value>Failed to convert note into flashcards with the bundled Qwen model.</value></data>
   <data name="ConvertToFlashcardsSuccess" xml:space="preserve"><value>Flashcards generated</value></data>
   <data name="ConvertToFlashcardsSuccessPartialFormat" xml:space="preserve"><value>Flashcards generated (used {0} of {1} sections)</value></data>
@@ -721,27 +579,17 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="AiInputRejectedLowTextRatio" xml:space="preserve"><value>The note does not contain enough readable text (too many numbers or symbols) to generate study material from.</value></data>
   <data name="AiInputRejectedLooksLikeGibberish" xml:space="preserve"><value>The note does not look like readable text. Add coherent content and try again.</value></data>
   <data name="AiGenerationTimedOut" xml:space="preserve"><value>AI generation was stopped because the model did not produce a usable response in time.</value></data>
-  <data name="AiGenerationDiagnosticPathFormat" xml:space="preserve"><value>{0}&#10;&#10;Details saved to: {1}</value></data>
-  <data name="AiGenerationPartialResults" xml:space="preserve"><value>Some sections could not be converted. Partial results are shown.</value></data>
-  <data name="AiGenerationRetry" xml:space="preserve"><value>Retry</value></data>
   <data name="AiGenerationDismiss" xml:space="preserve"><value>Dismiss</value></data>
-  <data name="AiPrivacyNote" xml:space="preserve"><value>Your notes never leave your device. AI runs entirely on your computer.</value></data>
   <data name="AiModelDownloadRequiredTitle" xml:space="preserve"><value>Download AI model</value></data>
   <data name="AiModelDownloadRequiredMessageFormat" xml:space="preserve"><value>To create study material, Scriblucent needs to download the local {0} model (at least {1} MB). Your notes stay on this device, and the requested task will start after the download finishes.</value></data>
   <data name="AiModelDownloadAndContinue" xml:space="preserve"><value>Download and continue</value></data>
   <data name="AiModelDownloadFailedForTaskFormat" xml:space="preserve"><value>Could not download the required {0} AI model. The requested task was not started.&#10;&#10;{1}</value></data>
-  <data name="AiModelDiskUsage" xml:space="preserve"><value>Model disk usage: {0}</value></data>
   <data name="AiConvertTooltip" xml:space="preserve"><value>Convert this note to study materials using AI.&#10;AI can miss. Review before you study.</value></data>
-  <data name="AiReviewDisclaimer" xml:space="preserve"><value>AI can miss. Review before you study.</value></data>
+  <data name="AiReviewDisclaimer" xml:space="preserve"><value>AI can make mistakes. Review before you study.</value></data>
   <data name="EnableAiFeatures" xml:space="preserve"><value>AI features</value></data>
-  <data name="EnableAiFeaturesDescription" xml:space="preserve"><value>Turn off to hide Convert and models. Notes and study sets you make yourself stay.</value></data>
-  <data name="AiToolsRemoveDownloadedModels" xml:space="preserve"><value>Remove downloaded models</value></data>
+  <data name="EnableAiFeaturesDescription" xml:space="preserve"><value>AI can make mistakes, so review what it makes. Turn off to hide Convert and models; what you made stays.</value></data>
   <data name="AiToolsRemoveDownloadedModelsTitle" xml:space="preserve"><value>Remove AI models</value></data>
   <data name="AiToolsRemoveDownloadedModelsPrompt" xml:space="preserve"><value>Remove all downloaded AI models from this computer? Your notes and study sets stay.</value></data>
-  <data name="AiModel08BDescriptionDetail" xml:space="preserve"><value>Fastest model. Best for quick conversion of simple notes.</value></data>
-  <data name="AiModel2BDescriptionDetail" xml:space="preserve"><value>Balanced speed and quality. Good for most study notes.</value></data>
-  <data name="AiModel4BDescriptionDetail" xml:space="preserve"><value>High quality. Best default for complex or detailed notes.</value></data>
-  <data name="AiModel9BDescriptionDetail" xml:space="preserve"><value>Advanced optional model for powerful computers. Requires at least 8 GB RAM; 12 GB is recommended.</value></data>
   <data name="ConvertToFlashcardsStatusPreparingAssets" xml:space="preserve"><value>Preparing AI resources...</value></data>
   <data name="AiStatusVerifyingModel" xml:space="preserve"><value>Verifying AI model integrity...</value></data>
   <data name="ConvertToFlashcardsStatusDownloadingModel" xml:space="preserve"><value>Downloading selected Qwen model...</value></data>
@@ -759,30 +607,22 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="ConvertToFlashcardsStatusFinalizing" xml:space="preserve"><value>Finalizing flashcards...</value></data>
   <data name="ConvertToFlashcardsStatusPercentFormat" xml:space="preserve"><value>{0} ({1}%)</value></data>
   <data name="ConvertToFlashcardsStatusGeneratedCharsFormat" xml:space="preserve"><value>{0} ({1} chars)</value></data>
-  <data name="FlashcardsPreviewTitle" xml:space="preserve"><value>Flashcard Editor</value></data>
-  <data name="FlashcardsEditorTitle" xml:space="preserve"><value>Flashcard Editor</value></data>
+  <data name="FlashcardsPreviewTitle" xml:space="preserve"><value>Flashcard editor</value></data>
+  <data name="FlashcardsEditorTitle" xml:space="preserve"><value>Flashcard editor</value></data>
   <data name="NotesDashboard" xml:space="preserve"><value>Notes</value></data>
   <data name="NotesEmptyDashboardTitle" xml:space="preserve"><value>Your next idea starts here</value></data>
   <data name="NotesEmptyDashboardPrompt" xml:space="preserve"><value>Keep ideas, details and discoveries together.</value></data>
   <data name="FlashcardsDashboard" xml:space="preserve"><value>Flashcards</value></data>
-  <data name="FlashcardGroupsDashboardTitle" xml:space="preserve"><value>Flashcards</value></data>
   <data name="FlashcardsEmptyDashboardTitle" xml:space="preserve"><value>Make it memorable</value></data>
   <data name="FlashcardsEmptyDashboardPrompt" xml:space="preserve"><value>Build a set and learn one card at a time.</value></data>
-  <data name="CreateFlashcards" xml:space="preserve"><value>Create flashcards</value></data>
-  <data name="FlashcardSetCountFormat" xml:space="preserve"><value>{0} sets</value></data>
-  <data name="FlashcardCardsCountFormat" xml:space="preserve"><value>{0} cards</value></data>
+  <data name="FlashcardSetCountFormat" xml:space="preserve"><value>{0} set|{0} sets</value></data>
+  <data name="FlashcardCardsCountFormat" xml:space="preserve"><value>{0} card|{0} cards</value></data>
   <data name="FlashcardDueCountFormat" xml:space="preserve"><value>{0} due</value></data>
   <data name="FlashcardNextReviewTomorrow" xml:space="preserve"><value>Next review: tomorrow</value></data>
   <data name="FlashcardNextReviewInDaysFormat" xml:space="preserve"><value>Next review: in {0} days</value></data>
   <data name="FlashcardSetUntitled" xml:space="preserve"><value>Untitled flashcards</value></data>
   <data name="AddFlashcard" xml:space="preserve"><value>Add flashcard</value></data>
   <data name="EditFlashcard" xml:space="preserve"><value>Flashcard</value></data>
-  <data name="FlashcardDialogHint" xml:space="preserve"><value>Edit the question, answer, and optional category.</value></data>
-  <data name="AddFlashcardDialogHint" xml:space="preserve"><value>Add the question, answer, and optional category.</value></data>
-  <data name="EditFlashcardDialogHint" xml:space="preserve"><value>Edit the question, answer, and optional category.</value></data>
-  <data name="FlashcardEditEmptyError" xml:space="preserve"><value>Question and answer are required.</value></data>
-  <data name="FlashcardQuestion" xml:space="preserve"><value>Question</value></data>
-  <data name="FlashcardAnswer" xml:space="preserve"><value>Answer</value></data>
   <data name="FlashcardCategory" xml:space="preserve"><value>Category</value></data>
   <data name="FlashcardHint" xml:space="preserve"><value>Hint (optional)</value></data>
   <data name="FlashcardAddImage" xml:space="preserve"><value>Add image</value></data>
@@ -796,18 +636,15 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="Remove" xml:space="preserve"><value>Remove</value></data>
   <data name="ConvertToFlashcardsParseFailed" xml:space="preserve"><value>The note did not produce enough grounded study points for flashcards.</value></data>
   <data name="QuizPreviewTitle" xml:space="preserve"><value>Quiz</value></data>
-  <data name="QuizTitleHint" xml:space="preserve"><value>Quiz title</value></data>
   <data name="QuizUntitled" xml:space="preserve"><value>Untitled quiz</value></data>
   <data name="QuizGeneratedWithModel" xml:space="preserve"><value>Generated with model: {0}</value></data>
-  <data name="QuizQuestionCountFormat" xml:space="preserve"><value>{0} questions</value></data>
-  <data name="QuizAnsweredCountFormat" xml:space="preserve"><value>{0}/{1} answered</value></data>
-  <data name="QuizAnsweredLabel" xml:space="preserve"><value>Answered</value></data>
-  <data name="QuizScoreFormat" xml:space="preserve"><value>Score: {0}/{1} ({2}%)</value></data>
-  <data name="QuizQuestionHeaderFormat" xml:space="preserve"><value>Question {0} · {1}</value></data>
-  <data name="QuizTypeSingleChoice" xml:space="preserve"><value>single choice</value></data>
-  <data name="QuizTypeMultipleChoice" xml:space="preserve"><value>multiple choice</value></data>
-  <data name="QuizTypeTrueFalse" xml:space="preserve"><value>true / false</value></data>
-  <data name="QuizTypePlainText" xml:space="preserve"><value>open-ended</value></data>
+  <data name="QuizQuestionCountFormat" xml:space="preserve"><value>{0} question|{0} questions</value></data>
+  <data name="QuizAnsweredCountFormat" xml:space="preserve"><value>{0} of {1} answered</value></data>
+  <data name="QuizScoreFormat" xml:space="preserve"><value>{0} of {1} right ({2}%)</value></data>
+  <data name="QuizTypeSingleChoice" xml:space="preserve"><value>Single choice</value></data>
+  <data name="QuizTypeMultipleChoice" xml:space="preserve"><value>Several answers</value></data>
+  <data name="QuizTypeTrueFalse" xml:space="preserve"><value>True or false</value></data>
+  <data name="QuizTypePlainText" xml:space="preserve"><value>Own words</value></data>
   <data name="QuizOptionTrue" xml:space="preserve"><value>True</value></data>
   <data name="QuizOptionFalse" xml:space="preserve"><value>False</value></data>
   <data name="QuizCorrect" xml:space="preserve"><value>Correct</value></data>
@@ -815,15 +652,12 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="QuizUnanswered" xml:space="preserve"><value>No answer</value></data>
   <data name="QuizCheckAnswers" xml:space="preserve"><value>Check answers</value></data>
   <data name="QuizResetAnswers" xml:space="preserve"><value>Reset</value></data>
-  <data name="QuizExport" xml:space="preserve"><value>Export</value></data>
   <data name="QuizExportDialogTitle" xml:space="preserve"><value>Export quiz</value></data>
   <data name="QuizExportDialogFilter" xml:space="preserve"><value>Own Quiz File (*.scribquiz)|*.scribquiz|GIFT Format (*.gift)|*.gift|CSV Files (*.csv)|*.csv|Printable File (*.xps)|*.xps|All files (*.*)|*.*</value></data>
   <data name="QuizExportComplete" xml:space="preserve"><value>Quiz exported successfully.</value></data>
   <data name="QuizExportUnsupportedFormat" xml:space="preserve"><value>Unsupported export format.</value></data>
   <data name="QuizExportFailedFormat" xml:space="preserve"><value>Failed to export quiz: {0}</value></data>
   <data name="QuizImport" xml:space="preserve"><value>Import quiz</value></data>
-  <data name="QuizImportDialogTitle" xml:space="preserve"><value>Import quiz</value></data>
-  <data name="QuizImportDialogFilter" xml:space="preserve"><value>All Quiz Files (*.scribquiz;*.json;*.gift;*.csv)|*.scribquiz;*.json;*.gift;*.csv|Own Quiz File (*.scribquiz)|*.scribquiz|GIFT Format (*.gift)|*.gift|CSV Files (*.csv)|*.csv|All files (*.*)|*.*</value></data>
   <data name="QuizImportSuccessCount" xml:space="preserve"><value>Imported {0} quiz(zes).</value></data>
   <data name="QuizImportFailed" xml:space="preserve"><value>Could not read this quiz file.</value></data>
   <data name="QuizImportFileNotFound" xml:space="preserve"><value>Quiz file not found.</value></data>
@@ -842,35 +676,26 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="QuizImportNoQuestionsFound" xml:space="preserve"><value>No questions were found in this file.</value></data>
   <data name="QuizImportFailedFormat" xml:space="preserve"><value>Failed to import questions: {0}</value></data>
   <data name="QuizzesDashboard" xml:space="preserve"><value>Quizzes</value></data>
-  <data name="QuizzesDashboardTitle" xml:space="preserve"><value>Quizzes</value></data>
   <data name="QuizzesEmptyDashboardTitle" xml:space="preserve"><value>Put your knowledge to the test</value></data>
   <data name="QuizzesEmptyDashboardPrompt" xml:space="preserve"><value>Create a quiz or convert a note into a quiz to see it here.</value></data>
   <data name="QuizzesEmptyDashboardPromptNoAi" xml:space="preserve"><value>Create a quiz to see it here.</value></data>
-  <data name="CreateQuiz" xml:space="preserve"><value>Create quiz</value></data>
-  <data name="QuizCountFormat" xml:space="preserve"><value>{0} quizzes</value></data>
+  <data name="QuizCountFormat" xml:space="preserve"><value>{0} quiz|{0} quizzes</value></data>
   <data name="SortByQuizQuestionsDesc" xml:space="preserve"><value>Most questions</value></data>
   <data name="SortByQuizQuestionsAsc" xml:space="preserve"><value>Fewest questions</value></data>
   <data name="DeleteQuiz" xml:space="preserve"><value>Delete quiz</value></data>
-  <data name="DeleteQuizConfirmationFormat" xml:space="preserve"><value>Move "{0}" to Trash?</value></data>
   <data name="EditQuiz" xml:space="preserve"><value>Edit quiz</value></data>
   <data name="ViewQuiz" xml:space="preserve"><value>View quiz</value></data>
   <data name="QuizShuffleTooltip" xml:space="preserve"><value>Shuffle questions randomly</value></data>
-  <data name="QuizTagsTooltip" xml:space="preserve"><value>Edit quiz tags</value></data>
   <data name="AddQuestion" xml:space="preserve"><value>Add question</value></data>
   <data name="AddOption" xml:space="preserve"><value>Add option</value></data>
   <data name="DeleteQuestion" xml:space="preserve"><value>Delete question</value></data>
-  <data name="MoveQuestionUp" xml:space="preserve"><value>Move question up</value></data>
-  <data name="MoveQuestionDown" xml:space="preserve"><value>Move question down</value></data>
   <data name="CorrectAnswer" xml:space="preserve"><value>Correct answer</value></data>
-  <data name="MoveOptionUp" xml:space="preserve"><value>Move option up</value></data>
-  <data name="MoveOptionDown" xml:space="preserve"><value>Move option down</value></data>
   <data name="RemoveOption" xml:space="preserve"><value>Remove option</value></data>
   <data name="QuizExplanationLabel" xml:space="preserve"><value>Explanation</value></data>
-  <data name="QuizExplanationHint" xml:space="preserve"><value>Optional explanation</value></data>
+  <data name="QuizExplanationHint" xml:space="preserve"><value>Explanation, shown after answering</value></data>
   <data name="QuizPlainTextEditAnswerLabel" xml:space="preserve"><value>Expected answer</value></data>
   <data name="QuizPlainTextYourAnswerLabel" xml:space="preserve"><value>Your answer</value></data>
   <data name="QuizPlainTextAnswerHint" xml:space="preserve"><value>Answer used to grade this open-ended question</value></data>
-  <data name="QuizPlainTextPracticeHint" xml:space="preserve"><value>Type your answer for this open-ended question</value></data>
   <data name="QuizPlainTextPracticePlaceholder" xml:space="preserve"><value>Type your answer here...</value></data>
   <data name="QuizPlainTextMatchCase" xml:space="preserve"><value>Match case</value></data>
   <data name="QuizPlainTextMatchCaseHint" xml:space="preserve"><value>Require uppercase and lowercase letters to match exactly.</value></data>
@@ -888,34 +713,32 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="FlashcardsShowAnswers" xml:space="preserve"><value>Show answers</value></data>
   <data name="ShuffleCards" xml:space="preserve"><value>Shuffle</value></data>
   <data name="FlashcardSearchHint" xml:space="preserve"><value>Type to search questions, answers, and categories...</value></data>
-  <data name="FlashcardSetLabel" xml:space="preserve"><value>Set:</value></data>
+  <data name="FlashcardSetLabel" xml:space="preserve"><value>Set</value></data>
   <data name="FlashcardSetFormat" xml:space="preserve"><value>Set {0}</value></data>
-  <data name="CreateFlashcardSet" xml:space="preserve"><value>Create set</value></data>
   <data name="CreateFlashcardSetTitle" xml:space="preserve"><value>Create flashcard set</value></data>
-  <data name="CreateFlashcardSetPrompt" xml:space="preserve"><value>Enter a set name:</value></data>
+  <data name="CreateFlashcardSetPrompt" xml:space="preserve"><value>Set name</value></data>
   <data name="CreateFlashcardSetAndMove" xml:space="preserve"><value>Create set and move card</value></data>
   <data name="MoveToSet" xml:space="preserve"><value>Move to set</value></data>
   <data name="AddFlashcardToSet" xml:space="preserve"><value>Add flashcard to set</value></data>
   <data name="CreateFlashcardSetAndAdd" xml:space="preserve"><value>Create set and add flashcard</value></data>
   <data name="RenameFlashcardSet" xml:space="preserve"><value>Rename set</value></data>
-  <data name="RenameFlashcardSetPrompt" xml:space="preserve"><value>Enter a new set name:</value></data>
+  <data name="RenameFlashcardSetPrompt" xml:space="preserve"><value>Set name</value></data>
   <data name="DeleteFlashcardSet" xml:space="preserve"><value>Delete set</value></data>
   <data name="DeleteFlashcardSetConfirmationFormat" xml:space="preserve"><value>Move "{0}" and all its cards to Trash?</value></data>
-  <data name="StudyModeStart" xml:space="preserve"><value>Start study mode</value></data>
-  <data name="StudyModeExit" xml:space="preserve"><value>Exit study mode</value></data>
+  <data name="StudyModeStart" xml:space="preserve"><value>Study</value></data>
+  <data name="StudyModeExit" xml:space="preserve"><value>Exit study</value></data>
   <data name="StudyModeContinue" xml:space="preserve"><value>Continue</value></data>
   <data name="StudyModeRestart" xml:space="preserve"><value>Start over</value></data>
   <data name="StudyModeResumeTitle" xml:space="preserve"><value>Study progress</value></data>
   <data name="StudyModeResumeMessage" xml:space="preserve"><value>This set has saved study progress. Continue where you left off or start over?</value></data>
   <data name="StudyModeCompletedRestartMessage" xml:space="preserve"><value>This set is already complete. You can start over, but there is no unfinished session to continue.</value></data>
-  <data name="StudyModeFullscreen" xml:space="preserve"><value>Fullscreen</value></data>
   <data name="StudyModeExitFullscreen" xml:space="preserve"><value>Exit fullscreen</value></data>
   <data name="StudyModeFullscreenTooltip" xml:space="preserve"><value>Press F11 to toggle fullscreen</value></data>
   <data name="Known" xml:space="preserve"><value>Known</value></data>
   <data name="Unknown" xml:space="preserve"><value>Unknown</value></data>
-  <data name="FlashcardStatusNew" xml:space="preserve"><value>Not studied</value></data>
+  <data name="FlashcardStatusNew" xml:space="preserve"><value>Not studied yet</value></data>
   <data name="FlashcardStatusLearning" xml:space="preserve"><value>Learning</value></data>
-  <data name="FlashcardStatusMature" xml:space="preserve"><value>Mature</value></data>
+  <data name="FlashcardStatusMature" xml:space="preserve"><value>Well known</value></data>
   <data name="FlashcardStatusAll" xml:space="preserve"><value>All</value></data>
   <data name="FlashcardGridEmptyBeginCreating" xml:space="preserve"><value>Start by creating a flashcard</value></data>
   <data name="FlashcardGridEmptyNoMatches" xml:space="preserve"><value>No cards match your filters right now.</value></data>
@@ -923,21 +746,17 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="FlashcardGridEmptyNextReviewInDaysFormat" xml:space="preserve"><value>You're all caught up! Next review: in {0} days.</value></data>
   <data name="FlashcardCategoryAll" xml:space="preserve"><value>All categories</value></data>
   <data name="FlashcardFilters" xml:space="preserve"><value>Filters</value></data>
-  <data name="FlashcardOptionsTooltip" xml:space="preserve"><value>Options</value></data>
-  <data name="FlashcardDueCardsOnly" xml:space="preserve"><value>Due cards only</value></data>
+  <data name="FlashcardDueCardsOnly" xml:space="preserve"><value>Due only</value></data>
   <data name="FlashcardStarredOnly" xml:space="preserve"><value>Starred only</value></data>
   <data name="FlashcardStarCard" xml:space="preserve"><value>Star card</value></data>
   <data name="FlashcardUnstarCard" xml:space="preserve"><value>Unstar card</value></data>
   <data name="FlashcardShowHint" xml:space="preserve"><value>Show hint</value></data>
   <data name="FlashcardCramStart" xml:space="preserve"><value>Cram</value></data>
   <data name="FlashcardPracticeLabel" xml:space="preserve"><value>Practice</value></data>
-  <data name="FlashcardCramTooltip" xml:space="preserve"><value>Practice the whole set on repeat - doesn't affect your spaced-repetition schedule</value></data>
   <data name="FlashcardCramBanner" xml:space="preserve"><value>Cram mode - practice only, your schedule isn't affected</value></data>
   <data name="FlashcardCramLiveStatsFormat" xml:space="preserve"><value>Lap {0}  ·  Reviewed {1}</value></data>
-  <data name="StudyModeStudiedFormat" xml:space="preserve"><value>Studied cards: {0}</value></data>
   <data name="StudyModeComplete" xml:space="preserve"><value>Study session complete</value></data>
   <data name="StudyModeCompleteTitle" xml:space="preserve"><value>Study session complete</value></data>
-  <data name="StudyModeCompleteMessage" xml:space="preserve"><value>You have marked all cards as known. Returning you to the flashcards list.</value></data>
   <data name="StudyModeCompleteSummaryFormat" xml:space="preserve"><value>You reviewed {0} cards this session.</value></data>
   <data name="StudyModeCompleteBreakdownFormat" xml:space="preserve"><value>Again: {0}  ·  Hard: {1}  ·  Good: {2}  ·  Easy: {3}</value></data>
   <data name="StudyModeCompleteNextDueFormat" xml:space="preserve"><value>{0} cards due again within 3 days.</value></data>
@@ -945,8 +764,6 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="StudyModeAllCaughtUpTitle" xml:space="preserve"><value>All caught up</value></data>
   <data name="StudyModeAllCaughtUpMessage" xml:space="preserve"><value>No cards are due for review right now. You can study anyway if you'd like extra practice.</value></data>
   <data name="StudyModeStudyAnyway" xml:space="preserve"><value>Study anyway</value></data>
-  <data name="StudyModeLiveStatsFormat" xml:space="preserve"><value>Studied {0}  ·  New {1}  ·  Learning {2}  ·  Mature {3}  ·  {4} due today</value></data>
-  <data name="StudyModeFlipToGrade" xml:space="preserve"><value>Flip the card to grade yourself</value></data>
   <data name="StudyGradeAgain" xml:space="preserve"><value>Again</value></data>
   <data name="StudyGradeHard" xml:space="preserve"><value>Hard</value></data>
   <data name="StudyGradeGood" xml:space="preserve"><value>Good</value></data>
@@ -954,29 +771,24 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="StudyModePrevious" xml:space="preserve"><value>Previous</value></data>
   <data name="StudyModeNext" xml:space="preserve"><value>Next</value></data>
   <data name="StudyModeProgress" xml:space="preserve"><value>Card {0} of {1}</value></data>
-  <data name="FlashcardFlipSpeed" xml:space="preserve"><value>Flip speed:</value></data>
-  <data name="FlashcardFlipSpeedDescription" xml:space="preserve"><value>Control how fast flashcards flip between question and answer</value></data>
+  <data name="FlashcardFlipSpeed" xml:space="preserve"><value>Flip speed</value></data>
   <data name="FlashcardIntervalDays" xml:space="preserve"><value>{0}d</value></data>
   <data name="FlashcardIntervalMonths" xml:space="preserve"><value>{0}mo</value></data>
   <data name="FlashcardIntervalYears" xml:space="preserve"><value>{0}y</value></data>
   <data name="FlashcardAudioVolume" xml:space="preserve"><value>Flashcard audio volume</value></data>
-  <data name="FlashcardAudioVolumeDescription" xml:space="preserve"><value>Applies to every flashcard's audio playback - set once, remembered from then on</value></data>
+  <data name="FlashcardAudioVolumeDescription" xml:space="preserve"><value>Applies to every card.</value></data>
   <data name="FlashcardSchedulingAlgorithm" xml:space="preserve"><value>Scheduling algorithm</value></data>
-  <data name="FlashcardSchedulingAlgorithmTooltip" xml:space="preserve"><value>Choose how flashcard reviews are scheduled. Applies to all sets.</value></data>
+  <data name="FlashcardSchedulingAlgorithmTooltip" xml:space="preserve"><value>Decides when a card comes back. Applies to all sets.</value></data>
   <data name="FlashcardSchedulingAlgorithmSwitchTitle" xml:space="preserve"><value>Switch scheduling algorithm</value></data>
-  <data name="FlashcardSchedulingAlgorithmSwitchConfirmation" xml:space="preserve"><value>Switching the scheduling algorithm resets study progress for every flashcard set - due dates, known/unknown status, and everything the scheduler has learned about your cards. This can't be undone. Continue?</value></data>
+  <data name="FlashcardSchedulingAlgorithmSwitchConfirmation" xml:space="preserve"><value>Every flashcard set starts over: due dates, what you know and what the scheduler learned about your cards. This can't be undone.</value></data>
   <data name="MindMapPreviewTitle" xml:space="preserve"><value>Mind map</value></data>
   <data name="MindMapsDashboard" xml:space="preserve"><value>Mind maps</value></data>
-  <data name="MindMapsDashboardTitle" xml:space="preserve"><value>Mind maps</value></data>
   <data name="MindMapsEmptyDashboardTitle" xml:space="preserve"><value>Give your ideas a shape</value></data>
   <data name="MindMapsEmptyDashboardPrompt" xml:space="preserve"><value>Convert a note into a mind map to see it here.</value></data>
   <data name="MindMapsEmptyDashboardPromptNoAi" xml:space="preserve"><value>Create a mind map to see it here.</value></data>
-  <data name="CreateMindMap" xml:space="preserve"><value>Create mind map</value></data>
   <data name="MindMapUntitled" xml:space="preserve"><value>Untitled mind map</value></data>
-  <data name="MindMapTitleHint" xml:space="preserve"><value>Mind map title</value></data>
-  <data name="MindMapCountFormat" xml:space="preserve"><value>{0} mind maps</value></data>
-  <data name="MindMapNodeCountFormat" xml:space="preserve"><value>{0} nodes</value></data>
-  <data name="MindMapBranchCountFormat" xml:space="preserve"><value>{0} branches</value></data>
+  <data name="MindMapCountFormat" xml:space="preserve"><value>{0} mind map|{0} mind maps</value></data>
+  <data name="MindMapNodeCountFormat" xml:space="preserve"><value>{0} node|{0} nodes</value></data>
   <data name="SortByMindMapNodesDesc" xml:space="preserve"><value>Most nodes</value></data>
   <data name="SortByMindMapNodesAsc" xml:space="preserve"><value>Fewest nodes</value></data>
   <data name="MindMapGeneratedWithModel" xml:space="preserve"><value>Generated with model: {0}</value></data>
@@ -988,33 +800,22 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="MindMapCollapseThisNode" xml:space="preserve"><value>Collapse this node</value></data>
   <data name="MindMapHiddenNodesCountFormat" xml:space="preserve"><value>{0} hidden node(s)</value></data>
   <data name="DeleteMindMap" xml:space="preserve"><value>Delete mind map</value></data>
-  <data name="DeleteMindMapConfirmationFormat" xml:space="preserve"><value>Move "{0}" to Trash?</value></data>
   <data name="MindMapDeleteNodeTitle" xml:space="preserve"><value>Delete branch node</value></data>
   <data name="MindMapDeleteNodeConfirmationFormat" xml:space="preserve"><value>Are you sure you want to delete "{0}"? Its child branches will be moved to the parent branch.</value></data>
-  <data name="MindMapNodeDefaultName" xml:space="preserve"><value>Untitled node</value></data>
   <data name="MindMapAddChild" xml:space="preserve"><value>Add child branch</value></data>
   <data name="MindMapAddSibling" xml:space="preserve"><value>Add sibling branch</value></data>
   <data name="MindMapAddNode" xml:space="preserve"><value>Add node</value></data>
-  <data name="MindMapAddChildPrompt" xml:space="preserve"><value>Enter child branch text:</value></data>
-  <data name="MindMapAddSiblingPrompt" xml:space="preserve"><value>Enter sibling branch text:</value></data>
-  <data name="MindMapEditNodePrompt" xml:space="preserve"><value>Enter the branch name:</value></data>
-  <data name="MindMapSelectNodeToAddChild" xml:space="preserve"><value>Select a node to add a child branch.</value></data>
-  <data name="MindMapSelectNodeToAddSibling" xml:space="preserve"><value>Select a node to add a sibling branch.</value></data>
+  <data name="MindMapAddChildPrompt" xml:space="preserve"><value>Branch text</value></data>
+  <data name="MindMapAddSiblingPrompt" xml:space="preserve"><value>Branch text</value></data>
+  <data name="MindMapEditNodePrompt" xml:space="preserve"><value>Branch text</value></data>
   <data name="MindMapCannotAddSiblingToRoot" xml:space="preserve"><value>The root node cannot have siblings.</value></data>
-  <data name="MindMapAutoLayout" xml:space="preserve"><value>Auto layout</value></data>
-  <data name="MindMapManualPositioning" xml:space="preserve"><value>Manual</value></data>
-  <data name="MindMapManualPositioningOn" xml:space="preserve"><value>ON</value></data>
-  <data name="MindMapManualPositioningOff" xml:space="preserve"><value>OFF</value></data>
-  <data name="MindMapManualPositioningOnHint" xml:space="preserve"><value>Manual positioning is on. Drag nodes to arrange them.</value></data>
-  <data name="MindMapManualPositioningOffHint" xml:space="preserve"><value>Manual positioning is off. Turn it on to drag nodes.</value></data>
-  <data name="MindMapToolbarNodes" xml:space="preserve"><value>Nodes</value></data>
+  <data name="MindMapAutoLayout" xml:space="preserve"><value>Tidy up now</value></data>
+  <data name="MindMapManualPositioning" xml:space="preserve"><value>Place by hand</value></data>
   <data name="MindMapToolbarArrange" xml:space="preserve"><value>Arrange</value></data>
-  <data name="MindMapToolbarView" xml:space="preserve"><value>View</value></data>
   <data name="MindMapToolbarSearch" xml:space="preserve"><value>Search</value></data>
   <data name="MindMapToolbarFont" xml:space="preserve"><value>Font</value></data>
   <data name="MindMapFontDefault" xml:space="preserve"><value>Default</value></data>
   <data name="MindMapFontNoSelectionHint" xml:space="preserve"><value>Select nodes to edit their font.</value></data>
-  <data name="MindMapLayoutMode" xml:space="preserve"><value>Layout:</value></data>
   <data name="MindMapLayoutBalancedTree" xml:space="preserve"><value>Balanced tree</value></data>
   <data name="MindMapLayoutRightTree" xml:space="preserve"><value>Right tree</value></data>
   <data name="MindMapLayoutLeftTree" xml:space="preserve"><value>Left tree</value></data>
@@ -1024,7 +825,6 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="MindMapStyleOrganizeTitle" xml:space="preserve"><value>Mind map style</value></data>
   <data name="NodeBackgroundColor" xml:space="preserve"><value>Background color</value></data>
   <data name="NodeBorderColor" xml:space="preserve"><value>Border color</value></data>
-  <data name="NodeTextStyle" xml:space="preserve"><value>Text style</value></data>
   <data name="NodeTextColor" xml:space="preserve"><value>Text color</value></data>
   <data name="NodeBorderThickness" xml:space="preserve"><value>Border thickness</value></data>
   <data name="NodeShape" xml:space="preserve"><value>Shape</value></data>
@@ -1037,42 +837,25 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="NodeNote" xml:space="preserve"><value>Note</value></data>
   <data name="MindMapClickToViewNote" xml:space="preserve"><value>Click to view note</value></data>
   <data name="MindMapIconOverflowFormat" xml:space="preserve"><value>+{0}</value></data>
-  <data name="MindMapMaxIconsReachedFormat" xml:space="preserve"><value>You can select up to {0} icons per node.</value></data>
-  <data name="SelectIcon" xml:space="preserve"><value>Custom icon</value></data>
-  <data name="EnterCustomIconEmoji" xml:space="preserve"><value>Enter an emoji or symbol for this node.</value></data>
-  <data name="AddCustomIcon" xml:space="preserve"><value>Add custom icon</value></data>
   <data name="ClearIcon" xml:space="preserve"><value>Clear icon</value></data>
   <data name="SelectColor" xml:space="preserve"><value>Select color</value></data>
   <data name="RecentColors" xml:space="preserve"><value>Recent</value></data>
   <data name="ColorHex" xml:space="preserve"><value>Hex</value></data>
   <data name="ClearColor" xml:space="preserve"><value>Clear color</value></data>
-  <data name="MindMapZoom" xml:space="preserve"><value>Zoom:</value></data>
-  <data name="MindMapSearchLabel" xml:space="preserve"><value>Search:</value></data>
-  <data name="MindMapSearchHint" xml:space="preserve"><value>Search node text or keywords...</value></data>
-  <data name="MindMapSearchPrevious" xml:space="preserve"><value>◀</value></data>
-  <data name="MindMapSearchNext" xml:space="preserve"><value>▶</value></data>
-  <data name="MindMapSearchNoResults" xml:space="preserve"><value>No search results</value></data>
+  <data name="MindMapSearchHint" xml:space="preserve"><value>Search the map</value></data>
   <data name="MindMapSearchResultsFormat" xml:space="preserve"><value>{0} / {1}</value></data>
   <data name="MindMapCopyStyle" xml:space="preserve"><value>Copy style</value></data>
   <data name="MindMapPasteStyle" xml:space="preserve"><value>Paste style</value></data>
-  <data name="MindMapCannotCutRoot" xml:space="preserve"><value>The root node can't be cut.</value></data>
-  <data name="MindMapCannotDeleteRoot" xml:space="preserve"><value>The root node can't be deleted.</value></data>
-  <data name="MindMapSelectNodeToDelete" xml:space="preserve"><value>Select a node to delete.</value></data>
   <data name="MindMapPasteAsOutline" xml:space="preserve"><value>Paste as outline</value></data>
   <data name="MindMapImport" xml:space="preserve"><value>Import mind map</value></data>
-  <data name="MindMapImportDialogTitle" xml:space="preserve"><value>Import mind map</value></data>
-  <data name="MindMapImportDialogFilter" xml:space="preserve"><value>Mind map files (*.scribmap;*.mm;*.mmap)|*.scribmap;*.mm;*.mmap|Scriblucent mind map (*.scribmap)|*.scribmap|FreeMind file (*.mm;*.mmap)|*.mm;*.mmap|All files (*.*)|*.*</value></data>
-  <data name="MindMapImportSuccess" xml:space="preserve"><value>Mind map imported successfully.</value></data>
   <data name="MindMapImportSuccessCount" xml:space="preserve"><value>Successfully imported {0} mind map(s)</value></data>
   <data name="MindMapImportFailed" xml:space="preserve"><value>The selected file does not contain a valid mind map.</value></data>
   <data name="MindMapImportFileNotFound" xml:space="preserve"><value>File not found.</value></data>
-  <data name="MindMapImportUnsupportedFormat" xml:space="preserve"><value>Unsupported mind map file format.</value></data>
   <data name="MindMapImportUnsupportedVersion" xml:space="preserve"><value>This mind map file was created by a newer version of Scriblucent and can't be opened here.</value></data>
   <data name="MindMapImportReadFailed" xml:space="preserve"><value>Unable to read the mind map XML file.</value></data>
   <data name="MindMapImportInvalidRoot" xml:space="preserve"><value>File is not a valid mind map. The root map element is missing.</value></data>
-  <data name="MindMapExportAll" xml:space="preserve"><value>Export all</value></data>
-  <data name="MindMapExportSelectedBranch" xml:space="preserve"><value>Export selected branch</value></data>
-  <data name="MindMapExportSelectBranchFirst" xml:space="preserve"><value>Select a branch node first.</value></data>
+  <data name="MindMapExportAll" xml:space="preserve"><value>Export map</value></data>
+  <data name="MindMapExportSelectedBranch" xml:space="preserve"><value>Export chosen branch</value></data>
   <data name="MindMapExportDialogTitle" xml:space="preserve"><value>Export mind map</value></data>
   <data name="MindMapExportDialogFilter" xml:space="preserve"><value>PNG image (*.png)|*.png|JPEG image (*.jpg)|*.jpg|Scriblucent mind map (*.scribmap)|*.scribmap</value></data>
   <data name="MindMapExportUnsupportedFormat" xml:space="preserve"><value>Unsupported export format.</value></data>
@@ -1082,18 +865,13 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="MindMapExportBranchFileSuffix" xml:space="preserve"><value>branch</value></data>
   <data name="MindMapExportEmptyCanvas" xml:space="preserve"><value>Mind map has no renderable content to export.</value></data>
   <data name="CombineFlashcards" xml:space="preserve"><value>Combine flashcards</value></data>
-  <data name="FlashcardHistory" xml:space="preserve"><value>Flashcard history</value></data>
   <data name="FlashcardStatistics" xml:space="preserve"><value>Statistics</value></data>
-  <data name="FlashcardStatisticsTooltip" xml:space="preserve"><value>View study statistics for this set</value></data>
-  <data name="FlashcardActions" xml:space="preserve"><value>Flashcard actions</value></data>
   <data name="FlashcardExportDialogTitle" xml:space="preserve"><value>Export flashcard set</value></data>
   <data name="FlashcardExportDialogFilter" xml:space="preserve"><value>Own Flashcard File (*.scribflash)|*.scribflash|CSV Files (*.csv)|*.csv|Text Files (*.txt)|*.txt|All files (*.*)|*.*</value></data>
   <data name="FlashcardExportComplete" xml:space="preserve"><value>Flashcard set exported successfully.</value></data>
   <data name="FlashcardExportUnsupportedFormat" xml:space="preserve"><value>Unsupported export format.</value></data>
   <data name="FlashcardExportFailedFormat" xml:space="preserve"><value>Failed to export flashcard set: {0}</value></data>
   <data name="FlashcardImport" xml:space="preserve"><value>Import flashcard set</value></data>
-  <data name="FlashcardImportDialogTitle" xml:space="preserve"><value>Import flashcard set</value></data>
-  <data name="FlashcardImportDialogFilter" xml:space="preserve"><value>All Flashcard Files (*.scribflash;*.csv;*.txt)|*.scribflash;*.csv;*.txt|Own Flashcard File (*.scribflash)|*.scribflash|CSV Files (*.csv)|*.csv|Text Files (*.txt)|*.txt|All files (*.*)|*.*</value></data>
   <data name="FlashcardImportSuccessCount" xml:space="preserve"><value>Imported {0} flashcard set(s).</value></data>
   <data name="FlashcardImportFailed" xml:space="preserve"><value>Could not read this flashcard file.</value></data>
   <data name="FlashcardImportFileNotFound" xml:space="preserve"><value>Flashcard file not found.</value></data>
@@ -1112,16 +890,12 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="FlashcardImportNoCardsFound" xml:space="preserve"><value>No cards were found in this file.</value></data>
   <data name="FlashcardImportCardsFailedFormat" xml:space="preserve"><value>Failed to import cards: {0}</value></data>
   <data name="CombineQuizzes" xml:space="preserve"><value>Combine quizzes</value></data>
-  <data name="QuizHistory" xml:space="preserve"><value>Quiz history</value></data>
-  <data name="QuizActions" xml:space="preserve"><value>Quiz actions</value></data>
+  <data name="QuizHistory" xml:space="preserve"><value>Past attempts</value></data>
   <data name="StudyCoverage" xml:space="preserve"><value>Study coverage</value></data>
   <data name="StudyCoverageAuto" xml:space="preserve"><value>Auto</value></data>
-  <data name="StudyCoverageFocused" xml:space="preserve"><value>Focused</value></data>
   <data name="StudyCoverageBalanced" xml:space="preserve"><value>Balanced</value></data>
   <data name="StudyCoverageThorough" xml:space="preserve"><value>Thorough</value></data>
-  <data name="StudyCoverageClearPlans" xml:space="preserve"><value>Clear saved study plans</value></data>
   <data name="StudyCoveragePlansCleared" xml:space="preserve"><value>Saved study plans cleared.</value></data>
-  <data name="MindMapAdditionalFacts" xml:space="preserve"><value>Additional facts</value></data>
   <data name="AiGenerationItemCoverageFormat" xml:space="preserve"><value>{0} ({1} of {2} study points)</value></data>
   <data name="InsertAnotherTable" xml:space="preserve"><value>Insert another table</value></data>
   <data name="TableToolsHint" xml:space="preserve"><value>Table tools · Ctrl+Enter to exit table</value></data>
@@ -1149,19 +923,16 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="ListStartingValueTitle" xml:space="preserve"><value>Starting number</value></data>
   <data name="ListDecreaseIndent" xml:space="preserve"><value>Decrease list level (Ctrl+Shift+M)</value></data>
   <data name="ListIncreaseIndent" xml:space="preserve"><value>Increase list level (Ctrl+M)</value></data>
-  <data name="AutoFormatLists" xml:space="preserve"><value>Create lists as you type</value></data>
-  <data name="AutoFormatListsHint" xml:space="preserve"><value>Type *, -, 1., [] or [ ] and press Space at the start of a paragraph.</value></data>
+  <data name="AutoFormatLists" xml:space="preserve"><value>Format lists while typing</value></data>
+  <data name="AutoFormatListsHint" xml:space="preserve"><value>Type *, -, 1. or [ ] and press Space.</value></data>
   <data name="ListMixedStyles" xml:space="preserve"><value>Mixed list styles</value></data>
-  <data name="ListApply" xml:space="preserve"><value>Apply</value></data>
-  <data name="EditorListGroup" xml:space="preserve"><value>Lists:</value></data>
-  <data name="EditorInsertGroup" xml:space="preserve"><value>Insert:</value></data>
-  <data name="EditorSelectionGroup" xml:space="preserve"><value>Selection:</value></data>
+  <data name="EditorInsertGroup" xml:space="preserve"><value>Insert</value></data>
   <data name="ListStartingValueInvalid" xml:space="preserve"><value>Enter a whole number from 1 to 2,147,483,647.</value></data>
   <data name="EditCaption" xml:space="preserve"><value>Edit caption</value></data>
   <data name="MotionFull" xml:space="preserve"><value>Full</value></data>
   <data name="MotionReduced" xml:space="preserve"><value>Reduced</value></data>
   <data name="MotionOff" xml:space="preserve"><value>Off</value></data>
-  <data name="MotionDescription" xml:space="preserve"><value>Full includes expressive details. Reduced keeps smooth everyday motion and hover tints with fewer effects. Off makes changes immediate. Windows animation preferences are always respected.</value></data>
+  <data name="MotionDescription" xml:space="preserve"><value>Reduced keeps everyday motion with fewer effects. Off makes changes at once.</value></data>
   <data name="MotionStateTrashDescription" xml:space="preserve"><value>Deleted items will appear here until you restore or remove them.</value></data>
   <data name="MotionStateStudyTitle" xml:space="preserve"><value>Your study story starts here</value></data>
   <data name="MotionStateStudyDescription" xml:space="preserve"><value>Complete a flashcard session to see your progress over time.</value></data>
@@ -1171,18 +942,15 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="MotionStateEditDescription" xml:space="preserve"><value>Saved versions of this note will appear here.</value></data>
   <data name="MotionStateLoading" xml:space="preserve"><value>Gathering your history…</value></data>
   <data name="MotionStateSelectionTitle" xml:space="preserve"><value>Build your next quiz</value></data>
-  <data name="MotionStateSelectionDescription" xml:space="preserve"><value>Choose quizzes from the library. Your selection comes together here.</value></data>
   <data name="MotionStateSearchDescription" xml:space="preserve"><value>Try a different search or filter.</value></data>
   <data name="InsertLinkNoResults" xml:space="preserve"><value>No matching notes</value></data>
   <data name="InsertLinkNoResultsHint" xml:space="preserve"><value>Try a different title or clear the search.</value></data>
-  <data name="PremiumCombineOptions" xml:space="preserve"><value>Options and filters</value></data>
   <data name="PremiumCombineFlashcards" xml:space="preserve"><value>Combine flashcards</value></data>
   <data name="PremiumCombineFlashcardsHelp" xml:space="preserve"><value>Select existing flashcard sets and merge their cards into a new set.</value></data>
   <data name="PremiumAllFlashcardSets" xml:space="preserve"><value>All flashcard sets</value></data>
   <data name="PremiumSearchFlashcards" xml:space="preserve"><value>Search flashcard sets, tags, cards…</value></data>
   <data name="PremiumSetTitle" xml:space="preserve"><value>Combined set title</value></data>
   <data name="PremiumFilterTag" xml:space="preserve"><value>Filter by tag</value></data>
-  <data name="PremiumSelectedSets" xml:space="preserve"><value>Selected sets</value></data>
   <data name="PremiumShuffleCards" xml:space="preserve"><value>Shuffle cards</value></data>
   <data name="PremiumSkipCards" xml:space="preserve"><value>Skip duplicate cards</value></data>
   <data name="PremiumClearSelection" xml:space="preserve"><value>Clear selection</value></data>
@@ -1193,19 +961,10 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="PremiumAllQuizzes" xml:space="preserve"><value>All quizzes</value></data>
   <data name="PremiumSearchQuizzes" xml:space="preserve"><value>Search quizzes, tags, questions…</value></data>
   <data name="PremiumQuizTitle" xml:space="preserve"><value>Combined quiz title</value></data>
-  <data name="PremiumSelectedQuizzes" xml:space="preserve"><value>Selected quizzes</value></data>
   <data name="PremiumShuffleQuestions" xml:space="preserve"><value>Shuffle questions</value></data>
   <data name="PremiumSkipQuestions" xml:space="preserve"><value>Skip duplicate questions</value></data>
   <data name="PremiumCreateQuiz" xml:space="preserve"><value>Create combined quiz</value></data>
   <data name="PremiumFlashcardStatistics" xml:space="preserve"><value>Flashcard statistics</value></data>
-  <data name="PremiumDueToday" xml:space="preserve"><value>Due today</value></data>
-  <data name="PremiumTotal" xml:space="preserve"><value>Total</value></data>
-  <data name="PremiumNew" xml:space="preserve"><value>New</value></data>
-  <data name="PremiumLearning" xml:space="preserve"><value>Learning</value></data>
-  <data name="PremiumMature" xml:space="preserve"><value>Mature</value></data>
-  <data name="PremiumCardBreakdown" xml:space="preserve"><value>Card breakdown</value></data>
-  <data name="PremiumForecast" xml:space="preserve"><value>Forecast · next 14 days</value></data>
-  <data name="PremiumIntervals" xml:space="preserve"><value>Interval lengths</value></data>
   <data name="PremiumSetsCount" xml:space="preserve"><value>{0} sets</value></data>
   <data name="PremiumQuizzesCount" xml:space="preserve"><value>{0} quizzes</value></data>
   <data name="PremiumSelectedCount" xml:space="preserve"><value>{0} selected</value></data>
@@ -1221,77 +980,13 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="PremiumSelectQuizFirst" xml:space="preserve"><value>Select at least one quiz first.</value></data>
   <data name="PremiumToday" xml:space="preserve"><value>Today</value></data>
   <data name="PremiumTomorrow" xml:space="preserve"><value>Tomorrow</value></data>
-  <data name="PremiumDifficulty" xml:space="preserve"><value>Difficulty</value></data>
-  <data name="PremiumEaseFactor" xml:space="preserve"><value>Ease factor</value></data>
-  <data name="WorkspaceHistoryStudied" xml:space="preserve">
-    <value>Studied</value>
-  </data>
-  <data name="WorkspaceHistoryKnown" xml:space="preserve">
-    <value>Known</value>
-  </data>
-  <data name="WorkspaceHistoryUnknown" xml:space="preserve">
-    <value>Unknown</value>
-  </data>
-  <data name="WorkspaceHistoryComplete" xml:space="preserve">
-    <value>Complete</value>
-  </data>
-  <data name="WorkspaceHistoryInProgress" xml:space="preserve">
-    <value>In progress</value>
-  </data>
-  <data name="WorkspaceHistoryClear" xml:space="preserve">
-    <value>Clear history</value>
-  </data>
-  <data name="WorkspaceHistoryClearSet" xml:space="preserve">
-    <value>Clear this set history</value>
-  </data>
-  <data name="WorkspaceHistoryClearQuiz" xml:space="preserve">
-    <value>Clear this quiz history</value>
-  </data>
-  <data name="WorkspaceHistoryStudyEmpty" xml:space="preserve">
-    <value>No flashcard study progress yet</value>
-  </data>
-  <data name="WorkspaceHistoryStudySummary" xml:space="preserve">
-    <value>{0} studied · {1} known · {2} unknown · {3} total cards</value>
-  </data>
-  <data name="WorkspaceHistoryStudyDetails" xml:space="preserve">
-    <value>{0} studied · {1} known · {2} unknown · {3} cards</value>
-  </data>
   <data name="WorkspaceHistorySet" xml:space="preserve">
     <value>Set {0}</value>
   </data>
-  <data name="WorkspaceHistorySetCategory" xml:space="preserve">
-    <value>Set {0} · {1}</value>
-  </data>
-  <data name="WorkspaceHistoryQuizEmpty" xml:space="preserve">
-    <value>No quiz attempts yet</value>
-  </data>
-  <data name="WorkspaceHistoryQuizSingle" xml:space="preserve">
-    <value>{0} attempts for this quiz</value>
-  </data>
-  <data name="WorkspaceHistoryQuizGlobal" xml:space="preserve">
-    <value>{0} attempts across {1} quizzes</value>
-  </data>
-  <data name="WorkspaceHistoryAverage" xml:space="preserve">
-    <value>Average</value>
-  </data>
-  <data name="WorkspaceHistoryBest" xml:space="preserve">
-    <value>Best</value>
-  </data>
-  <data name="WorkspaceHistoryPassRate" xml:space="preserve">
-    <value>Pass rate</value>
-  </data>
-  <data name="WorkspaceHistoryPass" xml:space="preserve">
-    <value>PASS</value>
-  </data>
-  <data name="WorkspaceHistoryFail" xml:space="preserve">
-    <value>FAIL</value>
-  </data>
   <data name="ScrollTabsLeft" xml:space="preserve"><value>Scroll tabs left</value></data>
   <data name="ScrollTabsRight" xml:space="preserve"><value>Scroll tabs right</value></data>
-  <data name="NoteEditorWindowTitle" xml:space="preserve"><value>Note editor</value></data>
   <data name="WorkspaceSaveFailed" xml:space="preserve"><value>The document could not be saved. Your changes remain open. Please try again.</value></data>
   <data name="WorkspaceNewDocument" xml:space="preserve"><value>New document</value></data>
-  <data name="WorkspaceWindowTitle" xml:space="preserve"><value>Document workspace</value></data>
   <data name="WorkspaceCreateNoteFailed" xml:space="preserve"><value>The note could not be created because the notes library could not be loaded. Open the Notes dashboard to review the loading error.</value></data>
   <data name="FlashcardQuestionRequired" xml:space="preserve">
     <value>Add a question before saving.</value>
@@ -1302,10 +997,7 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="CalendarAllTypes" xml:space="preserve"><value>All types</value></data>
   <data name="CalendarUpcoming" xml:space="preserve"><value>Upcoming</value></data>
   <data name="CalendarDay" xml:space="preserve"><value>Day</value></data>
-  <data name="CalendarReminderCount" xml:space="preserve"><value>{0} reminders</value></data>
-  <data name="CalendarNothingUpcoming" xml:space="preserve"><value>Room for what’s next</value></data>
-  <data name="CalendarUpcomingEmptyHint" xml:space="preserve"><value>No upcoming reminders. Plan something worth returning to.</value></data>
-  <data name="CalendarFilterTypes" xml:space="preserve"><value>Filter reminder types</value></data>
+  <data name="CalendarReminderCount" xml:space="preserve"><value>{0} reminder|{0} reminders</value></data>
   <data name="CalendarReminderActions" xml:space="preserve"><value>Reminder actions</value></data>
   <data name="CalendarManageSchedules" xml:space="preserve"><value>Manage item reminders</value></data>
   <data name="CalendarChooseItem" xml:space="preserve"><value>Choose content</value></data>
@@ -1318,9 +1010,7 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="CalendarScheduleHeading" xml:space="preserve"><value>Reminders</value></data>
   <data name="CalendarEditReminderHeading" xml:space="preserve"><value>Edit reminder</value></data>
   <data name="CalendarNoReminders" xml:space="preserve"><value>No reminders yet.</value></data>
-  <data name="CalendarPast" xml:space="preserve"><value>Past</value></data>
   <data name="CalendarNothingPast" xml:space="preserve"><value>No past reminders</value></data>
-  <data name="CalendarPastEmptyHint" xml:space="preserve"><value>Earlier schedules will appear here. Visit Upcoming to see what is ahead.</value></data>
   <data name="CalendarViewUpcoming" xml:space="preserve"><value>View upcoming</value></data>
   <data name="CalendarMoveTo" xml:space="preserve"><value>Move to</value></data>
   <data name="CalendarChooseMoveDate" xml:space="preserve"><value>Choose date…</value></data>
@@ -1344,14 +1034,14 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="QuickAddQuiz" xml:space="preserve"><value>Quick add quiz</value></data>
   <data name="QuickAddExplanation" xml:space="preserve"><value>Add without opening the editor. Keep adding here; open any card when you are ready.</value></data>
   <data name="QuickAddFailed" xml:space="preserve"><value>The new items could not be saved and were not added. Your existing library is unchanged. Please try again.</value></data>
-  <data name="NewMindMapCentralTopic" xml:space="preserve"><value>Central Topic</value></data>
+  <data name="NewMindMapCentralTopic" xml:space="preserve"><value>Central topic</value></data>
   <data name="EditorSelectAllMatching" xml:space="preserve"><value>Select all in this list (Ctrl+A)</value></data>
   <data name="EditorClearSelection" xml:space="preserve"><value>Clear selection</value></data>
   <data name="EditorSelectionDone" xml:space="preserve"><value>Done</value></data>
   <data name="EditorChangeCategory" xml:space="preserve"><value>Change category</value></data>
   <data name="EditorCustomCategory" xml:space="preserve"><value>Enter category…</value></data>
   <data name="EditorClearCategory" xml:space="preserve"><value>Clear category</value></data>
-  <data name="EditorCategoryPrompt" xml:space="preserve"><value>Category for selected cards. Leave empty to clear it.</value></data>
+  <data name="EditorCategoryPrompt" xml:space="preserve"><value>Empty takes the category away</value></data>
   <data name="EditorStarSelected" xml:space="preserve"><value>Star selected</value></data>
   <data name="EditorUnstarSelected" xml:space="preserve"><value>Unstar selected</value></data>
   <data name="EditorMoveSelectedUp" xml:space="preserve"><value>Move selected up</value></data>
@@ -1368,7 +1058,6 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="SelectionExportUnsupported" xml:space="preserve"><value>This export format is not supported.</value></data>
   <data name="SelectionExportSelected" xml:space="preserve"><value>Export selected…</value></data>
   <data name="SelectionExportSuffix" xml:space="preserve"><value>Selected</value></data>
-  <data name="SelectionPickerMatching" xml:space="preserve"><value>{0} of {1} matching selected</value></data>
   <data name="SelectionDeleteNodesConfirmation" xml:space="preserve"><value>Delete {0} selected nodes? Unselected children will be kept.</value></data>
   <data name="SelectionRootProtected" xml:space="preserve"><value>Root selected. Cut and Delete are unavailable.</value></data>
   <data name="SelectionExportEmpty" xml:space="preserve"><value>There are no selected items to export.</value></data>
@@ -1413,7 +1102,6 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="CombineSourceQuizzes" xml:space="preserve"><value>From {0} selected quizzes</value></data>
   <data name="CombineDuplicatesRemoved" xml:space="preserve"><value>{0} duplicates excluded</value></data>
   <data name="CombineActiveTags" xml:space="preserve"><value>Tags ({0})</value></data>
-  <data name="CombineOptions" xml:space="preserve"><value>Options</value></data>
   <data name="CombineOneSet" xml:space="preserve"><value>1 set</value></data>
   <data name="CombineOneQuiz" xml:space="preserve"><value>1 quiz</value></data>
   <data name="CombineOneCard" xml:space="preserve"><value>1 card</value></data>
@@ -1430,7 +1118,6 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="ReorderSelectionScope" xml:space="preserve"><value>To move items together, choose them from one group, either all favorites or none.</value></data>
   <data name="CalendarWeekStartsOn" xml:space="preserve"><value>Calendar week starts on</value></data>
   <data name="CalendarWeekStartDefault" xml:space="preserve"><value>Follow app language</value></data>
-  <data name="CalendarWeekStartDescription" xml:space="preserve"><value>Applies to dashboard calendars and reminder date pickers.</value></data>
   <data name="CalendarMonday" xml:space="preserve"><value>Monday</value></data>
   <data name="CalendarTuesday" xml:space="preserve"><value>Tuesday</value></data>
   <data name="CalendarWednesday" xml:space="preserve"><value>Wednesday</value></data>
@@ -1464,8 +1151,7 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="SketchOriginalProtected" xml:space="preserve"><value>Eraser removes added marks. Your original picture stays intact.</value></data>
   <data name="SketchDiscard" xml:space="preserve"><value>Discard changes</value></data>
   <data name="SketchKeepDrawing" xml:space="preserve"><value>Keep drawing</value></data>
-  <data name="QuizRetryAll" xml:space="preserve"><value>Retry all</value></data>
-  <data name="QuizRetryWrong" xml:space="preserve"><value>Retry incorrect</value></data>
+  <data name="QuizRetryAll" xml:space="preserve"><value>Try again</value></data>
   <data name="AiCancelling" xml:space="preserve"><value>Cancelling…</value></data>
   <data name="Calendar" xml:space="preserve"><value>Calendar</value></data>
   <data name="QuizFlaggedForReview" xml:space="preserve"><value>Flagged for review</value></data>
@@ -1494,7 +1180,7 @@ Please contact support if you'd like help recovering your notes.</value></data>
     <value>Remove link</value>
   </data>
   <data name="BlockStyleLabel" xml:space="preserve">
-    <value>Style:</value>
+    <value>Style</value>
   </data>
   <data name="BlockStyleNormal" xml:space="preserve">
     <value>Normal</value>
@@ -1542,16 +1228,13 @@ Please contact support if you'd like help recovering your notes.</value></data>
     <value>Link</value>
   </data>
   <data name="MarkdownShortcuts" xml:space="preserve">
-    <value>Format with Markdown as you type</value>
+    <value>Markdown shortcuts</value>
   </data>
   <data name="PagesPeekOnEdge" xml:space="preserve">
     <value>Show pages when the pointer rests on the left edge</value>
   </data>
-  <data name="PagesPeekOnEdgeHint" xml:space="preserve">
-    <value>In the note window, resting the pointer on its left edge brings the pages out for a moment. The Pages button works either way.</value>
-  </data>
   <data name="MarkdownShortcutsHint" xml:space="preserve">
-    <value>Type # for a heading, &gt; for a quote, ``` or --- and Enter for code or a divider, **bold**, *italic*, ~~strike~~ or `code`, or / for the block menu.</value>
+    <value># for a heading, &gt; for a quote, / for the block menu.</value>
   </data>
   <data name="PictureUnavailable" xml:space="preserve"><value>Picture unavailable</value></data>
   <data name="PictureActions" xml:space="preserve"><value>Picture actions</value></data>
@@ -1632,8 +1315,6 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="TableRows" xml:space="preserve"><value>Rows</value></data>
   <data name="TableColumns" xml:space="preserve"><value>Columns</value></data>
   <data name="TableSizeLimits" xml:space="preserve"><value>1–100 rows, 1–20 columns.</value></data>
-  <data name="TableSizeHelp" xml:space="preserve"><value>Table size limits</value></data>
-  <data name="TableSizeInvalid" xml:space="preserve"><value>Enter whole numbers within these limits.</value></data>
   <data name="ImportNoFiles" xml:space="preserve"><value>No files selected</value></data>
   <data name="NoteBlockMissing" xml:space="preserve"><value>This block is no longer available.</value></data>
   <data name="NoteCopyBlockLink" xml:space="preserve"><value>Copy link to block</value></data>
@@ -1678,7 +1359,6 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="NoteAttachmentExportNotice" xml:space="preserve"><value>Attachments appear as filenames in this format. Export a Scriblucent note (.scribnote) to include the original files.</value></data>
   <data name="NoteAnyFileFilter" xml:space="preserve"><value>Files (*.*)|*.*</value></data>
   <data name="NoteBlockOptions" xml:space="preserve"><value>Block options</value></data>
-  <data name="CardsView" xml:space="preserve"><value>Cards</value></data>
   <data name="PagesView" xml:space="preserve"><value>Pages</value></data>
   <data name="Favorites" xml:space="preserve"><value>Favorites</value></data>
   <data name="AddToFavorites" xml:space="preserve"><value>Add to favorites</value></data>
@@ -1720,4 +1400,137 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="ItemMoveTitleMany" xml:space="preserve"><value>Move {0} items to…</value></data>
   <data name="ItemMoveFailed" xml:space="preserve"><value>These could not be moved there.</value></data>
   <data name="LibrarySaveFailed" xml:space="preserve"><value>This could not be saved. Your library has not been changed.</value></data>
-<data name="PageChoose" xml:space="preserve"><value>Choose a page to start writing</value></data></root>
+<data name="PageChoose" xml:space="preserve"><value>Choose a page to start writing</value></data>  <data name="SwitchOn" xml:space="preserve"><value>On</value></data>
+  <data name="SwitchOff" xml:space="preserve"><value>Off</value></data>
+  <data name="NoteFullWidth" xml:space="preserve"><value>Full width</value></data>
+  <data name="LineSpacing" xml:space="preserve"><value>Line spacing</value></data>
+  <data name="History" xml:space="preserve"><value>History</value></data>
+  <data name="OpenFromFile" xml:space="preserve"><value>Open from file…</value></data>
+  <data name="EditorMore" xml:space="preserve"><value>More</value></data>
+  <data name="EditorMoreFormatting" xml:space="preserve"><value>More formatting</value></data>
+  <data name="LinkedNote" xml:space="preserve"><value>Linked note</value></data>
+  <data name="LinkNote" xml:space="preserve"><value>Link a note…</value></data>
+  <data name="LinkedNoteOpen" xml:space="preserve"><value>Open</value></data>
+  <data name="LinkedNoteChange" xml:space="preserve"><value>Change…</value></data>
+  <data name="LinkedNoteRemove" xml:space="preserve"><value>Remove link</value></data>
+  <data name="LinkedNoteChooseTitle" xml:space="preserve"><value>Choose a note to link</value></data>
+  <data name="LinkedNoteNoMatches" xml:space="preserve"><value>No note matches</value></data>
+  <data name="FlashcardDueToday" xml:space="preserve"><value>Due today</value></data>
+  <data name="AddCardShort" xml:space="preserve"><value>Card</value></data>
+  <data name="NewCardSet" xml:space="preserve"><value>New card set</value></data>
+  <data name="FlashcardsShownFormat" xml:space="preserve"><value>{0} of {1} cards</value></data>
+  <data name="RemoveFilterFormat" xml:space="preserve"><value>Show all again: remove "{0}"</value></data>
+  <data name="StudyShowAnswer" xml:space="preserve"><value>Show answer</value></data>
+  <data name="StudyShowQuestion" xml:space="preserve"><value>Show question</value></data>
+  <data name="StudyDueTodayFormat" xml:space="preserve"><value>{0} due today</value></data>
+  <data name="StudyAnswersFirst" xml:space="preserve"><value>Answers face up</value></data>
+  <data name="StudyKeyTurns" xml:space="preserve"><value>turns the card</value></data>
+  <data name="StudyKeyTo" xml:space="preserve"><value>to</value></data>
+  <data name="StudyKeyGrades" xml:space="preserve"><value>grades the card</value></data>
+  <data name="KeySpace" xml:space="preserve"><value>Space</value></data>
+  <data name="FullScreen" xml:space="preserve"><value>Full screen</value></data>
+  <data name="QuizQuestionNumberFormat" xml:space="preserve"><value>Question {0}</value></data>
+  <data name="AddQuestionShort" xml:space="preserve"><value>Question</value></data>
+  <data name="AddBranchShort" xml:space="preserve"><value>Branch</value></data>
+  <data name="QuizExitButton" xml:space="preserve"><value>Exit quiz</value></data>
+  <data name="QuizExamExitTitle" xml:space="preserve"><value>Leave the exam?</value></data>
+  <data name="QuizExamExitMessage" xml:space="preserve"><value>An exam is one attempt. If you leave now, your answers are not kept.</value></data>
+  <data name="QuizNavExamHint" xml:space="preserve"><value>Exam: one attempt, no going back</value></data>
+  <data name="QuizNavResultsHint" xml:space="preserve"><value>Click one to go to it</value></data>
+  <data name="QuizFlaggedChip" xml:space="preserve"><value>Flagged</value></data>
+  <data name="QuizRightAnswerLabel" xml:space="preserve"><value>Right answer</value></data>
+  <data name="QuizRightCountFormat" xml:space="preserve"><value>{0} of {1} right</value></data>
+  <data name="QuizPassingAndTimeFormat" xml:space="preserve"><value>Passing score {0}% · Time {1}</value></data>
+  <data name="QuizResultsMissed" xml:space="preserve"><value>Missed</value></data>
+  <data name="QuizResultsRight" xml:space="preserve"><value>Right</value></data>
+  <data name="QuizPracticeMissedCountFormat" xml:space="preserve"><value>Practice {0} missed</value></data>
+  <data name="QuizMissedOnlyTitleFormat" xml:space="preserve"><value>{0} (missed only)</value></data>
+  <data name="SubpageCountFormat" xml:space="preserve"><value>{0} page|{0} pages</value></data>
+  <data name="FlashcardCardsInSetsFormat" xml:space="preserve"><value>{0} in {1}</value></data>
+  <data name="RecentSection" xml:space="preserve"><value>Recent</value></data>
+  <data name="MoveUp" xml:space="preserve"><value>Move up</value></data>
+  <data name="MoveDown" xml:space="preserve"><value>Move down</value></data>
+  <data name="HideSection" xml:space="preserve"><value>Hide</value></data>
+  <data name="CalendarGoToToday" xml:space="preserve"><value>Go to today</value></data>
+  <data name="CalendarShow" xml:space="preserve"><value>Show</value></data>
+  <data name="CalendarPastReminders" xml:space="preserve"><value>Past reminders</value></data>
+  <data name="CalendarWholeMonth" xml:space="preserve"><value>Whole month</value></data>
+  <data name="CalendarOneWeek" xml:space="preserve"><value>Week</value></data>
+  <data name="CalendarNothingPlanned" xml:space="preserve"><value>Nothing planned.</value></data>
+  <data name="CalendarNothingAhead" xml:space="preserve"><value>Nothing coming up.</value></data>
+  <data name="CalendarMoreThatDay" xml:space="preserve"><value>· {0} more</value></data>
+  <data name="PreviousWeek" xml:space="preserve"><value>Previous week</value></data>
+  <data name="NextWeek" xml:space="preserve"><value>Next week</value></data>
+  <data name="CalendarShowMore" xml:space="preserve"><value>Show more ({0})</value></data>
+  <data name="CollapseSection" xml:space="preserve"><value>Fold</value></data>
+  <data name="ExpandSection" xml:space="preserve"><value>Unfold</value></data>
+  <data name="StatisticsToStudyToday" xml:space="preserve"><value>card to study today|cards to study today</value></data>
+  <data name="StatisticsRepeatAndNew" xml:space="preserve"><value>{0} to repeat, {1} new</value></data>
+  <data name="StatisticsDoneToday" xml:space="preserve"><value>All done for today</value></data>
+  <data name="StatisticsComingUp" xml:space="preserve"><value>Coming up</value></data>
+  <data name="StatisticsHowWell" xml:space="preserve"><value>How well you know them</value></data>
+  <data name="StatisticsWellKnownMeaning" xml:space="preserve"><value>Repeated after 3 weeks or longer</value></data>
+  <data name="StatisticsLearningMeaning" xml:space="preserve"><value>Repeated sooner</value></data>
+  <data name="StatisticsNewMeaning" xml:space="preserve"><value>Waiting for a first try</value></data>
+  <data name="StatisticsCards" xml:space="preserve"><value>{0} card|{0} cards</value></data>
+  <data name="StatisticsHardest" xml:space="preserve"><value>Hardest cards</value></data>
+  <data name="StatisticsAllCards" xml:space="preserve"><value>All cards</value></data>
+  <data name="StatisticsMissed" xml:space="preserve"><value>Missed last time</value></data>
+  <data name="StatisticsSets" xml:space="preserve"><value>Flashcard sets</value></data>
+  <data name="StatisticsKnownOf" xml:space="preserve"><value>{0} of {1} well known</value></data>
+  <data name="StatisticsSetToday" xml:space="preserve"><value>{0} today</value></data>
+  <data name="StatisticsNothingToday" xml:space="preserve"><value>Nothing today</value></data>
+  <data name="StatisticsCardSet" xml:space="preserve"><value>Card set</value></data>
+  <data name="StatisticsAllCardSets" xml:space="preserve"><value>All card sets</value></data>
+  <data name="StatisticsClear" xml:space="preserve"><value>Clear study progress…</value></data>
+  <data name="StatisticsClearAll" xml:space="preserve"><value>Clear all study progress…</value></data>
+  <data name="StatisticsClearTitle" xml:space="preserve"><value>Clear study progress</value></data>
+  <data name="StatisticsClearAllTitle" xml:space="preserve"><value>Clear all study progress</value></data>
+  <data name="StatisticsClearMessage" xml:space="preserve"><value>Every card here will count as not studied yet, in all its card sets. This cannot be undone.</value></data>
+  <data name="StatisticsClearAllMessage" xml:space="preserve"><value>Every card in every flashcard set will count as not studied yet. This cannot be undone.</value></data>
+  <data name="StatisticsClearButton" xml:space="preserve"><value>Clear progress</value></data>
+  <data name="QuizAllQuizzes" xml:space="preserve"><value>All quizzes</value></data>
+  <data name="QuizAttemptsAverage" xml:space="preserve"><value>average of {0} attempt|average of {0} attempts</value></data>
+  <data name="QuizAttemptsBestAndPassed" xml:space="preserve"><value>Best {0}, passed {1} of {2}</value></data>
+  <data name="QuizAttemptsClear" xml:space="preserve"><value>Clear past attempts…</value></data>
+  <data name="QuizAttemptsClearAll" xml:space="preserve"><value>Clear all past attempts…</value></data>
+  <data name="QuizAttemptsClearTitle" xml:space="preserve"><value>Clear past attempts</value></data>
+  <data name="QuizAttemptsClearAllTitle" xml:space="preserve"><value>Clear all past attempts</value></data>
+  <data name="QuizAttemptsClearMessage" xml:space="preserve"><value>The results of every attempt at this quiz will be removed. This cannot be undone.</value></data>
+  <data name="QuizAttemptsClearAllMessage" xml:space="preserve"><value>The results of every attempt at every quiz will be removed. This cannot be undone.</value></data>
+  <data name="QuizAttemptsClearButton" xml:space="preserve"><value>Clear attempts</value></data>
+  <data name="StatsTotalNotes" xml:space="preserve"><value>Notes</value></data>
+  <data name="StatsWordsTyped" xml:space="preserve"><value>Words typed</value></data>
+  <data name="StatsCharactersTyped" xml:space="preserve"><value>Characters typed</value></data>
+  <data name="StatsTimeSpent" xml:space="preserve"><value>Time spent</value></data>
+  <data name="StatsLastActive" xml:space="preserve"><value>Last active</value></data>
+  <data name="ActivitySummary" xml:space="preserve"><value>Activity summary</value></data>
+  <data name="Manage" xml:space="preserve"><value>Manage</value></data>
+  <data name="Choose" xml:space="preserve"><value>Choose</value></data>
+  <data name="Reset" xml:space="preserve"><value>Reset</value></data>
+  <data name="Clear" xml:space="preserve"><value>Clear</value></data>
+  <data name="CheckNow" xml:space="preserve"><value>Check now</value></data>
+  <data name="Updates" xml:space="preserve"><value>Updates</value></data>
+  <data name="FactorySettings" xml:space="preserve"><value>Factory settings</value></data>
+  <data name="SavedStudyPlans" xml:space="preserve"><value>Saved study plans</value></data>
+  <data name="RecentItemsCount" xml:space="preserve"><value>{0} item|{0} items</value></data>
+  <data name="Download" xml:space="preserve"><value>Download</value></data>
+  <data name="Downloading" xml:space="preserve"><value>Downloading…</value></data>
+  <data name="DownloadedModels" xml:space="preserve"><value>Downloaded models</value></data>
+  <data name="FlashcardSchedulingAlgorithmSwitch" xml:space="preserve"><value>Switch and reset</value></data>
+  <data name="Insert" xml:space="preserve"><value>Insert</value></data>
+  <data name="Rename" xml:space="preserve"><value>Rename</value></data>
+  <data name="Add" xml:space="preserve"><value>Add</value></data>
+  <data name="Create" xml:space="preserve"><value>Create</value></data>
+  <data name="QuizTimeLimit" xml:space="preserve"><value>Time limit</value></data>
+  <data name="QuizPassingScore" xml:space="preserve"><value>Passing score</value></data>
+  <data name="DeleteQuizConfirmationFormat" xml:space="preserve"><value>Move "{0}" to Trash?</value></data>
+  <data name="DeleteMindMapConfirmationFormat" xml:space="preserve"><value>Move "{0}" to Trash?</value></data>
+  <data name="MindMapImportDialogTitle" xml:space="preserve"><value>Import mind map</value></data>
+  <data name="MindMapImportDialogFilter" xml:space="preserve"><value>Mind map files (*.scribmap;*.mm;*.mmap)|*.scribmap;*.mm;*.mmap|Scriblucent mind map (*.scribmap)|*.scribmap|FreeMind file (*.mm;*.mmap)|*.mm;*.mmap|All files (*.*)|*.*</value></data>
+  <data name="FlashcardImportDialogTitle" xml:space="preserve"><value>Import flashcard set</value></data>
+  <data name="FlashcardImportDialogFilter" xml:space="preserve"><value>All Flashcard Files (*.scribflash;*.csv;*.txt)|*.scribflash;*.csv;*.txt|Own Flashcard File (*.scribflash)|*.scribflash|CSV Files (*.csv)|*.csv|Text Files (*.txt)|*.txt|All files (*.*)|*.*</value></data>
+  <data name="QuizImportDialogTitle" xml:space="preserve"><value>Import quiz</value></data>
+  <data name="QuizImportDialogFilter" xml:space="preserve"><value>All Quiz Files (*.scribquiz;*.json;*.gift;*.csv)|*.scribquiz;*.json;*.gift;*.csv|Own Quiz File (*.scribquiz)|*.scribquiz|GIFT Format (*.gift)|*.gift|CSV Files (*.csv)|*.csv|All files (*.*)|*.*</value></data>
+  <data name="QuizQuestionHeaderFormat" xml:space="preserve"><value>Question {0} · {1}</value></data>
+</root>

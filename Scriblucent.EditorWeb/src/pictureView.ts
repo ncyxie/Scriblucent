@@ -198,11 +198,11 @@ export function pictureView(editor: Editor, initial: PMNode, getPos: () => numbe
     dom.dataset.wrap = a.wrap;
     dom.dataset.positioning = a.positioning ?? '';
     dom.dataset.side = a.side ?? 'left';
-    // Pictures shrink to fit the note (or their table cell) when words wrap.
+    // Pictures shrink to fit the note's text column (or their table cell).
     const scope = dom.closest<HTMLElement>('td,th,[data-note-column],.note-callout-body,[data-toggle-body]') ?? editor.view.dom;
     const style = getComputedStyle(scope), available = scope.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
     const fitWidth = a.wrap === 'inline' ? dom.closest<HTMLElement>(TextBlockSelector)?.clientWidth || available : available;
-    const fit = noteOptions.wordWrap || scope !== editor.view.dom ? Math.min(1, Math.max(16, fitWidth) / a.width) : 1;
+    const fit = Math.min(1, Math.max(16, fitWidth) / a.width);
     box.style.width = `${a.width * fit}px`;
     box.style.height = `${a.height * fit}px`;
     box.style.zIndex = a.wrap === 'inline' ? 'auto' : String(100 + Math.max(0, Number(a.zIndex ?? 0)));
@@ -239,7 +239,7 @@ export function pictureView(editor: Editor, initial: PMNode, getPos: () => numbe
       const parent = dom.closest(TextBlockSelector)!.getBoundingClientRect(), root = scope.getBoundingClientRect();
       const left = (parent.left - root.left) / noteOptions.zoom - parseFloat(style.paddingLeft);
       const top = (parent.top - root.top) / noteOptions.zoom - parseFloat(style.paddingTop);
-      if (noteOptions.wordWrap || scope !== editor.view.dom) x = Math.max(-left, Math.min(x, available - a.width * fit - left));
+      x = Math.max(-left, Math.min(x, available - a.width * fit - left));
       const captionAbove = a.caption?.position === 1 ? caption.getBoundingClientRect().height / noteOptions.zoom + 8 : 0;
       y = Math.max(-top + captionAbove, y);
     }

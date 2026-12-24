@@ -283,6 +283,37 @@ public class DashboardViewportTests
         finally { window.Close(); }
     });
 
+    /// <summary>The cards of a row fill it, at the size they were measured at. While the width moves
+    /// they are laid out once, and their picture reaches the edge.</summary>
+    [Fact]
+    public void Cards_fill_their_row_and_are_laid_out_once_while_its_width_moves() => Sta(() =>
+    {
+        MotionPolicy.Configure(MotionPreference.Off, false);
+        var template = new DataTemplate { VisualTree = new FrameworkElementFactory(typeof(Border)) };
+        var grid = new DashboardVirtualizedCardGrid { ItemCellSize = new Size(244, 164), ItemTemplate = template, ItemsSource = Enumerable.Range(0, 9).ToArray(),
+            Width = 800, HorizontalAlignment = HorizontalAlignment.Left };
+        var window = new Window { Content = grid, Width = 1100, Height = 700, ShowInTaskbar = false };
+        double Right() => Cards(grid)!.Children.OfType<FrameworkElement>().Max(card => card.TranslatePoint(new Point(card.ActualWidth, 0), window).X)
+            - grid.TranslatePoint(new Point(), window).X;
+        double CardWidth() => ((FrameworkElement)Cards(grid)!.Children[0]).ActualWidth;
+        try
+        {
+            window.Show(); Pump(); window.UpdateLayout();
+            Assert.Equal(3, grid.ColumnsIn(800)); Assert.InRange(Right(), 799, 801); Assert.InRange(CardWidth(), 266, 267.1);
+
+            grid.Width = 820; window.UpdateLayout();
+            Assert.InRange(CardWidth(), 266, 267.1); Assert.InRange(Right(), 819, 821);
+            Thread.Sleep(150); for (var i = 0; i < 4; i++) { Pump(); window.UpdateLayout(); }
+            Assert.InRange(CardWidth(), 273, 274); Assert.InRange(Right(), 819, 821);
+
+            grid.HoldWidth(1000); window.UpdateLayout();
+            Assert.Equal(4, grid.ColumnsIn(820)); Assert.InRange(CardWidth(), 249.5, 250.5); Assert.InRange(Right(), 819, 821);
+            grid.Width = 1000; grid.HoldWidth(null); window.UpdateLayout();
+            Assert.InRange(CardWidth(), 249.5, 250.5); Assert.InRange(Right(), 999, 1001);
+        }
+        finally { window.Close(); }
+    });
+
     /// <summary>Near a section's end a step changes its height by little. Passed over in a glide, that
     /// left the cards off by as much for a moment.</summary>
     [Fact]

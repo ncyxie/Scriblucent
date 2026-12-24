@@ -137,7 +137,7 @@ internal static partial class Program
         foreach (var (name, doc) in cases)
         {
             var note = new NoteDocument { Title = "NO_PRINT_HEADER", ContentFormat = ScribDoc.Format, Content = ScribDoc.Serialize(doc), Images = ScribDocImages.Attachments(doc, WebEditorHost.MediaDirectory) };
-            using var snapshot = new NoteOutputSnapshot(note, new JsonObject { ["wordWrap"] = name != "tables" }, WebEditorHost.MediaDirectory);
+            using var snapshot = new NoteOutputSnapshot(note, new JsonObject { ["fullWidth"] = name == "tables" }, WebEditorHost.MediaDirectory);
             var clock = System.Diagnostics.Stopwatch.StartNew();
             using var output = Wait(NoteOutput.PrepareAsync(snapshot, page, false, CancellationToken.None));
             var path = Path.Combine(_output, name + ".pdf"); Wait(output.SavePdfAsync(path, page, CancellationToken.None));

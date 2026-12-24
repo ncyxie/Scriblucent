@@ -8,14 +8,12 @@ namespace Scriblucent.Views;
 public partial class FlashcardsPreviewWindow
 {
     private Window? _workspaceOwner;
-    private Action<Action<bool>?>? _workspaceSave;
-    private Action? _workspaceClose;
     private bool _workspaceDisposed;
     private bool _workspacePausedCompletion;
     private Window WorkspaceOwner => _workspaceOwner ?? this;
     public string WorkspaceTitle => EditorTitle;
     private static readonly Library.FlashcardKind Kind = new();
-    private SavedState Saved => field ??= new(() => Kind.State(ToDocument()) + _isTagsPanelOpen);
+    private SavedState Saved => field ??= new(() => Kind.State(ToDocument()) + Bar.AreTagsOpen);
     public bool WorkspaceDirty => !_isInitializing && Saved.Differs;
     public bool WorkspaceCanSave => true;
     public Action CaptureSaved() => Saved.Capture();
@@ -24,8 +22,6 @@ public partial class FlashcardsPreviewWindow
     public FrameworkElement AttachToWorkspace(Window owner, Action<Action<bool>?> save, Action close)
     {
         _workspaceOwner = owner;
-        _workspaceSave = save;
-        _workspaceClose = close;
         var root = EditorHosting.Detach(this, owner);
         root.PreviewKeyDown += FlashcardsPreviewWindow_PreviewKeyDown;
 
@@ -65,8 +61,6 @@ public partial class FlashcardsPreviewWindow
         _audioPlayer?.Stop();
         CancelStudyCompletionTimer();
         StudyCelebration.Stop(CelebrationOverlay);
-        _workspaceSave = null;
-        _workspaceClose = null;
         _searchFilterDebounceTimer?.Stop();
         Close(); // Unshown controller has no content/motion root; Closed releases its subscriptions.
         _workspaceOwner = null;

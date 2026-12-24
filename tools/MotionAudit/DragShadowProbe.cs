@@ -117,32 +117,22 @@ internal static partial class Program
             CaptureGhost(note, "NoteCard");
             CaptureGhost(note, "NoteCard", captureDpi: new DpiScale(1, 1));
             CaptureGhost(note, "NoteCard", captureDpi: new DpiScale(2, 2));
-            foreach (var dashboard in new[] { "Flashcards", "Quizzes", "MindMaps" })
+            foreach (var (page, item) in new (Scriblucent.Views.Dashboards.DashboardPage, object)[]
             {
-                var source = DashboardSource(dashboard);
-                var cards = source.Descendants().Where(e => e.Name.LocalName == "Border" &&
-                    e.Attributes().Any(a => a.Name.LocalName == "CardSurfaceMotionBehavior.ShadowElementName")).ToArray();
-                foreach (var card in cards)
-                {
-                    var clone = new XElement(card); StripHandlers(clone);
-                    foreach (var attr in clone.DescendantsAndSelf().Attributes().Where(a =>
-                        new[] { "MouseMove", "PreviewMouseLeftButtonDown", "DragEnter", "DragOver", "DragLeave", "Drop", "Opened", "Closed" }.Contains(a.Name.LocalName)).ToArray()) attr.Remove();
-                    var fixture = (Border)Fragment(clone, source.Root!);
-                    fixture.DataContext = dashboard switch
-                    {
-                        "Flashcards" => (object)new FlashcardSetViewModel(new FlashcardSetDocument { Title = "Flashcard drag preview" }),
-                        "Quizzes" => new QuizViewModel(new QuizDocument { Title = "Quiz drag preview" }),
-                        _ => new MindMapViewModel(new MindMapDocument { Title = "Mind map drag preview" })
-                    };
-                    var tag = card.Attributes().Single(a => a.Name.LocalName == "CardSurfaceMotionBehavior.ShadowElementName").Value;
-                    CaptureGhost(fixture, tag);
-                    CaptureGhost(fixture, tag, nestedEntrance: true);
-                    if (dashboard == "Flashcards" && tag == "ItemCardBorder")
-                    {
-                        CaptureGhost(fixture, tag, nestedEntrance: true, captureDpi: new DpiScale(1, 1));
-                        CaptureGhost(fixture, tag, nestedEntrance: true, captureDpi: new DpiScale(2, 2));
-                    }
-                }
+                (new Scriblucent.Views.Dashboards.FlashcardsDashboardPage(), new FlashcardSetViewModel(new FlashcardSetDocument { Title = "Flashcard drag preview" })),
+                (new Scriblucent.Views.Dashboards.QuizzesDashboardPage(), new QuizViewModel(new QuizDocument { Title = "Quiz drag preview" })),
+                (new Scriblucent.Views.Dashboards.MindMapsDashboardPage(), new MindMapViewModel(new MindMapDocument { Title = "Mind map drag preview" }))
+            })
+            {
+                var frame = new ContentPresenter { Content = item, ContentTemplate = (DataTemplate)page.FindResource("ItemCard") };
+                window.Content = new Grid { Children = { frame } }; Pump(60);
+                var card = ControlTree(frame).OfType<Border>().First(border => ReferenceEquals(border.Tag, item));
+                ((ContentControl)card.Parent).Content = null;
+                CaptureGhost(card, "ItemCardBorder");
+                CaptureGhost(card, "ItemCardBorder", nestedEntrance: true);
+                if (item is not FlashcardSetViewModel) continue;
+                CaptureGhost(card, "ItemCardBorder", nestedEntrance: true, captureDpi: new DpiScale(1, 1));
+                CaptureGhost(card, "ItemCardBorder", nestedEntrance: true, captureDpi: new DpiScale(2, 2));
             }
             window.Close(); _app.Resources.MergedDictionaries.Remove(shell.Resources); shell.Close();
         }

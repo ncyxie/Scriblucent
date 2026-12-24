@@ -1,6 +1,5 @@
 using Scriblucent.Animations;
 using Scriblucent.Behaviors;
-using Scriblucent.Icons;
 using Scriblucent.Localization;
 using Scriblucent.Services;
 using System.Diagnostics;
@@ -14,19 +13,14 @@ using Scriblucent.Controls;
 
 namespace Scriblucent.Views
 {
-    public partial class UpdateCheckDialog : Window
+    public partial class UpdateCheckDialog : DialogWindow
     {
         private readonly string? _releasesUrl;
-        private readonly OverlayDialogAnimator _overlayAnimator;
 
-        public string TitleText { get; }
-        public string MessageText { get; }
-        public AppIconKind IconKind { get; }
         public string CurrentVersionText { get; }
         public string LatestVersionText { get; }
         public string PublishedText { get; }
         public FlowDocument ReleaseNotesDocument { get; }
-        public string CloseText { get; }
         public string OpenReleasesText { get; }
         public Visibility PublishedVisibility { get; }
         public Visibility ReleaseNotesVisibility { get; }
@@ -35,22 +29,16 @@ namespace Scriblucent.Views
         public UpdateCheckDialog(GitHubUpdateResult result)
         {
             var latest = result.LatestRelease;
-            var latestVersion = latest?.TagName ?? LocalizationService.GetString("UpdateNoReleaseVersion");
 
-            TitleText = result.IsUpdateAvailable
+            Title = result.IsUpdateAvailable
                 ? LocalizationService.GetString("UpdateAvailableTitle")
                 : LocalizationService.GetString("AppUpdate");
-            MessageText = BuildMessage(result);
-            IconKind = result.IsUpdateAvailable ? AppIconKind.ArrowUp : AppIconKind.Checkmark;
-            CurrentVersionText = string.Format(LocalizationService.GetString("UpdateCurrentVersionFormat"), result.CurrentVersion);
-            LatestVersionText = string.Format(LocalizationService.GetString("UpdateLatestVersionFormat"), latestVersion);
-            PublishedText = latest?.PublishedAt is null
-                ? string.Empty
-                : string.Format(LocalizationService.GetString("UpdatePublishedFormat"), latest.PublishedAt.Value.ToLocalTime().ToString("g", CultureInfo.CurrentCulture));
+            CurrentVersionText = result.CurrentVersion;
+            LatestVersionText = latest?.TagName ?? LocalizationService.GetString("UpdateNoReleaseVersion");
+            PublishedText = latest?.PublishedAt is { } published ? LocalizationService.When(published.LocalDateTime) : string.Empty;
             PublishedVisibility = string.IsNullOrWhiteSpace(PublishedText) ? Visibility.Collapsed : Visibility.Visible;
             ReleaseNotesDocument = ReleaseNotesDocumentBuilder.Build(latest?.Body);
             ReleaseNotesVisibility = ReleaseNotesDocument.Blocks.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
-            CloseText = LocalizationService.GetString("Close");
             OpenReleasesText = result.IsUpdateAvailable
                 ? LocalizationService.GetString("OpenRelease")
                 : LocalizationService.GetString("OpenReleases");
@@ -58,22 +46,17 @@ namespace Scriblucent.Views
             _releasesUrl = result.IsUpdateAvailable ? latest?.HtmlUrl : result.ReleasesUrl;
 
             InitializeComponent();
-            _overlayAnimator = ((OverlayDialogShell)Content).BindAnimator(this);
-            Scriblucent.Services.WindowThemeService.Register(this);
+            Card.Note = BuildMessage(result);
             DataContext = this;
-            Loaded += UpdateCheckDialog_Loaded;
         }
 
         public UpdateCheckDialog(string title, string message, string? releasesUrl = null)
         {
-            TitleText = title;
-            MessageText = message;
-            IconKind = AppIconKind.Warning;
-            CurrentVersionText = string.Format(LocalizationService.GetString("UpdateCurrentVersionFormat"), AppVersionInfo.DisplayVersion);
+            Title = title;
+            CurrentVersionText = AppVersionInfo.DisplayVersion;
             LatestVersionText = LocalizationService.GetString("UpdateLatestVersionUnavailable");
             PublishedText = string.Empty;
             ReleaseNotesDocument = ReleaseNotesDocumentBuilder.Build(null);
-            CloseText = LocalizationService.GetString("Close");
             OpenReleasesText = LocalizationService.GetString("OpenReleases");
             PublishedVisibility = Visibility.Collapsed;
             ReleaseNotesVisibility = Visibility.Collapsed;
@@ -81,16 +64,8 @@ namespace Scriblucent.Views
             _releasesUrl = releasesUrl;
 
             InitializeComponent();
-            _overlayAnimator = ((OverlayDialogShell)Content).BindAnimator(this);
-            Scriblucent.Services.WindowThemeService.Register(this);
+            Card.Note = message;
             DataContext = this;
-            Loaded += UpdateCheckDialog_Loaded;
-        }
-
-        protected override void OnSourceInitialized(EventArgs e)
-        {
-            base.OnSourceInitialized(e);
-            ApplyOwnerBounds();
         }
 
         private static string BuildMessage(GitHubUpdateResult result)
@@ -109,18 +84,6 @@ namespace Scriblucent.Views
             }
 
             return LocalizationService.GetString("LatestVersion");
-        }
-
-        private void ApplyOwnerBounds()
-        {
-            OverlayDialogBoundsHelper.Apply(this);
-        }
-
-        private void UpdateCheckDialog_Loaded(object sender, RoutedEventArgs e)
-        {
-            ApplyOwnerBounds();
-            UiMotion.ConfigurePopupsForWindow(this);
-            _overlayAnimator.BeginOpen();
         }
 
         private void ReleaseNotesViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
@@ -146,31 +109,7 @@ namespace Scriblucent.Views
                 }
             }
 
-            BeginCloseAnimation();
-        }
-
-        private void CloseButton_Click(object sender, RoutedEventArgs e)
-        {
-            BeginCloseAnimation();
-        }
-
-        protected override void OnKeyDown(System.Windows.Input.KeyEventArgs e)
-        {
-            base.OnKeyDown(e);
-            if (e.Key == System.Windows.Input.Key.Escape)
-            {
-                BeginCloseAnimation();
-                e.Handled = true;
-            }
-        }
-
-        private void BeginCloseAnimation()
-        {
-            _overlayAnimator.BeginClose(() =>
-            {
-                DialogResult = true;
-                Close();
-            });
+            Leave(true);
         }
     }
 }

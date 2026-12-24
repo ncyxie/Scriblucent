@@ -104,7 +104,7 @@ internal static partial class Program
             Options = [new() { Text = "Correct", IsCorrect = true }, new() { Text = "Other" }] };
         var plain = new QuizQuestion { Question = "Plain", Type = QuizQuestionType.PlainText, PlainTextAnswer = "Expected", PlainTextCharLimit = 77,
             PlainTextMatchCase = true, PlainTextIgnorePunctuation = true };
-        var window = new QuizPreviewWindow(new QuizDocument { Questions = [original, plain] }, noteOptions: null)
+        var window = new QuizPreviewWindow(new QuizDocument { Questions = [original, plain] })
             { Width = 920, Height = 740, ShowInTaskbar = false };
         try
         {
@@ -136,7 +136,7 @@ internal static partial class Program
             window.BulkSelection.End(); window.IsEditMode = false; Pump(100);
             frame = ControlTree(list).OfType<CollectionSelectionFrame>().First();
             frame.ContextMenu.PlacementTarget = frame; frame.ContextMenu.IsOpen = true; Pump(50);
-            Require(!frame.ContextMenu.Items.OfType<MenuItem>().Single(item => item.Tag as string == "Duplicate").IsEnabled,
+            Require(!frame.ContextMenu.Items.OfType<MenuItem>().Any(item => item.Tag as string == "Duplicate" && item.IsVisible && item.IsEnabled),
                 "Solving mode exposed an enabled duplicate action."); frame.ContextMenu.IsOpen = false;
         }
         finally { window.DisposeWorkspaceEditor(); Pump(80); }

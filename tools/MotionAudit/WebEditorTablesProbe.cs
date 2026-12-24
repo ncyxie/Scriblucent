@@ -34,7 +34,7 @@ internal static partial class Program
         var checks = new List<string>();
         void Pass(string text) { checks.Add("PASS " + text); Console.WriteLine("PASS " + text); }
         var table = LegacyTableFixtures.Create(2, 3);
-        for (var i = 0; i < 3; i++) table.Columns[i].Width = new GridLength(new[] { 300d, 260d, 240d }[i]); LegacyTableFixtures.ToggleHeader(table);
+        for (var i = 0; i < 3; i++) table.Columns[i].Width = new GridLength(new[] { 260d, 220d, 200d }[i]); LegacyTableFixtures.ToggleHeader(table);
         var rows = NoteTableData.Rows(table);
         var text = new[] { "Topic", "Status", "Notes", "Native tables", "Ready", "Widths, shading and rich text" };
         for (var i = 0; i < text.Length; i++) { var p = (Paragraph)rows[i / 3].Cells[i % 3].Blocks.FirstBlock; p.Inlines.Clear(); p.Inlines.Add(new Run(text[i])); }
@@ -96,16 +96,16 @@ internal static partial class Program
             Require(Math.Abs(double.Parse(Js("document.querySelector('table').getBoundingClientRect().width"), System.Globalization.CultureInfo.InvariantCulture) - wide) < 1
                 && Doc().ToJsonString() == baseline && !session.Editor.WorkspaceDirty, "Viewport resizing changed preferred widths or dirty state.");
             Pass("viewport shrink/grow restores preferred widths without an edit");
-            surface.Post(new JsonObject { ["type"] = "options", ["options"] = new JsonObject { ["wordWrap"] = false } });
+            surface.Post(new JsonObject { ["type"] = "options", ["options"] = new JsonObject { ["fullWidth"] = true } });
             window.Width = 670; Pump(250);
-            Require(Js("document.querySelector('table').getBoundingClientRect().width > innerWidth && document.getElementById('editor').scrollWidth > document.getElementById('editor').clientWidth") == "true", "Unwrapped tables should retain their preferred width and scroll horizontally.");
+            Require(Js("document.querySelector('table').getBoundingClientRect().right <= innerWidth && document.getElementById('editor').scrollWidth <= document.getElementById('editor').clientWidth") == "true", "A table on a full width page runs past the page.");
             Js("scriblucent.editor().commands.insertContent('W'.repeat(180))"); Pump(180);
             Require(Js("(() => {const c=document.querySelector('td,th'),r=document.createRange();r.selectNodeContents(c.querySelector('p'));return Array.from(r.getClientRects()).every(x=>x.right<=c.getBoundingClientRect().right+1 && x.left>=c.getBoundingClientRect().left-1);})()") == "true", "Unwrapped cell text escaped the table.");
             surface.Command("undo"); Pump(120);
-            surface.Post(new JsonObject { ["type"] = "options", ["options"] = new JsonObject { ["wordWrap"] = true } });
+            surface.Post(new JsonObject { ["type"] = "options", ["options"] = new JsonObject { ["fullWidth"] = false } });
             window.Width = 1100; Pump(180);
-            Require(Doc().ToJsonString() == baseline, "Word wrap changed saved table widths.");
-            Pass("tables fit with wrapping and retain their widths with horizontal scrolling without wrapping");
+            Require(Doc().ToJsonString() == baseline, "Full width changed saved table widths.");
+            Pass("tables stay inside the page with and without full width and keep their saved widths");
 
             ClickMenu("TableDuplicateRow");
             Require(FirstTable()["content"]!.AsArray().Count == 3, "Native duplicate menu did not add a row.");
@@ -165,7 +165,7 @@ internal static partial class Program
             Require(started, "The divider drag never started after three attempts.");
             Require(Widths()[0]!.GetValue<double>() == beforeResize, "Resize preview entered the saved document before release.");
             Mouse("mouseReleased", x + 35, y, false); Pump(180);
-            Require(Math.Abs(Widths()[0]!.GetValue<double>() - beforeResize - 35) < 2, "Interior divider did not resize the adjacent columns: " + Widths().ToJsonString());
+            Require(Math.Abs(Widths()[0]!.GetValue<double>() - beforeResize - 35) < 2, $"Interior divider did not resize the adjacent columns: {beforeResize} -> {Widths().ToJsonString()}");
             surface.Command("undo"); Pump(150); Require(Math.Abs(Widths()[0]!.GetValue<double>() - beforeResize) < .1, "Resize did not undo as one step.");
             var cancelBaseline = Doc().ToJsonString(); var divider = Divider(); x = (double)divider["x"]!; y = (double)divider["y"]!;
             Mouse("mousePressed", x, y, true); Mouse("mouseMoved", x + 20, y, true); Key("Escape", "Escape", 27); Mouse("mouseReleased", x + 20, y, false);

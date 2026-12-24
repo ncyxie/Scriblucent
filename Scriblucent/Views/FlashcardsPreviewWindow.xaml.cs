@@ -18,9 +18,9 @@ using Scriblucent.ViewModels;
 
 namespace Scriblucent.Views;
 
-public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, Scriblucent.Services.IHostedDocumentEditor
+public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHostedDocumentEditor
 {
-    private const double StudyProgressBarFallbackWidth = 316;
+    private const double StudyProgressBarFallbackWidth = 600;
 
     private double GetStudyProgressTrackWidth()
     {
@@ -44,10 +44,8 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
     private readonly ObservableCollection<FlashcardSetOption> _setOptions;
     private readonly ObservableCollection<FlashcardStatusFilterOption> _statusFilterOptions;
     private readonly ObservableCollection<FlashcardCategoryFilterOption> _categoryFilterOptions;
-    private readonly ObservableCollection<FlashcardNoteLinkOption> _noteLinkOptions = new();
     private readonly List<FlashcardPreviewItem> _studyHistory = new();
     private readonly Random _random = new();
-    private Action<Guid>? _openNoteAction;
     private bool _isStudyMode;
     private bool _isStudyModeCardAnimating;
     private bool _studyCompletionDialogShown;
@@ -65,14 +63,10 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
     private DispatcherTimer? _searchFilterDebounceTimer;
     private bool _isInitializing = true;
     private bool _studyModeLayoutVisible;
-    private bool _isApplyingFlipSpeed;
-    private bool _isOptionsPanelOpen;
+    private int _flipDelayMilliseconds;
+    private bool _studyAnswersFirst;
 
-    // Tags panel is independent of the Options panel above (different row, no visual overlap) so
-    // it does not participate in mutual exclusion, and its state is persisted per-document.
-    private bool _isTagsPanelOpen;
     private FlashcardStudySession? _pendingStudySession;
-    private FlashcardNoteLinkOption? _selectedLinkedNote;
     private bool _dueOnly = true;
     private readonly Dictionary<FlashcardReviewGrade, int> _sessionGradeCounts = new();
     private int _sessionCardsReviewed;
@@ -97,28 +91,15 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
     private bool _activeAudioIsQuestion;
     private bool _aiReviewNoticeDismissed;
 
-    public sealed class FlashcardNoteLinkOption
-    {
-        public FlashcardNoteLinkOption(Guid id, string title)
-        {
-            Id = id;
-            Title = string.IsNullOrWhiteSpace(title) ? LocalizationService.GetString("QuizLinkedNoteNone") : title.Trim();
-        }
-
-        public Guid Id { get; }
-        public string Title { get; }
-    }
-
     public FlashcardsPreviewWindow(
         IEnumerable<FlashcardItem> items,
-        IEnumerable<FlashcardNoteLinkOption>? noteOptions = null,
+        NoteLinks? notes = null,
         string? modelDisplayName = null,
         string? title = null,
         IEnumerable<string>? tags = null,
         IReadOnlyDictionary<int, string>? setNames = null,
         FlashcardStudySession? studySession = null,
         Guid? sourceNoteId = null,
-        Action<Guid>? openNoteAction = null,
         int flipDelayMilliseconds = 0,
         bool studyDueCardsOnly = true,
         bool? isTagsPanelOpen = null,
@@ -126,16 +107,13 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
     {
         InitializeComponent();
         Scriblucent.Services.WindowThemeService.Register(this);
-        InitializeFlipSpeedSlider(flipDelayMilliseconds);
-        _openNoteAction = openNoteAction;
+        Bar.RegisterNames(this);
+        // Per set only: unset (0) uses the built-in speed, never another set's.
+        _flipDelayMilliseconds = AppSettings.NormalizeFlashcardFlipDelayMilliseconds(
+            flipDelayMilliseconds > 0 ? flipDelayMilliseconds : AppSettings.DefaultFlashcardFlipDelayMilliseconds);
         _dueOnly = studyDueCardsOnly;
         DueOnlyFilterCheckBox.IsChecked = _dueOnly;
-        if (noteOptions != null)
-        {
-            foreach (var option in noteOptions)
-                _noteLinkOptions.Add(option);
-        }
-        _selectedLinkedNote = _noteLinkOptions.FirstOrDefault(option => option.Id == sourceNoteId);
+        Bar.Link(notes, sourceNoteId);
         items = items.ToList();
         foreach (var sourceCard in items) _cardNoteLinks[sourceCard.Id] = sourceCard.LinkedNoteId;
         _allItems = items
@@ -170,20 +148,18 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         StatusFilterComboBox.ItemsSource = _statusFilterOptions;
         CategoryFilterComboBox.ItemsSource = _categoryFilterOptions;
         FlashcardsItemsControl.ItemsSource = _items;
-        TitleTextBox.Text = string.IsNullOrWhiteSpace(title)
+        Bar.TitleBox.Text = string.IsNullOrWhiteSpace(title)
             ? LocalizationService.GetString("FlashcardsEditorTitle")
             : title.Trim();
-        TagsTextBox.Text = tags is null
-            ? string.Empty
-            : string.Join(", ", tags.Where(tag => !string.IsNullOrWhiteSpace(tag)).Select(tag => tag.Trim()));
-        SetTagsPanelOpen(isTagsPanelOpen ?? false, animate: false);
+        Bar.SetTags(tags);
+        Bar.ShowTags(isTagsPanelOpen ?? false, animate: false);
+        Bar.Changed += NotifyEdited;
+        Bar.AiNoticeDismissed += AiReviewNoticeDismissed;
         _aiReviewNoticeDismissed = aiReviewNoticeDismissed;
-        ConfigureAiGeneratedIndicator(modelDisplayName);
+        _modelDisplayName = modelDisplayName?.Trim() ?? string.Empty;
+        ShowAiMade();
         AiFeatureGate.Changed += FlashcardsPreviewWindow_AiFeatureGateChanged;
         Closed += (_, _) => AiFeatureGate.Changed -= FlashcardsPreviewWindow_AiFeatureGateChanged;
-        OnPropertyChanged(nameof(NoteLinkOptions));
-        OnPropertyChanged(nameof(LinkedNoteButtonText));
-        OnPropertyChanged(nameof(LinkedNoteButtonToolTip));
 
         _pendingStudySession = studySession;
         UpdateShuffleButtonState();
@@ -212,37 +188,11 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         Closed += (_, _) => MotionPolicy.Changed -= MotionChanged;
     }
 
-    public string EditorTitle => TitleTextBox.Text.Trim();
+    public string EditorTitle => Bar.TitleBox.Text.Trim();
 
-    public IReadOnlyList<string> Tags => ParseTags(TagsTextBox.Text);
+    public IReadOnlyList<string> Tags => Bar.Tags;
 
     public string AiModelDisplayName => _modelDisplayName;
-
-    public ObservableCollection<FlashcardNoteLinkOption> NoteLinkOptions => _noteLinkOptions;
-
-    public string LinkedNoteButtonText => _selectedLinkedNote?.Title ?? LocalizationService.GetString("QuizLinkedNoteNone");
-
-    public string LinkedNoteButtonToolTip => _selectedLinkedNote is null
-        ? LocalizationService.GetString("QuizLinkedNoteNoneTooltip")
-        : string.Format(LocalizationService.GetString("QuizLinkedNoteOpenTooltip"), _selectedLinkedNote.Title);
-
-    public FlashcardNoteLinkOption? SelectedLinkedNote
-    {
-        get => _selectedLinkedNote;
-        set
-        {
-            if (ReferenceEquals(_selectedLinkedNote, value))
-                return;
-
-            _selectedLinkedNote = value;
-            OnPropertyChanged();
-            OnPropertyChanged(nameof(LinkedNoteButtonText));
-            OnPropertyChanged(nameof(LinkedNoteButtonToolTip));
-            NotifyEdited();
-        }
-    }
-
-    public event PropertyChangedEventHandler? PropertyChanged;
 
     public FlashcardSetDocument ToDocument(FlashcardSetDocument? existingDocument = null)
     {
@@ -253,7 +203,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
                 ? LocalizationService.GetString("FlashcardSetUntitled")
                 : EditorTitle,
             Tags = Tags.ToList(),
-            IsEditorTagsPanelOpen = _isTagsPanelOpen,
+            IsEditorTagsPanelOpen = Bar.AreTagsOpen,
             SetNames = _setOptions
                 .Where(option => !string.IsNullOrWhiteSpace(option.DisplayName))
                 .ToDictionary(option => option.SetIndex, option => option.DisplayName.Trim()),
@@ -264,11 +214,11 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
             AiModelDisplayName = string.IsNullOrWhiteSpace(_modelDisplayName)
                 ? existingDocument?.AiModelDisplayName ?? string.Empty
                 : _modelDisplayName,
-            SourceNoteId = _selectedLinkedNote?.Id ?? existingDocument?.SourceNoteId,
+            SourceNoteId = Bar.LinkedNote,
             GroupId = existingDocument?.GroupId,
             Schedules = existingDocument?.Schedules?.ToList() ?? new List<NoteScheduleEntry>(),
             IsPinned = existingDocument?.IsPinned ?? false,
-            FlipDelayMilliseconds = GetFlipAnimationDurationMs(),
+            FlipDelayMilliseconds = _flipDelayMilliseconds,
             StudyDueCardsOnly = _dueOnly,
             AiReviewNoticeDismissed = _aiReviewNoticeDismissed || existingDocument?.AiReviewNoticeDismissed == true
         };
@@ -366,88 +316,24 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         }
     }
 
-    private void EditorField_TextChanged(object sender, TextChangedEventArgs e) => NotifyEdited();
-
     private void MarkCurrentStateSaved() => Saved.Capture()();
 
     private void NotifyEdited() { if (!(_bulkFlashcardEdit || _isInitializing)) WorkspaceStateChanged?.Invoke(); }
 
-    private void LinkedNoteButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (_selectedLinkedNote is null)
-            return;
-
-        _openNoteAction?.Invoke(_selectedLinkedNote.Id);
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
-    private void ConfigureAiGeneratedIndicator(string? modelDisplayName)
-    {
-        _modelDisplayName = modelDisplayName?.Trim() ?? string.Empty;
-
-        if (string.IsNullOrWhiteSpace(modelDisplayName) || !AiFeatureGate.IsEnabled)
-        {
-            AiGeneratedInfoBadge.ToolTip = null;
-            if (_isInitializing)
-            {
-                UiMotion.AnimateLayoutReveal(AiGeneratedInfoBadge, false, axis: Orientation.Horizontal, animate: false);
-                UiMotion.AnimateLayoutReveal(AiReviewNotice, false, animate: false);
-                return;
-            }
-
-            UiMotion.AnimateLayoutReveal(AiGeneratedInfoBadge, false, axis: Orientation.Horizontal);
-            UiMotion.AnimateLayoutReveal(AiReviewNotice, false);
-            return;
-        }
-
-        AiGeneratedInfoBadge.ToolTip = LocalizationService.FormatAiGeneratedTooltip(
-            "FlashcardsGeneratedWithModel",
-            modelDisplayName.Trim(),
-            includeReviewDisclaimer: !_aiReviewNoticeDismissed);
-
-        if (_isInitializing)
-        {
-            UiMotion.AnimateLayoutReveal(AiGeneratedInfoBadge, true, axis: Orientation.Horizontal, animate: false);
-            UiMotion.AnimateLayoutReveal(AiReviewNotice, !_aiReviewNoticeDismissed, animate: false);
-            return;
-        }
-
-        UiMotion.AnimateLayoutReveal(AiGeneratedInfoBadge, true, axis: Orientation.Horizontal);
-        UiMotion.AnimateLayoutReveal(AiReviewNotice, !_aiReviewNoticeDismissed);
-    }
+    private void ShowAiMade() => Bar.ShowAiMade(_modelDisplayName, "FlashcardsGeneratedWithModel", _aiReviewNoticeDismissed);
 
     public event EventHandler? AiReviewNoticeDismissedPersistRequested;
 
-    private void AiReviewNotice_Dismissed(object sender, RoutedEventArgs e)
+    private void AiReviewNoticeDismissed()
     {
-        if (_aiReviewNoticeDismissed)
-            return;
-
         _aiReviewNoticeDismissed = true;
-        ConfigureAiGeneratedIndicator(_modelDisplayName);
+        ShowAiMade();
         AiReviewNoticeDismissedPersistRequested?.Invoke(this, EventArgs.Empty);
     }
 
     private void FlashcardsPreviewWindow_AiFeatureGateChanged(object? sender, EventArgs e)
     {
-        Dispatcher.Invoke(() => ConfigureAiGeneratedIndicator(_modelDisplayName));
-    }
-
-    private static IReadOnlyList<string> ParseTags(string? rawTags)
-    {
-        if (string.IsNullOrWhiteSpace(rawTags))
-            return Array.Empty<string>();
-
-        return rawTags
-            .Split([',', ';', '|'], StringSplitOptions.RemoveEmptyEntries)
-            .Select(tag => tag.Trim())
-            .Where(tag => !string.IsNullOrWhiteSpace(tag))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        Dispatcher.Invoke(ShowAiMade);
     }
 
     private IReadOnlyList<string> GetCategoryOptions()
@@ -585,7 +471,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         }
 
         // Anki-style grading shortcuts - only meaningful once the answer is actually revealed.
-        if (StudyModeFlipHost.IsFlipped)
+        if (IsStudyCardTurned)
         {
             var grade = e.Key switch
             {
@@ -732,6 +618,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
 
         UpdateQuestionAnswerToggleButton();
         UpdateEmptyGridState();
+        UpdateFilterRow();
 
         if (_pendingStudySession is not null)
         {
@@ -845,7 +732,8 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         }
     }
 
-    private void ResetStudyStatusesForAllSets()
+    /// <summary>Every card of every set as if it was never studied.</summary>
+    internal void ClearProgress()
     {
         foreach (var item in _allItems)
             ResetItemReviewState(item);
@@ -853,6 +741,19 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         ResetStudyHistory();
         ApplyFilters();
         NotifyEdited();
+    }
+
+    internal void StudySet(int setIndex)
+    {
+        if (_isStudyMode) ExitStudy();
+        if (setIndex != _currentSetIndex && _setOptions.FirstOrDefault(option => option.SetIndex == setIndex) is { } set)
+            SetSelectorComboBox.SelectedItem = set;
+        StartStudy();
+    }
+
+    internal void EditCard(Guid id, Window owner)
+    {
+        if (_allItems.FirstOrDefault(item => item.Id == id) is { } card) EditFlashcard(card, owner);
     }
 
     /// <summary>Resets the legacy known/unknown flags and both engines' scheduling state to
@@ -871,20 +772,9 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         item.Difficulty = 0;
     }
 
-    private void FlashcardHistoryButton_Click(object sender, RoutedEventArgs e)
+    private void OpenStatistics()
     {
-        var window = new FlashcardStudyHistoryWindow(() => ToDocument(), ResetStudyStatusesForAllSets)
-        {
-            Owner = WorkspaceOwner
-        };
-
-        window.ShowDialog();
-        NotifyEdited();
-    }
-
-    private void FlashcardStatisticsButton_Click(object sender, RoutedEventArgs e)
-    {
-        var window = new FlashcardStatisticsWindow(() => ToDocument())
+        var window = new FlashcardStatisticsWindow(this, () => ToDocument(), _currentSetIndex)
         {
             Owner = WorkspaceOwner
         };
@@ -895,7 +785,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
     // CSV/TXT only - both are just card lists, unlike .scribflash which carries a whole document's
     // metadata and media. To bring in a .scribflash as a whole, use the dashboard's Import button
     // (creates a new set) and "Combine flashcards" to fold it into this one afterward.
-    private void ImportCardsButton_Click(object sender, RoutedEventArgs e)
+    private void ImportCards()
     {
         var openFileDialog = new Microsoft.Win32.OpenFileDialog
         {
@@ -915,11 +805,8 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
 
             if (result.Document.Cards.Count == 0)
             {
-                ModernMessageBox.Show(
-                    LocalizationService.GetString("FlashcardImportNoCardsFound"),
-                    LocalizationService.GetString("FlashcardImportCards"),
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Information);
+                ModernDialog.ShowInfo(WorkspaceOwner, LocalizationService.GetString("FlashcardImportCards"),
+                    LocalizationService.GetString("FlashcardImportNoCardsFound"));
                 return;
             }
 
@@ -941,23 +828,16 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
             if (result.Warnings.Count > 0)
                 summary += "\n\n" + string.Join("\n", result.Warnings);
 
-            ModernMessageBox.Show(
-                summary,
-                LocalizationService.GetString("FlashcardImportCards"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+            ModernDialog.ShowInfo(WorkspaceOwner, LocalizationService.GetString("FlashcardImportCards"), summary);
         }
         catch (Exception ex)
         {
-            ModernMessageBox.Show(
-                string.Format(CultureInfo.CurrentCulture, LocalizationService.GetString("FlashcardImportCardsFailedFormat"), ex.Message),
-                LocalizationService.GetString("ImportError"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+            ModernDialog.ShowError(WorkspaceOwner, LocalizationService.GetString("ImportError"),
+                string.Format(CultureInfo.CurrentCulture, LocalizationService.GetString("FlashcardImportCardsFailedFormat"), ex.Message));
         }
     }
 
-    private void ExportButton_Click(object sender, RoutedEventArgs e)
+    private void Export()
     {
         if (_allItems.Count == 0)
             return;
@@ -991,19 +871,12 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
                     throw new InvalidOperationException(LocalizationService.GetString("FlashcardExportUnsupportedFormat"));
             }
 
-            ModernMessageBox.Show(
-                LocalizationService.GetString("FlashcardExportComplete"),
-                LocalizationService.GetString("Success"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+            ModernDialog.ShowInfo(WorkspaceOwner, LocalizationService.GetString("Success"), LocalizationService.GetString("FlashcardExportComplete"));
         }
         catch (Exception ex)
         {
-            ModernMessageBox.Show(
-                string.Format(CultureInfo.CurrentCulture, LocalizationService.GetString("FlashcardExportFailedFormat"), ex.Message),
-                LocalizationService.GetString("ExportError"),
-                MessageBoxButton.OK,
-                MessageBoxImage.Error);
+            ModernDialog.ShowError(WorkspaceOwner, LocalizationService.GetString("ExportError"),
+                string.Format(CultureInfo.CurrentCulture, LocalizationService.GetString("FlashcardExportFailedFormat"), ex.Message));
         }
     }
 
@@ -1017,44 +890,6 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
             baseName = baseName.Replace(invalid, '_');
 
         return baseName;
-    }
-
-    private void PlayQuestionAudioButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (ResolveFlashcardFromElement(sender) is { } flashcard)
-            TogglePlayPauseAudio(flashcard, isQuestion: true);
-    }
-
-    private void PlayAnswerAudioButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (ResolveFlashcardFromElement(sender) is { } flashcard)
-            TogglePlayPauseAudio(flashcard, isQuestion: false);
-    }
-
-    private void RestartQuestionAudioButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (ResolveFlashcardFromElement(sender) is { } flashcard)
-            RestartAudio(flashcard, isQuestion: true);
-    }
-
-    private void RestartAnswerAudioButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (ResolveFlashcardFromElement(sender) is { } flashcard)
-            RestartAudio(flashcard, isQuestion: false);
-    }
-
-    private void QuestionImage_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
-    {
-        e.Handled = true;
-        if (ResolveFlashcardFromElement(sender) is { } flashcard)
-            ShowImageViewer(flashcard.QuestionImageFileName, sender as FrameworkElement);
-    }
-
-    private void AnswerImage_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
-    {
-        e.Handled = true;
-        if (ResolveFlashcardFromElement(sender) is { } flashcard)
-            ShowImageViewer(flashcard.AnswerImageFileName, sender as FrameworkElement);
     }
 
     private static FlashcardPreviewItem? ResolveFlashcardFromElement(object sender)
@@ -1151,11 +986,8 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
 
     private void ShowAudioPlaybackError(string reason)
     {
-        ModernMessageBox.Show(
-            string.Format(LocalizationService.GetString("FlashcardAudioPlaybackError"), reason),
-            LocalizationService.GetString("FlashcardPlayAudio"),
-            MessageBoxButton.OK,
-            MessageBoxImage.Warning);
+        ModernDialog.ShowInfo(WorkspaceOwner, LocalizationService.GetString("FlashcardPlayAudio"),
+            string.Format(LocalizationService.GetString("FlashcardAudioPlaybackError"), reason));
     }
 
     /// <summary>Cards render images small and downscaled (see FlashcardPreviewItem's cached,
@@ -1316,24 +1148,6 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         ToggleFullscreenMode();
     }
 
-    private void OptionsPanelToggleButton_Click(object sender, RoutedEventArgs e)
-        => SetOptionsPanelOpen(!_isOptionsPanelOpen);
-
-    private void SetOptionsPanelOpen(bool isOpen)
-    {
-        _isOptionsPanelOpen = isOpen;
-        UiMotion.AnimateLayoutReveal(FlashcardsOptionsPanel, isOpen);
-    }
-
-    private void TagsPanelToggleButton_Click(object sender, RoutedEventArgs e)
-        => SetTagsPanelOpen(!_isTagsPanelOpen);
-
-    private void SetTagsPanelOpen(bool isOpen, bool animate = true)
-    {
-        _isTagsPanelOpen = isOpen;
-        UiMotion.AnimateLayoutReveal(FlashcardsTagsBorder, isOpen, animate: animate);
-    }
-
     private void ShuffleModeButton_Click(object sender, RoutedEventArgs e)
     {
         if (_items.Count <= 1)
@@ -1395,9 +1209,8 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         FlashcardSearchTextBox.Clear();
         _dueOnly = false;
         DueOnlyFilterCheckBox.IsChecked = false;
-        _starredOnly = false;
         StarredOnlyFilterCheckBox.IsChecked = false;
-        ApplyFilters();
+        SetStarredOnly(false);
         NotifyEdited();
         UiMotion.ClosePopup(FiltersPopup);
     }
@@ -1409,7 +1222,12 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
 
     private void StarredOnlyFilterCheckBox_Click(object sender, RoutedEventArgs e)
     {
-        _starredOnly = StarredOnlyFilterCheckBox.IsChecked == true;
+        SetStarredOnly(StarredOnlyFilterCheckBox.IsChecked == true);
+    }
+
+    private void SetStarredOnly(bool value)
+    {
+        _starredOnly = value;
         ApplyFilters();
     }
 
@@ -1449,19 +1267,6 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
             : _setOptions.Max(option => option.SetIndex) + 1;
     }
 
-    private void UpdateSetSelectorState()
-    {
-        SetSelectorComboBox.IsEnabled = _setOptions.Count > 0;
-    }
-
-    private void RenameSetButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (SetSelectorComboBox.SelectedItem is not FlashcardSetOption selectedSet)
-            return;
-
-        RenameSet(selectedSet);
-    }
-
     private void RenameSetInListButton_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not FrameworkElement { DataContext: FlashcardSetOption selectedSet })
@@ -1477,7 +1282,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         var dialog = new SimpleInputDialog(
             LocalizationService.GetString("RenameFlashcardSet"),
             LocalizationService.GetString("RenameFlashcardSetPrompt"),
-            selectedSet.DisplayName)
+            selectedSet.DisplayName, LocalizationService.GetString("Rename"))
         {
             Owner = WorkspaceOwner
         };
@@ -1492,14 +1297,6 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         selectedSet.DisplayName = newName;
         ReorderSetOptions();
         NotifyEdited();
-    }
-
-    private void DeleteSetButton_Click(object sender, RoutedEventArgs e)
-    {
-        if (SetSelectorComboBox.SelectedItem is not FlashcardSetOption selectedSet)
-            return;
-
-        DeleteSet(selectedSet);
     }
 
     private void DeleteSetInListButton_Click(object sender, RoutedEventArgs e)
@@ -1534,7 +1331,6 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         else
             _currentSetIndex = DefaultSetIndex;
 
-        UpdateSetSelectorState();
         InitializeCategoryFilterOptions();
         ApplyFilters();
         NotifyEdited();
@@ -1569,7 +1365,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         if (selectSet)
             SetSelectorComboBox.SelectedItem = _setOptions.FirstOrDefault(o => o.SetIndex == option.SetIndex);
 
-        UpdateSetSelectorState();
+        if (!_isInitializing) UpdateFilterRow();
         return option;
     }
 
@@ -1597,7 +1393,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         var dialog = new SimpleInputDialog(
             LocalizationService.GetString("CreateFlashcardSetTitle"),
             LocalizationService.GetString("CreateFlashcardSetPrompt"),
-            defaultName)
+            defaultName, LocalizationService.GetString("Create"))
         {
             Owner = WorkspaceOwner
         };
@@ -1615,11 +1411,6 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         createdSet = AddSetOption(nextSetIndex, setName, selectSet);
         if (markEdited) NotifyEdited();
         return true;
-    }
-
-    private void CreateSetButton_Click(object sender, RoutedEventArgs e)
-    {
-        TryCreateSet(out _, selectSet: true);
     }
 
     private void AddFlashcardButton_Click(object sender, RoutedEventArgs e)
@@ -1790,28 +1581,31 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
 
     private void StartStudyModeButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_isCramMode)
-            return;
+        StartStudy();
+    }
 
+    private void ExitStudyModeButton_Click(object sender, RoutedEventArgs e) => ExitStudy();
+
+    private void ExitStudy()
+    {
+        if (IsStudyFullscreen)
+            ToggleFullscreenMode();
+
+        var practised = _isCramMode;
+        _isStudyMode = _isCramMode = false;
+        _cramStepsRemaining.Clear();
+        // The cards again as the filters say: those graded may no longer be due, and practice showed
+        // every card. Pausing a study keeps its place, to go on from there later.
+        ApplyFilters(preserveStudyPosition: !practised);
+    }
+
+    private void StartStudy()
+    {
         if (_items.Count == 0 && !_isStudyMode && !TryResolveEmptyStudyQueue())
             return;
 
         if (_items.Count == 0)
             return;
-
-        if (_isStudyMode)
-        {
-            if (IsStudyFullscreen)
-                ToggleFullscreenMode();
-
-            _isStudyMode = false;
-            // ApplyFilters (not just ApplyStudyModeState) - cards graded during this session may
-            // no longer be due, and the grid needs to drop them rather than keep showing stale
-            // matches until some other filter change happens to trigger a refresh. Preserve study
-            // position since this is a pause, not a completion - resuming should still work.
-            ApplyFilters(preserveStudyPosition: true);
-            return;
-        }
 
         var startDecision = GetStudyStartDecision();
         if (startDecision == StudyStartDecision.Cancel)
@@ -1844,6 +1638,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         if (startDecision != StudyStartDecision.Restart && resumeCard is not null && _items.Contains(resumeCard))
             _studyModeIndex = _items.IndexOf(resumeCard);
         ApplyStudyModeState();
+        StudyModeViewBorder.Focus();
     }
 
     /// <summary>Keeps _sessionKnownCardIds in sync with a grading outcome - mirrors how IsKnown/
@@ -1863,28 +1658,8 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
     /// "reschedule: off" cram behavior. Always starts fresh (no resume prompt); exiting is simple
     /// since nothing real was ever written.
     /// </summary>
-    private void CramModeButton_Click(object sender, RoutedEventArgs e)
+    private void StartCram()
     {
-        if (_isCramMode)
-        {
-            if (IsStudyFullscreen)
-                ToggleFullscreenMode();
-
-            _isStudyMode = false;
-            _isCramMode = false;
-            _cramStepsRemaining.Clear();
-            _cramLapNumber = 1;
-            _cramCardsReviewed = 0;
-            // ApplyFilters (not just ApplyStudyModeState) - cram populates _items ignoring the
-            // due-only filter, so exiting needs to rebuild it from the real filters now that
-            // _isCramMode is false again, or the due-only queue stays stuck showing every card.
-            ApplyFilters();
-            return;
-        }
-
-        if (_isStudyMode)
-            return;
-
         _isCramMode = true;
         _cramStepsRemaining.Clear();
         _cramLapNumber = 1;
@@ -1901,6 +1676,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         _studyCelebrationShown = false;
         _isStudyMode = true;
         ApplyStudyModeState();
+        StudyModeViewBorder.Focus();
     }
 
     /// <summary>
@@ -1953,14 +1729,14 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
             LocalizationService.GetString("StudyModeResumeTitle"),
             LocalizationService.GetString("StudyModeResumeMessage"),
             ModernDialogTone.Question,
-            LocalizationService.GetString("StudyModeRestart"),
+            LocalizationService.GetString("StudyModeContinue"),
             LocalizationService.GetString("Cancel"),
-            LocalizationService.GetString("StudyModeContinue"));
+            LocalizationService.GetString("StudyModeRestart"));
 
         return resumeResult switch
         {
-            ModernDialogResult.Secondary => StudyStartDecision.Continue,
-            ModernDialogResult.Primary => StudyStartDecision.Restart,
+            ModernDialogResult.Primary => StudyStartDecision.Continue,
+            ModernDialogResult.Secondary => StudyStartDecision.Restart,
             _ => StudyStartDecision.Cancel
         };
     }
@@ -1982,10 +1758,6 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
     {
         FlipCurrentStudyCard();
     }
-
-    private void CloseButton_Click(object sender, RoutedEventArgs e) => _workspaceClose?.Invoke();
-
-    private void SaveButton_Click(object sender, RoutedEventArgs e) => _workspaceSave?.Invoke(null);
 
     private void FlashcardCard_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
@@ -2010,14 +1782,6 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         _selectedItem.IsSelected = true;
     }
 
-    private void MoveFlashcardButton_Click(object sender, RoutedEventArgs e)
-    {
-        if ((sender as FrameworkElement)?.DataContext is FlashcardPreviewItem flashcard)
-            ShowMoveToSetPicker(flashcard);
-
-        e.Handled = true;
-    }
-
     private void EditFlashcardButton_Click(object sender, RoutedEventArgs e)
     {
         if ((sender as FrameworkElement)?.DataContext is FlashcardPreviewItem flashcard)
@@ -2037,11 +1801,8 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
 
     private void UpdateQuestionAnswerToggleButton()
     {
-        if (QuestionAnswerToggleButton is null)
-            return;
-
         QuestionAnswerToggleButton.IsEnabled = _items.Count > 0;
-        QuestionAnswerToggleButton.Content = LocalizationService.GetString(
+        QuestionAnswerLabel.Text = LocalizationService.GetString(
             _items.Count > 0 && _items.All(item => item.IsFlipped)
                 ? "FlashcardsShowQuestions"
                 : "FlashcardsShowAnswers");
@@ -2053,11 +1814,11 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         if (host.IsAnimating)
             return;
 
-        host.AnimateToggle(GetFlipAnimationDurationMs(), () =>
+        host.AnimateToggle(_flipDelayMilliseconds, () =>
         {
             UpdateQuestionAnswerToggleButton();
             if (ReferenceEquals(host, StudyModeFlipHost))
-                UpdateGradeButtonsForFlipState();
+                ShowStudyAnswerRow();
         });
     }
 
@@ -2088,7 +1849,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
 
     internal void RestoreGridCardHover(DependencyObject root)
     {
-        if (root is SurfaceMaterialBorder { IsMouseOver: true, IsVisible: true } surface && surface.ActualWidth >= 300 && surface.ActualHeight >= 200)
+        if (root is SurfaceMaterialBorder { IsMouseOver: true, IsVisible: true } surface && surface.Name == "CardSurface")
             FlashcardStudyCardSurface_MouseEnter(surface, new MouseEventArgs(Mouse.PrimaryDevice, Environment.TickCount));
         for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++) RestoreGridCardHover(VisualTreeHelper.GetChild(root, i));
     }
@@ -2111,58 +1872,6 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         {
             UiMotion.Track(UiMotion.HoverOutMs, UiMotion.OutCubic, liftFrom, 0, value => translate.Y = value)
         });
-    }
-
-    private void InitializeFlipSpeedSlider(int preferredFlipDelayMilliseconds = 0)
-    {
-        if (FlipSpeedSlider is null)
-            return;
-
-        // Per-collection only: unset (0) uses the built-in default, never another set's speed.
-        var initialDelay = preferredFlipDelayMilliseconds > 0
-            ? preferredFlipDelayMilliseconds
-            : AppSettings.DefaultFlashcardFlipDelayMilliseconds;
-
-        // Guard before Min/Max/Value changes — setting Minimum can clamp Value and fire
-        // ValueChanged, which would otherwise overwrite the real preference with 100ms.
-        _isApplyingFlipSpeed = true;
-        FlipSpeedSlider.Minimum = AppSettings.MinFlashcardFlipDelayMilliseconds;
-        FlipSpeedSlider.Maximum = AppSettings.MaxFlashcardFlipDelayMilliseconds;
-        FlipSpeedSlider.TickFrequency = AppSettings.FlashcardFlipDelayStepMilliseconds;
-        FlipSpeedSlider.SmallChange = AppSettings.FlashcardFlipDelayStepMilliseconds;
-        FlipSpeedSlider.LargeChange = AppSettings.FlashcardFlipDelayStepMilliseconds;
-        FlipSpeedSlider.Value = AppSettings.NormalizeFlashcardFlipDelayMilliseconds(initialDelay);
-        _isApplyingFlipSpeed = false;
-
-        FlipSpeedSlider.ValueChanged += FlipSpeedSlider_ValueChanged;
-    }
-
-    private void FlipSpeedSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
-    {
-        if (_isApplyingFlipSpeed || FlipSpeedSlider is null)
-            return;
-
-        // Snap the thumb to a clean step (100, 200, …) even if drag lands between ticks.
-        var snapped = GetFlipAnimationDurationMs();
-        if (Math.Abs(FlipSpeedSlider.Value - snapped) > 0.01)
-        {
-            _isApplyingFlipSpeed = true;
-            FlipSpeedSlider.Value = snapped;
-            _isApplyingFlipSpeed = false;
-        }
-
-        // Persist on this set only (ToDocument / autosave → FlipDelayMilliseconds).
-        if (!_isInitializing)
-            NotifyEdited();
-    }
-
-    private int GetFlipAnimationDurationMs()
-    {
-        if (FlipSpeedSlider is null)
-            return AppSettings.DefaultFlashcardFlipDelayMilliseconds;
-
-        return AppSettings.NormalizeFlashcardFlipDelayMilliseconds(
-            (int)Math.Round(FlipSpeedSlider.Value));
     }
 
     private TranslateTransform EnsureStudyModeCardTranslate()
@@ -2199,10 +1908,6 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
             _studyModeIndex = Math.Max(0, _items.Count - 1);
 
         ApplyStudyModeLayout(_isStudyMode);
-        StartStudyModeButton.IsEnabled = _items.Count > 0 && !_isCramMode;
-        StartStudyModeButton.Content = LocalizationService.GetString(_isStudyMode && !_isCramMode ? "StudyModeExit" : "StudyModeStart");
-        CramModeButton.IsEnabled = _isCramMode || (!_isStudyMode && _allItems.Any(item => item.SetIndex == _currentSetIndex));
-        CramModeButton.Content = LocalizationService.GetString(_isCramMode ? "StudyModeExit" : "FlashcardCramStart");
         CramModeBanner.Visibility = _isStudyMode && _isCramMode ? Visibility.Visible : Visibility.Collapsed;
         UpdateQuestionAnswerToggleButton();
         UpdateStudyModeFullscreenButton();
@@ -2243,11 +1948,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
             ShowStudyModeCompletionText();
             StudyModePreviousButton.IsEnabled = false;
             StudyModeNextButton.IsEnabled = false;
-            StudyModeAgainButton.IsEnabled = false;
-            StudyModeHardButton.IsEnabled = false;
-            StudyModeGoodButton.IsEnabled = false;
-            StudyModeEasyButton.IsEnabled = false;
-            StudyModeFlipHintText.Visibility = Visibility.Hidden;
+            ShowStudyAnswerRow(done: true);
 
             if (!_studyCompletionDialogShown)
             {
@@ -2279,11 +1980,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
                 ShowStudyModeCompletionText();
                 StudyModePreviousButton.IsEnabled = _studyHistoryPosition > 0;
                 StudyModeNextButton.IsEnabled = false;
-                StudyModeAgainButton.IsEnabled = false;
-                StudyModeHardButton.IsEnabled = false;
-                StudyModeGoodButton.IsEnabled = false;
-                StudyModeEasyButton.IsEnabled = false;
-                StudyModeFlipHintText.Visibility = Visibility.Hidden;
+                ShowStudyAnswerRow(done: true);
                 return;
             }
 
@@ -2291,10 +1988,10 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         }
 
         EnsureCurrentStudyItemInHistory(currentItem);
-        UpdateStudyProgressLine(_studyHistory.Distinct().Count(), knownCount, _items.Count);
+        UpdateStudyProgressLine(knownCount, _items.Count);
 
         StudyModeCard.DataContext = currentItem;
-        StudyModeFlipHost.IsFlipped = false;
+        StudyModeFlipHost.IsFlipped = _studyAnswersFirst;
         StudyModeProgressText.Text = string.Format(
             LocalizationService.GetString("StudyModeProgress"),
             _studyModeIndex + 1,
@@ -2302,7 +1999,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
 
         StudyModePreviousButton.IsEnabled = !_isStudyModeCardAnimating && _studyHistoryPosition > 0;
         StudyModeNextButton.IsEnabled = !_isStudyModeCardAnimating && CanMoveToNextStudyItem(fromHistory: true);
-        UpdateGradeButtonsForFlipState();
+        ShowStudyAnswerRow();
 
         if (!_isInitializing)
             NotifyEdited();
@@ -2323,12 +2020,12 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         StudyModeCard.Cursor = isInteractive ? Cursors.Hand : Cursors.Arrow;
     }
 
-    private void UpdateStudyProgressLine(int studiedCount, int knownCount, int totalCount)
+    private void UpdateStudyProgressLine(int knownCount, int totalCount)
     {
         if (StudyModeProgressTrack is null || StudyModeProgressFill is null)
             return;
 
-        UpdateLiveStatsText(studiedCount);
+        UpdateLiveStatsText();
 
         if (totalCount <= 0)
         {
@@ -2344,49 +2041,19 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         if (StudyModeProgressTrack is null || StudyModeProgressFill is null)
             return;
 
-        UpdateLiveStatsText(_studyHistory.Distinct().Count());
+        UpdateLiveStatsText();
 
         UiMotion.Stop(StudyModeProgressFill);
         SetStudyProgressFillWidth(GetStudyProgressTrackWidth());
     }
 
-    private static CardMaturity GetCardMaturity(FlashcardPreviewItem item)
-        => FlashcardStatisticsCalculator.ClassifyMaturity(item.DueDate, item.LastReviewedAt);
-
-    /// <summary>Known/Unknown only reflect the outcome of a card's *last* grade, not real
-    /// progress - a card seen once and a card mastered over months both read "Known". The live
-    /// stats line instead shows maturity tiers (New/Learning/Mature), the same scheduling-derived
-    /// breakdown Anki itself surfaces, so it actually says something about study progress.</summary>
-    private void UpdateLiveStatsText(int studiedCount)
+    private void UpdateLiveStatsText()
     {
-        if (StudyModeLiveStatsText is null)
-            return;
-
-        if (_isCramMode)
-        {
-            StudyModeLiveStatsText.Text = string.Format(
-                LocalizationService.GetString("FlashcardCramLiveStatsFormat"),
-                _cramLapNumber,
-                _cramCardsReviewed);
-            return;
-        }
-
         var now = DateTime.Now;
-        var dueTodayCount = _allItems.Count(item =>
-            item.SetIndex == _currentSetIndex && FlashcardReviewScheduler.IsDue(item.DueDate, now));
-
-        var maturities = _items.Select(GetCardMaturity).ToList();
-        var newCount = maturities.Count(m => m == CardMaturity.New);
-        var learningCount = maturities.Count(m => m == CardMaturity.Learning);
-        var matureCount = maturities.Count(m => m == CardMaturity.Mature);
-
-        StudyModeLiveStatsText.Text = string.Format(
-            LocalizationService.GetString("StudyModeLiveStatsFormat"),
-            studiedCount,
-            newCount,
-            learningCount,
-            matureCount,
-            dueTodayCount);
+        StudyModeLiveStatsText.Text = _isCramMode
+            ? string.Format(LocalizationService.GetString("FlashcardCramLiveStatsFormat"), _cramLapNumber, _cramCardsReviewed)
+            : string.Format(LocalizationService.GetString("StudyDueTodayFormat"),
+                _allItems.Count(item => item.SetIndex == _currentSetIndex && FlashcardReviewScheduler.IsDue(item.DueDate, now)));
     }
 
     private void SetStudyProgressFillWidth(double width)
@@ -2438,24 +2105,15 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         StudyModeViewBorder.Opacity = 1;
     }
 
-    /// <summary>
-    /// Tags/options are editor chrome — hide while studying so the card fits without scrolling.
-    /// </summary>
+    /// <summary>While studying the bar holds only what studying needs.</summary>
     private void ApplyStudyModeEditorChrome(bool showStudyMode)
     {
-        var chromeVisibility = showStudyMode ? Visibility.Collapsed : Visibility.Visible;
-        if (FlashcardsTagsBorder is not null)
-            FlashcardsTagsBorder.Visibility = chromeVisibility;
-        if (TagsPanelToggleButton is not null)
-            TagsPanelToggleButton.Visibility = chromeVisibility;
-        if (FlashcardsTagsBorder is not null && !_isTagsPanelOpen)
-            FlashcardsTagsBorder.Visibility = Visibility.Collapsed;
-        if (showStudyMode && _isOptionsPanelOpen)
-            SetOptionsPanelOpen(false);
-        if (OptionsPanelToggleButton is not null)
-            OptionsPanelToggleButton.Visibility = chromeVisibility;
-        if (FlashcardsOptionsPanel is not null && !_isOptionsPanelOpen)
-            UiMotion.AnimateLayoutReveal(FlashcardsOptionsPanel, false, animate: false);
+        var editing = showStudyMode ? Visibility.Collapsed : Visibility.Visible;
+        FiltersButton.Visibility = QuestionAnswerToggleButton.Visibility = AddCardToolButton.Visibility
+            = EditingToolsDivider.Visibility = StartStudyModeButton.Visibility = editing;
+        FullscreenButton.Visibility = ExitStudyModeButton.Visibility = showStudyMode ? Visibility.Visible : Visibility.Collapsed;
+        Bar.HideTags(showStudyMode);
+        UpdateFilterRow();
     }
 
     private void ShowStudyModeCompletionText()
@@ -2519,7 +2177,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
             _studyCompletionTimer = null;
             if (!ContentRoot.IsLoaded || !_isStudyMode || !_studyCompletionDialogShown) return;
             StudyCelebration.Stop(CelebrationOverlay);
-            ModernDialog.ShowSuccess(
+            ModernDialog.ShowInfo(
                 WorkspaceOwner,
                 LocalizationService.GetString("StudyModeCompleteTitle"),
                 BuildStudyCompletionSummary());
@@ -2687,6 +2345,8 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         public bool IsMaturityNew => Maturity == CardMaturity.New;
         public bool IsMaturityLearning => Maturity == CardMaturity.Learning;
         public bool IsMaturityMature => Maturity == CardMaturity.Mature;
+        /// <summary>Studied before, and its time to repeat has come.</summary>
+        public bool IsDueToday => !IsMaturityNew && FlashcardReviewScheduler.IsDue(DueDate, DateTime.Now);
 
         private void NotifyMaturityChanged()
         {
@@ -2694,6 +2354,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
             OnPropertyChanged(nameof(IsMaturityNew));
             OnPropertyChanged(nameof(IsMaturityLearning));
             OnPropertyChanged(nameof(IsMaturityMature));
+            OnPropertyChanged(nameof(IsDueToday));
         }
 
         public string? QuestionImageFileName
@@ -2959,7 +2620,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
     private void GradeCurrentStudyCard(FlashcardReviewGrade grade)
     {
         if (_isStudyModeCardAnimating
-            || !StudyModeFlipHost.IsFlipped
+            || !IsStudyCardTurned
             || _items.Count == 0
             || _studyModeIndex < 0
             || _studyModeIndex >= _items.Count)
@@ -3030,15 +2691,31 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         AnimateStudyModeCardChange(1, () => TryMoveToNextStudyItem(fromHistory: false));
     }
 
-    /// <summary>Enables the grade buttons only once the answer has actually been revealed.</summary>
-    private void UpdateGradeButtonsForFlipState()
+    /// <summary>The other side of the card was seen, so it can be graded.</summary>
+    private bool IsStudyCardTurned => StudyModeFlipHost.IsFlipped != _studyAnswersFirst;
+
+    private void ShowStudyCard()
     {
-        var canGrade = !_isStudyModeCardAnimating && StudyModeFlipHost.IsFlipped;
-        StudyModeAgainButton.IsEnabled = canGrade;
-        StudyModeHardButton.IsEnabled = canGrade;
-        StudyModeGoodButton.IsEnabled = canGrade;
-        StudyModeEasyButton.IsEnabled = canGrade;
-        StudyModeFlipHintText.Visibility = canGrade ? Visibility.Hidden : Visibility.Visible;
+        if (_isStudyModeCardAnimating || StudyModeFlipHost.IsAnimating) return;
+        StudyModeFlipHost.IsFlipped = _studyAnswersFirst;
+        ShowStudyAnswerRow();
+    }
+
+    private void StudyModeTurnButton_Click(object sender, RoutedEventArgs e) => FlipCurrentStudyCard();
+
+    /// <summary>Under the card: first the button that turns it, then how well it was known; and the
+    /// keys that do the same.</summary>
+    private void ShowStudyAnswerRow(bool done = false)
+    {
+        var turned = IsStudyCardTurned;
+        StudyModeGrades.Visibility = !done && turned ? Visibility.Visible : Visibility.Hidden;
+        StudyModeTurnButton.Visibility = !done && !turned ? Visibility.Visible : Visibility.Hidden;
+        StudyModeGrades.IsHitTestVisible = StudyModeTurnButton.IsHitTestVisible = !_isStudyModeCardAnimating;
+        StudyModeTurnButton.Content = LocalizationService.GetString(_studyAnswersFirst ? "StudyShowQuestion" : "StudyShowAnswer");
+        StudyModeKeyHint.Visibility = done ? Visibility.Hidden : Visibility.Visible;
+        StudyModeKeyHint.Children.Clear();
+        if (turned) KeyHint.Fill(StudyModeKeyHint, new KeyHint("1"), "StudyKeyTo", new KeyHint("4"), "StudyKeyGrades");
+        else KeyHint.Fill(StudyModeKeyHint, new KeyHint(LocalizationService.GetString("KeySpace")), "StudyKeyTurns");
         UpdateGradeIntervalPreviews();
     }
 
@@ -3130,10 +2807,7 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         _isStudyModeCardAnimating = true;
         StudyModePreviousButton.IsEnabled = false;
         StudyModeNextButton.IsEnabled = false;
-        StudyModeAgainButton.IsEnabled = false;
-        StudyModeHardButton.IsEnabled = false;
-        StudyModeGoodButton.IsEnabled = false;
-        StudyModeEasyButton.IsEnabled = false;
+        StudyModeGrades.IsHitTestVisible = StudyModeTurnButton.IsHitTestVisible = false;
 
         var translate = EnsureStudyModeCardTranslate();
 
@@ -3200,12 +2874,12 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         EditFlashcard(flashcard);
     }
 
-    private void EditFlashcard(FlashcardPreviewItem flashcard)
+    private void EditFlashcard(FlashcardPreviewItem flashcard, Window? owner = null)
     {
         CloseFlashcardHint();
         var dialog = new EditFlashcardDialog(categoryOptions: GetCategoryOptions())
         {
-            Owner = WorkspaceOwner,
+            Owner = owner ?? WorkspaceOwner,
             Question = flashcard.Question,
             Answer = flashcard.Answer,
             Category = flashcard.Category,
@@ -3245,15 +2919,8 @@ public partial class FlashcardsPreviewWindow : Window, INotifyPropertyChanged, S
         if (flashcard is null)
             return;
 
-        // Show confirmation dialog
-        var result = ModernMessageBox.Show(
-            LocalizationService.GetString("DeleteFlashcardConfirmation"),
-            LocalizationService.GetString("DeleteFlashcard"),
-            MessageBoxButton.YesNo,
-            MessageBoxImage.Warning,
-            MessageBoxResult.No);
-
-        if (result != MessageBoxResult.Yes)
+        if (!ModernDialog.ConfirmDanger(WorkspaceOwner, LocalizationService.GetString("DeleteFlashcard"),
+                LocalizationService.GetString("DeleteFlashcardConfirmation"), LocalizationService.GetString("Delete")))
             return;
 
         // Remove from all items

@@ -53,7 +53,7 @@ internal static partial class Program
                         <DataTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:controls="clr-namespace:Scriblucent.Controls;assembly=Scriblucent">
                             <Grid Width="220" Height="140" Margin="12">
                                 <controls:CardShadowLayer/>
-                                <Border Background="{DynamicResource NoteCardBackground}" BorderBrush="{DynamicResource NoteCardBorder}" BorderThickness="1" CornerRadius="14" Padding="16">
+                                <Border Background="{DynamicResource CardBackground}" BorderBrush="{DynamicResource NoteCardBorder}" BorderThickness="1" CornerRadius="14" Padding="16">
                                     <StackPanel><TextBlock Text="{Binding}" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}"/>
                                         <TextBlock Text="Ideas worth keeping.&#10;A little room to explore." Margin="0,12,0,12" FontSize="13" Foreground="{DynamicResource TextColorSecondary}"/>
                                         <TextBlock Text="Scriblucent / Design" FontSize="11" Foreground="{DynamicResource AccentPrimary}"/>
@@ -158,7 +158,7 @@ internal static partial class Program
             SaveGif(Capture(panel, () => { panelWindow.Show(); ArrivalGroups.Start(panel, true); }, 600), $"{panelName.ToLowerInvariant()}-staged-{suffix}.gif");
             panelWindow.Close(); Pump(40);
         }
-        var stats = new FlashcardStatisticsWindow(() => new FlashcardSetDocument { Title = "Material and motion", Cards = Enumerable.Range(0, 24).Select(i => new FlashcardItem { Question = $"Question {i}", Answer = "Answer", DueDate = DateTime.Today.AddDays(i % 4 - 1), IntervalDays = i % 3 * 10 }).ToList() })
+        var stats = new FlashcardStatisticsWindow(null!, () => new FlashcardSetDocument { Title = "Material and motion", Cards = Enumerable.Range(0, 24).Select(i => new FlashcardItem { Question = $"Question {i}", Answer = "Answer", DueDate = DateTime.Today.AddDays(i % 4 - 1), IntervalDays = i % 3 * 10 }).ToList() }, 0)
             { Owner = scene.Window, ShowInTaskbar = false };
         SaveGif(Capture((FrameworkElement)stats.Content, stats.Show, 650), $"statistics-staged-{suffix}.gif");
         stats.Close(); Pump(40);
@@ -183,13 +183,6 @@ internal static partial class Program
         SaveGif(Capture(tooltip, () => tooltip.IsOpen = true, 220), $"themed-tooltip-{suffix}.gif");
         tooltip.IsOpen = false;
         history.Close(); Pump(40);
-        var save = new Button { Content = "Save note", Width = 140, Height = 40, Style = (Style)_app.FindResource("EditorPrimarySaveButtonStyle") };
-        var saveWindow = StageFixture(scene.Window, new Grid { Children = { save } }, "Editor action feedback"); saveWindow.Show(); Pump(380);
-        var saveFace = (InteractionSurface)save.Template.FindName("ButtonBorder", save);
-        SaveGif(CaptureFeedback((FrameworkElement)saveWindow.Content, () => save.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, Environment.TickCount) { RoutedEvent = Mouse.MouseEnterEvent }), 24,
-            new() { [5] = () => saveFace.AnimateState(true, true), [9] = () => saveFace.AnimateState(true, false),
-                [15] = () => save.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, Environment.TickCount) { RoutedEvent = Mouse.MouseLeaveEvent }) }), $"editor-save-feedback-{suffix}.gif");
-        saveWindow.Close(); Pump(40);
         ReducedMotionPreferences.Configure(MotionPreference.Reduced);
         var reduced = StageFixture(scene.Window, new ContextualStatePanel { IllustrationKind = StateIllustrationKind.Trash, Title = "Room for a fresh start", Description = "Simple feedback when you want less movement." });
         SaveGif(Capture((FrameworkElement)reduced.Content, reduced.Show, 250), $"reduced-staging-and-context-{suffix}.gif");

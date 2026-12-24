@@ -14,11 +14,10 @@ using Scriblucent.Services;
 
 namespace Scriblucent.Views;
 
-public partial class SketchDialog : Window
+public partial class SketchDialog : DialogWindow
 {
     private readonly SketchDocument _drawing;
     private readonly SketchHistory _history;
-    private readonly OverlayDialogAnimator _overlayAnimator;
     private readonly bool _isExisting;
     private readonly Dictionary<SketchTool, ToggleButton> _toolButtons = new();
     private SketchTool _tool;
@@ -28,7 +27,7 @@ public partial class SketchDialog : Window
     private Button _undoButton = null!, _redoButton = null!, _clearButton = null!;
     private Point? _shapeStart, _panStart;
     private Point _panOffset;
-    private bool _initialized, _fit = true, _spaceDown, _finishingGesture, _closing, _allowClose, _updatingZoom, _encoding, _confirmingClose;
+    private bool _initialized, _fit = true, _spaceDown, _finishingGesture, _updatingZoom, _encoding, _confirmingClose;
     private Popup? _palette, _help;
 
     public byte[]? SketchPngBytes { get; private set; }
@@ -46,8 +45,6 @@ public partial class SketchDialog : Window
         _strokeColor = _inkColor;
         _history = new SketchHistory(_drawing);
         InitializeComponent();
-        _overlayAnimator = SketchShell.BindAnimator(this);
-        WindowThemeService.Register(this);
         Paper.Width = SketchCanvas.Width = _drawing.Width;
         Paper.Height = SketchCanvas.Height = _drawing.Height;
         SketchCanvas.Strokes = _drawing.Strokes;
@@ -56,19 +53,12 @@ public partial class SketchDialog : Window
         BuildToolbar();
         if (_isExisting)
         {
-            HeadingText.Text = LocalizationService.GetString("SketchEditTitle");
-            Title = HeadingText.Text;
+            Title = LocalizationService.GetString("SketchEditTitle");
             AcceptButton.Content = LocalizationService.GetString("SketchApplyChanges");
         }
         ZoomBox.ItemsSource = new[] { "25%", "50%", "75%", "100%", "150%", "200%", "300%", "400%" };
         _initialized = true;
         ApplyBackground(); SelectTool(SketchTool.Pen); UpdateHistoryButtons();
-        Loaded += (_, _) =>
-        {
-            OverlayDialogBoundsHelper.Apply(this); UiMotion.ConfigurePopupsForWindow(this);
-            ResizeWorkspace(); UpdateCanvasViewportClip();
-            _overlayAnimator.BeginOpen();
-        };
         SizeChanged += (_, _) => { if (_initialized) ResizeWorkspace(); };
         AddHandler(Mouse.MouseUpEvent, new MouseButtonEventHandler((_, e) => { if (e.ChangedButton == MouseButton.Left) EndGesture(); }), true);
         SketchCanvas.AddHandler(Stylus.StylusDownEvent, new StylusDownEventHandler((_, _) => _history.Begin()), true);
@@ -342,9 +332,8 @@ public partial class SketchDialog : Window
 
     private void ResizeWorkspace()
     {
-        // DesiredSize includes the footer's separation margin; ActualHeight does not.
-        // Reserve the dialog stroke too, otherwise native layout clips the bottom gutter.
-        CanvasViewport.Height = Math.Max(80, Math.Min(540, ActualHeight - 48 - 42
+        // What the card holds besides: its padding and stroke, the heading, the gaps between its parts.
+        CanvasViewport.Height = Math.Max(80, Math.Min(540, ActualHeight - 48 - 44 - 34 - 34
             - SketchHeader.DesiredSize.Height - SketchFooter.DesiredSize.Height));
         if (_fit) FitCanvas();
     }
@@ -414,7 +403,7 @@ public partial class SketchDialog : Window
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         base.OnPreviewKeyDown(e);
-        if (_encoding || _closing) { e.Handled = true; return; }
+        if (_encoding || IsLeaving) { e.Handled = true; return; }
         if (_palette is { IsOpen: true } || _help is { IsOpen: true })
         {
             if (e.Key == Key.Escape) { ClosePopups(); e.Handled = true; }
@@ -434,7 +423,7 @@ public partial class SketchDialog : Window
         }
         else if (e.Key == Key.Escape)
         {
-            if (_shapeStart is not null) CancelShape(); else BeginCloseAnimation(false); e.Handled = true;
+            if (_shapeStart is not null) CancelShape(); else Leave(false); e.Handled = true;
         }
         else if (e.Key == Key.Enter && Keyboard.Modifiers.HasFlag(ModifierKeys.Control)) { Insert_Click(this, new RoutedEventArgs()); e.Handled = true; }
     }
@@ -450,7 +439,6 @@ public partial class SketchDialog : Window
         if (_panStart is not null) { _panStart = null; CanvasViewport.ReleaseMouseCapture(); }
     }
 
-    protected override void OnSourceInitialized(EventArgs e) { base.OnSourceInitialized(e); OverlayDialogBoundsHelper.Apply(this); }
     private void SketchCanvasOutline_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateCanvasViewportClip();
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
     {
@@ -464,10 +452,9 @@ public partial class SketchDialog : Window
         var inset = Math.Max(Math.Max(frame.Left, frame.Right), Math.Max(frame.Top, frame.Bottom));
         SketchCanvasViewport.Clip = SurfaceContour.Create(SketchCanvasOutline.RenderSize, SketchCanvasOutline.CornerRadius, frame, inset);
     }
-    private void Cancel_Click(object sender, RoutedEventArgs e) => BeginCloseAnimation(false);
     private async void Insert_Click(object sender, RoutedEventArgs e)
     {
-        if (_encoding || _closing) return;
+        if (_encoding || IsLeaving) return;
         EndGesture();
         if (!_isExisting && _drawing.Strokes.Count == 0) return;
         try
@@ -479,46 +466,40 @@ public partial class SketchDialog : Window
                 try { SketchPngBytes = await SketchPngCodec.EncodeAsync(_drawing); }
                 finally { _encoding = false; SketchShell.IsEnabled = true; AcceptButton.Content = label; }
             }
-            BeginCloseAnimation(true);
+            Leave(true);
         }
         catch (Exception ex)
         {
-            ModernMessageBox.Show(LocalizationService.GetString("FailedToInsertSketch") + "\n\n" + ex.Message, LocalizationService.GetString("Error"), MessageBoxButton.OK, MessageBoxImage.Error);
+            ModernDialog.ShowError(this, LocalizationService.GetString("Error"),
+                LocalizationService.GetString("FailedToInsertSketch") + "\n\n" + ex.Message);
         }
     }
     protected override void OnClosing(CancelEventArgs e)
     {
-        base.OnClosing(e); if (_allowClose) return;
+        base.OnClosing(e); if (IsLeaving) return;
         if (_encoding) { e.Cancel = true; return; }
         e.Cancel = true;
         // Off motion can finish synchronously. Leave WPF's Closing callback before
         // requesting the final close, rather than reentering it through DialogResult.
-        Dispatcher.BeginInvoke(() => { if (IsVisible) BeginCloseAnimation(false); });
+        Dispatcher.BeginInvoke(() => { if (IsVisible) Leave(false); });
     }
-    private void BeginCloseAnimation(bool accepted)
+    protected override void OnOpening() { ResizeWorkspace(); UpdateCanvasViewportClip(); }
+
+    protected override bool MayLeave(bool accepted)
     {
-        if (_closing || _confirmingClose) return;
+        if (_confirmingClose) return false;
         CancelShape(); _history.Commit();
         if (!accepted && HasChanges)
         {
             _confirmingClose = true;
-            ModernDialogResult result;
             try
             {
-                result = ModernDialog.Show(this, HeadingText.Text, LocalizationService.GetString("SketchDiscardPrompt"),
-                    ModernDialogTone.Question, LocalizationService.GetString("SketchDiscard"),
-                    LocalizationService.GetString("SketchKeepDrawing"), primaryStyle: ModernDialogButtonStyle.Danger,
-                    defaultChoice: ModernDialogResult.Cancel);
+                if (!ModernDialog.ConfirmDanger(this, Title, LocalizationService.GetString("SketchDiscardPrompt"),
+                        LocalizationService.GetString("SketchDiscard"), LocalizationService.GetString("SketchKeepDrawing"))) return false;
             }
             finally { _confirmingClose = false; }
-            if (result != ModernDialogResult.Primary) return;
         }
-        _closing = true; ClosePopups();
-        _overlayAnimator.BeginClose(() =>
-        {
-            _allowClose = true;
-            if (System.Windows.Interop.ComponentDispatcher.IsThreadModal) DialogResult = accepted;
-            Close();
-        });
+        ClosePopups();
+        return true;
     }
 }

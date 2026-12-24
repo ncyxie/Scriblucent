@@ -47,7 +47,11 @@ public class NoteDocument : Services.ITreeItem
     public double? IndentSize { get; set; }
     public bool? IsEditorFontPanelOpen { get; set; }
     public bool? IsEditorTagsPanelOpen { get; set; }
-    public bool? IsWordWrapEnabled { get; set; }
+    /// <summary>The text runs to the window's edges instead of keeping a readable column.</summary>
+    public bool IsFullWidth { get; set; }
+    /// <summary>The spacing of paragraphs without their own. Null in notes made before it was
+    /// kept, which show <see cref="AppSettings.PreferredLineSpacing"/> as they always did.</summary>
+    public double? LineSpacing { get; set; }
     /// <summary>When true, this note's convert menu no longer shows the AI review warning.</summary>
     public bool AiReviewNoticeDismissed { get; set; }
     public DateTime LastModified { get; set; } = DateTime.Now;

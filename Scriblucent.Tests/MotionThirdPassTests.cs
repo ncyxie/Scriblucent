@@ -17,8 +17,7 @@ public class MotionThirdPassTests
     private static void Resources(Window window)
     {
         foreach (var name in new[] { "Tokens", "LightTheme", "Generic", "Controls/Shared", "Controls/Chrome", "Controls/Buttons" })
-            window.Resources.MergedDictionaries.Add(new ResourceDictionary
-            { Source = new Uri($"pack://application:,,,/Scriblucent;component/Themes/{name}.xaml") });
+            window.Resources.MergedDictionaries.Add(ControlTestResources.Load(name));
     }
     private static void Pump(int ms)
     {

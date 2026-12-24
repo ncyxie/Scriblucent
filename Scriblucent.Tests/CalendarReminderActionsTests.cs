@@ -53,11 +53,11 @@ public sealed class CalendarReminderActionsTests
         var library=new Library(); var at=DateTime.Today.AddDays(3).AddHours(11).AddMinutes(23).AddSeconds(17);
         var owner=library.Add(type,new NoteScheduleEntry() { ScheduledAt=at,Note="same" },new NoteScheduleEntry() { ScheduledAt=at,Note="same" });
         library.Planner.SelectedDate=at.Date; library.Planner.DisplayedDate=at.Date; library.Planner.FilterIndex=Array.IndexOf(Scriblucent.Library.DocumentKinds.All,type)+1;
-        library.Planner.Mode=CalendarPlannerMode.Upcoming;
+        library.Planner.ShowsPast=true;
         Assert.True(library.Actions.Move(Library.Occurrence(owner,1),DateTime.Today.AddDays(5)));
         var entries=MainViewModel.GetCalendarOwnerSchedules(owner);
         Assert.Equal(at,entries[0].ScheduledAt); Assert.Equal(at.TimeOfDay,entries[1].ScheduledAt.TimeOfDay); Assert.Equal("same",entries[1].Note);
-        Assert.Equal(CalendarPlannerMode.Upcoming,library.Planner.Mode); Assert.Equal(at.Date,library.Planner.SelectedDate);
+        Assert.True(library.Planner.ShowsPast); Assert.Equal(at.Date,library.Planner.SelectedDate);
         Assert.Equal(at.Date,library.Planner.DisplayedDate); Assert.Equal(type,library.Planner.FilterKind);
         Assert.True(library.Actions.Remove(Library.Occurrence(owner))); Assert.Single(MainViewModel.GetCalendarOwnerSchedules(owner));
         Assert.True(library.Actions.Undo()); Assert.True(library.Actions.Undo());
