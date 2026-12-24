@@ -34,6 +34,7 @@ public sealed class OverlayPanelAnimator
     private readonly FrameworkElement _scrimHost;
     private bool _isClosing;
     private bool _backgroundSuspended;
+    private IReadOnlyList<FrameworkElement> _heldPage = [];
     private int _transitionVersion;
     private int _backdropVersion;
     private bool _entryStarted;
@@ -325,10 +326,13 @@ public sealed class OverlayPanelAnimator
             if (version != _transitionVersion || _isClosing || _backgroundSuspended) return;
             OverlayBackgroundSuspender.TrySuspend(_host);
             _backgroundSuspended = OverlayBackgroundSuspender.IsSuspended(Window.GetWindow(_host));
+            ReleasePage();
         }
         if (MotionPolicy.Spatial && (first || image.Opacity < 1))
         {
             if (first) image.Opacity = 0;
+            ReleasePage();
+            _heldPage = OverlayBackgroundSuspender.HoldPage(_host);
             SurfaceMotion.Animate(image, 1, 160, UiMotion.OutSine, false, Suspend);
         }
         else { image.Opacity = 1; Suspend(); }
@@ -493,6 +497,13 @@ public sealed class OverlayPanelAnimator
         if (_dimLayer is { } dim)
             SurfaceMotion.Stop(dim);
         if (_backdropImage is { } image) SurfaceMotion.Stop(image);
+        ReleasePage();
+    }
+
+    private void ReleasePage()
+    {
+        foreach (var element in _heldPage) UiMotion.EndMotionPrep(element);
+        _heldPage = [];
     }
 
     // The window the scrim covers, while it does.

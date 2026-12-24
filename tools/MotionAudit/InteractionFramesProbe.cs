@@ -192,6 +192,27 @@ internal static partial class Program
                 }
                 pump(300);
             });
+
+            // A panel arriving over the page while that blurs: only the arrival is timed, not the wait after it.
+            var settingsPanel = (Scriblucent.Views.SettingsPanel)window.FindName("SettingsPanelControl");
+            var aboutPanel = (Scriblucent.Views.AboutPanel)window.FindName("AboutPanelControl");
+            foreach (var (name, show, hide) in new (string, Action, Action)[]
+                { ("settings opens", settingsPanel.ShowAnimated, settingsPanel.HideAnimated), ("info opens", aboutPanel.ShowAnimated, aboutPanel.HideAnimated) })
+            {
+                show(); Pump(900); hide(); Pump(700);   // the first time builds it
+                var gaps = new List<double>(); long last = 0;
+                EventHandler tick = (_, _) => { var now = Stopwatch.GetTimestamp(); if (last != 0) gaps.Add(Stopwatch.GetElapsedTime(last, now).TotalMilliseconds); last = now; };
+                for (var i = 0; i < 6; i++)
+                {
+                    last = 0; CompositionTarget.Rendering += tick;
+                    show(); Pump(420); CompositionTarget.Rendering -= tick;
+                    Pump(300); hide(); Pump(500);
+                }
+                var o = gaps.Order().ToArray();
+                var line = string.Create(System.Globalization.CultureInfo.InvariantCulture,
+                    $"{name} x6: {o.Length} frames, median {o[o.Length / 2]:F1} ms, p90 {o[(int)(o.Length * .9)]:F1} ms, > 8.3 ms: {o.Count(f => f > 8.3)}, > 16 ms: {o.Count(f => f > 16)}");
+                report.Add(line); Console.WriteLine(line);
+            }
             File.WriteAllLines(Path.Combine(_output, "interaction-frames.txt"), report);
         }
         finally { CloseLoadingWindow(window); }
