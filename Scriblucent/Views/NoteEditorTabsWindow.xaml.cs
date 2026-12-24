@@ -483,6 +483,7 @@ public partial class EditorWorkspaceWindow : Window
             if (modifiers == ModifierKeys.Control && e.Key switch { Key.Oem5 => "ctrl+\\", Key.P => "ctrl+p", Key.K => "ctrl+k", Key.N => "ctrl+n", _ => null } is { } pages
                 && PagesShortcut(pages)) { e.Handled = true; return; }
         }
+        if (!PagesHost.IsKeyboardFocusWithin) _activeSession?.Editor.WorkspaceKeyDown(e);
     }
 
     private void NewDocument_Click(object sender, RoutedEventArgs e)

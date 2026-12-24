@@ -34,6 +34,9 @@ public interface IHostedDocumentEditor
     /// a write takes a while, and what is typed meanwhile is not in it.</summary>
     Action CaptureSaved();
     void SetWorkspaceActive(bool active);
+    /// <summary>A key pressed in the window while this document is in front, wherever in it the keyboard
+    /// is: on a tab or a button just pressed too, but not in the pages beside it.</summary>
+    void WorkspaceKeyDown(System.Windows.Input.KeyEventArgs e) { }
     void DisposeWorkspaceEditor();
     /// <summary>Opens the kept versions; the workspace sets it for the kinds whose versions the library keeps.</summary>
     Action? OpenHistory { get => null; set { } }

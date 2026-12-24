@@ -177,6 +177,8 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
         _isInitializing = false;
         MarkCurrentStateSaved();
         InitializeBulkSelection();
+        // A click on the card or beside it takes the keyboard from the title.
+        StudyModeViewBorder.MouseDown += (_, _) => StudyModeViewBorder.Focus();
         PreviewKeyDown += FlashcardsPreviewWindow_PreviewKeyDown;
         Closed += (_, _) => { _audioPlayer?.Dispose(); CancelStudyCompletionTimer(); StudyCelebration.Stop(CelebrationOverlay); };
         void MotionChanged()

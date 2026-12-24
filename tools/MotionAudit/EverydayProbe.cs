@@ -101,6 +101,7 @@ internal static partial class Program
                 case "dialogs": Dialogs(); break;
                 case "dashboard": Dashboard(); break;
                 case "study": Study(); break;
+                case "study-keys": StudyKeys(); break;
                 case "quiz": Quiz(); break;
                 case "note": NotePage(); break;
                 default: throw new ArgumentException("Which part? " + part);
@@ -297,6 +298,46 @@ internal static partial class Program
                     var before = Graded(FlashcardReviewGrade.Easy); Press(Key.NumPad4, 1200); Check(Graded(FlashcardReviewGrade.Easy) == before + 1, "then the number pad's 4 grades it");
                 }
                 Click(Part<Button>("StudyModeTurnButton"), 900); var good = Graded(FlashcardReviewGrade.Good); Click(Part<Button>("StudyModeGoodButton"), 1200); Check(Graded(FlashcardReviewGrade.Good) == good + 1, "the button Good grades too");
+            }
+
+            // The keys while studying and in a quiz, wherever the last click left the keyboard.
+            void StudyKeys()
+            {
+                var set = new FlashcardSetDocument { Title = "Cells", Cards = [.. Enumerable.Range(1, 8).Select(n => new FlashcardItem { Question = "Question " + n, Answer = "Answer " + n })] };
+                vm.FlashcardSets.CommitFromEditor(set, _ => { }); vm.FlashcardSets.FinishSaving(TimeSpan.FromSeconds(10));
+                service.OpenFlashcards(set); var window = service.Window!; window.Activate(); Pump(1000);
+                var session = window.Sessions.Single(); var content = session.Content; var editor = (FlashcardsPreviewWindow)session.Editor;
+                T Part<T>(string name) where T : FrameworkElement => (T)content.FindName(name);
+                bool Turned() => (bool)typeof(FlashcardsPreviewWindow).GetProperty("IsStudyCardTurned", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(editor)!;
+                string Where() => Keyboard.FocusedElement is FrameworkElement on ? on.GetType().Name + " " + on.Name : "nothing";
+                void Menu(string key) { Click(Part<Button>("MoreMenuButton"), 500); Choose(Word(key)); Pump(700); }
+                void Tab(int n) => input.Click(ControlTree(window).OfType<TabItem>().ElementAt(n), new Point(40, 12), 800);
+                void Keys(string after)
+                {
+                    var on = Where(); if (Turned()) Click(Part<Button>("StudyModeAgainButton"), 700);
+                    Press(Key.Space, 600); var turned = Turned(); if (!turned) Click(Part<Button>("StudyModeTurnButton"), 600);
+                    Press(Key.D1, 700); var graded = !Turned(); if (!graded) Click(Part<Button>("StudyModeAgainButton"), 700);
+                    Check(turned && graded, $"{after}: Space turns and 1 grades (the keyboard on {on})");
+                }
+                Click(Part<Button>("StartStudyModeButton"), 1000); Keys("begun");
+                Click(Part<Button>("MoreMenuButton"), 500); Press(Key.Down, 200); Press(Key.Space, 400); Check(!Turned() || Where().StartsWith("MenuItem"), "keys in an open menu are the menu's"); Press(Key.Escape, 500); Keys("a menu closed");
+                Menu("FlashcardCramStart"); Press(Key.Escape, 400); Keys("practice switched on");
+                Press(Key.F11, 900); Keys("full screen"); Press(Key.F11, 900); Keys("and back");
+                Tab(0); Keys("its tab clicked");
+                Click(Part<DocumentBar>("Bar").TitleBox, 300); var title = Part<DocumentBar>("Bar").TitleBox.Text; Press(Key.Space, 300); Check(!Turned(), "Space in the title is the title's");
+                input.Click(Part<FrameworkElement>("StudyModeCard"), new Point(300, 40), 700); Keys("the title, then the card clicked");
+                service.OpenNote(vm.Notes.First()); Pump(1800); Tab(0); Keys("another tab and back");
+
+                QuizQuestion Question(string text) => new() { Question = text, Type = QuizQuestionType.SingleChoice, Options = [new() { Text = "Right", IsCorrect = true }, new() { Text = "Wrong" }] };
+                var quiz = new QuizDocument { Title = "Cells", Questions = [Question("First?"), Question("Second?"), Question("Third?")] };
+                vm.Quizzes.CommitFromEditor(quiz, _ => { }); vm.Quizzes.FinishSaving(TimeSpan.FromSeconds(10)); service.OpenQuiz(quiz); Pump(900);
+                content = window.Sessions.Single(x => x.Key.Id == quiz.Id).Content; Click(Part<Button>("StartQuizButton"), 900);
+                var taking = (QuizTaking)Part<Border>("TakingHost").Child;
+                int Question_() => (int)typeof(QuizTaking).GetField("_current", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(taking)!;
+                bool Chosen(int n) => ((ItemsControl)taking.FindName("OptionsList")).Items.OfType<QuizTakingOption>().ElementAt(n).IsSelected;
+                Click(ControlTree((FrameworkElement)taking.FindName("OptionsList")).OfType<Button>().First(), 300); Press(Key.D2, 300); Check(Chosen(1), $"a quiz: 2 chooses after a click on the first answer (the keyboard on {Where()})");
+                Press(Key.Enter, 700); Check(Question_() == 1, "and Enter goes on");
+                Tab(2); Press(Key.D1, 300); Check(Chosen(0), $"its tab clicked, 1 chooses (the keyboard on {Where()})"); Press(Key.Enter, 700); Check(Question_() == 2, "and Enter goes on");
             }
 
             void Quiz()

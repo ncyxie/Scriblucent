@@ -66,6 +66,8 @@ public partial class QuizTaking : UserControl
         else ShuffleAsAsked(_quiz);
 
         _tick.Tick += (_, _) => ShowTime();
+        // A click beside the answers takes the keyboard from the title.
+        MouseDown += (_, _) => FocusAnswer();
         SizeChanged += (_, e) => { if (e.WidthChanged) QuestionNavPanel.Visibility = ActualWidth < WithoutNumbersBelow ? Visibility.Collapsed : Visibility.Visible; };
         BuildNumbers();
         LoadQuestion();
@@ -348,7 +350,7 @@ public partial class QuizTaking : UserControl
     /// <summary>1-9 choose an answer, Enter goes on (also from the text field).</summary>
     internal void HandleKey(KeyEventArgs e)
     {
-        if (e.OriginalSource is ButtonBase || e.OriginalSource is TextBoxBase typing && typing != OwnWordsBox) return;
+        if (e.OriginalSource is ButtonBase && e.Key is (Key.Space or Key.Enter) || e.OriginalSource is TextBoxBase typing && typing != OwnWordsBox) return;
         if (e.Key == Key.Enter)
         {
             if (!ShowsResults) NextButton_Click(this, new RoutedEventArgs());

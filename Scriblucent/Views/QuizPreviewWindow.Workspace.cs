@@ -20,11 +20,9 @@ public partial class QuizPreviewWindow
     public FrameworkElement AttachToWorkspace(Window owner, Action<Action<bool>?> save, Action close)
     {
         _workspaceOwner = owner;
-        var root = EditorHosting.Detach(this, owner);
-        root.PreviewKeyDown += QuizPreviewWindow_PreviewKeyDown;
-
-        return root;
+        return EditorHosting.Detach(this, owner);
     }
+    public void WorkspaceKeyDown(System.Windows.Input.KeyEventArgs e) => QuizPreviewWindow_PreviewKeyDown(this, e);
     public void CommitWorkspaceEdits(bool exact = false)
     {
         EditorHosting.CommitBindings(ContentRoot);
