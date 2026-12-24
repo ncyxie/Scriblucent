@@ -60,6 +60,10 @@ public static class LocalizationService
         return at.ToString(at.Year == DateTime.Today.Year ? "d MMM, HH:mm" : "d MMM yyyy, HH:mm", CultureInfo.CurrentCulture);
     }
 
+    /// <summary>A day alone, with its weekday: "Thu, 24 Dec", another year's with its year.</summary>
+    public static string Day(DateTime day) =>
+        day.ToString(day.Year == DateTime.Today.Year ? "ddd, d MMM" : "ddd, d MMM yyyy", CultureInfo.CurrentCulture);
+
     public static string FormatAiGeneratedTooltip(
         string generatedWithFormatKey,
         string modelDisplayName,

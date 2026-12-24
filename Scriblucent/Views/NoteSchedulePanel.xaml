@@ -20,12 +20,22 @@
                                     <ColumnDefinition Width="32"/>
                                 </Grid.ColumnDefinitions>
                                 <primitives:DatePickerTextBox x:Name="PART_TextBox" Margin="10,0,4,0" VerticalContentAlignment="Center" FontFamily="{TemplateBinding FontFamily}" FontSize="{TemplateBinding FontSize}" Foreground="{TemplateBinding Foreground}"/>
+                                <!-- The day as the whole app writes it; the field's own text only while it is typed in. -->
+                                <TextBlock x:Name="DayText" Margin="12,0,4,0" VerticalAlignment="Center" IsHitTestVisible="False" Visibility="Collapsed" FontFamily="{TemplateBinding FontFamily}" FontSize="{TemplateBinding FontSize}" Foreground="{TemplateBinding Foreground}" Text="{Binding SelectedDate, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource When}, ConverterParameter=Day}"/>
                                 <Button x:Name="PART_Button" Grid.Column="1" Style="{StaticResource QuietIconButtonStyle}" Focusable="False" Width="28" Height="28" MinWidth="28" MinHeight="28" Padding="0" VerticalAlignment="Center" Margin="0,0,4,0" Content="{icons:Icon Kind=Schedule, Size=16}" ToolTip="{Binding [Calendar], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [Calendar], Source={StaticResource Loc}}"/>
                                 <Popup x:Name="PART_Popup" Placement="Bottom" PlacementTarget="{Binding RelativeSource={RelativeSource TemplatedParent}}" StaysOpen="False" AllowsTransparency="True"/>
                                 <controls:AccentRim x:Name="DateFocusRim" Grid.ColumnSpan="2" IsHitTestVisible="False" Surface="{Binding ElementName=DatePickerFace}" IsActive="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource TemplatedParent}}" Brush="{DynamicResource AccentRimBrush}" Thickness="2"/>
                             </Grid>
                         </Border>
                         <ControlTemplate.Triggers>
+                            <Trigger SourceName="PART_TextBox" Property="IsKeyboardFocusWithin" Value="False">
+                                <Setter TargetName="DayText" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="PART_TextBox" Property="Opacity" Value="0"/>
+                            </Trigger>
+                            <Trigger Property="SelectedDate" Value="{x:Null}">
+                                <Setter TargetName="DayText" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="PART_TextBox" Property="Opacity" Value="1"/>
+                            </Trigger>
                             <Trigger Property="IsKeyboardFocusWithin" Value="True">
                                 <Setter TargetName="DateFocusRim" Property="IsActive" Value="True"/>
                             </Trigger>

@@ -11,8 +11,9 @@
             <ScrollViewer VerticalScrollBarVisibility="Auto"
                           Style="{StaticResource DialogScrollViewerStyle}"
                           HorizontalScrollBarVisibility="Disabled"
+                          Margin="-16,-4" Padding="0"
                           Background="Transparent">
-            <StackPanel>
+            <StackPanel Margin="16,4">
                 <TextBlock Text="{Binding [FlashcardSideQuestion], Source={StaticResource Loc}}"
                            FontSize="{StaticResource Type.Control.Form}"
                            FontWeight="SemiBold"

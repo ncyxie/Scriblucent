@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Scriblucent;
+using Scriblucent.Controls;
 using Scriblucent.Animations;
 using Scriblucent.Localization;
 using Scriblucent.Models;
@@ -38,7 +39,7 @@ internal static partial class Program
                 var window = service.Window!;
                 var editor = (NoteEditorWindow)window.Sessions.Single().Editor;
                 T Named<T>(string name) where T : class => (T)editor.FindName(name)!;
-                var rows = new[] { Named<WrapPanel>("FormattingToolbarRow") };
+                var rows = new[] { Named<EditorCommandPanel>("FormattingToolbarRow") };
                 var slots = new[] { "ClearFormattingSlot", "ListActionsSlot", "CaptionActionsSlot" };
                 // The tools a selection can show together: a selected picture shows only its own.
                 var states = new[] { Array.Empty<string>(), ["ClearFormattingSlot"], ["ListActionsSlot"], ["CaptionActionsSlot"],

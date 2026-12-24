@@ -40,8 +40,8 @@ internal static partial class Program
                     InvokeOrderingButton((Button)window.FindName("TopSearchButton")); Pump(350);
                     var search = (FrameworkElement)window.FindName("TopSearchPanel");
                     Require(search.IsVisible && search.ActualWidth >= 80, "Narrow toolbar left no usable search field.");
-                    CheckToolbarBounds(header, actions);
                     SaveLocalControlCapture(header, $"toolbar-{theme}-{kind}-{culture}-{width}-search");
+                    CheckToolbarBounds(header, actions);
                     InvokeOrderingButton((Button)window.FindName("TopSearchButton")); Pump(300);
                     CheckToolbarBounds(header, actions);
                     SaveLocalControlCapture(header, $"toolbar-{theme}-{kind}-{culture}-{width}");

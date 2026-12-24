@@ -129,8 +129,8 @@ namespace Scriblucent
 
             // Light chrome → dark-ink logo; dark chrome → light-ink logo.
             var logoPack = string.Equals(theme, DarkTheme, StringComparison.OrdinalIgnoreCase)
-                ? "pack://application:,,,/Assets/brand-logo-light.svg"
-                : "pack://application:,,,/Assets/brand-logo-dark.svg";
+                ? "pack://application:,,,/Scriblucent;component/Assets/brand-logo-light.svg"
+                : "pack://application:,,,/Scriblucent;component/Assets/brand-logo-dark.svg";
             Application.Current.Resources["BrandLogoSvg"] = new Uri(logoPack, UriKind.Absolute);
         }
 

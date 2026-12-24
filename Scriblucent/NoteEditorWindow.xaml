@@ -155,7 +155,7 @@
 
         <motion:LayoutRevealHost Grid.Row="1">
         <Border x:Name="FontPanel" Style="{StaticResource EditorToolRowStyle}" Visibility="Collapsed">
-            <WrapPanel x:Name="FormattingToolbarRow">
+            <controls:EditorCommandPanel x:Name="FormattingToolbarRow">
                     <StackPanel x:Name="FontToolsGroup" Orientation="Horizontal" VerticalAlignment="Center">
                             <ComboBox behaviors:DropdownChoiceWidthBehavior.IsEnabled="True" x:Name="StyleBox"
                                 Style="{StaticResource EditorToolComboBoxStyle}"
@@ -414,7 +414,7 @@
                             </Border>
                         </StackPanel>
                     </StackPanel>
-            </WrapPanel>
+            </controls:EditorCommandPanel>
         </Border>
         </motion:LayoutRevealHost>
 

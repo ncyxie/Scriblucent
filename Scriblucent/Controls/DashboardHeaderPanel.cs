@@ -20,8 +20,11 @@ public sealed class DashboardHeaderPanel : Panel
         brand.Measure(unlimited);
         actions.Measure(unlimited);
         utilityHost.Measure(unlimited);
-        double fixedUtilities = utilities.Children.OfType<Button>().Sum(button => button.DesiredSize.Width) + utilityHost.Padding.Left + utilityHost.Padding.Right;
-        bool searchVisible = utilities.Children.OfType<LayoutRevealHost>().Any(host => host.Child?.Visibility == Visibility.Visible);
+        var search = utilities.Children.OfType<LayoutRevealHost>().Select(host => host.Child as FrameworkElement).FirstOrDefault(field => field?.Visibility == Visibility.Visible);
+        bool searchVisible = search is not null;
+        // Everything beside the search field: it is what gives way, before the name does.
+        double fixedUtilities = utilities.Children.OfType<FrameworkElement>().Where(child => child is not LayoutRevealHost).Sum(child => child.DesiredSize.Width)
+            + utilityHost.Padding.Left + utilityHost.Padding.Right + (search?.Margin.Left + search?.Margin.Right ?? 0);
         double width = double.IsFinite(available.Width) ? available.Width : brand.DesiredSize.Width + actions.DesiredSize.Width + utilityHost.DesiredSize.Width + 20;
         _gap = actions.Visibility == Visibility.Collapsed ? 0 : 8;
         _actionsWidth = actions.DesiredSize.Width;
