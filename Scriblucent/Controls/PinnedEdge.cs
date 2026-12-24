@@ -1,0 +1,93 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Scriblucent.Animations;
+
+namespace Scriblucent.Controls;
+
+/// <summary>
+/// The lower edge of what stays in place above a list: the shadow and outline of a card's foot, its sides
+/// fading out upwards. There is none until something has gone under it. It lies along the bottom of its
+/// place and draws around it, without a size of its own.
+/// </summary>
+public sealed class PinnedEdge : FrameworkElement
+{
+    private const double Corner = CardShadowAsset.CornerTileSize, Fringe = 17, Rise = 44, Radius = 14, WholeAfter = 12;
+
+    public static readonly DependencyProperty ListProperty = DependencyProperty.Register(nameof(List), typeof(ScrollViewer), typeof(PinnedEdge),
+        new PropertyMetadata(null, (edge, e) => ((PinnedEdge)edge).Watch((ScrollViewer)e.NewValue)));
+    /// <summary>The list that goes under it: the page's own, for as long as the page is there.</summary>
+    public ScrollViewer? List { get => (ScrollViewer?)GetValue(ListProperty); set => SetValue(ListProperty, value); }
+
+    private static readonly DependencyProperty OutlineProperty = DependencyProperty.Register("Outline", typeof(Brush), typeof(PinnedEdge),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+    private static readonly Lazy<ImageSource> LeftEnd = new(() => End(6, 2)), RightEnd = new(() => End(7, 3));
+
+    /// <summary>How much of it shows, 0 to 1.</summary>
+    internal double Shown { get; private set; }
+
+    public PinnedEdge()
+    {
+        IsHitTestVisible = false; Height = 0; VerticalAlignment = VerticalAlignment.Bottom;
+        SetResourceReference(OutlineProperty, "NoteCardBorder");
+    }
+
+    private void Watch(ScrollViewer list)
+    {
+        SmoothScrollCompositor.ObserveOffset(list, Follow);
+        list.ScrollChanged += (_, e) => { if (ReferenceEquals(e.OriginalSource, list)) Follow(); };
+
+        void Follow()
+        {
+            var shown = Math.Clamp(SmoothScrollCompositor.GetVisualOffset(list, Orientation.Vertical) / WholeAfter, 0, 1);
+            if (shown == Shown) return;
+            Shown = shown; InvalidateVisual();
+        }
+    }
+
+    protected override void OnRender(DrawingContext drawing)
+    {
+        if (Shown <= 0 || ActualWidth <= 2 * Corner) return;
+        double right = ActualWidth + Fringe - Corner, top = Fringe - Corner - Rise;
+        CardShadowLayer.Draw(drawing, LeftEnd.Value, Shown, new Rect(-Fringe, top, Corner, Rise + Corner));
+        CardShadowLayer.Draw(drawing, RightEnd.Value, Shown, new Rect(right, top, Corner, Rise + Corner));
+        CardShadowLayer.Draw(drawing, CardShadowAsset.Slice(5, rest: true), Shown, new Rect(Corner - Fringe, Fringe - Corner, right - Corner + Fringe, Corner));
+
+        if (GetValue(OutlineProperty) is not SolidColorBrush { Color: { A: > 0 } color }) return;
+        var scale = VisualTreeHelper.GetDpi(this).DpiScaleX; var line = Math.Max(1, Math.Floor(scale)) / scale; var half = line / 2;
+        var fade = new LinearGradientBrush(Color.FromArgb(0, color.R, color.G, color.B), color, new Point(0, top), new Point(0, top + Rise))
+            { MappingMode = BrushMappingMode.Absolute, Opacity = Shown };
+        var pen = new Pen(fade, line); pen.Freeze();
+        var path = new StreamGeometry();
+        using (var draw = path.Open())
+        {
+            draw.BeginFigure(new Point(half, top), false, false);
+            draw.LineTo(new Point(half, -Radius), true, false);
+            draw.ArcTo(new Point(Radius, -half), new Size(Radius - half, Radius - half), 0, false, SweepDirection.Counterclockwise, true, false);
+            draw.LineTo(new Point(ActualWidth - Radius, -half), true, false);
+            draw.ArcTo(new Point(ActualWidth - half, -Radius), new Size(Radius - half, Radius - half), 0, false, SweepDirection.Counterclockwise, true, false);
+            draw.LineTo(new Point(ActualWidth - half, top), true, false);
+        }
+        path.Freeze();
+        drawing.PushGuidelineSet(new GuidelineSet([0, line, ActualWidth - line, ActualWidth], [-line, 0]));
+        drawing.DrawGeometry(null, pen, path);
+        drawing.Pop();
+    }
+
+    // One end of the shadow, its side fading out upwards: painted once, a mask of its own on every picture costs a layer.
+    private static ImageSource End(int side, int corner)
+    {
+        const double scale = 2;
+        var fade = new LinearGradientBrush(Colors.Transparent, Colors.Black, new Point(0, 0), new Point(0, Rise)) { MappingMode = BrushMappingMode.Absolute };
+        var visual = new DrawingVisual();
+        using (var draw = visual.RenderOpen())
+        {
+            draw.PushOpacityMask(fade);
+            draw.DrawImage(CardShadowAsset.Slice(side, rest: true), new Rect(0, 0, Corner, Rise));
+            draw.DrawImage(CardShadowAsset.Slice(corner, rest: true), new Rect(0, Rise, Corner, Corner));
+        }
+        var picture = new RenderTargetBitmap((int)(Corner * scale), (int)((Rise + Corner) * scale), 96 * scale, 96 * scale, PixelFormats.Pbgra32);
+        picture.Render(visual); picture.Freeze(); return picture;
+    }
+}

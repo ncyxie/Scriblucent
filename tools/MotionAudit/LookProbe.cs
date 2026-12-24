@@ -100,6 +100,21 @@ internal static partial class Program
                     var shown = (FrameworkElement)main.FindName(vm.ActiveDashboard + "DashboardView"); var name = "dashboard-" + kind.ToString().ToLowerInvariant();
                     var card = ControlTree(shown).OfType<Scriblucent.Controls.CollectionSelectionFrame>().First(frame => frame.IsVisible);
                     input.Move(card, new Point(60, 60)); Pump(500); Shot(main, name);
+                    var list = (ScrollViewer)shown.FindName("DashboardScrollViewer"); list.ScrollToVerticalOffset(70); Pump(500); Shot(main, name + "-scrolled"); list.ScrollToVerticalOffset(165); Pump(500); Shot(main, name + "-scrolled-far");
+                    var edges = ControlTree(shown).OfType<Scriblucent.Controls.PinnedEdge>().ToArray(); var edge = edges.Single(e => e.List == list); var side = edges.Single(e => e != edge);
+                    Require(edge.Shown == 1 && side.Shown == 0, name + ": the pinned part has no whole edge over a scrolled list, or the calendar's column has one.");
+                    if (kind == EditorDocumentKind.Quiz)
+                    {
+                        vm.IsRecentSectionExpanded = false; Pump(700); list.ScrollToVerticalOffset(70); Pump(500); Shot(main, name + "-scrolled-recent-folded");
+                        vm.IsRecentSectionVisible = false; Pump(700); list.ScrollToVerticalOffset(70); Pump(500); Shot(main, name + "-scrolled-recent-hidden");
+                        vm.IsRecentSectionVisible = vm.IsRecentSectionExpanded = true; Pump(700);
+                        if (side.List is { IsVisible: true, ScrollableHeight: > 40 } column)
+                        {
+                            column.ScrollToVerticalOffset(40); Pump(500); Shot(main, name + "-calendar-scrolled");
+                            Require(side.Shown == 1, name + ": no edge over the scrolled calendar column."); column.ScrollToVerticalOffset(0);
+                        }
+                    }
+                    list.ScrollToVerticalOffset(0); Pump(300); Require(edge.Shown == 0, name + ": the edge stayed at the top of the page.");
                     if (kind == EditorDocumentKind.Note)
                     {
                         SelectionEnterFromCard(card); Pump(500); Shot(main, name + "-chosen"); ((Button)((Scriblucent.Controls.CollectionSelectionDock)main.FindName("DashboardSelectionDock")).FindName("DoneButton")).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); Pump(500);

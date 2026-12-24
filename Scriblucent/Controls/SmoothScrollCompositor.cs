@@ -42,7 +42,7 @@ internal static class SmoothScrollCompositor
         public bool DirectOffsetSession;
         public Action? SessionBegan;
         public Action? SessionEnded;
-        public Action? HorizontalOffsetChanged;
+        public Action? OffsetChanged;
         public double CommittedX;
         public double CommittedY;
         public double VisualX;
@@ -307,7 +307,7 @@ internal static class SmoothScrollCompositor
         if (forceCommit || ShouldCommit(session, scrollViewer))
             Commit(scrollViewer, session, visualX, visualY);
         else
-            session.HorizontalOffsetChanged?.Invoke();
+            session.OffsetChanged?.Invoke();
 
         committedX = session.CommittedX;
         committedY = session.CommittedY;
@@ -354,18 +354,20 @@ internal static class SmoothScrollCompositor
 
     // Viewport chrome can follow the visible glide without polling every rendering frame
     // or waiting for the throttled native offset commits. Observers belong to this viewer.
-    internal static void ObserveHorizontalOffset(ScrollViewer viewer, Action observer)
-        => GetOrCreateSession(viewer).HorizontalOffsetChanged += observer;
+    internal static void ObserveOffset(ScrollViewer viewer, Action observer)
+        => GetOrCreateSession(viewer).OffsetChanged += observer;
 
-    internal static void UnobserveHorizontalOffset(ScrollViewer viewer, Action observer)
+    internal static void UnobserveOffset(ScrollViewer viewer, Action observer)
     {
         if (viewer.GetValue(SessionProperty) is Session session)
-            session.HorizontalOffsetChanged -= observer;
+            session.OffsetChanged -= observer;
     }
 
-    internal static double GetVisualHorizontalOffset(ScrollViewer viewer)
-        => viewer.GetValue(SessionProperty) is Session { Active: true } session
-            ? session.VisualX : viewer.HorizontalOffset;
+    internal static double GetVisualOffset(ScrollViewer viewer, Orientation along)
+    {
+        var session = viewer.GetValue(SessionProperty) is Session { Active: true } active ? active : null;
+        return along == Orientation.Vertical ? session?.VisualY ?? viewer.VerticalOffset : session?.VisualX ?? viewer.HorizontalOffset;
+    }
 
     private static bool ShouldUseCompositor(ScrollViewer scrollViewer, IReadOnlyList<DashboardVirtualizationHost> hosts)
     {
@@ -443,7 +445,7 @@ internal static class SmoothScrollCompositor
             scrollViewer.ScrollToVerticalOffset(clampedY);
 
         UpdateTransform(session);
-        session.HorizontalOffsetChanged?.Invoke();
+        session.OffsetChanged?.Invoke();
     }
 
     private static void UpdateTransform(Session session)

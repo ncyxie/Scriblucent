@@ -260,7 +260,7 @@
                             <ScrollContentPresenter x:Name="PART_ScrollContentPresenter" Margin="{TemplateBinding Padding}"
                                 Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
                                 CanContentScroll="{TemplateBinding CanContentScroll}"/>
-                            <controls:RecentStripEdgeFade Viewer="{Binding RelativeSource={RelativeSource TemplatedParent}}" Margin="{TemplateBinding Padding}"/>
+                            <controls:ScrollEdgeFade Viewer="{Binding RelativeSource={RelativeSource TemplatedParent}}" Margin="{TemplateBinding Padding}"/>
                             <ScrollBar x:Name="PART_HorizontalScrollBar" Grid.Row="1" Orientation="Horizontal"
                                 Minimum="0" Maximum="{TemplateBinding ScrollableWidth}" Value="{TemplateBinding HorizontalOffset}"
                                 ViewportSize="{TemplateBinding ViewportWidth}" Visibility="{TemplateBinding ComputedHorizontalScrollBarVisibility}"/>
@@ -289,6 +289,7 @@
                             <ScrollContentPresenter x:Name="PART_ScrollContentPresenter" Margin="{StaticResource Shell.DashboardScrollLane}"
                                 Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
                                 CanContentScroll="{TemplateBinding CanContentScroll}"/>
+                            <controls:ScrollEdgeFade Orientation="Vertical" Viewer="{Binding RelativeSource={RelativeSource TemplatedParent}}" Margin="{StaticResource Shell.DashboardScrollLane}"/>
                             <ScrollBar x:Name="PART_VerticalScrollBar" HorizontalAlignment="Right" Orientation="Vertical"
                                 Minimum="0" Maximum="{TemplateBinding ScrollableHeight}" Value="{TemplateBinding VerticalOffset}"
                                 ViewportSize="{TemplateBinding ViewportHeight}" Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"/>

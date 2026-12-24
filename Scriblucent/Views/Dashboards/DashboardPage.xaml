@@ -277,6 +277,9 @@
             </Grid>
         </ScrollViewer>
         <ScrollViewer x:Name="CalendarSide" Grid.Column="1" Grid.RowSpan="2" Style="{StaticResource DashboardSideScrollViewerStyle}" Visibility="Collapsed"/>
+        <!-- What stays in place: the top bar with Recent over the cards, the top bar alone over the calendar's column. -->
+        <controls:PinnedEdge List="{Binding ElementName=DashboardScrollViewer}"/>
+        <controls:PinnedEdge Grid.Column="1" VerticalAlignment="Top" List="{Binding ElementName=CalendarSide}"/>
         <controls:DashboardCreateMenu x:Name="CreationMenu" Grid.Row="1" Grid.ColumnSpan="2" IsEnabled="{Binding CanCreateDashboardItem}"
             CreateLabel="{Binding Path={StaticResource Words.New}, Source={StaticResource Loc}}" QuickAddLabel="{Binding Path={StaticResource Words.QuickAdd}, Source={StaticResource Loc}}"
             QuickAddCommand="{Binding QuickAddDashboardItemCommand}" ImportLabel="{Binding Path={StaticResource Words.Import}, Source={StaticResource Loc}}"

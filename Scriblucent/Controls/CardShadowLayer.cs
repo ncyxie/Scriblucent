@@ -104,7 +104,7 @@ public sealed class CardShadowLayer : FrameworkElement
 
     // A fading image is painted by a brush of that opacity. A pushed opacity is a layer of its own on
     // every frame, and drawn by the processor its last row stayed on screen where a lifted card had been.
-    private static void Draw(DrawingContext drawing, ImageSource image, double opacity, Rect place)
+    internal static void Draw(DrawingContext drawing, ImageSource image, double opacity, Rect place)
     {
         if (opacity >= 1) { drawing.DrawImage(image, place); return; }
         var brush = new ImageBrush(image) { Opacity = opacity, Stretch = Stretch.Fill };

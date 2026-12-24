@@ -29,45 +29,45 @@ internal static partial class Program
                 {
                     window.Show(); Pump(180);
                     var viewer = root;
-                    var fade = ControlTree(viewer).OfType<RecentStripEdgeFade>().Single();
+                    var fade = ControlTree(viewer).OfType<ScrollEdgeFade>().Single();
                     var presenter = (ScrollContentPresenter)viewer.Template.FindName("PART_ScrollContentPresenter", viewer);
                     var bar = (ScrollBar)viewer.Template.FindName("PART_HorizontalScrollBar", viewer);
                     Require(!fade.IsHitTestVisible && viewer.OpacityMask is null && presenter.OpacityMask is null,
                         "Recent edge treatment intercepted input or masked the live content tree.");
                     Require(fade.ActualWidth == presenter.ActualWidth && fade.ActualHeight == presenter.ActualHeight,
                         "Recent fades did not follow the content viewport.");
-                    Require(fade.LeftFadeWidth == 0 && fade.RightFadeWidth == 20, "Initial Recents faded the wrong edge.");
+                    Require(fade.StartFade == 0 && fade.EndFade == 12, "Initial Recents faded the wrong edge.");
                     Require(fade.TranslatePoint(new Point(0, fade.ActualHeight), viewer).Y <= bar.TranslatePoint(new Point(), viewer).Y,
                         "Recent fade covered the scrollbar.");
                     viewer.ScrollToHorizontalOffset(viewer.ScrollableWidth / 2); Pump(80);
-                    Require(fade.LeftFadeWidth == 20 && fade.RightFadeWidth == 20, "Middle of Recents lost an overflowing edge.");
+                    Require(fade.StartFade == 12 && fade.EndFade == 12, "Middle of Recents lost an overflowing edge.");
                     SaveControlCapture(surface, $"recent-edges-{theme}");
                     viewer.ScrollToRightEnd(); Pump(80);
-                    Require(fade.LeftFadeWidth == 20 && fade.RightFadeWidth == 0, "Final recent card retained its trailing fade.");
+                    Require(fade.StartFade == 12 && fade.EndFade == 0, "Final recent card retained its trailing fade.");
                     viewer.ScrollToHorizontalOffset(4); Pump(60);
-                    Require(Math.Abs(fade.LeftFadeWidth - 4) < .1, "Leading fade snapped on at full width.");
+                    Require(Math.Abs(fade.StartFade - 4) < .1, "Leading fade snapped on at full width.");
                     viewer.ScrollToLeftEnd(); Pump(60);
                     MotionPolicy.Configure(MotionPreference.Full, false);
                     SmoothScrollCompositor.Begin(viewer, Array.Empty<DashboardVirtualizationHost>());
                     Require(SmoothScrollCompositor.TryApply(viewer, 4, 0, false, out _, out _), "Recent glide did not start.");
-                    Require(viewer.HorizontalOffset == 0 && Math.Abs(fade.LeftFadeWidth - 4) < .1,
+                    Require(viewer.HorizontalOffset == 0 && Math.Abs(fade.StartFade - 4) < .1,
                         "Recent fade waited for a native offset commit instead of following the visible glide.");
                     SmoothScrollCompositor.TryApply(viewer, 8, 0, true, out _, out _);
-                    Require(Math.Abs(fade.LeftFadeWidth - 8) < .1, "Fade jumped back during a pending native commit.");
+                    Require(Math.Abs(fade.StartFade - 8) < .1, "Fade jumped back during a pending native commit.");
                     Pump(40);
-                    Require(Math.Abs(fade.LeftFadeWidth - 8) < .1, "Fade lost its position after a native commit.");
+                    Require(Math.Abs(fade.StartFade - 8) < .1, "Fade lost its position after a native commit.");
                     SmoothScrollCompositor.End(viewer, 8, 0); Pump(40);
-                    Require(Math.Abs(fade.LeftFadeWidth - 8) < .1, "Fade jumped when the glide finished.");
+                    Require(Math.Abs(fade.StartFade - 8) < .1, "Fade jumped when the glide finished.");
                     MotionPolicy.Configure(MotionPreference.Off, false);
                     Fill(1);
                     Pump(100);
-                    Require(viewer.ScrollableWidth == 0 && fade.LeftFadeWidth == 0 && fade.RightFadeWidth == 0, "Fades remained when all recent cards fit.");
+                    Require(viewer.ScrollableWidth == 0 && fade.StartFade == 0 && fade.EndFade == 0, "Fades remained when all recent cards fit.");
                     window.Width = 420; Pump(80); Fill(8); Pump(100);
-                    Require(fade.RightFadeWidth > 0 && fade.ActualWidth <= viewer.ActualWidth, "Resized recent viewport did not update overflow.");
+                    Require(fade.EndFade > 0 && fade.ActualWidth <= viewer.ActualWidth, "Resized recent viewport did not update overflow.");
                     foreach (var mode in new[] { MotionPreference.Full, MotionPreference.Reduced, MotionPreference.Off })
                     {
                         MotionPolicy.Configure(mode, false); viewer.ScrollToRightEnd(); Pump(60);
-                        Require(fade.RightFadeWidth == 0 && fade.LeftFadeWidth > 0, "Motion setting changed functional edge cues.");
+                        Require(fade.EndFade == 0 && fade.StartFade > 0, "Motion setting changed functional edge cues.");
                         viewer.ScrollToLeftEnd(); Pump(60);
                     }
                     MotionPolicy.Configure(MotionPreference.Off, false);
@@ -88,7 +88,7 @@ internal static partial class Program
         try
         {
             window.Show(); Pump(100); viewer.ScrollToHorizontalOffset(100); Pump(80);
-            var fade = ControlTree(viewer).OfType<RecentStripEdgeFade>().Single();
+            var fade = ControlTree(viewer).OfType<ScrollEdgeFade>().Single();
             var bar = (ScrollBar)viewer.Template.FindName("PART_HorizontalScrollBar", viewer);
             foreach (var height in new[] { 340d, 480d })
             {
