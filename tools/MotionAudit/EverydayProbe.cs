@@ -33,7 +33,7 @@ internal static partial class Program
 
     /// <summary>
     /// The app's screens used as a person uses them, with real clicks and keys, and what comes of it on
-    /// the screen and on the disk: --everyday --part=settings|trash|dialogs|dashboard|study|quiz|note [--dark] [--lt].
+    /// the screen and on the disk: --everyday --part=settings|trash|dialogs|dashboard|undo|goto|study|quiz|note [--dark] [--lt].
     /// </summary>
     private static void ProbeEveryday(string part, string theme, string language)
     {
@@ -101,6 +101,7 @@ internal static partial class Program
                 case "dialogs": Dialogs(); break;
                 case "dashboard": Dashboard(); break;
                 case "recent": Recent(); break;
+                case "undo": Undo(); break;
                 case "study": Study(); break;
                 case "study-keys": StudyKeys(); break;
                 case "quiz": Quiz(); break;
@@ -274,6 +275,39 @@ internal static partial class Program
                 heading = ControlTree(group).OfType<CardActions>().First(a => a.StartsWithMore); input.Move(heading, new Point(10, 10)); Pump(400); var ids = vm.Notes.Select(n => n.Document.Id).ToHashSet();
                 Click(heading.Children.OfType<Button>().Last(), 1500); Check(Soon(() => vm.Notes.Count == ids.Count + 1, 6000), "+ on a group makes a note");
                 Check(vm.Notes.FirstOrDefault(n => !ids.Contains(n.Document.Id))?.Document.GroupId == genetics, "in that group"); Check(service.Window is not null, "and opens it");
+            }
+
+            // To the trash without a question, and back by the message's Undo, on every dashboard.
+            void Undo()
+            {
+                var notice = (TrashedNotice)main.FindName("TrashedNotice"); var undo = (Button)notice.FindName("UndoButton"); string Told() => ((TextBlock)notice.FindName("What")).Text;
+                bool Asks() => _app.Windows.OfType<ModernMessageDialog>().Any(w => w.IsVisible);
+                foreach (var title in new[] { "Alpha", "Beta" })
+                {
+                    vm.FlashcardSets.CommitFromEditor(new FlashcardSetDocument { Title = title, Cards = [new FlashcardItem { Question = "Q", Answer = "A" }] });
+                    vm.Quizzes.CommitFromEditor(new QuizDocument { Title = title }); vm.MindMaps.CommitFromEditor(new MindMapDocument { Title = title, Root = new MindMapNode { Text = title } });
+                }
+                foreach (var (name, show) in new (string, System.Windows.Input.ICommand)[] { ("Notes", vm.ShowNotesCommand), ("Flashcards", vm.ShowFlashcardsCommand), ("Quizzes", vm.ShowQuizzesCommand), ("MindMaps", vm.ShowMindMapsCommand) })
+                {
+                    show.Execute(null); WaitLoading(() => vm.ActiveDashboard == name && vm.IsActiveDashboardReady && layer.Visibility == Visibility.Collapsed, 30000); Pump(900);
+                    var kind = vm.ActiveKind; int Held() => vm.LibraryOf(kind)?.Items.Count ?? vm.Notes.Count;
+                    CollectionSelectionFrame[] Cards() => ControlTree((FrameworkElement)main.Content).OfType<CollectionSelectionFrame>().Where(f => f.IsVisible && f.IsHitTestVisible && f.ActualHeight > 100).GroupBy(f => f.DataContext).Select(g => g.Last()).ToArray();
+                    var held = Held(); var card = Cards()[^1]; var called = card.SelectionLabel;
+                    card.Focus(); Press(Key.Delete, 1200);
+                    Check(!Asks() && Held() == held - 1 && notice.IsVisible && Told() == called, $"{name}: Delete asks nothing, and says what went ('{Told()}')"); SaveControlCapture((FrameworkElement)main.Content, $"undo-{name}-{theme}");
+                    Click(undo, 1200); Check(Held() == held && !notice.IsVisible, "  its Undo brings it back, and the message goes");
+                    // Several, with the selection's own bar in sight.
+                    foreach (var each in Cards().TakeLast(2)) { input.Modifiers = ModifierKeys.Control; input.Key(each, Key.Space, 200); input.Modifiers = ModifierKeys.None; if (!vm.DashboardSelection.Contains(IdOf(each))) vm.DashboardSelection.Toggle(IdOf(each)); }
+                    Pump(500); Check(vm.DashboardSelection.Count == 2, $"  two chosen ({vm.DashboardSelection.Count})"); Cards()[^1].Focus(); Press(Key.Delete, 1500);
+                    Check(!Asks() && Held() == held - 2 && notice.IsVisible && Told().StartsWith("2 "), $"  two at once ('{Told()}')"); Click(undo, 1500); Check(Held() == held, "  both come back"); vm.DashboardSelection.End(); Pump(400);
+                    // Something else done: the message no longer has anything to take back.
+                    Cards()[^1].Focus(); Press(Key.Delete, 1200); var gone = notice.IsVisible; vm.UndoStep(kind); Pump(600); Check(gone && !notice.IsVisible && Held() == held, "  Ctrl+Z's own way back takes the message along");
+                }
+                // By itself after a while, but not from under the pointer.
+                ((Scriblucent.Library.IDocumentLibrary)vm.MindMaps).RequestDelete(vm.MindMaps.Items[0]); Until(() => notice.IsVisible && notice.Opacity > .99, "nothing told"); input.Move(undo, Middle(undo)); Pump((int)TrashedNotice.Stays.TotalMilliseconds + 600);
+                Check(notice.IsVisible, "pointed at, it stays"); input.Move((FrameworkElement)main.Content, new Point(400, 300)); Check(Soon(() => !notice.IsVisible, (int)TrashedNotice.Stays.TotalMilliseconds + 1500), "left alone, it goes by itself");
+                static Point Middle(FrameworkElement on) => new(on.ActualWidth / 2, on.ActualHeight / 2);
+                static Guid IdOf(CollectionSelectionFrame on) => on.DataContext is NoteCardViewModel note ? note.Document.Id : ((Scriblucent.Library.ILibraryItem)on.DataContext).Document.Id;
             }
 
             void Recent()

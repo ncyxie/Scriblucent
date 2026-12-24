@@ -149,31 +149,6 @@ public partial class MainViewModel
 
     // ---- Trash --------------------------------------------------------------------------------
 
-    /// <summary>How many pages go to the trash with these (their subpages included).</summary>
-    internal int PageBranchCount(IEnumerable<Guid> pages)
-    {
-        var index = PageHierarchy();
-        return pages.Where(index.Notes.ContainsKey).SelectMany(index.Branch).Select(n => n.Id).Distinct().Count();
-    }
-
-    /// <summary>Asks before pages go to the trash, in the window they were chosen in.</summary>
-    /// <param name="count">Every page that goes, subpages included.</param>
-    /// <param name="chosen">The pages chosen (each with its subpages).</param>
-    internal static bool ConfirmPageTrash(Window? owner, int count, int chosen = 1)
-    {
-        if (owner is null) return true;
-        var message = (chosen, count) switch
-        {
-            (<= 1, <= 1) => LocalizationService.GetString("PageTrashConfirmOne"),
-            (<= 1, _) => string.Format(LocalizationService.GetString("PageTrashConfirm"), count),
-            _ when count <= chosen => string.Format(LocalizationService.GetString("PageTrashConfirmPages"), chosen),
-            _ => string.Format(LocalizationService.GetString("PageTrashConfirmPagesWithSubpages"), chosen, count)
-        };
-        return ModernDialog.ConfirmDanger(owner, LocalizationService.GetString("Delete"), message, LocalizationService.GetString("Delete"));
-    }
-
-    private bool ConfirmPageTrash(int count) => ConfirmPageTrash(Application.Current?.MainWindow, count);
-
     /// <summary>Pages and their subpages to the trash: undone, they come back where they were.</summary>
     internal bool TrashPages(IReadOnlyCollection<Guid> pages)
     {
@@ -206,6 +181,17 @@ public partial class MainViewModel
             return (places.Favorites is null || places.Favorites.SequenceEqual(FavoritePageOrder)) && places.Pages.All(p => PagePlace.Of(index.Notes[p.Id]).Same(p)) && places.Groups.All(g => ReferenceEquals(_groupMetadata.GetValueOrDefault(g.Key), g.Value))
                 || PutPages(places, change.After);
         }, () => TrashPageBranches(PageHierarchy() is var now ? trashed.Where(now.Notes.ContainsKey).SelectMany(now.Branch).Select(n => n.Id).ToHashSet() : []));
+        MovedToTrash?.Invoke(new(TrashedPages(trashed), PageHistory));
+    }
+
+    /// <summary>What went, in a line: a page by its title and how many went with it, several by their number.</summary>
+    private string TrashedPages(IReadOnlySet<Guid> trashed)
+    {
+        var tops = TrashedNotes.Where(n => trashed.Contains(n.Document.Id) && !(n.Document.ParentNoteId is Guid parent && trashed.Contains(parent))).ToList();
+        if (tops.Count != 1) return LocalizationService.Count("SubpageCountFormat", trashed.Count);
+        var under = trashed.Count - 1;
+        return under == 0 ? tops[0].Title : tops[0].Title + " · " + (under == 1 ? LocalizationService.GetString("TrashOneSubpage")
+            : string.Format(LocalizationService.GetString("TrashSubpagesFormat"), under));
     }
 
     /// <summary>Pages taken back out of the trash, with their subpages and the pages they were

@@ -34,6 +34,7 @@
   <data name="TrashSubpagesFormat" xml:space="preserve"><value>+{0} subpages</value></data>
   <data name="TrashPlaceFormat" xml:space="preserve"><value>In {0}</value></data>
   <data name="TrashExpiresToday" xml:space="preserve"><value>Expires today</value></data>
+  <data name="MovedToTrash" xml:space="preserve"><value>Moved to Trash</value></data>
   <data name="Untitled" xml:space="preserve"><value>Untitled</value></data>
   <data name="Settings" xml:space="preserve"><value>Settings</value></data>
   <data name="SettingsCategoryAppearance" xml:space="preserve"><value>Appearance</value></data>
@@ -544,9 +545,7 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="MassSelectAddTagsTitle" xml:space="preserve"><value>Add tags to selected items</value></data>
   <data name="MassSelectAddTagsPrompt" xml:space="preserve"><value>work, urgent</value></data>
   <data name="ConfirmDelete" xml:space="preserve"><value>Delete permanently</value></data>
-  <data name="DeleteNotesTitle" xml:space="preserve"><value>Delete notes</value></data>
   <data name="Confirm" xml:space="preserve"><value>Delete</value></data>
-  <data name="DeleteSelectedNotesConfirmation" xml:space="preserve"><value>Move {0} selected item(s) to Trash?</value></data>
   <data name="Convert" xml:space="preserve"><value>Convert</value></data>
   <data name="ConvertToFlashcards" xml:space="preserve"><value>Convert to flashcards</value></data>
   <data name="ConvertToFlashcardsEmpty" xml:space="preserve"><value>Add note text before converting to flashcards.</value></data>
@@ -682,7 +681,6 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="QuizCountFormat" xml:space="preserve"><value>{0} quiz|{0} quizzes</value></data>
   <data name="SortByQuizQuestionsDesc" xml:space="preserve"><value>Most questions</value></data>
   <data name="SortByQuizQuestionsAsc" xml:space="preserve"><value>Fewest questions</value></data>
-  <data name="DeleteQuiz" xml:space="preserve"><value>Delete quiz</value></data>
   <data name="EditQuiz" xml:space="preserve"><value>Edit quiz</value></data>
   <data name="ViewQuiz" xml:space="preserve"><value>View quiz</value></data>
   <data name="QuizShuffleTooltip" xml:space="preserve"><value>Shuffle questions randomly</value></data>
@@ -799,7 +797,6 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="MindMapExpandThisNode" xml:space="preserve"><value>Expand this node</value></data>
   <data name="MindMapCollapseThisNode" xml:space="preserve"><value>Collapse this node</value></data>
   <data name="MindMapHiddenNodesCountFormat" xml:space="preserve"><value>{0} hidden node(s)</value></data>
-  <data name="DeleteMindMap" xml:space="preserve"><value>Delete mind map</value></data>
   <data name="MindMapDeleteNodeTitle" xml:space="preserve"><value>Delete branch node</value></data>
   <data name="MindMapDeleteNodeConfirmationFormat" xml:space="preserve"><value>Are you sure you want to delete "{0}"? Its child branches will be moved to the parent branch.</value></data>
   <data name="MindMapAddChild" xml:space="preserve"><value>Add child branch</value></data>
@@ -1376,10 +1373,6 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="PageMoveFailed" xml:space="preserve"><value>The pages could not be moved there.</value></data>
   <data name="ExportWithSubpages" xml:space="preserve"><value>Export with subpages…</value></data>
   <data name="ViewAllSubpages" xml:space="preserve"><value>View all ({0})</value></data>
-  <data name="PageTrashConfirm" xml:space="preserve"><value>Move this branch ({0} pages) to Trash?</value></data>
-  <data name="PageTrashConfirmOne" xml:space="preserve"><value>Move this page to Trash?</value></data>
-  <data name="PageTrashConfirmPages" xml:space="preserve"><value>Move {0} pages to Trash?</value></data>
-  <data name="PageTrashConfirmPagesWithSubpages" xml:space="preserve"><value>Move {0} pages and their subpages ({1} pages in all) to Trash?</value></data>
   <data name="NoPagesInside" xml:space="preserve"><value>No pages inside</value></data>
   <data name="OpenInNewTab" xml:space="preserve"><value>Open in new tab</value></data>
   <data name="PageIconMenu" xml:space="preserve"><value>Icon…</value></data>
@@ -1526,8 +1519,6 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="Create" xml:space="preserve"><value>Create</value></data>
   <data name="QuizTimeLimit" xml:space="preserve"><value>Time limit</value></data>
   <data name="QuizPassingScore" xml:space="preserve"><value>Passing score</value></data>
-  <data name="DeleteQuizConfirmationFormat" xml:space="preserve"><value>Move "{0}" to Trash?</value></data>
-  <data name="DeleteMindMapConfirmationFormat" xml:space="preserve"><value>Move "{0}" to Trash?</value></data>
   <data name="MindMapImportDialogTitle" xml:space="preserve"><value>Import mind map</value></data>
   <data name="MindMapImportDialogFilter" xml:space="preserve"><value>Mind map files (*.scribmap;*.mm;*.mmap)|*.scribmap;*.mm;*.mmap|Scriblucent mind map (*.scribmap)|*.scribmap|FreeMind file (*.mm;*.mmap)|*.mm;*.mmap|All files (*.*)|*.*</value></data>
   <data name="FlashcardImportDialogTitle" xml:space="preserve"><value>Import flashcard set</value></data>

@@ -1651,19 +1651,6 @@ namespace Scriblucent
             if (DataContext is not MainViewModel vm || !vm.IsMassSelectMode || vm.ActiveMassSelectedCount <= 0)
                 return;
 
-            var message = string.Format(
-                LocalizationService.GetString("DeleteSelectedNotesConfirmation"),
-                vm.ActiveMassSelectedCount);
-
-            var confirmed = ModernDialog.ConfirmDanger(
-                this,
-                LocalizationService.GetString(vm.ActiveKind == EditorDocumentKind.Note ? "DeleteNotesTitle" : "MassSelectDeleteSelected"),
-                message,
-                LocalizationService.GetString("Confirm"));
-
-            if (!confirmed)
-                return;
-
             if (vm.DeleteSelectedNotesCommand.CanExecute(null))
                 vm.DeleteSelectedNotesCommand.Execute(null);
         }

@@ -400,7 +400,10 @@
 
 			<!-- Dashboard + FAB overlay -->
             <Grid Grid.Row="1">
-                <motion:LayoutRevealHost Panel.ZIndex="10" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="20,0,120,28"><controls:CollectionSelectionDock x:Name="DashboardSelectionDock" Visibility="Collapsed"/></motion:LayoutRevealHost>
+                <StackPanel Panel.ZIndex="10" VerticalAlignment="Bottom" Margin="20,0,120,28">
+                    <controls:TrashedNotice x:Name="TrashedNotice" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                    <motion:LayoutRevealHost HorizontalAlignment="Center"><controls:CollectionSelectionDock x:Name="DashboardSelectionDock" Visibility="Collapsed"/></motion:LayoutRevealHost>
+                </StackPanel>
                 <Grid>
                 <dashboards:NotesDashboardPage x:Name="NotesDashboardView" Visibility="Collapsed"/>
                 <dashboards:FlashcardsDashboardPage x:Name="FlashcardsDashboardView" Visibility="Collapsed"/>

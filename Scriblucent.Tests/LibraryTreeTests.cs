@@ -384,6 +384,20 @@ public class LibraryTreeTests
     });
 
     [Theory] [MemberData(nameof(Kinds))]
+    public void Items_gone_to_the_trash_are_told_once_and_can_be_undone(string name) => PageActionsTests.Run((vm, _) =>
+    {
+        var kind = Kind(name); var (_, alpha, beta, _, delta) = Build(vm, kind); Settled(vm); var library = vm.LibraryOf(kind)!;
+        var told = new List<TrashedStep>(); vm.MovedToTrash += told.Add;
+        Assert.True(library.TrashItems([delta])); Assert.Equal("Delta", Assert.Single(told).What);
+        Assert.True(library.TrashItems([alpha, beta])); Assert.Equal(2, told.Count); Assert.StartsWith("2 ", told[1].What);
+        Assert.False(told[0].CanUndo); Assert.True(told[1].CanUndo);
+        Assert.True(told[1].History.Undo()); Assert.NotNull(library.Find(alpha)); Assert.NotNull(library.Find(beta)); Assert.Null(library.Find(delta));
+        Assert.False(told[1].CanUndo); Assert.Equal(2, told.Count);
+        // A copy made is no news from the trash, nor is a name.
+        Assert.True(library.DuplicateItems([alpha])); Assert.Equal(2, told.Count);
+    });
+
+    [Theory] [MemberData(nameof(Kinds))]
     public void Move_to_offers_the_other_groups_only(string name) => PageActionsTests.Run((vm, _) =>
     {
         var kind = Kind(name); var (_, alpha, beta, gamma, delta) = Build(vm, kind); var source = vm.TreeSource(kind);

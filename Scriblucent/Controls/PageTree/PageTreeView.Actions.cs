@@ -173,18 +173,11 @@ public partial class PageTreeView : IPageActionHost
         catch (System.IO.IOException error) { ShowError(error); }
     }
 
-    /// <summary>Pages (with their subpages) to the trash, once confirmed; undoable.</summary>
+    /// <summary>Pages (with their subpages) to the trash; undoable.</summary>
     private bool Trash(IReadOnlyCollection<Guid> pages)
     {
         if (_vm is null || pages.Count == 0) return false;
-        if (_vm.LibraryOf(Kind) is { } library)
-        {
-            if (!MainViewModel.ConfirmTrash(Window.GetWindow(this), library, pages) || !library.TrashItems(pages)) return false;
-            Refresh();
-            return true;
-        }
-        if (!MainViewModel.ConfirmPageTrash(Window.GetWindow(this), _vm.PageBranchCount(pages), pages.Count)) return false;
-        var done = _vm.TrashPages(pages);
+        var done = _vm.LibraryOf(Kind)?.TrashItems(pages) ?? _vm.TrashPages(pages);
         Refresh();
         return done;
     }

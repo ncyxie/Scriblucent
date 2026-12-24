@@ -36,6 +36,8 @@ internal interface ILibraryHost
     /// <summary>Documents came or went: what is chosen is checked against them.</summary>
     void EnsureMassSelectionConsistency();
     void NotifyTrashChanged();
+    /// <summary>Documents went to the trash by a step that can be undone.</summary>
+    void MovedToTrash(TrashedStep step);
     void RefreshCalendarScheduledNotes();
     void RefreshActivityStats();
     void LibraryReady(EditorDocumentKind kind);

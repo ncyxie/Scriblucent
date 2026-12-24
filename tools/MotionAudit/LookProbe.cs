@@ -84,6 +84,13 @@ internal static partial class Program
             {
                 bool? saved = null; vm.LibraryOf(kind)!.CommitFromEditor(document, r => saved = r); vm.LibraryOf(kind)!.FinishSaving(TimeSpan.FromSeconds(10)); Require(saved == true, "fixture"); return document;
             }
+            // What floats over the page: what went to the trash, over the selection's bar.
+            if (Wanted("floating"))
+            {
+                SelectLoadingDashboard(vm, EditorDocumentKind.Note); WaitLoading(() => vm.IsActiveDashboardReady && layer.Visibility == Visibility.Collapsed && !main.IsDashboardTransitionActive); Pump(900);
+                vm.TrashPages([vm.Notes.First(n => n.Title == "Ideas").Document.Id]); vm.DashboardSelection.Toggle(vm.Notes[0].Document.Id); Pump(600);
+                Shot(main, "floating"); vm.DashboardSelection.End(); vm.UndoStep(EditorDocumentKind.Note); Pump(600);
+            }
             if (Wanted("dashboard"))
             {
                 Button Of(FrameworkElement shown, string heading) => ControlTree((FrameworkElement)shown.FindName(heading)).OfType<Scriblucent.Controls.CardActions>().First().Children.OfType<Button>().First();

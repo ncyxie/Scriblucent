@@ -26,7 +26,6 @@ internal interface IDocumentLibrary : INotifyPropertyChanged, ITreeSource
     bool HasGroups { get; }
     bool HasUngrouped { get; }
     bool ShowsEmpty { get; }
-    string DeleteKey { get; }
 
     // ---- Loading and saving -----------------------------------------------------------------------------
 

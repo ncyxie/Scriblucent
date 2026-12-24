@@ -44,18 +44,13 @@ public partial class MainWindow
         EditorWorkspace.ApplyRenamedTitles(key.Kind, dialog.Changes);
     }
 
-    /// <summary>Asks, then moves one item to the trash.</summary>
+    /// <summary>One item to the trash.</summary>
     private void DeleteDashboardItem(MainViewModel vm, object item)
     {
         switch (item)
         {
-            // A page with subpages asks by itself, with how many go along.
-            case NoteCardViewModel note:
-                if (vm.PageHierarchy().Children(note.Document.Id).Count > 0 || MainViewModel.ConfirmPageTrash(this, 1)) note.DeleteCommand.Execute(null);
-                break;
-            case ILibraryItem document when vm.LibraryOf(document.Kind) is { } library:
-                if (MainViewModel.ConfirmTrash(this, library, [document.Document.Id])) library.RequestDelete(document);
-                break;
+            case NoteCardViewModel note: note.DeleteCommand.Execute(null); break;
+            case ILibraryItem document: vm.LibraryOf(document.Kind)?.RequestDelete(document); break;
         }
     }
 

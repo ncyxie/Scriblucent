@@ -16,7 +16,6 @@ internal sealed class FlashcardKind : LibraryKind<FlashcardSetDocument, Flashcar
 
     internal override string UntitledKey => "FlashcardSetUntitled";
     internal override string CountFormatKey => "FlashcardSetCountFormat";
-    internal override string DeleteKey => "DeleteFlashcardSet";
     internal override string EmptyPromptKey => "FlashcardsEmptyDashboardPrompt";
     internal override (string Key, string Name) MostFirst => ("flashcard-cards-desc", "SortByFlashcardCardsDesc");
     internal override (string Key, string Name) FewestFirst => ("flashcard-cards-asc", "SortByFlashcardCardsAsc");

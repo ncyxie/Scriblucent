@@ -34,6 +34,7 @@
   <data name="TrashSubpagesFormat" xml:space="preserve"><value>antrinių puslapių: {0}</value></data>
   <data name="TrashPlaceFormat" xml:space="preserve"><value>Puslapyje {0}</value></data>
   <data name="TrashExpiresToday" xml:space="preserve"><value>Baigiasi šiandien</value></data>
+  <data name="MovedToTrash" xml:space="preserve"><value>Perkelta į šiukšlinę</value></data>
   <data name="Untitled" xml:space="preserve"><value>Be pavadinimo</value></data>
   <data name="Settings" xml:space="preserve"><value>Nustatymai</value></data>
   <data name="SettingsCategoryAppearance" xml:space="preserve"><value>Išvaizda</value></data>
@@ -528,9 +529,7 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="MassSelectAddTagsTitle" xml:space="preserve"><value>Pridėti žymes pažymėtiems elementams</value></data>
   <data name="MassSelectAddTagsPrompt" xml:space="preserve"><value>darbas, skubu</value></data>
   <data name="ConfirmDelete" xml:space="preserve"><value>Ištrinti negrįžtamai</value></data>
-  <data name="DeleteNotesTitle" xml:space="preserve"><value>Ištrinti užrašus</value></data>
   <data name="Confirm" xml:space="preserve"><value>Ištrinti</value></data>
-  <data name="DeleteSelectedNotesConfirmation" xml:space="preserve"><value>Perkelti {0} pažymėtą(-us) elementą(-us) į šiukšlinę?</value></data>
   <data name="Convert" xml:space="preserve"><value>Konvertuoti</value></data>
   <data name="ConvertToFlashcards" xml:space="preserve"><value>Paversti į mokymosi korteles</value></data>
   <data name="ConvertToFlashcardsEmpty" xml:space="preserve"><value>Prieš konvertuodami į mokymosi korteles, įrašykite užrašo tekstą.</value></data>
@@ -666,7 +665,6 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="QuizCountFormat" xml:space="preserve"><value>{0} viktorina|{0} viktorinos|{0} viktorinų</value></data>
   <data name="SortByQuizQuestionsDesc" xml:space="preserve"><value>Daugiausia klausimų</value></data>
   <data name="SortByQuizQuestionsAsc" xml:space="preserve"><value>Mažiausiai klausimų</value></data>
-  <data name="DeleteQuiz" xml:space="preserve"><value>Ištrinti viktoriną</value></data>
   <data name="EditQuiz" xml:space="preserve"><value>Redaguoti viktoriną</value></data>
   <data name="ViewQuiz" xml:space="preserve"><value>Žiūrėti viktoriną</value></data>
   <data name="QuizShuffleTooltip" xml:space="preserve"><value>Atsitiktinai sumaišyti klausimus</value></data>
@@ -783,7 +781,6 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="MindMapExpandThisNode" xml:space="preserve"><value>Išskleisti šį mazgą</value></data>
   <data name="MindMapCollapseThisNode" xml:space="preserve"><value>Sutraukti šį mazgą</value></data>
   <data name="MindMapHiddenNodesCountFormat" xml:space="preserve"><value>Paslėpta: {0} mazgai(-ų)</value></data>
-  <data name="DeleteMindMap" xml:space="preserve"><value>Ištrinti minčių žemėlapį</value></data>
   <data name="MindMapDeleteNodeTitle" xml:space="preserve"><value>Ištrinti šakos mazgą</value></data>
   <data name="MindMapDeleteNodeConfirmationFormat" xml:space="preserve"><value>Ar tikrai norite ištrinti „{0}“? Jo vaikinės šakos bus perkeltos į tėvinę šaką.</value></data>
   <data name="MindMapAddChild" xml:space="preserve"><value>Pridėti vaikinę šaką</value></data>
@@ -1375,10 +1372,6 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="PageMoveFailed" xml:space="preserve"><value>Puslapių nepavyko ten perkelti.</value></data>
   <data name="ExportWithSubpages" xml:space="preserve"><value>Eksportuoti su antriniais puslapiais…</value></data>
   <data name="ViewAllSubpages" xml:space="preserve"><value>Rodyti visus ({0})</value></data>
-  <data name="PageTrashConfirm" xml:space="preserve"><value>Perkelti šią šaką ({0} puslapių) į šiukšlinę?</value></data>
-  <data name="PageTrashConfirmOne" xml:space="preserve"><value>Perkelti šį puslapį į šiukšlinę?</value></data>
-  <data name="PageTrashConfirmPages" xml:space="preserve"><value>Perkelti pasirinktus puslapius ({0}) į šiukšlinę?</value></data>
-  <data name="PageTrashConfirmPagesWithSubpages" xml:space="preserve"><value>Perkelti pasirinktus puslapius ({0}) su antriniais puslapiais (iš viso {1}) į šiukšlinę?</value></data>
   <data name="NoPagesInside" xml:space="preserve"><value>Viduje puslapių nėra</value></data>
   <data name="OpenInNewTab" xml:space="preserve"><value>Atidaryti naujame skirtuke</value></data>
   <data name="PageIconMenu" xml:space="preserve"><value>Ikona…</value></data>
@@ -1525,8 +1518,6 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="Create" xml:space="preserve"><value>Sukurti</value></data>
   <data name="QuizTimeLimit" xml:space="preserve"><value>Laiko riba</value></data>
   <data name="QuizPassingScore" xml:space="preserve"><value>Išlaikymo balas</value></data>
-  <data name="DeleteQuizConfirmationFormat" xml:space="preserve"><value>Perkelti „{0}“ į šiukšlinę?</value></data>
-  <data name="DeleteMindMapConfirmationFormat" xml:space="preserve"><value>Perkelti „{0}“ į šiukšlinę?</value></data>
   <data name="MindMapImportDialogTitle" xml:space="preserve"><value>Importuoti minčių žemėlapį</value></data>
   <data name="MindMapImportDialogFilter" xml:space="preserve"><value>Minčių žemėlapių failai (*.scribmap;*.mm;*.mmap)|*.scribmap;*.mm;*.mmap|Scriblucent minčių žemėlapis (*.scribmap)|*.scribmap|FreeMind failas (*.mm;*.mmap)|*.mm;*.mmap|Visi failai (*.*)|*.*</value></data>
   <data name="FlashcardImportDialogTitle" xml:space="preserve"><value>Importuoti kortelių rinkinį</value></data>

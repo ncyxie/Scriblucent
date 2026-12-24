@@ -129,13 +129,31 @@ public class PageActionsTests
     [Fact] public void Pages_trashed_in_the_tree_come_back_with_their_subpages() => Run((vm, _) =>
     {
         var root = vm.CreateNoteForEditor(); var child = vm.CreateSubpage(root.Document.Id); var other = vm.CreateNoteForEditor();
-        Assert.Equal(2, vm.PageBranchCount([root.Document.Id]));
         Assert.True(vm.TrashPages([root.Document.Id]));
         Assert.DoesNotContain(root, vm.Notes); Assert.DoesNotContain(child, vm.Notes); Assert.Contains(other, vm.Notes);
         Assert.True(vm.PageHistory.Undo());
         Assert.Contains(root, vm.Notes); Assert.Contains(child, vm.Notes); Assert.Equal(root.Document.Id, child.Document.ParentNoteId);
         Assert.True(vm.PageHistory.Redo());
         Assert.DoesNotContain(root, vm.Notes); Assert.DoesNotContain(child, vm.Notes);
+    });
+
+    [Fact] public void What_went_to_the_trash_is_told_and_can_be_undone_while_it_is_the_last_thing_done() => Run((vm, _) =>
+    {
+        var root = vm.CreateNoteForEditor(); vm.CreateSubpage(root.Document.Id); var a = vm.CreateNoteForEditor(); var b = vm.CreateNoteForEditor(); Settled(vm);
+        Assert.True(vm.RenamePage(root.Document.Id, "Cells")); Assert.True(vm.RenamePage(a.Document.Id, "Plans")); Settled(vm);
+        var told = new List<Scriblucent.Library.TrashedStep>(); vm.MovedToTrash += told.Add;
+
+        Assert.True(vm.TrashPages([a.Document.Id])); var one = Assert.Single(told);
+        Assert.Equal("Plans", one.What); Assert.True(one.CanUndo);
+        Assert.True(vm.TrashPages([root.Document.Id])); Assert.Equal("Cells · +1 subpage", told[^1].What);
+        // Another thing done since: undo would take back that one.
+        Assert.False(one.CanUndo); Assert.True(told[^1].CanUndo);
+        Assert.True(told[^1].History.Undo()); Assert.False(told[^1].CanUndo); Assert.Contains(root, vm.Notes);
+        // The one before is the latest again; done again by redo, nothing is told anew.
+        Assert.True(one.CanUndo); Assert.True(vm.PageHistory.Redo()); Assert.Equal(2, told.Count);
+
+        Assert.True(vm.PageHistory.Undo()); Assert.True(vm.PageHistory.Undo()); Settled(vm);
+        Assert.True(vm.TrashPages([a.Document.Id, b.Document.Id])); Assert.Equal("2 pages", told[^1].What);
     });
 
     private static TrashItemViewModel Trashed(MainViewModel vm, NoteCardViewModel page) => vm.TrashedItems.First(i => i.Id == page.Document.Id);

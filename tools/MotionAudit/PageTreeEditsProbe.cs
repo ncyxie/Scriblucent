@@ -201,12 +201,17 @@ internal static partial class Program
         input.Drag(list, At(Row("Delta")), At(Row("Gamma", PageRowKind.Favorite), 120, .85), steps: 10, settle: 24, beforeRelease: () => Shot("carried")); Pump(400);
         Undone("carried onto Favorites", "#Favorites | Gamma | Delta | #Biology | Alpha | Beta | #Exams | #Ungrouped | Delta | Gamma | Epsilon");
         var trash = Named<Button>("PagesTrash");
-        Answer("CancelButton"); input.Drag(list, At(Row("Delta")), trash.TranslatePoint(Middle(trash), list), steps: 10, settle: 24); Pump(900);
-        Check(answered && Shape() == start, "carried onto Trash it asks, and may stay");
-        Answer("PrimaryButton", "delete"); input.Drag(list, At(Row("Delta")), trash.TranslatePoint(Middle(trash), list), steps: 10, settle: 24); Pump(1200);
-        Check(answered && said.Contains("Delta") && !said.Contains("undone"), "what it asks: " + said); Check(Trashed() == "Delta", "in the trash");
+        input.Drag(list, At(Row("Delta")), trash.TranslatePoint(Middle(trash), list), steps: 10, settle: 24); Pump(1200);
+        Check(Trashed() == "Delta", "in the trash");
+        // Told at the foot of the list, with the way back.
+        var notice = Named<Scriblucent.Controls.TrashedNotice>("PagesTrashed"); Shot("trashed-notice");
+        Check(notice.IsVisible && ((TextBlock)notice.FindName("What")).Text == "Delta", "what went is told");
+        var back = (Button)notice.FindName("UndoButton"); input.Click(back, Middle(back)); Pump(700);
+        Check(Shape() == start && Trashed() == "" && !notice.IsVisible, "its Undo puts it back, and it goes: " + Shape());
+        Check(Field<bool>("_pagesOpen"), "the list stays");
+        input.Drag(list, At(Row("Delta")), trash.TranslatePoint(Middle(trash), list), steps: 10, settle: 24); Pump(1200);
         Undone("trashed by carrying"); Check(Trashed() == "", "and out of the trash");
-        Answer("PrimaryButton"); tree.FocusRow(Row("Epsilon").Id); Pump(150); input.Key(list, Key.Delete); Pump(1200); Undone("trashed with Delete");
+        tree.FocusRow(Row("Epsilon").Id); Pump(150); input.Key(list, Key.Delete); Pump(1200); Undone("trashed with Delete");
 
         // ---- Several
         void Two() { OpenMenu(Row("Delta")); Pick(select); input.Modifiers = ModifierKeys.Shift; input.Click(list, At(Row("Epsilon"))); input.Modifiers = ModifierKeys.None; Pump(300); }
@@ -219,7 +224,7 @@ internal static partial class Program
         Undone("two favorites in one step");
         var buttons = Below(bar).OfType<Button>().ToDictionary(b => b.ToolTip as string ?? "");
         Two(); input.Click(buttons["Duplicate"], Middle(buttons["Duplicate"])); Pump(600); Undone("two copies");
-        Two(); Answer("PrimaryButton"); input.Click(buttons["Delete"], Middle(buttons["Delete"])); Pump(1200); Check(said.Contains("2"), "asked about both: " + said); Undone("two trashed");
+        Two(); input.Click(buttons["Delete"], Middle(buttons["Delete"])); Pump(1200); Check(((TextBlock)notice.FindName("What")).Text.StartsWith("2 "), "both are told of: " + ((TextBlock)notice.FindName("What")).Text); Undone("two trashed");
         OnDialog<PageSearchDialog>(d => input.Key((TextBox)d.FindName("SearchBox"), Key.Enter)); Two(); input.Click(more, Middle(more)); Pump(400); Pick("Move to…"); Pump(700);
         Check(said.Contains("Move 2 items to…") && !tree.Model.IsSelecting, "both moved, and done with: " + said); Undone("two moved");
 
@@ -236,7 +241,7 @@ internal static partial class Program
         Undone("a group deleted with what it holds");
 
         // ---- Restored from this window's trash, it opens
-        Shown(); Answer("PrimaryButton"); OpenMenu(Row("Delta")); Pick(delete); Pump(1000); Check(Trashed() == "Delta", "Delta in the trash");
+        Shown(); OpenMenu(Row("Delta")); Pick(delete); Pump(1000); Check(Trashed() == "Delta", "Delta in the trash");
         input.Click(trash, Middle(trash)); Pump(1200);
         var panel = Named<TrashPanel>("PagesTrashPanel"); var restore = Below(panel).OfType<Button>().FirstOrDefault(b => b.IsVisible && b.Tag is TrashItemViewModel && b.Content as string == LocalizationService.GetString("TrashRestore"));
         Shot("trash"); Check(restore is not null, "the trash lists it");

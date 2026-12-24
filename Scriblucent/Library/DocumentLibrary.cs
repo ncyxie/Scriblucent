@@ -42,7 +42,6 @@ public sealed partial class DocumentLibrary<TDocument, TItem> : ViewModelBase, I
     public EditorDocumentKind Kind => _kind.Document;
     private DashboardMotionScope Scope => _kind.Scope;
     DashboardMotionScope IDocumentLibrary.Scope => Scope;
-    string IDocumentLibrary.DeleteKey => _kind.DeleteKey;
 
     // ---- What is in it ------------------------------------------------------------------------------
 

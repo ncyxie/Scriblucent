@@ -16,7 +16,6 @@ internal sealed class MindMapKind : LibraryKind<MindMapDocument, MindMapViewMode
 
     internal override string UntitledKey => "MindMapUntitled";
     internal override string CountFormatKey => "MindMapCountFormat";
-    internal override string DeleteKey => "DeleteMindMap";
     internal override string EmptyPromptKey => "MindMapsEmptyDashboardPrompt";
     internal override string EmptyPromptWithoutAiKey => "MindMapsEmptyDashboardPromptNoAi";
     internal override (string Key, string Name) MostFirst => ("mindmap-nodes-desc", "SortByMindMapNodesDesc");

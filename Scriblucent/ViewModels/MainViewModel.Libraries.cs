@@ -143,18 +143,9 @@ public partial class MainViewModel : ILibraryHost
         }
     }
 
-    /// <summary>Asks before one document goes to the trash, as its dashboard does; several, as the
-    /// dashboard's selection does.</summary>
-    internal static bool ConfirmTrash(Window? owner, IDocumentLibrary library, IReadOnlyCollection<Guid> ids)
-    {
-        if (owner is null) return true;
-        string title, question;
-        if (ids.Count > 1) (title, question) = ("MassSelectDeleteSelected", string.Format(LocalizationService.GetString("DeleteSelectedNotesConfirmation"), ids.Count));
-        else if (ids.Count == 1 && library.Find(ids.First()) is { } item)
-            (title, question) = (library.DeleteKey, string.Format(LocalizationService.GetString(library.DeleteKey + "ConfirmationFormat"), item.Document.Title));
-        else return false;
-        return ModernDialog.ConfirmDanger(owner, LocalizationService.GetString(title), question, LocalizationService.GetString("Confirm"));
-    }
+    /// <summary>Documents went to the trash. Nothing is asked before: this is told instead, with the way back.</summary>
+    internal event Action<TrashedStep>? MovedToTrash;
+    void ILibraryHost.MovedToTrash(TrashedStep step) => MovedToTrash?.Invoke(step);
 
     // ---- Undo and groups: the notes' or a library's ---------------------------------------------------------
 

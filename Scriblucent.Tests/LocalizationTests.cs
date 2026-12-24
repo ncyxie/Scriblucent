@@ -153,7 +153,6 @@ public class LocalizationTests
                 .Select(match => match.Groups[1].Success ? match.Groups[1].Value : match.Groups[2].Value))
             // These are put together from two parts.
             .Concat(DocumentKinds.All.Where(kind => kind != EditorDocumentKind.Note).SelectMany(kind => new[] { kind.Words().Import + "DialogTitle", kind.Words().Import + "DialogFilter" }))
-            .Concat(new[] { new FlashcardKind().DeleteKey, new QuizKind().DeleteKey, new MindMapKind().DeleteKey }.SelectMany(key => new[] { key, key + "ConfirmationFormat" }))
             .ToHashSet();
         Assert.True(asked.Count > 500);
         Assert.Empty(asked.Except(names).Order());

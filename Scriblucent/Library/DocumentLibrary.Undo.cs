@@ -66,7 +66,10 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
     private void Record(Difference made)
     {
         _history.Settle();
-        if (!made.Empty) _history.Record(() => Replay(made, made.Before, made.After), () => Replay(made, made.After, made.Before));
+        if (made.Empty) return;
+        _history.Record(() => Replay(made, made.Before, made.After), () => Replay(made, made.After, made.Before));
+        var gone = made.Before.Items.Zip(made.After.Items).Where(pair => !pair.First.Trashed && pair.Second.Trashed).Select(pair => pair.Second.Title).ToList();
+        if (gone.Count > 0) _host.MovedToTrash(new(gone.Count == 1 ? gone[0] : LocalizationService.Count(_kind.CountFormatKey, gone.Count), _history));
     }
 
     /// <summary>A change its dashboard makes its own way, as one step.</summary>

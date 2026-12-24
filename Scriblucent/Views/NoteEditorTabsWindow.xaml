@@ -292,7 +292,11 @@
                                         Content="{icons:Icon Kind=Close, Size=12}" AutomationProperties.Name="{Binding [ClearSearch], Source={StaticResource Loc}}" Click="PagesSearchClear_Click"/>
                             </Grid>
                         </Border>
-                        <pagetree:PageTreeView x:Name="PagesTree" Grid.Row="4"/>
+                        <DockPanel Grid.Row="4">
+                            <!-- Under the list, never over a page someone may want next. -->
+                            <controls:TrashedNotice x:Name="PagesTrashed" DockPanel.Dock="Bottom" Margin="8,8,8,4"/>
+                            <pagetree:PageTreeView x:Name="PagesTree"/>
+                        </DockPanel>
                         <!-- While several pages are chosen: how many, and what can be done with them. -->
                         <DockPanel x:Name="PagesSelectionBar" Grid.Row="5" Margin="16,8,0,0" Visibility="Collapsed">
                             <Button x:Name="PagesSelectionMore" DockPanel.Dock="Right" Style="{StaticResource QuietIconButtonStyle}" Focusable="False" Width="32" Height="32"

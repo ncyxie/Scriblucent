@@ -1197,9 +1197,8 @@ public partial class MainViewModel : ViewModelBase
 
     private void RequestDeleteNote(NoteCardViewModel noteCard)
     {
-        if (noteCard is not null && PageHierarchy().Children(noteCard.Document.Id).Count > 0)
-        { if (ConfirmPageTrash(PageHierarchy().Branch(noteCard.Document.Id).Count)) TrashPages([noteCard.Document.Id]); return; }
         if (noteCard is null) return;
+        if (PageHierarchy().Children(noteCard.Document.Id).Count > 0) { TrashPages([noteCard.Document.Id]); return; }
         if (EditorRemovalGuard?.Invoke(new[] { new EditorDocumentKey(EditorDocumentKind.Note, noteCard.Document.Id) }) == false) return;
         // The step is the whole of it: the page gone, and what its going changed (a group of one).
         PageLayout? before = null;
@@ -2026,8 +2025,7 @@ public partial class MainViewModel : ViewModelBase
     {
         var tree = PageHierarchy();
         var expandedIds = GetMassSelectedNotes().SelectMany(n => tree.Branch(n.Document.Id)).Select(n => n.Id).ToHashSet();
-        if (expandedIds.Count > GetMassSelectedNotes().Count)
-        { if (ConfirmPageTrash(expandedIds.Count)) TrashPages(expandedIds); return; }
+        if (expandedIds.Count > GetMassSelectedNotes().Count) { TrashPages(expandedIds); return; }
         if (EditorRemovalGuard?.Invoke(GetMassSelectedNotes().Select(item => new EditorDocumentKey(EditorDocumentKind.Note, item.Document.Id)).ToArray()) == false) return;
         var traceDelete = _massSelectedNoteIds.Count >= 1_000 && ScrollPerfDiag.Enabled;
         var stageStartedAt = traceDelete ? System.Diagnostics.Stopwatch.GetTimestamp() : 0;

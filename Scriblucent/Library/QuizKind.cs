@@ -15,7 +15,6 @@ internal sealed class QuizKind : LibraryKind<QuizDocument, QuizViewModel>
 
     internal override string UntitledKey => "QuizUntitled";
     internal override string CountFormatKey => "QuizCountFormat";
-    internal override string DeleteKey => "DeleteQuiz";
     internal override string EmptyPromptKey => "QuizzesEmptyDashboardPrompt";
     internal override string EmptyPromptWithoutAiKey => "QuizzesEmptyDashboardPromptNoAi";
     internal override (string Key, string Name) MostFirst => ("quiz-questions-desc", "SortByQuizQuestionsDesc");

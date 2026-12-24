@@ -424,7 +424,6 @@ internal static partial class Program
             input.Key(Card(ideas.Id), Key.F2, 1200);
             Check(renameAsked(), "F2 on a card renames it");
             Card(ideas.Id).Focus(); Pump(200);
-            var trashAsked = AnswerNextDialog(primary: true);
             var since = System.Diagnostics.Stopwatch.StartNew(); long gone = -1, followed = -1;
             input.Key(Card(ideas.Id), Key.Delete, 50);
             while (since.ElapsedMilliseconds < 5000 && followed < 0)
@@ -433,7 +432,7 @@ internal static partial class Program
                 if (gone < 0 && vm.FindNoteById(ideas.Id) is null) gone = since.ElapsedMilliseconds;
                 if (gone >= 0 && model.Rows.All(r => r.Title != "Ideas")) followed = since.ElapsedMilliseconds;
             }
-            Check(trashAsked() && gone >= 0 && followed >= 0 && followed - gone < 700, $"Delete on a card asks, then trashes the page, and the tree follows (asked {trashAsked()}, gone at {gone} ms, off the tree at {followed} ms)");
+            Check(gone >= 0 && followed >= 0 && followed - gone < 700, $"Delete on a card trashes the page, and the tree follows (gone at {gone} ms, off the tree at {followed} ms)");
 
             {
                 string Where() => Keyboard.FocusedElement is CollectionSelectionFrame { DataContext: NoteCardViewModel n } ? n.Document.Title : Keyboard.FocusedElement?.GetType().Name ?? "none";
@@ -493,10 +492,10 @@ internal static partial class Program
             input.Modifiers = ModifierKeys.Shift; input.Click(Card(errands.Id), Middle(Card(errands.Id)), 500); input.Modifiers = ModifierKeys.None;
             if (vm.DashboardSelection.Count > 1) vm.DashboardSelection.Clear();
             foreach (var page in new[] { errands, recipes }) if (!vm.DashboardSelection.Contains(page.Id)) input.Click(Card(page.Id), Middle(Card(page.Id)), 400);
-            var chosen = vm.DashboardSelection.Count; var sure = AnswerNextDialog(primary: true);
+            var chosen = vm.DashboardSelection.Count;
             input.Key(Card(errands.Id), Key.Delete, 2500); var both = Of(errands) is null && Of(recipes) is null;
             Undo();
-            Check(chosen == 2 && sure() && both && Of(errands) is not null && Of(recipes) is not null && model.Rows.Any(r => r.Title == "Recipes"), $"two chosen cards, deleted, come back in one step (chosen {chosen}, gone {both})");
+            Check(chosen == 2 && both && Of(errands) is not null && Of(recipes) is not null && model.Rows.Any(r => r.Title == "Recipes"), $"two chosen cards, deleted, come back in one step (chosen {chosen}, gone {both})");
             if (vm.DashboardSelection.IsActive) { vm.DashboardSelection.End(); Pump(400); }
             // Asked for while a card is still leaving, undo does not take back the step before.
             vm.SetFavorite(plans.Id, true); Pump(600);
@@ -672,10 +671,9 @@ internal static partial class Program
             // Open in a tab, the page's editor asks before it closes.
             var closeAsked = AnswerNextDialog(primary: true);
             OnCard(leaf, "Delete"); Pump(1500);
-            Check(vm.FindNoteById(leaf) is null, $"Delete, on a card, trashes the page (asked first: {closeAsked()})");
-            var askedTrash = AnswerNextDialog(primary: true);
+            closeAsked(); Check(vm.FindNoteById(leaf) is null, "Delete, on a card, trashes the page");
             OnRow("Errands", "Delete"); Pump(1200);
-            Check(askedTrash() && vm.FindNoteById(errands.Id) is null, "Delete, on a row, asks, then trashes the page");
+            Check(vm.FindNoteById(errands.Id) is null, "Delete, on a row, trashes the page");
         }
         catch (Exception error) { failures.Add("stopped: " + error.Message); Console.WriteLine(error); }
     kinds:
@@ -722,9 +720,8 @@ internal static partial class Program
                 Check(renamed() && Card(ids[7]).SelectionLabel == $"{kind} 08 renamed" && window.Sessions.First(s => s.Key.Id == ids[7]).Editor.WorkspaceTitle == $"{kind} 08 renamed",
                     $"F2 renames it, and its tab ('{Card(ids[7]).SelectionLabel}')");
                 Card(ids[8]).Focus(); Pump(200);
-                var deleted = AnswerNextDialog(primary: true);
                 input.Key(Card(ids[8]), Key.Delete, 2500);
-                Check(deleted() && Find(ids[8]) is null, "Delete asks, then trashes it");
+                Check(Find(ids[8]) is null, "Delete trashes it");
                 // The keyboard falls back to the window when its card goes.
                 input.Modifiers = ModifierKeys.Control; input.Key((FrameworkElement)(Keyboard.FocusedElement ?? main), Key.A, 600); input.Modifiers = ModifierKeys.None;
                 Check(vm.DashboardSelection.Count == 11, $"Ctrl+A chooses every card, a card just gone ({vm.DashboardSelection.Count} chosen)");

@@ -18,6 +18,10 @@ internal sealed class UndoHistory
     internal bool CanUndo => _undo.Count > 0;
     internal bool CanRedo => _redo.Count > 0;
 
+    /// <summary>The step undo would take back now, to know it by; and told that it may be another.</summary>
+    internal object? Latest => _undo.LastOrDefault();
+    internal event Action? Changed;
+
     /// <summary>Inside a step being taken as one, or one being replayed: what is done now is part of
     /// it, and no step of its own.</summary>
     internal bool Within => _replaying || _depth > 0;
@@ -42,6 +46,7 @@ internal sealed class UndoHistory
         _undo.Add(new Step(undo, redo));
         if (_undo.Count > Limit) _undo.RemoveAt(0);
         _redo.Clear();
+        Changed?.Invoke();
     }
 
     /// <summary>What puts the steps back as they are now (or were, before the one being replayed): for a
@@ -49,7 +54,7 @@ internal sealed class UndoHistory
     internal Action Keep()
     {
         var (undo, redo) = _before ?? ([.. _undo], [.. _redo]);
-        return () => { _undo.Clear(); _undo.AddRange(undo); _redo.Clear(); _redo.AddRange(redo); };
+        return () => { _undo.Clear(); _undo.AddRange(undo); _redo.Clear(); _redo.AddRange(redo); Changed?.Invoke(); };
     }
     private (Step[] Undo, Step[] Redo)? _before;
 
@@ -72,6 +77,17 @@ internal sealed class UndoHistory
             if (outcome == UndoOutcome.Kept) from.Add(step);
         }
         if (outcome == UndoOutcome.Done) to.Add(step);
+        Changed?.Invoke();
         return outcome == UndoOutcome.Done;
     }
+}
+
+/// <summary>Documents that just went to the trash: what went, in a line, and the step that brings them
+/// back for as long as it is the latest one.</summary>
+internal sealed class TrashedStep(string what, UndoHistory history)
+{
+    private readonly object? _step = history.Latest;
+    internal string What { get; } = what;
+    internal UndoHistory History { get; } = history;
+    internal bool CanUndo => _step is not null && ReferenceEquals(History.Latest, _step);
 }

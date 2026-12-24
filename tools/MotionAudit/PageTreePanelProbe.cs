@@ -290,13 +290,11 @@ internal static partial class Program
                 foreach (var copy in copyRows.Skip(1)) input.Click(List(), At(copy), 250);
                 var trashed = model.Selected.ToList();
                 Check(trashed.Count == copyRows.Count && copyRows.All(r => model.Selected.Contains(r.Id)), $"the menu's Select, then clicks, choose exactly those pages ({trashed.Count} of {copyRows.Count})");
-                var asked = AnswerNextDialog("bar-delete-dialog");
-                // One of them is open with a title typed and not saved: the app asks about that too.
-                if (trashed.Any(id => Session(id)?.IsDirty == true))
-                    window.Dispatcher.BeginInvoke(() => AnswerNextDialog("bar-delete-unsaved"), System.Windows.Threading.DispatcherPriority.Background);
+                // One of them is open with a title typed and not saved: the app asks about that.
+                if (trashed.Any(id => Session(id)?.IsDirty == true)) AnswerNextDialog("bar-delete-unsaved");
                 var delete = BarButton("Delete");
                 input.Click(delete, Middle(delete), 1200);
-                Check(asked() && trashed.All(id => vm.FindNoteById(id) is null) && !model.IsSelecting, $"the bar's Delete asks, then trashes the chosen pages ({trashed.Count})");
+                Check(trashed.All(id => vm.FindNoteById(id) is null) && !model.IsSelecting, $"the bar's Delete trashes the chosen pages ({trashed.Count})");
             }
             input.Modifiers = ModifierKeys.Shift; input.Click(List(), At(Row("Reading list")), 500); input.Modifiers = ModifierKeys.None;
             Check(model.IsSelecting, "choosing again");
@@ -325,13 +323,14 @@ internal static partial class Program
             Console.WriteLine("Delete:");
             input.Key(List(), Key.Home, 200);
             tree.FocusRow(ideas.Id); Pump(300);
-            var dialogShown = AnswerNextDialog("delete-dialog");
             input.Key(List(), Key.Delete, 900);
-            Check(dialogShown(), "Delete asks first");
-            Check(vm.FindNoteById(ideas.Id) is null && model.Rows.All(r => r.Title != "Ideas"), "confirmed, the page goes to the trash");
+            Check(vm.FindNoteById(ideas.Id) is null && model.Rows.All(r => r.Title != "Ideas"), "the page goes to the trash");
+            var told = (Scriblucent.Controls.TrashedNotice)window.FindName("PagesTrashed"); Shot("trashed-notice");
+            Check(told.IsVisible, "and that is told, with Undo");
             Keyboard.Focus(List());
             input.Modifiers = ModifierKeys.Control; input.Key(List(), Key.Z, 800); input.Modifiers = ModifierKeys.None;
             Check(vm.FindNoteById(ideas.Id) is not null && model.Rows.Any(r => r.Title == "Ideas"), "Ctrl+Z brings it back");
+            Check(!told.IsVisible, "and there is nothing more to tell");
 
             Console.WriteLine("Move:");
             {
@@ -731,7 +730,7 @@ internal static partial class Program
             Check(Group(exams)?.Name == "Exam prep" && vm.FindNoteById(plan.Id)?.Document.GroupId == exams, "Ctrl+Z brings the group back with its pages");
 
             // Trash, from the panel.
-            void Lose() { input.RightClick(List(), At(Row("Journal")), 500); AnswerNextDialog("trash-confirm"); if (Offered("Delete") is { } item) { input.Move(item, new Point(30, 10)); Pump(120); input.Click(item, new Point(30, 10), 1200); } }
+            void Lose() { input.RightClick(List(), At(Row("Journal")), 500); if (Offered("Delete") is { } item) { input.Move(item, new Point(30, 10)); Pump(120); input.Click(item, new Point(30, 10), 1200); } }
             Lose();
             Check(vm.FindNoteById(journal.Id) is null, "(a page with a subpage deleted from its menu)");
             var trashRow = (Button)window.FindName("PagesTrash");
@@ -759,9 +758,8 @@ internal static partial class Program
 
             // Carried onto Trash.
             Point OnTrash() => List().PointFromScreen(trashRow.PointToScreen(Middle(trashRow)));
-            AnswerNextDialog("drop-trash-confirm", question => Check(question.Contains("2"), $"a page dropped on Trash asks first, as Delete does ('{question}')"));
             input.Drag(List(), At(Row("Journal")), OnTrash(), steps: 14, settle: 30, beforeRelease: () => { Pump(300); Shot("drag-to-trash"); }); Pump(1500);
-            Check(vm.FindNoteById(journal.Id) is null && vm.TrashedNotes.Any(n => n.Document.Title == "November"), "and goes to the trash with its subpage");
+            Check(vm.FindNoteById(journal.Id) is null && vm.TrashedNotes.Any(n => n.Document.Title == "November"), "a page dropped on Trash goes there with its subpage");
             Undo();
             Check(vm.FindNoteById(journal.Id) is not null, "Ctrl+Z brings it back");
             input.Drag(List(), At(Row("Journal")), new Point(OnTrash().X, OnTrash().Y + 60), steps: 14, settle: 30); Pump(700);

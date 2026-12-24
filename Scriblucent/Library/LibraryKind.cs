@@ -40,8 +40,6 @@ internal abstract class LibraryKind<TDocument, TItem> where TDocument : class, I
     internal abstract string UntitledKey { get; }
     /// <summary>"12 quizzes".</summary>
     internal abstract string CountFormatKey { get; }
-    /// <summary>The title of the question before deleting one; its text is the same with "ConfirmationFormat".</summary>
-    internal abstract string DeleteKey { get; }
     internal abstract string EmptyPromptKey { get; }
     /// <summary>The same where AI is turned off and cannot be suggested.</summary>
     internal virtual string EmptyPromptWithoutAiKey => EmptyPromptKey;
