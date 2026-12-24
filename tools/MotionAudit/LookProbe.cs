@@ -152,11 +152,17 @@ internal static partial class Program
                     ("page-search", () => (Window)Activator.CreateInstance(typeof(PageSearchDialog), BindingFlags.NonPublic | BindingFlags.Instance, null, [Word("LinkedNoteChooseTitle"), PageMoveDestinations.Notes(vm, null), (Func<PageSearchDialog, PageMoveDestination, bool>)((_, _) => true)], null)!),
                     ("sketch", () => new SketchDialog()),
                     ("colour", () => new ColorPickerDialog()),
+                    ("info-long", () => new ItemInfoDialog("The cell cycle", [.. Enumerable.Range(1, 14).Select(i => ($"Detail {i}", $"{i * 37}"))], [("Id", Guid.Empty.ToString()), ("Characters", "812")])),
                     ("card", () => new EditFlashcardDialog(true, ["Terms", "Dates"])),
                     ("node", () => { var node = new StyleNodeDialog(); node.LoadFromNode(new MindMapNode { Text = "DNA", BackgroundColor = "#DBEAFE", Icons = ["star"] }); return node; })
                 })
                 {
                     try { var window = make(); window.Owner = main; window.Show(); Pump(700); Shot(window, "dialog-" + name);
+                        if (name == "card")
+                        {
+                            var attach = ControlTree(window).OfType<Button>().First(button => button.IsVisible && button.TransformToAncestor(window).Transform(new Point()).X < window.ActualWidth / 2);
+                            input.Move(attach, new Point(attach.ActualWidth / 2, attach.ActualHeight / 2)); Pump(500); Shot(window, "dialog-card-hover");
+                        }
                         if (name == "info") { var more = ControlTree(window).OfType<Scriblucent.Controls.SettingRow>().Single(row => row.Details is not null); var arrow = ControlTree(more).OfType<ToggleButton>().First(); input.Move(arrow, new Point(14, 14)); Pump(500); Shot(window, "dialog-info-hover"); more.IsOpen = true; Pump(700); Shot(window, "dialog-info-open"); }
                         if (window is NoteImportDialog import)
                         {
@@ -216,10 +222,9 @@ internal static partial class Program
                 var set = Kept(EditorDocumentKind.Flashcards, new FlashcardSetDocument { Title = "Cell flashcards", Cards = cards, SetNames = new() { [1] = "Genes", [2] = "Generations" } });
                 Kept(EditorDocumentKind.Flashcards, new FlashcardSetDocument { Title = "Chemistry terms", Cards = [.. Enumerable.Range(0, 30).Select(n => new FlashcardItem { Question = $"Term {n}", Answer = "Meaning" })] });
                 Kept(EditorDocumentKind.Flashcards, new FlashcardSetDocument { Title = "Capitals of Europe", Cards = [.. Enumerable.Range(0, 45).Select(n => Studied($"Capital {n}", 10, 20 + n))] });
-                Kept(EditorDocumentKind.Quiz, new QuizDocument { Title = "Genetics quiz", Attempts = [.. Enumerable.Range(0, 9).Select(n => new QuizAttempt { Date = today.AddDays(-n * 9).AddHours(9 + n), CorrectCount = 10 - n, TotalQuestions = 10, EarnedPoints = 10 - n, TimeTaken = TimeSpan.FromSeconds(95 + n * 41), PassingScorePercent = 60 })] });
+                var quiz = Kept(EditorDocumentKind.Quiz, new QuizDocument { Title = "Genetics quiz", Attempts = [.. Enumerable.Range(0, 9).Select(n => new QuizAttempt { Date = today.AddDays(-n * 9).AddHours(9 + n), CorrectCount = 10 - n, TotalQuestions = 10, EarnedPoints = 10 - n, TimeTaken = TimeSpan.FromSeconds(95 + n * 41), PassingScorePercent = 60 })] });
                 Kept(EditorDocumentKind.Quiz, new QuizDocument { Title = "Cells", Tags = ["exam", "biology"], Questions = [new() { Question = "Which?", Options = [new() { Text = "This", IsCorrect = true }, new() { Text = "That" }] }] });
                 service.OpenFlashcards(set); Editor(); var editor = (FlashcardsPreviewWindow)service.Window!.Sessions.Single(s => s.Key.Id == set.Id).Editor;
-                var quiz = vm.Quizzes.Items.Single(q => q.Title == "Genetics quiz").Document;
                 foreach (var (name, make) in new (string, Func<Window>)[] { ("statistics", () => new FlashcardStatisticsWindow(editor, () => set, 0)), ("statistics-all", () => new FlashcardStatisticsWindow(vm)), ("statistics-none", () => new FlashcardStatisticsWindow(editor, () => new FlashcardSetDocument { Title = "Empty" }, 0)),
                     ("attempts", () => new QuizAttemptHistoryWindow(quiz)), ("attempts-all", () => new QuizAttemptHistoryWindow(vm)), ("combine", () => new QuizLibraryWindow(vm)), ("combine-narrow", () => new QuizLibraryWindow(vm) { Width = 680, Height = 480 }),
                     ("history", () => new EditHistoryWindow([.. Enumerable.Range(0, 6).Select(n => new DocumentVersion { Timestamp = DateTime.UtcNow.AddHours(-n * 5), Content = cell })], version => Task.FromResult(version.Content))) })

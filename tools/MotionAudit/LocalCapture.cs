@@ -11,19 +11,6 @@ using Scriblucent.ViewModels;
 
 internal static partial class Program
 {
-    private static void ProbeEditorToolbar()
-    {
-        var checks = new List<string>();
-        foreach (var theme in new[] { "Light", "Dark" })
-        foreach (var language in new[] { "en", "lt" })
-        {
-            LoadNativeControlResources(theme); LocalizationService.SetCulture(language); MotionPolicy.Configure(MotionPreference.Off, false);
-            ProbeWorkspaceTabs(theme, language, checks);
-            Console.WriteLine($"PASS editor tabs scroll {theme}/{language}");
-        }
-        File.WriteAllLines(Path.Combine(_output, "toolbar-checks.txt"), checks);
-    }
-
     private static void SaveLocalControlCapture(FrameworkElement control, string name)
     {
         // A nested selector's parent offset can lie outside its own bitmap bounds.

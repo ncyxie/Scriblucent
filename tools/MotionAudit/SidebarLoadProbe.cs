@@ -108,7 +108,8 @@ internal static partial class Program
                 {
                     viewer.ScrollToVerticalOffset(viewer.ScrollableHeight * fraction); Pump(400);
                     var live = ControlTree(window).OfType<NoteCardControl>().ToArray();
-                    Require(live.Length < 160, "Visited off-screen groups retained live card controls.");
+                    // DashboardVirtualizedCardGrid.HeldCardLimit, beside the ones on screen.
+                    Require(live.Length <= 160 + live.Count(c => c.IsVisible), "Visited off-screen groups retained live card controls.");
                     Require(live.Any(c => c.IsVisible), "The destination viewport failed to realize cards.");
                     Mark($"{name}/jump-{fraction}: liveCards={live.Length} visibleCards={live.Count(c => c.IsVisible)}");
                 }

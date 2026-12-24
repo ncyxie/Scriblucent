@@ -109,8 +109,8 @@ internal static partial class Program
             Check(badge.Opacity < .05, "under the pointer it gives way to ⋯"); Shot("due-hover");
             input.Leave(); Pump(500); Check(badge.Opacity > .95, "and comes back");
 
-            var year = DateTime.Today.Year; var ahead = DateTime.Today.AddDays(2).AddHours(9);
-            var expected = $"12 cards · 12 due | Edited 05 Jan, 09:30 | Reminder: {ahead.ToString(ahead.Year == year ? "dd MMM, HH:mm" : "dd MMM yyyy")}";
+            var ahead = DateTime.Today.AddDays(2).AddHours(9);
+            var expected = $"12 cards · 12 due | Edited 5 Jan, 09:30 | Reminder: {Scriblucent.Localization.LocalizationService.When(ahead)}";
             Check(Rest(list, At(Row("Dates"))) == expected, "resting on a set: " + Said()); Shot("due-details");
             Check(Rest(list, At(Row("Verbs"))).StartsWith("5 cards · Next review: in 3 days | Edited "), "nothing due says when the next is: " + Said());
             Check(Rest(list, At(Row("Biology", PageRowKind.Group))) == "none", "a group has no card: " + Said());

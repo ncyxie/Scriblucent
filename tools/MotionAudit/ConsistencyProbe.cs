@@ -190,8 +190,9 @@ internal static partial class Program
                 $"a click while the list glides {glided:0} under the pointer opens the card, and drags nothing ({PostedInput.SystemDrags - drags} drags, front '{FrontTab()}')");
             scroller.ScrollToVerticalOffset(0); Pump(700);
             pressed = Card(other); drags = PostedInput.SystemDrags;
-            var beside = Enumerable.Range(1, 60).SelectMany(d => new[] { new Point(-d, Middle(pressed).Y), new Point(pressed.ActualWidth + d, Middle(pressed).Y), new Point(Middle(pressed).X, pressed.ActualHeight + d) })
-                .First(p => main.InputHitTest(pressed.TranslatePoint(p, main)) is Visual hit && Dashboard().IsAncestorOf(hit)
+            // Past what a card under the pointer lifts by, or the press would land on it.
+            var beside = Enumerable.Range(6, 55).SelectMany(d => new[] { new Point(-d, Middle(pressed).Y), new Point(pressed.ActualWidth + d, Middle(pressed).Y), new Point(Middle(pressed).X, pressed.ActualHeight + d) })
+                .First(p => main.InputHitTest(pressed.TranslatePoint(p, main)) is Visual hit
                     && !ControlTree(Dashboard()).OfType<FrameworkElement>().Any(c => c is NoteCardControl or CollectionSelectionFrame or DashboardTileHost && (ReferenceEquals(c, hit) || c.IsAncestorOf(hit))));
             input.Move(pressed, beside); input.Down(); input.Move(pressed, Middle(pressed), 6); input.Up(600);
             Check(PostedInput.SystemDrags == drags && FrontTab() == title, $"a press beside a card, carried onto it, neither drags nor opens it ({PostedInput.SystemDrags - drags} drags, front '{FrontTab()}')");

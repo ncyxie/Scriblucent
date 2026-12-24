@@ -187,7 +187,8 @@ internal static partial class Program
         var kind = vm.ActiveDashboard switch { "Notes" => EditorDocumentKind.Note, "Flashcards" => EditorDocumentKind.Flashcards,
             "MindMaps" => EditorDocumentKind.MindMap, _ => EditorDocumentKind.Quiz };
         menu.IsOpen = true; Pump(260);
-        InvokeCreationButton(menu.CreateButton); Pump(500);
+        InvokeCreationButton(menu.CreateButton);
+        for (var i = 0; i < 200 && service.Window is not { IsVisible: true }; i++) Pump(25);
         var workspace = service.Window!;
         Require(!menu.IsOpen && workspace is { IsVisible: true }, "New did not close the menu and open a workspace.");
         var session = workspace.Sessions.Single();

@@ -147,7 +147,8 @@ internal static partial class Program
             var editable = combo.Template.FindName("PART_EditableTextBox", combo) as TextBox;
             var content = editable as FrameworkElement ?? ControlTree(combo).OfType<ContentPresenter>().FirstOrDefault(p => p.TemplatedParent == combo)
                 ?? (FrameworkElement)ControlTree(combo).OfType<TextBlock>().First(t => t.TemplatedParent == combo);
-            Require(content.Margin == combo.Padding, $"Dropdown content did not respect its declared padding: {key} {content.Margin} for {combo.Padding}");
+            // Beside the padding a style may keep room for its arrow.
+            Require(content.Margin.Left >= combo.Padding.Left && content.Margin.Right >= combo.Padding.Right && content.Margin.Top >= combo.Padding.Top, $"Dropdown content did not respect its declared padding: {key} {content.Margin} for {combo.Padding}");
             combo.IsDropDownOpen = true; Pump(35);
             var item = (ComboBoxItem)combo.ItemContainerGenerator.ContainerFromIndex(0);
             Require(Math.Abs(item.FontSize - combo.FontSize) < .01, "Closed/open dropdown density mismatch: " + key);

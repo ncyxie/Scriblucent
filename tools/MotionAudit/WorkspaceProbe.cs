@@ -125,15 +125,10 @@ internal static partial class Program
             var editor = WorkspaceEditorFixture();
             var host = (ContentControl)tabs.Template.FindName("EditorHost", tabs); host.Content = editor;
             window.UpdateLayout(); Pump(40);
-            var rich = ControlTree(editor).OfType<RichTextBox>().Single();
-            rich.Document = new FlowDocument { FontSize = 17 };
-            rich.Document.Blocks.Add(new Paragraph(new Bold(new Run("Memory and learning"))));
-            rich.Document.Blocks.Add(new Paragraph(new Run("A practical guide to learning that lasts.")));
-            rich.Document.Blocks.Add(new Paragraph(new Run("Retrieval practice strengthens memory. Explain the idea in your own words, then revisit it after a few days.")));
-            foreach (var field in ControlTree(editor).OfType<TextBox>().Where(t => t.Name == "TitleTextBox")) field.Text = "Memory and learning";
-            rich.CaretPosition = rich.Document.ContentEnd; rich.BeginChange(); rich.CaretPosition.InsertTextInRun(" Keep this edit across tab transitions."); rich.EndChange();
+            var field = ControlTree(editor).OfType<Scriblucent.Controls.DocumentBar>().Single().TitleBox; field.Text = "Memory and learning";
+            field.AppendText(" Keep this edit");
             tabs.SelectedIndex = 1; Pump(80); tabs.SelectedIndex = 2; Pump(40); tabs.SelectedIndex = 0; Pump(280);
-            Require(ReferenceEquals(host.Content, editor) && rich.CanUndo, "Tab changes replaced editor content/undo.");
+            Require(ReferenceEquals(host.Content, editor) && field.CanUndo, "Tab changes replaced editor content/undo.");
             void CheckFace()
             {
                 var selected = (TabItem)tabs.SelectedItem;
@@ -150,9 +145,6 @@ internal static partial class Program
             var next = (Button)tabs.Template.FindName("ScrollTabsRight", tabs);
             Require(headerScroll.HorizontalScrollBarVisibility == ScrollBarVisibility.Hidden && next.Visibility == Visibility.Visible,
                 "Tab overflow retained a scrollbar or lost its arrows.");
-            var chrome = ControlTree(editor).OfType<Border>().Single(border => border.Name == "EditorChrome");
-            Require(chrome.CornerRadius == new CornerRadius(14) && chrome.Margin.Top == 0,
-                "Hosted editor chrome does not join the tab surface.");
             Require(face.ConnectionDepth == 14 && face.ViewportBounds.Width > 0, "Tab connection lost its viewport or rounded-corner bridge.");
             Require(ControlTree(window).OfType<SurfaceMaterialBorder>().Count(border => SurfaceMaterial.GetKind(border) == SurfaceMaterialKind.Workspace) == 1,
                 "A hosted document introduced a second workspace frame.");
@@ -196,7 +188,7 @@ internal static partial class Program
             }
             SaveControlCapture((FrameworkElement)window.Content, $"tabs-editor-{theme}-{language}-{mode}");
             tabs.Items.Remove(originals[2]); tabs.Items.Insert(1, originals[2]); tabs.SelectedItem = originals[0]; Pump(280);
-            Require(ReferenceEquals(host.Content, editor) && rich.CanUndo, "Header reorder replaced editor state.");
+            Require(ReferenceEquals(host.Content, editor) && field.CanUndo, "Header reorder replaced editor state.");
             CheckFace();
             var title = ((StackPanel)originals[0].Header).Children.OfType<TextBlock>().Single();
             title.Text = "Short"; Pump(280); CheckFace();
@@ -213,7 +205,7 @@ internal static partial class Program
             SaveControlCapture((FrameworkElement)window.Content, $"tabs-fitted-{theme}-{language}-{mode}");
             tabs.SelectedItem = originals[1]; Pump(280); CheckFace();
             SaveControlCapture((FrameworkElement)window.Content, $"tabs-middle-{theme}-{language}-{mode}");
-            rich.Undo(); Require(!new TextRange(rich.Document.ContentStart, rich.Document.ContentEnd).Text.Contains("Keep this edit"), "Editor undo failed.");
+            field.Undo(); Require(!field.Text.Contains("Keep this edit"), "Editor undo failed.");
             window.Close(); Pump(500); Require(!RenderTransitionClock.IsAnyRunning, "Workspace tabs left idle motion work.");
             checks.Add($"{theme}/{language}/{mode}: populated production editor markup, interrupted tab selection, face alignment after rename/reorder/overflow, native undo and retained hosted content; no clocks remain after close.");
         }

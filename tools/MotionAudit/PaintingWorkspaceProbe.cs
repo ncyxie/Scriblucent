@@ -148,7 +148,7 @@ internal static partial class Program
                 var palette = Field<Popup>("_palette");
                 Require(palette.IsOpen && ControlTree(palette.Child).OfType<ToggleButton>().Any(b => b.IsChecked == true), "Ink palette lost its selected-color ring.");
                 palette.IsOpen = false;
-                typeof(SketchDialog).GetField("_allowClose", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(dialog, true);
+                typeof(DialogWindow).GetProperty("IsLeaving", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(dialog, true);
                 dialog.Close(); Pump(60);
                 var reopened = new SketchDialog(bytes) { Owner = owner }; reopened.Show(); Pump(250);
                 Require(!reopened.HasChanges && reopened.SketchPngBytes is null, "Opening an existing sketch marks it changed.");

@@ -327,6 +327,18 @@ internal static partial class Program
                 Click(Part<DocumentBar>("Bar").TitleBox, 300); var title = Part<DocumentBar>("Bar").TitleBox.Text; Press(Key.Space, 300); Check(!Turned(), "Space in the title is the title's");
                 input.Click(Part<FrameworkElement>("StudyModeCard"), new Point(300, 40), 700); Keys("the title, then the card clicked");
                 service.OpenNote(vm.Notes.First()); Pump(1800); Tab(0); Keys("another tab and back");
+                Click(Part<Button>("ExitStudyModeButton"), 700); Click(Part<Button>("MoreMenuButton"), 500); var begun = false;
+                // Statistics is a window the app waits in: its own button is pressed from a timer.
+                var press = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
+                press.Tick += (_, _) =>
+                {
+                    if (_app.Windows.OfType<FlashcardStatisticsWindow>().FirstOrDefault(w => w.IsLoaded) is not { } figures) return;
+                    press.Stop(); Pump(900);
+                    if (ControlTree(figures).OfType<Button>().FirstOrDefault(b => b.IsVisible && ControlTree(b).OfType<IconLabel>().Any(l => l.Text == Word("StudyModeStart"))) is { } study) { begun = true; input.Click(study, new Point(24, study.ActualHeight / 2), 300); }
+                    else figures.Close();
+                };
+                press.Start(); Choose(Word("FlashcardStatistics")); Pump(1200); press.Stop();
+                Check(begun, "Statistics offers to study"); Keys("begun from Statistics");
 
                 QuizQuestion Question(string text) => new() { Question = text, Type = QuizQuestionType.SingleChoice, Options = [new() { Text = "Right", IsCorrect = true }, new() { Text = "Wrong" }] };
                 var quiz = new QuizDocument { Title = "Cells", Questions = [Question("First?"), Question("Second?"), Question("Third?")] };

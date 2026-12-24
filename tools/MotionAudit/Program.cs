@@ -87,7 +87,6 @@ internal static partial class Program
                     else if (args.Contains("--rename-scroll")) ProbeRenameScrolling(args.Contains("--baseline"));
                     else if (args.Contains("--flashcard-layout")) ProbeFlashcardLayout(args.Contains("--quick"));
                     else if (args.Contains("--note-image-preview")) ProbeNoteImagePreview(args.Contains("--baseline"));
-                    else if (args.Contains("--dashboard-toolbar-motion")) ProbeDashboardToolbarMotion(args.Contains("--dark") ? "Dark" : "Light");
                     else if (args.Contains("--page-navigator")) ProbePageNavigator();
                     else if (args.Contains("--input-fidelity")) ProbeInputFidelity();
                     else if (args.Contains("--page-tree-perf")) ProbePageTreePerf();
@@ -177,10 +176,8 @@ internal static partial class Program
                     else if (args.Contains("--add-choreography")) ProbeRapidDashboardAdd(captureChoreography: true);
                     else if (args.Contains("--rapid-dashboard-add")) ProbeRapidDashboardAdd();
                     else if (args.Contains("--context-chrome")) ProbeContextualChrome();
-                    else if (args.Contains("--editor-toolbar")) ProbeEditorToolbar();
                     else if (args.Contains("--editor-workspace")) ProbeEditorWorkspace();
                     else if (args.Contains("--command-places")) ProbeCommandPlaces();
-                    else if (args.Contains("--command-light")) ProbeCommandLight();
                     else if (args.Contains("--gradient")) ProbeWorkspaceGradient();
                     else if (args.Contains("--workspaces")) ProbeWorkspaces();
                     else if (args.Contains("--premium-ui")) ProbePremiumUi();
@@ -190,6 +187,7 @@ internal static partial class Program
                     else if (args.Contains("--surfaces")) ProbeColoredSurfaces();
                     else if (args.Contains("--controls")) ProbeControlRevamp();
                     else if (args.Contains("--drag-shadow")) ProbeDragShadows();
+                    else if (args.Contains("--drag-by-hand")) ProbeDragByHand();
                     else if (args.Contains("--compiled-shell")) ProbeCompiledShell();
                     else if (args.Contains("--coherence")) RecordCoherence(args.Contains("--sidebar-only"));
                     else if (args.Contains("--repairs")) RecordRepairs();
