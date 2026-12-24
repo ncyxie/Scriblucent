@@ -181,6 +181,12 @@ internal static partial class Program
                 pump(400);
             });
 
+            var recent = RecentRow.In((ScrollViewer)page.FindName("RecentStrip"))!;
+            Measure("recent row turns x6", pump =>
+            {
+                foreach (var direction in new[] { 1, 1, -1, -1, 1, -1 }) { recent.Turn(direction); pump(450); }
+            });
+
             var hover = typeof(CollectionSelectionFrame).GetMethod("PlayHover", BindingFlags.Instance | BindingFlags.NonPublic)!;
             var frames = ControlTree(page).OfType<CollectionSelectionFrame>().Where(f => f.IsVisible).Take(12).ToArray();
             Measure($"hover sweep x{frames.Length}", pump =>

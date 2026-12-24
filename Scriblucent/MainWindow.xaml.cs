@@ -556,6 +556,8 @@ namespace Scriblucent
             var delta = SidebarColumnElement!.ActualWidth - sidebarWidth;
             var glides = _sidebarSlideGrids.Any(grid => DashboardMotionEngine.ChangesRows(grid, delta));
             if (glides) PrepareMutation(scope);
+            _sidebarSlideRecent = PartOf(scope.Kind(), "RecentStrip") is ScrollViewer strip ? RecentRow.In(strip) : null;
+            _sidebarSlideRecent?.Hold(delta);
             foreach (var grid in _sidebarSlideGrids) grid.HoldWidth(grid.ActualWidth + delta);
             UpdateLayout();
             if (glides) CompleteMutation(scope);
@@ -564,6 +566,7 @@ namespace Scriblucent
         // The grids and cards on screen as a slide starts, held as pictures while it moves them.
         private IReadOnlyList<DashboardVirtualizedCardGrid> _sidebarSlideGrids = [];
         private IReadOnlyList<FrameworkElement> _sidebarSlideCards = [];
+        private RecentRow? _sidebarSlideRecent;
         internal bool IsSidebarSliding { get; private set; }
 
         private void EndSidebarSlide()
@@ -572,6 +575,8 @@ namespace Scriblucent
             _sidebarSlideCards = [];
             foreach (var grid in _sidebarSlideGrids) grid.HoldWidth(null);
             _sidebarSlideGrids = [];
+            _sidebarSlideRecent?.Hold(null);
+            _sidebarSlideRecent = null;
             IsSidebarSliding = false;
             // Where the calendar stands is decided once the page has its width, not on the way there.
             foreach (var kind in DocumentKinds.All) (DashboardOf(kind) as Views.Dashboards.DashboardPage)?.PlaceCalendar();

@@ -126,7 +126,9 @@ internal static class SmoothScrollCompositor
             // every frame and fires MouseEnter/Leave storms across the cards. Suspend
             // content hit-testing for the duration of the motion; the ScrollViewer chrome
             // (template root, scrollbars) stays interactive so wheel input keeps flowing.
-            session.OriginalContentHitTestVisible = content.IsHitTestVisible;
+            // Begun before the last glide gave it back, this one finds it off: what is to be returned
+            // is what the first one found, or the content would never take a click again.
+            if (!session.HitTestSuppressed) session.OriginalContentHitTestVisible = content.IsHitTestVisible;
             session.HitTestSuppressed = true;
             content.IsHitTestVisible = false;
             DashboardScrollRenderGate.ResetHoveredCards(content);

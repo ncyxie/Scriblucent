@@ -250,18 +250,19 @@ public sealed class DashboardLoadingOverlay : FrameworkElement
             top += row;
             if (_layout.ExpandRecent)
             {
-                var strip = Edges("Shell.RecentFrame", new Thickness(12, -4, 20, 0));
-                var insets = Edges("Shell.RecentStripInsets", new Thickness(12, 14, 12, 16));
+                var strip = Edges("Shell.RecentFrame", new Thickness(16, -4, 20, 0));
+                var insets = Edges("Shell.RecentStripInsets", new Thickness(0, 14, 0, 24));
                 top += strip.Top;
-                for (var x = strip.Left + insets.Left; x < main - strip.Right; x += 152)
+                var (across, w) = RecentRow.Fit(main - strip.Left - strip.Right);
+                for (var i = 0; i < across; i++)
                 {
-                    var w = Math.Min(142, main - strip.Right - x);
+                    var x = strip.Left + RecentRow.Room + i * RecentRow.Step(w);
                     Track("Recent.Card", x, top + insets.Top, w, 58);
                     Add(cards, x, top + insets.Top, w, 58, cardRadius);
                     Add(titles, x + 13, top + insets.Top + 14, Math.Min(74, w - 26), 9, 4.5);
                     Add(details, x + 13, top + insets.Top + 36, Math.Min(90, w - 26), 7, 3.5);
                 }
-                top += insets.Top + 58 + insets.Bottom + 8;
+                top += insets.Top + 58 + insets.Bottom;
             }
         }
 

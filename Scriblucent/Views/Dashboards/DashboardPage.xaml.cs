@@ -89,6 +89,19 @@ public partial class DashboardPage : UserControl
     private void Create_Click(object sender, RoutedEventArgs e) => Host?.CreateDashboardItem(_kind);
     private void Import_Click(object sender, RoutedEventArgs e) => Host?.ImportDashboardItems(_kind);
 
+    // ---- Recent ------------------------------------------------------------------------------------
+
+    private void RecentNewer_Click(object sender, RoutedEventArgs e) => RecentRow.In(RecentStrip)?.Turn(-1);
+    private void RecentOlder_Click(object sender, RoutedEventArgs e) => RecentRow.In(RecentStrip)?.Turn(1);
+
+    /// <summary>The arrows are there when more cards are than fit, each while there is something its way.</summary>
+    private void RecentStrip_ScrollChanged(object sender, ScrollChangedEventArgs e)
+    {
+        RecentNewer.Visibility = RecentOlder.Visibility = RecentStrip.ScrollableWidth > 1 ? Visibility.Visible : Visibility.Collapsed;
+        RecentNewer.IsEnabled = RecentStrip.HorizontalOffset > 1;
+        RecentOlder.IsEnabled = RecentStrip.HorizontalOffset < RecentStrip.ScrollableWidth - 1;
+    }
+
     // ---- The calendar ------------------------------------------------------------------------------
 
     /// <summary>Whether the calendar stands in its column beside the cards.</summary>

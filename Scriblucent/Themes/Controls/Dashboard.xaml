@@ -226,7 +226,7 @@
     </Style>
     <!-- moved from MainWindow: RecentItemsStripPanelTemplate -->
 <ItemsPanelTemplate x:Key="RecentItemsStripPanelTemplate">
-            <StackPanel Orientation="Horizontal" Margin="{StaticResource Shell.RecentStripInsets}"/>
+            <controls:RecentRow Margin="{StaticResource Shell.RecentStripInsets}"/>
         </ItemsPanelTemplate>
 
     <!-- moved from MainWindow: RecentStripItemsStyle -->
@@ -239,10 +239,10 @@
             <!-- Compact recent cards stay live: the separately drawn scroll tiles differ
                  from their content-sized WPF templates and visibly resize on handoff. -->
             <Setter Property="behaviors:ScrollTileBehavior.IsEnabled" Value="False"/>
-            <Setter Property="behaviors:ScrollBarAutoHideBehavior.Enable" Value="True"/>
             <Setter Property="behaviors:SmoothScrollBehavior.IsEnabled" Value="True"/>
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="HorizontalScrollBarVisibility" Value="Auto"/>
+            <!-- No bar: the wheel, a finger or the heading's arrows move it, a card at a time. -->
+            <Setter Property="HorizontalScrollBarVisibility" Value="Hidden"/>
             <Setter Property="VerticalScrollBarVisibility" Value="Disabled"/>
             <Setter Property="CanContentScroll" Value="False"/>
             <Setter Property="PanningMode" Value="HorizontalOnly"/>
@@ -255,15 +255,10 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="ScrollViewer">
                         <Grid Background="{TemplateBinding Background}">
-                            <!-- The bar keeps its room when there is none: what stands below stays in its place. -->
-                            <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto" MinHeight="8"/></Grid.RowDefinitions>
                             <ScrollContentPresenter x:Name="PART_ScrollContentPresenter" Margin="{TemplateBinding Padding}"
                                 Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
                                 CanContentScroll="{TemplateBinding CanContentScroll}"/>
                             <controls:ScrollEdgeFade Viewer="{Binding RelativeSource={RelativeSource TemplatedParent}}" Margin="{TemplateBinding Padding}"/>
-                            <ScrollBar x:Name="PART_HorizontalScrollBar" Grid.Row="1" Orientation="Horizontal"
-                                Minimum="0" Maximum="{TemplateBinding ScrollableWidth}" Value="{TemplateBinding HorizontalOffset}"
-                                ViewportSize="{TemplateBinding ViewportWidth}" Visibility="{TemplateBinding ComputedHorizontalScrollBarVisibility}"/>
                         </Grid>
                     </ControlTemplate>
                 </Setter.Value>
@@ -320,12 +315,10 @@
 			<Setter Property="ClipToBounds" Value="False"/>
 			<Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
 			<Setter Property="Background" Value="{DynamicResource CardBackground}"/>
-			<Setter Property="Width" Value="142"/>
 			<Setter Property="Height" Value="58"/>
 			<Setter Property="HorizontalContentAlignment" Value="Stretch"/>
 			<Setter Property="VerticalContentAlignment" Value="Center"/>
 			<Setter Property="Padding" Value="12,0"/>
-			<Setter Property="Margin" Value="0,0,10,0"/>
 			<Setter Property="VerticalAlignment" Value="Center"/>
 			<Setter Property="FontFamily" Value="{StaticResource FontFamily.UI}"/>
 			<Setter Property="Foreground" Value="{DynamicResource TextColor}"/>

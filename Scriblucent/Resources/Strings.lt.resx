@@ -1458,6 +1458,8 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="CalendarNothingPlanned" xml:space="preserve"><value>Nieko nesuplanuota.</value></data>
   <data name="CalendarNothingAhead" xml:space="preserve"><value>Artimiausiu metu nieko nėra.</value></data>
   <data name="CalendarMoreThatDay" xml:space="preserve"><value>· dar {0}</value></data>
+  <data name="RecentNewer" xml:space="preserve"><value>Naujesni</value></data>
+  <data name="RecentOlder" xml:space="preserve"><value>Senesni</value></data>
   <data name="PreviousWeek" xml:space="preserve"><value>Ankstesnė savaitė</value></data>
   <data name="NextWeek" xml:space="preserve"><value>Kita savaitė</value></data>
   <data name="CalendarShowMore" xml:space="preserve"><value>Rodyti daugiau ({0})</value></data>

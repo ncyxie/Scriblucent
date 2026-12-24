@@ -97,8 +97,8 @@
     <Thickness x:Key="Shell.DashboardScrollClearance">0,0,0,112</Thickness>
     <!-- The strip cuts off what leaves it: 14 above a card is its lift under the pointer (5) and its
          shadow (9). Four of them reach into the empty bottom of the heading. -->
-    <Thickness x:Key="Shell.RecentFrame">12,-4,20,0</Thickness>
-    <Thickness x:Key="Shell.RecentStripInsets">12,14,12,16</Thickness>
+    <Thickness x:Key="Shell.RecentFrame">16,-4,20,0</Thickness>
+    <Thickness x:Key="Shell.RecentStripInsets">0,14,0,24</Thickness>
     <Thickness x:Key="Shell.TopBarPadding">20,12,20,12</Thickness>
 
     <!-- Dashboard card metrics -->

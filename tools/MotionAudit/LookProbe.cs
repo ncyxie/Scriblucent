@@ -105,6 +105,7 @@ internal static partial class Program
                     Require(edge.Shown == 1 && side.Shown == 0, name + ": the pinned part has no whole edge over a scrolled list, or the calendar's column has one.");
                     if (kind == EditorDocumentKind.Quiz)
                     {
+                        CheckRecentRow(input, main, shown, part => Shot(main, name + part));
                         vm.IsRecentSectionExpanded = false; Pump(700); list.ScrollToVerticalOffset(70); Pump(500); Shot(main, name + "-scrolled-recent-folded");
                         vm.IsRecentSectionVisible = false; Pump(700); list.ScrollToVerticalOffset(70); Pump(500); Shot(main, name + "-scrolled-recent-hidden");
                         vm.IsRecentSectionVisible = vm.IsRecentSectionExpanded = true; Pump(700);

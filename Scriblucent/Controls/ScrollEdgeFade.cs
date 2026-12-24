@@ -75,9 +75,12 @@ public sealed class ScrollEdgeFade : FrameworkElement
     {
         var limit = FullFade;
         var offset = _observed is null ? 0 : SmoothScrollCompositor.GetVisualOffset(_observed, Orientation);
+        // A row resting where a card begins has none cut off, so nothing to veil.
+        if (_observed is not null && !Down && Behaviors.SmoothScrollBehavior.GetStep(_observed) is > 0 and var step)
+            limit = Math.Min(limit, Math.Max(0, Math.Abs(offset - Math.Round(offset / step) * step) - 1));
         var start = _observed is null || Down ? 0 : Math.Min(limit, Math.Max(0, offset));
         var end = _observed is null ? 0 : Math.Min(limit, Math.Max(0, (Down ? _observed.ScrollableHeight : _observed.ScrollableWidth) - offset));
-        if (Math.Abs(start - StartFade) < .01 && Math.Abs(end - EndFade) < .01) return;
+        if (start == StartFade && end == EndFade) return;
         StartFade = start; EndFade = end; InvalidateVisual();
     }
     private void LayoutChanged(object? sender, EventArgs e)

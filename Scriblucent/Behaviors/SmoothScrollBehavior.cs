@@ -68,6 +68,18 @@ public static class SmoothScrollBehavior
     public static bool GetIsEnabled(DependencyObject element)
         => (bool)element.GetValue(IsEnabledProperty);
 
+    /// <summary>A list that comes to rest only at whole multiples of this, sideways. None by default.</summary>
+    private static readonly DependencyProperty StepProperty = DependencyProperty.RegisterAttached(
+        "Step", typeof(double), typeof(SmoothScrollBehavior), new PropertyMetadata(0d));
+    internal static void SetStep(ScrollViewer viewer, double value) => viewer.SetValue(StepProperty, value);
+    internal static double GetStep(ScrollViewer viewer) => (double)viewer.GetValue(StepProperty);
+
+    /// <summary>Where it stands sideways, or is gliding to.</summary>
+    internal static double Destination(ScrollViewer viewer)
+        => viewer.GetValue(StateProperty) is State { ImpulseActiveX: true } state ? state.ImpulseTargetX : viewer.HorizontalOffset;
+
+    internal static bool IsGliding(ScrollViewer viewer) => viewer.GetValue(StateProperty) is State { ScrollAnimationSessionActive: true };
+
     // FlowDocument content routes wheel input through its owning reader rather than the
     // internal ScrollViewer. Let that owner use the same controller as ordinary scrollers.
     internal static void HandleMouseWheel(ScrollViewer viewer, MouseWheelEventArgs args)
@@ -78,16 +90,21 @@ public static class SmoothScrollBehavior
     }
 
     /// <summary>Category navigation shares the wheel controller and can be interrupted by normal input.</summary>
-    internal static void ScrollTo(ScrollViewer viewer, double verticalOffset)
+    internal static void ScrollTo(ScrollViewer viewer, double offset, Orientation along = Orientation.Vertical)
     {
         SetIsEnabled(viewer, true);
         var state = GetOrCreateState(viewer);
         if (state is null) return;
         StopAnimating(state);
         SyncFromViewer(state);
-        if (!MotionPolicy.Spatial) { ApplyOffset(state, state.CurrentX, Clamp(verticalOffset, 0, viewer.ScrollableHeight)); return; }
+        var down = along == Orientation.Vertical;
+        if (!MotionPolicy.Spatial)
+        {
+            ApplyOffset(state, down ? state.CurrentX : Clamp(offset, 0, viewer.ScrollableWidth), down ? Clamp(offset, 0, viewer.ScrollableHeight) : state.CurrentY);
+            return;
+        }
         state.ProgrammaticTarget = true;
-        StartImpulseTo(state, true, verticalOffset);
+        StartImpulseTo(state, down, offset);
         EnsureAnimating(state);
     }
 
@@ -496,6 +513,9 @@ public static class SmoothScrollBehavior
             state.ScrollViewer.ViewportWidth * MaxImpulseLeadViewports * leadFactor,
             MinImpulseLeadPixels);
         var proposedX = Clamp(baseTargetX + delta, state.CurrentX - maxLeadX, state.CurrentX + maxLeadX);
+        // A wheel's notch goes to where a card begins; a touchpad's small steps follow the finger and settle after.
+        var step = GetStep(state.ScrollViewer);
+        if (step > 0 && Math.Abs(delta) >= step / 2) proposedX = Math.Round(proposedX / step) * step;
         state.ImpulseTargetX = Clamp(proposedX, 0, state.ScrollViewer.ScrollableWidth);
         state.ImpulseActiveX = true;
     }
@@ -703,7 +723,7 @@ public static class SmoothScrollBehavior
                 state.CurrentX,
                 state.ImpulseTargetX,
                 smoothing,
-                MaxWheelStep(state.ScrollViewer.ViewportWidth, state.ImpulseTargetX - state.CurrentX, deltaSeconds),
+                state.ProgrammaticTarget ? double.PositiveInfinity : MaxWheelStep(state.ScrollViewer.ViewportWidth, state.ImpulseTargetX - state.CurrentX, deltaSeconds),
                 out state.ImpulseActiveX);
         }
 

@@ -100,6 +100,7 @@ internal static partial class Program
                 case "trash": Trash(); break;
                 case "dialogs": Dialogs(); break;
                 case "dashboard": Dashboard(); break;
+                case "recent": Recent(); break;
                 case "study": Study(); break;
                 case "study-keys": StudyKeys(); break;
                 case "quiz": Quiz(); break;
@@ -273,6 +274,14 @@ internal static partial class Program
                 heading = ControlTree(group).OfType<CardActions>().First(a => a.StartsWithMore); input.Move(heading, new Point(10, 10)); Pump(400); var ids = vm.Notes.Select(n => n.Document.Id).ToHashSet();
                 Click(heading.Children.OfType<Button>().Last(), 1500); Check(Soon(() => vm.Notes.Count == ids.Count + 1, 6000), "+ on a group makes a note");
                 Check(vm.Notes.FirstOrDefault(n => !ids.Contains(n.Document.Id))?.Document.GroupId == genetics, "in that group"); Check(service.Window is not null, "and opens it");
+            }
+
+            void Recent()
+            {
+                var card = ControlTree((FrameworkElement)page.FindName("RecentStrip")).OfType<Button>().ElementAt(1); var note = (NoteCardViewModel)card.DataContext;
+                Check(service.Window is null, "no editor is open"); Click(card, 1500);
+                Check(Soon(() => service.Window?.Sessions.Count == 1), "a click on a recent card opens one document");
+                Check(service.Window?.Sessions.SingleOrDefault()?.Key.Id == note.Document.Id, $"the one clicked ({note.Title})");
             }
 
             void Study()

@@ -116,13 +116,21 @@
                         <Button Content="{icons:Icon Kind=MoreHorizontal, Size=13.5}" Style="{StaticResource CardActionButtonStyle}"
                             ToolTip="{Binding [Menu], Source={StaticResource Loc}}" Click="RecentMenu_Click"/>
                     </controls:CardActions>
+                    <controls:SectionHeading.End>
+                        <StackPanel Orientation="Horizontal" Visibility="{Binding IsRecentSectionExpanded, Converter={StaticResource BoolToVis}}">
+                            <Button x:Name="RecentNewer" Content="{icons:Icon Kind=ChevronLeft, Size=13.5}" Style="{StaticResource CardActionButtonStyle}" Visibility="Collapsed"
+                                ToolTip="{Binding [RecentNewer], Source={StaticResource Loc}}" Click="RecentNewer_Click"/>
+                            <Button x:Name="RecentOlder" Content="{icons:Icon Kind=ChevronRight, Size=13.5}" Style="{StaticResource CardActionButtonStyle}" Visibility="Collapsed"
+                                ToolTip="{Binding [RecentOlder], Source={StaticResource Loc}}" Click="RecentOlder_Click"/>
+                        </StackPanel>
+                    </controls:SectionHeading.End>
                 </controls:SectionHeading>
                 <motion:LayoutRevealHost>
                     <Border x:Name="RecentSectionBody" ClipToBounds="False" RenderTransformOrigin="0.5,0">
                         <Border.RenderTransform>
                             <TranslateTransform/>
                         </Border.RenderTransform>
-                        <ScrollViewer Style="{StaticResource RecentItemsStripScrollViewerStyle}">
+                        <ScrollViewer x:Name="RecentStrip" Style="{StaticResource RecentItemsStripScrollViewerStyle}" ScrollChanged="RecentStrip_ScrollChanged">
                             <ItemsControl Style="{StaticResource RecentStripItemsStyle}" ItemsSource="{Binding Path={StaticResource Data.Recent}, ElementName=Page}"
                                 ItemsPanel="{StaticResource RecentItemsStripPanelTemplate}" ItemTemplate="{StaticResource RecentCard}"/>
                         </ScrollViewer>

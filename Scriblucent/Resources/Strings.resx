@@ -1459,6 +1459,8 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="CalendarNothingPlanned" xml:space="preserve"><value>Nothing planned.</value></data>
   <data name="CalendarNothingAhead" xml:space="preserve"><value>Nothing coming up.</value></data>
   <data name="CalendarMoreThatDay" xml:space="preserve"><value>· {0} more</value></data>
+  <data name="RecentNewer" xml:space="preserve"><value>Newer</value></data>
+  <data name="RecentOlder" xml:space="preserve"><value>Older</value></data>
   <data name="PreviousWeek" xml:space="preserve"><value>Previous week</value></data>
   <data name="NextWeek" xml:space="preserve"><value>Next week</value></data>
   <data name="CalendarShowMore" xml:space="preserve"><value>Show more ({0})</value></data>
