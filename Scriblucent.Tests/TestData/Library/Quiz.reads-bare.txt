@@ -37,7 +37,7 @@
    IsActiveDashboardReady: no
    told the panel: no
    panel: 
-   saved: DD35A1C0
+   saved: 2661B0C6
    changed unheard: 
 
 == a pause

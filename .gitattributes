@@ -1,0 +1,2 @@
+# These files are compared byte for byte; Windows line endings would change their checksums.
+Scriblucent.Tests/TestData/Library/* text eol=lf

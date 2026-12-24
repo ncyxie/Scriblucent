@@ -281,6 +281,8 @@ public class MotionThirdPassTests
             viewer.Show(); viewer.UpdateLayout(); Pump(20);
             var image = (Image)viewer.FindName("ViewerImage");
             var (scale, move) = UiMotion.EnsureScaleTranslateGroup(image);
+            // It starts once the page behind is blurred, which takes longer the first time in a process.
+            for (var i = 0; i < 200 && !scale.HasAnimatedProperties; i++) Pump(10);
             Assert.True(scale.HasAnimatedProperties, "Initial sizing canceled the image's thumbnail entrance.");
             Assert.InRange(scale.ScaleX, 0.01, 0.95);
             Assert.NotEqual(0, move.X);
