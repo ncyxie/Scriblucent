@@ -120,7 +120,7 @@ public class RapidDashboardAddTests
             if (click % 4 != 0)
                 Assert.True((before - card.TranslatePoint(new Point(), grid)).Length <= 1,
                     $"click={click}; before={before}; after={card.TranslatePoint(new Point(), grid)}; offset={offset.X},{offset.Y}; snapshots=" +
-                    string.Join(" | ", ((Dictionary<Guid, Point>)typeof(DashboardMotionEngine).GetField("_positionSnapshots", flags)!.GetValue(engine)!).Values));
+                    string.Join(" | ", ((Dictionary<Guid, (Point At, double Width)>)typeof(DashboardMotionEngine).GetField("_positionSnapshots", flags)!.GetValue(engine)!).Values));
             Assert.True(clocks.TryGetValue(key, out var clock));
             var start = new Vector(offset.X, offset.Y);
             typeof(RenderTransitionClock).GetMethod("Advance", flags)!.Invoke(clock, [55d]);
@@ -178,11 +178,11 @@ public class RapidDashboardAddTests
     {
         var engine = new DashboardMotionEngine(Dispatcher.CurrentDispatcher, DashboardMotionScope.Notes);
         var flags = BindingFlags.Instance | BindingFlags.NonPublic;
-        var offsets = (Dictionary<Guid, Vector>)typeof(DashboardMotionEngine).GetField("_interruptedReflowOffsets", flags)!.GetValue(engine)!;
+        var offsets = (Dictionary<Guid, (Vector Offset, double Width)>)typeof(DashboardMotionEngine).GetField("_interruptedReflows", flags)!.GetValue(engine)!;
         var burst = typeof(DashboardMotionEngine).GetMethod("UseCompactAddArrival", flags)!;
         engine.PreparePendingEnter(Guid.NewGuid());
         Assert.False((bool)burst.Invoke(engine, null)!);
-        offsets[Guid.NewGuid()] = new Vector(-120, 0);
+        offsets[Guid.NewGuid()] = (new Vector(-120, 0), 1);
         engine.PreparePendingEnter(Guid.NewGuid());
         Assert.True((bool)burst.Invoke(engine, null)!);
         offsets.Clear();
@@ -278,14 +278,14 @@ public class RapidDashboardAddTests
         ((HashSet<FrameworkElement>)typeof(DashboardMotionEngine).GetField("_activeReflowTargets", flags)!.GetValue(engine)!).Add(card);
         ((Dictionary<FrameworkElement, double>)typeof(DashboardMotionEngine).GetField("_reflowOpacityTargets", flags)!.GetValue(engine)!)[card] = 1;
         engine.CapturePositions(freezeViewport: false);
-        var offsets = (Dictionary<Guid, Vector>)typeof(DashboardMotionEngine).GetField("_interruptedReflowOffsets", flags)!.GetValue(engine)!;
+        var offsets = (Dictionary<Guid, (Vector Offset, double Width)>)typeof(DashboardMotionEngine).GetField("_interruptedReflows", flags)!.GetValue(engine)!;
         var opacity = (Dictionary<Guid, double>)typeof(DashboardMotionEngine).GetField("_interruptedReflowOpacities", flags)!.GetValue(engine)!;
-        Assert.Equal(new Vector(-60, -4), offsets[document.Id]);
+        Assert.Equal((new Vector(-60, -4), 1), offsets[document.Id]);
         Assert.Equal(.45, opacity[document.Id]);
         Assert.Equal(0, translate.X); Assert.Equal(0, translate.Y); Assert.Equal(1, card.Opacity);
         typeof(DashboardMotionEngine).GetField("_reflowScheduled", flags)!.SetValue(engine, true);
         engine.CapturePositions(freezeViewport: false);
-        Assert.Equal(new Vector(-60, -4), offsets[document.Id]);
+        Assert.Equal((new Vector(-60, -4), 1), offsets[document.Id]);
         Assert.Equal(.45, opacity[document.Id]);
     });
 

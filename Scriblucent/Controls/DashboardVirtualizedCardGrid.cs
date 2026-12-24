@@ -129,6 +129,9 @@ public class DashboardVirtualizedCardGrid : ItemsControl
     private readonly DispatcherTimer _settle = new(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(120) };
     private double _cardsWidth, _slideWidth;
 
+    /// <summary>How much wider or narrower than laid out the cards are drawn at the moment.</summary>
+    internal double DrawnScale => _follow.ScaleX;
+
     /// <summary>The width the cards are laid out in.</summary>
     internal double CardsWidth => _cardsWidth > 0 ? _cardsWidth : ActualWidth;
 

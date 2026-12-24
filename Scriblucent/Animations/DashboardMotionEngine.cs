@@ -28,6 +28,8 @@ public sealed class DashboardMotionEngine
     private static readonly Dictionary<DashboardMotionScope, DashboardMotionEngine> ActiveByScope = new();
     private static readonly ConditionalWeakTable<FrameworkElement, object> CardExitMotionKeys = new();
     private static readonly ConditionalWeakTable<FrameworkElement, TranslateTransform> ReflowTranslations = new();
+    // Beside it, for a pass that also changes how wide the cards are.
+    private static readonly ConditionalWeakTable<FrameworkElement, ScaleTransform> ReflowWidths = new();
 
     private readonly Dispatcher _dispatcher;
     private readonly DashboardMotionScope _scope;
@@ -38,14 +40,15 @@ public sealed class DashboardMotionEngine
     private FrameworkElement? _ungroupedSection;
     private FrameworkElement? _ungroupedItemsControl;
     private ScrollViewer? _scrollViewer;
-    private readonly Dictionary<Guid, Point> _positionSnapshots = new();
+    // Where each card was on screen, in its panel, and how wide its slot.
+    private readonly Dictionary<Guid, (Point At, double Width)> _positionSnapshots = new();
     private readonly Dictionary<Guid, Panel> _panelByItemId = new();
     private readonly Dictionary<Guid, FrameworkElement> _layoutRootByItemId = new();
     private readonly Dictionary<Guid, FrameworkElement> _reflowTargetByItemId = new();
     private readonly Dictionary<Guid, int> _indexSnapshots = new();
     private readonly HashSet<FrameworkElement> _activeReflowTargets = new();
     private readonly Dictionary<FrameworkElement, double> _reflowOpacityTargets = new();
-    private readonly Dictionary<Guid, Vector> _interruptedReflowOffsets = new();
+    private readonly Dictionary<Guid, (Vector Offset, double Width)> _interruptedReflows = new();
     private readonly Dictionary<Guid, double> _interruptedReflowOpacities = new();
 
     private readonly HashSet<Guid> _enteringItemIds = new();
@@ -322,12 +325,12 @@ public sealed class DashboardMotionEngine
         // An earlier card entrance may finish after the next mutation has started.
         // It must not clear the new pass's snapshots, transforms or virtualization gate.
         _reflowGeneration++;
-        _interruptedReflowOffsets.Clear();
+        _interruptedReflows.Clear();
         _interruptedReflowOpacities.Clear();
         foreach (var target in _activeReflowTargets)
             if (DashboardMotionCardCatalog.TryGetItemId(target, out var id)
                 && ReflowTranslations.TryGetValue(target, out var offset))
-                _interruptedReflowOffsets[id] = new Vector(offset.X, offset.Y);
+                _interruptedReflows[id] = (new Vector(offset.X, offset.Y), ReflowWidths.TryGetValue(target, out var scale) ? scale.ScaleX : 1);
         foreach (var surface in _reflowOpacityTargets.Keys)
             if (DashboardMotionCardCatalog.TryGetItemId(surface, out var id))
                 _interruptedReflowOpacities[id] = surface.Opacity;
@@ -360,9 +363,14 @@ public sealed class DashboardMotionEngine
             var position = reflowTarget.TransformToAncestor(panel).Transform(new Point(0, 0));
             // The container supplies the arranged slot; only the independent layout
             // offset belongs to reflow. Presence lift/scale must not enter this snapshot.
-            if (_interruptedReflowOffsets.TryGetValue(itemId, out var visibleOffset))
-                position += visibleOffset;
-            _positionSnapshots[itemId] = position;
+            var drawn = DrawnScale(panel);
+            var width = reflowTarget.ActualWidth * drawn;
+            if (_interruptedReflows.TryGetValue(itemId, out var interrupted))
+            {
+                position += interrupted.Offset;
+                width *= interrupted.Width;
+            }
+            _positionSnapshots[itemId] = (new Point(position.X * drawn, position.Y), width);
             _panelByItemId[itemId] = panel;
         }
     }
@@ -818,7 +826,7 @@ public sealed class DashboardMotionEngine
 
         // Compact arrival styling stays latched until input pauses.
         // This never suppresses or shortens sibling movement.
-        if (_rapidAddCount > 1 && _interruptedReflowOffsets.Count > 0)
+        if (_rapidAddCount > 1 && _interruptedReflows.Count > 0)
             _compactAddBurst = true;
 
         _lastAddTimestampMs = now;
@@ -1285,7 +1293,7 @@ public sealed class DashboardMotionEngine
         var reflowMs = isAddReflow ? UiMotion.NoteAddReflowMs : UiMotion.ReflowMs;
         // Make room ahead of the arriving card instead of accelerating behind it.
         var reflowEasing = isAddReflow ? UiMotion.OutCubic : UiMotion.InOutCubic;
-        var candidates = new List<(FrameworkElement LayoutRoot, double DeltaX, double DeltaY, int SortOrder, bool Wrap)>();
+        var candidates = new List<(FrameworkElement LayoutRoot, double DeltaX, double DeltaY, double Width, int SortOrder, bool Wrap)>();
 
         CancelActiveReflowTransforms();
 
@@ -1311,6 +1319,7 @@ public sealed class DashboardMotionEngine
                 if (enteringIdSet is not null && enteringIdSet.Contains(itemId))
                     continue;
 
+                var width = WidthBefore(itemId, layoutRoot, panel);
                 if (!TryComputeReflowDelta(
                         itemId,
                         layoutRoot,
@@ -1319,7 +1328,7 @@ public sealed class DashboardMotionEngine
                         enteringIdSet,
                         isAddReflow,
                         out var deltaX,
-                        out var deltaY))
+                        out var deltaY) && width == 1)
                     continue;
 
                 if (!DashboardMotionViewport.IntersectsViewport(layoutRoot, scrollViewer, includeTransparent: isAddReflow))
@@ -1327,7 +1336,7 @@ public sealed class DashboardMotionEngine
 
                 var sortOrder = _indexSnapshots.TryGetValue(itemId, out var oldIndex) ? oldIndex : int.MaxValue;
                 var wrap = isAddReflow && IsAddRowWrap(itemId, currentIndices, gridMetrics);
-                candidates.Add((layoutRoot, deltaX, deltaY, sortOrder, wrap));
+                candidates.Add((layoutRoot, deltaX, deltaY, width, sortOrder, wrap));
             }
 
             if (isAddReflow && !gridMetrics.IsListLayout)
@@ -1347,7 +1356,7 @@ public sealed class DashboardMotionEngine
                     var next = candidates.FirstOrDefault(candidate =>
                         DashboardMotionCardCatalog.TryGetItemId(candidate.LayoutRoot, out var candidateId) && candidateId == nextId);
                     if (next.LayoutRoot is not null && !next.Wrap && next.DeltaX < -.5)
-                        candidates.Add((arriving, next.DeltaX, 0, -1, false));
+                        candidates.Add((arriving, next.DeltaX, 0, 1, -1, false));
                 }
             }
         }
@@ -1362,13 +1371,14 @@ public sealed class DashboardMotionEngine
 
         // Keep adjacent cards moving together during insertions; stagger belongs to
         // entrances, where it cannot compress the spacing between existing cards.
-        var useStagger = MotionPolicy.ExpressiveExtras && !isAddReflow && candidates.Count <= UiMotion.ReflowStaggerMaxItems;
+        var useStagger = MotionPolicy.ExpressiveExtras && !isAddReflow && candidates.Count <= UiMotion.ReflowStaggerMaxItems
+            && candidates.TrueForAll(candidate => candidate.Width == 1);
         var tracks = new List<RenderTransitionClock.Track>(candidates.Count * 2);
         var animatedRoots = new List<FrameworkElement>(candidates.Count);
 
         for (var index = 0; index < candidates.Count; index++)
         {
-            var (layoutRoot, deltaX, deltaY, _, wrap) = candidates[index];
+            var (layoutRoot, deltaX, deltaY, width, _, wrap) = candidates[index];
             var staggerMs = useStagger
                 ? Math.Min(index * UiMotion.ReflowStaggerMs, UiMotion.ReflowStaggerCapMs)
                 : 0;
@@ -1387,6 +1397,20 @@ public sealed class DashboardMotionEngine
 
             tracks.Add(UiMotion.Track(reflowMs, reflowEasing, deltaX, 0, value => translate.X = value, startDelayMs: staggerMs));
             tracks.Add(UiMotion.Track(reflowMs, reflowEasing, deltaY, 0, value => translate.Y = value, startDelayMs: staggerMs));
+            if (width != 1)
+            {
+                // The slot takes its new width with its new place: at once, it would lie over the next one.
+                var scale = ReflowWidths.GetValue(layoutRoot, element =>
+                {
+                    var before = new ScaleTransform();
+                    var transforms = ((TransformGroup)element.RenderTransform).Children;
+                    transforms.Insert(transforms.IndexOf(translate), before);
+                    return before;
+                });
+                scale.CenterX = -layoutRoot.Margin.Left - layoutRoot.ActualWidth * layoutRoot.RenderTransformOrigin.X;
+                scale.ScaleX = width;
+                tracks.Add(UiMotion.Track(reflowMs, reflowEasing, width, 1, value => scale.ScaleX = value));
+            }
             // Fade the container, leaving the card's presence clock independent.
             // An arrival can itself cross a row during a burst.
             var surface = ResolveReflowTarget(layoutRoot);
@@ -1732,6 +1756,17 @@ public sealed class DashboardMotionEngine
     }
 
 
+    private static double DrawnScale(Panel panel) => (ItemsControl.GetItemsOwner(panel) as DashboardVirtualizedCardGrid)?.DrawnScale ?? 1;
+
+    /// <summary>How wide a card's slot was, to what it is now; 1 when that did not change.</summary>
+    private double WidthBefore(Guid itemId, FrameworkElement layoutRoot, Panel panel)
+    {
+        if (!_positionSnapshots.TryGetValue(itemId, out var old) || !TryResolveReflowTarget(itemId, layoutRoot, out var target)
+            || target.ActualWidth <= 0) return 1;
+        var width = old.Width / (target.ActualWidth * DrawnScale(panel));
+        return Math.Abs(width - 1) < .004 ? 1 : width;
+    }
+
     private bool TryComputePositionReflowDelta(
         Guid itemId,
         FrameworkElement layoutRoot,
@@ -1741,7 +1776,7 @@ public sealed class DashboardMotionEngine
         deltaX = 0;
         deltaY = 0;
 
-        if (!_positionSnapshots.TryGetValue(itemId, out var oldPosition))
+        if (!_positionSnapshots.TryGetValue(itemId, out var old))
             return false;
 
         if (!TryResolveReflowTarget(itemId, layoutRoot, out var reflowTarget))
@@ -1757,8 +1792,8 @@ public sealed class DashboardMotionEngine
         try
         {
             var newPosition = reflowTarget.TransformToAncestor(panel).Transform(new Point(0, 0));
-            deltaX = oldPosition.X - newPosition.X;
-            deltaY = oldPosition.Y - newPosition.Y;
+            deltaX = old.At.X / DrawnScale(panel) - newPosition.X;
+            deltaY = old.At.Y - newPosition.Y;
             return Math.Abs(deltaX) > 0.5 || Math.Abs(deltaY) > 0.5;
         }
         catch (InvalidOperationException)
@@ -1926,6 +1961,7 @@ public sealed class DashboardMotionEngine
         if (!ReflowTranslations.TryGetValue(reflowTarget, out var translate)) return;
         translate.X = 0;
         translate.Y = 0;
+        if (ReflowWidths.TryGetValue(reflowTarget, out var width)) width.ScaleX = 1;
     }
 
     private static bool HasActiveReflowTransform(FrameworkElement reflowTarget)
@@ -1980,7 +2016,7 @@ public sealed class DashboardMotionEngine
 
     private void ClearMotionCaches()
     {
-        _interruptedReflowOffsets.Clear();
+        _interruptedReflows.Clear();
         _interruptedReflowOpacities.Clear();
         _positionSnapshots.Clear();
         _panelByItemId.Clear();
