@@ -148,9 +148,13 @@ internal static partial class Program
                 }
 
                 Click(Part<RadioButton>("AppearanceTab"), 350);
-                var words = Part<ComboBox>("LanguageBox"); words.SelectedIndex = 1 - words.SelectedIndex; Pump(500);
+                var words = Part<ComboBox>("LanguageBox"); var own = words.SelectedValue; words.SelectedValue = Word("PremiumToday") == "Today" ? "lt" : "en"; Pump(500);
                 Check(vm.SelectedLanguage != language && ControlTree(Part<FrameworkElement>("AppearanceSection")).OfType<SettingRow>().Any(r => r.Title == Word("Language")), "the language changes while settings are open");
-                words.SelectedIndex = 1 - words.SelectedIndex; Pump(500);
+                string[] Agenda() => [.. ControlTree(ControlTree(page).OfType<CalendarPlannerView>().First()).OfType<TextBlock>().Select(t => t.Text)];
+                var headings = new[] { "PremiumToday", "CalendarUpcoming" }; var said = headings.Select(Word).ToArray();
+                Check(said.All(Agenda().Contains), $"and so do the calendar's headings ({string.Join(", ", said)})");
+                words.SelectedValue = own; Pump(500);
+                Check(headings.Select(Word).All(Agenda().Contains) && !said.Any(Agenda().Contains), "and back");
 
                 main.Height = 480; Pump(300); var viewer = Part<ScrollViewer>("SettingsScrollViewer");
                 Click(Part<RadioButton>("WorkspaceTab"), 350); var languages = ControlTree(Part<FrameworkElement>("WorkspaceSection")).OfType<SettingRow>().First(r => r.Details is not null);
