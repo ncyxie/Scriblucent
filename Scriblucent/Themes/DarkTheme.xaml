@@ -53,6 +53,8 @@
     <SolidColorBrush x:Key="IllustrationDetail" Color="#7F8FCB"/>
     <Color x:Key="Surface.Content.Color">#FF2C2C2C</Color>
     <SolidColorBrush x:Key="CardBackground" Color="{StaticResource Surface.Content.Color}"/>
+    <SolidColorBrush x:Key="FloatingBackground" Color="#383838"/>
+    <SolidColorBrush x:Key="FloatingBorder" Color="#4C4C4C"/>
     <SolidColorBrush x:Key="InputSurface" Color="#323232"/>
     <!-- Retain the existing neutral lighting for Dark action strips. -->
     <SolidColorBrush x:Key="ActionStripBackground" Color="#323232"/>

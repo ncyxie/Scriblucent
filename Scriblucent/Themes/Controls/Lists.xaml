@@ -46,6 +46,23 @@
             </Setter.Value>
         </Setter>
     </Style>
+    <!-- Over the page: the menus' deep shadow, and in dark, where shadows hardly show, a lighter face. -->
+    <Style TargetType="{x:Type controls:FloatingCard}">
+        <Setter Property="Padding" Value="6"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type controls:FloatingCard}">
+                    <Grid>
+                        <controls:BakedElevationLayer Kind="PopupCard" IsHitTestVisible="False"/>
+                        <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Raised" Background="{DynamicResource FloatingBackground}" BorderBrush="{DynamicResource FloatingBorder}"
+                                                        BorderThickness="1" CornerRadius="{StaticResource Radius.Card}" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter/>
+                        </controls:SurfaceMaterialBorder>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
     <!-- Rows and fields stand on the dashboard's card; the hairline under the last row is left out. -->
     <Style TargetType="{x:Type controls:RowCard}">
         <Setter Property="Template">

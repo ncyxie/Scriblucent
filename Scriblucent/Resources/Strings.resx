@@ -196,7 +196,7 @@
   <data name="UpdateAvailableVersionFormat" xml:space="preserve"><value>Version {0} is available.</value></data>
   <data name="SettingsUpdateAvailableFormat" xml:space="preserve"><value>Settings · Update {0} available</value></data>
   <data name="UpdateViewDetails" xml:space="preserve"><value>View update</value></data>
-  <data name="UpdateDismissNotice" xml:space="preserve"><value>Dismiss update notice</value></data>
+  <data name="UpdateChipFormat" xml:space="preserve"><value>Update {0}</value></data>
   <data name="CheckingForUpdates" xml:space="preserve"><value>Checking...</value></data>
   <data name="LatestVersion" xml:space="preserve"><value>You are using the latest version.</value></data>
   <data name="AppUpdate" xml:space="preserve"><value>App update</value></data>

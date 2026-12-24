@@ -21,6 +21,16 @@ public sealed class RowCard : ContentControl
     public CardPart Part { get => (CardPart)GetValue(PartProperty); set => SetValue(PartProperty, value); }
 }
 
+/// <summary>What lies over the page for a while (the selection's bar, a message) stands on this card.</summary>
+public sealed class FloatingCard : ContentControl
+{
+    static FloatingCard()
+    {
+        DefaultStyleKeyProperty.OverrideMetadata(typeof(FloatingCard), new FrameworkPropertyMetadata(typeof(FloatingCard)));
+        FocusableProperty.OverrideMetadata(typeof(FloatingCard), new FrameworkPropertyMetadata(false));
+    }
+}
+
 /// <summary>Rows that each draw a hairline under themselves: the last one's is left out, whichever
 /// row is last at the moment.</summary>
 public sealed class RowGroup : Decorator

@@ -32,10 +32,10 @@ public sealed class AppUpdateCoordinator : INotifyPropertyChanged, IDisposable
 
     public GitHubUpdateResult? LastResult { get; private set; }
     public bool HasAvailableUpdate => LastResult is { IsUpdateAvailable: true, HasComparableVersions: true, LatestRelease: not null };
-    public string AvailableVersion => HasAvailableUpdate ? LastResult!.LatestRelease!.TagName : string.Empty;
+    public string AvailableVersion => HasAvailableUpdate ? VersionKey(LastResult!.LatestRelease!.TagName) : string.Empty;
     public bool AutomaticChecksEnabled => _settings().CheckForUpdatesOnStartup;
     public bool HasPendingNotice => _noticeRequested && AutomaticChecksEnabled && HasAvailableUpdate
-        && !string.Equals(VersionKey(AvailableVersion), VersionKey(_settings().DismissedUpdateVersion), StringComparison.OrdinalIgnoreCase);
+        && !string.Equals(AvailableVersion, VersionKey(_settings().DismissedUpdateVersion), StringComparison.OrdinalIgnoreCase);
 
     internal AppUpdateCoordinator(Func<AppSettings> settings, Action<AppSettings> save,
         Func<CancellationToken, Task<GitHubUpdateResult>> check, Func<Action, Task> dispatch,
@@ -157,7 +157,7 @@ public sealed class AppUpdateCoordinator : INotifyPropertyChanged, IDisposable
     {
         if (!HasAvailableUpdate) return;
         var settings = _settings();
-        settings.DismissedUpdateVersion = VersionKey(AvailableVersion);
+        settings.DismissedUpdateVersion = AvailableVersion;
         _save(settings);
         _noticeRequested = false;
         NotifyState();

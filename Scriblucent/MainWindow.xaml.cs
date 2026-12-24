@@ -100,7 +100,7 @@ namespace Scriblucent
             SidebarContentStage.PreviewMouseDown += DashboardItem_MiddleDown;
             SidebarContentStage.PreviewMouseUp += DashboardItem_MiddleUp;
             InitializeShellViewModel();
-            InitializeUpdateNotifications();
+            InitializeUpdateNotifications((Application.Current as App)?.Updates);
             Scriblucent.Services.StartupProbe.Mark("windowShellVm");
 
             // Startup probe: the first rendered frame marks the dashboard's first layout.

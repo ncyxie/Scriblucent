@@ -19,6 +19,19 @@ public sealed class IconLabel : StackPanel
 
     public bool KeepsWord { get; set; }
 
+    /// <summary>The word is left out where there is no room for all of it.</summary>
+    public bool FoldsToFit { get; set; }
+
+    protected override Size MeasureOverride(Size constraint)
+    {
+        if (!FoldsToFit) return base.MeasureOverride(constraint);
+        ShowWord(true);
+        var size = base.MeasureOverride(constraint);
+        if (size.Width <= constraint.Width) return size;
+        ShowWord(false);
+        return base.MeasureOverride(constraint);
+    }
+
     private readonly TextBlock _word = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
 
     internal void ShowWord(bool shown)

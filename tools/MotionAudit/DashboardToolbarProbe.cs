@@ -6,6 +6,7 @@ using Scriblucent;
 using Scriblucent.Animations;
 using Scriblucent.Controls;
 using Scriblucent.Localization;
+using Scriblucent.Models;
 using Scriblucent.Services;
 
 internal static partial class Program
@@ -21,6 +22,30 @@ internal static partial class Program
             window.Show(); WaitLoading(() => model.IsActiveDashboardReady); Pump(400);
             var header = (DashboardHeaderPanel)window.FindName("DashboardHeader");
             var actions = (DashboardActionStrip)window.FindName("DashboardCollectionActions");
+            // The whole way of an update: found, waiting in the bar, looked at, gone.
+            var settings = new AppSettings();
+            window.InitializeUpdateNotifications(new(() => settings, _ => { }, _ => Task.FromResult(new GitHubUpdateResult
+            {
+                CurrentVersion = "1.0.0", IsUpdateAvailable = true, HasComparableVersions = true,
+                LatestRelease = new() { Name = "Scriblucent 1.1.0", TagName = "v1.1.0", HtmlUrl = GitHubUpdateService.ReleasesUrl }
+            }), action => window.Dispatcher.InvokeAsync(action).Task, (_, _) => Task.CompletedTask));
+            var news = (Notice)window.FindName("UpdateNotice"); var newsWord = (IconLabel)window.FindName("UpdateWord");
+            WaitLoading(() => news.IsVisible); Pump(400);
+            Require(newsWord.Text == "Update 1.1.0", $"The update chip says '{newsWord.Text}'.");
+            var folded = new List<string>();
+            void CheckNews(string where)
+            {
+                if (actions.IsVisible) CheckToolbarBounds(header, actions);
+                window.UpdateLayout();
+                Rect At(FrameworkElement part) => part.TransformToAncestor(header).TransformBounds(new Rect(part.RenderSize));
+                var chip = At(news); var next = actions.IsVisible ? At(actions) : At((FrameworkElement)header.Children[2]);
+                Require(news.IsVisible && chip.Left >= At((FrameworkElement)header.Children[0]).Right - 1 && chip.Right <= next.Left + 1, $"The update chip overlaps its neighbours, {where}: {chip}, next {next}.");
+                var word = newsWord.Children.OfType<TextBlock>().Single();
+                if (!word.IsVisible) folded.Add(where);
+                Require(word.IsVisible ? chip.Width > 100 : Math.Abs(chip.Width - 40) < 1, $"The update chip is cut off, {where}: {chip}.");
+            }
+            CheckNews("notes 1280"); Require(folded.Count == 0, "The update chip lost its words in a wide bar.");
+            SaveControlCapture((FrameworkElement)window.Content, $"toolbar-scene-{theme}-Notes");
             foreach (var kind in new[] { "Notes", "Flashcards", "Quizzes", "MindMaps" })
             {
                 var command = kind switch { "Notes" => model.ShowNotesCommand, "Flashcards" => model.ShowFlashcardsCommand, "Quizzes" => model.ShowQuizzesCommand, _ => model.ShowMindMapsCommand };
@@ -36,14 +61,15 @@ internal static partial class Program
                 foreach (var width in new[] { 1280d, 900d, 760d })
                 {
                     LocalizationService.SetCulture(culture); window.Width = width; Pump(220); window.UpdateLayout();
-                    CheckToolbarBounds(header, actions);
+                    CheckNews($"{kind} {culture} {width}"); bool alone = folded.Count > 0 && folded[^1] == $"{kind} {culture} {width}";
                     InvokeOrderingButton((Button)window.FindName("TopSearchButton")); Pump(350);
                     var search = (FrameworkElement)window.FindName("TopSearchPanel");
                     Require(search.IsVisible && search.ActualWidth >= 80, "Narrow toolbar left no usable search field.");
                     SaveLocalControlCapture(header, $"toolbar-{theme}-{kind}-{culture}-{width}-search");
-                    CheckToolbarBounds(header, actions);
+                    CheckNews($"{kind} {culture} {width} search");
                     InvokeOrderingButton((Button)window.FindName("TopSearchButton")); Pump(300);
-                    CheckToolbarBounds(header, actions);
+                    CheckNews($"{kind} {culture} {width} search closed");
+                    Require((folded.Count > 0 && folded[^1] == $"{kind} {culture} {width} search closed") == alone, $"The update chip did not come back as it was once the search had closed: {kind} {culture} {width}.");
                     SaveLocalControlCapture(header, $"toolbar-{theme}-{kind}-{culture}-{width}");
                 }
                 window.Width = 1280; Pump(250);
@@ -70,6 +96,20 @@ internal static partial class Program
                 }
                 report.Add($"{theme}/{kind}: pinned one-click collection actions open the correct dialogs; matching icon controls and English/Lithuanian tooltips fit at three widths, with search open/closed and no overlapping controls.");
             }
+            string? looked = null;
+            var details = new DispatcherTimer(DispatcherPriority.Background) { Interval = TimeSpan.FromMilliseconds(60) };
+            details.Tick += (_, _) =>
+            {
+                if (window.OwnedWindows.Cast<Window>().FirstOrDefault(child => child.IsVisible) is not { } dialog) return;
+                looked = dialog.GetType().Name; details.Stop(); dialog.Close();
+            };
+            details.Start();
+            try { InvokeOrderingButton((Button)window.FindName("UpdateButton")); Pump(600); }
+            finally { details.Stop(); }
+            Require(looked == "UpdateCheckDialog", $"The update chip opened {looked ?? "nothing"}.");
+            Require(!news.IsVisible && settings.DismissedUpdateVersion == "1.1.0", "The update chip stayed after it was looked at.");
+            Require(((FrameworkElement)window.FindName("SettingsUpdateBadge")).IsVisible, "Settings lost its mark although the update still waits.");
+            report.Add($"{theme}/update: found, waited in the bar, opened its details, left; Settings keeps its mark. Icon alone: {string.Join("; ", folded)}.");
         }
         finally { CloseLoadingWindow(window); }
         File.WriteAllLines(Path.Combine(_output, "toolbar-checks.txt"), report);

@@ -47,6 +47,8 @@
     <SolidColorBrush x:Key="IllustrationDetail" Color="#B8C4EE"/>
     <Color x:Key="Surface.Content.Color">#FFFFFFFF</Color>
     <SolidColorBrush x:Key="CardBackground" Color="{StaticResource Surface.Content.Color}"/>
+    <SolidColorBrush x:Key="FloatingBackground" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="FloatingBorder" Color="#00000000"/>
     <SolidColorBrush x:Key="InputSurface" Color="#FFFFFF"/>
     <!-- Restore the familiar muted blue-grey foundation for every neutral action.
          The shared Neutral material supplies its restrained lighting. -->

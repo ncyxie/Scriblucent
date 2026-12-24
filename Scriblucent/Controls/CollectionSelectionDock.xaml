@@ -8,10 +8,7 @@
    <Setter Property="Margin" Value="0,0,6,0"/><Setter Property="Focusable" Value="True"/>
   </Style>
  </UserControl.Resources>
- <Grid Margin="0">
-  <controls:BakedElevationLayer Kind="ButtonCard" IsHitTestVisible="False"/>
-  <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Raised" Background="{DynamicResource CardBackground}"
-    CornerRadius="{DynamicResource Radius.Card}" Padding="6">
+ <controls:FloatingCard>
    <StackPanel>
     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
      <Button x:Name="AllButton" Style="{DynamicResource ToolButtonStyle}" Height="36" Padding="6,0,10,0" Margin="0,0,8,0"
@@ -30,13 +27,12 @@
      <Button x:Name="SecondaryButton" Visibility="Collapsed" Style="{StaticResource DockIcon}" Click="SecondaryClick"/>
      <Button x:Name="DeleteButton" Focusable="True" Width="36" Height="36" Margin="0,0,6,0" Style="{DynamicResource EditorDangerToolButtonStyle}" Content="{icons:Icon Delete, Size=16}" Click="DeleteClick"/>
      <Button x:Name="MoreButton" Style="{StaticResource DockIcon}" Content="{icons:Icon MoreVertical, Size=16}" Click="MoreClick"/>
-     <Border Margin="1,3,7,3" Width="1" Background="{DynamicResource SidebarSeparator}"/>
+     <Border Margin="1,3,7,3" Width="1" Background="{DynamicResource ActionDividerBrush}" Opacity=".4"/>
      <Button x:Name="DoneButton" Style="{StaticResource DockIcon}" Margin="0" Content="{icons:Icon Close, Size=16}" Click="DoneClick"/>
     </StackPanel>
     <Button x:Name="CancelOperationButton" Visibility="Collapsed" Style="{DynamicResource QuietWordButtonStyle}" HorizontalAlignment="Right" Click="CancelOperationClick"/>
     <TextBlock x:Name="StatusText" Visibility="Collapsed" TextWrapping="Wrap" MaxWidth="360" MaxHeight="48" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" Margin="8,6,8,2"
       FontSize="{DynamicResource Type.Caption}" Foreground="{DynamicResource TextColorSecondary}"/>
    </StackPanel>
-  </controls:SurfaceMaterialBorder>
- </Grid>
+ </controls:FloatingCard>
 </UserControl>
