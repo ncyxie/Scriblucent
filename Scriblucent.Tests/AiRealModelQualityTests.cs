@@ -4,7 +4,7 @@ using Scriblucent.Services.AI;
 
 namespace Scriblucent.Tests;
 
-public sealed class AiRealModelQualityTests
+public sealed class AiRealModelQualityTests(Xunit.Abstractions.ITestOutputHelper output)
 {
     [EnvironmentFact("SCRIBLUCENT_RUN_REAL_MODEL_TESTS")]
     [Trait("Category", "RealModel")]
@@ -164,6 +164,36 @@ public sealed class AiRealModelQualityTests
         => modelKey.Contains("0.8B", StringComparison.OrdinalIgnoreCase) ? 0
             : modelKey.Contains("2B", StringComparison.OrdinalIgnoreCase) ? 0.35
             : 0.55;
+
+    [EnvironmentFact("SCRIBLUCENT_RUN_REAL_MODEL_TESTS")]
+    [Trait("Category", "RealModel")]
+    public async Task Without_a_working_graphics_driver_it_answers_from_the_processor()
+    {
+        var modelKey = Environment.GetEnvironmentVariable("SCRIBLUCENT_REAL_MODEL_KEY") ?? "Qwen3.5-0.8B";
+        Assert.True(BundledModelHostService.IsModelDownloaded(modelKey), $"Install {modelKey} before running the RealModel test category.");
+        // A driver that is not there, as the Vulkan loader sees it; and a Vulkan library that cannot be loaded.
+        // The worker then takes its processor library by itself: nobody is told, the answer just comes.
+        string[] names = ["VK_DRIVER_FILES", "VK_ICD_FILENAMES"];
+        var library = Directory.GetFiles(AppContext.BaseDirectory, "ggml-vulkan.dll", SearchOption.AllDirectories);
+        foreach (var broken in new[] { "nothing", "driver", "library" })
+        {
+            if (broken == "driver") foreach (var name in names) Environment.SetEnvironmentVariable(name, Path.Combine(Path.GetTempPath(), "no-such-driver.json"));
+            if (broken == "library") foreach (var file in library) File.Move(file, file + ".away");
+            try
+            {
+                using var adapter = new LLamaSharpWorkerAdapter();
+                var clock = System.Diagnostics.Stopwatch.StartNew();
+                var answer = await adapter.GenerateAsync(new AiGenerationRequest("Name one colour.", 24, 0, ModelKey: modelKey));
+                output.WriteLine($"broken: {broken}, {clock.Elapsed.TotalSeconds:F1} s, answer: {answer.Output}");
+                Assert.False(string.IsNullOrWhiteSpace(answer.Output));
+            }
+            finally
+            {
+                foreach (var name in names) Environment.SetEnvironmentVariable(name, null);
+                foreach (var file in library) if (File.Exists(file + ".away")) File.Move(file + ".away", file);
+            }
+        }
+    }
 
     private static int ParseDiagnosticCount(string diagnostics, string key)
     {
