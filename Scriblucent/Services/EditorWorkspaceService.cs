@@ -167,6 +167,7 @@ public sealed class EditorWorkspaceService
             working.StudyDueCardsOnly, isTagsPanelOpen: working.IsEditorTagsPanelOpen,
             aiReviewNoticeDismissed: working.AiReviewNoticeDismissed);
         editor.AiReviewNoticeDismissedPersistRequested += (_, _) => KeepReviewNoticeDismissed(ViewModel.FlashcardSets, key.Id);
+        editor.Log = (ViewModel.StudyLog, key.Id);
         Open(window, key, editor, draft, background, () => editor.ToDocument(ViewModel.FlashcardSets.Find(key.Id)?.Document ?? working));
     }
 

@@ -1467,6 +1467,15 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="StatisticsToStudyToday" xml:space="preserve"><value>card to study today|cards to study today</value></data>
   <data name="StatisticsRepeatAndNew" xml:space="preserve"><value>{0} to repeat, {1} new</value></data>
   <data name="StatisticsDoneToday" xml:space="preserve"><value>All done for today</value></data>
+  <data name="StatisticsLately" xml:space="preserve"><value>The last 14 days</value></data>
+  <data name="StudyStreak" xml:space="preserve"><value>day in a row|days in a row</value></data>
+  <data name="StudyLongest" xml:space="preserve"><value>Longest: {0}</value></data>
+  <data name="StudyCardsADay" xml:space="preserve"><value>card a day|cards a day</value></data>
+  <data name="StudyCardsADayMeaning" xml:space="preserve"><value>On average</value></data>
+  <data name="StudyPercent" xml:space="preserve"><value>{0}%</value></data>
+  <data name="StudyRemembered" xml:space="preserve"><value>remembered</value></data>
+  <data name="StudyRememberedMeaning" xml:space="preserve"><value>Of cards you had studied before</value></data>
+  <data name="StudyNothingRepeated" xml:space="preserve"><value>Once you repeat some cards</value></data>
   <data name="StatisticsComingUp" xml:space="preserve"><value>Coming up</value></data>
   <data name="StatisticsHowWell" xml:space="preserve"><value>How well you know them</value></data>
   <data name="StatisticsWellKnownMeaning" xml:space="preserve"><value>Repeated after 3 weeks or longer</value></data>
@@ -1486,8 +1495,8 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="StatisticsClearAll" xml:space="preserve"><value>Clear all study progress…</value></data>
   <data name="StatisticsClearTitle" xml:space="preserve"><value>Clear study progress</value></data>
   <data name="StatisticsClearAllTitle" xml:space="preserve"><value>Clear all study progress</value></data>
-  <data name="StatisticsClearMessage" xml:space="preserve"><value>Every card here will count as not studied yet, in all its card sets. This cannot be undone.</value></data>
-  <data name="StatisticsClearAllMessage" xml:space="preserve"><value>Every card in every flashcard set will count as not studied yet. This cannot be undone.</value></data>
+  <data name="StatisticsClearMessage" xml:space="preserve"><value>Every card here will count as not studied yet, in all its card sets, and the record of your study days here will be erased. This cannot be undone.</value></data>
+  <data name="StatisticsClearAllMessage" xml:space="preserve"><value>Every card in every flashcard set will count as not studied yet, and the record of your study days will be erased. This cannot be undone.</value></data>
   <data name="StatisticsClearButton" xml:space="preserve"><value>Clear progress</value></data>
   <data name="QuizAllQuizzes" xml:space="preserve"><value>All quizzes</value></data>
   <data name="QuizAttemptsAverage" xml:space="preserve"><value>average of {0} attempt|average of {0} attempts</value></data>

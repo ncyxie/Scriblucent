@@ -373,6 +373,20 @@ internal static partial class Program
                     var before = Graded(FlashcardReviewGrade.Easy); Press(Key.NumPad4, 1200); Check(Graded(FlashcardReviewGrade.Easy) == before + 1, "then the number pad's 4 grades it");
                 }
                 Click(Part<Button>("StudyModeTurnButton"), 900); var good = Graded(FlashcardReviewGrade.Good); Click(Part<Button>("StudyModeGoodButton"), 1200); Check(Graded(FlashcardReviewGrade.Good) == good + 1, "the button Good grades too");
+                // Every answer is kept, a line each.
+                var given = grades.Sum(Graded); vm.StudyLog.Finish(TimeSpan.FromSeconds(5)); var lines = File.ReadAllLines(Path.Combine(store, StudyLog.FileName));
+                Check(lines.Length == given && lines.All(line => line.Contains(set.Id.ToString("N"))), $"every answer is written down ({lines.Length} of {given})");
+                Check(vm.StudyLog.Answers(set.Id) is { } answers && answers.Count == given && answers.Count(answer => !answer.Known) == Graded(FlashcardReviewGrade.Again) && answers.Count(answer => answer.Kind == StudiedAs.First) == answers.Select(answer => answer.Card).Distinct().Count(), "each card's first answer is told from the later ones");
+                var look = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) }; var looked = false;
+                look.Tick += (_, _) =>
+                {
+                    if (_app.Windows.OfType<FlashcardStatisticsWindow>().FirstOrDefault(w => w.IsLoaded) is not { } d) return;
+                    look.Stop(); looked = true; Pump(900);
+                    var words = string.Join(" / ", ControlTree((Visual)d.Content).OfType<TextBlock>().Where(t => t.IsVisible).Select(t => t.Text));
+                    Check(words.Contains(Word("StatisticsLately")) && words.Contains("day in a row"), "Statistics shows it: " + words[..Math.Min(170, words.Length)]);
+                    SaveControlCapture((FrameworkElement)d.Content, $"statistics-studied-{theme}"); d.Close();
+                };
+                look.Start(); typeof(FlashcardsPreviewWindow).GetMethod("OpenStatistics", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(editor, null); look.Stop(); Check(looked, "Statistics opened");
             }
 
             // The keys while studying and in a quiz, wherever the last click left the keyboard.

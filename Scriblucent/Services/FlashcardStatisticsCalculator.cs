@@ -24,9 +24,22 @@ public sealed record FlashcardStatisticsSnapshot(
     public int Today => Forecast[0].Count;
 }
 
+/// <param name="Cards">How many different cards were studied.</param>
+/// <param name="Repeated">Answers to cards studied before, and how many of them were remembered.</param>
+internal readonly record struct StudiedDay(DateTime Date, int Cards, int Repeated, int Remembered);
+
+/// <param name="Streak">Days in a row with some study, up to today, or to yesterday while today has none yet.</param>
+/// <param name="Days">The last two weeks, today last.</param>
+internal sealed record StudiedSnapshot(int Streak, int LongestStreak, IReadOnlyList<StudiedDay> Days, int CardsADay)
+{
+    public int Repeated => Days.Sum(day => day.Repeated);
+    public int? RememberedPercent => Percent(Days.Sum(day => day.Remembered), Repeated);
+    internal static int? Percent(int remembered, int repeated) => repeated == 0 ? null : (int)Math.Round(100.0 * remembered / repeated);
+}
+
 /// <summary>
-/// Figures drawn from how each card stands now (when it is due, how hard it was), never from a log of
-/// reviews: the app keeps none.
+/// Figures drawn from how each card stands now (when it is due, how hard it was), and from the log of
+/// the answers given.
 /// </summary>
 public static class FlashcardStatisticsCalculator
 {
@@ -68,6 +81,34 @@ public static class FlashcardStatisticsCalculator
         }
         return new FlashcardStatisticsSnapshot(total, repeat, total - learning - mature, learning, mature,
             days.Select((count, day) => new ForecastDay(now.Date.AddDays(day), count)).ToArray());
+    }
+
+    /// <summary>What was studied lately; null when nothing ever was.</summary>
+    internal static StudiedSnapshot? Studied(IReadOnlyList<StudyAnswer> answers, DateTime now)
+    {
+        var today = DateOnly.FromDateTime(now);
+        var days = answers.Where(answer => answer.Day <= today).GroupBy(answer => answer.Day).ToDictionary(day => day.Key, day => day.ToList());
+        if (days.Count == 0) return null;
+        int run = 0, longest = 0;
+        DateOnly last = default;
+        foreach (var day in days.Keys.Order())
+        {
+            run = run > 0 && day == last.AddDays(1) ? run + 1 : 1;
+            longest = Math.Max(longest, run);
+            last = day;
+        }
+        var from = today.AddDays(1 - ForecastDayCount);
+        var lately = Enumerable.Range(0, ForecastDayCount).Select(from.AddDays).Select(day =>
+        {
+            var given = days.GetValueOrDefault(day) ?? [];
+            var repeats = given.Where(answer => answer.Kind == StudiedAs.Repeat).ToList();
+            return new StudiedDay(day.ToDateTime(TimeOnly.MinValue), given.Select(answer => answer.Card).Distinct().Count(), repeats.Count, repeats.Count(answer => answer.Known));
+        }).ToArray();
+        // Over the days since studying began, and today only once it has begun today.
+        var first = days.Keys.Min();
+        var over = today.DayNumber - (first > from ? first : from).DayNumber + (last == today ? 1 : 0);
+        var cards = lately.Sum(day => day.Cards);
+        return new(last >= today.AddDays(-1) ? run : 0, longest, lately, cards == 0 ? 0 : Math.Max(1, (int)Math.Round((double)cards / over)));
     }
 
     /// <summary>The cards that give most trouble, hardest first: those missed last time, then those the

@@ -247,13 +247,15 @@ internal static partial class Program
                 Kept(EditorDocumentKind.Flashcards, new FlashcardSetDocument { Title = "Capitals of Europe", Cards = [.. Enumerable.Range(0, 45).Select(n => Studied($"Capital {n}", 10, 20 + n))] });
                 var quiz = Kept(EditorDocumentKind.Quiz, new QuizDocument { Title = "Genetics quiz", Attempts = [.. Enumerable.Range(0, 9).Select(n => new QuizAttempt { Date = today.AddDays(-n * 9).AddHours(9 + n), CorrectCount = 10 - n, TotalQuestions = 10, EarnedPoints = 10 - n, TimeTaken = TimeSpan.FromSeconds(95 + n * 41), PassingScorePercent = 60 })] });
                 Kept(EditorDocumentKind.Quiz, new QuizDocument { Title = "Cells", Tags = ["exam", "biology"], Questions = [new() { Question = "Which?", Options = [new() { Text = "This", IsCorrect = true }, new() { Text = "That" }] }] });
+                for (var ago = 20; ago >= 0; ago--) for (var n = 0; n < (ago is 9 or 5 ? 0 : 4 + ago * 7 % 13); n++)
+                    vm.StudyLog.Add(DateTimeOffset.Now.AddDays(-ago), set.Id, cards[(n + ago) % cards.Count].Id, n % 4 == 3 ? StudiedAs.First : StudiedAs.Repeat, (n + ago) % 6 == 0 ? FlashcardReviewGrade.Again : FlashcardReviewGrade.Good);
                 service.OpenFlashcards(set); Editor(); var editor = (FlashcardsPreviewWindow)service.Window!.Sessions.Single(s => s.Key.Id == set.Id).Editor;
                 foreach (var (name, make) in new (string, Func<Window>)[] { ("statistics", () => new FlashcardStatisticsWindow(editor, () => set, 0)), ("statistics-all", () => new FlashcardStatisticsWindow(vm)), ("statistics-none", () => new FlashcardStatisticsWindow(editor, () => new FlashcardSetDocument { Title = "Empty" }, 0)),
                     ("attempts", () => new QuizAttemptHistoryWindow(quiz)), ("attempts-all", () => new QuizAttemptHistoryWindow(vm)), ("combine", () => new QuizLibraryWindow(vm)), ("combine-narrow", () => new QuizLibraryWindow(vm) { Width = 680, Height = 480 }),
                     ("history", () => new EditHistoryWindow([.. Enumerable.Range(0, 6).Select(n => new DocumentVersion { Timestamp = DateTime.UtcNow.AddHours(-n * 5), Content = cell })], version => Task.FromResult(version.Content))) })
                 {
                     var window = make(); window.Left = 10; window.Top = 10; window.WindowStartupLocation = WindowStartupLocation.Manual; window.Show(); Pump(700);
-                    if (name == "statistics") { var day = ControlTree(window).OfType<ItemsControl>().First(list => list.Items.Count == 14); input.Move((FrameworkElement)day.ItemContainerGenerator.ContainerFromIndex(3), new Point(20, 90)); Pump(500); }
+                    if (name == "statistics") { var day = ControlTree(window).OfType<ItemsControl>().First(list => list.Items.Count == 14 && list.IsVisible); input.Move((FrameworkElement)day.ItemContainerGenerator.ContainerFromIndex(3), new Point(20, 90)); Pump(500); }
                     Shot(window, name); input.Move((FrameworkElement)window.Content, new Point(4, 4)); Pump(250); window.Close(); Pump(200);
                 }
             }

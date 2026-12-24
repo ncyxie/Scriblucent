@@ -12,7 +12,9 @@ namespace Scriblucent.Views;
 
 internal sealed record StatisticsDay(DateTime Date, string Name, string Number, double Height, string Tip, bool IsToday);
 internal sealed record StatisticsLevel(CardMaturity Maturity, string Name, int Count, string Meaning);
-internal sealed record StatisticsSummary(int Today, string TodayWords, string TodayDetail, bool CanStudy, IReadOnlyList<StatisticsDay> Days,
+internal sealed record StatisticsFigure(string Number, string Words, string Meaning);
+internal sealed record StatisticsLately(IReadOnlyList<StatisticsFigure> Figures, IReadOnlyList<StatisticsDay> Days);
+internal sealed record StatisticsSummary(StatisticsLately? Lately, int Today, string TodayWords, string TodayDetail, bool CanStudy, IReadOnlyList<StatisticsDay> Days,
     int Mature, int Learning, int New, IReadOnlyList<StatisticsLevel> Levels);
 internal sealed record StatisticsCard(FlashcardItem Card, string Question, CardMaturity Maturity, string LevelName, string Due, bool IsHard) : CardRow
 {
@@ -87,11 +89,23 @@ public partial class FlashcardStatisticsWindow : Window
     {
         var now = DateTime.Now;
         var figures = _all is not null ? AllSets(_all, now) : OneDocument(_document!(), now);
-        _summary = figures.Total == 0 ? null : Summary(figures);
+        var studied = FlashcardStatisticsCalculator.Studied(Answers(), now);
+        _summary = figures.Total == 0 ? null : Summary(figures, studied);
         Rows.Visibility = figures.Total == 0 ? Visibility.Collapsed : Visibility.Visible;
         Empty.Visibility = figures.Total == 0 ? Visibility.Visible : Visibility.Collapsed;
-        MoreButton.IsEnabled = figures.New < figures.Total;
+        MoreButton.IsEnabled = figures.New < figures.Total || studied is not null;
         ShowRows();
+    }
+
+    /// <summary>The answers given in what is shown: everywhere, in this document, or to one set of its cards.</summary>
+    private IReadOnlyList<StudyAnswer> Answers()
+    {
+        if (_all is not null) return _all.StudyLog.Answers();
+        if (_editor?.Log is not { } log) return [];
+        var answers = log.Answers.Answers(log.Set);
+        if (CardSet is not (> 0 and var set)) return answers;
+        var cards = _document!().Cards.Where(card => Math.Max(1, card.SetIndex) == set).Select(card => card.Id).ToHashSet();
+        return [.. answers.Where(answer => cards.Contains(answer.Card))];
     }
 
     private FlashcardStatisticsSnapshot AllSets(MainViewModel all, DateTime now)
@@ -125,17 +139,34 @@ public partial class FlashcardStatisticsWindow : Window
     private void ShowRows() => _rows.ReplaceAll(_summary is null ? []
         : [_summary, .. _sections.Where(section => section.Rows.Count > 0).SelectMany(section => section.IsOpen ? section.Rows.Prepend(section) : [section])]);
 
-    private StatisticsSummary Summary(FlashcardStatisticsSnapshot figures)
+    /// <summary>Days as columns. Two numbers tell the scale: today's, and the busiest other day's.</summary>
+    private static StatisticsDay[] Columns(IReadOnlyList<(DateTime Date, int Count, string More)> days)
     {
-        var most = figures.Forecast.Max(day => day.Count);
-        // Two numbers tell the scale: today's, and the busiest day still to come.
-        var busiest = figures.Forecast.Skip(1).MaxBy(day => day.Count);
-        var days = figures.Forecast.Select((day, index) => new StatisticsDay(day.Date,
-            index == 0 ? Text("PremiumToday") : day.Date.ToString("ddd", CultureInfo.CurrentCulture),
-            day.Count > 0 && (index == 0 || day == busiest) ? day.Count.ToString(CultureInfo.CurrentCulture) : string.Empty,
+        var today = DateTime.Today;
+        var most = days.Max(day => day.Count);
+        var busiest = days.Where(day => day.Date != today).MaxBy(day => day.Count).Date;
+        return [.. days.Select(day => new StatisticsDay(day.Date,
+            day.Date == today ? Text("PremiumToday") : day.Date.ToString("ddd", CultureInfo.CurrentCulture),
+            day.Count > 0 && (day.Date == today || day.Date == busiest) ? day.Count.ToString(CultureInfo.CurrentCulture) : string.Empty,
             day.Count == 0 ? 0 : Math.Max(4, ColumnHeight * day.Count / most),
-            $"{day.Date.ToString("dddd, d MMMM", CultureInfo.CurrentCulture)} · {LocalizationService.Count("StatisticsCards", day.Count)}", index == 0)).ToArray();
-        return new(figures.Today, LocalizationService.Count("StatisticsToStudyToday", figures.Today),
+            $"{day.Date.ToString("dddd, d MMMM", CultureInfo.CurrentCulture)} · {LocalizationService.Count("StatisticsCards", day.Count)}{day.More}", day.Date == today))];
+    }
+
+    private static StatisticsLately? Lately(StudiedSnapshot? studied)
+    {
+        if (studied is null) return null;
+        string Remembered(int? percent) => string.Format(CultureInfo.CurrentCulture, Text("StudyPercent"), percent);
+        return new([new(studied.Streak.ToString(CultureInfo.CurrentCulture), LocalizationService.Count("StudyStreak", studied.Streak), string.Format(Text("StudyLongest"), studied.LongestStreak)),
+            new(studied.CardsADay.ToString(CultureInfo.CurrentCulture), LocalizationService.Count("StudyCardsADay", studied.CardsADay), Text("StudyCardsADayMeaning")),
+            new(studied.RememberedPercent is { } percent ? Remembered(percent) : "–", Text("StudyRemembered"), Text(studied.Repeated > 0 ? "StudyRememberedMeaning" : "StudyNothingRepeated"))],
+            Columns([.. studied.Days.Select(day => (day.Date, day.Cards, StudiedSnapshot.Percent(day.Remembered, day.Repeated) is { } share
+                ? $" · {Remembered(share)} {Text("StudyRemembered")}" : string.Empty))]));
+    }
+
+    private StatisticsSummary Summary(FlashcardStatisticsSnapshot figures, StudiedSnapshot? studied)
+    {
+        var days = Columns([.. figures.Forecast.Select(day => (day.Date, day.Count, string.Empty))]);
+        return new(Lately(studied), figures.Today, LocalizationService.Count("StatisticsToStudyToday", figures.Today),
             figures.Today == 0 ? Text("StatisticsDoneToday") : string.Format(Text("StatisticsRepeatAndNew"), figures.Repeat, figures.Today - figures.Repeat),
             _editor is not null && figures.Today > 0, days, figures.Mature, figures.Learning, figures.New,
             [new(CardMaturity.Mature, Level(CardMaturity.Mature), figures.Mature, Text("StatisticsWellKnownMeaning")),
@@ -190,8 +221,8 @@ public partial class FlashcardStatisticsWindow : Window
     {
         if (!ModernDialog.ConfirmDanger(this, Text(_all is null ? "StatisticsClearTitle" : "StatisticsClearAllTitle"),
                 Text(_all is null ? "StatisticsClearMessage" : "StatisticsClearAllMessage"), Text("StatisticsClearButton"))) return;
-        if (_all is null) _editor!.ClearProgress();
-        else ClearAllProgress(_all);
+        if (_all is null) { _editor!.ClearProgress(); _editor.Log?.Answers.Clear(_editor.Log.Value.Set); }
+        else { ClearAllProgress(_all); _all.StudyLog.Clear(); }
         Fill();
     }
 

@@ -62,6 +62,28 @@
             </StackPanel>
         </DataTemplate>
 
+        <!-- What was studied, from the log of answers: three figures over a column for each day. -->
+        <DataTemplate DataType="{x:Type local:StatisticsLately}">
+            <StackPanel Margin="0,0,0,24">
+                <TextBlock Text="{Binding [StatisticsLately], Source={StaticResource Loc}}" Style="{StaticResource PartTitleStyle}" Margin="0,0,0,8"/>
+                <controls:RowCard><StackPanel Margin="0,12,0,8">
+                    <ItemsControl ItemsSource="{Binding Figures}" Focusable="False">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate><DataTemplate>
+                            <StackPanel Margin="0,0,12,0">
+                                <TextBlock Text="{Binding Number}" FontSize="28" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}"/>
+                                <TextBlock Text="{Binding Words}" FontSize="{StaticResource Type.Body}" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Text="{Binding Meaning}" Margin="0,1,0,0" FontSize="{StaticResource Type.Meta}" Foreground="{DynamicResource TextColorSecondary}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </DataTemplate></ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <ItemsControl ItemsSource="{Binding Days}" ItemTemplate="{StaticResource DayTemplate}" Focusable="False" Margin="0,4,0,0">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </StackPanel></controls:RowCard>
+            </StackPanel>
+        </DataTemplate>
+
         <DataTemplate DataType="{x:Type local:StatisticsSummary}">
             <StackPanel Margin="0,18,0,8">
                 <DockPanel Margin="0,0,0,20">
@@ -75,6 +97,7 @@
                         <TextBlock Text="{Binding TodayDetail}" Margin="0,2,0,0" FontSize="{StaticResource Type.Body}" Foreground="{DynamicResource TextColorSecondary}"/>
                     </StackPanel>
                 </DockPanel>
+                <ContentControl Content="{Binding Lately}" Focusable="False"/>
                 <TextBlock Text="{Binding [StatisticsComingUp], Source={StaticResource Loc}}" Style="{StaticResource PartTitleStyle}" Margin="0,0,0,8"/>
                 <controls:RowCard><ItemsControl ItemsSource="{Binding Days}" ItemTemplate="{StaticResource DayTemplate}" Focusable="False" Margin="0,12,0,8">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>

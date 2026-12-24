@@ -3078,6 +3078,7 @@ public partial class MainViewModel : ViewModelBase
         var began = System.Diagnostics.Stopwatch.GetTimestamp();
         var finished = _notesWriter?.Finish(limit) != false;
         foreach (var library in Libraries) finished &= library.FinishSaving(limit - System.Diagnostics.Stopwatch.GetElapsedTime(began));
+        if (_studyLog is { } log) finished &= log.Finish(limit - System.Diagnostics.Stopwatch.GetElapsedTime(began));
         return finished;
     }
 

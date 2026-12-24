@@ -88,8 +88,13 @@ public partial class MainViewModel : ILibraryHost
     void ILibraryHost.RefreshCalendarScheduledNotes() => RefreshCalendarScheduledNotes();
     void ILibraryHost.RefreshActivityStats() => RefreshActivityStats();
 
+    /// <summary>The answers given while studying: read when the flashcards are there, or first asked for.</summary>
+    internal StudyLog StudyLog => _studyLog ??= new(LibraryFolder);
+    private StudyLog? _studyLog;
+
     void ILibraryHost.LibraryReady(EditorDocumentKind kind)
     {
+        if (kind == EditorDocumentKind.Flashcards) _ = StudyLog;
         OnPropertyChanged(nameof(IsActiveDashboardReady));
         OnPropertyChanged(nameof(CanCreateDashboardItem));
         CommandManager.InvalidateRequerySuggested();

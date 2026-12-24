@@ -1466,6 +1466,15 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="StatisticsToStudyToday" xml:space="preserve"><value>kortelė šiandien|kortelės šiandien|kortelių šiandien</value></data>
   <data name="StatisticsRepeatAndNew" xml:space="preserve"><value>kartoti: {0}, naujų: {1}</value></data>
   <data name="StatisticsDoneToday" xml:space="preserve"><value>Šiandien viskas padaryta</value></data>
+  <data name="StatisticsLately" xml:space="preserve"><value>Pastarosios 14 dienų</value></data>
+  <data name="StudyStreak" xml:space="preserve"><value>diena iš eilės|dienos iš eilės|dienų iš eilės</value></data>
+  <data name="StudyLongest" xml:space="preserve"><value>Ilgiausiai: {0}</value></data>
+  <data name="StudyCardsADay" xml:space="preserve"><value>kortelė per dieną|kortelės per dieną|kortelių per dieną</value></data>
+  <data name="StudyCardsADayMeaning" xml:space="preserve"><value>Vidutiniškai</value></data>
+  <data name="StudyPercent" xml:space="preserve"><value>{0} %</value></data>
+  <data name="StudyRemembered" xml:space="preserve"><value>prisiminta</value></data>
+  <data name="StudyRememberedMeaning" xml:space="preserve"><value>Iš jau anksčiau mokytų kortelių</value></data>
+  <data name="StudyNothingRepeated" xml:space="preserve"><value>Kai pakartosite korteles</value></data>
   <data name="StatisticsComingUp" xml:space="preserve"><value>Artimiausios dienos</value></data>
   <data name="StatisticsHowWell" xml:space="preserve"><value>Kaip gerai jas mokate</value></data>
   <data name="StatisticsWellKnownMeaning" xml:space="preserve"><value>Kartojama po 3 savaičių ar vėliau</value></data>
@@ -1485,8 +1494,8 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="StatisticsClearAll" xml:space="preserve"><value>Išvalyti visą mokymosi pažangą…</value></data>
   <data name="StatisticsClearTitle" xml:space="preserve"><value>Išvalyti mokymosi pažangą</value></data>
   <data name="StatisticsClearAllTitle" xml:space="preserve"><value>Išvalyti visą mokymosi pažangą</value></data>
-  <data name="StatisticsClearMessage" xml:space="preserve"><value>Visos šios kortelės, visuose rinkiniuose, vėl bus laikomos dar nesimokytomis. Šio veiksmo atšaukti negalima.</value></data>
-  <data name="StatisticsClearAllMessage" xml:space="preserve"><value>Visos visų rinkinių kortelės vėl bus laikomos dar nesimokytomis. Šio veiksmo atšaukti negalima.</value></data>
+  <data name="StatisticsClearMessage" xml:space="preserve"><value>Visos šios kortelės, visuose rinkiniuose, vėl bus laikomos dar nesimokytomis, o čia sukaupta mokymosi dienų istorija bus ištrinta. Šio veiksmo atšaukti negalima.</value></data>
+  <data name="StatisticsClearAllMessage" xml:space="preserve"><value>Visos visų rinkinių kortelės vėl bus laikomos dar nesimokytomis, o mokymosi dienų istorija bus ištrinta. Šio veiksmo atšaukti negalima.</value></data>
   <data name="StatisticsClearButton" xml:space="preserve"><value>Išvalyti pažangą</value></data>
   <data name="QuizAllQuizzes" xml:space="preserve"><value>Visi testai</value></data>
   <data name="QuizAttemptsAverage" xml:space="preserve"><value>{0} bandymo vidurkis|{0} bandymų vidurkis|{0} bandymų vidurkis</value></data>

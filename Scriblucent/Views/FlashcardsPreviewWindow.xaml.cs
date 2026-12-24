@@ -774,6 +774,9 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
         item.Difficulty = 0;
     }
 
+    /// <summary>Where its answers are kept, and under which document.</summary>
+    internal (StudyLog Answers, Guid Set)? Log { get; set; }
+
     private void OpenStatistics()
     {
         var window = new FlashcardStatisticsWindow(this, () => ToDocument(), _currentSetIndex)
@@ -2631,6 +2634,8 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
         }
 
         var currentItem = _items[_studyModeIndex];
+        Log?.Answers.Add(Log.Value.Set, currentItem.Id, _isCramMode ? StudiedAs.Practice
+            : currentItem.LastReviewedAt is null ? StudiedAs.First : StudiedAs.Repeat, grade);
 
         if (_isCramMode)
         {
