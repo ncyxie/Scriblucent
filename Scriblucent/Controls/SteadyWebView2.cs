@@ -40,7 +40,12 @@ public class SteadyWebView2 : WebView2
 
     public SteadyWebView2()
     {
-        IsVisibleChanged += (_, _) => _placed = null;
+        IsVisibleChanged += (_, _) =>
+        {
+            _placed = null;
+            // The browser takes no size while hidden, and no layout pass has to follow to give it one.
+            if (IsVisible) UpdateWindowPos();
+        };
         Loaded += (_, _) => _placed = null;
         Unloaded += (_, _) => _placed = null;
         CoreWebView2InitializationCompleted += (_, e) =>
