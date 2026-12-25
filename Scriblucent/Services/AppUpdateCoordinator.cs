@@ -3,13 +3,12 @@ using Scriblucent.Models;
 
 namespace Scriblucent.Services;
 
-/// <summary>Shares update checks and acknowledgement state between startup and Settings.</summary>
+/// <summary>Shares update checks between startup and Settings.</summary>
 public sealed class AppUpdateCoordinator : INotifyPropertyChanged, IDisposable
 {
     private sealed class Request(CancellationTokenSource cancellation, bool automatic)
     {
         public CancellationTokenSource Cancellation { get; } = cancellation;
-        public bool Automatic { get; } = automatic;
         public bool HasManualWaiter { get; set; } = !automatic;
         public Task<GitHubUpdateResult> Task { get; set; } = null!;
     }
@@ -26,7 +25,6 @@ public sealed class AppUpdateCoordinator : INotifyPropertyChanged, IDisposable
     private Request? _request;
     private bool _startupStarted;
     private bool _disposed;
-    private bool _noticeRequested;
 
     public event PropertyChangedEventHandler? PropertyChanged;
 
@@ -34,8 +32,8 @@ public sealed class AppUpdateCoordinator : INotifyPropertyChanged, IDisposable
     public bool HasAvailableUpdate => LastResult is { IsUpdateAvailable: true, HasComparableVersions: true, LatestRelease: not null };
     public string AvailableVersion => HasAvailableUpdate ? VersionKey(LastResult!.LatestRelease!.TagName) : string.Empty;
     public bool AutomaticChecksEnabled => _settings().CheckForUpdatesOnStartup;
-    public bool HasPendingNotice => _noticeRequested && AutomaticChecksEnabled && HasAvailableUpdate
-        && !string.Equals(AvailableVersion, VersionKey(_settings().DismissedUpdateVersion), StringComparison.OrdinalIgnoreCase);
+    /// <summary>Told on the dashboard until the update is made, unless the person does without checks.</summary>
+    public bool HasPendingNotice => AutomaticChecksEnabled && HasAvailableUpdate;
 
     internal AppUpdateCoordinator(Func<AppSettings> settings, Action<AppSettings> save,
         Func<CancellationToken, Task<GitHubUpdateResult>> check, Func<Action, Task> dispatch,
@@ -123,7 +121,6 @@ public sealed class AppUpdateCoordinator : INotifyPropertyChanged, IDisposable
             {
                 if (_disposed || request.Cancellation.IsCancellationRequested) return;
                 LastResult = result;
-                _noticeRequested = request.Automatic && !request.HasManualWaiter && !_startup.IsCancellationRequested;
                 NotifyState();
             }).ConfigureAwait(false);
             return result;
@@ -146,20 +143,9 @@ public sealed class AppUpdateCoordinator : INotifyPropertyChanged, IDisposable
         if (!enabled)
         {
             _startup.Cancel();
-            _noticeRequested = false;
             lock (_sync)
                 if (_request is { HasManualWaiter: false } request) request.Cancellation.Cancel();
         }
-        NotifyState();
-    }
-
-    public void AcknowledgeAvailableUpdate()
-    {
-        if (!HasAvailableUpdate) return;
-        var settings = _settings();
-        settings.DismissedUpdateVersion = AvailableVersion;
-        _save(settings);
-        _noticeRequested = false;
         NotifyState();
     }
 

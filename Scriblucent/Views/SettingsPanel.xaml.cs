@@ -842,7 +842,6 @@ namespace Scriblucent.Views
                 if (Updates is not { } updates) return;
                 var result = await updates.CheckManuallyAsync();
                 if (!IsLoaded || Visibility != Visibility.Visible || Window.GetWindow(this)?.IsVisible != true) return;
-                if (result.IsUpdateAvailable) updates.AcknowledgeAvailableUpdate();
                 var dialog = new UpdateCheckDialog(result)
                 {
                     Owner = Window.GetWindow(this)

@@ -22,12 +22,12 @@ internal static partial class Program
             window.Show(); WaitLoading(() => model.IsActiveDashboardReady); Pump(400);
             var header = (DashboardHeaderPanel)window.FindName("DashboardHeader");
             var actions = (DashboardActionStrip)window.FindName("DashboardCollectionActions");
-            // The whole way of an update: found, waiting in the bar, looked at, gone.
+            // The whole way of an update: found, waiting in the bar and in the bell, looked at, still waiting.
             var settings = new AppSettings();
             window.InitializeUpdateNotifications(new(() => settings, _ => { }, _ => Task.FromResult(new GitHubUpdateResult
             {
                 CurrentVersion = "1.0.0", IsUpdateAvailable = true, HasComparableVersions = true,
-                LatestRelease = new() { Name = "Scriblucent 1.1.0", TagName = "v1.1.0", HtmlUrl = GitHubUpdateService.ReleasesUrl }
+                LatestRelease = new() { Name = "Scriblucent 1.1.0", TagName = "v1.1.0", PublishedAt = DateTimeOffset.Now.AddDays(-1), HtmlUrl = GitHubUpdateService.ReleasesUrl }
             }), action => window.Dispatcher.InvokeAsync(action).Task, (_, _) => Task.CompletedTask));
             var news = (Notice)window.FindName("UpdateNotice"); var newsWord = (IconLabel)window.FindName("UpdateWord");
             WaitLoading(() => news.IsVisible); Pump(400);
@@ -107,9 +107,18 @@ internal static partial class Program
             try { InvokeOrderingButton((Button)window.FindName("UpdateButton")); Pump(600); }
             finally { details.Stop(); }
             Require(looked == "UpdateCheckDialog", $"The update chip opened {looked ?? "nothing"}.");
-            Require(!news.IsVisible && settings.DismissedUpdateVersion == "1.1.0", "The update chip stayed after it was looked at.");
+            Require(news.IsVisible, "The update chip left before the update was made.");
+            var bell = (ReminderBellButton)window.FindName("BellButton"); var list = (System.Windows.Controls.Primitives.Popup)bell.FindName("ListPopup"); var row = (Button)bell.FindName("UpdateRow");
+            InvokeOrderingButton((Button)bell.FindName("Opener")); Pump(500);
+            Require(list.IsOpen && row.IsVisible && ((TextBlock)bell.FindName("UpdateName")).Text == newsWord.Text && !((FrameworkElement)bell.FindName("Number")).IsVisible, "The bell does not tell of the update, or counts it.");
+            looked = null; details.Start();
+            try { InvokeOrderingButton(row); Pump(600); }
+            finally { details.Stop(); }
+            Require(looked == "UpdateCheckDialog" && !list.IsOpen, $"The update's row opened {looked ?? "nothing"}.");
+            model.Bell.DoNotDisturb = true; Pump(500); Require(!news.IsVisible && row.Visibility == Visibility.Visible, "Do not disturb leaves the chip, or takes the row.");
+            model.Bell.DoNotDisturb = false; Pump(500); Require(news.IsVisible, "The chip did not come back after Do not disturb.");
             Require(((FrameworkElement)window.FindName("SettingsUpdateBadge")).IsVisible, "Settings lost its mark although the update still waits.");
-            report.Add($"{theme}/update: found, waited in the bar, opened its details, left; Settings keeps its mark. Icon alone: {string.Join("; ", folded)}.");
+            report.Add($"{theme}/update: found, waits in the bar and in the bell, both open its details, neither counts it; Do not disturb hides the chip only; Settings keeps its mark. Icon alone: {string.Join("; ", folded)}.");
         }
         finally { CloseLoadingWindow(window); }
         File.WriteAllLines(Path.Combine(_output, "toolbar-checks.txt"), report);

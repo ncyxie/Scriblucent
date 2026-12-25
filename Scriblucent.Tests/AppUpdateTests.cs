@@ -45,32 +45,23 @@ public sealed class AppUpdateTests
     }
 
     [Fact]
-    public async Task Startup_runs_once_and_acknowledgement_survives_restart_without_hiding_badge()
+    public async Task Startup_runs_once_and_the_notice_stays_until_the_update_is_made()
     {
         int calls = 0;
-        var settings = new AppSettings();
-        AppSettings? saved = null;
-        using (var coordinator = Coordinator(settings, _ => { calls++; return Task.FromResult(Available()); }, save: value => saved = value))
+        using (var coordinator = Coordinator(new(), _ => { calls++; return Task.FromResult(Available()); }))
         {
             await coordinator.StartAfterDashboardReadyAsync();
             await coordinator.StartAfterDashboardReadyAsync();
             Assert.Equal(1, calls);
             Assert.True(coordinator.HasPendingNotice);
-            coordinator.AcknowledgeAvailableUpdate();
+            coordinator.SetAutomaticChecksEnabled(false);
             Assert.False(coordinator.HasPendingNotice);
             Assert.True(coordinator.HasAvailableUpdate);
         }
-        var restored = JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(saved))!;
-        using (var coordinator = Coordinator(restored, _ => Task.FromResult(Available("1.0.0-beta.4"))))
+        using (var coordinator = Coordinator(new(), _ => Task.FromResult(new GitHubUpdateResult { CurrentVersion = "1.0.0-beta.4", HasComparableVersions = true, IsUpdateAvailable = false })))
         {
             await coordinator.StartAfterDashboardReadyAsync();
-            Assert.True(coordinator.HasAvailableUpdate);
             Assert.False(coordinator.HasPendingNotice);
-        }
-        using (var coordinator = Coordinator(restored, _ => Task.FromResult(Available("v1.0.0"))))
-        {
-            await coordinator.StartAfterDashboardReadyAsync();
-            Assert.True(coordinator.HasPendingNotice);
         }
     }
 
@@ -91,7 +82,7 @@ public sealed class AppUpdateTests
     }
 
     [Fact]
-    public async Task Manual_check_during_startup_delay_prevents_a_second_request_and_notice()
+    public async Task Manual_check_during_startup_delay_prevents_a_second_request()
     {
         int calls = 0;
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -102,7 +93,7 @@ public sealed class AppUpdateTests
         await coordinator.CheckManuallyAsync();
         await startup.WaitAsync(TimeSpan.FromSeconds(3));
         Assert.Equal(1, calls);
-        Assert.False(coordinator.HasPendingNotice);
+        Assert.True(coordinator.HasPendingNotice);
     }
 
     [Fact]

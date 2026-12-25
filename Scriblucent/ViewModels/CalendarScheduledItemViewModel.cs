@@ -11,6 +11,7 @@ public sealed class CalendarScheduledItemViewModel
     public required DateTime ScheduledAt { get; init; }
     public string ScheduleNote { get; init; } = string.Empty;
     public required string Title { get; init; }
+    public Scriblucent.Models.ReminderUrgency Urgency => SourceEntry?.Urgency ?? default;
 
     public Scriblucent.Models.NoteScheduleEntry? SourceEntry { get; init; }
     public bool IsDeleted => Note?.Document.IsDeleted ?? Item?.Document.IsDeleted ?? true;

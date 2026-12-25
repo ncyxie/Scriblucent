@@ -124,10 +124,18 @@ public class NoteImageAttachment
     public bool CaptionExcludeLabel { get; set; }
 }
 
+/// <summary>What happens when a reminder's time comes: a row and a number on the bell; nothing at all;
+/// or also a card that stays until it is answered.</summary>
+public enum ReminderUrgency { Normal, Silent, Important }
+
 public class NoteScheduleEntry
 {
     public DateTime ScheduledAt { get; set; }
     public string Note { get; set; } = string.Empty;
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public ReminderUrgency Urgency { get; set; }
+
+    public NoteScheduleEntry Copy() => (NoteScheduleEntry)MemberwiseClone();
 }
 
 /// <summary>Original, immutable file bytes; the editor stores only this local reference.</summary>

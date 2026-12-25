@@ -57,6 +57,11 @@ public partial class MainWindow
         if (e.PropertyName == nameof(AppUpdateCoordinator.HasPendingNotice)) RefreshUpdateNotifications();
     }
 
+    private void Bell_PropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(ReminderBell.DoNotDisturb)) RefreshUpdateNotifications();
+    }
+
     private void UpdateCultureChanged(object? sender, EventArgs e) => RefreshUpdateNotifications();
     private void ViewUpdate_Click(object sender, RoutedEventArgs e) => ShowAvailableUpdateDetails();
 
@@ -75,7 +80,8 @@ public partial class MainWindow
             UpdateWord.Text = string.Format(LocalizationService.GetString("UpdateChipFormat"), updates.AvailableVersion);
             UpdateButton.ToolTip = string.Format(LocalizationService.GetString("UpdateAvailableVersionFormat"), updates.AvailableVersion);
         }
-        UpdateNotice.SetShown(updates.HasPendingNotice);
+        UpdateNotice.SetShown(updates.HasPendingNotice && _updateViewModel?.Bell.DoNotDisturb != true);
+        BellButton.ShowUpdate(updates.HasPendingNotice ? UpdateWord.Text : null, updates.LastResult?.LatestRelease?.PublishedAt);
 
         if (IsLoaded && _updateViewModel is { } vm
             && ((vm.IsActiveDashboardReady && !IsLoadingDashboardActive) || vm.IsActiveDashboardLoadFailed))
@@ -85,7 +91,6 @@ public partial class MainWindow
     internal void ShowAvailableUpdateDetails()
     {
         if (Updates?.LastResult is not { IsUpdateAvailable: true } result) return;
-        Updates.AcknowledgeAvailableUpdate();
         new UpdateCheckDialog(result) { Owner = this }.ShowDialog();
     }
 }

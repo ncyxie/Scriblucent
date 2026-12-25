@@ -58,7 +58,7 @@
    content: yes
    told the panel: yes
    panel: Group:Ungrouped | Page:Alpha
-   saved: 0377EAE3
+   saved: E7F25D44
    changed unheard: content, count, count text, empty screen
 
 == another
@@ -68,7 +68,7 @@
    count text: 2 sets
    told the panel: yes
    panel: Group:Ungrouped | Page:Beta | Page:Alpha
-   saved: 6D830D62
+   saved: C966EFC2
 
 == three more
    items: Alpha | Beta | Gamma | *Delta | Untitled flashcards
@@ -77,11 +77,11 @@
    count text: 5 sets
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Ungrouped | Page:Delta | Page:Untitled flashcards | Page:Beta | Page:Gamma | Page:Alpha
-   saved: ADBF4C88
+   saved: C947E3CC
 
 == a pause
    recent: *Delta | Untitled flashcards | Beta | Gamma | Alpha
-   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Gamma:  Note 3.75  | 2024-05-21 Beta:  Note 5.75  | 2024-05-21 Delta:  Note 9.75  | 2024-05-24 Alpha:  Note 1.78  | 2024-05-24 Gamma:  Note 3.78  | 2024-05-24 Beta:  Note 5.78  | 2024-05-24 Delta:  Note 9.78 
+   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Gamma:  Note 3.75  | 2024-05-21 Beta:  Note 5.75  | 2024-05-21 Delta:  Note 9.75  | 2024-05-25 Alpha:  Note 1.79  | 2024-05-25 Gamma:  Note 3.79  | 2024-05-25 Beta:  Note 5.79  | 2024-05-25 Delta:  Note 9.79 
    has recent: yes
    changed unheard: 
 
@@ -91,7 +91,7 @@
    has tags: yes
    ActiveHasTagFilters: yes
    told the panel: yes
-   saved: 6392081A
+   saved: 408927D5
 
 == edited in its editor
    answered yes
@@ -101,7 +101,7 @@
    tags: Biology, cells, Tags 4.5, Tags 4.6, Tags 6.5, Tags 6.6, Tags 9.5, Tags 9.6
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Ungrouped | Page:Delta | Page:Gamma | Page:Untitled flashcards | Page:Beta | Page:Alpha
-   saved: 1C5A1B29
+   saved: 21E7F1EB
 
 == a new one from its editor
    answered yes
@@ -111,7 +111,7 @@
    count text: 6 sets
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Ungrouped | Page:Delta | Page:Epsilon | Page:Gamma | Page:Untitled flashcards | Page:Beta | Page:Alpha
-   saved: E9F421FA
+   saved: 0B74B207
    changed unheard: count, count text
 
 == saved again
@@ -125,7 +125,7 @@
    has groups: yes
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Group 1 | Page:Alpha | Page:Beta | Group:Ungrouped | Page:Delta | Page:Epsilon | Page:Gamma | Page:Untitled flashcards
-   saved: A3E15F15
+   saved: 60F229A2
    changed unheard: 
 
 == two more
@@ -134,17 +134,17 @@
    recent: Gamma | *Delta | Alpha | Beta | Epsilon | Untitled flashcards
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Group 1 | Page:Alpha | Page:Beta | Group:Group 2 | Page:Delta | Page:Gamma | Group:Ungrouped | Page:Epsilon | Page:Untitled flashcards
-   saved: 5F9EF3EC
+   saved: C2E02490
 
 == a pause
-   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Gamma:  Note 4.75  | 2024-05-21 Beta:  Note 6.75  | 2024-05-21 Delta:  Note 9.75  | 2024-05-24 Alpha:  Note 1.78  | 2024-05-24 Epsilon:  Note 2.78  | 2024-05-24 Gamma:  Note 4.78  | 2024-05-24 Beta:  Note 6.78  | 2024-05-24 Delta:  Note 9.78 
+   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Gamma:  Note 4.75  | 2024-05-21 Beta:  Note 6.75  | 2024-05-21 Delta:  Note 9.75  | 2024-05-25 Alpha:  Note 1.79  | 2024-05-25 Epsilon:  Note 2.79  | 2024-05-25 Gamma:  Note 4.79  | 2024-05-25 Beta:  Note 6.79  | 2024-05-25 Delta:  Note 9.79 
 
 == named
    answered yes
    groups: Nature #F8FAFF (Alpha | Beta)  Group 2 #F8FAFF (*Delta | Gamma)
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Alpha | Page:Beta | Group:Group 2 | Page:Delta | Page:Gamma | Group:Ungrouped | Page:Epsilon | Page:Untitled flashcards
-   saved: E4DDBC7B
+   saved: E8F662A6
 
 == not named with nothing
    answered no
@@ -154,13 +154,13 @@
    groups: Nature #F8FAFF (Alpha | Beta)  History #F8FAFF (*Delta | Gamma)
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Alpha | Page:Beta | Group:History | Page:Delta | Page:Gamma | Group:Ungrouped | Page:Epsilon | Page:Untitled flashcards
-   saved: ABF21CA8
+   saved: EE8AE291
 
 == coloured
    answered yes
    groups: Nature #FFE4E6 (Alpha | Beta)  History #F8FAFF (*Delta | Gamma)
    told the panel: yes
-   saved: 2666136D
+   saved: 8AB70C22
    changed unheard: Nature.BackgroundColor
 
 == groups reordered
@@ -168,7 +168,7 @@
    groups: History #F8FAFF (*Delta | Gamma)  Nature #FFE4E6 (Alpha | Beta)
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:History | Page:Delta | Page:Gamma | Group:Nature | Page:Alpha | Page:Beta | Group:Ungrouped | Page:Epsilon | Page:Untitled flashcards
-   saved: 53FC9079
+   saved: AD9E96E8
 
 == one into a group
    answered yes
@@ -176,7 +176,7 @@
    ungrouped: Untitled flashcards
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:History | Page:Delta | Page:Gamma | Group:Nature | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Untitled flashcards
-   saved: 0181D6C1
+   saved: 31DA047A
 
 == where it already is
    answered no
@@ -186,7 +186,7 @@
    ungrouped: *Delta | Gamma | Untitled flashcards
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Delta | Page:Gamma | Page:Untitled flashcards
-   saved: 30BFB6CF
+   saved: FCDE15DF
 
 == from one group to another
    answered yes
@@ -194,7 +194,7 @@
    ungrouped: Gamma | Untitled flashcards
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Delta | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled flashcards
-   saved: 9D62784A
+   saved: D1470F22
 
 == a pause
 
@@ -204,7 +204,7 @@
    recent: Gamma | *Delta | *Alpha | Beta | Epsilon | Untitled flashcards
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Group:Nature | Page:Delta | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled flashcards
-   saved: 8EF104E9
+   saved: DCB4BC29
 
 == favorite among the ungrouped
    items: *Gamma | *Delta | *Alpha | Beta | Epsilon | Untitled flashcards
@@ -212,7 +212,7 @@
    recent: *Gamma | *Delta | *Alpha | Beta | Epsilon | Untitled flashcards
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Delta | Favorite:Alpha | Group:Nature | Page:Delta | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled flashcards
-   saved: 4CAC7326
+   saved: 5EF02094
 
 == no longer
    items: *Gamma | *Alpha | Delta | Beta | Epsilon | Untitled flashcards
@@ -220,19 +220,19 @@
    recent: *Gamma | Delta | *Alpha | Beta | Epsilon | Untitled flashcards
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled flashcards
-   saved: ED5CD80F
+   saved: 780C8C57
 
 == reminders
-   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta:  Note 6.75  | 2024-05-21 Delta:  Note 9.75  | 2024-05-24 Alpha:  Note 1.78  | 2024-05-24 Epsilon:  Note 2.78  | 2024-05-24 Beta:  Note 6.78  | 2024-05-24 Delta:  Note 9.78  | 2031-01-03 Gamma: soon | 2031-02-03 Gamma: later
+   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta:  Note 6.75  | 2024-05-21 Delta:  Note 9.75  | 2024-05-25 Alpha:  Note 1.79  | 2024-05-25 Epsilon:  Note 2.79  | 2024-05-25 Beta:  Note 6.79  | 2024-05-25 Delta:  Note 9.79  | 2031-01-03 Gamma: soon | 2031-02-03 Gamma: later
    told the panel: yes
-   saved: 9FD22770
+   saved: 1A22772C
 
 == the same reminders
 
 == no reminders
-   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta:  Note 6.75  | 2024-05-21 Delta:  Note 9.75  | 2024-05-24 Alpha:  Note 1.78  | 2024-05-24 Epsilon:  Note 2.78  | 2024-05-24 Beta:  Note 6.78  | 2024-05-24 Delta:  Note 9.78 
+   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta:  Note 6.75  | 2024-05-21 Delta:  Note 9.75  | 2024-05-25 Alpha:  Note 1.79  | 2024-05-25 Epsilon:  Note 2.79  | 2024-05-25 Beta:  Note 6.79  | 2024-05-25 Delta:  Note 9.79 
    told the panel: yes
-   saved: EA199858
+   saved: 814903A4
 
 == sorted by last-modified-desc
 
@@ -245,7 +245,7 @@
    ActiveSortButtonText: Sort: Manual
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Beta | Group:Ungrouped | Page:Gamma | Page:Untitled flashcards
-   saved: 728C6E3E
+   saved: 2FAF5ED5
 
 == dragged into a group beside one
    answered yes
@@ -253,7 +253,7 @@
    ungrouped: *Gamma
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Beta | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma
-   saved: C6A860F3
+   saved: 9EC7767D
 
 == by title again
    groups: Nature #FFE4E6 (*Alpha | Beta | Delta | Epsilon | Untitled flashcards)
@@ -358,7 +358,7 @@
    count text: 7 sets
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma | Favorite:Gamma (Copy) | Group:Nature | Page:Alpha | Page:Beta | Page:Delta | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma | Page:Gamma (Copy)
-   saved: 6BF9E036
+   saved: 74698CD7
    changed unheard: Nature.BackgroundColor, count, count text
 
 == copied in its group
@@ -368,7 +368,7 @@
    count text: 8 sets
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Favorite:Gamma | Favorite:Gamma (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta | Page:Delta | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma | Page:Gamma (Copy)
-   saved: A43D010A
+   saved: DE6D63BE
 
 == a pause
    recent: *Alpha (Copy) | *Gamma (Copy) | *Gamma | Delta | *Alpha | Beta | Epsilon | Untitled flashcards
@@ -389,7 +389,7 @@
    count text: 11 sets
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Favorite:Gamma | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma | Page:Gamma (Copy) | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy)
-   saved: 5D500B58
+   saved: C34D4708
 
 == chosen ones favorite
    items: *Beta | *Gamma (Copy) (Copy) | *Gamma (Copy) | *Alpha (Copy) | *Gamma (Copy) | *Gamma | *Alpha | Beta (Copy) | Delta | Epsilon | Untitled flashcards
@@ -398,7 +398,7 @@
    chosen: Beta, Gamma (Copy), Gamma
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Favorite:Beta | Favorite:Gamma | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma | Page:Gamma (Copy) | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy)
-   saved: 741FFF46
+   saved: D8DBA406
 
 == and not
    items: *Gamma (Copy) (Copy) | *Gamma (Copy) | *Alpha (Copy) | *Alpha | Gamma | Gamma (Copy) | Beta | Beta (Copy) | Delta | Epsilon | Untitled flashcards
@@ -408,7 +408,7 @@
    chosen: Gamma, Gamma (Copy), Beta
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Gamma | Page:Gamma (Copy)
-   saved: 25D27FD1
+   saved: 0396AA4E
 
 == renamed together
    answered yes
@@ -417,10 +417,10 @@
    ungrouped: *Gamma (Copy) | *Gamma (Copy) (Copy) | Gamma (Copy) | Gamma two
    recent: Beta two | Gamma two | Gamma (Copy) | *Gamma (Copy) (Copy) | Beta (Copy) | *Gamma (Copy) | *Alpha (Copy) | Delta | *Alpha | Epsilon | Untitled flashcards
    chosen: Beta two, Gamma two, Gamma (Copy)
-   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta two:  Note 6.75  | 2024-05-21 Delta:  Note 9.75  | 2024-05-24 Alpha:  Note 1.78  | 2024-05-24 Epsilon:  Note 2.78  | 2024-05-24 Beta two:  Note 6.78  | 2024-05-24 Delta:  Note 9.78 
+   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta two:  Note 6.75  | 2024-05-21 Delta:  Note 9.75  | 2024-05-25 Alpha:  Note 1.79  | 2024-05-25 Epsilon:  Note 2.79  | 2024-05-25 Beta two:  Note 6.79  | 2024-05-25 Delta:  Note 9.79 
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta (Copy) | Page:Beta two | Page:Delta | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Gamma (Copy) | Page:Gamma two
-   saved: DBBCC7D4
+   saved: 6D9E271E
 
 == only the grouped one chosen
    chosen: Beta two
@@ -435,7 +435,7 @@
    MassSelectSelectionText: Selected: 0
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Beta two | Page:Gamma (Copy) | Page:Gamma two
-   saved: 3A4A2070
+   saved: 7C3A3F12
 
 == every one chosen
    chosen: Gamma (Copy) (Copy), Gamma (Copy), Alpha (Copy), Alpha, Beta two, Gamma two, Gamma (Copy), Beta (Copy), Delta, Epsilon, Untitled flashcards
@@ -462,7 +462,7 @@
    TrashItemCount: 5
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Beta two | Page:Gamma two
-   saved: 615367E3
+   saved: 02A0AAC3
 
 == done choosing
 
@@ -471,10 +471,10 @@
    items: *Alpha | Beta | Gamma two | Delta | Epsilon | Untitled flashcards
    ungrouped: Beta | Gamma two
    recent: Beta | Gamma two | Delta | *Alpha | Epsilon | Untitled flashcards
-   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta:  Note 6.75  | 2024-05-21 Delta:  Note 9.75  | 2024-05-24 Alpha:  Note 1.78  | 2024-05-24 Epsilon:  Note 2.78  | 2024-05-24 Beta:  Note 6.78  | 2024-05-24 Delta:  Note 9.78 
+   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta:  Note 6.75  | 2024-05-21 Delta:  Note 9.75  | 2024-05-25 Alpha:  Note 1.79  | 2024-05-25 Epsilon:  Note 2.79  | 2024-05-25 Beta:  Note 6.79  | 2024-05-25 Delta:  Note 9.79 
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Beta | Page:Gamma two
-   saved: 737483D9
+   saved: 07CBA75C
 
 == a pause
 
@@ -490,7 +490,7 @@
    TrashItemCount: 6
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Beta
-   saved: 21B4FF5C
+   saved: 30B6D570
 
 == deleted at once
    items: *Alpha | Beta | Epsilon | Untitled flashcards
@@ -499,13 +499,13 @@
    trash: *Gamma (Copy) (Copy) | *Gamma (Copy) | *Alpha (Copy) | Gamma (Copy) | Beta (Copy) | Gamma two | Delta
    trash panel: Delta | Gamma two | Beta (Copy) | Gamma (Copy) | Alpha (Copy) | Gamma (Copy) | Gamma (Copy) (Copy)
    tags: Biology, cells, Tags 2.5, Tags 2.6, Tags 6.5, Tags 6.6
-   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta:  Note 6.75  | 2024-05-24 Alpha:  Note 1.78  | 2024-05-24 Epsilon:  Note 2.78  | 2024-05-24 Beta:  Note 6.78 
+   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta:  Note 6.75  | 2024-05-25 Alpha:  Note 1.79  | 2024-05-25 Epsilon:  Note 2.79  | 2024-05-25 Beta:  Note 6.79 
    count: 4
    count text: 4 sets
    TrashItemCount: 7
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Beta
-   saved: AFFA7CBE
+   saved: 1362E2F3
 
 == kept, its editor being open
 
@@ -516,13 +516,13 @@
    trash: *Gamma (Copy) (Copy) | *Gamma (Copy) | *Alpha (Copy) | Gamma (Copy) | Beta (Copy) | Gamma two
    trash panel: Gamma two | Beta (Copy) | Gamma (Copy) | Alpha (Copy) | Gamma (Copy) | Gamma (Copy) (Copy)
    tags: Biology, cells, Tags 2.5, Tags 2.6, Tags 6.5, Tags 6.6, Tags 9.5, Tags 9.6
-   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta:  Note 6.75  | 2024-05-21 Delta:  Note 9.75  | 2024-05-24 Alpha:  Note 1.78  | 2024-05-24 Epsilon:  Note 2.78  | 2024-05-24 Beta:  Note 6.78  | 2024-05-24 Delta:  Note 9.78 
+   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta:  Note 6.75  | 2024-05-21 Delta:  Note 9.75  | 2024-05-25 Alpha:  Note 1.79  | 2024-05-25 Epsilon:  Note 2.79  | 2024-05-25 Beta:  Note 6.79  | 2024-05-25 Delta:  Note 9.79 
    count: 5
    count text: 5 sets
    TrashItemCount: 6
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Beta
-   saved: 21B4FF5C
+   saved: 30B6D570
 
 == restored together
    items: *Alpha | Beta | Epsilon | Untitled flashcards | Delta | Gamma two | Beta (Copy)
@@ -537,13 +537,13 @@
    TrashItemCount: 4
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Beta | Page:Gamma two
-   saved: 16D39759
+   saved: CED16DDB
 
 == gone for good
    trash: *Gamma (Copy) | *Alpha (Copy) | Gamma (Copy)
    trash panel: Gamma (Copy) | Alpha (Copy) | Gamma (Copy)
    TrashItemCount: 3
-   saved: 1CB6539D
+   saved: 4C520C51
 
 == restored from the panel
    items: *Alpha | Beta | Epsilon | Untitled flashcards | Delta | Gamma two | Beta (Copy) | Gamma (Copy)
@@ -556,7 +556,7 @@
    TrashItemCount: 2
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Beta | Page:Gamma (Copy) | Page:Gamma two
-   saved: 4C49C5CE
+   saved: 4CD71552
 
 == a pause
 
@@ -565,10 +565,10 @@
    items: *Alpha | Beta (Copy) | Beta three | Delta | Epsilon | Gamma (Copy) | Gamma two | Untitled flashcards
    ungrouped: Beta three | Gamma (Copy) | Gamma two
    recent: Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | Delta | *Alpha | Epsilon | Untitled flashcards
-   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta three:  Note 6.75  | 2024-05-21 Delta:  Note 9.75  | 2024-05-24 Alpha:  Note 1.78  | 2024-05-24 Epsilon:  Note 2.78  | 2024-05-24 Beta three:  Note 6.78  | 2024-05-24 Delta:  Note 9.78 
+   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta three:  Note 6.75  | 2024-05-21 Delta:  Note 9.75  | 2024-05-25 Alpha:  Note 1.79  | 2024-05-25 Epsilon:  Note 2.79  | 2024-05-25 Beta three:  Note 6.79  | 2024-05-25 Delta:  Note 9.79 
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Beta three | Page:Gamma (Copy) | Page:Gamma two
-   saved: 311E2501
+   saved: C1B86E48
 
 == panel: moved
    answered yes
@@ -576,7 +576,7 @@
    ungrouped: Gamma (Copy) | Gamma two
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta (Copy) | Page:Beta three | Page:Delta | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: 94FD3331
+   saved: 7377E4C0
 
 == panel: moved beside
    answered no
@@ -588,7 +588,7 @@
    recent: Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | *Delta | *Alpha | Epsilon | Untitled flashcards
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Beta (Copy) | Page:Beta three | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: 7076276B
+   saved: 7CA56597
 
 == panel: several favorites
    answered yes
@@ -597,7 +597,7 @@
    recent: *Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | *Delta | *Alpha | *Epsilon | Untitled flashcards
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Group:Nature | Page:Alpha | Page:Beta three | Page:Delta | Page:Epsilon | Page:Beta (Copy) | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: 3D82A5BF
+   saved: EFD66344
 
 == panel: copied
    answered yes
@@ -607,7 +607,7 @@
    count text: 9 sets
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta three | Page:Delta | Page:Epsilon | Page:Beta (Copy) | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: 587DCD8A
+   saved: B0881950
    changed unheard: Nature.BackgroundColor, count, count text
 
 == panel: several copied
@@ -619,7 +619,7 @@
    count text: 11 sets
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Alpha (Copy) | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta three | Page:Delta | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta (Copy) | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: DB263880
+   saved: 4094A7B1
    changed unheard: Nature.BackgroundColor
 
 == panel: deleted
@@ -629,13 +629,13 @@
    recent: *Epsilon (Copy) | *Delta (Copy) | *Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | *Alpha | *Epsilon | Untitled flashcards
    trash: *Gamma (Copy) | *Alpha (Copy) | *Alpha (Copy) | *Delta
    trash panel: Delta | Alpha (Copy) | Alpha (Copy) | Gamma (Copy)
-   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta three:  Note 6.75  | 2024-05-24 Alpha:  Note 1.78  | 2024-05-24 Epsilon:  Note 2.78  | 2024-05-24 Beta three:  Note 6.78 
+   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta three:  Note 6.75  | 2024-05-25 Alpha:  Note 1.79  | 2024-05-25 Epsilon:  Note 2.79  | 2024-05-25 Beta three:  Note 6.79 
    count: 9
    count text: 9 sets
    TrashItemCount: 4
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Beta three | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta (Copy) | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: F4A7E51F
+   saved: 7BEFDCA4
 
 == a pause
 
@@ -646,7 +646,7 @@
    has ungrouped: no
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Beta three | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta (Copy) | Page:Untitled flashcards | Group:Group 1 | Page:Gamma (Copy) | Page:Gamma two
-   saved: 125FCE3C
+   saved: 7E60DEC1
 
 == disbanded, its documents kept
    groups: Nature #FFE4E6 (*Alpha | *Beta three | *Delta (Copy) | *Epsilon | *Epsilon (Copy) | Beta (Copy) | Untitled flashcards)
@@ -654,7 +654,7 @@
    has ungrouped: yes
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Beta three | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta (Copy) | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: 9562B0B7
+   saved: 33D45D0F
 
 == disbanded, its documents deleted
    items: Gamma two | Gamma (Copy)
@@ -668,7 +668,7 @@
    TrashItemCount: 11
    told the panel: yes
    panel: Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: BAD5A8FC
+   saved: AE300EED
 
 == a pause
 
@@ -685,7 +685,7 @@
    TrashItemCount: 4
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Beta three | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta (Copy) | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: 9562B0B7
+   saved: 33D45D0F
 
 == undone
    answered yes
@@ -694,7 +694,7 @@
    has ungrouped: no
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Beta three | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta (Copy) | Page:Untitled flashcards | Group:Group 1 | Page:Gamma (Copy) | Page:Gamma two
-   saved: 125FCE3C
+   saved: 7E60DEC1
 
 == undone
    answered yes
@@ -704,7 +704,7 @@
    has ungrouped: yes
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Beta three | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta (Copy) | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: F4A7E51F
+   saved: 7BEFDCA4
 
 == undone
    answered yes
@@ -713,13 +713,13 @@
    recent: *Epsilon (Copy) | *Delta (Copy) | *Alpha (Copy) | *Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | *Delta | *Alpha | *Epsilon | Untitled flashcards
    trash: *Gamma (Copy) | *Alpha (Copy)
    trash panel: Alpha (Copy) | Gamma (Copy)
-   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta three:  Note 6.75  | 2024-05-21 Delta:  Note 9.75  | 2024-05-24 Alpha:  Note 1.78  | 2024-05-24 Epsilon:  Note 2.78  | 2024-05-24 Beta three:  Note 6.78  | 2024-05-24 Delta:  Note 9.78 
+   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta three:  Note 6.75  | 2024-05-21 Delta:  Note 9.75  | 2024-05-25 Alpha:  Note 1.79  | 2024-05-25 Epsilon:  Note 2.79  | 2024-05-25 Beta three:  Note 6.79  | 2024-05-25 Delta:  Note 9.79 
    count: 11
    count text: 11 sets
    TrashItemCount: 2
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Alpha (Copy) | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta three | Page:Delta | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta (Copy) | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: DB263880
+   saved: 4094A7B1
 
 == undone
    answered yes
@@ -733,7 +733,7 @@
    TrashItemCount: 4
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta three | Page:Delta | Page:Epsilon | Page:Beta (Copy) | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: B765EEAA
+   saved: 7463BA86
 
 == undone
    answered yes
@@ -747,7 +747,7 @@
    TrashItemCount: 5
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Group:Nature | Page:Alpha | Page:Beta three | Page:Delta | Page:Epsilon | Page:Beta (Copy) | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: D7974A1A
+   saved: 004B3A15
 
 == undone
    answered yes
@@ -756,7 +756,7 @@
    recent: Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | *Delta | *Alpha | Epsilon | Untitled flashcards
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Beta (Copy) | Page:Beta three | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: B064DAD4
+   saved: 8C8A0F62
 
 == undone
    answered yes
@@ -765,7 +765,7 @@
    recent: Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | Delta | *Alpha | Epsilon | Untitled flashcards
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta (Copy) | Page:Beta three | Page:Delta | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: AB480D9D
+   saved: AF67A311
 
 == undone
    answered yes
@@ -773,17 +773,17 @@
    ungrouped: Beta three | Gamma (Copy) | Gamma two
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Beta three | Page:Gamma (Copy) | Page:Gamma two
-   saved: 374F646B
+   saved: A061F0CB
 
 == undone
    answered yes
    items: *Alpha | Beta | Beta (Copy) | Delta | Epsilon | Gamma (Copy) | Gamma two | Untitled flashcards
    ungrouped: Beta | Gamma (Copy) | Gamma two
    recent: Beta | Gamma two | Gamma (Copy) | Beta (Copy) | Delta | *Alpha | Epsilon | Untitled flashcards
-   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta:  Note 6.75  | 2024-05-21 Delta:  Note 9.75  | 2024-05-24 Alpha:  Note 1.78  | 2024-05-24 Epsilon:  Note 2.78  | 2024-05-24 Beta:  Note 6.78  | 2024-05-24 Delta:  Note 9.78 
+   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta:  Note 6.75  | 2024-05-21 Delta:  Note 9.75  | 2024-05-25 Alpha:  Note 1.79  | 2024-05-25 Epsilon:  Note 2.79  | 2024-05-25 Beta:  Note 6.79  | 2024-05-25 Delta:  Note 9.79 
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Beta | Page:Gamma (Copy) | Page:Gamma two
-   saved: F544B86C
+   saved: FCCDB77C
 
 == undone
    answered yes
@@ -797,7 +797,7 @@
    TrashItemCount: 6
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Beta | Page:Gamma two
-   saved: B951BCE6
+   saved: 3D620180
 
 == undone
    answered yes
@@ -813,7 +813,7 @@
    TrashItemCount: 8
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Beta
-   saved: 648222FF
+   saved: 20F99B1E
 
 == undone
    answered yes
@@ -823,13 +823,13 @@
    trash: *Gamma (Copy) | *Alpha (Copy) | *Epsilon (Copy) | *Delta (Copy) | *Alpha (Copy) | Gamma (Copy) | Gamma two | Beta (Copy) | Delta
    trash panel: Alpha (Copy) | Delta (Copy) | Epsilon (Copy) | Delta | Gamma two | Beta (Copy) | Gamma (Copy) | Alpha (Copy) | Gamma (Copy)
    tags: Biology, cells, Tags 2.5, Tags 2.6, Tags 6.5, Tags 6.6
-   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta:  Note 6.75  | 2024-05-24 Alpha:  Note 1.78  | 2024-05-24 Epsilon:  Note 2.78  | 2024-05-24 Beta:  Note 6.78 
+   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta:  Note 6.75  | 2024-05-25 Alpha:  Note 1.79  | 2024-05-25 Epsilon:  Note 2.79  | 2024-05-25 Beta:  Note 6.79 
    count: 4
    count text: 4 sets
    TrashItemCount: 9
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Beta
-   saved: 44D75900
+   saved: 4E77CFCB
 
 == undone
    answered yes
@@ -839,13 +839,13 @@
    trash: *Gamma (Copy) | *Alpha (Copy) | *Epsilon (Copy) | *Delta (Copy) | *Alpha (Copy) | Gamma (Copy) | Gamma two | Beta (Copy)
    trash panel: Alpha (Copy) | Delta (Copy) | Epsilon (Copy) | Gamma two | Beta (Copy) | Gamma (Copy) | Alpha (Copy) | Gamma (Copy)
    tags: Biology, cells, Tags 2.5, Tags 2.6, Tags 6.5, Tags 6.6, Tags 9.5, Tags 9.6
-   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta:  Note 6.75  | 2024-05-21 Delta:  Note 9.75  | 2024-05-24 Alpha:  Note 1.78  | 2024-05-24 Epsilon:  Note 2.78  | 2024-05-24 Beta:  Note 6.78  | 2024-05-24 Delta:  Note 9.78 
+   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta:  Note 6.75  | 2024-05-21 Delta:  Note 9.75  | 2024-05-25 Alpha:  Note 1.79  | 2024-05-25 Epsilon:  Note 2.79  | 2024-05-25 Beta:  Note 6.79  | 2024-05-25 Delta:  Note 9.79 
    count: 5
    count text: 5 sets
    TrashItemCount: 8
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Beta
-   saved: 648222FF
+   saved: 20F99B1E
 
 == undone
    answered yes
@@ -860,17 +860,17 @@
    TrashItemCount: 7
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Beta | Page:Gamma two
-   saved: E6E24662
+   saved: 8432888B
 
 == undone
    answered yes
    items: *Alpha | Beta two | Delta | Epsilon | Gamma two | Untitled flashcards
    ungrouped: Beta two | Gamma two
    recent: Beta two | Gamma two | Delta | *Alpha | Epsilon | Untitled flashcards
-   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta two:  Note 6.75  | 2024-05-21 Delta:  Note 9.75  | 2024-05-24 Alpha:  Note 1.78  | 2024-05-24 Epsilon:  Note 2.78  | 2024-05-24 Beta two:  Note 6.78  | 2024-05-24 Delta:  Note 9.78 
+   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta two:  Note 6.75  | 2024-05-21 Delta:  Note 9.75  | 2024-05-25 Alpha:  Note 1.79  | 2024-05-25 Epsilon:  Note 2.79  | 2024-05-25 Beta two:  Note 6.79  | 2024-05-25 Delta:  Note 9.79 
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Beta two | Page:Gamma two
-   saved: D37EB67C
+   saved: 338B34B8
 
 == undone
    answered no
@@ -881,7 +881,7 @@
    ungrouped: Gamma two
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta two | Page:Delta | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma two
-   saved: D14F25FE
+   saved: 6CDC64E4
 
 == undone
    answered yes
@@ -889,10 +889,10 @@
    groups: Nature #FFE4E6 (*Alpha | Beta | Delta | Epsilon | Untitled flashcards)
    ungrouped: Gamma
    recent: Gamma | Beta | Delta | *Alpha | Epsilon | Untitled flashcards
-   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta:  Note 6.75  | 2024-05-21 Delta:  Note 9.75  | 2024-05-24 Alpha:  Note 1.78  | 2024-05-24 Epsilon:  Note 2.78  | 2024-05-24 Beta:  Note 6.78  | 2024-05-24 Delta:  Note 9.78 
+   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta:  Note 6.75  | 2024-05-21 Delta:  Note 9.75  | 2024-05-25 Alpha:  Note 1.79  | 2024-05-25 Epsilon:  Note 2.79  | 2024-05-25 Beta:  Note 6.79  | 2024-05-25 Delta:  Note 9.79 
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta | Page:Delta | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma
-   saved: 01CA907A
+   saved: A8C0B449
 
 == undone
    answered yes
@@ -903,7 +903,7 @@
    trash: *Gamma (Copy) | *Alpha (Copy) | *Epsilon (Copy) | *Delta (Copy) | *Alpha (Copy) | *Gamma (Copy) | Beta (Copy)
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Beta | Favorite:Gamma | Group:Nature | Page:Alpha | Page:Beta | Page:Delta | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma
-   saved: 1F8AC3F4
+   saved: 81249151
    changed unheard: Gamma (Copy).IsPinned, Nature.BackgroundColor
 
 == undone
@@ -913,7 +913,7 @@
    recent: *Gamma | Delta | *Alpha | Beta | Epsilon | Untitled flashcards
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma | Group:Nature | Page:Alpha | Page:Beta | Page:Delta | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma
-   saved: B358B241
+   saved: B1C6B0E7
 
 == undone
    answered no
@@ -921,12 +921,12 @@
 == undone
    answered yes
    told the panel: yes
-   saved: 9A9A9164
+   saved: DDF0E29E
 
 == undone
    answered yes
    told the panel: yes
-   saved: 6425E1B0
+   saved: 8A1A575E
 
 == undone
    answered yes
@@ -934,7 +934,7 @@
    ungrouped: *Gamma | Untitled flashcards
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma | Group:Nature | Page:Alpha | Page:Beta | Page:Delta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled flashcards
-   saved: E029DDA1
+   saved: 523BB228
 
 == undone
    answered yes
@@ -944,7 +944,7 @@
    ActiveSortButtonText: Sort: Recently edited
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled flashcards
-   saved: 5BE5B4EE
+   saved: 83267C00
 
 == undone
    answered yes
@@ -953,7 +953,7 @@
    recent: *Gamma | *Delta | *Alpha | Beta | Epsilon | Untitled flashcards
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Delta | Favorite:Alpha | Group:Nature | Page:Delta | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled flashcards
-   saved: F192FC53
+   saved: 84512266
 
 == undone
    answered yes
@@ -962,7 +962,7 @@
    recent: Gamma | *Delta | *Alpha | Beta | Epsilon | Untitled flashcards
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Group:Nature | Page:Delta | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled flashcards
-   saved: BAA20416
+   saved: F2244301
 
 == undone
    answered yes
@@ -971,7 +971,7 @@
    recent: Gamma | *Delta | Alpha | Beta | Epsilon | Untitled flashcards
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Delta | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled flashcards
-   saved: 675D273C
+   saved: E38FFE46
 
 == undone
    answered yes
@@ -979,7 +979,7 @@
    ungrouped: *Delta | Gamma | Untitled flashcards
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Delta | Page:Gamma | Page:Untitled flashcards
-   saved: 5E0AEC33
+   saved: 4BB030FA
 
 == undone
    answered yes
@@ -987,7 +987,7 @@
    ungrouped: Untitled flashcards
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:History | Page:Delta | Page:Gamma | Group:Nature | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Untitled flashcards
-   saved: EBEB37FA
+   saved: F6A2609C
 
 == undone
    answered yes
@@ -995,13 +995,13 @@
    ungrouped: Epsilon | Untitled flashcards
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:History | Page:Delta | Page:Gamma | Group:Nature | Page:Alpha | Page:Beta | Group:Ungrouped | Page:Epsilon | Page:Untitled flashcards
-   saved: 87640873
+   saved: ED61A7E7
 
 == undone
    answered yes
    groups: History #F8FAFF (*Delta | Gamma)  Nature #F8FAFF (Alpha | Beta)
    told the panel: yes
-   saved: 376781CA
+   saved: B06CD37D
    changed unheard: Gamma (Copy).IsPinned, Nature.BackgroundColor, Nature.BackgroundColor
 
 == undone
@@ -1009,14 +1009,14 @@
    groups: Group 2 #F8FAFF (*Delta | Gamma)  Nature #F8FAFF (Alpha | Beta)
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Group 2 | Page:Delta | Page:Gamma | Group:Nature | Page:Alpha | Page:Beta | Group:Ungrouped | Page:Epsilon | Page:Untitled flashcards
-   saved: 38908DD7
+   saved: EA872A28
 
 == undone
    answered yes
    groups: Group 2 #F8FAFF (*Delta | Gamma)  Group 1 #F8FAFF (Alpha | Beta)
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Group 2 | Page:Delta | Page:Gamma | Group:Group 1 | Page:Alpha | Page:Beta | Group:Ungrouped | Page:Epsilon | Page:Untitled flashcards
-   saved: 6ACBB7CE
+   saved: ADCE23B7
    changed unheard: Gamma (Copy).IsPinned, Group 1.BackgroundColor, Nature.BackgroundColor
 
 == undone
@@ -1026,7 +1026,7 @@
    recent: Gamma | Alpha | Beta | Epsilon | *Delta | Untitled flashcards
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Group 1 | Page:Alpha | Page:Beta | Group:Ungrouped | Page:Delta | Page:Gamma | Page:Epsilon | Page:Untitled flashcards
-   saved: 8339AA91
+   saved: 7B7208F0
 
 == undone
    answered yes
@@ -1037,7 +1037,7 @@
    has groups: no
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Ungrouped | Page:Delta | Page:Gamma | Page:Epsilon | Page:Untitled flashcards | Page:Beta | Page:Alpha
-   saved: AA3B4CCF
+   saved: 18C7EF84
 
 == undone
    answered no
@@ -1119,7 +1119,7 @@
    has groups: yes
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Group 1 | Page:Alpha | Page:Beta | Group:Ungrouped | Page:Delta | Page:Gamma | Page:Epsilon | Page:Untitled flashcards
-   saved: 5FCF191F
+   saved: 7DF21190
 
 == done again
    answered yes
@@ -1128,27 +1128,27 @@
    recent: Gamma | *Delta | Alpha | Beta | Epsilon | Untitled flashcards
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Group 1 | Page:Alpha | Page:Beta | Group:Group 2 | Page:Delta | Page:Gamma | Group:Ungrouped | Page:Epsilon | Page:Untitled flashcards
-   saved: 2CEA51FF
+   saved: 89A29D76
 
 == done again
    answered yes
    groups: Nature #F8FAFF (Alpha | Beta)  Group 2 #F8FAFF (*Delta | Gamma)
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Alpha | Page:Beta | Group:Group 2 | Page:Delta | Page:Gamma | Group:Ungrouped | Page:Epsilon | Page:Untitled flashcards
-   saved: D1C2C71B
+   saved: C6BEDA50
 
 == done again
    answered yes
    groups: Nature #F8FAFF (Alpha | Beta)  History #F8FAFF (*Delta | Gamma)
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Alpha | Page:Beta | Group:History | Page:Delta | Page:Gamma | Group:Ungrouped | Page:Epsilon | Page:Untitled flashcards
-   saved: 7D6679E8
+   saved: C6DA65A8
 
 == done again
    answered yes
    groups: Nature #FFE4E6 (Alpha | Beta)  History #F8FAFF (*Delta | Gamma)
    told the panel: yes
-   saved: 773FB513
+   saved: 9A9F818B
    changed unheard: Gamma (Copy).IsPinned, Group 1.BackgroundColor, Nature.BackgroundColor, Nature.BackgroundColor
 
 == done again
@@ -1157,7 +1157,7 @@
    ungrouped: Untitled flashcards
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Alpha | Page:Beta | Page:Epsilon | Group:History | Page:Delta | Page:Gamma | Group:Ungrouped | Page:Untitled flashcards
-   saved: 3BE8096A
+   saved: 1A33E3C2
 
 == done again
    answered yes
@@ -1165,7 +1165,7 @@
    ungrouped: *Delta | Gamma | Untitled flashcards
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Delta | Page:Gamma | Page:Untitled flashcards
-   saved: 2F8FD74A
+   saved: BCDAB810
 
 == done again
    answered yes
@@ -1173,7 +1173,7 @@
    ungrouped: Gamma | Untitled flashcards
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Delta | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled flashcards
-   saved: 035688D9
+   saved: 57776CE4
 
 == done again
    answered yes
@@ -1182,7 +1182,7 @@
    recent: Gamma | *Delta | *Alpha | Beta | Epsilon | Untitled flashcards
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Group:Nature | Page:Delta | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled flashcards
-   saved: E70A7E92
+   saved: 273EA222
 
 == done again
    answered yes
@@ -1191,7 +1191,7 @@
    recent: *Gamma | *Delta | *Alpha | Beta | Epsilon | Untitled flashcards
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Delta | Favorite:Alpha | Group:Nature | Page:Delta | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled flashcards
-   saved: CC66C8CC
+   saved: 382DB252
 
 == done again
    answered yes
@@ -1200,7 +1200,7 @@
    recent: *Gamma | Delta | *Alpha | Beta | Epsilon | Untitled flashcards
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled flashcards
-   saved: F64E9C6F
+   saved: E4FA06D6
 
 == done again
    answered yes
@@ -1210,7 +1210,7 @@
    ActiveSortButtonText: Sort: Manual
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Beta | Group:Ungrouped | Page:Gamma | Page:Untitled flashcards
-   saved: 1E55BF22
+   saved: 5F47C3BF
 
 == done again
    answered yes
@@ -1218,7 +1218,7 @@
    ungrouped: *Gamma
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Beta | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma
-   saved: 29286197
+   saved: D14DE3A6
 
 == done again
    answered yes
@@ -1232,7 +1232,7 @@
    TrashItemCount: 6
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Gamma (Copy) | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Beta | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma | Page:Gamma (Copy)
-   saved: 49C0B261
+   saved: E4C8CC38
    changed unheard: Group 1.BackgroundColor, Nature.BackgroundColor, Nature.BackgroundColor
 
 == done again
@@ -1247,7 +1247,7 @@
    TrashItemCount: 5
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Gamma (Copy) | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Beta | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma | Page:Gamma (Copy)
-   saved: D8E559BF
+   saved: CEB3FB58
 
 == done again
    answered yes
@@ -1256,7 +1256,7 @@
    recent: *Beta | *Alpha (Copy) | *Gamma (Copy) | *Gamma | Delta | *Alpha | Epsilon | Untitled flashcards
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Gamma (Copy) | Favorite:Alpha | Favorite:Alpha (Copy) | Favorite:Beta | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta | Page:Delta | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma | Page:Gamma (Copy)
-   saved: 6D95F1BA
+   saved: C64C851B
 
 == done again
    answered yes
@@ -1266,7 +1266,7 @@
    recent: Gamma | Gamma (Copy) | Beta | *Alpha (Copy) | Delta | *Alpha | Epsilon | Untitled flashcards
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Beta | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma | Page:Gamma (Copy)
-   saved: 4361E980
+   saved: AD8F009F
 
 == done again
    answered yes
@@ -1274,10 +1274,10 @@
    groups: Nature #FFE4E6 (*Alpha | *Alpha (Copy) | Delta | Epsilon | Beta two | Untitled flashcards)
    ungrouped: Gamma two | Gamma (Copy)
    recent: Gamma two | Beta two | Gamma (Copy) | *Alpha (Copy) | Delta | *Alpha | Epsilon | Untitled flashcards
-   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta two:  Note 6.75  | 2024-05-21 Delta:  Note 9.75  | 2024-05-24 Alpha:  Note 1.78  | 2024-05-24 Epsilon:  Note 2.78  | 2024-05-24 Beta two:  Note 6.78  | 2024-05-24 Delta:  Note 9.78 
+   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta two:  Note 6.75  | 2024-05-21 Delta:  Note 9.75  | 2024-05-25 Alpha:  Note 1.79  | 2024-05-25 Epsilon:  Note 2.79  | 2024-05-25 Beta two:  Note 6.79  | 2024-05-25 Delta:  Note 9.79 
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Beta two | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy)
-   saved: 5D3C5026
+   saved: A5D7D8DC
 
 == done again
    answered yes
@@ -1286,17 +1286,17 @@
    recent: Beta two | Gamma two | Gamma (Copy) | *Alpha (Copy) | Delta | *Alpha | Epsilon | Untitled flashcards
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy) | Page:Beta two
-   saved: 4C1CF149
+   saved: E51D10F2
 
 == done again
    answered yes
    items: *Alpha | *Alpha (Copy) | Gamma two | Gamma (Copy) | Delta | Epsilon | Beta | Untitled flashcards
    ungrouped: Gamma two | Gamma (Copy) | Beta
    recent: Beta | Gamma two | Gamma (Copy) | *Alpha (Copy) | Delta | *Alpha | Epsilon | Untitled flashcards
-   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta:  Note 6.75  | 2024-05-21 Delta:  Note 9.75  | 2024-05-24 Alpha:  Note 1.78  | 2024-05-24 Epsilon:  Note 2.78  | 2024-05-24 Beta:  Note 6.78  | 2024-05-24 Delta:  Note 9.78 
+   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta:  Note 6.75  | 2024-05-21 Delta:  Note 9.75  | 2024-05-25 Alpha:  Note 1.79  | 2024-05-25 Epsilon:  Note 2.79  | 2024-05-25 Beta:  Note 6.79  | 2024-05-25 Delta:  Note 9.79 
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy) | Page:Beta
-   saved: F2B039C7
+   saved: 85EA1274
 
 == done again
    answered yes
@@ -1310,7 +1310,7 @@
    TrashItemCount: 6
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma (Copy) | Page:Beta
-   saved: 4E2E971A
+   saved: 74E641AA
 
 == done again
    answered yes
@@ -1320,13 +1320,13 @@
    trash: *Gamma (Copy) | *Epsilon (Copy) | *Delta (Copy) | *Alpha (Copy) | Beta (Copy) | Gamma two | Delta
    trash panel: Alpha (Copy) | Delta (Copy) | Epsilon (Copy) | Delta | Gamma two | Beta (Copy) | Gamma (Copy)
    tags: Biology, cells, Tags 2.5, Tags 2.6, Tags 4.5, Tags 4.6, Tags 6.5, Tags 6.6
-   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta:  Note 6.75  | 2024-05-24 Alpha:  Note 1.78  | 2024-05-24 Epsilon:  Note 2.78  | 2024-05-24 Beta:  Note 6.78 
+   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta:  Note 6.75  | 2024-05-25 Alpha:  Note 1.79  | 2024-05-25 Epsilon:  Note 2.79  | 2024-05-25 Beta:  Note 6.79 
    count: 6
    count text: 6 sets
    TrashItemCount: 7
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma (Copy) | Page:Beta
-   saved: BDBD80DA
+   saved: ABD15E73
 
 == done again
    answered yes
@@ -1336,13 +1336,13 @@
    trash: *Gamma (Copy) | *Epsilon (Copy) | *Delta (Copy) | *Alpha (Copy) | Beta (Copy) | Gamma two
    trash panel: Alpha (Copy) | Delta (Copy) | Epsilon (Copy) | Gamma two | Beta (Copy) | Gamma (Copy)
    tags: Biology, cells, Tags 2.5, Tags 2.6, Tags 4.5, Tags 4.6, Tags 6.5, Tags 6.6, Tags 9.5, Tags 9.6
-   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta:  Note 6.75  | 2024-05-21 Delta:  Note 9.75  | 2024-05-24 Alpha:  Note 1.78  | 2024-05-24 Epsilon:  Note 2.78  | 2024-05-24 Beta:  Note 6.78  | 2024-05-24 Delta:  Note 9.78 
+   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta:  Note 6.75  | 2024-05-21 Delta:  Note 9.75  | 2024-05-25 Alpha:  Note 1.79  | 2024-05-25 Epsilon:  Note 2.79  | 2024-05-25 Beta:  Note 6.79  | 2024-05-25 Delta:  Note 9.79 
    count: 7
    count text: 7 sets
    TrashItemCount: 6
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma (Copy) | Page:Beta
-   saved: 4E2E971A
+   saved: 74E641AA
 
 == done again
    answered yes
@@ -1357,7 +1357,7 @@
    TrashItemCount: 4
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy) | Page:Beta
-   saved: 0E116A06
+   saved: 76A29EA9
 
 == done again
    answered yes
@@ -1368,10 +1368,10 @@
    items: *Alpha | *Alpha (Copy) | Beta (Copy) | Gamma two | Gamma (Copy) | Delta | Epsilon | Beta three | Untitled flashcards
    ungrouped: Gamma two | Gamma (Copy) | Beta three
    recent: Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | *Alpha (Copy) | Delta | *Alpha | Epsilon | Untitled flashcards
-   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta three:  Note 6.75  | 2024-05-21 Delta:  Note 9.75  | 2024-05-24 Alpha:  Note 1.78  | 2024-05-24 Epsilon:  Note 2.78  | 2024-05-24 Beta three:  Note 6.78  | 2024-05-24 Delta:  Note 9.78 
+   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta three:  Note 6.75  | 2024-05-21 Delta:  Note 9.75  | 2024-05-25 Alpha:  Note 1.79  | 2024-05-25 Epsilon:  Note 2.79  | 2024-05-25 Beta three:  Note 6.79  | 2024-05-25 Delta:  Note 9.79 
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy) | Page:Beta three
-   saved: 84212F6E
+   saved: C2B336DD
 
 == done again
    answered yes
@@ -1379,7 +1379,7 @@
    ungrouped: Gamma two | Gamma (Copy)
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Beta three | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy)
-   saved: 55D410A1
+   saved: 1D0DEA09
 
 == done again
    answered yes
@@ -1388,7 +1388,7 @@
    recent: Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | *Alpha (Copy) | *Delta | *Alpha | Epsilon | Untitled flashcards
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Beta (Copy) | Page:Epsilon | Page:Beta three | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy)
-   saved: 7352BA5B
+   saved: FDCE70FC
 
 == done again
    answered yes
@@ -1397,7 +1397,7 @@
    recent: *Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | *Alpha (Copy) | *Delta | *Alpha | *Epsilon | Untitled flashcards
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Beta three | Page:Beta (Copy) | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy)
-   saved: E6E424C6
+   saved: D9B48667
 
 == done again
    answered yes
@@ -1411,7 +1411,7 @@
    TrashItemCount: 3
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Alpha (Copy) | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Beta three | Page:Beta (Copy) | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy)
-   saved: 8B65FCB1
+   saved: CA05AB7A
 
 == done again
    answered yes
@@ -1425,7 +1425,7 @@
    TrashItemCount: 1
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Alpha (Copy) | Favorite:Alpha (Copy) | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Alpha (Copy) | Page:Delta | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta three | Page:Beta (Copy) | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy)
-   saved: 523AFC83
+   saved: A0317BA1
 
 == done again
    answered yes
@@ -1434,13 +1434,13 @@
    recent: *Epsilon (Copy) | *Delta (Copy) | *Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | *Alpha (Copy) | *Alpha | *Epsilon | Untitled flashcards
    trash: *Gamma (Copy) | *Alpha (Copy) | *Delta
    trash panel: Delta | Alpha (Copy) | Gamma (Copy)
-   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta three:  Note 6.75  | 2024-05-24 Alpha:  Note 1.78  | 2024-05-24 Epsilon:  Note 2.78  | 2024-05-24 Beta three:  Note 6.78 
+   calendar: 2024-05-21 Alpha:  Note 1.75  | 2024-05-21 Epsilon:  Note 2.75  | 2024-05-21 Beta three:  Note 6.75  | 2024-05-25 Alpha:  Note 1.79  | 2024-05-25 Epsilon:  Note 2.79  | 2024-05-25 Beta three:  Note 6.79 
    count: 10
    count text: 10 sets
    TrashItemCount: 3
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Alpha (Copy) | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta three | Page:Beta (Copy) | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy)
-   saved: F14509D5
+   saved: 44236568
 
 == done again
    answered yes
@@ -1450,7 +1450,7 @@
    has ungrouped: no
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Alpha (Copy) | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta three | Page:Beta (Copy) | Page:Untitled flashcards | Group:Group 1 | Page:Gamma two | Page:Gamma (Copy)
-   saved: AB9EBCB0
+   saved: A2AC8938
 
 == done again
    answered yes
@@ -1459,7 +1459,7 @@
    has ungrouped: yes
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Alpha (Copy) | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta three | Page:Beta (Copy) | Page:Untitled flashcards | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy)
-   saved: FA9FB068
+   saved: 54B2BE77
 
 == done again
    answered yes
@@ -1477,7 +1477,7 @@
    TrashItemCount: 10
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha (Copy) | Group:Ungrouped | Page:Alpha (Copy) | Page:Gamma two | Page:Gamma (Copy)
-   saved: F4E650E7
+   saved: C426E704
 
 == done again
    answered no
@@ -1565,7 +1565,7 @@
    count text: 5 sets
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha (Copy) | Group:Ungrouped | Page:Alpha (Copy) | Page:Imported one | Page:Imported two | Page:Gamma two | Page:Gamma (Copy)
-   saved: 647004B3
+   saved: 06B09081
 
 == quickly made
    items: *Alpha (Copy) | Gamma (Copy) | Gamma two | Imported two | Imported one | Untitled flashcards
@@ -1578,8 +1578,8 @@
 
 == a pause
    recent: Untitled flashcards | Gamma (Copy) | Gamma two | *Alpha (Copy) | Imported two | Imported one
-   calendar: 2024-05-21 Imported one:  Note 11.75  | 2024-05-21 Imported two:  Note 12.75  | 2024-05-24 Imported one:  Note 11.78  | 2024-05-24 Imported two:  Note 12.78 
-   saved: 6C917BC4
+   calendar: 2024-05-21 Imported one:  Note 11.75  | 2024-05-21 Imported two:  Note 12.75  | 2024-05-25 Imported one:  Note 11.79  | 2024-05-25 Imported two:  Note 12.79 
+   saved: 03539FAF
    changed unheard: Group 1.BackgroundColor, Nature.BackgroundColor, Nature.BackgroundColor
 
 == not saved: edited
@@ -1644,17 +1644,17 @@ Sets: 6
   {"Id":"#86","Title":"Untitled flashcards","Tags":[],"IsEditorTagsPanelOpen":null,"SetNames":{},"Cards":[],"StudySession":{"IsStudyMode":false,"CurrentSetIndex":1,"CurrentCardId":null,"History":[],"HistoryPosition":-1},"CreatedAt":"now","LastModified":"now","AiModelDisplayName":"","AiReviewNoticeDismissed":false,"SourceNoteId":null,"GroupId":null,"Schedules":[],"IsPinned":false,"IsDeleted":false,"DeletedAt":null,"FlipDelayMilliseconds":0,"StudyDueCardsOnly":true}
   {"Id":"#49","Title":"Gamma (Copy)","Tags":["Tags 4.5","Tags 4.6"],"IsEditorTagsPanelOpen":null,"SetNames":{"5":"SetNames 4.10","2":"SetNames 4.12"},"Cards":[{"Id":"#50","Question":"Question 4.16","Answer":"Answer 4.17","Category":"Category 4.18","Hint":"Hint 4.19","SetIndex":1,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":null,"IsStarred":true,"EaseFactor":2.5,"IntervalDays":0,"Repetitions":0,"DueDate":null,"LastReviewedAt":null,"Stability":0,"Difficulty":0,"QuestionImageFileName":" QuestionImageFileName 4.32 ","QuestionAudioFileName":" QuestionAudioFileName 4.33 ","AnswerImageFileName":" AnswerImageFileName 4.34 ","AnswerAudioFileName":" AnswerAudioFileName 4.35 "},{"Id":"#51","Question":"Question 4.38","Answer":"Answer 4.39","Category":"Category 4.40","Hint":"Hint 4.41","SetIndex":3,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":null,"IsStarred":true,"EaseFactor":2.5,"IntervalDays":0,"Repetitions":0,"DueDate":null,"LastReviewedAt":null,"Stability":0,"Difficulty":0,"QuestionImageFileName":" QuestionImageFileName 4.54 ","QuestionAudioFileName":" QuestionAudioFileName 4.55 ","AnswerImageFileName":" AnswerImageFileName 4.56 ","AnswerAudioFileName":" AnswerAudioFileName 4.57 "}],"StudySession":{"IsStudyMode":false,"CurrentSetIndex":1,"CurrentCardId":null,"History":[],"HistoryPosition":-1},"CreatedAt":"now","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 4.68","AiReviewNoticeDismissed":false,"SourceNoteId":"#40","GroupId":null,"Schedules":[],"IsPinned":false,"IsDeleted":false,"DeletedAt":null,"FlipDelayMilliseconds":100,"StudyDueCardsOnly":true}
   {"Id":"#25","Title":"Gamma two","Tags":["Tags 4.5","Tags 4.6"],"IsEditorTagsPanelOpen":true,"SetNames":{"5":"SetNames 4.10","2":"SetNames 4.12"},"Cards":[{"Id":"#36","Question":"Question 4.16","Answer":"Answer 4.17","Category":"Category 4.18","Hint":"Hint 4.19","SetIndex":1,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":"#37","IsStarred":true,"EaseFactor":1,"IntervalDays":2,"Repetitions":3,"DueDate":"2024-05-02T04:00:00","LastReviewedAt":"2024-05-03T04:00:00","Stability":1,"Difficulty":2,"QuestionImageFileName":" QuestionImageFileName 4.32 ","QuestionAudioFileName":" QuestionAudioFileName 4.33 ","AnswerImageFileName":" AnswerImageFileName 4.34 ","AnswerAudioFileName":" AnswerAudioFileName 4.35 "},{"Id":"#38","Question":"Question 4.38","Answer":"Answer 4.39","Category":"Category 4.40","Hint":"Hint 4.41","SetIndex":3,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":"#39","IsStarred":true,"EaseFactor":3,"IntervalDays":4,"Repetitions":5,"DueDate":"2024-05-24T04:00:00","LastReviewedAt":"2024-05-25T04:00:00","Stability":3,"Difficulty":4,"QuestionImageFileName":" QuestionImageFileName 4.54 ","QuestionAudioFileName":" QuestionAudioFileName 4.55 ","AnswerImageFileName":" AnswerImageFileName 4.56 ","AnswerAudioFileName":" AnswerAudioFileName 4.57 "}],"StudySession":{"IsStudyMode":true,"CurrentSetIndex":1,"CurrentCardId":null,"History":[],"HistoryPosition":-1},"CreatedAt":"2024-01-05T08:00:00Z","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 4.68","AiReviewNoticeDismissed":true,"SourceNoteId":"#40","GroupId":null,"Schedules":[],"IsPinned":false,"IsDeleted":false,"DeletedAt":null,"FlipDelayMilliseconds":100,"StudyDueCardsOnly":true}
-  {"Id":"#75","Title":"Imported two","Tags":["new"],"IsEditorTagsPanelOpen":true,"SetNames":{"5":"SetNames 12.10","2":"SetNames 12.12"},"Cards":[{"Id":"#76","Question":"Question 12.16","Answer":"Answer 12.17","Category":"Category 12.18","Hint":"Hint 12.19","SetIndex":1,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":"#77","IsStarred":true,"EaseFactor":1,"IntervalDays":2,"Repetitions":3,"DueDate":"2024-05-02T12:00:00","LastReviewedAt":"2024-05-03T12:00:00","Stability":1,"Difficulty":2,"QuestionImageFileName":" QuestionImageFileName 12.32 ","QuestionAudioFileName":" QuestionAudioFileName 12.33 ","AnswerImageFileName":" AnswerImageFileName 12.34 ","AnswerAudioFileName":" AnswerAudioFileName 12.35 "},{"Id":"#78","Question":"Question 12.38","Answer":"Answer 12.39","Category":"Category 12.40","Hint":"Hint 12.41","SetIndex":3,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":"#79","IsStarred":true,"EaseFactor":3,"IntervalDays":4,"Repetitions":5,"DueDate":"2024-05-24T12:00:00","LastReviewedAt":"2024-05-25T12:00:00","Stability":3,"Difficulty":4,"QuestionImageFileName":" QuestionImageFileName 12.54 ","QuestionAudioFileName":" QuestionAudioFileName 12.55 ","AnswerImageFileName":" AnswerImageFileName 12.56 ","AnswerAudioFileName":" AnswerAudioFileName 12.57 "}],"StudySession":{"IsStudyMode":true,"CurrentSetIndex":1,"CurrentCardId":null,"History":[],"HistoryPosition":-1},"CreatedAt":"2024-01-13T08:00:00Z","LastModified":"2024-03-13T09:00:00","AiModelDisplayName":"AiModelDisplayName 12.68","AiReviewNoticeDismissed":true,"SourceNoteId":"#80","GroupId":null,"Schedules":[{"ScheduledAt":"2024-05-21T12:00:00","Note":" Note 12.75 "},{"ScheduledAt":"2024-05-24T12:00:00","Note":" Note 12.78 "}],"IsPinned":false,"IsDeleted":false,"DeletedAt":null,"FlipDelayMilliseconds":100,"StudyDueCardsOnly":true}
-  {"Id":"#74","Title":"Imported one","Tags":["Tags 11.5","Tags 11.6"],"IsEditorTagsPanelOpen":true,"SetNames":{"5":"SetNames 11.10","2":"SetNames 11.12"},"Cards":[{"Id":"#81","Question":"Question 11.16","Answer":"Answer 11.17","Category":"Category 11.18","Hint":"Hint 11.19","SetIndex":1,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":"#82","IsStarred":true,"EaseFactor":1,"IntervalDays":2,"Repetitions":3,"DueDate":"2024-05-02T11:00:00","LastReviewedAt":"2024-05-03T11:00:00","Stability":1,"Difficulty":2,"QuestionImageFileName":" QuestionImageFileName 11.32 ","QuestionAudioFileName":" QuestionAudioFileName 11.33 ","AnswerImageFileName":" AnswerImageFileName 11.34 ","AnswerAudioFileName":" AnswerAudioFileName 11.35 "},{"Id":"#83","Question":"Question 11.38","Answer":"Answer 11.39","Category":"Category 11.40","Hint":"Hint 11.41","SetIndex":3,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":"#84","IsStarred":true,"EaseFactor":3,"IntervalDays":4,"Repetitions":5,"DueDate":"2024-05-24T11:00:00","LastReviewedAt":"2024-05-25T11:00:00","Stability":3,"Difficulty":4,"QuestionImageFileName":" QuestionImageFileName 11.54 ","QuestionAudioFileName":" QuestionAudioFileName 11.55 ","AnswerImageFileName":" AnswerImageFileName 11.56 ","AnswerAudioFileName":" AnswerAudioFileName 11.57 "}],"StudySession":{"IsStudyMode":true,"CurrentSetIndex":1,"CurrentCardId":null,"History":[],"HistoryPosition":-1},"CreatedAt":"2024-01-12T08:00:00Z","LastModified":"2024-03-12T09:00:00","AiModelDisplayName":"AiModelDisplayName 11.68","AiReviewNoticeDismissed":true,"SourceNoteId":"#85","GroupId":null,"Schedules":[{"ScheduledAt":"2024-05-21T11:00:00","Note":" Note 11.75 "},{"ScheduledAt":"2024-05-24T11:00:00","Note":" Note 11.78 "}],"IsPinned":false,"IsDeleted":false,"DeletedAt":null,"FlipDelayMilliseconds":100,"StudyDueCardsOnly":true}
+  {"Id":"#75","Title":"Imported two","Tags":["new"],"IsEditorTagsPanelOpen":true,"SetNames":{"5":"SetNames 12.10","2":"SetNames 12.12"},"Cards":[{"Id":"#76","Question":"Question 12.16","Answer":"Answer 12.17","Category":"Category 12.18","Hint":"Hint 12.19","SetIndex":1,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":"#77","IsStarred":true,"EaseFactor":1,"IntervalDays":2,"Repetitions":3,"DueDate":"2024-05-02T12:00:00","LastReviewedAt":"2024-05-03T12:00:00","Stability":1,"Difficulty":2,"QuestionImageFileName":" QuestionImageFileName 12.32 ","QuestionAudioFileName":" QuestionAudioFileName 12.33 ","AnswerImageFileName":" AnswerImageFileName 12.34 ","AnswerAudioFileName":" AnswerAudioFileName 12.35 "},{"Id":"#78","Question":"Question 12.38","Answer":"Answer 12.39","Category":"Category 12.40","Hint":"Hint 12.41","SetIndex":3,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":"#79","IsStarred":true,"EaseFactor":3,"IntervalDays":4,"Repetitions":5,"DueDate":"2024-05-24T12:00:00","LastReviewedAt":"2024-05-25T12:00:00","Stability":3,"Difficulty":4,"QuestionImageFileName":" QuestionImageFileName 12.54 ","QuestionAudioFileName":" QuestionAudioFileName 12.55 ","AnswerImageFileName":" AnswerImageFileName 12.56 ","AnswerAudioFileName":" AnswerAudioFileName 12.57 "}],"StudySession":{"IsStudyMode":true,"CurrentSetIndex":1,"CurrentCardId":null,"History":[],"HistoryPosition":-1},"CreatedAt":"2024-01-13T08:00:00Z","LastModified":"2024-03-13T09:00:00","AiModelDisplayName":"AiModelDisplayName 12.68","AiReviewNoticeDismissed":true,"SourceNoteId":"#80","GroupId":null,"Schedules":[{"ScheduledAt":"2024-05-21T12:00:00","Note":" Note 12.75 ","Urgency":1},{"ScheduledAt":"2024-05-25T12:00:00","Note":" Note 12.79 ","Urgency":2}],"IsPinned":false,"IsDeleted":false,"DeletedAt":null,"FlipDelayMilliseconds":100,"StudyDueCardsOnly":true}
+  {"Id":"#74","Title":"Imported one","Tags":["Tags 11.5","Tags 11.6"],"IsEditorTagsPanelOpen":true,"SetNames":{"5":"SetNames 11.10","2":"SetNames 11.12"},"Cards":[{"Id":"#81","Question":"Question 11.16","Answer":"Answer 11.17","Category":"Category 11.18","Hint":"Hint 11.19","SetIndex":1,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":"#82","IsStarred":true,"EaseFactor":1,"IntervalDays":2,"Repetitions":3,"DueDate":"2024-05-02T11:00:00","LastReviewedAt":"2024-05-03T11:00:00","Stability":1,"Difficulty":2,"QuestionImageFileName":" QuestionImageFileName 11.32 ","QuestionAudioFileName":" QuestionAudioFileName 11.33 ","AnswerImageFileName":" AnswerImageFileName 11.34 ","AnswerAudioFileName":" AnswerAudioFileName 11.35 "},{"Id":"#83","Question":"Question 11.38","Answer":"Answer 11.39","Category":"Category 11.40","Hint":"Hint 11.41","SetIndex":3,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":"#84","IsStarred":true,"EaseFactor":3,"IntervalDays":4,"Repetitions":5,"DueDate":"2024-05-24T11:00:00","LastReviewedAt":"2024-05-25T11:00:00","Stability":3,"Difficulty":4,"QuestionImageFileName":" QuestionImageFileName 11.54 ","QuestionAudioFileName":" QuestionAudioFileName 11.55 ","AnswerImageFileName":" AnswerImageFileName 11.56 ","AnswerAudioFileName":" AnswerAudioFileName 11.57 "}],"StudySession":{"IsStudyMode":true,"CurrentSetIndex":1,"CurrentCardId":null,"History":[],"HistoryPosition":-1},"CreatedAt":"2024-01-12T08:00:00Z","LastModified":"2024-03-12T09:00:00","AiModelDisplayName":"AiModelDisplayName 11.68","AiReviewNoticeDismissed":true,"SourceNoteId":"#85","GroupId":null,"Schedules":[{"ScheduledAt":"2024-05-21T11:00:00","Note":" Note 11.75 ","Urgency":1},{"ScheduledAt":"2024-05-25T11:00:00","Note":" Note 11.79 ","Urgency":2}],"IsPinned":false,"IsDeleted":false,"DeletedAt":null,"FlipDelayMilliseconds":100,"StudyDueCardsOnly":true}
 TrashedFlashcardSets: 10
   {"Id":"#55","Title":"Gamma (Copy)","Tags":["Tags 4.5","Tags 4.6"],"IsEditorTagsPanelOpen":null,"SetNames":{"5":"SetNames 4.10","2":"SetNames 4.12"},"Cards":[{"Id":"#60","Question":"Question 4.16","Answer":"Answer 4.17","Category":"Category 4.18","Hint":"Hint 4.19","SetIndex":1,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":null,"IsStarred":true,"EaseFactor":2.5,"IntervalDays":0,"Repetitions":0,"DueDate":null,"LastReviewedAt":null,"Stability":0,"Difficulty":0,"QuestionImageFileName":" QuestionImageFileName 4.32 ","QuestionAudioFileName":" QuestionAudioFileName 4.33 ","AnswerImageFileName":" AnswerImageFileName 4.34 ","AnswerAudioFileName":" AnswerAudioFileName 4.35 "},{"Id":"#61","Question":"Question 4.38","Answer":"Answer 4.39","Category":"Category 4.40","Hint":"Hint 4.41","SetIndex":3,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":null,"IsStarred":true,"EaseFactor":2.5,"IntervalDays":0,"Repetitions":0,"DueDate":null,"LastReviewedAt":null,"Stability":0,"Difficulty":0,"QuestionImageFileName":" QuestionImageFileName 4.54 ","QuestionAudioFileName":" QuestionAudioFileName 4.55 ","AnswerImageFileName":" AnswerImageFileName 4.56 ","AnswerAudioFileName":" AnswerAudioFileName 4.57 "}],"StudySession":{"IsStudyMode":false,"CurrentSetIndex":1,"CurrentCardId":null,"History":[],"HistoryPosition":-1},"CreatedAt":"now","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 4.68","AiReviewNoticeDismissed":false,"SourceNoteId":"#40","GroupId":null,"Schedules":[],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now","FlipDelayMilliseconds":100,"StudyDueCardsOnly":true}
   {"Id":"#64","Title":"Alpha (Copy)","Tags":["Biology","cells"],"IsEditorTagsPanelOpen":null,"SetNames":{"5":"SetNames 1.10","2":"SetNames 1.12"},"Cards":[{"Id":"#65","Question":"Question 1.16","Answer":"Answer 1.17","Category":"Category 1.18","Hint":"Hint 1.19","SetIndex":1,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":null,"IsStarred":true,"EaseFactor":2.5,"IntervalDays":0,"Repetitions":0,"DueDate":null,"LastReviewedAt":null,"Stability":0,"Difficulty":0,"QuestionImageFileName":" QuestionImageFileName 1.32 ","QuestionAudioFileName":" QuestionAudioFileName 1.33 ","AnswerImageFileName":" AnswerImageFileName 1.34 ","AnswerAudioFileName":" AnswerAudioFileName 1.35 "},{"Id":"#66","Question":"Question 1.38","Answer":"Answer 1.39","Category":"Category 1.40","Hint":"Hint 1.41","SetIndex":3,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":null,"IsStarred":true,"EaseFactor":2.5,"IntervalDays":0,"Repetitions":0,"DueDate":null,"LastReviewedAt":null,"Stability":0,"Difficulty":0,"QuestionImageFileName":" QuestionImageFileName 1.54 ","QuestionAudioFileName":" QuestionAudioFileName 1.55 ","AnswerImageFileName":" AnswerImageFileName 1.56 ","AnswerAudioFileName":" AnswerAudioFileName 1.57 "}],"StudySession":{"IsStudyMode":false,"CurrentSetIndex":1,"CurrentCardId":null,"History":[],"HistoryPosition":-1},"CreatedAt":"now","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 1.68","AiReviewNoticeDismissed":false,"SourceNoteId":"#6","GroupId":"#47","Schedules":[],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now","FlipDelayMilliseconds":100,"StudyDueCardsOnly":true}
-  {"Id":"#13","Title":"Delta","Tags":["Tags 9.5","Tags 9.6"],"IsEditorTagsPanelOpen":true,"SetNames":{"5":"SetNames 9.10","2":"SetNames 9.12"},"Cards":[{"Id":"#14","Question":"Question 9.16","Answer":"Answer 9.17","Category":"Category 9.18","Hint":"Hint 9.19","SetIndex":1,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":"#15","IsStarred":true,"EaseFactor":1,"IntervalDays":2,"Repetitions":3,"DueDate":"2024-05-02T09:00:00","LastReviewedAt":"2024-05-03T09:00:00","Stability":1,"Difficulty":2,"QuestionImageFileName":" QuestionImageFileName 9.32 ","QuestionAudioFileName":" QuestionAudioFileName 9.33 ","AnswerImageFileName":" AnswerImageFileName 9.34 ","AnswerAudioFileName":" AnswerAudioFileName 9.35 "},{"Id":"#16","Question":"Question 9.38","Answer":"Answer 9.39","Category":"Category 9.40","Hint":"Hint 9.41","SetIndex":3,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":"#17","IsStarred":true,"EaseFactor":3,"IntervalDays":4,"Repetitions":5,"DueDate":"2024-05-24T09:00:00","LastReviewedAt":"2024-05-25T09:00:00","Stability":3,"Difficulty":4,"QuestionImageFileName":" QuestionImageFileName 9.54 ","QuestionAudioFileName":" QuestionAudioFileName 9.55 ","AnswerImageFileName":" AnswerImageFileName 9.56 ","AnswerAudioFileName":" AnswerAudioFileName 9.57 "}],"StudySession":{"IsStudyMode":true,"CurrentSetIndex":1,"CurrentCardId":null,"History":[],"HistoryPosition":-1},"CreatedAt":"2024-01-10T08:00:00Z","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 9.68","AiReviewNoticeDismissed":true,"SourceNoteId":"#18","GroupId":"#47","Schedules":[{"ScheduledAt":"2024-05-21T09:00:00","Note":" Note 9.75 "},{"ScheduledAt":"2024-05-24T09:00:00","Note":" Note 9.78 "}],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now","FlipDelayMilliseconds":100,"StudyDueCardsOnly":true}
+  {"Id":"#13","Title":"Delta","Tags":["Tags 9.5","Tags 9.6"],"IsEditorTagsPanelOpen":true,"SetNames":{"5":"SetNames 9.10","2":"SetNames 9.12"},"Cards":[{"Id":"#14","Question":"Question 9.16","Answer":"Answer 9.17","Category":"Category 9.18","Hint":"Hint 9.19","SetIndex":1,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":"#15","IsStarred":true,"EaseFactor":1,"IntervalDays":2,"Repetitions":3,"DueDate":"2024-05-02T09:00:00","LastReviewedAt":"2024-05-03T09:00:00","Stability":1,"Difficulty":2,"QuestionImageFileName":" QuestionImageFileName 9.32 ","QuestionAudioFileName":" QuestionAudioFileName 9.33 ","AnswerImageFileName":" AnswerImageFileName 9.34 ","AnswerAudioFileName":" AnswerAudioFileName 9.35 "},{"Id":"#16","Question":"Question 9.38","Answer":"Answer 9.39","Category":"Category 9.40","Hint":"Hint 9.41","SetIndex":3,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":"#17","IsStarred":true,"EaseFactor":3,"IntervalDays":4,"Repetitions":5,"DueDate":"2024-05-24T09:00:00","LastReviewedAt":"2024-05-25T09:00:00","Stability":3,"Difficulty":4,"QuestionImageFileName":" QuestionImageFileName 9.54 ","QuestionAudioFileName":" QuestionAudioFileName 9.55 ","AnswerImageFileName":" AnswerImageFileName 9.56 ","AnswerAudioFileName":" AnswerAudioFileName 9.57 "}],"StudySession":{"IsStudyMode":true,"CurrentSetIndex":1,"CurrentCardId":null,"History":[],"HistoryPosition":-1},"CreatedAt":"2024-01-10T08:00:00Z","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 9.68","AiReviewNoticeDismissed":true,"SourceNoteId":"#18","GroupId":"#47","Schedules":[{"ScheduledAt":"2024-05-21T09:00:00","Note":" Note 9.75 ","Urgency":1},{"ScheduledAt":"2024-05-25T09:00:00","Note":" Note 9.79 ","Urgency":2}],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now","FlipDelayMilliseconds":100,"StudyDueCardsOnly":true}
   {"Id":"#68","Title":"Epsilon (Copy)","Tags":["Tags 2.5","Tags 2.6"],"IsEditorTagsPanelOpen":null,"SetNames":{"5":"SetNames 2.10","2":"SetNames 2.12"},"Cards":[{"Id":"#69","Question":"Question 2.16","Answer":"Answer 2.17","Category":"Category 2.18","Hint":"Hint 2.19","SetIndex":1,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":null,"IsStarred":true,"EaseFactor":2.5,"IntervalDays":0,"Repetitions":0,"DueDate":null,"LastReviewedAt":null,"Stability":0,"Difficulty":0,"QuestionImageFileName":" QuestionImageFileName 2.32 ","QuestionAudioFileName":" QuestionAudioFileName 2.33 ","AnswerImageFileName":" AnswerImageFileName 2.34 ","AnswerAudioFileName":" AnswerAudioFileName 2.35 "},{"Id":"#70","Question":"Question 2.38","Answer":"Answer 2.39","Category":"Category 2.40","Hint":"Hint 2.41","SetIndex":3,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":null,"IsStarred":true,"EaseFactor":2.5,"IntervalDays":0,"Repetitions":0,"DueDate":null,"LastReviewedAt":null,"Stability":0,"Difficulty":0,"QuestionImageFileName":" QuestionImageFileName 2.54 ","QuestionAudioFileName":" QuestionAudioFileName 2.55 ","AnswerImageFileName":" AnswerImageFileName 2.56 ","AnswerAudioFileName":" AnswerAudioFileName 2.57 "}],"StudySession":{"IsStudyMode":false,"CurrentSetIndex":1,"CurrentCardId":null,"History":[],"HistoryPosition":-1},"CreatedAt":"now","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 2.68","AiReviewNoticeDismissed":false,"SourceNoteId":"#46","GroupId":"#47","Schedules":[],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now","FlipDelayMilliseconds":100,"StudyDueCardsOnly":true}
   {"Id":"#67","Title":"Delta (Copy)","Tags":["Tags 9.5","Tags 9.6"],"IsEditorTagsPanelOpen":null,"SetNames":{"5":"SetNames 9.10","2":"SetNames 9.12"},"Cards":[{"Id":"#71","Question":"Question 9.16","Answer":"Answer 9.17","Category":"Category 9.18","Hint":"Hint 9.19","SetIndex":1,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":null,"IsStarred":true,"EaseFactor":2.5,"IntervalDays":0,"Repetitions":0,"DueDate":null,"LastReviewedAt":null,"Stability":0,"Difficulty":0,"QuestionImageFileName":" QuestionImageFileName 9.32 ","QuestionAudioFileName":" QuestionAudioFileName 9.33 ","AnswerImageFileName":" AnswerImageFileName 9.34 ","AnswerAudioFileName":" AnswerAudioFileName 9.35 "},{"Id":"#72","Question":"Question 9.38","Answer":"Answer 9.39","Category":"Category 9.40","Hint":"Hint 9.41","SetIndex":3,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":null,"IsStarred":true,"EaseFactor":2.5,"IntervalDays":0,"Repetitions":0,"DueDate":null,"LastReviewedAt":null,"Stability":0,"Difficulty":0,"QuestionImageFileName":" QuestionImageFileName 9.54 ","QuestionAudioFileName":" QuestionAudioFileName 9.55 ","AnswerImageFileName":" AnswerImageFileName 9.56 ","AnswerAudioFileName":" AnswerAudioFileName 9.57 "}],"StudySession":{"IsStudyMode":false,"CurrentSetIndex":1,"CurrentCardId":null,"History":[],"HistoryPosition":-1},"CreatedAt":"now","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 9.68","AiReviewNoticeDismissed":false,"SourceNoteId":"#18","GroupId":"#47","Schedules":[],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now","FlipDelayMilliseconds":100,"StudyDueCardsOnly":true}
-  {"Id":"#7","Title":"Beta three","Tags":["Tags 6.5","Tags 6.6"],"IsEditorTagsPanelOpen":true,"SetNames":{"5":"SetNames 6.10","2":"SetNames 6.12"},"Cards":[{"Id":"#31","Question":"Question 6.16","Answer":"Answer 6.17","Category":"Category 6.18","Hint":"Hint 6.19","SetIndex":1,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":"#32","IsStarred":true,"EaseFactor":1,"IntervalDays":2,"Repetitions":3,"DueDate":"2024-05-02T06:00:00","LastReviewedAt":"2024-05-03T06:00:00","Stability":1,"Difficulty":2,"QuestionImageFileName":" QuestionImageFileName 6.32 ","QuestionAudioFileName":" QuestionAudioFileName 6.33 ","AnswerImageFileName":" AnswerImageFileName 6.34 ","AnswerAudioFileName":" AnswerAudioFileName 6.35 "},{"Id":"#33","Question":"Question 6.38","Answer":"Answer 6.39","Category":"Category 6.40","Hint":"Hint 6.41","SetIndex":3,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":"#34","IsStarred":true,"EaseFactor":3,"IntervalDays":4,"Repetitions":5,"DueDate":"2024-05-24T06:00:00","LastReviewedAt":"2024-05-25T06:00:00","Stability":3,"Difficulty":4,"QuestionImageFileName":" QuestionImageFileName 6.54 ","QuestionAudioFileName":" QuestionAudioFileName 6.55 ","AnswerImageFileName":" AnswerImageFileName 6.56 ","AnswerAudioFileName":" AnswerAudioFileName 6.57 "}],"StudySession":{"IsStudyMode":true,"CurrentSetIndex":1,"CurrentCardId":null,"History":[],"HistoryPosition":-1},"CreatedAt":"2024-01-07T08:00:00Z","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 6.68","AiReviewNoticeDismissed":true,"SourceNoteId":"#35","GroupId":"#47","Schedules":[{"ScheduledAt":"2024-05-21T06:00:00","Note":" Note 6.75 "},{"ScheduledAt":"2024-05-24T06:00:00","Note":" Note 6.78 "}],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now","FlipDelayMilliseconds":100,"StudyDueCardsOnly":true}
-  {"Id":"#1","Title":"Alpha","Tags":["Biology","cells"],"IsEditorTagsPanelOpen":true,"SetNames":{"5":"SetNames 1.10","2":"SetNames 1.12"},"Cards":[{"Id":"#2","Question":"Question 1.16","Answer":"Answer 1.17","Category":"Category 1.18","Hint":"Hint 1.19","SetIndex":1,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":"#3","IsStarred":true,"EaseFactor":1,"IntervalDays":2,"Repetitions":3,"DueDate":"2024-05-02T01:00:00","LastReviewedAt":"2024-05-03T01:00:00","Stability":1,"Difficulty":2,"QuestionImageFileName":" QuestionImageFileName 1.32 ","QuestionAudioFileName":" QuestionAudioFileName 1.33 ","AnswerImageFileName":" AnswerImageFileName 1.34 ","AnswerAudioFileName":" AnswerAudioFileName 1.35 "},{"Id":"#4","Question":"Question 1.38","Answer":"Answer 1.39","Category":"Category 1.40","Hint":"Hint 1.41","SetIndex":3,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":"#5","IsStarred":true,"EaseFactor":3,"IntervalDays":4,"Repetitions":5,"DueDate":"2024-05-24T01:00:00","LastReviewedAt":"2024-05-25T01:00:00","Stability":3,"Difficulty":4,"QuestionImageFileName":" QuestionImageFileName 1.54 ","QuestionAudioFileName":" QuestionAudioFileName 1.55 ","AnswerImageFileName":" AnswerImageFileName 1.56 ","AnswerAudioFileName":" AnswerAudioFileName 1.57 "}],"StudySession":{"IsStudyMode":true,"CurrentSetIndex":1,"CurrentCardId":null,"History":[],"HistoryPosition":-1},"CreatedAt":"2024-01-02T08:00:00Z","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 1.68","AiReviewNoticeDismissed":true,"SourceNoteId":"#6","GroupId":"#47","Schedules":[{"ScheduledAt":"2024-05-21T01:00:00","Note":" Note 1.75 "},{"ScheduledAt":"2024-05-24T01:00:00","Note":" Note 1.78 "}],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now","FlipDelayMilliseconds":100,"StudyDueCardsOnly":true}
-  {"Id":"#41","Title":"Epsilon","Tags":["Tags 2.5","Tags 2.6"],"IsEditorTagsPanelOpen":true,"SetNames":{"5":"SetNames 2.10","2":"SetNames 2.12"},"Cards":[{"Id":"#42","Question":"Question 2.16","Answer":"Answer 2.17","Category":"Category 2.18","Hint":"Hint 2.19","SetIndex":1,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":"#43","IsStarred":true,"EaseFactor":1,"IntervalDays":2,"Repetitions":3,"DueDate":"2024-05-02T02:00:00","LastReviewedAt":"2024-05-03T02:00:00","Stability":1,"Difficulty":2,"QuestionImageFileName":" QuestionImageFileName 2.32 ","QuestionAudioFileName":" QuestionAudioFileName 2.33 ","AnswerImageFileName":" AnswerImageFileName 2.34 ","AnswerAudioFileName":" AnswerAudioFileName 2.35 "},{"Id":"#44","Question":"Question 2.38","Answer":"Answer 2.39","Category":"Category 2.40","Hint":"Hint 2.41","SetIndex":3,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":"#45","IsStarred":true,"EaseFactor":3,"IntervalDays":4,"Repetitions":5,"DueDate":"2024-05-24T02:00:00","LastReviewedAt":"2024-05-25T02:00:00","Stability":3,"Difficulty":4,"QuestionImageFileName":" QuestionImageFileName 2.54 ","QuestionAudioFileName":" QuestionAudioFileName 2.55 ","AnswerImageFileName":" AnswerImageFileName 2.56 ","AnswerAudioFileName":" AnswerAudioFileName 2.57 "}],"StudySession":{"IsStudyMode":true,"CurrentSetIndex":1,"CurrentCardId":null,"History":[],"HistoryPosition":-1},"CreatedAt":"2024-01-03T08:00:00Z","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 2.68","AiReviewNoticeDismissed":true,"SourceNoteId":"#46","GroupId":"#47","Schedules":[{"ScheduledAt":"2024-05-21T02:00:00","Note":" Note 2.75 "},{"ScheduledAt":"2024-05-24T02:00:00","Note":" Note 2.78 "}],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now","FlipDelayMilliseconds":100,"StudyDueCardsOnly":true}
+  {"Id":"#7","Title":"Beta three","Tags":["Tags 6.5","Tags 6.6"],"IsEditorTagsPanelOpen":true,"SetNames":{"5":"SetNames 6.10","2":"SetNames 6.12"},"Cards":[{"Id":"#31","Question":"Question 6.16","Answer":"Answer 6.17","Category":"Category 6.18","Hint":"Hint 6.19","SetIndex":1,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":"#32","IsStarred":true,"EaseFactor":1,"IntervalDays":2,"Repetitions":3,"DueDate":"2024-05-02T06:00:00","LastReviewedAt":"2024-05-03T06:00:00","Stability":1,"Difficulty":2,"QuestionImageFileName":" QuestionImageFileName 6.32 ","QuestionAudioFileName":" QuestionAudioFileName 6.33 ","AnswerImageFileName":" AnswerImageFileName 6.34 ","AnswerAudioFileName":" AnswerAudioFileName 6.35 "},{"Id":"#33","Question":"Question 6.38","Answer":"Answer 6.39","Category":"Category 6.40","Hint":"Hint 6.41","SetIndex":3,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":"#34","IsStarred":true,"EaseFactor":3,"IntervalDays":4,"Repetitions":5,"DueDate":"2024-05-24T06:00:00","LastReviewedAt":"2024-05-25T06:00:00","Stability":3,"Difficulty":4,"QuestionImageFileName":" QuestionImageFileName 6.54 ","QuestionAudioFileName":" QuestionAudioFileName 6.55 ","AnswerImageFileName":" AnswerImageFileName 6.56 ","AnswerAudioFileName":" AnswerAudioFileName 6.57 "}],"StudySession":{"IsStudyMode":true,"CurrentSetIndex":1,"CurrentCardId":null,"History":[],"HistoryPosition":-1},"CreatedAt":"2024-01-07T08:00:00Z","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 6.68","AiReviewNoticeDismissed":true,"SourceNoteId":"#35","GroupId":"#47","Schedules":[{"ScheduledAt":"2024-05-21T06:00:00","Note":" Note 6.75 ","Urgency":1},{"ScheduledAt":"2024-05-25T06:00:00","Note":" Note 6.79 ","Urgency":2}],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now","FlipDelayMilliseconds":100,"StudyDueCardsOnly":true}
+  {"Id":"#1","Title":"Alpha","Tags":["Biology","cells"],"IsEditorTagsPanelOpen":true,"SetNames":{"5":"SetNames 1.10","2":"SetNames 1.12"},"Cards":[{"Id":"#2","Question":"Question 1.16","Answer":"Answer 1.17","Category":"Category 1.18","Hint":"Hint 1.19","SetIndex":1,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":"#3","IsStarred":true,"EaseFactor":1,"IntervalDays":2,"Repetitions":3,"DueDate":"2024-05-02T01:00:00","LastReviewedAt":"2024-05-03T01:00:00","Stability":1,"Difficulty":2,"QuestionImageFileName":" QuestionImageFileName 1.32 ","QuestionAudioFileName":" QuestionAudioFileName 1.33 ","AnswerImageFileName":" AnswerImageFileName 1.34 ","AnswerAudioFileName":" AnswerAudioFileName 1.35 "},{"Id":"#4","Question":"Question 1.38","Answer":"Answer 1.39","Category":"Category 1.40","Hint":"Hint 1.41","SetIndex":3,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":"#5","IsStarred":true,"EaseFactor":3,"IntervalDays":4,"Repetitions":5,"DueDate":"2024-05-24T01:00:00","LastReviewedAt":"2024-05-25T01:00:00","Stability":3,"Difficulty":4,"QuestionImageFileName":" QuestionImageFileName 1.54 ","QuestionAudioFileName":" QuestionAudioFileName 1.55 ","AnswerImageFileName":" AnswerImageFileName 1.56 ","AnswerAudioFileName":" AnswerAudioFileName 1.57 "}],"StudySession":{"IsStudyMode":true,"CurrentSetIndex":1,"CurrentCardId":null,"History":[],"HistoryPosition":-1},"CreatedAt":"2024-01-02T08:00:00Z","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 1.68","AiReviewNoticeDismissed":true,"SourceNoteId":"#6","GroupId":"#47","Schedules":[{"ScheduledAt":"2024-05-21T01:00:00","Note":" Note 1.75 ","Urgency":1},{"ScheduledAt":"2024-05-25T01:00:00","Note":" Note 1.79 ","Urgency":2}],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now","FlipDelayMilliseconds":100,"StudyDueCardsOnly":true}
+  {"Id":"#41","Title":"Epsilon","Tags":["Tags 2.5","Tags 2.6"],"IsEditorTagsPanelOpen":true,"SetNames":{"5":"SetNames 2.10","2":"SetNames 2.12"},"Cards":[{"Id":"#42","Question":"Question 2.16","Answer":"Answer 2.17","Category":"Category 2.18","Hint":"Hint 2.19","SetIndex":1,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":"#43","IsStarred":true,"EaseFactor":1,"IntervalDays":2,"Repetitions":3,"DueDate":"2024-05-02T02:00:00","LastReviewedAt":"2024-05-03T02:00:00","Stability":1,"Difficulty":2,"QuestionImageFileName":" QuestionImageFileName 2.32 ","QuestionAudioFileName":" QuestionAudioFileName 2.33 ","AnswerImageFileName":" AnswerImageFileName 2.34 ","AnswerAudioFileName":" AnswerAudioFileName 2.35 "},{"Id":"#44","Question":"Question 2.38","Answer":"Answer 2.39","Category":"Category 2.40","Hint":"Hint 2.41","SetIndex":3,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":"#45","IsStarred":true,"EaseFactor":3,"IntervalDays":4,"Repetitions":5,"DueDate":"2024-05-24T02:00:00","LastReviewedAt":"2024-05-25T02:00:00","Stability":3,"Difficulty":4,"QuestionImageFileName":" QuestionImageFileName 2.54 ","QuestionAudioFileName":" QuestionAudioFileName 2.55 ","AnswerImageFileName":" AnswerImageFileName 2.56 ","AnswerAudioFileName":" AnswerAudioFileName 2.57 "}],"StudySession":{"IsStudyMode":true,"CurrentSetIndex":1,"CurrentCardId":null,"History":[],"HistoryPosition":-1},"CreatedAt":"2024-01-03T08:00:00Z","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 2.68","AiReviewNoticeDismissed":true,"SourceNoteId":"#46","GroupId":"#47","Schedules":[{"ScheduledAt":"2024-05-21T02:00:00","Note":" Note 2.75 ","Urgency":1},{"ScheduledAt":"2024-05-25T02:00:00","Note":" Note 2.79 ","Urgency":2}],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now","FlipDelayMilliseconds":100,"StudyDueCardsOnly":true}
   {"Id":"#57","Title":"Beta (Copy)","Tags":["Tags 6.5","Tags 6.6"],"IsEditorTagsPanelOpen":null,"SetNames":{"5":"SetNames 6.10","2":"SetNames 6.12"},"Cards":[{"Id":"#62","Question":"Question 6.16","Answer":"Answer 6.17","Category":"Category 6.18","Hint":"Hint 6.19","SetIndex":1,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":null,"IsStarred":true,"EaseFactor":2.5,"IntervalDays":0,"Repetitions":0,"DueDate":null,"LastReviewedAt":null,"Stability":0,"Difficulty":0,"QuestionImageFileName":" QuestionImageFileName 6.32 ","QuestionAudioFileName":" QuestionAudioFileName 6.33 ","AnswerImageFileName":" AnswerImageFileName 6.34 ","AnswerAudioFileName":" AnswerAudioFileName 6.35 "},{"Id":"#63","Question":"Question 6.38","Answer":"Answer 6.39","Category":"Category 6.40","Hint":"Hint 6.41","SetIndex":3,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":null,"IsStarred":true,"EaseFactor":2.5,"IntervalDays":0,"Repetitions":0,"DueDate":null,"LastReviewedAt":null,"Stability":0,"Difficulty":0,"QuestionImageFileName":" QuestionImageFileName 6.54 ","QuestionAudioFileName":" QuestionAudioFileName 6.55 ","AnswerImageFileName":" AnswerImageFileName 6.56 ","AnswerAudioFileName":" AnswerAudioFileName 6.57 "}],"StudySession":{"IsStudyMode":false,"CurrentSetIndex":1,"CurrentCardId":null,"History":[],"HistoryPosition":-1},"CreatedAt":"now","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 6.68","AiReviewNoticeDismissed":false,"SourceNoteId":"#35","GroupId":"#47","Schedules":[],"IsPinned":false,"IsDeleted":true,"DeletedAt":"now","FlipDelayMilliseconds":100,"StudyDueCardsOnly":true}
   {"Id":"#19","Title":"Untitled flashcards","Tags":[],"IsEditorTagsPanelOpen":true,"SetNames":{"5":"SetNames 7.10","2":"SetNames 7.12"},"Cards":[{"Id":"#20","Question":"Question 7.16","Answer":"Answer 7.17","Category":"Category 7.18","Hint":"Hint 7.19","SetIndex":1,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":"#21","IsStarred":true,"EaseFactor":1,"IntervalDays":2,"Repetitions":3,"DueDate":"2024-05-02T07:00:00","LastReviewedAt":"2024-05-03T07:00:00","Stability":1,"Difficulty":2,"QuestionImageFileName":" QuestionImageFileName 7.32 ","QuestionAudioFileName":" QuestionAudioFileName 7.33 ","AnswerImageFileName":" AnswerImageFileName 7.34 ","AnswerAudioFileName":" AnswerAudioFileName 7.35 "},{"Id":"#22","Question":"Question 7.38","Answer":"Answer 7.39","Category":"Category 7.40","Hint":"Hint 7.41","SetIndex":3,"IsKnown":false,"IsUnknown":false,"LinkedNoteId":"#23","IsStarred":true,"EaseFactor":3,"IntervalDays":4,"Repetitions":5,"DueDate":"2024-05-24T07:00:00","LastReviewedAt":"2024-05-25T07:00:00","Stability":3,"Difficulty":4,"QuestionImageFileName":" QuestionImageFileName 7.54 ","QuestionAudioFileName":" QuestionAudioFileName 7.55 ","AnswerImageFileName":" AnswerImageFileName 7.56 ","AnswerAudioFileName":" AnswerAudioFileName 7.57 "}],"StudySession":{"IsStudyMode":true,"CurrentSetIndex":1,"CurrentCardId":null,"History":[],"HistoryPosition":-1},"CreatedAt":"2024-01-08T08:00:00Z","LastModified":"2024-03-08T09:00:00","AiModelDisplayName":"AiModelDisplayName 7.68","AiReviewNoticeDismissed":true,"SourceNoteId":"#24","GroupId":"#47","Schedules":[],"IsPinned":false,"IsDeleted":true,"DeletedAt":"now","FlipDelayMilliseconds":100,"StudyDueCardsOnly":true}
 Groups: 0
@@ -1663,7 +1663,7 @@ Groups: 0
    trash: 
    trash panel: 
    TrashItemCount: 0
-   saved: 46FC1EA6
+   saved: C4D3EEC8
 
 == the settings
    FlashcardAudioVolumePercent: 100

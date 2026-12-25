@@ -58,7 +58,7 @@
    content: yes
    told the panel: yes
    panel: Group:Ungrouped | Page:Alpha
-   saved: D7F9ACBD
+   saved: 1F7CC3A6
    changed unheard: content, count, count text, empty screen
 
 == another
@@ -68,7 +68,7 @@
    count text: 2 quizzes
    told the panel: yes
    panel: Group:Ungrouped | Page:Beta | Page:Alpha
-   saved: 7BA8AE3C
+   saved: ACB93A44
 
 == three more
    items: Alpha | Beta | Gamma | *Delta | Untitled quiz
@@ -77,11 +77,11 @@
    count text: 5 quizzes
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Ungrouped | Page:Delta | Page:Untitled quiz | Page:Beta | Page:Gamma | Page:Alpha
-   saved: 7C2754B7
+   saved: 87B38DD8
 
 == a pause
    recent: *Delta | Untitled quiz | Beta | Gamma | Alpha
-   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Gamma:  Note 3.56  | 2024-05-02 Beta:  Note 5.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-05 Alpha:  Note 1.59  | 2024-05-05 Gamma:  Note 3.59  | 2024-05-05 Beta:  Note 5.59  | 2024-05-05 Delta:  Note 9.59 
+   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Gamma:  Note 3.56  | 2024-05-02 Beta:  Note 5.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-06 Alpha:  Note 1.60  | 2024-05-06 Gamma:  Note 3.60  | 2024-05-06 Beta:  Note 5.60  | 2024-05-06 Delta:  Note 9.60 
    has recent: yes
    changed unheard: 
 
@@ -91,7 +91,7 @@
    has tags: yes
    ActiveHasTagFilters: yes
    told the panel: yes
-   saved: 763B0318
+   saved: 2065C285
 
 == edited in its editor
    answered yes
@@ -101,7 +101,7 @@
    tags: Biology, cells, Tags 4.5, Tags 4.6, Tags 6.5, Tags 6.6, Tags 9.5, Tags 9.6
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Ungrouped | Page:Delta | Page:Gamma | Page:Untitled quiz | Page:Beta | Page:Alpha
-   saved: A753675F
+   saved: 474AB8DB
 
 == a new one from its editor
    answered yes
@@ -111,7 +111,7 @@
    count text: 6 quizzes
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Ungrouped | Page:Delta | Page:Epsilon | Page:Gamma | Page:Untitled quiz | Page:Beta | Page:Alpha
-   saved: EB604B23
+   saved: 100323E2
    changed unheard: count, count text
 
 == saved again
@@ -125,7 +125,7 @@
    has groups: yes
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Group 1 | Page:Alpha | Page:Beta | Group:Ungrouped | Page:Delta | Page:Epsilon | Page:Gamma | Page:Untitled quiz
-   saved: 05B1FDAC
+   saved: C71A47F7
    changed unheard: 
 
 == two more
@@ -134,17 +134,17 @@
    recent: Gamma | *Delta | Alpha | Beta | Epsilon | Untitled quiz
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Group 1 | Page:Alpha | Page:Beta | Group:Group 2 | Page:Delta | Page:Gamma | Group:Ungrouped | Page:Epsilon | Page:Untitled quiz
-   saved: EB46FD13
+   saved: 72DBB5BB
 
 == a pause
-   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Gamma:  Note 4.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-05 Alpha:  Note 1.59  | 2024-05-05 Epsilon:  Note 2.59  | 2024-05-05 Gamma:  Note 4.59  | 2024-05-05 Beta:  Note 6.59  | 2024-05-05 Delta:  Note 9.59 
+   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Gamma:  Note 4.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-06 Alpha:  Note 1.60  | 2024-05-06 Epsilon:  Note 2.60  | 2024-05-06 Gamma:  Note 4.60  | 2024-05-06 Beta:  Note 6.60  | 2024-05-06 Delta:  Note 9.60 
 
 == named
    answered yes
    groups: Nature #F8FAFF (Alpha | Beta)  Group 2 #F8FAFF (*Delta | Gamma)
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Alpha | Page:Beta | Group:Group 2 | Page:Delta | Page:Gamma | Group:Ungrouped | Page:Epsilon | Page:Untitled quiz
-   saved: 188BC429
+   saved: B9C48737
 
 == not named with nothing
    answered no
@@ -154,13 +154,13 @@
    groups: Nature #F8FAFF (Alpha | Beta)  History #F8FAFF (*Delta | Gamma)
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Alpha | Page:Beta | Group:History | Page:Delta | Page:Gamma | Group:Ungrouped | Page:Epsilon | Page:Untitled quiz
-   saved: A490F3C0
+   saved: 5B2B5EBB
 
 == coloured
    answered yes
    groups: Nature #FFE4E6 (Alpha | Beta)  History #F8FAFF (*Delta | Gamma)
    told the panel: yes
-   saved: 9A14306E
+   saved: 0F907B76
    changed unheard: Nature.BackgroundColor
 
 == groups reordered
@@ -168,7 +168,7 @@
    groups: History #F8FAFF (*Delta | Gamma)  Nature #FFE4E6 (Alpha | Beta)
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:History | Page:Delta | Page:Gamma | Group:Nature | Page:Alpha | Page:Beta | Group:Ungrouped | Page:Epsilon | Page:Untitled quiz
-   saved: 04E79225
+   saved: 5A746B11
 
 == one into a group
    answered yes
@@ -176,7 +176,7 @@
    ungrouped: Untitled quiz
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:History | Page:Delta | Page:Gamma | Group:Nature | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Untitled quiz
-   saved: 28EE39C8
+   saved: F47602A1
 
 == where it already is
    answered no
@@ -186,7 +186,7 @@
    ungrouped: *Delta | Gamma | Untitled quiz
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Delta | Page:Gamma | Page:Untitled quiz
-   saved: 8FFF77A3
+   saved: ABB57380
 
 == from one group to another
    answered yes
@@ -194,7 +194,7 @@
    ungrouped: Gamma | Untitled quiz
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Delta | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled quiz
-   saved: 58FD52AE
+   saved: 4C1B4CC4
 
 == a pause
 
@@ -204,7 +204,7 @@
    recent: Gamma | *Delta | *Alpha | Beta | Epsilon | Untitled quiz
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Group:Nature | Page:Delta | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled quiz
-   saved: 7E7661A4
+   saved: D6DC1ECF
 
 == favorite among the ungrouped
    items: *Gamma | *Delta | *Alpha | Beta | Epsilon | Untitled quiz
@@ -212,7 +212,7 @@
    recent: *Gamma | *Delta | *Alpha | Beta | Epsilon | Untitled quiz
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Delta | Favorite:Alpha | Group:Nature | Page:Delta | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled quiz
-   saved: 1E34A195
+   saved: 0514D50B
 
 == no longer
    items: *Gamma | *Alpha | Delta | Beta | Epsilon | Untitled quiz
@@ -220,19 +220,19 @@
    recent: *Gamma | Delta | *Alpha | Beta | Epsilon | Untitled quiz
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled quiz
-   saved: 722C4045
+   saved: 448E8097
 
 == reminders
-   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-05 Alpha:  Note 1.59  | 2024-05-05 Epsilon:  Note 2.59  | 2024-05-05 Beta:  Note 6.59  | 2024-05-05 Delta:  Note 9.59  | 2031-01-03 Gamma: soon | 2031-02-03 Gamma: later
+   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-06 Alpha:  Note 1.60  | 2024-05-06 Epsilon:  Note 2.60  | 2024-05-06 Beta:  Note 6.60  | 2024-05-06 Delta:  Note 9.60  | 2031-01-03 Gamma: soon | 2031-02-03 Gamma: later
    told the panel: yes
-   saved: A8046708
+   saved: 3025ED8B
 
 == the same reminders
 
 == no reminders
-   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-05 Alpha:  Note 1.59  | 2024-05-05 Epsilon:  Note 2.59  | 2024-05-05 Beta:  Note 6.59  | 2024-05-05 Delta:  Note 9.59 
+   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-06 Alpha:  Note 1.60  | 2024-05-06 Epsilon:  Note 2.60  | 2024-05-06 Beta:  Note 6.60  | 2024-05-06 Delta:  Note 9.60 
    told the panel: yes
-   saved: B1CC740D
+   saved: 7C84793A
 
 == sorted by last-modified-desc
 
@@ -245,7 +245,7 @@
    ActiveSortButtonText: Sort: Manual
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Beta | Group:Ungrouped | Page:Gamma | Page:Untitled quiz
-   saved: 2F618BB3
+   saved: 77D1F45D
 
 == dragged into a group beside one
    answered yes
@@ -253,7 +253,7 @@
    ungrouped: *Gamma
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Beta | Page:Untitled quiz | Group:Ungrouped | Page:Gamma
-   saved: 2ECE67B3
+   saved: F87746D1
 
 == by title again
    groups: Nature #FFE4E6 (*Alpha | Beta | Delta | Epsilon | Untitled quiz)
@@ -358,7 +358,7 @@
    count text: 7 quizzes
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma | Favorite:Gamma (Copy) | Group:Nature | Page:Alpha | Page:Beta | Page:Delta | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Gamma | Page:Gamma (Copy)
-   saved: FD7CEF45
+   saved: AD9A4C3D
    changed unheard: Nature.BackgroundColor, count, count text
 
 == copied in its group
@@ -368,11 +368,11 @@
    count text: 8 quizzes
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Favorite:Gamma | Favorite:Gamma (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta | Page:Delta | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Gamma | Page:Gamma (Copy)
-   saved: A017A23C
+   saved: DC0AC9DD
 
 == a pause
    recent: *Alpha (Copy) | *Gamma (Copy) | *Gamma | Delta | *Alpha | Beta | Epsilon | Untitled quiz
-   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-05 Alpha:  Note 1.59  | 2024-05-05 Alpha (Copy):  Note 1.59  | 2024-05-05 Epsilon:  Note 2.59  | 2024-05-05 Beta:  Note 6.59  | 2024-05-05 Delta:  Note 9.59 
+   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-06 Alpha:  Note 1.60  | 2024-05-06 Alpha (Copy):  Note 1.60  | 2024-05-06 Epsilon:  Note 2.60  | 2024-05-06 Beta:  Note 6.60  | 2024-05-06 Delta:  Note 9.60 
    changed unheard: Nature.BackgroundColor
 
 == chosen
@@ -390,7 +390,7 @@
    count text: 11 quizzes
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Favorite:Gamma | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Gamma | Page:Gamma (Copy) | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy)
-   saved: 3898D073
+   saved: 6EA5B348
 
 == chosen ones favorite
    items: *Beta | *Gamma (Copy) (Copy) | *Gamma (Copy) | *Alpha (Copy) | *Gamma (Copy) | *Gamma | *Alpha | Beta (Copy) | Delta | Epsilon | Untitled quiz
@@ -399,7 +399,7 @@
    chosen: Beta, Gamma (Copy), Gamma
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Favorite:Beta | Favorite:Gamma | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Gamma | Page:Gamma (Copy) | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy)
-   saved: 561A2ED7
+   saved: F9271846
 
 == and not
    items: *Gamma (Copy) (Copy) | *Gamma (Copy) | *Alpha (Copy) | *Alpha | Gamma | Gamma (Copy) | Beta | Beta (Copy) | Delta | Epsilon | Untitled quiz
@@ -409,7 +409,7 @@
    chosen: Gamma, Gamma (Copy), Beta
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Gamma | Page:Gamma (Copy)
-   saved: 4E63433D
+   saved: D08D7A3A
 
 == renamed together
    answered yes
@@ -418,10 +418,10 @@
    ungrouped: *Gamma (Copy) | *Gamma (Copy) (Copy) | Gamma (Copy) | Gamma two
    recent: Beta two | Gamma two | Gamma (Copy) | *Gamma (Copy) (Copy) | Beta (Copy) | *Gamma (Copy) | *Alpha (Copy) | Delta | *Alpha | Epsilon | Untitled quiz
    chosen: Beta two, Gamma two, Gamma (Copy)
-   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta (Copy):  Note 6.56  | 2024-05-02 Beta two:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-05 Alpha:  Note 1.59  | 2024-05-05 Alpha (Copy):  Note 1.59  | 2024-05-05 Epsilon:  Note 2.59  | 2024-05-05 Beta (Copy):  Note 6.59  | 2024-05-05 Beta two:  Note 6.59  | 2024-05-05 Delta:  Note 9.59 
+   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta (Copy):  Note 6.56  | 2024-05-02 Beta two:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-06 Alpha:  Note 1.60  | 2024-05-06 Alpha (Copy):  Note 1.60  | 2024-05-06 Epsilon:  Note 2.60  | 2024-05-06 Beta (Copy):  Note 6.60  | 2024-05-06 Beta two:  Note 6.60  | 2024-05-06 Delta:  Note 9.60 
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta (Copy) | Page:Beta two | Page:Delta | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Gamma (Copy) | Page:Gamma two
-   saved: F24E572B
+   saved: F7040716
 
 == only the grouped one chosen
    chosen: Beta two
@@ -436,7 +436,7 @@
    MassSelectSelectionText: Selected: 0
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Beta two | Page:Gamma (Copy) | Page:Gamma two
-   saved: AF27E4B9
+   saved: D522E5B2
 
 == every one chosen
    chosen: Gamma (Copy) (Copy), Gamma (Copy), Alpha (Copy), Alpha, Beta two, Gamma two, Gamma (Copy), Beta (Copy), Delta, Epsilon, Untitled quiz
@@ -456,7 +456,7 @@
    trash: *Gamma (Copy) (Copy) | *Gamma (Copy) | *Alpha (Copy) | Gamma (Copy) | Beta (Copy)
    trash panel: Beta (Copy) | Gamma (Copy) | Alpha (Copy) | Gamma (Copy) | Gamma (Copy) (Copy)
    chosen: 
-   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta two:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-05 Alpha:  Note 1.59  | 2024-05-05 Epsilon:  Note 2.59  | 2024-05-05 Beta two:  Note 6.59  | 2024-05-05 Delta:  Note 9.59 
+   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta two:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-06 Alpha:  Note 1.60  | 2024-05-06 Epsilon:  Note 2.60  | 2024-05-06 Beta two:  Note 6.60  | 2024-05-06 Delta:  Note 9.60 
    count: 6
    count text: 6 quizzes
    ActiveMassSelectedCount: 0
@@ -464,7 +464,7 @@
    TrashItemCount: 5
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Beta two | Page:Gamma two
-   saved: D3129C95
+   saved: BB777023
 
 == done choosing
 
@@ -473,10 +473,10 @@
    items: *Alpha | Beta | Gamma two | Delta | Epsilon | Untitled quiz
    ungrouped: Beta | Gamma two
    recent: Beta | Gamma two | Delta | *Alpha | Epsilon | Untitled quiz
-   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-05 Alpha:  Note 1.59  | 2024-05-05 Epsilon:  Note 2.59  | 2024-05-05 Beta:  Note 6.59  | 2024-05-05 Delta:  Note 9.59 
+   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-06 Alpha:  Note 1.60  | 2024-05-06 Epsilon:  Note 2.60  | 2024-05-06 Beta:  Note 6.60  | 2024-05-06 Delta:  Note 9.60 
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Beta | Page:Gamma two
-   saved: CA018E83
+   saved: C5F7E688
 
 == a pause
 
@@ -492,7 +492,7 @@
    TrashItemCount: 6
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Beta
-   saved: 5E971AB8
+   saved: 6A39CADB
 
 == deleted at once
    items: *Alpha | Beta | Epsilon | Untitled quiz
@@ -501,13 +501,13 @@
    trash: *Gamma (Copy) (Copy) | *Gamma (Copy) | *Alpha (Copy) | Gamma (Copy) | Beta (Copy) | Gamma two | Delta
    trash panel: Delta | Gamma two | Beta (Copy) | Gamma (Copy) | Alpha (Copy) | Gamma (Copy) | Gamma (Copy) (Copy)
    tags: Biology, cells, Tags 2.5, Tags 2.6, Tags 6.5, Tags 6.6
-   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-05 Alpha:  Note 1.59  | 2024-05-05 Epsilon:  Note 2.59  | 2024-05-05 Beta:  Note 6.59 
+   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-06 Alpha:  Note 1.60  | 2024-05-06 Epsilon:  Note 2.60  | 2024-05-06 Beta:  Note 6.60 
    count: 4
    count text: 4 quizzes
    TrashItemCount: 7
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Beta
-   saved: FE568470
+   saved: AEA56F2E
 
 == kept, its editor being open
 
@@ -518,13 +518,13 @@
    trash: *Gamma (Copy) (Copy) | *Gamma (Copy) | *Alpha (Copy) | Gamma (Copy) | Beta (Copy) | Gamma two
    trash panel: Gamma two | Beta (Copy) | Gamma (Copy) | Alpha (Copy) | Gamma (Copy) | Gamma (Copy) (Copy)
    tags: Biology, cells, Tags 2.5, Tags 2.6, Tags 6.5, Tags 6.6, Tags 9.5, Tags 9.6
-   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-05 Alpha:  Note 1.59  | 2024-05-05 Epsilon:  Note 2.59  | 2024-05-05 Beta:  Note 6.59  | 2024-05-05 Delta:  Note 9.59 
+   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-06 Alpha:  Note 1.60  | 2024-05-06 Epsilon:  Note 2.60  | 2024-05-06 Beta:  Note 6.60  | 2024-05-06 Delta:  Note 9.60 
    count: 5
    count text: 5 quizzes
    TrashItemCount: 6
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Beta
-   saved: 5E971AB8
+   saved: 6A39CADB
 
 == restored together
    items: *Alpha | Beta | Epsilon | Untitled quiz | Delta | Gamma two | Beta (Copy)
@@ -534,19 +534,19 @@
    trash: *Gamma (Copy) (Copy) | *Gamma (Copy) | *Alpha (Copy) | Gamma (Copy)
    trash panel: Gamma (Copy) | Alpha (Copy) | Gamma (Copy) | Gamma (Copy) (Copy)
    tags: Biology, cells, Tags 2.5, Tags 2.6, Tags 4.5, Tags 4.6, Tags 6.5, Tags 6.6, Tags 9.5, Tags 9.6
-   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-02 Beta (Copy):  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-05 Alpha:  Note 1.59  | 2024-05-05 Epsilon:  Note 2.59  | 2024-05-05 Beta:  Note 6.59  | 2024-05-05 Beta (Copy):  Note 6.59  | 2024-05-05 Delta:  Note 9.59 
+   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-02 Beta (Copy):  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-06 Alpha:  Note 1.60  | 2024-05-06 Epsilon:  Note 2.60  | 2024-05-06 Beta:  Note 6.60  | 2024-05-06 Beta (Copy):  Note 6.60  | 2024-05-06 Delta:  Note 9.60 
    count: 7
    count text: 7 quizzes
    TrashItemCount: 4
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Beta | Page:Gamma two
-   saved: 7A285E58
+   saved: C2ECF4C2
 
 == gone for good
    trash: *Gamma (Copy) | *Alpha (Copy) | Gamma (Copy)
    trash panel: Gamma (Copy) | Alpha (Copy) | Gamma (Copy)
    TrashItemCount: 3
-   saved: 5B3E7F6E
+   saved: 9B456665
 
 == restored from the panel
    items: *Alpha | Beta | Epsilon | Untitled quiz | Delta | Gamma two | Beta (Copy) | Gamma (Copy)
@@ -559,7 +559,7 @@
    TrashItemCount: 2
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Beta | Page:Gamma (Copy) | Page:Gamma two
-   saved: 55F80A26
+   saved: EF95866B
 
 == a pause
 
@@ -568,10 +568,10 @@
    items: *Alpha | Beta (Copy) | Beta three | Delta | Epsilon | Gamma (Copy) | Gamma two | Untitled quiz
    ungrouped: Beta three | Gamma (Copy) | Gamma two
    recent: Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | Delta | *Alpha | Epsilon | Untitled quiz
-   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta (Copy):  Note 6.56  | 2024-05-02 Beta three:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-05 Alpha:  Note 1.59  | 2024-05-05 Epsilon:  Note 2.59  | 2024-05-05 Beta (Copy):  Note 6.59  | 2024-05-05 Beta three:  Note 6.59  | 2024-05-05 Delta:  Note 9.59 
+   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta (Copy):  Note 6.56  | 2024-05-02 Beta three:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-06 Alpha:  Note 1.60  | 2024-05-06 Epsilon:  Note 2.60  | 2024-05-06 Beta (Copy):  Note 6.60  | 2024-05-06 Beta three:  Note 6.60  | 2024-05-06 Delta:  Note 9.60 
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Beta three | Page:Gamma (Copy) | Page:Gamma two
-   saved: 5098439B
+   saved: 8DBB6A89
 
 == panel: moved
    answered yes
@@ -579,7 +579,7 @@
    ungrouped: Gamma (Copy) | Gamma two
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta (Copy) | Page:Beta three | Page:Delta | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: E30F3E56
+   saved: 4CEEB167
 
 == panel: moved beside
    answered no
@@ -591,7 +591,7 @@
    recent: Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | *Delta | *Alpha | Epsilon | Untitled quiz
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Beta (Copy) | Page:Beta three | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: 30F281B3
+   saved: 9E97C41B
 
 == panel: several favorites
    answered yes
@@ -600,7 +600,7 @@
    recent: *Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | *Delta | *Alpha | *Epsilon | Untitled quiz
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Group:Nature | Page:Alpha | Page:Beta three | Page:Delta | Page:Epsilon | Page:Beta (Copy) | Page:Untitled quiz | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: 78006B40
+   saved: 69E02021
 
 == panel: copied
    answered yes
@@ -610,7 +610,7 @@
    count text: 9 quizzes
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta three | Page:Delta | Page:Epsilon | Page:Beta (Copy) | Page:Untitled quiz | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: 59640A29
+   saved: 0F6ADA86
    changed unheard: Nature.BackgroundColor, count, count text
 
 == panel: several copied
@@ -622,7 +622,7 @@
    count text: 11 quizzes
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Alpha (Copy) | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta three | Page:Delta | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta (Copy) | Page:Untitled quiz | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: 82F0862E
+   saved: 7CF176F5
    changed unheard: Nature.BackgroundColor
 
 == panel: deleted
@@ -632,13 +632,13 @@
    recent: *Epsilon (Copy) | *Delta (Copy) | *Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | *Alpha | *Epsilon | Untitled quiz
    trash: *Gamma (Copy) | *Alpha (Copy) | *Alpha (Copy) | *Delta
    trash panel: Delta | Alpha (Copy) | Alpha (Copy) | Gamma (Copy)
-   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Epsilon (Copy):  Note 2.56  | 2024-05-02 Beta (Copy):  Note 6.56  | 2024-05-02 Beta three:  Note 6.56  | 2024-05-02 Delta (Copy):  Note 9.56  | 2024-05-05 Alpha:  Note 1.59  | 2024-05-05 Epsilon:  Note 2.59  | 2024-05-05 Epsilon (Copy):  Note 2.59  | 2024-05-05 Beta (Copy):  Note 6.59  | 2024-05-05 Beta three:  Note 6.59  | 2024-05-05 Delta (Copy):  Note 9.59 
+   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Epsilon (Copy):  Note 2.56  | 2024-05-02 Beta (Copy):  Note 6.56  | 2024-05-02 Beta three:  Note 6.56  | 2024-05-02 Delta (Copy):  Note 9.56  | 2024-05-06 Alpha:  Note 1.60  | 2024-05-06 Epsilon:  Note 2.60  | 2024-05-06 Epsilon (Copy):  Note 2.60  | 2024-05-06 Beta (Copy):  Note 6.60  | 2024-05-06 Beta three:  Note 6.60  | 2024-05-06 Delta (Copy):  Note 9.60 
    count: 9
    count text: 9 quizzes
    TrashItemCount: 4
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Beta three | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta (Copy) | Page:Untitled quiz | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: 9F36DC7C
+   saved: 38388D0D
 
 == a pause
 
@@ -649,7 +649,7 @@
    has ungrouped: no
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Beta three | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta (Copy) | Page:Untitled quiz | Group:Group 1 | Page:Gamma (Copy) | Page:Gamma two
-   saved: 958C4F3A
+   saved: F4A47706
 
 == disbanded, its documents kept
    groups: Nature #FFE4E6 (*Alpha | *Beta three | *Delta (Copy) | *Epsilon | *Epsilon (Copy) | Beta (Copy) | Untitled quiz)
@@ -657,7 +657,7 @@
    has ungrouped: yes
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Beta three | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta (Copy) | Page:Untitled quiz | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: A9804820
+   saved: 99526597
 
 == disbanded, its documents deleted
    items: Gamma two | Gamma (Copy)
@@ -671,7 +671,7 @@
    TrashItemCount: 11
    told the panel: yes
    panel: Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: EF1F2A2B
+   saved: 52D4DC04
 
 == a pause
 
@@ -688,7 +688,7 @@
    TrashItemCount: 4
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Beta three | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta (Copy) | Page:Untitled quiz | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: A9804820
+   saved: 99526597
 
 == undone
    answered yes
@@ -697,7 +697,7 @@
    has ungrouped: no
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Beta three | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta (Copy) | Page:Untitled quiz | Group:Group 1 | Page:Gamma (Copy) | Page:Gamma two
-   saved: 958C4F3A
+   saved: F4A47706
 
 == undone
    answered yes
@@ -707,7 +707,7 @@
    has ungrouped: yes
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Beta three | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta (Copy) | Page:Untitled quiz | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: 9F36DC7C
+   saved: 38388D0D
 
 == undone
    answered yes
@@ -716,13 +716,13 @@
    recent: *Epsilon (Copy) | *Delta (Copy) | *Alpha (Copy) | *Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | *Delta | *Alpha | *Epsilon | Untitled quiz
    trash: *Gamma (Copy) | *Alpha (Copy)
    trash panel: Alpha (Copy) | Gamma (Copy)
-   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Epsilon (Copy):  Note 2.56  | 2024-05-02 Beta (Copy):  Note 6.56  | 2024-05-02 Beta three:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-02 Delta (Copy):  Note 9.56  | 2024-05-05 Alpha:  Note 1.59  | 2024-05-05 Alpha (Copy):  Note 1.59  | 2024-05-05 Epsilon:  Note 2.59  | 2024-05-05 Epsilon (Copy):  Note 2.59  | 2024-05-05 Beta (Copy):  Note 6.59  | 2024-05-05 Beta three:  Note 6.59  | 2024-05-05 Delta:  Note 9.59  | 2024-05-05 Delta (Copy):  Note 9.59 
+   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Epsilon (Copy):  Note 2.56  | 2024-05-02 Beta (Copy):  Note 6.56  | 2024-05-02 Beta three:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-02 Delta (Copy):  Note 9.56  | 2024-05-06 Alpha:  Note 1.60  | 2024-05-06 Alpha (Copy):  Note 1.60  | 2024-05-06 Epsilon:  Note 2.60  | 2024-05-06 Epsilon (Copy):  Note 2.60  | 2024-05-06 Beta (Copy):  Note 6.60  | 2024-05-06 Beta three:  Note 6.60  | 2024-05-06 Delta:  Note 9.60  | 2024-05-06 Delta (Copy):  Note 9.60 
    count: 11
    count text: 11 quizzes
    TrashItemCount: 2
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Alpha (Copy) | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta three | Page:Delta | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta (Copy) | Page:Untitled quiz | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: 82F0862E
+   saved: 7CF176F5
 
 == undone
    answered yes
@@ -731,13 +731,13 @@
    recent: *Alpha (Copy) | *Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | *Delta | *Alpha | *Epsilon | Untitled quiz
    trash: *Gamma (Copy) | *Alpha (Copy) | *Epsilon (Copy) | *Delta (Copy)
    trash panel: Delta (Copy) | Epsilon (Copy) | Alpha (Copy) | Gamma (Copy)
-   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta (Copy):  Note 6.56  | 2024-05-02 Beta three:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-05 Alpha:  Note 1.59  | 2024-05-05 Alpha (Copy):  Note 1.59  | 2024-05-05 Epsilon:  Note 2.59  | 2024-05-05 Beta (Copy):  Note 6.59  | 2024-05-05 Beta three:  Note 6.59  | 2024-05-05 Delta:  Note 9.59 
+   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta (Copy):  Note 6.56  | 2024-05-02 Beta three:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-06 Alpha:  Note 1.60  | 2024-05-06 Alpha (Copy):  Note 1.60  | 2024-05-06 Epsilon:  Note 2.60  | 2024-05-06 Beta (Copy):  Note 6.60  | 2024-05-06 Beta three:  Note 6.60  | 2024-05-06 Delta:  Note 9.60 
    count: 9
    count text: 9 quizzes
    TrashItemCount: 4
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta three | Page:Delta | Page:Epsilon | Page:Beta (Copy) | Page:Untitled quiz | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: 5D3B9148
+   saved: D11B22FB
 
 == undone
    answered yes
@@ -746,13 +746,13 @@
    recent: *Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | *Delta | *Alpha | *Epsilon | Untitled quiz
    trash: *Gamma (Copy) | *Alpha (Copy) | *Epsilon (Copy) | *Delta (Copy) | *Alpha (Copy)
    trash panel: Alpha (Copy) | Delta (Copy) | Epsilon (Copy) | Alpha (Copy) | Gamma (Copy)
-   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta (Copy):  Note 6.56  | 2024-05-02 Beta three:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-05 Alpha:  Note 1.59  | 2024-05-05 Epsilon:  Note 2.59  | 2024-05-05 Beta (Copy):  Note 6.59  | 2024-05-05 Beta three:  Note 6.59  | 2024-05-05 Delta:  Note 9.59 
+   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta (Copy):  Note 6.56  | 2024-05-02 Beta three:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-06 Alpha:  Note 1.60  | 2024-05-06 Epsilon:  Note 2.60  | 2024-05-06 Beta (Copy):  Note 6.60  | 2024-05-06 Beta three:  Note 6.60  | 2024-05-06 Delta:  Note 9.60 
    count: 8
    count text: 8 quizzes
    TrashItemCount: 5
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Group:Nature | Page:Alpha | Page:Beta three | Page:Delta | Page:Epsilon | Page:Beta (Copy) | Page:Untitled quiz | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: D442F20B
+   saved: FB5658ED
 
 == undone
    answered yes
@@ -761,7 +761,7 @@
    recent: Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | *Delta | *Alpha | Epsilon | Untitled quiz
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Beta (Copy) | Page:Beta three | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: CFB8E8D2
+   saved: 76719368
 
 == undone
    answered yes
@@ -770,7 +770,7 @@
    recent: Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | Delta | *Alpha | Epsilon | Untitled quiz
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta (Copy) | Page:Beta three | Page:Delta | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: 0F8565D4
+   saved: 46D610D8
 
 == undone
    answered yes
@@ -778,17 +778,17 @@
    ungrouped: Beta three | Gamma (Copy) | Gamma two
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Beta three | Page:Gamma (Copy) | Page:Gamma two
-   saved: 8F962A3D
+   saved: FF2D49CA
 
 == undone
    answered yes
    items: *Alpha | Beta | Beta (Copy) | Delta | Epsilon | Gamma (Copy) | Gamma two | Untitled quiz
    ungrouped: Beta | Gamma (Copy) | Gamma two
    recent: Beta | Gamma two | Gamma (Copy) | Beta (Copy) | Delta | *Alpha | Epsilon | Untitled quiz
-   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-02 Beta (Copy):  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-05 Alpha:  Note 1.59  | 2024-05-05 Epsilon:  Note 2.59  | 2024-05-05 Beta:  Note 6.59  | 2024-05-05 Beta (Copy):  Note 6.59  | 2024-05-05 Delta:  Note 9.59 
+   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-02 Beta (Copy):  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-06 Alpha:  Note 1.60  | 2024-05-06 Epsilon:  Note 2.60  | 2024-05-06 Beta:  Note 6.60  | 2024-05-06 Beta (Copy):  Note 6.60  | 2024-05-06 Delta:  Note 9.60 
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Beta | Page:Gamma (Copy) | Page:Gamma two
-   saved: 693598BB
+   saved: 64A199DA
 
 == undone
    answered yes
@@ -802,7 +802,7 @@
    TrashItemCount: 6
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Beta | Page:Gamma two
-   saved: 4BC8C74B
+   saved: D81C2FB2
 
 == undone
    answered yes
@@ -813,13 +813,13 @@
    trash: *Gamma (Copy) | *Alpha (Copy) | *Epsilon (Copy) | *Delta (Copy) | *Alpha (Copy) | Gamma (Copy) | Gamma two | Beta (Copy)
    trash panel: Alpha (Copy) | Delta (Copy) | Epsilon (Copy) | Gamma two | Beta (Copy) | Gamma (Copy) | Alpha (Copy) | Gamma (Copy)
    tags: Biology, cells, Tags 2.5, Tags 2.6, Tags 6.5, Tags 6.6, Tags 9.5, Tags 9.6
-   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-05 Alpha:  Note 1.59  | 2024-05-05 Epsilon:  Note 2.59  | 2024-05-05 Beta:  Note 6.59  | 2024-05-05 Delta:  Note 9.59 
+   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-06 Alpha:  Note 1.60  | 2024-05-06 Epsilon:  Note 2.60  | 2024-05-06 Beta:  Note 6.60  | 2024-05-06 Delta:  Note 9.60 
    count: 5
    count text: 5 quizzes
    TrashItemCount: 8
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Beta
-   saved: DFBB10D3
+   saved: C454BCC3
 
 == undone
    answered yes
@@ -829,13 +829,13 @@
    trash: *Gamma (Copy) | *Alpha (Copy) | *Epsilon (Copy) | *Delta (Copy) | *Alpha (Copy) | Gamma (Copy) | Gamma two | Beta (Copy) | Delta
    trash panel: Alpha (Copy) | Delta (Copy) | Epsilon (Copy) | Delta | Gamma two | Beta (Copy) | Gamma (Copy) | Alpha (Copy) | Gamma (Copy)
    tags: Biology, cells, Tags 2.5, Tags 2.6, Tags 6.5, Tags 6.6
-   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-05 Alpha:  Note 1.59  | 2024-05-05 Epsilon:  Note 2.59  | 2024-05-05 Beta:  Note 6.59 
+   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-06 Alpha:  Note 1.60  | 2024-05-06 Epsilon:  Note 2.60  | 2024-05-06 Beta:  Note 6.60 
    count: 4
    count text: 4 quizzes
    TrashItemCount: 9
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Beta
-   saved: 7F2C2B1F
+   saved: EEF9024C
 
 == undone
    answered yes
@@ -845,13 +845,13 @@
    trash: *Gamma (Copy) | *Alpha (Copy) | *Epsilon (Copy) | *Delta (Copy) | *Alpha (Copy) | Gamma (Copy) | Gamma two | Beta (Copy)
    trash panel: Alpha (Copy) | Delta (Copy) | Epsilon (Copy) | Gamma two | Beta (Copy) | Gamma (Copy) | Alpha (Copy) | Gamma (Copy)
    tags: Biology, cells, Tags 2.5, Tags 2.6, Tags 6.5, Tags 6.6, Tags 9.5, Tags 9.6
-   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-05 Alpha:  Note 1.59  | 2024-05-05 Epsilon:  Note 2.59  | 2024-05-05 Beta:  Note 6.59  | 2024-05-05 Delta:  Note 9.59 
+   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-06 Alpha:  Note 1.60  | 2024-05-06 Epsilon:  Note 2.60  | 2024-05-06 Beta:  Note 6.60  | 2024-05-06 Delta:  Note 9.60 
    count: 5
    count text: 5 quizzes
    TrashItemCount: 8
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Beta
-   saved: DFBB10D3
+   saved: C454BCC3
 
 == undone
    answered yes
@@ -866,17 +866,17 @@
    TrashItemCount: 7
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Beta | Page:Gamma two
-   saved: 648099FA
+   saved: D1E46B61
 
 == undone
    answered yes
    items: *Alpha | Beta two | Delta | Epsilon | Gamma two | Untitled quiz
    ungrouped: Beta two | Gamma two
    recent: Beta two | Gamma two | Delta | *Alpha | Epsilon | Untitled quiz
-   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta two:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-05 Alpha:  Note 1.59  | 2024-05-05 Epsilon:  Note 2.59  | 2024-05-05 Beta two:  Note 6.59  | 2024-05-05 Delta:  Note 9.59 
+   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta two:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-06 Alpha:  Note 1.60  | 2024-05-06 Epsilon:  Note 2.60  | 2024-05-06 Beta two:  Note 6.60  | 2024-05-06 Delta:  Note 9.60 
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Beta two | Page:Gamma two
-   saved: 2BC27187
+   saved: 8C25BB18
 
 == undone
    answered no
@@ -887,7 +887,7 @@
    ungrouped: Gamma two
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta two | Page:Delta | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Gamma two
-   saved: 2C795823
+   saved: 2D034D13
 
 == undone
    answered yes
@@ -895,10 +895,10 @@
    groups: Nature #FFE4E6 (*Alpha | Beta | Delta | Epsilon | Untitled quiz)
    ungrouped: Gamma
    recent: Gamma | Beta | Delta | *Alpha | Epsilon | Untitled quiz
-   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-05 Alpha:  Note 1.59  | 2024-05-05 Epsilon:  Note 2.59  | 2024-05-05 Beta:  Note 6.59  | 2024-05-05 Delta:  Note 9.59 
+   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-06 Alpha:  Note 1.60  | 2024-05-06 Epsilon:  Note 2.60  | 2024-05-06 Beta:  Note 6.60  | 2024-05-06 Delta:  Note 9.60 
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta | Page:Delta | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Gamma
-   saved: 89E3AA01
+   saved: 41EAFAA9
 
 == undone
    answered yes
@@ -909,7 +909,7 @@
    trash: *Gamma (Copy) | *Alpha (Copy) | *Epsilon (Copy) | *Delta (Copy) | *Alpha (Copy) | *Gamma (Copy) | Beta (Copy)
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Beta | Favorite:Gamma | Group:Nature | Page:Alpha | Page:Beta | Page:Delta | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Gamma
-   saved: 83197C05
+   saved: 1DAE4E47
    changed unheard: Gamma (Copy).IsPinned, Nature.BackgroundColor
 
 == undone
@@ -919,7 +919,7 @@
    recent: *Gamma | Delta | *Alpha | Beta | Epsilon | Untitled quiz
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma | Group:Nature | Page:Alpha | Page:Beta | Page:Delta | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Gamma
-   saved: BB1E2954
+   saved: D4664C5C
 
 == undone
    answered no
@@ -927,12 +927,12 @@
 == undone
    answered yes
    told the panel: yes
-   saved: B093295F
+   saved: 1C60BD87
 
 == undone
    answered yes
    told the panel: yes
-   saved: 2B812186
+   saved: 3396D36E
 
 == undone
    answered yes
@@ -940,7 +940,7 @@
    ungrouped: *Gamma | Untitled quiz
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma | Group:Nature | Page:Alpha | Page:Beta | Page:Delta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled quiz
-   saved: 6B39D623
+   saved: 3799CD8C
 
 == undone
    answered yes
@@ -950,7 +950,7 @@
    ActiveSortButtonText: Sort: Recently edited
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled quiz
-   saved: D5B6413E
+   saved: 4CD27F53
 
 == undone
    answered yes
@@ -959,7 +959,7 @@
    recent: *Gamma | *Delta | *Alpha | Beta | Epsilon | Untitled quiz
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Delta | Favorite:Alpha | Group:Nature | Page:Delta | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled quiz
-   saved: 351B0A98
+   saved: CC523420
 
 == undone
    answered yes
@@ -968,7 +968,7 @@
    recent: Gamma | *Delta | *Alpha | Beta | Epsilon | Untitled quiz
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Group:Nature | Page:Delta | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled quiz
-   saved: 83338326
+   saved: B2978B08
 
 == undone
    answered yes
@@ -977,7 +977,7 @@
    recent: Gamma | *Delta | Alpha | Beta | Epsilon | Untitled quiz
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Delta | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled quiz
-   saved: 686C4411
+   saved: 28DF0B46
 
 == undone
    answered yes
@@ -985,7 +985,7 @@
    ungrouped: *Delta | Gamma | Untitled quiz
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Delta | Page:Gamma | Page:Untitled quiz
-   saved: D36B3916
+   saved: 26ACF0C7
 
 == undone
    answered yes
@@ -993,7 +993,7 @@
    ungrouped: Untitled quiz
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:History | Page:Delta | Page:Gamma | Group:Nature | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Untitled quiz
-   saved: 26B0850E
+   saved: A813B996
 
 == undone
    answered yes
@@ -1001,13 +1001,13 @@
    ungrouped: Epsilon | Untitled quiz
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:History | Page:Delta | Page:Gamma | Group:Nature | Page:Alpha | Page:Beta | Group:Ungrouped | Page:Epsilon | Page:Untitled quiz
-   saved: AD261327
+   saved: FB14D872
 
 == undone
    answered yes
    groups: History #F8FAFF (*Delta | Gamma)  Nature #F8FAFF (Alpha | Beta)
    told the panel: yes
-   saved: 463E829B
+   saved: D6859F17
    changed unheard: Gamma (Copy).IsPinned, Nature.BackgroundColor, Nature.BackgroundColor
 
 == undone
@@ -1015,14 +1015,14 @@
    groups: Group 2 #F8FAFF (*Delta | Gamma)  Nature #F8FAFF (Alpha | Beta)
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Group 2 | Page:Delta | Page:Gamma | Group:Nature | Page:Alpha | Page:Beta | Group:Ungrouped | Page:Epsilon | Page:Untitled quiz
-   saved: 7E35062D
+   saved: FA561D0D
 
 == undone
    answered yes
    groups: Group 2 #F8FAFF (*Delta | Gamma)  Group 1 #F8FAFF (Alpha | Beta)
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Group 2 | Page:Delta | Page:Gamma | Group:Group 1 | Page:Alpha | Page:Beta | Group:Ungrouped | Page:Epsilon | Page:Untitled quiz
-   saved: 0DA31259
+   saved: 083BA123
    changed unheard: Gamma (Copy).IsPinned, Group 1.BackgroundColor, Nature.BackgroundColor
 
 == undone
@@ -1032,7 +1032,7 @@
    recent: Gamma | Alpha | Beta | Epsilon | *Delta | Untitled quiz
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Group 1 | Page:Alpha | Page:Beta | Group:Ungrouped | Page:Delta | Page:Gamma | Page:Epsilon | Page:Untitled quiz
-   saved: 6E807BC2
+   saved: 5D38071F
 
 == undone
    answered yes
@@ -1043,7 +1043,7 @@
    has groups: no
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Ungrouped | Page:Delta | Page:Gamma | Page:Epsilon | Page:Untitled quiz | Page:Beta | Page:Alpha
-   saved: 697C38A0
+   saved: 536E8FC7
 
 == undone
    answered no
@@ -1125,7 +1125,7 @@
    has groups: yes
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Group 1 | Page:Alpha | Page:Beta | Group:Ungrouped | Page:Delta | Page:Gamma | Page:Epsilon | Page:Untitled quiz
-   saved: A8C397AB
+   saved: 08AE1B30
 
 == done again
    answered yes
@@ -1134,27 +1134,27 @@
    recent: Gamma | *Delta | Alpha | Beta | Epsilon | Untitled quiz
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Group 1 | Page:Alpha | Page:Beta | Group:Group 2 | Page:Delta | Page:Gamma | Group:Ungrouped | Page:Epsilon | Page:Untitled quiz
-   saved: 6767448C
+   saved: 6BAB6985
 
 == done again
    answered yes
    groups: Nature #F8FAFF (Alpha | Beta)  Group 2 #F8FAFF (*Delta | Gamma)
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Alpha | Page:Beta | Group:Group 2 | Page:Delta | Page:Gamma | Group:Ungrouped | Page:Epsilon | Page:Untitled quiz
-   saved: A5B15F6A
+   saved: 090AE1D0
 
 == done again
    answered yes
    groups: Nature #F8FAFF (Alpha | Beta)  History #F8FAFF (*Delta | Gamma)
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Alpha | Page:Beta | Group:History | Page:Delta | Page:Gamma | Group:Ungrouped | Page:Epsilon | Page:Untitled quiz
-   saved: 05AB94EE
+   saved: AAB90C19
 
 == done again
    answered yes
    groups: Nature #FFE4E6 (Alpha | Beta)  History #F8FAFF (*Delta | Gamma)
    told the panel: yes
-   saved: 371B9361
+   saved: AEFC08CB
    changed unheard: Gamma (Copy).IsPinned, Group 1.BackgroundColor, Nature.BackgroundColor, Nature.BackgroundColor
 
 == done again
@@ -1163,7 +1163,7 @@
    ungrouped: Untitled quiz
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Alpha | Page:Beta | Page:Epsilon | Group:History | Page:Delta | Page:Gamma | Group:Ungrouped | Page:Untitled quiz
-   saved: 568F2FC2
+   saved: 98937B75
 
 == done again
    answered yes
@@ -1171,7 +1171,7 @@
    ungrouped: *Delta | Gamma | Untitled quiz
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Delta | Page:Gamma | Page:Untitled quiz
-   saved: C7C04F33
+   saved: 98E04C8C
 
 == done again
    answered yes
@@ -1179,7 +1179,7 @@
    ungrouped: Gamma | Untitled quiz
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Delta | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled quiz
-   saved: F871B6FA
+   saved: DFF69626
 
 == done again
    answered yes
@@ -1188,7 +1188,7 @@
    recent: Gamma | *Delta | *Alpha | Beta | Epsilon | Untitled quiz
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Group:Nature | Page:Delta | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled quiz
-   saved: 0D93A327
+   saved: 3FCEAFC5
 
 == done again
    answered yes
@@ -1197,7 +1197,7 @@
    recent: *Gamma | *Delta | *Alpha | Beta | Epsilon | Untitled quiz
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Delta | Favorite:Alpha | Group:Nature | Page:Delta | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled quiz
-   saved: B11CBDA1
+   saved: 83531AA8
 
 == done again
    answered yes
@@ -1206,7 +1206,7 @@
    recent: *Gamma | Delta | *Alpha | Beta | Epsilon | Untitled quiz
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled quiz
-   saved: E38950E6
+   saved: 9BC74410
 
 == done again
    answered yes
@@ -1216,7 +1216,7 @@
    ActiveSortButtonText: Sort: Manual
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Beta | Group:Ungrouped | Page:Gamma | Page:Untitled quiz
-   saved: 7437F249
+   saved: A2C96E3B
 
 == done again
    answered yes
@@ -1224,7 +1224,7 @@
    ungrouped: *Gamma
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Beta | Page:Untitled quiz | Group:Ungrouped | Page:Gamma
-   saved: E4DA1FD8
+   saved: 5E3A1404
 
 == done again
    answered yes
@@ -1238,7 +1238,7 @@
    TrashItemCount: 6
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Gamma (Copy) | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Beta | Page:Untitled quiz | Group:Ungrouped | Page:Gamma | Page:Gamma (Copy)
-   saved: 111525B7
+   saved: 3C48086B
    changed unheard: Group 1.BackgroundColor, Nature.BackgroundColor, Nature.BackgroundColor
 
 == done again
@@ -1248,13 +1248,13 @@
    recent: *Alpha (Copy) | *Gamma (Copy) | *Gamma | Delta | *Alpha | Beta | Epsilon | Untitled quiz
    trash: *Gamma (Copy) | *Epsilon (Copy) | *Delta (Copy) | *Alpha (Copy) | Beta (Copy)
    trash panel: Alpha (Copy) | Delta (Copy) | Epsilon (Copy) | Beta (Copy) | Gamma (Copy)
-   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-05 Alpha:  Note 1.59  | 2024-05-05 Alpha (Copy):  Note 1.59  | 2024-05-05 Epsilon:  Note 2.59  | 2024-05-05 Beta:  Note 6.59  | 2024-05-05 Delta:  Note 9.59 
+   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-06 Alpha:  Note 1.60  | 2024-05-06 Alpha (Copy):  Note 1.60  | 2024-05-06 Epsilon:  Note 2.60  | 2024-05-06 Beta:  Note 6.60  | 2024-05-06 Delta:  Note 9.60 
    count: 8
    count text: 8 quizzes
    TrashItemCount: 5
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Gamma (Copy) | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Beta | Page:Untitled quiz | Group:Ungrouped | Page:Gamma | Page:Gamma (Copy)
-   saved: B45487B2
+   saved: 650737AC
 
 == done again
    answered yes
@@ -1263,7 +1263,7 @@
    recent: *Beta | *Alpha (Copy) | *Gamma (Copy) | *Gamma | Delta | *Alpha | Epsilon | Untitled quiz
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Gamma (Copy) | Favorite:Alpha | Favorite:Alpha (Copy) | Favorite:Beta | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta | Page:Delta | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Gamma | Page:Gamma (Copy)
-   saved: 71B601E7
+   saved: 323A0A05
 
 == done again
    answered yes
@@ -1273,7 +1273,7 @@
    recent: Gamma | Gamma (Copy) | Beta | *Alpha (Copy) | Delta | *Alpha | Epsilon | Untitled quiz
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Beta | Page:Untitled quiz | Group:Ungrouped | Page:Gamma | Page:Gamma (Copy)
-   saved: 9FE2921A
+   saved: EE06C52D
 
 == done again
    answered yes
@@ -1281,10 +1281,10 @@
    groups: Nature #FFE4E6 (*Alpha | *Alpha (Copy) | Delta | Epsilon | Beta two | Untitled quiz)
    ungrouped: Gamma two | Gamma (Copy)
    recent: Gamma two | Beta two | Gamma (Copy) | *Alpha (Copy) | Delta | *Alpha | Epsilon | Untitled quiz
-   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta two:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-05 Alpha:  Note 1.59  | 2024-05-05 Alpha (Copy):  Note 1.59  | 2024-05-05 Epsilon:  Note 2.59  | 2024-05-05 Beta two:  Note 6.59  | 2024-05-05 Delta:  Note 9.59 
+   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta two:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-06 Alpha:  Note 1.60  | 2024-05-06 Alpha (Copy):  Note 1.60  | 2024-05-06 Epsilon:  Note 2.60  | 2024-05-06 Beta two:  Note 6.60  | 2024-05-06 Delta:  Note 9.60 
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Beta two | Page:Untitled quiz | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy)
-   saved: F762749D
+   saved: 06F36BF2
 
 == done again
    answered yes
@@ -1293,17 +1293,17 @@
    recent: Beta two | Gamma two | Gamma (Copy) | *Alpha (Copy) | Delta | *Alpha | Epsilon | Untitled quiz
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy) | Page:Beta two
-   saved: 783EA451
+   saved: 25DE52CE
 
 == done again
    answered yes
    items: *Alpha | *Alpha (Copy) | Gamma two | Gamma (Copy) | Delta | Epsilon | Beta | Untitled quiz
    ungrouped: Gamma two | Gamma (Copy) | Beta
    recent: Beta | Gamma two | Gamma (Copy) | *Alpha (Copy) | Delta | *Alpha | Epsilon | Untitled quiz
-   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-05 Alpha:  Note 1.59  | 2024-05-05 Alpha (Copy):  Note 1.59  | 2024-05-05 Epsilon:  Note 2.59  | 2024-05-05 Beta:  Note 6.59  | 2024-05-05 Delta:  Note 9.59 
+   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-06 Alpha:  Note 1.60  | 2024-05-06 Alpha (Copy):  Note 1.60  | 2024-05-06 Epsilon:  Note 2.60  | 2024-05-06 Beta:  Note 6.60  | 2024-05-06 Delta:  Note 9.60 
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy) | Page:Beta
-   saved: 5EF3A9FC
+   saved: 48BBEF6D
 
 == done again
    answered yes
@@ -1317,7 +1317,7 @@
    TrashItemCount: 6
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Gamma (Copy) | Page:Beta
-   saved: 0A7B54B7
+   saved: C4AD3A2C
 
 == done again
    answered yes
@@ -1327,13 +1327,13 @@
    trash: *Gamma (Copy) | *Epsilon (Copy) | *Delta (Copy) | *Alpha (Copy) | Beta (Copy) | Gamma two | Delta
    trash panel: Alpha (Copy) | Delta (Copy) | Epsilon (Copy) | Delta | Gamma two | Beta (Copy) | Gamma (Copy)
    tags: Biology, cells, Tags 2.5, Tags 2.6, Tags 4.5, Tags 4.6, Tags 6.5, Tags 6.6
-   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-05 Alpha:  Note 1.59  | 2024-05-05 Alpha (Copy):  Note 1.59  | 2024-05-05 Epsilon:  Note 2.59  | 2024-05-05 Beta:  Note 6.59 
+   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-06 Alpha:  Note 1.60  | 2024-05-06 Alpha (Copy):  Note 1.60  | 2024-05-06 Epsilon:  Note 2.60  | 2024-05-06 Beta:  Note 6.60 
    count: 6
    count text: 6 quizzes
    TrashItemCount: 7
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Gamma (Copy) | Page:Beta
-   saved: C7BD5AA8
+   saved: 35F2902E
 
 == done again
    answered yes
@@ -1343,13 +1343,13 @@
    trash: *Gamma (Copy) | *Epsilon (Copy) | *Delta (Copy) | *Alpha (Copy) | Beta (Copy) | Gamma two
    trash panel: Alpha (Copy) | Delta (Copy) | Epsilon (Copy) | Gamma two | Beta (Copy) | Gamma (Copy)
    tags: Biology, cells, Tags 2.5, Tags 2.6, Tags 4.5, Tags 4.6, Tags 6.5, Tags 6.6, Tags 9.5, Tags 9.6
-   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-05 Alpha:  Note 1.59  | 2024-05-05 Alpha (Copy):  Note 1.59  | 2024-05-05 Epsilon:  Note 2.59  | 2024-05-05 Beta:  Note 6.59  | 2024-05-05 Delta:  Note 9.59 
+   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-06 Alpha:  Note 1.60  | 2024-05-06 Alpha (Copy):  Note 1.60  | 2024-05-06 Epsilon:  Note 2.60  | 2024-05-06 Beta:  Note 6.60  | 2024-05-06 Delta:  Note 9.60 
    count: 7
    count text: 7 quizzes
    TrashItemCount: 6
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Gamma (Copy) | Page:Beta
-   saved: 0A7B54B7
+   saved: C4AD3A2C
 
 == done again
    answered yes
@@ -1359,13 +1359,13 @@
    recent: Beta | Gamma two | Gamma (Copy) | Beta (Copy) | *Alpha (Copy) | Delta | *Alpha | Epsilon | Untitled quiz
    trash: *Gamma (Copy) | *Epsilon (Copy) | *Delta (Copy) | *Alpha (Copy)
    trash panel: Alpha (Copy) | Delta (Copy) | Epsilon (Copy) | Gamma (Copy)
-   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-02 Beta (Copy):  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-05 Alpha:  Note 1.59  | 2024-05-05 Alpha (Copy):  Note 1.59  | 2024-05-05 Epsilon:  Note 2.59  | 2024-05-05 Beta:  Note 6.59  | 2024-05-05 Beta (Copy):  Note 6.59  | 2024-05-05 Delta:  Note 9.59 
+   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta:  Note 6.56  | 2024-05-02 Beta (Copy):  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-06 Alpha:  Note 1.60  | 2024-05-06 Alpha (Copy):  Note 1.60  | 2024-05-06 Epsilon:  Note 2.60  | 2024-05-06 Beta:  Note 6.60  | 2024-05-06 Beta (Copy):  Note 6.60  | 2024-05-06 Delta:  Note 9.60 
    count: 9
    count text: 9 quizzes
    TrashItemCount: 4
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy) | Page:Beta
-   saved: A65FBC4E
+   saved: 67A6FE46
 
 == done again
    answered yes
@@ -1376,10 +1376,10 @@
    items: *Alpha | *Alpha (Copy) | Beta (Copy) | Gamma two | Gamma (Copy) | Delta | Epsilon | Beta three | Untitled quiz
    ungrouped: Gamma two | Gamma (Copy) | Beta three
    recent: Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | *Alpha (Copy) | Delta | *Alpha | Epsilon | Untitled quiz
-   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta (Copy):  Note 6.56  | 2024-05-02 Beta three:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-05 Alpha:  Note 1.59  | 2024-05-05 Alpha (Copy):  Note 1.59  | 2024-05-05 Epsilon:  Note 2.59  | 2024-05-05 Beta (Copy):  Note 6.59  | 2024-05-05 Beta three:  Note 6.59  | 2024-05-05 Delta:  Note 9.59 
+   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta (Copy):  Note 6.56  | 2024-05-02 Beta three:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-06 Alpha:  Note 1.60  | 2024-05-06 Alpha (Copy):  Note 1.60  | 2024-05-06 Epsilon:  Note 2.60  | 2024-05-06 Beta (Copy):  Note 6.60  | 2024-05-06 Beta three:  Note 6.60  | 2024-05-06 Delta:  Note 9.60 
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled quiz | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy) | Page:Beta three
-   saved: 5E1A1B85
+   saved: BD491502
 
 == done again
    answered yes
@@ -1387,7 +1387,7 @@
    ungrouped: Gamma two | Gamma (Copy)
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Beta three | Page:Untitled quiz | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy)
-   saved: FFE6CA7E
+   saved: 7F371F20
 
 == done again
    answered yes
@@ -1396,7 +1396,7 @@
    recent: Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | *Alpha (Copy) | *Delta | *Alpha | Epsilon | Untitled quiz
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Beta (Copy) | Page:Epsilon | Page:Beta three | Page:Untitled quiz | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy)
-   saved: 304361B1
+   saved: D2F2340C
 
 == done again
    answered yes
@@ -1405,7 +1405,7 @@
    recent: *Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | *Alpha (Copy) | *Delta | *Alpha | *Epsilon | Untitled quiz
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Beta three | Page:Beta (Copy) | Page:Untitled quiz | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy)
-   saved: 68378E76
+   saved: 3424E257
 
 == done again
    answered yes
@@ -1414,13 +1414,13 @@
    recent: *Alpha (Copy) | *Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | *Alpha (Copy) | *Delta | *Alpha | *Epsilon | Untitled quiz
    trash: *Gamma (Copy) | *Epsilon (Copy) | *Delta (Copy)
    trash panel: Delta (Copy) | Epsilon (Copy) | Gamma (Copy)
-   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta (Copy):  Note 6.56  | 2024-05-02 Beta three:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-05 Alpha:  Note 1.59  | 2024-05-05 Alpha (Copy):  Note 1.59  | 2024-05-05 Alpha (Copy):  Note 1.59  | 2024-05-05 Epsilon:  Note 2.59  | 2024-05-05 Beta (Copy):  Note 6.59  | 2024-05-05 Beta three:  Note 6.59  | 2024-05-05 Delta:  Note 9.59 
+   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Beta (Copy):  Note 6.56  | 2024-05-02 Beta three:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-06 Alpha:  Note 1.60  | 2024-05-06 Alpha (Copy):  Note 1.60  | 2024-05-06 Alpha (Copy):  Note 1.60  | 2024-05-06 Epsilon:  Note 2.60  | 2024-05-06 Beta (Copy):  Note 6.60  | 2024-05-06 Beta three:  Note 6.60  | 2024-05-06 Delta:  Note 9.60 
    count: 10
    count text: 10 quizzes
    TrashItemCount: 3
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Alpha (Copy) | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Beta three | Page:Beta (Copy) | Page:Untitled quiz | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy)
-   saved: 9AFCAEDD
+   saved: 68961A86
 
 == done again
    answered yes
@@ -1429,13 +1429,13 @@
    recent: *Epsilon (Copy) | *Delta (Copy) | *Alpha (Copy) | *Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | *Alpha (Copy) | *Delta | *Alpha | *Epsilon | Untitled quiz
    trash: *Gamma (Copy)
    trash panel: Gamma (Copy)
-   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Epsilon (Copy):  Note 2.56  | 2024-05-02 Beta (Copy):  Note 6.56  | 2024-05-02 Beta three:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-02 Delta (Copy):  Note 9.56  | 2024-05-05 Alpha:  Note 1.59  | 2024-05-05 Alpha (Copy):  Note 1.59  | 2024-05-05 Alpha (Copy):  Note 1.59  | 2024-05-05 Epsilon:  Note 2.59  | 2024-05-05 Epsilon (Copy):  Note 2.59  | 2024-05-05 Beta (Copy):  Note 6.59  | 2024-05-05 Beta three:  Note 6.59  | 2024-05-05 Delta:  Note 9.59  | 2024-05-05 Delta (Copy):  Note 9.59 
+   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Epsilon (Copy):  Note 2.56  | 2024-05-02 Beta (Copy):  Note 6.56  | 2024-05-02 Beta three:  Note 6.56  | 2024-05-02 Delta:  Note 9.56  | 2024-05-02 Delta (Copy):  Note 9.56  | 2024-05-06 Alpha:  Note 1.60  | 2024-05-06 Alpha (Copy):  Note 1.60  | 2024-05-06 Alpha (Copy):  Note 1.60  | 2024-05-06 Epsilon:  Note 2.60  | 2024-05-06 Epsilon (Copy):  Note 2.60  | 2024-05-06 Beta (Copy):  Note 6.60  | 2024-05-06 Beta three:  Note 6.60  | 2024-05-06 Delta:  Note 9.60  | 2024-05-06 Delta (Copy):  Note 9.60 
    count: 12
    count text: 12 quizzes
    TrashItemCount: 1
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Alpha (Copy) | Favorite:Alpha (Copy) | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Alpha (Copy) | Page:Delta | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta three | Page:Beta (Copy) | Page:Untitled quiz | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy)
-   saved: 56A35D04
+   saved: EFFC05DC
 
 == done again
    answered yes
@@ -1444,13 +1444,13 @@
    recent: *Epsilon (Copy) | *Delta (Copy) | *Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | *Alpha (Copy) | *Alpha | *Epsilon | Untitled quiz
    trash: *Gamma (Copy) | *Alpha (Copy) | *Delta
    trash panel: Delta | Alpha (Copy) | Gamma (Copy)
-   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Epsilon (Copy):  Note 2.56  | 2024-05-02 Beta (Copy):  Note 6.56  | 2024-05-02 Beta three:  Note 6.56  | 2024-05-02 Delta (Copy):  Note 9.56  | 2024-05-05 Alpha:  Note 1.59  | 2024-05-05 Alpha (Copy):  Note 1.59  | 2024-05-05 Epsilon:  Note 2.59  | 2024-05-05 Epsilon (Copy):  Note 2.59  | 2024-05-05 Beta (Copy):  Note 6.59  | 2024-05-05 Beta three:  Note 6.59  | 2024-05-05 Delta (Copy):  Note 9.59 
+   calendar: 2024-05-02 Alpha:  Note 1.56  | 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Epsilon:  Note 2.56  | 2024-05-02 Epsilon (Copy):  Note 2.56  | 2024-05-02 Beta (Copy):  Note 6.56  | 2024-05-02 Beta three:  Note 6.56  | 2024-05-02 Delta (Copy):  Note 9.56  | 2024-05-06 Alpha:  Note 1.60  | 2024-05-06 Alpha (Copy):  Note 1.60  | 2024-05-06 Epsilon:  Note 2.60  | 2024-05-06 Epsilon (Copy):  Note 2.60  | 2024-05-06 Beta (Copy):  Note 6.60  | 2024-05-06 Beta three:  Note 6.60  | 2024-05-06 Delta (Copy):  Note 9.60 
    count: 10
    count text: 10 quizzes
    TrashItemCount: 3
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Alpha (Copy) | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta three | Page:Beta (Copy) | Page:Untitled quiz | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy)
-   saved: 1952006B
+   saved: 4C45E079
 
 == done again
    answered yes
@@ -1460,7 +1460,7 @@
    has ungrouped: no
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Alpha (Copy) | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta three | Page:Beta (Copy) | Page:Untitled quiz | Group:Group 1 | Page:Gamma two | Page:Gamma (Copy)
-   saved: 31A9CF53
+   saved: 0825FE3A
 
 == done again
    answered yes
@@ -1469,7 +1469,7 @@
    has ungrouped: yes
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Alpha (Copy) | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta three | Page:Beta (Copy) | Page:Untitled quiz | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy)
-   saved: 63BE920B
+   saved: D82A128E
 
 == done again
    answered yes
@@ -1480,14 +1480,14 @@
    trash: *Gamma (Copy) | *Alpha (Copy) | *Delta | *Epsilon (Copy) | *Delta (Copy) | *Beta three | *Alpha | *Epsilon | Beta (Copy) | Untitled quiz
    trash panel: Untitled quiz | Beta (Copy) | Epsilon | Alpha | Beta three | Delta (Copy) | Epsilon (Copy) | Delta | Alpha (Copy) | Gamma (Copy)
    tags: Biology, cells, Tags 4.5, Tags 4.6
-   calendar: 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-05 Alpha (Copy):  Note 1.59 
+   calendar: 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-06 Alpha (Copy):  Note 1.60 
    has groups: no
    count: 3
    count text: 3 quizzes
    TrashItemCount: 10
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha (Copy) | Group:Ungrouped | Page:Alpha (Copy) | Page:Gamma two | Page:Gamma (Copy)
-   saved: F567C1B9
+   saved: 4A80F6A6
 
 == done again
    answered no
@@ -1575,7 +1575,7 @@
    count text: 5 quizzes
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha (Copy) | Group:Ungrouped | Page:Alpha (Copy) | Page:Imported one | Page:Imported two | Page:Gamma two | Page:Gamma (Copy)
-   saved: AF845623
+   saved: B4ADB6BF
 
 == quickly made
    items: *Alpha (Copy) | Gamma (Copy) | Gamma two | Imported two | Imported one | Untitled quiz
@@ -1588,8 +1588,8 @@
 
 == a pause
    recent: Untitled quiz | Gamma (Copy) | Gamma two | *Alpha (Copy) | Imported two | Imported one
-   calendar: 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Imported one:  Note 11.56  | 2024-05-02 Imported two:  Note 12.56  | 2024-05-05 Alpha (Copy):  Note 1.59  | 2024-05-05 Imported one:  Note 11.59  | 2024-05-05 Imported two:  Note 12.59 
-   saved: 82036750
+   calendar: 2024-05-02 Alpha (Copy):  Note 1.56  | 2024-05-02 Imported one:  Note 11.56  | 2024-05-02 Imported two:  Note 12.56  | 2024-05-06 Alpha (Copy):  Note 1.60  | 2024-05-06 Imported one:  Note 11.60  | 2024-05-06 Imported two:  Note 12.60 
+   saved: B61147FB
    changed unheard: Group 1.BackgroundColor, Nature.BackgroundColor, Nature.BackgroundColor
 
 == not saved: edited
@@ -1650,30 +1650,30 @@ ManualOrder: 16
   "#105"
   "#37"
 Quizzes: 6
-  {"Id":"#100","Title":"Alpha (Copy)","Tags":["Biology","cells"],"IsEditorTagsPanelOpen":null,"Questions":[{"Id":"#101","Type":3,"Question":"Question 1.12","Options":[{"Text":"Text 1.15","IsCorrect":true},{"Text":"Text 1.18","IsCorrect":true}],"Explanation":"Explanation 1.20","Hint":"Hint 1.21","SetIndex":3,"PlainTextAnswer":"PlainTextAnswer 1.23","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":null},{"Id":"#102","Type":2,"Question":"Question 1.31","Options":[{"Text":"Text 1.34","IsCorrect":true},{"Text":"Text 1.37","IsCorrect":true}],"Explanation":"Explanation 1.39","Hint":"Hint 1.40","SetIndex":2,"PlainTextAnswer":"PlainTextAnswer 1.42","PlainTextCharLimit":4,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":null}],"CreatedAt":"now","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 1.49","AiReviewNoticeDismissed":false,"SourceNoteId":"#4","GroupId":null,"Schedules":[{"ScheduledAt":"2024-05-02T01:00:00","Note":" Note 1.56 "},{"ScheduledAt":"2024-05-05T01:00:00","Note":" Note 1.59 "}],"IsPinned":true,"IsDeleted":false,"DeletedAt":null,"TimeLimitSeconds":null,"PassingScorePercent":70,"ShuffleQuestions":false,"ShuffleOptions":false,"PartialCreditMultipleChoice":false,"ExamMode":false,"Attempts":[],"ProgressSession":null}
+  {"Id":"#100","Title":"Alpha (Copy)","Tags":["Biology","cells"],"IsEditorTagsPanelOpen":null,"Questions":[{"Id":"#101","Type":3,"Question":"Question 1.12","Options":[{"Text":"Text 1.15","IsCorrect":true},{"Text":"Text 1.18","IsCorrect":true}],"Explanation":"Explanation 1.20","Hint":"Hint 1.21","SetIndex":3,"PlainTextAnswer":"PlainTextAnswer 1.23","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":null},{"Id":"#102","Type":2,"Question":"Question 1.31","Options":[{"Text":"Text 1.34","IsCorrect":true},{"Text":"Text 1.37","IsCorrect":true}],"Explanation":"Explanation 1.39","Hint":"Hint 1.40","SetIndex":2,"PlainTextAnswer":"PlainTextAnswer 1.42","PlainTextCharLimit":4,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":null}],"CreatedAt":"now","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 1.49","AiReviewNoticeDismissed":false,"SourceNoteId":"#4","GroupId":null,"Schedules":[{"ScheduledAt":"2024-05-02T01:00:00","Note":" Note 1.56 "},{"ScheduledAt":"2024-05-06T01:00:00","Note":" Note 1.60 ","Urgency":1}],"IsPinned":true,"IsDeleted":false,"DeletedAt":null,"TimeLimitSeconds":null,"PassingScorePercent":70,"ShuffleQuestions":false,"ShuffleOptions":false,"PartialCreditMultipleChoice":false,"ExamMode":false,"Attempts":[],"ProgressSession":null}
   {"Id":"#146","Title":"Untitled quiz","Tags":[],"IsEditorTagsPanelOpen":null,"Questions":[],"CreatedAt":"now","LastModified":"now","AiModelDisplayName":"","AiReviewNoticeDismissed":false,"SourceNoteId":null,"GroupId":null,"Schedules":[],"IsPinned":false,"IsDeleted":false,"DeletedAt":null,"TimeLimitSeconds":null,"PassingScorePercent":70,"ShuffleQuestions":false,"ShuffleOptions":false,"PartialCreditMultipleChoice":false,"ExamMode":false,"Attempts":[],"ProgressSession":null}
   {"Id":"#97","Title":"Gamma (Copy)","Tags":["Tags 4.5","Tags 4.6"],"IsEditorTagsPanelOpen":null,"Questions":[{"Id":"#98","Type":3,"Question":"Question 4.12","Options":[{"Text":"Text 4.15","IsCorrect":true},{"Text":"Text 4.18","IsCorrect":true}],"Explanation":"Explanation 4.20","Hint":"Hint 4.21","SetIndex":3,"PlainTextAnswer":"PlainTextAnswer 4.23","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":null},{"Id":"#99","Type":2,"Question":"Question 4.31","Options":[{"Text":"Text 4.34","IsCorrect":true},{"Text":"Text 4.37","IsCorrect":true}],"Explanation":"Explanation 4.39","Hint":"Hint 4.40","SetIndex":2,"PlainTextAnswer":"PlainTextAnswer 4.42","PlainTextCharLimit":4,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":null}],"CreatedAt":"now","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 4.49","AiReviewNoticeDismissed":false,"SourceNoteId":"#74","GroupId":null,"Schedules":[],"IsPinned":false,"IsDeleted":false,"DeletedAt":null,"TimeLimitSeconds":null,"PassingScorePercent":70,"ShuffleQuestions":false,"ShuffleOptions":false,"PartialCreditMultipleChoice":false,"ExamMode":false,"Attempts":[],"ProgressSession":null}
-  {"Id":"#49","Title":"Gamma two","Tags":["Tags 4.5","Tags 4.6"],"IsEditorTagsPanelOpen":true,"Questions":[{"Id":"#72","Type":3,"Question":"Question 4.12","Options":[{"Text":"Text 4.15","IsCorrect":true},{"Text":"Text 4.18","IsCorrect":true}],"Explanation":"Explanation 4.20","Hint":"Hint 4.21","SetIndex":3,"PlainTextAnswer":"PlainTextAnswer 4.23","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#73","Type":2,"Question":"Question 4.31","Options":[{"Text":"Text 4.34","IsCorrect":true},{"Text":"Text 4.37","IsCorrect":true}],"Explanation":"Explanation 4.39","Hint":"Hint 4.40","SetIndex":2,"PlainTextAnswer":"PlainTextAnswer 4.42","PlainTextCharLimit":4,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CreatedAt":"2024-01-05T08:00:00Z","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 4.49","AiReviewNoticeDismissed":true,"SourceNoteId":"#74","GroupId":null,"Schedules":[],"IsPinned":false,"IsDeleted":false,"DeletedAt":null,"TimeLimitSeconds":4,"PassingScorePercent":5,"ShuffleQuestions":true,"ShuffleOptions":true,"PartialCreditMultipleChoice":true,"ExamMode":true,"Attempts":[{"Date":"2024-05-18T04:00:00","CorrectCount":3,"TotalQuestions":4,"EarnedPoints":5,"Percentage":75,"TimeTaken":"00:01:15","QuizTitle":" QuizTitle 4.76 ","PassingScorePercent":3},{"Date":"2024-05-26T04:00:00","CorrectCount":1,"TotalQuestions":2,"EarnedPoints":3,"Percentage":50,"TimeTaken":"00:01:23","QuizTitle":" QuizTitle 4.84 ","PassingScorePercent":1}],"ProgressSession":{"Questions":[{"Id":"#75","Type":2,"Question":" Question 4.91 ","Options":[],"Explanation":" Explanation 4.93 ","Hint":" Hint 4.94 ","SetIndex":1,"PlainTextAnswer":" PlainTextAnswer 4.96 ","PlainTextCharLimit":3,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#76","Type":3,"Question":" Question 4.104 ","Options":[],"Explanation":" Explanation 4.106 ","Hint":" Hint 4.107 ","SetIndex":4,"PlainTextAnswer":" PlainTextAnswer 4.109 ","PlainTextCharLimit":1,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CurrentQuestionIndex":5,"SelectedOptionIndexesByQuestionId":{"#77":[4,5],"#78":[3,4]},"PlainTextAnswersByQuestionId":{"#79":" PlainTextAnswersByQuestionId 4.126 ","#80":" PlainTextAnswersByQuestionId 4.128 "},"FlaggedQuestionIds":["#81","#82"],"TimeLimitSeconds":3,"ElapsedSeconds":4}}
-  {"Id":"#123","Title":"Imported two","Tags":["new"],"IsEditorTagsPanelOpen":true,"Questions":[{"Id":"#124","Type":3,"Question":"Question 12.12","Options":[{"Text":"Text 12.15","IsCorrect":true},{"Text":"Text 12.18","IsCorrect":true}],"Explanation":"Explanation 12.20","Hint":"Hint 12.21","SetIndex":3,"PlainTextAnswer":"PlainTextAnswer 12.23","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#125","Type":2,"Question":"Question 12.31","Options":[{"Text":"Text 12.34","IsCorrect":true},{"Text":"Text 12.37","IsCorrect":true}],"Explanation":"Explanation 12.39","Hint":"Hint 12.40","SetIndex":2,"PlainTextAnswer":"PlainTextAnswer 12.42","PlainTextCharLimit":4,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CreatedAt":"2024-01-13T08:00:00Z","LastModified":"2024-03-13T09:00:00","AiModelDisplayName":"AiModelDisplayName 12.49","AiReviewNoticeDismissed":true,"SourceNoteId":"#126","GroupId":null,"Schedules":[{"ScheduledAt":"2024-05-02T12:00:00","Note":" Note 12.56 "},{"ScheduledAt":"2024-05-05T12:00:00","Note":" Note 12.59 "}],"IsPinned":false,"IsDeleted":false,"DeletedAt":null,"TimeLimitSeconds":4,"PassingScorePercent":5,"ShuffleQuestions":true,"ShuffleOptions":true,"PartialCreditMultipleChoice":true,"ExamMode":true,"Attempts":[{"Date":"2024-05-18T12:00:00","CorrectCount":3,"TotalQuestions":4,"EarnedPoints":5,"Percentage":75,"TimeTaken":"00:01:15","QuizTitle":" QuizTitle 12.76 ","PassingScorePercent":3},{"Date":"2024-05-26T12:00:00","CorrectCount":1,"TotalQuestions":2,"EarnedPoints":3,"Percentage":50,"TimeTaken":"00:01:23","QuizTitle":" QuizTitle 12.84 ","PassingScorePercent":1}],"ProgressSession":{"Questions":[{"Id":"#127","Type":2,"Question":" Question 12.91 ","Options":[],"Explanation":" Explanation 12.93 ","Hint":" Hint 12.94 ","SetIndex":1,"PlainTextAnswer":" PlainTextAnswer 12.96 ","PlainTextCharLimit":3,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#128","Type":3,"Question":" Question 12.104 ","Options":[],"Explanation":" Explanation 12.106 ","Hint":" Hint 12.107 ","SetIndex":4,"PlainTextAnswer":" PlainTextAnswer 12.109 ","PlainTextCharLimit":1,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CurrentQuestionIndex":5,"SelectedOptionIndexesByQuestionId":{"#129":[4,5],"#130":[3,4]},"PlainTextAnswersByQuestionId":{"#131":" PlainTextAnswersByQuestionId 12.126 ","#132":" PlainTextAnswersByQuestionId 12.128 "},"FlaggedQuestionIds":["#133","#134"],"TimeLimitSeconds":3,"ElapsedSeconds":4}}
-  {"Id":"#122","Title":"Imported one","Tags":["Tags 11.5","Tags 11.6"],"IsEditorTagsPanelOpen":true,"Questions":[{"Id":"#135","Type":3,"Question":"Question 11.12","Options":[{"Text":"Text 11.15","IsCorrect":true},{"Text":"Text 11.18","IsCorrect":true}],"Explanation":"Explanation 11.20","Hint":"Hint 11.21","SetIndex":3,"PlainTextAnswer":"PlainTextAnswer 11.23","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#136","Type":2,"Question":"Question 11.31","Options":[{"Text":"Text 11.34","IsCorrect":true},{"Text":"Text 11.37","IsCorrect":true}],"Explanation":"Explanation 11.39","Hint":"Hint 11.40","SetIndex":2,"PlainTextAnswer":"PlainTextAnswer 11.42","PlainTextCharLimit":4,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CreatedAt":"2024-01-12T08:00:00Z","LastModified":"2024-03-12T09:00:00","AiModelDisplayName":"AiModelDisplayName 11.49","AiReviewNoticeDismissed":true,"SourceNoteId":"#137","GroupId":null,"Schedules":[{"ScheduledAt":"2024-05-02T11:00:00","Note":" Note 11.56 "},{"ScheduledAt":"2024-05-05T11:00:00","Note":" Note 11.59 "}],"IsPinned":false,"IsDeleted":false,"DeletedAt":null,"TimeLimitSeconds":4,"PassingScorePercent":5,"ShuffleQuestions":true,"ShuffleOptions":true,"PartialCreditMultipleChoice":true,"ExamMode":true,"Attempts":[{"Date":"2024-05-18T11:00:00","CorrectCount":3,"TotalQuestions":4,"EarnedPoints":5,"Percentage":75,"TimeTaken":"00:01:15","QuizTitle":" QuizTitle 11.76 ","PassingScorePercent":3},{"Date":"2024-05-26T11:00:00","CorrectCount":1,"TotalQuestions":2,"EarnedPoints":3,"Percentage":50,"TimeTaken":"00:01:23","QuizTitle":" QuizTitle 11.84 ","PassingScorePercent":1}],"ProgressSession":{"Questions":[{"Id":"#138","Type":2,"Question":" Question 11.91 ","Options":[],"Explanation":" Explanation 11.93 ","Hint":" Hint 11.94 ","SetIndex":1,"PlainTextAnswer":" PlainTextAnswer 11.96 ","PlainTextCharLimit":3,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#139","Type":3,"Question":" Question 11.104 ","Options":[],"Explanation":" Explanation 11.106 ","Hint":" Hint 11.107 ","SetIndex":4,"PlainTextAnswer":" PlainTextAnswer 11.109 ","PlainTextCharLimit":1,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CurrentQuestionIndex":5,"SelectedOptionIndexesByQuestionId":{"#140":[4,5],"#141":[3,4]},"PlainTextAnswersByQuestionId":{"#142":" PlainTextAnswersByQuestionId 11.126 ","#143":" PlainTextAnswersByQuestionId 11.128 "},"FlaggedQuestionIds":["#144","#145"],"TimeLimitSeconds":3,"ElapsedSeconds":4}}
+  {"Id":"#49","Title":"Gamma two","Tags":["Tags 4.5","Tags 4.6"],"IsEditorTagsPanelOpen":true,"Questions":[{"Id":"#72","Type":3,"Question":"Question 4.12","Options":[{"Text":"Text 4.15","IsCorrect":true},{"Text":"Text 4.18","IsCorrect":true}],"Explanation":"Explanation 4.20","Hint":"Hint 4.21","SetIndex":3,"PlainTextAnswer":"PlainTextAnswer 4.23","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#73","Type":2,"Question":"Question 4.31","Options":[{"Text":"Text 4.34","IsCorrect":true},{"Text":"Text 4.37","IsCorrect":true}],"Explanation":"Explanation 4.39","Hint":"Hint 4.40","SetIndex":2,"PlainTextAnswer":"PlainTextAnswer 4.42","PlainTextCharLimit":4,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CreatedAt":"2024-01-05T08:00:00Z","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 4.49","AiReviewNoticeDismissed":true,"SourceNoteId":"#74","GroupId":null,"Schedules":[],"IsPinned":false,"IsDeleted":false,"DeletedAt":null,"TimeLimitSeconds":1,"PassingScorePercent":2,"ShuffleQuestions":true,"ShuffleOptions":true,"PartialCreditMultipleChoice":true,"ExamMode":true,"Attempts":[{"Date":"2024-05-20T04:00:00","CorrectCount":5,"TotalQuestions":1,"EarnedPoints":2,"Percentage":500,"TimeTaken":"00:01:17","QuizTitle":" QuizTitle 4.78 ","PassingScorePercent":5},{"Date":"2024-05-01T04:00:00","CorrectCount":3,"TotalQuestions":4,"EarnedPoints":5,"Percentage":75,"TimeTaken":"00:01:25","QuizTitle":" QuizTitle 4.86 ","PassingScorePercent":3}],"ProgressSession":{"Questions":[{"Id":"#75","Type":0,"Question":" Question 4.93 ","Options":[],"Explanation":" Explanation 4.95 ","Hint":" Hint 4.96 ","SetIndex":3,"PlainTextAnswer":" PlainTextAnswer 4.98 ","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#76","Type":1,"Question":" Question 4.106 ","Options":[],"Explanation":" Explanation 4.108 ","Hint":" Hint 4.109 ","SetIndex":1,"PlainTextAnswer":" PlainTextAnswer 4.111 ","PlainTextCharLimit":3,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CurrentQuestionIndex":2,"SelectedOptionIndexesByQuestionId":{"#77":[1,2],"#78":[5,1]},"PlainTextAnswersByQuestionId":{"#79":" PlainTextAnswersByQuestionId 4.128 ","#80":" PlainTextAnswersByQuestionId 4.130 "},"FlaggedQuestionIds":["#81","#82"],"TimeLimitSeconds":5,"ElapsedSeconds":1}}
+  {"Id":"#123","Title":"Imported two","Tags":["new"],"IsEditorTagsPanelOpen":true,"Questions":[{"Id":"#124","Type":3,"Question":"Question 12.12","Options":[{"Text":"Text 12.15","IsCorrect":true},{"Text":"Text 12.18","IsCorrect":true}],"Explanation":"Explanation 12.20","Hint":"Hint 12.21","SetIndex":3,"PlainTextAnswer":"PlainTextAnswer 12.23","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#125","Type":2,"Question":"Question 12.31","Options":[{"Text":"Text 12.34","IsCorrect":true},{"Text":"Text 12.37","IsCorrect":true}],"Explanation":"Explanation 12.39","Hint":"Hint 12.40","SetIndex":2,"PlainTextAnswer":"PlainTextAnswer 12.42","PlainTextCharLimit":4,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CreatedAt":"2024-01-13T08:00:00Z","LastModified":"2024-03-13T09:00:00","AiModelDisplayName":"AiModelDisplayName 12.49","AiReviewNoticeDismissed":true,"SourceNoteId":"#126","GroupId":null,"Schedules":[{"ScheduledAt":"2024-05-02T12:00:00","Note":" Note 12.56 "},{"ScheduledAt":"2024-05-06T12:00:00","Note":" Note 12.60 ","Urgency":1}],"IsPinned":false,"IsDeleted":false,"DeletedAt":null,"TimeLimitSeconds":1,"PassingScorePercent":2,"ShuffleQuestions":true,"ShuffleOptions":true,"PartialCreditMultipleChoice":true,"ExamMode":true,"Attempts":[{"Date":"2024-05-20T12:00:00","CorrectCount":5,"TotalQuestions":1,"EarnedPoints":2,"Percentage":500,"TimeTaken":"00:01:17","QuizTitle":" QuizTitle 12.78 ","PassingScorePercent":5},{"Date":"2024-05-01T12:00:00","CorrectCount":3,"TotalQuestions":4,"EarnedPoints":5,"Percentage":75,"TimeTaken":"00:01:25","QuizTitle":" QuizTitle 12.86 ","PassingScorePercent":3}],"ProgressSession":{"Questions":[{"Id":"#127","Type":0,"Question":" Question 12.93 ","Options":[],"Explanation":" Explanation 12.95 ","Hint":" Hint 12.96 ","SetIndex":3,"PlainTextAnswer":" PlainTextAnswer 12.98 ","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#128","Type":1,"Question":" Question 12.106 ","Options":[],"Explanation":" Explanation 12.108 ","Hint":" Hint 12.109 ","SetIndex":1,"PlainTextAnswer":" PlainTextAnswer 12.111 ","PlainTextCharLimit":3,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CurrentQuestionIndex":2,"SelectedOptionIndexesByQuestionId":{"#129":[1,2],"#130":[5,1]},"PlainTextAnswersByQuestionId":{"#131":" PlainTextAnswersByQuestionId 12.128 ","#132":" PlainTextAnswersByQuestionId 12.130 "},"FlaggedQuestionIds":["#133","#134"],"TimeLimitSeconds":5,"ElapsedSeconds":1}}
+  {"Id":"#122","Title":"Imported one","Tags":["Tags 11.5","Tags 11.6"],"IsEditorTagsPanelOpen":true,"Questions":[{"Id":"#135","Type":3,"Question":"Question 11.12","Options":[{"Text":"Text 11.15","IsCorrect":true},{"Text":"Text 11.18","IsCorrect":true}],"Explanation":"Explanation 11.20","Hint":"Hint 11.21","SetIndex":3,"PlainTextAnswer":"PlainTextAnswer 11.23","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#136","Type":2,"Question":"Question 11.31","Options":[{"Text":"Text 11.34","IsCorrect":true},{"Text":"Text 11.37","IsCorrect":true}],"Explanation":"Explanation 11.39","Hint":"Hint 11.40","SetIndex":2,"PlainTextAnswer":"PlainTextAnswer 11.42","PlainTextCharLimit":4,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CreatedAt":"2024-01-12T08:00:00Z","LastModified":"2024-03-12T09:00:00","AiModelDisplayName":"AiModelDisplayName 11.49","AiReviewNoticeDismissed":true,"SourceNoteId":"#137","GroupId":null,"Schedules":[{"ScheduledAt":"2024-05-02T11:00:00","Note":" Note 11.56 "},{"ScheduledAt":"2024-05-06T11:00:00","Note":" Note 11.60 ","Urgency":1}],"IsPinned":false,"IsDeleted":false,"DeletedAt":null,"TimeLimitSeconds":1,"PassingScorePercent":2,"ShuffleQuestions":true,"ShuffleOptions":true,"PartialCreditMultipleChoice":true,"ExamMode":true,"Attempts":[{"Date":"2024-05-20T11:00:00","CorrectCount":5,"TotalQuestions":1,"EarnedPoints":2,"Percentage":500,"TimeTaken":"00:01:17","QuizTitle":" QuizTitle 11.78 ","PassingScorePercent":5},{"Date":"2024-05-01T11:00:00","CorrectCount":3,"TotalQuestions":4,"EarnedPoints":5,"Percentage":75,"TimeTaken":"00:01:25","QuizTitle":" QuizTitle 11.86 ","PassingScorePercent":3}],"ProgressSession":{"Questions":[{"Id":"#138","Type":0,"Question":" Question 11.93 ","Options":[],"Explanation":" Explanation 11.95 ","Hint":" Hint 11.96 ","SetIndex":3,"PlainTextAnswer":" PlainTextAnswer 11.98 ","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#139","Type":1,"Question":" Question 11.106 ","Options":[],"Explanation":" Explanation 11.108 ","Hint":" Hint 11.109 ","SetIndex":1,"PlainTextAnswer":" PlainTextAnswer 11.111 ","PlainTextCharLimit":3,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CurrentQuestionIndex":2,"SelectedOptionIndexesByQuestionId":{"#140":[1,2],"#141":[5,1]},"PlainTextAnswersByQuestionId":{"#142":" PlainTextAnswersByQuestionId 11.128 ","#143":" PlainTextAnswersByQuestionId 11.130 "},"FlaggedQuestionIds":["#144","#145"],"TimeLimitSeconds":5,"ElapsedSeconds":1}}
 TrashedQuizzes: 10
   {"Id":"#103","Title":"Gamma (Copy)","Tags":["Tags 4.5","Tags 4.6"],"IsEditorTagsPanelOpen":null,"Questions":[{"Id":"#108","Type":3,"Question":"Question 4.12","Options":[{"Text":"Text 4.15","IsCorrect":true},{"Text":"Text 4.18","IsCorrect":true}],"Explanation":"Explanation 4.20","Hint":"Hint 4.21","SetIndex":3,"PlainTextAnswer":"PlainTextAnswer 4.23","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":null},{"Id":"#109","Type":2,"Question":"Question 4.31","Options":[{"Text":"Text 4.34","IsCorrect":true},{"Text":"Text 4.37","IsCorrect":true}],"Explanation":"Explanation 4.39","Hint":"Hint 4.40","SetIndex":2,"PlainTextAnswer":"PlainTextAnswer 4.42","PlainTextCharLimit":4,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":null}],"CreatedAt":"now","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 4.49","AiReviewNoticeDismissed":false,"SourceNoteId":"#74","GroupId":null,"Schedules":[],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now","TimeLimitSeconds":null,"PassingScorePercent":70,"ShuffleQuestions":false,"ShuffleOptions":false,"PartialCreditMultipleChoice":false,"ExamMode":false,"Attempts":[],"ProgressSession":null}
-  {"Id":"#112","Title":"Alpha (Copy)","Tags":["Biology","cells"],"IsEditorTagsPanelOpen":null,"Questions":[{"Id":"#113","Type":3,"Question":"Question 1.12","Options":[{"Text":"Text 1.15","IsCorrect":true},{"Text":"Text 1.18","IsCorrect":true}],"Explanation":"Explanation 1.20","Hint":"Hint 1.21","SetIndex":3,"PlainTextAnswer":"PlainTextAnswer 1.23","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":null},{"Id":"#114","Type":2,"Question":"Question 1.31","Options":[{"Text":"Text 1.34","IsCorrect":true},{"Text":"Text 1.37","IsCorrect":true}],"Explanation":"Explanation 1.39","Hint":"Hint 1.40","SetIndex":2,"PlainTextAnswer":"PlainTextAnswer 1.42","PlainTextCharLimit":4,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":null}],"CreatedAt":"now","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 1.49","AiReviewNoticeDismissed":false,"SourceNoteId":"#4","GroupId":"#95","Schedules":[{"ScheduledAt":"2024-05-02T01:00:00","Note":" Note 1.56 "},{"ScheduledAt":"2024-05-05T01:00:00","Note":" Note 1.59 "}],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now","TimeLimitSeconds":null,"PassingScorePercent":70,"ShuffleQuestions":false,"ShuffleOptions":false,"PartialCreditMultipleChoice":false,"ExamMode":false,"Attempts":[],"ProgressSession":null}
-  {"Id":"#25","Title":"Delta","Tags":["Tags 9.5","Tags 9.6"],"IsEditorTagsPanelOpen":true,"Questions":[{"Id":"#26","Type":3,"Question":"Question 9.12","Options":[{"Text":"Text 9.15","IsCorrect":true},{"Text":"Text 9.18","IsCorrect":true}],"Explanation":"Explanation 9.20","Hint":"Hint 9.21","SetIndex":3,"PlainTextAnswer":"PlainTextAnswer 9.23","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#27","Type":2,"Question":"Question 9.31","Options":[{"Text":"Text 9.34","IsCorrect":true},{"Text":"Text 9.37","IsCorrect":true}],"Explanation":"Explanation 9.39","Hint":"Hint 9.40","SetIndex":2,"PlainTextAnswer":"PlainTextAnswer 9.42","PlainTextCharLimit":4,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CreatedAt":"2024-01-10T08:00:00Z","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 9.49","AiReviewNoticeDismissed":true,"SourceNoteId":"#28","GroupId":"#95","Schedules":[{"ScheduledAt":"2024-05-02T09:00:00","Note":" Note 9.56 "},{"ScheduledAt":"2024-05-05T09:00:00","Note":" Note 9.59 "}],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now","TimeLimitSeconds":4,"PassingScorePercent":5,"ShuffleQuestions":true,"ShuffleOptions":true,"PartialCreditMultipleChoice":true,"ExamMode":true,"Attempts":[{"Date":"2024-05-18T09:00:00","CorrectCount":3,"TotalQuestions":4,"EarnedPoints":5,"Percentage":75,"TimeTaken":"00:01:15","QuizTitle":" QuizTitle 9.76 ","PassingScorePercent":3},{"Date":"2024-05-26T09:00:00","CorrectCount":1,"TotalQuestions":2,"EarnedPoints":3,"Percentage":50,"TimeTaken":"00:01:23","QuizTitle":" QuizTitle 9.84 ","PassingScorePercent":1}],"ProgressSession":{"Questions":[{"Id":"#29","Type":2,"Question":" Question 9.91 ","Options":[],"Explanation":" Explanation 9.93 ","Hint":" Hint 9.94 ","SetIndex":1,"PlainTextAnswer":" PlainTextAnswer 9.96 ","PlainTextCharLimit":3,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#30","Type":3,"Question":" Question 9.104 ","Options":[],"Explanation":" Explanation 9.106 ","Hint":" Hint 9.107 ","SetIndex":4,"PlainTextAnswer":" PlainTextAnswer 9.109 ","PlainTextCharLimit":1,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CurrentQuestionIndex":5,"SelectedOptionIndexesByQuestionId":{"#31":[4,5],"#32":[3,4]},"PlainTextAnswersByQuestionId":{"#33":" PlainTextAnswersByQuestionId 9.126 ","#34":" PlainTextAnswersByQuestionId 9.128 "},"FlaggedQuestionIds":["#35","#36"],"TimeLimitSeconds":3,"ElapsedSeconds":4}}
-  {"Id":"#116","Title":"Epsilon (Copy)","Tags":["Tags 2.5","Tags 2.6"],"IsEditorTagsPanelOpen":null,"Questions":[{"Id":"#117","Type":3,"Question":"Question 2.12","Options":[{"Text":"Text 2.15","IsCorrect":true},{"Text":"Text 2.18","IsCorrect":true}],"Explanation":"Explanation 2.20","Hint":"Hint 2.21","SetIndex":3,"PlainTextAnswer":"PlainTextAnswer 2.23","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":null},{"Id":"#118","Type":2,"Question":"Question 2.31","Options":[{"Text":"Text 2.34","IsCorrect":true},{"Text":"Text 2.37","IsCorrect":true}],"Explanation":"Explanation 2.39","Hint":"Hint 2.40","SetIndex":2,"PlainTextAnswer":"PlainTextAnswer 2.42","PlainTextCharLimit":4,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":null}],"CreatedAt":"now","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 2.49","AiReviewNoticeDismissed":false,"SourceNoteId":"#86","GroupId":"#95","Schedules":[{"ScheduledAt":"2024-05-02T02:00:00","Note":" Note 2.56 "},{"ScheduledAt":"2024-05-05T02:00:00","Note":" Note 2.59 "}],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now","TimeLimitSeconds":null,"PassingScorePercent":70,"ShuffleQuestions":false,"ShuffleOptions":false,"PartialCreditMultipleChoice":false,"ExamMode":false,"Attempts":[],"ProgressSession":null}
-  {"Id":"#115","Title":"Delta (Copy)","Tags":["Tags 9.5","Tags 9.6"],"IsEditorTagsPanelOpen":null,"Questions":[{"Id":"#119","Type":3,"Question":"Question 9.12","Options":[{"Text":"Text 9.15","IsCorrect":true},{"Text":"Text 9.18","IsCorrect":true}],"Explanation":"Explanation 9.20","Hint":"Hint 9.21","SetIndex":3,"PlainTextAnswer":"PlainTextAnswer 9.23","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":null},{"Id":"#120","Type":2,"Question":"Question 9.31","Options":[{"Text":"Text 9.34","IsCorrect":true},{"Text":"Text 9.37","IsCorrect":true}],"Explanation":"Explanation 9.39","Hint":"Hint 9.40","SetIndex":2,"PlainTextAnswer":"PlainTextAnswer 9.42","PlainTextCharLimit":4,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":null}],"CreatedAt":"now","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 9.49","AiReviewNoticeDismissed":false,"SourceNoteId":"#28","GroupId":"#95","Schedules":[{"ScheduledAt":"2024-05-02T09:00:00","Note":" Note 9.56 "},{"ScheduledAt":"2024-05-05T09:00:00","Note":" Note 9.59 "}],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now","TimeLimitSeconds":null,"PassingScorePercent":70,"ShuffleQuestions":false,"ShuffleOptions":false,"PartialCreditMultipleChoice":false,"ExamMode":false,"Attempts":[],"ProgressSession":null}
-  {"Id":"#13","Title":"Beta three","Tags":["Tags 6.5","Tags 6.6"],"IsEditorTagsPanelOpen":true,"Questions":[{"Id":"#61","Type":3,"Question":"Question 6.12","Options":[{"Text":"Text 6.15","IsCorrect":true},{"Text":"Text 6.18","IsCorrect":true}],"Explanation":"Explanation 6.20","Hint":"Hint 6.21","SetIndex":3,"PlainTextAnswer":"PlainTextAnswer 6.23","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#62","Type":2,"Question":"Question 6.31","Options":[{"Text":"Text 6.34","IsCorrect":true},{"Text":"Text 6.37","IsCorrect":true}],"Explanation":"Explanation 6.39","Hint":"Hint 6.40","SetIndex":2,"PlainTextAnswer":"PlainTextAnswer 6.42","PlainTextCharLimit":4,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CreatedAt":"2024-01-07T08:00:00Z","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 6.49","AiReviewNoticeDismissed":true,"SourceNoteId":"#63","GroupId":"#95","Schedules":[{"ScheduledAt":"2024-05-02T06:00:00","Note":" Note 6.56 "},{"ScheduledAt":"2024-05-05T06:00:00","Note":" Note 6.59 "}],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now","TimeLimitSeconds":4,"PassingScorePercent":5,"ShuffleQuestions":true,"ShuffleOptions":true,"PartialCreditMultipleChoice":true,"ExamMode":true,"Attempts":[{"Date":"2024-05-18T06:00:00","CorrectCount":3,"TotalQuestions":4,"EarnedPoints":5,"Percentage":75,"TimeTaken":"00:01:15","QuizTitle":" QuizTitle 6.76 ","PassingScorePercent":3},{"Date":"2024-05-26T06:00:00","CorrectCount":1,"TotalQuestions":2,"EarnedPoints":3,"Percentage":50,"TimeTaken":"00:01:23","QuizTitle":" QuizTitle 6.84 ","PassingScorePercent":1}],"ProgressSession":{"Questions":[{"Id":"#64","Type":2,"Question":" Question 6.91 ","Options":[],"Explanation":" Explanation 6.93 ","Hint":" Hint 6.94 ","SetIndex":1,"PlainTextAnswer":" PlainTextAnswer 6.96 ","PlainTextCharLimit":3,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#65","Type":3,"Question":" Question 6.104 ","Options":[],"Explanation":" Explanation 6.106 ","Hint":" Hint 6.107 ","SetIndex":4,"PlainTextAnswer":" PlainTextAnswer 6.109 ","PlainTextCharLimit":1,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CurrentQuestionIndex":5,"SelectedOptionIndexesByQuestionId":{"#66":[4,5],"#67":[3,4]},"PlainTextAnswersByQuestionId":{"#68":" PlainTextAnswersByQuestionId 6.126 ","#69":" PlainTextAnswersByQuestionId 6.128 "},"FlaggedQuestionIds":["#70","#71"],"TimeLimitSeconds":3,"ElapsedSeconds":4}}
-  {"Id":"#1","Title":"Alpha","Tags":["Biology","cells"],"IsEditorTagsPanelOpen":true,"Questions":[{"Id":"#2","Type":3,"Question":"Question 1.12","Options":[{"Text":"Text 1.15","IsCorrect":true},{"Text":"Text 1.18","IsCorrect":true}],"Explanation":"Explanation 1.20","Hint":"Hint 1.21","SetIndex":3,"PlainTextAnswer":"PlainTextAnswer 1.23","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#3","Type":2,"Question":"Question 1.31","Options":[{"Text":"Text 1.34","IsCorrect":true},{"Text":"Text 1.37","IsCorrect":true}],"Explanation":"Explanation 1.39","Hint":"Hint 1.40","SetIndex":2,"PlainTextAnswer":"PlainTextAnswer 1.42","PlainTextCharLimit":4,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CreatedAt":"2024-01-02T08:00:00Z","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 1.49","AiReviewNoticeDismissed":true,"SourceNoteId":"#4","GroupId":"#95","Schedules":[{"ScheduledAt":"2024-05-02T01:00:00","Note":" Note 1.56 "},{"ScheduledAt":"2024-05-05T01:00:00","Note":" Note 1.59 "}],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now","TimeLimitSeconds":4,"PassingScorePercent":5,"ShuffleQuestions":true,"ShuffleOptions":true,"PartialCreditMultipleChoice":true,"ExamMode":true,"Attempts":[{"Date":"2024-05-18T01:00:00","CorrectCount":3,"TotalQuestions":4,"EarnedPoints":5,"Percentage":75,"TimeTaken":"00:01:15","QuizTitle":" QuizTitle 1.76 ","PassingScorePercent":3},{"Date":"2024-05-26T01:00:00","CorrectCount":1,"TotalQuestions":2,"EarnedPoints":3,"Percentage":50,"TimeTaken":"00:01:23","QuizTitle":" QuizTitle 1.84 ","PassingScorePercent":1}],"ProgressSession":{"Questions":[{"Id":"#5","Type":2,"Question":" Question 1.91 ","Options":[],"Explanation":" Explanation 1.93 ","Hint":" Hint 1.94 ","SetIndex":1,"PlainTextAnswer":" PlainTextAnswer 1.96 ","PlainTextCharLimit":3,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#6","Type":3,"Question":" Question 1.104 ","Options":[],"Explanation":" Explanation 1.106 ","Hint":" Hint 1.107 ","SetIndex":4,"PlainTextAnswer":" PlainTextAnswer 1.109 ","PlainTextCharLimit":1,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CurrentQuestionIndex":5,"SelectedOptionIndexesByQuestionId":{"#7":[4,5],"#8":[3,4]},"PlainTextAnswersByQuestionId":{"#9":" PlainTextAnswersByQuestionId 1.126 ","#10":" PlainTextAnswersByQuestionId 1.128 "},"FlaggedQuestionIds":["#11","#12"],"TimeLimitSeconds":3,"ElapsedSeconds":4}}
-  {"Id":"#83","Title":"Epsilon","Tags":["Tags 2.5","Tags 2.6"],"IsEditorTagsPanelOpen":true,"Questions":[{"Id":"#84","Type":3,"Question":"Question 2.12","Options":[{"Text":"Text 2.15","IsCorrect":true},{"Text":"Text 2.18","IsCorrect":true}],"Explanation":"Explanation 2.20","Hint":"Hint 2.21","SetIndex":3,"PlainTextAnswer":"PlainTextAnswer 2.23","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#85","Type":2,"Question":"Question 2.31","Options":[{"Text":"Text 2.34","IsCorrect":true},{"Text":"Text 2.37","IsCorrect":true}],"Explanation":"Explanation 2.39","Hint":"Hint 2.40","SetIndex":2,"PlainTextAnswer":"PlainTextAnswer 2.42","PlainTextCharLimit":4,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CreatedAt":"2024-01-03T08:00:00Z","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 2.49","AiReviewNoticeDismissed":true,"SourceNoteId":"#86","GroupId":"#95","Schedules":[{"ScheduledAt":"2024-05-02T02:00:00","Note":" Note 2.56 "},{"ScheduledAt":"2024-05-05T02:00:00","Note":" Note 2.59 "}],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now","TimeLimitSeconds":4,"PassingScorePercent":5,"ShuffleQuestions":true,"ShuffleOptions":true,"PartialCreditMultipleChoice":true,"ExamMode":true,"Attempts":[{"Date":"2024-05-18T02:00:00","CorrectCount":3,"TotalQuestions":4,"EarnedPoints":5,"Percentage":75,"TimeTaken":"00:01:15","QuizTitle":" QuizTitle 2.76 ","PassingScorePercent":3},{"Date":"2024-05-26T02:00:00","CorrectCount":1,"TotalQuestions":2,"EarnedPoints":3,"Percentage":50,"TimeTaken":"00:01:23","QuizTitle":" QuizTitle 2.84 ","PassingScorePercent":1}],"ProgressSession":{"Questions":[{"Id":"#87","Type":2,"Question":" Question 2.91 ","Options":[],"Explanation":" Explanation 2.93 ","Hint":" Hint 2.94 ","SetIndex":1,"PlainTextAnswer":" PlainTextAnswer 2.96 ","PlainTextCharLimit":3,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#88","Type":3,"Question":" Question 2.104 ","Options":[],"Explanation":" Explanation 2.106 ","Hint":" Hint 2.107 ","SetIndex":4,"PlainTextAnswer":" PlainTextAnswer 2.109 ","PlainTextCharLimit":1,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CurrentQuestionIndex":5,"SelectedOptionIndexesByQuestionId":{"#89":[4,5],"#90":[3,4]},"PlainTextAnswersByQuestionId":{"#91":" PlainTextAnswersByQuestionId 2.126 ","#92":" PlainTextAnswersByQuestionId 2.128 "},"FlaggedQuestionIds":["#93","#94"],"TimeLimitSeconds":3,"ElapsedSeconds":4}}
-  {"Id":"#105","Title":"Beta (Copy)","Tags":["Tags 6.5","Tags 6.6"],"IsEditorTagsPanelOpen":null,"Questions":[{"Id":"#110","Type":3,"Question":"Question 6.12","Options":[{"Text":"Text 6.15","IsCorrect":true},{"Text":"Text 6.18","IsCorrect":true}],"Explanation":"Explanation 6.20","Hint":"Hint 6.21","SetIndex":3,"PlainTextAnswer":"PlainTextAnswer 6.23","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":null},{"Id":"#111","Type":2,"Question":"Question 6.31","Options":[{"Text":"Text 6.34","IsCorrect":true},{"Text":"Text 6.37","IsCorrect":true}],"Explanation":"Explanation 6.39","Hint":"Hint 6.40","SetIndex":2,"PlainTextAnswer":"PlainTextAnswer 6.42","PlainTextCharLimit":4,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":null}],"CreatedAt":"now","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 6.49","AiReviewNoticeDismissed":false,"SourceNoteId":"#63","GroupId":"#95","Schedules":[{"ScheduledAt":"2024-05-02T06:00:00","Note":" Note 6.56 "},{"ScheduledAt":"2024-05-05T06:00:00","Note":" Note 6.59 "}],"IsPinned":false,"IsDeleted":true,"DeletedAt":"now","TimeLimitSeconds":null,"PassingScorePercent":70,"ShuffleQuestions":false,"ShuffleOptions":false,"PartialCreditMultipleChoice":false,"ExamMode":false,"Attempts":[],"ProgressSession":null}
-  {"Id":"#37","Title":"Untitled quiz","Tags":[],"IsEditorTagsPanelOpen":true,"Questions":[{"Id":"#38","Type":3,"Question":"Question 7.12","Options":[{"Text":"Text 7.15","IsCorrect":true},{"Text":"Text 7.18","IsCorrect":true}],"Explanation":"Explanation 7.20","Hint":"Hint 7.21","SetIndex":3,"PlainTextAnswer":"PlainTextAnswer 7.23","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#39","Type":2,"Question":"Question 7.31","Options":[{"Text":"Text 7.34","IsCorrect":true},{"Text":"Text 7.37","IsCorrect":true}],"Explanation":"Explanation 7.39","Hint":"Hint 7.40","SetIndex":2,"PlainTextAnswer":"PlainTextAnswer 7.42","PlainTextCharLimit":4,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CreatedAt":"2024-01-08T08:00:00Z","LastModified":"2024-03-08T09:00:00","AiModelDisplayName":"AiModelDisplayName 7.49","AiReviewNoticeDismissed":true,"SourceNoteId":"#40","GroupId":"#95","Schedules":[],"IsPinned":false,"IsDeleted":true,"DeletedAt":"now","TimeLimitSeconds":4,"PassingScorePercent":5,"ShuffleQuestions":true,"ShuffleOptions":true,"PartialCreditMultipleChoice":true,"ExamMode":true,"Attempts":[{"Date":"2024-05-18T07:00:00","CorrectCount":3,"TotalQuestions":4,"EarnedPoints":5,"Percentage":75,"TimeTaken":"00:01:15","QuizTitle":" QuizTitle 7.76 ","PassingScorePercent":3},{"Date":"2024-05-26T07:00:00","CorrectCount":1,"TotalQuestions":2,"EarnedPoints":3,"Percentage":50,"TimeTaken":"00:01:23","QuizTitle":" QuizTitle 7.84 ","PassingScorePercent":1}],"ProgressSession":{"Questions":[{"Id":"#41","Type":2,"Question":" Question 7.91 ","Options":[],"Explanation":" Explanation 7.93 ","Hint":" Hint 7.94 ","SetIndex":1,"PlainTextAnswer":" PlainTextAnswer 7.96 ","PlainTextCharLimit":3,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#42","Type":3,"Question":" Question 7.104 ","Options":[],"Explanation":" Explanation 7.106 ","Hint":" Hint 7.107 ","SetIndex":4,"PlainTextAnswer":" PlainTextAnswer 7.109 ","PlainTextCharLimit":1,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CurrentQuestionIndex":5,"SelectedOptionIndexesByQuestionId":{"#43":[4,5],"#44":[3,4]},"PlainTextAnswersByQuestionId":{"#45":" PlainTextAnswersByQuestionId 7.126 ","#46":" PlainTextAnswersByQuestionId 7.128 "},"FlaggedQuestionIds":["#47","#48"],"TimeLimitSeconds":3,"ElapsedSeconds":4}}
+  {"Id":"#112","Title":"Alpha (Copy)","Tags":["Biology","cells"],"IsEditorTagsPanelOpen":null,"Questions":[{"Id":"#113","Type":3,"Question":"Question 1.12","Options":[{"Text":"Text 1.15","IsCorrect":true},{"Text":"Text 1.18","IsCorrect":true}],"Explanation":"Explanation 1.20","Hint":"Hint 1.21","SetIndex":3,"PlainTextAnswer":"PlainTextAnswer 1.23","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":null},{"Id":"#114","Type":2,"Question":"Question 1.31","Options":[{"Text":"Text 1.34","IsCorrect":true},{"Text":"Text 1.37","IsCorrect":true}],"Explanation":"Explanation 1.39","Hint":"Hint 1.40","SetIndex":2,"PlainTextAnswer":"PlainTextAnswer 1.42","PlainTextCharLimit":4,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":null}],"CreatedAt":"now","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 1.49","AiReviewNoticeDismissed":false,"SourceNoteId":"#4","GroupId":"#95","Schedules":[{"ScheduledAt":"2024-05-02T01:00:00","Note":" Note 1.56 "},{"ScheduledAt":"2024-05-06T01:00:00","Note":" Note 1.60 ","Urgency":1}],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now","TimeLimitSeconds":null,"PassingScorePercent":70,"ShuffleQuestions":false,"ShuffleOptions":false,"PartialCreditMultipleChoice":false,"ExamMode":false,"Attempts":[],"ProgressSession":null}
+  {"Id":"#25","Title":"Delta","Tags":["Tags 9.5","Tags 9.6"],"IsEditorTagsPanelOpen":true,"Questions":[{"Id":"#26","Type":3,"Question":"Question 9.12","Options":[{"Text":"Text 9.15","IsCorrect":true},{"Text":"Text 9.18","IsCorrect":true}],"Explanation":"Explanation 9.20","Hint":"Hint 9.21","SetIndex":3,"PlainTextAnswer":"PlainTextAnswer 9.23","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#27","Type":2,"Question":"Question 9.31","Options":[{"Text":"Text 9.34","IsCorrect":true},{"Text":"Text 9.37","IsCorrect":true}],"Explanation":"Explanation 9.39","Hint":"Hint 9.40","SetIndex":2,"PlainTextAnswer":"PlainTextAnswer 9.42","PlainTextCharLimit":4,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CreatedAt":"2024-01-10T08:00:00Z","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 9.49","AiReviewNoticeDismissed":true,"SourceNoteId":"#28","GroupId":"#95","Schedules":[{"ScheduledAt":"2024-05-02T09:00:00","Note":" Note 9.56 "},{"ScheduledAt":"2024-05-06T09:00:00","Note":" Note 9.60 ","Urgency":1}],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now","TimeLimitSeconds":1,"PassingScorePercent":2,"ShuffleQuestions":true,"ShuffleOptions":true,"PartialCreditMultipleChoice":true,"ExamMode":true,"Attempts":[{"Date":"2024-05-20T09:00:00","CorrectCount":5,"TotalQuestions":1,"EarnedPoints":2,"Percentage":500,"TimeTaken":"00:01:17","QuizTitle":" QuizTitle 9.78 ","PassingScorePercent":5},{"Date":"2024-05-01T09:00:00","CorrectCount":3,"TotalQuestions":4,"EarnedPoints":5,"Percentage":75,"TimeTaken":"00:01:25","QuizTitle":" QuizTitle 9.86 ","PassingScorePercent":3}],"ProgressSession":{"Questions":[{"Id":"#29","Type":0,"Question":" Question 9.93 ","Options":[],"Explanation":" Explanation 9.95 ","Hint":" Hint 9.96 ","SetIndex":3,"PlainTextAnswer":" PlainTextAnswer 9.98 ","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#30","Type":1,"Question":" Question 9.106 ","Options":[],"Explanation":" Explanation 9.108 ","Hint":" Hint 9.109 ","SetIndex":1,"PlainTextAnswer":" PlainTextAnswer 9.111 ","PlainTextCharLimit":3,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CurrentQuestionIndex":2,"SelectedOptionIndexesByQuestionId":{"#31":[1,2],"#32":[5,1]},"PlainTextAnswersByQuestionId":{"#33":" PlainTextAnswersByQuestionId 9.128 ","#34":" PlainTextAnswersByQuestionId 9.130 "},"FlaggedQuestionIds":["#35","#36"],"TimeLimitSeconds":5,"ElapsedSeconds":1}}
+  {"Id":"#116","Title":"Epsilon (Copy)","Tags":["Tags 2.5","Tags 2.6"],"IsEditorTagsPanelOpen":null,"Questions":[{"Id":"#117","Type":3,"Question":"Question 2.12","Options":[{"Text":"Text 2.15","IsCorrect":true},{"Text":"Text 2.18","IsCorrect":true}],"Explanation":"Explanation 2.20","Hint":"Hint 2.21","SetIndex":3,"PlainTextAnswer":"PlainTextAnswer 2.23","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":null},{"Id":"#118","Type":2,"Question":"Question 2.31","Options":[{"Text":"Text 2.34","IsCorrect":true},{"Text":"Text 2.37","IsCorrect":true}],"Explanation":"Explanation 2.39","Hint":"Hint 2.40","SetIndex":2,"PlainTextAnswer":"PlainTextAnswer 2.42","PlainTextCharLimit":4,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":null}],"CreatedAt":"now","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 2.49","AiReviewNoticeDismissed":false,"SourceNoteId":"#86","GroupId":"#95","Schedules":[{"ScheduledAt":"2024-05-02T02:00:00","Note":" Note 2.56 "},{"ScheduledAt":"2024-05-06T02:00:00","Note":" Note 2.60 ","Urgency":1}],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now","TimeLimitSeconds":null,"PassingScorePercent":70,"ShuffleQuestions":false,"ShuffleOptions":false,"PartialCreditMultipleChoice":false,"ExamMode":false,"Attempts":[],"ProgressSession":null}
+  {"Id":"#115","Title":"Delta (Copy)","Tags":["Tags 9.5","Tags 9.6"],"IsEditorTagsPanelOpen":null,"Questions":[{"Id":"#119","Type":3,"Question":"Question 9.12","Options":[{"Text":"Text 9.15","IsCorrect":true},{"Text":"Text 9.18","IsCorrect":true}],"Explanation":"Explanation 9.20","Hint":"Hint 9.21","SetIndex":3,"PlainTextAnswer":"PlainTextAnswer 9.23","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":null},{"Id":"#120","Type":2,"Question":"Question 9.31","Options":[{"Text":"Text 9.34","IsCorrect":true},{"Text":"Text 9.37","IsCorrect":true}],"Explanation":"Explanation 9.39","Hint":"Hint 9.40","SetIndex":2,"PlainTextAnswer":"PlainTextAnswer 9.42","PlainTextCharLimit":4,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":null}],"CreatedAt":"now","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 9.49","AiReviewNoticeDismissed":false,"SourceNoteId":"#28","GroupId":"#95","Schedules":[{"ScheduledAt":"2024-05-02T09:00:00","Note":" Note 9.56 "},{"ScheduledAt":"2024-05-06T09:00:00","Note":" Note 9.60 ","Urgency":1}],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now","TimeLimitSeconds":null,"PassingScorePercent":70,"ShuffleQuestions":false,"ShuffleOptions":false,"PartialCreditMultipleChoice":false,"ExamMode":false,"Attempts":[],"ProgressSession":null}
+  {"Id":"#13","Title":"Beta three","Tags":["Tags 6.5","Tags 6.6"],"IsEditorTagsPanelOpen":true,"Questions":[{"Id":"#61","Type":3,"Question":"Question 6.12","Options":[{"Text":"Text 6.15","IsCorrect":true},{"Text":"Text 6.18","IsCorrect":true}],"Explanation":"Explanation 6.20","Hint":"Hint 6.21","SetIndex":3,"PlainTextAnswer":"PlainTextAnswer 6.23","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#62","Type":2,"Question":"Question 6.31","Options":[{"Text":"Text 6.34","IsCorrect":true},{"Text":"Text 6.37","IsCorrect":true}],"Explanation":"Explanation 6.39","Hint":"Hint 6.40","SetIndex":2,"PlainTextAnswer":"PlainTextAnswer 6.42","PlainTextCharLimit":4,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CreatedAt":"2024-01-07T08:00:00Z","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 6.49","AiReviewNoticeDismissed":true,"SourceNoteId":"#63","GroupId":"#95","Schedules":[{"ScheduledAt":"2024-05-02T06:00:00","Note":" Note 6.56 "},{"ScheduledAt":"2024-05-06T06:00:00","Note":" Note 6.60 ","Urgency":1}],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now","TimeLimitSeconds":1,"PassingScorePercent":2,"ShuffleQuestions":true,"ShuffleOptions":true,"PartialCreditMultipleChoice":true,"ExamMode":true,"Attempts":[{"Date":"2024-05-20T06:00:00","CorrectCount":5,"TotalQuestions":1,"EarnedPoints":2,"Percentage":500,"TimeTaken":"00:01:17","QuizTitle":" QuizTitle 6.78 ","PassingScorePercent":5},{"Date":"2024-05-01T06:00:00","CorrectCount":3,"TotalQuestions":4,"EarnedPoints":5,"Percentage":75,"TimeTaken":"00:01:25","QuizTitle":" QuizTitle 6.86 ","PassingScorePercent":3}],"ProgressSession":{"Questions":[{"Id":"#64","Type":0,"Question":" Question 6.93 ","Options":[],"Explanation":" Explanation 6.95 ","Hint":" Hint 6.96 ","SetIndex":3,"PlainTextAnswer":" PlainTextAnswer 6.98 ","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#65","Type":1,"Question":" Question 6.106 ","Options":[],"Explanation":" Explanation 6.108 ","Hint":" Hint 6.109 ","SetIndex":1,"PlainTextAnswer":" PlainTextAnswer 6.111 ","PlainTextCharLimit":3,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CurrentQuestionIndex":2,"SelectedOptionIndexesByQuestionId":{"#66":[1,2],"#67":[5,1]},"PlainTextAnswersByQuestionId":{"#68":" PlainTextAnswersByQuestionId 6.128 ","#69":" PlainTextAnswersByQuestionId 6.130 "},"FlaggedQuestionIds":["#70","#71"],"TimeLimitSeconds":5,"ElapsedSeconds":1}}
+  {"Id":"#1","Title":"Alpha","Tags":["Biology","cells"],"IsEditorTagsPanelOpen":true,"Questions":[{"Id":"#2","Type":3,"Question":"Question 1.12","Options":[{"Text":"Text 1.15","IsCorrect":true},{"Text":"Text 1.18","IsCorrect":true}],"Explanation":"Explanation 1.20","Hint":"Hint 1.21","SetIndex":3,"PlainTextAnswer":"PlainTextAnswer 1.23","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#3","Type":2,"Question":"Question 1.31","Options":[{"Text":"Text 1.34","IsCorrect":true},{"Text":"Text 1.37","IsCorrect":true}],"Explanation":"Explanation 1.39","Hint":"Hint 1.40","SetIndex":2,"PlainTextAnswer":"PlainTextAnswer 1.42","PlainTextCharLimit":4,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CreatedAt":"2024-01-02T08:00:00Z","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 1.49","AiReviewNoticeDismissed":true,"SourceNoteId":"#4","GroupId":"#95","Schedules":[{"ScheduledAt":"2024-05-02T01:00:00","Note":" Note 1.56 "},{"ScheduledAt":"2024-05-06T01:00:00","Note":" Note 1.60 ","Urgency":1}],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now","TimeLimitSeconds":1,"PassingScorePercent":2,"ShuffleQuestions":true,"ShuffleOptions":true,"PartialCreditMultipleChoice":true,"ExamMode":true,"Attempts":[{"Date":"2024-05-20T01:00:00","CorrectCount":5,"TotalQuestions":1,"EarnedPoints":2,"Percentage":500,"TimeTaken":"00:01:17","QuizTitle":" QuizTitle 1.78 ","PassingScorePercent":5},{"Date":"2024-05-01T01:00:00","CorrectCount":3,"TotalQuestions":4,"EarnedPoints":5,"Percentage":75,"TimeTaken":"00:01:25","QuizTitle":" QuizTitle 1.86 ","PassingScorePercent":3}],"ProgressSession":{"Questions":[{"Id":"#5","Type":0,"Question":" Question 1.93 ","Options":[],"Explanation":" Explanation 1.95 ","Hint":" Hint 1.96 ","SetIndex":3,"PlainTextAnswer":" PlainTextAnswer 1.98 ","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#6","Type":1,"Question":" Question 1.106 ","Options":[],"Explanation":" Explanation 1.108 ","Hint":" Hint 1.109 ","SetIndex":1,"PlainTextAnswer":" PlainTextAnswer 1.111 ","PlainTextCharLimit":3,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CurrentQuestionIndex":2,"SelectedOptionIndexesByQuestionId":{"#7":[1,2],"#8":[5,1]},"PlainTextAnswersByQuestionId":{"#9":" PlainTextAnswersByQuestionId 1.128 ","#10":" PlainTextAnswersByQuestionId 1.130 "},"FlaggedQuestionIds":["#11","#12"],"TimeLimitSeconds":5,"ElapsedSeconds":1}}
+  {"Id":"#83","Title":"Epsilon","Tags":["Tags 2.5","Tags 2.6"],"IsEditorTagsPanelOpen":true,"Questions":[{"Id":"#84","Type":3,"Question":"Question 2.12","Options":[{"Text":"Text 2.15","IsCorrect":true},{"Text":"Text 2.18","IsCorrect":true}],"Explanation":"Explanation 2.20","Hint":"Hint 2.21","SetIndex":3,"PlainTextAnswer":"PlainTextAnswer 2.23","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#85","Type":2,"Question":"Question 2.31","Options":[{"Text":"Text 2.34","IsCorrect":true},{"Text":"Text 2.37","IsCorrect":true}],"Explanation":"Explanation 2.39","Hint":"Hint 2.40","SetIndex":2,"PlainTextAnswer":"PlainTextAnswer 2.42","PlainTextCharLimit":4,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CreatedAt":"2024-01-03T08:00:00Z","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 2.49","AiReviewNoticeDismissed":true,"SourceNoteId":"#86","GroupId":"#95","Schedules":[{"ScheduledAt":"2024-05-02T02:00:00","Note":" Note 2.56 "},{"ScheduledAt":"2024-05-06T02:00:00","Note":" Note 2.60 ","Urgency":1}],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now","TimeLimitSeconds":1,"PassingScorePercent":2,"ShuffleQuestions":true,"ShuffleOptions":true,"PartialCreditMultipleChoice":true,"ExamMode":true,"Attempts":[{"Date":"2024-05-20T02:00:00","CorrectCount":5,"TotalQuestions":1,"EarnedPoints":2,"Percentage":500,"TimeTaken":"00:01:17","QuizTitle":" QuizTitle 2.78 ","PassingScorePercent":5},{"Date":"2024-05-01T02:00:00","CorrectCount":3,"TotalQuestions":4,"EarnedPoints":5,"Percentage":75,"TimeTaken":"00:01:25","QuizTitle":" QuizTitle 2.86 ","PassingScorePercent":3}],"ProgressSession":{"Questions":[{"Id":"#87","Type":0,"Question":" Question 2.93 ","Options":[],"Explanation":" Explanation 2.95 ","Hint":" Hint 2.96 ","SetIndex":3,"PlainTextAnswer":" PlainTextAnswer 2.98 ","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#88","Type":1,"Question":" Question 2.106 ","Options":[],"Explanation":" Explanation 2.108 ","Hint":" Hint 2.109 ","SetIndex":1,"PlainTextAnswer":" PlainTextAnswer 2.111 ","PlainTextCharLimit":3,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CurrentQuestionIndex":2,"SelectedOptionIndexesByQuestionId":{"#89":[1,2],"#90":[5,1]},"PlainTextAnswersByQuestionId":{"#91":" PlainTextAnswersByQuestionId 2.128 ","#92":" PlainTextAnswersByQuestionId 2.130 "},"FlaggedQuestionIds":["#93","#94"],"TimeLimitSeconds":5,"ElapsedSeconds":1}}
+  {"Id":"#105","Title":"Beta (Copy)","Tags":["Tags 6.5","Tags 6.6"],"IsEditorTagsPanelOpen":null,"Questions":[{"Id":"#110","Type":3,"Question":"Question 6.12","Options":[{"Text":"Text 6.15","IsCorrect":true},{"Text":"Text 6.18","IsCorrect":true}],"Explanation":"Explanation 6.20","Hint":"Hint 6.21","SetIndex":3,"PlainTextAnswer":"PlainTextAnswer 6.23","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":null},{"Id":"#111","Type":2,"Question":"Question 6.31","Options":[{"Text":"Text 6.34","IsCorrect":true},{"Text":"Text 6.37","IsCorrect":true}],"Explanation":"Explanation 6.39","Hint":"Hint 6.40","SetIndex":2,"PlainTextAnswer":"PlainTextAnswer 6.42","PlainTextCharLimit":4,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":null}],"CreatedAt":"now","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 6.49","AiReviewNoticeDismissed":false,"SourceNoteId":"#63","GroupId":"#95","Schedules":[{"ScheduledAt":"2024-05-02T06:00:00","Note":" Note 6.56 "},{"ScheduledAt":"2024-05-06T06:00:00","Note":" Note 6.60 ","Urgency":1}],"IsPinned":false,"IsDeleted":true,"DeletedAt":"now","TimeLimitSeconds":null,"PassingScorePercent":70,"ShuffleQuestions":false,"ShuffleOptions":false,"PartialCreditMultipleChoice":false,"ExamMode":false,"Attempts":[],"ProgressSession":null}
+  {"Id":"#37","Title":"Untitled quiz","Tags":[],"IsEditorTagsPanelOpen":true,"Questions":[{"Id":"#38","Type":3,"Question":"Question 7.12","Options":[{"Text":"Text 7.15","IsCorrect":true},{"Text":"Text 7.18","IsCorrect":true}],"Explanation":"Explanation 7.20","Hint":"Hint 7.21","SetIndex":3,"PlainTextAnswer":"PlainTextAnswer 7.23","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#39","Type":2,"Question":"Question 7.31","Options":[{"Text":"Text 7.34","IsCorrect":true},{"Text":"Text 7.37","IsCorrect":true}],"Explanation":"Explanation 7.39","Hint":"Hint 7.40","SetIndex":2,"PlainTextAnswer":"PlainTextAnswer 7.42","PlainTextCharLimit":4,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CreatedAt":"2024-01-08T08:00:00Z","LastModified":"2024-03-08T09:00:00","AiModelDisplayName":"AiModelDisplayName 7.49","AiReviewNoticeDismissed":true,"SourceNoteId":"#40","GroupId":"#95","Schedules":[],"IsPinned":false,"IsDeleted":true,"DeletedAt":"now","TimeLimitSeconds":1,"PassingScorePercent":2,"ShuffleQuestions":true,"ShuffleOptions":true,"PartialCreditMultipleChoice":true,"ExamMode":true,"Attempts":[{"Date":"2024-05-20T07:00:00","CorrectCount":5,"TotalQuestions":1,"EarnedPoints":2,"Percentage":500,"TimeTaken":"00:01:17","QuizTitle":" QuizTitle 7.78 ","PassingScorePercent":5},{"Date":"2024-05-01T07:00:00","CorrectCount":3,"TotalQuestions":4,"EarnedPoints":5,"Percentage":75,"TimeTaken":"00:01:25","QuizTitle":" QuizTitle 7.86 ","PassingScorePercent":3}],"ProgressSession":{"Questions":[{"Id":"#41","Type":0,"Question":" Question 7.93 ","Options":[],"Explanation":" Explanation 7.95 ","Hint":" Hint 7.96 ","SetIndex":3,"PlainTextAnswer":" PlainTextAnswer 7.98 ","PlainTextCharLimit":5,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true},{"Id":"#42","Type":1,"Question":" Question 7.106 ","Options":[],"Explanation":" Explanation 7.108 ","Hint":" Hint 7.109 ","SetIndex":1,"PlainTextAnswer":" PlainTextAnswer 7.111 ","PlainTextCharLimit":3,"PlainTextMatchCase":true,"PlainTextIgnorePunctuation":true,"LastAttemptCorrect":true}],"CurrentQuestionIndex":2,"SelectedOptionIndexesByQuestionId":{"#43":[1,2],"#44":[5,1]},"PlainTextAnswersByQuestionId":{"#45":" PlainTextAnswersByQuestionId 7.128 ","#46":" PlainTextAnswersByQuestionId 7.130 "},"FlaggedQuestionIds":["#47","#48"],"TimeLimitSeconds":5,"ElapsedSeconds":1}}
 Groups: 0
 
 == its trash emptied
    trash: 
    trash panel: 
    TrashItemCount: 0
-   saved: 3C0BDDDA
+   saved: 6E662069
 
 == the settings
    IsQuizDashboardGroupsFirst: true

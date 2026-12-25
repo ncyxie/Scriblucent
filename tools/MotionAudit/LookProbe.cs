@@ -18,7 +18,7 @@ internal static partial class Program
 {
     /// <summary>
     /// Pictures of the app's screens as a person sees them, menus included, to look at after a change
-    /// of looks: --look [--dark] [--lt] [--screens=note,flashcards,quiz,mindmap,dashboard,windows,panels,dialogs] [--size=1100x760].
+    /// of looks: --look [--dark] [--lt] [--screens=bell,note,flashcards,quiz,mindmap,dashboard,windows,panels,dialogs] [--size=1100x760].
     /// </summary>
     private static void ProbeLook()
     {
@@ -136,6 +136,42 @@ internal static partial class Program
                         ((Button)shown.FindName("CalendarShapeButton")).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); Pump(700);
                     }
                 }
+            }
+            // The bell with everything in it, its card in both windows, and the choice where a reminder is set.
+            if (Wanted("bell"))
+            {
+                SelectLoadingDashboard(vm, EditorDocumentKind.Note); WaitLoading(() => vm.IsActiveDashboardReady && layer.Visibility == Visibility.Collapsed && !main.IsDashboardTransitionActive); Pump(900);
+                var bell = (Scriblucent.Controls.ReminderBellButton)main.FindName("BellButton"); var opener = (Button)bell.FindName("Opener"); var popup = (Popup)bell.FindName("ListPopup"); var card = (FrameworkElement)main.FindName("ReminderCard");
+                void Click(FrameworkElement part) { input.Move(part, new Point(3, 3)); input.Click(part, new Point(part.ActualWidth / 2, part.ActualHeight / 2)); }
+                // As if the bell had last looked then: what the calendar has since comes now.
+                void LookedAt(DateTime at) { vm.RefreshCalendarPlanner(); AppSettingsService.Load().Bell.CheckedUntil = at; vm.RefreshCalendarPlanner(); Pump(700); }
+                void Open() { Click(opener); Pump(500); Require(popup.IsOpen, "A click on the bell did not open its list."); }
+                Open(); Shot(main, "bell-empty"); var root = (UIElement)System.Windows.Media.VisualTreeHelper.GetParent(System.Windows.Media.VisualTreeHelper.GetParent(System.Windows.Media.VisualTreeHelper.GetParent(popup.Child)));
+                var seen = new List<double>(); EventHandler sample = (_, _) => { if (!popup.IsOpen && PresentationSource.FromVisual(popup.Child) is not null) seen.Add(((UIElement)root).Opacity); };
+                System.Windows.Media.CompositionTarget.Rendering += sample; Click(opener); Pump(500); System.Windows.Media.CompositionTarget.Rendering -= sample; Require(!popup.IsOpen, "A second click on the bell did not close its list.");
+                Console.WriteLine("closing: " + string.Join(" ", seen.Select(o => o.ToString("0.00"))));
+                Require(seen.Count(o => o is > 0 and < 1) >= 3 && seen.SequenceEqual(seen.OrderDescending()), "The list does not fade as it closes.");
+                var now = DateTime.Now; var minute = now.Date.AddHours(now.Hour).AddMinutes(now.Minute);
+                void Set(string title, int minutes, string words, ReminderUrgency urgency) => vm.Notes.First(n => n.Title == title).Document.Schedules.Add(new() { ScheduledAt = minute.AddMinutes(minutes), Note = words, Urgency = urgency });
+                Set("Genetics", -60 * 24 * 3, "Solve the family trees", ReminderUrgency.Normal); Set("Exam plan", -60 * 24, "Send the plan to the group", ReminderUrgency.Normal); Set("Genetics", -90, "Never told", ReminderUrgency.Silent);
+                LookedAt(now.AddDays(-9)); Open(); Click(opener); Pump(400);
+                Set("Exam plan", -2, "Past papers", ReminderUrgency.Normal); Set("Genetics", -1, "Bring the lab report, signed on both pages by everybody who was there", ReminderUrgency.Important);
+                LookedAt(now.AddMinutes(-5)); Require(card.IsVisible && vm.Bell.Count == 2, $"The card or the number did not come: {vm.Bell.Count}."); Shot(main, "bell-card"); input.Move((FrameworkElement)card.FindName("OpenButton"), new Point(30, 16)); Pump(600); Shot(main, "bell-card-hover");
+                // On its lowest line the button must not rise out from under the pointer.
+                var open = (Button)card.FindName("OpenButton"); var lost = 0; open.MouseLeave += (_, _) => lost++;
+                for (var i = 0; i < 40; i++) { input.Move(open, new Point(30 + i % 2, open.ActualHeight - .5)); Pump(20); }
+                Console.WriteLine($"lowest line: hover lost {lost} times"); Require(lost == 0 && open.IsMouseOver, "The hover of a rising button flickers.");
+                service.OpenNote(vm.Notes.Single(n => n.Document.Id == opened.Id)); var editor = Editor();
+                Until(() => ((NoteEditorWindow)editor.Sessions.Single(s => s.Key.Id == opened.Id).Editor).WebEditorDocumentReady, "The note did not open."); Pump(900);
+                Require(((FrameworkElement)editor.FindName("ReminderCard")).IsVisible, "The editors' window shows no card."); Shot(editor, "bell-card-editors");
+                editor.WindowState = WindowState.Minimized; main.Activate(); Pump(600); Open(); Require(!card.IsVisible, "The card stands over the list."); Shot(main, "bell-list");
+                input.Move(ControlTree((FrameworkElement)popup.Child).OfType<Button>().First(b => b.Tag is BellRow), new Point(60, 20)); Pump(600); Shot(main, "bell-list-hover");
+                Click((FrameworkElement)bell.FindName("QuietToggle")); Pump(500); Require(vm.Bell.DoNotDisturb, "Do not disturb did not turn on."); Shot(main, "bell-quiet"); Click(opener); Pump(500); Shot(main, "bell-quiet-closed"); Require(!card.IsVisible, "A card came while not to be disturbed.");
+                vm.Bell.DoNotDisturb = false; Pump(500); Require(card.IsVisible, "The unanswered card did not come back."); Click((FrameworkElement)((FrameworkElement)card).FindName("OpenButton")); Pump(900);
+                Require(!card.IsVisible && service.Window!.Sessions.Any(s => s.Key.Id == vm.Notes.First(n => n.Title == "Genetics").Document.Id), "Open did not answer the card and open its note.");
+                service.Window.WindowState = WindowState.Minimized; main.Activate(); Pump(600); Open(); Click((FrameworkElement)bell.FindName("ClearButton")); Pump(500); Require(!vm.Bell.HasRows && popup.IsOpen, "Clear left rows."); Click(opener); Pump(400);
+                var set = main.NoteSchedulePanelControl; set.ShowAnimated(vm, vm.Notes.Single(n => n.Title == "Genetics")); Pump(1200); Shot(main, "bell-choice");
+                Click((FrameworkElement)set.FindName("UrgencyImportant")); Pump(400); Shot(main, "bell-choice-important"); set.HideAnimated(); Pump(600);
             }
             if (Wanted("panels"))
             {

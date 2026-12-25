@@ -58,7 +58,7 @@
    content: yes
    told the panel: yes
    panel: Group:Ungrouped | Page:Alpha
-   saved: AEDAC569
+   saved: B4B82949
    changed unheard: content, count, count text, empty screen
 
 == another
@@ -68,7 +68,7 @@
    count text: 2 mind maps
    told the panel: yes
    panel: Group:Ungrouped | Page:Beta | Page:Alpha
-   saved: B896A163
+   saved: 548AD22A
 
 == three more
    items: Alpha | Beta | Gamma | *Delta | Untitled mind map
@@ -77,11 +77,11 @@
    count text: 5 mind maps
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Ungrouped | Page:Delta | Page:Untitled mind map | Page:Beta | Page:Gamma | Page:Alpha
-   saved: B836B24C
+   saved: B0C7B1D4
 
 == a pause
    recent: *Delta | Untitled mind map | Beta | Gamma | Alpha
-   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Gamma:  Note 3.95  | 2024-05-14 Beta:  Note 5.95  | 2024-05-14 Delta:  Note 9.95  | 2024-05-17 Alpha:  Note 1.98  | 2024-05-17 Gamma:  Note 3.98  | 2024-05-17 Beta:  Note 5.98  | 2024-05-17 Delta:  Note 9.98 
+   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Gamma:  Note 3.95  | 2024-05-14 Beta:  Note 5.95  | 2024-05-14 Delta:  Note 9.95  | 2024-05-18 Alpha:  Note 1.99  | 2024-05-18 Gamma:  Note 3.99  | 2024-05-18 Beta:  Note 5.99  | 2024-05-18 Delta:  Note 9.99 
    has recent: yes
    changed unheard: 
 
@@ -91,7 +91,7 @@
    has tags: yes
    ActiveHasTagFilters: yes
    told the panel: yes
-   saved: 894E2AB7
+   saved: 6806C4F9
 
 == edited in its editor
    answered yes
@@ -101,7 +101,7 @@
    tags: Biology, cells, Tags 4.5, Tags 4.6, Tags 6.5, Tags 6.6, Tags 9.5, Tags 9.6
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Ungrouped | Page:Delta | Page:Gamma | Page:Untitled mind map | Page:Beta | Page:Alpha
-   saved: 6A777E1E
+   saved: D37DAFA6
 
 == a new one from its editor
    answered yes
@@ -111,7 +111,7 @@
    count text: 6 mind maps
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Ungrouped | Page:Delta | Page:Epsilon | Page:Gamma | Page:Untitled mind map | Page:Beta | Page:Alpha
-   saved: E205647D
+   saved: BB37D0D3
    changed unheard: count, count text
 
 == saved again
@@ -125,7 +125,7 @@
    has groups: yes
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Group 1 | Page:Alpha | Page:Beta | Group:Ungrouped | Page:Delta | Page:Epsilon | Page:Gamma | Page:Untitled mind map
-   saved: 94E2209C
+   saved: F9DD9F8D
    changed unheard: 
 
 == two more
@@ -134,17 +134,17 @@
    recent: Gamma | *Delta | Alpha | Beta | Epsilon | Untitled mind map
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Group 1 | Page:Alpha | Page:Beta | Group:Group 2 | Page:Delta | Page:Gamma | Group:Ungrouped | Page:Epsilon | Page:Untitled mind map
-   saved: 56CB180E
+   saved: 7E0BA949
 
 == a pause
-   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Gamma:  Note 4.95  | 2024-05-14 Beta:  Note 6.95  | 2024-05-14 Delta:  Note 9.95  | 2024-05-17 Alpha:  Note 1.98  | 2024-05-17 Epsilon:  Note 2.98  | 2024-05-17 Gamma:  Note 4.98  | 2024-05-17 Beta:  Note 6.98  | 2024-05-17 Delta:  Note 9.98 
+   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Gamma:  Note 4.95  | 2024-05-14 Beta:  Note 6.95  | 2024-05-14 Delta:  Note 9.95  | 2024-05-18 Alpha:  Note 1.99  | 2024-05-18 Epsilon:  Note 2.99  | 2024-05-18 Gamma:  Note 4.99  | 2024-05-18 Beta:  Note 6.99  | 2024-05-18 Delta:  Note 9.99 
 
 == named
    answered yes
    groups: Nature #F8FAFF (Alpha | Beta)  Group 2 #F8FAFF (*Delta | Gamma)
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Alpha | Page:Beta | Group:Group 2 | Page:Delta | Page:Gamma | Group:Ungrouped | Page:Epsilon | Page:Untitled mind map
-   saved: 49380382
+   saved: 4D9B259F
 
 == not named with nothing
    answered no
@@ -154,13 +154,13 @@
    groups: Nature #F8FAFF (Alpha | Beta)  History #F8FAFF (*Delta | Gamma)
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Alpha | Page:Beta | Group:History | Page:Delta | Page:Gamma | Group:Ungrouped | Page:Epsilon | Page:Untitled mind map
-   saved: A60610C5
+   saved: 4E808226
 
 == coloured
    answered yes
    groups: Nature #FFE4E6 (Alpha | Beta)  History #F8FAFF (*Delta | Gamma)
    told the panel: yes
-   saved: D8655DF7
+   saved: 3C2EAA81
    changed unheard: Nature.BackgroundColor
 
 == groups reordered
@@ -168,7 +168,7 @@
    groups: History #F8FAFF (*Delta | Gamma)  Nature #FFE4E6 (Alpha | Beta)
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:History | Page:Delta | Page:Gamma | Group:Nature | Page:Alpha | Page:Beta | Group:Ungrouped | Page:Epsilon | Page:Untitled mind map
-   saved: 8787F192
+   saved: 5F1983EE
 
 == one into a group
    answered yes
@@ -176,7 +176,7 @@
    ungrouped: Untitled mind map
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:History | Page:Delta | Page:Gamma | Group:Nature | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Untitled mind map
-   saved: 8D04E079
+   saved: 66CA5626
 
 == where it already is
    answered no
@@ -186,7 +186,7 @@
    ungrouped: *Delta | Gamma | Untitled mind map
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Delta | Page:Gamma | Page:Untitled mind map
-   saved: ACBE25BF
+   saved: EEAC9C2F
 
 == from one group to another
    answered yes
@@ -194,7 +194,7 @@
    ungrouped: Gamma | Untitled mind map
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Delta | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled mind map
-   saved: 09A40CA0
+   saved: A0E9D2D9
 
 == a pause
 
@@ -204,7 +204,7 @@
    recent: Gamma | *Delta | *Alpha | Beta | Epsilon | Untitled mind map
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Group:Nature | Page:Delta | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled mind map
-   saved: 2254AF66
+   saved: A9398B14
 
 == favorite among the ungrouped
    items: *Gamma | *Delta | *Alpha | Beta | Epsilon | Untitled mind map
@@ -212,7 +212,7 @@
    recent: *Gamma | *Delta | *Alpha | Beta | Epsilon | Untitled mind map
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Delta | Favorite:Alpha | Group:Nature | Page:Delta | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled mind map
-   saved: 408CC467
+   saved: 576D3048
 
 == no longer
    items: *Gamma | *Alpha | Delta | Beta | Epsilon | Untitled mind map
@@ -220,19 +220,19 @@
    recent: *Gamma | Delta | *Alpha | Beta | Epsilon | Untitled mind map
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled mind map
-   saved: 68C16AFC
+   saved: F43AAFB4
 
 == reminders
-   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta:  Note 6.95  | 2024-05-14 Delta:  Note 9.95  | 2024-05-17 Alpha:  Note 1.98  | 2024-05-17 Epsilon:  Note 2.98  | 2024-05-17 Beta:  Note 6.98  | 2024-05-17 Delta:  Note 9.98  | 2031-01-03 Gamma: soon | 2031-02-03 Gamma: later
+   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta:  Note 6.95  | 2024-05-14 Delta:  Note 9.95  | 2024-05-18 Alpha:  Note 1.99  | 2024-05-18 Epsilon:  Note 2.99  | 2024-05-18 Beta:  Note 6.99  | 2024-05-18 Delta:  Note 9.99  | 2031-01-03 Gamma: soon | 2031-02-03 Gamma: later
    told the panel: yes
-   saved: 6DB20AEE
+   saved: A6E8511D
 
 == the same reminders
 
 == no reminders
-   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta:  Note 6.95  | 2024-05-14 Delta:  Note 9.95  | 2024-05-17 Alpha:  Note 1.98  | 2024-05-17 Epsilon:  Note 2.98  | 2024-05-17 Beta:  Note 6.98  | 2024-05-17 Delta:  Note 9.98 
+   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta:  Note 6.95  | 2024-05-14 Delta:  Note 9.95  | 2024-05-18 Alpha:  Note 1.99  | 2024-05-18 Epsilon:  Note 2.99  | 2024-05-18 Beta:  Note 6.99  | 2024-05-18 Delta:  Note 9.99 
    told the panel: yes
-   saved: 3AD7CAB1
+   saved: 29FAB627
 
 == sorted by last-modified-desc
 
@@ -245,7 +245,7 @@
    ActiveSortButtonText: Sort: Manual
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Beta | Group:Ungrouped | Page:Gamma | Page:Untitled mind map
-   saved: A07C10B0
+   saved: F50826BD
 
 == dragged into a group beside one
    answered yes
@@ -253,7 +253,7 @@
    ungrouped: *Gamma
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Beta | Page:Untitled mind map | Group:Ungrouped | Page:Gamma
-   saved: 5CF46F58
+   saved: 8F1042E2
 
 == by title again
    groups: Nature #FFE4E6 (*Alpha | Beta | Delta | Epsilon | Untitled mind map)
@@ -358,7 +358,7 @@
    count text: 7 mind maps
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma | Favorite:Gamma (Copy) | Group:Nature | Page:Alpha | Page:Beta | Page:Delta | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Gamma | Page:Gamma (Copy)
-   saved: 6215B88C
+   saved: F9E854E2
    changed unheard: Nature.BackgroundColor, count, count text
 
 == copied in its group
@@ -368,7 +368,7 @@
    count text: 8 mind maps
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Favorite:Gamma | Favorite:Gamma (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta | Page:Delta | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Gamma | Page:Gamma (Copy)
-   saved: 7DB1216A
+   saved: 3DB6C963
 
 == a pause
    recent: *Alpha (Copy) | *Gamma (Copy) | *Gamma | Delta | *Alpha | Beta | Epsilon | Untitled mind map
@@ -389,7 +389,7 @@
    count text: 11 mind maps
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Favorite:Gamma | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Gamma | Page:Gamma (Copy) | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy)
-   saved: 3CCCEB9C
+   saved: B14B40F8
 
 == chosen ones favorite
    items: *Beta | *Gamma (Copy) (Copy) | *Gamma (Copy) | *Alpha (Copy) | *Gamma (Copy) | *Gamma | *Alpha | Beta (Copy) | Delta | Epsilon | Untitled mind map
@@ -398,7 +398,7 @@
    chosen: Beta, Gamma (Copy), Gamma
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Favorite:Beta | Favorite:Gamma | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Gamma | Page:Gamma (Copy) | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy)
-   saved: D1300ABB
+   saved: 22501867
 
 == and not
    items: *Gamma (Copy) (Copy) | *Gamma (Copy) | *Alpha (Copy) | *Alpha | Gamma | Gamma (Copy) | Beta | Beta (Copy) | Delta | Epsilon | Untitled mind map
@@ -408,7 +408,7 @@
    chosen: Gamma, Gamma (Copy), Beta
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Gamma | Page:Gamma (Copy)
-   saved: C5F78AD1
+   saved: 8BD2741A
 
 == renamed together
    answered yes
@@ -417,10 +417,10 @@
    ungrouped: *Gamma (Copy) | *Gamma (Copy) (Copy) | Gamma (Copy) | Gamma two
    recent: Beta two | Gamma two | Gamma (Copy) | *Gamma (Copy) (Copy) | Beta (Copy) | *Gamma (Copy) | *Alpha (Copy) | Delta | *Alpha | Epsilon | Untitled mind map
    chosen: Beta two, Gamma two, Gamma (Copy)
-   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta two:  Note 6.95  | 2024-05-14 Delta:  Note 9.95  | 2024-05-17 Alpha:  Note 1.98  | 2024-05-17 Epsilon:  Note 2.98  | 2024-05-17 Beta two:  Note 6.98  | 2024-05-17 Delta:  Note 9.98 
+   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta two:  Note 6.95  | 2024-05-14 Delta:  Note 9.95  | 2024-05-18 Alpha:  Note 1.99  | 2024-05-18 Epsilon:  Note 2.99  | 2024-05-18 Beta two:  Note 6.99  | 2024-05-18 Delta:  Note 9.99 
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta (Copy) | Page:Beta two | Page:Delta | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Gamma (Copy) | Page:Gamma two
-   saved: 9A952346
+   saved: D763D610
 
 == only the grouped one chosen
    chosen: Beta two
@@ -435,7 +435,7 @@
    MassSelectSelectionText: Selected: 0
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Beta two | Page:Gamma (Copy) | Page:Gamma two
-   saved: 1C2A80EF
+   saved: 9A728CB9
 
 == every one chosen
    chosen: Gamma (Copy) (Copy), Gamma (Copy), Alpha (Copy), Alpha, Beta two, Gamma two, Gamma (Copy), Beta (Copy), Delta, Epsilon, Untitled mind map
@@ -462,7 +462,7 @@
    TrashItemCount: 5
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Beta two | Page:Gamma two
-   saved: E03A7857
+   saved: 23F4617C
 
 == done choosing
 
@@ -471,10 +471,10 @@
    items: *Alpha | Beta | Gamma two | Delta | Epsilon | Untitled mind map
    ungrouped: Beta | Gamma two
    recent: Beta | Gamma two | Delta | *Alpha | Epsilon | Untitled mind map
-   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta:  Note 6.95  | 2024-05-14 Delta:  Note 9.95  | 2024-05-17 Alpha:  Note 1.98  | 2024-05-17 Epsilon:  Note 2.98  | 2024-05-17 Beta:  Note 6.98  | 2024-05-17 Delta:  Note 9.98 
+   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta:  Note 6.95  | 2024-05-14 Delta:  Note 9.95  | 2024-05-18 Alpha:  Note 1.99  | 2024-05-18 Epsilon:  Note 2.99  | 2024-05-18 Beta:  Note 6.99  | 2024-05-18 Delta:  Note 9.99 
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Beta | Page:Gamma two
-   saved: 03286DE1
+   saved: DAEB0244
 
 == a pause
 
@@ -490,7 +490,7 @@
    TrashItemCount: 6
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Beta
-   saved: 8FB883D1
+   saved: 8FE3601A
 
 == deleted at once
    items: *Alpha | Beta | Epsilon | Untitled mind map
@@ -499,13 +499,13 @@
    trash: *Gamma (Copy) (Copy) | *Gamma (Copy) | *Alpha (Copy) | Gamma (Copy) | Beta (Copy) | Gamma two | Delta
    trash panel: Delta | Gamma two | Beta (Copy) | Gamma (Copy) | Alpha (Copy) | Gamma (Copy) | Gamma (Copy) (Copy)
    tags: Biology, cells, Tags 2.5, Tags 2.6, Tags 6.5, Tags 6.6
-   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta:  Note 6.95  | 2024-05-17 Alpha:  Note 1.98  | 2024-05-17 Epsilon:  Note 2.98  | 2024-05-17 Beta:  Note 6.98 
+   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta:  Note 6.95  | 2024-05-18 Alpha:  Note 1.99  | 2024-05-18 Epsilon:  Note 2.99  | 2024-05-18 Beta:  Note 6.99 
    count: 4
    count text: 4 mind maps
    TrashItemCount: 7
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Beta
-   saved: F0A1E5E8
+   saved: AFB64DFD
 
 == kept, its editor being open
 
@@ -516,13 +516,13 @@
    trash: *Gamma (Copy) (Copy) | *Gamma (Copy) | *Alpha (Copy) | Gamma (Copy) | Beta (Copy) | Gamma two
    trash panel: Gamma two | Beta (Copy) | Gamma (Copy) | Alpha (Copy) | Gamma (Copy) | Gamma (Copy) (Copy)
    tags: Biology, cells, Tags 2.5, Tags 2.6, Tags 6.5, Tags 6.6, Tags 9.5, Tags 9.6
-   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta:  Note 6.95  | 2024-05-14 Delta:  Note 9.95  | 2024-05-17 Alpha:  Note 1.98  | 2024-05-17 Epsilon:  Note 2.98  | 2024-05-17 Beta:  Note 6.98  | 2024-05-17 Delta:  Note 9.98 
+   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta:  Note 6.95  | 2024-05-14 Delta:  Note 9.95  | 2024-05-18 Alpha:  Note 1.99  | 2024-05-18 Epsilon:  Note 2.99  | 2024-05-18 Beta:  Note 6.99  | 2024-05-18 Delta:  Note 9.99 
    count: 5
    count text: 5 mind maps
    TrashItemCount: 6
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Beta
-   saved: 8FB883D1
+   saved: 8FE3601A
 
 == restored together
    items: *Alpha | Beta | Epsilon | Untitled mind map | Delta | Gamma two | Beta (Copy)
@@ -537,13 +537,13 @@
    TrashItemCount: 4
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Beta | Page:Gamma two
-   saved: 413D9FE5
+   saved: 3FA37D6C
 
 == gone for good
    trash: *Gamma (Copy) | *Alpha (Copy) | Gamma (Copy)
    trash panel: Gamma (Copy) | Alpha (Copy) | Gamma (Copy)
    TrashItemCount: 3
-   saved: 6773DA48
+   saved: AF31974A
 
 == restored from the panel
    items: *Alpha | Beta | Epsilon | Untitled mind map | Delta | Gamma two | Beta (Copy) | Gamma (Copy)
@@ -556,7 +556,7 @@
    TrashItemCount: 2
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Beta | Page:Gamma (Copy) | Page:Gamma two
-   saved: 46A773A1
+   saved: 29F14D6D
 
 == a pause
 
@@ -565,10 +565,10 @@
    items: *Alpha | Beta (Copy) | Beta three | Delta | Epsilon | Gamma (Copy) | Gamma two | Untitled mind map
    ungrouped: Beta three | Gamma (Copy) | Gamma two
    recent: Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | Delta | *Alpha | Epsilon | Untitled mind map
-   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta three:  Note 6.95  | 2024-05-14 Delta:  Note 9.95  | 2024-05-17 Alpha:  Note 1.98  | 2024-05-17 Epsilon:  Note 2.98  | 2024-05-17 Beta three:  Note 6.98  | 2024-05-17 Delta:  Note 9.98 
+   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta three:  Note 6.95  | 2024-05-14 Delta:  Note 9.95  | 2024-05-18 Alpha:  Note 1.99  | 2024-05-18 Epsilon:  Note 2.99  | 2024-05-18 Beta three:  Note 6.99  | 2024-05-18 Delta:  Note 9.99 
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Beta three | Page:Gamma (Copy) | Page:Gamma two
-   saved: 15A79381
+   saved: 67ED3801
 
 == panel: moved
    answered yes
@@ -576,7 +576,7 @@
    ungrouped: Gamma (Copy) | Gamma two
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta (Copy) | Page:Beta three | Page:Delta | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: 53CF944F
+   saved: 1320422C
 
 == panel: moved beside
    answered no
@@ -588,7 +588,7 @@
    recent: Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | *Delta | *Alpha | Epsilon | Untitled mind map
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Beta (Copy) | Page:Beta three | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: 4EDC671C
+   saved: 542EE7A6
 
 == panel: several favorites
    answered yes
@@ -597,7 +597,7 @@
    recent: *Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | *Delta | *Alpha | *Epsilon | Untitled mind map
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Group:Nature | Page:Alpha | Page:Beta three | Page:Delta | Page:Epsilon | Page:Beta (Copy) | Page:Untitled mind map | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: 4CB7BA1A
+   saved: 258D51D7
 
 == panel: copied
    answered yes
@@ -607,7 +607,7 @@
    count text: 9 mind maps
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta three | Page:Delta | Page:Epsilon | Page:Beta (Copy) | Page:Untitled mind map | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: B5189E35
+   saved: A4C46917
    changed unheard: Nature.BackgroundColor, count, count text
 
 == panel: several copied
@@ -619,7 +619,7 @@
    count text: 11 mind maps
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Alpha (Copy) | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta three | Page:Delta | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta (Copy) | Page:Untitled mind map | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: C080145F
+   saved: 90DA04E4
    changed unheard: Nature.BackgroundColor
 
 == panel: deleted
@@ -629,13 +629,13 @@
    recent: *Epsilon (Copy) | *Delta (Copy) | *Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | *Alpha | *Epsilon | Untitled mind map
    trash: *Gamma (Copy) | *Alpha (Copy) | *Alpha (Copy) | *Delta
    trash panel: Delta | Alpha (Copy) | Alpha (Copy) | Gamma (Copy)
-   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta three:  Note 6.95  | 2024-05-17 Alpha:  Note 1.98  | 2024-05-17 Epsilon:  Note 2.98  | 2024-05-17 Beta three:  Note 6.98 
+   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta three:  Note 6.95  | 2024-05-18 Alpha:  Note 1.99  | 2024-05-18 Epsilon:  Note 2.99  | 2024-05-18 Beta three:  Note 6.99 
    count: 9
    count text: 9 mind maps
    TrashItemCount: 4
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Beta three | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta (Copy) | Page:Untitled mind map | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: 2EA7A902
+   saved: 1B911B32
 
 == a pause
 
@@ -646,7 +646,7 @@
    has ungrouped: no
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Beta three | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta (Copy) | Page:Untitled mind map | Group:Group 1 | Page:Gamma (Copy) | Page:Gamma two
-   saved: 36738478
+   saved: 877B8229
 
 == disbanded, its documents kept
    groups: Nature #FFE4E6 (*Alpha | *Beta three | *Delta (Copy) | *Epsilon | *Epsilon (Copy) | Beta (Copy) | Untitled mind map)
@@ -654,7 +654,7 @@
    has ungrouped: yes
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Beta three | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta (Copy) | Page:Untitled mind map | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: D53C0045
+   saved: A998689F
 
 == disbanded, its documents deleted
    items: Gamma two | Gamma (Copy)
@@ -668,7 +668,7 @@
    TrashItemCount: 11
    told the panel: yes
    panel: Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: 938D7FAC
+   saved: 06F0163F
 
 == a pause
 
@@ -685,7 +685,7 @@
    TrashItemCount: 4
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Beta three | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta (Copy) | Page:Untitled mind map | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: D53C0045
+   saved: A998689F
 
 == undone
    answered yes
@@ -694,7 +694,7 @@
    has ungrouped: no
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Beta three | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta (Copy) | Page:Untitled mind map | Group:Group 1 | Page:Gamma (Copy) | Page:Gamma two
-   saved: 36738478
+   saved: 877B8229
 
 == undone
    answered yes
@@ -704,7 +704,7 @@
    has ungrouped: yes
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Beta three | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta (Copy) | Page:Untitled mind map | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: 2EA7A902
+   saved: 1B911B32
 
 == undone
    answered yes
@@ -713,13 +713,13 @@
    recent: *Epsilon (Copy) | *Delta (Copy) | *Alpha (Copy) | *Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | *Delta | *Alpha | *Epsilon | Untitled mind map
    trash: *Gamma (Copy) | *Alpha (Copy)
    trash panel: Alpha (Copy) | Gamma (Copy)
-   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta three:  Note 6.95  | 2024-05-14 Delta:  Note 9.95  | 2024-05-17 Alpha:  Note 1.98  | 2024-05-17 Epsilon:  Note 2.98  | 2024-05-17 Beta three:  Note 6.98  | 2024-05-17 Delta:  Note 9.98 
+   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta three:  Note 6.95  | 2024-05-14 Delta:  Note 9.95  | 2024-05-18 Alpha:  Note 1.99  | 2024-05-18 Epsilon:  Note 2.99  | 2024-05-18 Beta three:  Note 6.99  | 2024-05-18 Delta:  Note 9.99 
    count: 11
    count text: 11 mind maps
    TrashItemCount: 2
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Alpha (Copy) | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta three | Page:Delta | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta (Copy) | Page:Untitled mind map | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: C080145F
+   saved: 90DA04E4
 
 == undone
    answered yes
@@ -733,7 +733,7 @@
    TrashItemCount: 4
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta three | Page:Delta | Page:Epsilon | Page:Beta (Copy) | Page:Untitled mind map | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: 58E4B17C
+   saved: 014C98A1
 
 == undone
    answered yes
@@ -747,7 +747,7 @@
    TrashItemCount: 5
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Group:Nature | Page:Alpha | Page:Beta three | Page:Delta | Page:Epsilon | Page:Beta (Copy) | Page:Untitled mind map | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: 289CBE41
+   saved: 66AC39C2
 
 == undone
    answered yes
@@ -756,7 +756,7 @@
    recent: Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | *Delta | *Alpha | Epsilon | Untitled mind map
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Beta (Copy) | Page:Beta three | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: 29DFE84C
+   saved: F52D2C3D
 
 == undone
    answered yes
@@ -765,7 +765,7 @@
    recent: Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | Delta | *Alpha | Epsilon | Untitled mind map
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta (Copy) | Page:Beta three | Page:Delta | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma two
-   saved: 8C40C885
+   saved: 826BD3F6
 
 == undone
    answered yes
@@ -773,17 +773,17 @@
    ungrouped: Beta three | Gamma (Copy) | Gamma two
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Beta three | Page:Gamma (Copy) | Page:Gamma two
-   saved: 48066826
+   saved: 03B5AC5B
 
 == undone
    answered yes
    items: *Alpha | Beta | Beta (Copy) | Delta | Epsilon | Gamma (Copy) | Gamma two | Untitled mind map
    ungrouped: Beta | Gamma (Copy) | Gamma two
    recent: Beta | Gamma two | Gamma (Copy) | Beta (Copy) | Delta | *Alpha | Epsilon | Untitled mind map
-   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta:  Note 6.95  | 2024-05-14 Delta:  Note 9.95  | 2024-05-17 Alpha:  Note 1.98  | 2024-05-17 Epsilon:  Note 2.98  | 2024-05-17 Beta:  Note 6.98  | 2024-05-17 Delta:  Note 9.98 
+   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta:  Note 6.95  | 2024-05-14 Delta:  Note 9.95  | 2024-05-18 Alpha:  Note 1.99  | 2024-05-18 Epsilon:  Note 2.99  | 2024-05-18 Beta:  Note 6.99  | 2024-05-18 Delta:  Note 9.99 
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Beta | Page:Gamma (Copy) | Page:Gamma two
-   saved: 016ABA4B
+   saved: 1F3F1856
 
 == undone
    answered yes
@@ -797,7 +797,7 @@
    TrashItemCount: 6
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Beta | Page:Gamma two
-   saved: B705718B
+   saved: DD284CB3
 
 == undone
    answered yes
@@ -813,7 +813,7 @@
    TrashItemCount: 8
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Beta
-   saved: 9D2CD67C
+   saved: D8CFFA08
 
 == undone
    answered yes
@@ -823,13 +823,13 @@
    trash: *Gamma (Copy) | *Alpha (Copy) | *Epsilon (Copy) | *Delta (Copy) | *Alpha (Copy) | Gamma (Copy) | Gamma two | Beta (Copy) | Delta
    trash panel: Alpha (Copy) | Delta (Copy) | Epsilon (Copy) | Delta | Gamma two | Beta (Copy) | Gamma (Copy) | Alpha (Copy) | Gamma (Copy)
    tags: Biology, cells, Tags 2.5, Tags 2.6, Tags 6.5, Tags 6.6
-   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta:  Note 6.95  | 2024-05-17 Alpha:  Note 1.98  | 2024-05-17 Epsilon:  Note 2.98  | 2024-05-17 Beta:  Note 6.98 
+   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta:  Note 6.95  | 2024-05-18 Alpha:  Note 1.99  | 2024-05-18 Epsilon:  Note 2.99  | 2024-05-18 Beta:  Note 6.99 
    count: 4
    count text: 4 mind maps
    TrashItemCount: 9
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Beta
-   saved: 468602E6
+   saved: B6EC4D9B
 
 == undone
    answered yes
@@ -839,13 +839,13 @@
    trash: *Gamma (Copy) | *Alpha (Copy) | *Epsilon (Copy) | *Delta (Copy) | *Alpha (Copy) | Gamma (Copy) | Gamma two | Beta (Copy)
    trash panel: Alpha (Copy) | Delta (Copy) | Epsilon (Copy) | Gamma two | Beta (Copy) | Gamma (Copy) | Alpha (Copy) | Gamma (Copy)
    tags: Biology, cells, Tags 2.5, Tags 2.6, Tags 6.5, Tags 6.6, Tags 9.5, Tags 9.6
-   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta:  Note 6.95  | 2024-05-14 Delta:  Note 9.95  | 2024-05-17 Alpha:  Note 1.98  | 2024-05-17 Epsilon:  Note 2.98  | 2024-05-17 Beta:  Note 6.98  | 2024-05-17 Delta:  Note 9.98 
+   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta:  Note 6.95  | 2024-05-14 Delta:  Note 9.95  | 2024-05-18 Alpha:  Note 1.99  | 2024-05-18 Epsilon:  Note 2.99  | 2024-05-18 Beta:  Note 6.99  | 2024-05-18 Delta:  Note 9.99 
    count: 5
    count text: 5 mind maps
    TrashItemCount: 8
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Beta
-   saved: 9D2CD67C
+   saved: D8CFFA08
 
 == undone
    answered yes
@@ -860,17 +860,17 @@
    TrashItemCount: 7
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Beta | Page:Gamma two
-   saved: F9944075
+   saved: 37274B3F
 
 == undone
    answered yes
    items: *Alpha | Beta two | Delta | Epsilon | Gamma two | Untitled mind map
    ungrouped: Beta two | Gamma two
    recent: Beta two | Gamma two | Delta | *Alpha | Epsilon | Untitled mind map
-   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta two:  Note 6.95  | 2024-05-14 Delta:  Note 9.95  | 2024-05-17 Alpha:  Note 1.98  | 2024-05-17 Epsilon:  Note 2.98  | 2024-05-17 Beta two:  Note 6.98  | 2024-05-17 Delta:  Note 9.98 
+   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta two:  Note 6.95  | 2024-05-14 Delta:  Note 9.95  | 2024-05-18 Alpha:  Note 1.99  | 2024-05-18 Epsilon:  Note 2.99  | 2024-05-18 Beta two:  Note 6.99  | 2024-05-18 Delta:  Note 9.99 
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Beta two | Page:Gamma two
-   saved: AE96176D
+   saved: AD60C730
 
 == undone
    answered no
@@ -881,7 +881,7 @@
    ungrouped: Gamma two
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta two | Page:Delta | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Gamma two
-   saved: EB4DC665
+   saved: 35EDEA72
 
 == undone
    answered yes
@@ -889,10 +889,10 @@
    groups: Nature #FFE4E6 (*Alpha | Beta | Delta | Epsilon | Untitled mind map)
    ungrouped: Gamma
    recent: Gamma | Beta | Delta | *Alpha | Epsilon | Untitled mind map
-   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta:  Note 6.95  | 2024-05-14 Delta:  Note 9.95  | 2024-05-17 Alpha:  Note 1.98  | 2024-05-17 Epsilon:  Note 2.98  | 2024-05-17 Beta:  Note 6.98  | 2024-05-17 Delta:  Note 9.98 
+   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta:  Note 6.95  | 2024-05-14 Delta:  Note 9.95  | 2024-05-18 Alpha:  Note 1.99  | 2024-05-18 Epsilon:  Note 2.99  | 2024-05-18 Beta:  Note 6.99  | 2024-05-18 Delta:  Note 9.99 
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta | Page:Delta | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Gamma
-   saved: 08F154E9
+   saved: 4C12BE03
 
 == undone
    answered yes
@@ -903,7 +903,7 @@
    trash: *Gamma (Copy) | *Alpha (Copy) | *Epsilon (Copy) | *Delta (Copy) | *Alpha (Copy) | *Gamma (Copy) | Beta (Copy)
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Beta | Favorite:Gamma | Group:Nature | Page:Alpha | Page:Beta | Page:Delta | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Gamma
-   saved: B22BE827
+   saved: FBBD0008
    changed unheard: Gamma (Copy).IsPinned, Nature.BackgroundColor
 
 == undone
@@ -913,7 +913,7 @@
    recent: *Gamma | Delta | *Alpha | Beta | Epsilon | Untitled mind map
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma | Group:Nature | Page:Alpha | Page:Beta | Page:Delta | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Gamma
-   saved: 6D6A3526
+   saved: FFDBFCB3
 
 == undone
    answered no
@@ -921,12 +921,12 @@
 == undone
    answered yes
    told the panel: yes
-   saved: C0422359
+   saved: 47E3DC78
 
 == undone
    answered yes
    told the panel: yes
-   saved: 299FBBE2
+   saved: F9985952
 
 == undone
    answered yes
@@ -934,7 +934,7 @@
    ungrouped: *Gamma | Untitled mind map
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma | Group:Nature | Page:Alpha | Page:Beta | Page:Delta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled mind map
-   saved: ABFA7A66
+   saved: E0B2FBB0
 
 == undone
    answered yes
@@ -944,7 +944,7 @@
    ActiveSortButtonText: Sort: Recently edited
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled mind map
-   saved: D65A8340
+   saved: ED2B83EC
 
 == undone
    answered yes
@@ -953,7 +953,7 @@
    recent: *Gamma | *Delta | *Alpha | Beta | Epsilon | Untitled mind map
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Delta | Favorite:Alpha | Group:Nature | Page:Delta | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled mind map
-   saved: 1B2E5382
+   saved: 38F8E8F8
 
 == undone
    answered yes
@@ -962,7 +962,7 @@
    recent: Gamma | *Delta | *Alpha | Beta | Epsilon | Untitled mind map
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Group:Nature | Page:Delta | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled mind map
-   saved: 4472AD71
+   saved: 6AA7E656
 
 == undone
    answered yes
@@ -971,7 +971,7 @@
    recent: Gamma | *Delta | Alpha | Beta | Epsilon | Untitled mind map
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Delta | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled mind map
-   saved: 7509450C
+   saved: 390C1C5A
 
 == undone
    answered yes
@@ -979,7 +979,7 @@
    ungrouped: *Delta | Gamma | Untitled mind map
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Delta | Page:Gamma | Page:Untitled mind map
-   saved: 099F4247
+   saved: D511DD83
 
 == undone
    answered yes
@@ -987,7 +987,7 @@
    ungrouped: Untitled mind map
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:History | Page:Delta | Page:Gamma | Group:Nature | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Untitled mind map
-   saved: 46C328D3
+   saved: 8F9BDA30
 
 == undone
    answered yes
@@ -995,13 +995,13 @@
    ungrouped: Epsilon | Untitled mind map
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:History | Page:Delta | Page:Gamma | Group:Nature | Page:Alpha | Page:Beta | Group:Ungrouped | Page:Epsilon | Page:Untitled mind map
-   saved: AD0ACA33
+   saved: 62092B61
 
 == undone
    answered yes
    groups: History #F8FAFF (*Delta | Gamma)  Nature #F8FAFF (Alpha | Beta)
    told the panel: yes
-   saved: 205291C4
+   saved: 216AF990
    changed unheard: Gamma (Copy).IsPinned, Nature.BackgroundColor, Nature.BackgroundColor
 
 == undone
@@ -1009,14 +1009,14 @@
    groups: Group 2 #F8FAFF (*Delta | Gamma)  Nature #F8FAFF (Alpha | Beta)
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Group 2 | Page:Delta | Page:Gamma | Group:Nature | Page:Alpha | Page:Beta | Group:Ungrouped | Page:Epsilon | Page:Untitled mind map
-   saved: CDF66943
+   saved: 6DF546EF
 
 == undone
    answered yes
    groups: Group 2 #F8FAFF (*Delta | Gamma)  Group 1 #F8FAFF (Alpha | Beta)
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Group 2 | Page:Delta | Page:Gamma | Group:Group 1 | Page:Alpha | Page:Beta | Group:Ungrouped | Page:Epsilon | Page:Untitled mind map
-   saved: DAAEE040
+   saved: 790EC1D3
    changed unheard: Gamma (Copy).IsPinned, Group 1.BackgroundColor, Nature.BackgroundColor
 
 == undone
@@ -1026,7 +1026,7 @@
    recent: Gamma | Alpha | Beta | Epsilon | *Delta | Untitled mind map
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Group 1 | Page:Alpha | Page:Beta | Group:Ungrouped | Page:Delta | Page:Gamma | Page:Epsilon | Page:Untitled mind map
-   saved: 8AE2E89B
+   saved: AD6AD452
 
 == undone
    answered yes
@@ -1037,7 +1037,7 @@
    has groups: no
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Ungrouped | Page:Delta | Page:Gamma | Page:Epsilon | Page:Untitled mind map | Page:Beta | Page:Alpha
-   saved: A515CAD8
+   saved: 9EBC8217
 
 == undone
    answered no
@@ -1119,7 +1119,7 @@
    has groups: yes
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Group 1 | Page:Alpha | Page:Beta | Group:Ungrouped | Page:Delta | Page:Gamma | Page:Epsilon | Page:Untitled mind map
-   saved: 999CA4A1
+   saved: 892811A7
 
 == done again
    answered yes
@@ -1128,27 +1128,27 @@
    recent: Gamma | *Delta | Alpha | Beta | Epsilon | Untitled mind map
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Group 1 | Page:Alpha | Page:Beta | Group:Group 2 | Page:Delta | Page:Gamma | Group:Ungrouped | Page:Epsilon | Page:Untitled mind map
-   saved: 12774312
+   saved: 0538467F
 
 == done again
    answered yes
    groups: Nature #F8FAFF (Alpha | Beta)  Group 2 #F8FAFF (*Delta | Gamma)
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Alpha | Page:Beta | Group:Group 2 | Page:Delta | Page:Gamma | Group:Ungrouped | Page:Epsilon | Page:Untitled mind map
-   saved: F9AA6329
+   saved: 16421AA6
 
 == done again
    answered yes
    groups: Nature #F8FAFF (Alpha | Beta)  History #F8FAFF (*Delta | Gamma)
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Alpha | Page:Beta | Group:History | Page:Delta | Page:Gamma | Group:Ungrouped | Page:Epsilon | Page:Untitled mind map
-   saved: 8491B1E3
+   saved: E48EC51F
 
 == done again
    answered yes
    groups: Nature #FFE4E6 (Alpha | Beta)  History #F8FAFF (*Delta | Gamma)
    told the panel: yes
-   saved: 52A006D7
+   saved: 21D49E3E
    changed unheard: Gamma (Copy).IsPinned, Group 1.BackgroundColor, Nature.BackgroundColor, Nature.BackgroundColor
 
 == done again
@@ -1157,7 +1157,7 @@
    ungrouped: Untitled mind map
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Alpha | Page:Beta | Page:Epsilon | Group:History | Page:Delta | Page:Gamma | Group:Ungrouped | Page:Untitled mind map
-   saved: 8360D245
+   saved: A8FC53BB
 
 == done again
    answered yes
@@ -1165,7 +1165,7 @@
    ungrouped: *Delta | Gamma | Untitled mind map
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Delta | Page:Gamma | Page:Untitled mind map
-   saved: C807537D
+   saved: EF50E6FB
 
 == done again
    answered yes
@@ -1173,7 +1173,7 @@
    ungrouped: Gamma | Untitled mind map
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Delta | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled mind map
-   saved: B4AE9FDC
+   saved: A4114C9B
 
 == done again
    answered yes
@@ -1182,7 +1182,7 @@
    recent: Gamma | *Delta | *Alpha | Beta | Epsilon | Untitled mind map
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Group:Nature | Page:Delta | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled mind map
-   saved: C3FFF32F
+   saved: 55837407
 
 == done again
    answered yes
@@ -1191,7 +1191,7 @@
    recent: *Gamma | *Delta | *Alpha | Beta | Epsilon | Untitled mind map
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Delta | Favorite:Alpha | Group:Nature | Page:Delta | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled mind map
-   saved: 0CB20214
+   saved: D072E1F3
 
 == done again
    answered yes
@@ -1200,7 +1200,7 @@
    recent: *Gamma | Delta | *Alpha | Beta | Epsilon | Untitled mind map
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled mind map
-   saved: BE0CBA11
+   saved: 55C43BAD
 
 == done again
    answered yes
@@ -1210,7 +1210,7 @@
    ActiveSortButtonText: Sort: Manual
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Beta | Group:Ungrouped | Page:Gamma | Page:Untitled mind map
-   saved: CC90EBE8
+   saved: F809ADD9
 
 == done again
    answered yes
@@ -1218,7 +1218,7 @@
    ungrouped: *Gamma
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Beta | Page:Untitled mind map | Group:Ungrouped | Page:Gamma
-   saved: 33268ED7
+   saved: 6088BAE7
 
 == done again
    answered yes
@@ -1232,7 +1232,7 @@
    TrashItemCount: 6
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Gamma (Copy) | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Beta | Page:Untitled mind map | Group:Ungrouped | Page:Gamma | Page:Gamma (Copy)
-   saved: 16397A13
+   saved: 2863A017
    changed unheard: Group 1.BackgroundColor, Nature.BackgroundColor, Nature.BackgroundColor
 
 == done again
@@ -1247,7 +1247,7 @@
    TrashItemCount: 5
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Gamma (Copy) | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Beta | Page:Untitled mind map | Group:Ungrouped | Page:Gamma | Page:Gamma (Copy)
-   saved: 68B344B9
+   saved: FF67C3B7
 
 == done again
    answered yes
@@ -1256,7 +1256,7 @@
    recent: *Beta | *Alpha (Copy) | *Gamma (Copy) | *Gamma | Delta | *Alpha | Epsilon | Untitled mind map
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Gamma | Favorite:Gamma (Copy) | Favorite:Alpha | Favorite:Alpha (Copy) | Favorite:Beta | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta | Page:Delta | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Gamma | Page:Gamma (Copy)
-   saved: 5869DD8E
+   saved: 306D306A
 
 == done again
    answered yes
@@ -1266,7 +1266,7 @@
    recent: Gamma | Gamma (Copy) | Beta | *Alpha (Copy) | Delta | *Alpha | Epsilon | Untitled mind map
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Beta | Page:Untitled mind map | Group:Ungrouped | Page:Gamma | Page:Gamma (Copy)
-   saved: 71C0429D
+   saved: 62CE9405
 
 == done again
    answered yes
@@ -1274,10 +1274,10 @@
    groups: Nature #FFE4E6 (*Alpha | *Alpha (Copy) | Delta | Epsilon | Beta two | Untitled mind map)
    ungrouped: Gamma two | Gamma (Copy)
    recent: Gamma two | Beta two | Gamma (Copy) | *Alpha (Copy) | Delta | *Alpha | Epsilon | Untitled mind map
-   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta two:  Note 6.95  | 2024-05-14 Delta:  Note 9.95  | 2024-05-17 Alpha:  Note 1.98  | 2024-05-17 Epsilon:  Note 2.98  | 2024-05-17 Beta two:  Note 6.98  | 2024-05-17 Delta:  Note 9.98 
+   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta two:  Note 6.95  | 2024-05-14 Delta:  Note 9.95  | 2024-05-18 Alpha:  Note 1.99  | 2024-05-18 Epsilon:  Note 2.99  | 2024-05-18 Beta two:  Note 6.99  | 2024-05-18 Delta:  Note 9.99 
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Beta two | Page:Untitled mind map | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy)
-   saved: 72FA2E64
+   saved: 75B6648C
 
 == done again
    answered yes
@@ -1286,17 +1286,17 @@
    recent: Beta two | Gamma two | Gamma (Copy) | *Alpha (Copy) | Delta | *Alpha | Epsilon | Untitled mind map
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy) | Page:Beta two
-   saved: 266AE9F9
+   saved: FDDF5AF8
 
 == done again
    answered yes
    items: *Alpha | *Alpha (Copy) | Gamma two | Gamma (Copy) | Delta | Epsilon | Beta | Untitled mind map
    ungrouped: Gamma two | Gamma (Copy) | Beta
    recent: Beta | Gamma two | Gamma (Copy) | *Alpha (Copy) | Delta | *Alpha | Epsilon | Untitled mind map
-   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta:  Note 6.95  | 2024-05-14 Delta:  Note 9.95  | 2024-05-17 Alpha:  Note 1.98  | 2024-05-17 Epsilon:  Note 2.98  | 2024-05-17 Beta:  Note 6.98  | 2024-05-17 Delta:  Note 9.98 
+   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta:  Note 6.95  | 2024-05-14 Delta:  Note 9.95  | 2024-05-18 Alpha:  Note 1.99  | 2024-05-18 Epsilon:  Note 2.99  | 2024-05-18 Beta:  Note 6.99  | 2024-05-18 Delta:  Note 9.99 
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy) | Page:Beta
-   saved: 9670A739
+   saved: 7C6073F0
 
 == done again
    answered yes
@@ -1310,7 +1310,7 @@
    TrashItemCount: 6
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Gamma (Copy) | Page:Beta
-   saved: 761F076C
+   saved: 92B7BDB5
 
 == done again
    answered yes
@@ -1320,13 +1320,13 @@
    trash: *Gamma (Copy) | *Epsilon (Copy) | *Delta (Copy) | *Alpha (Copy) | Beta (Copy) | Gamma two | Delta
    trash panel: Alpha (Copy) | Delta (Copy) | Epsilon (Copy) | Delta | Gamma two | Beta (Copy) | Gamma (Copy)
    tags: Biology, cells, Tags 2.5, Tags 2.6, Tags 4.5, Tags 4.6, Tags 6.5, Tags 6.6
-   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta:  Note 6.95  | 2024-05-17 Alpha:  Note 1.98  | 2024-05-17 Epsilon:  Note 2.98  | 2024-05-17 Beta:  Note 6.98 
+   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta:  Note 6.95  | 2024-05-18 Alpha:  Note 1.99  | 2024-05-18 Epsilon:  Note 2.99  | 2024-05-18 Beta:  Note 6.99 
    count: 6
    count text: 6 mind maps
    TrashItemCount: 7
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Gamma (Copy) | Page:Beta
-   saved: 491177BD
+   saved: A3BC8261
 
 == done again
    answered yes
@@ -1336,13 +1336,13 @@
    trash: *Gamma (Copy) | *Epsilon (Copy) | *Delta (Copy) | *Alpha (Copy) | Beta (Copy) | Gamma two
    trash panel: Alpha (Copy) | Delta (Copy) | Epsilon (Copy) | Gamma two | Beta (Copy) | Gamma (Copy)
    tags: Biology, cells, Tags 2.5, Tags 2.6, Tags 4.5, Tags 4.6, Tags 6.5, Tags 6.6, Tags 9.5, Tags 9.6
-   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta:  Note 6.95  | 2024-05-14 Delta:  Note 9.95  | 2024-05-17 Alpha:  Note 1.98  | 2024-05-17 Epsilon:  Note 2.98  | 2024-05-17 Beta:  Note 6.98  | 2024-05-17 Delta:  Note 9.98 
+   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta:  Note 6.95  | 2024-05-14 Delta:  Note 9.95  | 2024-05-18 Alpha:  Note 1.99  | 2024-05-18 Epsilon:  Note 2.99  | 2024-05-18 Beta:  Note 6.99  | 2024-05-18 Delta:  Note 9.99 
    count: 7
    count text: 7 mind maps
    TrashItemCount: 6
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Gamma (Copy) | Page:Beta
-   saved: 761F076C
+   saved: 92B7BDB5
 
 == done again
    answered yes
@@ -1357,7 +1357,7 @@
    TrashItemCount: 4
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy) | Page:Beta
-   saved: 27CC1B87
+   saved: 11618D66
 
 == done again
    answered yes
@@ -1368,10 +1368,10 @@
    items: *Alpha | *Alpha (Copy) | Beta (Copy) | Gamma two | Gamma (Copy) | Delta | Epsilon | Beta three | Untitled mind map
    ungrouped: Gamma two | Gamma (Copy) | Beta three
    recent: Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | *Alpha (Copy) | Delta | *Alpha | Epsilon | Untitled mind map
-   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta three:  Note 6.95  | 2024-05-14 Delta:  Note 9.95  | 2024-05-17 Alpha:  Note 1.98  | 2024-05-17 Epsilon:  Note 2.98  | 2024-05-17 Beta three:  Note 6.98  | 2024-05-17 Delta:  Note 9.98 
+   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta three:  Note 6.95  | 2024-05-14 Delta:  Note 9.95  | 2024-05-18 Alpha:  Note 1.99  | 2024-05-18 Epsilon:  Note 2.99  | 2024-05-18 Beta three:  Note 6.99  | 2024-05-18 Delta:  Note 9.99 
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled mind map | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy) | Page:Beta three
-   saved: 90C90829
+   saved: 0DEA7CD5
 
 == done again
    answered yes
@@ -1379,7 +1379,7 @@
    ungrouped: Gamma two | Gamma (Copy)
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Beta three | Page:Untitled mind map | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy)
-   saved: 43A29377
+   saved: 610EF85F
 
 == done again
    answered yes
@@ -1388,7 +1388,7 @@
    recent: Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | *Alpha (Copy) | *Delta | *Alpha | Epsilon | Untitled mind map
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Beta (Copy) | Page:Epsilon | Page:Beta three | Page:Untitled mind map | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy)
-   saved: 30859249
+   saved: 7DAF672D
 
 == done again
    answered yes
@@ -1397,7 +1397,7 @@
    recent: *Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | *Alpha (Copy) | *Delta | *Alpha | *Epsilon | Untitled mind map
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Beta three | Page:Beta (Copy) | Page:Untitled mind map | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy)
-   saved: E8A8B9AD
+   saved: B7CC56AC
 
 == done again
    answered yes
@@ -1411,7 +1411,7 @@
    TrashItemCount: 3
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Alpha (Copy) | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Beta three | Page:Beta (Copy) | Page:Untitled mind map | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy)
-   saved: A7253976
+   saved: 7B54E718
 
 == done again
    answered yes
@@ -1425,7 +1425,7 @@
    TrashItemCount: 1
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Alpha (Copy) | Favorite:Alpha (Copy) | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Alpha (Copy) | Page:Delta | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta three | Page:Beta (Copy) | Page:Untitled mind map | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy)
-   saved: 216443BD
+   saved: BFB724EC
 
 == done again
    answered yes
@@ -1434,13 +1434,13 @@
    recent: *Epsilon (Copy) | *Delta (Copy) | *Beta three | Gamma two | Gamma (Copy) | Beta (Copy) | *Alpha (Copy) | *Alpha | *Epsilon | Untitled mind map
    trash: *Gamma (Copy) | *Alpha (Copy) | *Delta
    trash panel: Delta | Alpha (Copy) | Gamma (Copy)
-   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta three:  Note 6.95  | 2024-05-17 Alpha:  Note 1.98  | 2024-05-17 Epsilon:  Note 2.98  | 2024-05-17 Beta three:  Note 6.98 
+   calendar: 2024-05-14 Alpha:  Note 1.95  | 2024-05-14 Epsilon:  Note 2.95  | 2024-05-14 Beta three:  Note 6.95  | 2024-05-18 Alpha:  Note 1.99  | 2024-05-18 Epsilon:  Note 2.99  | 2024-05-18 Beta three:  Note 6.99 
    count: 10
    count text: 10 mind maps
    TrashItemCount: 3
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Alpha (Copy) | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta three | Page:Beta (Copy) | Page:Untitled mind map | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy)
-   saved: DC3F8CCF
+   saved: A2040B32
 
 == done again
    answered yes
@@ -1450,7 +1450,7 @@
    has ungrouped: no
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Alpha (Copy) | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta three | Page:Beta (Copy) | Page:Untitled mind map | Group:Group 1 | Page:Gamma two | Page:Gamma (Copy)
-   saved: D48778A0
+   saved: 320FF2DD
 
 == done again
    answered yes
@@ -1459,7 +1459,7 @@
    has ungrouped: yes
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Beta three | Favorite:Epsilon | Favorite:Alpha (Copy) | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta three | Page:Beta (Copy) | Page:Untitled mind map | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy)
-   saved: 8C9BD2F4
+   saved: 978ED904
 
 == done again
    answered yes
@@ -1477,7 +1477,7 @@
    TrashItemCount: 10
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha (Copy) | Group:Ungrouped | Page:Alpha (Copy) | Page:Gamma two | Page:Gamma (Copy)
-   saved: 55CD23E3
+   saved: 97A56261
 
 == done again
    answered no
@@ -1565,7 +1565,7 @@
    count text: 5 mind maps
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Alpha (Copy) | Group:Ungrouped | Page:Alpha (Copy) | Page:Imported one | Page:Imported two | Page:Gamma two | Page:Gamma (Copy)
-   saved: D718F5CC
+   saved: 9830A14F
 
 == quickly made
    items: *Alpha (Copy) | Gamma (Copy) | Gamma two | Imported two | Imported one | Untitled mind map
@@ -1578,8 +1578,8 @@
 
 == a pause
    recent: Untitled mind map | Gamma (Copy) | Gamma two | *Alpha (Copy) | Imported two | Imported one
-   calendar: 2024-05-14 Imported one:  Note 11.95  | 2024-05-14 Imported two:  Note 12.95  | 2024-05-17 Imported one:  Note 11.98  | 2024-05-17 Imported two:  Note 12.98 
-   saved: 5A35E856
+   calendar: 2024-05-14 Imported one:  Note 11.95  | 2024-05-14 Imported two:  Note 12.95  | 2024-05-18 Imported one:  Note 11.99  | 2024-05-18 Imported two:  Note 12.99 
+   saved: 5B994127
    changed unheard: Group 1.BackgroundColor, Nature.BackgroundColor, Nature.BackgroundColor
 
 == not saved: edited
@@ -1644,17 +1644,17 @@ Maps: 6
   {"Id":"#134","Title":"Untitled mind map","Tags":[],"IsEditorTagsPanelOpen":null,"Root":{"Id":"#135","Text":"Central topic","Children":[],"IsExpanded":true,"BackgroundColor":null,"BorderColor":null,"BorderThickness":1,"NodeShape":"Rounded","Icons":[],"Icon":null,"IconBadgeColor":"#F59E0B","IsBold":false,"IsItalic":false,"TextColor":null,"FontFamily":null,"Note":null,"CrossLinkTargetIds":[],"HasChildren":false},"LayoutMode":"BalancedTree","UseManualPositions":false,"CreatedAt":"now","LastModified":"now","AiModelDisplayName":"","AiReviewNoticeDismissed":false,"SourceNoteId":null,"GroupId":null,"Schedules":[],"IsPinned":false,"IsDeleted":false,"DeletedAt":null}
   {"Id":"#81","Title":"Gamma (Copy)","Tags":["Tags 4.5","Tags 4.6"],"IsEditorTagsPanelOpen":null,"Root":{"Id":"#82","Text":"Text 4.10","Children":[{"Id":"#83","Text":"Text 4.14","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 4.17 ","BorderColor":" BorderColor 4.18 ","BorderThickness":5,"NodeShape":" NodeShape 4.20 ","Icons":[],"Icon":null,"IconBadgeColor":" IconBadgeColor 4.23 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 4.26 ","FontFamily":" FontFamily 4.27 ","FontSize":4,"Note":" Note 4.29 ","LinkedNoteId":"#62","CrossLinkTargetIds":[],"ManualX":3,"ManualY":4,"HasChildren":false},{"Id":"#84","Text":"Text 4.38","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 4.41 ","BorderColor":" BorderColor 4.42 ","BorderThickness":4,"NodeShape":" NodeShape 4.44 ","Icons":[],"Icon":null,"IconBadgeColor":" IconBadgeColor 4.47 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 4.50 ","FontFamily":" FontFamily 4.51 ","FontSize":3,"Note":" Note 4.53 ","LinkedNoteId":"#64","CrossLinkTargetIds":[],"ManualX":2,"ManualY":3,"HasChildren":false}],"IsExpanded":true,"BackgroundColor":" BackgroundColor 4.61 ","BorderColor":" BorderColor 4.62 ","BorderThickness":4,"NodeShape":" NodeShape 4.64 ","Icons":[" Icons 4.66 "," Icons 4.67 "],"Icon":null,"IconBadgeColor":" IconBadgeColor 4.69 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 4.72 ","FontFamily":" FontFamily 4.73 ","FontSize":5,"Note":" Note 4.75 ","LinkedNoteId":"#65","CrossLinkTargetIds":["#66","#67"],"ManualX":1,"ManualY":2,"HasChildren":true},"LayoutMode":"BalancedTree","UseManualPositions":true,"CreatedAt":"now","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 4.88","AiReviewNoticeDismissed":false,"SourceNoteId":"#68","GroupId":null,"Schedules":[],"IsPinned":false,"IsDeleted":false,"DeletedAt":null}
   {"Id":"#41","Title":"Gamma two","Tags":["Tags 4.5","Tags 4.6"],"IsEditorTagsPanelOpen":true,"Root":{"Id":"#60","Text":"Text 4.10","Children":[{"Id":"#61","Text":"Text 4.14","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 4.17 ","BorderColor":" BorderColor 4.18 ","BorderThickness":5,"NodeShape":" NodeShape 4.20 ","Icons":[],"Icon":" Icon 4.22 ","IconBadgeColor":" IconBadgeColor 4.23 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 4.26 ","FontFamily":" FontFamily 4.27 ","FontSize":4,"Note":" Note 4.29 ","LinkedNoteId":"#62","CrossLinkTargetIds":[],"ManualX":3,"ManualY":4,"PendingFreeMindOffsetX":5,"PendingFreeMindOffsetY":1,"HasChildren":false},{"Id":"#63","Text":"Text 4.38","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 4.41 ","BorderColor":" BorderColor 4.42 ","BorderThickness":4,"NodeShape":" NodeShape 4.44 ","Icons":[],"Icon":" Icon 4.46 ","IconBadgeColor":" IconBadgeColor 4.47 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 4.50 ","FontFamily":" FontFamily 4.51 ","FontSize":3,"Note":" Note 4.53 ","LinkedNoteId":"#64","CrossLinkTargetIds":[],"ManualX":2,"ManualY":3,"PendingFreeMindOffsetX":4,"PendingFreeMindOffsetY":5,"HasChildren":false}],"IsExpanded":true,"BackgroundColor":" BackgroundColor 4.61 ","BorderColor":" BorderColor 4.62 ","BorderThickness":4,"NodeShape":" NodeShape 4.64 ","Icons":[" Icons 4.66 "," Icons 4.67 "],"Icon":" Icon 4.68 ","IconBadgeColor":" IconBadgeColor 4.69 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 4.72 ","FontFamily":" FontFamily 4.73 ","FontSize":5,"Note":" Note 4.75 ","LinkedNoteId":"#65","CrossLinkTargetIds":["#66","#67"],"ManualX":1,"ManualY":2,"PendingFreeMindOffsetX":3,"PendingFreeMindOffsetY":4,"HasChildren":true},"LayoutMode":"BalancedTree","UseManualPositions":true,"CreatedAt":"2024-01-05T08:00:00Z","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 4.88","AiReviewNoticeDismissed":true,"SourceNoteId":"#68","GroupId":null,"Schedules":[],"IsPinned":false,"IsDeleted":false,"DeletedAt":null}
-  {"Id":"#115","Title":"Imported two","Tags":["new"],"IsEditorTagsPanelOpen":true,"Root":{"Id":"#116","Text":"Text 12.10","Children":[{"Id":"#117","Text":"Text 12.14","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 12.17 ","BorderColor":" BorderColor 12.18 ","BorderThickness":5,"NodeShape":" NodeShape 12.20 ","Icons":[],"Icon":" Icon 12.22 ","IconBadgeColor":" IconBadgeColor 12.23 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 12.26 ","FontFamily":" FontFamily 12.27 ","FontSize":4,"Note":" Note 12.29 ","LinkedNoteId":"#118","CrossLinkTargetIds":[],"ManualX":3,"ManualY":4,"PendingFreeMindOffsetX":5,"PendingFreeMindOffsetY":1,"HasChildren":false},{"Id":"#119","Text":"Text 12.38","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 12.41 ","BorderColor":" BorderColor 12.42 ","BorderThickness":4,"NodeShape":" NodeShape 12.44 ","Icons":[],"Icon":" Icon 12.46 ","IconBadgeColor":" IconBadgeColor 12.47 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 12.50 ","FontFamily":" FontFamily 12.51 ","FontSize":3,"Note":" Note 12.53 ","LinkedNoteId":"#120","CrossLinkTargetIds":[],"ManualX":2,"ManualY":3,"PendingFreeMindOffsetX":4,"PendingFreeMindOffsetY":5,"HasChildren":false}],"IsExpanded":true,"BackgroundColor":" BackgroundColor 12.61 ","BorderColor":" BorderColor 12.62 ","BorderThickness":4,"NodeShape":" NodeShape 12.64 ","Icons":[" Icons 12.66 "," Icons 12.67 "],"Icon":" Icon 12.68 ","IconBadgeColor":" IconBadgeColor 12.69 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 12.72 ","FontFamily":" FontFamily 12.73 ","FontSize":5,"Note":" Note 12.75 ","LinkedNoteId":"#121","CrossLinkTargetIds":["#122","#123"],"ManualX":1,"ManualY":2,"PendingFreeMindOffsetX":3,"PendingFreeMindOffsetY":4,"HasChildren":true},"LayoutMode":"BalancedTree","UseManualPositions":true,"CreatedAt":"2024-01-13T08:00:00Z","LastModified":"2024-03-13T09:00:00","AiModelDisplayName":"AiModelDisplayName 12.88","AiReviewNoticeDismissed":true,"SourceNoteId":"#124","GroupId":null,"Schedules":[{"ScheduledAt":"2024-05-14T12:00:00","Note":" Note 12.95 "},{"ScheduledAt":"2024-05-17T12:00:00","Note":" Note 12.98 "}],"IsPinned":false,"IsDeleted":false,"DeletedAt":null}
-  {"Id":"#114","Title":"Imported one","Tags":["Tags 11.5","Tags 11.6"],"IsEditorTagsPanelOpen":true,"Root":{"Id":"#125","Text":"Text 11.10","Children":[{"Id":"#126","Text":"Text 11.14","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 11.17 ","BorderColor":" BorderColor 11.18 ","BorderThickness":5,"NodeShape":" NodeShape 11.20 ","Icons":[],"Icon":" Icon 11.22 ","IconBadgeColor":" IconBadgeColor 11.23 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 11.26 ","FontFamily":" FontFamily 11.27 ","FontSize":4,"Note":" Note 11.29 ","LinkedNoteId":"#127","CrossLinkTargetIds":[],"ManualX":3,"ManualY":4,"PendingFreeMindOffsetX":5,"PendingFreeMindOffsetY":1,"HasChildren":false},{"Id":"#128","Text":"Text 11.38","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 11.41 ","BorderColor":" BorderColor 11.42 ","BorderThickness":4,"NodeShape":" NodeShape 11.44 ","Icons":[],"Icon":" Icon 11.46 ","IconBadgeColor":" IconBadgeColor 11.47 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 11.50 ","FontFamily":" FontFamily 11.51 ","FontSize":3,"Note":" Note 11.53 ","LinkedNoteId":"#129","CrossLinkTargetIds":[],"ManualX":2,"ManualY":3,"PendingFreeMindOffsetX":4,"PendingFreeMindOffsetY":5,"HasChildren":false}],"IsExpanded":true,"BackgroundColor":" BackgroundColor 11.61 ","BorderColor":" BorderColor 11.62 ","BorderThickness":4,"NodeShape":" NodeShape 11.64 ","Icons":[" Icons 11.66 "," Icons 11.67 "],"Icon":" Icon 11.68 ","IconBadgeColor":" IconBadgeColor 11.69 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 11.72 ","FontFamily":" FontFamily 11.73 ","FontSize":5,"Note":" Note 11.75 ","LinkedNoteId":"#130","CrossLinkTargetIds":["#131","#132"],"ManualX":1,"ManualY":2,"PendingFreeMindOffsetX":3,"PendingFreeMindOffsetY":4,"HasChildren":true},"LayoutMode":"BalancedTree","UseManualPositions":true,"CreatedAt":"2024-01-12T08:00:00Z","LastModified":"2024-03-12T09:00:00","AiModelDisplayName":"AiModelDisplayName 11.88","AiReviewNoticeDismissed":true,"SourceNoteId":"#133","GroupId":null,"Schedules":[{"ScheduledAt":"2024-05-14T11:00:00","Note":" Note 11.95 "},{"ScheduledAt":"2024-05-17T11:00:00","Note":" Note 11.98 "}],"IsPinned":false,"IsDeleted":false,"DeletedAt":null}
+  {"Id":"#115","Title":"Imported two","Tags":["new"],"IsEditorTagsPanelOpen":true,"Root":{"Id":"#116","Text":"Text 12.10","Children":[{"Id":"#117","Text":"Text 12.14","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 12.17 ","BorderColor":" BorderColor 12.18 ","BorderThickness":5,"NodeShape":" NodeShape 12.20 ","Icons":[],"Icon":" Icon 12.22 ","IconBadgeColor":" IconBadgeColor 12.23 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 12.26 ","FontFamily":" FontFamily 12.27 ","FontSize":4,"Note":" Note 12.29 ","LinkedNoteId":"#118","CrossLinkTargetIds":[],"ManualX":3,"ManualY":4,"PendingFreeMindOffsetX":5,"PendingFreeMindOffsetY":1,"HasChildren":false},{"Id":"#119","Text":"Text 12.38","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 12.41 ","BorderColor":" BorderColor 12.42 ","BorderThickness":4,"NodeShape":" NodeShape 12.44 ","Icons":[],"Icon":" Icon 12.46 ","IconBadgeColor":" IconBadgeColor 12.47 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 12.50 ","FontFamily":" FontFamily 12.51 ","FontSize":3,"Note":" Note 12.53 ","LinkedNoteId":"#120","CrossLinkTargetIds":[],"ManualX":2,"ManualY":3,"PendingFreeMindOffsetX":4,"PendingFreeMindOffsetY":5,"HasChildren":false}],"IsExpanded":true,"BackgroundColor":" BackgroundColor 12.61 ","BorderColor":" BorderColor 12.62 ","BorderThickness":4,"NodeShape":" NodeShape 12.64 ","Icons":[" Icons 12.66 "," Icons 12.67 "],"Icon":" Icon 12.68 ","IconBadgeColor":" IconBadgeColor 12.69 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 12.72 ","FontFamily":" FontFamily 12.73 ","FontSize":5,"Note":" Note 12.75 ","LinkedNoteId":"#121","CrossLinkTargetIds":["#122","#123"],"ManualX":1,"ManualY":2,"PendingFreeMindOffsetX":3,"PendingFreeMindOffsetY":4,"HasChildren":true},"LayoutMode":"BalancedTree","UseManualPositions":true,"CreatedAt":"2024-01-13T08:00:00Z","LastModified":"2024-03-13T09:00:00","AiModelDisplayName":"AiModelDisplayName 12.88","AiReviewNoticeDismissed":true,"SourceNoteId":"#124","GroupId":null,"Schedules":[{"ScheduledAt":"2024-05-14T12:00:00","Note":" Note 12.95 "},{"ScheduledAt":"2024-05-18T12:00:00","Note":" Note 12.99 ","Urgency":1}],"IsPinned":false,"IsDeleted":false,"DeletedAt":null}
+  {"Id":"#114","Title":"Imported one","Tags":["Tags 11.5","Tags 11.6"],"IsEditorTagsPanelOpen":true,"Root":{"Id":"#125","Text":"Text 11.10","Children":[{"Id":"#126","Text":"Text 11.14","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 11.17 ","BorderColor":" BorderColor 11.18 ","BorderThickness":5,"NodeShape":" NodeShape 11.20 ","Icons":[],"Icon":" Icon 11.22 ","IconBadgeColor":" IconBadgeColor 11.23 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 11.26 ","FontFamily":" FontFamily 11.27 ","FontSize":4,"Note":" Note 11.29 ","LinkedNoteId":"#127","CrossLinkTargetIds":[],"ManualX":3,"ManualY":4,"PendingFreeMindOffsetX":5,"PendingFreeMindOffsetY":1,"HasChildren":false},{"Id":"#128","Text":"Text 11.38","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 11.41 ","BorderColor":" BorderColor 11.42 ","BorderThickness":4,"NodeShape":" NodeShape 11.44 ","Icons":[],"Icon":" Icon 11.46 ","IconBadgeColor":" IconBadgeColor 11.47 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 11.50 ","FontFamily":" FontFamily 11.51 ","FontSize":3,"Note":" Note 11.53 ","LinkedNoteId":"#129","CrossLinkTargetIds":[],"ManualX":2,"ManualY":3,"PendingFreeMindOffsetX":4,"PendingFreeMindOffsetY":5,"HasChildren":false}],"IsExpanded":true,"BackgroundColor":" BackgroundColor 11.61 ","BorderColor":" BorderColor 11.62 ","BorderThickness":4,"NodeShape":" NodeShape 11.64 ","Icons":[" Icons 11.66 "," Icons 11.67 "],"Icon":" Icon 11.68 ","IconBadgeColor":" IconBadgeColor 11.69 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 11.72 ","FontFamily":" FontFamily 11.73 ","FontSize":5,"Note":" Note 11.75 ","LinkedNoteId":"#130","CrossLinkTargetIds":["#131","#132"],"ManualX":1,"ManualY":2,"PendingFreeMindOffsetX":3,"PendingFreeMindOffsetY":4,"HasChildren":true},"LayoutMode":"BalancedTree","UseManualPositions":true,"CreatedAt":"2024-01-12T08:00:00Z","LastModified":"2024-03-12T09:00:00","AiModelDisplayName":"AiModelDisplayName 11.88","AiReviewNoticeDismissed":true,"SourceNoteId":"#133","GroupId":null,"Schedules":[{"ScheduledAt":"2024-05-14T11:00:00","Note":" Note 11.95 "},{"ScheduledAt":"2024-05-18T11:00:00","Note":" Note 11.99 ","Urgency":1}],"IsPinned":false,"IsDeleted":false,"DeletedAt":null}
 TrashedMindMaps: 10
   {"Id":"#89","Title":"Gamma (Copy)","Tags":["Tags 4.5","Tags 4.6"],"IsEditorTagsPanelOpen":null,"Root":{"Id":"#95","Text":"Text 4.10","Children":[{"Id":"#96","Text":"Text 4.14","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 4.17 ","BorderColor":" BorderColor 4.18 ","BorderThickness":5,"NodeShape":" NodeShape 4.20 ","Icons":[],"Icon":null,"IconBadgeColor":" IconBadgeColor 4.23 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 4.26 ","FontFamily":" FontFamily 4.27 ","FontSize":4,"Note":" Note 4.29 ","LinkedNoteId":"#62","CrossLinkTargetIds":[],"ManualX":3,"ManualY":4,"HasChildren":false},{"Id":"#97","Text":"Text 4.38","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 4.41 ","BorderColor":" BorderColor 4.42 ","BorderThickness":4,"NodeShape":" NodeShape 4.44 ","Icons":[],"Icon":null,"IconBadgeColor":" IconBadgeColor 4.47 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 4.50 ","FontFamily":" FontFamily 4.51 ","FontSize":3,"Note":" Note 4.53 ","LinkedNoteId":"#64","CrossLinkTargetIds":[],"ManualX":2,"ManualY":3,"HasChildren":false}],"IsExpanded":true,"BackgroundColor":" BackgroundColor 4.61 ","BorderColor":" BorderColor 4.62 ","BorderThickness":4,"NodeShape":" NodeShape 4.64 ","Icons":[" Icons 4.66 "," Icons 4.67 "],"Icon":null,"IconBadgeColor":" IconBadgeColor 4.69 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 4.72 ","FontFamily":" FontFamily 4.73 ","FontSize":5,"Note":" Note 4.75 ","LinkedNoteId":"#65","CrossLinkTargetIds":["#66","#67"],"ManualX":1,"ManualY":2,"HasChildren":true},"LayoutMode":"BalancedTree","UseManualPositions":true,"CreatedAt":"now","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 4.88","AiReviewNoticeDismissed":false,"SourceNoteId":"#68","GroupId":null,"Schedules":[],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now"}
   {"Id":"#101","Title":"Alpha (Copy)","Tags":["Biology","cells"],"IsEditorTagsPanelOpen":null,"Root":{"Id":"#102","Text":"Text 1.10","Children":[{"Id":"#103","Text":"Text 1.14","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 1.17 ","BorderColor":" BorderColor 1.18 ","BorderThickness":5,"NodeShape":" NodeShape 1.20 ","Icons":[],"Icon":null,"IconBadgeColor":" IconBadgeColor 1.23 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 1.26 ","FontFamily":" FontFamily 1.27 ","FontSize":4,"Note":" Note 1.29 ","LinkedNoteId":"#4","CrossLinkTargetIds":[],"ManualX":3,"ManualY":4,"HasChildren":false},{"Id":"#104","Text":"Text 1.38","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 1.41 ","BorderColor":" BorderColor 1.42 ","BorderThickness":4,"NodeShape":" NodeShape 1.44 ","Icons":[],"Icon":null,"IconBadgeColor":" IconBadgeColor 1.47 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 1.50 ","FontFamily":" FontFamily 1.51 ","FontSize":3,"Note":" Note 1.53 ","LinkedNoteId":"#6","CrossLinkTargetIds":[],"ManualX":2,"ManualY":3,"HasChildren":false}],"IsExpanded":true,"BackgroundColor":" BackgroundColor 1.61 ","BorderColor":" BorderColor 1.62 ","BorderThickness":4,"NodeShape":" NodeShape 1.64 ","Icons":[" Icons 1.66 "," Icons 1.67 "],"Icon":null,"IconBadgeColor":" IconBadgeColor 1.69 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 1.72 ","FontFamily":" FontFamily 1.73 ","FontSize":5,"Note":" Note 1.75 ","LinkedNoteId":"#7","CrossLinkTargetIds":["#8","#9"],"ManualX":1,"ManualY":2,"HasChildren":true},"LayoutMode":"BalancedTree","UseManualPositions":true,"CreatedAt":"now","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 1.88","AiReviewNoticeDismissed":false,"SourceNoteId":"#10","GroupId":"#79","Schedules":[],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now"}
-  {"Id":"#21","Title":"Delta","Tags":["Tags 9.5","Tags 9.6"],"IsEditorTagsPanelOpen":true,"Root":{"Id":"#22","Text":"Text 9.10","Children":[{"Id":"#23","Text":"Text 9.14","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 9.17 ","BorderColor":" BorderColor 9.18 ","BorderThickness":5,"NodeShape":" NodeShape 9.20 ","Icons":[],"Icon":" Icon 9.22 ","IconBadgeColor":" IconBadgeColor 9.23 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 9.26 ","FontFamily":" FontFamily 9.27 ","FontSize":4,"Note":" Note 9.29 ","LinkedNoteId":"#24","CrossLinkTargetIds":[],"ManualX":3,"ManualY":4,"PendingFreeMindOffsetX":5,"PendingFreeMindOffsetY":1,"HasChildren":false},{"Id":"#25","Text":"Text 9.38","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 9.41 ","BorderColor":" BorderColor 9.42 ","BorderThickness":4,"NodeShape":" NodeShape 9.44 ","Icons":[],"Icon":" Icon 9.46 ","IconBadgeColor":" IconBadgeColor 9.47 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 9.50 ","FontFamily":" FontFamily 9.51 ","FontSize":3,"Note":" Note 9.53 ","LinkedNoteId":"#26","CrossLinkTargetIds":[],"ManualX":2,"ManualY":3,"PendingFreeMindOffsetX":4,"PendingFreeMindOffsetY":5,"HasChildren":false}],"IsExpanded":true,"BackgroundColor":" BackgroundColor 9.61 ","BorderColor":" BorderColor 9.62 ","BorderThickness":4,"NodeShape":" NodeShape 9.64 ","Icons":[" Icons 9.66 "," Icons 9.67 "],"Icon":" Icon 9.68 ","IconBadgeColor":" IconBadgeColor 9.69 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 9.72 ","FontFamily":" FontFamily 9.73 ","FontSize":5,"Note":" Note 9.75 ","LinkedNoteId":"#27","CrossLinkTargetIds":["#28","#29"],"ManualX":1,"ManualY":2,"PendingFreeMindOffsetX":3,"PendingFreeMindOffsetY":4,"HasChildren":true},"LayoutMode":"BalancedTree","UseManualPositions":true,"CreatedAt":"2024-01-10T08:00:00Z","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 9.88","AiReviewNoticeDismissed":true,"SourceNoteId":"#30","GroupId":"#79","Schedules":[{"ScheduledAt":"2024-05-14T09:00:00","Note":" Note 9.95 "},{"ScheduledAt":"2024-05-17T09:00:00","Note":" Note 9.98 "}],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now"}
+  {"Id":"#21","Title":"Delta","Tags":["Tags 9.5","Tags 9.6"],"IsEditorTagsPanelOpen":true,"Root":{"Id":"#22","Text":"Text 9.10","Children":[{"Id":"#23","Text":"Text 9.14","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 9.17 ","BorderColor":" BorderColor 9.18 ","BorderThickness":5,"NodeShape":" NodeShape 9.20 ","Icons":[],"Icon":" Icon 9.22 ","IconBadgeColor":" IconBadgeColor 9.23 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 9.26 ","FontFamily":" FontFamily 9.27 ","FontSize":4,"Note":" Note 9.29 ","LinkedNoteId":"#24","CrossLinkTargetIds":[],"ManualX":3,"ManualY":4,"PendingFreeMindOffsetX":5,"PendingFreeMindOffsetY":1,"HasChildren":false},{"Id":"#25","Text":"Text 9.38","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 9.41 ","BorderColor":" BorderColor 9.42 ","BorderThickness":4,"NodeShape":" NodeShape 9.44 ","Icons":[],"Icon":" Icon 9.46 ","IconBadgeColor":" IconBadgeColor 9.47 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 9.50 ","FontFamily":" FontFamily 9.51 ","FontSize":3,"Note":" Note 9.53 ","LinkedNoteId":"#26","CrossLinkTargetIds":[],"ManualX":2,"ManualY":3,"PendingFreeMindOffsetX":4,"PendingFreeMindOffsetY":5,"HasChildren":false}],"IsExpanded":true,"BackgroundColor":" BackgroundColor 9.61 ","BorderColor":" BorderColor 9.62 ","BorderThickness":4,"NodeShape":" NodeShape 9.64 ","Icons":[" Icons 9.66 "," Icons 9.67 "],"Icon":" Icon 9.68 ","IconBadgeColor":" IconBadgeColor 9.69 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 9.72 ","FontFamily":" FontFamily 9.73 ","FontSize":5,"Note":" Note 9.75 ","LinkedNoteId":"#27","CrossLinkTargetIds":["#28","#29"],"ManualX":1,"ManualY":2,"PendingFreeMindOffsetX":3,"PendingFreeMindOffsetY":4,"HasChildren":true},"LayoutMode":"BalancedTree","UseManualPositions":true,"CreatedAt":"2024-01-10T08:00:00Z","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 9.88","AiReviewNoticeDismissed":true,"SourceNoteId":"#30","GroupId":"#79","Schedules":[{"ScheduledAt":"2024-05-14T09:00:00","Note":" Note 9.95 "},{"ScheduledAt":"2024-05-18T09:00:00","Note":" Note 9.99 ","Urgency":1}],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now"}
   {"Id":"#106","Title":"Epsilon (Copy)","Tags":["Tags 2.5","Tags 2.6"],"IsEditorTagsPanelOpen":null,"Root":{"Id":"#107","Text":"Text 2.10","Children":[{"Id":"#108","Text":"Text 2.14","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 2.17 ","BorderColor":" BorderColor 2.18 ","BorderThickness":5,"NodeShape":" NodeShape 2.20 ","Icons":[],"Icon":null,"IconBadgeColor":" IconBadgeColor 2.23 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 2.26 ","FontFamily":" FontFamily 2.27 ","FontSize":4,"Note":" Note 2.29 ","LinkedNoteId":"#72","CrossLinkTargetIds":[],"ManualX":3,"ManualY":4,"HasChildren":false},{"Id":"#109","Text":"Text 2.38","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 2.41 ","BorderColor":" BorderColor 2.42 ","BorderThickness":4,"NodeShape":" NodeShape 2.44 ","Icons":[],"Icon":null,"IconBadgeColor":" IconBadgeColor 2.47 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 2.50 ","FontFamily":" FontFamily 2.51 ","FontSize":3,"Note":" Note 2.53 ","LinkedNoteId":"#74","CrossLinkTargetIds":[],"ManualX":2,"ManualY":3,"HasChildren":false}],"IsExpanded":true,"BackgroundColor":" BackgroundColor 2.61 ","BorderColor":" BorderColor 2.62 ","BorderThickness":4,"NodeShape":" NodeShape 2.64 ","Icons":[" Icons 2.66 "," Icons 2.67 "],"Icon":null,"IconBadgeColor":" IconBadgeColor 2.69 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 2.72 ","FontFamily":" FontFamily 2.73 ","FontSize":5,"Note":" Note 2.75 ","LinkedNoteId":"#75","CrossLinkTargetIds":["#76","#77"],"ManualX":1,"ManualY":2,"HasChildren":true},"LayoutMode":"BalancedTree","UseManualPositions":true,"CreatedAt":"now","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 2.88","AiReviewNoticeDismissed":false,"SourceNoteId":"#78","GroupId":"#79","Schedules":[],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now"}
   {"Id":"#105","Title":"Delta (Copy)","Tags":["Tags 9.5","Tags 9.6"],"IsEditorTagsPanelOpen":null,"Root":{"Id":"#110","Text":"Text 9.10","Children":[{"Id":"#111","Text":"Text 9.14","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 9.17 ","BorderColor":" BorderColor 9.18 ","BorderThickness":5,"NodeShape":" NodeShape 9.20 ","Icons":[],"Icon":null,"IconBadgeColor":" IconBadgeColor 9.23 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 9.26 ","FontFamily":" FontFamily 9.27 ","FontSize":4,"Note":" Note 9.29 ","LinkedNoteId":"#24","CrossLinkTargetIds":[],"ManualX":3,"ManualY":4,"HasChildren":false},{"Id":"#112","Text":"Text 9.38","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 9.41 ","BorderColor":" BorderColor 9.42 ","BorderThickness":4,"NodeShape":" NodeShape 9.44 ","Icons":[],"Icon":null,"IconBadgeColor":" IconBadgeColor 9.47 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 9.50 ","FontFamily":" FontFamily 9.51 ","FontSize":3,"Note":" Note 9.53 ","LinkedNoteId":"#26","CrossLinkTargetIds":[],"ManualX":2,"ManualY":3,"HasChildren":false}],"IsExpanded":true,"BackgroundColor":" BackgroundColor 9.61 ","BorderColor":" BorderColor 9.62 ","BorderThickness":4,"NodeShape":" NodeShape 9.64 ","Icons":[" Icons 9.66 "," Icons 9.67 "],"Icon":null,"IconBadgeColor":" IconBadgeColor 9.69 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 9.72 ","FontFamily":" FontFamily 9.73 ","FontSize":5,"Note":" Note 9.75 ","LinkedNoteId":"#27","CrossLinkTargetIds":["#28","#29"],"ManualX":1,"ManualY":2,"HasChildren":true},"LayoutMode":"BalancedTree","UseManualPositions":true,"CreatedAt":"now","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 9.88","AiReviewNoticeDismissed":false,"SourceNoteId":"#30","GroupId":"#79","Schedules":[],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now"}
-  {"Id":"#11","Title":"Beta three","Tags":["Tags 6.5","Tags 6.6"],"IsEditorTagsPanelOpen":true,"Root":{"Id":"#51","Text":"Text 6.10","Children":[{"Id":"#52","Text":"Text 6.14","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 6.17 ","BorderColor":" BorderColor 6.18 ","BorderThickness":5,"NodeShape":" NodeShape 6.20 ","Icons":[],"Icon":" Icon 6.22 ","IconBadgeColor":" IconBadgeColor 6.23 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 6.26 ","FontFamily":" FontFamily 6.27 ","FontSize":4,"Note":" Note 6.29 ","LinkedNoteId":"#53","CrossLinkTargetIds":[],"ManualX":3,"ManualY":4,"PendingFreeMindOffsetX":5,"PendingFreeMindOffsetY":1,"HasChildren":false},{"Id":"#54","Text":"Text 6.38","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 6.41 ","BorderColor":" BorderColor 6.42 ","BorderThickness":4,"NodeShape":" NodeShape 6.44 ","Icons":[],"Icon":" Icon 6.46 ","IconBadgeColor":" IconBadgeColor 6.47 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 6.50 ","FontFamily":" FontFamily 6.51 ","FontSize":3,"Note":" Note 6.53 ","LinkedNoteId":"#55","CrossLinkTargetIds":[],"ManualX":2,"ManualY":3,"PendingFreeMindOffsetX":4,"PendingFreeMindOffsetY":5,"HasChildren":false}],"IsExpanded":true,"BackgroundColor":" BackgroundColor 6.61 ","BorderColor":" BorderColor 6.62 ","BorderThickness":4,"NodeShape":" NodeShape 6.64 ","Icons":[" Icons 6.66 "," Icons 6.67 "],"Icon":" Icon 6.68 ","IconBadgeColor":" IconBadgeColor 6.69 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 6.72 ","FontFamily":" FontFamily 6.73 ","FontSize":5,"Note":" Note 6.75 ","LinkedNoteId":"#56","CrossLinkTargetIds":["#57","#58"],"ManualX":1,"ManualY":2,"PendingFreeMindOffsetX":3,"PendingFreeMindOffsetY":4,"HasChildren":true},"LayoutMode":"BalancedTree","UseManualPositions":true,"CreatedAt":"2024-01-07T08:00:00Z","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 6.88","AiReviewNoticeDismissed":true,"SourceNoteId":"#59","GroupId":"#79","Schedules":[{"ScheduledAt":"2024-05-14T06:00:00","Note":" Note 6.95 "},{"ScheduledAt":"2024-05-17T06:00:00","Note":" Note 6.98 "}],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now"}
-  {"Id":"#1","Title":"Alpha","Tags":["Biology","cells"],"IsEditorTagsPanelOpen":true,"Root":{"Id":"#2","Text":"Text 1.10","Children":[{"Id":"#3","Text":"Text 1.14","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 1.17 ","BorderColor":" BorderColor 1.18 ","BorderThickness":5,"NodeShape":" NodeShape 1.20 ","Icons":[],"Icon":" Icon 1.22 ","IconBadgeColor":" IconBadgeColor 1.23 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 1.26 ","FontFamily":" FontFamily 1.27 ","FontSize":4,"Note":" Note 1.29 ","LinkedNoteId":"#4","CrossLinkTargetIds":[],"ManualX":3,"ManualY":4,"PendingFreeMindOffsetX":5,"PendingFreeMindOffsetY":1,"HasChildren":false},{"Id":"#5","Text":"Text 1.38","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 1.41 ","BorderColor":" BorderColor 1.42 ","BorderThickness":4,"NodeShape":" NodeShape 1.44 ","Icons":[],"Icon":" Icon 1.46 ","IconBadgeColor":" IconBadgeColor 1.47 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 1.50 ","FontFamily":" FontFamily 1.51 ","FontSize":3,"Note":" Note 1.53 ","LinkedNoteId":"#6","CrossLinkTargetIds":[],"ManualX":2,"ManualY":3,"PendingFreeMindOffsetX":4,"PendingFreeMindOffsetY":5,"HasChildren":false}],"IsExpanded":true,"BackgroundColor":" BackgroundColor 1.61 ","BorderColor":" BorderColor 1.62 ","BorderThickness":4,"NodeShape":" NodeShape 1.64 ","Icons":[" Icons 1.66 "," Icons 1.67 "],"Icon":" Icon 1.68 ","IconBadgeColor":" IconBadgeColor 1.69 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 1.72 ","FontFamily":" FontFamily 1.73 ","FontSize":5,"Note":" Note 1.75 ","LinkedNoteId":"#7","CrossLinkTargetIds":["#8","#9"],"ManualX":1,"ManualY":2,"PendingFreeMindOffsetX":3,"PendingFreeMindOffsetY":4,"HasChildren":true},"LayoutMode":"BalancedTree","UseManualPositions":true,"CreatedAt":"2024-01-02T08:00:00Z","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 1.88","AiReviewNoticeDismissed":true,"SourceNoteId":"#10","GroupId":"#79","Schedules":[{"ScheduledAt":"2024-05-14T01:00:00","Note":" Note 1.95 "},{"ScheduledAt":"2024-05-17T01:00:00","Note":" Note 1.98 "}],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now"}
-  {"Id":"#69","Title":"Epsilon","Tags":["Tags 2.5","Tags 2.6"],"IsEditorTagsPanelOpen":true,"Root":{"Id":"#70","Text":"Text 2.10","Children":[{"Id":"#71","Text":"Text 2.14","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 2.17 ","BorderColor":" BorderColor 2.18 ","BorderThickness":5,"NodeShape":" NodeShape 2.20 ","Icons":[],"Icon":" Icon 2.22 ","IconBadgeColor":" IconBadgeColor 2.23 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 2.26 ","FontFamily":" FontFamily 2.27 ","FontSize":4,"Note":" Note 2.29 ","LinkedNoteId":"#72","CrossLinkTargetIds":[],"ManualX":3,"ManualY":4,"PendingFreeMindOffsetX":5,"PendingFreeMindOffsetY":1,"HasChildren":false},{"Id":"#73","Text":"Text 2.38","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 2.41 ","BorderColor":" BorderColor 2.42 ","BorderThickness":4,"NodeShape":" NodeShape 2.44 ","Icons":[],"Icon":" Icon 2.46 ","IconBadgeColor":" IconBadgeColor 2.47 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 2.50 ","FontFamily":" FontFamily 2.51 ","FontSize":3,"Note":" Note 2.53 ","LinkedNoteId":"#74","CrossLinkTargetIds":[],"ManualX":2,"ManualY":3,"PendingFreeMindOffsetX":4,"PendingFreeMindOffsetY":5,"HasChildren":false}],"IsExpanded":true,"BackgroundColor":" BackgroundColor 2.61 ","BorderColor":" BorderColor 2.62 ","BorderThickness":4,"NodeShape":" NodeShape 2.64 ","Icons":[" Icons 2.66 "," Icons 2.67 "],"Icon":" Icon 2.68 ","IconBadgeColor":" IconBadgeColor 2.69 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 2.72 ","FontFamily":" FontFamily 2.73 ","FontSize":5,"Note":" Note 2.75 ","LinkedNoteId":"#75","CrossLinkTargetIds":["#76","#77"],"ManualX":1,"ManualY":2,"PendingFreeMindOffsetX":3,"PendingFreeMindOffsetY":4,"HasChildren":true},"LayoutMode":"BalancedTree","UseManualPositions":true,"CreatedAt":"2024-01-03T08:00:00Z","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 2.88","AiReviewNoticeDismissed":true,"SourceNoteId":"#78","GroupId":"#79","Schedules":[{"ScheduledAt":"2024-05-14T02:00:00","Note":" Note 2.95 "},{"ScheduledAt":"2024-05-17T02:00:00","Note":" Note 2.98 "}],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now"}
+  {"Id":"#11","Title":"Beta three","Tags":["Tags 6.5","Tags 6.6"],"IsEditorTagsPanelOpen":true,"Root":{"Id":"#51","Text":"Text 6.10","Children":[{"Id":"#52","Text":"Text 6.14","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 6.17 ","BorderColor":" BorderColor 6.18 ","BorderThickness":5,"NodeShape":" NodeShape 6.20 ","Icons":[],"Icon":" Icon 6.22 ","IconBadgeColor":" IconBadgeColor 6.23 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 6.26 ","FontFamily":" FontFamily 6.27 ","FontSize":4,"Note":" Note 6.29 ","LinkedNoteId":"#53","CrossLinkTargetIds":[],"ManualX":3,"ManualY":4,"PendingFreeMindOffsetX":5,"PendingFreeMindOffsetY":1,"HasChildren":false},{"Id":"#54","Text":"Text 6.38","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 6.41 ","BorderColor":" BorderColor 6.42 ","BorderThickness":4,"NodeShape":" NodeShape 6.44 ","Icons":[],"Icon":" Icon 6.46 ","IconBadgeColor":" IconBadgeColor 6.47 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 6.50 ","FontFamily":" FontFamily 6.51 ","FontSize":3,"Note":" Note 6.53 ","LinkedNoteId":"#55","CrossLinkTargetIds":[],"ManualX":2,"ManualY":3,"PendingFreeMindOffsetX":4,"PendingFreeMindOffsetY":5,"HasChildren":false}],"IsExpanded":true,"BackgroundColor":" BackgroundColor 6.61 ","BorderColor":" BorderColor 6.62 ","BorderThickness":4,"NodeShape":" NodeShape 6.64 ","Icons":[" Icons 6.66 "," Icons 6.67 "],"Icon":" Icon 6.68 ","IconBadgeColor":" IconBadgeColor 6.69 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 6.72 ","FontFamily":" FontFamily 6.73 ","FontSize":5,"Note":" Note 6.75 ","LinkedNoteId":"#56","CrossLinkTargetIds":["#57","#58"],"ManualX":1,"ManualY":2,"PendingFreeMindOffsetX":3,"PendingFreeMindOffsetY":4,"HasChildren":true},"LayoutMode":"BalancedTree","UseManualPositions":true,"CreatedAt":"2024-01-07T08:00:00Z","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 6.88","AiReviewNoticeDismissed":true,"SourceNoteId":"#59","GroupId":"#79","Schedules":[{"ScheduledAt":"2024-05-14T06:00:00","Note":" Note 6.95 "},{"ScheduledAt":"2024-05-18T06:00:00","Note":" Note 6.99 ","Urgency":1}],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now"}
+  {"Id":"#1","Title":"Alpha","Tags":["Biology","cells"],"IsEditorTagsPanelOpen":true,"Root":{"Id":"#2","Text":"Text 1.10","Children":[{"Id":"#3","Text":"Text 1.14","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 1.17 ","BorderColor":" BorderColor 1.18 ","BorderThickness":5,"NodeShape":" NodeShape 1.20 ","Icons":[],"Icon":" Icon 1.22 ","IconBadgeColor":" IconBadgeColor 1.23 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 1.26 ","FontFamily":" FontFamily 1.27 ","FontSize":4,"Note":" Note 1.29 ","LinkedNoteId":"#4","CrossLinkTargetIds":[],"ManualX":3,"ManualY":4,"PendingFreeMindOffsetX":5,"PendingFreeMindOffsetY":1,"HasChildren":false},{"Id":"#5","Text":"Text 1.38","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 1.41 ","BorderColor":" BorderColor 1.42 ","BorderThickness":4,"NodeShape":" NodeShape 1.44 ","Icons":[],"Icon":" Icon 1.46 ","IconBadgeColor":" IconBadgeColor 1.47 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 1.50 ","FontFamily":" FontFamily 1.51 ","FontSize":3,"Note":" Note 1.53 ","LinkedNoteId":"#6","CrossLinkTargetIds":[],"ManualX":2,"ManualY":3,"PendingFreeMindOffsetX":4,"PendingFreeMindOffsetY":5,"HasChildren":false}],"IsExpanded":true,"BackgroundColor":" BackgroundColor 1.61 ","BorderColor":" BorderColor 1.62 ","BorderThickness":4,"NodeShape":" NodeShape 1.64 ","Icons":[" Icons 1.66 "," Icons 1.67 "],"Icon":" Icon 1.68 ","IconBadgeColor":" IconBadgeColor 1.69 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 1.72 ","FontFamily":" FontFamily 1.73 ","FontSize":5,"Note":" Note 1.75 ","LinkedNoteId":"#7","CrossLinkTargetIds":["#8","#9"],"ManualX":1,"ManualY":2,"PendingFreeMindOffsetX":3,"PendingFreeMindOffsetY":4,"HasChildren":true},"LayoutMode":"BalancedTree","UseManualPositions":true,"CreatedAt":"2024-01-02T08:00:00Z","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 1.88","AiReviewNoticeDismissed":true,"SourceNoteId":"#10","GroupId":"#79","Schedules":[{"ScheduledAt":"2024-05-14T01:00:00","Note":" Note 1.95 "},{"ScheduledAt":"2024-05-18T01:00:00","Note":" Note 1.99 ","Urgency":1}],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now"}
+  {"Id":"#69","Title":"Epsilon","Tags":["Tags 2.5","Tags 2.6"],"IsEditorTagsPanelOpen":true,"Root":{"Id":"#70","Text":"Text 2.10","Children":[{"Id":"#71","Text":"Text 2.14","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 2.17 ","BorderColor":" BorderColor 2.18 ","BorderThickness":5,"NodeShape":" NodeShape 2.20 ","Icons":[],"Icon":" Icon 2.22 ","IconBadgeColor":" IconBadgeColor 2.23 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 2.26 ","FontFamily":" FontFamily 2.27 ","FontSize":4,"Note":" Note 2.29 ","LinkedNoteId":"#72","CrossLinkTargetIds":[],"ManualX":3,"ManualY":4,"PendingFreeMindOffsetX":5,"PendingFreeMindOffsetY":1,"HasChildren":false},{"Id":"#73","Text":"Text 2.38","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 2.41 ","BorderColor":" BorderColor 2.42 ","BorderThickness":4,"NodeShape":" NodeShape 2.44 ","Icons":[],"Icon":" Icon 2.46 ","IconBadgeColor":" IconBadgeColor 2.47 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 2.50 ","FontFamily":" FontFamily 2.51 ","FontSize":3,"Note":" Note 2.53 ","LinkedNoteId":"#74","CrossLinkTargetIds":[],"ManualX":2,"ManualY":3,"PendingFreeMindOffsetX":4,"PendingFreeMindOffsetY":5,"HasChildren":false}],"IsExpanded":true,"BackgroundColor":" BackgroundColor 2.61 ","BorderColor":" BorderColor 2.62 ","BorderThickness":4,"NodeShape":" NodeShape 2.64 ","Icons":[" Icons 2.66 "," Icons 2.67 "],"Icon":" Icon 2.68 ","IconBadgeColor":" IconBadgeColor 2.69 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 2.72 ","FontFamily":" FontFamily 2.73 ","FontSize":5,"Note":" Note 2.75 ","LinkedNoteId":"#75","CrossLinkTargetIds":["#76","#77"],"ManualX":1,"ManualY":2,"PendingFreeMindOffsetX":3,"PendingFreeMindOffsetY":4,"HasChildren":true},"LayoutMode":"BalancedTree","UseManualPositions":true,"CreatedAt":"2024-01-03T08:00:00Z","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 2.88","AiReviewNoticeDismissed":true,"SourceNoteId":"#78","GroupId":"#79","Schedules":[{"ScheduledAt":"2024-05-14T02:00:00","Note":" Note 2.95 "},{"ScheduledAt":"2024-05-18T02:00:00","Note":" Note 2.99 ","Urgency":1}],"IsPinned":true,"IsDeleted":true,"DeletedAt":"now"}
   {"Id":"#91","Title":"Beta (Copy)","Tags":["Tags 6.5","Tags 6.6"],"IsEditorTagsPanelOpen":null,"Root":{"Id":"#98","Text":"Text 6.10","Children":[{"Id":"#99","Text":"Text 6.14","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 6.17 ","BorderColor":" BorderColor 6.18 ","BorderThickness":5,"NodeShape":" NodeShape 6.20 ","Icons":[],"Icon":null,"IconBadgeColor":" IconBadgeColor 6.23 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 6.26 ","FontFamily":" FontFamily 6.27 ","FontSize":4,"Note":" Note 6.29 ","LinkedNoteId":"#53","CrossLinkTargetIds":[],"ManualX":3,"ManualY":4,"HasChildren":false},{"Id":"#100","Text":"Text 6.38","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 6.41 ","BorderColor":" BorderColor 6.42 ","BorderThickness":4,"NodeShape":" NodeShape 6.44 ","Icons":[],"Icon":null,"IconBadgeColor":" IconBadgeColor 6.47 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 6.50 ","FontFamily":" FontFamily 6.51 ","FontSize":3,"Note":" Note 6.53 ","LinkedNoteId":"#55","CrossLinkTargetIds":[],"ManualX":2,"ManualY":3,"HasChildren":false}],"IsExpanded":true,"BackgroundColor":" BackgroundColor 6.61 ","BorderColor":" BorderColor 6.62 ","BorderThickness":4,"NodeShape":" NodeShape 6.64 ","Icons":[" Icons 6.66 "," Icons 6.67 "],"Icon":null,"IconBadgeColor":" IconBadgeColor 6.69 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 6.72 ","FontFamily":" FontFamily 6.73 ","FontSize":5,"Note":" Note 6.75 ","LinkedNoteId":"#56","CrossLinkTargetIds":["#57","#58"],"ManualX":1,"ManualY":2,"HasChildren":true},"LayoutMode":"BalancedTree","UseManualPositions":true,"CreatedAt":"now","LastModified":"now","AiModelDisplayName":"AiModelDisplayName 6.88","AiReviewNoticeDismissed":false,"SourceNoteId":"#59","GroupId":"#79","Schedules":[],"IsPinned":false,"IsDeleted":true,"DeletedAt":"now"}
   {"Id":"#31","Title":"Untitled mind map","Tags":[],"IsEditorTagsPanelOpen":true,"Root":{"Id":"#32","Text":"Text 7.10","Children":[{"Id":"#33","Text":"Text 7.14","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 7.17 ","BorderColor":" BorderColor 7.18 ","BorderThickness":5,"NodeShape":" NodeShape 7.20 ","Icons":[],"Icon":" Icon 7.22 ","IconBadgeColor":" IconBadgeColor 7.23 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 7.26 ","FontFamily":" FontFamily 7.27 ","FontSize":4,"Note":" Note 7.29 ","LinkedNoteId":"#34","CrossLinkTargetIds":[],"ManualX":3,"ManualY":4,"PendingFreeMindOffsetX":5,"PendingFreeMindOffsetY":1,"HasChildren":false},{"Id":"#35","Text":"Text 7.38","Children":[],"IsExpanded":true,"BackgroundColor":" BackgroundColor 7.41 ","BorderColor":" BorderColor 7.42 ","BorderThickness":4,"NodeShape":" NodeShape 7.44 ","Icons":[],"Icon":" Icon 7.46 ","IconBadgeColor":" IconBadgeColor 7.47 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 7.50 ","FontFamily":" FontFamily 7.51 ","FontSize":3,"Note":" Note 7.53 ","LinkedNoteId":"#36","CrossLinkTargetIds":[],"ManualX":2,"ManualY":3,"PendingFreeMindOffsetX":4,"PendingFreeMindOffsetY":5,"HasChildren":false}],"IsExpanded":true,"BackgroundColor":" BackgroundColor 7.61 ","BorderColor":" BorderColor 7.62 ","BorderThickness":4,"NodeShape":" NodeShape 7.64 ","Icons":[" Icons 7.66 "," Icons 7.67 "],"Icon":" Icon 7.68 ","IconBadgeColor":" IconBadgeColor 7.69 ","IsBold":true,"IsItalic":true,"TextColor":" TextColor 7.72 ","FontFamily":" FontFamily 7.73 ","FontSize":5,"Note":" Note 7.75 ","LinkedNoteId":"#37","CrossLinkTargetIds":["#38","#39"],"ManualX":1,"ManualY":2,"PendingFreeMindOffsetX":3,"PendingFreeMindOffsetY":4,"HasChildren":true},"LayoutMode":"BalancedTree","UseManualPositions":true,"CreatedAt":"2024-01-08T08:00:00Z","LastModified":"2024-03-08T09:00:00","AiModelDisplayName":"AiModelDisplayName 7.88","AiReviewNoticeDismissed":true,"SourceNoteId":"#40","GroupId":"#79","Schedules":[],"IsPinned":false,"IsDeleted":true,"DeletedAt":"now"}
 Groups: 0
@@ -1663,7 +1663,7 @@ Groups: 0
    trash: 
    trash panel: 
    TrashItemCount: 0
-   saved: B6947C3D
+   saved: 4D681CE7
 
 == the settings
    IsMindMapDashboardGroupsFirst: true

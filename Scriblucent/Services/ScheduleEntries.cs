@@ -12,10 +12,11 @@ internal static class ScheduleEntries
 
         return schedules
             .Where(entry => entry != null)
-            .Select(entry => new NoteScheduleEntry
+            .Select(entry =>
             {
-                ScheduledAt = entry.ScheduledAt,
-                Note = (entry.Note ?? string.Empty).Trim()
+                var kept = entry.Copy();
+                kept.Note = (entry.Note ?? string.Empty).Trim();
+                return kept;
             })
             .OrderBy(entry => entry.ScheduledAt)
             .ThenBy(entry => entry.Note, StringComparer.CurrentCultureIgnoreCase)
@@ -29,7 +30,7 @@ internal static class ScheduleEntries
 
         for (var i = 0; i < left.Count; i++)
         {
-            if (left[i].ScheduledAt != right[i].ScheduledAt)
+            if (left[i].ScheduledAt != right[i].ScheduledAt || left[i].Urgency != right[i].Urgency)
                 return false;
 
             if (!string.Equals(left[i].Note ?? string.Empty, right[i].Note ?? string.Empty, StringComparison.Ordinal))

@@ -1539,4 +1539,24 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="QuizImportDialogTitle" xml:space="preserve"><value>Importuoti viktoriną</value></data>
   <data name="QuizImportDialogFilter" xml:space="preserve"><value>Visi viktorinos failai (*.scribquiz;*.json;*.gift;*.csv)|*.scribquiz;*.json;*.gift;*.csv|Nuosavas viktorinos failas (*.scribquiz)|*.scribquiz|GIFT formatas (*.gift)|*.gift|CSV failai (*.csv)|*.csv|Visi failai (*.*)|*.*</value></data>
   <data name="QuizQuestionHeaderFormat" xml:space="preserve"><value>Klausimas {0} · {1}</value></data>
+  <data name="BellTitle" xml:space="preserve"><value>Pranešimai</value></data>
+  <data name="BellNew" xml:space="preserve"><value>Nauji</value></data>
+  <data name="BellEarlier" xml:space="preserve"><value>Ankstesni</value></data>
+  <data name="BellMissed" xml:space="preserve"><value>praleista</value></data>
+  <data name="BellYesterday" xml:space="preserve"><value>Vakar</value></data>
+  <data name="BellEmpty" xml:space="preserve"><value>Pranešimų nėra.</value></data>
+  <data name="BellCountFormat" xml:space="preserve"><value>nauji: {0}</value></data>
+  <data name="BellQuiet" xml:space="preserve"><value>Netrukdyti</value></data>
+  <data name="BellQuietOn" xml:space="preserve"><value>Įjungta „Netrukdyti“. Kas ateina, tyliai laukia čia.</value></data>
+  <data name="BellUpdateReady" xml:space="preserve"><value>Galima atsisiųsti</value></data>
+  <data name="ReminderWhenDue" xml:space="preserve"><value>Atėjus laikui, jei programa atidaryta</value></data>
+  <data name="ReminderSilent" xml:space="preserve"><value>Tyliai</value></data>
+  <data name="ReminderNormal" xml:space="preserve"><value>Įprastai</value></data>
+  <data name="ReminderImportant" xml:space="preserve"><value>Svarbu</value></data>
+  <data name="ReminderSilentHint" xml:space="preserve"><value>Nieko nevyksta. Jis tik kalendoriuje.</value></data>
+  <data name="ReminderNormalHint" xml:space="preserve"><value>Prie varpelio atsiranda skaičius.</value></data>
+  <data name="ReminderImportantHint" xml:space="preserve"><value>Atsiranda kortelė ir lieka, kol atsakysite.</value></data>
+  <data name="ReminderDone" xml:space="preserve"><value>Atlikta</value></data>
+  <data name="ReminderLater" xml:space="preserve"><value>Vėliau</value></data>
+  <data name="ReminderLaterTip" xml:space="preserve"><value>Vėl po 10 minučių</value></data>
 </root>

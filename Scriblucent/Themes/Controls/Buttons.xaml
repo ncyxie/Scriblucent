@@ -85,6 +85,28 @@
             </Trigger>
         </Style.Triggers>
     </Style>
+    <!-- How many wait, at a button's corner. -->
+    <Style x:Key="CountBadgeStyle" TargetType="ContentControl">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="IsHitTestVisible" Value="False"/>
+        <Setter Property="HorizontalAlignment" Value="Right"/>
+        <Setter Property="VerticalAlignment" Value="Top"/>
+        <Setter Property="Height" Value="16"/>
+        <Setter Property="MinWidth" Value="16"/>
+        <Setter Property="FontSize" Value="10"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{DynamicResource AccentPrimaryForeground}"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContentControl">
+                    <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Marker" controls:SurfaceMaterial.Foreground="{DynamicResource AccentPrimaryForeground}"
+                                                    Padding="4,0" CornerRadius="8" Background="{DynamicResource AccentPrimary}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </controls:SurfaceMaterialBorder>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
     <!-- The buttons in CardActions. -->
     <Style x:Key="CardActionButtonStyle" TargetType="Button" BasedOn="{StaticResource QuietIconButtonStyle}">
         <Setter Property="Width" Value="28"/>

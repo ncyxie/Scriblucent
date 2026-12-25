@@ -198,6 +198,7 @@ public partial class App : Application
         // not answer must not keep the app from closing.
         if (MainWindow?.DataContext is MainViewModel mainVm)
         {
+            mainVm.Bell.Leave();
             mainVm.SaveAllDashboardContent();
             mainVm.FinishSaving(TimeSpan.FromSeconds(5));
         }

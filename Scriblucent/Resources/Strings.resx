@@ -1540,4 +1540,24 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="QuizImportDialogTitle" xml:space="preserve"><value>Import quiz</value></data>
   <data name="QuizImportDialogFilter" xml:space="preserve"><value>All Quiz Files (*.scribquiz;*.json;*.gift;*.csv)|*.scribquiz;*.json;*.gift;*.csv|Own Quiz File (*.scribquiz)|*.scribquiz|GIFT Format (*.gift)|*.gift|CSV Files (*.csv)|*.csv|All files (*.*)|*.*</value></data>
   <data name="QuizQuestionHeaderFormat" xml:space="preserve"><value>Question {0} · {1}</value></data>
+  <data name="BellTitle" xml:space="preserve"><value>Notifications</value></data>
+  <data name="BellNew" xml:space="preserve"><value>New</value></data>
+  <data name="BellEarlier" xml:space="preserve"><value>Earlier</value></data>
+  <data name="BellMissed" xml:space="preserve"><value>missed</value></data>
+  <data name="BellYesterday" xml:space="preserve"><value>Yesterday</value></data>
+  <data name="BellEmpty" xml:space="preserve"><value>No notifications.</value></data>
+  <data name="BellCountFormat" xml:space="preserve"><value>{0} new</value></data>
+  <data name="BellQuiet" xml:space="preserve"><value>Do not disturb</value></data>
+  <data name="BellQuietOn" xml:space="preserve"><value>Do not disturb is on. What comes waits here quietly.</value></data>
+  <data name="BellUpdateReady" xml:space="preserve"><value>Ready to download</value></data>
+  <data name="ReminderWhenDue" xml:space="preserve"><value>When it's time, if the app is open</value></data>
+  <data name="ReminderSilent" xml:space="preserve"><value>Silent</value></data>
+  <data name="ReminderNormal" xml:space="preserve"><value>Normal</value></data>
+  <data name="ReminderImportant" xml:space="preserve"><value>Important</value></data>
+  <data name="ReminderSilentHint" xml:space="preserve"><value>Nothing happens. It is only in the calendar.</value></data>
+  <data name="ReminderNormalHint" xml:space="preserve"><value>A number appears on the bell.</value></data>
+  <data name="ReminderImportantHint" xml:space="preserve"><value>A card appears and stays until you answer it.</value></data>
+  <data name="ReminderDone" xml:space="preserve"><value>Done</value></data>
+  <data name="ReminderLater" xml:space="preserve"><value>Later</value></data>
+  <data name="ReminderLaterTip" xml:space="preserve"><value>Again in 10 minutes</value></data>
 </root>

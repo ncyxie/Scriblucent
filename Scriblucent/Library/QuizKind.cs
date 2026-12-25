@@ -77,7 +77,7 @@ internal sealed class QuizKind : LibraryKind<QuizDocument, QuizViewModel>
     internal override QuizDocument Copy(QuizDocument source) => AsCopy(new()
     {
         Questions = source.Questions.Select(CopyQuestion).ToList(),
-        Schedules = source.Schedules?.Select(schedule => new NoteScheduleEntry { ScheduledAt = schedule.ScheduledAt, Note = schedule.Note }).ToList() ?? []
+        Schedules = source.Schedules?.Select(schedule => schedule.Copy()).ToList() ?? []
     }, source);
 
     protected override void PutContent(QuizDocument target, QuizDocument source)

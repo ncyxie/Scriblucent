@@ -95,6 +95,8 @@ public partial class MainViewModel : ILibraryHost
     void ILibraryHost.LibraryReady(EditorDocumentKind kind)
     {
         if (kind == EditorDocumentKind.Flashcards) _ = StudyLog;
+        // The last one read: only now can the bell tell what has come.
+        if (HasReadEverything) RefreshCalendarScheduledNotes();
         OnPropertyChanged(nameof(IsActiveDashboardReady));
         OnPropertyChanged(nameof(CanCreateDashboardItem));
         CommandManager.InvalidateRequerySuggested();

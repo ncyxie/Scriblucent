@@ -232,10 +232,10 @@ internal sealed class PostedInput
     {
         if (RealPointer) { SendReal(message, settle); return; }
         HoldKeys(); Post(_last, message, Keys(), Pack(_lastClient)); _pump(settle);
-        // A menu closed by a posted click can be left holding the mouse: letting go is Windows' doing,
+        // A menu or a list closed by a posted click can be left holding the mouse: letting go is Windows' doing,
         // for a real button, and with a real pointer (--real-pointer) it always does.
         // Its own window is gone by then, so it is let go through one that is still there.
-        if (Mouse.Captured is System.Windows.Controls.ContextMenu { IsOpen: false })
+        if (Mouse.Captured is System.Windows.Controls.ContextMenu { IsOpen: false } or FrameworkElement { Parent: System.Windows.Controls.Primitives.Popup { IsOpen: false } })
         {
             foreach (Window open in Application.Current.Windows) if (open is { IsActive: true, IsVisible: true }) { Mouse.Capture(open); break; }
             Mouse.Capture(null); _pump(30);

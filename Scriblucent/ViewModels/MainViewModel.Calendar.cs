@@ -19,6 +19,11 @@ public partial class MainViewModel
             SaveAppSettings();
         }
     }
+    private ReminderBell? _bell;
+    /// <summary>The reminders whose time has come.</summary>
+    public ReminderBell Bell => _bell ??= new(() => AppSettingsService.Load().Bell, () => AppSettingsService.Save(AppSettingsService.Load()));
+    /// <summary>Every document has been read, or could not be.</summary>
+    private bool HasReadEverything => (_notesLoadComplete || _notesLoadFailed) && Libraries.All(library => library.IsReady || library.LoadFailed);
     private CalendarReminderActions? _calendarReminderActions;
     internal CalendarReminderActions CalendarReminderActions => _calendarReminderActions ??= new(
         CalendarPlanner, ResolveCalendarOwner, GetCalendarOwnerSchedules, SetCalendarOwnerSchedules, RefreshCalendarPlanner);

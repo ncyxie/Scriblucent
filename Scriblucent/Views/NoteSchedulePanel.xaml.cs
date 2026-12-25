@@ -64,7 +64,7 @@ public partial class NoteSchedulePanel : UserControl
         ScheduleSubtitleText.Visibility = string.IsNullOrEmpty(subtitle) ? Visibility.Collapsed : Visibility.Visible;
 
         var sorted = existingSchedules
-            .Select(e => new NoteScheduleEntry { ScheduledAt = e.ScheduledAt, Note = e.Note ?? string.Empty })
+            .Select(e => e.Copy())
             .OrderBy(e => e.ScheduledAt)
             .ThenBy(e => e.Note, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
@@ -89,11 +89,7 @@ public partial class NoteSchedulePanel : UserControl
         }
 
         return schedules
-            .Select(entry => new NoteScheduleEntry
-            {
-                ScheduledAt = entry.ScheduledAt,
-                Note = entry.Note ?? string.Empty
-            })
+            .Select(entry => entry.Copy())
             .OrderBy(entry => entry.ScheduledAt)
             .ThenBy(entry => entry.Note, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
@@ -123,26 +119,33 @@ public partial class NoteSchedulePanel : UserControl
         HourComboBox.SelectedItem = now.Hour.ToString("00");
         MinuteComboBox.SelectedItem = now.Minute.ToString("00");
         ScheduleNoteTextBox.Text = string.Empty;
+        ShowUrgency(ReminderUrgency.Normal);
     }
+
+    private void ShowUrgency(ReminderUrgency urgency)
+        => (urgency switch { ReminderUrgency.Silent => UrgencySilent, ReminderUrgency.Important => UrgencyImportant, _ => UrgencyNormal }).IsChecked = true;
+    private ReminderUrgency ChosenUrgency => UrgencySilent.IsChecked == true ? ReminderUrgency.Silent : UrgencyImportant.IsChecked == true ? ReminderUrgency.Important : ReminderUrgency.Normal;
 
     private void AddScheduleButton_Click(object sender, RoutedEventArgs e)
     {
-        if (!TryReadEntry(out var date, out var note)) return;
-        if (_editingEntry is not null) { _editingEntry.ScheduledAt = date; _editingEntry.Note = note; }
-        else ScheduleItems.Add(new NoteScheduleEntry { ScheduledAt = date, Note = note });
-        _entryDate = date.Date; _editingEntry = null; _clearedDraft = false; _newDraft = false;
-        SortScheduleItems(); ScheduleNoteTextBox.Clear(); SetEditingLabel();
+        var entry = _editingEntry ?? new();
+        if (!TryReadEntry(entry)) return;
+        if (_editingEntry is null) ScheduleItems.Add(entry);
+        _entryDate = entry.ScheduledAt.Date; _editingEntry = null; _clearedDraft = false; _newDraft = false;
+        SortScheduleItems(); ScheduleNoteTextBox.Clear(); ShowUrgency(ReminderUrgency.Normal); SetEditingLabel();
     }
 
-    private bool TryReadEntry(out DateTime date, out string note)
+    /// <summary>Puts what the fields say into a reminder; one that is not whole is told of and leaves it as it was.</summary>
+    private bool TryReadEntry(NoteScheduleEntry entry)
     {
-        date = default; note = ScheduleNoteTextBox.Text.Trim();
         var hourText = HourComboBox.SelectedItem?.ToString() ?? HourComboBox.Text;
         var minuteText = MinuteComboBox.SelectedItem?.ToString() ?? MinuteComboBox.Text;
         if ((_plannerSave is not null && _plannerOwner is null) || !ScheduleDatePicker.SelectedDate.HasValue
             || !int.TryParse(hourText, out var hour) || hour is < 0 or > 23 || !int.TryParse(minuteText, out var minute) || minute is < 0 or > 59)
         { ReminderValidation.Show(Scriblucent.Localization.LocalizationService.GetString("CalendarInvalidReminder")); return false; }
-        date = ScheduleDatePicker.SelectedDate.Value.Date.AddHours(hour).AddMinutes(minute);
+        entry.ScheduledAt = ScheduleDatePicker.SelectedDate.Value.Date.AddHours(hour).AddMinutes(minute);
+        entry.Note = ScheduleNoteTextBox.Text.Trim();
+        entry.Urgency = ChosenUrgency;
         ReminderValidation.Show(string.Empty); return true;
     }
 
@@ -167,17 +170,17 @@ public partial class NoteSchedulePanel : UserControl
     private void SaveButton_Click(object sender, RoutedEventArgs e)
     {
         if (_editingEntry is not null)
-        { if (!TryReadEntry(out var editedDate, out var editedNote)) return; _editingEntry.ScheduledAt = editedDate; _editingEntry.Note = editedNote; SortScheduleItems(); }
+        { if (!TryReadEntry(_editingEntry)) return; SortScheduleItems(); }
         if (_plannerSave is not null)
         {
             if (_plannerOwner is null) { ReminderValidation.Show(Scriblucent.Localization.LocalizationService.GetString("CalendarInvalidReminder")); return; }
             if (_plannerOwner.IsDeleted) { ReminderValidation.Show(Scriblucent.Localization.LocalizationService.GetString("CalendarStaleReminder")); return; }
             var current = MainViewModel.GetCalendarOwnerSchedules(_plannerOwner);
-            if (current.Count != _baseline.Count || current.Zip(_baseline).Any(pair => pair.First.ScheduledAt != pair.Second.ScheduledAt || pair.First.Note != pair.Second.Note))
+            if (!Services.ScheduleEntries.Same(current, _baseline))
             { ReminderValidation.Show(Scriblucent.Localization.LocalizationService.GetString("CalendarStaleReminder")); return; }
             if (_staleOccurrence) { ReminderValidation.Show(Scriblucent.Localization.LocalizationService.GetString("CalendarStaleReminder")); return; }
             // A first reminder can be saved directly, without the intermediate Add click.
-            if (_newDraft && !_clearedDraft) { if (!TryReadEntry(out var firstDate, out var firstNote)) return; ScheduleItems.Add(new() { ScheduledAt = firstDate, Note = firstNote }); _entryDate = firstDate.Date; }
+            if (_newDraft && !_clearedDraft) { var first = new NoteScheduleEntry(); if (!TryReadEntry(first)) return; ScheduleItems.Add(first); _entryDate = first.ScheduledAt.Date; }
             _plannerSave(_plannerOwner, ScheduleItems.ToArray(), _editingEntry?.ScheduledAt.Date ?? _entryDate);
             HideAnimated(); return;
         }
@@ -223,8 +226,8 @@ public partial class NoteSchedulePanel : UserControl
     {
         _plannerOwner = owner; _editingEntry = null; _clearedDraft = false;
         var original = MainViewModel.GetCalendarOwnerSchedules(owner);
-        _baseline = original.Select(entry => new NoteScheduleEntry { ScheduledAt = entry.ScheduledAt, Note = entry.Note }).ToArray();
-        var drafts = original.Select(entry => new NoteScheduleEntry { ScheduledAt = entry.ScheduledAt, Note = entry.Note }).ToArray();
+        _baseline = original.Select(entry => entry.Copy()).ToArray();
+        var drafts = original.Select(entry => entry.Copy()).ToArray();
         if (occurrence is not null)
         {
             var index = original.ToList().FindIndex(entry => ReferenceEquals(entry, occurrence));
@@ -249,10 +252,10 @@ public partial class NoteSchedulePanel : UserControl
     private void EditReminder_Click(object s, RoutedEventArgs e)
     { if (s is FrameworkElement { Tag: NoteScheduleEntry entry }) { _editingEntry = entry; _newDraft = false; LoadEntryEditors(entry); SetEditingLabel(); } }
     private void NewReminder_Click(object s, RoutedEventArgs e)
-    { _editingEntry = null; _newDraft = true; _clearedDraft = false; ScheduleNoteTextBox.Clear(); SetEditingLabel(); }
+    { _editingEntry = null; _newDraft = true; _clearedDraft = false; ScheduleNoteTextBox.Clear(); ShowUrgency(ReminderUrgency.Normal); SetEditingLabel(); }
     private void LoadEntryEditors(NoteScheduleEntry entry)
     {
-        ScheduleDatePicker.SelectedDate = entry.ScheduledAt.Date; HourComboBox.SelectedItem = entry.ScheduledAt.Hour.ToString("00"); MinuteComboBox.SelectedItem = entry.ScheduledAt.Minute.ToString("00"); ScheduleNoteTextBox.Text = entry.Note;
+        ScheduleDatePicker.SelectedDate = entry.ScheduledAt.Date; HourComboBox.SelectedItem = entry.ScheduledAt.Hour.ToString("00"); MinuteComboBox.SelectedItem = entry.ScheduledAt.Minute.ToString("00"); ScheduleNoteTextBox.Text = entry.Note; ShowUrgency(entry.Urgency);
     }
     private void SetEditingLabel()
     {

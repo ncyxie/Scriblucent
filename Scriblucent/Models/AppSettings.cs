@@ -14,7 +14,8 @@ public class AppSettings
 
     public bool CheckForUpdatesOnStartup { get; set; } = true;
 
-    public string? DismissedUpdateVersion { get; set; }
+    /// <summary>What the bell remembers.</summary>
+    public BellState Bell { get; set; } = new();
 
     public bool LegacyMigrationConflictAcknowledged { get; set; }
 

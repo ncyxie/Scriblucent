@@ -82,6 +82,7 @@ public enum AppIconKind
     [Lucide("Star")] Star,
     [Lucide("Target")] Target,
     [Lucide("Bell")] Bell,
+    [Lucide("BellOff")] BellOff,
     [Lucide("Heart")] Heart,
     [Lucide("Flame")] Flame,
     [Lucide("BookOpen")] Book,

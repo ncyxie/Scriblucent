@@ -34,7 +34,7 @@ public sealed class CalendarReminderActionsTests
         public void Write(CalendarScheduledItemViewModel owner,IEnumerable<NoteScheduleEntry> entries)
         {
             // Persistence-free fixture: production setters also normalize and replace entry references.
-            var next=entries.Select(entry=>new NoteScheduleEntry { ScheduledAt=entry.ScheduledAt,Note=entry.Note.Trim() })
+            var next=entries.Select(entry=>entry.Copy())
                 .OrderBy(entry=>entry.ScheduledAt).ThenBy(entry=>entry.Note,StringComparer.CurrentCultureIgnoreCase).ToList();
             if(owner.Note is { } note) { note.Document.Schedules=next; note.Document.ScheduledAt=next.FirstOrDefault()?.ScheduledAt; note.Document.ScheduleNote=next.FirstOrDefault()?.Note ?? ""; }
             else owner.Item!.Document.Schedules=next;
@@ -51,12 +51,12 @@ public sealed class CalendarReminderActionsTests
     public void Exact_duplicate_moves_preserve_time_description_and_view_and_undo_all_steps(EditorDocumentKind type)
     {
         var library=new Library(); var at=DateTime.Today.AddDays(3).AddHours(11).AddMinutes(23).AddSeconds(17);
-        var owner=library.Add(type,new NoteScheduleEntry() { ScheduledAt=at,Note="same" },new NoteScheduleEntry() { ScheduledAt=at,Note="same" });
+        var owner=library.Add(type,new NoteScheduleEntry() { ScheduledAt=at,Note="same" },new NoteScheduleEntry() { ScheduledAt=at,Note="same",Urgency=ReminderUrgency.Important });
         library.Planner.SelectedDate=at.Date; library.Planner.DisplayedDate=at.Date; library.Planner.FilterIndex=Array.IndexOf(Scriblucent.Library.DocumentKinds.All,type)+1;
         library.Planner.ShowsPast=true;
         Assert.True(library.Actions.Move(Library.Occurrence(owner,1),DateTime.Today.AddDays(5)));
         var entries=MainViewModel.GetCalendarOwnerSchedules(owner);
-        Assert.Equal(at,entries[0].ScheduledAt); Assert.Equal(at.TimeOfDay,entries[1].ScheduledAt.TimeOfDay); Assert.Equal("same",entries[1].Note);
+        Assert.Equal(at,entries[0].ScheduledAt); Assert.Equal(at.TimeOfDay,entries[1].ScheduledAt.TimeOfDay); Assert.Equal(("same",ReminderUrgency.Important),(entries[1].Note,entries[1].Urgency));
         Assert.True(library.Planner.ShowsPast); Assert.Equal(at.Date,library.Planner.SelectedDate);
         Assert.Equal(at.Date,library.Planner.DisplayedDate); Assert.Equal(type,library.Planner.FilterKind);
         Assert.True(library.Actions.Remove(Library.Occurrence(owner))); Assert.Single(MainViewModel.GetCalendarOwnerSchedules(owner));

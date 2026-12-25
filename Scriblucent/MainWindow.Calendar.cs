@@ -5,16 +5,19 @@ using Scriblucent.Views;
 namespace Scriblucent;
 public partial class MainWindow
 {
+    /// <summary>The document a reminder is about.</summary>
+    private void OpenOwner(CalendarScheduledItemViewModel reminder)
+    {
+        if (reminder.Note is not null) OpenNoteEditor(reminder.Note);
+        else EditorWorkspace.OpenItem(reminder.Item);
+    }
+
     private void CalendarPlanner_Request(object? sender, CalendarPlannerRequestEventArgs e)
     {
         if (DataContext is not MainViewModel vm) return;
         e.Handled = true; var item = e.Item;
         if (e.Action == CalendarPlannerAction.Open && item is not null)
-        {
-            if (item.Note is not null) OpenNoteEditor(item.Note);
-            else EditorWorkspace.OpenItem(item.Item);
-            return;
-        }
+        { OpenOwner(item); return; }
         if (e.Action == CalendarPlannerAction.Remove && item is not null)
         {
             vm.CalendarReminderActions.Remove(item); return;

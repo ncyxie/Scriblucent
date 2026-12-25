@@ -350,6 +350,8 @@
             </Grid>
         </controls:FeatureWindowShell.Body>
     </controls:FeatureWindowShell>
+    <!-- An important reminder, at the top where the app itself draws: nothing can be drawn over the web page. -->
+    <controls:ReminderCard x:Name="ReminderCard" Panel.ZIndex="100" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="20,6,24,0"/>
     <!-- A page's schedule, asked for from the pages tree: over this window, which always sits
          above the dashboard that owns it. -->
     <views:NoteSchedulePanel x:Name="SchedulePanel" Visibility="Collapsed" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Panel.ZIndex="200"/>

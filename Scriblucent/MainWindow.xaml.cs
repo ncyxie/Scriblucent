@@ -262,6 +262,8 @@ namespace Scriblucent
                 _observedViewModel.MotionHost = null;
                 _observedViewModel.PropertyChanged -= ViewModel_PropertyChanged;
                 _observedViewModel.SaveFailed -= LibrarySaveFailed;
+                _observedViewModel.Bell.Opening -= OpenOwner;
+                _observedViewModel.Bell.PropertyChanged -= Bell_PropertyChanged;
                 _observedViewModel.Notes.CollectionChanged -= ViewModel_NotesCollectionChanged;
                 _observedViewModel.NoteGroups.CollectionChanged -= ViewModel_NoteGroupsCollectionChanged;
                 FollowLibraries(_observedViewModel, false);
@@ -280,6 +282,8 @@ namespace Scriblucent
 
                 _observedViewModel.PropertyChanged += ViewModel_PropertyChanged;
                 _observedViewModel.SaveFailed += LibrarySaveFailed;
+                _observedViewModel.Bell.Opening += OpenOwner;
+                _observedViewModel.Bell.PropertyChanged += Bell_PropertyChanged;
                 _observedViewModel.Notes.CollectionChanged += ViewModel_NotesCollectionChanged;
                 _observedViewModel.NoteGroups.CollectionChanged += ViewModel_NoteGroupsCollectionChanged;
                 FollowLibraries(_observedViewModel, true);

@@ -11,7 +11,7 @@ internal sealed class CalendarReminderActions(
     Action<CalendarScheduledItemViewModel, IEnumerable<NoteScheduleEntry>> write,
     Action refresh)
 {
-    private readonly record struct Value(DateTime At, string Note);
+    private readonly record struct Value(DateTime At, string Note, ReminderUrgency Urgency);
     private sealed record Change(EditorDocumentKind Type, Guid Id, Value[] Before, Value[] After);
     private readonly List<Change> _history = [];
     internal int UndoCount => _history.Count;
@@ -28,13 +28,9 @@ internal sealed class CalendarReminderActions(
         if (index < 0 || entries[index].ScheduledAt != item.ScheduledAt || (entries[index].Note ?? "") != item.ScheduleNote) return Stale();
         if (destination == item.ScheduledAt.Date) return false;
         var before = Snapshot(entries);
-        var next = entries.Select((entry, ordinal) => new NoteScheduleEntry
-        {
-            ScheduledAt = ordinal == index && destination.HasValue
-                ? DateTime.SpecifyKind(destination.Value + entry.ScheduledAt.TimeOfDay, entry.ScheduledAt.Kind)
-                : entry.ScheduledAt,
-            Note = entry.Note ?? ""
-        }).Where((_, ordinal) => destination.HasValue || ordinal != index).ToArray();
+        var next = entries.Select(entry => entry.Copy()).ToList();
+        if (destination is { } day) next[index].ScheduledAt = DateTime.SpecifyKind(day + item.ScheduledAt.TimeOfDay, item.ScheduledAt.Kind);
+        else next.RemoveAt(index);
         write(owner, next);
         _history.Add(new(item.ItemType, item.OwnerId, before, Snapshot(read(owner))));
         if (_history.Count > 20) _history.RemoveAt(0);
@@ -56,7 +52,7 @@ internal sealed class CalendarReminderActions(
             planner.ReportFeedback(CalendarPlannerFeedback.UndoConflict, _history.Count > 0);
             return false;
         }
-        write(owner, change.Before.Select(value => new NoteScheduleEntry { ScheduledAt = value.At, Note = value.Note }));
+        write(owner, change.Before.Select(value => new NoteScheduleEntry { ScheduledAt = value.At, Note = value.Note, Urgency = value.Urgency }));
         _history.RemoveAt(_history.Count - 1);
         refresh();
         planner.ReportFeedback(CalendarPlannerFeedback.Restored, _history.Count > 0);
@@ -77,9 +73,9 @@ internal sealed class CalendarReminderActions(
     }
 
     private static bool SameOwner(CalendarScheduledItemViewModel a, CalendarScheduledItemViewModel b) => ReferenceEquals(a.Note, b.Note) && ReferenceEquals(a.Item, b.Item);
-    private static Value[] Snapshot(IReadOnlyList<NoteScheduleEntry> entries) => entries.Select(entry => new Value(entry.ScheduledAt, entry.Note ?? "")).ToArray();
+    private static Value[] Snapshot(IReadOnlyList<NoteScheduleEntry> entries) => entries.Select(entry => new Value(entry.ScheduledAt, entry.Note ?? "", entry.Urgency)).ToArray();
     // Ordering can change with language. Compare values and duplicate counts, independently of display order.
     private static bool Matches(Value[] a, Value[] b) => a.Length == b.Length &&
-        a.OrderBy(value => value.At).ThenBy(value => value.Note, StringComparer.Ordinal)
-            .SequenceEqual(b.OrderBy(value => value.At).ThenBy(value => value.Note, StringComparer.Ordinal));
+        a.OrderBy(value => value.At).ThenBy(value => value.Note, StringComparer.Ordinal).ThenBy(value => value.Urgency)
+            .SequenceEqual(b.OrderBy(value => value.At).ThenBy(value => value.Note, StringComparer.Ordinal).ThenBy(value => value.Urgency));
 }

@@ -158,6 +158,7 @@ public partial class MainViewModel : ViewModelBase
                 OnPropertyChanged(nameof(SortButtonText));
                 OnPropertyChanged(nameof(ActiveSortButtonText));
                 _calendarPlanner?.RefreshLanguage();
+                _bell?.RefreshLanguage();
                 RefreshActivityStats();
                 SaveAppSettings();
             }
@@ -427,6 +428,7 @@ public partial class MainViewModel : ViewModelBase
         catch { /* Keep the failure visible even if logging is unavailable. */ }
 
         foreach (var library in Libraries) library.Check();
+        if (HasReadEverything) RefreshCalendarScheduledNotes();
         if (_activeKind != kind) return;
         OnPropertyChanged(nameof(IsActiveDashboardReady));
         OnPropertyChanged(nameof(CanCreateDashboardItem));
@@ -2627,6 +2629,7 @@ public partial class MainViewModel : ViewModelBase
             return time != 0 ? time : StringComparer.CurrentCultureIgnoreCase.Compare(left.Title, right.Title);
         });
         CalendarPlanner.ReplaceIndex(items);
+        Bell.Follow(items, HasReadEverything);
     }
 
     private static bool HasNoteSchedule(NoteDocument document)
