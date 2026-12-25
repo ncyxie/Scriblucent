@@ -33,6 +33,9 @@ public sealed class EditorWorkspaceService
     }
     public EditorWorkspaceWindow? Window => _window;
 
+    /// <summary>Saves what the open documents hold, and waits for it; false when one could not be saved.</summary>
+    internal bool SaveOpen() => _window is not { } window || window.Sessions.ToArray().All(window.SaveNow);
+
     internal DocumentExportSnapshot CaptureExportSnapshot(EditorDocumentKey key)
     {
         _owner.Dispatcher.VerifyAccess();

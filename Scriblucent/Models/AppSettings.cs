@@ -17,6 +17,9 @@ public class AppSettings
     /// <summary>What the bell remembers.</summary>
     public BellState Bell { get; set; } = new();
 
+    /// <summary>When everything was last saved into one file.</summary>
+    public DateTime? LastBackupAt { get; set; }
+
     public bool LegacyMigrationConflictAcknowledged { get; set; }
 
     public string MeasurementUnitSystem { get; set; } = UnitSystemSystem;

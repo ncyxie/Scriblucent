@@ -188,6 +188,7 @@ namespace Scriblucent.Views
                 EnableDiagnosticLoggingCheckBox.IsChecked = settings.EnableDiagnosticLogging;
                 EnableAiContentDiagnosticsCheckBox.IsChecked = settings.EnableAiContentDiagnostics;
                 RefreshUpdateStatus();
+                ShowLastBackup();
                 ShowAiFeatures(animate: false);
             }
             finally { _isApplyingSettings = wasApplying; }
@@ -804,6 +805,60 @@ namespace Scriblucent.Views
 
         // Data
 
+        private void ShowLastBackup() => BackupRow.Note = string.Format(Text("BackupNoteFormat"),
+            AppSettingsService.Load().LastBackupAt is { } at ? LocalizationService.When(at) : Text("BackupNone"));
+
+        private async void SaveBackup_Click(object sender, RoutedEventArgs e)
+        {
+            if (Window.GetWindow(this) is not MainWindow main || main.DataContext is not MainViewModel vm) return;
+            var picker = new Microsoft.Win32.SaveFileDialog
+            { Title = Text("Backup"), Filter = Text("BackupFilter"), FileName = string.Format(Text("BackupFileFormat"), DateTime.Now.ToString("yyyy-MM-dd")) + ".zip" };
+            if (picker.ShowDialog(main) != true) return;
+            await WithBackup(SaveBackupButton, "BackupSaving", "BackupFailedFormat", async () =>
+            {
+                if (!main.EditorWorkspace.SaveOpen()) throw new System.IO.IOException(Text("LibrarySaveFailed"));
+                await vm.BackUpAsync(picker.FileName);
+                Change(settings => settings.LastBackupAt = DateTime.Now);
+            });
+            ShowLastBackup();
+        }
+
+        private async void RestoreBackup_Click(object sender, RoutedEventArgs e)
+        {
+            if (Window.GetWindow(this) is not MainWindow main || main.DataContext is not MainViewModel vm) return;
+            var picker = new Microsoft.Win32.OpenFileDialog { Title = Text("BackupRestore"), Filter = Text("BackupFilter") };
+            if (picker.ShowDialog(main) != true) return;
+            await WithBackup(RestoreBackupButton, "BackupRestoring", "BackupRestoreFailedFormat", async () =>
+            {
+                var backup = await Task.Run(() => LibraryBackup.Read(picker.FileName));
+                if (!ModernDialog.ConfirmWarning(main, Text("BackupRestoreTitle"), string.Format(Text("BackupRestorePromptFormat"),
+                        LocalizationService.When(backup.Made), backup.Notes, backup.FlashcardSets, backup.Quizzes, backup.MindMaps), Text("Restore"))) return;
+                // The open documents are saved and closed, as when the app closes.
+                if (!Animations.WindowCloseCascade.TryCloseOwnedWindows(main)) return;
+                await vm.PrepareRestoreAsync(picker.FileName);
+                (Application.Current as App)?.Restart();
+            });
+        }
+
+        /// <summary>One at a time, the button telling what goes on; what fails is said.</summary>
+        private async Task WithBackup(Button button, string working, string failed, Func<Task> work)
+        {
+            SaveBackupButton.IsEnabled = RestoreBackupButton.IsEnabled = false;
+            button.SetCurrentValue(ContentProperty, Text(working));
+            try { await work(); }
+            catch (NotABackupException error) { ModernDialog.ShowError(Window.GetWindow(this), Text("Error"), Text(error.Newer ? "BackupNewer" : "BackupNotOne")); }
+            catch (Exception error)
+            {
+                CrashLog.Append("Backup", error);
+                ModernDialog.ShowError(Window.GetWindow(this), Text("Error"), string.Format(Text(failed), error.Message));
+            }
+            finally
+            {
+                button.GetBindingExpression(ContentProperty)?.UpdateTarget();
+                SaveBackupButton.IsEnabled = RestoreBackupButton.IsEnabled = true;
+            }
+        }
+
         private void Updates_PropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
             if (e.PropertyName == nameof(AppUpdateCoordinator.HasPendingNotice)) RefreshUpdateStatus();
@@ -887,8 +942,13 @@ namespace Scriblucent.Views
             try
             {
                 // Reset all settings to defaults
+                // What came and when the last backup was made are no settings.
+                var (bell, lastBackup) = (AppSettingsService.Load().Bell, AppSettingsService.Load().LastBackupAt);
+                bell.DoNotDisturb = false;
                 var defaultSettings = new AppSettings
                 {
+                    Bell = bell,
+                    LastBackupAt = lastBackup,
                     FlashcardModelKey = BundledModelHostService.GetRecommendedFlashcardModelKeyForCurrentMachine()
                 };
 
@@ -910,8 +970,7 @@ namespace Scriblucent.Views
                     LocalizationService.GetString("ResetFactorySettingsSuccess"));
 
                 // Restart the application
-                System.Diagnostics.Process.Start(System.Diagnostics.Process.GetCurrentProcess().MainModule?.FileName ?? "");
-                Application.Current.Shutdown();
+                (Application.Current as App)?.Restart();
             }
             catch (Exception ex)
             {

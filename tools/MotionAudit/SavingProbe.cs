@@ -226,7 +226,11 @@ internal static partial class Program
             EditMode(back); Focus(back); Type(back, " after"); Check(Soon(() => !back.IsDirty && Disk().Contains("History after"), 6000), "editing goes on and is saved");
 
             // 13. The whole window.
-            Type(back, " end"); window.Close(); Pump(300); Check(!window.IsVisible && Dialogs() == 0 && Disk().Contains("History after end"), "closing the window saves without a question");
+            foreach (var each in Scriblucent.Library.DocumentKinds.All) vm.EnsureEditorStoreLoaded(each);
+            var backup = Path.Combine(_output, "backup.zip"); Type(back, " end"); Check(back.IsDirty && service.SaveOpen(), "what is typed is saved for a backup");
+            var written = vm.BackUpAsync(backup); Soon(() => written.IsCompleted, 10000);
+            using (var zip = System.IO.Compression.ZipFile.OpenRead(backup)) Check(written.IsCompletedSuccessfully && zip.Entries.Where(e => !e.FullName.Contains("istory")).Any(e => { using var reader = new StreamReader(e.Open()); return reader.ReadToEnd().Contains("History after end"); }), "and the last key is in it");
+            Type(back, " too"); window.Close(); Pump(300); Check(!window.IsVisible && Dialogs() == 0 && Disk().Contains("History after end too"), "closing the window saves without a question");
         }
         finally
         {

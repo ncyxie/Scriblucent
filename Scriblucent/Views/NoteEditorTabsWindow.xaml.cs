@@ -278,8 +278,8 @@ public partial class EditorWorkspaceWindow : Window
 
     private void FinishSaving() => (DataContext as MainViewModel)?.FinishSaving(LongestWaitForSaving);
 
-    /// <summary>Saves what a tab holds before it goes. Only one that cannot be saved asks what to do.</summary>
-    private bool SaveBeforeClosing(EditorSession session)
+    /// <summary>Has on the disk what a tab holds at this moment, the last key included.</summary>
+    internal bool SaveNow(EditorSession session)
     {
         var wasPreflighting = _preflighting;
         _preflighting = true;
@@ -288,7 +288,19 @@ public partial class EditorWorkspaceWindow : Window
             session.Editor.CommitWorkspaceEdits(exact: true);
             // Still being written: what came of it tells whether there is anything left to save.
             if (session.IsSaving) FinishSaving();
-            while (session.IsDirty && !SaveSession(session, false))
+            return !session.IsDirty || SaveSession(session, false);
+        }
+        finally { _preflighting = wasPreflighting; }
+    }
+
+    /// <summary>Saves what a tab holds before it goes. Only one that cannot be saved asks what to do.</summary>
+    private bool SaveBeforeClosing(EditorSession session)
+    {
+        var wasPreflighting = _preflighting;
+        _preflighting = true;
+        try
+        {
+            while (!SaveNow(session))
             {
                 var result = ModernDialog.Show(this, Localization.LocalizationService.GetString("CloseNotSavedTitle"),
                     string.Format(Localization.LocalizationService.GetString("CloseNotSavedFormat"), session.Editor.WorkspaceTitle),

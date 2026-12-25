@@ -225,6 +225,10 @@
                                 </StackPanel>
                                 <StackPanel x:Name="DataSection" Visibility="{Binding IsChecked, ElementName=DataTab, Converter={StaticResource BoolToVis}}">
                                     <controls:RowCard Margin="0,0,0,12"><StackPanel>
+                                        <controls:SettingRow x:Name="BackupRow" Title="{Binding [Backup], Source={StaticResource Loc}}"><Button x:Name="SaveBackupButton" Content="{Binding [BackupSave], Source={StaticResource Loc}}" Style="{StaticResource QuietWordButtonStyle}" Click="SaveBackup_Click"/></controls:SettingRow>
+                                        <controls:SettingRow Title="{Binding [BackupRestore], Source={StaticResource Loc}}" Note="{Binding [BackupRestoreNote], Source={StaticResource Loc}}"><Button x:Name="RestoreBackupButton" Content="{Binding [BackupChoose], Source={StaticResource Loc}}" Style="{StaticResource QuietWordButtonStyle}" Click="RestoreBackup_Click"/></controls:SettingRow>
+                                    </StackPanel></controls:RowCard>
+                                    <controls:RowCard Margin="0,0,0,12"><StackPanel>
                                         <controls:SettingRow Title="{Binding [CheckForUpdatesOnStartup], Source={StaticResource Loc}}" Note="{Binding [CheckForUpdatesOnStartupDescription], Source={StaticResource Loc}}"><CheckBox x:Name="CheckForUpdatesOnStartupCheckBox" Style="{StaticResource SettingsSwitchStyle}" Checked="CheckForUpdatesOnStartup_Changed" Unchecked="CheckForUpdatesOnStartup_Changed"/></controls:SettingRow>
                                         <controls:SettingRow x:Name="UpdatesRow" Title="{Binding [Updates], Source={StaticResource Loc}}">
                                             <StackPanel Orientation="Horizontal">

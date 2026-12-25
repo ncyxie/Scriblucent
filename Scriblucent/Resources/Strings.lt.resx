@@ -1559,4 +1559,25 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="ReminderDone" xml:space="preserve"><value>Atlikta</value></data>
   <data name="ReminderLater" xml:space="preserve"><value>Vėliau</value></data>
   <data name="ReminderLaterTip" xml:space="preserve"><value>Vėl po 10 minučių</value></data>
+  <data name="Backup" xml:space="preserve"><value>Atsarginė kopija</value></data>
+  <data name="BackupNoteFormat" xml:space="preserve"><value>Viskas viename faile: užrašai, paveikslėliai, kortelės, viktorinos, minčių žemėlapiai ir nustatymai. Paskutinė: {0}.</value></data>
+  <data name="BackupNone" xml:space="preserve"><value>dar nėra</value></data>
+  <data name="BackupSave" xml:space="preserve"><value>Išsaugoti…</value></data>
+  <data name="BackupSaving" xml:space="preserve"><value>Išsaugoma…</value></data>
+  <data name="BackupFileFormat" xml:space="preserve"><value>Scriblucent kopija {0}</value></data>
+  <data name="BackupFilter" xml:space="preserve"><value>Scriblucent atsarginė kopija (*.zip)|*.zip</value></data>
+  <data name="BackupFailedFormat" xml:space="preserve"><value>Atsarginė kopija neišsaugota. {0}</value></data>
+  <data name="BackupRestore" xml:space="preserve"><value>Atkurti iš kopijos</value></data>
+  <data name="BackupRestoreNote" xml:space="preserve"><value>Tai, ką turite dabar, pirmiausia padedama į šalį, tad niekas nedingsta.</value></data>
+  <data name="BackupChoose" xml:space="preserve"><value>Pasirinkti failą…</value></data>
+  <data name="BackupRestoring" xml:space="preserve"><value>Atkuriama…</value></data>
+  <data name="BackupRestoreTitle" xml:space="preserve"><value>Atkurti šią kopiją?</value></data>
+  <data name="BackupRestorePromptFormat" xml:space="preserve"><value>Ji padaryta {0}. Joje: užrašų – {1}, kortelių rinkinių – {2}, viktorinų – {3}, minčių žemėlapių – {4}. Jie pakeis tai, kas programoje yra dabar, o tai pirmiausia bus išsaugota atskiroje kopijoje. Programa pasileis iš naujo.</value></data>
+  <data name="BackupNotOne" xml:space="preserve"><value>Šis failas nėra Scriblucent atsarginė kopija arba yra sugadintas. Niekas nepakeista.</value></data>
+  <data name="BackupNewer" xml:space="preserve"><value>Šią kopiją padarė naujesnė Scriblucent versija. Pirmiausia atnaujinkite programą.</value></data>
+  <data name="BackupRestoreFailedFormat" xml:space="preserve"><value>Kopija neatkurta ir niekas nepakeista. {0}</value></data>
+  <data name="BackupRestoredTitle" xml:space="preserve"><value>Kopija atkurta</value></data>
+  <data name="BackupRestoredFormat" xml:space="preserve"><value>Tai, ką turėjote anksčiau, yra atskiroje kopijoje:
+{0}</value></data>
+  <data name="BackupFinishFailed" xml:space="preserve"><value>Kopijos nepavyko įdėti į vietą: jos failus laiko kita programa. Uždarykite kitas programas ir vėl paleiskite Scriblucent.</value></data>
 </root>

@@ -10,7 +10,7 @@ namespace Scriblucent;
 public partial class App : Application
 {
     private AppInstanceCoordinator? _instance;
-    private bool _settingsInitialized;
+    private bool _settingsInitialized, _restarting;
     public AppUpdateCoordinator? Updates { get; private set; }
     private readonly LaunchImportQueue _launchImports = new();
     private static readonly string[] ElevationTokenKeys =
@@ -46,6 +46,16 @@ public partial class App : Application
         if (migration == LegacyMigrationResult.Failed)
         {
             MessageBox.Show(LocalizationService.GetString("LegacyMigrationFailed"), "Scriblucent");
+            Shutdown(1);
+            return;
+        }
+        string? beforeRestore = null;
+        // Before anything of the library is read.
+        try { beforeRestore = LibraryBackup.Finish(System.IO.Path.Combine(localAppData, "Scriblucent")); }
+        catch (Exception error)
+        {
+            CrashLog.Append("Backup", error);
+            MessageBox.Show(LocalizationService.GetString("BackupFinishFailed"), "Scriblucent");
             Shutdown(1);
             return;
         }
@@ -147,6 +157,8 @@ public partial class App : Application
                 settings.LegacyMigrationConflictAcknowledged = true;
                 AppSettingsService.Save(settings);
             }
+            if (beforeRestore is not null)
+                ModernDialog.ShowInfo(window, LocalizationService.GetString("BackupRestoredTitle"), string.Format(LocalizationService.GetString("BackupRestoredFormat"), beforeRestore));
             window.ProcessLaunchImports(_launchImports);
         }
         window.Show();
@@ -183,6 +195,14 @@ public partial class App : Application
         UiMotion.ConfigurePopupsForWindow(window);
     }
 
+    /// <summary>Closes the app and starts it again. The new one starts once this one has let go of the
+    /// library: before that it would only hand itself over to this one, and be gone with it.</summary>
+    internal void Restart()
+    {
+        _restarting = true;
+        Shutdown();
+    }
+
     protected override void OnExit(ExitEventArgs e)
     {
         Scriblucent.Controls.WebEditorSpare.Shutdown();
@@ -208,5 +228,6 @@ public partial class App : Application
         base.OnExit(e);
         AppSettingsService.Flush();
         _instance.Dispose();
+        if (_restarting && Environment.ProcessPath is { } app) System.Diagnostics.Process.Start(app);
     }
 }

@@ -1560,4 +1560,25 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="ReminderDone" xml:space="preserve"><value>Done</value></data>
   <data name="ReminderLater" xml:space="preserve"><value>Later</value></data>
   <data name="ReminderLaterTip" xml:space="preserve"><value>Again in 10 minutes</value></data>
+  <data name="Backup" xml:space="preserve"><value>Backup</value></data>
+  <data name="BackupNoteFormat" xml:space="preserve"><value>Everything in one file: notes, pictures, flashcards, quizzes, mind maps and settings. Last one: {0}.</value></data>
+  <data name="BackupNone" xml:space="preserve"><value>none yet</value></data>
+  <data name="BackupSave" xml:space="preserve"><value>Save…</value></data>
+  <data name="BackupSaving" xml:space="preserve"><value>Saving…</value></data>
+  <data name="BackupFileFormat" xml:space="preserve"><value>Scriblucent backup {0}</value></data>
+  <data name="BackupFilter" xml:space="preserve"><value>Scriblucent backup (*.zip)|*.zip</value></data>
+  <data name="BackupFailedFormat" xml:space="preserve"><value>The backup was not saved. {0}</value></data>
+  <data name="BackupRestore" xml:space="preserve"><value>Restore from a backup</value></data>
+  <data name="BackupRestoreNote" xml:space="preserve"><value>What you have now is set aside first, so nothing is lost.</value></data>
+  <data name="BackupChoose" xml:space="preserve"><value>Choose file…</value></data>
+  <data name="BackupRestoring" xml:space="preserve"><value>Restoring…</value></data>
+  <data name="BackupRestoreTitle" xml:space="preserve"><value>Restore this backup?</value></data>
+  <data name="BackupRestorePromptFormat" xml:space="preserve"><value>It was made {0} and holds {1} notes, {2} flashcard sets, {3} quizzes and {4} mind maps. They take the place of what is in the app now, which is saved in a backup of its own first. The app starts again.</value></data>
+  <data name="BackupNotOne" xml:space="preserve"><value>This file is not a Scriblucent backup, or it is damaged. Nothing was changed.</value></data>
+  <data name="BackupNewer" xml:space="preserve"><value>This backup was made by a newer Scriblucent. Update the app first.</value></data>
+  <data name="BackupRestoreFailedFormat" xml:space="preserve"><value>The backup was not restored, and nothing was changed. {0}</value></data>
+  <data name="BackupRestoredTitle" xml:space="preserve"><value>Backup restored</value></data>
+  <data name="BackupRestoredFormat" xml:space="preserve"><value>What you had before is in a backup of its own:
+{0}</value></data>
+  <data name="BackupFinishFailed" xml:space="preserve"><value>The backup could not be put in place: its files are held by another program. Close other programs and start Scriblucent again.</value></data>
 </root>
