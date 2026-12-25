@@ -50,7 +50,8 @@
 
     <!-- A filled button: the same face over a baked shadow that comes up on hover. -->
     <ControlTemplate x:Key="FilledButtonFaceTemplate" TargetType="ButtonBase">
-        <Grid UseLayoutRounding="True" SnapsToDevicePixels="True">
+        <!-- Transparent: where the button rests stays its own as the face rises, or its lowest line would lose the pointer over and over. -->
+        <Grid Background="Transparent" UseLayoutRounding="True" SnapsToDevicePixels="True">
             <controls:BakedElevationLayer x:Name="ButtonShadow" Kind="Button" Opacity="0" IsHitTestVisible="False"/>
             <controls:InteractionSurface x:Name="ButtonBorder"
                     controls:SurfaceMaterial.Kind="{TemplateBinding controls:SurfaceMaterial.Kind}"
