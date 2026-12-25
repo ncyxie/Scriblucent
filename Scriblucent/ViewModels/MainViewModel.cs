@@ -3132,7 +3132,6 @@ public partial class MainViewModel : ViewModelBase
         settings.IsCalendarSectionVisible = _isCalendarSectionVisible;
         settings.IsGroupsFirst = _isGroupsFirst;
         settings.IsCalendarFirst = _isCalendarFirst;
-        settings.DefaultViewMode = "Grid";
         settings.RecentItemsLimit = _recentItemsLimit;
         settings.LastView = ActiveDashboard;
         foreach (var library in Libraries) library.WriteSections(settings);

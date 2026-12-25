@@ -100,8 +100,6 @@ public class AppSettings
 
     public string QuizSortOptionKey { get; set; } = "last-modified-desc";
 
-    public string DefaultViewMode { get; set; } = "Grid";
-
     public int RecentItemsLimit { get; set; } = 20;
 
     /// <summary>Most-recent color picker choices as #RRGGBB hex (newest first).</summary>

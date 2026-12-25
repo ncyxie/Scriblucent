@@ -59,7 +59,6 @@ public enum AppIconKind
     [Lucide("Printer")] Print,
     [Lucide("Download")] Download,
     [Lucide("Eraser")] Clear,
-    [Lucide("TextWrap")] WordWrap,
     [Lucide("TextWrap")] WrapSquare,
     [Lucide("Type")] Font,
     [Lucide("Plus")] Plus,
