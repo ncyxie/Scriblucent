@@ -89,6 +89,9 @@ internal static class SpellCheckDictionaryService
 
     static SpellCheckDictionaryService()
     {
+        // Some dictionaries are in an older encoding (the Polish one in ISO 8859-2), which .NET
+        // reads only once it is told to. Without this they load quietly, with garbled letters.
+        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
         DownloadClient.DefaultRequestHeaders.UserAgent.ParseAdd("Scriblucent/1.0 (+https://github.com/ncyxie/Scriblucent)");
     }
 
@@ -168,7 +171,7 @@ internal static class SpellCheckDictionaryService
                 // runtime executable).
                 try
                 {
-                    await WordList.CreateFromFilesAsync(stagedDicPath, stagedAffPath, cancellationToken);
+                    await LoadWordListAsync(stagedDicPath, stagedAffPath, cancellationToken);
                 }
                 catch (Exception ex)
                 {
@@ -404,8 +407,11 @@ internal static class SpellCheckDictionaryService
 
         // The Hunspell parse of a full dictionary is heavy CPU (hundreds of ms) - run it fully
         // off the UI thread so the first spell-check pass of a session never hitches the editor.
-        var wordList = await Task.Run(() => WordList.CreateFromFilesAsync(dicPath, affPath, cancellationToken));
+        var wordList = await Task.Run(() => LoadWordListAsync(dicPath, affPath, cancellationToken));
         LoadedDictionaries[key] = wordList;
         return wordList;
     }
+
+    internal static Task<WordList> LoadWordListAsync(string dicPath, string affPath, CancellationToken cancellationToken = default)
+        => WordList.CreateFromFilesAsync(dicPath, affPath, cancellationToken);
 }

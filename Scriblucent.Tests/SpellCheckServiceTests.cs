@@ -122,4 +122,27 @@ public class SpellCheckServiceTests : IClassFixture<SpellCheckServiceTests.Engli
 
         Assert.Empty(suggestions);
     }
+
+    [Fact]
+    public async Task A_dictionary_in_an_older_encoding_keeps_its_letters()
+    {
+        // The Polish dictionary is in ISO 8859-2. Its bytes are written out here, so that the
+        // test itself does not switch that encoding on.
+        var folder = Directory.CreateTempSubdirectory("scriblucent-dictionary-");
+        try
+        {
+            var dic = Path.Combine(folder.FullName, "pl.dic");
+            var aff = Path.Combine(folder.FullName, "pl.aff");
+            File.WriteAllBytes(aff, "SET ISO8859-2\n"u8.ToArray());
+            File.WriteAllBytes(dic, [.. "2\nsi"u8, 0xEA, .. "\ncz"u8, 0xEA, 0xB6, 0xE6, .. "\n"u8]);
+
+            var words = await SpellCheckDictionaryService.LoadWordListAsync(dic, aff);
+
+            Assert.Empty(SpellCheckService.FindMisspelledWordSpans("się część", words));
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
 }
