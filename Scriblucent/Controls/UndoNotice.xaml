@@ -1,16 +1,16 @@
-<controls:Notice x:Class="Scriblucent.Controls.TrashedNotice"
+<controls:Notice x:Class="Scriblucent.Controls.UndoNotice"
                  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                  xmlns:controls="clr-namespace:Scriblucent.Controls"
                  AutomationProperties.LiveSetting="Polite" MaxWidth="400" UseLayoutRounding="True" SnapsToDevicePixels="True">
-    <!-- What went to the trash, and the way back. -->
+    <!-- What was just done, and the way back. -->
     <controls:FloatingCard Padding="14,6,6,6">
             <DockPanel>
                 <Button x:Name="UndoButton" DockPanel.Dock="Right" Style="{StaticResource QuietWordButtonStyle}" Height="36" Padding="10,0" Margin="12,0,0,0" Click="Undo_Click">
-                    <controls:IconLabel Kind="Undo" KeepsWord="True" Text="{Binding [Undo], Source={StaticResource Loc}}"/>
+                    <controls:IconLabel x:Name="UndoLabel" Kind="Undo" KeepsWord="True"/>
                 </Button>
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="{Binding [MovedToTrash], Source={StaticResource Loc}}" FontSize="{StaticResource Type.Control.Toolbar}" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}"/>
+                    <TextBlock x:Name="Done" FontSize="{StaticResource Type.Control.Toolbar}" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}"/>
                     <TextBlock x:Name="What" FontSize="{StaticResource Type.Caption}" Foreground="{DynamicResource TextColorSecondary}" TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
             </DockPanel>
