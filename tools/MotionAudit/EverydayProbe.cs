@@ -107,6 +107,11 @@ internal static partial class Program
                 case "study-keys": StudyKeys(); break;
                 case "quiz": Quiz(); break;
                 case "note": NotePage(); break;
+                case "ai-cards" or "ai-quiz" or "ai-map": MadeByAi(part[3..]); break;
+                case "ai-computers": Computers(); break;
+                case "ai-arrive-cards" or "ai-arrive-quiz": Arriving(part.EndsWith("quiz")); break;
+                case "ai-arrive-map": ArrivingMap(); break;
+                case "ai-download" or "ai-download-again": FirstDownload(part.EndsWith("again")); break;
                 default: throw new ArgumentException("Which part? " + part);
             }
 
@@ -387,7 +392,7 @@ internal static partial class Program
                     if (_app.Windows.OfType<FlashcardStatisticsWindow>().FirstOrDefault(w => w.IsLoaded) is not { } d) return;
                     look.Stop(); looked = true; Pump(900);
                     var words = string.Join(" / ", ControlTree((Visual)d.Content).OfType<TextBlock>().Where(t => t.IsVisible).Select(t => t.Text));
-                    Check(words.Contains(Word("StatisticsLately")) && words.Contains("day in a row"), "Statistics shows it: " + words[..Math.Min(170, words.Length)]);
+                    Check(words.Contains(Word("StatisticsLately")) && words.Contains(LocalizationService.Count("StudyStreak", 1)), "Statistics shows it: " + words[..Math.Min(170, words.Length)]);
                     SaveControlCapture((FrameworkElement)d.Content, $"statistics-studied-{theme}"); d.Close();
                 };
                 look.Start(); typeof(FlashcardsPreviewWindow).GetMethod("OpenStatistics", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(editor, null); look.Stop(); Check(looked, "Statistics opened");
@@ -475,6 +480,232 @@ internal static partial class Program
                 quiz = vm.Quizzes.Items.Single().Document; Click(Part<Button>("ModeToggleButton"), 700); Check(editor.IsEditMode, "Edit edits");
                 var title = Part<TextBox>("TitleTextBox"); Click(title); Press(Key.End); input.Type(title, " 1", 100); Press(Key.Enter, 300); Check(title.Text == "Cells 1" && editor.IsEditMode && Taking() is null, "keys in a field stay in the field");
                 Check(Soon(() => Disk().Contains("Cells 1"), 6000), "and are saved");
+            }
+
+            // A set made from a messy note by the real model on this computer (the smaller one).
+            void MadeByAi(string what)
+            {
+                var lab = File.ReadAllText($"Scriblucent.Tests/TestData/Study/{what}.txt").Replace("\r", "").Split("\n=====\n"); Scriblucent.Services.AI.StudyRun.NextSeed = () => uint.Parse(lab[0]);
+                var note = vm.Notes.Single(n => n.Title == "Exam plan"); note.Document.Content = ScribDoc.Serialize(ScribDoc.FromPlainText(lab[1]));
+                service.OpenNote(note); var window = service.Window!; window.Width = 1300; window.Height = 860;
+                var noteTab = window.Sessions.Single(); var written = (NoteEditorWindow)noteTab.Editor; Until(() => written.WebEditorDocumentReady, "The note did not open."); Pump(900);
+                var convert = (Button)noteTab.Content.FindName("ConvertMenuButton"); string Label() => ((IconLabel)noteTab.Content.FindName("ConvertLabel")).Text;
+                // Pictures hold the window up, so there are none while its smoothness is measured (real screen only).
+                var measures = Environment.GetEnvironmentVariable("SCRIBLUCENT_MEASURE") == "1";
+                void Shot(string name) { if (measures) return; Pump(80); SaveControlCapture((FrameworkElement)window.Content, $"{part}-{name}-{theme}-{language}"); }
+                var model = Scriblucent.Services.AI.AiModel.Find(Environment.GetEnvironmentVariable("SCRIBLUCENT_AI_MODEL")) ?? Scriblucent.Services.AI.AiModel.Faster;
+                Check(Label() == Word("Convert"), "the note offers Convert"); Click(convert, 500); Shot("menu");
+                if (Scriblucent.Services.AI.AiModel.Find(AppSettingsService.Load().AiModelKey) is null) AppSettingsService.Save(Set(AppSettingsService.Load(), s => s.AiModelKey = model.Key));
+                static AppSettings Set(AppSettings all, Action<AppSettings> change) { change(all); return all; }
+                // How long the window does not answer, from the click to the last card.
+                var beat = Stopwatch.StartNew(); double longest = 0; var beats = new DispatcherTimer(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(5) }; var pauses = new List<string>(); Stopwatch? all = null; IStudySetEditor editor = null!;
+                beats.Tick += (_, _) => { var gap = beat.Elapsed.TotalMilliseconds; beat.Restart(); longest = Math.Max(longest, gap); if (gap > 30) pauses.Add($"{gap:0} at {all!.Elapsed.TotalSeconds:0.0}s/{Count()}"); };
+                Choose(Word(what switch { "cards" => "InfoTypeFlashcards", "quiz" => "InfoTypeQuiz", _ => "InfoTypeMindMap" }));
+                Check(Soon(() => window.Sessions.Count == 2), "the set opens at once"); var tab = window.Sessions.Last(); editor = (IStudySetEditor)tab.Editor; var line = editor.Line; all = Stopwatch.StartNew(); Pump(700); beat.Restart(); beats.Start();
+                Scriblucent.Services.AI.StudyRun Run() => (Scriblucent.Services.AI.StudyRun)typeof(AiLine).GetField("_run", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(line)!;
+                // Every picture shown in the half second after something came, while nothing else moves.
+                var arrivals = new List<double>(); var between = new List<double>(); var waits = new List<string>(); var times = 0; var came = double.MinValue; var shownAt = TimeSpan.Zero; var steady = Stopwatch.StartNew();
+                void Arrived() { if (tab.Content.IsVisible) { came = steady.Elapsed.TotalMilliseconds; times++; waits.Add("|"); } }
+                var parts = tab.Content.FindName("MapCanvas") as Canvas; var cardsOf = tab.Content.FindName("FlashcardsItemsControl") ?? tab.Content.FindName("QuestionsItemsControl"); var moved0 = false;
+                // Something in sight is on its way in.
+                bool Moving()
+                {
+                    static bool On(FrameworkElement? x) => x is { Opacity: > .001 and < .999 };
+                    if (parts is not null) { var view = (ScrollViewer)tab.Content.FindName("MapScrollViewer"); return parts.Children.OfType<Border>().Any(b => On(b) && Canvas.GetTop(b) < view.VerticalOffset + view.ViewportHeight); }
+                    var list = (ItemsControl)cardsOf!; return Enumerable.Range(0, list.Items.Count).Any(i => On(list.ItemContainerGenerator.ContainerFromIndex(i) as FrameworkElement));
+                }
+                void Picture(object? sender, EventArgs e)
+                {
+                    var time = ((RenderingEventArgs)e).RenderingTime; if (time == shownAt) return; var gap = (time - shownAt).TotalMilliseconds; shownAt = time;
+                    var since = steady.Elapsed.TotalMilliseconds - came; var moving = Moving(); (moving, moved0) = (moving && moved0, moving); if (times == 0 || !moving) { if (tab.Content.IsVisible && shownAt != TimeSpan.Zero && gap < 1000) between.Add(gap); return; } arrivals.Add(gap); if (gap > 9) waits.Add($"{gap:0}@{since:0}");
+                }
+                if (measures) { Run().ItemsCame += _ => Arrived(); Run().BranchCame += _ => Arrived(); CompositionTarget.Rendering += Picture; }
+                string Says() => ((TextBlock)typeof(AiLine).GetField("_what", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(line)!).Text;
+                Button Of(string field) => (Button)typeof(AiLine).GetField(field, BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(line)!;
+                int Count() => editor switch { FlashcardsPreviewWindow cards => cards.ToDocument().Cards.Count, QuizPreviewWindow quiz => quiz.ToDocument().Questions.Count, MindMapPreviewWindow map => map.ToDocument(captureLayout: false).Root.Children.Count, _ => 0 };
+                Check(tab.Content.IsVisible && line.IsVisible && Math.Abs(line.ActualHeight - 44) < .5, $"in front, with its line ({line.ActualHeight:0} high): '{Says()}'"); Check(Of("_stop").IsVisible && !Of("_again").IsVisible && !Of("_close").IsVisible, "which offers only Stop");
+                Shot("begun"); Check(!Disk().Contains(line.Set.ToString()), "an empty set is not saved");
+                Until(() => Count() > 0 || !Run().IsRunning, "Nothing came.", 60000); var first = all.Elapsed.TotalSeconds; Pump(350);
+                FrameworkElement? Stands() => editor is MindMapPreviewWindow ? ((Canvas)tab.Content.FindName("MapCanvas")).Children.OfType<Border>().First(b => (b.Tag as MindMapNode)?.Text == ((MindMapPreviewWindow)editor).ToDocument(captureLayout: false).Root.Children[0].Text)
+                    : ((ItemsControl)tab.Content.FindName(editor is FlashcardsPreviewWindow ? "FlashcardsItemsControl" : "QuestionsItemsControl")).ItemContainerGenerator.ContainerFromIndex(0) as FrameworkElement;
+                Point At() => Stands()?.TranslatePoint(new Point(), tab.Content) ?? new Point(-1, -1);
+                // Pictures shown a second while the list is scrolled, and the longest wait for one.
+                string Scrolling()
+                {
+                    var view = ControlTree(tab.Content).OfType<ScrollViewer>().Where(v => v.IsVisible && v.ScrollableHeight > 100).MaxBy(v => v.ViewportHeight); if (view is null) return "nothing to scroll";
+                    var gaps = new List<double>(); var last = TimeSpan.Zero; var clock = Stopwatch.StartNew(); var from = view.VerticalOffset;
+                    void Tick(object? sender, EventArgs e)
+                    {
+                        var time = ((RenderingEventArgs)e).RenderingTime; if (time == last) return;
+                        if (last != TimeSpan.Zero) gaps.Add((time - last).TotalMilliseconds); last = time;
+                        view.ScrollToVerticalOffset(view.ScrollableHeight * (.5 - .5 * Math.Cos(clock.Elapsed.TotalSeconds * Math.PI)));
+                    }
+                    CompositionTarget.Rendering += Tick; Pump(3000); CompositionTarget.Rendering -= Tick; view.ScrollToVerticalOffset(from); Pump(200);
+                    var sorted = gaps.Order().ToArray(); return $"{gaps.Count / 3d:0} a second, middle {sorted[sorted.Length / 2]:0.0} ms, 95 of 100 under {sorted[(int)(sorted.Length * .95)]:0.0}, longest {sorted[^1]:0}";
+                }
+                var whileMaking = "";
+                Pump(400); var at = At(); var moved = 0d; var seen = Count(); var backwards = false; Shot("first");
+                // Meanwhile, the note.
+                window.FocusDocument(noteTab.Key); Pump(500); if (Run().IsRunning) { Check(Label().Contains(editor.CountText.Split(' ')[0]) && Label() != Word("Convert"), $"the note tells how far it is: '{Label()}'"); Shot("note-meanwhile"); }
+                Click(convert, 600); Check(tab.Content.IsVisible, "its button leads to the set");
+                while (Run().IsRunning && all.Elapsed.TotalSeconds < 120) { Pump(60); if (measures && whileMaking == "" && Count() >= 10) { beats.Stop(); CompositionTarget.Rendering -= Picture; whileMaking = Scrolling(); beat.Restart(); beats.Start(); } var now = Count(); backwards |= now < seen; seen = now; moved = Math.Max(moved, (At() - at).Length); }
+                beats.Stop(); Pump(500);
+                Console.WriteLine($"FIGURES first after {first:0.0} s, all {Count()} after {all.Elapsed.TotalSeconds:0.0} s, longest pause of the window {longest:0} ms, over 30 ms (when, how many there were): {string.Join(", ", pauses)}");
+                CompositionTarget.Rendering -= Picture;
+                if (arrivals.Count > 0) { arrivals.Sort(); Console.WriteLine($"ARRIVING, {arrivals.Count} pictures: middle {arrivals[arrivals.Count / 2]:0.0} ms, 95 of 100 under {arrivals[(int)(arrivals.Count * .95)]:0.0}, over 12.5 ms {arrivals.Count(g => g > 12.5)}; standing still {between.Count}: middle {between.Order().ElementAtOrDefault(between.Count / 2):0.0}, over 9 ms {between.Count(g => g > 9) * 100 / Math.Max(1, between.Count)} of 100, over 12.5 {between.Count(g => g > 12.5) * 100 / Math.Max(1, between.Count)} of 100; waits over 9 ms, how long at how many ms after each came: {string.Join(" ", waits)}"); }
+                if (measures) { Console.WriteLine($"SCROLLING while it works: {whileMaking}"); Console.WriteLine($"SCROLLING afterwards: {Scrolling()}"); }
+                Check(!backwards && Count() > 3, $"they only grew, to {Count()}"); Check(moved < 1, $"the first never moved ({moved:0.0})"); Check(Says() == editor.CountText && Of("_again").IsVisible && Of("_close").IsVisible && !Of("_stop").IsVisible, $"done: '{Says()}', Make again and Close"); Shot("done");
+                if (tab.Content.FindName("MapScrollViewer") is ScrollViewer map) { map.ScrollToVerticalOffset(70); Pump(500); Shot("scrolled"); map.ScrollToTop(); Pump(300); }
+                window.FocusDocument(noteTab.Key); Pump(500); Check(Label() == Word("Convert") && convert.IsEnabled, $"seen already, so the note offers Convert again ('{Label()}')"); window.FocusDocument(tab.Key); Pump(500);
+                Check(Soon(() => Disk().Contains(line.Set.ToString()), 9000) && Disk().Contains(model.FullName), "it is saved by itself, with what made it");
+                var full = Count(); var undone = editor.Undone; var undo = (Button)undone.FindName("UndoButton");
+                if (editor is not MindMapPreviewWindow)
+                {
+                    if (editor is FlashcardsPreviewWindow cards) Check(ControlTree(Stands()!).OfType<TextBlock>().Any(t => t.IsVisible && t.Text == cards.ToDocument().Cards[0].Answer), "the answer stands under the question");
+                    else Check(ControlTree(Stands()!).OfType<QuizOptionMark>().Count(m => m.State == QuizOptionState.Right) >= 1 || ((QuizPreviewWindow)editor).ToDocument().Questions[0].Type == QuizQuestionType.PlainText, "the right answer is marked");
+                    string FirstOne() => editor is FlashcardsPreviewWindow c ? c.ToDocument().Cards[0].Question : ((QuizPreviewWindow)editor).ToDocument().Questions[0].Question;
+                    var gone = FirstOne(); input.Move(Stands()!, new Point(60, 60)); Pump(400); var bin = ControlTree(Stands()!).OfType<CardActions>().First(a => a.IsVisible).Children.OfType<Button>().First(b => Equals(b.ToolTip, Word(editor is QuizPreviewWindow ? "DeleteQuestion" : "Delete")));
+                    Shot("pointed"); Click(bin, 700); Check(Count() == full - 1 && FirstOne() != gone && undone.IsVisible, "the bin deletes at once and says so"); Shot("deleted");
+                    Click(undo, 700); Check(Count() == full && FirstOne() == gone && !undone.IsVisible, "Undo puts it back where it was");
+                }
+                var before = Disk().Length; Click(Of("_again"), 900); Check(Run().IsRunning && Count() < full && undone.IsVisible, "Make again begins anew, and the old ones can be brought back"); Shot("again");
+                Until(() => Count() > 0 || !Run().IsRunning, "Nothing came.", 60000); Pump(300); if (undone.IsVisible) { Click(undo, 900); Check(Count() == full && !Run().IsRunning, $"Bring back does ({Count()} of {full})"); } else Check(false, "the way back stays while it works"); Shot("brought-back");
+                Click(Of("_again"), 900); Until(() => Count() > 0 || !Run().IsRunning, "Nothing came.", 60000); Pump(200); Click(Of("_stop"), 700); var kept = Count(); Check(!Run().IsRunning && kept > 0 && Says() == string.Format(Word("AiStoppedFormat"), editor.CountText), $"Stop keeps what came: '{Says()}'"); Shot("stopped");
+                Pump(2500); Check(Count() == kept, "and nothing more comes"); Click(Of("_close"), 900); Check(!line.IsVisible || line.ActualHeight < 1, "the line closes"); Shot("closed");
+                if (editor is FlashcardsPreviewWindow closed) Check(!ControlTree(Stands()!).OfType<TextBlock>().Any(t => t.IsVisible && t.Text == closed.ToDocument().Cards[0].Answer), "and hides the answers");
+                if (editor is QuizPreviewWindow) Check(!ControlTree(Stands()!).OfType<QuizOptionMark>().Any(m => m.State == QuizOptionState.Right), "and hides the answers");
+                Check(Soon(() => Disk().Contains("\"AiReviewNoticeDismissed\":true") || Disk().Contains("\"AiReviewNoticeDismissed\": true"), 6000), "and stays closed");
+            }
+
+            // How what AI makes comes into sight, without the model.
+            void Arriving(bool quiz)
+            {
+                if (quiz) service.OpenQuiz(new QuizDocument { Title = "Breathing" }); else service.OpenFlashcards(new FlashcardSetDocument { Title = "Breathing" });
+                var window = service.Window!; window.Width = 1300; window.Height = 860; Pump(1500);
+                var tab = window.Sessions.Single(); var editor = (IStudySetEditor)tab.Editor; var list = (FilledItemsControl)tab.Content.FindName(quiz ? "QuestionsItemsControl" : "FlashcardsItemsControl");
+                void Shot(string name) { typeof(AiLine).GetMethod("Tell", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(editor.Line, null); Pump(80); SaveControlCapture((FrameworkElement)window.Content, $"{part}-{name}-{theme}-{language}"); }
+                if (quiz) editor.PutAway();
+                editor.ShowComing(true); editor.Line.Show(true, animate: false); Pump(900); Shot("begun");
+                Scriblucent.Services.AI.StudyItem Item(int i) => new($"What does part {i} of the breathing system do?", "It warms the air", "The nose warms the air.", "") { Kind = "ONE", Right = ["It warms the air"], Wrong = ["It cools the air", "It digests food", "It pumps blood"] };
+                var view = ControlTree(list).OfType<ScrollViewer>().First(); var right = new List<double>();
+                double? Seen(int i) => list.ItemContainerGenerator.ContainerFromIndex(i) is FrameworkElement c ? c.Opacity : null;
+                bool InSight(int i) => list.ItemContainerGenerator.ContainerFromIndex(i) is FrameworkElement c && c.TranslatePoint(new Point(), view) is { Y: > -1 } at && at.Y < view.ViewportHeight - 20;
+                for (var i = 0; i < 12; i++)
+                {
+                    var card = new List<double>(); var next = new List<double>();
+                    void Tick(object? s, EventArgs e) { if (Seen(i) is { } now) card.Add(now); if (Seen(i + 1) is { } after) next.Add(after); }
+                    CompositionTarget.Rendering += Tick; editor.AddMade([Item(i)]); if (i == 1) { Pump(110); SaveControlCapture((FrameworkElement)window.Content, $"{part}-coming-{theme}-{language}"); } Pump(500); CompositionTarget.Rendering -= Tick;
+                    if (InSight(i)) Check(card.Count > 4 && card[0] < .2 && card[^1] > .99 && card.Zip(card.Skip(1)).All(p => p.Second >= p.First - .01), $"{i} comes into sight ({card.FirstOrDefault():0.00} to {card.LastOrDefault():0.00}, {card.Count(o => o is > .02 and < .98)} steps)");
+                    if (InSight(i + 1)) Check(next[^1] > .99 && next.Min() < .2, $"and the next place after it (from {next.Min():0.00})");
+                    var first = (FrameworkElement)list.ItemContainerGenerator.ContainerFromIndex(0); right.Add(first.TranslatePoint(new Point(quiz ? first.ActualWidth / 2 : first.ActualWidth, 0), tab.Content).X);
+                }
+                Check(right.Max() - right.Min() < .5, $"the scroll bar pushes nothing ({right.Min():0.0} to {right.Max():0.0})"); Shot("many");
+                if (tab.Content.FindName("FilterCountText") is TextBlock count) Check(count.IsVisible && count.Text.Contains("12") && Math.Abs(count.TranslatePoint(new Point(count.ActualWidth, 0), tab.Content).X - tab.Content.ActualWidth + 48) < 1, $"the count stands at the right, where the cards end ('{count.Text}')");
+                view.ScrollToVerticalOffset(90); Pump(700); Shot("scrolled"); view.ScrollToTop(); Pump(500);
+                // Several at once, one after another.
+                editor.PutAway(); Pump(600); editor.AddMade([Item(20), Item(21), Item(22)]); Pump(130); SaveControlCapture((FrameworkElement)window.Content, $"{part}-three-{theme}-{language}"); Pump(600);
+                Check(Enumerable.Range(0, 4).All(i => Seen(i) is null or > .99), "three at once end up standing");
+                // Behind another tab.
+                service.OpenNote(vm.Notes.First()); Pump(1200); Check(!list.IsVisible, "another tab is in front"); editor.AddMade([Item(30)]); Pump(300);
+                var back = new List<double>(); void Looked(object? s, EventArgs e) { for (var i = 0; i < 5; i++) if (list.IsVisible && Seen(i) is { } now) back.Add(now); }
+                CompositionTarget.Rendering += Looked; window.FocusDocument(tab.Key); Pump(700); CompositionTarget.Rendering -= Looked;
+                Check(back.Count > 0 && back.Min() > .99, $"what came meanwhile stands there already ({(back.Count > 0 ? back.Min() : -1):0.00})");
+                editor.ShowComing(false); editor.Line.Show(false, animate: true); Pump(900); Shot("closed"); view.ScrollToVerticalOffset(60); Pump(600); Shot("closed-scrolled");
+            }
+
+            void ArrivingMap()
+            {
+                service.OpenMindMap(new MindMapDocument { Title = "Breathing" }); var window = service.Window!; window.Width = 1300; window.Height = 860; Pump(1500);
+                var tab = window.Sessions.Single(); var editor = (IStudySetEditor)tab.Editor; var canvas = (Canvas)tab.Content.FindName("MapCanvas"); editor.Line.Show(true, animate: false); Pump(900);
+                Scriblucent.Services.AI.MapBranch Branch(string name, int ideas) => new(name, [.. Enumerable.Range(0, ideas).Select(i => new Scriblucent.Services.AI.MapIdea($"{name} {i}", []))]);
+                // The least any part with this name showed, and how many steps it took.
+                (double Least, double Last, int Steps) Watch(string name, Action add)
+                {
+                    var seen = new List<double>(); void Tick(object? s, EventArgs e) { if (canvas.IsVisible && canvas.Children.OfType<Border>().LastOrDefault(b => (b.Tag as MindMapNode)?.Text.StartsWith(name) == true) is { } b) seen.Add(b.Opacity); }
+                    CompositionTarget.Rendering += Tick; add(); Pump(900); CompositionTarget.Rendering -= Tick; return (seen.Min(), seen[^1], seen.Count(o => o is > .02 and < .98));
+                }
+                var first = Watch("Nose", () => editor.AddMade(Branch("Nose", 5))); Check(first is { Least: < .1, Last: > .99, Steps: > 2 }, $"a branch comes into sight ({first})");
+                var below = Watch("Lungs", () => { editor.AddMade(Branch("Throat", 12)); editor.AddMade(Branch("Lungs", 3)); }); Check(below.Least > .99, $"one out of sight just stands there ({below})");
+                var hand = new List<double>(); void Look(object? s, EventArgs e) => hand.Add(canvas.Children.OfType<Border>().Where(b => b.Tag is MindMapNode).Min(b => b.Opacity)); var had = canvas.Children.OfType<Border>().Count(b => b.Tag is MindMapNode);
+                Click((Button)tab.Content.FindName("AddNodeMenuButton"), 500); CompositionTarget.Rendering += Look; Asked(() => Choose(Word("MindMapAddChild")), d => { input.Type(ControlTree(d).OfType<TextBox>().First(t => t.IsVisible), "Diaphragm", 300); Press(Key.Enter, 900); return true; }); Pump(500); CompositionTarget.Rendering -= Look;
+                Check(canvas.Children.OfType<Border>().Count(b => b.Tag is MindMapNode) == had + 1 && hand.Min() < .1 && hand[^1] > .99, $"one added by hand comes in too ({hand.Min():0.00} to {hand[^1]:0.00})");
+                service.OpenNote(vm.Notes.First()); Pump(1200); editor.PutAway(); editor.AddMade(Branch("Heart", 4)); Pump(200); var back = Watch("Heart", () => window.FocusDocument(tab.Key)); Check(back.Least > .99, $"what came meanwhile stands there already ({back})");
+            }
+
+            // The smaller model fetched for real, 2.7 GB into SCRIBLUCENT_PROBE_MODELS (never where a person's models are):
+            // stopped, begun again and killed half-way; "again" goes on with what is there and makes cards. The worker opens a model
+            // only from its own folders, so the variable names <the probe's folder>/AIWorker/Assets/Models. Delete the model afterwards.
+            // HTTPS_PROXY can lead it through a relay that breaks the connection.
+            void FirstDownload(bool again)
+            {
+                var folder = Environment.GetEnvironmentVariable("SCRIBLUCENT_PROBE_MODELS") ?? throw new InvalidOperationException("SCRIBLUCENT_PROBE_MODELS names the folder to fetch into.");
+                if (Path.GetFullPath(folder).Equals(Path.GetFullPath(Scriblucent.Services.AI.AiModelFiles.Folder), StringComparison.OrdinalIgnoreCase)) throw new InvalidOperationException("Not into the real folder.");
+                Scriblucent.Services.AI.AiModelFiles.Folder = folder; var model = Scriblucent.Services.AI.AiModel.Faster; var whole = Path.Combine(folder, model.FileName); var partial = whole + ".download";
+                long Have() => new FileInfo(partial) is { Exists: true } file ? file.Length : 0;
+                var panel = main.SettingsPanelControl; RadioButton Row(DependencyObject inside) => ControlTree(ControlTree(inside).OfType<AiModelPicker>().Single()).OfType<RadioButton>().ElementAt(1);
+                Button Files() => ControlTree(Row(panel)).OfType<Button>().Single(b => b.IsVisible); string Shown() => string.Join(" ", ControlTree(Row(panel)).OfType<TextBlock>().Where(t => t.IsVisible).Select(t => t.Text));
+                void Settings() { main.Activate(); Click((FrameworkElement)main.FindName("SidebarSettingsButton"), 1200); Click((RadioButton)panel.FindName("AiToolsTab"), 500); }
+                if (!again)
+                {
+                    Settings(); Check(Shown().Contains(Word("Download")), $"the settings offer it: '{Shown()}'"); Click(Files());
+                    Until(() => Have() > 60_000_000, "Nothing came.", 60000); Pump(200); Check(Shown().Contains('%') && Shown().Contains(Word("Cancel")), $"it tells how far it is: '{Shown()}'"); SaveControlCapture((FrameworkElement)main.Content, $"download-settings-{theme}-{language}");
+                    Click(Files()); Check(Soon(() => !File.Exists(partial)) && Shown().Contains(Word("Download")), $"Cancel leaves nothing behind: '{Shown()}'");
+                }
+                var had = Have(); Console.WriteLine($"AT THE START {had / 1e6:0} MB");
+                var lab = File.ReadAllText("Scriblucent.Tests/TestData/Study/cards.txt").Replace("\r", "").Split("\n=====\n"); Scriblucent.Services.AI.StudyRun.NextSeed = () => uint.Parse(lab[0]);
+                var note = vm.Notes.Single(n => n.Title == "Exam plan"); note.Document.Content = ScribDoc.Serialize(ScribDoc.FromPlainText(lab[1]));
+                service.OpenNote(note); var window = service.Window!; window.Width = 1300; window.Height = 860; var noteTab = window.Sessions.Single(); Until(() => ((NoteEditorWindow)noteTab.Editor).WebEditorDocumentReady, "The note did not open."); Pump(900);
+                Click((Button)noteTab.Content.FindName("ConvertMenuButton"), 500);
+                Asked(() => Choose(Word("InfoTypeFlashcards")), d => { Click(Row(d)); var go = (Button)d.FindName("ContinueButton"); Check((string)go.Content == Word("AiModelDownloadAndContinue"), $"it asks which model: '{go.Content}'"); SaveControlCapture((FrameworkElement)d.Content, $"download-ask-{theme}-{language}"); Click(go); return true; });
+                Check(Soon(() => window.Sessions.Count == 2), "the set opens at once"); var tab = window.Sessions.Last(); var editor = (FlashcardsPreviewWindow)tab.Editor; var line = ((IStudySetEditor)editor).Line;
+                T Of<T>(string field) => (T)typeof(AiLine).GetField(field, BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(line)!; string Says() => Of<TextBlock>("_what").Text + " | " + Of<TextBlock>("_more").Text;
+                var clock = Stopwatch.StartNew(); var said = ""; var most = 0; var back = false; var least = 101; var still = clock.Elapsed; var size = had; var wait = TimeSpan.Zero; var shot = false;
+                while (Of<Scriblucent.Services.AI.StudyRun>("_run") is { IsRunning: true } run && clock.Elapsed.TotalMinutes < 12)
+                {
+                    Pump(100);
+                    if (Have() != size) { size = Have(); if (clock.Elapsed - still is var stood && stood > wait) wait = stood; if (clock.Elapsed - still > TimeSpan.FromSeconds(3)) Console.WriteLine($"  {clock.Elapsed.TotalSeconds:0} s: stood for {(clock.Elapsed - still).TotalSeconds:0} s at {size / 1e6:0} MB"); still = clock.Elapsed; }
+                    if (run.Percent is { } now) { back |= now < most; most = Math.Max(most, now); least = Math.Min(least, now); if (now >= 20 && !shot) { shot = true; SaveControlCapture((FrameworkElement)window.Content, $"download-line{(again ? "-again" : "")}-{theme}-{language}"); } }
+                    if (run.State.ToString() != said) Console.WriteLine($"  {clock.Elapsed.TotalSeconds:0} s: {said = run.State.ToString()}, '{Says()}'");
+                    if (!again && size > model.Size / 2) { Check(!back, $"it only went up, to {most} %"); Console.WriteLine($"KILLED at {size / 1e6:0} MB after {clock.Elapsed.TotalSeconds:0} s, {failed} FAILED"); Console.Out.Flush(); Process.GetCurrentProcess().Kill(); }
+                }
+                Pump(400); Console.WriteLine($"  {clock.Elapsed.TotalSeconds:0} s: '{Says()}'");
+                if (!again) Check(false, "it got half-way"); Check(had > model.Size / 2 && least >= had * 100 / model.Size, $"it went on from {had / 1e6:0} MB, at {least} %"); Check(!back, "it only went up");
+                Check(File.Exists(whole) && !File.Exists(partial) && Wait(Scriblucent.Services.AI.AiModelFiles.IsWholeAsync(whole, model, default)), "every byte is right"); Check(editor.ToDocument().Cards.Count > 3, $"cards came by themselves: {editor.ToDocument().Cards.Count}"); SaveControlCapture((FrameworkElement)window.Content, $"download-cards-{theme}-{language}");
+                window.WindowState = WindowState.Minimized; Settings(); Check(Shown().Contains(Word("Delete")), $"the settings know it: '{Shown()}'");
+            }
+
+            // What other computers are offered; no model is here, and none is fetched.
+            void Computers()
+            {
+                Scriblucent.Services.AI.AiModelFiles.Folder = Path.Combine(store, "Models");
+                static void Be(double memory, double graphics) => Scriblucent.Services.AI.AiModel.Here = new((long)(memory * (1L << 30)), (long)(graphics * (1L << 30)));
+                var note = vm.Notes.Single(n => n.Title == "Exam plan"); note.Document.Content = ScribDoc.Serialize(ScribDoc.FromPlainText(File.ReadAllText("Scriblucent.Tests/TestData/Study/cards.txt").Replace("\r", "").Split("\n=====\n")[1]));
+                service.OpenNote(note); var window = service.Window!; var tab = window.Sessions.Single(); Until(() => ((NoteEditorWindow)tab.Editor).WebEditorDocumentReady, "The note did not open."); Pump(900);
+                var convert = (Button)tab.Content.FindName("ConvertMenuButton");
+                T Converting<T>(Func<DialogWindow, T> answer) { Click(convert, 500); return Asked(() => Choose(Word("InfoTypeFlashcards")), answer); }
+                RadioButton[] Models(DependencyObject inside) => [.. ControlTree(ControlTree(inside).OfType<AiModelPicker>().Single()).OfType<RadioButton>()];
+                bool Says(DependencyObject inside, string key) => ControlTree(inside).OfType<TextBlock>().Any(t => t.IsVisible && t.Text.Contains(Word(key)));
+                foreach (var (memory, graphics, best, faster) in new[] { (32, 7.98, 2, 2), (16, 6, 1, 2), (16, 0, 1, 1), (8, 0, 0, 1) })
+                {
+                    Be(memory, graphics);
+                    Converting(d =>
+                    {
+                        var rows = Models(d); int Grade(RadioButton row) => Says(row, "AiModelTooWeakHere") ? 0 : Says(row, "AiModelSlowHere") ? 1 : Says(row, "AiModelSuits") ? 2 : -1;
+                        Check((Grade(rows[0]), Grade(rows[1])) == (best, faster) && rows.All(r => Says(r, "AiModelSuits") == (Grade(r) == 2)), $"{memory} GB and a {graphics} GB card: {Grade(rows[0])}, {Grade(rows[1])}");
+                        Check(rows[best == 2 ? 0 : 1].IsChecked == true && rows[0].IsEnabled == best > 0, "the fitting one is picked"); SaveControlCapture((FrameworkElement)d.Content, $"computers-{memory}-{graphics:0}-{theme}-{language}");
+                        if (best == 0) { Click(rows[0]); Check(rows[0].IsChecked != true, "what does not run cannot be picked"); }
+                        Press(Key.Escape, 500); return true;
+                    });
+                }
+                Be(6, 1);
+                Converting(d => { Check(Says(d, "AiTooWeakTitle") && d is ModernMessageDialog, "a weak computer is told so"); SaveControlCapture((FrameworkElement)d.Content, $"computers-weak-{theme}-{language}"); Click((Button)d.FindName("PrimaryButton"), 500); return true; });
+                Check(!convert.IsVisible && !Kept()["EnableAiFeatures"]!.GetValue<bool>() && window.Sessions.Count == 1, "Convert is gone, and nothing was made");
+                window.WindowState = WindowState.Minimized; main.Activate(); Pump(600);
+                var panel = main.SettingsPanelControl; Click((FrameworkElement)main.FindName("SidebarSettingsButton"), 1200); Click((RadioButton)panel.FindName("AiToolsTab"), 500);
+                var onOff = (CheckBox)panel.FindName("EnableAiFeaturesCheckBox"); Check(onOff.IsChecked == false, "the settings show it off"); Click(onOff, 900);
+                var offered = Models(panel); Check(offered.All(r => !r.IsEnabled && !ControlTree(r).OfType<Button>().Any(b => b.IsVisible)), "turned on again, no download is offered"); Shoot("computers-settings");
+                Check(!Directory.Exists(Scriblucent.Services.AI.AiModelFiles.Folder), "nothing was fetched");
+                void Shoot(string name) => SaveControlCapture((FrameworkElement)main.Content, $"{name}-{theme}-{language}");
             }
 
             void NotePage()
