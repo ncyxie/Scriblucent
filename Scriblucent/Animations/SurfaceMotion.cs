@@ -32,4 +32,15 @@ internal static class SurfaceMotion
         AnimateTracks(element, MotionChannel.Presence, tracks, durationMs, UiMotion.InOutSine,
             onComplete, cache, startDelayMs);
     }
+
+    /// <summary>For what was made a moment ago: motion begins only on what is loaded, so until then it waits unseen.</summary>
+    internal static void ArriveNew(FrameworkElement element, int durationMs, double rise = 0, int startDelayMs = 0)
+    {
+        var translate = rise > 0 ? UiMotion.ChannelTranslate(element, MotionChannel.Presence) : null;
+        element.Opacity = 0;
+        if (translate is not null) translate.Y = MotionPolicy.Spatial ? rise : 0;
+        if (element.IsLoaded) Begin(); else element.Loaded += OnLoaded;
+        void OnLoaded(object sender, RoutedEventArgs e) { element.Loaded -= OnLoaded; Begin(); }
+        void Begin() => Arrive(element, durationMs, translate: translate, startDelayMs: startDelayMs);
+    }
 }

@@ -384,13 +384,11 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
                 && (!_motionNodeText.TryGetValue(node.Id, out var text) || text != node.Text))
             {
                 var newNode = !_motionNodeText.ContainsKey(node.Id);
-                border.Opacity = 0;
-                var rise = UiMotion.ChannelTranslate(border, MotionChannel.Presence);
-                rise.Y = newNode && MotionPolicy.Spatial ? 12 : 0;
-                SurfaceMotion.Arrive(border, newNode ? 220 : 160, translate: rise);
+                var delay = Math.Min(changed * 30, 360);
+                SurfaceMotion.ArriveNew(border, newNode ? 220 : 160, newNode ? 12 : 0, delay);
                 if (newNode)
                     foreach (var edge in MapCanvas.Children.OfType<FrameworkElement>().Where(e => e.Tag is ValueTuple<MindMapNode, MindMapNode> pair && ReferenceEquals(pair.Item2, node)))
-                    { edge.Opacity = 0; UiMotion.Fade(edge, 1, 160); }
+                    SurfaceMotion.ArriveNew(edge, 160, startDelayMs: delay);
                 changed++;
             }
         }
