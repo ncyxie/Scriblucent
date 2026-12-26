@@ -26,7 +26,7 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="{x:Type ItemsControl}">
-                        <ScrollViewer x:Name="QuestionsScrollViewer"
+                        <ScrollViewer x:Name="PART_ScrollViewer"
                                       CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}"
                                       VerticalScrollBarVisibility="Auto"
                                       HorizontalScrollBarVisibility="Disabled"
@@ -35,8 +35,14 @@
                                       behaviors:RoundedClipBehavior.CornerRadius="{StaticResource Radius.Card}"
                                       behaviors:SmoothScrollBehavior.IsEnabled="True"
                                       behaviors:MiddleClickScrollBehavior.IsEnabled="True">
-                            <ItemsPresenter/>
+                            <ItemsPresenter x:Name="Questions"/>
                         </ScrollViewer>
+                        <!-- The bar takes as much on the other side, so the questions stay in the middle. -->
+                        <ControlTemplate.Triggers>
+                            <Trigger SourceName="PART_ScrollViewer" Property="ComputedVerticalScrollBarVisibility" Value="Visible">
+                                <Setter TargetName="Questions" Property="Margin" Value="8,0,0,0"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -94,11 +100,13 @@
 
         <Border x:Name="TakingHost" Grid.Row="1" Grid.RowSpan="2" Margin="24,0" Visibility="Collapsed"/>
         <Grid x:Name="QuestionsHost" Grid.Row="1" Margin="24,0">
+        <controls:PinnedEdge x:Name="ListEdge" Panel.ZIndex="5" VerticalAlignment="Top" Visibility="Collapsed"/>
         <motion:LayoutRevealHost Panel.ZIndex="10" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="16,0,16,16">
             <controls:CollectionSelectionDock x:Name="BulkSelectionBar" ScrollTarget="{Binding ElementName=QuestionsItemsControl}" Visibility="Collapsed"/>
         </motion:LayoutRevealHost>
-        <ItemsControl x:Name="QuestionsItemsControl" behaviors:ItemReorderBehavior.Kind="QuizQuestions" controls:CollectionSelectionDock.Clearance="{Binding ScrollClearance, ElementName=BulkSelectionBar}"
-                          Style="{StaticResource QuizQuestionsItemsControlStyle}"
+        <controls:UndoNotice x:Name="Undone" Panel.ZIndex="10" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="16,0,16,16"/>
+        <controls:FilledItemsControl x:Name="QuestionsItemsControl" behaviors:ItemReorderBehavior.Kind="QuizQuestions" controls:CollectionSelectionDock.Clearance="{Binding ScrollClearance, ElementName=BulkSelectionBar}"
+                          Style="{StaticResource QuizQuestionsItemsControlStyle}" Edge="{x:Reference ListEdge}"
                           VirtualizingPanel.IsVirtualizing="True"
                           VirtualizingPanel.VirtualizationMode="Recycling"
                           VirtualizingPanel.ScrollUnit="Pixel"
@@ -108,6 +116,9 @@
                         <VirtualizingStackPanel IsItemsHost="True"/>
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
+                <controls:FilledItemsControl.ComingTemplate>
+                    <DataTemplate><controls:ComingCard Height="176" MaxWidth="920" Margin="0,13,0,80"/></DataTemplate>
+                </controls:FilledItemsControl.ComingTemplate>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate>
                         <Grid MaxWidth="920">
@@ -172,13 +183,20 @@
                                                         </MultiDataTrigger.Conditions>
                                                         <Setter Property="Visibility" Value="Visible"/>
                                                     </MultiDataTrigger>
+                                                    <DataTrigger Binding="{Binding IsAnswerShown}" Value="True">
+                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                    </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
                                         </controls:CardActions.Style>
-                                        <controls:ItemReorderGrip/>
-                                        <Button Content="{icons:Icon Duplicate}" Style="{StaticResource CardActionButtonStyle}"
+                                        <controls:ItemReorderGrip Visibility="{Binding Path=(controls:EditorChromeContext.Controller).IsEditMode, RelativeSource={RelativeSource Self}, Converter={StaticResource BoolToVis}}"/>
+                                        <Button Content="{icons:Icon Edit}" Style="{StaticResource CardActionButtonStyle}" Visibility="{Binding Path=(controls:EditorChromeContext.Controller).IsEditMode, RelativeSource={RelativeSource Self}, Converter={StaticResource InverseBoolToVis}}"
+                                                ToolTip="{Binding [Edit], Source={StaticResource Loc}}" Click="EditQuestionButton_Click"/>
+                                        <Button Content="{icons:Icon Duplicate}" Style="{StaticResource CardActionButtonStyle}" Visibility="{Binding Path=(controls:EditorChromeContext.Controller).IsEditMode, RelativeSource={RelativeSource Self}, Converter={StaticResource BoolToVis}}"
                                                 ToolTip="{Binding [Duplicate], Source={StaticResource Loc}}" Click="DuplicateQuestionButton_Click"/>
-                                        <Button Content="{icons:Icon MoreHorizontal}" Style="{StaticResource CardActionButtonStyle}"
+                                        <Button Content="{icons:Icon Trash}" Style="{StaticResource CardActionButtonStyle}"
+                                                ToolTip="{Binding [DeleteQuestion], Source={StaticResource Loc}}" Click="DeleteQuestionButton_Click"/>
+                                        <Button Content="{icons:Icon MoreHorizontal}" Style="{StaticResource CardActionButtonStyle}" Visibility="{Binding Path=(controls:EditorChromeContext.Controller).IsEditMode, RelativeSource={RelativeSource Self}, Converter={StaticResource BoolToVis}}"
                                                 ToolTip="{Binding [MassSelectMoreActions], Source={StaticResource Loc}}" Click="QuestionMoreButton_Click"/>
                                     </controls:CardActions>
                                 </Grid>
@@ -243,18 +261,23 @@
                                                  controls:FieldHint.Text="{Binding [QuizPlainTextEditAnswerLabel], Source={StaticResource Loc}}"
                                                  ToolTip="{Binding [QuizPlainTextAnswerHint], Source={StaticResource Loc}}"/>
                                     </Border>
+                                    <Grid Visibility="{Binding IsAnswerShown, Converter={StaticResource InverseBoolToVis}}">
                                     <Border x:Name="PlainTextPracticeField" Style="{StaticResource ChromeMultilineFieldBorderStyle}" MinHeight="86" MaxHeight="170" Visibility="{Binding Path=(controls:EditorChromeContext.Controller).IsEditMode, RelativeSource={RelativeSource Self}, Converter={StaticResource InverseBoolToVis}}">
                                         <TextBox x:Name="PlainTextPracticeTextBox" Text="{Binding PlainTextUserAnswer, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                                  IsReadOnly="{Binding IsSubmitted}" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
                                                  Style="{StaticResource EmbeddedFieldTextBoxStyle}"
                                                  controls:FieldHint.Text="{Binding [QuizPlainTextPracticePlaceholder], Source={StaticResource Loc}}"/>
                                     </Border>
+                                    </Grid>
                                     <DockPanel Margin="0,8,0,8">
                                         <TextBlock DockPanel.Dock="Right" FontSize="{StaticResource Type.Caption}" Foreground="{DynamicResource TextColorSecondary}" VerticalAlignment="Center">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
                                                     <Setter Property="Text" Value="{Binding PlainTextPracticeCharCountText}"/>
                                                     <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsAnswerShown}" Value="True">
+                                                            <Setter Property="Text" Value=""/>
+                                                        </DataTrigger>
                                                         <DataTrigger Binding="{Binding Path=(controls:EditorChromeContext.Controller).IsEditMode, RelativeSource={RelativeSource Self}}" Value="True">
                                                             <Setter Property="Text" Value="{Binding PlainTextAnswerCharCountText}"/>
                                                         </DataTrigger>
@@ -299,7 +322,7 @@
                         </Grid>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
-        </ItemsControl>
+        </controls:FilledItemsControl>
         </Grid>
 
         <!-- While the questions are answered here in the list. -->

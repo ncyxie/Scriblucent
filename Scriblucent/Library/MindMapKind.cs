@@ -80,7 +80,7 @@ internal sealed class MindMapKind : LibraryKind<MindMapDocument, MindMapViewMode
         TidyNode(document.Root);
         if (string.IsNullOrWhiteSpace(document.Root.Text))
             document.Root.Text = document.Title;
-        document.LayoutMode = document.LayoutMode?.Trim() is "Radial" or "RightTree" or "LeftTree" or "TopDown" ? document.LayoutMode.Trim() : "BalancedTree";
+        document.LayoutMode = document.LayoutMode?.Trim() is "Radial" or "RightTree" or "LeftTree" or "TopDown" or "Downward" ? document.LayoutMode.Trim() : "BalancedTree";
         document.UseManualPositions = document.UseManualPositions && HasManualPosition(document.Root);
     }
 

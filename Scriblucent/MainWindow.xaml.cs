@@ -1598,6 +1598,7 @@ namespace Scriblucent
                 "RightTree" => LocalizationService.GetString("MindMapLayoutRightTree"),
                 "LeftTree" => LocalizationService.GetString("MindMapLayoutLeftTree"),
                 "TopDown" => LocalizationService.GetString("MindMapLayoutTopDown"),
+                "Downward" => LocalizationService.GetString("MindMapLayoutDownward"),
                 "Radial" => LocalizationService.GetString("MindMapLayoutRadial"),
                 _ => FormatOptional(layoutMode)
             };

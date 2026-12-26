@@ -18,6 +18,8 @@ public sealed class LocalizationProvider : INotifyPropertyChanged
 
     public string this[string key] => ResourceManager.GetString(key, CultureInfo.CurrentUICulture) ?? key;
 
+    internal static string? In(string key, string language) => ResourceManager.GetString(key, CultureInfo.GetCultureInfo(language));
+
     public event PropertyChangedEventHandler? PropertyChanged;
 
     internal void Refresh()
@@ -38,6 +40,10 @@ public static class LocalizationService
     {
         return LocalizationProvider.Instance[key];
     }
+
+    /// <summary>Whether a text is this one of the app's own, in any of its languages.</summary>
+    public static bool IsIn(string key, string text)
+        => new[] { English, Lithuanian }.Any(language => string.Equals(LocalizationProvider.In(key, language), text, StringComparison.CurrentCultureIgnoreCase));
 
     /// <summary>"1 card", "2 cards": a number with its word in the form it asks for. The resource holds
     /// the forms with | between them: one and many in English; in Lithuanian one (1, 21), a few (2-9,

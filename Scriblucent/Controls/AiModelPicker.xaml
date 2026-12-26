@@ -1,0 +1,53 @@
+<ItemsControl x:Class="Scriblucent.Controls.AiModelPicker"
+              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+              xmlns:controls="clr-namespace:Scriblucent.Controls"
+              x:Name="Root" Focusable="False" KeyboardNavigation.DirectionalNavigation="Cycle">
+    <ItemsControl.ItemTemplate>
+        <DataTemplate>
+            <RadioButton GroupName="AiModel" IsChecked="{Binding IsPicked, Mode=OneWay}" IsEnabled="{Binding IsOffered}" Checked="Picked_Checked" Margin="0,0,0,8" Cursor="Hand" FocusVisualStyle="{x:Null}"
+                         AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding Note}">
+                <RadioButton.Template>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Face" CornerRadius="{StaticResource Radius.Control}" Background="{DynamicResource InputSurfaceInset}" BorderBrush="{DynamicResource SidebarSeparator}" BorderThickness="1" Padding="16,12">
+                            <DockPanel>
+                                <Border x:Name="Mark" DockPanel.Dock="Left" Width="18" Height="18" CornerRadius="9" Margin="0,0,14,0" VerticalAlignment="Center" BorderThickness="2" BorderBrush="{DynamicResource ScrollBarThumbBackground}"/>
+                                <StackPanel x:Name="File" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                                    <TextBlock Text="{Binding Size}" Foreground="{DynamicResource TextColorSecondary}" FontSize="{StaticResource Type.Caption}" VerticalAlignment="Center"/>
+                                    <Button x:Name="Files" Style="{StaticResource QuietWordButtonStyle}" Margin="8,0,-6,0" Content="{Binding Action}" Click="Files_Click"
+                                            Visibility="{Binding ShowsFiles, ElementName=Root, Converter={StaticResource BoolToVis}}"/>
+                                </StackPanel>
+                                <StackPanel VerticalAlignment="Center">
+                                    <WrapPanel>
+                                        <TextBlock x:Name="Name" Text="{Binding Name}" Foreground="{DynamicResource TextColor}" FontSize="{StaticResource Type.Body}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                        <Border x:Name="RunsWell" Margin="8,0,0,0" Padding="7,1,7,2" CornerRadius="{StaticResource Radius.Control}" Background="{DynamicResource AccentPrimarySubtle}" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding [AiModelSuits], Source={StaticResource Loc}}" FontSize="{StaticResource Type.Meta}" Foreground="{DynamicResource AccentPrimarySubtleForeground}"/>
+                                        </Border>
+                                    </WrapPanel>
+                                    <TextBlock Text="{Binding Note}" FontSize="{StaticResource Type.Meta}" Foreground="{DynamicResource TextColorSecondary}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <DataTrigger Binding="{Binding RunsWell}" Value="False"><Setter TargetName="RunsWell" Property="Visibility" Value="Collapsed"/></DataTrigger>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Background" Value="{DynamicResource QuietHoverBackground}"/></Trigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Face" Property="Background" Value="{DynamicResource AccentPrimarySubtle}"/>
+                                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource AccentPrimary}"/>
+                                <Setter TargetName="Mark" Property="BorderThickness" Value="5"/>
+                                <Setter TargetName="Mark" Property="BorderBrush" Value="{DynamicResource AccentPrimary}"/>
+                                <Setter TargetName="RunsWell" Property="Background" Value="{DynamicResource CardBackground}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource AccentPrimary}"/></Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="File" Property="Visibility" Value="Collapsed"/>
+                                <Setter TargetName="Mark" Property="Opacity" Value="0.4"/>
+                                <Setter TargetName="Name" Property="Foreground" Value="{DynamicResource TextColorSecondary}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </RadioButton.Template>
+            </RadioButton>
+        </DataTemplate>
+    </ItemsControl.ItemTemplate>
+</ItemsControl>

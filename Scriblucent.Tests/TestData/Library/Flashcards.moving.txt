@@ -1703,7 +1703,6 @@ Groups: 0
 == the settings
    FlashcardAudioVolumePercent: 100
    FlashcardFlipDelayMilliseconds: 400
-   FlashcardModelKey: "AutoSelect"
    FlashcardSchedulingAlgorithm: 0
    FlashcardSortOptionKey: "manual"
    IsFlashcardDashboardGroupsFirst: true

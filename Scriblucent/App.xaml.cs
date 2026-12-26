@@ -223,7 +223,7 @@ public partial class App : Application
             mainVm.FinishSaving(TimeSpan.FromSeconds(5));
         }
 
-        try { Scriblucent.Services.AI.AiBackendHost.Shutdown(); } catch { }
+        try { Scriblucent.Services.AI.StudyRun.Shutdown(); } catch { }
 
         base.OnExit(e);
         AppSettingsService.Flush();

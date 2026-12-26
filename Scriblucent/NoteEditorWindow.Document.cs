@@ -56,7 +56,6 @@ public partial class NoteEditorWindow
             _editorFontSize = NormalizeEditorFontSize(document.FontSize > 0 ? document.FontSize : settings.PreferredFontSize);
             SetFontPanelOpen(document.IsEditorFontPanelOpen ?? settings.IsEditorFontPanelOpen, animate: false, persist: false);
             Bar.ShowTags(document.IsEditorTagsPanelOpen ?? false, animate: false);
-            ApplyAiReviewNoticeVisibility();
             SyncFontSelectorsFromSelection();
             UpdateFontButtonText();
             TryBeginWebEditorLoad(document);

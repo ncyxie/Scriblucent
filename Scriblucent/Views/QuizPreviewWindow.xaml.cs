@@ -34,7 +34,7 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
                 return null;
 
             QuestionsItemsControl.ApplyTemplate();
-            return QuestionsItemsControl.Template?.FindName("QuestionsScrollViewer", QuestionsItemsControl)
+            return QuestionsItemsControl.Template?.FindName("PART_ScrollViewer", QuestionsItemsControl)
                 as ScrollViewer;
         }
     }
@@ -73,7 +73,8 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
         _questions = new Scriblucent.ViewModels.BulkObservableCollection<QuizPreviewQuestion>(
             (document.Questions ?? [])
             .Select((question, index) => new QuizPreviewQuestion(index + 1, question)));
-        if (_questions.Count == 0)
+        // One linked to a note is made by AI, and may still be empty.
+        if (_questions.Count == 0 && document.SourceNoteId is null)
             _questions.Add(new QuizPreviewQuestion(1, CreateDefaultQuestion()));
 
         InitializeComponent();
@@ -91,9 +92,10 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
         Bar.SetTags(document.Tags);
         Bar.ShowTags(document.IsEditorTagsPanelOpen ?? false, animate: false);
         Bar.Changed += NotifyEdited;
-        Bar.AiNoticeDismissed += AiReviewNoticeDismissed;
+        Bar.Ai.Editor = this;
+        Bar.Ai.Dismissed += AiReviewNoticeDismissed;
         _aiReviewNoticeDismissed = document.AiReviewNoticeDismissed;
-        QuestionsItemsControl.ItemsSource = _questions;
+        QuestionsItemsControl.Hold(_questions);
         _modelDisplayName = (modelDisplayName ?? document.AiModelDisplayName)?.Trim() ?? string.Empty;
         ShowAiMade();
         AiFeatureGate.Changed += QuizPreviewWindow_AiFeatureGateChanged;
@@ -325,7 +327,7 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
 
     private void OptionButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_isSubmitted || IsEditMode)
+        if (_isSubmitted || IsEditMode || _answersOpen)
             return;
 
         if ((sender as FrameworkElement)?.DataContext is not QuizPreviewOption option)
@@ -727,20 +729,7 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
         if (!IsEditMode || QuestionOfMenu(sender) is not { } question)
             return;
 
-        if (_questions.Count <= 1)
-        {
-            question.Question = LocalizationService.GetString("NewQuizQuestion");
-            question.Explanation = string.Empty;
-            question.ResetOptions(CreateDefaultQuestion().Options);
-            UpdateSummary();
-            return;
-        }
-
-        var index = _questions.IndexOf(question);
-        _questions.Remove(question);
-        RenumberQuestions();
-        SetQuestionFocus(Math.Min(index, _questions.Count - 1));
-        UpdateSummary();
+        DeleteQuestion(question);
     }
 
     private bool IsFullscreen => ShellWindowChrome.IsFullscreenSuspended(WorkspaceOwner);
@@ -804,7 +793,7 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
     {
         ModeToggleButton.ToolTip = LocalizationService.GetString(IsEditMode ? "ViewQuiz" : "EditQuiz");
         EditorChromeContext.SetIsActive(ModeToggleButton, IsEditMode);
-        AnswerLine.Visibility = IsEditMode || _taking is not null ? Visibility.Collapsed : Visibility.Visible;
+        AnswerLine.Visibility = IsEditMode || _taking is not null || Bar.Ai.IsOpen ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private string GetExportFileName()
@@ -903,7 +892,7 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
                 e.Handled = true;
             }
         }
-        else if ((e.Key >= Key.D1 && e.Key <= Key.D9) || (e.Key >= Key.NumPad1 && e.Key <= Key.NumPad9))
+        else if (!_answersOpen && ((e.Key >= Key.D1 && e.Key <= Key.D9) || (e.Key >= Key.NumPad1 && e.Key <= Key.NumPad9)))
         {
             int number = e.Key >= Key.NumPad1 ? e.Key - Key.NumPad1 : e.Key - Key.D1;
             int current = GetFocusedQuestionIndex();
@@ -1001,6 +990,7 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
         public Guid Id => _source.Id;
         private readonly QuizQuestion _source;
         private bool _isSubmitted;
+        private bool _isAnswerShown;
         private bool _isFocused;
         private int _number;
         private QuizQuestionType _type;
@@ -1246,11 +1236,18 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
             }
         }
 
-        public bool HasVisibleExplanation => _isSubmitted && !string.IsNullOrWhiteSpace(Explanation);
+        /// <summary>The right answer is shown without being asked, to be checked.</summary>
+        public bool IsAnswerShown
+        {
+            get => _isAnswerShown;
+            set { if (_isAnswerShown == value) return; _isAnswerShown = value; OnPropertyChanged(); RefreshState(); }
+        }
+
+        public bool HasVisibleExplanation => (_isSubmitted || _isAnswerShown) && !string.IsNullOrWhiteSpace(Explanation);
 
         public string ExplanationText => string.Format(LocalizationService.GetString("QuizExplanationFormat"), Explanation);
 
-        public bool ShowPlainTextCorrectAnswer => IsPlainText && _isSubmitted && IsCorrect != true;
+        public bool ShowPlainTextCorrectAnswer => IsPlainText && (_isAnswerShown || _isSubmitted && IsCorrect != true);
 
         public string CorrectPlainTextAnswerDisplay
         {
@@ -1644,7 +1641,7 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
 
         public bool HasSquareMark => Parent.Type == QuizQuestionType.MultipleChoice;
 
-        public QuizOptionState Mark => IsCorrectAfterSubmit ? QuizOptionState.Right
+        public QuizOptionState Mark => IsCorrectAfterSubmit || Parent.IsAnswerShown && IsCorrect ? QuizOptionState.Right
             : IsIncorrectSelectedAfterSubmit ? QuizOptionState.Wrong
             : IsSelected ? QuizOptionState.Chosen : QuizOptionState.None;
 

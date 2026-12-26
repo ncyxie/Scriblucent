@@ -1,5 +1,6 @@
 using Scriblucent.Models;
 using Scriblucent.Services;
+using Scriblucent.Services.AI;
 using Scriblucent.ViewModels;
 
 namespace Scriblucent.Tests;
@@ -52,13 +53,9 @@ public sealed class AiFeatureGateTests
     }
 
     [Fact]
-    public async Task EnsureModelAvailable_ThrowsWhenDisabled()
+    public async Task No_model_is_fetched_while_AI_is_off()
     {
         using (AiFeatureGate.PushEnabled(false))
-        {
-            var ex = await Assert.ThrowsAsync<InvalidOperationException>(
-                () => BundledModelHostService.Instance.EnsureModelAvailableAsync("Qwen3.5-0.8B"));
-            Assert.Equal(AiFeatureGate.DisabledMessage, ex.Message);
-        }
+            await Assert.ThrowsAsync<InvalidOperationException>(() => AiModelFiles.EnsureAsync(AiModel.Faster, null, CancellationToken.None));
     }
 }

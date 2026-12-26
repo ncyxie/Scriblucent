@@ -172,10 +172,10 @@ internal static partial class Program
         }
     }
 
-    private static void Until(Func<bool> condition, string error)
+    private static void Until(Func<bool> condition, string error, int ms = 20000)
     {
         var timer = System.Diagnostics.Stopwatch.StartNew();
-        while (!condition() && timer.ElapsedMilliseconds < 20000) Pump(20);
+        while (!condition() && timer.ElapsedMilliseconds < ms) Pump(20);
         Require(condition(), error);
     }
 }

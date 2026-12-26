@@ -1,5 +1,4 @@
 using Scriblucent.Models;
-using Scriblucent.Services.AI;
 using System;
 using System.IO;
 using System.Linq;
@@ -41,10 +40,7 @@ public static class AppSettingsService
             var path = GetSettingsFilePath();
             if (!File.Exists(path))
             {
-                var defaultSettings = new AppSettings
-                {
-                    FlashcardModelKey = BundledModelHostService.GetRecommendedFlashcardModelKeyForCurrentMachine()
-                };
+                var defaultSettings = new AppSettings();
 
                 WriteToDiskImmediate(defaultSettings);
                 return defaultSettings;
@@ -59,26 +55,8 @@ public static class AppSettingsService
             if (settings.CalendarFirstDayOfWeek is { } firstDay && !Enum.IsDefined(firstDay))
                 settings.CalendarFirstDayOfWeek = null;
 
-            var defaultTools = BundledModelHostService.BuildDefaultAiToolSettings();
-            if (settings.AiTools is null || settings.AiTools.Count == 0)
-                settings.AiTools = defaultTools;
-            else
-                AiModelManifest.Instance.MergeMissingCatalogTools(settings);
-
-            if (string.IsNullOrWhiteSpace(settings.FlashcardModelKey)
-                || settings.AiTools.All(tool => tool.IsRemoved || !tool.IsEnabled || !string.Equals(tool.Key, settings.FlashcardModelKey, StringComparison.OrdinalIgnoreCase)))
-            {
-                settings.FlashcardModelKey = BundledModelHostService.GetEnabledFlashcardModelKeys(settings).FirstOrDefault()
-                    ?? BundledModelHostService.GetRecommendedFlashcardModelKeyForCurrentMachine();
-            }
-
             settings.FlashcardFlipDelayMilliseconds = AppSettings.NormalizeFlashcardFlipDelayMilliseconds(
                 settings.FlashcardFlipDelayMilliseconds);
-
-            if (!Enum.IsDefined(settings.StudyCoverage))
-                settings.StudyCoverage = StudyCoverageMode.Auto;
-            else
-                settings.StudyCoverage = StudyPlanCoordinator.NormalizeCoverage(settings.StudyCoverage);
 
             return settings;
         }

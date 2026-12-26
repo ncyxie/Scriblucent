@@ -22,7 +22,6 @@ public sealed class DocumentBar : StackPanel
     private readonly Button _link = new() { Visibility = Visibility.Collapsed, VerticalAlignment = VerticalAlignment.Center };
     private readonly IconLabel _linkLabel = new() { Kind = AppIconKind.Link };
     private readonly SurfaceMaterialBorder _aiBadge = new() { Width = 28, Height = 28, CornerRadius = new CornerRadius(14), Visibility = Visibility.Collapsed };
-    private readonly AiReviewNotice _aiNotice = new() { Margin = new Thickness(0, 10, 0, 0), AllowDismiss = true, Visibility = Visibility.Collapsed };
     private readonly Border _tagsRow = new() { Margin = new Thickness(38, 8, 38, 0), Visibility = Visibility.Collapsed };
     private UIElement? _above;
     private NoteLinks? _notes;
@@ -43,8 +42,8 @@ public sealed class DocumentBar : StackPanel
 
     /// <summary>The title, the tags or the linked note was changed.</summary>
     public event Action? Changed;
-    /// <summary>The note that AI wrote it was closed.</summary>
-    public event Action? AiNoticeDismissed;
+    /// <summary>What AI does or did in this set.</summary>
+    internal AiLine Ai { get; }
 
     public DocumentBar()
     {
@@ -65,14 +64,14 @@ public sealed class DocumentBar : StackPanel
         var sparkle = new AppIcon { Kind = AppIconKind.AiGenerated, Width = 14, Height = 14, VerticalAlignment = VerticalAlignment.Center };
         sparkle.SetResourceReference(AppIcon.ForegroundProperty, "TextColorSecondary");
         _aiBadge.Child = sparkle;
-        _aiNotice.Dismissed += (_, _) => AiNoticeDismissed?.Invoke();
+        Ai = new AiLine(() => LinkedNote is { } id && _notes?.Title(id) is not null ? id : null, id => _notes?.Markdown(id));
 
         var bar = new Border { Child = _rows };
         bar.SetResourceReference(StyleProperty, "EditorChromeStyle");
         ArrivalGroups.SetRole(bar, ArrivalRole.Heading);
         _rows.Children.Add(new Heading(title, _link, new LayoutRevealHost { Child = _aiBadge, VerticalAlignment = VerticalAlignment.Center }, _tools));
-        _rows.Children.Add(new LayoutRevealHost { Child = _aiNotice });
         Children.Add(bar);
+        Children.Add(new LayoutRevealHost { Child = Ai });
 
         var label = new TextBlock { VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeights.SemiBold };
         label.SetResourceReference(MarginProperty, "Field.InlineLabelMargin");
@@ -129,7 +128,12 @@ public sealed class DocumentBar : StackPanel
     }
 
     /// <summary>Away while something else fills the editor (studying), back as it was after.</summary>
-    internal void HideTags(bool hidden) => _tagsRow.Visibility = AreTagsOpen && !hidden ? Visibility.Visible : Visibility.Collapsed;
+    /// <summary>While one studies only the bar itself stays.</summary>
+    internal void ShowOnlyTools(bool only)
+    {
+        _tagsRow.Visibility = AreTagsOpen && !only ? Visibility.Visible : Visibility.Collapsed;
+        ((UIElement)Ai.Parent).Visibility = only ? Visibility.Collapsed : Visibility.Visible;
+    }
 
     internal static List<string> ParseTags(string? typed) => string.IsNullOrWhiteSpace(typed) ? [] :
         [.. typed.Split([',', ';', '|'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct(StringComparer.OrdinalIgnoreCase)];
@@ -181,14 +185,13 @@ public sealed class DocumentBar : StackPanel
 
     // What AI made
 
-    /// <summary>Tells that AI made this document: a small mark, and until it was closed the note to look
-    /// it over.</summary>
+    /// <summary>Tells that AI made this document: a small mark, and until it was closed the line above it.</summary>
     internal void ShowAiMade(string? model, string madeWith, bool dismissed)
     {
         var made = !string.IsNullOrWhiteSpace(model) && AiFeatureGate.IsEnabled;
         _aiBadge.ToolTip = made ? LocalizationService.FormatAiGeneratedTooltip(madeWith, model!.Trim(), includeReviewDisclaimer: !dismissed) : null;
         UiMotion.AnimateLayoutReveal(_aiBadge, made, axis: Orientation.Horizontal, animate: IsLoaded);
-        UiMotion.AnimateLayoutReveal(_aiNotice, made && !dismissed, animate: IsLoaded);
+        Ai.Show(made && !dismissed, animate: IsLoaded);
     }
 
     /// <summary>One line while everything fits. In a narrower window the tools' words go first, and then

@@ -167,6 +167,8 @@
     <SolidColorBrush x:Key="AccentPrimaryForeground" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="AccentPrimarySubtle" Color="#242A52"/>
     <SolidColorBrush x:Key="AccentPrimarySubtleForeground" Color="#B4BBF8"/>
+    <!-- Greyer than the accent's own tint: a whole strip of that outshines the cards. -->
+    <SolidColorBrush x:Key="AiLineSurface" Color="#2D3044"/>
     <SolidColorBrush x:Key="AccentPrimarySubtleHover" Color="#30386D"/>
 
     <SolidColorBrush x:Key="AccentDanger" Color="#EF4444"/>
@@ -183,6 +185,7 @@
     <SolidColorBrush x:Key="AccentWarningSubtleForeground" Color="#F6C66D"/>
 
     <SolidColorBrush x:Key="AccentSuccess" Color="#79E0A5"/>
+    <SolidColorBrush x:Key="AccentSuccessForeground" Color="#0E2A1C"/>
     <SolidColorBrush x:Key="AccentSuccessSubtle" Color="#173D2D"/>
     <SolidColorBrush x:Key="AccentSuccessSubtleForeground" Color="#79E0A5"/>
 

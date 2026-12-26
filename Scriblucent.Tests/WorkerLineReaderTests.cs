@@ -11,30 +11,30 @@ public sealed class WorkerLineReaderTests
         // Named pipes in Byte mode give no message-boundary guarantee - a single ReadAsync can
         // return two already-written, newline-terminated messages concatenated together. This is
         // exactly the scenario that used to silently drop the second message.
-        var line1 = """{"type":"stop"}""" + "\n";
-        var line2 = """{"type":"tokenize","text":"hello"}""" + "\n";
+        var line1 = """{"type":"cancel"}""" + "\n";
+        var line2 = """{"type":"generate","prompt":"hello"}""" + "\n";
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(line1 + line2));
         var reader = new WorkerLineReader(stream);
 
         var first = await reader.ReadRequestAsync();
         var second = await reader.ReadRequestAsync();
 
-        Assert.IsType<WorkerStopRequest>(first);
-        Assert.IsType<WorkerTokenizeRequest>(second);
-        Assert.Equal("hello", ((WorkerTokenizeRequest)second!).Text);
+        Assert.IsType<WorkerCancelRequest>(first);
+        Assert.IsType<WorkerGenerateRequest>(second);
+        Assert.Equal("hello", ((WorkerGenerateRequest)second!).Prompt);
     }
 
     [Fact]
     public async Task ReadRequestAsync_MessageSplitAcrossManySmallReads_IsReassembledCorrectly()
     {
-        var json = """{"type":"tokenize","text":"a longer message split across several reads"}""" + "\n";
+        var json = """{"type":"generate","prompt":"a longer message split across several reads"}""" + "\n";
         using var stream = new ThrottledStream(Encoding.UTF8.GetBytes(json), maxBytesPerRead: 3);
         var reader = new WorkerLineReader(stream);
 
         var request = await reader.ReadRequestAsync();
 
-        Assert.IsType<WorkerTokenizeRequest>(request);
-        Assert.Equal("a longer message split across several reads", ((WorkerTokenizeRequest)request!).Text);
+        Assert.IsType<WorkerGenerateRequest>(request);
+        Assert.Equal("a longer message split across several reads", ((WorkerGenerateRequest)request!).Prompt);
     }
 
     [Fact]
@@ -43,23 +43,23 @@ public sealed class WorkerLineReaderTests
         // '\n' (0x0A) can never appear as part of a multi-byte UTF-8 sequence, so scanning for it
         // at the byte level (rather than decoding each raw read chunk independently) must survive
         // a multi-byte character straddling two reads without corruption.
-        var json = """{"type":"tokenize","text":"Lietuvių kalbos užrašas su ą č ę raidėmis"}""" + "\n";
+        var json = """{"type":"generate","prompt":"Lietuvių kalbos užrašas su ą č ę raidėmis"}""" + "\n";
         using var stream = new ThrottledStream(Encoding.UTF8.GetBytes(json), maxBytesPerRead: 1);
         var reader = new WorkerLineReader(stream);
 
         var request = await reader.ReadRequestAsync();
 
-        Assert.IsType<WorkerTokenizeRequest>(request);
-        Assert.Equal("Lietuvių kalbos užrašas su ą č ę raidėmis", ((WorkerTokenizeRequest)request!).Text);
+        Assert.IsType<WorkerGenerateRequest>(request);
+        Assert.Equal("Lietuvių kalbos užrašas su ą č ę raidėmis", ((WorkerGenerateRequest)request!).Prompt);
     }
 
     [Fact]
     public async Task ReadRequestAsync_ThreeMessagesAcrossTwoReads_AllThreeAreReturnedInOrder()
     {
         var lines = string.Concat(
-            """{"type":"stop"}""" + "\n",
-            """{"type":"tokenize","text":"first"}""" + "\n",
-            """{"type":"tokenize","text":"second"}""" + "\n");
+            """{"type":"cancel"}""" + "\n",
+            """{"type":"generate","prompt":"first"}""" + "\n",
+            """{"type":"generate","prompt":"second"}""" + "\n");
         using var stream = new MemoryStream(Encoding.UTF8.GetBytes(lines));
         var reader = new WorkerLineReader(stream);
 
@@ -67,9 +67,9 @@ public sealed class WorkerLineReaderTests
         var b = await reader.ReadRequestAsync();
         var c = await reader.ReadRequestAsync();
 
-        Assert.IsType<WorkerStopRequest>(a);
-        Assert.Equal("first", ((WorkerTokenizeRequest)b!).Text);
-        Assert.Equal("second", ((WorkerTokenizeRequest)c!).Text);
+        Assert.IsType<WorkerCancelRequest>(a);
+        Assert.Equal("first", ((WorkerGenerateRequest)b!).Prompt);
+        Assert.Equal("second", ((WorkerGenerateRequest)c!).Prompt);
     }
 
     [Fact]

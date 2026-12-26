@@ -23,6 +23,8 @@
     <Resource Include="logo.ico" />
     <Resource Include="Assets\brand-logo-light.svg" />
     <Resource Include="Assets\brand-logo-dark.svg" />
+    <!-- What the model is asked. Without WithCulture the .lt ones would become a language of the app. -->
+    <EmbeddedResource Include="Services\AI\Prompts\*.txt" LogicalName="Prompts/%(Filename).txt" WithCulture="false" />
   </ItemGroup>
 
   <ItemGroup>
@@ -32,10 +34,6 @@
     <None Include="Panels\VirtualizingWrapPanel\LICENSE" Link="LICENSE-VirtualizingWrapPanel" CopyToPublishDirectory="PreserveNewest" />
     <!-- The note editor page (built from Scriblucent.EditorWeb), served to WebView2. -->
     <None Include="EditorWeb\**\*">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
-    </None>
-    <None Include="Assets\Models\**\*">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
     </None>

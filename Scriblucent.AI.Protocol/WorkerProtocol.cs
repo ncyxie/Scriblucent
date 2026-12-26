@@ -9,61 +9,42 @@ namespace Scriblucent.AI.Protocol;
 [JsonPolymorphic(TypeDiscriminatorPropertyName = "type")]
 [JsonDerivedType(typeof(WorkerStartRequest), "start")]
 [JsonDerivedType(typeof(WorkerGenerateRequest), "generate")]
-[JsonDerivedType(typeof(WorkerStopRequest), "stop")]
-[JsonDerivedType(typeof(WorkerTokenizeRequest), "tokenize")]
+[JsonDerivedType(typeof(WorkerCancelRequest), "cancel")]
 public abstract record WorkerRequest;
 
+/// <summary>Loads the model; answered by <see cref="WorkerStartedResponse"/> or an error.</summary>
 public sealed record WorkerStartRequest : WorkerRequest
 {
-    [JsonPropertyName("modelPath")]
     public string ModelPath { get; init; } = "";
-
-    [JsonPropertyName("contextSize")]
-    public int ContextSize { get; init; } = 4096;
+    public int ContextSize { get; init; }
 }
 
+/// <summary>One prompt. A request that arrives while another is being answered is answered at once, between
+/// two words of the first, which then goes on as if nothing had happened.</summary>
 public sealed record WorkerGenerateRequest : WorkerRequest
 {
-    [JsonPropertyName("requestId")]
     public string RequestId { get; init; } = "";
 
-    [JsonPropertyName("prompt")]
+    /// <summary>With the model's own marks around it: the worker sends it as it is.</summary>
     public string Prompt { get; init; } = "";
+    public IReadOnlyList<string> Stops { get; init; } = [];
 
-    [JsonPropertyName("maxTokens")]
-    public int MaxTokens { get; init; } = 1200;
+    /// <summary>GBNF; its first rule is "root".</summary>
+    public string Grammar { get; init; } = "";
+    public uint Seed { get; init; }
+    public int MaxTokens { get; init; }
+    public float Temperature { get; init; }
+    public float TopP { get; init; }
+    public int TopK { get; init; }
 
-    [JsonPropertyName("temperature")]
-    public double Temperature { get; init; } = 0.7;
-
-    [JsonPropertyName("topP")]
-    public double TopP { get; init; } = 0.8;
-
-    [JsonPropertyName("topK")]
-    public int TopK { get; init; } = 20;
-
-    [JsonPropertyName("presencePenalty")]
-    public double PresencePenalty { get; init; } = 0.0;
-
-    [JsonPropertyName("repeatPenalty")]
-    public double RepeatPenalty { get; init; } = 1.0;
-
-    [JsonPropertyName("grammar")]
-    public string? Grammar { get; init; }
-
-    [JsonPropertyName("grammarRoot")]
-    public string? GrammarRoot { get; init; }
-
+    /// <summary>The answers are single letters, and the model's belief in each of A to F is wanted.</summary>
+    public bool Letters { get; init; }
 }
 
-/// Unloads the model but leaves the worker process running, waiting for a new connection on the
-/// same pipe name - used for idle-unload, where the whole point is to avoid a full process respawn.
-public sealed record WorkerStopRequest : WorkerRequest;
-
-public sealed record WorkerTokenizeRequest : WorkerRequest
+/// <summary>Stops one answer; the model stays loaded.</summary>
+public sealed record WorkerCancelRequest : WorkerRequest
 {
-    [JsonPropertyName("text")]
-    public string Text { get; init; } = "";
+    public string RequestId { get; init; } = "";
 }
 
 // ── Worker → Host responses ─────────────────────────────────────────────
@@ -73,58 +54,34 @@ public sealed record WorkerTokenizeRequest : WorkerRequest
 [JsonDerivedType(typeof(WorkerTokenResponse), "token")]
 [JsonDerivedType(typeof(WorkerGenerateCompleteResponse), "complete")]
 [JsonDerivedType(typeof(WorkerErrorResponse), "error")]
-[JsonDerivedType(typeof(WorkerTokenizeResponse), "tokenized")]
-public abstract record WorkerResponse;
-
-public sealed record WorkerStartedResponse : WorkerResponse
+public abstract record WorkerResponse
 {
-    [JsonPropertyName("backend")]
-    public string Backend { get; init; } = "cpu";
-
-    [JsonPropertyName("contextSize")]
-    public int ContextSize { get; init; } = 4096;
+    /// <summary>Which request it answers; empty for the start request.</summary>
+    public string RequestId { get; init; } = "";
 }
+
+public sealed record WorkerStartedResponse : WorkerResponse;
 
 public sealed record WorkerTokenResponse : WorkerResponse
 {
-    [JsonPropertyName("requestId")]
-    public string RequestId { get; init; } = "";
-
-    [JsonPropertyName("text")]
     public string Text { get; init; } = "";
-
-    [JsonPropertyName("generatedChars")]
-    public int GeneratedChars { get; init; }
 }
 
 public sealed record WorkerGenerateCompleteResponse : WorkerResponse
 {
-    [JsonPropertyName("requestId")]
-    public string RequestId { get; init; } = "";
+    /// <summary>The limit was reached before the model was done.</summary>
+    public bool Cut { get; init; }
 
-    [JsonPropertyName("output")]
-    public string Output { get; init; } = "";
-
-    [JsonPropertyName("generatedChars")]
-    public int GeneratedChars { get; init; }
-
-    [JsonPropertyName("elapsedMs")]
-    public long ElapsedMs { get; init; }
+    /// <summary>Answer by answer, the belief in A, B, C...</summary>
+    public IReadOnlyList<float[]> Picks { get; init; } = [];
 }
 
 public sealed record WorkerErrorResponse : WorkerResponse
 {
-    [JsonPropertyName("requestId")]
-    public string RequestId { get; init; } = "";
-
-    [JsonPropertyName("message")]
     public string Message { get; init; } = "";
-}
 
-public sealed record WorkerTokenizeResponse : WorkerResponse
-{
-    [JsonPropertyName("tokenCount")]
-    public int TokenCount { get; init; }
+    /// <summary>The prompt does not fit the model: nothing is wrong with the machine.</summary>
+    public bool TooLong { get; init; }
 }
 
 // ── Wire protocol helpers ───────────────────────────────────────────────

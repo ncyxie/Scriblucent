@@ -1,0 +1,307 @@
+121
+=====
+geography - rivers (copied off board fast)
+
+source = start, mouth = end, tributary joins a bigger river, watershed = high land between two drainage basins
+upper course: steep, narrow, V shaped valley, river cuts down (vertical erosion)
+middle - wider, meanders. lower: wide flat floodplain, deep + slow looking but actually fastest avg speed bc less friction
+
+4 erosion types
+hydraulic action - force of water. abrasion = rocks scrape bed + banks like sandpaper. attrition: rocks hit each other get smaller + rounder. solution - dissolves limestone/chalk
+
+waterfall: hard rock on top of soft rock, soft erodes faster -> overhang -> collapses -> moves upstream leaving a gorge. plunge pool at bottom. eg high force, river tees 21m
+meander: fast water on OUTSIDE bend erodes = river cliff, slow on inside deposits = slip off slope
+oxbow lake when neck of meander gets cut through in a flood + ends seal w sediment
+delta - river drops load when it meets slow sea
+
+flooding causes: heavy rain, impermeable rock, cutting down trees, concrete in towns
+hard engineering = dams, levees (expensive). soft = planting trees, flood warnings
+
+field trip form!!
+=====
+F: A river flows from its source to its mouth.
+K: ONE
+Q: Where does a river end?
++ Its mouth
+- Its source
+- Its watershed
+
+F: A watershed is the high land between two drainage basins.
+K: TRUE
+Q: A watershed is the high land separating two drainage basins.
+
+F: In the upper course of a river, the valley is steep and narrow with vertical erosion.
+K: FALSE
+Q: In the upper course of a river, the valley is wide and flat with lateral erosion.
+
+F: In the middle course, a river becomes wider and begins to meander.
+K: TRUE
+Q: In the middle course, a river becomes wider and begins to meander.
+
+F: In the lower course, a river flows over a wide flat floodplain with deep and slow water.
+K: FALSE
+Q: In the lower course, a river flows over a wide flat floodplain with deep and fast water.
+
+F: Hydraulic action is caused by the force of water.
+K: ONE
+Q: What causes hydraulic action?
++ The force of water
+- Rocks scraping the bed
+- Rocks hitting each other
+- Dissolving limestone
+
+F: Abrasion occurs when rocks scrape the bed and banks like sandpaper.
+K: ONE
+Q: How does abrasion work?
++ Rocks scrape the bed and banks
+- Rocks dissolve the bed
+- Rocks hit each other to become smaller
+- Water pushes against the bank
+
+F: Attrition happens when rocks hit each other and become smaller and rounder.
+K: ONE
+Q: What happens to rocks during attrition?
++ They become smaller and rounder
+- They dissolve the bed
+- They scrape the banks
+- They are pushed by water
+
+F: Solution involves water dissolving limestone or chalk.
+K: ONE
+Q: What materials are dissolved during solution?
++ Limestone and chalk
+- Sand and gravel
+- Rocks scraping the bed
+- Water hitting rocks
+
+F: A waterfall forms when hard rock sits on top of soft rock.
+K: TRUE
+Q: A waterfall forms when hard rock sits on top of soft rock.
+
+F: A waterfall moves upstream as the soft rock erodes faster, creating an overhang that collapses.
+K: ONE
+Q: Why does a waterfall move upstream?
++ The soft rock erodes faster than the hard rock
+- The hard rock erodes faster than the soft rock
+- The river flows backward
+- The water freezes
+
+F: A plunge pool forms at the bottom of a waterfall due to high force.
+K: ONE
+Q: Where does a plunge pool form?
++ At the bottom of a waterfall
+- On the inside bend of a meander
+- In the middle course valley
+- At the source of the river
+
+F: The river tees is an example of a waterfall with high force.
+K: ONE
+Q: What is the height of the river tees waterfall?
++ 21m
+- 5m
+- 100m
+- 1km
+
+F: On the outside bend of a meander, fast water erodes to form a river cliff.
+K: ONE
+Q: What feature forms on the outside bend of a meander?
++ A river cliff
+- A slip-off slope
+- An oxbow lake
+- A delta
+
+F: On the inside bend of a meander, slow water deposits sediment to form a slip-off slope.
+K: ONE
+Q: What feature forms on the inside bend of a meander?
++ A slip-off slope
+- A river cliff
+- A gorge
+- A floodplain
+
+F: An oxbow lake forms when the neck of a meander is cut through during a flood.
+K: ONE
+Q: How does an oxbow lake form?
++ The neck of a meander is cut through in a flood
+- The river stops flowing completely
+- The waterfall collapses
+- The delta grows too large
+
+F: A delta forms when a river drops its load when it meets a slow sea.
+K: ONE
+Q: Why does a delta form?
++ The river drops its load when it meets a slow sea
+- The river freezes in winter
+- The waterfall erodes the bed
+- The meander cuts itself off
+
+F: Flooding can be caused by heavy rain, impermeable rock, cutting down trees, or concrete in towns.
+K: SEVERAL
+Q: What are four causes of flooding?
++ Heavy rain
++ Impermeable rock
++ Cutting down trees
+- Dams being built
+- Planting more trees
+
+F: Hard engineering solutions for flooding include dams and levees.
+K: ONE
+Q: What are examples of hard engineering for flood control?
++ Dams and levees
+- Planting trees
+- Giving flood warnings
+- Building oxbow lakes
+
+F: Soft engineering solutions for flooding include planting trees and flood warnings.
+K: ONE
+Q: What are examples of soft engineering for flood control?
++ Planting trees and flood warnings
+- Dams and levees
+- Building concrete walls
+- Digging deeper channels
+~~~~
+NONE
+=====
+ONE: Where does a river end?
+   + Its mouth
+   - Its source
+   - Its watershed
+   = A river flows from its source to its mouth.
+   < source = start, mouth = end, tributary joins a bigger river, watershed = high land between two drainage basins
+
+TRUE: A watershed is the high land separating two drainage basins.
+   + TRUE
+   = A watershed is the high land between two drainage basins.
+   < source = start, mouth = end, tributary joins a bigger river, watershed = high land between two drainage basins
+
+FALSE: In the upper course of a river, the valley is wide and flat with lateral erosion.
+   + FALSE
+   = In the upper course of a river, the valley is steep and narrow with vertical erosion.
+   < upper course: steep, narrow, V shaped valley, river cuts down (vertical erosion)
+
+TRUE: In the middle course, a river becomes wider and begins to meander.
+   + TRUE
+   = In the middle course, a river becomes wider and begins to meander.
+   < oxbow lake when neck of meander gets cut through in a flood + ends seal w sediment
+
+FALSE: In the lower course, a river flows over a wide flat floodplain with deep and fast water.
+   + FALSE
+   = In the lower course, a river flows over a wide flat floodplain with deep and slow water.
+   < middle - wider, meanders. lower: wide flat floodplain, deep + slow looking but actually fastest avg speed bc less friction
+
+ONE: What causes hydraulic action?
+   + The force of water
+   - Rocks scraping the bed
+   - Rocks hitting each other
+   - Dissolving limestone
+   = Hydraulic action is caused by the force of water.
+   < hydraulic action - force of water. abrasion = rocks scrape bed + banks like sandpaper. attrition: rocks hit each other get smaller + rounder. solution - dissolves limestone/chalk
+
+ONE: How does abrasion work?
+   + Rocks scrape the bed and banks
+   - Rocks dissolve the bed
+   - Rocks hit each other to become smaller
+   - Water pushes against the bank
+   = Abrasion occurs when rocks scrape the bed and banks like sandpaper.
+   < hydraulic action - force of water. abrasion = rocks scrape bed + banks like sandpaper. attrition: rocks hit each other get smaller + rounder. solution - dissolves limestone/chalk
+
+ONE: What happens to rocks during attrition?
+   + They become smaller and rounder
+   - They dissolve the bed
+   - They scrape the banks
+   - They are pushed by water
+   = Attrition happens when rocks hit each other and become smaller and rounder.
+   < hydraulic action - force of water. abrasion = rocks scrape bed + banks like sandpaper. attrition: rocks hit each other get smaller + rounder. solution - dissolves limestone/chalk
+
+ONE: What materials are dissolved during solution?
+   + Limestone and chalk
+   - Sand and gravel
+   - Rocks scraping the bed
+   - Water hitting rocks
+   = Solution involves water dissolving limestone or chalk.
+   < hydraulic action - force of water. abrasion = rocks scrape bed + banks like sandpaper. attrition: rocks hit each other get smaller + rounder. solution - dissolves limestone/chalk
+
+TRUE: A waterfall forms when hard rock sits on top of soft rock.
+   + TRUE
+   = A waterfall forms when hard rock sits on top of soft rock.
+   < waterfall: hard rock on top of soft rock, soft erodes faster -> overhang -> collapses -> moves upstream leaving a gorge. plunge pool at bottom. eg high force, river tees 21m
+
+ONE: Why does a waterfall move upstream?
+   + The soft rock erodes faster than the hard rock
+   - The hard rock erodes faster than the soft rock
+   - The river flows backward
+   - The water freezes
+   = A waterfall moves upstream as the soft rock erodes faster, creating an overhang that collapses.
+   < waterfall: hard rock on top of soft rock, soft erodes faster -> overhang -> collapses -> moves upstream leaving a gorge. plunge pool at bottom. eg high force, river tees 21m
+
+ONE: Where does a plunge pool form?
+   + At the bottom of a waterfall
+   - On the inside bend of a meander
+   - In the middle course valley
+   - At the source of the river
+   = A plunge pool forms at the bottom of a waterfall due to high force.
+   < waterfall: hard rock on top of soft rock, soft erodes faster -> overhang -> collapses -> moves upstream leaving a gorge. plunge pool at bottom. eg high force, river tees 21m
+
+ONE: What is the height of the river tees waterfall?
+   + 21m
+   - 5m
+   - 100m
+   - 1km
+   = The river tees is an example of a waterfall with high force.
+   < waterfall: hard rock on top of soft rock, soft erodes faster -> overhang -> collapses -> moves upstream leaving a gorge. plunge pool at bottom. eg high force, river tees 21m
+
+ONE: What feature forms on the outside bend of a meander?
+   + A river cliff
+   - A slip-off slope
+   - An oxbow lake
+   - A delta
+   = On the outside bend of a meander, fast water erodes to form a river cliff.
+   < meander: fast water on OUTSIDE bend erodes = river cliff, slow on inside deposits = slip off slope
+
+ONE: What feature forms on the inside bend of a meander?
+   + A slip-off slope
+   - A river cliff
+   - A gorge
+   - A floodplain
+   = On the inside bend of a meander, slow water deposits sediment to form a slip-off slope.
+   < meander: fast water on OUTSIDE bend erodes = river cliff, slow on inside deposits = slip off slope
+
+ONE: How does an oxbow lake form?
+   + The neck of a meander is cut through in a flood
+   - The river stops flowing completely
+   - The waterfall collapses
+   - The delta grows too large
+   = An oxbow lake forms when the neck of a meander is cut through during a flood.
+   < oxbow lake when neck of meander gets cut through in a flood + ends seal w sediment
+
+ONE: Why does a delta form?
+   + The river drops its load when it meets a slow sea
+   - The river freezes in winter
+   - The waterfall erodes the bed
+   - The meander cuts itself off
+   = A delta forms when a river drops its load when it meets a slow sea.
+   < delta - river drops load when it meets slow sea
+
+SEVERAL: What are four causes of flooding?
+   + Heavy rain
+   + Impermeable rock
+   + Cutting down trees
+   - Dams being built
+   - Planting more trees
+   = Flooding can be caused by heavy rain, impermeable rock, cutting down trees, or concrete in towns.
+   < flooding causes: heavy rain, impermeable rock, cutting down trees, concrete in towns
+
+ONE: What are examples of hard engineering for flood control?
+   + Dams and levees
+   - Planting trees
+   - Giving flood warnings
+   - Building oxbow lakes
+   = Hard engineering solutions for flooding include dams and levees.
+   < hard engineering = dams, levees (expensive). soft = planting trees, flood warnings
+
+ONE: What are examples of soft engineering for flood control?
+   + Planting trees and flood warnings
+   - Dams and levees
+   - Building concrete walls
+   - Digging deeper channels
+   = Soft engineering solutions for flooding include planting trees and flood warnings.
+   < hard engineering = dams, levees (expensive). soft = planting trees, flood warnings

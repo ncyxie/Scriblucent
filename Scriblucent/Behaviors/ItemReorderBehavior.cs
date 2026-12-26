@@ -13,7 +13,7 @@ using Scriblucent.Views;
 
 namespace Scriblucent.Behaviors;
 
-public enum ItemReorderKind { None, DashboardItems, DashboardGroups, Flashcards, QuizQuestions, QuizOptions, AiTools }
+public enum ItemReorderKind { None, DashboardItems, DashboardGroups, Flashcards, QuizQuestions, QuizOptions }
 
 /// <summary>One bounded drag preview for virtualized grids and editable lists. No data writes on hover.</summary>
 public static class ItemReorderBehavior
@@ -115,7 +115,6 @@ public static class ItemReorderBehavior
                 ItemReorderKind.Flashcards when controller is FlashcardsPreviewWindow editor => editor.CreateCardReorderAdapter(),
                 ItemReorderKind.QuizQuestions when controller is QuizPreviewWindow editor => editor.CreateQuestionReorderAdapter(),
                 ItemReorderKind.QuizOptions when controller is QuizPreviewWindow editor => editor.CreateOptionReorderAdapter(_list.DataContext),
-                ItemReorderKind.AiTools when FindSettings(_list) is { } settings => settings.CreateAiToolReorderAdapter(),
                 _ => null
             };
         }
@@ -236,7 +235,7 @@ public static class ItemReorderBehavior
             var viewport = flashcards ? FlashcardViewport() : Rect.Empty;
             if (flashcards && !viewport.Contains(point)) return null;
             var places = new List<(FrameworkElement Container, Rect Bounds)>();
-            var vertical = GetKind(_list) is ItemReorderKind.DashboardGroups or ItemReorderKind.QuizQuestions or ItemReorderKind.QuizOptions or ItemReorderKind.AiTools
+            var vertical = GetKind(_list) is ItemReorderKind.DashboardGroups or ItemReorderKind.QuizQuestions or ItemReorderKind.QuizOptions
                 || _list is DashboardVirtualizedCardGrid { Layout: DashboardCardGridLayout.VerticalList };
             Destination? best = null; double distance = double.MaxValue;
             foreach (var container in Realized(_list))
@@ -514,12 +513,6 @@ public static class ItemReorderBehavior
         for (var current = Parent(element); current is not null; current = Parent(current))
             if (current is ScrollViewer scroll) { parent ??= scroll; if (scroll.ScrollableHeight > 0) return scroll; }
         return own ?? parent;
-    }
-    private static SettingsPanel? FindSettings(DependencyObject element)
-    {
-        for (var current = Parent(element); current is not null; current = Parent(current))
-            if (current is SettingsPanel settings) return settings;
-        return null;
     }
     private static ScrollViewer? DescendantScroll(DependencyObject element)
     {

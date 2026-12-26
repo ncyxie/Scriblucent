@@ -47,8 +47,6 @@
   <data name="RecentNotes" xml:space="preserve"><value>Recent notes</value></data>
   <data name="Open" xml:space="preserve"><value>Open</value></data>
   <data name="Delete" xml:space="preserve"><value>Delete</value></data>
-  <data name="DeleteFlashcard" xml:space="preserve"><value>Delete flashcard</value></data>
-  <data name="DeleteFlashcardConfirmation" xml:space="preserve"><value>Are you sure you want to delete this flashcard?</value></data>
   <data name="Edit" xml:space="preserve"><value>Edit</value></data>
   <data name="Close" xml:space="preserve"><value>Close</value></data>
   <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
@@ -57,16 +55,6 @@
   <data name="LanguageSystem" xml:space="preserve"><value>Use system</value></data>
   <data name="LanguageEnglish" xml:space="preserve"><value>English</value></data>
   <data name="LanguageLithuanian" xml:space="preserve"><value>Lithuanian</value></data>
-  <data name="FlashcardModel08BDescription" xml:space="preserve"><value>Basic</value></data>
-  <data name="FlashcardModel2BDescription" xml:space="preserve"><value>Compact</value></data>
-  <data name="FlashcardModel4BDescription" xml:space="preserve"><value>Recommended</value></data>
-  <data name="FlashcardModel9BDescription" xml:space="preserve"><value>Advanced</value></data>
-  <data name="AiModelBetaBadge" xml:space="preserve"><value>BETA</value></data>
-  <data name="AiModelClozeOnlyBadge" xml:space="preserve"><value>CLOZE ONLY</value></data>
-  <data name="FlashcardModelWarningTitle" xml:space="preserve"><value>Model compatibility warning</value></data>
-  <data name="FlashcardModelWarningText" xml:space="preserve"><value>Warning: {0} may be too heavy for this computer.</value></data>
-  <data name="FlashcardModelWarningPrompt" xml:space="preserve"><value>This computer may not have enough RAM for {0}. Continue anyway?</value></data>
-  <data name="ContinueAnyway" xml:space="preserve"><value>Continue anyway</value></data>
   <data name="FlashcardsGeneratedWithModel" xml:space="preserve"><value>Generated with model: {0}</value></data>
   <data name="MindMapNodeLink" xml:space="preserve"><value>Linked note</value></data>
   <data name="MindMapOpenLinkedNote" xml:space="preserve"><value>Open linked note</value></data>
@@ -137,7 +125,6 @@
   <data name="SpellCheck" xml:space="preserve"><value>Spell check</value></data>
   <data name="SpellCheckDescription" xml:space="preserve"><value>Underlines misspelled words in notes.</value></data>
   <data name="EnableDiagnosticLogging" xml:space="preserve"><value>Local diagnostic logging</value></data>
-  <data name="AiStatusFallingBackToCpu" xml:space="preserve"><value>GPU acceleration is unavailable. Continuing with CPU...</value></data>
   <data name="EnableDiagnosticLoggingDescription" xml:space="preserve"><value>Records crashes and AI errors to help find what went wrong. Stays on this device.</value></data>
   <data name="EnableAiContentDiagnostics" xml:space="preserve"><value>Include note content in AI diagnostics</value></data>
   <data name="EnableAiContentDiagnosticsDescription" xml:space="preserve"><value>Your notes and the model's answers are written to the log when AI fails. They may be private.</value></data>
@@ -422,12 +409,8 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="ResetFactorySettingsPrompt" xml:space="preserve"><value>Every setting goes back to how it was at first, and the app starts again. Your notes and sets stay. This can't be undone.</value></data>
   <data name="ResetFactorySettingsSuccess" xml:space="preserve"><value>Settings have been reset to factory defaults. The app will now restart.</value></data>
   <data name="ResetFactorySettingsFailedFormat" xml:space="preserve"><value>Failed to reset factory settings: {0}</value></data>
-  <data name="AiToolsDefaultModel" xml:space="preserve"><value>Default model</value></data>
-  <data name="AiToolsAvailableModels" xml:space="preserve"><value>Available models</value></data>
-  <data name="AiToolsOpenFolder" xml:space="preserve"><value>Open folder</value></data>
   <data name="AiToolsDownloaded" xml:space="preserve"><value>Downloaded</value></data>
   <data name="AiToolsNotDownloaded" xml:space="preserve"><value>Not downloaded</value></data>
-  <data name="AiToolsModelUnsupportedMemoryFormat" xml:space="preserve"><value>Needs at least {0} GB of memory</value></data>
   <data name="AiToolsDownloadErrorDialogFormat" xml:space="preserve"><value>Failed to download {0}: {1}</value></data>
   <data name="AiToolsDeleteTitle" xml:space="preserve"><value>Delete AI tool</value></data>
   <data name="AiToolsDeletePromptFormat" xml:space="preserve"><value>Are you sure you want to delete '{0}' from AI tools?</value></data>
@@ -552,65 +535,68 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="ConfirmDelete" xml:space="preserve"><value>Delete permanently</value></data>
   <data name="Confirm" xml:space="preserve"><value>Delete</value></data>
   <data name="Convert" xml:space="preserve"><value>Convert</value></data>
-  <data name="ConvertToFlashcards" xml:space="preserve"><value>Convert to flashcards</value></data>
-  <data name="ConvertToFlashcardsEmpty" xml:space="preserve"><value>Add note text before converting to flashcards.</value></data>
-  <data name="ConvertToFlashcardsInProgress" xml:space="preserve"><value>Generating flashcards...</value></data>
-  <data name="ConvertToFlashcardsFailed" xml:space="preserve"><value>Failed to convert note into flashcards with the bundled Qwen model.</value></data>
-  <data name="ConvertToFlashcardsSuccess" xml:space="preserve"><value>Flashcards generated</value></data>
-  <data name="ConvertToFlashcardsSuccessPartialFormat" xml:space="preserve"><value>Flashcards generated (used {0} of {1} sections)</value></data>
-  <data name="ConvertToMindMap" xml:space="preserve"><value>Convert to mind map</value></data>
-  <data name="ConvertToMindMapEmpty" xml:space="preserve"><value>Add note text before converting to a mind map.</value></data>
-  <data name="ConvertToMindMapInProgress" xml:space="preserve"><value>Generating mind map...</value></data>
-  <data name="ConvertToMindMapFailed" xml:space="preserve"><value>Failed to convert note into a mind map with the bundled Qwen model.</value></data>
-  <data name="ConvertToMindMapSuccess" xml:space="preserve"><value>Mind map generated</value></data>
-  <data name="ConvertToMindMapSuccessPartialFormat" xml:space="preserve"><value>Mind map generated (used {0} of {1} sections)</value></data>
-  <data name="ConvertToMindMapParseFailed" xml:space="preserve"><value>The note did not produce enough grounded study points for a mind map.</value></data>
-  <data name="ConvertToMindMapStatusProcessing" xml:space="preserve"><value>AI is generating a mind map...</value></data>
-  <data name="ConvertToMindMapStatusFinalizing" xml:space="preserve"><value>Finalizing mind map...</value></data>
-  <data name="ConvertToTest" xml:space="preserve"><value>Convert to quiz</value></data>
-  <data name="ConvertToTestEmpty" xml:space="preserve"><value>Add note text before converting to a quiz.</value></data>
-  <data name="ConvertToTestInProgress" xml:space="preserve"><value>Generating quiz...</value></data>
-  <data name="ConvertToTestFailed" xml:space="preserve"><value>Failed to convert note into a quiz with the bundled Qwen model.</value></data>
-  <data name="ConvertToTestSuccess" xml:space="preserve"><value>Quiz generated</value></data>
-  <data name="ConvertToTestSuccessPartialFormat" xml:space="preserve"><value>Quiz generated (used {0} of {1} sections)</value></data>
-  <data name="ConvertToTestParseFailed" xml:space="preserve"><value>The note did not produce enough grounded study points for a quiz.</value></data>
-  <data name="ConvertToTestStatusProcessing" xml:space="preserve"><value>AI is generating a quiz...</value></data>
-  <data name="ConvertToTestStatusFinalizing" xml:space="preserve"><value>Finalizing quiz...</value></data>
-  <data name="AiInputRejectedTitle" xml:space="preserve"><value>AI generation refused</value></data>
-  <data name="AiInputRejectedInsufficientContent" xml:space="preserve"><value>The note does not contain enough meaningful text to generate study material. Add coherent text content and try again.</value></data>
-  <data name="AiInputRejectedTooShort" xml:space="preserve"><value>The note is too short to generate study material from. Add more text and try again.</value></data>
-  <data name="AiInputRejectedRepeatedOrLowVariety" xml:space="preserve"><value>The note is too repetitive to generate study material from. Add more varied content and try again.</value></data>
-  <data name="AiInputRejectedLowTextRatio" xml:space="preserve"><value>The note does not contain enough readable text (too many numbers or symbols) to generate study material from.</value></data>
-  <data name="AiInputRejectedLooksLikeGibberish" xml:space="preserve"><value>The note does not look like readable text. Add coherent content and try again.</value></data>
-  <data name="AiGenerationTimedOut" xml:space="preserve"><value>AI generation was stopped because the model did not produce a usable response in time.</value></data>
-  <data name="AiGenerationDismiss" xml:space="preserve"><value>Dismiss</value></data>
-  <data name="AiModelDownloadRequiredTitle" xml:space="preserve"><value>Download AI model</value></data>
-  <data name="AiModelDownloadRequiredMessageFormat" xml:space="preserve"><value>To create study material, Scriblucent needs to download the local {0} model (at least {1} MB). Your notes stay on this device, and the requested task will start after the download finishes.</value></data>
   <data name="AiModelDownloadAndContinue" xml:space="preserve"><value>Download and continue</value></data>
-  <data name="AiModelDownloadFailedForTaskFormat" xml:space="preserve"><value>Could not download the required {0} AI model. The requested task was not started.&#10;&#10;{1}</value></data>
-  <data name="AiConvertTooltip" xml:space="preserve"><value>Convert this note to study materials using AI.&#10;AI can miss. Review before you study.</value></data>
+  <data name="AiModel" xml:space="preserve"><value>Model</value></data>
+  <data name="AiModelBest" xml:space="preserve"><value>Best</value></data>
+  <data name="AiModelBestText" xml:space="preserve"><value>Writes better, above all in languages other than English</value></data>
+  <data name="AiModelFaster" xml:space="preserve"><value>Faster</value></data>
+  <data name="AiModelFasterText" xml:space="preserve"><value>Lighter on the computer, and nearly as good in English</value></data>
+  <data name="AiModelSuits" xml:space="preserve"><value>Runs well on this computer</value></data>
+  <data name="AiModelSlowHere" xml:space="preserve"><value>It would be slow on this computer.</value></data>
+  <data name="AiModelTooWeakHere" xml:space="preserve"><value>This computer has too little memory for it.</value></data>
+  <data name="AiTooWeakTitle" xml:space="preserve"><value>This computer is too weak for AI</value></data>
+  <data name="AiTooWeakFormat" xml:space="preserve"><value>AI runs on the computer itself and needs at least {0} GB of memory, the graphics card’s included. It is now turned off, and everything else works as before. The switch is in Settings, AI tools.</value></data>
+  <data name="AiModelChecking" xml:space="preserve"><value>Checking…</value></data>
+  <data name="AiModelInUse" xml:space="preserve"><value>AI is using this model right now. Try again when it is done.</value></data>
+  <data name="AiModelDialogTitle" xml:space="preserve"><value>Choose the AI model</value></data>
+  <data name="AiModelDialogNote" xml:space="preserve"><value>Downloaded once. It runs on this computer, so your notes stay here.</value></data>
+  <data name="Continue" xml:space="preserve"><value>Continue</value></data>
+  <data name="RepairLettersForAi" xml:space="preserve"><value>Put back missing accents for AI</value></data>
+  <data name="RepairLettersForAiNote" xml:space="preserve"><value>A note typed as “manana” is read as “mañana”, which gives fewer mistakes. Only what AI reads changes, never your note.</value></data>
+  <data name="AiModelsUnused" xml:space="preserve"><value>AI models no longer used</value></data>
+  <data name="AiModelsUnusedFormat" xml:space="preserve"><value>They take up {0}.</value></data>
+  <data name="AiProblemSpaceFormat" xml:space="preserve"><value>There is no room for the model. Free up {0} GB more.</value></data>
+  <data name="AiProblemDownload" xml:space="preserve"><value>The model could not be downloaded. Check the internet connection.</value></data>
+  <data name="AiProblemTooLong" xml:space="preserve"><value>This note is too long for the model.</value></data>
+  <data name="AiProblemWorker" xml:space="preserve"><value>AI stopped working.</value></data>
+  <data name="AiStop" xml:space="preserve"><value>Stop</value></data>
+  <data name="AiModelTipUse" xml:space="preserve"><value>Use it from now on</value></data>
+  <data name="AiModelTip" xml:space="preserve"><value>The model “Best” writes better in this language.</value></data>
+  <data name="AiMakeAgain" xml:space="preserve"><value>Make again</value></data>
+  <data name="AiMakeAgainNote" xml:space="preserve"><value>Everything is made anew from the note as it is now. What was here can be brought back.</value></data>
+  <data name="AiBusy" xml:space="preserve"><value>AI is still making another set</value></data>
+  <data name="AiPreparing" xml:space="preserve"><value>Getting ready…</value></data>
+  <data name="AiDownloadingFormat" xml:space="preserve"><value>Downloading the model, {0} %</value></data>
+  <data name="AiDownloadingNote" xml:space="preserve"><value>Only this once. The rest follows by itself.</value></data>
+  <data name="AiReading" xml:space="preserve"><value>Reading your note…</value></data>
+  <data name="AiReadingQuiz" xml:space="preserve"><value>Writing and checking the first questions…</value></data>
+  <data name="AiReadingShort" xml:space="preserve"><value>Reading…</value></data>
+  <data name="AiSoFarFormat" xml:space="preserve"><value>{0} so far</value></data>
+  <data name="AiReadyFormat" xml:space="preserve"><value>{0} ready</value></data>
+  <data name="AiStopped" xml:space="preserve"><value>Stopped</value></data>
+  <data name="AiStoppedFormat" xml:space="preserve"><value>Stopped, {0} kept</value></data>
+  <data name="AiNothing" xml:space="preserve"><value>Nothing good enough came of it</value></data>
+  <data name="AiNothingNote" xml:space="preserve"><value>Try again, or add more to the note.</value></data>
+  <data name="AiSlower" xml:space="preserve"><value>The graphics card could not do it, so this takes longer.</value></data>
+  <data name="AiKeptFormat" xml:space="preserve"><value>{0} kept</value></data>
+  <data name="AiCheck" xml:space="preserve"><value>AI can make mistakes, so check before you study.</value></data>
+  <data name="AiCloseLine" xml:space="preserve"><value>Close and hide the answers</value></data>
+  <data name="AiTooLittleTitle" xml:space="preserve"><value>Too little in the note</value></data>
+  <data name="AiTooLittle" xml:space="preserve"><value>Write a few more sentences in it, then try again.</value></data>
+  <data name="AiOldPutAway" xml:space="preserve"><value>What was here is put away</value></data>
+  <data name="AiBringBack" xml:space="preserve"><value>Bring back</value></data>
+  <data name="AiShowSet" xml:space="preserve"><value>Show what AI makes from this note</value></data>
+  <data name="CardDeleted" xml:space="preserve"><value>Card deleted</value></data>
+  <data name="QuestionDeleted" xml:space="preserve"><value>Question deleted</value></data>
+  <data name="FlashcardsHideAnswers" xml:space="preserve"><value>Hide answers</value></data>
+  <data name="MindMapBranchCountFormat" xml:space="preserve"><value>{0} branch|{0} branches</value></data>
+  <data name="MindMapLayoutDownward" xml:space="preserve"><value>Branches downwards</value></data>
+  <data name="AiConvertTooltip" xml:space="preserve"><value>Make flashcards, a quiz or a mind map from this note</value></data>
   <data name="AiReviewDisclaimer" xml:space="preserve"><value>AI can make mistakes. Review before you study.</value></data>
   <data name="EnableAiFeatures" xml:space="preserve"><value>AI features</value></data>
   <data name="EnableAiFeaturesDescription" xml:space="preserve"><value>AI can make mistakes, so review what it makes. Turn off to hide Convert and models; what you made stays.</value></data>
   <data name="AiToolsRemoveDownloadedModelsTitle" xml:space="preserve"><value>Remove AI models</value></data>
-  <data name="AiToolsRemoveDownloadedModelsPrompt" xml:space="preserve"><value>Remove all downloaded AI models from this computer? Your notes and study sets stay.</value></data>
-  <data name="ConvertToFlashcardsStatusPreparingAssets" xml:space="preserve"><value>Preparing AI resources...</value></data>
-  <data name="AiStatusVerifyingModel" xml:space="preserve"><value>Verifying AI model integrity...</value></data>
-  <data name="ConvertToFlashcardsStatusDownloadingModel" xml:space="preserve"><value>Downloading selected Qwen model...</value></data>
-  <data name="ConvertToFlashcardsStatusDownloadingModel08B" xml:space="preserve"><value>Downloading Qwen3.5-0.8B model...</value></data>
-  <data name="ConvertToFlashcardsStatusDownloadingModel2B" xml:space="preserve"><value>Downloading Qwen3.5-2B model...</value></data>
-  <data name="ConvertToFlashcardsStatusDownloadingModel4B" xml:space="preserve"><value>Downloading Qwen3.5-4B model...</value></data>
-  <data name="ConvertToFlashcardsStatusDownloadingModel9B" xml:space="preserve"><value>Downloading Qwen3.5-9B model...</value></data>
-  <data name="ConvertToFlashcardsStatusAssetsReady" xml:space="preserve"><value>AI resources ready.</value></data>
-  <data name="AiStatusAnalyzingStudyFacts" xml:space="preserve"><value>Identifying study facts...</value></data>
-  <data name="AiStatusCheckingQuestionAnswer" xml:space="preserve"><value>Checking question-answer fit...</value></data>
-  <data name="AiStatusSelectingStudyPoints" xml:space="preserve"><value>Selecting study points...</value></data>
-  <data name="AiStatusWritingQuestions" xml:space="preserve"><value>Writing questions...</value></data>
-  <data name="AiStatusGroundingAnswers" xml:space="preserve"><value>Grounding answers in the note...</value></data>
-  <data name="ConvertToFlashcardsStatusProcessing" xml:space="preserve"><value>AI is generating flashcards...</value></data>
-  <data name="ConvertToFlashcardsStatusFinalizing" xml:space="preserve"><value>Finalizing flashcards...</value></data>
-  <data name="ConvertToFlashcardsStatusPercentFormat" xml:space="preserve"><value>{0} ({1}%)</value></data>
-  <data name="ConvertToFlashcardsStatusGeneratedCharsFormat" xml:space="preserve"><value>{0} ({1} chars)</value></data>
+  <data name="AiToolsRemoveDownloadedModelsPrompt" xml:space="preserve"><value>Delete the AI models that are no longer used from this computer? Your notes and study sets stay.</value></data>
   <data name="FlashcardsPreviewTitle" xml:space="preserve"><value>Flashcard editor</value></data>
   <data name="FlashcardsEditorTitle" xml:space="preserve"><value>Flashcard editor</value></data>
   <data name="NotesDashboard" xml:space="preserve"><value>Notes</value></data>
@@ -638,7 +624,6 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="FlashcardMediaAttachError" xml:space="preserve"><value>Couldn't attach that file - it may be corrupted or an unsupported format.</value></data>
   <data name="FlashcardAudioPlaybackError" xml:space="preserve"><value>Couldn't play this audio: {0}</value></data>
   <data name="Remove" xml:space="preserve"><value>Remove</value></data>
-  <data name="ConvertToFlashcardsParseFailed" xml:space="preserve"><value>The note did not produce enough grounded study points for flashcards.</value></data>
   <data name="QuizPreviewTitle" xml:space="preserve"><value>Quiz</value></data>
   <data name="QuizUntitled" xml:space="preserve"><value>Untitled quiz</value></data>
   <data name="QuizGeneratedWithModel" xml:space="preserve"><value>Generated with model: {0}</value></data>
@@ -893,12 +878,6 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="FlashcardImportCardsFailedFormat" xml:space="preserve"><value>Failed to import cards: {0}</value></data>
   <data name="CombineQuizzes" xml:space="preserve"><value>Combine quizzes</value></data>
   <data name="QuizHistory" xml:space="preserve"><value>Past attempts</value></data>
-  <data name="StudyCoverage" xml:space="preserve"><value>Study coverage</value></data>
-  <data name="StudyCoverageAuto" xml:space="preserve"><value>Auto</value></data>
-  <data name="StudyCoverageBalanced" xml:space="preserve"><value>Balanced</value></data>
-  <data name="StudyCoverageThorough" xml:space="preserve"><value>Thorough</value></data>
-  <data name="StudyCoveragePlansCleared" xml:space="preserve"><value>Saved study plans cleared.</value></data>
-  <data name="AiGenerationItemCoverageFormat" xml:space="preserve"><value>{0} ({1} of {2} study points)</value></data>
   <data name="InsertAnotherTable" xml:space="preserve"><value>Insert another table</value></data>
   <data name="TableToolsHint" xml:space="preserve"><value>Table tools · Ctrl+Enter to exit table</value></data>
   <data name="TableLayout" xml:space="preserve"><value>Layout</value></data>
@@ -1154,7 +1133,6 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="SketchDiscard" xml:space="preserve"><value>Discard changes</value></data>
   <data name="SketchKeepDrawing" xml:space="preserve"><value>Keep drawing</value></data>
   <data name="QuizRetryAll" xml:space="preserve"><value>Try again</value></data>
-  <data name="AiCancelling" xml:space="preserve"><value>Cancelling…</value></data>
   <data name="Calendar" xml:space="preserve"><value>Calendar</value></data>
   <data name="QuizFlaggedForReview" xml:space="preserve"><value>Flagged for review</value></data>
   <data name="QuizCurrentQuestion" xml:space="preserve"><value>Current question</value></data>
@@ -1514,18 +1492,15 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="StatsTimeSpent" xml:space="preserve"><value>Time spent</value></data>
   <data name="StatsLastActive" xml:space="preserve"><value>Last active</value></data>
   <data name="ActivitySummary" xml:space="preserve"><value>Activity summary</value></data>
-  <data name="Manage" xml:space="preserve"><value>Manage</value></data>
   <data name="Choose" xml:space="preserve"><value>Choose</value></data>
   <data name="Reset" xml:space="preserve"><value>Reset</value></data>
   <data name="Clear" xml:space="preserve"><value>Clear</value></data>
   <data name="CheckNow" xml:space="preserve"><value>Check now</value></data>
   <data name="Updates" xml:space="preserve"><value>Updates</value></data>
   <data name="FactorySettings" xml:space="preserve"><value>Factory settings</value></data>
-  <data name="SavedStudyPlans" xml:space="preserve"><value>Saved study plans</value></data>
   <data name="RecentItemsCount" xml:space="preserve"><value>{0} item|{0} items</value></data>
   <data name="Download" xml:space="preserve"><value>Download</value></data>
   <data name="Downloading" xml:space="preserve"><value>Downloading…</value></data>
-  <data name="DownloadedModels" xml:space="preserve"><value>Downloaded models</value></data>
   <data name="FlashcardSchedulingAlgorithmSwitch" xml:space="preserve"><value>Switch and reset</value></data>
   <data name="Insert" xml:space="preserve"><value>Insert</value></data>
   <data name="Rename" xml:space="preserve"><value>Rename</value></data>

@@ -523,7 +523,7 @@ public partial class NoteEditorWindow
         _webEditor.Post(new JsonObject { ["type"] = HostMessage.Options, ["options"] = WebEditorOptions() });
     }
 
-    private void OnWebCultureChanged(object? sender, EventArgs e) => PostWebEditorOptions();
+    private void OnWebCultureChanged(object? sender, EventArgs e) { PostWebEditorOptions(); ShowConvert(); }
 
     /// <summary>A newer page version is an edit, whether it arrives as a change report or
     /// inside a document snapshot (a hidden tab's report can trail its snapshot).</summary>
@@ -818,11 +818,12 @@ public partial class NoteEditorWindow
         return true;
     }
 
-    private string WebEditorAiText()
+    /// <summary>The note as AI reads it, the last keystroke included.</summary>
+    internal string NoteAsMarkdown()
     {
         if (!FlushWebEditor()) throw new IOException(LocalizationService.GetString("WebEditorSnapshotUnavailable"));
         if (_protectedWebContent) return ProtectedWebEditorText();
-        return _webEditor?.Mirror?.AiText ?? string.Empty;
+        return _webEditor?.Mirror?.Markdown(NoteContentReader.GivenTitle(Bar.TitleBox.Text)) ?? string.Empty;
     }
 
     private string ProtectedWebEditorText() => NoteContentReader.Plain(_currentDocument?.Content, _currentDocument?.ContentFormat)

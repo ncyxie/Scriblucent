@@ -5,12 +5,12 @@ using System.Windows.Media;
 namespace Scriblucent.Controls;
 
 /// <summary>
-/// <see cref="ItemsControl"/> that resets <see cref="FlashcardFlipHost"/>'s per-instance
+/// <see cref="FilledItemsControl"/> that resets <see cref="FlashcardFlipHost"/>'s per-instance
 /// animation/extent state before a virtualizing panel recycles a container for a different item.
 /// Mirrors the reset done in <see cref="DashboardVirtualizedCardGrid"/>'s
 /// ClearContainerForItemOverride for the dashboards' own virtualized card grids.
 /// </summary>
-public class FlashcardGridItemsControl : ItemsControl
+public class FlashcardGridItemsControl : FilledItemsControl
 {
     private ScrollViewer? _viewer;
     private int _cacheColumns;

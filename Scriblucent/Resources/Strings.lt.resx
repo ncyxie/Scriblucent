@@ -47,8 +47,6 @@
   <data name="RecentNotes" xml:space="preserve"><value>Naujausi užrašai</value></data>
   <data name="Open" xml:space="preserve"><value>Atidaryti</value></data>
   <data name="Delete" xml:space="preserve"><value>Ištrinti</value></data>
-  <data name="DeleteFlashcard" xml:space="preserve"><value>Ištrinti kortelę</value></data>
-  <data name="DeleteFlashcardConfirmation" xml:space="preserve"><value>Ar tikrai norite ištrinti šią kortelę?</value></data>
   <data name="Edit" xml:space="preserve"><value>Redaguoti</value></data>
   <data name="Close" xml:space="preserve"><value>Uždaryti</value></data>
   <data name="Cancel" xml:space="preserve"><value>Atšaukti</value></data>
@@ -57,16 +55,6 @@
   <data name="LanguageSystem" xml:space="preserve"><value>Naudoti sistemos</value></data>
   <data name="LanguageEnglish" xml:space="preserve"><value>Anglų</value></data>
   <data name="LanguageLithuanian" xml:space="preserve"><value>Lietuvių</value></data>
-  <data name="FlashcardModel08BDescription" xml:space="preserve"><value>Bazinis</value></data>
-  <data name="FlashcardModel2BDescription" xml:space="preserve"><value>Kompaktiškas</value></data>
-  <data name="FlashcardModel4BDescription" xml:space="preserve"><value>Rekomenduojamas</value></data>
-  <data name="FlashcardModel9BDescription" xml:space="preserve"><value>Pažangus</value></data>
-  <data name="AiModelBetaBadge" xml:space="preserve"><value>BETA</value></data>
-  <data name="AiModelClozeOnlyBadge" xml:space="preserve"><value>TIK SPRAGOMS</value></data>
-  <data name="FlashcardModelWarningTitle" xml:space="preserve"><value>Modelio suderinamumo įspėjimas</value></data>
-  <data name="FlashcardModelWarningText" xml:space="preserve"><value>Įspėjimas: {0} gali būti per sunkus šiam kompiuteriui.</value></data>
-  <data name="FlashcardModelWarningPrompt" xml:space="preserve"><value>Šis kompiuteris gali neturėti pakankamai RAM modeliui {0}. Tęsti vis tiek?</value></data>
-  <data name="ContinueAnyway" xml:space="preserve"><value>Tęsti vis tiek</value></data>
   <data name="FlashcardsGeneratedWithModel" xml:space="preserve"><value>Sugeneruota su modeliu: {0}</value></data>
   <data name="MindMapNodeLink" xml:space="preserve"><value>Susietas užrašas</value></data>
   <data name="MindMapOpenLinkedNote" xml:space="preserve"><value>Atverti susietą užrašą</value></data>
@@ -137,7 +125,6 @@
   <data name="SpellCheck" xml:space="preserve"><value>Rašybos tikrinimas</value></data>
   <data name="SpellCheckDescription" xml:space="preserve"><value>Pabraukia klaidingai parašytus žodžius užrašuose.</value></data>
   <data name="EnableDiagnosticLogging" xml:space="preserve"><value>Vietiniai diagnostikos žurnalai</value></data>
-  <data name="AiStatusFallingBackToCpu" xml:space="preserve"><value>GPU spartinimas nepasiekiamas. Tęsiama naudojant CPU...</value></data>
   <data name="EnableDiagnosticLoggingDescription" xml:space="preserve"><value>Įrašo strigtis ir DI klaidas, kad būtų lengviau rasti priežastį. Lieka šiame įrenginyje.</value></data>
   <data name="EnableAiContentDiagnostics" xml:space="preserve"><value>Įtraukti užrašų turinį į DI diagnostiką</value></data>
   <data name="EnableAiContentDiagnosticsDescription" xml:space="preserve"><value>DI suklydus, į žurnalą įrašomi jūsų užrašai ir modelio atsakymai. Jie gali būti privatūs.</value></data>
@@ -536,65 +523,68 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="ConfirmDelete" xml:space="preserve"><value>Ištrinti negrįžtamai</value></data>
   <data name="Confirm" xml:space="preserve"><value>Ištrinti</value></data>
   <data name="Convert" xml:space="preserve"><value>Konvertuoti</value></data>
-  <data name="ConvertToFlashcards" xml:space="preserve"><value>Paversti į mokymosi korteles</value></data>
-  <data name="ConvertToFlashcardsEmpty" xml:space="preserve"><value>Prieš konvertuodami į mokymosi korteles, įrašykite užrašo tekstą.</value></data>
-  <data name="ConvertToFlashcardsInProgress" xml:space="preserve"><value>Generuojamos mokymosi kortelės...</value></data>
-  <data name="ConvertToFlashcardsFailed" xml:space="preserve"><value>Nepavyko paversti užrašo į mokymosi korteles naudojant su programėle pateiktą Qwen modelį.</value></data>
-  <data name="ConvertToFlashcardsSuccess" xml:space="preserve"><value>Mokymosi kortelės sugeneruotos</value></data>
-  <data name="ConvertToFlashcardsSuccessPartialFormat" xml:space="preserve"><value>Mokymosi kortelės sugeneruotos (panaudota {0} iš {1} dalių)</value></data>
-  <data name="ConvertToMindMap" xml:space="preserve"><value>Paversti į minčių žemėlapį</value></data>
-  <data name="ConvertToMindMapEmpty" xml:space="preserve"><value>Prieš konvertuodami į minčių žemėlapį, įrašykite užrašo tekstą.</value></data>
-  <data name="ConvertToMindMapInProgress" xml:space="preserve"><value>Generuojamas minčių žemėlapis...</value></data>
-  <data name="ConvertToMindMapFailed" xml:space="preserve"><value>Nepavyko paversti užrašo į minčių žemėlapį naudojant su programėle pateiktą Qwen modelį.</value></data>
-  <data name="ConvertToMindMapSuccess" xml:space="preserve"><value>Minčių žemėlapis sugeneruotas</value></data>
-  <data name="ConvertToMindMapSuccessPartialFormat" xml:space="preserve"><value>Minčių žemėlapis sugeneruotas (panaudota {0} iš {1} dalių)</value></data>
-  <data name="ConvertToMindMapParseFailed" xml:space="preserve"><value>Užraše nepakako pagrįstų mokymosi punktų minčių žemėlapiui.</value></data>
-  <data name="ConvertToMindMapStatusProcessing" xml:space="preserve"><value>DI generuoja minčių žemėlapį...</value></data>
-  <data name="ConvertToMindMapStatusFinalizing" xml:space="preserve"><value>Baigiamas formuoti minčių žemėlapis...</value></data>
-  <data name="ConvertToTest" xml:space="preserve"><value>Paversti į viktoriną</value></data>
-  <data name="ConvertToTestEmpty" xml:space="preserve"><value>Prieš konvertuodami į viktoriną, įrašykite užrašo tekstą.</value></data>
-  <data name="ConvertToTestInProgress" xml:space="preserve"><value>Generuojama viktorina...</value></data>
-  <data name="ConvertToTestFailed" xml:space="preserve"><value>Nepavyko paversti užrašo į viktoriną naudojant su programėle pateiktą Qwen modelį.</value></data>
-  <data name="ConvertToTestSuccess" xml:space="preserve"><value>Viktorina sugeneruota</value></data>
-  <data name="ConvertToTestSuccessPartialFormat" xml:space="preserve"><value>Viktorina sugeneruota (panaudota {0} iš {1} dalių)</value></data>
-  <data name="ConvertToTestParseFailed" xml:space="preserve"><value>Užraše nepakako pagrįstų mokymosi punktų viktorinai.</value></data>
-  <data name="ConvertToTestStatusProcessing" xml:space="preserve"><value>DI generuoja viktoriną...</value></data>
-  <data name="ConvertToTestStatusFinalizing" xml:space="preserve"><value>Baigiama formuoti viktorina...</value></data>
-  <data name="AiInputRejectedTitle" xml:space="preserve"><value>DI generavimas atmestas</value></data>
-  <data name="AiInputRejectedInsufficientContent" xml:space="preserve"><value>Užraše nėra pakankamai prasmingo teksto mokymosi medžiagai sugeneruoti. Įrašykite rišlų tekstinį turinį ir bandykite dar kartą.</value></data>
-  <data name="AiInputRejectedTooShort" xml:space="preserve"><value>Užrašas per trumpas mokymosi medžiagai sugeneruoti. Įrašykite daugiau teksto ir bandykite dar kartą.</value></data>
-  <data name="AiInputRejectedRepeatedOrLowVariety" xml:space="preserve"><value>Užrašas per daug pasikartojantis mokymosi medžiagai sugeneruoti. Įrašykite įvairesnio turinio ir bandykite dar kartą.</value></data>
-  <data name="AiInputRejectedLowTextRatio" xml:space="preserve"><value>Užraše nėra pakankamai skaitomo teksto (per daug skaičių ar simbolių) mokymosi medžiagai sugeneruoti.</value></data>
-  <data name="AiInputRejectedLooksLikeGibberish" xml:space="preserve"><value>Užrašas nepanašus į skaitomą tekstą. Įrašykite rišlų turinį ir bandykite dar kartą.</value></data>
-  <data name="AiGenerationTimedOut" xml:space="preserve"><value>DI generavimas sustabdytas, nes modelis laiku nepateikė tinkamo atsakymo.</value></data>
-  <data name="AiGenerationDismiss" xml:space="preserve"><value>Uždaryti</value></data>
-  <data name="AiModelDownloadRequiredTitle" xml:space="preserve"><value>Atsiųsti DI modelį</value></data>
-  <data name="AiModelDownloadRequiredMessageFormat" xml:space="preserve"><value>Kad sukurtų mokymosi medžiagą, Scriblucent turi atsiųsti vietinį {0} modelį (mažiausiai {1} MB). Jūsų užrašai lieka šiame įrenginyje, o pasirinkta užduotis prasidės pasibaigus atsisiuntimui.</value></data>
   <data name="AiModelDownloadAndContinue" xml:space="preserve"><value>Atsiųsti ir tęsti</value></data>
-  <data name="AiModelDownloadFailedForTaskFormat" xml:space="preserve"><value>Nepavyko atsiųsti reikalingo {0} DI modelio. Pasirinkta užduotis nebuvo pradėta.&#10;&#10;{1}</value></data>
-  <data name="AiConvertTooltip" xml:space="preserve"><value>Konvertuoti šį užrašą į mokymosi medžiagą naudojant DI.&#10;DI gali klysti. Peržiūrėkite prieš mokydamiesi.</value></data>
+  <data name="AiModel" xml:space="preserve"><value>Modelis</value></data>
+  <data name="AiModelBest" xml:space="preserve"><value>Geriausias</value></data>
+  <data name="AiModelBestText" xml:space="preserve"><value>Rašo geriau, ypač ne anglų kalba</value></data>
+  <data name="AiModelFaster" xml:space="preserve"><value>Greitesnis</value></data>
+  <data name="AiModelFasterText" xml:space="preserve"><value>Mažiau apkrauna kompiuterį, o angliškai rašo beveik taip pat gerai</value></data>
+  <data name="AiModelSuits" xml:space="preserve"><value>Šiame kompiuteryje veiks gerai</value></data>
+  <data name="AiModelSlowHere" xml:space="preserve"><value>Šiame kompiuteryje veiktų lėtai.</value></data>
+  <data name="AiModelTooWeakHere" xml:space="preserve"><value>Šis kompiuteris turi jam per mažai atminties.</value></data>
+  <data name="AiTooWeakTitle" xml:space="preserve"><value>Šis kompiuteris DI per silpnas</value></data>
+  <data name="AiTooWeakFormat" xml:space="preserve"><value>DI veikia pačiame kompiuteryje, ir jam reikia bent {0} GB atminties, įskaitant vaizdo plokštės. Dabar jis išjungtas, o visa kita veikia kaip anksčiau. Jungiklis yra Nustatymuose, prie DI įrankių.</value></data>
+  <data name="AiModelChecking" xml:space="preserve"><value>Tikrinama…</value></data>
+  <data name="AiModelInUse" xml:space="preserve"><value>DI šiuo metu naudoja šį modelį. Bandykite, kai baigs.</value></data>
+  <data name="AiModelDialogTitle" xml:space="preserve"><value>Pasirinkite DI modelį</value></data>
+  <data name="AiModelDialogNote" xml:space="preserve"><value>Atsiunčiamas vieną kartą. Veikia šiame kompiuteryje, tad jūsų užrašai lieka čia.</value></data>
+  <data name="Continue" xml:space="preserve"><value>Tęsti</value></data>
+  <data name="RepairLettersForAi" xml:space="preserve"><value>Atkurti raides, parašytas be ženklų</value></data>
+  <data name="RepairLettersForAiNote" xml:space="preserve"><value>Užraše parašytą „kvepavimas“ DI skaito kaip „kvėpavimas“, todėl mažiau klysta. Pats užrašas nesikeičia.</value></data>
+  <data name="AiModelsUnused" xml:space="preserve"><value>Nebenaudojami DI modeliai</value></data>
+  <data name="AiModelsUnusedFormat" xml:space="preserve"><value>Užima {0}.</value></data>
+  <data name="AiProblemSpaceFormat" xml:space="preserve"><value>Modeliui trūksta vietos. Atlaisvinkite dar {0} GB.</value></data>
+  <data name="AiProblemDownload" xml:space="preserve"><value>Nepavyko atsiųsti modelio. Patikrinkite interneto ryšį.</value></data>
+  <data name="AiProblemTooLong" xml:space="preserve"><value>Šis užrašas modeliui per ilgas.</value></data>
+  <data name="AiProblemWorker" xml:space="preserve"><value>DI nustojo veikti.</value></data>
+  <data name="AiStop" xml:space="preserve"><value>Stabdyti</value></data>
+  <data name="AiModelTipUse" xml:space="preserve"><value>Naudoti nuo šiol</value></data>
+  <data name="AiModelTip" xml:space="preserve"><value>Modelis „Geriausias“ šia kalba rašo geriau.</value></data>
+  <data name="AiMakeAgain" xml:space="preserve"><value>Sukurti iš naujo</value></data>
+  <data name="AiMakeAgainNote" xml:space="preserve"><value>Viskas sukuriama iš naujo pagal dabartinį užrašą. Tai, kas čia buvo, galima sugrąžinti.</value></data>
+  <data name="AiBusy" xml:space="preserve"><value>DI dar kuria kitą rinkinį</value></data>
+  <data name="AiPreparing" xml:space="preserve"><value>Ruošiamasi…</value></data>
+  <data name="AiDownloadingFormat" xml:space="preserve"><value>Atsiunčiamas modelis, {0} %</value></data>
+  <data name="AiDownloadingNote" xml:space="preserve"><value>Tik šį kartą. Toliau viskas vyks savaime.</value></data>
+  <data name="AiReading" xml:space="preserve"><value>Skaitomas užrašas…</value></data>
+  <data name="AiReadingQuiz" xml:space="preserve"><value>Rašomi ir tikrinami pirmieji klausimai…</value></data>
+  <data name="AiReadingShort" xml:space="preserve"><value>Skaitoma…</value></data>
+  <data name="AiSoFarFormat" xml:space="preserve"><value>Kol kas {0}</value></data>
+  <data name="AiReadyFormat" xml:space="preserve"><value>Paruošta: {0}</value></data>
+  <data name="AiStopped" xml:space="preserve"><value>Sustabdyta</value></data>
+  <data name="AiStoppedFormat" xml:space="preserve"><value>Sustabdyta, lieka {0}</value></data>
+  <data name="AiNothing" xml:space="preserve"><value>Nieko tinkamo sukurti nepavyko</value></data>
+  <data name="AiNothingNote" xml:space="preserve"><value>Bandykite dar kartą arba papildykite užrašą.</value></data>
+  <data name="AiSlower" xml:space="preserve"><value>Vaizdo plokštė nepajėgė, todėl užtruks ilgiau.</value></data>
+  <data name="AiKeptFormat" xml:space="preserve"><value>Lieka {0}</value></data>
+  <data name="AiCheck" xml:space="preserve"><value>DI gali klysti, tad prieš mokydamiesi patikrinkite.</value></data>
+  <data name="AiCloseLine" xml:space="preserve"><value>Uždaryti ir paslėpti atsakymus</value></data>
+  <data name="AiTooLittleTitle" xml:space="preserve"><value>Per mažai teksto</value></data>
+  <data name="AiTooLittle" xml:space="preserve"><value>Parašykite užraše dar kelis sakinius ir bandykite iš naujo.</value></data>
+  <data name="AiOldPutAway" xml:space="preserve"><value>Tai, kas čia buvo, atidėta</value></data>
+  <data name="AiBringBack" xml:space="preserve"><value>Sugrąžinti</value></data>
+  <data name="AiShowSet" xml:space="preserve"><value>Rodyti, ką DI kuria iš šio užrašo</value></data>
+  <data name="CardDeleted" xml:space="preserve"><value>Kortelė ištrinta</value></data>
+  <data name="QuestionDeleted" xml:space="preserve"><value>Klausimas ištrintas</value></data>
+  <data name="FlashcardsHideAnswers" xml:space="preserve"><value>Slėpti atsakymus</value></data>
+  <data name="MindMapBranchCountFormat" xml:space="preserve"><value>{0} šaka|{0} šakos|{0} šakų</value></data>
+  <data name="MindMapLayoutDownward" xml:space="preserve"><value>Šakos žemyn</value></data>
+  <data name="AiConvertTooltip" xml:space="preserve"><value>Sukurti iš šio užrašo korteles, viktoriną ar minčių žemėlapį</value></data>
   <data name="AiReviewDisclaimer" xml:space="preserve"><value>DI gali klysti. Peržiūrėkite prieš mokydamiesi.</value></data>
   <data name="EnableAiFeatures" xml:space="preserve"><value>DI funkcijos</value></data>
   <data name="EnableAiFeaturesDescription" xml:space="preserve"><value>DI gali klysti, tad peržiūrėkite, ką jis sukuria. Išjungus dingsta Konvertuoti ir modeliai, o jūsų darbai lieka.</value></data>
   <data name="AiToolsRemoveDownloadedModelsTitle" xml:space="preserve"><value>Pašalinti DI modelius</value></data>
-  <data name="AiToolsRemoveDownloadedModelsPrompt" xml:space="preserve"><value>Pašalinti visus atsiųstus DI modelius iš šio kompiuterio? Užrašai ir mokymosi rinkiniai lieka.</value></data>
-  <data name="ConvertToFlashcardsStatusPreparingAssets" xml:space="preserve"><value>Paruošiami DI resursai...</value></data>
-  <data name="AiStatusVerifyingModel" xml:space="preserve"><value>Tikrinamas DI modelio vientisumas...</value></data>
-  <data name="ConvertToFlashcardsStatusDownloadingModel" xml:space="preserve"><value>Atsiunčiamas pasirinktas Qwen modelis...</value></data>
-  <data name="ConvertToFlashcardsStatusDownloadingModel08B" xml:space="preserve"><value>Atsiunčiamas Qwen3.5-0.8B modelis...</value></data>
-  <data name="ConvertToFlashcardsStatusDownloadingModel2B" xml:space="preserve"><value>Atsiunčiamas Qwen3.5-2B modelis...</value></data>
-  <data name="ConvertToFlashcardsStatusDownloadingModel4B" xml:space="preserve"><value>Atsiunčiamas Qwen3.5-4B modelis...</value></data>
-  <data name="ConvertToFlashcardsStatusDownloadingModel9B" xml:space="preserve"><value>Atsiunčiamas Qwen3.5-9B modelis...</value></data>
-  <data name="ConvertToFlashcardsStatusAssetsReady" xml:space="preserve"><value>DI resursai paruošti.</value></data>
-  <data name="AiStatusAnalyzingStudyFacts" xml:space="preserve"><value>Atrenkami mokymosi faktai...</value></data>
-  <data name="AiStatusCheckingQuestionAnswer" xml:space="preserve"><value>Tikrinamas klausimo ir atsakymo atitikimas...</value></data>
-  <data name="AiStatusSelectingStudyPoints" xml:space="preserve"><value>Atrenkami mokymosi punktai...</value></data>
-  <data name="AiStatusWritingQuestions" xml:space="preserve"><value>Rašomi klausimai...</value></data>
-  <data name="AiStatusGroundingAnswers" xml:space="preserve"><value>Atsakymai susiejami su užrašu...</value></data>
-  <data name="ConvertToFlashcardsStatusProcessing" xml:space="preserve"><value>DI generuoja mokymosi korteles...</value></data>
-  <data name="ConvertToFlashcardsStatusFinalizing" xml:space="preserve"><value>Baigiama formuoti korteles...</value></data>
-  <data name="ConvertToFlashcardsStatusPercentFormat" xml:space="preserve"><value>{0} ({1}%)</value></data>
-  <data name="ConvertToFlashcardsStatusGeneratedCharsFormat" xml:space="preserve"><value>{0} ({1} simb.)</value></data>
+  <data name="AiToolsRemoveDownloadedModelsPrompt" xml:space="preserve"><value>Ištrinti nebenaudojamus DI modelius iš šio kompiuterio? Užrašai ir mokymosi rinkiniai lieka.</value></data>
   <data name="FlashcardsPreviewTitle" xml:space="preserve"><value>Kortelių redaktorius</value></data>
   <data name="FlashcardsEditorTitle" xml:space="preserve"><value>Kortelių redaktorius</value></data>
   <data name="NotesDashboard" xml:space="preserve"><value>Užrašai</value></data>
@@ -622,7 +612,6 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="FlashcardMediaAttachError" xml:space="preserve"><value>Nepavyko pridėti failo - jis gali būti pažeistas arba nepalaikomo formato.</value></data>
   <data name="FlashcardAudioPlaybackError" xml:space="preserve"><value>Nepavyko groti garso įrašo: {0}</value></data>
   <data name="Remove" xml:space="preserve"><value>Pašalinti</value></data>
-  <data name="ConvertToFlashcardsParseFailed" xml:space="preserve"><value>Užraše nepakako pagrįstų mokymosi punktų kortelėms.</value></data>
   <data name="QuizPreviewTitle" xml:space="preserve"><value>Viktorina</value></data>
   <data name="QuizUntitled" xml:space="preserve"><value>Viktorina be pavadinimo</value></data>
   <data name="QuizGeneratedWithModel" xml:space="preserve"><value>Sugeneruota su modeliu: {0}</value></data>
@@ -883,21 +872,11 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="ResetFactorySettingsPrompt" xml:space="preserve"><value>Visi nustatymai grįš į pradinius ir programa pasileis iš naujo. Jūsų užrašai ir rinkiniai liks. To atšaukti negalima.</value></data>
   <data name="ResetFactorySettingsSuccess" xml:space="preserve"><value>Nustatymai atstatyti į gamyklines reikšmes. Programa dabar bus paleista iš naujo.</value></data>
   <data name="ResetFactorySettingsFailedFormat" xml:space="preserve"><value>Nepavyko atstatyti gamyklinių nustatymų: {0}</value></data>
-  <data name="AiToolsDefaultModel" xml:space="preserve"><value>Numatytasis modelis</value></data>
-  <data name="AiToolsAvailableModels" xml:space="preserve"><value>Galimi modeliai</value></data>
-  <data name="AiToolsOpenFolder" xml:space="preserve"><value>Atverti aplanką</value></data>
   <data name="AiToolsDownloaded" xml:space="preserve"><value>Atsiųsta</value></data>
   <data name="AiToolsNotDownloaded" xml:space="preserve"><value>Neatsiųsta</value></data>
-  <data name="AiToolsModelUnsupportedMemoryFormat" xml:space="preserve"><value>Reikia bent {0} GB atminties</value></data>
   <data name="AiToolsDownloadErrorDialogFormat" xml:space="preserve"><value>Nepavyko atsiųsti {0}: {1}</value></data>
   <data name="AiToolsDeleteTitle" xml:space="preserve"><value>Ištrinti DI įrankį</value></data>
   <data name="AiToolsDeletePromptFormat" xml:space="preserve"><value>Ar tikrai norite pašalinti „{0}“ iš DI įrankių?</value></data>
-  <data name="StudyCoverage" xml:space="preserve"><value>Mokymosi aprėptis</value></data>
-  <data name="StudyCoverageAuto" xml:space="preserve"><value>Automatinė</value></data>
-  <data name="StudyCoverageBalanced" xml:space="preserve"><value>Subalansuota</value></data>
-  <data name="StudyCoverageThorough" xml:space="preserve"><value>Išsami</value></data>
-  <data name="StudyCoveragePlansCleared" xml:space="preserve"><value>Išsaugoti mokymosi planai išvalyti.</value></data>
-  <data name="AiGenerationItemCoverageFormat" xml:space="preserve"><value>{0} ({1} iš {2} mokymosi punktų)</value></data>
   <data name="InsertAnotherTable" xml:space="preserve"><value>Įterpti kitą lentelę</value></data>
   <data name="TableToolsHint" xml:space="preserve"><value>Lentelės įrankiai · Ctrl+Enter išeiti iš lentelės</value></data>
   <data name="TableLayout" xml:space="preserve"><value>Išdėstymas</value></data>
@@ -1153,7 +1132,6 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="SketchDiscard" xml:space="preserve"><value>Atmesti pakeitimus</value></data>
   <data name="SketchKeepDrawing" xml:space="preserve"><value>Tęsti piešimą</value></data>
   <data name="QuizRetryAll" xml:space="preserve"><value>Bandyti dar kartą</value></data>
-  <data name="AiCancelling" xml:space="preserve"><value>Atšaukiama…</value></data>
   <data name="Calendar" xml:space="preserve"><value>Kalendorius</value></data>
   <data name="QuizFlaggedForReview" xml:space="preserve"><value>Pažymėta peržiūrai</value></data>
   <data name="QuizCurrentQuestion" xml:space="preserve"><value>Atvertas klausimas</value></data>
@@ -1513,18 +1491,15 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="StatsTimeSpent" xml:space="preserve"><value>Praleistas laikas</value></data>
   <data name="StatsLastActive" xml:space="preserve"><value>Paskutinis aktyvumas</value></data>
   <data name="ActivitySummary" xml:space="preserve"><value>Veiklos suvestinė</value></data>
-  <data name="Manage" xml:space="preserve"><value>Tvarkyti</value></data>
   <data name="Choose" xml:space="preserve"><value>Pasirinkti</value></data>
   <data name="Reset" xml:space="preserve"><value>Atstatyti</value></data>
   <data name="Clear" xml:space="preserve"><value>Išvalyti</value></data>
   <data name="CheckNow" xml:space="preserve"><value>Tikrinti dabar</value></data>
   <data name="Updates" xml:space="preserve"><value>Atnaujinimai</value></data>
   <data name="FactorySettings" xml:space="preserve"><value>Gamyklos nustatymai</value></data>
-  <data name="SavedStudyPlans" xml:space="preserve"><value>Išsaugoti mokymosi planai</value></data>
   <data name="RecentItemsCount" xml:space="preserve"><value>{0} elementas|{0} elementai|{0} elementų</value></data>
   <data name="Download" xml:space="preserve"><value>Atsisiųsti</value></data>
   <data name="Downloading" xml:space="preserve"><value>Atsiunčiama…</value></data>
-  <data name="DownloadedModels" xml:space="preserve"><value>Atsiųsti modeliai</value></data>
   <data name="FlashcardSchedulingAlgorithmSwitch" xml:space="preserve"><value>Pakeisti ir atstatyti</value></data>
   <data name="Insert" xml:space="preserve"><value>Įterpti</value></data>
   <data name="Rename" xml:space="preserve"><value>Pervadinti</value></data>

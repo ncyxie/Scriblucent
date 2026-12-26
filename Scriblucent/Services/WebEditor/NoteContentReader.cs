@@ -34,6 +34,14 @@ internal static class NoteContentReader
         { return null; }
     }
 
+    /// <summary>A note as AI reads it; null when it can not be read.</summary>
+    internal static string? Markdown(NoteDocument note)
+        => Read(note) is { Status: NoteContentStatus.Ready, Document: { } doc } ? ScribDocMarkdown.Write(doc, GivenTitle(note.Title)) : null;
+
+    /// <summary>The title the person gave; empty for the one a new note has by itself.</summary>
+    internal static string GivenTitle(string? title)
+        => title?.Trim() is { } own && !Localization.LocalizationService.IsIn("NewNoteTitle", own) ? own : "";
+
     internal static string Hash(string content) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(content)));
 
     internal static bool MatchesImport(NoteDocument note, string content, string? sourceHash = null)

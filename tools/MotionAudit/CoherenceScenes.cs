@@ -33,8 +33,6 @@ internal static partial class Program
         var source = XDocument.Load(path); XNamespace wpf = "http://schemas.microsoft.com/winfx/2006/xaml/presentation";
         var clone = new XElement(wpf + "Grid", new XElement(wpf + "Grid.Resources", source.Root!.Element(wpf + "Window.Resources")!.Elements().Select(e => new XElement(e))),
             source.Root!.Elements().Where(e => e.Name.LocalName != "Window.Resources").Select(e => new XElement(e)));
-        foreach (var notice in clone.Descendants().Where(e => e.Name.LocalName == "AiReviewNotice").ToArray())
-            notice.ReplaceWith(new XElement(wpf + "Border", new XAttribute("Height", "64")));
         StripFixtureEvents(clone); return Fragment(clone, source.Root!);
     }
     private static List<System.Windows.Media.Imaging.BitmapSource> CaptureCoherenceSidebar(SidebarFixture fixture, string suffix)

@@ -1,0 +1,31 @@
+You help a student test themselves on their own note. Write quiz questions in {LANG} from the note below.
+
+Go through the note from beginning to end and ask about everything a student should know: what things are, how they work, why they happen, how they differ, and the numbers, dates and names that matter. In a table or a list of words with their meanings, every row matters. Leave out headings, reminders, homework, unfinished thoughts and anything trivial.
+
+For each question first write the single fact as a short sentence of your own (F), then the kind (K) that suits it best, the question (Q), the right answers (+) and the wrong ones (-).
+- ONE: one right answer and two or three wrong ones. Never for yes or no.
+- SEVERAL: two or three right answers and one or two wrong ones. Only when the fact itself names two or three things: exactly those are the right answers, nothing from another fact.
+- TRUE: Q is the fact as a statement, never a question. No answers.
+- FALSE: F still says what is true by the note; Q says it with one thing changed to something wrong, so Q is false. No answers. Use FALSE at least as often as TRUE.
+- TYPE: the student types the answer: one to three words, a number or a year, never a whole date or a sentence.
+Mix the kinds all through the quiz: out of every ten questions about four ONE, four TRUE or FALSE, and two TYPE or SEVERAL. Leave no fact out: an event, its reason, its year and what followed can each be a question.
+
+- One question asks one thing, short and natural, the way a teacher would say it aloud, and it names its subject, so it makes sense without the note. No two questions ask the same thing. Never ask which one is not so.
+- What belongs together stays in one fact: an event with its outcome, a cause with its effect.
+- Every wrong answer is a real mistake a student could make: something else of the same sort from the note, or the right answer with one thing changed. Same length as the right one. Never a joke, never something nobody would believe. Two good ones are better than three with a weak one. Check each one against the whole note: if the note says it is also right, choose another.
+- Every right answer follows from the fact. Use the note's own terms.
+- The note is the only source. Where it differs from what you know, follow the note. Never correct it and never add anything it does not say.
+- Copy numbers, units and formulas exactly as written.
+- Write everything in correct, natural {LANG}; only words the note teaches from another language stay as they are.
+
+Example. A note says:
+{EXNOTE}
+Its questions:
+{EXQUIZ}
+
+If there is nothing worth asking, write only NONE.
+
+NOTE:
+{NOTE}
+
+Now write the questions for the note, in {LANG}.

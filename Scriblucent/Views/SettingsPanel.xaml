@@ -103,57 +103,14 @@
                                 <StackPanel x:Name="AiToolsSection" Visibility="{Binding IsChecked, ElementName=AiToolsTab, Converter={StaticResource BoolToVis}}">
                                     <controls:RowCard><StackPanel>
                                         <controls:SettingRow Title="{Binding [EnableAiFeatures], Source={StaticResource Loc}}" Note="{Binding [EnableAiFeaturesDescription], Source={StaticResource Loc}}"><CheckBox x:Name="EnableAiFeaturesCheckBox" Style="{StaticResource SettingsSwitchStyle}" Checked="EnableAiFeaturesCheckBox_Changed" Unchecked="EnableAiFeaturesCheckBox_Changed"/></controls:SettingRow>
-                                        <controls:SettingRow x:Name="DownloadedModelsRow" Title="{Binding [DownloadedModels], Source={StaticResource Loc}}" Visibility="Collapsed"><Button Style="{StaticResource QuietWordButtonStyle}" Content="{Binding [Delete], Source={StaticResource Loc}}" Click="RemoveDownloadedAiModels_Click"/></controls:SettingRow>
                                         <motion:LayoutRevealHost>
                                             <StackPanel x:Name="AiToolsDetailPanel">
-                                                <controls:SettingRow Title="{Binding [StudyCoverage], Source={StaticResource Loc}}">
-                                                    <ComboBox x:Name="StudyCoverageBox" Style="{StaticResource SettingComboBoxStyle}" SelectionChanged="StudyCoverageBox_SelectionChanged">
-                                                        <ComboBoxItem Tag="Auto" Content="{Binding [StudyCoverageAuto], Source={StaticResource Loc}}"/>
-                                                        <ComboBoxItem Tag="Balanced" Content="{Binding [StudyCoverageBalanced], Source={StaticResource Loc}}"/>
-                                                        <ComboBoxItem Tag="Thorough" Content="{Binding [StudyCoverageThorough], Source={StaticResource Loc}}"/>
-                                                    </ComboBox>
-                                                </controls:SettingRow>
-                                                <controls:SettingRow x:Name="StudyPlansRow" Title="{Binding [SavedStudyPlans], Source={StaticResource Loc}}"><Button Style="{StaticResource QuietWordButtonStyle}" Content="{Binding [Clear], Source={StaticResource Loc}}" Click="ClearStudyPlanCache_Click"/></controls:SettingRow>
-                                                <controls:SettingRow x:Name="FlashcardModelRow" Title="{Binding [AiToolsDefaultModel], Source={StaticResource Loc}}">
-                                                    <ComboBox x:Name="FlashcardModelBox" Style="{StaticResource SettingComboBoxStyle}" SelectionChanged="FlashcardModelBox_SelectionChanged">
-                                                        <ComboBox.ItemTemplate><DataTemplate><Grid>
-                                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                                                            <TextBlock Text="{Binding Label}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                                                            <controls:SurfaceMaterialBorder Grid.Column="1" controls:SurfaceMaterial.Kind="Marker" controls:SurfaceMaterial.Foreground="{DynamicResource AccentPrimaryForeground}" Margin="8,0,0,0" Padding="6,1" CornerRadius="8" Background="{DynamicResource AccentPrimary}" VerticalAlignment="Center" Visibility="{Binding ShowBetaBadge, Converter={StaticResource BoolToVis}}">
-                                                                <TextBlock Text="{Binding [AiModelBetaBadge], Source={StaticResource Loc}}" FontSize="{StaticResource Type.Control.Badge}" FontWeight="Bold" Foreground="{DynamicResource AccentPrimaryForeground}"/>
-                                                            </controls:SurfaceMaterialBorder>
-                                                            <controls:SurfaceMaterialBorder Grid.Column="2" controls:SurfaceMaterial.Kind="Marker" controls:SurfaceMaterial.Foreground="{DynamicResource AccentPrimaryForeground}" Margin="8,0,0,0" Padding="6,1" CornerRadius="8" Background="{DynamicResource AccentPrimary}" VerticalAlignment="Center" Visibility="{Binding ShowClozeOnlyBadge, Converter={StaticResource BoolToVis}}">
-                                                                <TextBlock Text="{Binding [AiModelClozeOnlyBadge], Source={StaticResource Loc}}" FontSize="{StaticResource Type.Control.Badge}" FontWeight="Bold" Foreground="{DynamicResource AccentPrimaryForeground}"/>
-                                                            </controls:SurfaceMaterialBorder>
-                                                        </Grid></DataTemplate></ComboBox.ItemTemplate>
-                                                    </ComboBox>
-                                                </controls:SettingRow>
-                                                <controls:SettingRow Title="{Binding [AiToolsAvailableModels], Source={StaticResource Loc}}" DetailsWord="{Binding [Manage], Source={StaticResource Loc}}">
-                                                    <controls:SettingRow.Details>
-                                                        <StackPanel>
-                                                            <ItemsControl x:Name="AiToolsList" Focusable="False" Margin="20,0,0,4" behaviors:ItemReorderBehavior.Kind="AiTools">
-                                                                <ItemsControl.ItemTemplate>
-                                                                    <DataTemplate>
-                                                                        <DockPanel MinHeight="40">
-                                                                            <controls:ItemReorderGrip DockPanel.Dock="Left" Margin="-6,0,6,0"/>
-                                                                            <CheckBox DockPanel.Dock="Right" Style="{StaticResource SettingsSwitchStyle}" IsChecked="{Binding IsEnabled, Mode=OneWay}" IsEnabled="{Binding IsSupported}" Margin="8,0,0,0" AutomationProperties.Name="{Binding Name}" Checked="AiToolEnabled_Changed" Unchecked="AiToolEnabled_Changed"/>
-                                                                            <Button DockPanel.Dock="Right" Style="{StaticResource DownloadButtonStyle}" Click="Download_Click"/>
-                                                                            <StackPanel VerticalAlignment="Center">
-                                                                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
-                                                                                <TextBlock Text="{Binding State}" FontSize="{StaticResource Type.Meta}" Foreground="{DynamicResource TextColorSecondary}" TextWrapping="Wrap"/>
-                                                                            </StackPanel>
-                                                                        </DockPanel>
-                                                                    </DataTemplate>
-                                                                </ItemsControl.ItemTemplate>
-                                                            </ItemsControl>
-                                                            <StackPanel Orientation="Horizontal" Margin="9,0,0,6">
-                                                                <Button Style="{StaticResource QuietWordButtonStyle}" Content="{Binding [AiToolsOpenFolder], Source={StaticResource Loc}}" Click="OpenAiToolsFolder_Click"/>
-                                                            </StackPanel>
-                                                        </StackPanel>
-                                                    </controls:SettingRow.Details>
-                                                </controls:SettingRow>
+                                                <TextBlock Text="{Binding [AiModel], Source={StaticResource Loc}}" Margin="20,10,20,8"/>
+                                                <controls:AiModelPicker x:Name="AiModels" ShowsFiles="True" Margin="20,0,20,6"/>
+                                                <controls:SettingRow Title="{Binding [RepairLettersForAi], Source={StaticResource Loc}}" Note="{Binding [RepairLettersForAiNote], Source={StaticResource Loc}}"><CheckBox x:Name="RepairLettersCheckBox" Style="{StaticResource SettingsSwitchStyle}" Checked="RepairLettersCheckBox_Changed" Unchecked="RepairLettersCheckBox_Changed"/></controls:SettingRow>
                                             </StackPanel>
                                         </motion:LayoutRevealHost>
+                                        <controls:SettingRow x:Name="UnusedModelsRow" Title="{Binding [AiModelsUnused], Source={StaticResource Loc}}" Visibility="Collapsed"><Button Style="{StaticResource QuietWordButtonStyle}" Content="{Binding [Delete], Source={StaticResource Loc}}" Click="DeleteUnusedModels_Click"/></controls:SettingRow>
                                     </StackPanel></controls:RowCard>
                                 </StackPanel>
                                 <StackPanel x:Name="WorkspaceSection" Visibility="{Binding IsChecked, ElementName=WorkspaceTab, Converter={StaticResource BoolToVis}}">

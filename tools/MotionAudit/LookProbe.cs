@@ -169,7 +169,7 @@ internal static partial class Program
                 Click((FrameworkElement)bell.FindName("QuietToggle")); Pump(500); Require(vm.Bell.DoNotDisturb, "Do not disturb did not turn on."); Shot(main, "bell-quiet"); Click(opener); Pump(500); Shot(main, "bell-quiet-closed"); Require(!card.IsVisible, "A card came while not to be disturbed.");
                 vm.Bell.DoNotDisturb = false; Pump(500); Require(card.IsVisible, "The unanswered card did not come back."); Click((FrameworkElement)((FrameworkElement)card).FindName("OpenButton")); Pump(900);
                 Require(!card.IsVisible && service.Window!.Sessions.Any(s => s.Key.Id == vm.Notes.First(n => n.Title == "Genetics").Document.Id), "Open did not answer the card and open its note.");
-                service.Window.WindowState = WindowState.Minimized; main.Activate(); Pump(600); Open(); Click((FrameworkElement)bell.FindName("ClearButton")); Pump(500); Require(!vm.Bell.HasRows && popup.IsOpen, "Clear left rows."); Click(opener); Pump(400);
+                service.Window!.WindowState = WindowState.Minimized; main.Activate(); Pump(600); Open(); Click((FrameworkElement)bell.FindName("ClearButton")); Pump(500); Require(!vm.Bell.HasRows && popup.IsOpen, "Clear left rows."); Click(opener); Pump(400);
                 var set = main.NoteSchedulePanelControl; set.ShowAnimated(vm, vm.Notes.Single(n => n.Title == "Genetics")); Pump(1200); Shot(main, "bell-choice");
                 Click((FrameworkElement)set.FindName("UrgencyImportant")); Pump(400); Shot(main, "bell-choice-important"); set.HideAnimated(); Pump(600);
             }
@@ -193,13 +193,14 @@ internal static partial class Program
                 var paper = new NotePdfOptionsDialog("A4", false);
                 foreach (var (name, make) in new (string, Func<Window>)[]
                 {
-                    ("ask", () => new ModernMessageDialog(Word("DeleteFlashcard"), Word("DeleteFlashcardConfirmation"), ModernDialogTone.Danger, Word("Delete"), Word("Cancel"))),
+                    ("ask", () => new ModernMessageDialog(Word("AiToolsDeleteTitle"), Word("AiToolsRemoveDownloadedModelsPrompt"), ModernDialogTone.Danger, Word("Delete"), Word("Cancel"))),
                     ("ask-three", () => new ModernMessageDialog(Word("QuizResumePromptTitle"), Word("QuizResumePromptMessage"), ModernDialogTone.Question, Word("QuizResumePromptResume"), Word("Cancel"), Word("QuizResumePromptStartOver"))),
                     ("say", () => new ModernMessageDialog(Word("Success"), Word("FlashcardExportComplete"), ModernDialogTone.Info, Word("Close"))),
                     ("name", () => new SimpleInputDialog(Word("RenameGroup"), Word("RenameGroupPrompt"), "Genetics", Word("Rename"))),
                     ("name-empty", () => new SimpleInputDialog(Word("MassSelectAddTagsTitle"), Word("MassSelectAddTagsPrompt"), "", Word("Add"))),
                     ("rename-many", () => new BulkRenameDialog([.. vm.Notes.Take(4).Select(n => new RenameTarget(n.Document.Id, n.Title))])),
                     ("table", () => new InsertTableDialog(3, 3)),
+                    ("ai-model", () => (Window)Activator.CreateInstance(typeof(AiModelDialog), BindingFlags.NonPublic | BindingFlags.Instance, null, [Scriblucent.Services.AI.AiModel.Suggested(Scriblucent.Services.AI.AiModel.Here)], null)!),
                     ("caption", () => new InsertCaptionDialog("Table", "Cell phases", CaptionNumbering.Arabic, ": ", CaptionPosition.Above, false, ["Table", "Figure"], ["Table", "Figure"], _ => 1, true)),
                     ("link", () => new InsertHyperlinkDialog("cell cycle", vm.Notes.ToList())),
                     ("quiz-options", () => new QuizStartOptionsDialog(420, 60, true, false, true, false)),

@@ -112,8 +112,8 @@ internal static partial class Program
             var counter = ((TextBlock)editor.FindName("CounterText")).Text;
             Require(counter.Contains("Words: 5", StringComparison.Ordinal) && counter.Contains("Lines: 2", StringComparison.Ordinal),
                 $"Counter is wrong: {counter}. Document: {Doc().ToJsonString()}");
-            var aiText = (string)Call("GetEditorAiText")!;
-            Require(aiText == "First words here\nSecond line", $"AI text is wrong: '{aiText}'.");
+            var aiText = editor.NoteAsMarkdown();
+            Require(aiText.EndsWith("First words here\nSecond line", StringComparison.Ordinal), $"AI text is wrong: '{aiText}'.");
             var export = (string)Call("ExportText")!;
             Require(export == "First words here\r\nSecond line", $"Text export is wrong: '{export}'.");
             Pass("counter, AI text and text export");

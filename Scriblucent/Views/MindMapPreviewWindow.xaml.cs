@@ -182,7 +182,8 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
         Bar.SetTags(tags);
         Bar.ShowTags(isTagsPanelOpen ?? false, animate: false);
         Bar.Changed += NotifyEdited;
-        Bar.AiNoticeDismissed += AiReviewNoticeDismissed;
+        Bar.Ai.Editor = this;
+        Bar.Ai.Dismissed += AiReviewNoticeDismissed;
         _aiReviewNoticeDismissed = aiReviewNoticeDismissed;
         _modelDisplayName = modelDisplayName?.Trim() ?? string.Empty;
         ShowAiMade();
@@ -258,6 +259,7 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
             "RightTree" => MindMapLayoutMode.RightTree,
             "LeftTree" => MindMapLayoutMode.LeftTree,
             "TopDown" => MindMapLayoutMode.TopDown,
+            "Downward" => MindMapLayoutMode.Downward,
             _ => MindMapLayoutMode.BalancedTree
         };
     }
@@ -270,6 +272,7 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
             MindMapLayoutMode.RightTree => "RightTree",
             MindMapLayoutMode.LeftTree => "LeftTree",
             MindMapLayoutMode.TopDown => "TopDown",
+            MindMapLayoutMode.Downward => "Downward",
             _ => "BalancedTree"
         };
     }
@@ -368,7 +371,8 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
         Dispatcher.Invoke(ShowAiMade);
     }
 
-    private void RebuildMap(bool animate = true, bool moveNodes = false)
+    /// <param name="grows">AI adds to it: every new part in sight comes in, not only the first few.</param>
+    private void RebuildMap(bool animate = true, bool moveNodes = false, bool grows = false)
     {
         UiMotion.Stop(UiMotion.Channel(MapCanvas, MotionChannel.Layout));
         UiMotion.Stop(MapCanvas);
@@ -377,10 +381,13 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
         RebuildMapCore();
         var nodes = MapCanvas.Children.OfType<Border>().Where(b => b.Tag is MindMapNode).ToArray();
         var changed = 0;
+        var scale = MapScaleTransform.ScaleX;
+        var sight = new Rect(MapScrollViewer.HorizontalOffset / scale, MapScrollViewer.VerticalOffset / scale, MapScrollViewer.ViewportWidth / scale, MapScrollViewer.ViewportHeight / scale);
+        bool Comes(MindMapNode node) => !grows ? changed < 8 : _layouts.TryGetValue(node, out var place) && sight.IntersectsWith(new Rect(place.X, place.Y, place.Width, place.Height));
         foreach (var border in nodes)
         {
             var node = (MindMapNode)border.Tag;
-            if (animate && !_isInitializing && ContentRoot.IsLoaded && changed < 8
+            if (animate && !_isInitializing && ContentRoot.IsLoaded && Comes(node)
                 && (!_motionNodeText.TryGetValue(node.Id, out var text) || text != node.Text))
             {
                 var newNode = !_motionNodeText.ContainsKey(node.Id);
@@ -468,6 +475,9 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
                 break;
             case MindMapLayoutMode.TopDown:
                 BuildTopDownLayout();
+                break;
+            case MindMapLayoutMode.Downward:
+                PlaceDownward(_root, 0, CanvasPadding);
                 break;
             default:
                 BuildBalancedTreeLayout();
@@ -605,6 +615,19 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
             direction,
             depth: 1,
             top: CanvasPadding + Math.Max(0, (totalHeight - childrenHeight) / 2));
+    }
+
+    /// <summary>Each node at the height of its first child and the next one below: what is added at the end
+    /// moves nothing.</summary>
+    /// <returns>Where it ends.</returns>
+    private double PlaceDownward(MindMapNode node, int depth, double top)
+    {
+        var height = MeasureNodeHeight(node);
+        _layouts[node] = new NodeLayout(CanvasPadding + depth * (NodeWidth + HorizontalGap), top, NodeWidth, height, Direction: depth == 0 ? 0 : 1, depth);
+        var next = top;
+        if (node.IsExpanded)
+            foreach (var child in node.Children) next = PlaceDownward(child, depth + 1, next) + VerticalGap;
+        return Math.Max(top + height, next - VerticalGap);
     }
 
     private void BuildTopDownLayout()
@@ -2913,7 +2936,7 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
         if (!TryGetClipboardText(out var clipboardText))
             return;
 
-        var parsedNodes = MindMapConversionService.ParseOutlineText(clipboardText);
+        var parsedNodes = MindMapOutputParser.ParseOutlineText(clipboardText);
         if (parsedNodes.Count == 0)
             return;
 
@@ -3798,6 +3821,7 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
         RightTree,
         LeftTree,
         TopDown,
+        Downward,
         Radial
     }
 

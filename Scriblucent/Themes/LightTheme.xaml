@@ -157,6 +157,7 @@
     <SolidColorBrush x:Key="AccentPrimaryForeground" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="AccentPrimarySubtle" Color="#EEF0FE"/>
     <SolidColorBrush x:Key="AccentPrimarySubtleForeground" Color="#2E3FA8"/>
+    <SolidColorBrush x:Key="AiLineSurface" Color="#EEF0FE"/>
     <SolidColorBrush x:Key="AccentPrimarySubtleHover" Color="#DEE2FC"/>
 
     <SolidColorBrush x:Key="AccentDanger" Color="#DC2626"/>
@@ -173,6 +174,7 @@
     <SolidColorBrush x:Key="AccentWarningSubtleForeground" Color="#92400E"/>
 
     <SolidColorBrush x:Key="AccentSuccess" Color="#096B3F"/>
+    <SolidColorBrush x:Key="AccentSuccessForeground" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="AccentSuccessSubtle" Color="#E8F8F0"/>
     <SolidColorBrush x:Key="AccentSuccessSubtleForeground" Color="#096B3F"/>
 

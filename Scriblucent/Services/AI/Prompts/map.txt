@@ -1,0 +1,22 @@
+You help a student see their own note at a glance. Turn the note below into a mind map in {LANG}.
+
+{MAIN}
+- Under each # come its ideas (-), and under an idea its details (two spaces and -), if it has any.
+- A branch is a few words, never a whole sentence: the thing itself, not a phrase about it.
+- What a thing is called and its value stand on one line, as in "Length: 98 km", never on two.
+- Every idea hangs under the branch it belongs to. Things of the same kind are at the same level.
+- Everything a student should know has its place: what things are, how they work, causes and effects, differences, numbers, dates and names. Leave out reminders, homework, unfinished thoughts and anything trivial.
+- Say each thing once, in tidy words of your own, not in the note's shorthand. Keep the order of the note.
+- The note is the only source. Where it differs from what you know, follow the note. Never correct it and never add anything it does not say.
+- Copy numbers, units and formulas exactly as written.
+- Write everything in correct, natural {LANG}; only words the note teaches from another language stay as they are.
+
+Example. A note says:
+{EXNOTE}
+Its mind map:
+{EXQUIZ}
+
+NOTE:
+{NOTE}
+
+Now write the mind map of the note, in {LANG}.

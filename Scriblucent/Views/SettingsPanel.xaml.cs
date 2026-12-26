@@ -33,22 +33,13 @@ namespace Scriblucent.Views
             private bool _isEnabled, _isDownloaded;
             public required string Key { get; init; }
             public required string Name { get; init; }
-            public bool IsModel { get; init; }
-            /// <summary>What it lacks here, when it can not be used on this computer.</summary>
-            public string? Missing { get; init; }
-            public bool IsSupported => Missing is null;
             public bool IsEnabled { get => _isEnabled; set => SetProperty(ref _isEnabled, value); }
             public bool IsDownloaded { get => _isDownloaded; set { if (SetProperty(ref _isDownloaded, value)) Tell(); } }
             /// <summary>How its download goes; null when there is none.</summary>
             public string? Progress { get => _progress; set { if (SetProperty(ref _progress, value)) Tell(); } }
-            public string State => _progress ?? Missing ?? Text(_isDownloaded ? "AiToolsDownloaded" : "AiToolsNotDownloaded");
-            public bool CanChange => _progress is null && (IsSupported || _isDownloaded);
+            public string State => _progress ?? Text(_isDownloaded ? "AiToolsDownloaded" : "AiToolsNotDownloaded");
+            public bool CanChange => _progress is null;
             private void Tell() { OnPropertyChanged(nameof(State)); OnPropertyChanged(nameof(CanChange)); }
-        }
-
-        private sealed record FlashcardModelOption(string Key, string Label, bool ShowBetaBadge, bool ShowClozeOnlyBadge)
-        {
-            public override string ToString() => Label;
         }
 
         private readonly OverlayPanelAnimator _overlayAnimator;
@@ -67,8 +58,6 @@ namespace Scriblucent.Views
         private bool _isLoadingTemplateFonts;
         private bool _isDownloading;
         private bool _isCheckingForUpdates;
-        private string _flashcardModelKey = string.Empty;
-        private readonly ObservableCollection<DownloadItem> _models = new();
         private readonly ObservableCollection<DownloadItem> _languages = new();
         public AppUpdateCoordinator? Updates => (Application.Current as App)?.Updates;
 
@@ -79,7 +68,7 @@ namespace Scriblucent.Views
             InitializeComponent();
             UiMotion.ConfigurePopupsForElement(this);
             _overlayAnimator = OverlayPanelAnimator.Bind(this, OverlayDim, PanelMotionHost, BackdropSnapshot, ScrimHost, HideAnimated);
-            AiToolsList.ItemsSource = _models;
+            AiModels.Chosen += () => Change(settings => settings.AiModelKey = AiModels.Picked.Key);
             SpellCheckLanguagesList.ItemsSource = _languages;
             LocalizationProvider.Instance.PropertyChanged += LocalizationProvider_PropertyChanged;
             ThemeManager.ThemeChanged += ThemeManager_ThemeChanged;
@@ -168,13 +157,9 @@ namespace Scriblucent.Views
                 SelectComboBoxItemByTag(DefaultPasteModeBox, settings.DefaultPasteMode.ToString(), nameof(EditorPasteMode.KeepFormatting));
 
                 EnableAiFeaturesCheckBox.IsChecked = settings.EnableAiFeatures;
-                SelectComboBoxItemByTag(StudyCoverageBox, settings.StudyCoverage.ToString(), nameof(StudyCoverageMode.Auto));
-                if (!_isDownloading)
-                {
-                    LoadModels(settings);
-                    LoadLanguages(settings);
-                }
-                LoadModelChoices(settings);
+                RepairLettersCheckBox.IsChecked = settings.RepairLettersForAi;
+                AiModels.Picked = AiModel.Find(settings.AiModelKey) ?? AiModel.All.FirstOrDefault(AiModelFiles.IsHere) ?? AiModel.Suggested(AiModel.Here);
+                if (!_isDownloading) LoadLanguages(settings);
 
                 var recent = AppSettings.NormalizeRecentItemsLimit(settings.RecentItemsLimit);
                 FillNumbers(RecentItemsLimitBox, RecentItemsLimits.Append(recent), recent, count => LocalizationService.Count("RecentItemsCount", count));
@@ -206,7 +191,6 @@ namespace Scriblucent.Views
             return item switch
             {
                 ComboBoxItem comboBoxItem => comboBoxItem.Tag?.ToString(),
-                FlashcardModelOption option => option.Key,
                 _ => null
             };
         }
@@ -474,134 +458,29 @@ namespace Scriblucent.Views
             var enabled = AiFeatureGate.IsEnabled;
             UiMotion.AnimateLayoutReveal(AiToolsDetailPanel, enabled, animate: animate);
             UiMotion.AnimateLayoutReveal(AiContentDiagnosticsRow, enabled, animate: animate);
-            // Switched off, the models have no list: what is left of them on the disk can still go.
-            DownloadedModelsRow.Visibility = !enabled && _models.Any(model => model.IsDownloaded) ? Visibility.Visible : Visibility.Collapsed;
+            ShowUnusedModels();
         }
 
-        private void StudyCoverageBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        private void RepairLettersCheckBox_Changed(object sender, RoutedEventArgs e)
         {
-            if (Enum.TryParse<StudyCoverageMode>(GetComboItemTag(StudyCoverageBox.SelectedItem), out var coverage))
-                Change(settings => settings.StudyCoverage = StudyPlanCoordinator.NormalizeCoverage(coverage));
+            if (!_isApplyingSettings) Change(settings => settings.RepairLettersForAi = RepairLettersCheckBox.IsChecked == true);
         }
 
-        private void ClearStudyPlanCache_Click(object sender, RoutedEventArgs e)
+        /// <summary>Models are large: those nothing uses any more can go.</summary>
+        private void ShowUnusedModels()
         {
-            StudyPlanCache.Shared.Clear();
-            StudyPlansRow.Note = Text("StudyCoveragePlansCleared");
+            var size = AiModelFiles.Unused(AiFeatureGate.IsEnabled).Sum(file => file.Length);
+            UnusedModelsRow.Visibility = size > 0 ? Visibility.Visible : Visibility.Collapsed;
+            UnusedModelsRow.Note = string.Format(Text("AiModelsUnusedFormat"), $"{size / 1e9:0.0} GB");
         }
 
-        private void LoadModels(AppSettings settings)
-        {
-            var memory = BundledModelHostService.GetTotalPhysicalMemoryBytesForCurrentMachine();
-            var known = settings.AiTools ?? [];
-            int Place(string key) => known.FindIndex(item => string.Equals(item.Key, key, StringComparison.OrdinalIgnoreCase)) is var at and >= 0 ? at : int.MaxValue;
-            _models.Clear();
-            foreach (var tool in BundledModelHostService.GetSupportedFlashcardTools().OrderBy(tool => Place(tool.Key)))
-            {
-                var supported = BundledModelHostService.IsFlashcardModelSupportedWithMemory(tool.Key, memory);
-                var gigabytes = BundledModelHostService.GetFlashcardModelMinimumSupportedMemoryBytes(tool.Key) / (1024L * 1024L * 1024L);
-                _models.Add(new DownloadItem
-                {
-                    Key = tool.Key, Name = tool.DisplayName, IsModel = true,
-                    Missing = supported ? null : string.Format(Text("AiToolsModelUnsupportedMemoryFormat"), gigabytes),
-                    IsEnabled = supported && (Place(tool.Key) == int.MaxValue || known[Place(tool.Key)].IsEnabled),
-                    IsDownloaded = BundledModelHostService.IsModelDownloaded(tool.Key)
-                });
-            }
-            KeepOneModel();
-        }
-
-        /// <summary>Something has to answer: the last model can not be switched off.</summary>
-        private void KeepOneModel()
-        {
-            if (_models.Count > 0 && !_models.Any(model => model.IsEnabled)) _models[0].IsEnabled = true;
-        }
-
-        private void KeepModels()
-        {
-            KeepOneModel();
-            Change(settings =>
-            {
-                settings.AiTools = _models.Select(model => new AiToolSettingsItem { Key = model.Key, IsEnabled = model.IsEnabled, IsRemoved = false }).ToList();
-                var enabled = BundledModelHostService.GetEnabledFlashcardModelKeys(settings);
-                if (!enabled.Contains(settings.FlashcardModelKey ?? "", StringComparer.OrdinalIgnoreCase))
-                    settings.FlashcardModelKey = enabled.FirstOrDefault() ?? BundledModelHostService.GetRecommendedFlashcardModelKeyForCurrentMachine();
-            });
-            LoadModelChoices(AppSettingsService.Load());
-        }
-
-        private void AiToolEnabled_Changed(object sender, RoutedEventArgs e)
-        {
-            if (sender is not CheckBox { DataContext: DownloadItem model } box || model.IsEnabled == (box.IsChecked == true)) return;
-            model.IsEnabled = box.IsChecked == true;
-            KeepModels();
-        }
-
-        internal ItemReorderAdapter CreateAiToolReorderAdapter() => new(this, "ai-tools",
-            item => item is DownloadItem model && _models.Contains(model) ? [item] : [],
-            (moving, anchor) => moving.Count == 1 && moving[0] is DownloadItem model && anchor is DownloadItem target
-                && _models.Contains(model) && _models.Contains(target) && !ReferenceEquals(model, target),
-            TryReorderAiTools);
-
-        private bool TryReorderAiTools(IReadOnlyList<object> moving, object anchor, bool after)
-        {
-            if (moving.Count != 1 || moving[0] is not DownloadItem model || anchor is not DownloadItem target
-                || !_models.Contains(model) || !_models.Contains(target) || ReferenceEquals(model, target)) return false;
-            int from = _models.IndexOf(model), to = ItemOrdering.Move(_models, new HashSet<DownloadItem> { model }, target, after).IndexOf(model);
-            if (from == to) return false;
-            _models.Move(from, to);
-            KeepModels();
-            return true;
-        }
-
-        /// <summary>The models to choose the usual one from: those switched on.</summary>
-        private void LoadModelChoices(AppSettings settings)
-        {
-            var memory = BundledModelHostService.GetTotalPhysicalMemoryBytesForCurrentMachine();
-            var keys = BundledModelHostService.GetEnabledFlashcardModelKeys(settings);
-            var wasApplying = _isApplyingSettings;
-            _isApplyingSettings = true;
-            FlashcardModelBox.ItemsSource = keys.Where(key => BundledModelHostService.IsFlashcardModelSupportedWithMemory(key, memory))
-                .Select(key => new FlashcardModelOption(key,
-                    BundledModelHostService.GetFlashcardModelDisplayLabel(key, includeWarningPrefix: true, isCompatible: BundledModelHostService.IsFlashcardModelCompatibleWithMemory(key, memory)),
-                    string.Equals(key, AiModelManifest.CompactModelKey, StringComparison.OrdinalIgnoreCase), string.Equals(key, AiModelManifest.BasicModelKey, StringComparison.OrdinalIgnoreCase)))
-                .ToArray();
-            SelectComboBoxItemByTag(FlashcardModelBox, settings.FlashcardModelKey, keys.FirstOrDefault() ?? BundledModelHostService.GetRecommendedFlashcardModelKey(memory));
-            _isApplyingSettings = wasApplying;
-            UseModel(GetComboItemTag(FlashcardModelBox.SelectedItem) ?? string.Empty);
-        }
-
-        private void UseModel(string key)
-        {
-            _flashcardModelKey = key;
-            FlashcardModelRow.Note = key.Length == 0 || IsLight(key) ? string.Empty
-                : string.Format(Text("FlashcardModelWarningText"), BundledModelHostService.GetFlashcardModelDisplayName(key));
-        }
-
-        private static bool IsLight(string key)
-            => BundledModelHostService.IsFlashcardModelCompatibleWithMemory(key, BundledModelHostService.GetTotalPhysicalMemoryBytesForCurrentMachine());
-
-        private void FlashcardModelBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
-        {
-            if (_isApplyingSettings || GetComboItemTag(FlashcardModelBox.SelectedItem) is not { Length: > 0 } key || key == _flashcardModelKey) return;
-            if (!IsLight(key) && !ModernDialog.ConfirmWarning(Window.GetWindow(this), Text("FlashcardModelWarningTitle"),
-                    string.Format(Text("FlashcardModelWarningPrompt"), BundledModelHostService.GetFlashcardModelDisplayName(key)), Text("ContinueAnyway")))
-            {
-                SelectComboBoxItemByTag(FlashcardModelBox, _flashcardModelKey, _flashcardModelKey);
-                return;
-            }
-            Change(settings => settings.FlashcardModelKey = key);
-            UseModel(key);
-        }
-
-        private void RemoveDownloadedAiModels_Click(object sender, RoutedEventArgs e)
+        private void DeleteUnusedModels_Click(object sender, RoutedEventArgs e)
         {
             if (!ModernDialog.ConfirmDanger(Window.GetWindow(this), Text("AiToolsRemoveDownloadedModelsTitle"), Text("AiToolsRemoveDownloadedModelsPrompt"), Text("Delete"))) return;
-            foreach (var model in _models.Where(model => model.IsDownloaded)) Remove(model);
-            ShowAiFeatures(animate: false);
+            foreach (var file in AiModelFiles.Unused(AiFeatureGate.IsEnabled))
+                try { file.Delete(); } catch (Exception error) when (error is IOException or UnauthorizedAccessException) { }
+            ShowUnusedModels();
         }
-
-        private void OpenAiToolsFolder_Click(object sender, RoutedEventArgs e) => OpenFolder(BundledModelHostService.GetModelsDirectoryPath());
 
         private static void OpenFolder(string path)
         {
@@ -613,39 +492,23 @@ namespace Scriblucent.Views
             catch (Exception error) when (error is IOException or UnauthorizedAccessException or Win32Exception) { }
         }
 
-        // Models and dictionaries
-
-        private static void Remove(DownloadItem item)
-        {
-            if (item.IsModel) BundledModelHostService.DeleteModelArtifacts(item.Key);
-            else SpellCheckDictionaryService.DeleteDictionary(item.Key);
-            item.IsDownloaded = false;
-        }
+        // Dictionaries
 
         private async void Download_Click(object sender, RoutedEventArgs e)
         {
             if (_isDownloading || sender is not Button { DataContext: DownloadItem item }) return;
             if (item.IsDownloaded)
             {
-                if (item.IsModel && !ModernDialog.ConfirmDanger(Window.GetWindow(this), Text("AiToolsDeleteTitle"),
-                        string.Format(Text("AiToolsDeletePromptFormat"), item.Name), Text("Delete"))) return;
-                Remove(item);
-                if (!item.IsModel && item.IsEnabled) { item.IsEnabled = false; KeepLanguage(); }
+                SpellCheckDictionaryService.DeleteDictionary(item.Key);
+                item.IsDownloaded = false;
+                if (item.IsEnabled) { item.IsEnabled = false; KeepLanguage(); }
                 return;
             }
-            if (item.IsModel && !AiFeatureGate.IsEnabled) return;
             _isDownloading = true;
             item.Progress = Text("Downloading");
             try
             {
-                if (item.IsModel)
-                    await BundledModelHostService.Instance.EnsureModelAvailableAsync(item.Key, new Progress<BundledModelHostService.FlashcardProgress>(step =>
-                    {
-                        if (item.Progress is null) return; // A step told after the end.
-                        item.Progress = step.StatusKey == BundledModelHostService.ModelVerificationStatusKey ? Text(step.StatusKey)
-                            : step.Percent is { } percent ? $"{Text("Downloading")} {percent}%" : Text("Downloading");
-                    }));
-                else await SpellCheckDictionaryService.DownloadDictionaryAsync(item.Key);
+                await SpellCheckDictionaryService.DownloadDictionaryAsync(item.Key);
                 item.IsDownloaded = true;
             }
             catch (Exception error)
@@ -948,8 +811,7 @@ namespace Scriblucent.Views
                 var defaultSettings = new AppSettings
                 {
                     Bell = bell,
-                    LastBackupAt = lastBackup,
-                    FlashcardModelKey = BundledModelHostService.GetRecommendedFlashcardModelKeyForCurrentMachine()
+                    LastBackupAt = lastBackup
                 };
 
                 AppSettingsService.Save(defaultSettings);

@@ -206,10 +206,35 @@ public sealed class EditorWorkspaceService
         Open(window, key, editor, draft, background, () => editor.CaptureExportDocument(ViewModel.MindMaps.Find(key.Id)?.Document ?? working));
     }
 
+    /// <summary>A new set, opened in front at once, that AI fills from a note.</summary>
+    internal void MakeSet(AI.StudyKind kind, AI.AiModel model, Guid note, string title, List<string> tags, string text)
+    {
+        var run = new AI.StudyRun(kind, model, note, Guid.NewGuid(), text);
+        switch (kind)
+        {
+            case AI.StudyKind.Cards: OpenFlashcards(new FlashcardSetDocument { Id = run.Set, Title = title, Tags = tags, SourceNoteId = note }); break;
+            case AI.StudyKind.Quiz: OpenQuiz(new QuizDocument { Id = run.Set, Title = title, Tags = tags, SourceNoteId = note }); break;
+            default: OpenMindMap(new MindMapDocument { Id = run.Set, Title = title, Tags = tags, SourceNoteId = note, LayoutMode = "Downward", Root = new MindMapNode { Text = title } }); break;
+        }
+        ((Controls.IStudySetEditor)_window!.Sessions.First(session => session.Key == KeyOf(run)).Editor).Fill(run);
+    }
+
+    private static EditorDocumentKey KeyOf(AI.StudyRun run)
+        => new(run.Kind switch { AI.StudyKind.Cards => EditorDocumentKind.Flashcards, AI.StudyKind.Quiz => EditorDocumentKind.Quiz, _ => EditorDocumentKind.MindMap }, run.Set);
+
+    /// <summary>The set a run made: its tab, or the set from the library when that was closed.</summary>
+    internal void ShowSet(AI.StudyRun run)
+    {
+        if (_window?.FocusDocument(KeyOf(run)) == true) Present(_window);
+        else OpenItem(ViewModel.LibraryOf(KeyOf(run).Kind)!.Find(run.Set));
+    }
+
     private Controls.NoteLinks NoteLinks() => new(
         id => ViewModel.Notes.FirstOrDefault(note => note.Document.Id == id)?.Document.Title,
         _openNote,
-        (owner, linked) => Views.PageSearchDialog.ChooseNote(ViewModel, owner, linked));
+        (owner, linked) => Views.PageSearchDialog.ChooseNote(ViewModel, owner, linked),
+        id => _window?.Sessions.FirstOrDefault(session => session.Key == new EditorDocumentKey(EditorDocumentKind.Note, id))?.Editor is NoteEditorWindow open
+            ? open.NoteAsMarkdown() : ViewModel.Notes.FirstOrDefault(note => note.Document.Id == id) is { } note ? WebEditor.NoteContentReader.Markdown(note.Document) : null);
 
     /// <summary>The note that AI wrote it, closed in the editor, stays closed: at once, whatever else is unsaved there.</summary>
     private static void KeepReviewNoticeDismissed(IDocumentLibrary library, Guid id)
@@ -240,6 +265,7 @@ public sealed class EditorWorkspaceService
             }
         };
         editor.OpenHistory = () => ShowHistory(window, library, session);
+        ((Controls.IStudySetEditor)editor).Line.Set = key.Id;
         window.AddSession(session, background: background);
         Present(window, background);
         return () => Save(null);

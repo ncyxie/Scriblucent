@@ -52,8 +52,6 @@ public class NoteDocument : Services.ITreeItem
     /// <summary>The spacing of paragraphs without their own. Null in notes made before it was
     /// kept, which show <see cref="AppSettings.PreferredLineSpacing"/> as they always did.</summary>
     public double? LineSpacing { get; set; }
-    /// <summary>When true, this note's convert menu no longer shows the AI review warning.</summary>
-    public bool AiReviewNoticeDismissed { get; set; }
     public DateTime LastModified { get; set; } = DateTime.Now;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? ScheduledAt { get; set; }

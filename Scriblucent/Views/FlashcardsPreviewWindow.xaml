@@ -40,8 +40,14 @@
                                       behaviors:MiddleClickScrollBehavior.IsEnabled="True"
                                       behaviors:RoundedClipBehavior.IsEnabled="True"
                                       behaviors:RoundedClipBehavior.CornerRadius="{StaticResource Radius.Card}">
-                            <ItemsPresenter Margin="{TemplateBinding Padding}"/>
+                            <ItemsPresenter x:Name="Cards" Margin="24,4,8,8"/>
                         </ScrollViewer>
+                        <!-- The bar takes its place from the margin, so the cards stay as they are. -->
+                        <ControlTemplate.Triggers>
+                            <Trigger SourceName="PART_ScrollViewer" Property="ComputedVerticalScrollBarVisibility" Value="Visible">
+                                <Setter TargetName="Cards" Property="Margin" Value="24,4,0,8"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -362,13 +368,40 @@
                             <Border Style="{StaticResource FlashcardFaceImageStyle}" Width="100" Margin="0,0,12,0">
                                 <Image Style="{StaticResource FlashcardFaceImageSourceStyle}"/>
                             </Border>
-                            <TextBlock Grid.Column="1" Style="{StaticResource FlashcardFaceTextStyle}" FontSize="{StaticResource Type.CardTitle.Large}" LineHeight="22"
-                                       TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                            <DockPanel Grid.Column="1">
+                                <TextBlock DockPanel.Dock="Bottom" Text="{Binding Answer}" ToolTip="{Binding Answer}" TextWrapping="Wrap" TextAlignment="Center" TextTrimming="CharacterEllipsis"
+                                           FontSize="{StaticResource Type.Body}" LineHeight="18" MaxHeight="54" Margin="0,6,0,0" Foreground="{DynamicResource AccentPrimarySubtleForeground}">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <MultiDataTrigger>
+                                                    <MultiDataTrigger.Conditions>
+                                                        <Condition Binding="{Binding IsAnswerOpen}" Value="True"/>
+                                                        <Condition Binding="{Binding Path=(controls:FlashcardFaceContext.IsAnswer), RelativeSource={RelativeSource Self}}" Value="False"/>
+                                                    </MultiDataTrigger.Conditions>
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                </MultiDataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Style="{StaticResource FlashcardFaceTextStyle}" FontSize="{StaticResource Type.CardTitle.Large}" LineHeight="22"
+                                           TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                            </DockPanel>
                         </Grid>
                         <TextBlock Style="{StaticResource FlashcardSideTextStyle}" VerticalAlignment="Top"
                                    Visibility="{Binding Path=(controls:FlashcardFaceContext.IsAnswer), RelativeSource={RelativeSource Self}, Converter={StaticResource BoolToVis}}"/>
                         <StackPanel Grid.Row="1" Orientation="Horizontal">
-                            <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource FlashcardStateTemplate}"/>
+                            <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource FlashcardStateTemplate}">
+                                <ContentPresenter.Style>
+                                    <Style TargetType="ContentPresenter">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsAnswerOpen}" Value="True"><Setter Property="Visibility" Value="Hidden"/></DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ContentPresenter.Style>
+                            </ContentPresenter>
                             <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource FlashcardCategoryTemplate}"/>
                         </StackPanel>
                         <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right">
@@ -380,6 +413,8 @@
                             <controls:ItemReorderGrip/>
                             <Button Content="{icons:Icon Edit}" Style="{StaticResource CardActionButtonStyle}"
                                     ToolTip="{Binding [Edit], Source={StaticResource Loc}}" Click="EditFlashcardButton_Click"/>
+                            <Button Content="{icons:Icon Trash}" Style="{StaticResource CardActionButtonStyle}"
+                                    ToolTip="{Binding [Delete], Source={StaticResource Loc}}" Click="DeleteCardButton_Click"/>
                             <Button Content="{icons:Icon Swap}" Style="{StaticResource CardActionButtonStyle}"
                                     ToolTip="{Binding [FlashcardsTapHint], Source={StaticResource Loc}}" Click="CardFlipButton_Click"/>
                             <Button Style="{StaticResource FlashcardStarButtonStyle}" Click="ToggleStarButton_Click">
@@ -566,7 +601,7 @@
 
         <!-- The set shown and what the cards are narrowed by; there only when there is something to tell. -->
         <motion:LayoutRevealHost Grid.Row="1">
-            <DockPanel x:Name="FilterRow" Margin="48,12,48,0" Visibility="Collapsed">
+            <DockPanel x:Name="FilterRow" Margin="48,10,48,8" Visibility="Collapsed">
                 <TextBlock x:Name="FilterCountText" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0"
                            FontSize="{StaticResource Type.Meta}" Foreground="{DynamicResource TextColorSecondary}"/>
                 <ComboBox x:Name="SetSelectorComboBox" Width="190" Height="32" Margin="0,0,10,0"
@@ -607,13 +642,15 @@
         <Grid x:Name="FlashcardsContentHost"
               Grid.Row="2"
               Margin="24,0">
+            <controls:PinnedEdge x:Name="ListEdge" Panel.ZIndex="5" VerticalAlignment="Top" Visibility="Collapsed"/>
             <motion:LayoutRevealHost Panel.ZIndex="10" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="16,0,16,16">
                 <controls:CollectionSelectionDock x:Name="BulkSelectionBar" ScrollTarget="{Binding ElementName=FlashcardsItemsControl}" Visibility="Collapsed"/>
             </motion:LayoutRevealHost>
+            <controls:UndoNotice x:Name="Undone" Panel.ZIndex="10" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="16,0,16,16"/>
             <Border x:Name="FlashcardsGridViewBorder" Background="Transparent">
                 <Grid>
                     <controls:FlashcardGridItemsControl x:Name="FlashcardsItemsControl" behaviors:ItemReorderBehavior.Kind="Flashcards" controls:CollectionSelectionDock.Clearance="{Binding ScrollClearance, ElementName=BulkSelectionBar}"
-                                  Padding="24,10,8,8"
+                                  Edge="{x:Reference ListEdge}"
                                   VirtualizingPanel.IsVirtualizing="True"
                                   VirtualizingPanel.VirtualizationMode="Recycling"
                                   VirtualizingPanel.ScrollUnit="Pixel">
@@ -623,6 +660,9 @@
                                                                    ItemSize="332,200" StretchItems="True"/>
                             </ItemsPanelTemplate>
                         </controls:FlashcardGridItemsControl.ItemsPanel>
+                        <controls:FlashcardGridItemsControl.ComingTemplate>
+                            <DataTemplate><controls:ComingCard Height="176" Margin="0,8,16,16"/></DataTemplate>
+                        </controls:FlashcardGridItemsControl.ComingTemplate>
                         <controls:FlashcardGridItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <controls:CollectionSelectionFrame FaceName="CardSurface" SelectionInset="0,7,10,0" ItemId="{Binding Id}" SelectionLabel="{Binding Question}" Margin="0,8,16,16"

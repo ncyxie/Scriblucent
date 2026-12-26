@@ -147,14 +147,15 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
         SetSelectorComboBox.ItemsSource = _setOptions;
         StatusFilterComboBox.ItemsSource = _statusFilterOptions;
         CategoryFilterComboBox.ItemsSource = _categoryFilterOptions;
-        FlashcardsItemsControl.ItemsSource = _items;
+        FlashcardsItemsControl.Hold(_items);
         Bar.TitleBox.Text = string.IsNullOrWhiteSpace(title)
             ? LocalizationService.GetString("FlashcardsEditorTitle")
             : title.Trim();
         Bar.SetTags(tags);
         Bar.ShowTags(isTagsPanelOpen ?? false, animate: false);
         Bar.Changed += NotifyEdited;
-        Bar.AiNoticeDismissed += AiReviewNoticeDismissed;
+        Bar.Ai.Editor = this;
+        Bar.Ai.Dismissed += AiReviewNoticeDismissed;
         _aiReviewNoticeDismissed = aiReviewNoticeDismissed;
         _modelDisplayName = modelDisplayName?.Trim() ?? string.Empty;
         ShowAiMade();
@@ -645,7 +646,7 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
     /// filter/search combination excludes everything.</summary>
     private void UpdateEmptyGridState()
     {
-        if (_items.Count > 0)
+        if (_items.Count > 0 || FlashcardsItemsControl.IsComing)
         {
             FlashcardsGridEmptyCreate.Visibility = Visibility.Collapsed;
             FlashcardsGridEmptyStateText.Visibility = Visibility.Collapsed;
@@ -1797,6 +1798,8 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
 
     private void QuestionAnswerToggleButton_Click(object sender, RoutedEventArgs e)
     {
+        // Being checked, a card has its answer under its question instead of on its back.
+        if (Bar.Ai.IsOpen) { ((IStudySetEditor)this).ShowAnswers(!_answersOpen); return; }
         var showAnswers = !_items.All(item => item.IsFlipped);
         foreach (var item in _items)
             item.IsFlipped = showAnswers;
@@ -1808,6 +1811,7 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
     {
         QuestionAnswerToggleButton.IsEnabled = _items.Count > 0;
         QuestionAnswerLabel.Text = LocalizationService.GetString(
+            Bar.Ai.IsOpen ? _answersOpen ? "FlashcardsHideAnswers" : "FlashcardsShowAnswers" :
             _items.Count > 0 && _items.All(item => item.IsFlipped)
                 ? "FlashcardsShowQuestions"
                 : "FlashcardsShowAnswers");
@@ -2117,7 +2121,7 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
         FiltersButton.Visibility = QuestionAnswerToggleButton.Visibility = AddCardToolButton.Visibility
             = EditingToolsDivider.Visibility = StartStudyModeButton.Visibility = editing;
         FullscreenButton.Visibility = ExitStudyModeButton.Visibility = showStudyMode ? Visibility.Visible : Visibility.Collapsed;
-        Bar.HideTags(showStudyMode);
+        Bar.ShowOnlyTools(showStudyMode);
         UpdateFilterRow();
     }
 
@@ -2238,6 +2242,7 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
     {
         public Guid Id { get; }
         private bool _isFlipped;
+        private bool _isAnswerOpen;
         private bool _isKnown;
         private bool _isUnknown;
         private bool _isStarred;
@@ -2543,6 +2548,13 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
                 _isFlipped = value;
                 OnPropertyChanged();
             }
+        }
+
+        /// <summary>The answer stands under the question.</summary>
+        public bool IsAnswerOpen
+        {
+            get => _isAnswerOpen;
+            set { if (_isAnswerOpen == value) return; _isAnswerOpen = value; OnPropertyChanged(); }
         }
 
         public bool IsSelected
@@ -2916,7 +2928,6 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
         }
     }
 
-    // ? Delete flashcard menu item handler
     private void DeleteFlashcardMenuItem_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not MenuItem menuItem)
@@ -2926,36 +2937,7 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
         if (flashcard is null)
             return;
 
-        if (!ModernDialog.ConfirmDanger(WorkspaceOwner, LocalizationService.GetString("DeleteFlashcard"),
-                LocalizationService.GetString("DeleteFlashcardConfirmation"), LocalizationService.GetString("Delete")))
-            return;
-
-        // Remove from all items
-        _items.Remove(flashcard);
-
-        _allItems.Remove(flashcard);
-
-        for (var i = _studyHistory.Count - 1; i >= 0; i--)
-        {
-            if (!ReferenceEquals(_studyHistory[i], flashcard))
-                continue;
-
-            _studyHistory.RemoveAt(i);
-            if (_studyHistoryPosition >= i)
-                _studyHistoryPosition--;
-        }
-
-        if (_studyHistoryPosition < -1)
-            _studyHistoryPosition = -1;
-
-        // Adjust study mode index if needed
-        if (_studyModeIndex >= _items.Count)
-            _studyModeIndex = Math.Max(0, _items.Count - 1);
-
-        InitializeCategoryFilterOptions();
-        ApplyFilters();
-        ApplyStudyModeState();
-        NotifyEdited();
+        DeleteCard(flashcard);
     }
 
     private sealed class FlashcardSetOption

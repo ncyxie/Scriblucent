@@ -40,9 +40,7 @@ internal static class FlashcardFileService
     public static bool IsTxtPath(string path)
         => string.Equals(Path.GetExtension(path), ".txt", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Stages a manifest + media folder in a temp directory, then zips it - the write-side
-    /// counterpart of the ZipFile.ExtractToDirectory pattern BundledModelHostService already uses
-    /// for downloaded runtime archives.</summary>
+    /// <summary>Stages a manifest + media folder in a temp directory, then zips it.</summary>
     public static void SaveScribFlashFile(string path, FlashcardSetDocument document)
     {
         var tempWorkDir = Path.Combine(Path.GetTempPath(), "Scriblucent", "FlashcardExport", Guid.NewGuid().ToString("N"));

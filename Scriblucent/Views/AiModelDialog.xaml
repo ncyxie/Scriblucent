@@ -1,0 +1,17 @@
+<controls:DialogWindow x:Class="Scriblucent.Views.AiModelDialog"
+                       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                       xmlns:controls="clr-namespace:Scriblucent.Controls"
+                       Title="{Binding [AiModelDialogTitle], Source={StaticResource Loc}}">
+    <controls:OverlayDialogShell MaxCardWidth="540" Note="{Binding [AiModelDialogNote], Source={StaticResource Loc}}">
+        <controls:OverlayDialogShell.Body>
+            <controls:AiModelPicker x:Name="Models" Margin="0,4,0,0"/>
+        </controls:OverlayDialogShell.Body>
+        <controls:OverlayDialogShell.Footer>
+            <StackPanel Style="{StaticResource DialogButtonsStyle}">
+                <Button Content="{Binding [Cancel], Source={StaticResource Loc}}" Style="{StaticResource DialogSecondaryButtonStyle}" Click="Cancel_Click"/>
+                <Button x:Name="ContinueButton" Style="{StaticResource DialogPrimaryButtonStyle}" IsDefault="True" Margin="8,0,0,0" Click="Continue_Click"/>
+            </StackPanel>
+        </controls:OverlayDialogShell.Footer>
+    </controls:OverlayDialogShell>
+</controls:DialogWindow>

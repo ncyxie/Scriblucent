@@ -1,0 +1,15 @@
+Name the topics of the note below: three to six (#), in the note's order, one to four words each, in {LANG}.
+- Together they cover everything the note teaches, and each thing belongs to only one of them.
+- A topic is a part of the note's subject, from what the note explains first to what it explains last. The title itself is not a topic.
+- Leave out reminders and homework.
+
+Example. A note called "{EXTITLE}" says:
+{EXNOTE}
+Its topics:
+{EXTOPICS}
+
+NOTE:
+{NOTE}
+
+If the note teaches nothing (only headings, reminders or letters without meaning), write only NONE.
+Now name the topics of the note, in {LANG}.

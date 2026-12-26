@@ -56,18 +56,7 @@
                         <Grid.RowDefinitions>
                             <RowDefinition x:Name="StatusIndicatorRow" Height="0"/>
                         </Grid.RowDefinitions>
-                        <!-- The button comes first, so that it stays where it is however long the text beside it. -->
                         <StackPanel Orientation="Horizontal" Margin="8,0,0,4">
-                            <Button x:Name="AiCancelButton"
-                                    Width="18"
-                                    Height="18"
-                                    Margin="0,0,8,0"
-                                    VerticalAlignment="Center"
-                                    Style="{StaticResource EditorDangerToolButtonStyle}"
-                                    Content="{icons:Icon Kind=Close, Size=10}"
-                                    ToolTip="{Binding [Cancel], Source={StaticResource Loc}}"
-                                    Visibility="Collapsed"
-                                    Click="AiCancelButton_Click"/>
                             <TextBlock x:Name="StatusIndicatorText"
                                        MaxWidth="320"
                                        FontSize="{StaticResource Type.Caption}"
@@ -96,55 +85,16 @@
                 <Border Style="{StaticResource EditorBarDividerStyle}"/>
                 <Button x:Name="ConvertMenuButton"
                         Style="{StaticResource EditorBarButtonStyle}"
-                        ToolTip="{Binding [AiConvertTooltip], Source={StaticResource Loc}}"
+                        ToolTipService.ShowOnDisabled="True"
                         Click="ConvertMenuButton_Click">
                     <Button.ContextMenu>
                         <ContextMenu Placement="Bottom">
-                            <MenuItem x:Name="ConvertAiReviewMenuItem"
-                                      IsHitTestVisible="True"
-                                      Focusable="False"
-                                      StaysOpenOnClick="True">
-                                <MenuItem.Template>
-                                    <ControlTemplate TargetType="MenuItem">
-                                        <Border Margin="4,4,4,2">
-                                            <controls:AiReviewNotice MinWidth="248"
-                                                                     AllowDismiss="True"
-                                                                     Dismissed="ConvertAiReviewNotice_Dismissed"/>
-                                        </Border>
-                                    </ControlTemplate>
-                                </MenuItem.Template>
-                            </MenuItem>
-                            <Separator x:Name="ConvertAiReviewSeparator"/>
-                            <MenuItem Header="{Binding [ConvertToFlashcards], Source={StaticResource Loc}}"
-                                      ToolTip="{Binding [AiConvertTooltip], Source={StaticResource Loc}}"
-                                      Click="ConvertToFlashcardsButton_Click"/>
-                            <MenuItem Header="{Binding [ConvertToMindMap], Source={StaticResource Loc}}"
-                                      ToolTip="{Binding [AiConvertTooltip], Source={StaticResource Loc}}"
-                                      Click="ConvertToMindMapButton_Click"/>
-                            <MenuItem Header="{Binding [ConvertToTest], Source={StaticResource Loc}}"
-                                      ToolTip="{Binding [AiConvertTooltip], Source={StaticResource Loc}}"
-                                      Click="ConvertToTestButton_Click"/>
-                            <Separator/>
-                            <MenuItem Header="{Binding [StudyCoverage], Source={StaticResource Loc}}">
-                                <MenuItem x:Name="StudyCoverageAutoMenuItem"
-                                          Header="{Binding [StudyCoverageAuto], Source={StaticResource Loc}}"
-                                          Tag="Auto"
-                                          IsCheckable="True"
-                                          Click="StudyCoverageMenuItem_Click"/>
-                                <MenuItem x:Name="StudyCoverageBalancedMenuItem"
-                                          Header="{Binding [StudyCoverageBalanced], Source={StaticResource Loc}}"
-                                          Tag="Balanced"
-                                          IsCheckable="True"
-                                          Click="StudyCoverageMenuItem_Click"/>
-                                <MenuItem x:Name="StudyCoverageThoroughMenuItem"
-                                          Header="{Binding [StudyCoverageThorough], Source={StaticResource Loc}}"
-                                          Tag="Thorough"
-                                          IsCheckable="True"
-                                          Click="StudyCoverageMenuItem_Click"/>
-                            </MenuItem>
+                            <MenuItem Header="{Binding [InfoTypeFlashcards], Source={StaticResource Loc}}" Icon="{icons:Icon Flashcards}" Tag="Cards" Click="Convert_Click"/>
+                            <MenuItem Header="{Binding [InfoTypeQuiz], Source={StaticResource Loc}}" Icon="{icons:Icon Quizzes}" Tag="Quiz" Click="Convert_Click"/>
+                            <MenuItem Header="{Binding [InfoTypeMindMap], Source={StaticResource Loc}}" Icon="{icons:Icon MindMaps}" Tag="Map" Click="Convert_Click"/>
                         </ContextMenu>
                     </Button.ContextMenu>
-                    <controls:IconLabel Kind="AiGenerated" Text="{Binding [Convert], Source={StaticResource Loc}}"/>
+                    <controls:IconLabel x:Name="ConvertLabel" Kind="AiGenerated"/>
                 </Button>
                 <Button x:Name="FavoriteButton" Content="{icons:Icon Star}" Style="{StaticResource EditorToolIconButtonStyle}" Click="FavoriteButton_Click"/>
                 <Border Style="{StaticResource EditorBarDividerStyle}"/>

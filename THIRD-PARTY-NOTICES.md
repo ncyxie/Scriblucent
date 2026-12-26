@@ -4,7 +4,7 @@ Scriblucent uses the following third-party software. Complete component copyrigh
 
 | Component | License | Project/license source |
 |---|---|---|
-| Qwen3.5 model family | Apache License 2.0 | https://huggingface.co/Qwen/Qwen3.5-0.8B/blob/main/LICENSE |
+| Qwen3.5 model family | Apache License 2.0 | https://huggingface.co/Qwen/Qwen3.5-9B/blob/main/LICENSE |
 | CommunityToolkit.HighPerformance | MIT | https://github.com/CommunityToolkit/dotnet |
 | HarfBuzzSharp and HarfBuzzSharp.NativeAssets.Win32 | MIT | https://github.com/mono/SkiaSharp |
 | LLamaSharp and LLamaSharp backends | MIT | https://github.com/SciSharp/LLamaSharp/blob/master/LICENSE |

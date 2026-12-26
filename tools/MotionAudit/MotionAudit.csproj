@@ -17,4 +17,9 @@
     <Resource Include="../../Scriblucent/Assets/brand-logo-dark.svg" Link="Assets/brand-logo-dark.svg"/>
     <Resource Include="../../Scriblucent/Assets/brand-logo-light.svg" Link="Assets/brand-logo-light.svg"/>
   </ItemGroup>
+  <!-- The AI's worker is a program of its own, which the app's build puts beside the app. -->
+  <Target Name="BringAiWorker" AfterTargets="Build">
+    <ItemGroup><AiWorkerFiles Include="../../Scriblucent/bin/$(Configuration)/$(TargetFramework)/AIWorker/**/*" /></ItemGroup>
+    <Copy SourceFiles="@(AiWorkerFiles)" DestinationFolder="$(OutDir)AIWorker/%(RecursiveDir)" SkipUnchangedFiles="true" UseHardlinksIfPossible="true" />
+  </Target>
 </Project>

@@ -1,5 +1,3 @@
-using Scriblucent.Services.AI;
-
 namespace Scriblucent.Models;
 
 public class AppSettings
@@ -164,13 +162,19 @@ public class AppSettings
     /// <summary>What Ctrl+V does with formatted text. Keep formatting is Word's default.</summary>
     public EditorPasteMode DefaultPasteMode { get; set; } = EditorPasteMode.KeepFormatting;
 
-    public string FlashcardModelKey { get; set; } = "AutoSelect";
+    /// <summary>Which model makes the sets. The name in the file is from when it made flashcards only.</summary>
+    [System.Text.Json.Serialization.JsonPropertyName("FlashcardModelKey")]
+    public string AiModelKey { get; set; } = string.Empty;
+
+    /// <summary>Letters typed without their marks are put back in what AI reads; the note stays as it is.</summary>
+    public bool RepairLettersForAi { get; set; } = true;
+
+    /// <summary>Someone with the smaller model was told once that the bigger writes better in their language.</summary>
+    public bool AiModelTipShown { get; set; }
     /// <summary>When false, Convert, model download, and AI chrome are hidden so the app is a
     /// classical notes-and-study editor. On by default. Existing generated sets are kept.</summary>
     public bool EnableAiFeatures { get; set; } = true;
     public bool EnableAiContentDiagnostics { get; set; } = false;
-    public StudyCoverageMode StudyCoverage { get; set; } = StudyCoverageMode.Auto;
-    public List<AiToolSettingsItem> AiTools { get; set; } = new();
     public string? LastView { get; set; }
 
     public const int MinFlashcardFlipDelayMilliseconds = 100;
@@ -224,15 +228,6 @@ public class AppSettings
 
     public static int NormalizeRecentItemsLimit(int limit)
         => Math.Clamp(limit, MinRecentItemsLimit, MaxRecentItemsLimit);
-}
-
-public class AiToolSettingsItem
-{
-    public string Key { get; set; } = string.Empty;
-
-    public bool IsEnabled { get; set; } = true;
-
-    public bool IsRemoved { get; set; }
 }
 
 /// <summary>One of the side panel's lists as people left it.</summary>

@@ -50,6 +50,7 @@ public partial class FlashcardsPreviewWindow
         if (_workspaceDisposed) return;
         CloseFlashcardHint();
         _workspaceDisposed = true;
+        Bar.Ai.Leave();
         FlashcardsItemsControl.ReleaseScrollTiles();
         foreach (var item in _items)
             Scriblucent.Rendering.SkiaCardTileCache.Forget(item, Scriblucent.Rendering.SkiaTileRenderers.FlashcardGridCard);

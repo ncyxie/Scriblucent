@@ -1,0 +1,173 @@
+131
+=====
+biologija 8 kl. kvepavimo sistema (uzrasai, truksta pabaigos)
+
+oro kelias: nosies ertme → rykle → gerklos → tracheja → bronchai → plauciai → alveoles
+nosyje oras susyla, sudreksta ir issivalo (plaukeliai + gleives)
+gerklose yra balso stygos
+tracheja – sudaryta is kremzliniu puslankiu, todel nesukrenta
+
+alveoles = mazi oro maiseliai, apie 300 mln. plonos sieneles, apraizgytos kapiliarais → cia duju apykaita: O2 i krauja, CO2 is kraujo
+deguoni pernesa hemoglobinas eritrocituose
+
+ikvepimas: diafragma susitraukia ir leidziasi zemyn, sonkauliai kyla, krutines lasta dideja → oras ieina
+iskvepimas – viskas atvirksciai
+ikvepiamame ore 21 % deguonies, iskvepiamame ~16 %
+ramybeje suauges kvepuoja 12-18 kartu per min, sportuojant dazniau nes raumenims reikia daugiau deguonies
+
+ligos: astma – susiaureja bronchai, sunku iskvepti. bronchitas – bronchu uzdegimas. rukymas: dervos kaupiasi plauciuose, dideja plauciu vezio rizika
+
+!!! penktadieni nesti plakata
+=====
+F: Koks yra oro kelias nuo nosies iki alveolių?
+Q: Kuo eina oras iš nosies iki alveolių?
+A: Nosies ertmė, ryklė, gerklė, tracheja, bronchai, plaučiai, alveolės.
+
+F: Kaip nosies ertmė ruošia orą?
+Q: Kaip nosies ertmė ruošia orą?
+A: Oras susyla, sudreksta ir išvalomas (plaukeliai + gleivės).
+
+F: Koks yra gerklės vaidmuo kvėpavimo sistemoje?
+Q: Koks yra gerklės vaidmuo kvėpavimo sistemoje?
+A: Ten yra balso stygos.
+
+F: Kuo sudaryta tracheja ir kodėl ji nesukrenta?
+Q: Kuo sudaryta tracheja ir kodėl ji nesukrenta?
+A: Ji sudaryta iš kremzlinių puslankių.
+
+F: Ką reiškia žodis „alveolės"?
+Q: Ką reiškia žodis „alveolės"?
+A: Tai maži oro maišeliai.
+
+F: Kokia yra alveolių struktūra ir funkcija?
+Q: Kokia yra alveolių struktūra ir funkcija?
+A: Jos turi apie 300 mln. plonų sienelių, yra apraizgytos kapiliarais ir čia vyksta dujų apykaita (O2 į kraują, CO2 iš kraujo).
+
+F: Ką perneša deguonis eritrocituose?
+Q: Ką perneša deguonis eritrocituose?
+A: Jį perneša hemoglobinas.
+
+F: Kaip vyksta įkvėpimas?
+Q: Kaip vyksta įkvėpimas?
+A: Diafragma susitraukia ir leidžiasi žemyn, šonkauliai kyla, krūtinė lėsta didėja.
+
+F: Kaip vyksta iškvėpimas?
+Q: Kaip vyksta iškvėpimas?
+A: Viskas atvirkščiai.
+
+F: Kiek deguonies yra įkvėpiame ore?
+Q: Kiek deguonies yra įkvėpiame ore?
+A: 21 %.
+
+F: Kiek deguonies yra iškvėpiame ore?
+Q: Kiek deguonies yra iškvėpiame ore?
+A: ~16 %.
+
+F: Kiek kartų per minutę kvėpuoja ramybėje suaugęs žmogus?
+Q: Kiek kartų per minutę kvėpuoja ramybėje suaugęs žmogus?
+A: 12–18 kartų.
+
+F: Kodėl sportuojant kvėpavimas dažnesnis?
+Q: Kodėl sportuojant kvėpavimas dažnesnis?
+A: Nes raumenims reikia daugiau deguonies.
+
+F: Ką reiškia žodis „astma"?
+Q: Ką reiškia žodis „astma"?
+A: Bronchai susiaurėja, sunku iškvėpti.
+
+F: Ką reiškia žodis „bronchitas"?
+Q: Ką reiškia žodis „bronchitas"?
+A: Bronchų uždegimas.
+
+F: Ką reiškia žodis „rukumas"?
+Q: Ką reiškia žodis „rukumas"?
+A: Dervos kaupiasi plaučiuose, didėja plaučių vėžio rizika.
+
+F: Ką reikia atlikti penktadienį?
+Q: Ką reikia atlikti penktadienį?
+A: Nesti plakatus.
+=====
+Q: Kuo eina oras iš nosies iki alveolių?
+A: Nosies ertmė, ryklė, gerklė, tracheja, bronchai, plaučiai, alveolės.
+   = Koks yra oro kelias nuo nosies iki alveolių?
+   < oro kelias: nosies ertme → rykle → gerklos → tracheja → bronchai → plauciai → alveoles
+
+Q: Kaip nosies ertmė ruošia orą?
+A: Oras susyla, sudreksta ir išvalomas (plaukeliai + gleivės).
+   = Kaip nosies ertmė ruošia orą?
+   < nosyje oras susyla, sudreksta ir issivalo (plaukeliai + gleives)
+
+Q: Koks yra gerklės vaidmuo kvėpavimo sistemoje?
+A: Ten yra balso stygos.
+   = Koks yra gerklės vaidmuo kvėpavimo sistemoje?
+   < gerklose yra balso stygos
+
+Q: Kuo sudaryta tracheja ir kodėl ji nesukrenta?
+A: Ji sudaryta iš kremzlinių puslankių.
+   = Kuo sudaryta tracheja ir kodėl ji nesukrenta?
+   < tracheja – sudaryta is kremzliniu puslankiu, todel nesukrenta
+
+Q: Ką reiškia žodis „alveolės"?
+A: Tai maži oro maišeliai.
+   = Ką reiškia žodis „alveolės"?
+   < alveoles = mazi oro maiseliai, apie 300 mln. plonos sieneles, apraizgytos kapiliarais → cia duju apykaita: O2 i krauja, CO2 is kraujo
+
+Q: Kokia yra alveolių struktūra ir funkcija?
+A: Jos turi apie 300 mln. plonų sienelių, yra apraizgytos kapiliarais ir čia vyksta dujų apykaita (O2 į kraują, CO2 iš kraujo).
+   = Kokia yra alveolių struktūra ir funkcija?
+   < alveoles = mazi oro maiseliai, apie 300 mln. plonos sieneles, apraizgytos kapiliarais → cia duju apykaita: O2 i krauja, CO2 is kraujo
+
+Q: Ką perneša deguonis eritrocituose?
+A: Jį perneša hemoglobinas.
+   = Ką perneša deguonis eritrocituose?
+   < deguoni pernesa hemoglobinas eritrocituose
+
+Q: Kaip vyksta įkvėpimas?
+A: Diafragma susitraukia ir leidžiasi žemyn, šonkauliai kyla, krūtinė lėsta didėja.
+   = Kaip vyksta įkvėpimas?
+   < ikvepimas: diafragma susitraukia ir leidziasi zemyn, sonkauliai kyla, krutines lasta dideja → oras ieina
+
+Q: Kaip vyksta iškvėpimas?
+A: Viskas atvirkščiai.
+   = Kaip vyksta iškvėpimas?
+   < iskvepimas – viskas atvirksciai
+
+Q: Kiek deguonies yra įkvėpiame ore?
+A: 21 %.
+   = Kiek deguonies yra įkvėpiame ore?
+   < ikvepiamame ore 21 % deguonies, iskvepiamame ~16 %
+
+Q: Kiek deguonies yra iškvėpiame ore?
+A: ~16 %.
+   = Kiek deguonies yra iškvėpiame ore?
+   < ikvepiamame ore 21 % deguonies, iskvepiamame ~16 %
+
+Q: Kiek kartų per minutę kvėpuoja ramybėje suaugęs žmogus?
+A: 12–18 kartų.
+   = Kiek kartų per minutę kvėpuoja ramybėje suaugęs žmogus?
+   < ramybeje suauges kvepuoja 12-18 kartu per min, sportuojant dazniau nes raumenims reikia daugiau deguonies
+
+Q: Kodėl sportuojant kvėpavimas dažnesnis?
+A: Nes raumenims reikia daugiau deguonies.
+   = Kodėl sportuojant kvėpavimas dažnesnis?
+   < ramybeje suauges kvepuoja 12-18 kartu per min, sportuojant dazniau nes raumenims reikia daugiau deguonies
+
+Q: Ką reiškia žodis „astma"?
+A: Bronchai susiaurėja, sunku iškvėpti.
+   = Ką reiškia žodis „astma"?
+   < ligos: astma – susiaureja bronchai, sunku iskvepti. bronchitas – bronchu uzdegimas. rukymas: dervos kaupiasi plauciuose, dideja plauciu vezio rizika
+
+Q: Ką reiškia žodis „bronchitas"?
+A: Bronchų uždegimas.
+   = Ką reiškia žodis „bronchitas"?
+   < ligos: astma – susiaureja bronchai, sunku iskvepti. bronchitas – bronchu uzdegimas. rukymas: dervos kaupiasi plauciuose, dideja plauciu vezio rizika
+
+Q: Ką reiškia žodis „rukumas"?
+A: Dervos kaupiasi plaučiuose, didėja plaučių vėžio rizika.
+   = Ką reiškia žodis „rukumas"?
+   < ligos: astma – susiaureja bronchai, sunku iskvepti. bronchitas – bronchu uzdegimas. rukymas: dervos kaupiasi plauciuose, dideja plauciu vezio rizika
+
+Q: Ką reikia atlikti penktadienį?
+A: Nesti plakatus.
+   = Ką reikia atlikti penktadienį?
+   < !!! penktadieni nesti plakata

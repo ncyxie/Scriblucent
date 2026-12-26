@@ -113,9 +113,11 @@
         </motion:LayoutRevealHost>
 
         <Grid Grid.Row="2" Margin="24,0">
+            <controls:PinnedEdge x:Name="ListEdge" Panel.ZIndex="5" VerticalAlignment="Top" Visibility="Collapsed" List="{Binding ElementName=MapScrollViewer}"/>
             <motion:LayoutRevealHost Panel.ZIndex="10" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="16,0,16,16">
                 <controls:CollectionSelectionDock x:Name="NodeSelectionDock" Visibility="Collapsed"/>
             </motion:LayoutRevealHost>
+            <controls:UndoNotice x:Name="Undone" Panel.ZIndex="10" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="16,0,16,16"/>
             <Border CornerRadius="0,0,14,14" behaviors:RoundedClipBehavior.IsEnabled="True" SnapsToDevicePixels="True">
             <Grid>
             <ScrollViewer x:Name="MapScrollViewer"

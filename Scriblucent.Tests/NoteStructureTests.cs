@@ -21,7 +21,7 @@ public class NoteStructureTests
     {
         var doc = Document(); Assert.True(ScribDoc.TryParse(ScribDoc.Serialize(doc), out _));
         var plain = ScribDocText.Plain(doc); Assert.Contains("Summary", plain); Assert.Contains("Hidden body", plain); Assert.Contains("Original.pdf", plain);
-        Assert.Contains("Hidden body", ScribDocText.Ai(doc)); Assert.Contains("Original.pdf", ScribDocText.Export(doc));
+        Assert.Contains("Hidden body", ScribDocMarkdown.Write(doc, "")); Assert.Contains("Original.pdf", ScribDocText.Export(doc));
     }
 
     [Theory]

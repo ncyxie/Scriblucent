@@ -6,9 +6,8 @@ using System.Windows;
 namespace Scriblucent.Services.WebEditor;
 
 /// <summary>
-/// Text views of a <see cref="ScribDoc"/>, matching what the RichTextBox editor produced:
-/// plain text (pictures as U+FFFC slots, as card previews expect) and the AI text the convert
-/// features read (list markers, links with their address, tab-separated tables).
+/// The plain text of a <see cref="ScribDoc"/>, as the RichTextBox editor produced it, with pictures as
+/// U+FFFC slots, as card previews expect. What AI reads is <see cref="ScribDocMarkdown"/>.
 /// </summary>
 internal static partial class ScribDocText
 {
@@ -17,7 +16,7 @@ internal static partial class ScribDocText
     internal static string Plain(JsonObject doc)
     {
         var text = new StringBuilder();
-        AppendBlocks(doc["content"] as JsonArray, text, 0, ai: false);
+        AppendBlocks(doc["content"] as JsonArray, text, 0);
         return text.ToString().TrimEnd('\n');
     }
 
@@ -26,29 +25,17 @@ internal static partial class ScribDocText
     internal static string Export(JsonObject doc, JsonArray? layout = null)
     {
         var text = new StringBuilder();
-        AppendBlocks(ScribDocPortable.Project(doc,layout)["content"] as JsonArray, text, 0, ai: false, indent: "\t");
+        AppendBlocks(ScribDocPortable.Project(doc,layout)["content"] as JsonArray, text, 0, indent: "\t");
         return text.ToString().TrimEnd('\n').Replace(ImageSlot, ' ').Replace("\n", "\r\n", StringComparison.Ordinal);
     }
 
-    /// <summary>Same shaping as the former <c>GetEditorAiText</c>.</summary>
-    internal static string Ai(JsonObject doc)
-    {
-        var builder = new StringBuilder();
-        AppendBlocks(doc["content"] as JsonArray, builder, 0, ai: true);
-        var text = builder.ToString().Replace(ImageSlot, ' ');
-        text = InnerSpaces().Replace(text, " ");
-        text = BlankLines().Replace(text, "\n\n");
-        text = TrailingSpaces().Replace(text, "\n");
-        return text.Trim();
-    }
-
-    private static void AppendBlocks(JsonArray? blocks, StringBuilder target, int depth, bool ai, string indent = "  ")
+    private static void AppendBlocks(JsonArray? blocks, StringBuilder target, int depth, string indent = "  ")
     {
         foreach (var block in blocks?.OfType<JsonObject>() ?? [])
-            AppendBlock(block, target, depth, ai, indent);
+            AppendBlock(block, target, depth, indent);
     }
 
-    private static void AppendBlock(JsonObject block, StringBuilder target, int depth, bool ai, string indent)
+    private static void AppendBlock(JsonObject block, StringBuilder target, int depth, string indent)
     {
         switch (ScribDoc.Text(block["type"]))
         {
@@ -57,7 +44,7 @@ internal static partial class ScribDocText
             case "toggleTitle":
             case "codeBlock":
                 // A code block's text keeps its own line breaks.
-                AppendInlines(block["content"] as JsonArray, target, ai);
+                AppendInlines(block["content"] as JsonArray, target);
                 target.Append('\n');
                 break;
             case "horizontalRule":
@@ -68,7 +55,7 @@ internal static partial class ScribDocText
                 break;
             case "callout":
                 target.Append(ScribDocCallouts.Title(ScribDoc.Text(block["attrs"]?["title"]), ScribDoc.Text(block["attrs"]?["kind"]))).Append('\n');
-                AppendBlocks(block["content"] as JsonArray, target, depth, ai, indent);
+                AppendBlocks(block["content"] as JsonArray, target, depth, indent);
                 break;
             case "mathBlock":
                 target.Append("$$").Append(ScribDoc.Text(block["attrs"]?["latex"])).Append("$$\n");
@@ -76,29 +63,28 @@ internal static partial class ScribDocText
             case "bulletList":
             case "orderedList":
             case "taskList":
-                AppendList(block, target, depth, ai, indent);
-                if (ai) target.Append('\n');
+                AppendList(block, target, depth, indent);
                 break;
             case "table":
-                AppendTable(block, target, ai);
+                AppendTable(block, target);
                 break;
             case "image":
                 target.Append(ImageSlot).Append('\n');
                 break;
             default:
-                AppendBlocks(block["content"] as JsonArray, target, depth, ai, indent);
+                AppendBlocks(block["content"] as JsonArray, target, depth, indent);
                 break;
         }
     }
 
-    private static void AppendList(JsonObject list, StringBuilder target, int depth, bool ai, string indent)
+    private static void AppendList(JsonObject list, StringBuilder target, int depth, string indent)
     {
         var index = 0;
         foreach (var item in (list["content"] as JsonArray)?.OfType<JsonObject>() ?? [])
         {
             target.Append(string.Concat(Enumerable.Repeat(indent, depth))).Append(Marker(list, item, index++));
             var start = target.Length;
-            AppendBlocks(item["content"] as JsonArray, target, depth + 1, ai, indent);
+            AppendBlocks(item["content"] as JsonArray, target, depth + 1, indent);
             if (target.Length == start) target.Append('\n');
         }
     }
@@ -133,46 +119,28 @@ internal static partial class ScribDocText
         _ => TextMarkerStyle.Decimal
     };
 
-    private static void AppendTable(JsonObject table, StringBuilder target, bool ai)
+    private static void AppendTable(JsonObject table, StringBuilder target)
     {
-        var first = true;
         foreach (var row in (table["content"] as JsonArray)?.OfType<JsonObject>() ?? [])
         {
             var cells = (row["content"] as JsonArray)?.OfType<JsonObject>().Select(cell =>
             {
                 var text = new StringBuilder();
-                AppendBlocks(cell["content"] as JsonArray, text, 0, ai);
+                AppendBlocks(cell["content"] as JsonArray, text, 0);
                 return CellBreaks().Replace(text.ToString(), " ").Trim();
             }).ToList() ?? [];
             target.Append(string.Join('\t', cells)).Append('\n');
-            if (ai && first)
-                target.Append(string.Join('\t', Enumerable.Repeat("---", cells.Count))).Append('\n');
-            first = false;
         }
     }
 
-    private static void AppendInlines(JsonArray? inlines, StringBuilder target, bool ai)
+    private static void AppendInlines(JsonArray? inlines, StringBuilder target)
     {
-        var nodes = inlines?.OfType<JsonObject>().ToList() ?? [];
-        for (var i = 0; i < nodes.Count; i++)
+        foreach (var node in inlines?.OfType<JsonObject>() ?? [])
         {
-            var node = nodes[i];
             switch (ScribDoc.Text(node["type"]))
             {
                 case "text":
-                    if (ai && LinkHref(node) is { } href)
-                    {
-                        // Adjacent text nodes with the same link are one link (marks split them).
-                        var label = new StringBuilder(ScribDoc.Text(node["text"]));
-                        while (i + 1 < nodes.Count && LinkHref(nodes[i + 1]) == href)
-                            label.Append(ScribDoc.Text(nodes[++i]["text"]));
-                        var shown = label.ToString().Trim();
-                        if (shown.Length > 0) target.Append(shown).Append(" (").Append(href).Append(')');
-                    }
-                    else
-                    {
-                        target.Append(ScribDoc.Text(node["text"]));
-                    }
+                    target.Append(ScribDoc.Text(node["text"]));
                     break;
                 case "hardBreak":
                     target.Append('\n');
@@ -187,13 +155,5 @@ internal static partial class ScribDocText
         }
     }
 
-    private static string? LinkHref(JsonObject node) => (node["marks"] as JsonArray)?.OfType<JsonObject>()
-        .Where(mark => ScribDoc.Text(mark["type"]) == "link")
-        .Select(mark => ScribDoc.Text((mark["attrs"] as JsonObject)?["href"]))
-        .FirstOrDefault(href => !string.IsNullOrEmpty(href));
-
-    [GeneratedRegex(@"(?<=\S)[^\S\r\n]+")] private static partial Regex InnerSpaces();
-    [GeneratedRegex(@"\n{3,}")] private static partial Regex BlankLines();
-    [GeneratedRegex(@"[ \t]+\n")] private static partial Regex TrailingSpaces();
     [GeneratedRegex(@"[\t\r\n]+")] private static partial Regex CellBreaks();
 }

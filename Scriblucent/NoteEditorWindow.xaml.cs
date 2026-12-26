@@ -37,25 +37,10 @@ namespace Scriblucent
         // AppSettings.SpellCheckCustomWords - resets the next time this note is opened.
         private readonly HashSet<string> _sessionIgnoredWords = new(StringComparer.OrdinalIgnoreCase);
 
-        public static event EventHandler? AiGenerationStateChanged;
-        private static int _activeAiGenerationCount;
         private NoteDocument? _currentDocument;
-        private bool _aiReviewNoticeDismissedWithoutDocument;
         private bool _isInsertingPicture;
 
-        // Share one serialized worker adapter across editor tabs.
-        private readonly ITextGenerationBackend _aiBackend = AiBackendHost.Shared;
-        private FlashcardConversionService _flashcardConversionService = null!;
-        private MindMapConversionService _mindMapConversionService = null!;
-        private QuizConversionService _quizConversionService = null!;
-        private StudyPlanCoordinator _studyPlanCoordinator = null!;
         private bool _isDisposed;
-        private bool _isConvertingToFlashcards;
-        private CancellationTokenSource? _flashcardConversionCancellationSource;
-        private bool _isConvertingToMindMap;
-        private CancellationTokenSource? _mindMapConversionCancellationSource;
-        private bool _isConvertingToTest;
-        private CancellationTokenSource? _testConversionCancellationSource;
         private bool _isSyncingFontSelectors;
         private bool _isLoadingDocument;
         private bool _isFontPanelOpen;
@@ -98,8 +83,6 @@ namespace Scriblucent
             "Courier New"
         ];
 
-        public static bool IsAiGenerationInProgress => _activeAiGenerationCount > 0;
-
         public NoteEditorWindow()
         {
             OpeningStage?.Invoke("native constructor");
@@ -110,11 +93,6 @@ namespace Scriblucent
             AttachPageNavigation();
             OpeningStage?.Invoke("native XAML ready");
             FontButton.ToolTipOpening += FontButton_ToolTipOpening;
-            var groundedQuestionPlanner = new GroundedQuestionPlanner();
-            _flashcardConversionService = new FlashcardConversionService(_aiBackend, groundedQuestionPlanner);
-            _mindMapConversionService = new MindMapConversionService(_aiBackend);
-            _quizConversionService = new QuizConversionService(_aiBackend, groundedQuestionPlanner);
-            _studyPlanCoordinator = new StudyPlanCoordinator(_aiBackend);
             // Note editors are hosted inside EditorWorkspaceWindow (never shown as their own
             // window). Do not attach ShellWindowChrome here — that would nest a second caption.
             InitializeEditorFormattingOptions();
@@ -122,7 +100,7 @@ namespace Scriblucent
             InitializeEditorUiPreferences();
             OpeningStage?.Invoke("preferences ready");
             UpdateCounter();
-            AiGenerationStateChanged += NoteEditorWindow_AiGenerationStateChanged;
+            StudyRun.CurrentChanged += ShowConvert;
             ApplyEditorTextLayout();
             UpdateEditorToolButtonStates();
             InitializeListToolbar();
@@ -133,8 +111,8 @@ namespace Scriblucent
             RootGrid.PreviewKeyDown += RootGrid_PreviewKeyDown;
             Loaded += NoteEditorWindow_Loaded;
             RootGrid.Loaded += NoteEditorWindow_Loaded;
-            AiFeatureGate.Changed += NoteEditorWindow_AiFeatureGateChanged;
-            ApplyAiConvertVisibility();
+            AiFeatureGate.Changed += OnAiSwitched;
+            ShowConvert();
 
             ThemeManager.ThemeChanged += ThemeManager_ThemeChanged;
             OpeningStage?.Invoke("native constructor ready");
@@ -356,13 +334,7 @@ namespace Scriblucent
             return content;
         }
 
-        /// <param name="disposeAiBackendSynchronously">
-        /// Kept for compat with EditorWorkspaceWindow.Closed sweep; previously per-tab
-        /// LLamaSharpWorkerAdapter disposal could block ~3s. With app-scoped AiBackendHost
-        /// the backend is singleton and app-lifetime only (App.OnExit calls Shutdown), so
-        /// per-tab close no longer tears it down - parameter is now ignored.
-        /// </param>
-        public void DisposeHostedEditor(bool disposeAiBackendSynchronously = false)
+        public void DisposeHostedEditor()
         {
             if (_isDisposed) return;
             _isDisposed = true;
@@ -375,43 +347,19 @@ namespace Scriblucent
             if (_webEditor is not null) WebEditorSpare.ReleaseParking(_webEditor);
             _webEditor?.Dispose();
 
-            // No per-tab backend teardown: AiBackendHost.Shared is singleton, disposed only on App.OnExit.
-            _ = disposeAiBackendSynchronously;
-
             FindBar.Stop();
             Loaded -= NoteEditorWindow_Loaded;
             RootGrid.Loaded -= NoteEditorWindow_Loaded;
             RootGrid.PreviewKeyDown -= RootGrid_PreviewKeyDown;
             FontButton.ToolTipOpening -= FontButton_ToolTipOpening;
-            _flashcardConversionCancellationSource?.Cancel();
-            _flashcardConversionCancellationSource?.Dispose();
-            _flashcardConversionCancellationSource = null;
-            _mindMapConversionCancellationSource?.Cancel();
-            _mindMapConversionCancellationSource?.Dispose();
-            _mindMapConversionCancellationSource = null;
-            _testConversionCancellationSource?.Cancel();
-            _testConversionCancellationSource?.Dispose();
-            _testConversionCancellationSource = null;
             ThemeManager.ThemeChanged -= ThemeManager_ThemeChanged;
-            AiGenerationStateChanged -= NoteEditorWindow_AiGenerationStateChanged;
-            AiFeatureGate.Changed -= NoteEditorWindow_AiFeatureGateChanged;
+            StudyRun.CurrentChanged -= ShowConvert;
+            AiFeatureGate.Changed -= OnAiSwitched;
         }
 
         private Window GetDialogOwnerWindow()
         {
             return _workspaceOwner ?? Window.GetWindow(RootGrid) ?? Application.Current.MainWindow ?? this;
-        }
-
-        private string ResolveEditorTitleForPrompt()
-        {
-            var title = Bar.TitleBox.Text.Trim();
-            if (!string.IsNullOrWhiteSpace(title))
-                return title;
-
-            title = _currentDocument?.Title?.Trim() ?? string.Empty;
-            return string.IsNullOrWhiteSpace(title)
-                ? LocalizationService.GetString("NewNoteTitle")
-                : title;
         }
 
         private void IgnoreMisspelledWordForSession(string word)
@@ -437,723 +385,7 @@ namespace Scriblucent
 
         private void RootGrid_PreviewKeyDown(object sender, KeyEventArgs e) => FindBar.HandleKey(e);
 
-        private bool IsAnyAiConversionInProgress()
-        {
-            return _isConvertingToFlashcards || _isConvertingToMindMap || _isConvertingToTest;
-        }
-
-        private CancellationTokenSource? GetActiveCancellationSource()
-        {
-            if (_isConvertingToFlashcards) return _flashcardConversionCancellationSource;
-            if (_isConvertingToMindMap) return _mindMapConversionCancellationSource;
-            if (_isConvertingToTest) return _testConversionCancellationSource;
-            return null;
-        }
-
-        private void AiCancelButton_Click(object sender, RoutedEventArgs e)
-        {
-            var cts = GetActiveCancellationSource();
-            if (cts is null)
-                return;
-
-            cts.Cancel();
-
-            // Cancelling doesn't stop the worker mid-generation (it just discards the eventual
-            // response - see LLamaSharpWorkerAdapter's RequestId filtering), so there can be a
-            // real gap between this click and the status indicator actually clearing. Disable
-            // (the style dims disabled buttons, see EditorDangerToolButtonStyle's IsEnabled
-            // trigger) and swap the tooltip immediately so the click visibly registered instead
-            // of looking inert or inviting a repeat click. The button is icon-only, so feedback
-            // goes through ToolTip/opacity rather than resizing button text to fit new content.
-            AiCancelButton.IsEnabled = false;
-            AiCancelButton.SetBinding(ToolTipProperty, new System.Windows.Data.Binding("[AiCancelling]") { Source = LocalizationProvider.Instance });
-        }
-
-        /// Shown at the start of a conversion, hidden unconditionally in that conversion's
-        /// `finally` block - deliberately not tied to the generic status-indicator show/hide
-        /// helpers below, since those are also used for non-cancelable messages (e.g. "Version
-        /// restored") that have no business offering a Cancel button.
-        private void ShowAiCancelButton()
-        {
-            AiCancelButton.SetBinding(ToolTipProperty, new System.Windows.Data.Binding("[Cancel]") { Source = LocalizationProvider.Instance });
-            AiCancelButton.IsEnabled = true;
-            AiCancelButton.Visibility = Visibility.Visible;
-            AnimateStatusIndicatorRow(expand: true);
-        }
-
-        private void HideAiCancelButton()
-        {
-            AiCancelButton.Visibility = Visibility.Collapsed;
-            if (StatusIndicatorText.Visibility != Visibility.Visible) AnimateStatusIndicatorRow(expand: false);
-        }
-
-        private void SetAiConversionButtonsEnabled(bool isEnabled)
-        {
-            if (!AiFeatureGate.IsEnabled)
-            {
-                ConvertMenuButton.IsEnabled = false;
-                return;
-            }
-
-            ConvertMenuButton.IsEnabled = isEnabled;
-        }
-
-        private void ApplyAiConvertVisibility()
-        {
-            if (ConvertMenuButton is null)
-                return;
-
-            var enabled = AiFeatureGate.IsEnabled;
-            ConvertMenuButton.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
-            if (!enabled)
-            {
-                ConvertMenuButton.IsEnabled = false;
-                CancelInFlightAiConversion();
-                return;
-            }
-
-            if (!IsAnyAiConversionInProgress())
-                ConvertMenuButton.IsEnabled = !IsAiGenerationInProgress;
-        }
-
-        private void CancelInFlightAiConversion()
-        {
-            if (!IsAnyAiConversionInProgress())
-                return;
-
-            GetActiveCancellationSource()?.Cancel();
-        }
-
-        private void NoteEditorWindow_AiFeatureGateChanged(object? sender, EventArgs e)
-        {
-            if (_isDisposed)
-                return;
-
-            Dispatcher.Invoke(ApplyAiConvertVisibility);
-        }
-
-        /// With app-scoped AiBackendHost, only one worker process exists and its SemaphoreSlim
-        /// serializes generations; this still mirrors the global IsAiGenerationInProgress flag
-        /// onto every OTHER tab's Convert button so a second generation can't be queued while
-        /// one is running. The actively-converting tab manages its own button directly in its
-        /// click handler/finally block, so it's skipped here to avoid fighting that.
-        private void NoteEditorWindow_AiGenerationStateChanged(object? sender, EventArgs e)
-        {
-            if (_isDisposed || IsAnyAiConversionInProgress())
-                return;
-
-            SetAiConversionButtonsEnabled(!IsAiGenerationInProgress);
-        }
-
-        private void ConvertMenuButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (!AiFeatureGate.IsEnabled)
-                return;
-
-            UpdateStudyCoverageMenuChecks();
-            if (sender is Button { ContextMenu: { } menu } button)
-                UiMotion.OpenContextMenu(menu, button);
-        }
-
-        private void StudyCoverageMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is not MenuItem { Tag: string tag }
-                || !Enum.TryParse<StudyCoverageMode>(tag, ignoreCase: true, out var coverage))
-                return;
-
-            var settings = AppSettingsService.Load();
-            settings.StudyCoverage = StudyPlanCoordinator.NormalizeCoverage(coverage);
-            AppSettingsService.Save(settings);
-            UpdateStudyCoverageMenuChecks();
-        }
-
-        private void UpdateStudyCoverageMenuChecks()
-        {
-            var coverage = StudyPlanCoordinator.NormalizeCoverage(AppSettingsService.Load().StudyCoverage);
-            StudyCoverageAutoMenuItem.IsChecked = coverage == StudyCoverageMode.Auto;
-            StudyCoverageBalancedMenuItem.IsChecked = coverage == StudyCoverageMode.Balanced;
-            StudyCoverageThoroughMenuItem.IsChecked = coverage == StudyCoverageMode.Thorough;
-        }
-
-        private async void ConvertToFlashcardsButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (!AiFeatureGate.IsEnabled)
-                return;
-
-            if (IsAnyAiConversionInProgress() || IsAiGenerationInProgress)
-                return;
-
-            var plainText = GetEditorAiText();
-            if (string.IsNullOrWhiteSpace(plainText))
-            {
-                ModernDialog.ShowInfo(GetDialogOwnerWindow(), LocalizationService.GetString("Error"),
-                    LocalizationService.GetString("ConvertToFlashcardsEmpty"));
-                return;
-            }
-
-            if (!TryConfirmSelectedAiModelDownload(out var selectedModel))
-                return;
-
-            _isConvertingToFlashcards = true;
-            BeginAiGeneration();
-            SetAiConversionButtonsEnabled(false);
-            ShowAiCancelButton();
-            ShowPersistentStatusIndicator(LocalizationService.GetString("ConvertToFlashcardsInProgress"));
-
-            var cts = new CancellationTokenSource();
-            _flashcardConversionCancellationSource = cts;
-
-            int? flashcardsSuccessfulPacketCount = null;
-            int? flashcardsTotalPacketCount = null;
-            var acceptProgress = true;
-            var progress = new Progress<AiGenerationProgress>(status =>
-            {
-                if (_isDisposed || !acceptProgress) return;
-                if (status.SuccessfulPacketCount.HasValue)
-                {
-                    flashcardsSuccessfulPacketCount = status.SuccessfulPacketCount;
-                    flashcardsTotalPacketCount = status.TotalPacketCount;
-                }
-
-                var text = BuildAiProgressText(status, null, null, out var useAnimation);
-
-                if (useAnimation)
-                    ShowPersistentStatusIndicator(text, pulse: true);
-                else
-                    ShowPersistentStatusIndicatorWithoutAnimation(text);
-            });
-
-            void CloseAiStatus()
-            {
-                acceptProgress = false;
-                DismissStatusIndicator();
-            }
-
-            try
-            {
-                await EnsureAiModelAvailableAsync(selectedModel, progress, cts.Token);
-                var documentTitle = ResolveEditorTitleForPrompt();
-                var studyContext = await _studyPlanCoordinator.GetOrCreateAsync(
-                    plainText,
-                    selectedModel.Key,
-                    AppSettingsService.Load().StudyCoverage,
-                    progress,
-                    cts.Token);
-                var flashcards = await _flashcardConversionService.ConvertToFlashcardsAsync(
-                    studyContext,
-                    progress,
-                    cts.Token);
-
-                if (_isDisposed) return;
-
-                if (flashcards.Count == 0)
-                {
-                    CloseAiStatus();
-                    ModernDialog.ShowInfo(GetDialogOwnerWindow(), LocalizationService.GetString("Error"),
-                        LocalizationService.GetString("ConvertToFlashcardsParseFailed"));
-                    return;
-                }
-
-                var modelDisplayName = BundledModelHostService.Instance.GetSelectedModelDisplayName();
-                var flashcardsMainWindow = Application.Current.MainWindow as MainWindow;
-
-                flashcardsMainWindow?.EditorWorkspace.OpenFlashcards(new FlashcardSetDocument
-                {
-                    Cards = flashcards.ToList(), Title = documentTitle, Tags = [.. Bar.Tags],
-                    AiModelDisplayName = modelDisplayName, SourceNoteId = _currentDocument?.Id
-                }, draft: true);
-
-                ShowStatusIndicator(BuildAiSuccessText(
-                    "ConvertToFlashcardsSuccess",
-                    "ConvertToFlashcardsSuccessPartialFormat",
-                    flashcardsSuccessfulPacketCount,
-                    flashcardsTotalPacketCount,
-                    flashcards.Count,
-                    studyContext.TargetCount));
-            }
-            catch (OperationCanceledException) when (cts.IsCancellationRequested)
-            {
-                CloseAiStatus();
-            }
-            catch (OperationCanceledException ex) when (!_isDisposed)
-            {
-                CloseAiStatus();
-                ModernDialog.ShowError(GetDialogOwnerWindow(), LocalizationService.GetString("Error"),
-                    $"{LocalizationService.GetString("ConvertToFlashcardsFailed")}\n\n{ex.Message}");
-            }
-            catch (AiInputRejectedException ex) when (!_isDisposed)
-            {
-                CloseAiStatus();
-                ModernDialog.ShowInfo(GetDialogOwnerWindow(), LocalizationService.GetString("AiInputRejectedTitle"), ex.Message);
-            }
-            catch (TimeoutException ex) when (!_isDisposed)
-            {
-                CloseAiStatus();
-                ModernDialog.ShowInfo(GetDialogOwnerWindow(), LocalizationService.GetString("Error"),
-                    $"{LocalizationService.GetString("AiGenerationTimedOut")}\n\n{ex.Message}");
-            }
-            catch (AiModelDownloadException ex) when (!_isDisposed)
-            {
-                CloseAiStatus();
-                ModernDialog.ShowError(GetDialogOwnerWindow(), LocalizationService.GetString("Error"), ex.Message);
-            }
-            catch (Exception ex) when (!_isDisposed)
-            {
-                CloseAiStatus();
-                ModernDialog.ShowError(GetDialogOwnerWindow(), LocalizationService.GetString("Error"),
-                    $"{LocalizationService.GetString("ConvertToFlashcardsFailed")}\n\n{ex.Message}");
-            }
-            finally
-            {
-                _isConvertingToFlashcards = false;
-                EndAiGeneration();
-                SetAiConversionButtonsEnabled(true);
-                HideAiCancelButton();
-                cts.Dispose();
-                if (_flashcardConversionCancellationSource == cts)
-                    _flashcardConversionCancellationSource = null;
-            }
-        }
-
-        private async void ConvertToMindMapButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (!AiFeatureGate.IsEnabled)
-                return;
-
-            if (IsAnyAiConversionInProgress() || IsAiGenerationInProgress)
-                return;
-
-            var plainText = GetEditorAiText();
-            if (string.IsNullOrWhiteSpace(plainText))
-            {
-                ModernDialog.ShowInfo(GetDialogOwnerWindow(), LocalizationService.GetString("Error"),
-                    LocalizationService.GetString("ConvertToMindMapEmpty"));
-                return;
-            }
-
-            if (!TryConfirmSelectedAiModelDownload(out var selectedModel))
-                return;
-
-            _isConvertingToMindMap = true;
-            BeginAiGeneration();
-            SetAiConversionButtonsEnabled(false);
-            ShowAiCancelButton();
-            ShowPersistentStatusIndicator(LocalizationService.GetString("ConvertToMindMapInProgress"));
-
-            var cts = new CancellationTokenSource();
-            _mindMapConversionCancellationSource = cts;
-
-            int? mindMapSuccessfulPacketCount = null;
-            int? mindMapTotalPacketCount = null;
-            var acceptMindMapProgress = true;
-            var progress = new Progress<AiGenerationProgress>(status =>
-            {
-                if (_isDisposed || !acceptMindMapProgress) return;
-                if (status.SuccessfulPacketCount.HasValue)
-                {
-                    mindMapSuccessfulPacketCount = status.SuccessfulPacketCount;
-                    mindMapTotalPacketCount = status.TotalPacketCount;
-                }
-
-                var text = BuildAiProgressText(
-                    status,
-                    processingStatusKey: "ConvertToMindMapStatusProcessing",
-                    finalizingStatusKey: "ConvertToMindMapStatusFinalizing",
-                    out var useAnimation);
-
-                if (useAnimation)
-                    ShowPersistentStatusIndicator(text, pulse: true);
-                else
-                    ShowPersistentStatusIndicatorWithoutAnimation(text);
-            });
-
-            void CloseMindMapStatus()
-            {
-                acceptMindMapProgress = false;
-                DismissStatusIndicator();
-            }
-
-            try
-            {
-                await EnsureAiModelAvailableAsync(selectedModel, progress, cts.Token);
-                var documentTitle = ResolveEditorTitleForPrompt();
-                var studyContext = await _studyPlanCoordinator.GetOrCreateAsync(
-                    plainText,
-                    selectedModel.Key,
-                    AppSettingsService.Load().StudyCoverage,
-                    progress,
-                    cts.Token);
-                var mindMap = await _mindMapConversionService.ConvertToMindMapAsync(
-                    documentTitle,
-                    studyContext,
-                    progress,
-                    cts.Token);
-
-                if (_isDisposed) return;
-
-                if (mindMap is null || mindMap.Children.Count == 0)
-                {
-                    CloseMindMapStatus();
-                    ModernDialog.ShowInfo(GetDialogOwnerWindow(), LocalizationService.GetString("Error"),
-                        LocalizationService.GetString("ConvertToMindMapParseFailed"));
-                    return;
-                }
-
-                var modelDisplayName = BundledModelHostService.Instance.GetSelectedModelDisplayName();
-
-                // The workspace supplies the shared note-link options and opens the result as a draft.
-                var mainWindow = Application.Current.MainWindow as MainWindow;
-
-                mainWindow?.EditorWorkspace.OpenMindMap(new MindMapDocument
-                {
-                    Root = mindMap, Title = documentTitle, Tags = [.. Bar.Tags],
-                    AiModelDisplayName = modelDisplayName, SourceNoteId = _currentDocument?.Id
-                }, draft: true);
-
-                ShowStatusIndicator(BuildAiSuccessText(
-                    "ConvertToMindMapSuccess",
-                    "ConvertToMindMapSuccessPartialFormat",
-                    mindMapSuccessfulPacketCount,
-                    mindMapTotalPacketCount,
-                    studyContext.TargetCount,
-                    studyContext.TargetCount));
-            }
-            catch (OperationCanceledException) when (cts.IsCancellationRequested)
-            {
-                CloseMindMapStatus();
-            }
-            catch (OperationCanceledException ex) when (!_isDisposed)
-            {
-                CloseMindMapStatus();
-                ModernDialog.ShowError(GetDialogOwnerWindow(), LocalizationService.GetString("Error"),
-                    $"{LocalizationService.GetString("ConvertToMindMapFailed")}\n\n{ex.Message}");
-            }
-            catch (AiInputRejectedException ex) when (!_isDisposed)
-            {
-                CloseMindMapStatus();
-                ModernDialog.ShowInfo(GetDialogOwnerWindow(), LocalizationService.GetString("AiInputRejectedTitle"), ex.Message);
-            }
-            catch (TimeoutException ex) when (!_isDisposed)
-            {
-                CloseMindMapStatus();
-                ModernDialog.ShowInfo(GetDialogOwnerWindow(), LocalizationService.GetString("Error"),
-                    $"{LocalizationService.GetString("AiGenerationTimedOut")}\n\n{ex.Message}");
-            }
-            catch (AiModelDownloadException ex) when (!_isDisposed)
-            {
-                CloseMindMapStatus();
-                ModernDialog.ShowError(GetDialogOwnerWindow(), LocalizationService.GetString("Error"), ex.Message);
-            }
-            catch (Exception ex) when (!_isDisposed)
-            {
-                CloseMindMapStatus();
-                ModernDialog.ShowError(GetDialogOwnerWindow(), LocalizationService.GetString("Error"),
-                    $"{LocalizationService.GetString("ConvertToMindMapFailed")}\n\n{ex.Message}");
-            }
-            finally
-            {
-                _isConvertingToMindMap = false;
-                EndAiGeneration();
-                SetAiConversionButtonsEnabled(true);
-                HideAiCancelButton();
-                cts.Dispose();
-                if (_mindMapConversionCancellationSource == cts)
-                    _mindMapConversionCancellationSource = null;
-            }
-        }
-
-        private async void ConvertToTestButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (!AiFeatureGate.IsEnabled)
-                return;
-
-            if (IsAnyAiConversionInProgress() || IsAiGenerationInProgress)
-                return;
-
-            var plainText = GetEditorAiText();
-            if (string.IsNullOrWhiteSpace(plainText))
-            {
-                ModernDialog.ShowInfo(GetDialogOwnerWindow(), LocalizationService.GetString("Error"),
-                    LocalizationService.GetString("ConvertToTestEmpty"));
-                return;
-            }
-
-            if (!TryConfirmSelectedAiModelDownload(out var selectedModel))
-                return;
-
-            _isConvertingToTest = true;
-            BeginAiGeneration();
-            SetAiConversionButtonsEnabled(false);
-            ShowAiCancelButton();
-            ShowPersistentStatusIndicator(LocalizationService.GetString("ConvertToTestInProgress"));
-
-            var cts = new CancellationTokenSource();
-            _testConversionCancellationSource = cts;
-
-            int? quizSuccessfulPacketCount = null;
-            int? quizTotalPacketCount = null;
-            var acceptQuizProgress = true;
-            var progress = new Progress<AiGenerationProgress>(status =>
-            {
-                if (_isDisposed || !acceptQuizProgress) return;
-                if (status.SuccessfulPacketCount.HasValue)
-                {
-                    quizSuccessfulPacketCount = status.SuccessfulPacketCount;
-                    quizTotalPacketCount = status.TotalPacketCount;
-                }
-
-                var text = BuildAiProgressText(
-                    status,
-                    processingStatusKey: "ConvertToTestStatusProcessing",
-                    finalizingStatusKey: "ConvertToTestStatusFinalizing",
-                    out var useAnimation);
-
-                if (useAnimation)
-                    ShowPersistentStatusIndicator(text, pulse: true);
-                else
-                    ShowPersistentStatusIndicatorWithoutAnimation(text);
-            });
-
-            void CloseQuizStatus()
-            {
-                acceptQuizProgress = false;
-                DismissStatusIndicator();
-            }
-
-            try
-            {
-                await EnsureAiModelAvailableAsync(selectedModel, progress, cts.Token);
-                var documentTitle = ResolveEditorTitleForPrompt();
-                var studyContext = await _studyPlanCoordinator.GetOrCreateAsync(
-                    plainText,
-                    selectedModel.Key,
-                    AppSettingsService.Load().StudyCoverage,
-                    progress,
-                    cts.Token);
-                var quiz = await _quizConversionService.ConvertToQuizAsync(
-                    documentTitle,
-                    studyContext,
-                    _currentDocument?.Id,
-                    progress,
-                    cts.Token);
-
-                if (_isDisposed) return;
-
-                if (quiz is null || quiz.Questions.Count == 0)
-                {
-                    CloseQuizStatus();
-                    ModernDialog.ShowInfo(GetDialogOwnerWindow(), LocalizationService.GetString("Error"),
-                        LocalizationService.GetString("ConvertToTestParseFailed"));
-                    return;
-                }
-
-                var modelDisplayName = BundledModelHostService.Instance.GetSelectedModelDisplayName();
-                quiz.AiModelDisplayName = modelDisplayName;
-                quiz.SourceNoteId = _currentDocument?.Id;
-                quiz.Tags = [.. Bar.Tags];
-
-                var quizMainWindow = Application.Current.MainWindow as MainWindow;
-
-                quiz.Title = documentTitle;
-                quizMainWindow?.EditorWorkspace.OpenQuiz(quiz, draft: true);
-
-                ShowStatusIndicator(BuildAiSuccessText(
-                    "ConvertToTestSuccess",
-                    "ConvertToTestSuccessPartialFormat",
-                    quizSuccessfulPacketCount,
-                    quizTotalPacketCount,
-                    quiz.Questions.Count,
-                    studyContext.TargetCount));
-            }
-            catch (OperationCanceledException) when (cts.IsCancellationRequested)
-            {
-                CloseQuizStatus();
-            }
-            catch (OperationCanceledException ex) when (!_isDisposed)
-            {
-                CloseQuizStatus();
-                ModernDialog.ShowError(GetDialogOwnerWindow(), LocalizationService.GetString("Error"),
-                    $"{LocalizationService.GetString("ConvertToTestFailed")}\n\n{ex.Message}");
-            }
-            catch (AiInputRejectedException ex) when (!_isDisposed)
-            {
-                CloseQuizStatus();
-                ModernDialog.ShowInfo(GetDialogOwnerWindow(), LocalizationService.GetString("AiInputRejectedTitle"), ex.Message);
-            }
-            catch (TimeoutException ex) when (!_isDisposed)
-            {
-                CloseQuizStatus();
-                ModernDialog.ShowInfo(GetDialogOwnerWindow(), LocalizationService.GetString("Error"),
-                    $"{LocalizationService.GetString("AiGenerationTimedOut")}\n\n{ex.Message}");
-            }
-            catch (AiModelDownloadException ex) when (!_isDisposed)
-            {
-                CloseQuizStatus();
-                ModernDialog.ShowError(GetDialogOwnerWindow(), LocalizationService.GetString("Error"), ex.Message);
-            }
-            catch (Exception ex) when (!_isDisposed)
-            {
-                CloseQuizStatus();
-                ModernDialog.ShowError(GetDialogOwnerWindow(), LocalizationService.GetString("Error"),
-                    $"{LocalizationService.GetString("ConvertToTestFailed")}\n\n{ex.Message}");
-            }
-            finally
-            {
-                _isConvertingToTest = false;
-                EndAiGeneration();
-                SetAiConversionButtonsEnabled(true);
-                HideAiCancelButton();
-                cts.Dispose();
-                if (_testConversionCancellationSource == cts)
-                    _testConversionCancellationSource = null;
-            }
-        }
-
-        private static string BuildAiProgressText(
-            AiGenerationProgress status,
-            string? processingStatusKey,
-            string? finalizingStatusKey,
-            out bool useAnimation)
-        {
-            var baseText = status.Status switch
-            {
-                AiGenerationStatus.Processing => LocalizationService.GetString(
-                    processingStatusKey ?? "ConvertToFlashcardsStatusProcessing"),
-                AiGenerationStatus.Finalizing => LocalizationService.GetString(
-                    finalizingStatusKey ?? "ConvertToFlashcardsStatusFinalizing"),
-                AiGenerationStatus.PreparingAssets => LocalizationService.GetString("ConvertToFlashcardsStatusPreparingAssets"),
-                AiGenerationStatus.VerifyingModel => LocalizationService.GetString(BundledModelHostService.ModelVerificationStatusKey),
-                AiGenerationStatus.DownloadingModel => LocalizationService.GetString("ConvertToFlashcardsStatusDownloadingModel"),
-                AiGenerationStatus.AssetsReady => LocalizationService.GetString("ConvertToFlashcardsStatusAssetsReady"),
-                AiGenerationStatus.AnalyzingSource => LocalizationService.GetString("AiStatusAnalyzingStudyFacts"),
-                AiGenerationStatus.ValidatingQuestionAnswer => LocalizationService.GetString("AiStatusCheckingQuestionAnswer"),
-                AiGenerationStatus.SelectingStudyPoints => LocalizationService.GetString("AiStatusSelectingStudyPoints"),
-                AiGenerationStatus.WritingQuestions => LocalizationService.GetString("AiStatusWritingQuestions"),
-                AiGenerationStatus.GroundingAnswers => LocalizationService.GetString("AiStatusGroundingAnswers"),
-                AiGenerationStatus.FallingBackToCpu => LocalizationService.GetString("AiStatusFallingBackToCpu"),
-                _ => ""
-            };
-            useAnimation = true;
-
-            if (status.PacketIndex.HasValue
-                && status.PacketCount.HasValue
-                && status.PacketCount.Value > 0)
-            {
-                var packetCount = Math.Max(1, status.PacketCount.Value);
-                var packetIndex = Math.Clamp(status.PacketIndex.Value, 1, packetCount);
-                baseText = $"({packetIndex}/{packetCount}) {baseText}";
-            }
-
-            if (status.GeneratedChars.HasValue
-                && status.Status is AiGenerationStatus.Processing
-                    or AiGenerationStatus.ValidatingQuestionAnswer
-                    or AiGenerationStatus.SelectingStudyPoints
-                    or AiGenerationStatus.WritingQuestions
-                    or AiGenerationStatus.GroundingAnswers)
-            {
-                return string.Format(
-                    LocalizationService.GetString("ConvertToFlashcardsStatusGeneratedCharsFormat"),
-                    baseText,
-                    status.GeneratedChars.Value);
-            }
-
-            if (status.Percent.HasValue)
-            {
-                useAnimation = false;
-                return string.Format(LocalizationService.GetString("ConvertToFlashcardsStatusPercentFormat"), baseText, status.Percent.Value);
-            }
-
-            return baseText;
-        }
-
-        private bool TryConfirmSelectedAiModelDownload(out AiModelInfo selectedModel)
-        {
-            selectedModel = AiModelManifest.Instance.GetSelectedModel(AppSettingsService.Load());
-            if (BundledModelHostService.IsModelDownloaded(selectedModel.Key))
-                return true;
-
-            var minimumSizeMb = Math.Max(1, (selectedModel.MinimumBytes + (1024L * 1024L) - 1) / (1024L * 1024L));
-            var message = string.Format(
-                LocalizationService.GetString("AiModelDownloadRequiredMessageFormat"),
-                selectedModel.DisplayName,
-                minimumSizeMb);
-
-            return ModernDialog.ConfirmWarning(GetDialogOwnerWindow(), LocalizationService.GetString("AiModelDownloadRequiredTitle"),
-                message, LocalizationService.GetString("AiModelDownloadAndContinue"));
-        }
-
-        private static async Task EnsureAiModelAvailableAsync(
-            AiModelInfo selectedModel,
-            IProgress<AiGenerationProgress> progress,
-            CancellationToken cancellationToken)
-        {
-            progress.Report(new AiGenerationProgress(AiGenerationStatus.PreparingAssets));
-            var downloadProgress = new Progress<BundledModelHostService.FlashcardProgress>(status =>
-                progress.Report(new AiGenerationProgress(
-                    status.StatusKey == BundledModelHostService.ModelVerificationStatusKey
-                        ? AiGenerationStatus.VerifyingModel
-                        : AiGenerationStatus.DownloadingModel,
-                    status.Percent)));
-
-            try
-            {
-                await BundledModelHostService.Instance.EnsureModelAvailableAsync(
-                    selectedModel.Key,
-                    downloadProgress,
-                    cancellationToken);
-            }
-            catch (OperationCanceledException)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                throw new AiModelDownloadException(
-                    string.Format(
-                        LocalizationService.GetString("AiModelDownloadFailedForTaskFormat"),
-                        selectedModel.DisplayName,
-                        ex.Message),
-                    ex);
-            }
-
-            progress.Report(new AiGenerationProgress(AiGenerationStatus.AssetsReady));
-        }
-
-        /// Plain success text unless the planner covered only some contextual packets; then use
-        /// the localized partial-coverage variant so the result is not presented as complete.
-        private static string BuildAiSuccessText(
-            string successKey,
-            string partialFormatKey,
-            int? successfulPacketCount,
-            int? totalPacketCount,
-            int? generatedItemCount = null,
-            int? targetItemCount = null)
-        {
-            string message;
-            if (successfulPacketCount.HasValue
-                && totalPacketCount.HasValue
-                && successfulPacketCount.Value < totalPacketCount.Value)
-            {
-                message = string.Format(
-                    LocalizationService.GetString(partialFormatKey),
-                    successfulPacketCount.Value,
-                    totalPacketCount.Value);
-            }
-            else
-            {
-                message = LocalizationService.GetString(successKey);
-            }
-
-            return generatedItemCount.HasValue && targetItemCount.HasValue && targetItemCount.Value > 0
-                ? string.Format(
-                    LocalizationService.GetString("AiGenerationItemCoverageFormat"),
-                    message,
-                    generatedItemCount.Value,
-                    targetItemCount.Value)
-                : message;
-        }
-
-        private void ShowPersistentStatusIndicator(string message, bool pulse = false)
+        private void ShowPersistentStatusIndicator(string message)
         {
             AnimateStatusIndicatorRow(expand: true);
             UiMotion.Clear(StatusIndicatorText, UIElement.OpacityProperty);
@@ -1161,35 +393,12 @@ namespace Scriblucent
             StatusIndicatorText.Visibility = Visibility.Visible;
             StatusIndicatorText.Opacity = 0;
             UiMotion.Fade(StatusIndicatorText, 1, 120, UiMotion.OutQuad);
-
-        }
-
-    private void ShowPersistentStatusIndicatorWithoutAnimation(string message)
-    {
-        AnimateStatusIndicatorRow(expand: true);
-        UiMotion.Clear(StatusIndicatorText, UIElement.OpacityProperty);
-        StatusIndicatorText.Opacity = 1;
-        StatusIndicatorText.Text = message;
-        StatusIndicatorText.Visibility = Visibility.Visible;
-    }
-
-        private void DismissStatusIndicator()
-        {
-            UiMotion.Stop(StatusIndicatorText);
-            if (StatusIndicatorRow != null)
-                UiMotion.Stop(StatusIndicatorRow);
-            UiMotion.Clear(StatusIndicatorText, UIElement.OpacityProperty);
-            StatusIndicatorText.Opacity = 1;
-            StatusIndicatorText.Text = string.Empty;
-            StatusIndicatorText.Visibility = Visibility.Collapsed;
-            if (StatusIndicatorRow != null)
-                StatusIndicatorRow.Height = new GridLength(StatusIndicatorExpandedHeight);
         }
 
         private void AnimateStatusIndicatorRow(bool expand)
         {
             if (StatusIndicatorRow is null) return;
-            var target = expand || AiCancelButton.Visibility == Visibility.Visible ? StatusIndicatorExpandedHeight : 0;
+            var target = expand ? StatusIndicatorExpandedHeight : 0;
             UiMotion.AnimateRowHeight(StatusIndicatorRow, StatusIndicatorRow, StatusIndicatorRow.ActualHeight,
                 target, 160);
         }
@@ -1316,21 +525,6 @@ namespace Scriblucent
             return Math.Clamp((int)Math.Round(_indentSize / Math.Max(1, space.WidthIncludingTrailingWhitespace)), 1, MaximumInsertedIndentSpaces);
         }
 
-        private static void BeginAiGeneration()
-        {
-            if (Interlocked.Increment(ref _activeAiGenerationCount) == 1)
-                AiGenerationStateChanged?.Invoke(null, EventArgs.Empty);
-        }
-
-        private static void EndAiGeneration()
-        {
-            if (Interlocked.Decrement(ref _activeAiGenerationCount) <= 0)
-            {
-                _activeAiGenerationCount = 0;
-                AiGenerationStateChanged?.Invoke(null, EventArgs.Empty);
-            }
-        }
-
         private bool HasUnsavedChanges() => !_isLoadingDocument && Saved.Differs;
         private SavedState Saved => field ??= new(GetEditorSnapshot);
         private void MarkCurrentStateSaved() => Saved.Capture()();
@@ -1349,16 +543,10 @@ namespace Scriblucent
                 _editorChangeVersion.ToString(CultureInfo.InvariantCulture));
         }
 
-        private string GetEditorAiText()
-        {
-            return WebEditorAiText();
-        }
-
         // Set the current document being edited
         public void SetCurrentDocument(NoteDocument document)
         {
             _currentDocument = document;
-            ApplyAiReviewNoticeVisibility();
             MarkCurrentStateSaved();
         }
 
@@ -1606,38 +794,6 @@ namespace Scriblucent
             var settings = AppSettingsService.Load();
             settings.IsEditorFontPanelOpen = isOpen;
             AppSettingsService.Save(settings);
-        }
-
-        private void ConvertAiReviewNotice_Dismissed(object sender, RoutedEventArgs e)
-        {
-            if (_currentDocument is null)
-            {
-                _aiReviewNoticeDismissedWithoutDocument = true;
-            }
-            else
-            {
-                _currentDocument.AiReviewNoticeDismissed = true;
-                if (Application.Current?.MainWindow?.DataContext is MainViewModel mainViewModel)
-                {
-                    if (_workspaceSave is not null && mainViewModel.Notes.FirstOrDefault(n => n.Document.Id == _currentDocument.Id) is { } note)
-                        note.Document.AiReviewNoticeDismissed = true;
-                    mainViewModel.SaveNotes();
-                }
-            }
-
-            ApplyAiReviewNoticeVisibility();
-        }
-
-        private void ApplyAiReviewNoticeVisibility()
-        {
-            if (ConvertAiReviewMenuItem is null || ConvertAiReviewSeparator is null)
-                return;
-
-            var dismissed = _currentDocument?.AiReviewNoticeDismissed == true
-                || (_currentDocument is null && _aiReviewNoticeDismissedWithoutDocument);
-            var visibility = dismissed ? Visibility.Collapsed : Visibility.Visible;
-            ConvertAiReviewMenuItem.Visibility = visibility;
-            ConvertAiReviewSeparator.Visibility = visibility;
         }
 
         private void PersistCurrentDocumentEditorUiState()

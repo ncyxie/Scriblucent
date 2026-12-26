@@ -36,7 +36,7 @@ public class ScribDocTests
 
     // The former shaping also collapses the tabs between table cells into single spaces.
     [Fact]
-    public void Ai_text_matches_the_former_editor_shaping()
+    public void AI_reads_lists_and_tables_as_Markdown_without_addresses_and_pictures()
     {
         var doc = (JsonObject)JsonNode.Parse("""
         {"type":"doc","content":[
@@ -54,8 +54,8 @@ public class ScribDocTests
         ]}
         """)!;
         Assert.Equal(
-            "Intro with site (https://example.com) end\n• one\n  b. nested\n\n• two\n\n☑ done\n\nA B x\n--- ---\n1 2",
-            ScribDocText.Ai(doc));
+            "# Title\n\nIntro with site end\n- one\n  2. nested\n- two\n- done\n\n| A | B x |\n|---|---|\n| 1 | 2 |",
+            ScribDocMarkdown.Write(doc, "Title"));
     }
 
     [Fact]

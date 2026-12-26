@@ -1,0 +1,15 @@
+Bitės gyvena šeimomis. Šeimoje yra viena motina, ji deda kiaušinius, o darbininkės renka nektarą ir gamina iš jo medų. Tranai, kitaip nei darbininkės, neturi geluonies. Medus ilgai negenda, nes jame mažai vandens. 1865 m. Francas Hruška išrado medsukį.
+###
+# Bičių šeima
+- Motina
+  - deda kiaušinius
+- Darbininkės
+  - renka nektarą
+  - gamina medų
+- Tranai
+  - be geluonies
+# Medus
+- Ilgai negenda
+  - mažai vandens
+- Medsukis
+  - Francas Hruška, 1865 m.

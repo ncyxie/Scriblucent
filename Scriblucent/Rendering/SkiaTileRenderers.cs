@@ -48,7 +48,7 @@ internal sealed class FlashcardGridCardRenderer : SkiaTileRenderer
     public override string BuildSignature(object viewModel)
     {
         var item = (Views.FlashcardsPreviewWindow.FlashcardPreviewItem)viewModel;
-        return $"{ThemeManager.CurrentTheme}|{System.Globalization.CultureInfo.CurrentUICulture.Name}|native-paint-v1|{item.IsFlipped}|{item.Question.Length}:{item.Question}|{item.Answer.Length}:{item.Answer}|{item.Category.Length}:{item.Category}|" +
+        return $"{ThemeManager.CurrentTheme}|{System.Globalization.CultureInfo.CurrentUICulture.Name}|native-paint-v1|{item.IsFlipped}|{item.IsAnswerOpen}|{item.Question.Length}:{item.Question}|{item.Answer.Length}:{item.Answer}|{item.Category.Length}:{item.Category}|" +
                $"{item.IsStarred}|{item.IsSelected}|{item.IsMaturityNew}|{item.IsMaturityLearning}|{item.IsMaturityMature}|{item.IsDueToday}|" +
                $"{item.QuestionImageFileName}|{item.AnswerImageFileName}|{item.HasQuestionAudio}|{item.HasAnswerAudio}|{item.IsQuestionAudioPlaying}|{item.IsAnswerAudioPlaying}";
     }

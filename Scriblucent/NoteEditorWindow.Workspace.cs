@@ -40,21 +40,20 @@ public partial class NoteEditorWindow
     }
     public NoteDocument CaptureWorkspaceDocument(bool exact = true)
     {
-        var fingerprint = GetWorkspaceCaptureFingerprint();
+        var fingerprint = GetEditorSnapshot();
         if (_workspaceInactiveSnapshot is not null && _workspaceCaptureFingerprint == fingerprint)
         {
             // A keystroke's version report may still be in flight when a save is clicked.
             if (!FlushWebEditor(exact)) throw new System.IO.IOException(LocalizationService.GetString("WebEditorSnapshotUnavailable"));
-            fingerprint = GetWorkspaceCaptureFingerprint();
+            fingerprint = GetEditorSnapshot();
             if (_workspaceCaptureFingerprint == fingerprint)
                 return EditorHosting.Clone(_workspaceInactiveSnapshot);
         }
         SaveToDocument(_currentDocument!, exact);
         _workspaceInactiveSnapshot = EditorHosting.Clone(_currentDocument!);
-        _workspaceCaptureFingerprint = GetWorkspaceCaptureFingerprint();
+        _workspaceCaptureFingerprint = GetEditorSnapshot();
         return EditorHosting.Clone(_workspaceInactiveSnapshot);
     }
-    private string GetWorkspaceCaptureFingerprint() => GetEditorSnapshot() + "|" + _currentDocument?.AiReviewNoticeDismissed;
     public Action CaptureSaved() => Saved.Capture();
     public void CommitWorkspaceEdits(bool exact = false)
     {

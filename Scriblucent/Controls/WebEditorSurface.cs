@@ -21,7 +21,7 @@ internal sealed record WebEditorSnapshot(long Version, string Content, bool HasF
 {
     // Asked for rarely, while a report arrives after every pause in typing.
     internal string PlainText => ScribDocText.Plain(ScribDoc.Parse(Content));
-    internal string AiText => ScribDocText.Ai(ScribDoc.Parse(Content));
+    internal string Markdown(string title) => ScribDocMarkdown.Write(ScribDoc.Parse(Content), title);
 }
 
 /// <summary>

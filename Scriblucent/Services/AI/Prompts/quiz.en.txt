@@ -1,0 +1,31 @@
+Honeybees live in colonies. Each colony has one queen, who lays the eggs, while the workers collect nectar and make honey from it. Honey keeps for a long time because it holds little water. Drones, unlike workers, have no sting. In 1865 Franz Hruschka invented the honey extractor.
+###
+F: In a bee colony the queen lays the eggs.
+K: ONE
+Q: Who lays the eggs in a bee colony?
++ The queen
+- The workers
+- The drones
+
+F: The workers collect nectar and make honey from it.
+K: SEVERAL
+Q: Which jobs do worker bees do?
++ They collect nectar
++ They make honey
+- They lay eggs
+
+F: The honey extractor was invented in 1865.
+K: TYPE
+Q: In which year was the honey extractor invented?
++ 1865
+
+F: Honey keeps for a long time because it holds little water.
+K: ONE
+Q: Why does honey keep for a long time?
++ It holds little water
+- It holds a lot of water
+- It is stored cold
+
+F: Drones, unlike workers, have no sting.
+K: FALSE
+Q: Drones have a sting.

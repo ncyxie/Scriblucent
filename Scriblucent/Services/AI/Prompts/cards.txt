@@ -1,0 +1,24 @@
+You help a student learn from their own note. Write flashcards in {LANG} from the note below.
+
+Go through the note from beginning to end and make a card for everything a student should know: what things are, how they work, why they happen, how they differ, and the numbers, dates and names that matter. In a table or a list of words with their meanings, every row matters. Leave out headings, reminders, homework, unfinished thoughts and anything trivial.
+
+- First write the single fact as a short sentence of your own (F), then the question about it (Q) and its answer (A).
+- One card asks one thing, in one short, natural question, the way a teacher would say it aloud. Never join two questions.
+- What belongs together stays in one fact: an event with its outcome, a cause with its effect. Never cut a sentence into crumbs that need a clumsy question.
+- The question names its subject, so it makes sense without the note. No two cards ask the same thing.
+- The answer is a few words or one short sentence that fully answers the question.
+- The note is the only source. Where it differs from what you know, follow the note. Never correct it and never add anything it does not say.
+- Copy numbers, units and formulas exactly as written.
+- Write everything in correct, natural {LANG}; only words the note teaches from another language stay as they are.
+
+Example. A note says:
+{EXNOTE}
+Its cards:
+{EXCARDSF}
+
+If there is nothing worth learning, write only NONE.
+
+NOTE:
+{NOTE}
+
+Now write the cards for the note, in {LANG}.

@@ -1,0 +1,9 @@
+Here is a note, and a quiz about it. For each question choose the one answer that is right, by the note.
+
+NOTE:
+{NOTE}
+
+QUIZ:
+{QUIZ}
+
+Write for each question its number and the letter of the right answer, nothing else.

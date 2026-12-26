@@ -78,7 +78,7 @@ public partial class QuizPreviewWindow
         ShuffleQuestionsButton.Visibility = ModeToggleButton.Visibility = EditingToolsDivider.Visibility = AddQuestionButton.Visibility
             = MoreMenuDivider.Visibility = MoreMenuButton.Visibility = StartQuizButton.Visibility = editing;
         FullscreenButton.Visibility = TakingDivider.Visibility = ClockLabel.Visibility = ExitQuizButton.Visibility = taking ? Visibility.Visible : Visibility.Collapsed;
-        Bar.HideTags(taking);
+        Bar.ShowOnlyTools(taking);
         UpdateModeChrome();
     }
 

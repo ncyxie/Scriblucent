@@ -262,7 +262,6 @@ internal static partial class Program
                 }
                 report.Add($"{theme}/{mode}/{kind}: 1,000-item real library, nested routed insertion, group-container order, cancellation, selected block and bounded realization passed.");
             }
-            ProbeSettingsOrdering(window, theme, mode, report);
             model.SaveNotes(); model.FinishSaving(TimeSpan.FromSeconds(5));
         }
         finally { CloseLoadingWindow(window); }
@@ -581,7 +580,7 @@ internal static partial class Program
         var target = (FrameworkElement)list.ItemContainerGenerator.ContainerFromItem(anchor);
         var start = grip is not null ? grip.PointToScreen(new Point(grip.ActualWidth / 2, grip.ActualHeight / 2))
             : source.PointToScreen(new Point(source.ActualWidth * .4, source.ActualHeight * .5));
-        bool vertical = ItemReorderBehavior.GetKind(list) is ItemReorderKind.QuizQuestions or ItemReorderKind.AiTools;
+        bool vertical = ItemReorderBehavior.GetKind(list) == ItemReorderKind.QuizQuestions;
         var end = target.PointToScreen(centre ? new Point(target.ActualWidth / 2, target.ActualHeight / 2)
             : vertical ? new Point(target.ActualWidth / 2, 3) : new Point(3, target.ActualHeight / 2));
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };

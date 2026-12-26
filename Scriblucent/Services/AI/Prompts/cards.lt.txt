@@ -1,0 +1,7 @@
+Bitės gyvena šeimomis. Kiekvienoje šeimoje yra viena motina, ji deda kiaušinius. Per šalčius bitės susispiečia į kamuolį ir taip šildosi. Įgėlusi bitė žūva. 1865 m. Francas Hruška išrado medsukį.
+###
+Kas bičių šeimoje deda kiaušinius?|Bičių motina.|Bičių šeimoje kiaušinius deda motina.
+Kaip bitės išgyvena šalčius?|Susispiečia į kamuolį ir taip šildosi.|Per šalčius bitės šildosi susispietusios į kamuolį.
+Kas nutinka bitei, kai ji įgelia?|Ji žūva.|Įgėlusi bitė žūva.
+Kas išrado medsukį?|Francas Hruška.|Medsukį išrado Francas Hruška.
+Kada buvo išrastas medsukis?|1865 m.|Medsukis išrastas 1865 m.
