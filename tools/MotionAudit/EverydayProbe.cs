@@ -111,6 +111,7 @@ internal static partial class Program
                 case "ai-computers": Computers(); break;
                 case "ai-arrive-cards" or "ai-arrive-quiz": Arriving(part.EndsWith("quiz")); break;
                 case "ai-arrive-map": ArrivingMap(); break;
+                case "ai-runs-on": RunsOn(); break;
                 case "ai-download" or "ai-download-again": FirstDownload(part.EndsWith("again")); break;
                 default: throw new ArgumentException("Which part? " + part);
             }
@@ -497,6 +498,8 @@ internal static partial class Program
                 Check(Label() == Word("Convert"), "the note offers Convert"); Click(convert, 500); Shot("menu");
                 if (Scriblucent.Services.AI.AiModel.Find(AppSettingsService.Load().AiModelKey) is null) AppSettingsService.Save(Set(AppSettingsService.Load(), s => s.AiModelKey = model.Key));
                 static AppSettings Set(AppSettings all, Action<AppSettings> change) { change(all); return all; }
+                // A graphics card that is not in this computer: another does it, and the line says so.
+                var absent = Environment.GetEnvironmentVariable("SCRIBLUCENT_AI_RUNS_ON"); if (absent is not null) AppSettingsService.Save(Set(AppSettingsService.Load(), s => s.AiRunsOn = absent));
                 // How long the window does not answer, from the click to the last card.
                 var beat = Stopwatch.StartNew(); double longest = 0; var beats = new DispatcherTimer(DispatcherPriority.Input) { Interval = TimeSpan.FromMilliseconds(5) }; var pauses = new List<string>(); Stopwatch? all = null; IStudySetEditor editor = null!;
                 beats.Tick += (_, _) => { var gap = beat.Elapsed.TotalMilliseconds; beat.Restart(); longest = Math.Max(longest, gap); if (gap > 30) pauses.Add($"{gap:0} at {all!.Elapsed.TotalSeconds:0.0}s/{Count()}"); };
@@ -526,6 +529,8 @@ internal static partial class Program
                 Check(tab.Content.IsVisible && line.IsVisible && Math.Abs(line.ActualHeight - 44) < .5, $"in front, with its line ({line.ActualHeight:0} high): '{Says()}'"); Check(Of("_stop").IsVisible && !Of("_again").IsVisible && !Of("_close").IsVisible, "which offers only Stop");
                 Shot("begun"); Check(!Disk().Contains(line.Set.ToString()), "an empty set is not saved");
                 Until(() => Count() > 0 || !Run().IsRunning, "Nothing came.", 60000); var first = all.Elapsed.TotalSeconds; Pump(350);
+                var more = ((TextBlock)typeof(AiLine).GetField("_more", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(line)!).Text;
+                Check(absent is null ? more == "" : more == string.Format(Word("AiOtherCardFormat"), absent, Scriblucent.Services.AI.AiComputer.Cards[0].Name), $"about the graphics card it says '{more}'");
                 FrameworkElement? Stands() => editor is MindMapPreviewWindow ? ((Canvas)tab.Content.FindName("MapCanvas")).Children.OfType<Border>().First(b => (b.Tag as MindMapNode)?.Text == ((MindMapPreviewWindow)editor).ToDocument(captureLayout: false).Root.Children[0].Text)
                     : ((ItemsControl)tab.Content.FindName(editor is FlashcardsPreviewWindow ? "FlashcardsItemsControl" : "QuestionsItemsControl")).ItemContainerGenerator.ContainerFromIndex(0) as FrameworkElement;
                 Point At() => Stands()?.TranslatePoint(new Point(), tab.Content) ?? new Point(-1, -1);
@@ -672,6 +677,23 @@ internal static partial class Program
                 if (!again) Check(false, "it got half-way"); Check(had > model.Size / 2 && least >= had * 100 / model.Size, $"it went on from {had / 1e6:0} MB, at {least} %"); Check(!back, "it only went up");
                 Check(File.Exists(whole) && !File.Exists(partial) && Wait(Scriblucent.Services.AI.AiModelFiles.IsWholeAsync(whole, model, default)), "every byte is right"); Check(editor.ToDocument().Cards.Count > 3, $"cards came by themselves: {editor.ToDocument().Cards.Count}"); SaveControlCapture((FrameworkElement)window.Content, $"download-cards-{theme}-{language}");
                 window.WindowState = WindowState.Minimized; Settings(); Check(Shown().Contains(Word("Delete")), $"the settings know it: '{Shown()}'");
+            }
+
+            // Where AI runs, chosen in the settings: of two cards, one of them gone, and of none.
+            void RunsOn()
+            {
+                Scriblucent.Services.AI.AiComputer.Memory = 32L << 30; Scriblucent.Services.AI.AiComputer.Cards = [new("NVIDIA GeForce RTX 4070 Laptop GPU", 8L << 30), new("AMD Radeon(TM) Graphics", 1L << 29)];
+                var panel = main.SettingsPanelControl; var box = (ComboBox)panel.FindName("AiRunsOnBox");
+                void Open() { Click((FrameworkElement)main.FindName("SidebarSettingsButton"), 1200); Click((RadioButton)panel.FindName("AiToolsTab"), 500); }
+                void Pick(string shown) { Click(box, 500); var to = box.Items.OfType<ComboBoxItem>().ToList().FindIndex(i => (string)i.Content == shown); while (box.Items.OfType<ComboBoxItem>().ToList().FindIndex(i => i.IsHighlighted) is var at && at != to) Press(at < to ? Key.Down : Key.Up, 120); if (shown == Word("AiRunsOnProcessor")) SaveControlCapture((FrameworkElement)((System.Windows.Controls.Primitives.Popup)box.Template.FindName("PART_Popup", box)).Child, $"runs-on-list-{theme}-{language}"); Press(Key.Enter, 500); }
+                string Auto() => $"{Word("AiRunsOnAutomatic")} ({Scriblucent.Services.AI.AiComputer.Cards[0].Name})"; string Shown() => (string)((ComboBoxItem)box.SelectedItem).Content; int Suits() => ControlTree(panel).OfType<TextBlock>().Count(t => t.IsVisible && t.Text == Word("AiModelSuits")); string Saved() => Kept()["AiRunsOn"]!.GetValue<string>();
+                void Shoot(string name) => SaveControlCapture((FrameworkElement)main.Content, $"{name}-{theme}-{language}");
+                Open(); Check(box.IsVisible && Shown() == Auto() && box.Items.Count == 4 && Suits() == 2, $"it is automatic at first, and offers {box.Items.Count}: {string.Join(", ", box.Items.OfType<ComboBoxItem>().Select(i => i.Content))}"); Shoot("runs-on");
+                Pick(Word("AiRunsOnProcessor")); Check(Saved() == "Processor" && Suits() == 0, "on the processor no model runs well"); Shoot("runs-on-processor");
+                Pick("AMD Radeon(TM) Graphics"); Check(Saved() == "AMD Radeon(TM) Graphics" && Suits() == 0, "nor on the small card");
+                Pick("NVIDIA GeForce RTX 4070 Laptop GPU"); Check(Saved() == "NVIDIA GeForce RTX 4070 Laptop GPU" && Suits() == 2, "on the large one both do"); Shoot("runs-on-long"); Press(Key.Escape, 900);
+                Scriblucent.Services.AI.AiComputer.Cards = [new("AMD Radeon(TM) Graphics", 1L << 29)]; Open(); Check(Shown() == Auto() && Saved() != "", $"a card taken out leaves it automatic, and is remembered: {Shown()}"); Press(Key.Escape, 900);
+                Scriblucent.Services.AI.AiComputer.Cards = []; Open(); Check(!box.IsVisible, "with nothing to choose there is no choice");
             }
 
             // What other computers are offered; no model is here, and none is fetched.
