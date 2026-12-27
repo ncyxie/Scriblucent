@@ -128,8 +128,8 @@
   <data name="EnableDiagnosticLoggingDescription" xml:space="preserve"><value>Įrašo strigtis ir DI klaidas, kad būtų lengviau rasti priežastį. Lieka šiame įrenginyje.</value></data>
   <data name="EnableAiContentDiagnostics" xml:space="preserve"><value>Įtraukti užrašų turinį į DI diagnostiką</value></data>
   <data name="EnableAiContentDiagnosticsDescription" xml:space="preserve"><value>DI suklydus, į žurnalą įrašomi jūsų užrašai ir modelio atsakymai. Jie gali būti privatūs.</value></data>
-  <data name="SpellCheckLanguages" xml:space="preserve"><value>Kalbos</value></data>
-  <data name="SpellCheckLanguagesDescription" xml:space="preserve"><value>Viena kalba, pagal kurią tikrinama. Jos žodynas atsisiunčiamas pirmą kartą.</value></data>
+  <data name="SpellCheckLanguages" xml:space="preserve"><value>Žodynai</value></data>
+  <data name="SpellCheckLanguagesDescription" xml:space="preserve"><value>Kiekvienas užrašas tikrinamas jo paties kalba, kuri atpažįstama automatiškai. Žodynai atsiunčiami, kai jų prireikia.</value></data>
   <data name="SpellCheckNoSuggestions" xml:space="preserve"><value>Pasiūlymų nėra</value></data>
   <data name="SpellCheckIgnore" xml:space="preserve"><value>Praleisti šiame užraše</value></data>
   <data name="SpellCheckCustomDictionary" xml:space="preserve"><value>Asmeninis žodynas</value></data>
@@ -137,7 +137,6 @@
   <data name="SpellCheckManageWords" xml:space="preserve"><value>Tvarkyti žodžius</value></data>
   <data name="SpellCheckIgnoredWords" xml:space="preserve"><value>Šiame užraše praleidžiami žodžiai</value></data>
   <data name="SpellCheckIgnoredWordsDescription" xml:space="preserve"><value>Šie žodžiai praleidžiami, kol užrašas atvertas. Pašalinkite žodį, kad vėl būtų tikrinama jo rašyba.</value></data>
-  <data name="SpellCheckManageIgnoredCount" xml:space="preserve"><value>Šiame užraše praleidžiami žodžiai ({0})…</value></data>
   <data name="SpellCheckSearchWords" xml:space="preserve"><value>Ieškoti žodžių</value></data>
   <data name="SpellCheckNewWord" xml:space="preserve"><value>Naujas žodis</value></data>
   <data name="SpellCheckAddWord" xml:space="preserve"><value>Pridėti žodį</value></data>
@@ -159,11 +158,12 @@
   <data name="SpellCheckNoUpdatesFormat" xml:space="preserve"><value>Patikrinta: {0}, viskas atnaujinta.</value></data>
   <data name="SpellCheckCheckForUpdatesFailed" xml:space="preserve"><value>Nepavyko patikrinti žodynų atnaujinimų.</value></data>
   <data name="SpellCheckOpenFolder" xml:space="preserve"><value>Atverti aplanką</value></data>
-  <data name="SpellCheckLanguageChooserTooltip" xml:space="preserve"><value>Rašybos tikrinimo kalba</value></data>
+  <data name="SpellCheckLanguageChooserTooltip" xml:space="preserve"><value>Šio užrašo rašybos tikrinimo kalbos</value></data>
   <data name="SpellCheckLanguageChooserOff" xml:space="preserve"><value>Rašybos tikrinimas: išjungtas</value></data>
-  <data name="SpellCheckLanguageChooserNone" xml:space="preserve"><value>Nepasirinkta kalba</value></data>
-  <data name="SpellCheckLanguageChooserNoneDownloaded" xml:space="preserve"><value>Nėra atsisiųstų žodynų - pridėkite kalbų nustatymuose</value></data>
-  <data name="SpellCheckDisableEntirely" xml:space="preserve"><value>Išjungti rašybos tikrinimą</value></data>
+  <data name="SpellCheckManageDictionaries" xml:space="preserve"><value>Tvarkyti</value></data>
+  <data name="SpellCheckMoreLanguages" xml:space="preserve"><value>Daugiau kalbų</value></data>
+  <data name="SpellCheckDownloadingFormat" xml:space="preserve"><value>Atsiunčiama: {0}…</value></data>
+  <data name="SpellCheckNoDictionaryFormat" xml:space="preserve"><value>Nėra žodyno: {0}</value></data>
   <data name="SpellCheckLanguageNameEnUS" xml:space="preserve"><value>Anglų (JAV)</value></data>
   <data name="SpellCheckLanguageNameEnGB" xml:space="preserve"><value>Anglų (JK)</value></data>
   <data name="SpellCheckLanguageNameLtLT" xml:space="preserve"><value>Lietuvių</value></data>
@@ -541,7 +541,7 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="Continue" xml:space="preserve"><value>Tęsti</value></data>
   <data name="AiRunsOn" xml:space="preserve"><value>Kur veikia DI</value></data>
   <data name="AiRunsOnNote" xml:space="preserve"><value>Pasirinkite patys, jei parinkta ne ta plokštė arba norite kurią palikti laisvą.</value></data>
-  <data name="AiRunsOnAutomatic" xml:space="preserve"><value>Automatiškai</value></data>
+  <data name="Automatic" xml:space="preserve"><value>Automatiškai</value></data>
   <data name="AiRunsOnProcessor" xml:space="preserve"><value>Tik procesorius</value></data>
   <data name="RepairLettersForAi" xml:space="preserve"><value>Atkurti raides, parašytas be ženklų</value></data>
   <data name="RepairLettersForAiNote" xml:space="preserve"><value>Užraše parašytą „kvepavimas“ DI skaito kaip „kvėpavimas“, todėl mažiau klysta. Pats užrašas nesikeičia.</value></data>

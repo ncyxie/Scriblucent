@@ -128,8 +128,8 @@
   <data name="EnableDiagnosticLoggingDescription" xml:space="preserve"><value>Records crashes and AI errors to help find what went wrong. Stays on this device.</value></data>
   <data name="EnableAiContentDiagnostics" xml:space="preserve"><value>Include note content in AI diagnostics</value></data>
   <data name="EnableAiContentDiagnosticsDescription" xml:space="preserve"><value>Your notes and the model's answers are written to the log when AI fails. They may be private.</value></data>
-  <data name="SpellCheckLanguages" xml:space="preserve"><value>Languages</value></data>
-  <data name="SpellCheckLanguagesDescription" xml:space="preserve"><value>One language to check against. Its dictionary downloads the first time.</value></data>
+  <data name="SpellCheckLanguages" xml:space="preserve"><value>Dictionaries</value></data>
+  <data name="SpellCheckLanguagesDescription" xml:space="preserve"><value>Each note is checked in its own language, found by itself. Dictionaries download when a note needs them.</value></data>
   <data name="SpellCheckNoSuggestions" xml:space="preserve"><value>No suggestions</value></data>
   <data name="SpellCheckIgnore" xml:space="preserve"><value>Ignore in this note</value></data>
   <data name="SpellCheckCustomDictionary" xml:space="preserve"><value>Custom dictionary</value></data>
@@ -137,7 +137,6 @@
   <data name="SpellCheckManageWords" xml:space="preserve"><value>Manage words</value></data>
   <data name="SpellCheckIgnoredWords" xml:space="preserve"><value>Ignored words in this note</value></data>
   <data name="SpellCheckIgnoredWordsDescription" xml:space="preserve"><value>Ignored until this note is closed. Remove a word to check it again.</value></data>
-  <data name="SpellCheckManageIgnoredCount" xml:space="preserve"><value>Ignored words in this note ({0})…</value></data>
   <data name="SpellCheckSearchWords" xml:space="preserve"><value>Search words</value></data>
   <data name="SpellCheckNewWord" xml:space="preserve"><value>New word</value></data>
   <data name="SpellCheckAddWord" xml:space="preserve"><value>Add word</value></data>
@@ -159,11 +158,12 @@
   <data name="SpellCheckNoUpdatesFormat" xml:space="preserve"><value>Checked {0}, all up to date.</value></data>
   <data name="SpellCheckCheckForUpdatesFailed" xml:space="preserve"><value>Could not check for dictionary updates.</value></data>
   <data name="SpellCheckOpenFolder" xml:space="preserve"><value>Open folder</value></data>
-  <data name="SpellCheckLanguageChooserTooltip" xml:space="preserve"><value>Spell check language</value></data>
+  <data name="SpellCheckLanguageChooserTooltip" xml:space="preserve"><value>Spell check languages of this note</value></data>
   <data name="SpellCheckLanguageChooserOff" xml:space="preserve"><value>Spell check: Off</value></data>
-  <data name="SpellCheckLanguageChooserNone" xml:space="preserve"><value>No language</value></data>
-  <data name="SpellCheckLanguageChooserNoneDownloaded" xml:space="preserve"><value>No dictionaries downloaded - add languages in Settings</value></data>
-  <data name="SpellCheckDisableEntirely" xml:space="preserve"><value>Disable spell check</value></data>
+  <data name="SpellCheckManageDictionaries" xml:space="preserve"><value>Manage</value></data>
+  <data name="SpellCheckMoreLanguages" xml:space="preserve"><value>More languages</value></data>
+  <data name="SpellCheckDownloadingFormat" xml:space="preserve"><value>Downloading {0}…</value></data>
+  <data name="SpellCheckNoDictionaryFormat" xml:space="preserve"><value>No dictionary for {0}</value></data>
   <data name="SpellCheckLanguageNameEnUS" xml:space="preserve"><value>English (US)</value></data>
   <data name="SpellCheckLanguageNameEnGB" xml:space="preserve"><value>English (UK)</value></data>
   <data name="SpellCheckLanguageNameLtLT" xml:space="preserve"><value>Lithuanian</value></data>
@@ -553,7 +553,7 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="Continue" xml:space="preserve"><value>Continue</value></data>
   <data name="AiRunsOn" xml:space="preserve"><value>Runs on</value></data>
   <data name="AiRunsOnNote" xml:space="preserve"><value>Choose yourself if Automatic picks the wrong card, or to keep one free.</value></data>
-  <data name="AiRunsOnAutomatic" xml:space="preserve"><value>Automatic</value></data>
+  <data name="Automatic" xml:space="preserve"><value>Automatic</value></data>
   <data name="AiRunsOnProcessor" xml:space="preserve"><value>Processor only</value></data>
   <data name="RepairLettersForAi" xml:space="preserve"><value>Put back missing accents for AI</value></data>
   <data name="RepairLettersForAiNote" xml:space="preserve"><value>A note typed as “manana” is read as “mañana”, which gives fewer mistakes. Only what AI reads changes, never your note.</value></data>

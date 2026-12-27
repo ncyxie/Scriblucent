@@ -5,8 +5,7 @@ namespace Scriblucent.Services;
 
 /// <summary>
 /// The actual spell-checking logic, kept separate from SpellCheckDictionaryService's file/download
-/// management. Matches Word/LibreOffice's single-active-language model - one dictionary is checked
-/// against at a time, not several at once.
+/// management. A word is right when any of the note's dictionaries knows it.
 /// </summary>
 public static partial class SpellCheckService
 {
@@ -22,6 +21,9 @@ public static partial class SpellCheckService
     // dictionary catalog (all Latin/Cyrillic alphabets).
     [GeneratedRegex(@"[\p{L}](?:[\p{L}'’-]*[\p{L}])?")]
     private static partial Regex WordPattern();
+
+    internal static IEnumerable<string> Words(string text)
+        => WordPattern().Matches(UrlOrEmailPattern().Replace(text, " ")).Select(match => match.Value);
 
     internal static bool IsDictionaryWord(string word)
     {
@@ -42,10 +44,10 @@ public static partial class SpellCheckService
 
     public static IReadOnlyList<WordSpan> FindMisspelledWordSpans(
         string text,
-        WordList? activeDictionary,
+        IReadOnlyList<WordList> dictionaries,
         IReadOnlySet<string>? customWords = null)
     {
-        if (string.IsNullOrEmpty(text) || activeDictionary is null)
+        if (string.IsNullOrEmpty(text) || dictionaries.Count == 0)
             return [];
 
         var excludedRanges = UrlOrEmailPattern()
@@ -64,7 +66,7 @@ public static partial class SpellCheckService
             if (customWords is not null && customWords.Contains(word))
                 continue;
 
-            if (!activeDictionary.Check(word))
+            if (!dictionaries.Any(dictionary => dictionary.Check(word)))
                 misspelled.Add(new WordSpan(match.Index, match.Length));
         }
 
@@ -74,14 +76,12 @@ public static partial class SpellCheckService
     /// <summary>Suggestions are noticeably slower than Check (Hunspell's own benchmarks put it at
     /// roughly 1000x per-word) - only ever called on-demand for the single word under a right-
     /// click, never during the bulk document scan.</summary>
-    public static IReadOnlyList<string> GetSuggestions(string word, WordList? activeDictionary, int maxSuggestions = 8)
-    {
-        if (activeDictionary is null)
-            return [];
-
-        return activeDictionary.Suggest(word)
+    public static IReadOnlyList<string> GetSuggestions(string word, IReadOnlyList<WordList> dictionaries, int maxSuggestions = 8)
+        // Of two languages in turn, the best of each first.
+        => dictionaries.SelectMany(dictionary => dictionary.Suggest(word).Select((suggestion, place) => (suggestion, place)))
+            .OrderBy(item => item.place)
+            .Select(item => item.suggestion)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Take(maxSuggestions)
             .ToList();
-    }
 }

@@ -26,14 +26,13 @@ namespace Scriblucent.Views
     {
         protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new Scriblucent.Controls.GroupAutomationPeer(this, System.Windows.Automation.Peers.AutomationControlType.Pane);
 
-        /// <summary>A model or a dictionary: downloaded before it works, and told apart from the rest by a switch or a choice.</summary>
+        /// <summary>A dictionary, here or still to be downloaded.</summary>
         private sealed class DownloadItem : ViewModelBase
         {
             private string? _progress;
-            private bool _isEnabled, _isDownloaded;
+            private bool _isDownloaded;
             public required string Key { get; init; }
             public required string Name { get; init; }
-            public bool IsEnabled { get => _isEnabled; set => SetProperty(ref _isEnabled, value); }
             public bool IsDownloaded { get => _isDownloaded; set { if (SetProperty(ref _isDownloaded, value)) Tell(); } }
             /// <summary>How its download goes; null when there is none.</summary>
             public string? Progress { get => _progress; set { if (SetProperty(ref _progress, value)) Tell(); } }
@@ -160,7 +159,7 @@ namespace Scriblucent.Views
                 RepairLettersCheckBox.IsChecked = settings.RepairLettersForAi;
                 AiModels.Picked = AiModel.Find(settings.AiModelKey) ?? AiModel.All.FirstOrDefault(AiModelFiles.IsHere) ?? AiModel.Suggested(AiComputer.Here);
                 ListWhereAiRuns();
-                if (!_isDownloading) LoadLanguages(settings);
+                if (!_isDownloading) LoadLanguages();
 
                 var recent = AppSettings.NormalizeRecentItemsLimit(settings.RecentItemsLimit);
                 FillNumbers(RecentItemsLimitBox, RecentItemsLimits.Append(recent), recent, count => LocalizationService.Count("RecentItemsCount", count));
@@ -470,7 +469,7 @@ namespace Scriblucent.Views
         private void ListWhereAiRuns()
         {
             AiRunsOnRow.Visibility = AiComputer.Cards.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-            AiRunsOnBox.ItemsSource = new[] { new ComboBoxItem { Tag = "", Content = $"{Text("AiRunsOnAutomatic")} ({AiComputer.Cards.FirstOrDefault()?.Name})" } }
+            AiRunsOnBox.ItemsSource = new[] { new ComboBoxItem { Tag = "", Content = $"{Text("Automatic")} ({AiComputer.Cards.FirstOrDefault()?.Name})" } }
                 .Concat(AiComputer.Cards.Select(card => new ComboBoxItem { Tag = card.Name, Content = card.Name }))
                 .Append(new ComboBoxItem { Tag = AiComputer.Processor, Content = Text("AiRunsOnProcessor") }).ToList();
             SelectComboBoxItemByTag(AiRunsOnBox, AppSettingsService.Load().AiRunsOn, "");
@@ -518,15 +517,17 @@ namespace Scriblucent.Views
             {
                 SpellCheckDictionaryService.DeleteDictionary(item.Key);
                 item.IsDownloaded = false;
-                if (item.IsEnabled) { item.IsEnabled = false; KeepLanguage(); }
+                NoteEditorWindow.RefreshOpenSpellCheckEditors();
                 return;
             }
             _isDownloading = true;
             item.Progress = Text("Downloading");
             try
             {
+                SpellCheckDictionaryService.Want(item.Key);
                 await SpellCheckDictionaryService.DownloadDictionaryAsync(item.Key);
                 item.IsDownloaded = true;
+                NoteEditorWindow.RefreshOpenSpellCheckEditors();
             }
             catch (Exception error)
             {
@@ -552,54 +553,20 @@ namespace Scriblucent.Views
         private void EnableSpellCheckCheckBox_Changed(object sender, RoutedEventArgs e)
         {
             if (_isApplyingSettings) return;
-            var enabled = EnableSpellCheckCheckBox.IsChecked == true;
-            Change(settings => settings.EnableSpellCheck = enabled);
-            RefreshOpenEditorSpellCheck(enabled);
+            NoteEditorWindow.SwitchSpellCheck(EnableSpellCheckCheckBox.IsChecked == true);
         }
 
-        private static void RefreshOpenEditorSpellCheck(bool enabled)
-        {
-            foreach (var window in Application.Current.Windows.OfType<Window>())
-            {
-                switch (window)
-                {
-                    case NoteEditorWindow editorWindow:
-                        editorWindow.ApplySpellCheckPreference(enabled);
-                        break;
-                    case EditorWorkspaceWindow tabsWindow:
-                        tabsWindow.ApplySpellCheckPreference(enabled);
-                        break;
-                }
-            }
-        }
-
-        private void LoadLanguages(AppSettings settings)
+        private void LoadLanguages()
         {
             _languages.Clear();
             foreach (var language in SpellCheckDictionaryService.GetSupportedLanguages())
                 _languages.Add(new DownloadItem
                 {
                     Key = language.Key, Name = SpellCheckDictionaryService.GetFullLanguageLabel(language.Key),
-                    IsEnabled = string.Equals(language.Key, settings.SpellCheckLanguageKey, StringComparison.OrdinalIgnoreCase),
                     IsDownloaded = SpellCheckDictionaryService.IsDictionaryDownloaded(language.Key)
                 });
         }
 
-        /// <summary>Checked against one language at a time, as in Word.</summary>
-        private void SpellCheckLanguage_Checked(object sender, RoutedEventArgs e)
-        {
-            if (sender is not RadioButton { DataContext: DownloadItem { IsEnabled: false } chosen }) return;
-            foreach (var language in _languages) language.IsEnabled = ReferenceEquals(language, chosen);
-            KeepLanguage();
-        }
-
-        private void KeepLanguage()
-        {
-            Change(settings => settings.SpellCheckLanguageKey = _languages.FirstOrDefault(language => language.IsEnabled)?.Key ?? string.Empty);
-            NoteEditorWindow.RefreshOpenSpellCheckEditors();
-        }
-
-        /// <summary>Looks for newer dictionaries of the languages that are here, and takes them.</summary>
         private async void CheckSpellCheckLanguageUpdates_Click(object sender, RoutedEventArgs e)
         {
             if (_isDownloading) return;
@@ -628,7 +595,7 @@ namespace Scriblucent.Views
             }
         }
 
-        private void OpenSpellCheckDictionariesFolder_Click(object sender, RoutedEventArgs e) => OpenFolder(SpellCheckDictionaryService.GetDictionariesRootDirectoryPath());
+        private void OpenSpellCheckDictionariesFolder_Click(object sender, RoutedEventArgs e) => OpenFolder(SpellCheckDictionaryService.Folder);
 
         private void ManageCustomDictionary_Click(object sender, RoutedEventArgs e)
         {

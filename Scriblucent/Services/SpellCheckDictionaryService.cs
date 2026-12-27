@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO;
 using System.Net.Http;
 using System.Text;
@@ -79,13 +80,16 @@ internal static class SpellCheckDictionaryService
             "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/nl_NL/nl_NL.aff"),
     ];
 
-    private static readonly HttpClient DownloadClient = new()
+    /// <summary>What dictionaries are downloaded with; checks put one of their own in its place.</summary>
+    internal static HttpClient DownloadClient { get; set; } = new()
     {
         Timeout = TimeSpan.FromMinutes(2)
     };
 
-    private static readonly Dictionary<string, WordList> LoadedDictionaries = new(StringComparer.OrdinalIgnoreCase);
-    private static readonly HashSet<string> LanguagesCurrentlyDownloading = new(StringComparer.OrdinalIgnoreCase);
+    // One takes 6 to 44 MB, so it is kept only while a note holds it.
+    private static readonly Dictionary<string, WeakReference<WordList>> LoadedDictionaries = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string, Task> Downloads = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly Dictionary<string, DateTime> Failed = new(StringComparer.OrdinalIgnoreCase);
 
     static SpellCheckDictionaryService()
     {
@@ -117,17 +121,31 @@ internal static class SpellCheckDictionaryService
             : $"{language.DisplayName} ({localizedName})";
     }
 
+    /// <summary>The dictionary for a language such as "lt" or "en-US"; null when none is offered. Windows does not
+    /// tell British English from American, so the one already here is taken, or the one of this computer's region.</summary>
+    public static string? KeyFor(string? language)
+    {
+        if (language is not null && FindLanguage(language) is { } exact) return exact.Key;
+        var name = language?.Split('-')[0];
+        var keys = SupportedLanguages.Select(item => item.Key).Where(key => key.Split('_')[0] == name).ToList();
+        if (keys.Count < 2) return keys.FirstOrDefault();
+        var here = keys.Where(IsDictionaryDownloaded).ToList();
+        return here.Count == 1 ? here[0] : British.Contains(RegionInfo.CurrentRegion.TwoLetterISORegionName) ? "en_GB" : "en_US";
+    }
+
+    private static readonly string[] British = ["GB", "IE", "AU", "NZ", "ZA", "IN", "SG", "HK", "MT"];
+
     private static LanguageInfo? FindLanguage(string key)
         => SupportedLanguages.FirstOrDefault(language => string.Equals(language.Key, key, StringComparison.OrdinalIgnoreCase));
 
-    public static string GetDictionariesRootDirectoryPath()
-        => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Scriblucent", "Dictionaries");
+    /// <summary>Where the dictionaries are; checks put another folder in its place.</summary>
+    internal static string Folder { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Scriblucent", "Dictionaries");
 
     /// <summary>Each language is a single self-contained directory (dic + aff + metadata) -
     /// lets install/update be an atomic directory swap instead of juggling two independently-
     /// moved files that could end up mismatched.</summary>
     private static string GetLanguageDirectoryPath(string key)
-        => Path.Combine(GetDictionariesRootDirectoryPath(), key);
+        => Path.Combine(Folder, key);
 
     private static string GetDicFilePath(string key) => Path.Combine(GetLanguageDirectoryPath(key), $"{key}.dic");
     private static string GetAffFilePath(string key) => Path.Combine(GetLanguageDirectoryPath(key), $"{key}.aff");
@@ -135,25 +153,72 @@ internal static class SpellCheckDictionaryService
     public static bool IsDictionaryDownloaded(string key)
         => File.Exists(GetDicFilePath(key)) && File.Exists(GetAffFilePath(key));
 
+    public static IReadOnlyList<string> Downloaded() => [.. SupportedLanguages.Select(language => language.Key).Where(IsDictionaryDownloaded)];
+
+    public static bool IsDownloading(string language) => KeyFor(language) is { } key && Downloads.ContainsKey(key);
+
+    /// <summary>The language's name in itself, also of one without a dictionary.</summary>
+    public static string NativeName(string language)
+        => KeyFor(language) is { } key ? GetLanguageDisplayName(key) : CultureInfo.GetCultureInfo(language) is var culture ? culture.TextInfo.ToTitleCase(culture.NativeName) : language;
+
+    /// <summary>Deleted by hand, it does not come back by itself.</summary>
     public static void DeleteDictionary(string key)
     {
         LoadedDictionaries.Remove(key);
         TryDeleteDirectory(GetLanguageDirectoryPath(key));
+        var settings = AppSettingsService.Load();
+        settings.SpellCheckUnwantedLanguages = [.. (settings.SpellCheckUnwantedLanguages ?? []).Append(key).Distinct()];
+        AppSettingsService.Save(settings);
+    }
+
+    /// <summary>Asked for by hand: it may be downloaded again, and at once.</summary>
+    public static void Want(string key)
+    {
+        Failed.Remove(key);
+        var settings = AppSettingsService.Load();
+        if (settings.SpellCheckUnwantedLanguages?.Remove(key) == true) AppSettingsService.Save(settings);
+    }
+
+    private static CancellationTokenSource _fetching = new();
+
+    /// <summary>Spell checking was switched off: what notes were waiting for stops coming.</summary>
+    public static void StopFetching()
+    {
+        _fetching.Cancel();
+        _fetching = new();
+    }
+
+    /// <summary>Downloads the dictionary a note turned out to need, quietly.</summary>
+    /// <returns>Whether it came. After a failure it is tried again no sooner than in five minutes.</returns>
+    public static async Task<bool> FetchAsync(string language)
+    {
+        if (KeyFor(language) is not { } key || AppSettingsService.Load().SpellCheckUnwantedLanguages?.Contains(key) == true) return false;
+        if (Failed.TryGetValue(key, out var at) && DateTime.UtcNow - at < TimeSpan.FromMinutes(5)) return false;
+        try { await Begin(key, _fetching.Token); return true; }
+        catch (OperationCanceledException) { return false; }
+        catch (Exception) { Failed[key] = DateTime.UtcNow; return false; }
     }
 
     /// <summary>Downloads into a staging directory, validates the pair actually loads as a real
     /// Hunspell dictionary, then atomically swaps it into place - a failed or corrupt download
     /// never overwrites a working dictionary, and a validation failure never leaves a broken pair
-    /// where a working one used to be.</summary>
-    public static async Task DownloadDictionaryAsync(string key, CancellationToken cancellationToken = default)
-    {
-        if (!LanguagesCurrentlyDownloading.Add(key))
-            throw new InvalidOperationException($"A download for '{key}' is already in progress.");
+    /// where a working one used to be. Whoever asks while it is under way waits for the same one.</summary>
+    public static Task DownloadDictionaryAsync(string key, CancellationToken cancellationToken = default) => Begin(key, default).WaitAsync(cancellationToken);
 
+    private static Task Begin(string key, CancellationToken stop)
+    {
+        if (Downloads.TryGetValue(key, out var download)) return download;
+        download = DownloadAsync(key, stop);
+        if (!download.IsCompleted) Downloads[key] = download;
+        return download;
+    }
+
+    private static async Task DownloadAsync(string key, CancellationToken cancellationToken)
+    {
         try
         {
             var language = FindLanguage(key) ?? throw new ArgumentException($"Unknown spell-check language '{key}'.", nameof(key));
-            var root = GetDictionariesRootDirectoryPath();
+            var root = Folder;
             Directory.CreateDirectory(root);
 
             var stagingDir = Path.Combine(root, $"{key}.staging-{Guid.NewGuid():N}");
@@ -195,7 +260,7 @@ internal static class SpellCheckDictionaryService
         }
         finally
         {
-            LanguagesCurrentlyDownloading.Remove(key);
+            Downloads.Remove(key);
         }
     }
 
@@ -397,7 +462,7 @@ internal static class SpellCheckDictionaryService
 
     public static async Task<WordList?> GetOrLoadWordListAsync(string key, CancellationToken cancellationToken = default)
     {
-        if (LoadedDictionaries.TryGetValue(key, out var cached))
+        if (LoadedDictionaries.TryGetValue(key, out var held) && held.TryGetTarget(out var cached))
             return cached;
 
         var dicPath = GetDicFilePath(key);
@@ -408,7 +473,7 @@ internal static class SpellCheckDictionaryService
         // The Hunspell parse of a full dictionary is heavy CPU (hundreds of ms) - run it fully
         // off the UI thread so the first spell-check pass of a session never hitches the editor.
         var wordList = await Task.Run(() => LoadWordListAsync(dicPath, affPath, cancellationToken));
-        LoadedDictionaries[key] = wordList;
+        LoadedDictionaries[key] = new(wordList);
         return wordList;
     }
 

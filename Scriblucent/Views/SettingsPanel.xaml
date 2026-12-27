@@ -132,14 +132,13 @@
                                     </StackPanel></controls:RowCard>
                                     <controls:RowCard><StackPanel>
                                         <controls:SettingRow Title="{Binding [SpellCheck], Source={StaticResource Loc}}" Note="{Binding [SpellCheckDescription], Source={StaticResource Loc}}"><CheckBox x:Name="EnableSpellCheckCheckBox" Style="{StaticResource SettingsSwitchStyle}" Checked="EnableSpellCheckCheckBox_Changed" Unchecked="EnableSpellCheckCheckBox_Changed"/></controls:SettingRow>
-                                        <controls:SettingRow Title="{Binding [SpellCheckLanguages], Source={StaticResource Loc}}" Note="{Binding [SpellCheckLanguagesDescription], Source={StaticResource Loc}}" IsSub="True" DetailsWord="{Binding [Choose], Source={StaticResource Loc}}">
+                                        <controls:SettingRow Title="{Binding [SpellCheckLanguages], Source={StaticResource Loc}}" Note="{Binding [SpellCheckLanguagesDescription], Source={StaticResource Loc}}" IsSub="True" DetailsWord="{Binding [SpellCheckManageDictionaries], Source={StaticResource Loc}}">
                                             <controls:SettingRow.Details>
                                                 <StackPanel>
                                                     <ItemsControl x:Name="SpellCheckLanguagesList" Focusable="False" Margin="20,0,0,4">
                                                         <ItemsControl.ItemTemplate>
                                                             <DataTemplate>
                                                                 <DockPanel MinHeight="40">
-                                                                    <RadioButton DockPanel.Dock="Left" Style="{StaticResource SortOptionRadioButtonStyle}" GroupName="SpellCheckLanguageGroup" IsChecked="{Binding IsEnabled, Mode=OneWay}" IsEnabled="{Binding IsDownloaded}" Margin="0,0,10,0" VerticalAlignment="Center" AutomationProperties.Name="{Binding Name}" Checked="SpellCheckLanguage_Checked"/>
                                                                     <Button DockPanel.Dock="Right" Style="{StaticResource DownloadButtonStyle}" Click="Download_Click"/>
                                                                     <StackPanel VerticalAlignment="Center">
                                                                         <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>

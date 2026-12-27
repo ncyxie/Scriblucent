@@ -26,7 +26,7 @@ public class SpellCheckServiceTests : IClassFixture<SpellCheckServiceTests.Engli
     [Fact]
     public void FindMisspelledWordSpans_ObviousMisspelling_IsFlagged()
     {
-        var spans = SpellCheckService.FindMisspelledWordSpans("This is a mispelled wrod.", _english);
+        var spans = SpellCheckService.FindMisspelledWordSpans("This is a mispelled wrod.", [_english]);
 
         Assert.Equal(2, spans.Count);
         Assert.Equal("mispelled", "This is a mispelled wrod.".Substring(spans[0].Start, spans[0].Length));
@@ -36,7 +36,7 @@ public class SpellCheckServiceTests : IClassFixture<SpellCheckServiceTests.Engli
     [Fact]
     public void FindMisspelledWordSpans_CorrectlySpelledSentence_ReturnsEmpty()
     {
-        var spans = SpellCheckService.FindMisspelledWordSpans("The quick brown fox jumps over the lazy dog.", _english);
+        var spans = SpellCheckService.FindMisspelledWordSpans("The quick brown fox jumps over the lazy dog.", [_english]);
 
         Assert.Empty(spans);
     }
@@ -46,7 +46,7 @@ public class SpellCheckServiceTests : IClassFixture<SpellCheckServiceTests.Engli
     {
         var customWords = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Scriblucent" };
 
-        var spans = SpellCheckService.FindMisspelledWordSpans("Welcome to Scriblucent.", _english, customWords);
+        var spans = SpellCheckService.FindMisspelledWordSpans("Welcome to Scriblucent.", [_english], customWords);
 
         Assert.Empty(spans);
     }
@@ -56,7 +56,7 @@ public class SpellCheckServiceTests : IClassFixture<SpellCheckServiceTests.Engli
     {
         var spans = SpellCheckService.FindMisspelledWordSpans(
             "See https://example.com/xyzzy or email plugh@example.com for help.",
-            _english);
+            [_english]);
 
         Assert.Empty(spans);
     }
@@ -64,7 +64,7 @@ public class SpellCheckServiceTests : IClassFixture<SpellCheckServiceTests.Engli
     [Fact]
     public void FindMisspelledWordSpans_NoActiveDictionary_ReturnsEmpty()
     {
-        var spans = SpellCheckService.FindMisspelledWordSpans("mispelled", null);
+        var spans = SpellCheckService.FindMisspelledWordSpans("mispelled", []);
 
         Assert.Empty(spans);
     }
@@ -100,7 +100,7 @@ public class SpellCheckServiceTests : IClassFixture<SpellCheckServiceTests.Engli
         // against exactly one active dictionary" behavior from real dictionary content.
         var dictionary = WordList.CreateFromWords(["foo"]);
 
-        var spans = SpellCheckService.FindMisspelledWordSpans("foo bar", dictionary);
+        var spans = SpellCheckService.FindMisspelledWordSpans("foo bar", [dictionary]);
 
         Assert.Single(spans);
         Assert.Equal("bar", "foo bar".Substring(spans[0].Start, spans[0].Length));
@@ -109,16 +109,27 @@ public class SpellCheckServiceTests : IClassFixture<SpellCheckServiceTests.Engli
     [Fact]
     public void GetSuggestions_MisspelledWord_ReturnsNonEmptySuggestions()
     {
-        var suggestions = SpellCheckService.GetSuggestions("mispelled", _english);
+        var suggestions = SpellCheckService.GetSuggestions("mispelled", [_english]);
 
         Assert.NotEmpty(suggestions);
         Assert.Contains(suggestions, suggestion => string.Equals(suggestion, "misspelled", StringComparison.OrdinalIgnoreCase));
     }
 
     [Fact]
+    public void A_word_is_right_in_either_language_and_both_suggest()
+    {
+        WordList[] both = [WordList.CreateFromWords(["house"]), WordList.CreateFromWords(["namas"])];
+
+        Assert.Empty(SpellCheckService.FindMisspelledWordSpans("house namas", both));
+        Assert.Single(SpellCheckService.FindMisspelledWordSpans("house namass", both));
+        Assert.Contains("house", SpellCheckService.GetSuggestions("housse", both));
+        Assert.Contains("namas", SpellCheckService.GetSuggestions("namass", both));
+    }
+
+    [Fact]
     public void GetSuggestions_NoActiveDictionary_ReturnsEmpty()
     {
-        var suggestions = SpellCheckService.GetSuggestions("mispelled", null);
+        var suggestions = SpellCheckService.GetSuggestions("mispelled", []);
 
         Assert.Empty(suggestions);
     }
@@ -138,7 +149,7 @@ public class SpellCheckServiceTests : IClassFixture<SpellCheckServiceTests.Engli
 
             var words = await SpellCheckDictionaryService.LoadWordListAsync(dic, aff);
 
-            Assert.Empty(SpellCheckService.FindMisspelledWordSpans("się część", words));
+            Assert.Empty(SpellCheckService.FindMisspelledWordSpans("się część", [words]));
         }
         finally
         {

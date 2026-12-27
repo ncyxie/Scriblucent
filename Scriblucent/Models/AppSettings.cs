@@ -127,8 +127,8 @@ public class AppSettings
     public bool PagesPeekOnEdge { get; set; } = true;
 
     /// <summary>Master on/off switch for the note editor's spell checker - on by default, matching
-    /// the app's own initial hardcoded behavior before this became a setting. Which single
-    /// language is actually checked against is SpellCheckLanguageKey.</summary>
+    /// the app's own initial hardcoded behavior before this became a setting. Each note
+    /// is checked in its own languages.</summary>
     public bool EnableSpellCheck { get; set; } = true;
 
     /// <summary>Master on/off switch for all local diagnostic/crash logging (crash log, AI
@@ -137,10 +137,8 @@ public class AppSettings
     /// DiagnosticLogging.IsEnabled rather than read directly.</summary>
     public bool EnableDiagnosticLogging { get; set; } = true;
 
-    /// <summary>The one active spell-check language, matching Word/LibreOffice's model of a single
-    /// proofing language rather than checking against several dictionaries at once - empty means
-    /// no language is selected yet. Key into SpellCheckDictionaryService's catalog (e.g. "en_US").</summary>
-    public string SpellCheckLanguageKey { get; set; } = string.Empty;
+    /// <summary>Dictionaries deleted by hand ("en_US"): not downloaded again by themselves.</summary>
+    public List<string> SpellCheckUnwantedLanguages { get; set; } = new();
 
     /// <summary>Words added via the spell-check right-click menu's "Add to Dictionary" - excluded
     /// from misspelling checks app-wide regardless of which languages are enabled.</summary>

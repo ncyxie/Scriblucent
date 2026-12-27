@@ -14,7 +14,6 @@ public partial class NoteEditorWindow
     private FontFamily _editorFontFamily = CreateEditorFontFamily(DefaultEditorFontFamily);
     private double _editorFontSize = 14;
     private void UpdateCounter() => CounterText.Text = WebEditorCounterText();
-    private void ScheduleSpellCheck() { if (!_isDisposed) ResetWebSpelling(); }
     private void ApplyEditorTextLayout() { PostWebEditorOptions(); UpdateEditorToolButtonStates(); }
     private void MarkEditorContentChanged() { if (!_isLoadingDocument) { _editorChangeVersion++; NotifyEdited(); } }
     private void ThemeManager_ThemeChanged(object? sender, EventArgs e)
@@ -51,6 +50,7 @@ public partial class NoteEditorWindow
             Bar.SetTags(document.Tags);
             _indentSize = NormalizeIndentSize(document.IndentSize ?? settings.PreferredIndentSize);
             _isFullWidth = document.IsFullWidth;
+            _chosenLanguages = document.SpellCheckLanguages;
             _lineSpacingMultiplier = NormalizeLineSpacingMultiplier(document.LineSpacing ?? settings.PreferredLineSpacing);
             _editorFontFamily = CreateEditorFontFamily(string.IsNullOrWhiteSpace(document.FontFamily) ? settings.PreferredFontFamily : document.FontFamily);
             _editorFontSize = NormalizeEditorFontSize(document.FontSize > 0 ? document.FontSize : settings.PreferredFontSize);
@@ -97,6 +97,7 @@ public partial class NoteEditorWindow
             Images = ScribDocImages.Attachments(ScribDoc.Parse(snapshot.Content), WebEditorHost.MediaDirectory, selfContained: selfContained, layout: snapshot.PictureLayout),
             Attachments = ScribDocFiles.Attachments(ScribDoc.Parse(snapshot.Content)),
             IsFullWidth = _isFullWidth,
+            SpellCheckLanguages = _chosenLanguages,
             LineSpacing = _currentDocument?.LineSpacing,
             IsEditorFontPanelOpen = _isFontPanelOpen,
             IsEditorTagsPanelOpen = Bar.AreTagsOpen,

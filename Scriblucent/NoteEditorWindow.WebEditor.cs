@@ -359,7 +359,7 @@ public partial class NoteEditorWindow
             ["fontLines"] = WebFontLines(PreferredFontFamilyOptions.Append(GetPrimaryFontFamily(_editorFontFamily.Source))),
             ["indentSpaceCount"] = ResolveEditorIndentSpaceCount(),
             ["autoFormat"] = AppSettingsService.Load().AutoFormatLists,
-            ["spellCheck"] = WebSpellingEnabled(),
+            ["spellCheck"] = _isSpellCheckEnabled,
             ["markdownShortcuts"] = AppSettingsService.Load().MarkdownShortcuts,
             ["pasteTextOnly"] = AppSettingsService.Load().DefaultPasteMode == EditorPasteMode.TextOnly,
             ["menuStrings"] = new JsonObject
@@ -611,6 +611,7 @@ public partial class NoteEditorWindow
         document.IsEditorFontPanelOpen = _isFontPanelOpen;
         document.IsEditorTagsPanelOpen = Bar.AreTagsOpen;
         document.IsFullWidth = _isFullWidth;
+        document.SpellCheckLanguages = _chosenLanguages;
         if (_webEditor is { ActualWidth: > 100 })
         {
             var page = _webEditor.ActualWidth - 2 * (WebEditorTextLeft - WebEditorInset);
@@ -904,39 +905,6 @@ public partial class NoteEditorWindow
         Item("LinkRemove", () => SendWebEditorCommand(EditorCommand.RemoveLink));
     }
 
-    private bool WebSpellingEnabled() => _isSpellCheckEnabled && !string.IsNullOrEmpty(AppSettingsService.Load().SpellCheckLanguageKey);
-
-    private void ResetWebSpelling()
-        => _webEditor?.Post(new JsonObject { ["type"] = HostMessage.SpellReset, ["enabled"] = WebSpellingEnabled() });
-
-    /// <summary>Checks the paragraphs the page sends with the same dictionary, custom words and
-    /// words ignored in this note as before, off the UI thread, and sends the spans back.</summary>
-    private async Task CheckWebSpellingAsync(JsonObject message)
-    {
-        if (_webEditor is not { } surface || message["blocks"] is not JsonArray blocks) return;
-        var settings = AppSettingsService.Load();
-        var dictionary = WebSpellingEnabled()
-            ? await SpellCheckDictionaryService.GetOrLoadWordListAsync(settings.SpellCheckLanguageKey)
-            : null;
-        var items = blocks.OfType<JsonObject>().Select(block => (Key: ScribDoc.Integer(block["key"]) ?? 0, Text: ScribDoc.Text(block["text"]) ?? string.Empty)).ToList();
-        var ignored = new HashSet<string>(settings.SpellCheckCustomWords ?? [], StringComparer.OrdinalIgnoreCase);
-        ignored.UnionWith(_sessionIgnoredWords);
-        var results = await Task.Run(() => items
-            .Select(item => (item.Key, Spans: SpellCheckService.FindMisspelledWordSpans(item.Text, dictionary, ignored)))
-            .ToList());
-        if (_isDisposed) return;
-        surface.Post(new JsonObject
-        {
-            ["type"] = HostMessage.SpellResults,
-            ["generation"] = message["generation"]?.DeepClone(),
-            ["results"] = new JsonArray(results.Select(result => (JsonNode)new JsonObject
-            {
-                ["key"] = result.Key,
-                ["spans"] = new JsonArray(result.Spans.SelectMany(span => new JsonNode?[] { span.Start, span.Length }).ToArray())
-            }).ToArray())
-        });
-    }
-
     /// <summary>
     /// The editor's context menu, as the old one was built: over a misspelling the spelling menu
     /// (suggestions, Ignore, Add to Dictionary); otherwise the undo items for an ignored or added
@@ -962,12 +930,7 @@ public partial class NoteEditorWindow
         {
             if (info["misspelled"] is JsonObject misspelled && ScribDoc.Text(misspelled["word"]) is { Length: > 0 } misspelledWord)
             {
-                var settings = AppSettingsService.Load();
-                // A word is only marked once the dictionary is loaded, so this is its cached copy.
-                var dictionary = string.IsNullOrEmpty(settings.SpellCheckLanguageKey)
-                    ? null
-                    : SpellCheckDictionaryService.GetOrLoadWordListAsync(settings.SpellCheckLanguageKey).GetAwaiter().GetResult();
-                var suggestions = SpellCheckService.GetSuggestions(misspelledWord, dictionary);
+                var suggestions = SpellCheckService.GetSuggestions(misspelledWord, _spellDictionaries);
                 if (suggestions.Count == 0)
                     Item("SpellCheckNoSuggestions", string.Empty, false, () => { });
                 foreach (var suggestion in suggestions)

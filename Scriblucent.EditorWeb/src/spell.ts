@@ -22,6 +22,8 @@ const CheckDelayMs = 150;
 const BatchCharacters = 60000;
 /** Text drawn around the viewport (positions), and how far drawn squiggles may stay behind. */
 const Margin = 4000;
+/** How much of the note goes along for the app to tell its languages by. */
+const SampleCharacters = 20000;
 const KeepMargin = 8000;
 /** Squiggles for text scrolled into view are drawn once scrolling pauses this long: drawing
  * them during a fast scroll cost frames, and the text around the viewport is drawn ahead. */
@@ -35,7 +37,7 @@ let nextKey = 1;
 let results = new Map<number, number[]>();
 const pending = new Set<number>();
 let timer = 0;
-type SpellRequest = { type: 'spellCheck'; generation: number; blocks: unknown[] };
+type SpellRequest = { type: 'spellCheck'; generation: number; blocks: unknown[]; sample?: string; fresh?: boolean };
 let send: (message: SpellRequest) => void = () => {};
 
 export const onSpellRequest = (handler: (message: SpellRequest) => void) => { send = handler; };
@@ -72,10 +74,16 @@ export function scheduleSpelling(editor: Editor, delay = CheckDelayMs) {
 function request(editor: Editor) {
   if (!enabled || editor.isDestroyed) return;
   const { from, to } = visibleRange(editor);
+  // Whole when the note is short, else paragraphs from all over it.
+  const step = Math.max(1, editor.state.doc.content.size / SampleCharacters);
+  const sample: string[] = [];
+  let nextSample = 0;
+  const fresh = !results.size;
   const near: { key: number; text: string }[] = [];
   const far: { key: number; text: string }[] = [];
   editor.state.doc.descendants((node, pos) => {
     if (!node.isTextblock) return true;
+    if (pos >= nextSample) { sample.push(blockText(node)); nextSample = pos + node.nodeSize * step; }
     const key = keyOf(node);
     if (results.has(key) || pending.has(key)) return false;
     const text = blockText(node);
@@ -85,10 +93,12 @@ function request(editor: Editor) {
   });
   let batch: { key: number; text: string }[] = [];
   let size = 0;
+  let first = true;
   const flush = () => {
     if (!batch.length) return;
     for (const block of batch) pending.add(block.key);
-    send({ type: 'spellCheck', generation, blocks: batch });
+    send({ type: 'spellCheck', generation, blocks: batch, ...(first ? { sample: sample.join('\n'), fresh } : {}) });
+    first = false;
     batch = [];
     size = 0;
   };

@@ -26,17 +26,11 @@ using System.Windows.Shapes;
 using System.Windows.Threading;
 using Scriblucent.Behaviors;
 using Scriblucent.Controls;
-using WeCantSpell.Hunspell;
 
 namespace Scriblucent
 {
     public partial class NoteEditorWindow : Window, Scriblucent.Services.IHostedDocumentEditor
     {
-        private bool _isSpellCheckEnabled;
-        // "Ignore" (Word-style) is session-only, unlike "Add to Dictionary" which persists to
-        // AppSettings.SpellCheckCustomWords - resets the next time this note is opened.
-        private readonly HashSet<string> _sessionIgnoredWords = new(StringComparer.OrdinalIgnoreCase);
-
         private NoteDocument? _currentDocument;
         private bool _isInsertingPicture;
 
@@ -143,182 +137,6 @@ namespace Scriblucent
             _measurementUnitSystem = normalized;
         }
 
-        public void ApplySpellCheckPreference(bool enabled)
-        {
-            _isSpellCheckEnabled = enabled;
-            ResetWebSpelling();
-            UpdateSpellCheckLanguageChooserText();
-        }
-
-        /// <summary>Called by the Settings panel whenever the enabled-language set or custom-word
-        /// list changes, so an already-open editor re-scans immediately instead of waiting for the
-        /// next keystroke.</summary>
-        public void RefreshSpellCheckLanguages()
-        {
-            if (_isSpellCheckEnabled)
-                ScheduleSpellCheck();
-            UpdateSpellCheckLanguageChooserText();
-        }
-
-        internal static void RefreshOpenSpellCheckEditors()
-        {
-            foreach (var window in Application.Current.Windows.OfType<Window>().ToArray())
-            {
-                if (window is NoteEditorWindow editor && !editor._isDisposed) editor.RefreshSpellCheckLanguages();
-                else if (window is EditorWorkspaceWindow workspace) workspace.RefreshSpellCheckLanguages();
-            }
-        }
-
-        /// <summary>Status-bar chip mirroring Word/LibreOffice's bottom-bar language indicator -
-        /// shows the single active proofing language using the full "{native name} ({name in the
-        /// app's current UI language})" label, and doubles as the entry point for the quick
-        /// language-picker menu below.</summary>
-        private void UpdateSpellCheckLanguageChooserText()
-        {
-            if (SpellCheckLanguageChooserText is null)
-                return;
-
-            if (!_isSpellCheckEnabled)
-            {
-                SpellCheckLanguageChooserText.Text = LocalizationService.GetString("SpellCheckLanguageChooserOff");
-                return;
-            }
-
-            var settings = AppSettingsService.Load();
-            SpellCheckLanguageChooserText.Text = !string.IsNullOrEmpty(settings.SpellCheckLanguageKey)
-                ? SpellCheckDictionaryService.GetFullLanguageLabel(settings.SpellCheckLanguageKey)
-                : LocalizationService.GetString("SpellCheckLanguageChooserNone");
-        }
-
-        /// <summary>Quick language picker, like clicking the language indicator in Word/LibreOffice's
-        /// status bar - single-select (only one language is ever active at a time, matching that
-        /// model rather than checking against several dictionaries at once), and only offers
-        /// already-downloaded dictionaries; adding new languages stays in Settings, matching how
-        /// Word's own status-bar picker only lists installed proofing languages rather than
-        /// duplicating the full language-install flow inline. Also offers a one-click way to turn
-        /// spell check off entirely, without a trip to Settings.</summary>
-        private void SpellCheckLanguageChooserButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is not Button button)
-                return;
-
-            var settings = AppSettingsService.Load();
-            var activeKey = settings.SpellCheckLanguageKey;
-
-            var downloadedLanguages = SpellCheckDictionaryService.GetSupportedLanguages()
-                .Where(language => SpellCheckDictionaryService.IsDictionaryDownloaded(language.Key))
-                .ToList();
-
-            var menu = new ContextMenu
-            {
-                Placement = PlacementMode.Top,
-                PlacementTarget = button
-            };
-
-            if (downloadedLanguages.Count == 0)
-            {
-                menu.Items.Add(new MenuItem
-                {
-                    Header = LocalizationService.GetString("SpellCheckLanguageChooserNoneDownloaded"),
-                    IsEnabled = false
-                });
-            }
-            else
-            {
-                foreach (var language in downloadedLanguages)
-                {
-                    var item = new MenuItem
-                    {
-                        Header = SpellCheckDictionaryService.GetFullLanguageLabel(language.Key),
-                        IsCheckable = true,
-                        IsChecked = string.Equals(language.Key, activeKey, StringComparison.OrdinalIgnoreCase),
-                        Tag = language.Key
-                    };
-                    item.Click += SpellCheckLanguageMenuItem_Click;
-                    menu.Items.Add(item);
-                }
-            }
-
-            menu.Items.Add(new Separator());
-            var customWords = new MenuItem { Header = LocalizationService.GetString("SpellCheckCustomDictionary") + "…" };
-            customWords.Click += (_, _) => SpellCheckWordsDialog.ManageCustomDictionary(GetDialogOwnerWindow());
-            menu.Items.Add(customWords);
-            var ignoredWords = new MenuItem
-            {
-                Header = string.Format(LocalizationService.GetString("SpellCheckManageIgnoredCount"), _sessionIgnoredWords.Count)
-            };
-            ignoredWords.Click += (_, _) => ManageIgnoredSpellCheckWords();
-            menu.Items.Add(ignoredWords);
-            menu.Items.Add(new Separator());
-            var disableItem = new MenuItem
-            {
-                Header = LocalizationService.GetString("SpellCheckDisableEntirely"),
-                IsEnabled = _isSpellCheckEnabled
-            };
-            disableItem.Click += DisableSpellCheckMenuItem_Click;
-            menu.Items.Add(disableItem);
-
-            button.ContextMenu = menu;
-            menu.IsOpen = true;
-        }
-
-        private void ManageIgnoredSpellCheckWords()
-        {
-            var dialog = new SpellCheckWordsDialog(_sessionIgnoredWords, ignored: true) { Owner = GetDialogOwnerWindow() };
-            if (dialog.ShowDialog() != true) return;
-            _sessionIgnoredWords.Clear(); _sessionIgnoredWords.UnionWith(dialog.Words); ScheduleSpellCheck();
-        }
-
-        private void DisableSpellCheckMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            var settings = AppSettingsService.Load();
-            if (!settings.EnableSpellCheck)
-                return;
-
-            settings.EnableSpellCheck = false;
-            AppSettingsService.Save(settings);
-            BroadcastSpellCheckPreference(false);
-        }
-
-        /// <summary>Single-select, like a radio group - picking a language always makes it the sole
-        /// active one (matching Word/LibreOffice's one-proofing-language model). Deliberately
-        /// ignores the menu item's own checked state after the click (WPF auto-toggles it before
-        /// this handler runs) and just always activates the clicked language - there's no
-        /// "uncheck to select none" here, since "Disable spell check" already covers that.</summary>
-        private void SpellCheckLanguageMenuItem_Click(object sender, RoutedEventArgs e)
-        {
-            if (sender is not MenuItem { Tag: string key })
-                return;
-
-            var settings = AppSettingsService.Load();
-            settings.SpellCheckLanguageKey = key;
-
-            // Picking a language from this chooser is a clear signal the user wants spell check
-            // active - mirrors Word, where selecting a proofing language just works rather than
-            // silently no-opping because a separate master switch is still off.
-            if (!settings.EnableSpellCheck)
-                settings.EnableSpellCheck = true;
-
-            AppSettingsService.Save(settings);
-            BroadcastSpellCheckPreference(settings.EnableSpellCheck);
-        }
-
-        private static void BroadcastSpellCheckPreference(bool enabled)
-        {
-            foreach (var window in Application.Current.Windows.OfType<Window>())
-            {
-                switch (window)
-                {
-                    case NoteEditorWindow editorWindow:
-                        editorWindow.ApplySpellCheckPreference(enabled);
-                        break;
-                    case EditorWorkspaceWindow tabsWindow:
-                        tabsWindow.ApplySpellCheckPreference(enabled);
-                        break;
-                }
-            }
-        }
-
         public UIElement? DetachEditorContentForHosting()
         {
             // Peel accidental chrome first, then unwrap FeatureWindowShell so the tabs window
@@ -360,25 +178,6 @@ namespace Scriblucent
         private Window GetDialogOwnerWindow()
         {
             return _workspaceOwner ?? Window.GetWindow(RootGrid) ?? Application.Current.MainWindow ?? this;
-        }
-
-        private void IgnoreMisspelledWordForSession(string word)
-        {
-            _sessionIgnoredWords.Add(word);
-            ScheduleSpellCheck();
-        }
-
-        private void AddWordToCustomDictionary(string word)
-        {
-            var settings = AppSettingsService.Load();
-            settings.SpellCheckCustomWords ??= new List<string>();
-            if (!settings.SpellCheckCustomWords.Contains(word, StringComparer.OrdinalIgnoreCase))
-            {
-                settings.SpellCheckCustomWords.Add(word);
-                AppSettingsService.Save(settings);
-            }
-
-            RefreshOpenSpellCheckEditors();
         }
 
         private void SearchButton_Click(object sender, RoutedEventArgs e) => FindBar.Toggle();
@@ -809,6 +608,7 @@ namespace Scriblucent
                 document.IsEditorFontPanelOpen = _isFontPanelOpen;
                 document.IsEditorTagsPanelOpen = Bar.AreTagsOpen;
                 document.IsFullWidth = _isFullWidth;
+                document.SpellCheckLanguages = _chosenLanguages;
             }
             mainViewModel?.SaveNotes();
         }
@@ -856,6 +656,7 @@ namespace Scriblucent
             _editorFontFamily = CreateEditorFontFamily(document.FontFamily);
             _editorFontSize = NormalizeEditorFontSize(document.FontSize);
             _isFullWidth = document.IsFullWidth;
+            _chosenLanguages = document.SpellCheckLanguages;
             if (document.LineSpacing is { } spacing) _lineSpacingMultiplier = NormalizeLineSpacingMultiplier(spacing);
             SyncWebLineSpacing(read.Document);
             SetFontPanelOpen(document.IsEditorFontPanelOpen ?? _isFontPanelOpen, animate: false);

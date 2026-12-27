@@ -34,7 +34,7 @@ internal sealed class LetterRepair
 
     /// <summary>Which dictionary a language needs; null when none is offered or the language has no such letters.</summary>
     public static string? Dictionary(CultureInfo? language) => language is null || language.TwoLetterISOLanguageName == "en" ? null
-        : SpellCheckDictionaryService.GetSupportedLanguages().Select(x => x.Key).FirstOrDefault(key => key.StartsWith(language.TwoLetterISOLanguageName + "_", StringComparison.Ordinal));
+        : SpellCheckDictionaryService.KeyFor(language.TwoLetterISOLanguageName);
 
     /// <summary>A text with letters outside a to z all over was typed with its own.</summary>
     public static bool IsWorthTrying(string text) => text.Count(char.IsLetter) is > 0 and var letters && text.Count(c => c > 127 && char.IsLetter(c)) * 50 < letters;

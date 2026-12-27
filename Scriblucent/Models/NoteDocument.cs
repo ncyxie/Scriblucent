@@ -49,6 +49,9 @@ public class NoteDocument : Services.ITreeItem
     public bool? IsEditorTagsPanelOpen { get; set; }
     /// <summary>The text runs to the window's edges instead of keeping a readable column.</summary>
     public bool IsFullWidth { get; set; }
+    /// <summary>The dictionaries chosen for this note ("lt_LT"); null while its languages are found by themselves.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<string>? SpellCheckLanguages { get; set; }
     /// <summary>The spacing of paragraphs without their own. Null in notes made before it was
     /// kept, which show <see cref="AppSettings.PreferredLineSpacing"/> as they always did.</summary>
     public double? LineSpacing { get; set; }
