@@ -20,15 +20,15 @@ ligos: astma – susiaureja bronchai, sunku iskvepti. bronchitas – bronchu uzd
 !!! penktadieni nesti plakata
 =====
 F: Koks yra oro kelias nuo nosies iki alveolių?
-Q: Kuo eina oras iš nosies iki alveolių?
-A: Nosies ertmė, ryklė, gerklė, tracheja, bronchai, plaučiai, alveolės.
+Q: Kuo eina oras nuo nosies iki alveolių?
+A: Nosies ertmė → ryklė → gerkle → tracheja → bronchai → plaučiai → alveolės.
 
 F: Kaip nosies ertmė ruošia orą?
 Q: Kaip nosies ertmė ruošia orą?
 A: Oras susyla, sudreksta ir išvalomas (plaukeliai + gleivės).
 
-F: Koks yra gerklės vaidmuo kvėpavimo sistemoje?
-Q: Koks yra gerklės vaidmuo kvėpavimo sistemoje?
+F: Kokia yra gerklių funkcija kvėpavimo sistemoje?
+Q: Kokia yra gerklių funkcija kvėpavimo sistemoje?
 A: Ten yra balso stygos.
 
 F: Kuo sudaryta tracheja ir kodėl ji nesukrenta?
@@ -41,7 +41,7 @@ A: Tai maži oro maišeliai.
 
 F: Kokia yra alveolių struktūra ir funkcija?
 Q: Kokia yra alveolių struktūra ir funkcija?
-A: Jos turi apie 300 mln. plonų sienelių, yra apraizgytos kapiliarais ir čia vyksta dujų apykaita (O2 į kraują, CO2 iš kraujo).
+A: Tai apie 300 mln. plonų sienelių maišelių, apraistytų kapiliarais, čia vyksta dujų apykaita (O2 į kraują, CO2 iš kraujo).
 
 F: Ką perneša deguonis eritrocituose?
 Q: Ką perneša deguonis eritrocituose?
@@ -49,7 +49,7 @@ A: Jį perneša hemoglobinas.
 
 F: Kaip vyksta įkvėpimas?
 Q: Kaip vyksta įkvėpimas?
-A: Diafragma susitraukia ir leidžiasi žemyn, šonkauliai kyla, krūtinė lėsta didėja.
+A: Diafragma susitraukia ir leidžiasi žemyn, šonkauliai kyla, krūtinė plasta didėja, oras įeina.
 
 F: Kaip vyksta iškvėpimas?
 Q: Kaip vyksta iškvėpimas?
@@ -63,12 +63,12 @@ F: Kiek deguonies yra iškvėpiame ore?
 Q: Kiek deguonies yra iškvėpiame ore?
 A: ~16 %.
 
-F: Kiek kartų per minutę kvėpuoja ramybėje suaugęs žmogus?
-Q: Kiek kartų per minutę kvėpuoja ramybėje suaugęs žmogus?
-A: 12–18 kartų.
+F: Kuo kvėpuoja suaugęs žmogus ramybėje?
+Q: Kuo kvėpuoja suaugęs žmogus ramybėje?
+A: 12–18 kartų per minutę.
 
-F: Kodėl sportuojant kvėpavimas dažnesnis?
-Q: Kodėl sportuojant kvėpavimas dažnesnis?
+F: Kodu sportuojant kvėpavimas dažnesnis?
+Q: Kodu sportuojant kvėpavimas dažnesnis?
 A: Nes raumenims reikia daugiau deguonies.
 
 F: Ką reiškia žodis „astma"?
@@ -87,8 +87,8 @@ F: Ką reikia atlikti penktadienį?
 Q: Ką reikia atlikti penktadienį?
 A: Nesti plakatus.
 =====
-Q: Kuo eina oras iš nosies iki alveolių?
-A: Nosies ertmė, ryklė, gerklė, tracheja, bronchai, plaučiai, alveolės.
+Q: Kuo eina oras nuo nosies iki alveolių?
+A: Nosies ertmė → ryklė → gerkle → tracheja → bronchai → plaučiai → alveolės.
    = Koks yra oro kelias nuo nosies iki alveolių?
    < oro kelias: nosies ertme → rykle → gerklos → tracheja → bronchai → plauciai → alveoles
 
@@ -97,9 +97,9 @@ A: Oras susyla, sudreksta ir išvalomas (plaukeliai + gleivės).
    = Kaip nosies ertmė ruošia orą?
    < nosyje oras susyla, sudreksta ir issivalo (plaukeliai + gleives)
 
-Q: Koks yra gerklės vaidmuo kvėpavimo sistemoje?
+Q: Kokia yra gerklių funkcija kvėpavimo sistemoje?
 A: Ten yra balso stygos.
-   = Koks yra gerklės vaidmuo kvėpavimo sistemoje?
+   = Kokia yra gerklių funkcija kvėpavimo sistemoje?
    < gerklose yra balso stygos
 
 Q: Kuo sudaryta tracheja ir kodėl ji nesukrenta?
@@ -113,7 +113,7 @@ A: Tai maži oro maišeliai.
    < alveoles = mazi oro maiseliai, apie 300 mln. plonos sieneles, apraizgytos kapiliarais → cia duju apykaita: O2 i krauja, CO2 is kraujo
 
 Q: Kokia yra alveolių struktūra ir funkcija?
-A: Jos turi apie 300 mln. plonų sienelių, yra apraizgytos kapiliarais ir čia vyksta dujų apykaita (O2 į kraują, CO2 iš kraujo).
+A: Tai apie 300 mln. plonų sienelių maišelių, apraistytų kapiliarais, čia vyksta dujų apykaita (O2 į kraują, CO2 iš kraujo).
    = Kokia yra alveolių struktūra ir funkcija?
    < alveoles = mazi oro maiseliai, apie 300 mln. plonos sieneles, apraizgytos kapiliarais → cia duju apykaita: O2 i krauja, CO2 is kraujo
 
@@ -123,7 +123,7 @@ A: Jį perneša hemoglobinas.
    < deguoni pernesa hemoglobinas eritrocituose
 
 Q: Kaip vyksta įkvėpimas?
-A: Diafragma susitraukia ir leidžiasi žemyn, šonkauliai kyla, krūtinė lėsta didėja.
+A: Diafragma susitraukia ir leidžiasi žemyn, šonkauliai kyla, krūtinė plasta didėja, oras įeina.
    = Kaip vyksta įkvėpimas?
    < ikvepimas: diafragma susitraukia ir leidziasi zemyn, sonkauliai kyla, krutines lasta dideja → oras ieina
 
@@ -142,14 +142,14 @@ A: ~16 %.
    = Kiek deguonies yra iškvėpiame ore?
    < ikvepiamame ore 21 % deguonies, iskvepiamame ~16 %
 
-Q: Kiek kartų per minutę kvėpuoja ramybėje suaugęs žmogus?
-A: 12–18 kartų.
-   = Kiek kartų per minutę kvėpuoja ramybėje suaugęs žmogus?
+Q: Kuo kvėpuoja suaugęs žmogus ramybėje?
+A: 12–18 kartų per minutę.
+   = Kuo kvėpuoja suaugęs žmogus ramybėje?
    < ramybeje suauges kvepuoja 12-18 kartu per min, sportuojant dazniau nes raumenims reikia daugiau deguonies
 
-Q: Kodėl sportuojant kvėpavimas dažnesnis?
+Q: Kodu sportuojant kvėpavimas dažnesnis?
 A: Nes raumenims reikia daugiau deguonies.
-   = Kodėl sportuojant kvėpavimas dažnesnis?
+   = Kodu sportuojant kvėpavimas dažnesnis?
    < ramybeje suauges kvepuoja 12-18 kartu per min, sportuojant dazniau nes raumenims reikia daugiau deguonies
 
 Q: Ką reiškia žodis „astma"?

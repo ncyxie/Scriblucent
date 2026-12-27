@@ -29,8 +29,8 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 =============================================
-LLamaSharp 0.27.0
-Source: https://github.com/SciSharp/LLamaSharp/tree/7cbbc45e421d55794d5050d126e0b96511007007
+LLamaSharp 1.1.2
+Source: https://github.com/SciSharp/LLamaSharp/tree/c3eeebfeeb9dae4cbc52a17107cd751e6eccec2a
 
 MIT License
 
@@ -259,8 +259,8 @@ Source: https://sqlite.org/
 The SQLite source code is in the public domain: https://sqlite.org/copyright.html
 
 =============================================
-llama.cpp / ggml native backends bundled with LLamaSharp 0.27.0
-Source: https://github.com/ggml-org/llama.cpp/tree/73c9eb8ceda397b651dbb6661b2935f0283a2b1d
+llama.cpp / ggml native backends bundled with LLamaSharp 1.1.2
+Source: https://github.com/ggml-org/llama.cpp/tree/1579b02545274244eb159d204218d8dfab37baf0
 
 MIT License
 
@@ -286,7 +286,7 @@ SOFTWARE.
 
 =============================================
 miniaudio (included by llama.cpp)
-Source: https://github.com/ggml-org/llama.cpp/blob/73c9eb8ceda397b651dbb6661b2935f0283a2b1d/vendor/miniaudio/miniaudio.h
+Source: https://github.com/ggml-org/llama.cpp/blob/1579b02545274244eb159d204218d8dfab37baf0/vendor/miniaudio/miniaudio.h
 
 This software is available as a choice of the following licenses. Choose
 whichever you prefer.
@@ -339,7 +339,7 @@ SOFTWARE.
 
 =============================================
 stb_image (included by llama.cpp)
-Source: https://github.com/ggml-org/llama.cpp/blob/73c9eb8ceda397b651dbb6661b2935f0283a2b1d/vendor/stb/stb_image.h
+Source: https://github.com/ggml-org/llama.cpp/blob/1579b02545274244eb159d204218d8dfab37baf0/vendor/stb/stb_image.h
 
 This software is available under 2 licenses -- choose whichever you prefer.
 ------------------------------------------------------------------------------
@@ -383,11 +383,74 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 =============================================
 nlohmann/json (llama.cpp)
-Source: https://github.com/ggml-org/llama.cpp/blob/73c9eb8ceda397b651dbb6661b2935f0283a2b1d/licenses/LICENSE-jsonhpp
+Source: https://github.com/ggml-org/llama.cpp/blob/1579b02545274244eb159d204218d8dfab37baf0/licenses/LICENSE-jsonhpp
 
 MIT License
 
 Copyright (c) 2013-2025 Niels Lohmann
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+=============================================
+xxHash (included by llama.cpp)
+Source: https://github.com/ggml-org/llama.cpp/tree/1579b02545274244eb159d204218d8dfab37baf0/vendor/hash/xxhash
+
+xxHash Library
+Copyright (c) 2012-2021 Yann Collet
+All rights reserved.
+
+BSD 2-Clause License (https://www.opensource.org/licenses/bsd-license.php)
+
+Redistribution and use in source and binary forms, with or without modification,
+are permitted provided that the following conditions are met:
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice, this
+  list of conditions and the following disclaimer in the documentation and/or
+  other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+=============================================
+sha256 (included by llama.cpp)
+Source: https://github.com/ggml-org/llama.cpp/tree/1579b02545274244eb159d204218d8dfab37baf0/vendor/hash/sha256
+
+2010-06-11 : Igor Pavlov : Public domain
+
+=============================================
+rotate-bits (included by llama.cpp)
+Source: https://github.com/ggml-org/llama.cpp/tree/1579b02545274244eb159d204218d8dfab37baf0/vendor/hash/rotate-bits
+
+MIT License
+
+Copyright (c) 2021 William Casarin <jb55@jb55.com>
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -644,8 +707,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 =============================================
-Microsoft.Bcl.*, Microsoft.Extensions.DependencyInjection.Abstractions, Microsoft.Extensions.Logging.Abstractions and System.Numerics.Tensors 10.0.5
-Source: https://github.com/dotnet/runtime/tree/v10.0.5
+Microsoft.Bcl.*, Microsoft.Extensions.DependencyInjection.Abstractions, Microsoft.Extensions.Logging.Abstractions and System.Numerics.Tensors 11.0.1
+Source: https://github.com/dotnet/dotnet/tree/d203efbcc95e6e682202de9bfe890a1bfd20a3f9
 
 The MIT License (MIT)
 
@@ -672,8 +735,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 =============================================
-Microsoft.Extensions.AI.Abstractions 10.4.1
-Source: https://github.com/dotnet/extensions/tree/b797b53993672eae537cf2cebe6ad3cf58c507e6
+Microsoft.Extensions.AI.Abstractions 11.1.0
+Source: https://github.com/dotnet/extensions/tree/ec513f282588f3913b27da41b51bca01c333b3a7
 
 The MIT License (MIT)
 
@@ -793,8 +856,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE
 
 =============================================
-System.Interactive.Async and System.Linq.Async 7.0.0
-Source: https://github.com/dotnet/reactive/tree/b1b81fbfe09298655b4dae5cfe0c2269e7323f4e
+System.Interactive.Async and System.Linq.Async 7.0.1
+Source: https://github.com/dotnet/reactive/tree/96eed184a84471105d5d701a99e0b98629703d3f
 
 The MIT License (MIT)
 
