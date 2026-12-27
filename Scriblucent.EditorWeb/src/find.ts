@@ -206,6 +206,18 @@ function findLastIndex<T>(items: T[], test: (item: T) => boolean): number {
   return -1;
 }
 
+/** The table row whose words these all are: it is marked as one, not cell by cell. */
+function wholeRow(view: Editor['view'], { from, to }: Match): Element | null {
+  const $from = view.state.doc.resolve(from);
+  for (let depth = $from.depth; depth > 0; depth--) {
+    if ($from.node(depth).type.name !== 'tableRow') continue;
+    const start = $from.start(depth), end = $from.end(depth), row = view.nodeDOM($from.before(depth));
+    const isEmpty = (a: number, b: number) => !/[\p{L}\p{N}]/u.test(view.state.doc.textBetween(a, b, ' '));
+    return to <= end && isEmpty(start, from) && isEmpty(to, end) && row instanceof Element ? row : null;
+  }
+  return null;
+}
+
 /** How far down the page a position reaches; in a folded section, as far as what shows of that. */
 export function bottomAt(view: Editor['view'], pos: number): number {
   const { node } = view.domAtPos(pos);
@@ -264,6 +276,14 @@ function paint(editor: Editor, force = true) {
       const tile = document.createElement('div');
       tile.className = 'active place section';
       tile.style.cssText = `left:${text.left + left}px;top:${start}px;width:${text.width}px;height:${bottomAt(view, matches[0].to) + top - start}px`;
+      layer.replaceChildren(tile);
+      return;
+    }
+    const row = place && wholeRow(view, matches[0]);
+    if (row) {
+      const rect = row.getBoundingClientRect(), tile = document.createElement('div');
+      tile.className = 'active place row';
+      tile.style.cssText = `left:${rect.left + left}px;top:${rect.top + top}px;width:${rect.width}px;height:${rect.height}px`;
       layer.replaceChildren(tile);
       return;
     }

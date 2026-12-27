@@ -16,6 +16,8 @@ export interface Place {
   end: string;
   /** A section with its heading, not one piece. */
   section: boolean;
+  /** These very words, without the marks around them. */
+  exact?: boolean;
 }
 
 const NoLetter = /[^\p{L}\p{N}]/gu;
@@ -37,7 +39,19 @@ function letters(doc: PMNode) {
   return { text, from, to };
 }
 
-export function findPlace(doc: PMNode, { before, start, end }: Place): Match | null {
+/** With the marks that open and close it: quotes, brackets, the full stop. */
+function withEdges(doc: PMNode, { from, to }: Match): Match {
+  const $from = doc.resolve(from), $to = doc.resolve(to);
+  const words = (at: typeof $from, start: number, end: number) => at.parent.isTextblock
+    ? at.parent.textBetween(start, end, undefined, node => node.type.name === 'hardBreak' ? '\n' : '\ufffc') : '';
+  const lead = words($from, 0, $from.parentOffset), tail = words($to, $to.parentOffset, $to.parent.content.size);
+  // Joined to the word before or after without a space, only what opens or closes is its own.
+  const opening = /(?:(?<=^|\s)[^\s\p{L}\p{N}\ufffc]+|[\p{Ps}\p{Pi}¿¡]+)$/u.exec(lead)?.[0].length ?? 0;
+  const closing = /^(?:[^\s\p{L}\p{N}\ufffc]+(?=\s|$)|[\p{Pe}\p{Pf}\p{Po}“]+)/u.exec(tail)?.[0].length ?? 0;
+  return { from: from - opening, to: to + closing };
+}
+
+export function findPlace(doc: PMNode, { before, start, end, exact }: Place): Match | null {
   if (!start) return null;
   const { text, from, to } = letters(doc);
   let at = -1, fits = -1;
@@ -49,7 +63,8 @@ export function findPlace(doc: PMNode, { before, start, end }: Place): Match | n
   }
   if (at < 0) return null;
   const last = text.indexOf(end, end === start ? at : at + start.length);
-  return { from: from[at], to: to[last < 0 ? at + start.length - 1 : last + end.length - 1] };
+  const words = { from: from[at], to: to[last < 0 ? at + start.length - 1 : last + end.length - 1] };
+  return exact ? words : withEdges(doc, words);
 }
 
 /** So many letters tell where a long piece begins and ends. */
@@ -68,7 +83,7 @@ export function placeAt(doc: PMNode, pos: number, chosen: { from: number; to: nu
     while (end < text.length && to[end - 1] === from[end]) end++;
   }
   const words = text.slice(at, end), long = words.length > 2 * Enough;
-  return { before: text.slice(Math.max(0, at - Enough), at), start: long ? words.slice(0, Enough) : words, end: long ? words.slice(-Enough) : words, section: false };
+  return { before: text.slice(Math.max(0, at - Enough), at), start: long ? words.slice(0, Enough) : words, end: long ? words.slice(-Enough) : words, section: false, exact: true };
 }
 
 /** Opens the place to be written in: the caret at its start, and marked until one goes on from there. */

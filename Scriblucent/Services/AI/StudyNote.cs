@@ -109,7 +109,8 @@ internal sealed class StudyNote
     private static IEnumerable<NoteSection> Cut(NoteSection section, int max)
     {
         if (section.Size <= max * 1.4) { yield return section; yield break; }
-        var bits = section.Body.Split('\n').SelectMany(line => Size(line) <= max / 4 || line.StartsWith('|') ? [line + "\n"] : Sentences(line).Select(x => x + " ").Append("\n")).ToList();
+        var sentences = new Sentences(section.Body);
+        var bits = section.Body.Split('\n').SelectMany(line => Size(line) <= max / 4 || line.StartsWith('|') ? [line + "\n"] : sentences.Of(line).Select(x => x + " ").Append("\n")).ToList();
         var size = bits.Select(Size).ToList();
         var stems = bits.Select(StudyText.TellingStems).ToList();
         HashSet<string> Near(int i, int step)
@@ -144,29 +145,6 @@ internal sealed class StudyNote
             }
             yield return section with { Body = (Columns(from) + string.Concat(bits.Skip(from).Take(best - from))).Trim() };
             from = best;
-        }
-    }
-
-    /// <summary>A line as sentences. Hurried notes have no full stops: what stays too long is cut at any end
-    /// mark, then at commas, then simply by length.</summary>
-    private static IEnumerable<string> Sentences(string line)
-    {
-        foreach (var sentence in Regex.Split(line, @"(?<=[.!?][)""”]?)\s+(?=[\p{Lu}\p{N}$(""„“])|(?<=[。！？])"))
-        {
-            if (Size(sentence) <= 50) { yield return sentence; continue; }
-            foreach (var piece in Regex.Split(sentence, @"(?<=[.!?])\s+"))
-            {
-                if (Size(piece) <= 50) { yield return piece; continue; }
-                var current = "";
-                foreach (var word in Regex.Split(piece, @"(?<=\s)"))
-                {
-                    current += word;
-                    if (Size(current) < 30 && (Size(current) < 12 || !Regex.IsMatch(word, @"[,;:]\s*$"))) continue;
-                    yield return current.Trim();
-                    current = "";
-                }
-                if (current.Trim() != "") yield return current.Trim();
-            }
         }
     }
 
@@ -231,6 +209,7 @@ internal sealed class StudyNote
     public static List<Unit> Units(string text, bool all = false)
     {
         var units = new List<Unit>();
+        var sentences = new Sentences(text);
         string? columns = null;
         var (head, lead, number, code) = ("", "", 0, false);
         foreach (var raw in text.Split('\n'))
@@ -265,7 +244,7 @@ internal sealed class StudyNote
             columns = null;
             if (line.EndsWith(':') && Size(line) <= 12) lead = line;
             else if (Size(line) > 12) lead = "";
-            foreach (var sentence in Sentences(line))
+            foreach (var sentence in sentences.Of(line, all ? 80 : Sentences.Long))
                 if (all || StudyText.Stems(sentence).Count > 0) units.Add(new(sentence.Trim(), line == lead ? "" : lead, head, number));
         }
         return units;

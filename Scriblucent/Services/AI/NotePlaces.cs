@@ -88,6 +88,10 @@ internal sealed partial class NotePlaces
         return new([.. places.Where(x => x.Score >= least).OrderByDescending(x => x.Score).Select(x => Place(x.Unit))], best >= Sure);
     }
 
+    /// <summary>A piece whose words are known; null when it is not there any more.</summary>
+    internal PlacesFound? FindPiece(string text)
+        => Letters(text) is { Length: > 0 } letters && _units.FindIndex(unit => Letters(unit.Text).Contains(letters, StringComparison.Ordinal)) is >= 0 and var at ? new([Place(at)], true) : null;
+
     /// <summary>A branch of a map: one with branches of its own that is a heading of the note stands for the
     /// whole section, and the map's middle for the note.</summary>
     internal PlacesFound FindBranch(string text, string above, bool hasBranches)
@@ -105,8 +109,6 @@ internal sealed partial class NotePlaces
 
     private NotePlace Place(int at)
     {
-        // The number of a list's line is no text of the note's page: its line is meant.
-        while (Letters(_units[at].Text) == "" && at + 1 < _units.Count) at++;
         var text = Letters(_units[at].Text);
         return new(Before(at - 1), text, text, false);
     }
@@ -127,7 +129,11 @@ internal sealed partial class NotePlaces
             : asked[stem].SelectMany(word => _whole[i].Where(there => StudyText.OneStem(there.Key, stem)).SelectMany(there => there).Select(there => Same(word, there))).DefaultIfEmpty(1).Max())];
 
     private static double Same(string a, string b)
-        => Math.Clamp((a.AsSpan().CommonPrefixLength(b) / (double)Math.Max(a.Length, b.Length) - Akin) / (SameWord - Akin), 0, 1);
+    {
+        var same = a.AsSpan().CommonPrefixLength(b) / (double)Math.Max(a.Length, b.Length);
+        // Of places that fit alike the one with the very word comes first: "Geburtsort" before "Geburtstag".
+        return Math.Clamp((same - Akin) / (SameWord - Akin), 0, 1) * (.98 + .02 * same);
+    }
 
     private static ILookup<string, string> Whole(string text) => StudyText.Words(text).Distinct().ToLookup(word => word.Stem, word => word.Word);
 

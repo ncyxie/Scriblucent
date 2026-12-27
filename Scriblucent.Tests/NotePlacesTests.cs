@@ -139,4 +139,45 @@ public class NotePlacesTests
         Assert.NotEmpty(found.Places);
         Assert.Contains("ožtuvai", found.Places[0].Start);
     }
+
+    private static JsonObject Block(string type, params JsonNode[] content) => new() { ["type"] = type, ["content"] = new JsonArray(content) };
+    private static JsonObject With(JsonObject block, string attribute, JsonNode value) { block["attrs"] = new JsonObject { [attribute] = value }; return block; }
+    private static JsonObject Said(string text) => Block("paragraph", new JsonObject { ["type"] = "text", ["text"] = text });
+
+    /// <summary>What the page compares (places.ts): the letters of all texts, formulas and callout titles.</summary>
+    private static string OnThePage(JsonNode node)
+        => string.Concat((node["text"]?.GetValue<string>() ?? node["attrs"]?["latex"]?.GetValue<string>() ?? node["attrs"]?["title"]?.GetValue<string>() ?? "").Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant))
+            + string.Concat(node["content"]?.AsArray().Select(inner => OnThePage(inner!)) ?? []);
+
+    [Fact]
+    public void Every_piece_of_any_block_is_on_the_page()
+    {
+        var link = Said("The pulse is felt at the wrist, as ");
+        ((JsonArray)link["content"]!).Add(new JsonObject { ["type"] = "text", ["text"] = "this page", ["marks"] = new JsonArray(With(new JsonObject { ["type"] = "link" }, "href", "https://example.org/a_b")) });
+        ((JsonArray)link["content"]!).Add(new JsonObject { ["type"] = "text", ["text"] = " tells." });
+        var doc = Block("doc",
+            With(Block("heading", new JsonObject { ["type"] = "text", ["text"] = "The heart" }), "level", 1),
+            Block("bulletList", Block("listItem", Said("The heart has four chambers."), Block("orderedList", Block("listItem", Said("Two atria lie above.")), Block("listItem", Said("Two ventricles lie below."), Block("bulletList", Block("listItem", Said("The left one is the thickest."))))))),
+            Block("taskList", Block("taskItem", Said("Learn the names of the four valves.")), Block("taskItem", Said("Draw the way of the blood."))),
+            With(Block("callout", Said("Smoking harms the arteries of the heart.")), "title", "Remember"),
+            Block("blockquote", Said("The heart is the first to live, and the last to die.")),
+            Block("toggle", Block("toggleTitle", new JsonObject { ["type"] = "text", ["text"] = "What gives the rhythm?" }), Block("toggleBody", Said("The sinus node gives the heart its rhythm."))),
+            Block("codeBlock", new JsonObject { ["type"] = "text", ["text"] = "rate = 60 / seconds_between_beats" }),
+            link,
+            Block("table",
+                Block("tableRow", With(Block("tableHeader", Said("Beats a minute")), "colspan", 2)),
+                Block("tableRow", With(Block("tableCell", Said("Mouse")), "rowspan", 2), Block("tableCell", Said("600 at rest"))),
+                Block("tableRow", Block("tableCell", Said("800 when it runs"))),
+                Block("tableRow", Block("tableCell", Said("Whale")), Block("tableCell", Block("orderedList", Block("listItem", Said("8 at the surface")), Block("listItem", Said("2 when it dives")))))),
+            With(new JsonObject { ["type"] = "mathBlock" }, "latex", "Q = V f"));
+        var (markdown, page) = (ScribDocMarkdown.Write(doc, ""), OnThePage(doc));
+        var (places, pieces) = (new NotePlaces(markdown), StudyNote.Units(markdown));
+        Assert.True(pieces.Count > 14, markdown);
+        Assert.All(pieces, piece =>
+        {
+            var place = places.FindPiece(piece.Text)!.Places[0];
+            var at = page.IndexOf(place.Start, StringComparison.Ordinal);
+            Assert.True(at >= 0 && page.IndexOf(place.End, at, StringComparison.Ordinal) >= 0, piece.Text);
+        });
+    }
 }

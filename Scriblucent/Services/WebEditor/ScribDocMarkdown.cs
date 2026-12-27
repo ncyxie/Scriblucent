@@ -83,12 +83,7 @@ internal static partial class ScribDocMarkdown
         text.Append('\n');
         foreach (var row in Blocks(table))
         {
-            var cells = Blocks(row).Select(cell =>
-            {
-                var inner = new StringBuilder();
-                foreach (var block in Blocks(cell)) Append(block, inner, "");
-                return Breaks().Replace(inner.ToString().Trim(), " ");
-            }).ToList();
+            var cells = Blocks(row).Select(OneLine).ToList();
             if (cells.All(cell => cell == "")) continue;
             text.Append("| ").AppendJoin(" | ", cells).Append(" |\n");
             if (first) text.Append('|').Append(string.Concat(cells.Select(_ => "---|"))).Append('\n');
@@ -96,6 +91,15 @@ internal static partial class ScribDocMarkdown
         }
         text.Append('\n');
     }
+
+    /// <summary>All a cell holds. A list there has no marks: on one line a number would read as part of what is said.</summary>
+    private static string OneLine(JsonObject cell) => string.Join(" ", Blocks(cell).Select(block =>
+    {
+        if (Type(block) is "bulletList" or "orderedList" or "taskList") return string.Join("; ", Blocks(block).Select(OneLine).Where(item => item != ""));
+        var inner = new StringBuilder();
+        Append(block, inner, "");
+        return Breaks().Replace(inner.ToString().Trim(), " ");
+    }).Where(text => text != ""));
 
     private static string Raw(JsonObject block) => string.Concat(Blocks(block).Select(node => Type(node) switch
     {

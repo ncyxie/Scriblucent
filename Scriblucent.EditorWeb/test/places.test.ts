@@ -12,7 +12,7 @@ describe('the place in a note', () => {
   it('is found whatever its formatting and marks', () => {
     const editor = makeEditor(doc(p(t('Before.')), p(t('The '), t('valves', 'bold'), t(' stop, blood.'))));
     const found = findPlace(editor.state.doc, place('thevalvesstopblood'))!;
-    expect(editor.state.doc.textBetween(found.from, found.to)).toBe('The valves stop, blood');
+    expect(editor.state.doc.textBetween(found.from, found.to)).toBe('The valves stop, blood.');
   });
 
   it('runs across the cells of a table row', () => {
@@ -25,14 +25,30 @@ describe('the place in a note', () => {
     const text = t('The murmur is heard.');
     const editor = makeEditor(doc(p(t('Before.')), { type, content: type === 'blockquote' || type === 'callout' ? [p(text)] : [text] }));
     const found = findPlace(editor.state.doc, place('themurmurisheard', 'before'))!;
-    expect(editor.state.doc.textBetween(found.from, found.to)).toBe('The murmur is heard');
+    expect(editor.state.doc.textBetween(found.from, found.to)).toBe('The murmur is heard.');
   });
 
   it('is found in a heading inside a quote', () => {
     const editor = makeEditor(doc(p(t('Before.')), { type: 'blockquote', content: [{ type: 'heading', attrs: { level: 2 }, content: [t('The murmur is heard.')] }] }));
     const found = findPlace(editor.state.doc, place('themurmurisheard', 'before'))!;
-    expect(editor.state.doc.textBetween(found.from, found.to)).toBe('The murmur is heard');
+    expect(editor.state.doc.textBetween(found.from, found.to)).toBe('The murmur is heard.');
     expect(editor.state.doc.resolve(found.from).node(1).type.name).toBe('blockquote');
+  });
+
+  it.each([
+    ['He left. “Where is he?” asked Ona.', 'whereishe', '“Where is he?”'],
+    ['Jis (g. 1964 m.) dirba.', 'g1964m', '(g. 1964 m.)'],
+    ['Laimėjo.[3] Tada baigė.', 'laimėjo3', 'Laimėjo.[3]'],
+    ['„Taip.“ Ji išėjo.', 'taip', '„Taip.“'],
+    ['水是液体。冰是固体。', '水是液体', '水是液体。'],
+    ['Up to −5 °C. More.', '5c', '−5 °C.'],
+    ['a well-known fact', 'known', 'known'],
+  ])('%s: is marked with its marks', (line, words, marked) => {
+    const editor = makeEditor(doc(p(t(line))));
+    const found = findPlace(editor.state.doc, place(words))!;
+    expect(editor.state.doc.textBetween(found.from, found.to)).toBe(marked);
+    const exact = findPlace(editor.state.doc, { ...place(words), exact: true })!;
+    expect(exact.to - exact.from).toBeLessThanOrEqual(found.to - found.from);
   });
 
   it('is the one its lead fits best when the same words come twice', () => {
@@ -45,7 +61,7 @@ describe('the place in a note', () => {
   it('holds formulas, by the letters they are written with', () => {
     const editor = makeEditor(doc(p(t('The force: '), { type: 'mathInline', attrs: { latex: 'F = m a' } }, t('.')), { type: 'mathBlock', attrs: { latex: 'E_k' } }));
     const inline = findPlace(editor.state.doc, place('theforcefma'))!;
-    expect(inline).toEqual({ from: 1, to: 13 });
+    expect(inline).toEqual({ from: 1, to: 14 });
     const block = findPlace(editor.state.doc, place('ek'))!;
     expect(editor.state.doc.nodeAt(block.from)!.type.name).toBe('mathBlock');
   });
@@ -53,7 +69,7 @@ describe('the place in a note', () => {
   it('runs to its end, and is none when nothing is there', () => {
     const editor = makeEditor(doc(p(t('Build')), p(t('Walls.')), p(t('Valves.')), p(t('Work'))));
     const found = findPlace(editor.state.doc, place('build', '', 'valves'))!;
-    expect(editor.state.doc.textBetween(found.from, found.to, '|')).toBe('Build|Walls.|Valves');
+    expect(editor.state.doc.textBetween(found.from, found.to, '|')).toBe('Build|Walls.|Valves.');
     expect(findPlace(editor.state.doc, place('elsewhere'))).toBeNull();
     expect(showPlace(editor, document.createElement('div'), place('elsewhere'))).toBe(false);
   });
