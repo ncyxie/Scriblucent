@@ -33,7 +33,7 @@ internal static partial class Program
 
     /// <summary>
     /// The app's screens used as a person uses them, with real clicks and keys, and what comes of it on
-    /// the screen and on the disk: --everyday --part=settings|trash|dialogs|dashboard|undo|goto|study|quiz|note|spelling-notes|spelling-typed|spelling-settings|spelling-off [--dark] [--lt].
+    /// the screen and on the disk: --everyday --part=settings|trash|dialogs|dashboard|undo|goto|study|quiz|note|spelling-notes|spelling-typed|spelling-settings|spelling-off|spelling-alphabets [--dark] [--lt].
     /// </summary>
     private static void ProbeEveryday(string part, string theme, string language)
     {
@@ -112,7 +112,7 @@ internal static partial class Program
                 case "ai-arrive-cards" or "ai-arrive-quiz": Arriving(part.EndsWith("quiz")); break;
                 case "ai-arrive-map": ArrivingMap(); break;
                 case "ai-runs-on": RunsOn(); break;
-                case "spelling-notes" or "spelling-typed" or "spelling-settings" or "spelling-off": Spelling(part[9..]); break;
+                case "spelling-notes" or "spelling-typed" or "spelling-settings" or "spelling-off" or "spelling-alphabets": Spelling(part[9..]); break;
                 case "ai-download" or "ai-download-again": FirstDownload(part.EndsWith("again")); break;
                 default: throw new ArgumentException("Which part? " + part);
             }
@@ -760,6 +760,7 @@ internal static partial class Program
                 if (step == "settings") { InSettings(); return; }
                 if (step == "typed") { Typed(); return; }
                 if (step == "off") { Off(); return; }
+                if (step == "alphabets") { Alphabets(); return; }
                 var one = Open("Exam plan", english);
                 Check(Soon(() => Says(one.Content) == string.Format(Word("SpellCheckDownloadingFormat"), "English (US)"), 6000), $"a missing dictionary is fetched, and the note says so: '{Says(one.Content)}'"); Shot(one.Content, one.Editor, "fetching");
                 Expect("an English note", one, Name("en_US"), "bloood");
@@ -804,6 +805,15 @@ internal static partial class Program
                     NoteEditorWindow.SwitchSpellCheck(true); Expect("on again", quiet, Name("lt_LT"), "krauują");
                 }
 
+                // A dictionary judges only words in its own letters: others are never marked, and hide nothing.
+                void Alphabets()
+                {
+                    var words = Open("Exam plan", "The heart pumps bloood through the whole body.\nIn Chinese it is 心脏, in Japanese 心臓, in Korean 심장, in Hindi हृदय.\nIn Thai it is หัวใจ, in Arabic قلب, in Greek καρδιά and in Russian сердце."); Expect("words in other alphabets", words, Name("en_US"), "bloood"); Shot(words.Content, words.Editor, "alphabets");
+                    var list = Open("The cell cycle", "apple - 苹果\nwatter - 水\nhouse - 房子\nbook - 书本\nbread - 面包\nwindow - 窗户\nbridge是桥梁\nschhool是学校"); Expect("a list of English and Chinese words", list, Name("en_US"), "watter schhool"); Shot(list.Content, list.Editor, "chinese");
+                    Expect("a Chinese note", Open("Reading list", "心脏把血液输送到全身。它有四个腔室，每分钟大约跳动七十次。\n肺为血液提供氧气，并带走二氧化碳。"), None(SpellCheckDictionaryService.NativeName("zh-Hans")), ""); Check(Has() == "en_US", "only English was fetched: " + Has());
+                    var czech = Open("Mendel's laws", "Srdce pumpuje krev do celého těla.\nMá čtyři komory a bije asi sedmdesátkrát za minutu.\nPlíce dodávají krvi kyslíkk."); Expect("a Czech note", czech, Name("cs_CZ"), "kyslíkk"); Shot(czech.Content, czech.Editor, "czech");
+                }
+
                 void InSettings()
                 {
                     Expect("an English note", Open("Exam plan", english), Name("en_US"), "bloood"); Expect("a Lithuanian one", Open("Reading list", lithuanian), Name("lt_LT"), "krauują");
@@ -811,10 +821,10 @@ internal static partial class Program
                     var panel = main.SettingsPanelControl; Click((FrameworkElement)main.FindName("SidebarSettingsButton"), 1200); Click((RadioButton)panel.FindName("WorkspaceTab"), 500);
                     SaveControlCapture((FrameworkElement)main.Content, $"spelling-settings-{theme}-{language}"); var row = ControlTree(panel).OfType<SettingRow>().Single(r => r.Title == Word("SpellCheckLanguages"));
                     Click(ControlTree(row).OfType<System.Windows.Controls.Primitives.ButtonBase>().First(b => b.IsVisible), 700); ((FrameworkElement)panel.FindName("SpellCheckLanguagesList")).BringIntoView(); Pump(400); SaveControlCapture((FrameworkElement)main.Content, $"spelling-settings-open-{theme}-{language}");
-                    var list = (ItemsControl)panel.FindName("SpellCheckLanguagesList"); var third = (FrameworkElement)list.ItemContainerGenerator.ContainerFromIndex(2);
-                    Click(ControlTree(third).OfType<Button>().Single(), 600); Check(Has() == "en_US", "Lithuanian is deleted: " + Has()); Press(Key.Escape, 700);
+                    var list = (ItemsControl)panel.FindName("SpellCheckLanguagesList"); var second = (FrameworkElement)list.ItemContainerGenerator.ContainerFromIndex(1);
+                    Click(ControlTree(second).OfType<Button>().Single(), 600); Check(Has() == "en_US", "Lithuanian is deleted: " + Has()); Press(Key.Escape, 700);
                     service.Window.WindowState = WindowState.Normal; Pump(500); var after = Open("Reading list", null); Expect("its note is no longer checked, and it does not come back by itself", after, None("Lietuvių"), ""); Pump(1500); Check(Has() == "en_US", "still deleted");
-                    Menu(after.Content); Click(Shown().Items.OfType<MenuItem>().Single(i => i.HasItems), 700); Choose(Name("lt_LT")); Expect("picked in the note, it comes", after, Name("lt_LT"), "krauują");
+                    Menu(after.Content); var more = Shown().Items.OfType<MenuItem>().Single(i => i.HasItems); Click(more, 700); var card = (FrameworkElement)((System.Windows.Controls.Primitives.Popup)more.Template.FindName("PART_Popup", more)).Child; SaveControlCapture(card, $"spelling-languages-{theme}-{language}"); Check(card.ActualHeight < 480 && ControlTree(card).OfType<ScrollViewer>().First() is { ScrollableHeight: > 200 }, $"the languages fit a small screen and scroll ({card.ActualHeight:0})"); var scroller = ControlTree(card).OfType<ScrollViewer>().First(); Press(Key.Right, 200); for (var i = 0; i < 14; i++) Press(Key.Down, 30); Check(more.IsSubmenuOpen && scroller.VerticalOffset > 100, $"the arrows scroll it ({scroller.VerticalOffset:0})"); SaveControlCapture(card, $"spelling-languages-end-{theme}-{language}"); Press(Key.Escape, 300); Press(Key.Escape, 500); Menu(after.Content); Click(Shown().Items.OfType<MenuItem>().Single(i => i.HasItems), 700); Choose(Name("lt_LT")); Expect("picked in the note, it comes", after, Name("lt_LT"), "krauują");
                     Menu(after.Content); Choose(Word("SpellCheck")); Press(Key.Escape, 400); Expect("switched off", after, Word("SpellCheckLanguageChooserOff"), "");
                 }
             }
