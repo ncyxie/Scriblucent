@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using WeCantSpell.Hunspell;
@@ -11,11 +12,12 @@ internal sealed class LetterRepair
 {
     private readonly WordList _words;
     private readonly Dictionary<char, string> _letters = [];
-    private readonly Dictionary<string, string[]> _known = [];
+    private readonly ConcurrentDictionary<string, string[]> _known = [];
+    private readonly CancellationToken _stop;
 
-    public LetterRepair(WordList words)
+    public LetterRepair(WordList words, CancellationToken stop = default)
     {
-        _words = words;
+        (_words, _stop) = (words, stop);
         // A language's own letters: those found at least once in a thousand of its words and endings (ų often stands in endings only).
         var used = new Dictionary<char, int>();
         var count = 0;
@@ -43,6 +45,9 @@ internal sealed class LetterRepair
     public string Mend(string text)
     {
         var names = Regex.Matches(text, @"\p{Lu}\p{L}*").Select(m => m.Value.ToLowerInvariant()).ToHashSet();
+        // A Czech word can have thousands of readings, so those of many words are looked up at once.
+        Parallel.ForEach(Regex.Matches(text, @"\p{L}{3,}").Select(match => match.Value).Distinct().Where(word => !names.Contains(word) && IsPlain(word)).ToList(),
+            new ParallelOptions { CancellationToken = _stop, MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 2) }, word => Readings(word));
         var (typed, mended) = (0, 0);
         var done = Regex.Replace(text, @"\p{L}{3,}", match =>
         {
@@ -59,9 +64,11 @@ internal sealed class LetterRepair
     private bool HasLetters(string word) => word.Any(c => c > 127 && _letters.Values.Any(set => set.Contains(char.ToLowerInvariant(c))));
 
     // Words with a capital are often names, and those are left as they are.
+    private bool IsPlain(string word) => !HasLetters(word) && !word.Any(char.IsUpper);
+
     internal string Word(string word)
     {
-        if (HasLetters(word) || word.Any(char.IsUpper)) return word;
+        if (!IsPlain(word)) return word;
         var readings = Readings(word);
         if (readings.Length == 0 || !readings.All(x => x.AsSpan(0, x.Length - 2).SequenceEqual(readings[0].AsSpan(0, word.Length - 2)))) return word;
         var mended = string.Concat(word.Select((c, i) => readings.All(x => x[i] == readings[0][i]) ? readings[0][i] : c));

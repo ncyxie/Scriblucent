@@ -143,7 +143,7 @@ internal sealed class StudyRun
                 await SpellCheckDictionaryService.DownloadDictionaryAsync(key, patience.Token);
             }
             if (await SpellCheckDictionaryService.GetOrLoadWordListAsync(key, _stop.Token) is not { } words) return note;
-            return await Task.Run(() => StudyNote.Read(_markdown, new LetterRepair(words)));
+            return await Task.Run(() => StudyNote.Read(_markdown, new LetterRepair(words, _stop.Token)));
         }
         catch (Exception) when (!_stop.IsCancellationRequested) { return note; } // without its dictionary the note is read as typed
     }
