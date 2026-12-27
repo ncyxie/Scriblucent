@@ -80,4 +80,19 @@ public sealed class AiModelFilesTests
         Assert.Equal((best, faster), (Grade(AiModel.Best), Grade(AiModel.Faster)));
         Assert.Same(best == 2 ? AiModel.Best : AiModel.Faster, AiModel.Suggested(computer));
     }
+
+    [Fact]
+    public void AI_runs_where_it_was_told_or_on_the_best_card()
+    {
+        var (cards, memory) = (AiComputer.Cards, AiComputer.Memory);
+        try
+        {
+            (AiComputer.Cards, AiComputer.Memory) = ([new("Large", 8), new("Small", 1)], 32);
+            foreach (var (choice, card, graphics) in new[] { ("", "Large", 8), ("Small", "Small", 1), (AiComputer.Processor, null, 0), ("Taken out", "Large", 8) })
+                Assert.Equal((card, new AiModel.Computer(32, graphics)), (AiComputer.CardFor(choice)?.Name, AiComputer.With(choice)));
+            AiComputer.Cards = [];
+            Assert.Equal(0, AiComputer.With("").Graphics);
+        }
+        finally { (AiComputer.Cards, AiComputer.Memory) = (cards, memory); }
+    }
 }

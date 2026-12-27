@@ -1,4 +1,5 @@
 using System.Numerics.Tensors;
+using System.Runtime.InteropServices;
 using System.Text;
 using LLama;
 using LLama.Common;
@@ -17,7 +18,8 @@ internal sealed class ModelRunner : IDisposable
     private readonly ModelParams _parameters;
     private readonly int[][] _letters;
 
-    public ModelRunner(string modelPath, int contextSize, bool graphics)
+    /// <param name="card">As in <see cref="WorkerStartRequest.Card"/>.</param>
+    public ModelRunner(string modelPath, int contextSize, bool graphics, string card)
     {
         var threads = Math.Max(1, Environment.ProcessorCount / 2);
         _parameters = new ModelParams(modelPath)
@@ -27,13 +29,42 @@ internal sealed class ModelRunner : IDisposable
             Threads = threads,
             BatchThreads = threads
         };
+        if (graphics)
+        {
+            (var device, Card) = Find(card);
+            _parameters.Devices.Add(device);
+        }
         _weights = LLamaWeights.LoadFromFile(_parameters);
         // "A" and " A" are different pieces to the model.
         _letters = [.. "ABCDEF".Select(letter => new[] { $" {letter}", $"{letter}" }
             .Select(text => _weights.Tokenize(text, false, false, Encoding.UTF8)).Where(pieces => pieces.Length == 1).Select(pieces => (int)pieces[0]).ToArray())];
     }
 
+    /// <summary>As in <see cref="WorkerStartedResponse.Card"/>.</summary>
+    public string Card { get; } = "";
+
     public void Dispose() => _weights.Dispose();
+
+    /// <summary>The card of that name, else the first separate one, else the one built into the processor.</summary>
+    /// <returns>What the library calls it ("Vulkan1"), and its name.</returns>
+    private static (string Device, string Card) Find(string card)
+    {
+        var devices = Enumerable.Range(0, (int)NativeApi.ggml_backend_dev_count()).Select(i => NativeApi.ggml_backend_dev_get((nuint)i))
+            .Where(device => ggml_backend_dev_type(device) is Separate or BuiltIn).ToList();
+        if (devices.Count == 0) throw new InvalidOperationException("No graphics card was found.");
+        var names = CardNames.Of([.. devices.Select(device => Marshal.PtrToStringUTF8(ggml_backend_dev_description(device))!.Trim())]);
+        var at = names.ToList().IndexOf(card);
+        if (at < 0) at = Math.Max(0, devices.FindIndex(device => ggml_backend_dev_type(device) == Separate));
+        return (Marshal.PtrToStringUTF8(NativeApi.ggml_backend_dev_name(devices[at]))!, names[at]);
+    }
+
+    private const int Separate = 1, BuiltIn = 2;
+
+    [DllImport("ggml-base")]
+    private static extern IntPtr ggml_backend_dev_description(IntPtr device);
+
+    [DllImport("ggml-base")]
+    private static extern int ggml_backend_dev_type(IntPtr device);
 
     /// <param name="piece">Takes each piece as it is written.</param>
     public async Task<WorkerGenerateCompleteResponse> AnswerAsync(WorkerGenerateRequest request, Func<string, Task> piece, CancellationToken cancel)

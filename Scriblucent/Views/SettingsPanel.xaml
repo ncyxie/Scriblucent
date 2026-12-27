@@ -107,6 +107,7 @@
                                             <StackPanel x:Name="AiToolsDetailPanel">
                                                 <TextBlock Text="{Binding [AiModel], Source={StaticResource Loc}}" Margin="20,10,20,8"/>
                                                 <controls:AiModelPicker x:Name="AiModels" ShowsFiles="True" Margin="20,0,20,6"/>
+                                                <controls:SettingRow x:Name="AiRunsOnRow" Title="{Binding [AiRunsOn], Source={StaticResource Loc}}" Note="{Binding [AiRunsOnNote], Source={StaticResource Loc}}"><ComboBox x:Name="AiRunsOnBox" Width="360" MaxWidth="360" Style="{StaticResource SettingComboBoxStyle}" SelectionChanged="AiRunsOnBox_SelectionChanged"/></controls:SettingRow>
                                                 <controls:SettingRow Title="{Binding [RepairLettersForAi], Source={StaticResource Loc}}" Note="{Binding [RepairLettersForAiNote], Source={StaticResource Loc}}"><CheckBox x:Name="RepairLettersCheckBox" Style="{StaticResource SettingsSwitchStyle}" Checked="RepairLettersCheckBox_Changed" Unchecked="RepairLettersCheckBox_Changed"/></controls:SettingRow>
                                             </StackPanel>
                                         </motion:LayoutRevealHost>

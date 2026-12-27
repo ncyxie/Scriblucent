@@ -2,7 +2,6 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO;
 using System.IO.Pipes;
-using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Channels;
 using Scriblucent.AI.Protocol;
@@ -25,22 +24,26 @@ internal sealed class StudyWorker : IStudyModel, IDisposable
     private readonly object _sync = new();
     private Connection? _connection;
     private AiModel _model = AiModel.Faster;
+    private string? _asked, _card;
     private int _graphicsFailures;
-    private bool _processorNow, _disposed;
+    private bool _disposed;
 
     public StudyWorker() => _idle = new Timer(_ => Close(_connection));
 
     /// <summary>The graphics card gave up, so the processor goes on.</summary>
     public event Action? Slower;
 
-    public bool OnGraphics => _connection?.OnGraphics ?? false;
+    /// <summary>What it runs on now, told with every question: a graphics card's name, "" for the processor.</summary>
+    public event Action<string>? RunsOn;
 
     /// <summary>A run begins. The graphics card gets a new chance, unless it failed twice in a row.</summary>
-    public void Begin(AiModel model, bool graphics = true)
+    /// <param name="card">The graphics card's name; null for the processor.</param>
+    public void Begin(AiModel model, string? card)
     {
-        _model = model;
-        _processorNow = !graphics || _graphicsFailures >= 2 || RuntimeInformation.ProcessArchitecture != Architecture.X64;
-        if (_connection is { } old && (old.Model != model || old.OnGraphics == _processorNow)) Close(old);
+        if (card != _asked) _graphicsFailures = 0;
+        (_model, _asked) = (model, card);
+        _card = _graphicsFailures >= 2 ? null : card;
+        if (_connection is { } old && (old.Model != model || old.Card != _card)) Close(old);
     }
 
     /// <summary>A run ended: the model stays ready for the next one for a while.</summary>
@@ -56,6 +59,7 @@ internal sealed class StudyWorker : IStudyModel, IDisposable
             try
             {
                 connection = await ConnectAsync(cancel);
+                RunsOn?.Invoke(connection.Found);
                 var answer = await connection.AskAsync(ask, x => { handed = true; return line(x); }, cancel);
                 if (connection.OnGraphics) _graphicsFailures = 0;
                 return answer;
@@ -65,7 +69,7 @@ internal sealed class StudyWorker : IStudyModel, IDisposable
                 Close(connection);
                 cancel.ThrowIfCancellationRequested();
                 // Something asked meanwhile may have met the same failure and dealt with it already.
-                if (!_processorNow) { _processorNow = true; _graphicsFailures++; Slower?.Invoke(); }
+                if (_card is not null) { _card = null; _graphicsFailures++; Slower?.Invoke(); }
                 else if (failed.OnProcessor) throw;
                 // What was handed over stays; the look for what was passed over finds the rest.
                 if (handed) return new(true, []);
@@ -77,7 +81,7 @@ internal sealed class StudyWorker : IStudyModel, IDisposable
     {
         if (_connection is { IsAlive: true } ready) return ready;
         Close(_connection);
-        var connection = new Connection(_model, !_processorNow);
+        var connection = new Connection(_model, _card);
         lock (_sync)
         {
             ObjectDisposedException.ThrowIf(_disposed, this);
@@ -107,7 +111,8 @@ internal sealed class StudyWorker : IStudyModel, IDisposable
     }
 
     /// <summary>One worker process with one model.</summary>
-    private sealed class Connection(AiModel model, bool graphics) : IDisposable
+    /// <param name="card">A graphics card's name; null for the processor.</param>
+    private sealed class Connection(AiModel model, string? card) : IDisposable
     {
         private readonly ConcurrentDictionary<string, Channel<WorkerResponse>> _answers = new();
         private readonly SemaphoreSlim _writing = new(1, 1);
@@ -116,10 +121,14 @@ internal sealed class StudyWorker : IStudyModel, IDisposable
         private volatile bool _ended;
 
         public AiModel Model => model;
-        public bool OnGraphics => graphics;
+        public string? Card => card;
+        public bool OnGraphics => card is not null;
+
+        /// <summary>The card it does run on; "" for the processor.</summary>
+        public string Found { get; private set; } = "";
         public bool IsAlive => !_ended && _pipe is { IsConnected: true };
 
-        private WorkerFailedException Failed(string why, Exception? inner = null) => new(why, !graphics, inner);
+        private WorkerFailedException Failed(string why, Exception? inner = null) => new(why, !OnGraphics, inner);
 
         public async Task StartAsync(CancellationToken cancel)
         {
@@ -127,7 +136,7 @@ internal sealed class StudyWorker : IStudyModel, IDisposable
             var file = Path.Combine(AppContext.BaseDirectory, "AIWorker", "Scriblucent.AI.Worker.exe");
             try
             {
-                _process = Process.Start(new ProcessStartInfo(file, ["--pipe", name, "--backend", graphics ? "vulkan" : "cpu"]) { UseShellExecute = false, CreateNoWindow = true })!;
+                _process = Process.Start(new ProcessStartInfo(file, ["--pipe", name, "--backend", OnGraphics ? "vulkan" : "cpu"]) { UseShellExecute = false, CreateNoWindow = true })!;
                 WorkerProcessJobObject.Track(_process);
                 try { _process.PriorityClass = ProcessPriorityClass.BelowNormal; } // the app stays smooth while the model works
                 catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { }
@@ -137,8 +146,12 @@ internal sealed class StudyWorker : IStudyModel, IDisposable
             catch (Exception ex) when (ex is not OperationCanceledException) { throw Failed("The worker did not start.", ex); }
             var answers = _answers[""] = Channel.CreateUnbounded<WorkerResponse>();
             _ = ReadAsync(new WorkerLineReader(_pipe));
-            await SendAsync(new WorkerStartRequest { ModelPath = AiModelFiles.PathOf(model), ContextSize = model.ContextSize });
-            if (await NextAsync(answers, Loading, cancel) is WorkerErrorResponse error) throw Failed(error.Message);
+            await SendAsync(new WorkerStartRequest { ModelPath = AiModelFiles.PathOf(model), ContextSize = model.ContextSize, Card = card ?? "" });
+            switch (await NextAsync(answers, Loading, cancel))
+            {
+                case WorkerErrorResponse error: throw Failed(error.Message);
+                case WorkerStartedResponse started: Found = started.Card; break;
+            }
         }
 
         public async Task<StudyAnswer> AskAsync(StudyAsk ask, Func<string, Task<bool>> line, CancellationToken cancel)

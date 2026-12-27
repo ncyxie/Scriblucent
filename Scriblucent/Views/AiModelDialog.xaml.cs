@@ -23,10 +23,10 @@ public partial class AiModelDialog : DialogWindow
         var chosen = AiModel.Find(AppSettingsService.Load().AiModelKey);
         var here = AiModel.All.Where(AiModelFiles.IsHere).ToList();
         if (chosen is not null && here.Contains(chosen)) return chosen;
-        var suggested = AiModel.Suggested(AiModel.Here);
+        var suggested = AiModel.Suggested(AiComputer.Here);
         if (chosen is null && here.Count > 0) return here.Contains(suggested) ? suggested : here[0];
         var settings = AppSettingsService.Load();
-        if (here.Count == 0 && !suggested.Runs(AiModel.Here))
+        if (here.Count == 0 && !suggested.Runs(AiComputer.Here))
         {
             // Said once: Convert goes with the switch, and the settings can bring it back.
             settings.EnableAiFeatures = false;
@@ -35,7 +35,7 @@ public partial class AiModelDialog : DialogWindow
             ModernDialog.ShowInfo(owner, LocalizationService.GetString("AiTooWeakTitle"), string.Format(LocalizationService.GetString("AiTooWeakFormat"), suggested.Least >> 30));
             return null;
         }
-        var dialog = new AiModelDialog(here.Count > 0 && chosen!.Runs(AiModel.Here) ? chosen : suggested) { Owner = owner };
+        var dialog = new AiModelDialog(here.Count > 0 && chosen!.Runs(AiComputer.Here) ? chosen : suggested) { Owner = owner };
         if (dialog.ShowDialog() != true) return null;
         settings = AppSettingsService.Load();
         settings.AiModelKey = dialog.Models.Picked.Key;

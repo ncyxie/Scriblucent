@@ -678,7 +678,7 @@ internal static partial class Program
             void Computers()
             {
                 Scriblucent.Services.AI.AiModelFiles.Folder = Path.Combine(store, "Models");
-                static void Be(double memory, double graphics) => Scriblucent.Services.AI.AiModel.Here = new((long)(memory * (1L << 30)), (long)(graphics * (1L << 30)));
+                static void Be(double memory, double graphics) => (Scriblucent.Services.AI.AiComputer.Memory, Scriblucent.Services.AI.AiComputer.Cards) = ((long)(memory * (1L << 30)), graphics == 0 ? [] : [new("Radeon", (long)(graphics * (1L << 30)))]);
                 var note = vm.Notes.Single(n => n.Title == "Exam plan"); note.Document.Content = ScribDoc.Serialize(ScribDoc.FromPlainText(File.ReadAllText("Scriblucent.Tests/TestData/Study/cards.txt").Replace("\r", "").Split("\n=====\n")[1]));
                 service.OpenNote(note); var window = service.Window!; var tab = window.Sessions.Single(); Until(() => ((NoteEditorWindow)tab.Editor).WebEditorDocumentReady, "The note did not open."); Pump(900);
                 var convert = (Button)tab.Content.FindName("ConvertMenuButton");

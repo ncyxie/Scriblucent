@@ -40,6 +40,9 @@ internal sealed class StudyRun
     /// <summary>The graphics card failed, so the processor went on.</summary>
     public bool IsSlower { get; private set; }
 
+    /// <summary>The graphics card it should run on, and the one it does run on, when the first was not found.</summary>
+    public (string Wanted, string Found)? OtherCard { get; private set; }
+
     /// <summary>What a person needs to know about a failure.</summary>
     public string Problem { get; private set; } = "";
 
@@ -80,8 +83,13 @@ internal sealed class StudyRun
         // What is still on its way when it ends is not shown any more.
         void Show(Action change) => here.Post(_ => { if (IsRunning) { change(); Tell(); } }, null);
         void Slower() => Show(() => IsSlower = true);
+        var choice = AppSettingsService.Load().AiRunsOn;
+        var card = AiComputer.CardFor(choice)?.Name;
+        var wanted = choice == "" ? card : choice;
+        void RunsOn(string found) { if (found != "" && wanted is not null && found != wanted) Show(() => OtherCard = (wanted, found)); }
         using var trace = StudyTrace.Begin(Kind, Model, seed, _markdown);
         Worker.Slower += Slower;
+        Worker.RunsOn += RunsOn;
         Tell();
         try
         {
@@ -94,7 +102,7 @@ internal sealed class StudyRun
             (State, Percent) = (StudyState.Reading, null);
             Tell();
             var note = await ReadNoteAsync();
-            Worker.Begin(Model);
+            Worker.Begin(Model, card);
             var maker = new StudyMaker(note, trace?.Around(Worker) ?? Worker, seed, _stop.Token)
             {
                 Items = items => Show(() => { State = StudyState.Writing; Count += items.Count; ItemsCame?.Invoke(items); }),
@@ -115,6 +123,7 @@ internal sealed class StudyRun
         finally
         {
             Worker.Slower -= Slower;
+            Worker.RunsOn -= RunsOn;
             Worker.End();
         }
     }

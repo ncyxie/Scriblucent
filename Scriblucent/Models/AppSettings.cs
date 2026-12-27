@@ -166,6 +166,9 @@ public class AppSettings
     [System.Text.Json.Serialization.JsonPropertyName("FlashcardModelKey")]
     public string AiModelKey { get; set; } = string.Empty;
 
+    /// <summary>Where the model runs: a graphics card's name (<see cref="Services.AI.GraphicsCard"/>), <see cref="Services.AI.AiComputer.Processor"/>, or "" for the best there is.</summary>
+    public string AiRunsOn { get; set; } = string.Empty;
+
     /// <summary>Letters typed without their marks are put back in what AI reads; the note stays as it is.</summary>
     public bool RepairLettersForAi { get; set; } = true;
 

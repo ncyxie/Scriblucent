@@ -539,6 +539,10 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="AiModelDialogTitle" xml:space="preserve"><value>Pasirinkite DI modelį</value></data>
   <data name="AiModelDialogNote" xml:space="preserve"><value>Atsiunčiamas vieną kartą. Veikia šiame kompiuteryje, tad jūsų užrašai lieka čia.</value></data>
   <data name="Continue" xml:space="preserve"><value>Tęsti</value></data>
+  <data name="AiRunsOn" xml:space="preserve"><value>Kur veikia DI</value></data>
+  <data name="AiRunsOnNote" xml:space="preserve"><value>Pasirinkite patys, jei parinkta ne ta plokštė arba norite kurią palikti laisvą.</value></data>
+  <data name="AiRunsOnAutomatic" xml:space="preserve"><value>Automatiškai</value></data>
+  <data name="AiRunsOnProcessor" xml:space="preserve"><value>Tik procesorius</value></data>
   <data name="RepairLettersForAi" xml:space="preserve"><value>Atkurti raides, parašytas be ženklų</value></data>
   <data name="RepairLettersForAiNote" xml:space="preserve"><value>Užraše parašytą „kvepavimas“ DI skaito kaip „kvėpavimas“, todėl mažiau klysta. Pats užrašas nesikeičia.</value></data>
   <data name="AiModelsUnused" xml:space="preserve"><value>Nebenaudojami DI modeliai</value></data>
@@ -565,6 +569,7 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="AiStoppedFormat" xml:space="preserve"><value>Sustabdyta, lieka {0}</value></data>
   <data name="AiNothing" xml:space="preserve"><value>Nieko tinkamo sukurti nepavyko</value></data>
   <data name="AiNothingNote" xml:space="preserve"><value>Bandykite dar kartą arba papildykite užrašą.</value></data>
+  <data name="AiOtherCardFormat" xml:space="preserve"><value>Vaizdo plokštė {0} nerasta, todėl naudojama {1}.</value></data>
   <data name="AiSlower" xml:space="preserve"><value>Vaizdo plokštė nepajėgė, todėl užtruks ilgiau.</value></data>
   <data name="AiKeptFormat" xml:space="preserve"><value>Lieka {0}</value></data>
   <data name="AiCheck" xml:space="preserve"><value>DI gali klysti, tad prieš mokydamiesi patikrinkite.</value></data>

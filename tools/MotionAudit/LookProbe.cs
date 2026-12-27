@@ -200,7 +200,7 @@ internal static partial class Program
                     ("name-empty", () => new SimpleInputDialog(Word("MassSelectAddTagsTitle"), Word("MassSelectAddTagsPrompt"), "", Word("Add"))),
                     ("rename-many", () => new BulkRenameDialog([.. vm.Notes.Take(4).Select(n => new RenameTarget(n.Document.Id, n.Title))])),
                     ("table", () => new InsertTableDialog(3, 3)),
-                    ("ai-model", () => (Window)Activator.CreateInstance(typeof(AiModelDialog), BindingFlags.NonPublic | BindingFlags.Instance, null, [Scriblucent.Services.AI.AiModel.Suggested(Scriblucent.Services.AI.AiModel.Here)], null)!),
+                    ("ai-model", () => (Window)Activator.CreateInstance(typeof(AiModelDialog), BindingFlags.NonPublic | BindingFlags.Instance, null, [Scriblucent.Services.AI.AiModel.Suggested(Scriblucent.Services.AI.AiComputer.Here)], null)!),
                     ("caption", () => new InsertCaptionDialog("Table", "Cell phases", CaptionNumbering.Arabic, ": ", CaptionPosition.Above, false, ["Table", "Figure"], ["Table", "Figure"], _ => 1, true)),
                     ("link", () => new InsertHyperlinkDialog("cell cycle", vm.Notes.ToList())),
                     ("quiz-options", () => new QuizStartOptionsDialog(420, 60, true, false, true, false)),

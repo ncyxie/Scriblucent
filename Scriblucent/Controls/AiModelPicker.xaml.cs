@@ -36,7 +36,7 @@ public partial class AiModelPicker : ItemsControl
     }
 
     private void OnCulture(object? sender, EventArgs e) => Tell();
-    private void Tell() { foreach (var row in _rows) row.Tell(); }
+    internal void Tell() { foreach (var row in _rows) row.Tell(); }
 
     private void Picked_Checked(object sender, RoutedEventArgs e)
     {
@@ -93,14 +93,14 @@ public partial class AiModelPicker : ItemsControl
         public AiModel Model => model;
         public bool IsPicked { get => _isPicked; set => SetProperty(ref _isPicked, value); }
         public string Name => Text(model.NameKey);
-        public bool RunsWell => model.RunsWell(AiModel.Here);
+        public bool RunsWell => model.RunsWell(AiComputer.Here);
         /// <summary>What is already downloaded is theirs to use.</summary>
-        public bool IsOffered => model.Runs(AiModel.Here) || AiModelFiles.IsHere(model);
+        public bool IsOffered => model.Runs(AiComputer.Here) || AiModelFiles.IsHere(model);
         public string Note => string.Join(" ", new[]
         {
             picker.ShowsFiles ? model.FullName + "." : "",
             Text(model.TextKey) + ".",
-            RunsWell ? "" : Text(model.Runs(AiModel.Here) ? "AiModelSlowHere" : "AiModelTooWeakHere")
+            RunsWell ? "" : Text(model.Runs(AiComputer.Here) ? "AiModelSlowHere" : "AiModelTooWeakHere")
         }.Where(part => part != ""));
         public string Size => Download.Model != model ? string.Format(System.Globalization.CultureInfo.CurrentCulture, "{0:0.0} GB", model.Size / 1e9)
             : Download.Percent is { } percent ? $"{percent} %" : Text("AiModelChecking");

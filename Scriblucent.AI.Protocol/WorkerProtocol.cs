@@ -17,6 +17,9 @@ public sealed record WorkerStartRequest : WorkerRequest
 {
     public string ModelPath { get; init; } = "";
     public int ContextSize { get; init; }
+
+    /// <summary>The graphics card to use, as <see cref="CardNames"/> has it.</summary>
+    public string Card { get; init; } = "";
 }
 
 /// <summary>One prompt. A request that arrives while another is being answered is answered at once, between
@@ -60,7 +63,11 @@ public abstract record WorkerResponse
     public string RequestId { get; init; } = "";
 }
 
-public sealed record WorkerStartedResponse : WorkerResponse;
+public sealed record WorkerStartedResponse : WorkerResponse
+{
+    /// <summary>The graphics card it runs on: another than was asked for when that one was not found; "" for the processor.</summary>
+    public string Card { get; init; } = "";
+}
 
 public sealed record WorkerTokenResponse : WorkerResponse
 {

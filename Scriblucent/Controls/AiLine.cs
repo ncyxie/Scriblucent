@@ -154,7 +154,7 @@ internal sealed class AiLine : Border
                 _bringBack = null;
             }
             var settings = AppSettingsService.Load();
-            if (run.State == StudyState.Done && run.Model == AiModel.Faster && run.Language is not (null or "English") && !settings.AiModelTipShown && AiModel.Best.RunsWell(AiModel.Here))
+            if (run.State == StudyState.Done && run.Model == AiModel.Faster && run.Language is not (null or "English") && !settings.AiModelTipShown && AiModel.Best.RunsWell(AiComputer.Here))
             {
                 _tip = settings.AiModelTipShown = true;
                 AppSettingsService.Save(settings);
@@ -181,7 +181,7 @@ internal sealed class AiLine : Border
             StudyState.Failed => _run!.Problem,
             _ => count
         };
-        _more.Text = running ? _run!.IsSlower ? Text("AiSlower") : state == StudyState.Downloading ? Text("AiDownloadingNote") : ""
+        _more.Text = running ? _run!.IsSlower ? Text("AiSlower") : _run.OtherCard is { } other ? string.Format(Text("AiOtherCardFormat"), other.Wanted, other.Found) : state == StudyState.Downloading ? Text("AiDownloadingNote") : ""
             : state == StudyState.Nothing ? Text("AiNothingNote")
             : Editor.IsEmpty ? ""
             : state == StudyState.Failed ? string.Format(Text("AiKeptFormat"), count)

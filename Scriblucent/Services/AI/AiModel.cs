@@ -1,6 +1,3 @@
-using System.Runtime.InteropServices;
-using Microsoft.Win32;
-
 namespace Scriblucent.Services.AI;
 
 /// <summary>Everything the app knows about one model: another model is another entry in <see cref="All"/>.</summary>
@@ -56,34 +53,9 @@ internal sealed record AiModel(string Key, string NameKey, string TextKey, strin
     public static AiModel Suggested(Computer computer) => Best.RunsWell(computer) ? Best : Faster;
 
     /// <param name="Memory">Installed, in bytes.</param>
-    /// <param name="Graphics">Of the largest graphics card; 0 when Windows does not say.</param>
+    /// <param name="Graphics">Of the graphics card it runs on; 0 when it is the processor.</param>
     internal readonly record struct Computer(long Memory, long Graphics);
-
-    /// <summary>This computer; probes put another in its place.</summary>
-    public static Computer Here { get; internal set; } = new(InstalledMemory(), GraphicsMemory());
 
     /// <summary>What models of earlier versions left on the disk.</summary>
     public static readonly IReadOnlyList<string> OldFiles = ["Qwen3.5-0.8B-Q4_K_M.gguf", "Qwen3.5-2B-Q5_K_M.gguf"];
-
-    private static long InstalledMemory() => GetPhysicallyInstalledSystemMemory(out var kilobytes) ? (long)kilobytes * 1024 : GC.GetGCMemoryInfo().TotalAvailableMemoryBytes;
-
-    private static long GraphicsMemory()
-    {
-        long most = 0;
-        try
-        {
-            using var cards = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}");
-            foreach (var name in cards?.GetSubKeyNames().Where(x => x.All(char.IsDigit)) ?? [])
-            {
-                using var card = cards!.OpenSubKey(name);
-                if (card?.GetValue("HardwareInformation.qwMemorySize") is long size) most = Math.Max(most, size);
-            }
-        }
-        catch (Exception ex) when (ex is System.Security.SecurityException or UnauthorizedAccessException or System.IO.IOException) { }
-        return most;
-    }
-
-    [DllImport("kernel32.dll")]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool GetPhysicallyInstalledSystemMemory(out ulong kilobytes);
 }

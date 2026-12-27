@@ -551,6 +551,10 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="AiModelDialogTitle" xml:space="preserve"><value>Choose the AI model</value></data>
   <data name="AiModelDialogNote" xml:space="preserve"><value>Downloaded once. It runs on this computer, so your notes stay here.</value></data>
   <data name="Continue" xml:space="preserve"><value>Continue</value></data>
+  <data name="AiRunsOn" xml:space="preserve"><value>Runs on</value></data>
+  <data name="AiRunsOnNote" xml:space="preserve"><value>Choose yourself if Automatic picks the wrong card, or to keep one free.</value></data>
+  <data name="AiRunsOnAutomatic" xml:space="preserve"><value>Automatic</value></data>
+  <data name="AiRunsOnProcessor" xml:space="preserve"><value>Processor only</value></data>
   <data name="RepairLettersForAi" xml:space="preserve"><value>Put back missing accents for AI</value></data>
   <data name="RepairLettersForAiNote" xml:space="preserve"><value>A note typed as “manana” is read as “mañana”, which gives fewer mistakes. Only what AI reads changes, never your note.</value></data>
   <data name="AiModelsUnused" xml:space="preserve"><value>AI models no longer used</value></data>
@@ -577,6 +581,7 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="AiStoppedFormat" xml:space="preserve"><value>Stopped, {0} kept</value></data>
   <data name="AiNothing" xml:space="preserve"><value>Nothing good enough came of it</value></data>
   <data name="AiNothingNote" xml:space="preserve"><value>Try again, or add more to the note.</value></data>
+  <data name="AiOtherCardFormat" xml:space="preserve"><value>{0} was not found, so this runs on {1}.</value></data>
   <data name="AiSlower" xml:space="preserve"><value>The graphics card could not do it, so this takes longer.</value></data>
   <data name="AiKeptFormat" xml:space="preserve"><value>{0} kept</value></data>
   <data name="AiCheck" xml:space="preserve"><value>AI can make mistakes, so check before you study.</value></data>

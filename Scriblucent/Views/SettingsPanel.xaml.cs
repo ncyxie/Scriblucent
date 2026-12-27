@@ -158,7 +158,8 @@ namespace Scriblucent.Views
 
                 EnableAiFeaturesCheckBox.IsChecked = settings.EnableAiFeatures;
                 RepairLettersCheckBox.IsChecked = settings.RepairLettersForAi;
-                AiModels.Picked = AiModel.Find(settings.AiModelKey) ?? AiModel.All.FirstOrDefault(AiModelFiles.IsHere) ?? AiModel.Suggested(AiModel.Here);
+                AiModels.Picked = AiModel.Find(settings.AiModelKey) ?? AiModel.All.FirstOrDefault(AiModelFiles.IsHere) ?? AiModel.Suggested(AiComputer.Here);
+                ListWhereAiRuns();
                 if (!_isDownloading) LoadLanguages(settings);
 
                 var recent = AppSettings.NormalizeRecentItemsLimit(settings.RecentItemsLimit);
@@ -464,6 +465,22 @@ namespace Scriblucent.Views
         private void RepairLettersCheckBox_Changed(object sender, RoutedEventArgs e)
         {
             if (!_isApplyingSettings) Change(settings => settings.RepairLettersForAi = RepairLettersCheckBox.IsChecked == true);
+        }
+
+        private void ListWhereAiRuns()
+        {
+            AiRunsOnRow.Visibility = AiComputer.Cards.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+            AiRunsOnBox.ItemsSource = new[] { new ComboBoxItem { Tag = "", Content = $"{Text("AiRunsOnAutomatic")} ({AiComputer.Cards.FirstOrDefault()?.Name})" } }
+                .Concat(AiComputer.Cards.Select(card => new ComboBoxItem { Tag = card.Name, Content = card.Name }))
+                .Append(new ComboBoxItem { Tag = AiComputer.Processor, Content = Text("AiRunsOnProcessor") }).ToList();
+            SelectComboBoxItemByTag(AiRunsOnBox, AppSettingsService.Load().AiRunsOn, "");
+        }
+
+        private void AiRunsOnBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (_isApplyingSettings || GetComboItemTag(AiRunsOnBox.SelectedItem) is not { } runsOn) return;
+            Change(settings => settings.AiRunsOn = runsOn);
+            AiModels.Tell(); // how well each runs there
         }
 
         /// <summary>Models are large: those nothing uses any more can go.</summary>

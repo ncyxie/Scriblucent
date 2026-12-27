@@ -63,8 +63,8 @@ internal sealed class WorkerSession(Stream pipe, bool graphics, Func<string, boo
             if (!isAllowedModel(start.ModelPath)) throw new InvalidOperationException($"Not a model of this app: {start.ModelPath}");
             _model?.Dispose();
             _model = null;
-            _model = new(start.ModelPath, start.ContextSize, graphics);
-            await SendAsync(new WorkerStartedResponse());
+            _model = new(start.ModelPath, start.ContextSize, graphics, start.Card);
+            await SendAsync(new WorkerStartedResponse { Card = _model.Card });
         }
         catch (Exception ex) when (ex is not IOException)
         {

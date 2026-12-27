@@ -17,8 +17,8 @@ public sealed class WorkerProtocolTests
         IReadOnlyList<string> none = [];
         Assert.Equal(generate with { Stops = none }, back with { Stops = none });
         Assert.Equal(generate.Stops, back.Stops);
-        Assert.Equal(new WorkerStartRequest { ModelPath = "C:/models/a.gguf", ContextSize = 8192 },
-            WorkerWire.DeserializeRequest(WorkerWire.SerializeRequest(new WorkerStartRequest { ModelPath = "C:/models/a.gguf", ContextSize = 8192 })));
+        Assert.Equal(new WorkerStartRequest { ModelPath = "C:/models/a.gguf", ContextSize = 8192, Card = "Radeon" },
+            WorkerWire.DeserializeRequest(WorkerWire.SerializeRequest(new WorkerStartRequest { ModelPath = "C:/models/a.gguf", ContextSize = 8192, Card = "Radeon" })));
         Assert.Equal(new WorkerCancelRequest { RequestId = "7" }, WorkerWire.DeserializeRequest(WorkerWire.SerializeRequest(new WorkerCancelRequest { RequestId = "7" })));
     }
 
@@ -32,11 +32,15 @@ public sealed class WorkerProtocolTests
         Assert.Equal([.2f, .8f], complete.Picks[1]);
         foreach (var answer in new WorkerResponse[]
         {
-            new WorkerStartedResponse(), new WorkerTokenResponse { RequestId = "7", Text = "ė\n" },
+            new WorkerStartedResponse { Card = "Radeon" }, new WorkerTokenResponse { RequestId = "7", Text = "ė\n" },
             new WorkerErrorResponse { RequestId = "7", Message = "Too long", TooLong = true }
         })
             Assert.Equal(answer, WorkerWire.DeserializeResponse(WorkerWire.SerializeResponse(answer)));
     }
+
+    [Fact]
+    public void Cards_of_one_kind_are_told_apart() =>
+        Assert.Equal(["Twin (1)", "Other", "Twin (2)"], CardNames.Of(["Twin", "Other", "Twin"]));
 
     [Theory]
     [InlineData("start")]
