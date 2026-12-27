@@ -9,7 +9,7 @@ internal static class DiagnosticCleanup
     private static readonly TimeSpan DiagnosticLogRetention = TimeSpan.FromDays(7);
     private static readonly TimeSpan CrashLogRetention = TimeSpan.FromDays(30);
     private static readonly Regex MetadataCrashEntry = new(
-        @"^ META [A-Za-z0-9.]+: [A-Za-z0-9.+`]+ \(0x[0-9A-F]{8}\)$",
+        @"^ META [A-Za-z0-9.]+: [A-Za-z0-9.+`]+ \(0x[0-9A-F]{8}\)( in [A-Za-z0-9_.<>`|, ]+)?$",
         RegexOptions.Compiled);
 
     public static void CleanupOldLogs()
