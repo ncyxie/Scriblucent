@@ -92,7 +92,8 @@ export function noteExtensions(): AnyExtension[] {
     NoteSmoothCaret,
     // Links between notes use scriblucent-note:; typing at a link's end does not extend it (as
     // in the old editor); a typed web address becomes a link when a space follows (as in Word).
-    Link.extend({ inclusive: () => false }).configure({
+    // The tooltip a web page gives its link is no part of a note: the app refuses fields it does not know.
+    Link.extend({ inclusive: () => false, addAttributes() { const { title: _, ...known } = this.parent?.() ?? {}; return known; } }).configure({
       openOnClick: false, autolink: true, linkOnPaste: true,
       protocols: ['scriblucent-note'], defaultProtocol: 'https',
       isAllowedUri: (url, context) => isAllowedLink(url, context.defaultValidate),
