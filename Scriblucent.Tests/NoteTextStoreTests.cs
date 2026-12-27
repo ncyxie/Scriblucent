@@ -19,9 +19,14 @@ public sealed class NoteTextStoreTests : IDisposable
     private string TextFolder => Path.Combine(_directory, NoteTextStore.TextFolderName);
     public void Dispose()
     {
-        // A save goes on indexing the texts for search a moment longer.
+        Unhindered(() => Directory.Delete(_directory, recursive: true));
+    }
+
+    /// <summary>A save goes on indexing the texts for search a moment longer.</summary>
+    private static void Unhindered(Action act)
+    {
         for (var i = 0; ; i++)
-            try { Directory.Delete(_directory, recursive: true); return; }
+            try { act(); return; }
             catch (IOException) when (i < 100) { Thread.Sleep(50); }
     }
 
@@ -204,7 +209,12 @@ public sealed class NoteTextStoreTests : IDisposable
         Save(model);
         var path = Path.Combine(History, note.EditHistory[1].Text.File!); var bytes = File.ReadAllBytes(path);
         if (damage == "missing") File.Delete(path);
-        else if (damage == "other") File.Copy(Path.Combine(History, note.EditHistory[2].Text.File!), path, true);
+        else if (damage == "other")
+        {
+            File.Copy(Path.Combine(History, note.EditHistory[2].Text.File!), path, true);
+            // A copy takes the time along, and both may have been written in the same instant.
+            File.SetLastWriteTimeUtc(path, DateTime.UtcNow.AddMinutes(-1));
+        }
         else File.WriteAllBytes(path, damage == "empty" ? [] : bytes[..(bytes.Length / 2)]);
         var loaded = Load().Notes[0];
         Assert.Null(loaded.EditHistory[1].Content);
@@ -327,7 +337,7 @@ public sealed class NoteTextStoreTests : IDisposable
         var note = new NoteDocument { Title = "Note", Content = Modern("Text"), ContentFormat = ScribDoc.Format };
         Save(Model(note));
         var path = Path.Combine(TextFolder, note.Text.File!);
-        if (damage == "missing") File.Delete(path); else File.WriteAllBytes(path, File.ReadAllBytes(path)[..10]);
+        Unhindered(() => { if (damage == "missing") File.Delete(path); else File.WriteAllBytes(path, File.ReadAllBytes(path)[..10]); });
         var loaded = Load().Notes[0];
         Assert.Null(loaded.Text.Read());
         Assert.Equal(NoteContentStatus.Unreadable, NoteContentReader.Read(loaded).Status);
