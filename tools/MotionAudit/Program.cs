@@ -47,6 +47,9 @@ internal static partial class Program
             Scriblucent.Services.AppSettingsService.SettingsDirectoryOverride = Path.Combine(_output, "settings");
             Scriblucent.Services.WebEditor.WebEditorHost.ProfileDirectoryOverride = Path.Combine(_output, "WebView2");
             Scriblucent.Services.WebEditor.WebEditorHost.MediaDirectoryOverride = Path.Combine(_output, "media");
+            // Nor their dictionaries; and nothing is downloaded.
+            Scriblucent.Services.SpellCheckDictionaryService.Folder = Path.Combine(_output, "dictionaries");
+            Scriblucent.Services.SpellCheckDictionaryService.DownloadClient = new(new DictionaryShelf());
             // Only the probe of saving wants documents to save themselves.
             Scriblucent.EditorWorkspaceWindow.SavesByItself = false;
             if (args.Contains("--software")) RenderOptions.ProcessRenderMode = RenderMode.SoftwareOnly;

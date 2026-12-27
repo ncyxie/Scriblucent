@@ -10,7 +10,6 @@ using Scriblucent.Localization;
 using Scriblucent.Models;
 using Scriblucent.Services;
 using Scriblucent.ViewModels;
-using WeCantSpell.Hunspell;
 
 internal static partial class Program
 {
@@ -21,13 +20,10 @@ internal static partial class Program
     /// </summary>
     private static void ProbeWebEditorSpell()
     {
-        var dictionary = WordList.CreateFromWords(["This", "is", "a", "and", "beside", "correct", "word", "text", "note"]);
-        var cache = (Dictionary<string, WordList>)typeof(SpellCheckDictionaryService)
-            .GetField("LoadedDictionaries", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
-        cache["audit-proofing"] = dictionary;
+        DictionaryOf("This", "is", "a", "and", "beside", "correct", "word", "text", "note");
         var settings = new AppSettings
         {
-            EnableAiFeatures = false, EnableSpellCheck = true, SpellCheckLanguageKey = "audit-proofing",
+            EnableAiFeatures = false, EnableSpellCheck = true,
             IsEditorFontPanelOpen = true
         };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
@@ -46,7 +42,7 @@ internal static partial class Program
         var service = new EditorWorkspaceService(dashboard, vm);
         var checks = new List<string>();
         void Pass(string text) { checks.Add("PASS " + text); Console.WriteLine("PASS " + text); }
-        var note = vm.AddNoteFromDocument(new NoteDocument { Title = "Spelling", Content = "This is mispeled text and wrod beside a nnote" });
+        var note = vm.AddNoteFromDocument(new NoteDocument { Title = "Spelling", SpellCheckLanguages = ["en_US"], Content = "This is mispeled text and wrod beside a nnote" });
         try
         {
             service.OpenNote(note);
@@ -176,5 +172,14 @@ internal static partial class Program
         }
 
         void pass(string text) => Pass(text);
+    }
+
+    /// <summary>Only this English dictionary is there; the person's own are never touched, and none is fetched.</summary>
+    private static void DictionaryOf(params string[] words)
+    {
+        SpellCheckDictionaryService.Folder = Path.Combine(_output, "dictionaries");
+        var folder = Directory.CreateDirectory(Path.Combine(SpellCheckDictionaryService.Folder, "en_US")).FullName;
+        File.WriteAllText(Path.Combine(folder, "en_US.aff"), "SET UTF-8\nTRY esianrtolcdugmphbyfvkwz\n");
+        File.WriteAllLines(Path.Combine(folder, "en_US.dic"), [words.Length.ToString(), .. words]);
     }
 }

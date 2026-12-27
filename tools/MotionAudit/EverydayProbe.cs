@@ -33,7 +33,7 @@ internal static partial class Program
 
     /// <summary>
     /// The app's screens used as a person uses them, with real clicks and keys, and what comes of it on
-    /// the screen and on the disk: --everyday --part=settings|trash|dialogs|dashboard|undo|goto|study|quiz|note [--dark] [--lt].
+    /// the screen and on the disk: --everyday --part=settings|trash|dialogs|dashboard|undo|goto|study|quiz|note|spelling-notes|spelling-typed|spelling-settings|spelling-off [--dark] [--lt].
     /// </summary>
     private static void ProbeEveryday(string part, string theme, string language)
     {
@@ -112,6 +112,7 @@ internal static partial class Program
                 case "ai-arrive-cards" or "ai-arrive-quiz": Arriving(part.EndsWith("quiz")); break;
                 case "ai-arrive-map": ArrivingMap(); break;
                 case "ai-runs-on": RunsOn(); break;
+                case "spelling-notes" or "spelling-typed" or "spelling-settings" or "spelling-off": Spelling(part[9..]); break;
                 case "ai-download" or "ai-download-again": FirstDownload(part.EndsWith("again")); break;
                 default: throw new ArgumentException("Which part? " + part);
             }
@@ -686,7 +687,7 @@ internal static partial class Program
                 var panel = main.SettingsPanelControl; var box = (ComboBox)panel.FindName("AiRunsOnBox");
                 void Open() { Click((FrameworkElement)main.FindName("SidebarSettingsButton"), 1200); Click((RadioButton)panel.FindName("AiToolsTab"), 500); }
                 void Pick(string shown) { Click(box, 500); var to = box.Items.OfType<ComboBoxItem>().ToList().FindIndex(i => (string)i.Content == shown); while (box.Items.OfType<ComboBoxItem>().ToList().FindIndex(i => i.IsHighlighted) is var at && at != to) Press(at < to ? Key.Down : Key.Up, 120); if (shown == Word("AiRunsOnProcessor")) SaveControlCapture((FrameworkElement)((System.Windows.Controls.Primitives.Popup)box.Template.FindName("PART_Popup", box)).Child, $"runs-on-list-{theme}-{language}"); Press(Key.Enter, 500); }
-                string Auto() => $"{Word("AiRunsOnAutomatic")} ({Scriblucent.Services.AI.AiComputer.Cards[0].Name})"; string Shown() => (string)((ComboBoxItem)box.SelectedItem).Content; int Suits() => ControlTree(panel).OfType<TextBlock>().Count(t => t.IsVisible && t.Text == Word("AiModelSuits")); string Saved() => Kept()["AiRunsOn"]!.GetValue<string>();
+                string Auto() => $"{Word("Automatic")} ({Scriblucent.Services.AI.AiComputer.Cards[0].Name})"; string Shown() => (string)((ComboBoxItem)box.SelectedItem).Content; int Suits() => ControlTree(panel).OfType<TextBlock>().Count(t => t.IsVisible && t.Text == Word("AiModelSuits")); string Saved() => Kept()["AiRunsOn"]!.GetValue<string>();
                 void Shoot(string name) => SaveControlCapture((FrameworkElement)main.Content, $"{name}-{theme}-{language}");
                 Open(); Check(box.IsVisible && Shown() == Auto() && box.Items.Count == 4 && Suits() == 2, $"it is automatic at first, and offers {box.Items.Count}: {string.Join(", ", box.Items.OfType<ComboBoxItem>().Select(i => i.Content))}"); Shoot("runs-on");
                 Pick(Word("AiRunsOnProcessor")); Check(Saved() == "Processor" && Suits() == 0, "on the processor no model runs well"); Shoot("runs-on-processor");
@@ -728,6 +729,94 @@ internal static partial class Program
                 var offered = Models(panel); Check(offered.All(r => !r.IsEnabled && !ControlTree(r).OfType<Button>().Any(b => b.IsVisible)), "turned on again, no download is offered"); Shoot("computers-settings");
                 Check(!Directory.Exists(Scriblucent.Services.AI.AiModelFiles.Folder), "nothing was fetched");
                 void Shoot(string name) => SaveControlCapture((FrameworkElement)main.Content, $"{name}-{theme}-{language}");
+            }
+
+            // Each note checked in its own languages. SCRIBLUCENT_DICTIONARIES holds LibreOffice's en_US, lt, de_DE_frami and es_ES.
+            void Spelling(string step)
+            {
+                var shelf = Environment.GetEnvironmentVariable("SCRIBLUCENT_DICTIONARIES") ?? throw new ArgumentException("SCRIBLUCENT_DICTIONARIES is not set.");
+                SpellCheckDictionaryService.Folder = Path.Combine(store, "Dictionaries"); SpellCheckDictionaryService.DownloadClient = new(new DictionaryShelf(shelf));
+                NoteEditorWindow.SwitchSpellCheck(true);
+                const string english = "The heart pumps blood through the whole body.\nIt has four chambers and beats about seventy times every minute.\nThe lungs give the bloood its oxygen.", lithuanian = "Širdis varinėja kraują po visą kūną.\nJi turi keturias kameras ir per minutę suplaka apie septyniasdešimt kartų.\nPlaučiai praturtina krauują deguonimi.";
+                (NoteEditorWindow Editor, FrameworkElement Content) Open(string title, string? text)
+                {
+                    var note = vm.Notes.Single(n => n.Title == title); if (text is not null) note.Document.Content = ScribDoc.Serialize(ScribDoc.FromPlainText(text));
+                    service.OpenNote(note); service.Window!.Width = 1000; service.Window.Height = 760; var tab = service.Window.Sessions.Single(s => s.Key.Id == note.Document.Id); var editor = (NoteEditorWindow)tab.Editor;
+                    Until(() => editor.WebEditorDocumentReady, "The note did not open."); return (editor, tab.Content);
+                }
+                string Says(FrameworkElement of) => ((TextBlock)of.FindName("SpellCheckLanguageChooserText")).Text;
+                string Marked(NoteEditorWindow of) => string.Join(" ", JsonNode.Parse(JsonNode.Parse(Wait(of.WebEditor!.Core!.ExecuteScriptAsync("JSON.stringify(scriblucent.misspelled())")))!.GetValue<string>())!.AsArray());
+                void Expect(string what, (NoteEditorWindow Editor, FrameworkElement Content) of, string says, string marked, int ms = 9000) { Soon(() => Says(of.Content) == says && Marked(of.Editor) == marked, ms); Check(Says(of.Content) == says && Marked(of.Editor) == marked, $"{what}: '{Says(of.Content)}', marked '{Marked(of.Editor)}'"); }
+                string Name(string key) => SpellCheckDictionaryService.GetFullLanguageLabel(key); string None(string native) => string.Format(Word("SpellCheckNoDictionaryFormat"), native); string Has() => string.Join(" ", SpellCheckDictionaryService.Downloaded());
+                void Menu(FrameworkElement of) => Click((Button)of.FindName("SpellCheckLanguageChooserButton"), 600);
+                ContextMenu Shown() => PresentationSource.CurrentSources.OfType<System.Windows.Interop.HwndSource>().Select(s => s.RootVisual).OfType<DependencyObject>().SelectMany(ControlTree).OfType<ContextMenu>().Single(m => m.IsOpen);
+                void Shot(FrameworkElement of, NoteEditorWindow editor, string name)
+                {
+                    var web = editor.WebEditor!; var whole = (FrameworkElement)service.Window!.Content; Pump(400); SaveControlCapture(whole, $"spelling-{name}-{theme}-{language}");
+                    File.WriteAllBytes(Path.Combine(_output, $"spelling-{name}-page-{theme}-{language}.png"), Convert.FromBase64String(JsonNode.Parse(Wait(web.Core!.CallDevToolsProtocolMethodAsync("Page.captureScreenshot", "{}")))!["data"]!.GetValue<string>()));
+                    var at = web.TranslatePoint(new Point(), whole); Console.WriteLine($"PLACE {name} {at.X:0} {at.Y:0} {web.ActualWidth:0} {web.ActualHeight:0}");
+                }
+
+                if (step == "settings") { InSettings(); return; }
+                if (step == "typed") { Typed(); return; }
+                if (step == "off") { Off(); return; }
+                var one = Open("Exam plan", english);
+                Check(Soon(() => Says(one.Content) == string.Format(Word("SpellCheckDownloadingFormat"), "English (US)"), 6000), $"a missing dictionary is fetched, and the note says so: '{Says(one.Content)}'"); Shot(one.Content, one.Editor, "fetching");
+                Expect("an English note", one, Name("en_US"), "bloood");
+                var other = Open("Reading list", lithuanian); Expect("a Lithuanian one beside it", other, Name("lt_LT"), "krauują"); Check(Has() == "en_US lt_LT", "both dictionaries are here: " + Has()); Shot(other.Content, other.Editor, "one");
+                var both = Open("The cell cycle", "apple - obuolys\nwater - vanduo\nhouse - namas\nbook - knyga\nbread - duona\nwindow - langgas\nbridge - tiltas\nschhool - mokykla\nmilk - pienas");
+                Expect("a list of words in two languages", both, "English (US), Lietuvių", "langgas schhool"); Shot(both.Content, both.Editor, "two");
+
+                Menu(both.Content); SaveControlCapture(Shown(), $"spelling-menu-{theme}-{language}"); Check(Shown().Items.OfType<MenuItem>().Count(i => i.IsCheckable && i.IsChecked) == 3, "the menu ticks Automatic and both"); Choose(Name("en_US")); Pump(500);
+                Expect("with English unticked", both, Name("lt_LT"), "apple water house book bread window langgas bridge schhool milk"); Check(Soon(() => Disk().Contains("\"SpellCheckLanguages\""), 6000), "the choice is kept with the note");
+                Expect("and the English note is as it was", one, Name("en_US"), "bloood");
+                Menu(both.Content); Check(Shown().Items.OfType<MenuItem>().First().IsChecked == false, "Automatic is off for this note"); Choose(Word("Automatic")); Expect("Automatic again", both, "English (US), Lietuvių", "langgas schhool");
+                Check(Soon(() => !Disk().Contains("\"SpellCheckLanguages\""), 6000), "and nothing is kept");
+
+                void Typed()
+                {
+                    var written = Open("Mendel's laws", ""); written.Editor.WebEditor!.Focus(); Pump(400);
+                    void Type(string text) { foreach (var word in text.Split(' ')) { Wait(written.Editor.WebEditor!.Core!.CallDevToolsProtocolMethodAsync("Input.insertText", JsonSerializer.Serialize(new { text = word + " " }))); Pump(200); } }
+                    Check(Says(written.Content) == Word("Automatic") && Marked(written.Editor) == "", $"an empty note says '{Says(written.Content)}'");
+                    Type("The lungz give the blood its oxygen and take the rest away"); Expect("written in English", written, Name("en_US"), "lungz");
+                    Wait(written.Editor.WebEditor!.Core!.ExecuteScriptAsync("scriblucent.editor().commands.selectAll()")); Type("Plaučiai praturtina kraują deguonimi ir pašalina anglies dvideginnį"); Expect("written over in Lithuanian", written, Name("lt_LT"), "dvideginnį");
+
+                    SpellCheckDictionaryService.DownloadClient = new(new DictionaryShelf());
+                    var german = Open("Exam plan", null); german.Editor.WebEditor!.Focus(); Wait(german.Editor.WebEditor!.Core!.ExecuteScriptAsync("scriblucent.editor().commands.selectAll()"));
+                    Wait(german.Editor.WebEditor!.Core!.CallDevToolsProtocolMethodAsync("Input.insertText", JsonSerializer.Serialize(new { text = "Das Herz pumpt das Blut durch den ganzen Körper und schlägt ungefähr siebzig Mal in jeder Minute." })));
+                    Expect("a German note without the network", german, None("Deutsch"), "", 14000); Shot(german.Content, german.Editor, "none");
+                    Wait(german.Editor.WebEditor!.Core!.ExecuteScriptAsync("scriblucent.editor().commands.selectAll()")); Wait(german.Editor.WebEditor!.Core!.CallDevToolsProtocolMethodAsync("Input.insertText", JsonSerializer.Serialize(new { text = "Hjärtat pumpar blodet genom hela kroppen och slår ungefär sjuttio gånger varje minut." })));
+                    Expect("a Swedish note", german, None("Svenska"), "");
+                }
+
+                // Switched off, nothing is checked and nothing downloaded, also when it happens in the middle.
+                void Off()
+                {
+                    NoteEditorWindow.SwitchSpellCheck(false); var off = Word("SpellCheckLanguageChooserOff");
+                    var quiet = Open("Exam plan", english); Pump(2500); Expect("off, a note", quiet, off, ""); Check(!Directory.Exists(SpellCheckDictionaryService.Folder), "and nothing was downloaded");
+                    Menu(quiet.Content); Check(!Shown().Items.OfType<MenuItem>().Any(i => i.IsCheckable || i.HasItems), "its menu offers no language"); SaveControlCapture(Shown(), $"spelling-menu-off-{theme}-{language}");
+                    Choose(Word("SpellCheck")); Press(Key.Escape, 300); Expect("switched on there", quiet, Name("en_US"), "bloood");
+                    var held = (IReadOnlyList<WeCantSpell.Hunspell.WordList>)typeof(NoteEditorWindow).GetField("_spellDictionaries", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(quiet.Editor)!; Check(held.Count == 1, "it holds its dictionary");
+                    // The Lithuanian text is put in and the switch turned off while its dictionary comes.
+                    Wait(quiet.Editor.WebEditor!.Core!.ExecuteScriptAsync("scriblucent.editor().commands.selectAll()")); Wait(quiet.Editor.WebEditor!.Core!.CallDevToolsProtocolMethodAsync("Input.insertText", JsonSerializer.Serialize(new { text = lithuanian.Replace('\n', ' ') })));
+                    Check(Soon(() => SpellCheckDictionaryService.IsDownloading("lt"), 4000), "its dictionary is on the way"); NoteEditorWindow.SwitchSpellCheck(false); Pump(3000); Check(Has() == "en_US" && Directory.GetDirectories(SpellCheckDictionaryService.Folder).Length == 1, "switched off in the middle, it stops and leaves nothing behind: " + Has()); Expect("and it is quiet", quiet, off, "");
+                    held = (IReadOnlyList<WeCantSpell.Hunspell.WordList>)typeof(NoteEditorWindow).GetField("_spellDictionaries", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(quiet.Editor)!; Check(held.Count == 0, "and holds no dictionary");
+                    NoteEditorWindow.SwitchSpellCheck(true); Expect("on again", quiet, Name("lt_LT"), "krauują");
+                }
+
+                void InSettings()
+                {
+                    Expect("an English note", Open("Exam plan", english), Name("en_US"), "bloood"); Expect("a Lithuanian one", Open("Reading list", lithuanian), Name("lt_LT"), "krauują");
+                    service.Window!.WindowState = WindowState.Minimized; main.Activate(); Pump(400);
+                    var panel = main.SettingsPanelControl; Click((FrameworkElement)main.FindName("SidebarSettingsButton"), 1200); Click((RadioButton)panel.FindName("WorkspaceTab"), 500);
+                    SaveControlCapture((FrameworkElement)main.Content, $"spelling-settings-{theme}-{language}"); var row = ControlTree(panel).OfType<SettingRow>().Single(r => r.Title == Word("SpellCheckLanguages"));
+                    Click(ControlTree(row).OfType<System.Windows.Controls.Primitives.ButtonBase>().First(b => b.IsVisible), 700); ((FrameworkElement)panel.FindName("SpellCheckLanguagesList")).BringIntoView(); Pump(400); SaveControlCapture((FrameworkElement)main.Content, $"spelling-settings-open-{theme}-{language}");
+                    var list = (ItemsControl)panel.FindName("SpellCheckLanguagesList"); var third = (FrameworkElement)list.ItemContainerGenerator.ContainerFromIndex(2);
+                    Click(ControlTree(third).OfType<Button>().Single(), 600); Check(Has() == "en_US", "Lithuanian is deleted: " + Has()); Press(Key.Escape, 700);
+                    service.Window.WindowState = WindowState.Normal; Pump(500); var after = Open("Reading list", null); Expect("its note is no longer checked, and it does not come back by itself", after, None("Lietuvių"), ""); Pump(1500); Check(Has() == "en_US", "still deleted");
+                    Menu(after.Content); Click(Shown().Items.OfType<MenuItem>().Single(i => i.HasItems), 700); Choose(Name("lt_LT")); Expect("picked in the note, it comes", after, Name("lt_LT"), "krauują");
+                    Menu(after.Content); Choose(Word("SpellCheck")); Press(Key.Escape, 400); Expect("switched off", after, Word("SpellCheckLanguageChooserOff"), "");
+                }
             }
 
             void NotePage()

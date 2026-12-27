@@ -9,7 +9,6 @@ using Scriblucent.Localization;
 using Scriblucent.Models;
 using Scriblucent.Services;
 using Scriblucent.ViewModels;
-using WeCantSpell.Hunspell;
 
 internal static partial class Program
 {
@@ -21,12 +20,10 @@ internal static partial class Program
     /// </summary>
     private static void ProbeWebEditorTyping()
     {
-        var cache = (Dictionary<string, WordList>)typeof(SpellCheckDictionaryService)
-            .GetField("LoadedDictionaries", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
-        cache["audit-proofing"] = WordList.CreateFromWords(["This", "is", "a", "and", "text", "note"]);
+        DictionaryOf("This", "is", "a", "and", "text", "note");
         var settings = new AppSettings
         {
-            EnableAiFeatures = false, EnableSpellCheck = true, SpellCheckLanguageKey = "audit-proofing",
+            EnableAiFeatures = false, EnableSpellCheck = true,
             IsEditorFontPanelOpen = true
         };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
@@ -48,7 +45,7 @@ internal static partial class Program
         var words = new[] { "labas", "rytas", "kaip", "sekasi", "šiandien", "gerai", "ačiū", "puiku", "matau", "rašau" };
         var paragraphCount = int.TryParse(Environment.GetEnvironmentVariable("SCRIBLUCENT_PROBE_PARAGRAPHS"), out var requested) ? requested : 40;
         var paragraphs = Enumerable.Range(0, paragraphCount).Select(i => string.Join(' ', Enumerable.Range(0, 18).Select(w => words[(i + w * 3) % words.Length])));
-        var note = vm.AddNoteFromDocument(new NoteDocument { Title = "Typing", Content = string.Join('\n', paragraphs) });
+        var note = vm.AddNoteFromDocument(new NoteDocument { Title = "Typing", SpellCheckLanguages = ["en_US"], Content = string.Join('\n', paragraphs) });
         try
         {
             service.OpenNote(note);
