@@ -19,7 +19,10 @@ internal static class NoteLanguages
     public static async Task<Found> FindAsync(string text, IReadOnlyList<string> here, Func<string, Task<WordList?>> dictionary, Found? before = null)
     {
         var words = await Task.Run(() => SpellCheckService.Words(text).Where(word => word.Length > 1).Distinct().ToList());
-        if (words.Count == 0) return new([]);
+        // Told only: a note in Chinese has no dictionary, and the words of ours it may hold are judged without it.
+        var readable = SpellCheckService.Readable(text);
+        var apart = readable == text ? null : await Task.Run(() => TextLanguage.Of(text).FirstOrDefault(language => SpellCheckDictionaryService.KeyFor(language) is null));
+        if (words.Count == 0) return new([], apart);
         if (before?.Unknown is { } asked)
         {
             var (unknown, oneIsEnough) = (words, false);
@@ -30,7 +33,7 @@ internal static class NoteLanguages
             }
             if (!oneIsEnough && unknown.Count(word => !asked.Contains(word)) < Math.Max(3, asked.Count / 10)) return before;
         }
-        var said = await Task.Run(() => TextLanguage.Of(text).FirstOrDefault());
+        var said = await Task.Run(() => TextLanguage.Of(readable).FirstOrDefault());
         var main = SpellCheckDictionaryService.KeyFor(said);
         var isHere = main is not null && here.Contains(main);
         // Most notes are in one language and end here, with one dictionary loaded.
@@ -40,19 +43,23 @@ internal static class NoteLanguages
         var left = words;
         while (keys.Count < 2 && left.Count > 2)
         {
-            (string? Key, List<string> Left) best = (null, left);
+            (string? Key, List<string> Left, int Told) best = (null, left, 0);
             foreach (var key in here.Except(keys).OrderByDescending(key => key == main))
-                if (await LeftAsync(key, left) is var rest && rest.Count < best.Left.Count) best = (key, rest);
-            var known = left.Count - best.Left.Count;
-            if (best.Key is null || known < 3 || known * 5 < left.Count * 2) break;
+                if (await LeftAsync(key, left) is var rest && await ToldAsync(key, left.Except(rest)) is var told && told > best.Told) best = (key, rest, told);
+            if (best.Key is null || best.Told < 3 || best.Told * 5 < left.Count * 2) break;
             keys.Add(best.Key);
             left = best.Left;
         }
         keys.Sort(); // the same two are always told in the same order
-        if (left.Count < 8 || left.Count * 100 < words.Count * 15) return new(keys, null, keys.Count > 0 ? left.ToHashSet() : null); // with none yet, the next words may tell
+        if (left.Count < 8 || left.Count * 100 < words.Count * 15) return new(keys, keys.Count > 0 ? null : apart, keys.Count > 0 || apart is not null ? left.ToHashSet() : null); // with none yet, the next words may tell
         if (!isHere && said is not null) return new([], said, words.ToHashSet());
         var other = await Task.Run(() => TextLanguage.Of(string.Join(" ", left)).FirstOrDefault());
         return new(keys, SpellCheckDictionaryService.KeyFor(other) is { } missing && !here.Contains(missing) ? other : null, left.ToHashSet());
+
+        // Names are in many dictionaries (Otto, Benz) and tell no language, so a word counts when it is also known in
+        // small letters. German writes all its nouns with a capital: there every word does.
+        async Task<int> ToldAsync(string key, IEnumerable<string> known) => key == "de_DE" ? known.Count()
+            : await dictionary(key) is { } words ? known.Count(word => !char.IsUpper(word[0]) || words.Check(word.ToLowerInvariant())) : 0;
 
         async Task<List<string>> LeftAsync(string key, List<string> of) => await dictionary(key) is not { } known ? of
             : await Task.Run(() => of.Where(word => !known.Check(word) && !known.Check(char.ToUpper(word[0]) + word[1..])).ToList());

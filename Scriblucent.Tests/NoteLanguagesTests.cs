@@ -57,6 +57,25 @@ public sealed class NoteLanguagesTests
         Assert.Equal(["en_US"], (await Again(English, found)).Keys);
     }
 
+    [Fact]
+    public async Task Names_do_not_make_a_second_language()
+    {
+        var words = new Dictionary<string, WordList> { ["en_US"] = Dictionaries["en_US"], ["da_DK"] = WordList.CreateFromWords(["Otto", "Karl", "Benz", "Daimler", "hjerte"]), ["de_DE"] = WordList.CreateFromWords(["Apfel", "Wasser", "Haus", "Buch"]) };
+        async Task<string> Keys(string text, params string[] here) => string.Join(" ", (await NoteLanguages.FindAsync(text, here, key => Task.FromResult<WordList?>(words[key]))).Keys);
+        Assert.Equal("en_US", await Keys(English + " Otto Karl Benz Daimler", "da_DK", "en_US"));
+        Assert.Equal("de_DE en_US", await Keys("apple - Apfel\nwater - Wasser\nhouse - Haus\nbook - Buch", "de_DE", "en_US"));
+    }
+
+    [Fact]
+    public async Task Words_in_an_alphabet_no_dictionary_has_do_not_hide_the_language()
+    {
+        const string chinese = "心脏把血液输送到全身。它有四个腔室，每分钟大约跳动七十次。";
+        Assert.Equal(("", "zh-Hans"), await Find(chinese, "en_US") is var alone ? (alone.Keys, alone.Missing) : default);
+        Assert.Equal(("", "zh-Hans"), await Find(chinese + " DNA", "en_US") is var one ? (one.Keys, one.Missing) : default);
+        Assert.Equal(("en_US", null), await Find("apple - 苹果\nwater - 水\nhouse - 房子\nbook - 书本\nbread - 面包\nwindow - 窗户", "en_US", "lt_LT") is var list ? (list.Keys, list.Missing) : default);
+        Assert.Equal(("en_US", null), await Find(English + chinese, "en_US", "lt_LT") is var both ? (both.Keys, both.Missing) : default);
+    }
+
     [Theory]
     [InlineData(English)]
     [InlineData(Lithuanian)]

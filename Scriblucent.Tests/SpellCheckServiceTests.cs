@@ -126,6 +126,23 @@ public class SpellCheckServiceTests : IClassFixture<SpellCheckServiceTests.Engli
         Assert.Contains("namas", SpellCheckService.GetSuggestions("namass", both));
     }
 
+    [Theory]
+    [InlineData("house 心脏 心臓 심장 हृदय หัวใจ قلب καρδιά сердце hous", "hous")]
+    [InlineData("hous是房子，house也是", "hous")]
+    [InlineData("сердце", "")]
+    public void A_dictionary_judges_only_words_in_its_own_alphabet(string text, string wrong)
+        => Assert.Equal(wrong, string.Join(" ", SpellCheckService.FindMisspelledWordSpans(text, [_english]).Select(span => text.Substring(span.Start, span.Length))));
+
+    [Fact]
+    public void Words_in_two_alphabets_are_judged_each_by_its_own()
+    {
+        WordList[] both = [WordList.CreateFromWords(["house"]), WordList.CreateFromWords(["дом", "п'ять"])];
+        const string text = "house дом п'ять hous дмо";
+
+        Assert.Equal(["hous", "дмо"], SpellCheckService.FindMisspelledWordSpans(text, both).Select(span => text.Substring(span.Start, span.Length)));
+        Assert.Equal(["house"], SpellCheckService.GetSuggestions("hous", both));
+    }
+
     [Fact]
     public void GetSuggestions_NoActiveDictionary_ReturnsEmpty()
     {
