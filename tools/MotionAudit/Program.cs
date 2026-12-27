@@ -161,6 +161,7 @@ internal static partial class Program
                     else if (args.Contains("--dashboard-calendar")) ProbeDashboardCalendar();
                     else if (args.Contains("--save-status")) ProbeEditorSaveStatus();
                     else if (args.Contains("--saving")) ProbeSavingByItself(Enum.Parse<Scriblucent.Services.EditorDocumentKind>(args.First(a => a.StartsWith("--kind="))["--kind=".Length..]), args.Contains("--dark") ? "Dark" : "Light");
+                    else if (args.Contains("--note-beside")) ProbeNoteBeside(Enum.Parse<Scriblucent.Services.EditorDocumentKind>(args.First(a => a.StartsWith("--kind="))["--kind=".Length..]), args.Contains("--dark") ? "Dark" : "Light", args.Contains("--lt") ? "lt" : "en", args.Contains("--narrow"), args.Contains("--speed"));
                     else if (args.Contains("--caption-layout")) ProbeCaptionLayout();
                     else if (args.Contains("--ui-finishing")) ProbeUiFinishing(args.Contains("--quick"));
                     else if (args.Contains("--dashboard-groups")) ProbeDashboardGroups(args.Contains("--dark") ? "Dark" : "Light");
