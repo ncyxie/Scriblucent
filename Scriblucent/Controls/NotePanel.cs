@@ -50,20 +50,25 @@ internal sealed class NotePanel : Border
     private (Guid Note, string Content, NotePlaces Places)? _shown;
     private int _asking;
 
-    /// <summary>What is shown, or that nothing is, changed.</summary>
+    /// <summary>What is shown changed, or that nothing is, or which note there is to show.</summary>
     internal event Action? Changed;
     /// <summary>The keyboard was in the note, which is going away.</summary>
     internal event Action? Left;
 
     /// <param name="root">The editor's own grid of rows. Its document gives way to the panel, everything
     /// else stands over both.</param>
-    internal NotePanel(DocumentBar bar, Grid root, int row, int rows = 1)
+    /// <param name="foot">The foot of all that stays above, over the panel too.</param>
+    internal NotePanel(DocumentBar bar, Grid root, PinnedEdge foot, int row, int rows = 1)
     {
         (_bar, _root) = (bar, root);
         root.ColumnDefinitions.Add(new ColumnDefinition());
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         foreach (UIElement child in root.Children)
-            if (Grid.GetRow(child) < row) Grid.SetColumnSpan(child, 2);
+            if (Grid.GetRow(child) < row || child == foot) Grid.SetColumnSpan(child, 2);
+        IsVisibleChanged += (_, _) =>
+        {
+            if (IsVisible) foot.SetResourceReference(PinnedEdge.UnderRightProperty, "ContentInsetSurface"); else foot.ClearValue(PinnedEdge.UnderRightProperty);
+        };
         BorderThickness = new Thickness(1, 0, 0, 0);
         CornerRadius = new CornerRadius(0, 0, 14, 0);
         SetResourceReference(BorderBrushProperty, "SidebarSeparator");
@@ -115,7 +120,7 @@ internal sealed class NotePanel : Border
         ThemeManager.ThemeChanged += OnLook;
         MotionPolicy.Changed += OnMotion;
         LocalizationService.CultureChanged += OnLook;
-        bar.Changed += OnRelinked;
+        bar.Relinked += OnRelinked;
     }
 
     private static StackPanel Row(params UIElement[] parts)
@@ -310,7 +315,7 @@ internal sealed class NotePanel : Border
         _asking++; _slide++;
         IsOpen = false;
         _settled.TrySetResult();
-        _bar.Changed -= OnRelinked;
+        _bar.Relinked -= OnRelinked;
         ThemeManager.ThemeChanged -= OnLook;
         MotionPolicy.Changed -= OnMotion;
         LocalizationService.CultureChanged -= OnLook;
@@ -392,6 +397,7 @@ internal sealed class NotePanel : Border
     private void OnRelinked()
     {
         if (IsOpen && _asked is { } asked && _bar.NoteFor(asked.Own) != _note) _ = ShowAsync(asked);
+        Changed?.Invoke();
     }
 
     private void OnLink(string address)

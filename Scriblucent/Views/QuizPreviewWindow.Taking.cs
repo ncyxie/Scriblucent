@@ -52,6 +52,8 @@ public partial class QuizPreviewWindow
     }
 
     // The unfinished attempt at the whole quiz, if there is one, stays as it was.
+    private NotePanel Note => _note ??= new(Bar, ContentRoot, ListEdge, row: 1, rows: 2);
+
     private void PracticeMissed()
     {
         CommitFocusedTextBoxBinding();
@@ -67,7 +69,7 @@ public partial class QuizPreviewWindow
         taking.ProgressChanged += () => { if (_takingKeepsProgress) { KeepProgress(); NotifyEdited(); } };
         taking.Finished += LeaveTaking;
         taking.ClockChanged += ShowClock;
-        taking.Note = _note ??= new NotePanel(Bar, ContentRoot, row: 1, rows: 2);
+        taking.Note = Note;
         TakingHost.Child = taking;
         ShowTaking(true);
         UiMotion.CrossFadePanels(QuestionsHost, TakingHost, 1, UiMotion.SectionMs);

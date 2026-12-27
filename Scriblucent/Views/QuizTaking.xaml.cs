@@ -540,7 +540,8 @@ public partial class QuizTaking : UserControl
 
     private void ShowNoted()
     {
-        foreach (var row in _results.OfType<QuizResultSection>().SelectMany(section => section.Rows)) row.IsInNote = _quiz.Questions[row.Index].Id.Equals(Note?.Shows);
+        foreach (var row in _results.OfType<QuizResultSection>().SelectMany(section => section.Rows))
+            (row.HasNote, row.IsInNote) = (Note?.HasNote == true, _quiz.Questions[row.Index].Id.Equals(Note?.Shows));
     }
 
     private void ShowInNote_Click(object sender, RoutedEventArgs e)

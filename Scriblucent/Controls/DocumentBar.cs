@@ -42,6 +42,8 @@ public sealed class DocumentBar : StackPanel
 
     /// <summary>The title, the tags or the linked note was changed.</summary>
     public event Action? Changed;
+    /// <summary>Another note was linked, or none.</summary>
+    internal event Action? Relinked;
     /// <summary>What AI does or did in this set.</summary>
     internal AiLine Ai { get; }
 
@@ -155,6 +157,7 @@ public sealed class DocumentBar : StackPanel
         if (LinkedNote == note) return;
         LinkedNote = note;
         ShowLink();
+        Relinked?.Invoke();
         Changed?.Invoke();
     }
 

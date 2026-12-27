@@ -63,7 +63,11 @@ internal sealed record QuizResultItem : CardRow, INotifyPropertyChanged
     public string Explanation { get; init; } = "";
     public bool IsFlagged { get; init; }
     /// <summary>The quiz has a note to show its place in.</summary>
-    public bool HasNote { get; init; }
+    public bool HasNote
+    {
+        get;
+        set { if (field == value) return; field = value; PropertyChanged?.Invoke(this, new(nameof(HasNote))); }
+    }
     /// <summary>The note beside the results shows this question's place.</summary>
     public bool IsInNote
     {

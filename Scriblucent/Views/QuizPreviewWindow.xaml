@@ -99,8 +99,10 @@
         </controls:DocumentBar>
 
         <Border x:Name="TakingHost" Grid.Row="1" Grid.RowSpan="2" Margin="24,0" Visibility="Collapsed"/>
+        <!-- The foot of all that stays above, over a note opened beside the list too. -->
+        <controls:PinnedEdge x:Name="ListEdge" Grid.Row="1" Margin="24,0" Panel.ZIndex="5" VerticalAlignment="Top" Visibility="Collapsed"/>
+
         <Grid x:Name="QuestionsHost" Grid.Row="1" Margin="24,0">
-        <controls:PinnedEdge x:Name="ListEdge" Panel.ZIndex="5" VerticalAlignment="Top" Visibility="Collapsed"/>
         <motion:LayoutRevealHost Panel.ZIndex="10" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="16,0,16,16">
             <controls:CollectionSelectionDock x:Name="BulkSelectionBar" ScrollTarget="{Binding ElementName=QuestionsItemsControl}" Visibility="Collapsed"/>
         </motion:LayoutRevealHost>

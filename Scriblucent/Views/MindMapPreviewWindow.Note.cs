@@ -17,19 +17,20 @@ public partial class MindMapPreviewWindow
     /// <summary>The one branch chosen, when it has a note to show.</summary>
     private MindMapNode? NodeWithNote => !_nodeSelectionMode && _selectedNodes.Count == 1 && _selectedNode is { } node && Bar.NoteFor(node.LinkedNoteId) is not null ? node : null;
 
-    private void ShowInNote_Click(object sender, RoutedEventArgs e) => ShowInNote();
+    private void ShowInNote_Click(object sender, RoutedEventArgs e)
+    {
+        ShowInNote();
+        // Its button goes away, and would take the keyboard along.
+        MapScrollViewer.Focus();
+    }
 
     private void ShowInNote()
     {
         if (NodeWithNote is not { } node) return;
         if (_note is null)
         {
-            _note = new NotePanel(Bar, ContentRoot, row: 2);
+            _note = new NotePanel(Bar, ContentRoot, ListEdge, row: 2);
             _note.Changed += SyncNodeNote;
-            _note.IsVisibleChanged += (_, _) =>
-            {
-                if (_note.IsVisible) ListEdge.SetResourceReference(PinnedEdge.UnderRightProperty, "ContentInsetSurface"); else ListEdge.ClearValue(PinnedEdge.UnderRightProperty);
-            };
             _note.Left += () => MapScrollViewer.Focus();
         }
         var above = FindParentNode(_root, node)?.Text ?? "";

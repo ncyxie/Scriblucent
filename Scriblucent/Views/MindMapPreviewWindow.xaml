@@ -113,7 +113,7 @@
         </motion:LayoutRevealHost>
 
         <!-- The foot of all that stays above, over a note opened beside the map too. -->
-        <controls:PinnedEdge x:Name="ListEdge" Grid.Row="2" Grid.ColumnSpan="2" Margin="24,0" Panel.ZIndex="5" VerticalAlignment="Top" Visibility="Collapsed" List="{Binding ElementName=MapScrollViewer}"/>
+        <controls:PinnedEdge x:Name="ListEdge" Grid.Row="2" Margin="24,0" Panel.ZIndex="5" VerticalAlignment="Top" Visibility="Collapsed" List="{Binding ElementName=MapScrollViewer}"/>
 
         <Grid Grid.Row="2" Margin="24,0">
             <motion:LayoutRevealHost Panel.ZIndex="10" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="16,0,16,16">

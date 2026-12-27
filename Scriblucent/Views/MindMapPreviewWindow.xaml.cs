@@ -182,6 +182,7 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
         Bar.SetTags(tags);
         Bar.ShowTags(isTagsPanelOpen ?? false, animate: false);
         Bar.Changed += NotifyEdited;
+        Bar.Relinked += SyncNodeNote;
         Bar.Ai.Editor = this;
         Bar.Ai.Dismissed += AiReviewNoticeDismissed;
         _aiReviewNoticeDismissed = aiReviewNoticeDismissed;

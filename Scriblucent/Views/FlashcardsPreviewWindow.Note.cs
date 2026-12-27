@@ -12,16 +12,22 @@ public partial class FlashcardsPreviewWindow
 
     private void StudyModeNoteButton_Click(object sender, RoutedEventArgs e) => ToggleNote();
 
+    private NotePanel Note
+    {
+        get
+        {
+            if (_note is not null) return _note;
+            _note = new NotePanel(Bar, ContentRoot, ListEdge, row: 2);
+            _note.Changed += () => { StudyModeNoteButton.Tag = _note.IsOpen; };
+            _note.Left += () => { if (_isStudyMode) StudyModeViewBorder.Focus(); };
+            return _note;
+        }
+    }
+
     private void ToggleNote()
     {
         if (StudyModeNoteButton.Visibility != Visibility.Visible || StudyModeCard.DataContext is not FlashcardPreviewItem card) return;
-        if (_note is null)
-        {
-            _note = new NotePanel(Bar, ContentRoot, row: 2);
-            _note.Changed += () => StudyModeNoteButton.Tag = _note.IsOpen;
-            _note.Left += () => StudyModeViewBorder.Focus();
-        }
-        _note.Toggle(new(card.Id, places => places.Find(card.Question, card.Answer), _cardNoteLinks.GetValueOrDefault(card.Id),
+        Note.Toggle(new(card.Id, places => places.Find(card.Question, card.Answer), _cardNoteLinks.GetValueOrDefault(card.Id),
             note => { _cardNoteLinks[card.Id] = note; NotifyEdited(); }));
     }
 
