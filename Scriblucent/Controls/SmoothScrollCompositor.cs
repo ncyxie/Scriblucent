@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
 using System.Windows.Media;
 using System.Windows.Threading;
 using Scriblucent.Animations;
@@ -49,6 +50,8 @@ internal static class SmoothScrollCompositor
         public double VisualY;
         public DateTime LastCommitUtc = DateTime.MinValue;
         public FrameworkElement? ContentElement;
+        /// <summary>Lies over the content and not in it: the keyboard's border of a button is drawn there.</summary>
+        public AdornerLayer? Over;
         public TranslateTransform? Translate;
         public double BaselineTranslateX;
         public double BaselineTranslateY;
@@ -121,6 +124,7 @@ internal static class SmoothScrollCompositor
             session.OriginalTransform = content.RenderTransform;
             session.OriginalTransformOrigin = content.RenderTransformOrigin;
             session.Translate = AcquireSmoothTranslate(content, session);
+            session.Over = AdornerLayer.GetAdornerLayer(content);
 
             // While content glides under the cursor, WPF re-hit-tests the moved tree after
             // every frame and fires MouseEnter/Leave storms across the cards. Suspend
@@ -208,6 +212,7 @@ internal static class SmoothScrollCompositor
                 RestoreContentTransform(teardown);
                 teardown.Translate = null;
                 teardown.ContentElement = null;
+                teardown.Over = null;
             }
 
             // A dashboard's cards stay pictures between two bursts, and are let go once it has settled.
@@ -460,6 +465,8 @@ internal static class SmoothScrollCompositor
             // scroll frame-spike source.
             translate.X = Snap(session.BaselineTranslateX - (session.VisualX - session.CommittedX), scale);
             translate.Y = Snap(session.BaselineTranslateY - (session.VisualY - session.CommittedY), scale);
+            // Told of layout only, it would stay behind until the next commit.
+            if (session.Over is { } over && VisualTreeHelper.GetChildrenCount(over) > 0) over.Update();
         }
 
         UpdateThumbCompensations(session);
