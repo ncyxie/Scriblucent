@@ -40,8 +40,8 @@ public partial class FlashcardsPreviewWindow
     {
         BulkSelection.SetAvailable(!_isStudyMode && !_isCramMode);
         StartStudyModeButton.IsEnabled = !BulkSelection.IsActive && _allItems.Any(item => item.SetIndex == _currentSetIndex);
-        ShuffleModeButton.IsEnabled = !BulkSelection.IsActive && _items.Count >= 2;
-        QuestionAnswerToggleButton.IsEnabled = !BulkSelection.IsActive && _items.Count > 0;
+        UpdateShuffleButtonState();
+        QuestionAnswerToggleButton.IsEnabled = !BulkSelection.IsActive && _review is null && _items.Count > 0;
     }
     private void SelectFlashcardMenuItem_Click(object sender, RoutedEventArgs e)
     {

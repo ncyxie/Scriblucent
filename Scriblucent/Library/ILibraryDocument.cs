@@ -21,6 +21,7 @@ public interface ILibraryDocument : ITreeItem
     bool AiReviewNoticeDismissed { get; set; }
     bool? IsEditorTagsPanelOpen { get; set; }
     Guid? SourceNoteId { get; set; }
+    NoteSeen? NoteSeen { get; set; }
 
     /// <summary>In the side panel: never under a page.</summary>
     Guid? ITreeItem.ParentNoteId => null;

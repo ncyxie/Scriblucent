@@ -12,11 +12,18 @@ internal sealed record DocumentExportSnapshot(EditorDocumentKind Kind, string Ti
     internal static DocumentExportSnapshot Capture(object document) => document switch
     {
         NoteDocument note => new(EditorDocumentKind.Note, note.Title, EditorHosting.Clone(note)),
-        FlashcardSetDocument cards => new(EditorDocumentKind.Flashcards, cards.Title, EditorHosting.Clone(cards)),
-        QuizDocument quiz => new(EditorDocumentKind.Quiz, quiz.Title, EditorHosting.Clone(quiz)),
-        MindMapDocument map => new(EditorDocumentKind.MindMap, map.Title, EditorHosting.Clone(map)),
+        FlashcardSetDocument cards => new(EditorDocumentKind.Flashcards, cards.Title, ToGive(cards)),
+        QuizDocument quiz => new(EditorDocumentKind.Quiz, quiz.Title, ToGive(quiz)),
+        MindMapDocument map => new(EditorDocumentKind.MindMap, map.Title, ToGive(map)),
         _ => throw new ArgumentException("Unsupported export document.", nameof(document))
     };
+    /// <summary>What it remembers of its note is the person's own.</summary>
+    private static T ToGive<T>(T document) where T : Library.ILibraryDocument
+    {
+        var copy = EditorHosting.Clone(document);
+        copy.NoteSeen = null;
+        return copy;
+    }
     internal string Extension => Kind switch { EditorDocumentKind.Note => ".scribnote", EditorDocumentKind.Flashcards => ".scribflash", EditorDocumentKind.Quiz => ".scribquiz", _ => ".scribmap" };
 }
 

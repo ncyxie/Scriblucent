@@ -46,6 +46,25 @@ public sealed class DocumentBar : StackPanel
     internal event Action? Relinked;
     /// <summary>What AI does or did in this set.</summary>
     internal AiLine Ai { get; }
+    /// <summary>That the note was written on since, and what is new there.</summary>
+    internal NewsLine News { get; }
+    // What is hidden for a while is hidden here: a reveal sets the visibility of its own host as it ends.
+    private readonly Decorator _aiPlace, _newsPlace, _tagsPlace;
+    private bool _onlyTools;
+    /// <summary>One of the two stands above the set.</summary>
+    internal bool HasLine => Ai.IsOpen || News.IsOpen;
+    internal event Action? LinesChanged;
+
+    /// <summary>One at a time: that the note changed goes before that AI made the set.</summary>
+    internal void ShowLines()
+    {
+        _aiPlace.Visibility = _onlyTools || News.IsOpen ? Visibility.Collapsed : Visibility.Visible;
+        _newsPlace.Visibility = _tagsPlace.Visibility = _onlyTools ? Visibility.Collapsed : Visibility.Visible;
+        LinesChanged?.Invoke();
+    }
+
+    /// <summary>The editor of a set, which the lines tell of.</summary>
+    internal void Tell(IStudySetEditor editor) => Ai.Editor = News.Editor = editor;
 
     public DocumentBar()
     {
@@ -67,13 +86,15 @@ public sealed class DocumentBar : StackPanel
         sparkle.SetResourceReference(AppIcon.ForegroundProperty, "TextColorSecondary");
         _aiBadge.Child = sparkle;
         Ai = new AiLine(() => LinkedNote is { } id && _notes?.Title(id) is not null ? id : null, id => _notes?.Markdown(id));
+        News = new NewsLine(this);
 
         var bar = new Border { Child = _rows };
         bar.SetResourceReference(StyleProperty, "EditorChromeStyle");
         ArrivalGroups.SetRole(bar, ArrivalRole.Heading);
         _rows.Children.Add(new Heading(title, _link, new LayoutRevealHost { Child = _aiBadge, VerticalAlignment = VerticalAlignment.Center }, _tools));
         Children.Add(bar);
-        Children.Add(new LayoutRevealHost { Child = Ai });
+        Children.Add(_aiPlace = Place(Ai));
+        Children.Add(_newsPlace = Place(News));
 
         var label = new TextBlock { VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeights.SemiBold };
         label.SetResourceReference(MarginProperty, "Field.InlineLabelMargin");
@@ -91,8 +112,10 @@ public sealed class DocumentBar : StackPanel
         _tagsRow.SetResourceReference(StyleProperty, "ChromeInsetFieldBorderStyle");
         var tags = Beside(label, TagsBox); tags.ColumnDefinitions[0].Width = GridLength.Auto; tags.ColumnDefinitions[1].Width = new GridLength(1, GridUnitType.Star);
         _tagsRow.Child = tags;
-        Children.Add(new LayoutRevealHost { Child = _tagsRow });
+        Children.Add(_tagsPlace = Place(_tagsRow));
     }
+
+    private static Decorator Place(UIElement line) => new() { Child = new LayoutRevealHost { Child = line } };
 
     /// <summary>The editor's window finds its parts by these names, as it does those of its own markup.</summary>
     internal void RegisterNames(FrameworkElement editor)
@@ -129,12 +152,11 @@ public sealed class DocumentBar : StackPanel
         UiMotion.AnimateLayoutReveal(_tagsRow, open, animate: animate);
     }
 
-    /// <summary>Away while something else fills the editor (studying), back as it was after.</summary>
     /// <summary>While one studies only the bar itself stays.</summary>
     internal void ShowOnlyTools(bool only)
     {
-        _tagsRow.Visibility = AreTagsOpen && !only ? Visibility.Visible : Visibility.Collapsed;
-        ((UIElement)Ai.Parent).Visibility = only ? Visibility.Collapsed : Visibility.Visible;
+        _onlyTools = only;
+        ShowLines();
     }
 
     internal static List<string> ParseTags(string? typed) => string.IsNullOrWhiteSpace(typed) ? [] :
@@ -201,6 +223,7 @@ public sealed class DocumentBar : StackPanel
         _aiBadge.ToolTip = made ? LocalizationService.FormatAiGeneratedTooltip(madeWith, model!.Trim(), includeReviewDisclaimer: !dismissed) : null;
         UiMotion.AnimateLayoutReveal(_aiBadge, made, axis: Orientation.Horizontal, animate: IsLoaded);
         Ai.Show(made && !dismissed, animate: IsLoaded);
+        if (IsLoaded) News.Check();
     }
 
     /// <summary>One line while everything fits. In a narrower window the tools' words go first, and then

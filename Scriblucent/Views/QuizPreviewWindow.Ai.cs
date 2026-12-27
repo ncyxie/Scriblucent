@@ -13,6 +13,7 @@ public partial class QuizPreviewWindow : IStudySetEditor
 
     StudyKind IStudySetEditor.Makes => StudyKind.Quiz;
     AiLine IStudySetEditor.Line => Bar.Ai;
+    NewsLine IStudySetEditor.News => Bar.News;
     UndoNotice IStudySetEditor.Undone => Undone;
     bool IStudySetEditor.IsEmpty => _questions.Count == 0;
     string IStudySetEditor.CountText => LocalizationService.Count("QuizQuestionCountFormat", _questions.Count);
@@ -69,9 +70,12 @@ public partial class QuizPreviewWindow : IStudySetEditor
     {
         _answersOpen = shown;
         foreach (var question in _questions) question.IsAnswerShown = shown;
-        ListEdge.Visibility = Bar.Ai.IsOpen ? Visibility.Visible : Visibility.Collapsed;
+        ShowEdge();
         if (!_isInitializing) UpdateModeChrome();
     }
+
+    /// <summary>The bar alone ends in its own line.</summary>
+    private void ShowEdge() => ListEdge.Visibility = Bar.HasLine && _taking is null ? Visibility.Visible : Visibility.Collapsed;
 
     private void EditQuestionButton_Click(object sender, RoutedEventArgs e)
     {

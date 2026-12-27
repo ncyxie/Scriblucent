@@ -18,7 +18,17 @@ namespace Scriblucent.Controls;
 /// <param name="Find">Looks it up; runs away from the window's thread.</param>
 /// <param name="Own">The note linked to this part alone, before the document's.</param>
 /// <param name="Relink">Links this part to another note.</param>
-internal sealed record NoteQuestion(object Key, Func<NotePlaces, PlacesFound> Find, Guid? Own = null, Action<Guid>? Relink = null);
+internal sealed record NoteQuestion(object Key, Func<NotePlaces, PlacesFound> Find, Guid? Own = null, Action<Guid>? Relink = null)
+{
+    /// <summary>Where something found in the note stands there.</summary>
+    internal static NoteQuestion Of(ReviewItem item, string above = "") => item.Finding switch
+    {
+        { Update: { Old.Item.Kind: "NODE" } update } => new(item, places => places.FindPiece(update.Item.Source) ?? places.FindBranch(update.Item.Answer, above, false)),
+        { Update: { } update } => new(item, places => places.FindPiece(update.Item.Source) ?? places.Find(update.Item.Question, update.Item.Answer)),
+        { Branch: { } branch } => new(item, places => places.FindBranch(branch.Under is null ? branch.Main : branch.Ideas[0].Text, branch.Under is null ? "" : branch.Main, branch.Under is null)),
+        _ => throw new NotSupportedException()
+    };
+}
 
 /// <summary>The linked note itself beside a card, a quiz's results or a map, opened where it speaks of what
 /// was asked, to be read on from there. It never changes the note.</summary>

@@ -12,6 +12,7 @@ public partial class FlashcardsPreviewWindow : IStudySetEditor
 
     StudyKind IStudySetEditor.Makes => StudyKind.Cards;
     AiLine IStudySetEditor.Line => Bar.Ai;
+    NewsLine IStudySetEditor.News => Bar.News;
     UndoNotice IStudySetEditor.Undone => Undone;
     bool IStudySetEditor.IsEmpty => _allItems.Count == 0;
     string IStudySetEditor.CountText => LocalizationService.Count("FlashcardCardsCountFormat", _allItems.Count);
@@ -24,7 +25,13 @@ public partial class FlashcardsPreviewWindow : IStudySetEditor
 
     void IStudySetEditor.AddMade(IReadOnlyList<StudyItem> items)
     {
-        var cards = items.Select(item => new FlashcardPreviewItem(Guid.NewGuid(), item.Question, item.Answer, DefaultSetIndex) { IsAnswerOpen = _answersOpen }).ToList();
+        Join([.. items.Select(Made)]);
+    }
+
+    private FlashcardPreviewItem Made(StudyItem item) => new(Guid.NewGuid(), item.Question, item.Answer, DefaultSetIndex) { IsAnswerOpen = _answersOpen };
+
+    private void Join(List<FlashcardPreviewItem> cards)
+    {
         _allItems.AddRange(cards);
         // While something is looked for or studied they wait with the rest that is not shown.
         var shown = _isStudyMode ? [] : GetItemsMatchingNonDueFilters().ToHashSet();

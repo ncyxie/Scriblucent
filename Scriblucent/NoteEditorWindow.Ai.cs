@@ -19,7 +19,7 @@ public partial class NoteEditorWindow
         if (_isDisposed) return;
         ConvertMenuButton.Visibility = AiFeatureGate.IsEnabled ? Visibility.Visible : Visibility.Collapsed;
         var current = StudyRun.Current;
-        if (current is not null && current.Note == _currentDocument?.Id) _made = current;
+        if (current is { Against: null } && current.Note == _currentDocument?.Id) _made = current;
         // Told of until the person has seen it.
         if (_made is { IsRunning: false } done && (done.IsSeen || done.Count == 0)) _made = null;
         var count = _made is null ? "" : LocalizationService.Count(_made.Kind switch { StudyKind.Cards => "FlashcardCardsCountFormat", StudyKind.Quiz => "QuizQuestionCountFormat", _ => "MindMapBranchCountFormat" }, _made.Count);

@@ -1,6 +1,4 @@
 using System.Windows;
-using System.Windows.Automation;
-using System.Windows.Automation.Peers;
 using System.Windows.Controls;
 using Scriblucent.Animations;
 using Scriblucent.Icons;
@@ -29,28 +27,32 @@ internal interface IStudySetEditor
     void ShowAnswers(bool shown);
     UndoNotice Undone { get; }
     AiLine Line { get; }
+    NewsLine News { get; }
     void Fill(StudyRun run) => Line.Fill(run);
+
+    /// <summary>What it is made of, to be compared with its note.</summary>
+    IReadOnlyList<SetPiece> Pieces { get; }
+    /// <summary>The main branches of a map.</summary>
+    IReadOnlyList<string>? Mains => null;
+    /// <summary>Puts something found in the note into the set. What it returns takes it out again.</summary>
+    Action Take(ReviewItem item);
+    /// <summary>What was found stands where it is looked through; null when that is over.</summary>
+    void ShowReview(Review? review);
 }
 
 /// <summary>The line above a set that AI makes: how far it is, with Stop; then to check it, with Make again.
 /// It stays until it is closed.</summary>
-internal sealed class AiLine : Border
+internal sealed class AiLine : SetLine
 {
-    private readonly AppIcon _sparkle = new() { Kind = AppIconKind.AiGenerated, Width = 16, Height = 16, VerticalAlignment = VerticalAlignment.Center };
-    private readonly TextBlock _what = new() { FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
-    private readonly TextBlock _more = new() { Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly Button _stop, _use, _again, _close;
     private readonly IconLabel _againLabel = new() { Kind = AppIconKind.Refresh, KeepsWord = true };
     private StudyRun? _run;
     private Action? _bringBack;
-    private bool _open, _breathing, _tip;
+    private bool _tip;
 
     private readonly Func<Guid?> _note;
     private readonly Func<Guid, string?> _noteText;
 
-    internal IStudySetEditor? Editor { get; set; }
-    /// <summary>The set's own number in the library.</summary>
-    internal Guid Set { get; set; }
     /// <summary>The person closed it.</summary>
     internal event Action? Dismissed;
 
@@ -58,64 +60,17 @@ internal sealed class AiLine : Border
     internal AiLine(Func<Guid?> note, Func<Guid, string?> noteText)
     {
         (_note, _noteText) = (note, noteText);
-        Height = 44;
-        // On the sheet, as wide as the cards under it.
-        Margin = new Thickness(48, 10, 48, 8);
-        Padding = new Thickness(16, 0, 6, 0);
-        SetResourceReference(CornerRadiusProperty, "Radius.Control");
-        SetResourceReference(BackgroundProperty, "AiLineSurface");
-        _sparkle.SetResourceReference(AppIcon.ForegroundProperty, "AccentPrimarySubtleForeground");
-        _what.SetResourceReference(TextBlock.ForegroundProperty, "TextColor");
-        _more.SetResourceReference(TextBlock.ForegroundProperty, "TextColorSecondary");
-        foreach (var text in new[] { _what, _more }) text.SetResourceReference(TextBlock.FontSizeProperty, "Type.Body");
-        AutomationProperties.SetLiveSetting(_what, AutomationLiveSetting.Polite);
-        _stop = Word("AiStop", () => _run?.Stop());
-        _use = Word("AiModelTipUse", UseBest);
-        _again = Word("AiMakeAgain", MakeAgain);
-        _again.Content = _againLabel;
+        _stop = Word(() => _run?.Stop());
+        _use = Word(UseBest);
+        _again = Word(MakeAgain, _againLabel);
         ToolTipService.SetShowOnDisabled(_again, true);
-        _close = Word("Close", Close);
-        _close.SetResourceReference(StyleProperty, "QuietIconButtonStyle");
-        _close.Content = new AppIcon { Kind = AppIconKind.Close, Width = 12, Height = 12 };
-
-        var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(12, 0, 0, 0) };
-        foreach (var button in new[] { _stop, _use, _again, _close }) right.Children.Add(button);
-        var row = new DockPanel();
-        DockPanel.SetDock(right, Dock.Right);
-        DockPanel.SetDock(_sparkle, Dock.Left);
-        DockPanel.SetDock(_what, Dock.Left);
-        _what.Margin = new Thickness(10, 0, 0, 0);
-        foreach (var part in new UIElement[] { right, _sparkle, _what, _more }) row.Children.Add(part);
-        Child = row;
-        Visibility = Visibility.Collapsed;
-
-        Loaded += (_, _) => { StudyRun.CurrentChanged += Tell; LocalizationService.CultureChanged += OnCulture; MotionPolicy.Changed += Tell; Tell(); };
-        Unloaded += (_, _) => { StudyRun.CurrentChanged -= Tell; LocalizationService.CultureChanged -= OnCulture; MotionPolicy.Changed -= Tell; Breathe(false); };
+        _close = Cross(Close);
     }
 
-    private Button Word(string key, Action click)
-    {
-        var button = new Button();
-        button.SetResourceReference(StyleProperty, "QuietWordButtonStyle");
-        button.Click += (_, _) => click();
-        button.Tag = key;
-        return button;
-    }
+    /// <summary>It fills the set now.</summary>
+    internal bool IsRunning => _run is { IsRunning: true };
 
-    private static string Text(string key) => LocalizationService.GetString(key);
-    private void OnCulture(object? sender, EventArgs e) => Tell();
-
-    internal bool IsOpen => _open;
-    private bool IsRunning => _run is { IsRunning: true };
-
-    internal void Show(bool open, bool animate)
-    {
-        if (_open == open) return;
-        _open = open;
-        Editor?.ShowAnswers(open);
-        Tell();
-        UiMotion.AnimateLayoutReveal(this, open, animate: animate);
-    }
+    protected override void Opened(bool open) => Editor?.ShowAnswers(open);
 
     /// <summary>Fills the set with what the run makes.</summary>
     internal async void Fill(StudyRun run, Action? bringBack = null)
@@ -128,7 +83,11 @@ internal sealed class AiLine : Border
         {
             if (Editor is not { } editor) return;
             add(editor);
-            if (!named) editor.MadeWith(run.Model);
+            if (!named)
+            {
+                editor.MadeWith(run.Model);
+                editor.News.Remember(run);
+            }
             named = true;
             Tell();
         }
@@ -163,54 +122,39 @@ internal sealed class AiLine : Border
         Tell();
     }
 
-    private void Tell()
+    protected override (AppIconKind Icon, string What, string More, bool Works) Say()
     {
-        if (!_open || Editor is null) { Breathe(false); return; }
-        var count = Editor.CountText;
+        var editor = Editor!;
+        var count = editor.CountText;
         var state = _run?.State ?? StudyState.Done;
         var running = IsRunning;
-        var had = _what.Text;
-        _what.Text = state switch
+        var what = state switch
         {
-            StudyState.Preparing => Text("AiPreparing"),
-            StudyState.Downloading => string.Format(Text("AiDownloadingFormat"), _run!.Percent),
+            StudyState.Preparing or StudyState.Downloading => Before(_run!)!,
             StudyState.Reading => Text(_run!.Kind == StudyKind.Quiz ? "AiReadingQuiz" : "AiReading"),
             StudyState.Writing => string.Format(Text("AiSoFarFormat"), count),
-            StudyState.Stopped => Editor.IsEmpty ? Text("AiStopped") : string.Format(Text("AiStoppedFormat"), count),
+            StudyState.Stopped => editor.IsEmpty ? Text("AiStopped") : string.Format(Text("AiStoppedFormat"), count),
             StudyState.Nothing => Text("AiNothing"),
             StudyState.Failed => _run!.Problem,
             _ => count
         };
-        _more.Text = running ? _run!.IsSlower ? Text("AiSlower") : _run.OtherCard is { } other ? string.Format(Text("AiOtherCardFormat"), other.Wanted, other.Found) : state == StudyState.Downloading ? Text("AiDownloadingNote") : ""
+        var more = running ? Beside(_run!)
             : state == StudyState.Nothing ? Text("AiNothingNote")
-            : Editor.IsEmpty ? ""
+            : editor.IsEmpty ? ""
             : state == StudyState.Failed ? string.Format(Text("AiKeptFormat"), count)
             : Text(_tip ? "AiModelTip" : "AiCheck");
-        _what.ToolTip = _what.Text; _more.ToolTip = _more.Text == "" ? null : _more.Text;
         _stop.Content = Text("AiStop");
         _use.Content = Text("AiModelTipUse");
         _againLabel.Text = Text(state == StudyState.Failed ? "TryAgain" : "AiMakeAgain");
-        _close.ToolTip = Text(Editor.Makes == StudyKind.Map ? "Close" : "AiCloseLine");
-        AutomationProperties.SetName(_close, (string)_close.ToolTip);
+        Hint(_close, Text(editor.Makes == StudyKind.Map ? "Close" : "AiCloseLine"));
         _stop.Visibility = Shown(running);
         _use.Visibility = Shown(!running && _tip);
         _again.Visibility = Shown(!running && AiFeatureGate.IsEnabled && _note() is not null);
         _again.IsEnabled = StudyRun.Current is null;
         _again.ToolTip = Text(_again.IsEnabled ? "AiMakeAgainNote" : "AiBusy");
         _close.Visibility = Shown(!running);
-        Breathe(running && IsLoaded && MotionPolicy.Enabled);
         if (IsLoaded && _run is { IsRunning: false }) _run.See();
-        if (had != _what.Text && !running && AutomationPeer.ListenerExists(AutomationEvents.LiveRegionChanged))
-            UIElementAutomationPeer.CreatePeerForElement(_what)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
-    }
-
-    private static Visibility Shown(bool shown) => shown ? Visibility.Visible : Visibility.Collapsed;
-
-    private void Breathe(bool on)
-    {
-        if (_breathing == on) return;
-        _breathing = on;
-        if (on) Breath.Start(_sparkle); else Breath.Stop(_sparkle);
+        return (AppIconKind.AiGenerated, what, more, running);
     }
 
     private void UseBest()
@@ -230,7 +174,9 @@ internal sealed class AiLine : Border
         Action? back = null;
         if (!editor.IsEmpty)
         {
-            back = editor.PutAway();
+            editor.News.Forget();
+            var (put, seen) = (editor.PutAway(), editor.News.Seen);
+            back = () => { put(); editor.News.Keep(seen); editor.News.Check(); };
             editor.Undone.Show(Text("AiOldPutAway"), "", () => { _bringBack = null; _run?.Stop(); back(); Tell(); }, Text("AiBringBack"), stays: true);
         }
         Fill(new StudyRun(editor.Makes, model, note, Set, text), back);

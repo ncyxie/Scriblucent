@@ -1582,4 +1582,31 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="NotePanelEdit" xml:space="preserve"><value>Redaguoti užraše</value></data>
   <data name="NotePanelLinkAnother" xml:space="preserve"><value>Susieti kitą užrašą…</value></data>
   <data name="NotePanelUnavailable" xml:space="preserve"><value>Šio užrašo čia parodyti nepavyko.</value></data>
+  <data name="NewsChanged" xml:space="preserve"><value>Jūsų užrašas pasikeitė</value></data>
+  <data name="NewsSinceCards" xml:space="preserve"><value>nuo tada, kai sukurtos šios kortelės.</value></data>
+  <data name="NewsSinceQuiz" xml:space="preserve"><value>nuo tada, kai sukurta ši viktorina.</value></data>
+  <data name="NewsSinceMap" xml:space="preserve"><value>nuo tada, kai sukurtas šis žemėlapis.</value></data>
+  <data name="NewsLook" xml:space="preserve"><value>Ieškoti, kas nauja</value></data>
+  <data name="NewsNotNow" xml:space="preserve"><value>Ne dabar</value></data>
+  <data name="NewsReading" xml:space="preserve"><value>Skaitoma, kas pasikeitė…</value></data>
+  <data name="NewsLeftFormat" xml:space="preserve"><value>Liko peržiūrėti: {0}</value></data>
+  <data name="NewsCheck" xml:space="preserve"><value>DI gali klysti, tad patikrinkite kiekvieną.</value></data>
+  <data name="NewsTakeAll" xml:space="preserve"><value>Priimti viską</value></data>
+  <data name="NewsLater" xml:space="preserve"><value>Vėliau</value></data>
+  <data name="NewsAllDone" xml:space="preserve"><value>Viskas peržiūrėta</value></data>
+  <data name="NewsAllDoneNote" xml:space="preserve"><value>Visa kita liko taip, kaip buvo.</value></data>
+  <data name="NewsStopped" xml:space="preserve"><value>Sustabdėte anksčiau, tad gali būti ir daugiau.</value></data>
+  <data name="NewsDone" xml:space="preserve"><value>Baigti</value></data>
+  <data name="NewsNothing" xml:space="preserve"><value>Nieko naujo pridėti nereikia</value></data>
+  <data name="NewsNoLongerFits" xml:space="preserve"><value>Nebeatitinka užrašo</value></data>
+  <data name="NewsNewInNote" xml:space="preserve"><value>Nauja užraše</value></data>
+  <data name="NewsUpdate" xml:space="preserve"><value>Atnaujinti</value></data>
+  <data name="NewsKeep" xml:space="preserve"><value>Palikti</value></data>
+  <data name="NewsSkip" xml:space="preserve"><value>Praleisti</value></data>
+  <data name="NewsUpdated" xml:space="preserve"><value>Atnaujinta</value></data>
+  <data name="NewsKept" xml:space="preserve"><value>Palikta</value></data>
+  <data name="NewsAdded" xml:space="preserve"><value>Pridėta</value></data>
+  <data name="NewsSkipped" xml:space="preserve"><value>Praleista</value></data>
+  <data name="NewsNoteSays" xml:space="preserve"><value>Užraše dabar</value></data>
+  <data name="NewsTag" xml:space="preserve"><value>Užrašas pasikeitė</value></data>
 </root>

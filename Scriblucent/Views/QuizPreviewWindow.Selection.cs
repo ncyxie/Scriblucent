@@ -42,7 +42,7 @@ public partial class QuizPreviewWindow
     {
         BulkSelection.SetAvailable(IsEditMode);
         StartQuizButton.IsEnabled = !BulkSelection.IsActive;
-        ShuffleQuestionsButton.IsEnabled = !BulkSelection.IsActive && _questions.Count >= 2;
+        ShuffleQuestionsButton.IsEnabled = !BulkSelection.IsActive && _review is null && _questions.Count >= 2;
     }
     private void SelectQuestionMenuItem_Click(object sender, RoutedEventArgs e)
     {

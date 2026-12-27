@@ -234,6 +234,9 @@ public sealed class EditorWorkspaceService
         (id, place) => { _openNote(id); if (place is not null) OpenNote(id)?.NavigateToPlace(place); },
         (owner, linked) => Views.PageSearchDialog.ChooseNote(ViewModel, owner, linked),
         id => OpenNote(id) is { } open ? open.NoteAsMarkdown() : StoredNote(id) is { } note ? WebEditor.NoteContentReader.Markdown(note) : null,
+        id => StoredNote(id) is not { } note ? null : OpenNote(id) is { } open
+            ? (open.WorkspaceDirty ? default : note.LastModified, () => Task.FromResult<string?>(open.NoteAsMarkdown()))
+            : (note.LastModified, () => WebEditor.NoteContentReader.MarkdownAsync(note)),
         id => StoredNote(id) is not { } note ? null : (OpenNote(id)?.NoteAsShown() ?? WebEditor.NoteContentReader.Read(note).Document) is { } page ? new(note, page) : null);
 
     private NoteEditorWindow? OpenNote(Guid id)
@@ -251,12 +254,23 @@ public sealed class EditorWorkspaceService
         saved.NotifyChanged();
     }
 
+    /// <summary>No change of the person's own: nothing is marked as edited. A set not saved yet takes it along then.</summary>
+    private static void KeepNoteSeen(IDocumentLibrary library, Guid id, NoteSeen? seen)
+    {
+        if (library.Find(id) is not { } saved || saved.Document.NoteSeen == seen) return;
+        saved.Document.NoteSeen = seen;
+        library.Save();
+    }
+
     /// <param name="document">What the editor holds, in a document of its own: where it stands (its group,
     /// its pin, its reminders) is read from the library, so that what the dashboard changed survives.</param>
     /// <returns>Saves it at once.</returns>
     private Action Open(EditorWorkspaceWindow window, EditorDocumentKey key, IHostedDocumentEditor editor, bool draft, bool background, Func<ILibraryDocument> document)
     {
         var library = ViewModel.LibraryOf(key.Kind)!;
+        var news = ((Controls.IStudySetEditor)editor).News;
+        news.Begin(library.Find(key.Id)?.Document.NoteSeen);
+        news.Kept += seen => KeepNoteSeen(library, key.Id, seen);
         EditorSession? session = null;
         void Save(Action<bool>? done) { if (session is not null) window.StartSave(session, manual: true, done); }
         var content = editor.AttachToWorkspace(window, Save, () => window.CloseDocument(key));
@@ -266,11 +280,13 @@ public sealed class EditorWorkspaceService
             Save = (_, done) =>
             {
                 var mark = session!.Capture();
-                library.CommitFromEditor(document(), saved => { if (saved) mark(); done(saved); }, session.OpenedAt);
+                var held = document();
+                held.NoteSeen = news.Seen;
+                library.CommitFromEditor(held, saved => { if (saved) mark(); done(saved); }, session.OpenedAt);
             }
         };
         editor.OpenHistory = () => ShowHistory(window, library, session);
-        ((Controls.IStudySetEditor)editor).Line.Set = key.Id;
+        ((Controls.IStudySetEditor)editor).Line.Set = news.Set = key.Id;
         window.AddSession(session, background: background);
         Present(window, background);
         return () => Save(null);

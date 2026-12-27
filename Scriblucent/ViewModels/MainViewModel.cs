@@ -1944,6 +1944,7 @@ public partial class MainViewModel : ViewModelBase
         NotifyNotesDashboardPresentationChanged();
         OnPropertyChanged(nameof(NotesEmptyPrompt));
         foreach (var library in Libraries) library.NotifyPresentationChanged();
+        QueueNoteNews();
         CommandManager.InvalidateRequerySuggested();
     }
 
@@ -3009,6 +3010,7 @@ public partial class MainViewModel : ViewModelBase
     /// <param name="done">Told later whether they were saved.</param>
     public void SaveNotes(Action<bool>? done = null)
     {
+        QueueNoteNews();
         NotifyPageTreeChanged();
         ReconcileManualOrder();
         NotesWriter.Save(done);
@@ -3388,6 +3390,7 @@ public partial class MainViewModel : ViewModelBase
         NotifyNotesDashboardPresentationChanged();
         EnableDashboardRevealMotionIfActive(EditorDocumentKind.Note);
         NotesDashboardReady?.Invoke(this, EventArgs.Empty);
+        QueueNoteNews();
     }
 
     private void EnableDashboardRevealMotionIfActive(EditorDocumentKind kind)
@@ -3412,6 +3415,7 @@ public partial class MainViewModel : ViewModelBase
     private void OnAiFeatureGateChanged(object? sender, EventArgs e)
     {
         foreach (var library in Libraries) library.NotifyItemsShownAnew();
+        QueueNoteNews();
     }
 
     private Action<NoteCardViewModel>? _deleteNoteAction, _removeNoteFromGroupAction, _duplicateNoteAction, _toggleNotePinAction;

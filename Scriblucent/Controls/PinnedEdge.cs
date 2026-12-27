@@ -16,8 +16,8 @@ public sealed class PinnedEdge : FrameworkElement
     private const double Corner = CardShadowAsset.CornerTileSize, Fringe = 17, Rise = 44, Radius = 14, WholeAfter = 12;
 
     public static readonly DependencyProperty ListProperty = DependencyProperty.Register(nameof(List), typeof(ScrollViewer), typeof(PinnedEdge),
-        new PropertyMetadata(null, (edge, e) => ((PinnedEdge)edge).Watch((ScrollViewer)e.NewValue)));
-    /// <summary>The list that goes under it: the page's own, for as long as the page is there.</summary>
+        new PropertyMetadata(null, (edge, e) => ((PinnedEdge)edge).Watch((ScrollViewer?)e.OldValue, (ScrollViewer?)e.NewValue)));
+    /// <summary>The list that goes under it.</summary>
     public ScrollViewer? List { get => (ScrollViewer?)GetValue(ListProperty); set => SetValue(ListProperty, value); }
 
     private static readonly DependencyProperty OutlineProperty = DependencyProperty.Register("Outline", typeof(Brush), typeof(PinnedEdge),
@@ -36,17 +36,20 @@ public sealed class PinnedEdge : FrameworkElement
         SetResourceReference(OutlineProperty, "NoteCardBorder");
     }
 
-    private void Watch(ScrollViewer list)
+    private void Watch(ScrollViewer? before, ScrollViewer? now)
     {
-        SmoothScrollCompositor.ObserveOffset(list, Follow);
-        list.ScrollChanged += (_, e) => { if (ReferenceEquals(e.OriginalSource, list)) Follow(); };
+        if (before is not null) { SmoothScrollCompositor.UnobserveOffset(before, Follow); before.ScrollChanged -= OnScrolled; }
+        if (now is not null) { SmoothScrollCompositor.ObserveOffset(now, Follow); now.ScrollChanged += OnScrolled; }
+        Follow();
+    }
 
-        void Follow()
-        {
-            var shown = Math.Clamp(SmoothScrollCompositor.GetVisualOffset(list, Orientation.Vertical) / WholeAfter, 0, 1);
-            if (shown == Shown) return;
-            Shown = shown; InvalidateVisual();
-        }
+    private void OnScrolled(object sender, ScrollChangedEventArgs e) { if (ReferenceEquals(e.OriginalSource, List)) Follow(); }
+
+    private void Follow()
+    {
+        var shown = List is null ? 0 : Math.Clamp(SmoothScrollCompositor.GetVisualOffset(List, Orientation.Vertical) / WholeAfter, 0, 1);
+        if (shown == Shown) return;
+        Shown = shown; InvalidateVisual();
     }
 
     protected override void OnRender(DrawingContext drawing)

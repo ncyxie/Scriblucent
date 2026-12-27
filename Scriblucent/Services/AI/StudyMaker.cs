@@ -28,6 +28,13 @@ internal sealed class StudyMaker(StudyNote note, IStudyModel model, uint seed, C
 
     private readonly string? _language = TextLanguage.EnglishName(TextLanguage.Of(note));
 
+    /// <summary>What it is made from, when that is not the whole note.</summary>
+    public IReadOnlyList<NoteSection>? Only { get; init; }
+    private IReadOnlyList<NoteSection> Sections => Only ?? note.Sections;
+
+    /// <summary>The main branches of the map it is for: a note without headings gives none.</summary>
+    public IReadOnlyList<string>? Mains { get; init; }
+
     public Action<IReadOnlyList<StudyItem>> Items { get; init; } = _ => { };
     public Action<MapBranch> Branch { get; init; } = _ => { };
 
@@ -59,9 +66,9 @@ internal sealed class StudyMaker(StudyNote note, IStudyModel model, uint seed, C
         var said = new HashSet<string>();
         var kept = 0;
 
-        var sections = note.Sections.ToList();
+        var sections = Sections.ToList();
         if (!quiz)
-            foreach (var section in note.Sections)
+            foreach (var section in Sections)
                 if (StudyNote.Pairs(section) is { } pairs)
                 {
                     Items([.. pairs.Select(x => new StudyItem(x.Front, x.Back, $"{x.Front} – {x.Back}", ""))]);
@@ -170,12 +177,12 @@ internal sealed class StudyMaker(StudyNote note, IStudyModel model, uint seed, C
         var prompts = new StudyPrompts(StudyKind.Map, _language);
         var checks = new StudyChecks(note.Whole, new NoteFinder(note.Whole));
         var own = note.Mains.Count == 0;
-        var parts = StudyNote.Parts(note.Sections, PartSize);
+        var parts = StudyNote.Parts(Sections, PartSize);
         var tidy = new MapTidy();
         tidy.Expect(note.Mains);
         var seen = new HashSet<string>();
         // Two or three facts need no topics: they hang on the note's own name.
-        var few = own && note.Title != "" && note.Sections.Sum(s => StudyNote.Units(s.Body).Count) <= 3;
+        var few = own && Mains is null && note.Title != "" && note.Sections.Sum(s => StudyNote.Units(s.Body).Count) <= 3;
         void Show(MapBranch? branch)
         {
             foreach (var ready in branch is null ? [] : tidy.Finish(branch)) Branch(ready);
@@ -184,7 +191,7 @@ internal sealed class StudyMaker(StudyNote note, IStudyModel model, uint seed, C
         {
             // Without headings every part names its own topics: one list for the whole note is full before its
             // end, and the rest hangs where it does not belong.
-            var mains = own ? await Topics(part) : part.Select(s => s.Main).Distinct().ToList();
+            var mains = own ? Mains?.ToList() ?? await Topics(part) : part.Select(s => s.Main).Distinct().ToList();
             if (mains.Count == 0) continue;
             if (few) mains = [note.Title];
             tidy.Expect(mains);

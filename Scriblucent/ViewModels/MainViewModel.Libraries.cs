@@ -109,6 +109,7 @@ public partial class MainViewModel : ILibraryHost
     void ILibraryHost.LibraryChanged(EditorDocumentKind kind)
     {
         if (LibraryOf(kind)!.CountsDue) FlashcardsDueChanged?.Invoke(this, EventArgs.Empty);
+        QueueNoteNews();
     }
 
     void ILibraryHost.SaveFailed() => TellSaveFailed("LibrarySaveFailed");

@@ -12,7 +12,7 @@ internal static class MindMapSelectionOperations
         {
             yield return node;
             if (!expandedOnly || node.IsExpanded)
-                for (int i = node.Children.Count - 1; i >= 0; i--) pending.Push(node.Children[i]);
+                for (int i = node.Children.Count - 1; i >= 0; i--) if (!node.Children[i].IsOffered) pending.Push(node.Children[i]);
         }
     }
     internal static IReadOnlyList<MindMapNode> Roots(MindMapNode root, IReadOnlySet<MindMapNode> selected)
@@ -41,7 +41,7 @@ internal static class MindMapSelectionOperations
         var ids = all.ToDictionary(node => node.Id, node => copies[node].Id);
         foreach (var node in all)
         {
-            copies[node].Children = node.Children.Select(child => copies[child]).ToList();
+            copies[node].Children = node.Children.Where(child => !child.IsOffered).Select(child => copies[child]).ToList();
             copies[node].CrossLinkTargetIds = node.CrossLinkTargetIds.Where(id => ids.ContainsKey(id) || keepExternalLinks)
                 .Select(id => ids.GetValueOrDefault(id, id)).Distinct().ToList();
         }

@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Scriblucent.Models;
 
 public sealed class FlashcardSetDocument : Library.ILibraryDocument
@@ -16,6 +18,7 @@ public sealed class FlashcardSetDocument : Library.ILibraryDocument
     /// <summary>When true, this set's editor no longer shows the AI review warning.</summary>
     public bool AiReviewNoticeDismissed { get; set; }
     public Guid? SourceNoteId { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public NoteSeen? NoteSeen { get; set; }
     public Guid? GroupId { get; set; }
     public List<NoteScheduleEntry> Schedules { get; set; } = new();
     public bool IsPinned { get; set; }

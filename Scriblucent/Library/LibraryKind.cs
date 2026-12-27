@@ -95,6 +95,7 @@ internal abstract class LibraryKind<TDocument, TItem> where TDocument : class, I
         copy.IsPinned = copy.IsDeleted = copy.AiReviewNoticeDismissed = false;
         copy.DeletedAt = null;
         copy.IsEditorTagsPanelOpen = null;
+        copy.NoteSeen = null;
         copy.Schedules = [];
         ClearView(copy);
         return copy;
@@ -162,6 +163,7 @@ internal abstract class LibraryKind<TDocument, TItem> where TDocument : class, I
         target.AiModelDisplayName = source.AiModelDisplayName;
         target.AiReviewNoticeDismissed = source.AiReviewNoticeDismissed || target.AiReviewNoticeDismissed;
         target.SourceNoteId = source.SourceNoteId;
+        target.NoteSeen = source.NoteSeen;
         target.GroupId = source.GroupId;
         target.Schedules = source.Schedules;
         target.IsPinned = source.IsPinned;
@@ -179,6 +181,7 @@ internal abstract class LibraryKind<TDocument, TItem> where TDocument : class, I
         copy.LastModified = DateTime.Now;
         copy.AiModelDisplayName = source.AiModelDisplayName;
         copy.SourceNoteId = source.SourceNoteId;
+        copy.NoteSeen = source.NoteSeen;
         copy.GroupId = source.GroupId;
         copy.IsPinned = source.IsPinned;
         return copy;

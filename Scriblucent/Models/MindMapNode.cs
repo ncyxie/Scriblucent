@@ -13,6 +13,8 @@ public sealed class MindMapNode
     public string Text { get; set; } = string.Empty;
     public List<MindMapNode> Children { get; set; } = new();
     public bool IsExpanded { get; set; } = true;
+    /// <summary>Only offered to the person: not part of the map, never saved or copied.</summary>
+    [JsonIgnore] public bool IsOffered { get; set; }
 
     // Styling properties
     public string? BackgroundColor { get; set; } // Hex color code

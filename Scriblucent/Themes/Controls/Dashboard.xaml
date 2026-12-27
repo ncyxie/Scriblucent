@@ -169,6 +169,17 @@
         <Setter Property="TextWrapping" Value="NoWrap"/>
     </Style>
 
+    <!-- The note a set was made from says something else now: quiet, and without a number. -->
+    <DataTemplate x:Key="DashboardNoteNewsTemplate">
+        <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Tinted" Height="22" Margin="0,0,8,0" Padding="8,0,9,0" CornerRadius="{StaticResource Radius.Chip}"
+            Background="{DynamicResource TagChipBackground}">
+            <StackPanel Orientation="Horizontal">
+                <icons:AppIcon Kind="Refresh" Width="12" Height="12" Margin="0,0,5,0" VerticalAlignment="Center" Foreground="{DynamicResource TextColorSecondary}"/>
+                <TextBlock Text="{Binding [NewsTag], Source={StaticResource Loc}}" FontSize="{StaticResource Type.Caption}" Foreground="{DynamicResource TextColorSecondary}" VerticalAlignment="Center"/>
+            </StackPanel>
+        </controls:SurfaceMaterialBorder>
+    </DataTemplate>
+
     <Style x:Key="SortOptionRadioButtonStyle" TargetType="RadioButton">
         <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
         <Setter Property="Background" Value="Transparent"/>

@@ -47,6 +47,19 @@
                                 <ContentPresenter Grid.Row="1" Content="{Binding}" ContentTemplate="{StaticResource Look.Body}" Margin="0,6,4,0"/>
                                 <DockPanel Grid.Row="2" VerticalAlignment="Bottom">
                                     <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource Look.Foot}" VerticalAlignment="Center"/>
+                                    <ContentControl Content="{Binding}" Focusable="False" VerticalAlignment="Center">
+                                        <ContentControl.Style>
+                                            <Style TargetType="ContentControl">
+                                                <Setter Property="Visibility" Value="Collapsed"/>
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding HasNoteNews}" Value="True">
+                                                        <Setter Property="ContentTemplate" Value="{StaticResource DashboardNoteNewsTemplate}"/>
+                                                        <Setter Property="Visibility" Value="Visible"/>
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </ContentControl.Style>
+                                    </ContentControl>
                                     <controls:SurfaceMaterialBorder Style="{StaticResource DashboardTagChipStyle}">
                                         <TextBlock Text="{Binding TagsDisplay}" Style="{StaticResource DashboardTagTextStyle}"/>
                                     </controls:SurfaceMaterialBorder>

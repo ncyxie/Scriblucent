@@ -46,12 +46,14 @@ public partial class MindMapPreviewWindow
         if (!active) { EndZoom(); CancelManualDragPending(); }
         else QueueMapViewportRefresh();
         _note?.SetActive(active);
+        if (active) Bar.News.Check();
     }
     public void DisposeWorkspaceEditor()
     {
         if (_workspaceDisposed) return;
         _workspaceDisposed = true;
         Bar.Ai.Leave();
+        Bar.News.Leave();
         _note?.Leave();
         CloseMapPicture();
         if (WorkspaceOwner is not EditorWorkspaceWindow { IsCloseApproved: true }

@@ -11,6 +11,7 @@ public partial class MindMapPreviewWindow : IStudySetEditor
 {
     StudyKind IStudySetEditor.Makes => StudyKind.Map;
     AiLine IStudySetEditor.Line => Bar.Ai;
+    NewsLine IStudySetEditor.News => Bar.News;
     UndoNotice IStudySetEditor.Undone => Undone;
     bool IStudySetEditor.IsEmpty => _root.Children.Count == 0;
     string IStudySetEditor.CountText => LocalizationService.Count("MindMapBranchCountFormat", _root.Children.Count);
@@ -61,5 +62,7 @@ public partial class MindMapPreviewWindow : IStudySetEditor
 
     void IStudySetEditor.ShowComing(bool coming) { }
 
-    void IStudySetEditor.ShowAnswers(bool shown) => ListEdge.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
+    void IStudySetEditor.ShowAnswers(bool shown) => ShowEdge();
+
+    private void ShowEdge() => ListEdge.Visibility = Bar.HasLine ? Visibility.Visible : Visibility.Collapsed;
 }

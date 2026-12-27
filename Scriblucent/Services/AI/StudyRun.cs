@@ -12,7 +12,6 @@ internal sealed class StudyRun
     private static readonly StudyWorker Worker = new();
     private readonly CancellationTokenSource _stop = new();
     private readonly HashSet<string> _branches = [];
-    private readonly string _markdown;
 
     /// <summary>The one at work, or null.</summary>
     public static StudyRun? Current { get; private set; }
@@ -21,7 +20,14 @@ internal sealed class StudyRun
     public static event Action? CurrentChanged;
 
     public StudyRun(StudyKind kind, AiModel model, Guid? note, Guid set, string markdown)
-        => (Kind, Model, Note, Set, _markdown) = (kind, model, note, set, markdown);
+        => (Kind, Model, Note, Set, Markdown) = (kind, model, note, set, markdown);
+
+    /// <summary>The set there is already: only what the note says beyond it is made.</summary>
+    public StudySet? Against { get; init; }
+    /// <summary>What it found against that set, in the order it was found.</summary>
+    public List<StudyFinding> Found { get; } = [];
+    /// <summary>The note as it is read.</summary>
+    public string Markdown { get; }
 
     public StudyKind Kind { get; }
     public AiModel Model { get; }
@@ -87,7 +93,7 @@ internal sealed class StudyRun
         var card = AiComputer.CardFor(choice)?.Name;
         var wanted = choice == "" ? card : choice;
         void RunsOn(string found) { if (found != "" && wanted is not null && found != wanted) Show(() => OtherCard = (wanted, found)); }
-        using var trace = StudyTrace.Begin(Kind, Model, seed, _markdown);
+        using var trace = StudyTrace.Begin(Kind, Model, seed, Markdown);
         Worker.Slower += Slower;
         Worker.RunsOn += RunsOn;
         Tell();
@@ -103,13 +109,16 @@ internal sealed class StudyRun
             Tell();
             var note = await ReadNoteAsync();
             Worker.Begin(Model, card);
-            var maker = new StudyMaker(note, trace?.Around(Worker) ?? Worker, seed, _stop.Token)
-            {
-                Items = items => Show(() => { State = StudyState.Writing; Count += items.Count; ItemsCame?.Invoke(items); }),
-                Branch = branch => Show(() => { State = StudyState.Writing; _branches.Add(branch.Name); Count = _branches.Count; BranchCame?.Invoke(branch); }),
-                Log = line => trace?.Write(line)
-            };
-            await Task.Run(() => maker.MakeAsync(Kind), _stop.Token);
+            var model = trace?.Around(Worker) ?? Worker;
+            void Log(string line) => trace?.Write(line);
+            await Task.Run(() => Against is { } set
+                ? set.LookAsync(Kind, note, model, seed, found => Show(() => { StudyFinding.Join(Found, found); Count = Found.Count; }), Log, _stop.Token)
+                : new StudyMaker(note, model, seed, _stop.Token)
+                {
+                    Items = items => Show(() => { State = StudyState.Writing; Count += items.Count; ItemsCame?.Invoke(items); }),
+                    Branch = branch => Show(() => { State = StudyState.Writing; _branches.Add(branch.Name); Count = _branches.Count; BranchCame?.Invoke(branch); }),
+                    Log = Log
+                }.MakeAsync(Kind), _stop.Token);
             // After what the work has posted.
             here.Post(_ => Finish(Count > 0 ? StudyState.Done : StudyState.Nothing), null);
         }
@@ -130,7 +139,7 @@ internal sealed class StudyRun
 
     private async Task<StudyNote> ReadNoteAsync()
     {
-        var note = await Task.Run(() => StudyNote.Read(_markdown));
+        var note = await Task.Run(() => StudyNote.Read(Markdown));
         var language = await Task.Run(() => TextLanguage.Of(note));
         Language = TextLanguage.EnglishName(language);
         if (!AppSettingsService.Load().RepairLettersForAi || LetterRepair.Dictionary(language) is not { } key || !LetterRepair.IsWorthTrying(note.Whole)) return note;
@@ -143,7 +152,7 @@ internal sealed class StudyRun
                 await SpellCheckDictionaryService.DownloadDictionaryAsync(key, patience.Token);
             }
             if (await SpellCheckDictionaryService.GetOrLoadWordListAsync(key, _stop.Token) is not { } words) return note;
-            return await Task.Run(() => StudyNote.Read(_markdown, new LetterRepair(words, _stop.Token)));
+            return await Task.Run(() => StudyNote.Read(Markdown, new LetterRepair(words, _stop.Token)));
         }
         catch (Exception) when (!_stop.IsCancellationRequested) { return note; } // without its dictionary the note is read as typed
     }

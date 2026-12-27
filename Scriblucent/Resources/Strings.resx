@@ -1583,4 +1583,31 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="NotePanelEdit" xml:space="preserve"><value>Edit in the note</value></data>
   <data name="NotePanelLinkAnother" xml:space="preserve"><value>Link another note…</value></data>
   <data name="NotePanelUnavailable" xml:space="preserve"><value>This note can’t be shown here.</value></data>
+  <data name="NewsChanged" xml:space="preserve"><value>Your note has changed</value></data>
+  <data name="NewsSinceCards" xml:space="preserve"><value>since these cards were made.</value></data>
+  <data name="NewsSinceQuiz" xml:space="preserve"><value>since this quiz was made.</value></data>
+  <data name="NewsSinceMap" xml:space="preserve"><value>since this map was made.</value></data>
+  <data name="NewsLook" xml:space="preserve"><value>Look for what’s new</value></data>
+  <data name="NewsNotNow" xml:space="preserve"><value>Not now</value></data>
+  <data name="NewsReading" xml:space="preserve"><value>Reading what changed…</value></data>
+  <data name="NewsLeftFormat" xml:space="preserve"><value>{0} to look at</value></data>
+  <data name="NewsCheck" xml:space="preserve"><value>AI can make mistakes, so check each one.</value></data>
+  <data name="NewsTakeAll" xml:space="preserve"><value>Take all</value></data>
+  <data name="NewsLater" xml:space="preserve"><value>Later</value></data>
+  <data name="NewsAllDone" xml:space="preserve"><value>All done</value></data>
+  <data name="NewsAllDoneNote" xml:space="preserve"><value>Everything else stayed as it was.</value></data>
+  <data name="NewsStopped" xml:space="preserve"><value>You stopped it early, so there may be more.</value></data>
+  <data name="NewsDone" xml:space="preserve"><value>Done</value></data>
+  <data name="NewsNothing" xml:space="preserve"><value>Nothing new to add</value></data>
+  <data name="NewsNoLongerFits" xml:space="preserve"><value>No longer fits your note</value></data>
+  <data name="NewsNewInNote" xml:space="preserve"><value>New in your note</value></data>
+  <data name="NewsUpdate" xml:space="preserve"><value>Update</value></data>
+  <data name="NewsKeep" xml:space="preserve"><value>Keep</value></data>
+  <data name="NewsSkip" xml:space="preserve"><value>Skip</value></data>
+  <data name="NewsUpdated" xml:space="preserve"><value>Updated</value></data>
+  <data name="NewsKept" xml:space="preserve"><value>Kept</value></data>
+  <data name="NewsAdded" xml:space="preserve"><value>Added</value></data>
+  <data name="NewsSkipped" xml:space="preserve"><value>Skipped</value></data>
+  <data name="NewsNoteSays" xml:space="preserve"><value>Your note says</value></data>
+  <data name="NewsTag" xml:space="preserve"><value>Note changed</value></data>
 </root>

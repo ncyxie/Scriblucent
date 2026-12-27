@@ -38,6 +38,10 @@ internal static class NoteContentReader
     internal static string? Markdown(NoteDocument note)
         => Read(note) is { Status: NoteContentStatus.Ready, Document: { } doc } ? ScribDocMarkdown.Write(doc, GivenTitle(note.Title)) : null;
 
+    /// <summary>The same away from the window's thread; a note of the old kind can only be read on it.</summary>
+    internal static Task<string?> MarkdownAsync(NoteDocument note)
+        => note.ContentFormat == ScribDoc.Format ? Task.Run(() => Markdown(note)) : Task.FromResult(Markdown(note));
+
     /// <summary>The title the person gave; empty for the one a new note has by itself.</summary>
     internal static string GivenTitle(string? title)
         => title?.Trim() is { } own && !Localization.LocalizationService.IsIn("NewNoteTitle", own) ? own : "";

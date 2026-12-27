@@ -17,6 +17,8 @@ public interface ILibraryItem : INotifyPropertyChanged
     /// <summary>How much is in it: cards, questions or nodes.</summary>
     int Count { get; }
     bool IsSelectedInMassSelect { get; set; }
+    /// <summary>Its note says something else than when it was made.</summary>
+    bool HasNoteNews { get; set; }
     void NotifyChanged();
     void NotifyTitleChanged();
 }
@@ -52,6 +54,9 @@ public abstract class LibraryItemViewModel<TDocument>(TDocument document) : View
         get => _isSelectedInMassSelect;
         set => SetProperty(ref _isSelectedInMassSelect, value);
     }
+
+    private bool _hasNoteNews;
+    public bool HasNoteNews { get => _hasNoteNews; set => SetProperty(ref _hasNoteNews, value); }
 
     public bool HasSchedule => Document.Schedules?.Any() == true;
     public string NextScheduleDisplay => _nextScheduleDisplay ??= HasSchedule

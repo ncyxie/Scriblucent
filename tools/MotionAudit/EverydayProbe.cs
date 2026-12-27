@@ -524,13 +524,13 @@ internal static partial class Program
                     var since = steady.Elapsed.TotalMilliseconds - came; var moving = Moving(); (moving, moved0) = (moving && moved0, moving); if (times == 0 || !moving) { if (tab.Content.IsVisible && shownAt != TimeSpan.Zero && gap < 1000) between.Add(gap); return; } arrivals.Add(gap); if (gap > 9) waits.Add($"{gap:0}@{since:0}");
                 }
                 if (measures) { Run().ItemsCame += _ => Arrived(); Run().BranchCame += _ => Arrived(); CompositionTarget.Rendering += Picture; }
-                string Says() => ((TextBlock)typeof(AiLine).GetField("_what", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(line)!).Text;
+                string Says() => ((TextBlock)typeof(SetLine).GetField("_what", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(line)!).Text;
                 Button Of(string field) => (Button)typeof(AiLine).GetField(field, BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(line)!;
                 int Count() => editor switch { FlashcardsPreviewWindow cards => cards.ToDocument().Cards.Count, QuizPreviewWindow quiz => quiz.ToDocument().Questions.Count, MindMapPreviewWindow map => map.ToDocument(captureLayout: false).Root.Children.Count, _ => 0 };
                 Check(tab.Content.IsVisible && line.IsVisible && Math.Abs(line.ActualHeight - 44) < .5, $"in front, with its line ({line.ActualHeight:0} high): '{Says()}'"); Check(Of("_stop").IsVisible && !Of("_again").IsVisible && !Of("_close").IsVisible, "which offers only Stop");
                 Shot("begun"); Check(!Disk().Contains(line.Set.ToString()), "an empty set is not saved");
                 Until(() => Count() > 0 || !Run().IsRunning, "Nothing came.", 60000); var first = all.Elapsed.TotalSeconds; Pump(350);
-                var more = ((TextBlock)typeof(AiLine).GetField("_more", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(line)!).Text;
+                var more = ((TextBlock)typeof(SetLine).GetField("_more", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(line)!).Text;
                 Check(absent is null ? more == "" : more == string.Format(Word("AiOtherCardFormat"), absent, Scriblucent.Services.AI.AiComputer.Cards[0].Name), $"about the graphics card it says '{more}'");
                 FrameworkElement? Stands() => editor is MindMapPreviewWindow ? ((Canvas)tab.Content.FindName("MapCanvas")).Children.OfType<Border>().First(b => (b.Tag as MindMapNode)?.Text == ((MindMapPreviewWindow)editor).ToDocument(captureLayout: false).Root.Children[0].Text)
                     : ((ItemsControl)tab.Content.FindName(editor is FlashcardsPreviewWindow ? "FlashcardsItemsControl" : "QuestionsItemsControl")).ItemContainerGenerator.ContainerFromIndex(0) as FrameworkElement;
@@ -664,7 +664,7 @@ internal static partial class Program
                 Click((Button)noteTab.Content.FindName("ConvertMenuButton"), 500);
                 Asked(() => Choose(Word("InfoTypeFlashcards")), d => { Click(Row(d)); var go = (Button)d.FindName("ContinueButton"); Check((string)go.Content == Word("AiModelDownloadAndContinue"), $"it asks which model: '{go.Content}'"); SaveControlCapture((FrameworkElement)d.Content, $"download-ask-{theme}-{language}"); Click(go); return true; });
                 Check(Soon(() => window.Sessions.Count == 2), "the set opens at once"); var tab = window.Sessions.Last(); var editor = (FlashcardsPreviewWindow)tab.Editor; var line = ((IStudySetEditor)editor).Line;
-                T Of<T>(string field) => (T)typeof(AiLine).GetField(field, BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(line)!; string Says() => Of<TextBlock>("_what").Text + " | " + Of<TextBlock>("_more").Text;
+                T Of<T>(string field) => (T)(field == "_run" ? typeof(AiLine) : typeof(SetLine)).GetField(field, BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(line)!; string Says() => Of<TextBlock>("_what").Text + " | " + Of<TextBlock>("_more").Text;
                 var clock = Stopwatch.StartNew(); var said = ""; var most = 0; var back = false; var least = 101; var still = clock.Elapsed; var size = had; var wait = TimeSpan.Zero; var shot = false;
                 while (Of<Scriblucent.Services.AI.StudyRun>("_run") is { IsRunning: true } run && clock.Elapsed.TotalMinutes < 12)
                 {

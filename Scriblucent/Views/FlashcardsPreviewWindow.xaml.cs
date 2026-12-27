@@ -158,7 +158,8 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
         Bar.ShowTags(isTagsPanelOpen ?? false, animate: false);
         Bar.Changed += NotifyEdited;
         Bar.Relinked += () => ShowNoteButton(StudyModeGrades.Visibility == Visibility.Visible);
-        Bar.Ai.Editor = this;
+        Bar.Tell(this);
+        Bar.LinesChanged += ShowEdge;
         Bar.Ai.Dismissed += AiReviewNoticeDismissed;
         _aiReviewNoticeDismissed = aiReviewNoticeDismissed;
         _modelDisplayName = modelDisplayName?.Trim() ?? string.Empty;
@@ -1142,7 +1143,7 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
         if (ShuffleModeButton is null)
             return;
 
-        ShuffleModeButton.IsEnabled = _items.Count >= 2;
+        ShuffleModeButton.IsEnabled = !BulkSelection.IsActive && _review is null && _items.Count >= 2;
     }
 
     private void UpdateStudyModeFullscreenButton()

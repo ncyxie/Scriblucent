@@ -253,15 +253,33 @@ internal sealed class StudyNote
     /// <summary>The pieces nothing was said about yet, each with the one before it in the same line, so that
     /// "he" and "this" stay clear.</summary>
     public static (string Text, int Count) Unsaid(string body, HashSet<string> said)
+        => Pick(body, unit => StudyText.TellingStems(unit.Text) is { Count: > 2 } telling && StudyText.Share(telling, said) < .6);
+
+    /// <summary>The sections with only those pieces in them, each under the short line its paragraph or list
+    /// begins with: many notes have such lines for headings, and "happens in the stroma" says nothing without.</summary>
+    public List<NoteSection> Only(HashSet<string> texts)
+        => [.. Sections.Select(section =>
+        {
+            var lines = section.Body.Split('\n');
+            string Above(int line)
+            {
+                var first = line - 1;
+                while (first > 0 && lines[first - 1].Trim() != "") first--;
+                return first < line - 1 && !lines[first].StartsWith('|') && Size(lines[first]) <= 8 ? lines[first].Trim() : "";
+            }
+            return section with { Body = Pick(section.Body, unit => texts.Contains(unit.Text), Above).Text };
+        }).Where(section => section.Body != "")];
+
+    private static (string Text, int Count) Pick(string body, Func<Unit, bool> wanted, Func<int, string>? above = null)
     {
         var units = Units(body);
         var left = new List<string>();
         var (last, count) = (-1, 0);
         for (var i = 0; i < units.Count; i++)
         {
-            var telling = StudyText.TellingStems(units[i].Text);
-            if (telling.Count <= 2 || StudyText.Share(telling, said) >= .6) continue;
+            if (!wanted(units[i])) continue;
             if (units[i].Extra != "" && (last < 0 || units[last].Extra == "")) left.Add(units[i].Extra);
+            if (above?.Invoke(units[i].Line) is { Length: > 0 } heading && !left.Contains(heading)) left.Add(heading);
             if (i > 0 && last != i - 1 && units[i - 1].Line == units[i].Line) left.Add(units[i - 1].Text);
             left.Add(units[i].Text);
             last = i;

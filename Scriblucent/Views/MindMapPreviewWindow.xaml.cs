@@ -183,7 +183,8 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
         Bar.ShowTags(isTagsPanelOpen ?? false, animate: false);
         Bar.Changed += NotifyEdited;
         Bar.Relinked += SyncNodeNote;
-        Bar.Ai.Editor = this;
+        Bar.Tell(this);
+        Bar.LinesChanged += ShowEdge;
         Bar.Ai.Dismissed += AiReviewNoticeDismissed;
         _aiReviewNoticeDismissed = aiReviewNoticeDismissed;
         _modelDisplayName = modelDisplayName?.Trim() ?? string.Empty;
@@ -803,7 +804,7 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
             return;
 
         var replacement = ReplaceTextBox?.Text ?? string.Empty;
-        var targets = EnumerateAllNodes(_root)
+        var targets = MindMapSelectionOperations.Nodes(_root)
             .Where(node => NodeContainsFindText(node, find))
             .ToList();
         if (targets.Count == 0)
@@ -918,7 +919,7 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
         {
             // Every node, not just currently-visible ones - a match hidden inside a collapsed
             // branch is exactly the case find needs to help with, not one it should skip.
-            foreach (var node in EnumerateAllNodes(_root))
+            foreach (var node in MindMapSelectionOperations.Nodes(_root))
             {
                 if (IsSearchMatch(node, tokens))
                     _searchMatches.Add(node);
@@ -1672,7 +1673,8 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
         if (ReferenceEquals(node, _dropTargetHoverNode)) return ("AccentRimBrush", 2.5);
         if (_selectedNodes.Contains(node)) return ("AccentRimBrush", 2);
         if (ReferenceEquals(node, CurrentSearchMatch)) return ("MindMapSearchActiveBorderBrush", 2);
-        return _searchMatches.Contains(node) ? ("MindMapSearchMatchBorderBrush", 2) : (null, 0d);
+        if (_searchMatches.Contains(node)) return ("MindMapSearchMatchBorderBrush", 2);
+        return IsOutdated(node) ? ("AccentWarning", 2) : (null, 0d);
     }
 
     private void ApplyNodeSelectionVisuals()
@@ -1758,7 +1760,7 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
 
         foreach (var (candidate, layout) in _layouts)
         {
-            if (ReferenceEquals(candidate, draggedNode) || IsAncestorNode(draggedNode, candidate))
+            if (candidate.IsOffered || ReferenceEquals(candidate, draggedNode) || IsAncestorNode(draggedNode, candidate))
                 continue;
 
             if (canvasPos.X < layout.X || canvasPos.X > layout.X + layout.Width ||
@@ -2176,6 +2178,7 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
                     StrokeThickness = 2,
                     Opacity = 0.78
                 };
+                if (child.IsOffered) path.StrokeDashArray = [2.5, 2.5];
 
                 Panel.SetZIndex(path, ConnectionZIndex);
                 MapCanvas.Children.Add(path);
@@ -2321,6 +2324,24 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
         CommandLightBehavior.SetIsScope(border, true);
         CommandLightBehavior.EnsureControlLight(border, CommandLightRole.Item);
 
+        if (node.IsOffered) MarkOffered(border, content, node); else LetNodeBeUsed(node, border);
+
+        Canvas.SetLeft(border, layout.X);
+        Canvas.SetTop(border, layout.Y);
+        Panel.SetZIndex(border, NodeZIndex);
+        MapCanvas.Children.Add(border);
+        }
+
+        if (!node.IsExpanded)
+            return;
+
+        foreach (var child in node.Children)
+            DrawNodes(child);
+    }
+
+    /// <summary>What can be done to a node: chosen, dragged, written in, and all that its menu holds.</summary>
+    private void LetNodeBeUsed(MindMapNode node, Border border)
+    {
             border.MouseLeftButtonDown += (_, e) =>
             {
                 if (e.ClickCount == 2)
@@ -2546,18 +2567,6 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
         deleteMenuItem.Click += (s, e) => DeleteNodeWithConfirmation(node);
         border.ContextMenu.Items.Add(deleteMenuItem);
         border.ContextMenu.Opened += (_, _) => deleteMenuItem.IsEnabled = CanDeleteSelection();
-
-        Canvas.SetLeft(border, layout.X);
-        Canvas.SetTop(border, layout.Y);
-        Panel.SetZIndex(border, NodeZIndex);
-        MapCanvas.Children.Add(border);
-        }
-
-        if (!node.IsExpanded)
-            return;
-
-        foreach (var child in node.Children)
-            DrawNodes(child);
     }
 
     private void ToggleNodeExpansion(MindMapNode node)
@@ -2585,6 +2594,7 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
 
     private void SelectSingleNode(MindMapNode node)
     {
+        if (node.IsOffered) return;
         _selectedNodes.Clear();
         _selectedNodes.Add(node);
         _selectedNode = node;
@@ -2826,6 +2836,7 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
     {
         if (!string.IsNullOrWhiteSpace(node.BackgroundColor))
             return FrozenBrush((Color)ColorConverter.ConvertFromString(node.BackgroundColor));
+        if (IsOutdated(node)) return GetThemeBrush("AccentWarningSubtle", Color.FromRgb(255, 249, 230));
 
         return GetCardSurfaceBrush(ReferenceEquals(node, _root) || depth <= 0);
     }
@@ -3347,6 +3358,7 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
         try
         {
             var extension = System.IO.Path.GetExtension(saveDialog.FileName).ToLowerInvariant();
+            using var _ = WithoutOffers();
             var selectedRoots = exportSelectedBranchOnly ? GetSelectedExportRoots() : Array.Empty<MindMapNode>();
             var exportRoot = exportSelectedBranchOnly
                 ? BuildExportRoot(selectedRoots)
@@ -3433,7 +3445,7 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
             ManualY = source.ManualY
         };
 
-        foreach (var child in source.Children)
+        foreach (var child in source.Children.Where(child => !child.IsOffered))
             copy.Children.Add(CloneNode(child, preserveId));
 
         return copy;
@@ -3510,6 +3522,7 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
         _root.Children.Clear();
         foreach (var child in snapshot.Children)
             _root.Children.Add(CloneNode(child, preserveId: true));
+        BringOffers();
     }
 
     private static void CopyNodeStyleFields(MindMapNode target, MindMapNode source)

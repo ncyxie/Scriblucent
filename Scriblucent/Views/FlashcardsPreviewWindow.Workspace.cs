@@ -29,6 +29,7 @@ public partial class FlashcardsPreviewWindow
     public void SetWorkspaceActive(bool active)
     {
         _note?.SetActive(active);
+        if (active) Bar.News.Check();
         if (!active && ShellWindowChrome.IsFullscreenSuspended(WorkspaceOwner))
             ShellWindowChrome.ResumeFromFullscreen(WorkspaceOwner);
         if (!active)
@@ -52,6 +53,7 @@ public partial class FlashcardsPreviewWindow
         CloseFlashcardHint();
         _workspaceDisposed = true;
         Bar.Ai.Leave();
+        Bar.News.Leave();
         _note?.Leave();
         FlashcardsItemsControl.ReleaseScrollTiles();
         foreach (var item in _items)
