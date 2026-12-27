@@ -131,6 +131,7 @@ internal static partial class Program
                     else if (args.Contains("--web-editor-structure")) ProbeWebEditorStructure();
                     else if (args.Contains("--web-editor-frames")) ProbeWebEditorFrames();
                     else if (args.Contains("--web-editor-workspace")) ProbeWebEditorWorkspace(args.Contains("--quick"));
+                    else if (args.Contains("--page-comes-back")) ProbePageComesBack(int.Parse(args.FirstOrDefault(a => a.StartsWith("--rounds="))?["--rounds=".Length..] ?? "25"), int.Parse(args.FirstOrDefault(a => a.StartsWith("--seed="))?["--seed=".Length..] ?? "1"), args.Contains("--all"), args.Contains("--covered"), args.FirstOrDefault(a => a.StartsWith("--storm="))?["--storm=".Length..]);
                     else if (args.Contains("--web-editor-recovery")) ProbeWebEditorRecovery();
                     else if (args.Contains("--web-editor-long")) ProbeWebEditorLongNote();
                     else if (args.Contains("--edit-history")) ProbeEditHistory(args.FirstOrDefault(a => a.StartsWith("--library-source="))?["--library-source=".Length..]);
@@ -162,6 +163,8 @@ internal static partial class Program
                     else if (args.Contains("--save-status")) ProbeEditorSaveStatus();
                     else if (args.Contains("--saving")) ProbeSavingByItself(Enum.Parse<Scriblucent.Services.EditorDocumentKind>(args.First(a => a.StartsWith("--kind="))["--kind=".Length..]), args.Contains("--dark") ? "Dark" : "Light");
                     else if (args.Contains("--note-beside")) ProbeNoteBeside(Enum.Parse<Scriblucent.Services.EditorDocumentKind>(args.First(a => a.StartsWith("--kind="))["--kind=".Length..]), args.Contains("--dark") ? "Dark" : "Light", args.Contains("--lt") ? "lt" : "en", args.Contains("--narrow"), args.Contains("--speed"));
+                    else if (args.Contains("--keeping-up") && args.Contains("--speed")) ProbeKeepingUpSpeed(args.First(a => a.StartsWith("--library-source="))["--library-source=".Length..]);
+                    else if (args.Contains("--keeping-up")) ProbeKeepingUp(Enum.Parse<Scriblucent.Services.EditorDocumentKind>(args.First(a => a.StartsWith("--kind="))["--kind=".Length..]), args.Contains("--dark") ? "Dark" : "Light", args.Contains("--lt") ? "lt" : "en", args.Contains("--narrow"), args.Contains("--own"));
                     else if (args.Contains("--caption-layout")) ProbeCaptionLayout();
                     else if (args.Contains("--ui-finishing")) ProbeUiFinishing(args.Contains("--quick"));
                     else if (args.Contains("--dashboard-groups")) ProbeDashboardGroups(args.Contains("--dark") ? "Dark" : "Light");

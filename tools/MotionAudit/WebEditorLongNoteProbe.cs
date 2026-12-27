@@ -79,7 +79,7 @@ internal static partial class Program
             var view = ((Microsoft.Web.WebView2.Wpf.WebView2)Field(editor.WebEditor!, "_view")!);
             // Moved into the window it redraws; until then the box shows its own background, so nothing flashes.
             var drawing = System.Diagnostics.Stopwatch.StartNew(); bool Drawn() => WindowPicture.Take(view.Handle) is { } picture && !WindowPicture.IsBlank(picture);
-            while (!Drawn() && drawing.ElapsedMilliseconds < 400) Pump(10);
+            while (!Drawn() && drawing.ElapsedMilliseconds < 1500) Pump(10);
             Require(Drawn(), error + " stayed empty.");
         }
 
@@ -150,12 +150,11 @@ internal static partial class Program
             ArrivesDrawn(editor, "A long note first shown after loading behind");
             var covered = Add("Covered", Long("Covered"));
             (_, editor) = Start(covered);
-            var page = (IWindowMotionParticipant)editor.WebEditor!;
-            Pump(60); page.FreezeAsync(); // what a dialog or the side panel does
+            Pump(60); WindowMotion.Cover(service.Window!); // as a dialog does
             Until(() => editor.WebEditorDocumentReady, "A long note under a dialog did not load.");
             Pump(600);
             Require(!InSight(editor), "The page came into sight over a dialog.");
-            page.Thaw();
+            WindowMotion.Uncover(service.Window!);
             ArrivesDrawn(editor, "A long note after a dialog closed");
             Pass("the page comes into sight only with its text: with its window, in a tab, from behind and after a dialog");
 

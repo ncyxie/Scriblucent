@@ -200,6 +200,7 @@ internal static partial class Program
         string Says() => Beside() is { } at ? string.Join(" | ", ControlTree(at).OfType<TextBlock>().Where(t => t.IsVisible && t.Text != "").Select(t => t.Text)) : "";
         Button In(string tip) => ControlTree(Beside()!).OfType<Button>().Single(b => b.IsVisible && (b.ToolTip as string == Word(tip) || b.Content as string == Word(tip)));
 
+        object? copied = null;
         if (speed) Speed(); else if (kind == EditorDocumentKind.Flashcards) Studying(); else if (kind == EditorDocumentKind.Quiz) Results(); else Map();
         Console.WriteLine(failed == 0 ? "ALL PASS" : $"FAILED {failed}");
         window.Close(); Pump(300); dashboard.Close();
@@ -284,7 +285,23 @@ internal static partial class Program
             Next(); Turn(); Click(button, 100); Check(Marks("Mouse"), "a row of a table"); Picture("table");
             Next(); Turn(); Click(button, 100); Check(Marks("1789") && Says().StartsWith("The French"), "a card's own note"); Picture("own");
             Next(); Turn(); Click(button, 100); Check(Marks("work of one beat"), "a formula"); Picture("formula");
-            Click(In("Close"), 500); Check(!IsOpen(), "its own button closes it");
+            Click(In("Close"), 500); Check(!IsOpen(), "its own button closes it"); Around(button, view);
+        }
+
+        // What can happen to the note and the window meanwhile.
+        void Around(Button button, FrameworkElement view)
+        {
+            var bar = (DocumentBar)Named("Bar"); Click(button, 100); Check(Marks("work of one beat"), "open once more"); var study = Named("StudyModeViewBorder");
+            var had = Beside()!.ActualWidth; var edge = Beside()!.TranslatePoint(new Point(3, 200), whole); input.Drag(whole, edge, new Point(edge.X - 90, edge.Y), 12); Pump(500); var wide = Beside()!.ActualWidth;
+            Check(narrow || Math.Abs(wide - had - 90) < 3, $"its edge can be pulled ({had:0} to {wide:0})"); Check(Marks("work of one beat"), "and the place is still in sight"); Picture("wide");
+            Click(In("Close"), 600); Click(button, 600); Check(narrow || Math.Abs(Beside()!.ActualWidth - wide) < 1, "it opens as wide again");
+            Click(Named("FullscreenButton"), 1500); Check(window.ActualHeight > 780 || narrow, $"studying over the whole screen ({window.ActualWidth:0} x {window.ActualHeight:0})"); Check(IsOpen() && Marks("work of one beat"), "the note goes along"); Picture("fullscreen");
+            input.Key(view, Key.Escape); Pump(700); Check(!IsOpen() && study.IsVisible, "Escape closes the note first"); Click(Named("FullscreenButton"), 1500); Check(study.IsVisible, "and the window is as before");
+            Click(button, 100); Marks("work of one beat"); Click(In("NotePanelOpenHere"), 0); Check(Soon(() => window.Sessions.Count == 2 && !session.Content.IsVisible, 8000), "on to the note itself"); Pump(1500); window.FocusDocument(session.Key); Pump(900);
+            Check(study.IsVisible && button.IsVisible && IsOpen() && Marks("work of one beat"), "and back at the same card, the note still beside it");
+            bar.Relink(revolution.Id); Pump(900); Check(IsOpen() && Says().StartsWith("The French") && Says().Contains(Word("NotePlaceNone")), $"another note linked: that one is asked ('{Says()}')");
+            bar.Relink(heart.Id); Check(Marks("work of one beat"), "and the first again"); bar.Relink(null); Pump(700); Check(!IsOpen(), "no note, no panel"); Check(!button.IsVisible, "nor a button"); bar.Relink(heart.Id); Pump(300); Check(button.IsVisible, "linked again it is back");
+            Click(button, 900); heart.IsDeleted = true; vm.Notes.Remove(vm.FindNoteById(heart.Id)!); Click(In("Close"), 500); input.Key(view, Key.S); Pump(500); Check(!IsOpen(), "a note thrown away meanwhile opens nothing"); Picture("gone");
         }
 
         void Results()
@@ -303,7 +320,6 @@ internal static partial class Program
             Check(Soon(() => Taking().ShowsResults && T("ResultsView").IsVisible), "the results"); Pump(2500); Picture("results");
             List<Button> Buttons() => [.. ControlTree(T("ResultsQuestionsList")).OfType<Button>().Where(b => b.IsVisible && b.DataContext is QuizResultItem)];
             Check(Buttons().Count(b => !((QuizResultItem)b.DataContext).IsCorrect) == Taking().LastAttempt!.TotalQuestions - Taking().LastAttempt!.CorrectCount, "a button at each missed question");
-            Button For(string text) => Buttons().First(b => ((QuizResultItem)b.DataContext).HeaderText.Contains(text));
             var missed = Buttons().Where(b => !((QuizResultItem)b.DataContext).IsCorrect).ToList();
             Click(missed[0], 0); Check(Marks(((QuizResultItem)missed[0].DataContext).HeaderText.Contains("times a minute") ? "60 to 100" : "valves"), "the first one's place"); Picture("found");
             Check(((QuizResultItem)missed[0].DataContext).IsInNote, "and its button says which"); var second = Buttons().Where(b => !((QuizResultItem)b.DataContext).IsCorrect).Skip(1).First(); second.BringIntoView(); Pump(300); Click(second, 0);
@@ -311,6 +327,7 @@ internal static partial class Program
             Check(right.Opacity == 0, "on a right one it waits for the pointer"); right.BringIntoView(); Pump(300); input.Move(right, new Point(-40, 12), 2, 300); Check(right.Opacity == 1, "and comes"); Picture("hover");
             Click(right, 0); Check(Marks("sinus node") || Marks("coronary"), "its place too"); Picture("right");
             input.Key(Taking(), Key.Escape); Pump(500); Check(!IsOpen() && Taking().ShowsResults, "Escape closes the note, not the results");
+            var bar = (DocumentBar)Named("Bar"); var had = Buttons().Count; bar.Relink(null); Pump(300); Check(Buttons().Count == 0, "no note, no buttons"); bar.Relink(heart.Id); Pump(300); Check(Buttons().Count == had, "linked again they are back");
             Click(Buttons().Last(), 700); Click(T("RetryAllButton"), 700); Check(!IsOpen() && !Taking().ShowsResults, "a new attempt closes it");
         }
 
@@ -334,7 +351,7 @@ internal static partial class Program
             Check(Soon(() => Copied().StartsWith("The valves"), 2000), $"which copies them ('{Copied()}')");
             menu.Items.OfType<MenuItem>().ElementAt(1).RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); Pump(200); Clipboard.Clear(); menu.Items.OfType<MenuItem>().First().RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
             Check(Soon(() => Copied() is var all && all.Contains("hollow muscle") && all.Contains("murmur") && all.Contains("Blue whale"), 2000), "all of it can be chosen and copied");
-            Check(Clipboard.ContainsData(DocumentFragment.ClipboardFormat) && Clipboard.ContainsText(TextDataFormat.Html), "with its tables and headings"); Check(Clipboard.GetText(TextDataFormat.Html) is var web && web.Contains("data:image/png;base64,") && !web.Contains("media.scriblucent"), "and its picture");
+            copied = Clipboard.GetData(DocumentFragment.ClipboardFormat); Check(copied is not null && Clipboard.ContainsText(TextDataFormat.Html), "with its tables and headings"); Check(Clipboard.GetText(TextDataFormat.Html) is var web && web.Contains("data:image/png;base64,") && !web.Contains("media.scriblucent"), "and its picture");
         }
 
         // Nothing in the note beside can be taken hold of; words, links and folding stay.
@@ -396,19 +413,30 @@ internal static partial class Program
             Check(window.Sessions.Count == 2, "still one tab for the note"); Check(Soon(() => Marks("Between them"), 100) || IsOpen(), "and the map is as it was");
         }
 
+        // What was copied beside the map, put into the note itself.
+        void Pasting()
+        {
+            if (window.Sessions.FirstOrDefault(s => s.Key.Id == heart.Id) is not { Editor: NoteEditorWindow note } there || copied is null) { Check(false, "the note is open and something was copied"); return; }
+            int Count(string of) => int.Parse(Wait(note.WebEditor!.Core!.ExecuteScriptAsync($"document.querySelectorAll('.ProseMirror {of}').length")));
+            window.FocusDocument(there.Key); Pump(900); string[] parts = ["table", "h2", "ol", ".note-math", ".picture-box"]; var had = parts.Select(Count).ToArray();
+            using var kept = new KeptClipboard(); Clipboard.SetData(DocumentFragment.ClipboardFormat, copied); Wait(note.WebEditor!.Core!.ExecuteScriptAsync("scriblucent.editor().commands.focus('end')"));
+            typeof(NoteEditorWindow).GetMethod("PasteIntoWebEditor", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(note, [EditorPasteMode.KeepFormatting]);
+            Check(had.All(n => n > 0) && Soon(() => parts.Select(Count).SequenceEqual(had.Select(n => 2 * n)), 4000), $"all copied from beside goes into a note whole ({string.Join(", ", parts.Zip(had, parts.Select(Count)).Select(p => $"{p.First} {p.Second} > {p.Third}"))})");
+        }
+
         // What stays above the map keeps its foot over the note too once the map goes under it.
         void Edge()
         {
-            var edge = (PinnedEdge)Named("ListEdge"); ((Scriblucent.Controls.IStudySetEditor)session.Editor).ShowAnswers(true);
+            var edge = (PinnedEdge)Named("ListEdge"); edge.Visibility = Visibility.Visible;
             var list = (ScrollViewer)Named("MapScrollViewer"); list.ScrollToVerticalOffset(60); Pump(400); Picture("edge");
             Check(edge.Shown == 1, "the map has gone under the bar"); var sheet = Named("Bar");
             Check(Math.Abs(edge.TranslatePoint(new Point(edge.ActualWidth, 0), whole).X - (sheet.TranslatePoint(new Point(sheet.ActualWidth, 0), whole).X - 24)) < 1, "and the bar's edge goes as far as the bar"); Check(edge.GetValue(PinnedEdge.UnderRightProperty) is not null, "its corner lies on the note");
-            ((Scriblucent.Controls.IStudySetEditor)session.Editor).ShowAnswers(false); Pump(100);
+            edge.Visibility = Visibility.Collapsed; Pump(100);
         }
 
         void Map()
         {
-            var canvas = (Canvas)Named("MapCanvas"); var plate = Named("NodePlate");
+            var canvas = (Canvas)Named("MapCanvas"); var plate = Named("NodePlate"); var bar = (DocumentBar)Named("Bar");
             Border Node(string text) => canvas.Children.OfType<Border>().Single(b => b.Tag is MindMapNode n && n.Text == text);
             void Choose(string text) { Node(text).BringIntoView(new Rect(-150, -60, 480, 160)); Pump(250); Click(Node(text), 350); }
             Rect At(FrameworkElement of) => of.TransformToAncestor(whole).TransformBounds(new Rect(of.RenderSize));
@@ -420,7 +448,8 @@ internal static partial class Program
             Edge(); Writing();
             Choose("60 to 100 beats"); Check(Marks("60 to 100"), "the note follows"); Choose("Build"); Check(Marks("SECTION"), "a big branch is its whole part"); Picture("section");
             Choose("Supply"); Check(Marks("SECTION"), "with what is under it"); Picture("section-inner"); Choose("The heart"); Pump(500); Check(IsOpen(), "the middle is the note"); Picture("root");
-            Choose("Four chambers"); Check(Marks("four chambers"), "and back"); input.Key(Named("MapScrollViewer"), Key.Escape); Pump(500); Check(!IsOpen() && plate.IsVisible, "Escape closes it and leaves the branch chosen"); Check(((PinnedEdge)Named("ListEdge")).GetValue(PinnedEdge.UnderRightProperty) is null, "and the bar's corner lies on the map again");
+            Choose("Four chambers"); Check(Marks("four chambers"), "and back"); bar.Relink(null); Pump(700); Check(!IsOpen() && !plate.IsVisible, "no note, no panel and no button"); bar.Relink(heart.Id); Pump(400); Check(plate.IsVisible, "linked again the button is back"); Click((FrameworkElement)((ContentControl)plate).Content, 0); Check(Marks("four chambers"), "and its place"); input.Key(Named("MapScrollViewer"), Key.Escape); Pump(500); Check(!IsOpen() && plate.IsVisible, "Escape closes it and leaves the branch chosen"); Check(((PinnedEdge)Named("ListEdge")).GetValue(PinnedEdge.UnderRightProperty) is null, "and the bar's corner lies on the map again");
+            Pasting();
         }
     }
 }
