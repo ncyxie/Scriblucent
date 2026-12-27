@@ -292,10 +292,25 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
 
     private void OnSourceChanged(object sender, SourceChangedEventArgs e)
     {
-        if (_disposed || e.NewSource is null || WebEditorSpare.IsParking(e.NewSource.RootVisual)) return;
-        if (!_awaitingWindowFrame) CompositionTarget.Rendering += AwaitWindowFrame;
+        if (_disposed || WebEditorSpare.IsParking(e.NewSource?.RootVisual)) return;
+        // Hidden already as it leaves its window (another tab comes forward). Left shown, it would be shown
+        // on its way back too, for a moment, before its native window is in place, then hidden, then shown:
+        // the browser could lose its picture over that, and the page stood blank and deaf until resized.
+        CompositionTarget.Rendering -= AwaitWindowFrame;
         _awaitingWindowFrame = true;
         _windowFrames = 0;
+        if (e.NewSource is null)
+        {
+            // Frozen for what covers or moves in that window: nobody there would find it again to thaw it.
+            _frozen = _wrapping = false;
+            _view.IsHeld = _view.IsUnseen = false;
+            RemoveStill();
+        }
+        else
+        {
+            CompositionTarget.Rendering += AwaitWindowFrame;
+            if (e.NewSource.RootVisual is Window window && WindowMotion.IsCovered(window)) _frozen = true;
+        }
         UpdateViewVisibility();
     }
 

@@ -231,7 +231,6 @@ public partial class NoteEditorWindow
         {
             WebEditorSpare.ReleaseParking(surface);
             EditorSurface.Children.Add(surface);
-            if (WindowMotion.IsCovered(GetDialogOwnerWindow())) _ = ((IWindowMotionParticipant)surface).FreezeAsync();
         }
         surface.SetActive(_workspaceActive || _workspaceOwner is null);
         _readyToShow.TrySetResult();
