@@ -171,10 +171,20 @@
   <data name="SpellCheckLanguageNameFrFR" xml:space="preserve"><value>French</value></data>
   <data name="SpellCheckLanguageNameEsES" xml:space="preserve"><value>Spanish</value></data>
   <data name="SpellCheckLanguageNameItIT" xml:space="preserve"><value>Italian</value></data>
-  <data name="SpellCheckLanguageNamePtPT" xml:space="preserve"><value>Portuguese</value></data>
+  <data name="SpellCheckLanguageNamePtPT" xml:space="preserve"><value>European Portuguese</value></data>
   <data name="SpellCheckLanguageNameRuRU" xml:space="preserve"><value>Russian</value></data>
   <data name="SpellCheckLanguageNamePlPL" xml:space="preserve"><value>Polish</value></data>
   <data name="SpellCheckLanguageNameNlNL" xml:space="preserve"><value>Dutch</value></data>
+  <data name="SpellCheckLanguageNameIdID" xml:space="preserve"><value>Indonesian</value></data>
+  <data name="SpellCheckLanguageNameCsCZ" xml:space="preserve"><value>Czech</value></data>
+  <data name="SpellCheckLanguageNameDaDK" xml:space="preserve"><value>Danish</value></data>
+  <data name="SpellCheckLanguageNameHuHU" xml:space="preserve"><value>Hungarian</value></data>
+  <data name="SpellCheckLanguageNameNbNO" xml:space="preserve"><value>Norwegian</value></data>
+  <data name="SpellCheckLanguageNamePtBR" xml:space="preserve"><value>Brazilian Portuguese</value></data>
+  <data name="SpellCheckLanguageNameRoRO" xml:space="preserve"><value>Romanian</value></data>
+  <data name="SpellCheckLanguageNameSkSK" xml:space="preserve"><value>Slovak</value></data>
+  <data name="SpellCheckLanguageNameSvSE" xml:space="preserve"><value>Swedish</value></data>
+  <data name="SpellCheckLanguageNameUkUA" xml:space="preserve"><value>Ukrainian</value></data>
   <data name="RecentItemsLimit" xml:space="preserve"><value>Recent items shown</value></data>
   <data name="ThemeLight" xml:space="preserve"><value>Light</value></data>
   <data name="ThemeDark" xml:space="preserve"><value>Dark</value></data>

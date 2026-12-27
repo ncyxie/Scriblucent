@@ -24,8 +24,11 @@ internal static class SpellCheckDictionaryService
         string Key,
         string DisplayName,
         string LocalizedNameResourceKey,
-        string DicUrl,
-        string AffUrl);
+        string Path)
+    {
+        public string DicUrl => $"{Source}{Path}.dic";
+        public string AffUrl => $"{Source}{Path}.aff";
+    }
 
     private sealed record DictionaryMetadata(
         string? DicETag,
@@ -39,45 +42,34 @@ internal static class SpellCheckDictionaryService
     private const string MetadataFileName = "dictionary-metadata.json";
     private const int MaxDownloadAttempts = 3;
 
-    // A starting set covering this app's own localization (English/Lithuanian) plus the most
-    // common European languages - "satisfy international users" broadly without an unbounded
-    // list. Trivial to extend: every entry is just a LibreOffice/dictionaries repo path, verified
-    // reachable at plan time.
+    private const string Source = "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/";
+
+    // The app's own two languages, then what most spell checkers offer, by its own name. To add one is to add its
+    // place in LibreOffice's collection; an alphabet other than Latin and Cyrillic also needs SpellCheckService's.
+    // Of a language with two dictionaries the first is taken where neither country tells (see KeyFor).
     private static readonly LanguageInfo[] SupportedLanguages =
     [
-        new("en_US", "English (US)", "SpellCheckLanguageNameEnUS",
-            "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/en/en_US.dic",
-            "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/en/en_US.aff"),
-        new("en_GB", "English (UK)", "SpellCheckLanguageNameEnGB",
-            "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/en/en_GB.dic",
-            "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/en/en_GB.aff"),
-        new("lt_LT", "Lietuvių", "SpellCheckLanguageNameLtLT",
-            "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/lt_LT/lt.dic",
-            "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/lt_LT/lt.aff"),
-        new("de_DE", "Deutsch", "SpellCheckLanguageNameDeDE",
-            "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/de/de_DE_frami.dic",
-            "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/de/de_DE_frami.aff"),
-        new("fr_FR", "Français", "SpellCheckLanguageNameFrFR",
-            "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/fr_FR/dictionaries/fr.dic",
-            "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/fr_FR/dictionaries/fr.aff"),
-        new("es_ES", "Español", "SpellCheckLanguageNameEsES",
-            "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/es/es_ES.dic",
-            "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/es/es_ES.aff"),
-        new("it_IT", "Italiano", "SpellCheckLanguageNameItIT",
-            "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/it_IT/it_IT.dic",
-            "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/it_IT/it_IT.aff"),
-        new("pt_PT", "Português", "SpellCheckLanguageNamePtPT",
-            "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/pt_PT/pt_PT.dic",
-            "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/pt_PT/pt_PT.aff"),
-        new("ru_RU", "Русский", "SpellCheckLanguageNameRuRU",
-            "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/ru_RU/ru_RU.dic",
-            "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/ru_RU/ru_RU.aff"),
-        new("pl_PL", "Polski", "SpellCheckLanguageNamePlPL",
-            "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/pl_PL/pl_PL.dic",
-            "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/pl_PL/pl_PL.aff"),
-        new("nl_NL", "Nederlands", "SpellCheckLanguageNameNlNL",
-            "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/nl_NL/nl_NL.dic",
-            "https://raw.githubusercontent.com/LibreOffice/dictionaries/master/nl_NL/nl_NL.aff"),
+        new("en_US", "English (US)", "SpellCheckLanguageNameEnUS", "en/en_US"),
+        new("en_GB", "English (UK)", "SpellCheckLanguageNameEnGB", "en/en_GB"),
+        new("lt_LT", "Lietuvių", "SpellCheckLanguageNameLtLT", "lt_LT/lt"),
+        new("id_ID", "Bahasa Indonesia", "SpellCheckLanguageNameIdID", "id/id_ID"),
+        new("cs_CZ", "Čeština", "SpellCheckLanguageNameCsCZ", "cs_CZ/cs_CZ"),
+        new("da_DK", "Dansk", "SpellCheckLanguageNameDaDK", "da_DK/da_DK"),
+        new("de_DE", "Deutsch", "SpellCheckLanguageNameDeDE", "de/de_DE_frami"),
+        new("es_ES", "Español", "SpellCheckLanguageNameEsES", "es/es_ES"),
+        new("fr_FR", "Français", "SpellCheckLanguageNameFrFR", "fr_FR/dictionaries/fr"),
+        new("it_IT", "Italiano", "SpellCheckLanguageNameItIT", "it_IT/it_IT"),
+        new("hu_HU", "Magyar", "SpellCheckLanguageNameHuHU", "hu_HU/hu_HU"),
+        new("nl_NL", "Nederlands", "SpellCheckLanguageNameNlNL", "nl_NL/nl_NL"),
+        new("nb_NO", "Norsk bokmål", "SpellCheckLanguageNameNbNO", "no/nb_NO"),
+        new("pl_PL", "Polski", "SpellCheckLanguageNamePlPL", "pl_PL/pl_PL"),
+        new("pt_BR", "Português (Brasil)", "SpellCheckLanguageNamePtBR", "pt_BR/pt_BR"),
+        new("pt_PT", "Português (Portugal)", "SpellCheckLanguageNamePtPT", "pt_PT/pt_PT"),
+        new("ro_RO", "Română", "SpellCheckLanguageNameRoRO", "ro/ro_RO"),
+        new("sk_SK", "Slovenčina", "SpellCheckLanguageNameSkSK", "sk_SK/sk_SK"),
+        new("sv_SE", "Svenska", "SpellCheckLanguageNameSvSE", "sv_SE/dictionaries/sv_SE"),
+        new("ru_RU", "Русский", "SpellCheckLanguageNameRuRU", "ru_RU/ru_RU"),
+        new("uk_UA", "Українська", "SpellCheckLanguageNameUkUA", "uk_UA/uk_UA"),
     ];
 
     /// <summary>What dictionaries are downloaded with; checks put one of their own in its place.</summary>
@@ -125,15 +117,20 @@ internal static class SpellCheckDictionaryService
     /// tell British English from American, so the one already here is taken, or the one of this computer's region.</summary>
     public static string? KeyFor(string? language)
     {
-        if (language is not null && FindLanguage(language) is { } exact) return exact.Key;
-        var name = language?.Split('-')[0];
+        if (language is not null && FindLanguage(language.Replace('-', '_')) is { } exact) return exact.Key;
+        // Windows takes every third Indonesian text for Malay, however long, and Norwegian is Bokmål unless it says otherwise.
+        var name = language?.Split('-')[0] switch { "ms" => "id", "no" => "nb", var other => other };
         var keys = SupportedLanguages.Select(item => item.Key).Where(key => key.Split('_')[0] == name).ToList();
         if (keys.Count < 2) return keys.FirstOrDefault();
         var here = keys.Where(IsDictionaryDownloaded).ToList();
-        return here.Count == 1 ? here[0] : British.Contains(RegionInfo.CurrentRegion.TwoLetterISORegionName) ? "en_GB" : "en_US";
+        return here.Count == 1 ? here[0] : keys.Find(key => Regions.GetValueOrDefault(key)?.Contains(RegionInfo.CurrentRegion.TwoLetterISORegionName) == true) ?? keys[0];
     }
 
-    private static readonly string[] British = ["GB", "IE", "AU", "NZ", "ZA", "IN", "SG", "HK", "MT"];
+    private static readonly Dictionary<string, string[]> Regions = new()
+    {
+        ["en_GB"] = ["GB", "IE", "AU", "NZ", "ZA", "IN", "SG", "HK", "MT"],
+        ["pt_PT"] = ["PT", "AO", "MZ", "CV", "GW", "ST", "TL"]
+    };
 
     private static LanguageInfo? FindLanguage(string key)
         => SupportedLanguages.FirstOrDefault(language => string.Equals(language.Key, key, StringComparison.OrdinalIgnoreCase));

@@ -559,7 +559,7 @@ namespace Scriblucent.Views
         private void LoadLanguages()
         {
             _languages.Clear();
-            foreach (var language in SpellCheckDictionaryService.GetSupportedLanguages())
+            foreach (var language in SpellCheckDictionaryService.GetSupportedLanguages().OrderByDescending(language => SpellCheckDictionaryService.IsDictionaryDownloaded(language.Key)))
                 _languages.Add(new DownloadItem
                 {
                     Key = language.Key, Name = SpellCheckDictionaryService.GetFullLanguageLabel(language.Key),

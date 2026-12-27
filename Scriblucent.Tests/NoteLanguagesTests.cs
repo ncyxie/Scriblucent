@@ -97,15 +97,20 @@ public sealed class NoteLanguagesTests
     {
         Assert.Equal(("", "lt"), await Find(Lithuanian, "en_US") is var one ? (one.Keys, one.Missing) : default);
         Assert.Equal(("en_US", "lt"), await Find(English + "\n" + Lithuanian, "en_US") is var second ? (second.Keys, second.Missing) : default);
-        Assert.Equal(("", "sv"), await Find("Hjärtat pumpar blodet genom hela kroppen och slår ungefär sjuttio gånger varje minut.", "en_US") is var none ? (none.Keys, none.Missing) : default);
+        Assert.Equal(("", "el"), await Find("Η καρδιά αντλεί αίμα σε όλο το σώμα και χτυπά περίπου εβδομήντα φορές κάθε λεπτό.", "en_US") is var none ? (none.Keys, none.Missing) : default);
         Assert.Equal(("", null, ""), await Find("", "en_US"));
     }
 
     [Theory]
     [InlineData("lt", "lt_LT")]
-    [InlineData("pt-BR", "pt_PT")]
+    [InlineData("pt-BR", "pt_BR")]
+    [InlineData("pt-PT", "pt_PT")]
+    [InlineData("ms", "id_ID")]
+    [InlineData("no", "nb_NO")]
+    [InlineData("nn", null)]
+    [InlineData("zh-Hans", null)]
     [InlineData("de_DE", "de_DE")]
-    [InlineData("sv", null)]
+    [InlineData("sv", "sv_SE")]
     [InlineData(null, null)]
     public void A_language_has_its_dictionary(string? language, string? key) => Assert.Equal(key, SpellCheckDictionaryService.KeyFor(language));
 }

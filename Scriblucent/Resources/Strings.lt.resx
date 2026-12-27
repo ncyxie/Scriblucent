@@ -171,10 +171,20 @@
   <data name="SpellCheckLanguageNameFrFR" xml:space="preserve"><value>Prancūzų</value></data>
   <data name="SpellCheckLanguageNameEsES" xml:space="preserve"><value>Ispanų</value></data>
   <data name="SpellCheckLanguageNameItIT" xml:space="preserve"><value>Italų</value></data>
-  <data name="SpellCheckLanguageNamePtPT" xml:space="preserve"><value>Portugalų</value></data>
+  <data name="SpellCheckLanguageNamePtPT" xml:space="preserve"><value>Portugalijos portugalų</value></data>
   <data name="SpellCheckLanguageNameRuRU" xml:space="preserve"><value>Rusų</value></data>
   <data name="SpellCheckLanguageNamePlPL" xml:space="preserve"><value>Lenkų</value></data>
   <data name="SpellCheckLanguageNameNlNL" xml:space="preserve"><value>Olandų</value></data>
+  <data name="SpellCheckLanguageNameIdID" xml:space="preserve"><value>Indoneziečių</value></data>
+  <data name="SpellCheckLanguageNameCsCZ" xml:space="preserve"><value>Čekų</value></data>
+  <data name="SpellCheckLanguageNameDaDK" xml:space="preserve"><value>Danų</value></data>
+  <data name="SpellCheckLanguageNameHuHU" xml:space="preserve"><value>Vengrų</value></data>
+  <data name="SpellCheckLanguageNameNbNO" xml:space="preserve"><value>Norvegų</value></data>
+  <data name="SpellCheckLanguageNamePtBR" xml:space="preserve"><value>Brazilijos portugalų</value></data>
+  <data name="SpellCheckLanguageNameRoRO" xml:space="preserve"><value>Rumunų</value></data>
+  <data name="SpellCheckLanguageNameSkSK" xml:space="preserve"><value>Slovakų</value></data>
+  <data name="SpellCheckLanguageNameSvSE" xml:space="preserve"><value>Švedų</value></data>
+  <data name="SpellCheckLanguageNameUkUA" xml:space="preserve"><value>Ukrainiečių</value></data>
   <data name="RecentItemsLimit" xml:space="preserve"><value>Rodomų naujausių elementų skaičius</value></data>
   <data name="ThemeLight" xml:space="preserve"><value>Šviesi</value></data>
   <data name="ThemeDark" xml:space="preserve"><value>Tamsi</value></data>
