@@ -112,8 +112,10 @@
         </Border>
         </motion:LayoutRevealHost>
 
+        <!-- The foot of all that stays above, over a note opened beside the map too. -->
+        <controls:PinnedEdge x:Name="ListEdge" Grid.Row="2" Grid.ColumnSpan="2" Margin="24,0" Panel.ZIndex="5" VerticalAlignment="Top" Visibility="Collapsed" List="{Binding ElementName=MapScrollViewer}"/>
+
         <Grid Grid.Row="2" Margin="24,0">
-            <controls:PinnedEdge x:Name="ListEdge" Panel.ZIndex="5" VerticalAlignment="Top" Visibility="Collapsed" List="{Binding ElementName=MapScrollViewer}"/>
             <motion:LayoutRevealHost Panel.ZIndex="10" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="16,0,16,16">
                 <controls:CollectionSelectionDock x:Name="NodeSelectionDock" Visibility="Collapsed"/>
             </motion:LayoutRevealHost>
@@ -139,6 +141,12 @@
                 </Grid>
             </ScrollViewer>
             <controls:MapZoomPicture x:Name="ZoomPicture" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed"/>
+            <controls:FloatingCard x:Name="NodePlate" Padding="3" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed">
+                <controls:FloatingCard.RenderTransform><TranslateTransform x:Name="NodePlatePlace"/></controls:FloatingCard.RenderTransform>
+                <Button Style="{StaticResource ShowInNoteButtonStyle}" Click="ShowInNote_Click">
+                    <controls:IconLabel Kind="Notes" KeepsWord="True" Text="{Binding [ShowInNote], Source={StaticResource Loc}}"/>
+                </Button>
+            </controls:FloatingCard>
             </Grid>
             </Border>
         </Grid>

@@ -18,30 +18,6 @@ public partial class NoteEditorWindow
     private const string PictureClipboardFormat = "Scriblucent.Picture";
     private JsonObject? WebSelectedPicture => _webToolbarState?["image"] as JsonObject;
 
-    // A private media hostname is meaningful only inside the app. Clipboard HTML carries
-    // the original bytes so pictures also survive pasting into other applications.
-    internal static async Task<string> EmbedWebClipboardPicturesAsync(string html)
-    {
-        var sources = System.Text.RegularExpressions.Regex.Matches(html, "src=\"https://media\\.scriblucent/([A-Za-z0-9_.-]+)\"")
-            .Select(match => match.Groups[1].Value).Distinct().ToArray();
-        foreach (var file in sources)
-        {
-            var path = NoteMediaStore.Resolve(WebEditorHost.MediaDirectory, file);
-            if (path is null || !File.Exists(path))
-            {
-                html = System.Text.RegularExpressions.Regex.Replace(html,
-                    "<img\\b[^>]*src=\"https://media\\.scriblucent/" + System.Text.RegularExpressions.Regex.Escape(file) + "\"[^>]*>",
-                    _ => "[" + System.Net.WebUtility.HtmlEncode(LocalizationService.GetString("PictureUnavailable")) + "]");
-                continue;
-            }
-            var bytes = await File.ReadAllBytesAsync(path);
-            var mime = Path.GetExtension(file).ToLowerInvariant() switch { ".jpg" or ".jpeg" => "image/jpeg", ".gif" => "image/gif",
-                ".bmp" => "image/bmp", ".webp" => "image/webp", _ => "image/png" };
-            html = html.Replace($"src=\"https://media.scriblucent/{file}\"", $"src=\"data:{mime};base64,{Convert.ToBase64String(bytes)}\"", StringComparison.Ordinal);
-        }
-        return html;
-    }
-
     private async Task<string?> StoreWebPictureAsync(WebEditorSurface surface, int generation, Guid id, byte[] bytes)
     {
         var file=await Task.Run(()=>NoteMediaStore.FileName(id,bytes));

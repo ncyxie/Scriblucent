@@ -117,6 +117,7 @@ public partial class MindMapPreviewWindow
 
         // The picture stands over the viewport and does not scroll: moving the map ends the zoom.
         EndZoom();
+        PlaceNodePlate();
         _scrollRest = Restart(_scrollRest, ScrollRestMs, SharpenMapPicture);
     }
 
@@ -137,6 +138,7 @@ public partial class MindMapPreviewWindow
         if (!_zooming)
         {
             _zooming = true;
+            PlaceNodePlate();
             // Before its first picture is drawn a map zooms live, in steps.
             if (ZoomPicture.HasPicture && _mapSnapshotTheme == ThemeManager.CurrentTheme)
             {
@@ -184,6 +186,7 @@ public partial class MindMapPreviewWindow
         MapViewport.Opacity = 1;
         ZoomPicture.Visibility = Visibility.Collapsed;
         ZoomPicture.Place(CurrentMapView);
+        PlaceNodePlate();
     }
 
     /// <summary>The map looks different now: what was drawn of it no longer counts.</summary>

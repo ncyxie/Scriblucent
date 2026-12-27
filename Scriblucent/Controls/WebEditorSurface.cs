@@ -209,6 +209,18 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
         catch (Exception error) when (error is TimeoutException or OperationCanceledException or IOException or ObjectDisposedException) { }
     }
 
+    /// <summary>Comes back into sight with what changed while it was hidden. A hidden page draws nothing, so
+    /// Windows would show its last picture first.</summary>
+    /// <param name="show">Makes the surface visible.</param>
+    internal async Task AppearAsync(Action show)
+    {
+        if (_disposed || _failed || _view.Handle == IntPtr.Zero) { show(); return; }
+        _view.IsUnseen = true;
+        show();
+        await PaintedAsync();
+        if (!_disposed && !_frozen) _view.IsUnseen = false;
+    }
+
     /// <summary>The live view takes over from its picture, which stays beneath it for two frames
     /// so the view's first frame never shows anything else.</summary>
     private void ShowLive()

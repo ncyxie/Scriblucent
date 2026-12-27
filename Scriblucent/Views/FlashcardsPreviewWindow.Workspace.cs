@@ -28,6 +28,7 @@ public partial class FlashcardsPreviewWindow
     public void CommitWorkspaceEdits(bool exact = false) => EditorHosting.CommitBindings(ContentRoot);
     public void SetWorkspaceActive(bool active)
     {
+        _note?.SetActive(active);
         if (!active && ShellWindowChrome.IsFullscreenSuspended(WorkspaceOwner))
             ShellWindowChrome.ResumeFromFullscreen(WorkspaceOwner);
         if (!active)
@@ -51,6 +52,7 @@ public partial class FlashcardsPreviewWindow
         CloseFlashcardHint();
         _workspaceDisposed = true;
         Bar.Ai.Leave();
+        _note?.Leave();
         FlashcardsItemsControl.ReleaseScrollTiles();
         foreach (var item in _items)
             Scriblucent.Rendering.SkiaCardTileCache.Forget(item, Scriblucent.Rendering.SkiaTileRenderers.FlashcardGridCard);

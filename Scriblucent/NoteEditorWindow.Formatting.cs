@@ -47,7 +47,7 @@ public partial class NoteEditorWindow
         }
     }
 
-    private static FontFamily CreateEditorFontFamily(string? primary)
+    internal static FontFamily CreateEditorFontFamily(string? primary)
     {
         var name = string.IsNullOrWhiteSpace(primary) ? DefaultEditorFontFamily : primary.Trim();
         if (name.Contains("Segoe UI Symbol", StringComparison.OrdinalIgnoreCase))
@@ -56,7 +56,7 @@ public partial class NoteEditorWindow
         return new FontFamily($"{GetPrimaryFontFamily(name)}, {EditorSymbolFontFallback}");
     }
 
-    private static string GetPrimaryFontFamily(string? fontFamilySource)
+    internal static string GetPrimaryFontFamily(string? fontFamilySource)
     {
         if (string.IsNullOrWhiteSpace(fontFamilySource))
             return DefaultEditorFontFamily;
@@ -228,7 +228,7 @@ public partial class NoteEditorWindow
         MarkEditorContentChanged();
     }
 
-    private static double NormalizeEditorFontSize(double fontSize)
+    internal static double NormalizeEditorFontSize(double fontSize)
     {
         if (double.IsNaN(fontSize) || double.IsInfinity(fontSize) || fontSize <= 0)
             return 14;
@@ -236,7 +236,7 @@ public partial class NoteEditorWindow
         return Math.Clamp(fontSize, 1, 300);
     }
 
-    private static double NormalizeLineSpacingMultiplier(double spacing)
+    internal static double NormalizeLineSpacingMultiplier(double spacing)
     {
         if (double.IsNaN(spacing) || double.IsInfinity(spacing))
             return 1.0;
@@ -244,7 +244,7 @@ public partial class NoteEditorWindow
         return Math.Clamp(spacing, 0.8, 3.0);
     }
 
-    private static double NormalizeIndentSize(double indentSize)
+    internal static double NormalizeIndentSize(double indentSize)
     {
         if (double.IsNaN(indentSize) || double.IsInfinity(indentSize))
             return DefaultIndentSize;

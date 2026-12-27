@@ -1571,4 +1571,16 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="BackupRestoredFormat" xml:space="preserve"><value>What you had before is in a backup of its own:
 {0}</value></data>
   <data name="BackupFinishFailed" xml:space="preserve"><value>The backup could not be put in place: its files are held by another program. Close other programs and start Scriblucent again.</value></data>
+  <data name="ShowInNote" xml:space="preserve"><value>Show in my note</value></data>
+  <data name="NotePlaceMaybe" xml:space="preserve"><value>This may be the place</value></data>
+  <data name="NotePlaceNone" xml:space="preserve"><value>Nothing related found</value></data>
+  <data name="NotePlaceNoneFormat" xml:space="preserve"><value>This doesn’t seem to be in “{0}”.</value></data>
+  <data name="NotePlaceCountFormat" xml:space="preserve"><value>{0} of {1}</value></data>
+  <data name="NotePlacePrevious" xml:space="preserve"><value>Previous place</value></data>
+  <data name="NotePlaceNext" xml:space="preserve"><value>Next place</value></data>
+  <data name="NotePanelOpen" xml:space="preserve"><value>Open the note</value></data>
+  <data name="NotePanelOpenHere" xml:space="preserve"><value>Open the note at this place</value></data>
+  <data name="NotePanelEdit" xml:space="preserve"><value>Edit in the note</value></data>
+  <data name="NotePanelLinkAnother" xml:space="preserve"><value>Link another note…</value></data>
+  <data name="NotePanelUnavailable" xml:space="preserve"><value>This note can’t be shown here.</value></data>
 </root>

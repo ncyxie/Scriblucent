@@ -22,6 +22,9 @@ public sealed class PinnedEdge : FrameworkElement
 
     private static readonly DependencyProperty OutlineProperty = DependencyProperty.Register("Outline", typeof(Brush), typeof(PinnedEdge),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
+    /// <summary>What goes under its right corner, when that is not the sheet the bar itself lies on.</summary>
+    public static readonly DependencyProperty UnderRightProperty = DependencyProperty.Register("UnderRight", typeof(Brush), typeof(PinnedEdge),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
     private static readonly Lazy<ImageSource> LeftEnd = new(() => End(6, 2)), RightEnd = new(() => End(7, 3));
 
     /// <summary>How much of it shows, 0 to 1.</summary>
@@ -49,6 +52,20 @@ public sealed class PinnedEdge : FrameworkElement
     protected override void OnRender(DrawingContext drawing)
     {
         if (Shown <= 0 || ActualWidth <= 2 * Corner) return;
+        if (GetValue(UnderRightProperty) is SolidColorBrush { Color: var under })
+        {
+            var notch = new StreamGeometry();
+            using (var draw = notch.Open())
+            {
+                draw.BeginFigure(new Point(ActualWidth, -Radius), true, true);
+                draw.LineTo(new Point(ActualWidth, 0), false, false);
+                draw.LineTo(new Point(ActualWidth - Radius, 0), false, false);
+                draw.ArcTo(new Point(ActualWidth, -Radius), new Size(Radius, Radius), 0, false, SweepDirection.Counterclockwise, false, false);
+            }
+            notch.Freeze();
+            var fill = new SolidColorBrush(under) { Opacity = Shown }; fill.Freeze();
+            drawing.DrawGeometry(fill, null, notch);
+        }
         double right = ActualWidth + Fringe - Corner, top = Fringe - Corner - Rise;
         CardShadowLayer.Draw(drawing, LeftEnd.Value, Shown, new Rect(-Fringe, top, Corner, Rise + Corner));
         CardShadowLayer.Draw(drawing, RightEnd.Value, Shown, new Rect(right, top, Corner, Rise + Corner));

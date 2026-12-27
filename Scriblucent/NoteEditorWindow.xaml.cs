@@ -493,12 +493,19 @@ namespace Scriblucent
                     return;
                 }
 
-                Process.Start(new ProcessStartInfo { FileName = uri.AbsoluteUri, UseShellExecute = true });
+                OpenOutside(uri);
             }
             catch (Exception ex)
             {
                 CrashLog.Append("ActivateHyperlink", ex);
             }
+        }
+
+        /// <summary>A web or mail address opens in the program Windows has for it.</summary>
+        internal static void OpenOutside(Uri uri)
+        {
+            try { Process.Start(new ProcessStartInfo { FileName = uri.AbsoluteUri, UseShellExecute = true }); }
+            catch (Exception ex) { CrashLog.Append("OpenOutside", ex); }
         }
 
         /// <summary>A link to a trashed or deleted note resolves to null via FindNoteById (which

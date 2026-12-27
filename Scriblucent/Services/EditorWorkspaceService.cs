@@ -231,10 +231,15 @@ public sealed class EditorWorkspaceService
 
     private Controls.NoteLinks NoteLinks() => new(
         id => ViewModel.Notes.FirstOrDefault(note => note.Document.Id == id)?.Document.Title,
-        _openNote,
+        (id, place) => { _openNote(id); if (place is not null) OpenNote(id)?.NavigateToPlace(place); },
         (owner, linked) => Views.PageSearchDialog.ChooseNote(ViewModel, owner, linked),
-        id => _window?.Sessions.FirstOrDefault(session => session.Key == new EditorDocumentKey(EditorDocumentKind.Note, id))?.Editor is NoteEditorWindow open
-            ? open.NoteAsMarkdown() : ViewModel.Notes.FirstOrDefault(note => note.Document.Id == id) is { } note ? WebEditor.NoteContentReader.Markdown(note.Document) : null);
+        id => OpenNote(id) is { } open ? open.NoteAsMarkdown() : StoredNote(id) is { } note ? WebEditor.NoteContentReader.Markdown(note) : null,
+        id => StoredNote(id) is not { } note ? null : (OpenNote(id)?.NoteAsShown() ?? WebEditor.NoteContentReader.Read(note).Document) is { } page ? new(note, page) : null);
+
+    private NoteEditorWindow? OpenNote(Guid id)
+        => _window?.Sessions.FirstOrDefault(session => session.Key == new EditorDocumentKey(EditorDocumentKind.Note, id))?.Editor as NoteEditorWindow;
+
+    private NoteDocument? StoredNote(Guid id) => ViewModel.Notes.FirstOrDefault(note => note.Document.Id == id)?.Document;
 
     /// <summary>The note that AI wrote it, closed in the editor, stays closed: at once, whatever else is unsaved there.</summary>
     private static void KeepReviewNoticeDismissed(IDocumentLibrary library, Guid id)

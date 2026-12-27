@@ -37,6 +37,9 @@
                         <icons:AppIcon x:Name="MarkIcon" Kind="Close" Width="12" Height="12" Foreground="{DynamicResource AccentDangerSubtleForeground}"/>
                     </Border>
                     <ContentControl DockPanel.Dock="Right" VerticalAlignment="Top" Focusable="False" Content="{Binding}" ContentTemplate="{StaticResource FlaggedChip}" Visibility="{Binding IsFlagged, Converter={StaticResource BoolToVis}}"/>
+                    <Button x:Name="SeeRight" DockPanel.Dock="Right" Style="{StaticResource ShowInNoteButtonStyle}" Width="32" Padding="0" Margin="8,-4,-8,-4" VerticalAlignment="Top" Opacity="0" Visibility="Collapsed"
+                            Tag="{Binding IsInNote}" Content="{icons:Icon Notes}" ToolTip="{Binding [ShowInNote], Source={StaticResource Loc}}"
+                            AutomationProperties.Name="{Binding [ShowInNote], Source={StaticResource Loc}}" Click="ShowInNote_Click"/>
                     <TextBlock x:Name="RightAnswer" DockPanel.Dock="Right" Text="{Binding UserAnswerText}" MaxWidth="240" Margin="16,0,0,0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
                                FontSize="{StaticResource Type.Meta}" Foreground="{DynamicResource TextColorSecondary}" Visibility="Collapsed"/>
                     <StackPanel VerticalAlignment="Center">
@@ -51,6 +54,10 @@
                                 <Run Text="{Binding CorrectAnswerText, Mode=OneWay}" Foreground="{DynamicResource AccentSuccessSubtleForeground}"/>
                             </TextBlock>
                             <TextBlock Text="{Binding Explanation}" TextWrapping="Wrap" FontSize="{StaticResource Type.Body}" Margin="0,6,0,2" Foreground="{DynamicResource TextColorSecondary}" Visibility="{Binding HasExplanation, Converter={StaticResource BoolToVis}}"/>
+                            <Button Style="{StaticResource ShowInNoteButtonStyle}" HorizontalAlignment="Left" Margin="-11,4,0,-4" Tag="{Binding IsInNote}"
+                                    Visibility="{Binding HasNote, Converter={StaticResource BoolToVis}}" Click="ShowInNote_Click">
+                                <controls:IconLabel Kind="Notes" KeepsWord="True" Text="{Binding [ShowInNote], Source={StaticResource Loc}}"/>
+                            </Button>
                         </StackPanel>
                     </StackPanel>
                 </DockPanel>
@@ -64,6 +71,13 @@
                     <Setter TargetName="Answers" Property="Visibility" Value="Collapsed"/>
                     <Setter TargetName="RightAnswer" Property="Visibility" Value="Visible"/>
                 </DataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions><Condition Binding="{Binding IsCorrect}" Value="True"/><Condition Binding="{Binding HasNote}" Value="True"/></MultiDataTrigger.Conditions>
+                    <Setter TargetName="SeeRight" Property="Visibility" Value="Visible"/>
+                </MultiDataTrigger>
+                <DataTrigger Binding="{Binding IsInNote}" Value="True"><Setter TargetName="SeeRight" Property="Opacity" Value="1"/></DataTrigger>
+                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="SeeRight" Property="Opacity" Value="1"/></Trigger>
+                <Trigger SourceName="SeeRight" Property="IsKeyboardFocused" Value="True"><Setter TargetName="SeeRight" Property="Opacity" Value="1"/></Trigger>
             </DataTemplate.Triggers>
         </DataTemplate>
         <Style x:Key="QuizNavNumberStyle" TargetType="Button" BasedOn="{StaticResource QuizNavQuestionButtonStyle}">
@@ -151,13 +165,13 @@
             </Grid.RowDefinitions>
             <DockPanel MaxWidth="640" Margin="34,26,34,8">
                 <Viewbox Width="96" Height="96" Margin="0,0,24,0"><controls:StudyResultEmblem x:Name="ResultsEmblem"/></Viewbox>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                <WrapPanel x:Name="ResultsActions" DockPanel.Dock="Right" VerticalAlignment="Center" Margin="12,0,0,0">
                     <Button x:Name="RetryAllButton" Style="{StaticResource EditorBarButtonStyle}" Margin="0,0,8,0" Content="{Binding [QuizRetryAll], Source={StaticResource Loc}}" Click="RetryAllButton_Click"/>
                     <Button x:Name="RetryWrongButton" Style="{StaticResource DialogPrimaryButtonStyle}" Margin="0" Click="RetryWrongButton_Click">
                         <controls:IconLabel x:Name="RetryWrongLabel" Kind="Refresh" KeepsWord="True"/>
                     </Button>
                     <Button x:Name="DoneButton" Style="{StaticResource DialogPrimaryButtonStyle}" Margin="0" Content="{Binding [QuizDoneButton], Source={StaticResource Loc}}" Click="DoneButton_Click"/>
-                </StackPanel>
+                </WrapPanel>
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock x:Name="ResultsTitleText" FontSize="{StaticResource Type.Display}" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}"/>
                     <TextBlock x:Name="ResultsScoreText" Margin="0,3,0,2" TextWrapping="Wrap" FontSize="{StaticResource Type.Body}" Foreground="{DynamicResource TextColor}"/>

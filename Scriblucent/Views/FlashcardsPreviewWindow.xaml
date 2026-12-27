@@ -723,6 +723,7 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="54"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
@@ -778,9 +779,13 @@
                                 ToolTip="{Binding [StudyModeNext], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [StudyModeNext], Source={StaticResource Loc}}"
                                 Focusable="False" Click="StudyModeNextButton_Click"/>
                     </Grid>
-                    <Button x:Name="StudyModeTurnButton" Grid.Row="2" Style="{StaticResource EditorMainButtonStyle}" Height="44" Padding="26,0" Margin="0"
+                    <Button x:Name="StudyModeNoteButton" Grid.Row="2" Style="{StaticResource ShowInNoteButtonStyle}" HorizontalAlignment="Center" Margin="0,-6,0,10"
+                            Visibility="Collapsed" Focusable="False" Click="StudyModeNoteButton_Click">
+                        <controls:IconLabel Kind="Notes" KeepsWord="True" Text="{Binding [ShowInNote], Source={StaticResource Loc}}"/>
+                    </Button>
+                    <Button x:Name="StudyModeTurnButton" Grid.Row="3" Style="{StaticResource EditorMainButtonStyle}" Height="44" Padding="26,0" Margin="0"
                             HorizontalAlignment="Center" VerticalAlignment="Center" Focusable="False" Click="StudyModeTurnButton_Click"/>
-                    <UniformGrid x:Name="StudyModeGrades" Grid.Row="2" Rows="1" Margin="53,0" Visibility="Hidden">
+                    <UniformGrid x:Name="StudyModeGrades" Grid.Row="3" Rows="1" Margin="53,0" Visibility="Hidden">
                         <Button x:Name="StudyModeAgainButton" Style="{StaticResource StudyGradeButtonStyle}" Background="{DynamicResource StudyAgainBackground}"
                                 Foreground="{DynamicResource AccentDangerSubtleForeground}" Click="StudyModeAgainButton_Click">
                             <StackPanel>
@@ -810,7 +815,7 @@
                             </StackPanel>
                         </Button>
                     </UniformGrid>
-                    <StackPanel x:Name="StudyModeKeyHint" Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0"/>
+                    <StackPanel x:Name="StudyModeKeyHint" Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0"/>
                 </Grid>
             </Border>
         </Grid>

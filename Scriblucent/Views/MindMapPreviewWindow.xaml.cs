@@ -244,7 +244,7 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
     private void OpenNodeLink(MindMapNode node)
     {
         if (node.LinkedNoteId is { } noteId)
-            _notes?.Open(noteId);
+            _notes?.Open(noteId, null);
     }
 
     private void MarkCurrentStateSaved() => Saved.Capture()();
@@ -1067,7 +1067,10 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
     }
 
     private void MapScrollViewer_SizeChanged(object sender, SizeChangedEventArgs e)
-        => QueueMapViewportRefresh();
+    {
+        KeepNodeInSight(e.PreviousSize.Width, e.NewSize.Width);
+        QueueMapViewportRefresh();
+    }
 
     private void RefreshMapViewportSize()
     {
@@ -2501,6 +2504,11 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
             pasteAsOutlineMenuItem.IsEnabled = _selectedNodes.Count == 1 && TryGetClipboardText(out _);
         };
 
+        var showInNoteMenuItem = new MenuItem { Header = LocalizationService.GetString("ShowInNote") };
+        showInNoteMenuItem.Click += (_, _) => ShowInNote();
+        border.ContextMenu.Items.Add(showInNoteMenuItem);
+        border.ContextMenu.Opened += (_, _) => showInNoteMenuItem.Visibility = NodeWithNote is null ? Visibility.Collapsed : Visibility.Visible;
+
         if (node.LinkedNoteId.HasValue)
         {
             border.ContextMenu.Items.Add(new Separator());
@@ -2617,6 +2625,7 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
 
         if (EditorSelectionInput.HandleDuplicateKey(e, Keyboard.Modifiers, () =>
             { if (!CanDuplicateNodeSelection()) return false; DuplicateSelectedNodes(); return true; })) return;
+        if (e.Key == Key.Escape && _note is { IsOpen: true } note) { note.Close(); e.Handled = true; return; }
         if (HandleNodeSelectionKey(e)) return;
         var isCtrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
         var isShift = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);

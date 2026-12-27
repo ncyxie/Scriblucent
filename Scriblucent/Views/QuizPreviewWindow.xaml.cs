@@ -846,7 +846,12 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
         if (Scriblucent.Controls.EditorSelectionInput.HandleKey(e, BulkSelection, ConfirmDeleteSelectedQuestions)) return;
         if (e.Key == Key.Escape)
         {
-            if (ShellWindowChrome.IsFullscreenSuspended(WorkspaceOwner))
+            if (_note is { IsOpen: true } note)
+            {
+                note.Close();
+                e.Handled = true;
+            }
+            else if (ShellWindowChrome.IsFullscreenSuspended(WorkspaceOwner))
             {
                 ToggleFullscreen();
                 e.Handled = true;

@@ -7,7 +7,7 @@
 /** Messages from the app. Their fields are typed in editor.ts. */
 export const HostMessages = ['pageNavigation', 'loadStart', 'load', 'flush', 'copySelection', 'parseClipboardHtml', 'prepareOutput', 'selectionText',
   'pictureInsertion', 'selectLink', 'find', 'findStep', 'replaceMatch', 'replaceAll', 'options', 'command', 'focus',
-  'spellReset', 'spellResults', 'painted'] as const;
+  'spellReset', 'spellResults', 'painted', 'showPlace'] as const;
 
 /** Messages to the app, other than replies (which carry the request's id in replyTo). */
 export const PageMessages = ['ready', 'changed', 'snapshot', 'selection', 'contextmenu', 'counts', 'shortcut', 'link',
@@ -18,7 +18,7 @@ export const Commands = ['cancelInsertion', 'image', 'table', 'pasteGrid', 'bold
   'undo', 'redo', 'selectAll', 'fontFamily', 'fontSize', 'color', 'highlight', 'clearFormatting', 'setBlockType',
   'insertDivider', 'lineSpacing', 'rescaleIndent', 'toggleList', 'setListStyle', 'removeList', 'listIndent',
   'listOutdent', 'restartNumbering', 'continueNumbering', 'setListStart', 'toggleCheckbox', 'findClear', 'replaceRange',
-  'setLink', 'removeLink', 'replaceDocument', 'cutSelection', 'pasteFragment', 'pasteDocument', 'paste', 'container', 'blockLink', 'goToBlock', 'attachment', 'audioState', 'calloutStyle', 'insertBlock', 'switchFormula'] as const;
+  'setLink', 'removeLink', 'replaceDocument', 'cutSelection', 'pasteFragment', 'pasteDocument', 'paste', 'container', 'blockLink', 'goToBlock', 'goToPlace', 'attachment', 'audioState', 'calloutStyle', 'insertBlock', 'switchFormula'] as const;
 
 /** The 'table' command's actions. */
 export const TableActions = ['insert', 'pasteTable', 'fit', 'distribute', 'header', 'shade', 'align', 'rowAbove',

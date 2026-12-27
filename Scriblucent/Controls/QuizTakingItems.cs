@@ -52,8 +52,9 @@ internal sealed class QuizResultSection(string title, IReadOnlyList<QuizResultIt
     public bool IsOpen { get; set => Set(ref field, value); } = true;
 }
 
-internal sealed record QuizResultItem : CardRow
+internal sealed record QuizResultItem : CardRow, INotifyPropertyChanged
 {
+    public event PropertyChangedEventHandler? PropertyChanged;
     public required int Index { get; init; }
     public required bool IsCorrect { get; init; }
     public required string HeaderText { get; init; }
@@ -61,6 +62,14 @@ internal sealed record QuizResultItem : CardRow
     public string CorrectAnswerText { get; init; } = "";
     public string Explanation { get; init; } = "";
     public bool IsFlagged { get; init; }
+    /// <summary>The quiz has a note to show its place in.</summary>
+    public bool HasNote { get; init; }
+    /// <summary>The note beside the results shows this question's place.</summary>
+    public bool IsInNote
+    {
+        get;
+        set { if (field == value) return; field = value; PropertyChanged?.Invoke(this, new(nameof(IsInNote))); }
+    }
     public bool HasCorrectAnswer => CorrectAnswerText.Length > 0;
     public bool HasExplanation => Explanation.Length > 0;
 }

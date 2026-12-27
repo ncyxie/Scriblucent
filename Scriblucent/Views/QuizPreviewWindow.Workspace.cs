@@ -32,13 +32,14 @@ public partial class QuizPreviewWindow
     {
         if (!active && ShellWindowChrome.IsFullscreenSuspended(WorkspaceOwner))
             ShellWindowChrome.ResumeFromFullscreen(WorkspaceOwner);
-
+        _note?.SetActive(active);
     }
     public void DisposeWorkspaceEditor()
     {
         if (_workspaceDisposed) return;
         _workspaceDisposed = true;
         Bar.Ai.Leave();
+        _note?.Leave();
         if (WorkspaceOwner is not EditorWorkspaceWindow { IsCloseApproved: true }
             && ShellWindowChrome.IsFullscreenSuspended(WorkspaceOwner))
             ShellWindowChrome.ResumeFromFullscreen(WorkspaceOwner);

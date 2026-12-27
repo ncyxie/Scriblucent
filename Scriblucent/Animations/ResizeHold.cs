@@ -17,15 +17,23 @@ internal sealed class ResizeHold
 {
     private readonly List<FrameworkElement> _held = [];
 
+    /// <summary>The stage is laid out only to see what will change: nothing on it is to follow.</summary>
+    internal static bool IsTrying { get; private set; }
+
     /// <param name="stage">What is resized.</param>
     /// <param name="layOut">Lays the stage out as it will be at the end (true) or as it is now (false).</param>
     internal static ResizeHold Begin(FrameworkElement stage, Action<bool> layOut)
     {
         var hold = new ResizeHold();
-        layOut(true);
         var sizes = new Dictionary<UIElement, Size>();
-        Measure(stage, sizes);
-        layOut(false);
+        IsTrying = true;
+        try
+        {
+            layOut(true);
+            Measure(stage, sizes);
+            layOut(false);
+        }
+        finally { IsTrying = false; }
         hold.Collect(stage, sizes);
         foreach (var part in hold._held) UiMotion.BeginMotionPrep(part);
         return hold;

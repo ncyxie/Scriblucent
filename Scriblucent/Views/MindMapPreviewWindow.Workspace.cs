@@ -45,12 +45,14 @@ public partial class MindMapPreviewWindow
             ShellWindowChrome.ResumeFromFullscreen(WorkspaceOwner);
         if (!active) { EndZoom(); CancelManualDragPending(); }
         else QueueMapViewportRefresh();
+        _note?.SetActive(active);
     }
     public void DisposeWorkspaceEditor()
     {
         if (_workspaceDisposed) return;
         _workspaceDisposed = true;
         Bar.Ai.Leave();
+        _note?.Leave();
         CloseMapPicture();
         if (WorkspaceOwner is not EditorWorkspaceWindow { IsCloseApproved: true }
             && ShellWindowChrome.IsFullscreenSuspended(WorkspaceOwner))

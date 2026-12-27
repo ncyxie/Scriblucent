@@ -438,6 +438,13 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
             return;
         }
 
+        if (e.Key == Key.Escape && _note is { IsOpen: true } note)
+        {
+            note.Close();
+            e.Handled = true;
+            return;
+        }
+
         if (e.Key == Key.Escape && IsStudyFullscreen)
         {
             ToggleFullscreenMode();
@@ -469,6 +476,13 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
         if (e.Key == Key.Space || e.Key == Key.F)
         {
             FlipCurrentStudyCard();
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Key == Key.S && Keyboard.Modifiers == ModifierKeys.None)
+        {
+            ToggleNote();
             e.Handled = true;
             return;
         }
@@ -1599,6 +1613,7 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
 
         var practised = _isCramMode;
         _isStudyMode = _isCramMode = false;
+        _note?.Close();
         _cramStepsRemaining.Clear();
         // The cards again as the filters say: those graded may no longer be due, and practice showed
         // every card. Pausing a study keeps its place, to go on from there later.
@@ -2731,6 +2746,7 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
         StudyModeTurnButton.Visibility = !done && !turned ? Visibility.Visible : Visibility.Hidden;
         StudyModeGrades.IsHitTestVisible = StudyModeTurnButton.IsHitTestVisible = !_isStudyModeCardAnimating;
         StudyModeTurnButton.Content = LocalizationService.GetString(_studyAnswersFirst ? "StudyShowQuestion" : "StudyShowAnswer");
+        ShowNoteButton(!done && turned);
         StudyModeKeyHint.Visibility = done ? Visibility.Hidden : Visibility.Visible;
         StudyModeKeyHint.Children.Clear();
         if (turned) KeyHint.Fill(StudyModeKeyHint, new KeyHint("1"), "StudyKeyTo", new KeyHint("4"), "StudyKeyGrades");

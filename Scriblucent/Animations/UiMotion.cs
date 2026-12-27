@@ -221,13 +221,19 @@ public static class UiMotion
             state.PreviousCacheMode = element.CacheMode;
             state.ReservedPixels = MotionCacheBudget.TryReserve(element);
             if (state.ReservedPixels > 0)
-                element.CacheMode = new BitmapCache { SnapsToDevicePixels = !glides };
+                element.CacheMode = new BitmapCache(ShownScale(element)) { SnapsToDevicePixels = !glides };
             state.Unloaded = (_, _) => { state.Depth = 1; EndMotionPrep(element); };
             element.Unloaded += state.Unloaded;
         }
 
         state.Depth++;
     }
+
+    /// <summary>How much larger or smaller what is around it (a zoomed map) shows an element: its picture
+    /// is drawn at that size, or it would be soft.</summary>
+    private static double ShownScale(FrameworkElement element)
+        => PresentationSource.FromVisual(element)?.RootVisual is { } root && !ReferenceEquals(root, element)
+            && element.TransformToAncestor(root) is MatrixTransform { Matrix: { M12: 0, M11: > .1 and < 4 } shown } ? Math.Round(shown.M11, 4) : 1;
 
     public static void EndMotionPrep(FrameworkElement element)
     {

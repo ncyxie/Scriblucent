@@ -93,8 +93,8 @@ public partial class FlashcardsPreviewWindow
         ShowEdge();
     }
 
-    /// <summary>The bar alone ends in its own line.</summary>
-    private void ShowEdge() => ListEdge.Visibility = _filterRowShown || Bar.Ai.IsOpen ? Visibility.Visible : Visibility.Collapsed;
+    /// <summary>The bar alone ends in its own line, and a card being studied goes under nothing.</summary>
+    private void ShowEdge() => ListEdge.Visibility = !_isStudyMode && (_filterRowShown || Bar.Ai.IsOpen) ? Visibility.Visible : Visibility.Collapsed;
 
     private bool _filterRowShown;
 }

@@ -13,6 +13,7 @@ public partial class QuizPreviewWindow
 {
     private QuizTaking? _taking;
     private bool _takingKeepsProgress;
+    private NotePanel? _note;
 
     private void StartQuizButton_Click(object sender, RoutedEventArgs e)
     {
@@ -66,6 +67,7 @@ public partial class QuizPreviewWindow
         taking.ProgressChanged += () => { if (_takingKeepsProgress) { KeepProgress(); NotifyEdited(); } };
         taking.Finished += LeaveTaking;
         taking.ClockChanged += ShowClock;
+        taking.Note = _note ??= new NotePanel(Bar, ContentRoot, row: 1, rows: 2);
         TakingHost.Child = taking;
         ShowTaking(true);
         UiMotion.CrossFadePanels(QuestionsHost, TakingHost, 1, UiMotion.SectionMs);
@@ -113,6 +115,8 @@ public partial class QuizPreviewWindow
         KeepProgress();
         taking.Stop();
         _taking = null;
+        _note?.Close();
+        taking.Note = null;
         if (IsFullscreen) ToggleFullscreen();
         ShowTaking(false);
         UpdateStartQuizButtonLabel();

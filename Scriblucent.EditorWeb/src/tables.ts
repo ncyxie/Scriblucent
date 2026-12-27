@@ -566,7 +566,7 @@ function resizing(editor: Editor): Plugin {
   const hit = (event: MouseEvent) => {
     const element = (event.target as Element | null)?.closest?.('.tableWrapper');
     const table = element ? views.get(element) : null;
-    if (!table) return null;
+    if (!table || !view.editable) return null;
     const rect = table.table.getBoundingClientRect(), widths = columnWidths(table.node), total = widths.reduce((a, b) => a + b, 0);
     if (!rect.width || event.clientY < rect.top || event.clientY > rect.bottom) return null;
     const spacing = table.node.attrs.cellSpacing, zoom = table.table.offsetWidth ? rect.width / table.table.offsetWidth : 1;

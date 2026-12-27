@@ -57,7 +57,7 @@ public sealed class DocumentBar : StackPanel
 
         _link.Content = _linkLabel;
         _link.SetResourceReference(StyleProperty, "LinkedNoteButtonStyle");
-        _link.Click += (_, _) => { if (LinkedNote is { } id) _notes?.Open(id); };
+        _link.Click += (_, _) => { if (LinkedNote is { } id) _notes?.Open(id, null); };
         SurfaceMaterial.SetKind(_aiBadge, SurfaceMaterialKind.Tinted);
         _aiBadge.SetResourceReference(Border.BackgroundProperty, "IconButtonBackground");
         ToolTipService.SetInitialShowDelay(_aiBadge, 180);
@@ -144,7 +144,13 @@ public sealed class DocumentBar : StackPanel
 
     internal void Link(NoteLinks? notes, Guid? note) { _notes = notes; LinkedNote = note; ShowLink(); }
 
-    private void Relink(Guid? note)
+    internal NoteLinks? Notes => _notes;
+
+    /// <summary>The note a part of the document comes from: its own, or else the document's. Null when
+    /// neither is there any more.</summary>
+    internal Guid? NoteFor(Guid? own) => new[] { own, LinkedNote }.FirstOrDefault(note => note is { } id && _notes?.Title(id) is not null);
+
+    internal void Relink(Guid? note)
     {
         if (LinkedNote == note) return;
         LinkedNote = note;
@@ -175,7 +181,7 @@ public sealed class DocumentBar : StackPanel
             void Choose() { if (Window.GetWindow(this) is { } owner && notes.Choose(owner, LinkedNote) is { } chosen) Relink(chosen); }
             if (LinkedTitle is not { } title) menu.Add(AppIconKind.Link, "LinkNote", Choose);
             else menu.Sub(AppIconKind.Link, "LinkedNote", title, inner => inner
-                .Add(AppIconKind.None, "LinkedNoteOpen", () => notes.Open(LinkedNote!.Value))
+                .Add(AppIconKind.None, "LinkedNoteOpen", () => notes.Open(LinkedNote!.Value, null))
                 .Add(AppIconKind.None, "LinkedNoteChange", Choose)
                 .Line()
                 .Add(AppIconKind.None, "LinkedNoteRemove", () => Relink(null), danger: true));

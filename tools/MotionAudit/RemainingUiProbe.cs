@@ -69,7 +69,7 @@ internal static partial class Program
         var root = new MindMapNode { Text = "Connected ideas", Note = "A note preview with the same floating surface as other app popups.\n\n" +
             string.Join("\n", Enumerable.Repeat("Long notes remain readable and scroll inside the preview.", 20)),
             LinkedNoteId = Guid.NewGuid(), Icons = new() { "📌", "⭐" }, Children = new() { child, folded } };
-        var map = new MindMapPreviewWindow(root, new NoteLinks(_ => null, _ => { }, (_, _) => null, _ => null));
+        var map = new MindMapPreviewWindow(root, new NoteLinks(_ => null, (_, _) => { }, (_, _) => null, _ => null, _ => null));
         map.Show(); Pump(550);
         var canvas = (Canvas)map.FindName("MapCanvas");
         var border = canvas.Children.OfType<Border>().Single(b => ReferenceEquals(b.Tag, child));

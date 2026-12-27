@@ -227,7 +227,8 @@ internal sealed class StudyNote
     /// the "In 2011:" its list stands under. Line: which line it stands in. Head: the heading above.</summary>
     public readonly record struct Unit(string Text, string Extra, string Head, int Line);
 
-    public static List<Unit> Units(string text)
+    /// <param name="all">Every line there is to read, also what tells no facts: headings, column names, program code.</param>
+    public static List<Unit> Units(string text, bool all = false)
     {
         var units = new List<Unit>();
         string? columns = null;
@@ -238,13 +239,26 @@ internal sealed class StudyNote
             number++;
             // Program code is there to be read, not a list of facts.
             if (line.StartsWith("```")) { code = !code; continue; }
-            if (code) continue;
-            if (line.StartsWith('#')) { head = line.TrimStart('#').Trim(); lead = ""; }
+            if (code)
+            {
+                if (all && line != "") units.Add(new(line, "", head, number));
+                continue;
+            }
+            if (line.StartsWith('#'))
+            {
+                (head, lead) = (line.TrimStart('#').Trim(), "");
+                if (all) units.Add(new(line, "", "", number));
+            }
             if (line == "" || line.StartsWith('#')) { columns = null; continue; }
             if (line.StartsWith('|'))
             {
                 if (Regex.IsMatch(line, @"^[|\s:\-]+$")) continue;
-                if (columns is null) { columns = line; continue; }
+                if (columns is null)
+                {
+                    columns = line;
+                    if (all) units.Add(new(line, "", head, number));
+                    continue;
+                }
                 units.Add(new(line, columns, head, number));
                 continue;
             }
@@ -252,7 +266,7 @@ internal sealed class StudyNote
             if (line.EndsWith(':') && Size(line) <= 12) lead = line;
             else if (Size(line) > 12) lead = "";
             foreach (var sentence in Sentences(line))
-                if (StudyText.Stems(sentence).Count > 0) units.Add(new(sentence.Trim(), line == lead ? "" : lead, head, number));
+                if (all || StudyText.Stems(sentence).Count > 0) units.Add(new(sentence.Trim(), line == lead ? "" : lead, head, number));
         }
         return units;
     }

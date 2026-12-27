@@ -65,7 +65,7 @@ function edgeScroll(distance: number) {
  * pointer is released; Escape, a lost pointer or a document change cancels. Returns the cancel.
  */
 export function startPictureGesture(host: GestureHost, event: PointerEvent, handle = ''): (() => void) | null {
-  if (event.button !== 0 || event.target instanceof Element && event.target.closest('button')) return null;
+  if (!host.editor.isEditable || event.button !== 0 || event.target instanceof Element && event.target.closest('button')) return null;
   event.preventDefault();
   event.stopPropagation();
   const { editor, dom, box, caption } = host;

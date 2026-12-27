@@ -1570,4 +1570,16 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="BackupRestoredFormat" xml:space="preserve"><value>Tai, ką turėjote anksčiau, yra atskiroje kopijoje:
 {0}</value></data>
   <data name="BackupFinishFailed" xml:space="preserve"><value>Kopijos nepavyko įdėti į vietą: jos failus laiko kita programa. Uždarykite kitas programas ir vėl paleiskite Scriblucent.</value></data>
+  <data name="ShowInNote" xml:space="preserve"><value>Rodyti užraše</value></data>
+  <data name="NotePlaceMaybe" xml:space="preserve"><value>Galbūt tai ši vieta</value></data>
+  <data name="NotePlaceNone" xml:space="preserve"><value>Nieko susijusio nerasta</value></data>
+  <data name="NotePlaceNoneFormat" xml:space="preserve"><value>Atrodo, kad užraše „{0}“ to nėra.</value></data>
+  <data name="NotePlaceCountFormat" xml:space="preserve"><value>{0} iš {1}</value></data>
+  <data name="NotePlacePrevious" xml:space="preserve"><value>Ankstesnė vieta</value></data>
+  <data name="NotePlaceNext" xml:space="preserve"><value>Kita vieta</value></data>
+  <data name="NotePanelOpen" xml:space="preserve"><value>Atidaryti užrašą</value></data>
+  <data name="NotePanelOpenHere" xml:space="preserve"><value>Atidaryti užrašą šioje vietoje</value></data>
+  <data name="NotePanelEdit" xml:space="preserve"><value>Redaguoti užraše</value></data>
+  <data name="NotePanelLinkAnother" xml:space="preserve"><value>Susieti kitą užrašą…</value></data>
+  <data name="NotePanelUnavailable" xml:space="preserve"><value>Šio užrašo čia parodyti nepavyko.</value></data>
 </root>

@@ -75,7 +75,7 @@ export const NoteImage = Node.create({
           },
           handleDOMEvents: {
             dblclick: (_view, event) => {
-              const picture = targetImageContext(editor, event.target);
+              const picture = editor.isEditable && targetImageContext(editor, event.target);
               if (!picture) return false;
               requestCaption(picture.node.attrs.mediaId);
               return true;

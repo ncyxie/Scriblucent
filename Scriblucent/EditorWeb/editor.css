@@ -197,6 +197,9 @@ body.output-mode { width:var(--output-width); height:auto; overflow:visible; bac
 .find-layer { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 0; will-change: transform; }
 .find-layer > div { position: absolute; background: var(--find-match, #FEF3C7); }
 .find-layer > div.active { background: var(--find-active, #FBBF24); }
+/* A place shown from a card, a question or a branch. */
+.find-layer > div.place { background: var(--place, #DEE2FC); margin: -1px -4px; padding: 1px 4px; border-radius: 4px; }
+.find-layer > div.section { margin: -8px 0; padding: 8px 0; border-radius: 10px; box-shadow: inset 0 0 0 1px var(--rim-body); }
 .note-surface { position: relative; z-index: 1; }
 /* Misspellings: the old editor's 4 by 3 zigzag in #E53E3E under the word, in both themes. They
    sit on a layer of their own (spell.ts), so typing never paints them again. */
@@ -366,6 +369,7 @@ body.table-resizing { user-select: none; }
   border-radius: 5px;
   cursor: pointer;
 }
+.read-only .note-callout-icon { pointer-events: none; }
 .note-callout-icon:hover { background: rgba(var(--callout), 0.16); }
 .note-callout-icon svg, .note-callout-swatch svg { width: 1.05em; height: 1.05em; }
 .note-callout-heading {
@@ -466,7 +470,8 @@ body.columns-resizing, body.columns-resizing * { cursor:col-resize !important; u
 .column-menu-trigger:focus { opacity:1; }
 .note-toggle:hover > .structural-menu-trigger, .note-columns:is(.column-controls-visible,.resizing-columns) > .structural-menu-trigger, .structural-menu-trigger:is(:hover,:focus-visible,[aria-expanded="true"]) { opacity:1; }
 .structural-menu-trigger:hover { background:var(--selection); color:var(--link); }
-.output-mode .structural-menu-trigger { display:none; }
+:is(.output-mode,.read-only) .structural-menu-trigger { display:none; }
+.read-only .column-divider { display:none; }
 .reduced-motion :is(.toggle-disclosure,.container-actions) { transition:none; }
 .note-callout-icon img { width:1.15em; height:1.15em; object-fit:contain; border-radius:3px; }
 .callout-emoji { box-sizing:border-box; width:calc(100% - 12px); margin:6px; padding:7px 9px; border:1px solid var(--menu-border); border-radius:7px; background:var(--background); color:var(--foreground); font:inherit; }
@@ -493,7 +498,7 @@ body.columns-resizing, body.columns-resizing * { cursor:col-resize !important; u
 .attachment-menu :is(button,input):focus-visible { outline:2px solid var(--rim-body,var(--link)); outline-offset:-2px; }
 .attachment-volume-row { display:flex; align-items:center; gap:12px; padding:8px 10px; color:var(--menu-foreground); }
 .attachment-volume { min-width:0; flex:1; width:90px; accent-color:var(--link); }
-.output-mode .note-attachment :is(.attachment-actions,.attachment-menu) { display:none; }
+:is(.output-mode,.read-only) .note-attachment :is(.attachment-actions,.attachment-menu) { display:none; }
 .note-math-block .note-math-source { display: block; width: 100%; box-sizing: border-box; margin-bottom: 0.4em; resize: none; text-align: left; }
 .output-mode .note-math { background: none; outline: none; }
 .slash-item {

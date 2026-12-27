@@ -17,6 +17,7 @@ import { restingTextInput } from './textInput';
 import { clearFind, find, findStep, refreshFindHighlights, replaceAll, replaceMatch, type FindQuery } from './find';
 import { applySpelling, misspelledWords, onSpellRequest, relayoutSpelling, resetSpelling, spellingAt } from './spell';
 import { perf } from './perf';
+import { goToPlace, placeAt, showPlace, type Place } from './places';
 import { toolbarState } from './state';
 import { anchorFloatingPictures, freshImageSlice, imageCommand, imageState, onImageAction, targetImageContext } from './pictures';
 import { pictureLayout, refreshPictures } from './pictureView';
@@ -56,7 +57,8 @@ type HostMessage =
   | { type: 'focus' }
   | { type: 'spellReset'; enabled: boolean }
   | { type: 'spellResults'; generation: number; results: { key: number; spans: number[] }[] }
-  | { type: 'painted'; id: number; width?: number };
+  | { type: 'painted'; id: number; width?: number }
+  | { type: 'showPlace'; id: number; place: Place };
 
 // Every message protocol.ts names has a shape here, and no other.
 true satisfies ([HostMessage['type']] extends [HostMessageName] ? [HostMessageName] extends [HostMessage['type']] ? true : false : false);
@@ -210,7 +212,8 @@ function createEditor(doc: JSONContent | undefined): Editor {
 }
 
 function restoreEditable() {
-  if (editor.isEditable !== editableAfterLoad) editor.setEditable(editableAfterLoad, false);
+  const editable = editableAfterLoad && !noteOptions.readOnly;
+  if (editor.isEditable !== editable) editor.setEditable(editable, false);
 }
 
 /** Lists from older notes or other sources get their automatic styles and numbering links
@@ -283,6 +286,7 @@ function applyOptions(options: EditorOptions) {
   root.setProperty('--lh', String(noteOptions.lineSpacingMultiplier));
   root.setProperty('--column', noteOptions.fullWidth ? '100vw' : null);
   document.body.classList.toggle('reduced-motion', noteOptions.reducedMotion === true);
+  document.body.classList.toggle('read-only', noteOptions.readOnly);
   document.body.classList.toggle('no-pointer-light', !noteOptions.pointerLight);
   root.setProperty('--table-resize-cursor', tableResizeCursor(root.getPropertyValue('--rim-body') || '#435cec', root.getPropertyValue('--background') || '#ffffff'));
   scrollbars.refresh();
@@ -333,6 +337,7 @@ function runCommand(name: Command, args: Record<string, unknown>) {
     case 'calloutStyle': { const pos = Number(args.pos), node = editor.state.doc.nodeAt(pos); if (node?.type.name === 'callout') editor.view.dispatch(editor.state.tr.setNodeAttribute(pos, String(args.attribute), args.value).setMeta(FormattingStep, true)); break; }
     case 'container': { const tr = editor.state.tr; if (insertContainer(tr, args.kind === 'columns' ? 'columns' : 'toggle', Number(args.level) || 0)) editor.view.dispatch(tr.scrollIntoView()); break; }
     case 'blockLink': { const href = blockLink(editor); if (href) post({ type: 'blockLink', href }); break; }
+    case 'goToPlace': goToPlace(editor, args.place as Place); break;
     case 'goToBlock': if (!goToBlock(editor, String(args.id))) post({ type: 'blockMissing' }); break;
     case 'cancelInsertion': insertionBookmarks.delete(Number(args.bookmark)); break;
     case 'image': {
@@ -443,7 +448,8 @@ function contextMenuAt(x: number, y: number, pos?: number) {
   if (at !== undefined && !imageState(editor) && !formulaState(editor.state)) targetTableContext(editor, at);
   const state = toolbarState(editor);
   const spelling = at === undefined ? {} : spellingAt(editor, at);
-  post({ type: 'contextmenu', x, y, image: state.image, empty: state.empty, linkHref: state.linkHref, inTable: state.inTable, table: state.table, list: state.list, formula: formulaState(editor.state), ...spelling });
+  post({ type: 'contextmenu', x, y, image: state.image, empty: state.empty, linkHref: state.linkHref, inTable: state.inTable, table: state.table, list: state.list, formula: formulaState(editor.state),
+    place: noteOptions.readOnly && at !== undefined ? placeAt(editor.state.doc, at, editor.state.selection) : undefined, ...spelling });
 }
 
 const fromHost = inHostOrder<HostMessage>(receive);
@@ -648,6 +654,9 @@ function receive(message: HostMessage) {
       void Promise.race([Promise.all([decoded, fits]), new Promise(done => setTimeout(done, 250))]).then(answer);
       break;
     }
+    case 'showPlace':
+      post({ replyTo: message.id, type: 'showPlace', found: showPlace(editor, scroller, message.place) });
+      break;
     case 'focus':
       // Native menus return focus after their action. A formula or callout field opened by
       // that action already owns it; focusing the surface again would immediately close it.
@@ -715,10 +724,10 @@ window.addEventListener('contextmenu', event => {
   contextMenuAt(event.clientX, event.clientY);
 });
 
-// Ctrl+click opens a link; a plain click only places the caret, as before.
+// Ctrl+click opens a link; a plain click only places the caret, as before. A note shown to be read has none.
 document.addEventListener('click', event => {
   const link = (event.target as Element | null)?.closest('a[href]');
-  if (!link || !event.ctrlKey || event.altKey) return;
+  if (!link || !(event.ctrlKey || noteOptions.readOnly) || event.altKey) return;
   event.preventDefault();
   post({ type: 'link', href: link.getAttribute('href') });
 }, true);

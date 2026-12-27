@@ -41,6 +41,8 @@ public class AppSettings
     public HashSet<Guid>? FoldedPageGroups { get; set; }
     /// <summary>The pages panel's width, as people drag it (docked and floating alike).</summary>
     public double PagesPanelWidth { get; set; } = 272;
+    /// <summary>The width of the note shown beside a card, a quiz or a map.</summary>
+    public double NotePanelWidth { get; set; } = 400;
     /// <summary>The kind the side panel lists (an EditorDocumentKind name); null: notes.</summary>
     public string? PagesPanelKind { get; set; }
     /// <summary>How people left the side panel's other lists, by kind. Notes keep the settings above.</summary>

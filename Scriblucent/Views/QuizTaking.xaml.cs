@@ -19,7 +19,7 @@ namespace Scriblucent.Views;
 public partial class QuizTaking : UserControl
 {
     private const string PlainTextAnswerMarker = "__PLAINTEXT__:";
-    private const double WithoutNumbersBelow = 620;
+    private const double WithoutNumbersBelow = 620, ResultsInOneLine = 640;
 
     private QuizDocument _quiz;
     private readonly int _timeLimitSeconds; // 0: none
@@ -68,9 +68,19 @@ public partial class QuizTaking : UserControl
         _tick.Tick += (_, _) => ShowTime();
         // A click beside the answers takes the keyboard from the title.
         MouseDown += (_, _) => FocusAnswer();
-        SizeChanged += (_, e) => { if (e.WidthChanged) QuestionNavPanel.Visibility = ActualWidth < WithoutNumbersBelow ? Visibility.Collapsed : Visibility.Visible; };
+        SizeChanged += (_, e) => { if (e.WidthChanged) FitWidth(); };
         BuildNumbers();
         LoadQuestion();
+    }
+
+    /// <summary>In a narrow place the numbers go, and what to do next stands under the result.</summary>
+    private void FitWidth()
+    {
+        var numbers = ActualWidth >= WithoutNumbersBelow;
+        QuestionNavPanel.Visibility = Shown(numbers);
+        var under = ActualWidth - (numbers ? QuestionNavPanel.Width : 0) < ResultsInOneLine;
+        DockPanel.SetDock(ResultsActions, under ? Dock.Bottom : Dock.Right);
+        ResultsActions.Margin = under ? new Thickness(-10, 8, 0, 0) : new Thickness(12, 0, 0, 0);
     }
 
     /// <summary>Lets the time run; it starts once the quiz is on the screen.</summary>
@@ -506,11 +516,45 @@ public partial class QuizTaking : UserControl
             Index = index,
             IsCorrect = right,
             IsFlagged = _flagged.Contains(index),
+            HasNote = Note?.HasNote == true,
             HeaderText = $"{index + 1}. {question.Question}",
             UserAnswerText = !IsAnswered(index) ? LocalizationService.GetString("QuizNoAnswer") : ownWords ? OwnWords(given) : Lettered(given),
             CorrectAnswerText = right ? "" : ownWords ? question.PlainTextAnswer ?? "" : Lettered(RightOptions(question)),
             Explanation = right ? "" : question.Explanation?.Trim() ?? ""
         };
+    }
+
+    /// <summary>The quiz's note, to be read beside the results; never while questions are asked.</summary>
+    internal NotePanel? Note
+    {
+        get;
+        set
+        {
+            if (field is { } before) { before.Changed -= ShowNoted; before.Left -= FocusResults; }
+            field = value;
+            if (value is not null) { value.Changed += ShowNoted; value.Left += FocusResults; }
+        }
+    }
+
+    private void FocusResults() => Focus();
+
+    private void ShowNoted()
+    {
+        foreach (var row in _results.OfType<QuizResultSection>().SelectMany(section => section.Rows)) row.IsInNote = _quiz.Questions[row.Index].Id.Equals(Note?.Shows);
+    }
+
+    private void ShowInNote_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: QuizResultItem row }) return;
+        var question = _quiz.Questions[row.Index];
+        // "True" stands in no note: what it is said of does.
+        var answer = question.Type switch
+        {
+            QuizQuestionType.PlainText => question.PlainTextAnswer ?? "",
+            QuizQuestionType.TrueFalse => "",
+            _ => string.Join(" ", RightOptions(question).Select(option => option.Text))
+        };
+        Note?.Toggle(new(question.Id, places => places.Find(question.Question, answer)));
     }
 
     private void ResultSection_Click(object sender, RoutedEventArgs e)
@@ -576,6 +620,7 @@ public partial class QuizTaking : UserControl
     private void Restart(QuizDocument quiz)
     {
         Stop();
+        Note?.Close();
         _quiz = quiz;
         ShuffleAsAsked(_quiz);
         _current = 0;

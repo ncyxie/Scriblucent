@@ -54,7 +54,7 @@ export function findMatches(doc: PMNode, { query, matchCase, wholeWord }: FindQu
   return matches;
 }
 
-interface FindState { query: FindQuery; doc: PMNode; matches: Match[]; active: number }
+interface FindState { query: FindQuery; doc: PMNode; matches: Match[]; active: number; place?: 'piece' | 'section' }
 
 let state: FindState | null = null;
 let paintQueued = false;
@@ -163,6 +163,16 @@ export function replaceAll(editor: Editor, query: FindQuery, text: string): numb
   return matches.length;
 }
 
+/** Marks one place of the note; a whole section as one field behind its lines. Returns what takes the mark away. */
+export function showMatch(editor: Editor, match: Match | null, section: boolean): () => void {
+  clearFind();
+  if (!match) return () => {};
+  state = { query: { query: '', matchCase: false, wholeWord: false }, doc: editor.state.doc, matches: [match], active: 0, place: section ? 'section' : 'piece' };
+  paint(editor);
+  const own = state;
+  return () => { if (state === own) clearFind(); };
+}
+
 export function clearFind() {
   state = null;
   painted = null;
@@ -194,6 +204,14 @@ function layerFor(editor: Editor): HTMLDivElement | null {
 function findLastIndex<T>(items: T[], test: (item: T) => boolean): number {
   for (let i = items.length - 1; i >= 0; i--) if (test(items[i])) return i;
   return -1;
+}
+
+/** How far down the page a position reaches; in a folded section, as far as what shows of that. */
+export function bottomAt(view: Editor['view'], pos: number): number {
+  const { node } = view.domAtPos(pos);
+  let shown: Element | null = null;
+  for (let at = node instanceof Element ? node : node.parentElement; at && at !== view.dom; at = at.parentElement) if (at.matches('.note-toggle.folded')) shown = at;
+  return shown ? shown.getBoundingClientRect().bottom : view.coordsAtPos(pos).bottom;
 }
 
 /** Repaints after the document or the scroll position changes, while a search is shown. */
@@ -239,7 +257,16 @@ function paint(editor: Editor, force = true) {
     const left = host.scrollLeft - box.left;
     const top = host.scrollTop - box.top;
     const fragment = document.createDocumentFragment();
-    const { matches, active } = state;
+    const { matches, active, place } = state;
+    if (place === 'section') {
+      const text = view.dom.getBoundingClientRect();
+      const start = view.coordsAtPos(matches[0].from).top + top;
+      const tile = document.createElement('div');
+      tile.className = 'active place section';
+      tile.style.cssText = `left:${text.left + left}px;top:${start}px;width:${text.width}px;height:${bottomAt(view, matches[0].to) + top - start}px`;
+      layer.replaceChildren(tile);
+      return;
+    }
     let lo = 0;
     let hi = matches.length;
     while (lo < hi) { const mid = (lo + hi) >> 1; if (matches[mid].to < from) lo = mid + 1; else hi = mid; }
@@ -256,7 +283,7 @@ function paint(editor: Editor, force = true) {
       for (const rect of range.getClientRects()) {
         if (rect.width < 0.5) continue;
         const tile = document.createElement('div');
-        if (i === active) tile.className = 'active';
+        if (i === active) tile.className = place ? 'active place' : 'active';
         tile.style.cssText = `left:${rect.left + left}px;top:${rect.top + top}px;width:${rect.width}px;height:${rect.height}px`;
         fragment.appendChild(tile);
       }

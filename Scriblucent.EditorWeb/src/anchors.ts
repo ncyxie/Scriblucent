@@ -42,10 +42,18 @@ export function goToBlock(editor: Editor, id: string): boolean {
   let found = -1;
   editor.state.doc.descendants((node, pos) => { if (String(node.attrs.blockId).toLowerCase() === id.toLowerCase()) found = pos; return found < 0; });
   if (found < 0) return false;
-  const element = editor.view.nodeDOM(found);
-  if (element instanceof Element) { revealBlock(element); element.scrollIntoView({ block: 'center', behavior: 'instant' }); }
-  editor.view.dispatch(editor.state.tr.setSelection(TextSelection.near(editor.state.doc.resolve(found + 1))));
-  editor.view.focus(); return true;
+  goTo(editor, found + 1);
+  return true;
+}
+
+/** The caret goes there, a third down the view. By its own line: a paragraph can be taller than the view. */
+export function goTo(editor: Editor, pos: number) {
+  const { node } = editor.view.domAtPos(pos);
+  revealBlock(node instanceof Element ? node : node.parentElement);
+  editor.view.dispatch(editor.state.tr.setSelection(TextSelection.near(editor.state.doc.resolve(pos))));
+  editor.view.focus();
+  const scroller = editor.view.dom.closest('#editor');
+  if (scroller) scroller.scrollTop += editor.view.coordsAtPos(editor.state.selection.from).top - scroller.getBoundingClientRect().top - scroller.clientHeight / 3;
 }
 
 /** A pasted copy owns its targets; links inside the copy follow the new identities. */

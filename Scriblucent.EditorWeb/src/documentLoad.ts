@@ -1,8 +1,9 @@
 import { Extension, type Editor, type JSONContent } from '@tiptap/core';
 import { Fragment, type Node as PMNode } from '@tiptap/pm/model';
-import { EditorState, Plugin, Selection } from '@tiptap/pm/state';
+import { EditorState, NodeSelection, Plugin, Selection } from '@tiptap/pm/state';
 import { validatedDocument } from './documentValidation';
 import { clearFind } from './find';
+import { noteOptions } from './options';
 import { resetPictureInteractions } from './pictureView';
 import { resetSpelling } from './spell';
 
@@ -28,12 +29,17 @@ declare module '@tiptap/core' {
 }
 
 /** While only the start of a note is shown nothing changes it, whatever asks: the rest arrives as it
- * is stored, so a change made before would be lost. */
+ * is stored, so a change made before would be lost. Nor does anything change a note shown to be read: its
+ * words can be chosen, but no picture, file or formula, whose controls would come with that. */
 export const PartialNote = Extension.create<object, { shown: boolean }>({
   name: 'partialNote',
   addStorage: () => ({ shown: false }),
   addProseMirrorPlugins() {
-    return [new Plugin({ filterTransaction: tr => !(this.storage.shown && tr.docChanged) })];
+    return [new Plugin({
+      filterTransaction: tr => !(tr.docChanged && (this.storage.shown || noteOptions.readOnly && !tr.getMeta('noteLoad')))
+        && !(noteOptions.readOnly && tr.selection instanceof NodeSelection),
+      props: { handleDOMEvents: { dragstart: (_view, event) => { if (noteOptions.readOnly) event.preventDefault(); return noteOptions.readOnly; } } },
+    })];
   },
 });
 

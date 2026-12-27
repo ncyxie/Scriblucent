@@ -1,0 +1,207 @@
+using System.Text.Json.Nodes;
+using System.Windows;
+using System.Windows.Media;
+using Scriblucent.Controls;
+using Scriblucent.Localization;
+using Scriblucent.Models;
+
+namespace Scriblucent.Services.WebEditor;
+
+/// <summary>How the note page looks wherever it is shown: the app's colours and the names of its menus.</summary>
+internal static class WebEditorLook
+{
+    internal const double Inset = 5;
+    /// <summary>From the edge of the page to its text.</summary>
+    internal const double TextInset = 17.8;
+
+    internal static Color Background(FrameworkElement at) => ResourceColor(at, "NoteSurfaceBackground", Colors.White);
+
+    internal static string Css(Color color) => color.A == 255
+        ? $"#{color.R:X2}{color.G:X2}{color.B:X2}"
+        : $"rgba({color.R}, {color.G}, {color.B}, {(color.A / 255.0).ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)})";
+
+    internal static Color ResourceColor(FrameworkElement at, string key, Color fallback) => at.TryFindResource(key) switch
+    {
+        SolidColorBrush brush => brush.Color,
+        GradientBrush { GradientStops.Count: > 0 } gradient => gradient.GradientStops[gradient.GradientStops.Count / 2].Color,
+        Color color => color,
+        _ => fallback
+    };
+
+    /// <summary>Each font's own line height as a multiple of its size, as WPF lays it out, so
+    /// the page's line spacing matches the old editor's.</summary>
+    internal static JsonObject FontLines(IEnumerable<string> families)
+    {
+        var map = new JsonObject();
+        foreach (var family in families.Where(name => !string.IsNullOrWhiteSpace(name)).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            try { map[family] = new FontFamily(family).LineSpacing; }
+            catch (ArgumentException) { }
+        }
+        return map;
+    }
+
+    /// <summary>A note shown beside something else, to be read: on that place's own background, in the
+    /// note's fonts.</summary>
+    internal static JsonObject ForReading(FrameworkElement at, Color background, NoteDocument note)
+    {
+        var settings = AppSettingsService.Load();
+        var font = NoteEditorWindow.CreateEditorFontFamily(string.IsNullOrWhiteSpace(note.FontFamily) ? settings.PreferredFontFamily : note.FontFamily);
+        var name = NoteEditorWindow.GetPrimaryFontFamily(font.Source);
+        var theme = Theme(at);
+        theme["background"] = Css(background);
+        return new JsonObject
+        {
+            ["noteId"] = note.Id.ToString(),
+            ["readOnly"] = true,
+            ["fullWidth"] = true,
+            ["fontFamily"] = name,
+            ["fontSize"] = NoteEditorWindow.NormalizeEditorFontSize(note.FontSize > 0 ? note.FontSize : settings.PreferredFontSize),
+            ["fontLines"] = FontLines([name]),
+            ["lineSpacing"] = font.LineSpacing,
+            ["lineSpacingMultiplier"] = NoteEditorWindow.NormalizeLineSpacingMultiplier(note.LineSpacing ?? settings.PreferredLineSpacing),
+            ["indentSize"] = NoteEditorWindow.NormalizeIndentSize(note.IndentSize ?? settings.PreferredIndentSize),
+            ["audioVolume"] = settings.FlashcardAudioVolumePercent,
+            ["spellCheck"] = false,
+            ["reducedMotion"] = Animations.UiMotion.IsMotionDisabled,
+            ["pointerLight"] = false,
+            ["menuStrings"] = MenuStrings(),
+            ["theme"] = theme
+        };
+    }
+
+    internal static JsonObject Theme(FrameworkElement at)
+    {
+        var foreground = ResourceColor(at, "NoteSurfaceForeground", Colors.Black);
+        var selection = ResourceColor(at, "EditorSelectionBrush", Color.FromRgb(67, 92, 236));
+        var actionForeground = ResourceColor(at, "IconButtonForeground", foreground);
+        var actionMaterial = Rendering.SurfaceMaterialPalette.Get(ResourceColor(at, "ActionStripBackground", Color.FromRgb(228,232,242)),
+            SurfaceMaterialKind.Neutral, at.TryFindResource("SurfaceMaterialIsDark") is true, actionForeground).Colors;
+        var activeActionMaterial = Rendering.SurfaceMaterialPalette.Get(ResourceColor(at, "EditorToolActiveBackground", Color.FromRgb(221,229,255)),
+            SurfaceMaterialKind.Neutral, at.TryFindResource("SurfaceMaterialIsDark") is true, ResourceColor(at, "EditorToolActiveForeground", selection)).Colors;
+        return new JsonObject
+        {
+            ["background"] = Css(Background(at)),
+            ["foreground"] = Css(foreground),
+            // The old selection layer's opacity (0.40).
+            ["selection"] = Css(Color.FromArgb(102, selection.R, selection.G, selection.B)),
+            ["scroll-thumb"] = Css(ResourceColor(at, "ScrollBarThumbBackground", Color.FromRgb(0x8F, 0x8F, 0x97))),
+            ["scroll-thumb-hover"] = Css(ResourceColor(at, "ScrollBarThumbHoverBackground", Color.FromRgb(0x73, 0x73, 0x7C))),
+            ["scroll-thumb-pressed"] = Css(ResourceColor(at, "ScrollBarThumbPressedBackground", Color.FromRgb(0x5E, 0x5E, 0x68))),
+            ["link"] = Css(ResourceColor(at, "AccentPrimary", Color.FromRgb(67, 92, 236))),
+            ["rim-top"] = Css(ResourceColor(at, "AccentRimTop", Color.FromRgb(133,151,255))),
+            ["rim-body"] = Css(ResourceColor(at, "AccentRimBody", Color.FromRgb(87,116,244))),
+            ["rim-bottom"] = Css(ResourceColor(at, "AccentRimBottom", Color.FromRgb(67,91,218))),
+            ["handle-contrast"] = Css(ResourceColor(at, "EditHandleContrast", Colors.White)),
+            ["action-top"] = Css(actionMaterial.Top),
+            ["action-body"] = Css(actionMaterial.Body),
+            ["action-bottom"] = Css(actionMaterial.Bottom),
+            ["action-edge"] = Css(actionMaterial.EdgeTop),
+            ["action-foreground"] = Css(actionForeground),
+            ["action-divider"] = Css(ResourceColor(at, "ActionDividerBrush", Color.FromRgb(154,166,188))),
+            ["action-pressed"] = Css(ResourceColor(at, "IconButtonPressedBackground", Color.FromRgb(201,211,232))),
+            ["action-active"] = Css(ResourceColor(at, "EditorToolActiveForeground", selection)),
+            ["action-active-top"] = Css(activeActionMaterial.Top),
+            ["action-active-body"] = Css(activeActionMaterial.Body),
+            ["action-active-bottom"] = Css(activeActionMaterial.Bottom),
+            ["action-active-edge"] = Css(ResourceColor(at, "EditorToolActiveBorder", Color.FromRgb(90,106,184))),
+            ["action-light"] = Css(at.TryFindResource("CommandSurfaceLightColor") is Color commandLight ? commandLight : Color.FromArgb(28,67,92,236)),
+            ["danger"] = Css(ResourceColor(at, "AccentDangerSubtleForeground", Color.FromRgb(159,45,45))),
+            ["table-border"] = Css(ResourceColor(at, "IconButtonBorder", Color.FromRgb(0x88, 0x88, 0x98))),
+            ["table-header"] = Css(Color.FromArgb(32, selection.R, selection.G, selection.B)),
+            ["scrollbar"] = Css(Color.FromArgb(72, foreground.R, foreground.G, foreground.B)),
+            // Quotes, code and the divider; the / menu like the app's menus.
+            ["text-secondary"] = Css(ResourceColor(at, "TextColorSecondary", Color.FromRgb(0x5C, 0x5C, 0x5C))),
+            ["code-background"] = Css(Color.FromArgb(0x1A, foreground.R, foreground.G, foreground.B)),
+            ["rule"] = Css(Color.FromArgb(0x55, foreground.R, foreground.G, foreground.B)),
+            ["menu-background"] = Css(ResourceColor(at, "CardBackground", Colors.White)),
+            ["menu-foreground"] = Css(ResourceColor(at, "TextColor", foreground)),
+            ["menu-border"] = Css(ResourceColor(at, "PopupBorder", Color.FromRgb(0xD0, 0xD0, 0xDC))),
+            ["menu-hover"] = Css(ResourceColor(at, "IconButtonHoverBackground", Color.FromRgb(0xD7, 0xDE, 0xF0))),
+            ["find-match"] = Css(ResourceColor(at, "EditorFindMatchBackground", Color.FromRgb(0xFE, 0xF3, 0xC7))),
+            ["place"] = Css(ResourceColor(at, "AccentPrimarySubtleHover", Color.FromRgb(0xDE, 0xE2, 0xFC))),
+            ["find-active"] = Css(ResourceColor(at, "EditorFindActiveMatchBackground", Color.FromRgb(0xFB, 0xBF, 0x24))),
+            // Where the RichTextBox put the first glyph (measured on screen at 100% zoom).
+            ["padding-x"] = FormattableString.Invariant($"{TextInset}px"),
+            ["padding-y"] = FormattableString.Invariant($"{8.2}px")
+        };
+    }
+
+    internal static JsonObject MenuStrings() => new()
+    {
+        ["imageMissing"] = LocalizationService.GetString("PictureUnavailable"),
+        ["pictureActions"] = LocalizationService.GetString("PictureActions"),
+        ["LockAspectRatio"] = LocalizationService.GetString("LockAspectRatio"),
+        ["DeleteImage"] = LocalizationService.GetString("DeleteImage"),
+        ["text"] = LocalizationService.GetString("SlashText"),
+        ["heading1"] = LocalizationService.GetString("BlockStyleHeading1"),
+        ["heading2"] = LocalizationService.GetString("BlockStyleHeading2"),
+        ["heading3"] = LocalizationService.GetString("BlockStyleHeading3"),
+        ["heading4"] = LocalizationService.GetString("BlockStyleHeading4"),
+        ["heading5"] = LocalizationService.GetString("BlockStyleHeading5"),
+        ["heading6"] = LocalizationService.GetString("BlockStyleHeading6"),
+        ["bullet"] = LocalizationService.GetString("SlashBulletedList"),
+        ["number"] = LocalizationService.GetString("SlashNumberedList"),
+        ["check"] = LocalizationService.GetString("Checklist"),
+        ["quote"] = LocalizationService.GetString("BlockStyleQuote"),
+        ["code"] = LocalizationService.GetString("BlockStyleCode"),
+        ["callout"] = LocalizationService.GetString("SlashCallout"),
+        ["formula"] = LocalizationService.GetString("SlashFormula"),
+        ["inlineFormula"] = LocalizationService.GetString("SlashInlineFormula"),
+        ["calloutKind"] = LocalizationService.GetString("CalloutKindTip"),
+        ["formulaEmpty"] = LocalizationService.GetString("FormulaEmpty"),
+        ["formulaPlaceholder"] = LocalizationService.GetString("FormulaPlaceholder"),
+        ["callout_note"] = LocalizationService.GetString("Callout_note"),
+        ["callout_abstract"] = LocalizationService.GetString("Callout_abstract"),
+        ["callout_info"] = LocalizationService.GetString("Callout_info"),
+        ["callout_todo"] = LocalizationService.GetString("Callout_todo"),
+        ["callout_tip"] = LocalizationService.GetString("Callout_tip"),
+        ["callout_success"] = LocalizationService.GetString("Callout_success"),
+        ["callout_question"] = LocalizationService.GetString("Callout_question"),
+        ["callout_warning"] = LocalizationService.GetString("Callout_warning"),
+        ["callout_failure"] = LocalizationService.GetString("Callout_failure"),
+        ["callout_danger"] = LocalizationService.GetString("Callout_danger"),
+        ["callout_bug"] = LocalizationService.GetString("Callout_bug"),
+        ["callout_example"] = LocalizationService.GetString("Callout_example"),
+        ["callout_quote"] = LocalizationService.GetString("Callout_quote"),
+        ["divider"] = LocalizationService.GetString("SlashDivider"),
+        ["link"] = LocalizationService.GetString("SlashLink"),
+        ["toggle"] = LocalizationService.GetString("NoteToggleSection"),
+        ["toggleHeading1"] = LocalizationService.GetString("NoteToggleHeading1"),
+        ["toggleHeading2"] = LocalizationService.GetString("NoteToggleHeading2"),
+        ["toggleHeading3"] = LocalizationService.GetString("NoteToggleHeading3"),
+        ["columns"] = LocalizationService.GetString("NoteColumns"),
+        ["blockOptions"] = LocalizationService.GetString("NoteBlockOptions"),
+        ["attachment"] = LocalizationService.GetString("NoteAttachFile"),
+        ["expandSection"] = LocalizationService.GetString("NoteExpandSection"),
+        ["collapseSection"] = LocalizationService.GetString("NoteCollapseSection"),
+        ["unwrapSection"] = LocalizationService.GetString("NoteRemoveSection"),
+        ["sectionStyle"] = LocalizationService.GetString("NoteSectionStyle"),
+        ["addColumn"] = LocalizationService.GetString("NoteAddColumn"),
+        ["flattenColumns"] = LocalizationService.GetString("NoteStackColumns"),
+        ["resizeColumns"] = LocalizationService.GetString("NoteResizeColumns"),
+        ["resizeColumnLayout"] = LocalizationService.GetString("NoteResizeColumnLayout"),
+        ["fitColumns"] = LocalizationService.GetString("NoteFitColumns"),
+        ["moveColumnLeft"] = LocalizationService.GetString("NoteMoveColumnLeft"),
+        ["moveColumnRight"] = LocalizationService.GetString("NoteMoveColumnRight"),
+        ["removeColumn"] = LocalizationService.GetString("NoteRemoveColumn"),
+        ["preview"] = LocalizationService.GetString("NotePreview"),
+        ["saveCopy"] = LocalizationService.GetString("NoteSaveCopy"),
+        ["openExternal"] = LocalizationService.GetString("NoteOpenExternal"),
+        ["play"] = LocalizationService.GetString("NotePlay"),
+        ["pause"] = LocalizationService.GetString("NotePause"),
+        ["restart"] = LocalizationService.GetString("NoteRestart"),
+        ["volume"] = LocalizationService.GetString("NoteVolume"),
+        ["emoji"] = LocalizationService.GetString("NoteEmoji"),
+        ["calloutImage"] = LocalizationService.GetString("NoteCalloutImage"),
+        ["calloutTint"] = LocalizationService.GetString("NoteCalloutTint"),
+        ["calloutTitleColor"] = LocalizationService.GetString("NoteCalloutTitleColor"),
+        ["resetStyle"] = LocalizationService.GetString("NoteResetStyle"),
+        ["previousPage"] = LocalizationService.GetString("NotePreviousPage"),
+        ["nextPage"] = LocalizationService.GetString("NoteNextPage"),
+        ["zoomOut"] = LocalizationService.GetString("NoteZoomOut"),
+        ["zoomIn"] = LocalizationService.GetString("NoteZoomIn"),
+        ["attachmentUnavailable"] = LocalizationService.GetString("NoteAttachmentUnavailable"),
+        ["attachmentCannotPlay"] = LocalizationService.GetString("NoteAttachmentCannotPlay"),
+    };
+}

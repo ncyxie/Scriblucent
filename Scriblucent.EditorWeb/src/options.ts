@@ -1,6 +1,8 @@
 /** Note-level settings the app sends with every load and options change. */
 export interface EditorOptions {
   noteId?: string;
+  /** Shown to be read: nothing in it changes the note. */
+  readOnly?: boolean;
   audioVolume?: number;
   fontFamily?: string;
   fontSize?: number;
@@ -37,6 +39,7 @@ export interface EditorOptions {
 
 export const noteOptions: Required<Omit<EditorOptions, 'theme' | 'fontLines'>> = {
   noteId: '',
+  readOnly: false,
   audioVolume: 100,
   fontFamily: 'Calibri',
   fontSize: 14,

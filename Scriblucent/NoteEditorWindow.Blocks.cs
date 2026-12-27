@@ -15,7 +15,7 @@ public partial class NoteEditorWindow
 {
     private AudioClipPlayer? _noteAudio;
     private string? _noteAudioSource;
-    private Guid? _pendingBlock;
+    private (string Command, JsonObject Args)? _pendingPlace;
     private bool _addingAttachment;
 
     private void InsertMenuButton_Click(object sender, RoutedEventArgs e)
@@ -76,12 +76,16 @@ public partial class NoteEditorWindow
         }
     }
 
-    internal void NavigateToBlock(Guid id)
+    internal void NavigateToBlock(Guid id) => Navigate(EditorCommand.GoToBlock, new JsonObject { ["id"] = id.ToString() });
+    internal void NavigateToPlace(JsonObject place) => Navigate(EditorCommand.GoToPlace, new JsonObject { ["place"] = place });
+
+    /// <summary>At once, or as soon as the note is there.</summary>
+    private void Navigate(string command, JsonObject args)
     {
-        _pendingBlock = id;
+        _pendingPlace = (command, args);
         if (!WebEditorDocumentReady) return;
-        _webEditor?.Command(EditorCommand.GoToBlock, new JsonObject { ["id"] = id.ToString() });
-        _pendingBlock = null;
+        _webEditor?.Command(command, args);
+        _pendingPlace = null;
     }
 
     private async Task HandleNoteActionAsync(JsonObject message)

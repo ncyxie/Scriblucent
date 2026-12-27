@@ -27,6 +27,7 @@ internal static class HostMessage
     internal const string SpellReset = "spellReset";
     internal const string SpellResults = "spellResults";
     internal const string Painted = "painted";
+    internal const string ShowPlace = "showPlace";
 }
 
 /// <summary>Messages the page sends to the app, other than replies to requests.</summary>
@@ -60,6 +61,7 @@ internal static class EditorCommand
     internal const string Container = "container";
     internal const string BlockLink = "blockLink";
     internal const string GoToBlock = "goToBlock";
+    internal const string GoToPlace = "goToPlace";
     internal const string Attachment = "attachment";
     internal const string AudioState = "audioState";
     internal const string CalloutStyle = "calloutStyle";

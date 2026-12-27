@@ -33,22 +33,23 @@ internal static class StudyText
 
     /// <summary>Words cut to their beginning, so that endings (Lithuanian cases, plurals) do not matter.
     /// Chinese and Japanese: letter pairs.</summary>
-    public static HashSet<string> Stems(string text)
+    public static HashSet<string> Stems(string text) => [.. Words(text).Select(word => word.Stem)];
+
+    /// <summary>The words with their endings, each beside its beginning.</summary>
+    public static IEnumerable<(string Stem, string Word)> Words(string text)
     {
-        var stems = new HashSet<string>();
         foreach (Match match in Word.Matches(Bare(text.Normalize(NormalizationForm.FormKC).ToLowerInvariant())))
         {
             var word = match.Value;
             if (word.Any(IsCjk))
             {
-                for (var i = 0; i + 1 < word.Length; i++) stems.Add(word.Substring(i, 2));
-                if (word.Length == 1) stems.Add(word);
+                for (var i = 0; i + 1 < word.Length; i++) yield return (word.Substring(i, 2), word.Substring(i, 2));
+                if (word.Length == 1) yield return (word, word);
                 continue;
             }
             var stem = word.Length <= 4 ? word : word[..Math.Max(4, (int)Math.Ceiling(word.Length * .65))];
-            stems.Add(stem.Length > 6 ? stem[..6] : stem);
+            yield return (stem.Length > 6 ? stem[..6] : stem, word);
         }
-        return stems;
     }
 
     /// <summary>Each word as its stem, with its length and what stands after it.</summary>
@@ -71,7 +72,10 @@ internal static class StudyText
 
     /// <summary>Etanolis and etanolį are cut at different lengths; one beginning that starts the other is the same word.</summary>
     public static bool Has(HashSet<string> whole, string stem) => whole.Contains(stem)
-        || stem.Length > 3 && !stem.Any(IsCjk) && whole.Any(w => w.Length > 3 && (w.StartsWith(stem, StringComparison.Ordinal) || stem.StartsWith(w, StringComparison.Ordinal)));
+        || stem.Length > 3 && !stem.Any(IsCjk) && whole.Any(w => OneStem(w, stem));
+
+    public static bool OneStem(string a, string b) => a == b
+        || a.Length > 3 && b.Length > 3 && !IsCjk(a[0]) && (a.StartsWith(b, StringComparison.Ordinal) || b.StartsWith(a, StringComparison.Ordinal));
 
     /// <summary>How much of the part stands in the whole, 0 to 1.</summary>
     public static double Share(HashSet<string> part, HashSet<string> whole) => part.Count == 0 ? 0 : part.Count(x => Has(whole, x)) / (double)part.Count;

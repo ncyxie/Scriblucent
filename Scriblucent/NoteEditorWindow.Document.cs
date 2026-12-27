@@ -107,7 +107,7 @@ public partial class NoteEditorWindow
         };
     }
 
-    private const string InternalNoteLinkScheme = "scriblucent-note";
+    internal const string InternalNoteLinkScheme = "scriblucent-note";
 
     private const int DefaultInsertedTableRows = 3;
 
