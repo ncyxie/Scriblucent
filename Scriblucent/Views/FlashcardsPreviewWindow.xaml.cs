@@ -35,6 +35,9 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
     {
         Cancel,
         Continue,
+        /// <summary>From the first card; what was learned stays.</summary>
+        Begin,
+        /// <summary>The same, and every card of the set as if it was never studied.</summary>
         Restart
     }
 
@@ -1638,9 +1641,9 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
         // depends on this being empty at the start of a fresh Start Study click.
         _sessionKnownCardIds.Clear();
 
-        if (startDecision == StudyStartDecision.Restart)
+        if (startDecision is StudyStartDecision.Begin or StudyStartDecision.Restart)
         {
-            ResetStudyStatusesForCurrentSet();
+            if (startDecision == StudyStartDecision.Restart) ResetStudyStatusesForCurrentSet();
             _studyModeIndex = 0;
             ResetStudyHistory();
         }
@@ -1657,7 +1660,7 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
         _isStudyMode = true;
         var resumeCard = _studyModeIndex >= 0 && _studyModeIndex < _items.Count ? _items[_studyModeIndex] : null;
         ApplyFilters(preserveStudyPosition: true);
-        if (startDecision != StudyStartDecision.Restart && resumeCard is not null && _items.Contains(resumeCard))
+        if (startDecision == StudyStartDecision.Continue && resumeCard is not null && _items.Contains(resumeCard))
             _studyModeIndex = _items.IndexOf(resumeCard);
         ApplyStudyModeState();
         StudyModeViewBorder.Focus();
@@ -1743,8 +1746,9 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
                 : StudyStartDecision.Cancel;
         }
 
+        // Only of the cards shown: others of the set may well be learned, and not due yet.
         if (!HasStudyProgress())
-            return StudyStartDecision.Restart;
+            return StudyStartDecision.Begin;
 
         var resumeResult = ModernDialog.Show(
             WorkspaceOwner,
