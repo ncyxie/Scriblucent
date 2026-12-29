@@ -45,6 +45,19 @@ public class LegacyNoteConversionTests
         return result.Document;
     }
 
+    /// <summary>An imported file may say nothing of alignment and colour; a document by itself justifies, in black.</summary>
+    [Fact]
+    public void Text_that_names_no_alignment_or_colour_gets_none_and_named_ones_stay() => Sta(() =>
+    {
+        const string rtf = @"{\rtf1\ansi{\fonttbl{\f0 Arial;}}{\colortbl;\red200\green0\blue0;}\f0\fs24 plain\par\qj\cf1 justified\par}";
+        var doc = Read(new NoteDocument { Content = Convert.ToBase64String(System.Text.Encoding.ASCII.GetBytes(rtf)) });
+        Assert.Null(doc["content"]![0]!["attrs"]?["textAlign"]);
+        Assert.Equal("justify", ScribDoc.Text(doc["content"]![1]!["attrs"]?["textAlign"]));
+        string? Colour(int line) => ScribDoc.Text(doc["content"]![line]!["content"]![0]!["marks"]?.AsArray().FirstOrDefault(m => ScribDoc.Text(m!["type"]) == "textStyle")?["attrs"]?["color"]);
+        Assert.Null(Colour(0));
+        Assert.Equal("#C80000", Colour(1));
+    });
+
     [Theory]
     [InlineData("XamlPackage")]
     [InlineData("Rich Text Format")]

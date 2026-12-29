@@ -39,7 +39,9 @@ internal static class LegacyNoteConverter
     internal static FlowDocument Load(byte[] bytes, string format, string family = "Calibri", double size = 14)
     {
         if (format == DataFormats.Rtf && !CompleteRtf(bytes)) throw new InvalidDataException("Incomplete RTF document.");
-        var flow = new FlowDocument { FontFamily = new FontFamily(family), FontSize = size > 0 ? size : 14 };
+        // What the text does not say itself is as in the old editor: a document by itself justifies, in black.
+        var flow = new FlowDocument { FontFamily = new FontFamily(family), FontSize = size > 0 ? size : 14,
+            TextAlignment = TextAlignment.Left, Foreground = new SolidColorBrush(ThemeText) };
         using var stream = new MemoryStream(bytes, writable: false);
         new TextRange(flow.ContentStart, flow.ContentEnd).Load(stream, format);
         LegacyDocument.RemoveLegacyPads(flow);
@@ -563,7 +565,8 @@ internal static class LegacyNoteConverter
     private static bool AllowedLink(Uri uri) => uri.IsAbsoluteUri && uri.Scheme is "http" or "https" or "mailto" or "scriblucent-note";
     private static double Finite(double value) => double.IsFinite(value) ? value : 0;
     private static string PrimaryFamily(string? family) => (family ?? "Calibri").Split(',')[0].Trim().Trim('"', '\'');
-    private static bool ThemeColor(Color color) => color.A == 255 && (color == Colors.White || color == System.Windows.Media.Color.FromRgb(0x1C, 0x1C, 0x1C));
+    private static readonly Color ThemeText = System.Windows.Media.Color.FromRgb(0x1C, 0x1C, 0x1C);
+    private static bool ThemeColor(Color color) => color.A == 255 && (color == Colors.White || color == ThemeText);
     private static string Color(Color color) => color.A == 255 ? $"#{color.R:X2}{color.G:X2}{color.B:X2}"
         : $"rgba({color.R}, {color.G}, {color.B}, {(color.A / 255.0).ToString("0.###", CultureInfo.InvariantCulture)})";
     private static void Add(JsonObject attrs, string key, double value) { if (double.IsFinite(value) && value != 0) attrs[key] = value; }
