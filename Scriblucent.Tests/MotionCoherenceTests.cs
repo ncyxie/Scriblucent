@@ -304,19 +304,17 @@ public class MotionCoherenceTests
         using var host = new Host(new Grid { Children = { card } }, theme);
         SelectionRimBehavior.SetIsSelected(card, true); Pump(180); var selected = Tree(card).OfType<SurfacePaint>().Single();
         Assert.Equal(new Point(), selected.TranslatePoint(new(), card));
-        var drop = new DropTargetSurface { Surface = card, Opacity = 0, IsHitTestVisible = false }; ((Grid)card.Child).Children.Add(drop);
-        host.Window.UpdateLayout(); Pump(20);
-        DashboardDropGlowVisual.AnimateToActive(drop); SeekNative(drop, MotionChannel.Presence, 160); host.Window.UpdateLayout();
-        Assert.Equal(1, drop.Opacity, 5);
-        Assert.Equal(card.RenderSize, drop.RenderSize); Assert.Equal(new Point(), drop.TranslatePoint(new(), card));
-        Assert.Equal(2.5, drop.BorderThickness.Left); Assert.Equal(new Thickness(1), card.BorderThickness);
-        Assert.Equal(card.CornerRadius, drop.CornerRadius);
-        DashboardDropGlowVisual.Reset(drop); Assert.False(DashboardDropGlowVisual.IsAtActiveState(drop));
+        DropArea.Show(card); var drop = Tree(card).OfType<SurfacePaint>().Single(paint => paint != selected);
+        Assert.Equal(0, drop.Opacity); Pump(30); Assert.InRange(drop.Opacity, 0, .99);
+        SeekNative(drop, MotionChannel.Presence, 160); host.Window.UpdateLayout();
+        Assert.True(DropArea.IsLit(card)); Assert.Equal(1, drop.Opacity, 5);
+        Assert.Equal(new Point(), drop.TranslatePoint(new(), card)); Assert.Equal(new Thickness(1), card.BorderThickness);
+        DropArea.Leave(new Border()); Assert.True(DropArea.IsLit(card));
+        DropArea.Leave(card); Assert.False(DropArea.IsLit(card));
         Assert.True(drop.Opacity > 0, $"Release pose {drop.Opacity}, loaded {drop.IsLoaded}, visible {drop.IsVisible}, quality {MotionPolicy.Quality}, running {NativeSurfaceMotion.IsRunning(drop, MotionChannel.Presence)}"); SeekNative(drop, MotionChannel.Presence, 60); Assert.InRange(drop.Opacity, .01, .99);
-        DashboardDropGlowVisual.AnimateToActive(drop); SeekNative(drop, MotionChannel.Presence, 160);
-        Assert.True(DashboardDropGlowVisual.IsAtActiveState(drop)); Assert.Equal(2.5, drop.BorderThickness.Left);
-        DashboardDropGlowVisual.Reset(drop); SeekNative(drop, MotionChannel.Presence, 140);
-        MotionPolicy.Configure(MotionPreference.Off, false); Assert.Equal(0, drop.Opacity); Assert.Equal(new Thickness(), drop.BorderThickness);
+        DropArea.Show(card); SeekNative(drop, MotionChannel.Presence, 160); Assert.Equal(1, drop.Opacity, 5);
+        DropArea.Show(null); SeekNative(drop, MotionChannel.Presence, 140);
+        MotionPolicy.Configure(MotionPreference.Off, false); Assert.Equal(0, drop.Opacity);
     });
     [Fact]
     public void Scroll_content_keeps_its_rounded_viewport_during_scroll_resize_and_workspace_reattachment() => Sta(() =>

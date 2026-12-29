@@ -131,24 +131,25 @@ internal static partial class Program
     private static void RoutedNesting(MainViewModel model, ItemsControl list, IReadOnlyList<NoteCardViewModel> block, NoteCardViewModel onto, string? capture)
     {
         FrameworkElement Container(object item) => (FrameworkElement)list.ItemContainerGenerator.ContainerFromItem(item);
-        DropTargetSurface Glow(object item) => ControlTree(Container(item)).OfType<DropTargetSurface>().First(glow => glow.Name == "DropGlow");
+        Border Face(object item) => ControlTree(Container(item)).OfType<Border>().First(face => face.Name == "CardBorder");
+        double Glow(object item) => ControlTree(Face(item)).OfType<SurfacePaint>().FirstOrDefault(paint => paint.GetType().Name == "Light")?.Opacity ?? 0;
         bool Marker() => ReorderState(list).GetType().GetField("_adorner", ReorderFlags)!.GetValue(ReorderState(list)) is not null;
         var container = Container(onto); var data = ReorderData(list, block.Cast<object>().ToList());
         var bounds = container.TransformToAncestor(list).TransformBounds(new Rect(container.RenderSize));
         Point At(double along) => new(bounds.Left + bounds.Width * along, bounds.Top + bounds.Height / 2);
         DragEventArgs Over(double along) => ReorderEvent(list, container, data, At(along), DragDrop.PreviewDragOverEvent);
         foreach (var along in new[] { .30, .70 })
-            Require(Over(along) is { Handled: true, Effects: DragDropEffects.Move } && Marker() && !DashboardDropGlowVisual.IsAtActiveState(Glow(onto)), "The card's side did not offer the place beside it.");
+            Require(Over(along) is { Handled: true, Effects: DragDropEffects.Move } && Marker() && !DropArea.IsLit(Face(onto)), "The card's side did not offer the place beside it.");
         foreach (var along in new[] { .36, .5, .64 })
-            Require(Over(along) is { Handled: true, Effects: DragDropEffects.Move } && !Marker() && DashboardDropGlowVisual.IsAtActiveState(Glow(onto)), "The card's middle did not light up to take the page.");
+            Require(Over(along) is { Handled: true, Effects: DragDropEffects.Move } && !Marker() && DropArea.IsLit(Face(onto)), "The card's middle did not light up to take the page.");
         Pump(220); if (capture is not null) SaveControlCapture((FrameworkElement)VisualTreeHelper.GetChild(Window.GetWindow(list)!, 0), capture);
-        Require(Glow(onto).Opacity > .9, "The card that takes the page is not visibly lit.");
+        Require(Glow(onto) > .9, "The card that takes the page is not visibly lit.");
         Over(.30); Pump(220);
-        Require(Glow(onto).Opacity < .1, "The card stayed lit after the pointer left its middle."); Over(.5);
+        Require(Glow(onto) < .1, "The card stayed lit after the pointer left its middle."); Over(.5);
         int count = list.Items.Count;
         Require(ReorderEvent(list, container, data, At(.5), DragDrop.PreviewDropEvent) is { Handled: true, Effects: DragDropEffects.Move }, "The drop into a page did not commit.");
         Pump(500);
-        Require(block.All(moving => moving.Document.ParentNoteId == onto.Document.Id && !list.Items.Contains(moving)) && list.Items.Count == count - block.Count && !ItemReorderBehavior.IsInsertionActive && Glow(onto).Opacity < .1,
+        Require(block.All(moving => moving.Document.ParentNoteId == onto.Document.Id && !list.Items.Contains(moving)) && list.Items.Count == count - block.Count && !ItemReorderBehavior.IsInsertionActive && Glow(onto) < .1,
             "The pages did not go into the card they were dropped on, or left marks behind.");
         // The cards have closed up since: it stands elsewhere, perhaps in another container.
         container = Container(onto); bounds = container.TransformToAncestor(list).TransformBounds(new Rect(container.RenderSize));

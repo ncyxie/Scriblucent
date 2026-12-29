@@ -35,8 +35,6 @@ public partial class NoteCardControl : UserControl
             => [.. new UIElement[] { owner.FavoriteButton, owner.MenuButton, owner.SubpagesButton }.Where(button => button.Visibility != Visibility.Collapsed).Select(CreatePeerForElement).OfType<System.Windows.Automation.Peers.AutomationPeer>()];
     }
 
-    private static WeakReference<NoteCardControl>? _dropGlowOwner;
-
     /// <summary>Where in the window the button went down on this card; null when it did not (or
     /// when that press became a drag). Only a card's own press opens or drags it.</summary>
     private Point? _pressedInWindow;
@@ -173,70 +171,11 @@ public partial class NoteCardControl : UserControl
             _pressedInWindow = null;
     }
 
-    internal static void ClearDropGlowOwner()
-    {
-        if (_dropGlowOwner?.TryGetTarget(out var owner) == true)
-            owner.ResetDropGlowVisual();
-
-        _dropGlowOwner = null;
-    }
-
-    internal void ResetDropGlow()
-    {
-        ReleaseDropGlowOwnership();
-        ResetDropGlowVisual();
-    }
-
-    /// <summary>The one card that would take what is dragged, lit; null, none.</summary>
-    internal static void ShowDropGlow(NoteCardControl? owner)
-    {
-        if (owner is null)
-        {
-            ClearDropGlowOwner();
-            return;
-        }
-
-        if (_dropGlowOwner?.TryGetTarget(out var previous) == true)
-        {
-            if (ReferenceEquals(previous, owner))
-                return;
-
-            previous.ResetDropGlowVisual();
-        }
-
-        _dropGlowOwner = new WeakReference<NoteCardControl>(owner);
-        owner.EnsureDropGlow(1, 2.5);
-    }
-
-    private void ReleaseDropGlowOwnership()
-    {
-        if (_dropGlowOwner?.TryGetTarget(out var owner) == true && ReferenceEquals(owner, this))
-            _dropGlowOwner = null;
-    }
-
-    private void ResetDropGlowVisual()
-        => DashboardDropGlowVisual.Reset(DropGlow);
-
-    internal void SetDropGlowSuppressed(bool suppressed)
-    {
-        if (suppressed)
-            ResetDropGlow();
-
-        DropGlow.Visibility = suppressed ? Visibility.Collapsed : Visibility.Visible;
-    }
-
     internal void SetDragDimmed(bool dimmed, double fadedOpacity = 0.22)
     {
-        if (dimmed)
-        {
-            SetDropGlowSuppressed(true);
-            Opacity = fadedOpacity;
-        }
-        else
-        {
-            SetDropGlowSuppressed(false);
-            ClearValue(OpacityProperty);
-        }
+        DropArea.Leave(CardBorder);
+        if (dimmed) Opacity = fadedOpacity;
+        else ClearValue(OpacityProperty);
 
         IsHitTestVisible = true;
     }
@@ -251,15 +190,9 @@ public partial class NoteCardControl : UserControl
 
     internal void PrepareForMoveExit()
     {
-        ReleaseDropGlowOwnership();
-        ResetDropGlowVisual();
-        SetDropGlowSuppressed(true);
         UiMotion.Stop(this);
         SetDragDimmed(false);
     }
-
-    private void EnsureDropGlow(double opacity, double thickness)
-        => DashboardDropGlowVisual.Animate(DropGlow, opacity, thickness);
 
     private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {

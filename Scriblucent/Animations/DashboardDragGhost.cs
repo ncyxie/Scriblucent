@@ -184,10 +184,10 @@ public static class DashboardDragGhost
             _activeDragItem = null;
             RestoreShadowPlates();
             ForceCloseActiveGhost(ghostWindow);
+            DropArea.Show(null);
 
             if (Window.GetWindow(dragSource) is MainWindow mainWindow)
             {
-                mainWindow.ClearAllDragDropVisuals();
                 mainWindow.EnsureActiveListingDashboardInteractive();
             }
         }

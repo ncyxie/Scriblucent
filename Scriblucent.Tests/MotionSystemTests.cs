@@ -354,28 +354,6 @@ public class MotionSystemTests
         UiMotion.Cleanup(button);
     });
 
-    [Fact]
-    public void Painted_drop_rim_preserves_border_layout_and_content_position() => Sta(() =>
-    {
-        using var h = new Harness();
-        var label = new TextBlock { Text = "Stable content" };
-        var border = new Border { BorderThickness = new Thickness(1), BorderBrush = Brushes.Blue,
-            Padding = new Thickness(12), Child = label };
-        h.Window.Content = new System.Windows.Documents.AdornerDecorator { Child = border }; h.Pump(25);
-        var position = label.TranslatePoint(new Point(), border);
-        UiMotion.AnimateThickness(border, border.BorderThickness, new Thickness(2), 120);
-        h.Window.UpdateLayout();
-        Assert.Equal(new Thickness(1), border.BorderThickness);
-        Assert.Equal(position, label.TranslatePoint(new Point(), border));
-        h.Pump(250);
-        UiMotion.AnimateThickness(border, border.BorderThickness, new Thickness(1), 120);
-        h.Pump(250);
-        Assert.Equal(new Thickness(1), border.BorderThickness);
-        Assert.Equal(position, label.TranslatePoint(new Point(), border));
-        AccentMotion.Clear(border);
-        Assert.False(RenderTransitionClock.IsAnyRunning);
-    });
-
     private sealed class Harness : IDisposable
     {
         internal Border Content = new() { Width = 120, Height = 60, Background = Brushes.CornflowerBlue };

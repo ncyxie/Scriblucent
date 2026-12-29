@@ -1670,7 +1670,6 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
 
     private (string? Resource, double Thickness) ResolveNodeRim(MindMapNode node)
     {
-        if (ReferenceEquals(node, _dropTargetHoverNode)) return ("AccentRimBrush", 2.5);
         if (_selectedNodes.Contains(node)) return ("AccentRimBrush", 2);
         if (ReferenceEquals(node, CurrentSearchMatch)) return ("MindMapSearchActiveBorderBrush", 2);
         if (_searchMatches.Contains(node)) return ("MindMapSearchMatchBorderBrush", 2);
@@ -1848,23 +1847,8 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
         if (ReferenceEquals(_dropTargetHoverNode, candidate))
             return;
 
-        var previous = _dropTargetHoverNode;
         _dropTargetHoverNode = candidate;
-        if (previous is not null)
-        {
-            var previousBorder = FindNodeBorder(previous);
-            if (previousBorder is not null)
-                ApplyNodeBorderChrome(previousBorder, previous);
-        }
-
-        if (candidate is not null)
-        {
-            var border = FindNodeBorder(candidate);
-            if (border is not null)
-            {
-                ApplyNodeBorderChrome(border, candidate);
-            }
-        }
+        DropArea.Show(candidate is null ? null : FindNodeBorder(candidate));
         InvalidateMapSnapshot();
     }
 

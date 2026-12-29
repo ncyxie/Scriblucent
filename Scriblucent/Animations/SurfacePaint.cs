@@ -113,15 +113,21 @@ internal abstract class SurfacePaint : FrameworkElement
         return null;
     }
 
+    /// <summary>The size, corners and frame of the face painted on.</summary>
+    protected (Size Size, CornerRadius Radius, Thickness Frame) FaceShape
+    {
+        get
+        {
+            var width = (double)GetValue(PaintWidthProperty);
+            var bounds = _metrics is { ActualWidth: > 0, ActualHeight: > 0 } ? _metrics.RenderSize : RenderSize;
+            return (new Size(double.IsNaN(width) ? bounds.Width : Math.Min(bounds.Width, Math.Max(0, width)), bounds.Height),
+                (CornerRadius)GetValue(RadiusProperty), _metrics is not null ? SurfaceContour.EffectiveFrame(_metrics) : (Thickness)GetValue(FrameProperty));
+        }
+    }
+
     protected Geometry Contour(double inset = 0)
     {
-        var width = (double)GetValue(PaintWidthProperty);
-        var bounds = _metrics is { ActualWidth: > 0, ActualHeight: > 0 } ? _metrics.RenderSize : RenderSize;
-        var size = new Size(double.IsNaN(width) ? bounds.Width : Math.Min(bounds.Width, Math.Max(0, width)), bounds.Height);
-        var radius = (CornerRadius)GetValue(RadiusProperty);
-        var frame = (Thickness)GetValue(FrameProperty);
-        if (_metrics is not null) frame = SurfaceContour.EffectiveFrame(_metrics);
-        var key = (size, radius, frame);
+        var key = FaceShape; var (size, radius, frame) = key;
         if (_key != key)
         {
             _key = key;

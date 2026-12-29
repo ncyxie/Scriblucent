@@ -147,10 +147,6 @@
         <GradientStop Color="{StaticResource AccentRimBottomColor}" Offset="1"/>
     </LinearGradientBrush>
     <SolidColorBrush x:Key="EditHandleContrast" Color="#EFFFFFFF"/>
-    <LinearGradientBrush x:Key="DropTargetWash" StartPoint="0,0" EndPoint="0,1">
-        <GradientStop Color="#24435CEC" Offset="0"/>
-        <GradientStop Color="#0A435CEC" Offset="1"/>
-    </LinearGradientBrush>
 
     <SolidColorBrush x:Key="AccentPrimaryHover" Color="#3A4FD4"/>
     <SolidColorBrush x:Key="AccentPrimaryPressed" Color="#3142B8"/>

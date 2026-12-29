@@ -58,13 +58,7 @@ namespace Scriblucent
         /// <summary>The set, quiz or map whose card the button went down on, and where in the window;
         /// null once let go or dragged. Only a card's own press opens or drags it.</summary>
         private (object Listing, Point InWindow)? _dashboardListingPress;
-        private const double UngroupedDropZoneCornerRadius = 16;
 
-        private readonly Dictionary<Border, Brush?> _dropZoneOriginalBorderBrushes = new();
-        private readonly Dictionary<Border, Thickness> _dropZoneOriginalBorderThicknesses = new();
-        private readonly Dictionary<Border, CornerRadius> _dropZoneOriginalCornerRadius = new();
-        private readonly Dictionary<Border, Brush?> _dropZoneOriginalBackgrounds = new();
-        private Border? _activeGroupDropBorder;
 
         private FrameworkElement? NotesPart(string part) => PartOf(EditorDocumentKind.Note, part);
         private ColumnDefinition? SidebarColumnElement => FindName("SidebarColumn") as ColumnDefinition;
@@ -807,13 +801,6 @@ namespace Scriblucent
                 return null;
 
             return PartOf(vm.ActiveKind, "DashboardScrollViewer") as ScrollViewer;
-        }
-
-        internal void ClearAllDropZoneBorderVisuals()
-        {
-            ClearGroupDropVisual(animate: false);
-            foreach (var border in _dropZoneOriginalBorderBrushes.Keys.ToList())
-                RestoreDropZoneBorderVisual(border);
         }
 
         internal void DashboardScrollViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
@@ -1706,7 +1693,7 @@ namespace Scriblucent
 
         internal void DashboardGroupBorder_PreviewDragLeave(object sender, DragEventArgs e)
         {
-            SetDropZoneBorderVisual(ResolveGroupDropZoneBorder(sender as DependencyObject), false);
+            LeaveDropTarget(ResolveGroupDropZoneBorder(sender as DependencyObject));
             e.Handled = true;
         }
 
@@ -1730,23 +1717,25 @@ namespace Scriblucent
             }
             finally
             {
-                SetDropZoneBorderVisual(ResolveGroupDropZoneBorder(sender as DependencyObject), false);
+                LeaveDropTarget(ResolveGroupDropZoneBorder(sender as DependencyObject));
             }
         }
 
         internal void DashboardUngroupedDropZone_DragOver(object sender, DragEventArgs e)
             => ShowDropTarget(ResolveUngroupedDropZoneBorder(sender as DependencyObject), CanDropToUngrouped(e), e);
 
-        private void ShowDropTarget(Border? border, bool canDrop, DragEventArgs e)
+        private static void LeaveDropTarget(Border? border) { if (border is not null) DropArea.Leave(border); }
+
+        private static void ShowDropTarget(Border? border, bool canDrop, DragEventArgs e)
         {
-            SetDropZoneBorderVisual(border, canDrop);
+            if (canDrop) DropArea.Show(border); else LeaveDropTarget(border);
             e.Effects = canDrop ? DragDropEffects.Move : DragDropEffects.None;
             e.Handled = true;
         }
 
         internal void DashboardUngroupedDropZone_DragLeave(object sender, DragEventArgs e)
         {
-            SetDropZoneBorderVisual(ResolveUngroupedDropZoneBorder(sender as DependencyObject), false);
+            LeaveDropTarget(ResolveUngroupedDropZoneBorder(sender as DependencyObject));
             e.Handled = true;
         }
 
@@ -1762,7 +1751,7 @@ namespace Scriblucent
             }
             finally
             {
-                SetDropZoneBorderVisual(ResolveUngroupedDropZoneBorder(sender as DependencyObject), false);
+                LeaveDropTarget(ResolveUngroupedDropZoneBorder(sender as DependencyObject));
             }
         }
 
@@ -1785,63 +1774,6 @@ namespace Scriblucent
 
         private static object? ResolveDashboardListingFromElement(FrameworkElement? element) => element?.Tag as ILibraryItem ?? element?.DataContext as ILibraryItem;
 
-        internal void ClearAllDragDropVisuals()
-        {
-            ClearAllDropZoneBorderVisuals();
-            NoteCardControl.ClearDropGlowOwner();
-        }
-
-        private void SetDropZoneBorderVisual(Border? border, bool isActive)
-        {
-            if (border is null)
-                return;
-
-            if (!IsUngroupedDropZoneBorder(border))
-            {
-                if (isActive)
-                {
-                    if (ReferenceEquals(_activeGroupDropBorder, border)) return;
-                    ClearGroupDropVisual();
-                    foreach (var activeBorder in _dropZoneOriginalBorderBrushes.Keys.ToList())
-                        RestoreDropZoneBorderVisual(activeBorder);
-                    _activeGroupDropBorder = border;
-                    border.Unloaded += GroupDropTarget_Unloaded;
-                    AccentMotion.Set(border, true, TryFindResource("AccentRimBrush") as Brush, thickness: 2);
-                }
-                else if (ReferenceEquals(_activeGroupDropBorder, border)) ClearGroupDropVisual();
-                return;
-            }
-
-            if (isActive)
-            {
-                ClearGroupDropVisual();
-                if (_dropZoneOriginalBorderBrushes.ContainsKey(border))
-                    return;
-
-                foreach (var activeBorder in _dropZoneOriginalBorderBrushes.Keys.ToList())
-                {
-                    if (!ReferenceEquals(activeBorder, border))
-                        RestoreDropZoneBorderVisual(activeBorder);
-                }
-
-                if (!_dropZoneOriginalBorderBrushes.ContainsKey(border))
-                {
-                    _dropZoneOriginalBorderBrushes[border] = border.BorderBrush;
-                    _dropZoneOriginalBorderThicknesses[border] = border.BorderThickness;
-                    _dropZoneOriginalCornerRadius[border] = border.CornerRadius;
-                    _dropZoneOriginalBackgrounds[border] = border.Background;
-                }
-
-                border.BorderBrush = GetDashboardDropBrush();
-                border.CornerRadius = new CornerRadius(UngroupedDropZoneCornerRadius);
-                border.Background = GetUngroupedDropFillBrush();
-                AnimateBorderThickness(border, new Thickness(2), 150);
-                return;
-            }
-
-            RestoreDropZoneBorderVisual(border, animate: true);
-        }
-
         internal static void ExpandDroppedGroup(object? group)
         {
             var disclosure = group switch
@@ -1853,56 +1785,8 @@ namespace Scriblucent
             if (disclosure is not null) disclosure.IsExpanded = true;
         }
 
-        private void GroupDropTarget_Unloaded(object sender, RoutedEventArgs e) => ClearGroupDropVisual(animate: false);
-
-        private void ClearGroupDropVisual(bool animate = true)
-        {
-            if (_activeGroupDropBorder is not { } border) return;
-            _activeGroupDropBorder = null;
-            border.Unloaded -= GroupDropTarget_Unloaded;
-            if (animate) AccentMotion.Set(border, false, TryFindResource("AccentRimBrush") as Brush);
-            else AccentMotion.Clear(border);
-        }
-
-        private void RestoreDropZoneBorderVisual(Border border, bool animate = false)
-        {
-            if (!_dropZoneOriginalBorderBrushes.TryGetValue(border, out var originalBrush)
-                || !_dropZoneOriginalBorderThicknesses.TryGetValue(border, out var originalThickness))
-                return;
-
-            UiMotion.Stop(border);
-            border.BorderBrush = originalBrush;
-            border.CornerRadius = _dropZoneOriginalCornerRadius.TryGetValue(border, out var originalRadius)
-                ? originalRadius
-                : border.CornerRadius;
-            border.Background = _dropZoneOriginalBackgrounds.TryGetValue(border, out var originalBackground)
-                ? originalBackground
-                : border.Background;
-
-            if (animate)
-                AnimateBorderThickness(border, originalThickness, 150);
-            else
-                border.BorderThickness = originalThickness;
-
-            _dropZoneOriginalBorderBrushes.Remove(border);
-            _dropZoneOriginalBorderThicknesses.Remove(border);
-            _dropZoneOriginalCornerRadius.Remove(border);
-            _dropZoneOriginalBackgrounds.Remove(border);
-        }
-
         private static bool IsUngroupedDropZoneBorder(Border border)
             => border.Name == "UngroupedSectionContainer";
-
-        private Brush GetUngroupedDropFillBrush()
-        {
-            if (TryFindResource("SelectionBackground") is SolidColorBrush selection)
-            {
-                var fill = Color.FromArgb(48, selection.Color.R, selection.Color.G, selection.Color.B);
-                return new SolidColorBrush(fill);
-            }
-
-            return new SolidColorBrush(Color.FromArgb(48, 63, 111, 232));
-        }
 
         private static Border? ResolveGroupDropZoneBorder(DependencyObject? source)
         {
@@ -1929,18 +1813,6 @@ namespace Scriblucent
             }
 
             return null;
-        }
-
-        private Brush GetDashboardDropBrush()
-        {
-            return TryFindResource("NoteCardSelectionBorder") as Brush
-                ?? TryFindResource("MindMapSelectedBorderBrush") as Brush
-                ?? new SolidColorBrush(Color.FromRgb(74, 110, 224));
-        }
-
-        private static void AnimateBorderThickness(Border border, Thickness to, int durationMs)
-        {
-            UiMotion.AnimateThickness(border, border.BorderThickness, to, durationMs);
         }
 
         private static bool IsWithinCardActions(DependencyObject? source)

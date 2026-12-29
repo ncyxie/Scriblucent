@@ -382,15 +382,6 @@ public static class UiMotion
             });
     }
 
-    public static void AnimateThickness(
-        Border border, Thickness from, Thickness to, int durationMs, IEasingFunction? easing = null)
-    {
-        var thickness = Math.Max(to.Left, Math.Max(to.Right, Math.Max(to.Top, to.Bottom)));
-        var normal = Math.Max(border.BorderThickness.Left, Math.Max(border.BorderThickness.Right,
-            Math.Max(border.BorderThickness.Top, border.BorderThickness.Bottom)));
-        AccentMotion.Set(border, thickness > normal, border.BorderBrush, border.CornerRadius.TopLeft, thickness);
-    }
-
     public static void AnimateTranslateY(
         FrameworkElement element,
         double from,

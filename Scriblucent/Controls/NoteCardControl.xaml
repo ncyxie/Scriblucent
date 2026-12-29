@@ -39,15 +39,6 @@
                 <RowDefinition Height="*"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
-            <controls:DropTargetSurface x:Name="DropGlow" Surface="{Binding ElementName=CardBorder}"
-                    Background="Transparent"
-                    BorderBrush="{DynamicResource AccentRimBrush}"
-                    BorderThickness="0"
-                    CornerRadius="{StaticResource Radius.Card}"
-                    Opacity="0"
-                    Grid.RowSpan="3"
-                    Panel.ZIndex="50"
-                    IsHitTestVisible="False"/>
             <DockPanel Style="{StaticResource DashboardCardTitleRowStyle}">
                 <icons:AppIcon Style="{StaticResource DashboardScheduleIconStyle}" ToolTip="{Binding Document.ScheduledAt, Converter={StaticResource When}}"/>
                 <!-- The page's own icon, as the pages tree shows it; none for the default. -->

@@ -127,11 +127,10 @@ internal static partial class Program
         var root = new Grid { Children = { row } }; root.SetResourceReference(Panel.BackgroundProperty, "WindowBackground");
         owner.Content = root; owner.UpdateLayout(); Pump(50);
         var firstRing = (AccentRim)title.Template.FindName("FocusRing", title); var secondRing = (AccentRim)second.Template.FindName("FocusRing", second);
-        var drop = new DropTargetSurface { Surface = target, Opacity = 0, IsHitTestVisible = false }; ((Grid)target.Child).Children.Add(drop);
         owner.UpdateLayout(); Pump(30);
-        SaveGif(CaptureFeedback(root, () => { firstRing.IsActive = true; SelectionRimBehavior.SetIsSelected(selected, true); DashboardDropGlowVisual.AnimateToActive(drop); }, 38,
-            new() { [14] = () => { firstRing.IsActive = false; secondRing.IsActive = true; DashboardDropGlowVisual.Reset(drop); },
-                [18] = () => DashboardDropGlowVisual.AnimateToActive(drop), [29] = () => { secondRing.IsActive = false; DashboardDropGlowVisual.Reset(drop); } }), $"blue-focus-selection-drop-{suffix}.gif");
+        SaveGif(CaptureFeedback(root, () => { firstRing.IsActive = true; SelectionRimBehavior.SetIsSelected(selected, true); DropArea.Show(target); }, 38,
+            new() { [14] = () => { firstRing.IsActive = false; secondRing.IsActive = true; DropArea.Show(null); },
+                [18] = () => DropArea.Show(target), [29] = () => { secondRing.IsActive = false; DropArea.Show(null); } }), $"blue-focus-selection-drop-{suffix}.gif");
     }
     private static void RecordCoherenceButtons(Window owner, string suffix)
     {

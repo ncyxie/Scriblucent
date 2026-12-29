@@ -173,7 +173,8 @@ internal static partial class Program
     {
         Require(snapshot.Nodes.Sum(n => n.Glyphs.Count) >= 8, "Zoom snapshot omitted command or metadata glyphs.");
         Require(snapshot.Nodes.Any(n => n.Metadata.Any(t => t.Text == "2")), "Zoom snapshot omitted the collapsed count.");
-        Require(snapshot.Nodes.Count(n => n.RimContour is not null) == 2, "Zoom snapshot omitted selection/drop feedback.");
+        // A lit drop area is no part of it: the map draws no picture while a topic is carried.
+        Require(snapshot.Nodes.Count(n => n.RimContour is not null) == 1, "Zoom snapshot omitted selection feedback.");
         Require(snapshot.Nodes.Any(n => n.Title is { Italic: true }), "Zoom snapshot omitted authored italic text.");
         foreach (var dpi in new[] { 1f, 1.25f, 1.5f, 2f })
         {

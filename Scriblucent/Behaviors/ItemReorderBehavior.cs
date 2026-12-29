@@ -75,6 +75,7 @@ public static class ItemReorderBehavior
         private ItemReorderAdapter? _adapter;
         private Point _start;
         private Point _pressedInWindow;
+        private FrameworkElement? _into;
         private FrameworkElement? _source;
         private object? _item;
         private InsertionAdorner? _adorner;
@@ -221,11 +222,10 @@ public static class ItemReorderBehavior
             _destination = Resolve(args.GetPosition(_list), payload);
             if (_destination is null)
             {
-                ClearPreview();
+                ClearPreview(); DropArea.Show(null);
                 args.Handled = true; args.Effects = DragDropEffects.None;
                 return;
             }
-            if (Window.GetWindow(_list) is MainWindow main) main.ClearAllDropZoneBorderVisuals();
             ShowPreview();
             args.Effects = DragDropEffects.Move; args.Handled = true;
         }
@@ -341,10 +341,11 @@ public static class ItemReorderBehavior
             if (_destination.Into)
             {
                 ClearMarker();
-                NoteCardControl.ShowDropGlow(VisualDescendants(_destination.Container).OfType<NoteCardControl>().FirstOrDefault());
+                _into = VisualDescendants(_destination.Container).OfType<NoteCardControl>().FirstOrDefault()?.CardBorder;
+                DropArea.Show(_into);
                 return;
             }
-            NoteCardControl.ClearDropGlowOwner();
+            DropArea.Show(null);
             _layer ??= AdornerLayer.GetAdornerLayer(_list);
             if (_layer is null) return;
             if (_adorner is null) { _adorner = new InsertionAdorner(_list); _layer.Add(_adorner); }
@@ -419,7 +420,8 @@ public static class ItemReorderBehavior
             int index = after ? last + 1 : first - 1;
             return (moving, index >= 0 && index < _list.Items.Count && _adapter.CanDrop(_adapter, moving, _list.Items[index]) ? _list.Items[index] : null);
         }
-        private void ClearPreview() { ClearMarker(); NoteCardControl.ClearDropGlowOwner(); }
+        // The light of a group under the list is not the list's to put out.
+        private void ClearPreview() { ClearMarker(); if (_into is not null) DropArea.Leave(_into); _into = null; }
         private void ClearMarker()
         {
             if (_adorner is not { } leaving || _layer is not { } layer) return;
