@@ -35,6 +35,8 @@
 
     <Style x:Key="ChromeMultilineFieldBorderStyle" TargetType="Border" BasedOn="{StaticResource ChromeInsetFieldBorderStyle}">
         <Setter Property="Padding" Value="{StaticResource Field.MultilinePadding}"/>
+        <!-- Its words never reach the round corners, and a clip would take their ClearType in a card kept as a picture. -->
+        <Setter Property="behaviors:RoundedClipBehavior.IsEnabled" Value="False"/>
     </Style>
 
     <!-- Status fits its current message and releases title space when dismissed. -->
@@ -123,6 +125,33 @@
         </Style.Triggers>
     </Style>
 
+    <Style x:Key="FieldScrollerStyle" TargetType="{x:Type controls:FieldScroller}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="behaviors:ScrollBarAutoHideBehavior.Enable" Value="True"/>
+        <Setter Property="behaviors:SmoothScrollBehavior.IsEnabled" Value="True"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type controls:FieldScroller}">
+                    <Grid Background="{TemplateBinding Background}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <controls:FieldWords x:Name="Words"><ContentPresenter/></controls:FieldWords>
+                        <ScrollBar x:Name="PART_VerticalScrollBar" Grid.Column="1" Minimum="0" Maximum="{TemplateBinding ScrollableHeight}" ViewportSize="{TemplateBinding ViewportHeight}"
+                                   Value="{Binding VerticalOffset, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}" Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"/>
+                        <ScrollBar x:Name="PART_HorizontalScrollBar" Grid.Row="1" Orientation="Horizontal" Minimum="0" Maximum="{TemplateBinding ScrollableWidth}" ViewportSize="{TemplateBinding ViewportWidth}"
+                                   Value="{Binding HorizontalOffset, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}" Visibility="{TemplateBinding ComputedHorizontalScrollBarVisibility}"/>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="EmbeddedFieldTextBoxStyle" TargetType="{x:Type TextBox}" BasedOn="{StaticResource {x:Type TextBox}}">
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="0"/>
@@ -138,9 +167,7 @@
                         <TextBlock x:Name="Hint" Text="{TemplateBinding controls:FieldHint.Text}" Visibility="Collapsed" IsHitTestVisible="False"
                                    Margin="2,0" FontWeight="Normal" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextColorSecondary}"
                                    VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
-                        <ScrollViewer x:Name="PART_ContentHost"
-                                      Background="Transparent"
-                                      Padding="0"
+                        <controls:FieldScroller x:Name="PART_ContentHost" Style="{StaticResource FieldScrollerStyle}"
                                       Margin="{TemplateBinding Padding}"
                                       VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                                       HorizontalAlignment="Stretch"/>
@@ -175,8 +202,27 @@
         </Setter>
     </Style>
 
+    <!-- Every list and page that scrolls: what goes past its ends fades out there, never cut in a straight line. -->
+    <ControlTemplate x:Key="ScrollerTemplate" TargetType="ScrollViewer">
+        <Grid Background="{TemplateBinding Background}">
+            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+            <ScrollContentPresenter x:Name="PART_ScrollContentPresenter" Margin="{TemplateBinding Padding}"
+                Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                CanContentScroll="{TemplateBinding CanContentScroll}"/>
+            <controls:ScrollEdgeFade Orientation="Vertical" Viewer="{Binding RelativeSource={RelativeSource TemplatedParent}}" Margin="{TemplateBinding Padding}"
+                controls:ScrollEdgeFade.IsTopCovered="{TemplateBinding controls:ScrollEdgeFade.IsTopCovered}"/>
+            <ScrollBar x:Name="PART_VerticalScrollBar" Grid.Column="1" Orientation="Vertical" Cursor="Arrow"
+                Minimum="0" Maximum="{TemplateBinding ScrollableHeight}" Value="{Binding VerticalOffset, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"
+                ViewportSize="{TemplateBinding ViewportHeight}" Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"/>
+            <ScrollBar x:Name="PART_HorizontalScrollBar" Grid.Row="1" Orientation="Horizontal" Cursor="Arrow"
+                Minimum="0" Maximum="{TemplateBinding ScrollableWidth}" Value="{Binding HorizontalOffset, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"
+                ViewportSize="{TemplateBinding ViewportWidth}" Visibility="{TemplateBinding ComputedHorizontalScrollBarVisibility}"/>
+        </Grid>
+    </ControlTemplate>
     <!-- Clip the stationary viewport, with enough internal clearance for text and focus rims. -->
     <Style x:Key="RoundedContentScrollViewerStyle" TargetType="ScrollViewer">
+        <Setter Property="Template" Value="{StaticResource ScrollerTemplate}"/>
         <Setter Property="behaviors:ScrollBarAutoHideBehavior.Enable" Value="True"/>
         <Setter Property="behaviors:SmoothScrollBehavior.IsEnabled" Value="True"/>
         <Setter Property="Background" Value="Transparent"/>
@@ -198,6 +244,7 @@
     </Style>
 
     <Style x:Key="PopupListScrollViewerStyle" TargetType="{x:Type ScrollViewer}">
+        <Setter Property="Template" Value="{StaticResource ScrollerTemplate}"/>
         <Setter Property="behaviors:PopupListSizeBehavior.IsEnabled" Value="True"/>
         <Setter Property="behaviors:RoundedClipBehavior.IsEnabled" Value="True"/>
         <Setter Property="behaviors:RoundedClipBehavior.CornerRadius" Value="{StaticResource Radius.Control}"/>

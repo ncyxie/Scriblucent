@@ -99,11 +99,11 @@
                 </DockPanel>
                 <ContentControl Content="{Binding Lately}" Focusable="False"/>
                 <TextBlock Text="{Binding [StatisticsComingUp], Source={StaticResource Loc}}" Style="{StaticResource PartTitleStyle}" Margin="0,0,0,8"/>
-                <controls:RowCard><ItemsControl ItemsSource="{Binding Days}" ItemTemplate="{StaticResource DayTemplate}" Focusable="False" Margin="0,12,0,8">
+                <controls:RowCard EndsInLine="False"><ItemsControl ItemsSource="{Binding Days}" ItemTemplate="{StaticResource DayTemplate}" Focusable="False" Margin="0,12,0,8">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                 </ItemsControl></controls:RowCard>
                 <TextBlock Text="{Binding [StatisticsHowWell], Source={StaticResource Loc}}" Style="{StaticResource PartTitleStyle}" Margin="0,24,0,8"/>
-                <controls:RowCard><StackPanel Margin="0,14,0,12">
+                <controls:RowCard EndsInLine="False"><StackPanel Margin="0,14,0,12">
                 <controls:StudyLevelBar Height="14" WellKnown="{Binding Mature}" Learning="{Binding Learning}" NotStudied="{Binding New}"/>
                 <ItemsControl ItemsSource="{Binding Levels}" Focusable="False">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>

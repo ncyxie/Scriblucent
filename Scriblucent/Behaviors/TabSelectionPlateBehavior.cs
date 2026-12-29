@@ -88,7 +88,8 @@ public static class TabSelectionPlateBehavior
         private void Closed(object? sender, EventArgs args) => Dispose();
         private void Selected(object sender, SelectionChangedEventArgs args)
         {
-            if (!ReferenceEquals(args.Source, _tabs)) return;
+            // Its Source is these tabs also for a list or a menu within a page.
+            if (!ReferenceEquals(args.OriginalSource, _tabs)) return;
             CancelScroll();
             _selectionFrom = _plate?.Bounds ?? Rect.Empty;
             if (!_selectionFrom.IsEmpty && _plate is not null)

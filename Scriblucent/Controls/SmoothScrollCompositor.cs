@@ -10,7 +10,7 @@ namespace Scriblucent.Controls;
 
 /// <summary>
 /// Keeps dashboard motion smooth by translating its content between offset commits.
-/// A list that makes its own rows commits its real offset each frame instead.
+/// A list that makes its own rows commits its real offset each frame instead, unless its panel keeps rows ready.
 /// </summary>
 internal static class SmoothScrollCompositor
 {
@@ -41,6 +41,8 @@ internal static class SmoothScrollCompositor
     {
         public bool Active;
         public bool DirectOffsetSession;
+        /// <summary>Rows made on the way can turn out taller or shorter than guessed, and move the list.</summary>
+        public bool MakesRows;
         public Action? SessionBegan;
         public Action? SessionEnded;
         public Action? OffsetChanged;
@@ -93,10 +95,11 @@ internal static class SmoothScrollCompositor
         if (session.Active)
             return;
 
-        // A list that makes its own rows does so as the offset moves, at heights known only then: moved
-        // between commits, it would show empty strips and jump by what the rows turned out to differ.
-        // A dashboard's sections are laid out by their hosts, and finished content is all there already.
-        session.DirectOffsetSession = hosts.Count == 0 && scrollViewer.CanContentScroll;
+        // A list that makes its own rows does so as the offset moves: moved between commits, it would show
+        // empty strips, unless a screen of rows stands ready on both sides. A dashboard's sections are laid
+        // out by their hosts, and finished content is all there already.
+        session.MakesRows = hosts.Count == 0 && scrollViewer.CanContentScroll;
+        session.DirectOffsetSession = session.MakesRows && !KeepsRowsReady(scrollViewer);
 
         if (Scriblucent.Services.ScrollPerfDiag.Enabled)
             Scriblucent.Services.ScrollPerfDiag.Log("sessionBegin");
@@ -345,14 +348,16 @@ internal static class SmoothScrollCompositor
     /// taller or shorter than guessed. Told once: the glide goes on from there.</summary>
     internal static double TakeOwnMove(ScrollViewer scrollViewer)
     {
-        if (scrollViewer.GetValue(SessionProperty) is not Session { Active: true, DirectOffsetSession: true } session)
+        if (scrollViewer.GetValue(SessionProperty) is not Session { Active: true, MakesRows: true } session
+            || !scrollViewer.IsMeasureValid || !scrollViewer.IsArrangeValid)
             return 0;
 
         var by = scrollViewer.VerticalOffset - session.CommittedY;
         if (Math.Abs(by) <= 0.5)
             return 0;
 
-        session.CommittedY = session.VisualY = scrollViewer.VerticalOffset;
+        session.CommittedY += by;
+        session.VisualY += by;
         return by;
     }
 
@@ -673,6 +678,10 @@ internal static class SmoothScrollCompositor
 
         content.RenderTransformOrigin = session.OriginalTransformOrigin;
     }
+
+    private static bool KeepsRowsReady(ScrollViewer scrollViewer)
+        => scrollViewer.Content is ItemsPresenter rows && VisualTreeHelper.GetChildrenCount(rows) > 0
+            && VisualTreeHelper.GetChild(rows, 0) is SteadyStackPanel;
 
     private static FrameworkElement? ResolveContentElement(ScrollViewer scrollViewer)
         => scrollViewer.Content as FrameworkElement;

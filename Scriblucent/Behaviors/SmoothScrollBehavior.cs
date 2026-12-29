@@ -706,6 +706,7 @@ public static class SmoothScrollBehavior
         var compositorActive = SmoothScrollCompositor.IsActive(state.ScrollViewer);
         var smoothing = 1.0 - Math.Exp(-SmoothingRatePerMs * deltaSeconds * 1000.0);
         var previousY = state.CurrentY;
+        var dpi = VisualTreeHelper.GetDpi(state.ScrollViewer);
 
         if (state.ImpulseActiveY)
         {
@@ -714,6 +715,7 @@ public static class SmoothScrollBehavior
                 state.ImpulseTargetY,
                 smoothing,
                 state.ProgrammaticTarget ? double.PositiveInfinity : MaxWheelStep(state.ScrollViewer.ViewportHeight, state.ImpulseTargetY - state.CurrentY, deltaSeconds),
+                1 / dpi.DpiScaleY,
                 out state.ImpulseActiveY);
         }
 
@@ -724,6 +726,7 @@ public static class SmoothScrollBehavior
                 state.ImpulseTargetX,
                 smoothing,
                 state.ProgrammaticTarget ? double.PositiveInfinity : MaxWheelStep(state.ScrollViewer.ViewportWidth, state.ImpulseTargetX - state.CurrentX, deltaSeconds),
+                1 / dpi.DpiScaleX,
                 out state.ImpulseActiveX);
         }
 
@@ -771,7 +774,9 @@ public static class SmoothScrollBehavior
         return Math.Max(1, viewport * viewportsPerSecond * deltaSeconds);
     }
 
-    private static double ApproachTarget(double current, double target, double smoothing, double maxStep, out bool stillActive)
+    /// <param name="pixel">The least a glide moves in a frame. A list stands on whole pixels only: slower, it moved one,
+    /// waited some frames and moved the next, and WPF, with nothing new to show, let the frames themselves come slower.</param>
+    internal static double ApproachTarget(double current, double target, double smoothing, double maxStep, double pixel, out bool stillActive)
     {
         var remaining = target - current;
         if (Math.Abs(remaining) <= DoneEpsilonPixels)
@@ -782,6 +787,8 @@ public static class SmoothScrollBehavior
 
         stillActive = true;
         var step = remaining * smoothing;
+        if (Math.Abs(step) < pixel)
+            step = Math.CopySign(Math.Min(pixel, Math.Abs(remaining)), remaining);
         if (Math.Abs(step) > maxStep)
             step = Math.CopySign(maxStep, remaining);
 

@@ -27,25 +27,6 @@
         <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
     </Style>
 
-    <Style x:Key="PageRowsStyle" TargetType="ItemsControl">
-        <Setter Property="Focusable" Value="False"/>
-        <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True"/>
-        <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling"/>
-        <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel"/>
-        <Setter Property="ItemsPanel">
-            <Setter.Value><ItemsPanelTemplate><VirtualizingStackPanel IsItemsHost="True"/></ItemsPanelTemplate></Setter.Value>
-        </Setter>
-        <Setter Property="Template">
-            <Setter.Value>
-                <ControlTemplate TargetType="ItemsControl">
-                    <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Margin="0,0,6,12"
-                                  behaviors:SmoothScrollBehavior.IsEnabled="True" behaviors:ScrollBarAutoHideBehavior.Enable="True" behaviors:MiddleClickScrollBehavior.IsEnabled="True">
-                        <ItemsPresenter Margin="34,0,28,20"/>
-                    </ScrollViewer>
-                </ControlTemplate>
-            </Setter.Value>
-        </Setter>
-    </Style>
     <!-- Over the page: the menus' deep shadow, and in dark, where shadows hardly show, a lighter face. -->
     <Style TargetType="{x:Type controls:FloatingCard}">
         <Setter Property="Padding" Value="6"/>
@@ -92,7 +73,40 @@
                             <Setter TargetName="Face" Property="CornerRadius" Value="0,0,14,14"/>
                             <Setter TargetName="Rows" Property="Margin" Value="16,0,16,4"/>
                         </Trigger>
+                        <Trigger Property="EndsInLine" Value="False"><Setter TargetName="Rows" Property="GoesOn" Value="True"/></Trigger>
                     </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="PageRowsStyle" TargetType="ItemsControl">
+        <Style.Resources>
+            <!-- One picture each, as note cards are: a list that moves only moves pictures. The last row's line is
+                 cut off, and words under a cut lose ClearType in a picture: that row is drawn live. -->
+            <BitmapCache x:Key="RowPicture" EnableClearType="True" SnapsToDevicePixels="True"/>
+            <Style TargetType="{x:Type controls:RowCard}" BasedOn="{StaticResource {x:Type controls:RowCard}}">
+                <Style.Triggers>
+                    <Trigger Property="Part" Value="Top"><Setter Property="CacheMode" Value="{StaticResource RowPicture}"/></Trigger>
+                    <Trigger Property="Part" Value="Middle"><Setter Property="CacheMode" Value="{StaticResource RowPicture}"/></Trigger>
+                    <Trigger Property="EndsInLine" Value="False"><Setter Property="CacheMode" Value="{StaticResource RowPicture}"/></Trigger>
+                </Style.Triggers>
+            </Style>
+        </Style.Resources>
+        <Setter Property="Padding" Value="34,0,28,20"/>
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True"/>
+        <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling"/>
+        <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel"/>
+        <Setter Property="ItemsPanel">
+            <Setter.Value><ItemsPanelTemplate><controls:SteadyStackPanel IsItemsHost="True"/></ItemsPanelTemplate></Setter.Value>
+        </Setter>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ItemsControl">
+                    <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Margin="0,0,6,12"
+                                  behaviors:SmoothScrollBehavior.IsEnabled="True" behaviors:ScrollBarAutoHideBehavior.Enable="True" behaviors:MiddleClickScrollBehavior.IsEnabled="True">
+                        <ItemsPresenter Margin="{TemplateBinding Padding}"/>
+                    </ScrollViewer>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
@@ -147,6 +161,32 @@
         <Setter Property="FontSize" Value="{StaticResource Type.Body}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    </Style>
+    <!-- Before what opens and closes. -->
+    <Style x:Key="FoldMarkStyle" TargetType="icons:AppIcon">
+        <Setter Property="Kind" Value="ChevronRight"/>
+        <Setter Property="Width" Value="14"/>
+        <Setter Property="Height" Value="14"/>
+        <Setter Property="Margin" Value="0,0,10,0"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextColorSecondary}"/>
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding IsOpen}" Value="True"><Setter Property="Kind" Value="ChevronDown"/></DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <!-- A history's row (OpenableRow), and the mark before it. One that holds nothing is only read. -->
+    <Style x:Key="OpenableRowStyle" TargetType="Button" BasedOn="{StaticResource ListRowStyle}">
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding CanOpen}" Value="False">
+                <Setter Property="IsHitTestVisible" Value="False"/>
+                <Setter Property="Focusable" Value="False"/>
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
+    <Style x:Key="OpenableRowMarkStyle" TargetType="icons:AppIcon" BasedOn="{StaticResource FoldMarkStyle}">
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding CanOpen}" Value="False"><Setter Property="Visibility" Value="Hidden"/></DataTrigger>
+        </Style.Triggers>
     </Style>
     <Style x:Key="ListRowNoteStyle" TargetType="TextBlock">
         <Setter Property="FontSize" Value="{StaticResource Type.Meta}"/>

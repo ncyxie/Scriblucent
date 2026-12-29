@@ -107,7 +107,7 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <ContentPresenter x:Name="SidePresenter" Grid.Column="0" Content="{TemplateBinding Side}"/>
-                        <Grid x:Name="MotionStage" Grid.Column="1" Margin="{StaticResource Workspace.FrameInset}">
+                        <Grid x:Name="MotionStage" UseLayoutRounding="True" Grid.Column="1" Margin="{StaticResource Workspace.FrameInset}">
                             <controls:StageShadowLayer x:Name="WorkspaceShadow"/>
                             <controls:SurfaceMaterialBorder x:Name="StageFace" Style="{StaticResource WorkspaceFrameStyle}">
                                 <Grid>

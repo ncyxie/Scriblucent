@@ -127,6 +127,7 @@
                     <!-- The square where two scroll bars meet. -->
                     <SolidColorBrush x:Key="{x:Static SystemColors.ControlBrushKey}" Color="Transparent"/>
                 </Style.Resources>
+                <Setter Property="Template" Value="{StaticResource ScrollerTemplate}"/>
                 <Setter Property="behaviors:ScrollBarAutoHideBehavior.Enable" Value="True"/>
                 <Setter Property="behaviors:SmoothScrollBehavior.IsEnabled" Value="True"/>
                 <Setter Property="Background" Value="Transparent"/>

@@ -19,6 +19,11 @@ public sealed class RowCard : ContentControl
 
     public static readonly DependencyProperty PartProperty = DependencyProperty.Register(nameof(Part), typeof(CardPart), typeof(RowCard));
     public CardPart Part { get => (CardPart)GetValue(PartProperty); set => SetValue(PartProperty, value); }
+
+    /// <summary>Its content ends in a row's hairline, which is cut off. Not so for a chart: words under a cut lose
+    /// ClearType in a card kept as a picture.</summary>
+    public static readonly DependencyProperty EndsInLineProperty = DependencyProperty.Register(nameof(EndsInLine), typeof(bool), typeof(RowCard), new PropertyMetadata(true));
+    public bool EndsInLine { get => (bool)GetValue(EndsInLineProperty); set => SetValue(EndsInLineProperty, value); }
 }
 
 /// <summary>What lies over the page for a while (the selection's bar, a message) stands on this card.</summary>
@@ -67,7 +72,7 @@ public sealed class RowGroup : Decorator
 
     // Only the line under the last row goes; hover plates and focus rings reach out at the sides.
     // Measured from the rows: a stretched group is taller than they are.
-    protected override Geometry GetLayoutClip(Size slot) => new RectangleGeometry(new Rect(-Beside, -Beside, RenderSize.Width + 2 * Beside,
+    protected override Geometry? GetLayoutClip(Size slot) => GoesOn ? null : new RectangleGeometry(new Rect(-Beside, -Beside, RenderSize.Width + 2 * Beside,
         Beside + Math.Min(RenderSize.Height, Math.Max(0, (Child?.DesiredSize.Height ?? 0) - Line))));
 }
 

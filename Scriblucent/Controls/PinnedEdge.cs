@@ -34,12 +34,13 @@ public sealed class PinnedEdge : FrameworkElement
     {
         IsHitTestVisible = false; Height = 0; VerticalAlignment = VerticalAlignment.Bottom;
         SetResourceReference(OutlineProperty, "NoteCardBorder");
+        IsVisibleChanged += (_, _) => { if (List is { } list) ScrollEdgeFade.SetIsTopCovered(list, IsVisible); };
     }
 
     private void Watch(ScrollViewer? before, ScrollViewer? now)
     {
-        if (before is not null) { SmoothScrollCompositor.UnobserveOffset(before, Follow); before.ScrollChanged -= OnScrolled; }
-        if (now is not null) { SmoothScrollCompositor.ObserveOffset(now, Follow); now.ScrollChanged += OnScrolled; }
+        if (before is not null) { SmoothScrollCompositor.UnobserveOffset(before, Follow); before.ScrollChanged -= OnScrolled; ScrollEdgeFade.SetIsTopCovered(before, false); }
+        if (now is not null) { SmoothScrollCompositor.ObserveOffset(now, Follow); now.ScrollChanged += OnScrolled; ScrollEdgeFade.SetIsTopCovered(now, IsVisible); }
         Follow();
     }
 

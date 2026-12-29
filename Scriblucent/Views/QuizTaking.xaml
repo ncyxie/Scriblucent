@@ -243,7 +243,7 @@
                     </ControlTemplate>
                 </ItemsControl.Template>
                 <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate><VirtualizingStackPanel IsItemsHost="True" Loaded="ResultsPanel_Loaded"/></ItemsPanelTemplate>
+                    <ItemsPanelTemplate><controls:SteadyStackPanel IsItemsHost="True" Loaded="ResultsPanel_Loaded"/></ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
             </ItemsControl>
         </Grid>

@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
@@ -13,15 +14,20 @@ public sealed class ScrollEdgeFade : FrameworkElement
     public static readonly DependencyProperty ViewerProperty = DependencyProperty.Register(nameof(Viewer), typeof(ScrollViewer),
         typeof(ScrollEdgeFade), new PropertyMetadata(null, ViewerChanged));
     public ScrollViewer? Viewer { get => (ScrollViewer?)GetValue(ViewerProperty); set => SetValue(ViewerProperty, value); }
-    /// <summary>The way the list scrolls. One that scrolls down goes under the pinned part at its top, so only its foot is veiled.</summary>
+    /// <summary>The way the list scrolls.</summary>
     public Orientation Orientation { get; set; } = Orientation.Horizontal;
     private bool Down => Orientation == Orientation.Vertical;
+    /// <summary>Set on a list by the <see cref="PinnedEdge"/> it goes under: its shadow ends the list there, no veil does.</summary>
+    public static readonly DependencyProperty IsTopCoveredProperty = DependencyProperty.RegisterAttached("IsTopCovered", typeof(bool),
+        typeof(ScrollEdgeFade), new PropertyMetadata(false));
+    public static bool GetIsTopCovered(DependencyObject viewer) => (bool)viewer.GetValue(IsTopCoveredProperty);
+    public static void SetIsTopCovered(DependencyObject viewer, bool value) => viewer.SetValue(IsTopCoveredProperty, value);
     private static readonly DependencyProperty BackdropProperty = DependencyProperty.Register("Backdrop", typeof(Brush),
         typeof(ScrollEdgeFade), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
     private static readonly DependencyProperty MaterialProperty = DependencyProperty.Register("Material", typeof(SurfaceMaterialKind),
         typeof(ScrollEdgeFade), new FrameworkPropertyMetadata(SurfaceMaterialKind.None, FrameworkPropertyMetadataOptions.AffectsRender));
     private static readonly Brush LeftMask = CreateMask(new(0, 0), new(1, 0)), RightMask = CreateMask(new(1, 0), new(0, 0)),
-        BottomMask = CreateMask(new(0, 1), new(0, 0));
+        TopMask = CreateMask(new(0, 0), new(0, 1)), BottomMask = CreateMask(new(0, 1), new(0, 0));
     private readonly WorkspaceGradientTexture.Fill _workspace = new();
     private FrameworkElement? _surface;
     private ScrollViewer? _observed;
@@ -44,20 +50,34 @@ public sealed class ScrollEdgeFade : FrameworkElement
     { if (target is ScrollEdgeFade fade && fade.IsLoaded) fade.Attach(); }
     private void Attach()
     {
-        Detach(); _observed = Viewer;
+        // What also scrolls sideways is a canvas, and in a field the veil would lie over the line being written.
+        Detach(); _observed = Down && Viewer is { HorizontalScrollBarVisibility: not ScrollBarVisibility.Disabled } or { TemplatedParent: TextBoxBase } ? null : Viewer;
         if (_observed is null) return;
         _observed.ScrollChanged += Scrolled; _observed.LayoutUpdated += LayoutChanged;
         SmoothScrollCompositor.ObserveOffset(_observed, UpdateEdges);
-        for (var parent = VisualTreeHelper.GetParent(this); parent is not null; parent = VisualTreeHelper.GetParent(parent))
+        if (Under() is { } surface)
         {
-            var brush = parent switch { Border border => border.Background, Panel panel => panel.Background, Control control => control.Background, _ => null };
-            if (brush is null or SolidColorBrush { Color.A: 0 } || parent is not FrameworkElement surface) continue;
             _surface = surface;
             SetBinding(BackdropProperty, new Binding("Background") { Source = surface });
             SetBinding(MaterialProperty, new Binding { Source = surface, Path = new PropertyPath(SurfaceMaterial.KindProperty) });
-            break;
         }
         UpdateEdges(); Repaint();
+    }
+    /// <summary>What the list lies on: the nearest face around it, or a sheet put behind it in the same place.</summary>
+    private FrameworkElement? Under()
+    {
+        static bool Shows(Brush? brush) => brush is not (null or SolidColorBrush { Color.A: 0 });
+        DependencyObject at = this;
+        while (VisualTreeHelper.GetParent(at) is { } parent)
+        {
+            if (parent is Panel panel)
+                for (var i = panel.Children.IndexOf((UIElement)at) - 1; i >= 0; i--)
+                    if (panel.Children[i] is Border { IsVisible: true } sheet && Shows(sheet.Background)
+                        && new Rect(sheet.RenderSize).Contains(new Rect(TranslatePoint(new Point(), sheet), RenderSize))) return sheet;
+            if (parent is FrameworkElement face && Shows(parent switch { Border border => border.Background, Panel area => area.Background, Control control => control.Background, _ => null })) return face;
+            at = parent;
+        }
+        return null;
     }
     private void Detach()
     {
@@ -78,7 +98,7 @@ public sealed class ScrollEdgeFade : FrameworkElement
         // A row resting where a card begins has none cut off, so nothing to veil.
         if (_observed is not null && !Down && Behaviors.SmoothScrollBehavior.GetStep(_observed) is > 0 and var step)
             limit = Math.Min(limit, Math.Max(0, Math.Abs(offset - Math.Round(offset / step) * step) - 1));
-        var start = _observed is null || Down ? 0 : Math.Min(limit, Math.Max(0, offset));
+        var start = _observed is null || Down && GetIsTopCovered(this) ? 0 : Math.Min(limit, Math.Max(0, offset));
         var end = _observed is null ? 0 : Math.Min(limit, Math.Max(0, (Down ? _observed.ScrollableHeight : _observed.ScrollableWidth) - offset));
         if (start == StartFade && end == EndFade) return;
         StartFade = start; EndFade = end; InvalidateVisual();
@@ -95,6 +115,7 @@ public sealed class ScrollEdgeFade : FrameworkElement
     protected override void OnPropertyChanged(DependencyPropertyChangedEventArgs e)
     {
         base.OnPropertyChanged(e);
+        if (e.Property == IsTopCoveredProperty) UpdateEdges();
         if (e.Property == SurfaceMaterial.DarkProperty || e.Property == BackdropProperty || e.Property == MaterialProperty) Repaint();
     }
     protected override void OnRender(DrawingContext drawing)
@@ -117,14 +138,19 @@ public sealed class ScrollEdgeFade : FrameworkElement
         // inside the viewport's existing six-DIP padding and match its background.
         if (Down)
         {
-            _end ??= Veil(new Rect(0, ActualHeight - deep, tile, deep), BottomMask); var height = EndFade + 2;
-            var brush = new ImageBrush(_end) { TileMode = TileMode.Tile, Stretch = Stretch.Fill, ViewportUnits = BrushMappingMode.Absolute, Viewport = new Rect(0, ActualHeight - EndFade, tile, height) };
-            brush.Freeze(); drawing.DrawRectangle(brush, null, new Rect(0, ActualHeight - EndFade, ActualWidth, height));
+            if (StartFade > 0) Band(_start ??= Veil(new Rect(0, 0, tile, deep), TopMask), -2, StartFade + 2);
+            if (EndFade > 0) Band(_end ??= Veil(new Rect(0, ActualHeight - deep, tile, deep), BottomMask), ActualHeight - EndFade, EndFade + 2);
         }
         else
         {
             if (StartFade > 0) drawing.DrawImage(_start ??= Veil(new Rect(0, 0, deep, ActualHeight), LeftMask), new Rect(-2, 0, StartFade + 2, ActualHeight));
             if (EndFade > 0) drawing.DrawImage(_end ??= Veil(new Rect(ActualWidth - deep, 0, deep, ActualHeight), RightMask), new Rect(ActualWidth - EndFade, 0, EndFade + 2, ActualHeight));
+        }
+
+        void Band(ImageSource veil, double top, double height)
+        {
+            var brush = new ImageBrush(veil) { TileMode = TileMode.Tile, Stretch = Stretch.Fill, ViewportUnits = BrushMappingMode.Absolute, Viewport = new Rect(0, top, tile, height) };
+            brush.Freeze(); drawing.DrawRectangle(brush, null, new Rect(0, top, ActualWidth, height));
         }
 
         // Painted once and kept: blended anew under every step of a scroll, it made more of them late.

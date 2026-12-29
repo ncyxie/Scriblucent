@@ -115,7 +115,7 @@
                           ScrollViewer.CanContentScroll="True">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
-                        <VirtualizingStackPanel IsItemsHost="True"/>
+                        <controls:SteadyStackPanel IsItemsHost="True"/>
                     </ItemsPanelTemplate>
                 </ItemsControl.ItemsPanel>
                 <controls:FilledItemsControl.ComingTemplate>
@@ -144,7 +144,15 @@
                                     TextOptions.TextRenderingMode="ClearType">
                             <Border.Style>
                                 <Style TargetType="Border">
+                                    <!-- One picture, as note cards are: a list that moves only moves pictures. Live while
+                                         one writes in it, or each blink of the caret would draw all of it again. -->
+                                    <Setter Property="CacheMode">
+                                        <Setter.Value><BitmapCache EnableClearType="True" SnapsToDevicePixels="True"/></Setter.Value>
+                                    </Setter>
                                     <Style.Triggers>
+                                        <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                            <Setter Property="CacheMode" Value="{x:Null}"/>
+                                        </Trigger>
                                         <DataTrigger Binding="{Binding IsFocused}" Value="True">
                                             <Setter Property="behaviors:SelectionRimBehavior.IsSelected" Value="True"/>
                                         </DataTrigger>
@@ -156,167 +164,207 @@
                                     <StackPanel Orientation="Horizontal">
                                         <TextBlock Text="{Binding NumberText}" VerticalAlignment="Center" Margin="0,0,10,0" FontWeight="SemiBold"
                                                    FontSize="{StaticResource Type.Body}" Foreground="{DynamicResource TextColor}"/>
-                                        <TextBlock Text="{Binding TypeText}" VerticalAlignment="Center" FontSize="{StaticResource Type.Meta}"
-                                                   Foreground="{DynamicResource TextColorSecondary}" Visibility="{Binding Path=(controls:EditorChromeContext.Controller).IsEditMode, RelativeSource={RelativeSource Self}, Converter={StaticResource InverseBoolToVis}}"/>
-                                        <ComboBox behaviors:DropdownChoiceWidthBehavior.IsEnabled="True" Style="{StaticResource QuizTypeComboBoxStyle}"
-                                                  VerticalAlignment="Center" Margin="-10,0,0,0"
-                                                  Loaded="QuizTypeComboBox_Loaded"
-                                                  SelectionChanged="QuizTypeComboBox_SelectionChanged"
-                                                  Visibility="{Binding Path=(controls:EditorChromeContext.Controller).IsEditMode, RelativeSource={RelativeSource Self}, Converter={StaticResource BoolToVis}}">
-                                            <ComboBoxItem Tag="SingleChoice" Content="{Binding [QuizTypeSingleChoice], Source={StaticResource Loc}}"/>
-                                            <ComboBoxItem Tag="MultipleChoice" Content="{Binding [QuizTypeMultipleChoice], Source={StaticResource Loc}}"/>
-                                            <ComboBoxItem Tag="TrueFalse" Content="{Binding [QuizTypeTrueFalse], Source={StaticResource Loc}}"/>
-                                            <ComboBoxItem Tag="PlainText" Content="{Binding [QuizTypePlainText], Source={StaticResource Loc}}"/>
-                                        </ComboBox>
+                                        <controls:ByMode VerticalAlignment="Center">
+                                            <controls:ByMode.Viewing>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding TypeText}" VerticalAlignment="Center" FontSize="{StaticResource Type.Meta}"
+                                                               Foreground="{DynamicResource TextColorSecondary}"/>
+                                                </DataTemplate>
+                                            </controls:ByMode.Viewing>
+                                            <controls:ByMode.Editing>
+                                                <DataTemplate>
+                                                    <ComboBox behaviors:DropdownChoiceWidthBehavior.IsEnabled="True" Style="{StaticResource QuizTypeComboBoxStyle}"
+                                                              VerticalAlignment="Center" Margin="-10,0,0,0"
+                                                              Loaded="QuizTypeComboBox_Loaded"
+                                                              SelectionChanged="QuizTypeComboBox_SelectionChanged">
+                                                        <ComboBoxItem Tag="SingleChoice" Content="{Binding [QuizTypeSingleChoice], Source={StaticResource Loc}}"/>
+                                                        <ComboBoxItem Tag="MultipleChoice" Content="{Binding [QuizTypeMultipleChoice], Source={StaticResource Loc}}"/>
+                                                        <ComboBoxItem Tag="TrueFalse" Content="{Binding [QuizTypeTrueFalse], Source={StaticResource Loc}}"/>
+                                                        <ComboBoxItem Tag="PlainText" Content="{Binding [QuizTypePlainText], Source={StaticResource Loc}}"/>
+                                                    </ComboBox>
+                                                </DataTemplate>
+                                            </controls:ByMode.Editing>
+                                        </controls:ByMode>
                                     </StackPanel>
                                     <Border Padding="8,4" Margin="0,0,6,0" CornerRadius="{StaticResource Radius.Chip}" HorizontalAlignment="Right" VerticalAlignment="Center"
                                             Background="{Binding ResultBackground}" Visibility="{Binding HasResult, Converter={StaticResource BoolToVis}}">
                                         <TextBlock Text="{Binding ResultText}" FontSize="{StaticResource Type.Caption}" FontWeight="SemiBold" Foreground="White"/>
                                     </Border>
-                                    <controls:CardActions HorizontalAlignment="Right" VerticalAlignment="Center">
-                                        <controls:CardActions.Style>
-                                            <Style TargetType="controls:CardActions">
-                                                <Setter Property="Visibility" Value="Collapsed"/>
-                                                <Style.Triggers>
-                                                    <MultiDataTrigger>
-                                                        <MultiDataTrigger.Conditions>
-                                                            <Condition Binding="{Binding Path=(controls:EditorChromeContext.Controller).IsEditMode, RelativeSource={RelativeSource Self}}" Value="True"/>
-                                                            <Condition Binding="{Binding IsSelecting, RelativeSource={RelativeSource AncestorType=controls:CollectionSelectionFrame}}" Value="False"/>
-                                                        </MultiDataTrigger.Conditions>
-                                                        <Setter Property="Visibility" Value="Visible"/>
-                                                    </MultiDataTrigger>
-                                                    <DataTrigger Binding="{Binding IsAnswerShown}" Value="True">
-                                                        <Setter Property="Visibility" Value="Visible"/>
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </controls:CardActions.Style>
-                                        <controls:ItemReorderGrip Visibility="{Binding Path=(controls:EditorChromeContext.Controller).IsEditMode, RelativeSource={RelativeSource Self}, Converter={StaticResource BoolToVis}}"/>
-                                        <Button Content="{icons:Icon Edit}" Style="{StaticResource CardActionButtonStyle}" Visibility="{Binding Path=(controls:EditorChromeContext.Controller).IsEditMode, RelativeSource={RelativeSource Self}, Converter={StaticResource InverseBoolToVis}}"
-                                                ToolTip="{Binding [Edit], Source={StaticResource Loc}}" Click="EditQuestionButton_Click"/>
-                                        <Button Content="{icons:Icon Duplicate}" Style="{StaticResource CardActionButtonStyle}" Visibility="{Binding Path=(controls:EditorChromeContext.Controller).IsEditMode, RelativeSource={RelativeSource Self}, Converter={StaticResource BoolToVis}}"
-                                                ToolTip="{Binding [Duplicate], Source={StaticResource Loc}}" Click="DuplicateQuestionButton_Click"/>
-                                        <Button Content="{icons:Icon Trash}" Style="{StaticResource CardActionButtonStyle}"
-                                                ToolTip="{Binding [DeleteQuestion], Source={StaticResource Loc}}" Click="DeleteQuestionButton_Click"/>
-                                        <Button Content="{icons:Icon MoreHorizontal}" Style="{StaticResource CardActionButtonStyle}" Visibility="{Binding Path=(controls:EditorChromeContext.Controller).IsEditMode, RelativeSource={RelativeSource Self}, Converter={StaticResource BoolToVis}}"
-                                                ToolTip="{Binding [MassSelectMoreActions], Source={StaticResource Loc}}" Click="QuestionMoreButton_Click"/>
-                                    </controls:CardActions>
+                                    <controls:ByMode HorizontalAlignment="Right" VerticalAlignment="Center">
+                                        <controls:ByMode.Viewing>
+                                            <DataTemplate>
+                                                <controls:CardActions HasMore="False" Visibility="{Binding IsAnswerShown, Converter={StaticResource BoolToVis}}">
+                                                    <Button Content="{icons:Icon Edit}" Style="{StaticResource CardActionButtonStyle}"
+                                                            ToolTip="{Binding [Edit], Source={StaticResource Loc}}" Click="EditQuestionButton_Click"/>
+                                                    <Button Content="{icons:Icon Trash}" Style="{StaticResource CardActionButtonStyle}"
+                                                            ToolTip="{Binding [DeleteQuestion], Source={StaticResource Loc}}" Click="DeleteQuestionButton_Click"/>
+                                                </controls:CardActions>
+                                            </DataTemplate>
+                                        </controls:ByMode.Viewing>
+                                        <controls:ByMode.Editing>
+                                            <DataTemplate>
+                                                <controls:CardActions>
+                                                    <controls:CardActions.Style>
+                                                        <Style TargetType="controls:CardActions">
+                                                            <Style.Triggers>
+                                                                <MultiDataTrigger>
+                                                                    <MultiDataTrigger.Conditions>
+                                                                        <Condition Binding="{Binding IsSelecting, RelativeSource={RelativeSource AncestorType=controls:CollectionSelectionFrame}}" Value="True"/>
+                                                                        <Condition Binding="{Binding IsAnswerShown}" Value="False"/>
+                                                                    </MultiDataTrigger.Conditions>
+                                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                                </MultiDataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </controls:CardActions.Style>
+                                                    <controls:ItemReorderGrip/>
+                                                    <Button Content="{icons:Icon Duplicate}" Style="{StaticResource CardActionButtonStyle}"
+                                                            ToolTip="{Binding [Duplicate], Source={StaticResource Loc}}" Click="DuplicateQuestionButton_Click"/>
+                                                    <Button Content="{icons:Icon Trash}" Style="{StaticResource CardActionButtonStyle}"
+                                                            ToolTip="{Binding [DeleteQuestion], Source={StaticResource Loc}}" Click="DeleteQuestionButton_Click"/>
+                                                    <Button Content="{icons:Icon MoreHorizontal}" Style="{StaticResource CardActionButtonStyle}"
+                                                            ToolTip="{Binding [MassSelectMoreActions], Source={StaticResource Loc}}" Click="QuestionMoreButton_Click"/>
+                                                </controls:CardActions>
+                                            </DataTemplate>
+                                        </controls:ByMode.Editing>
+                                    </controls:ByMode>
                                 </Grid>
 
-                                <TextBlock Text="{Binding Question}" TextWrapping="Wrap" FontSize="{StaticResource Type.BlockTitle}" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource TextColor}" Margin="0,0,0,12" Visibility="{Binding Path=(controls:EditorChromeContext.Controller).IsEditMode, RelativeSource={RelativeSource Self}, Converter={StaticResource InverseBoolToVis}}"/>
-                                <Border Style="{StaticResource ChromeMultilineFieldBorderStyle}" MinHeight="44" Margin="0,0,0,8" Visibility="{Binding Path=(controls:EditorChromeContext.Controller).IsEditMode, RelativeSource={RelativeSource Self}, Converter={StaticResource BoolToVis}}">
-                                    <TextBox Text="{Binding Question, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" AcceptsReturn="True"
-                                             FontSize="{StaticResource Type.BlockTitle}" FontWeight="SemiBold" Style="{StaticResource EmbeddedFieldTextBoxStyle}"
-                                             controls:FieldHint.Text="{Binding [NewQuizQuestion], Source={StaticResource Loc}}"/>
-                                </Border>
+                                <controls:ByMode>
+                                    <controls:ByMode.Viewing>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Question}" TextWrapping="Wrap" FontSize="{StaticResource Type.BlockTitle}" FontWeight="SemiBold"
+                                                       Foreground="{DynamicResource TextColor}" Margin="0,0,0,12"/>
+                                        </DataTemplate>
+                                    </controls:ByMode.Viewing>
+                                    <controls:ByMode.Editing>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource ChromeMultilineFieldBorderStyle}" MinHeight="44" Margin="0,0,0,8">
+                                                <TextBox Text="{Binding Question, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" AcceptsReturn="True"
+                                                         FontSize="{StaticResource Type.BlockTitle}" FontWeight="SemiBold" Style="{StaticResource EmbeddedFieldTextBoxStyle}"
+                                                         controls:FieldHint.Text="{Binding [NewQuizQuestion], Source={StaticResource Loc}}"/>
+                                            </Border>
+                                        </DataTemplate>
+                                    </controls:ByMode.Editing>
+                                </controls:ByMode>
 
-                                <ItemsControl ItemsSource="{Binding Options}" behaviors:ItemReorderBehavior.Kind="QuizOptions" Visibility="{Binding IsPlainText, Converter={StaticResource InverseBoolToVis}}">
+                                <controls:KeptItemsControl ItemsSource="{Binding Options}" behaviors:ItemReorderBehavior.Kind="QuizOptions" Visibility="{Binding IsPlainText, Converter={StaticResource InverseBoolToVis}}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <Button Style="{StaticResource QuizOptionButtonStyle}" controls:CardActions.IsHost="True" Click="OptionButton_Click">
-                                                <DockPanel>
-                                                    <Grid Margin="0,0,10,0">
-                                                        <controls:QuizOptionMark Letter="{Binding MarkerLetter}" IsSquare="{Binding HasSquareMark}" State="{Binding Mark}" Visibility="{Binding Path=(controls:EditorChromeContext.Controller).IsEditMode, RelativeSource={RelativeSource Self}, Converter={StaticResource InverseBoolToVis}}"/>
-                                                        <CheckBox Style="{StaticResource QuizRightAnswerStyle}" VerticalAlignment="Center"
-                                                                  IsChecked="{Binding IsCorrect, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                                  ToolTip="{Binding [CorrectAnswer], Source={StaticResource Loc}}"
-                                                                  AutomationProperties.Name="{Binding [CorrectAnswer], Source={StaticResource Loc}}" Visibility="{Binding Path=(controls:EditorChromeContext.Controller).IsEditMode, RelativeSource={RelativeSource Self}, Converter={StaticResource BoolToVis}}"/>
-                                                    </Grid>
-                                                    <controls:CardActions DockPanel.Dock="Right" HasMore="False" VerticalAlignment="Center" Margin="6,-4,-4,-4">
-                                                        <controls:CardActions.Style>
-                                                            <Style TargetType="controls:CardActions">
-                                                                <Setter Property="Visibility" Value="Collapsed"/>
-                                                                <Style.Triggers>
-                                                                    <MultiDataTrigger>
-                                                                        <MultiDataTrigger.Conditions>
-                                                                            <Condition Binding="{Binding Parent.CanReorderOptions}" Value="True"/>
-                                                                            <Condition Binding="{Binding Path=(controls:EditorChromeContext.Controller).IsEditMode, RelativeSource={RelativeSource Self}}" Value="True"/>
-                                                                        </MultiDataTrigger.Conditions>
-                                                                        <Setter Property="Visibility" Value="Visible"/>
-                                                                    </MultiDataTrigger>
-                                                                </Style.Triggers>
-                                                            </Style>
-                                                        </controls:CardActions.Style>
-                                                        <controls:ItemReorderGrip/>
-                                                        <Button Content="{icons:Icon Close}" Style="{StaticResource CardActionButtonStyle}"
-                                                                ToolTip="{Binding [RemoveOption], Source={StaticResource Loc}}" Click="RemoveOptionButton_Click"
-                                                                Visibility="{Binding Parent.CanRemoveOption, Converter={StaticResource BoolToVis}}"/>
-                                                    </controls:CardActions>
-                                                    <Grid VerticalAlignment="Center">
-                                                        <TextBlock Text="{Binding Text}" TextWrapping="Wrap" FontSize="{StaticResource Type.Control.Form}" Margin="2,0"
-                                                                   Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Visibility="{Binding Path=(controls:EditorChromeContext.Controller).IsEditMode, RelativeSource={RelativeSource Self}, Converter={StaticResource InverseBoolToVis}}"/>
-                                                        <TextBox Text="{Binding Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap"
-                                                                 FontSize="{StaticResource Type.Control.Form}" Style="{StaticResource EmbeddedFieldTextBoxStyle}" Visibility="{Binding Path=(controls:EditorChromeContext.Controller).IsEditMode, RelativeSource={RelativeSource Self}, Converter={StaticResource BoolToVis}}"/>
-                                                    </Grid>
-                                                </DockPanel>
+                                                <controls:ByMode>
+                                                    <controls:ByMode.Viewing>
+                                                        <DataTemplate>
+                                                            <DockPanel>
+                                                                <controls:QuizOptionMark Margin="0,0,10,0" Letter="{Binding MarkerLetter}" IsSquare="{Binding HasSquareMark}" State="{Binding Mark}"/>
+                                                                <TextBlock VerticalAlignment="Center" Text="{Binding Text}" TextWrapping="Wrap" FontSize="{StaticResource Type.Control.Form}" Margin="2,0"
+                                                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                                            </DockPanel>
+                                                        </DataTemplate>
+                                                    </controls:ByMode.Viewing>
+                                                    <controls:ByMode.Editing>
+                                                        <DataTemplate>
+                                                            <DockPanel>
+                                                                <CheckBox Margin="0,0,10,0" Style="{StaticResource QuizRightAnswerStyle}" VerticalAlignment="Center"
+                                                                          IsChecked="{Binding IsCorrect, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                                          ToolTip="{Binding [CorrectAnswer], Source={StaticResource Loc}}"
+                                                                          AutomationProperties.Name="{Binding [CorrectAnswer], Source={StaticResource Loc}}"/>
+                                                                <controls:CardActions DockPanel.Dock="Right" HasMore="False" VerticalAlignment="Center" Margin="6,-4,-4,-4" Visibility="{Binding Parent.CanReorderOptions, Converter={StaticResource BoolToVis}}">
+                                                                    <controls:ItemReorderGrip/>
+                                                                    <Button Content="{icons:Icon Close}" Style="{StaticResource CardActionButtonStyle}"
+                                                                            ToolTip="{Binding [RemoveOption], Source={StaticResource Loc}}" Click="RemoveOptionButton_Click"
+                                                                            Visibility="{Binding Parent.CanRemoveOption, Converter={StaticResource BoolToVis}}"/>
+                                                                </controls:CardActions>
+                                                                <TextBox VerticalAlignment="Center" Text="{Binding Text, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap"
+                                                                         FontSize="{StaticResource Type.Control.Form}" Style="{StaticResource EmbeddedFieldTextBoxStyle}"/>
+                                                            </DockPanel>
+                                                        </DataTemplate>
+                                                    </controls:ByMode.Editing>
+                                                </controls:ByMode>
                                             </Button>
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
-                                </ItemsControl>
+                                </controls:KeptItemsControl>
 
                                 <!-- An answer in one's own words -->
-                                <StackPanel Visibility="{Binding IsPlainText, Converter={StaticResource BoolToVis}}">
-                                    <Border Style="{StaticResource ChromeMultilineFieldBorderStyle}" MinHeight="44" MaxHeight="150" Visibility="{Binding Path=(controls:EditorChromeContext.Controller).IsEditMode, RelativeSource={RelativeSource Self}, Converter={StaticResource BoolToVis}}">
-                                        <TextBox Text="{Binding PlainTextAnswer, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap"
-                                                 VerticalScrollBarVisibility="Auto" Style="{StaticResource EmbeddedFieldTextBoxStyle}"
-                                                 controls:FieldHint.Text="{Binding [QuizPlainTextEditAnswerLabel], Source={StaticResource Loc}}"
-                                                 ToolTip="{Binding [QuizPlainTextAnswerHint], Source={StaticResource Loc}}"/>
-                                    </Border>
-                                    <Grid Visibility="{Binding IsAnswerShown, Converter={StaticResource InverseBoolToVis}}">
-                                    <Border x:Name="PlainTextPracticeField" Style="{StaticResource ChromeMultilineFieldBorderStyle}" MinHeight="86" MaxHeight="170" Visibility="{Binding Path=(controls:EditorChromeContext.Controller).IsEditMode, RelativeSource={RelativeSource Self}, Converter={StaticResource InverseBoolToVis}}">
-                                        <TextBox x:Name="PlainTextPracticeTextBox" Text="{Binding PlainTextUserAnswer, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                 IsReadOnly="{Binding IsSubmitted}" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
-                                                 Style="{StaticResource EmbeddedFieldTextBoxStyle}"
-                                                 controls:FieldHint.Text="{Binding [QuizPlainTextPracticePlaceholder], Source={StaticResource Loc}}"/>
-                                    </Border>
-                                    </Grid>
-                                    <DockPanel Margin="0,8,0,8">
-                                        <TextBlock DockPanel.Dock="Right" FontSize="{StaticResource Type.Caption}" Foreground="{DynamicResource TextColorSecondary}" VerticalAlignment="Center">
-                                            <TextBlock.Style>
-                                                <Style TargetType="TextBlock">
-                                                    <Setter Property="Text" Value="{Binding PlainTextPracticeCharCountText}"/>
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsAnswerShown}" Value="True">
-                                                            <Setter Property="Text" Value=""/>
-                                                        </DataTrigger>
-                                                        <DataTrigger Binding="{Binding Path=(controls:EditorChromeContext.Controller).IsEditMode, RelativeSource={RelativeSource Self}}" Value="True">
-                                                            <Setter Property="Text" Value="{Binding PlainTextAnswerCharCountText}"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </TextBlock.Style>
-                                        </TextBlock>
-                                        <Grid>
-                                            <WrapPanel Visibility="{Binding Path=(controls:EditorChromeContext.Controller).IsEditMode, RelativeSource={RelativeSource Self}, Converter={StaticResource BoolToVis}}">
-                                                <CheckBox Style="{StaticResource FormCheckBoxStyle}" Content="{Binding [QuizPlainTextMatchCase], Source={StaticResource Loc}}"
-                                                          IsChecked="{Binding PlainTextMatchCase, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" FontSize="{StaticResource Type.Meta}"
-                                                          Foreground="{DynamicResource TextColorSecondary}" Margin="0,0,16,0" ToolTip="{Binding [QuizPlainTextMatchCaseHint], Source={StaticResource Loc}}"/>
-                                                <CheckBox Style="{StaticResource FormCheckBoxStyle}" Content="{Binding [QuizPlainTextIgnorePunctuation], Source={StaticResource Loc}}"
-                                                          IsChecked="{Binding PlainTextIgnorePunctuation, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" FontSize="{StaticResource Type.Meta}"
-                                                          Foreground="{DynamicResource TextColorSecondary}" ToolTip="{Binding [QuizPlainTextIgnorePunctuationHint], Source={StaticResource Loc}}"/>
-                                            </WrapPanel>
-                                            <TextBlock Text="{Binding CorrectPlainTextAnswerDisplay}" FontSize="{StaticResource Type.Meta}" TextWrapping="Wrap"
-                                                       Foreground="{DynamicResource TextColorSecondary}" Visibility="{Binding ShowPlainTextCorrectAnswer, Converter={StaticResource BoolToVis}}"/>
-                                        </Grid>
-                                    </DockPanel>
-                                </StackPanel>
+                                <controls:ByMode Visibility="{Binding IsPlainText, Converter={StaticResource BoolToVis}}">
+                                    <controls:ByMode.Viewing>
+                                        <DataTemplate>
+                                            <StackPanel>
+                                                <Border x:Name="PlainTextPracticeField" Style="{StaticResource ChromeMultilineFieldBorderStyle}" MinHeight="86" MaxHeight="170" Visibility="{Binding IsAnswerShown, Converter={StaticResource InverseBoolToVis}}">
+                                                    <TextBox x:Name="PlainTextPracticeTextBox" Text="{Binding PlainTextUserAnswer, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                             IsReadOnly="{Binding IsSubmitted}" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                                             Style="{StaticResource EmbeddedFieldTextBoxStyle}"
+                                                             controls:FieldHint.Text="{Binding [QuizPlainTextPracticePlaceholder], Source={StaticResource Loc}}"/>
+                                                </Border>
+                                                <DockPanel Margin="0,8,0,8">
+                                                    <TextBlock DockPanel.Dock="Right" FontSize="{StaticResource Type.Caption}" Foreground="{DynamicResource TextColorSecondary}" VerticalAlignment="Center">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Text" Value="{Binding PlainTextPracticeCharCountText}"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding IsAnswerShown}" Value="True">
+                                                                        <Setter Property="Text" Value=""/>
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                    <TextBlock Text="{Binding CorrectPlainTextAnswerDisplay}" FontSize="{StaticResource Type.Meta}" TextWrapping="Wrap"
+                                                               Foreground="{DynamicResource TextColorSecondary}" Visibility="{Binding ShowPlainTextCorrectAnswer, Converter={StaticResource BoolToVis}}"/>
+                                                </DockPanel>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </controls:ByMode.Viewing>
+                                    <controls:ByMode.Editing>
+                                        <DataTemplate>
+                                            <StackPanel>
+                                                <Border Style="{StaticResource ChromeMultilineFieldBorderStyle}" MinHeight="44" MaxHeight="150">
+                                                    <TextBox Text="{Binding PlainTextAnswer, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" AcceptsReturn="True" TextWrapping="Wrap"
+                                                             VerticalScrollBarVisibility="Auto" Style="{StaticResource EmbeddedFieldTextBoxStyle}"
+                                                             controls:FieldHint.Text="{Binding [QuizPlainTextEditAnswerLabel], Source={StaticResource Loc}}"
+                                                             ToolTip="{Binding [QuizPlainTextAnswerHint], Source={StaticResource Loc}}"/>
+                                                </Border>
+                                                <DockPanel Margin="0,8,0,8">
+                                                    <TextBlock DockPanel.Dock="Right" Text="{Binding PlainTextAnswerCharCountText}" FontSize="{StaticResource Type.Caption}" Foreground="{DynamicResource TextColorSecondary}" VerticalAlignment="Center"/>
+                                                    <WrapPanel>
+                                                        <CheckBox Style="{StaticResource FormCheckBoxStyle}" Content="{Binding [QuizPlainTextMatchCase], Source={StaticResource Loc}}"
+                                                                  IsChecked="{Binding PlainTextMatchCase, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" FontSize="{StaticResource Type.Meta}"
+                                                                  Foreground="{DynamicResource TextColorSecondary}" Margin="0,0,16,0" ToolTip="{Binding [QuizPlainTextMatchCaseHint], Source={StaticResource Loc}}"/>
+                                                        <CheckBox Style="{StaticResource FormCheckBoxStyle}" Content="{Binding [QuizPlainTextIgnorePunctuation], Source={StaticResource Loc}}"
+                                                                  IsChecked="{Binding PlainTextIgnorePunctuation, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" FontSize="{StaticResource Type.Meta}"
+                                                                  Foreground="{DynamicResource TextColorSecondary}" ToolTip="{Binding [QuizPlainTextIgnorePunctuationHint], Source={StaticResource Loc}}"/>
+                                                    </WrapPanel>
+                                                </DockPanel>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </controls:ByMode.Editing>
+                                </controls:ByMode>
 
-                                <TextBlock Text="{Binding ExplanationText}" TextWrapping="Wrap" Margin="0,4,0,0" FontSize="{StaticResource Type.Meta}"
-                                           Foreground="{DynamicResource TextColorSecondary}" Visibility="{Binding HasVisibleExplanation, Converter={StaticResource BoolToVis}}"/>
-
-                                <StackPanel Visibility="{Binding Path=(controls:EditorChromeContext.Controller).IsEditMode, RelativeSource={RelativeSource Self}, Converter={StaticResource BoolToVis}}">
-                                    <Button Style="{StaticResource EditorBarButtonStyle}" HorizontalAlignment="Left" Foreground="{DynamicResource TextColorSecondary}" Margin="0,-2,0,6"
-                                            Click="AddOptionButton_Click" Visibility="{Binding CanAddOption, Converter={StaticResource BoolToVis}}">
-                                        <controls:IconLabel Kind="Plus" KeepsWord="True" Text="{Binding [AddOption], Source={StaticResource Loc}}"/>
-                                    </Button>
-                                    <Border Style="{StaticResource ChromeMultilineFieldBorderStyle}" MinHeight="44" MaxHeight="150">
-                                        <TextBox Text="{Binding Explanation, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" AcceptsReturn="True"
-                                                 VerticalScrollBarVisibility="Auto" Style="{StaticResource EmbeddedFieldTextBoxStyle}"
-                                                 AutomationProperties.Name="{Binding [QuizExplanationLabel], Source={StaticResource Loc}}"
-                                                 controls:FieldHint.Text="{Binding [QuizExplanationHint], Source={StaticResource Loc}}"/>
-                                    </Border>
-                                </StackPanel>
+                                <controls:ByMode>
+                                    <controls:ByMode.Viewing>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding ExplanationText}" TextWrapping="Wrap" Margin="0,4,0,0" FontSize="{StaticResource Type.Meta}"
+                                                       Foreground="{DynamicResource TextColorSecondary}" Visibility="{Binding HasVisibleExplanation, Converter={StaticResource BoolToVis}}"/>
+                                        </DataTemplate>
+                                    </controls:ByMode.Viewing>
+                                    <controls:ByMode.Editing>
+                                        <DataTemplate>
+                                            <StackPanel>
+                                                <Button Style="{StaticResource EditorBarButtonStyle}" HorizontalAlignment="Left" Foreground="{DynamicResource TextColorSecondary}" Margin="0,-2,0,6"
+                                                        Click="AddOptionButton_Click" Visibility="{Binding CanAddOption, Converter={StaticResource BoolToVis}}">
+                                                    <controls:IconLabel Kind="Plus" KeepsWord="True" Text="{Binding [AddOption], Source={StaticResource Loc}}"/>
+                                                </Button>
+                                                <Border Style="{StaticResource ChromeMultilineFieldBorderStyle}" MinHeight="44" MaxHeight="150">
+                                                    <TextBox Text="{Binding Explanation, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" TextWrapping="Wrap" AcceptsReturn="True"
+                                                             VerticalScrollBarVisibility="Auto" Style="{StaticResource EmbeddedFieldTextBoxStyle}"
+                                                             AutomationProperties.Name="{Binding [QuizExplanationLabel], Source={StaticResource Loc}}"
+                                                             controls:FieldHint.Text="{Binding [QuizExplanationHint], Source={StaticResource Loc}}"/>
+                                                </Border>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </controls:ByMode.Editing>
+                                </controls:ByMode>
                             </StackPanel>
                         </controls:SurfaceMaterialBorder>
                         </Grid>

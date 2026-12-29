@@ -64,7 +64,7 @@ public static class SmoothCaretBehavior
         private DispatcherOperation? _pending;
         private CaretAdorner? _caret;
         private AdornerLayer? _layer;
-        private ScrollContentPresenter? _viewport;
+        private ContentPresenter? _viewport;
         private bool _gesture, _composing, _hidden, _disposed;
         private Rect _origin, _target = Rect.Empty;
         private int _moves;
@@ -238,12 +238,12 @@ public static class SmoothCaretBehavior
                 return new Rect(_viewport.TranslatePoint(new Point(), _box), _viewport.RenderSize);
             return new Rect(_box.RenderSize);
         }
-        private static ScrollContentPresenter? FindViewport(DependencyObject root)
+        private static ContentPresenter? FindViewport(DependencyObject root)
         {
             for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
             {
                 var child = VisualTreeHelper.GetChild(root, i);
-                if (child is ScrollContentPresenter viewport) return viewport;
+                if (child is ContentPresenter { Content: IScrollInfo } viewport) return viewport;
                 if (FindViewport(child) is { } nested) return nested;
             }
             return null;

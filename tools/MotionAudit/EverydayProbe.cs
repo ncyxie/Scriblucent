@@ -616,6 +616,17 @@ internal static partial class Program
                 var back = new List<double>(); void Looked(object? s, EventArgs e) { for (var i = 0; i < 5; i++) if (list.IsVisible && Seen(i) is { } now) back.Add(now); }
                 CompositionTarget.Rendering += Looked; window.FocusDocument(tab.Key); Pump(700); CompositionTarget.Rendering -= Looked;
                 Check(back.Count > 0 && back.Min() > .99, $"what came meanwhile stands there already ({(back.Count > 0 ? back.Min() : -1):0.00})");
+                if (quiz)
+                {
+                    // Every kind of question, its answer open, then edited: what it says is in the boxes, not beside them too.
+                    editor.PutAway(); Pump(600);
+                    editor.AddMade([.. new[] { "TYPE", "ONE", "SEVERAL", "TRUE" }.Select((kind, i) => Item(40 + i) with { Kind = kind })]); Pump(700);
+                    int Said(string format) => ControlTree(list).OfType<TextBlock>().Count(t => t.IsVisible && t.Text.StartsWith(Word(format).Split('{')[0]));
+                    (int Answers, int Explanations) Says() { view.ScrollToTop(); Pump(400); return (Said("QuizCorrectAnswerFormat"), Said("QuizExplanationFormat")); }
+                    var open = Says(); Check(open is { Answers: 1, Explanations: > 1 }, $"to look through, answers and explanations are said {open}"); Shot("kinds");
+                    Click((FrameworkElement)tab.Content.FindName("ModeToggleButton"), 900); var edited = Says(); Shot("kinds-edited"); Check(edited is { Answers: 0, Explanations: 0 }, $"while editing they are in the boxes alone {edited}");
+                    Click((FrameworkElement)tab.Content.FindName("ModeToggleButton"), 900); Check(Says() == open, "and said again after it");
+                }
                 editor.ShowComing(false); editor.Line.Show(false, animate: true); Pump(900); Shot("closed"); view.ScrollToVerticalOffset(60); Pump(600); Shot("closed-scrolled");
             }
 

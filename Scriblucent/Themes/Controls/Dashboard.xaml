@@ -295,7 +295,7 @@
                             <ScrollContentPresenter x:Name="PART_ScrollContentPresenter" Margin="{StaticResource Shell.DashboardScrollLane}"
                                 Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
                                 CanContentScroll="{TemplateBinding CanContentScroll}"/>
-                            <controls:ScrollEdgeFade Orientation="Vertical" Viewer="{Binding RelativeSource={RelativeSource TemplatedParent}}" Margin="{StaticResource Shell.DashboardScrollLane}"/>
+                            <controls:ScrollEdgeFade Orientation="Vertical" controls:ScrollEdgeFade.IsTopCovered="{TemplateBinding controls:ScrollEdgeFade.IsTopCovered}" Viewer="{Binding RelativeSource={RelativeSource TemplatedParent}}" Margin="{StaticResource Shell.DashboardScrollLane}"/>
                             <ScrollBar x:Name="PART_VerticalScrollBar" HorizontalAlignment="Right" Orientation="Vertical"
                                 Minimum="0" Maximum="{TemplateBinding ScrollableHeight}" Value="{TemplateBinding VerticalOffset}"
                                 ViewportSize="{TemplateBinding ViewportHeight}" Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"/>
