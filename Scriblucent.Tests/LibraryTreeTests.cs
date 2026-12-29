@@ -345,7 +345,7 @@ public class LibraryTreeTests
         }
         object Item(Guid id) => vm.LibraryOf(kind)!.Find(id)!;
         Undoes(() => { switch (Item(delta)) { case FlashcardSetViewModel s: vm.FlashcardSets.TogglePin(s); break; case QuizViewModel q: vm.Quizzes.TogglePin(q); break; case MindMapViewModel m: vm.MindMaps.TogglePin(m); break; } });
-        Undoes(() => { switch (Item(alpha)) { case FlashcardSetViewModel s: vm.FlashcardSets.RemoveFromGroup(s); break; case QuizViewModel q: vm.Quizzes.RemoveFromGroup(q); break; case MindMapViewModel m: vm.MindMaps.RemoveFromGroup(m); break; } });
+        Undoes(() => Assert.True(vm.LibraryOf(kind).MoveToGroup([(ILibraryItem)Item(alpha)], null)));
         Undoes(() => { switch (Item(delta)) { case FlashcardSetViewModel s: vm.FlashcardSets.RequestDelete(s); break; case QuizViewModel q: vm.Quizzes.RequestDelete(q); break; case MindMapViewModel m: vm.MindMaps.RequestDelete(m); break; } });
         Undoes(() => Assert.True(vm.LibraryOf(kind).Rename([new RenameChange(beta, "Beta", "Better")])));
         Undoes(() => Assert.True(vm.TryReorderDashboard([Item(beta)], Item(alpha), after: false)));

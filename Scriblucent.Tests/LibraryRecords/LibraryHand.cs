@@ -102,8 +102,8 @@ internal sealed class LibraryHand(MainViewModel vm, EditorDocumentKind kind)
     internal void Restore(object item) => _library.RestoreFromTrash([(ILibraryItem)item]);
     internal void Purge(object item) => _library.Purge([(ILibraryItem)item]);
 
-    internal bool Move(object item, object group) => _library.MoveToGroup((ILibraryItem)item, (LibraryGroupViewModel)group);
-    internal void Ungroup(object item) => _library.RemoveFromGroup((ILibraryItem)item);
+    internal bool Move(object item, object group) => _library.MoveToGroup([(ILibraryItem)item], ((LibraryGroupViewModel)group).GroupId);
+    internal void Ungroup(object item) => _library.MoveToGroup([(ILibraryItem)item], null);
     internal bool Rename(object group, string name) => _library.RenameGroup((LibraryGroupViewModel)group, name);
     internal bool Color(object group, string color) => _library.ColorGroup((LibraryGroupViewModel)group, color);
     internal void Disband(object group, bool delete) => _library.DisbandGroup((LibraryGroupViewModel)group, delete);

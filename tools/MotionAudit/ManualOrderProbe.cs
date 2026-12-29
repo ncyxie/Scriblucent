@@ -59,7 +59,6 @@ internal static partial class Program
         var payloadType = typeof(ItemReorderBehavior).GetNestedType("Payload", BindingFlags.NonPublic)!;
         var payload = Activator.CreateInstance(payloadType, ReorderFlags, null, [adapter, items], null)!;
         var data = new DataObject(); data.SetData("Scriblucent.ItemReorder", payload);
-        if (ItemReorderBehavior.GetKind(list) == ItemReorderKind.DashboardItems && items.Count == 1) data.SetData(items[0].GetType(), items[0]);
         return data;
     }
     private static DragEventArgs ReorderEvent(ItemsControl list, FrameworkElement container, DataObject data, Point point, RoutedEvent routed)

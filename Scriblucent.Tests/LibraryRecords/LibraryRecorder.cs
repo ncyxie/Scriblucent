@@ -213,8 +213,7 @@ internal sealed partial class LibraryRecorder : IDisposable
         public void RegisterBatchItemAdd(DashboardMotionScope scope, Guid itemId) => log.Add("one of several " + Of(itemId));
         public void CompleteBatchAdd(DashboardMotionScope scope, IReadOnlyList<Guid> itemIds, Action? afterMotion = null) { log.Add("enter several " + Of(itemIds)); afterMotion?.Invoke(); }
         public void CompleteMutation(DashboardMotionScope scope, Action? afterMotion = null) { log.Add("settle"); afterMotion?.Invoke(); }
-        public void RequestItemMove(DashboardMotionScope scope, Guid itemId, Action commitMove, Action? afterMotion = null) { log.Add("move " + Of(itemId)); commitMove(); afterMotion?.Invoke(); }
-        public void RequestItemMoveBatch(DashboardMotionScope scope, IReadOnlyList<Guid> itemIds, Action commitMove, Action? afterMotion = null) { log.Add("move several " + Of(itemIds)); commitMove(); afterMotion?.Invoke(); }
+        public void RequestItemMoves(DashboardMotionScope scope, IReadOnlyList<Guid> itemIds, Action commitMove, Action? afterMotion = null) { log.Add((itemIds.Count == 1 ? "move " : "move several ") + Of(itemIds)); commitMove(); afterMotion?.Invoke(); }
         public void RequestDelete(DashboardMotionScope scope, Guid itemId, Action commitDelete, Action? afterMotion = null) { log.Add("leave " + Of(itemId)); commitDelete(); afterMotion?.Invoke(); }
         public void RequestDeleteBatch(DashboardMotionScope scope, IReadOnlyList<Guid> itemIds, Action commitDelete, Action? afterMotion = null) { log.Add("leave several " + Of(itemIds)); commitDelete(); afterMotion?.Invoke(); }
         public void PlayDashboardContentReveal(DashboardMotionScope scope) => log.Add("reveal " + scope);

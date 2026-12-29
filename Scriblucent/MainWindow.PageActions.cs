@@ -44,7 +44,7 @@ public partial class MainWindow : IItemMenuHost
                 return true;
             case PageAction.Favorite: library.TogglePin(item); return true;
             case PageAction.Rename: ItemActionMenu.Rename(library, [id], this); return true;
-            case PageAction.RemoveFromGroup: library.RemoveFromGroup(item); return true;
+            case PageAction.RemoveFromGroup: library.MoveToGroup([item], null); return true;
             case PageAction.Select: vm.DashboardSelection.Begin(id); return true;
             case PageAction.ReplaceFromFile: ReplaceNoteFromFile((NoteCardViewModel)item); return true;
             // A card fades out as the dashboard deletes; a page with subpages asks first.

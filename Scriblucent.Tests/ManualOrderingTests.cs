@@ -86,6 +86,18 @@ public class ManualOrderingTests
         Assert.True(model.TryReorderDashboard([b, c], g1, false));
         Assert.Equal(group, ((ILibraryItem)b).Document.GroupId);
         Assert.Equal(group, ((ILibraryItem)c).Document.GroupId);
+        // Of several groups, a favorite among them: all join; the favorite keeps standing first and in its own order.
+        var other = Guid.NewGuid(); var o1 = Create(8, other); var o2 = Create(9, other); var o3 = Create(10, other, pinned: true); var o4 = Create(11, other);
+        var stamp = Modified(o3);
+        Assert.False(model.TryReorderDashboard([pin], a, false));
+        Assert.True(model.TryReorderDashboard([o1, a, o3], g2, true));
+        Assert.Equal([group, group, group], new[] { o1, a, o3 }.Select(item => ((ILibraryItem)item).Document.GroupId!.Value));
+        Assert.Equal([other, other], new[] { o2, o4 }.Select(item => ((ILibraryItem)item).Document.GroupId!.Value));
+        var joined = library.Groups.Single(shown => shown.GroupId == group).Items.Cast<object>().ToList();
+        Assert.Same(o3, joined[0]); Assert.Equal(joined.IndexOf(g2) + 1, Math.Min(joined.IndexOf(o1), joined.IndexOf(a))); Assert.Equal(stamp, Modified(o3));
+        Assert.True(library.MoveToGroup([(ILibraryItem)o1, (ILibraryItem)o2, (ILibraryItem)o3], null)); Assert.False(library.MoveToGroup([(ILibraryItem)o1], null));
+        Assert.All(new[] { o1, o2, o3, o4 }, item => Assert.Null(((ILibraryItem)item).Document.GroupId));
+        Assert.True(library.MoveToGroup([(ILibraryItem)a], null)); Assert.True(model.TryReorderDashboard([a], c, false)); Assert.True(library.MoveToGroup([(ILibraryItem)a], null));
         fixture.FlushNotes();
         var file = scope switch { DashboardMotionScope.Flashcards => "flashcard-sets.json", DashboardMotionScope.MindMaps => "mind-maps.json", DashboardMotionScope.Quizzes => "quizzes.json", _ => "notes.json" };
         using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(fixture.Documents, file)));

@@ -65,11 +65,7 @@ public partial class DocumentLibrary<TDocument, TItem>
         if (items.Count < 2) return;
         var into = items.FirstOrDefault(item => item.Document.GroupId.HasValue)?.Document.GroupId ?? Guid.NewGuid();
         var moving = items.Where(item => item.Document.GroupId != into).ToList();
-        if (moving.Count == 0) return;
-        void Commit() => PutTogether(moving, into);
-        if (_host.MotionHost is not { } motion) { Take(Commit); return; }
-        _history.Await();
-        motion.RequestItemMoveBatch(Scope, [.. moving.Select(item => item.Document.Id)], () => Take(Commit));
+        if (moving.Count > 0) AfterMoving(moving, () => PutTogether(moving, into));
     }
 
     private void PutTogether(IEnumerable<TItem> items, Guid group)

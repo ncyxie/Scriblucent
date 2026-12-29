@@ -585,10 +585,7 @@ public sealed class DashboardMotionEngine
             PlayCardExit(layoutRoot, motionSurface, OnExitComplete);
     }
 
-    public void RequestItemMove(Guid itemId, Action commitMove, Action? afterMotion = null)
-        => RequestItemMoveBatch(new[] { itemId }, commitMove, afterMotion);
-
-    public void RequestItemMoveBatch(IReadOnlyList<Guid> itemIds, Action commitMove, Action? afterMotion = null)
+    public void RequestItemMoves(IReadOnlyList<Guid> itemIds, Action commitMove, Action? afterMotion = null)
     {
         if (itemIds.Count == 0)
             return;

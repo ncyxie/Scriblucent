@@ -68,6 +68,8 @@ public static class ItemReorderBehavior
     {
         public IReadOnlySet<object> ItemSet { get; } = Items.ToHashSet();
     }
+    /// <summary>The dashboard cards being carried.</summary>
+    internal static IReadOnlyList<ILibraryItem> Cards(IDataObject data) => data.GetData(DataFormat) is Payload { Items: var items } ? [.. items.OfType<ILibraryItem>()] : [];
     private sealed record Destination(FrameworkElement Container, object Item, bool After, Rect Bounds, bool Vertical, bool Into = false, double GapCentre = 0);
 
     private sealed class State : IDisposable
@@ -135,11 +137,7 @@ public static class ItemReorderBehavior
             if (item == DependencyProperty.UnsetValue) return;
             // Defer body-selection toggling only for an already selected dashboard item.
             var items = _adapter.DraggedItems(item);
-            if (items.Count == 0)
-            {
-                if (!HandlesOnly && Window.GetWindow(_list)?.DataContext is MainViewModel { IsMassSelectMode: true }) args.Handled = true;
-                return;
-            }
+            if (items.Count == 0) return;
             _source = container; _item = item; _start = args.GetPosition(container); _pressedInWindow = args.GetPosition(null);
             if (!HandlesOnly && Window.GetWindow(_list)?.DataContext is MainViewModel { IsMassSelectMode: true } model
                 && item is ILibraryItem { Document.Id: var pressed } && model.DashboardSelection.Contains(pressed))
@@ -160,9 +158,6 @@ public static class ItemReorderBehavior
             if (items.Count == 0) { _source = null; _item = null; return; }
             var payload = new Payload(_adapter, items);
             var data = new DataObject(); data.SetData(DataFormat, payload);
-            // A group's own frame takes one item. A selected block must never fall through
-            // to it and silently move only the card under the pointer.
-            if (GetKind(_list) == ItemReorderKind.DashboardItems && items.Count == 1) data.SetData(_item.GetType(), _item);
             var source = _source;
             // Carried as a small label: a whole card would cover the very place it is to land in.
             var preview = GetKind(_list) == ItemReorderKind.QuizOptions && items.Count == 1 ? null : ItemReorderPreview.Create(source, _item, items.Count);
@@ -374,23 +369,34 @@ public static class ItemReorderBehavior
             if (!GetMenuActions(menu) || _adapter?.IsEnabled != true || ItemsControl.ContainerFromElement(_list, source) is not FrameworkElement container) return;
             var item = _list.ItemContainerGenerator.ItemFromContainer(container);
             var moving = _adapter.DraggedItems(item);
-            var selected = moving.ToHashSet();
-            var visible = _list.Items.Cast<object>().ToList();
-            var indices = visible.Select((value, index) => (value, index)).Where(pair => selected.Contains(pair.value)).Select(pair => pair.index).ToArray();
-            if (indices.Length == 0) return;
+            if (Span(moving) is not { } span) return;
             // What removes the item stays last, behind the menu's last line.
             int at = menu.Items.Count;
             for (int i = menu.Items.Count - 2; i > 0; i--) if (menu.Items[i] is Separator) { at = i; break; }
             if (menu.Items.Count > 0) menu.Items.Insert(at++, new Separator { Tag = MenuTag });
             foreach (var after in new[] { false, true })
             {
-                int index = after ? indices.Max() + 1 : indices.Min() - 1;
-                var anchor = index >= 0 && index < visible.Count ? visible[index] : null;
+                int index = after ? span.Last + 1 : span.First - 1;
+                var anchor = index >= 0 && index < _list.Items.Count ? _list.Items[index] : null;
                 var action = new MenuItem { Header = LocalizationService.GetString(after ? "ReorderLater" : "ReorderEarlier"), Tag = MenuTag,
                     IsEnabled = anchor is not null && _adapter.CanDrop(_adapter, moving, anchor) };
                 action.Click += (_, e) => { if (anchor is not null) ReorderMotion.Commit(_list, () => _adapter.Move(moving, anchor, after)); e.Handled = true; };
                 menu.Items.Insert(at++, action);
             }
+        }
+        /// <summary>From the first to the last of them in this list. None for cards of several groups, or favorites among others: a step has no one meaning for them.</summary>
+        private (int First, int Last)? Span(IReadOnlyList<object> moving)
+        {
+            int first = -1, last = -1, found = 0;
+            if (moving.Count == 1) first = last = _list.Items.IndexOf(moving[0]);
+            else
+            {
+                var set = moving.ToHashSet();
+                for (int i = 0; i < _list.Items.Count; i++)
+                    if (set.Contains(_list.Items[i])) { if (found++ == 0) first = i; last = i; }
+                if (GetKind(_list) == ItemReorderKind.DashboardItems && (found < moving.Count || moving.Cast<ILibraryItem>().DistinctBy(item => item.IsPinned).Count() > 1)) return null;
+            }
+            return first < 0 ? null : (first, last);
         }
         internal bool MoveStep(DependencyObject handle, bool after)
         {
@@ -403,16 +409,8 @@ public static class ItemReorderBehavior
             if (_adapter?.IsEnabled != true || ItemsControl.ContainerFromElement(_list, handle) is not FrameworkElement container) return ([], null);
             var item = _list.ItemContainerGenerator.ItemFromContainer(container);
             var moving = _adapter.DraggedItems(item);
-            int first = int.MaxValue, last = -1;
-            if (moving.Count == 1) first = last = _list.Items.IndexOf(moving[0]);
-            else
-            {
-                var set = moving.ToHashSet();
-                for (int i = 0; i < _list.Items.Count; i++)
-                    if (set.Contains(_list.Items[i])) { first = Math.Min(first, i); last = i; }
-            }
-            if (first < 0 || last < 0) return ([], null);
-            int index = after ? last + 1 : first - 1;
+            if (Span(moving) is not { } span) return ([], null);
+            int index = after ? span.Last + 1 : span.First - 1;
             return (moving, index >= 0 && index < _list.Items.Count && _adapter.CanDrop(_adapter, moving, _list.Items[index]) ? _list.Items[index] : null);
         }
         // The light of a group under the list is not the list's to put out.

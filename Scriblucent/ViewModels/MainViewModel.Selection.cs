@@ -23,12 +23,7 @@ public partial class MainViewModel
         public bool CanSelect => owner.IsActiveDashboardReady && !owner.IsActiveDashboardLoadFailed;
         public int Count => owner.ActiveMassSelectedCount;
         public int TotalCount => IsActive ? Items.Count : 0;
-        public string StatusText { get; private set; } = string.Empty;
-        internal void ReportReorderStatus()
-        {
-            StatusText = Scriblucent.Localization.LocalizationService.GetString("ReorderSelectionScope");
-            Changed?.Invoke();
-        }
+        public string StatusText => string.Empty;
         public event Action? Changed;
         private Dictionary<Guid, ILibraryItem> Items => _items ??= owner.ActiveLibrary.Shown.DistinctBy(item => item.Document.Id).ToDictionary(item => item.Document.Id);
         internal IReadOnlyList<EditorDocumentKey> ExportKeys()
@@ -50,7 +45,6 @@ public partial class MainViewModel
         }
         public void Toggle(Guid id, bool range = false, bool additive = false)
         {
-            StatusText = string.Empty;
             if (!CanSelect) return;
             if (!IsActive) { var from = _anchor; Begin(); _anchor = from; }
             if (!Items.TryGetValue(id, out var item))
@@ -70,7 +64,6 @@ public partial class MainViewModel
         internal void Notify() => Changed?.Invoke();
         internal void RefreshItems()
         {
-            StatusText = string.Empty;
             _items = null;
             if (!IsActive || _refreshing) return;
             _refreshing = true;

@@ -1099,7 +1099,6 @@
   <data name="ReorderHandleHint" xml:space="preserve"><value>Drag to reorder, or click for move options</value></data>
   <data name="ReorderEarlier" xml:space="preserve"><value>Move earlier</value></data>
   <data name="ReorderLater" xml:space="preserve"><value>Move later</value></data>
-  <data name="ReorderSelectionScope" xml:space="preserve"><value>To move items together, choose them from one group, either all favorites or none.</value></data>
   <data name="CalendarWeekStartsOn" xml:space="preserve"><value>Calendar week starts on</value></data>
   <data name="CalendarWeekStartDefault" xml:space="preserve"><value>Follow app language</value></data>
   <data name="CalendarMonday" xml:space="preserve"><value>Monday</value></data>

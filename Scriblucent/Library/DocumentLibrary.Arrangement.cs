@@ -83,13 +83,16 @@ public partial class DocumentLibrary<TDocument, TItem>
     {
         if (target is not TItem beside || !_items.Contains(beside) || moving.Any(item => item is not TItem mine || !_items.Contains(mine))) return false;
         var shown = Sorted(_items).Select(item => new OrderedItem(item.Document.Id, item.Document.GroupId, item.Document.IsPinned)).ToArray();
-        if (!_order.Place(shown, LiveAndTrashed, moving.Select(item => item.Document.Id).ToHashSet(), target.Document.Id, after, _sections.Sort == SortManual)) return false;
-        foreach (var item in moving.Where(item => item.Document.GroupId != target.Document.GroupId))
+        // Favorites stand first wherever they are: of both kinds only those like the target get a place beside it.
+        var placed = _order.Place(shown, LiveAndTrashed, moving.Where(item => item.IsPinned == target.IsPinned).Select(item => item.Document.Id).ToHashSet(), target.Document.Id, after, _sections.Sort == SortManual);
+        var joining = moving.Where(item => item.Document.GroupId != target.Document.GroupId).ToList();
+        if (!placed && joining.Count == 0) return false;
+        foreach (var item in joining)
         {
             PutInGroup((TItem)item, target.Document.GroupId);
             item.NotifyChanged();
         }
-        _sections.Sort = SortManual;
+        if (placed) _sections.Sort = SortManual;
         DropSmallGroups();
         _arranged++;
         ShowArrangement();
@@ -264,43 +267,29 @@ public partial class DocumentLibrary<TDocument, TItem>
         Save();
     });
 
-    public bool MoveToGroup(ILibraryItem item, LibraryGroupViewModel group)
+    public bool MoveToGroup(IReadOnlyList<ILibraryItem> items, Guid? group)
     {
-        if (item.Document.GroupId == group.GroupId) return false;
-        AfterMoving(item, () =>
+        var moving = items.Where(item => item.Document.GroupId != group).Cast<TItem>().ToList();
+        if (moving.Count == 0) return false;
+        // Where it stands is no edit of it: its date stays.
+        AfterMoving(moving, () =>
         {
-            PutInGroup((TItem)item, group.GroupId);
-            EnsureGroup(group.GroupId);
-            item.NotifyChanged();
-            DropSmallGroups();
-            RebuildGroups();
-            View.Refresh();
-            Save();
-            RefreshRecent();
-            NotifyChanged();
+            if (group is { } id) EnsureGroup(id);
+            foreach (var item in moving)
+            {
+                PutInGroup(item, group);
+                item.NotifyChanged();
+            }
+            AfterGrouping();
         });
         return true;
     }
 
-    public void RemoveFromGroup(ILibraryItem item)
-    {
-        if (item?.Document.GroupId is null) return;
-        AfterMoving(item, () =>
-        {
-            PutInGroup((TItem)item, null);
-            item.NotifyChanged();
-            DropSmallGroups();
-            RebuildGroups();
-            ApplyFilters();
-            Save();
-        });
-    }
-
-    /// <summary>A change that its card moves for first, as one step.</summary>
-    private void AfterMoving(ILibraryItem item, Action change)
+    /// <summary>A change that its cards move for first, as one step.</summary>
+    private void AfterMoving(IReadOnlyList<TItem> items, Action change)
     {
         if (_host.MotionHost is not { } motion) { Take(change); return; }
         _history.Await();
-        motion.RequestItemMove(Scope, item.Document.Id, () => Take(change));
+        motion.RequestItemMoves(Scope, [.. items.Select(item => item.Document.Id)], () => Take(change));
     }
 }

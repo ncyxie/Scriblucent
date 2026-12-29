@@ -375,7 +375,11 @@ internal static partial class Program
             Step("grouped", () => { Chosen("Alpha", "Beta", "Kappa"); Press(Dock("MoreButton")); Choose("MassSelectGroupSelected"); Pump(300); Say($"    still choosing: {vm.DashboardSelection.IsActive}"); Done(); });
             Step("ungrouped", () => { Chosen("Alpha", "Kappa"); Press(Dock("MoreButton")); Choose("MassSelectUngroupSelected"); Pump(300); Done(); });
             Step("carried onto a card", () => { Chosen("Theta", "Kappa", "Iota red"); CarryCard("Kappa", () => Card("Delta"), .5); Say($"    still choosing: {vm.DashboardSelection.IsActive}"); Done(); });
+            Step("of different groups, carried onto a heading", () => { Chosen("Alpha", "Kappa"); CarryCard("Kappa", () => Heading("First"), .5); Pump(500); Say($"    still choosing: {vm.DashboardSelection.IsActive}"); Done(); });
+            Step("a click on a chosen one lets it go, whatever group the others are in", () => { Chosen("Alpha", "Theta"); var card = Card("Theta"); input.Click(card, Middle(card), 200); Check(vm.DashboardSelection.Count == 1, $"{vm.DashboardSelection.Count} still chosen"); Done(); }, undo: false);
+            Step("of different groups, carried out of them", () => { Chosen("Kappa", "Theta"); CarryCard("Theta", () => Heading(L("UngroupedItems")), .6); Pump(500); Done(); });
             Step("made favourites", () => { Chosen("Alpha", "Kappa"); Press(Dock("MoreButton")); Choose("MassSelectPinSelected"); Pump(300); Done(); });
+            Step("a favourite and another, carried onto a card", () => { Chosen("Kappa", "Theta"); CarryCard("Theta", () => Card("Delta"), .5); Pump(500); Done(); });
             Step("tagged", () => { Chosen("Beta", "Kappa"); Press(Dock("MoreButton")); Asked(() => Choose("MassSelectAddTags"), d => Typed(d, "InputBox", "blue, school", "ConfirmButton")); Pump(300); Done(); });
             Step("moved together", () => { Chosen("Iota red", "Theta"); Press(Dock("MoreButton")); Asked(() => Choose("MoveTo"), d => { var box = (TextBox)d.FindName("SearchBox"); input.Type(box, "First"); Pump(300); input.Key(box, Key.Enter); }); Pump(300); Say($"    still choosing: {vm.DashboardSelection.IsActive}"); Done(); });
             Step("renamed together", () => { Chosen("Iota red", "Theta"); Press(Dock("MoreButton")); Asked(() => Choose("RenameSelected"), d => { ((ComboBox)d.FindName("ModeBox")).SelectedIndex = (int)BulkRenameMode.Affixes; Typed(d, "PrefixBox", "New ", "ApplyButton"); }); Pump(300); Done(); });
@@ -400,6 +404,7 @@ internal static partial class Program
             Step("sorted by hand", () => { library.SortKey = "manual"; Pump(300); }, undo: false);
             Step("a card before another", () => { var last = library.Shown.Where(i => i.Document.GroupId is null).Select(i => i.Title).ToList(); CarryCard(last[^1], () => Card(last[0]), .12); });
             Step("a card after another", () => { var last = library.Shown.Where(i => i.Document.GroupId is null).Select(i => i.Title).ToList(); CarryCard(last[0], () => Card(last[1]), .88); });
+            Step("of different groups, before a card", () => { var one = library.Shown.Where(i => i.Document.GroupId is null && !i.IsPinned).Select(i => i.Title).ToList(); Chosen("Alpha", one[^1]); CarryCard(one[^1], () => Card(one[0]), .12); Pump(300); Done(); });
             Step("later, from the menu", () => { var one = library.Shown.First(i => i.Document.GroupId is null).Title; Menu(one, "ReorderLater"); });
 
         }

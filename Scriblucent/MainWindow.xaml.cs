@@ -1297,7 +1297,7 @@ namespace Scriblucent
                 if (DataContext is not MainViewModel vm || sender is not FrameworkElement { Tag: { } target } || !CanDropOnGroup(target, e))
                     return;
 
-                if (target is LibraryGroupViewModel group && vm.LibraryOf(group.Kind).MoveToGroup(Dropped(e, group.Kind)!, group))
+                if (target is LibraryGroupViewModel group && vm.LibraryOf(group.Kind).MoveToGroup(ItemReorderBehavior.Cards(e.Data), group.GroupId))
                 {
                     ExpandDroppedGroup(group);
                     QueueDashboardLayoutRefresh();
@@ -1333,7 +1333,8 @@ namespace Scriblucent
             try
             {
                 if (DataContext is not MainViewModel vm || !CanDropToUngrouped(e)) return;
-                if (Dropped(e) is { } item) vm.LibraryOf(item.Kind).RemoveFromGroup(item);
+                var cards = ItemReorderBehavior.Cards(e.Data);
+                vm.LibraryOf(cards[0].Kind).MoveToGroup(cards, null);
                 QueueDashboardLayoutRefresh();
                 e.Handled = true;
             }
@@ -1343,15 +1344,10 @@ namespace Scriblucent
             }
         }
 
-        private bool CanDropToUngrouped(DragEventArgs e) => DataContext is MainViewModel { IsMassSelectMode: false } && Dropped(e) is { Document.GroupId: not null };
+        private static bool CanDropToUngrouped(DragEventArgs e) => ItemReorderBehavior.Cards(e.Data).Any(card => card.Document.GroupId is not null);
 
         private static bool CanDropOnGroup(object? target, DragEventArgs e)
-            => target is LibraryGroupViewModel group && Dropped(e, group.Kind) is { } item && item.Document.GroupId != group.GroupId;
-
-        /// <summary>The card being dropped, when it is one (of that kind).</summary>
-        private static ILibraryItem? Dropped(DragEventArgs e, EditorDocumentKind? kind = null)
-            => new[] { typeof(NoteCardViewModel), typeof(FlashcardSetViewModel), typeof(MindMapViewModel), typeof(QuizViewModel) }.Select(type => e.Data.GetData(type) as ILibraryItem)
-                .FirstOrDefault(item => item is not null && (kind is null || item.Kind == kind));
+            => target is LibraryGroupViewModel group && ItemReorderBehavior.Cards(e.Data).Any(card => card.Kind == group.Kind && card.Document.GroupId != group.GroupId);
 
         private static object? ResolveDashboardListingFromElement(FrameworkElement? element) => element?.Tag as ILibraryItem ?? element?.DataContext as ILibraryItem;
 

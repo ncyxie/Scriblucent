@@ -29,13 +29,9 @@ public interface IDashboardMotionHost
     /// <param name="afterMotion">Optional work after reflow completes (e.g. indicator reveal).</param>
     void CompleteMutation(DashboardMotionScope scope, Action? afterMotion = null);
 
-    /// <summary>Plays exit motion at the source, commits the move, then enter motion at the destination.</summary>
+    /// <summary>Plays exit motion for the items, commits the move, then enter motion at destinations.</summary>
     /// <param name="afterMotion">Optional work after exit, reflow, and enter complete.</param>
-    void RequestItemMove(DashboardMotionScope scope, Guid itemId, Action commitMove, Action? afterMotion = null);
-
-    /// <summary>Plays exit motion for multiple items, commits the move, then enter motion at destinations.</summary>
-    /// <param name="afterMotion">Optional work after exit, reflow, and enter complete.</param>
-    void RequestItemMoveBatch(DashboardMotionScope scope, IReadOnlyList<Guid> itemIds, Action commitMove, Action? afterMotion = null);
+    void RequestItemMoves(DashboardMotionScope scope, IReadOnlyList<Guid> itemIds, Action commitMove, Action? afterMotion = null);
 
     /// <summary>Plays exit motion for one item, then invokes <paramref name="commitDelete"/>.</summary>
     /// <param name="afterMotion">Optional work after exit and sibling reflow (e.g. group rebuild, filters).</param>

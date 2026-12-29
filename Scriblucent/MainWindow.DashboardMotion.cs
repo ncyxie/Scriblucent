@@ -70,14 +70,9 @@ public partial class MainWindow : IDashboardMotionHost
     public void CompleteMutation(DashboardMotionScope scope, Action? afterMotion = null)
         => EnsureDashboardMotionEngine(scope).ScheduleReflowAfterLayout(afterMotion: afterMotion);
 
-    public void RequestItemMove(DashboardMotionScope scope, Guid itemId, Action commitMove, Action? afterMotion = null)
+    public void RequestItemMoves(DashboardMotionScope scope, IReadOnlyList<Guid> itemIds, Action commitMove, Action? afterMotion = null)
     {
-        EnsureDashboardMotionEngine(scope).RequestItemMove(itemId, commitMove, afterMotion);
-    }
-
-    public void RequestItemMoveBatch(DashboardMotionScope scope, IReadOnlyList<Guid> itemIds, Action commitMove, Action? afterMotion = null)
-    {
-        EnsureDashboardMotionEngine(scope).RequestItemMoveBatch(itemIds, commitMove, afterMotion);
+        EnsureDashboardMotionEngine(scope).RequestItemMoves(itemIds, commitMove, afterMotion);
     }
 
     public void RequestDelete(DashboardMotionScope scope, Guid itemId, Action commitDelete, Action? afterMotion = null)

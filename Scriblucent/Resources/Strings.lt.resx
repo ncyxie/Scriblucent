@@ -1098,7 +1098,6 @@
   <data name="ReorderHandleHint" xml:space="preserve"><value>Vilkite norėdami pakeisti tvarką arba spustelėkite perkėlimo parinktims</value></data>
   <data name="ReorderEarlier" xml:space="preserve"><value>Perkelti anksčiau</value></data>
   <data name="ReorderLater" xml:space="preserve"><value>Perkelti vėliau</value></data>
-  <data name="ReorderSelectionScope" xml:space="preserve"><value>Norėdami perkelti kartu, pasirinkite elementus iš vienos grupės: tik mėgstamus arba tik kitus.</value></data>
   <data name="CalendarWeekStartsOn" xml:space="preserve"><value>Pirmoji kalendoriaus savaitės diena</value></data>
   <data name="CalendarWeekStartDefault" xml:space="preserve"><value>Pagal programos kalbą</value></data>
   <data name="CalendarMonday" xml:space="preserve"><value>Pirmadienis</value></data>

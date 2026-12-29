@@ -10,15 +10,12 @@ public partial class MainViewModel
     internal IReadOnlyList<ILibraryItem> DashboardDragItems(ILibraryItem source)
     {
         if (!IsMassSelectMode || !DashboardSelection.Contains(source.Document.Id)) return [source];
-        var selected = LibraryOf(source.Kind).InOrder.Where(item => DashboardSelection.Contains(item.Document.Id)).ToArray();
-        if (selected.All(item => item.Document.GroupId == source.Document.GroupId && item.IsPinned == source.IsPinned)) return selected;
-        _dashboardSelectionScope?.ReportReorderStatus();
-        return [];
+        return [.. LibraryOf(source.Kind).InOrder.Where(item => DashboardSelection.Contains(item.Document.Id))];
     }
 
     internal static bool CanReorderDashboard(IReadOnlyList<object> moving, object target)
-        => moving.Count > 0 && !moving.Contains(target) && target is ILibraryItem beside && moving[0] is ILibraryItem first
-            && moving.All(one => one is ILibraryItem item && item.Kind == beside.Kind && item.IsPinned == beside.IsPinned && item.Document.GroupId == first.Document.GroupId);
+        => target is ILibraryItem beside && !moving.Contains(target) && moving.All(one => one is ILibraryItem item && item.Kind == beside.Kind)
+            && moving.Any(one => ((ILibraryItem)one).IsPinned == beside.IsPinned);
 
     internal bool TryReorderDashboard(IReadOnlyList<object> moving, object target, bool after)
         => CanReorderDashboard(moving, target) && target is ILibraryItem beside && LibraryOf(beside.Kind).Reorder([.. moving.Cast<ILibraryItem>()], beside, after);
@@ -28,8 +25,7 @@ public partial class MainViewModel
             (moving, target) => moving.Count == 1 && moving[0] is LibraryGroupViewModel group && target is LibraryGroupViewModel beside && group.Kind == beside.Kind && group != beside,
             TryReorderDashboardGroups, () => IsActiveDashboardReady)
         : new(this, "dashboard-items", source => source is ILibraryItem item ? DashboardDragItems(item) : [],
-            (moving, target) => moving.Count > 0 && moving[0] is ILibraryItem first && target is ILibraryItem beside && first.Kind == beside.Kind && first.IsPinned == beside.IsPinned,
-            TryReorderDashboard, () => IsActiveDashboardReady,
+            CanReorderDashboard, TryReorderDashboard, () => IsActiveDashboardReady,
             // A card's middle makes a group with what is dropped on it.
             (moving, target) => target is ILibraryItem card && moving.All(item => item is ILibraryItem) && LibraryOf(card.Kind).CanGroupWith([.. moving.Cast<ILibraryItem>()], card),
             (moving, target) => target is ILibraryItem card && moving.All(item => item is ILibraryItem) && LibraryOf(card.Kind).GroupWith([.. moving.Cast<ILibraryItem>()], card));

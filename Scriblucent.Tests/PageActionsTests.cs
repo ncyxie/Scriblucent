@@ -269,7 +269,7 @@ public class PageActionsTests
         var a = vm.Notes.AddNew(); var b = vm.Notes.AddNew(); var under = vm.Notes.CreateSubpage(a.Document.Id); Settled(vm);
         DashboardGroups.Make(vm, DashboardMotionScope.Notes, a.Document.Id, b.Document.Id); var group = Assert.Single(vm.Notes.Groups); var id = group.GroupId;
         Assert.True(vm.Notes.RenameGroup(group, "Biology"));
-        vm.Notes.RemoveFromGroup(b);
+        vm.Notes.MoveToGroup([b], null);
         Assert.Null(b.Document.GroupId);
         Assert.True(vm.Notes.History.Undo());
         Assert.Equal([id, id, id], new[] { a, b, under }.Select(n => n.Document.GroupId!.Value)); Assert.Equal("Biology", Assert.Single(vm.Notes.Groups).Name);
