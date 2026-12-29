@@ -187,7 +187,6 @@ internal static partial class Program
                     else if (args.Contains("--spam-dashboard-add")) ProbeRapidDashboardAdd(checkSpam: true);
                     else if (args.Contains("--add-choreography")) ProbeRapidDashboardAdd(captureChoreography: true);
                     else if (args.Contains("--rapid-dashboard-add")) ProbeRapidDashboardAdd();
-                    else if (args.Contains("--context-chrome")) ProbeContextualChrome();
                     else if (args.Contains("--editor-workspace")) ProbeEditorWorkspace();
                     else if (args.Contains("--command-places")) ProbeCommandPlaces();
                     else if (args.Contains("--gradient")) ProbeWorkspaceGradient();

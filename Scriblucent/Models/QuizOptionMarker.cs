@@ -18,14 +18,4 @@ public static class QuizOptionMarker
 
     public static string FormatWithLetter(int index, string text)
         => string.Concat(LetterFromIndex(index), ". ", text ?? string.Empty);
-
-    /// <summary>
-    /// Multiple choice uses a rounded square chip; single-choice / true-false use a circle
-    /// (radio-style), matching common quiz UI conventions.
-    /// </summary>
-    public static bool UsesCircularMarker(QuizQuestionType type)
-        => type != QuizQuestionType.MultipleChoice;
-
-    public static double MarkerCornerRadius(QuizQuestionType type)
-        => UsesCircularMarker(type) ? 13 : 6;
 }

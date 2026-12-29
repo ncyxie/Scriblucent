@@ -353,7 +353,4 @@ public static class OverlayBackdropCapture
         return state.Size == root.RenderSize && state.Dpi.Equals(VisualTreeHelper.GetDpi(root))
             && ReferenceEquals(state.Theme, root.TryFindResource("WindowBackground")) ? state.Image : null;
     }
-    public static double GetBlurRadius(Window? window) => 18;
-    public static (int Width, int Height) GetScrimLogicalSize(double width, double height)
-        => (Math.Max(1, (int)Math.Ceiling(width)), Math.Max(1, (int)Math.Ceiling(height)));
 }

@@ -36,10 +36,8 @@ namespace Scriblucent
         private const double ClearSearchButtonWidth = 22;
         private const double ClearSearchButtonMargin = 4;
         private bool _clearSearchButtonShown;
-        private const string DashboardNotes = "Notes";
         private const string DashboardFlashcards = "Flashcards";
         private const string DashboardQuizzes = "Quizzes";
-        private const string DashboardMindMaps = "MindMaps";
 
         private MainViewModel? _observedViewModel;
         private string _lastActiveDashboard = string.Empty;

@@ -30,21 +30,12 @@ internal static class ScrollPerfDiag
     // Event ids.
     public const int EvFrame = 1;
     public const int EvPosY = 2;
-    public const int EvHostMeasureState = 3;
-    public const int EvHostMeasure = 4;
-    public const int EvMeasureSlice = 5;
-    public const int EvMeasureSliceStatic = 6;
-    public const int EvContainerPrepare = 7;
-    public const int EvCommit = 8;
-    public const int EvEditorSelectionPaint = 9;
-    public const int EvEditorFindPaint = 10;
-    public const int EvEditorSelectionClear = 11;
+    public const int EvContainerPrepare = 3;
+    public const int EvCommit = 4;
 
     private static readonly string[] Names =
     {
-        "", "frame", "posY", "hostMeasureState", "hostMeasure", "measureSlice",
-        "measureSliceStatic", "containerPrepare", "commit",
-        "editorSelectionPaint", "editorFindPaint", "editorSelectionClear"
+        "", "frame", "posY", "containerPrepare", "commit"
     };
 
     static ScrollPerfDiag()
@@ -70,32 +61,11 @@ internal static class ScrollPerfDiag
     public static void LogPosY(double posY)
         => LogEvent(EvPosY, posY);
 
-    public static void LogHostMeasureState(double items, double extent, double viewportHeight, double minimized, double viable, double preserve, double motionFrozen)
-        => LogEvent(EvHostMeasureState, items, extent, viewportHeight, minimized, viable, preserve, motionFrozen);
-
-    public static void LogHostMeasure(double elapsedMs, double items, double hadRealized)
-        => LogEvent(EvHostMeasure, elapsedMs, items, hadRealized);
-
-    public static void LogMeasureSlice(double sliceOffset, double height, double extent, double contentExtent, double childrenPrev, double childrenCur, double sectionTop, double viewportTop)
-        => LogEvent(EvMeasureSlice, sliceOffset, height, extent, contentExtent, childrenPrev, childrenCur, sectionTop, viewportTop);
-
-    public static void LogMeasureSliceStatic(double sliceOffset, double height, double contentExtent, double sectionTop, double viewportTop, double items)
-        => LogEvent(EvMeasureSliceStatic, sliceOffset, height, contentExtent, sectionTop, viewportTop, items);
-
     public static void LogContainerPrepare(double elapsedMs)
         => LogEvent(EvContainerPrepare, elapsedMs);
 
     public static void LogCommit(double clampedY)
         => LogEvent(EvCommit, clampedY);
-
-    public static void LogEditorSelectionPaint(double elapsedMs, double lines, double tiles)
-        => LogEvent(EvEditorSelectionPaint, elapsedMs, lines, tiles);
-
-    public static void LogEditorFindPaint(double elapsedMs, double matches, double tiles)
-        => LogEvent(EvEditorFindPaint, elapsedMs, matches, tiles);
-
-    public static void LogEditorSelectionClear(double elapsedMs)
-        => LogEvent(EvEditorSelectionClear, elapsedMs);
 
     private static void LogEvent(
         int eventId,

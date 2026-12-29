@@ -483,19 +483,6 @@ public sealed class DashboardVirtualizationHost : Decorator
         return Math.Max(0, offset);
     }
 
-    private double ResolveEffectiveHorizontalOffset()
-    {
-        if (_pageScrollViewer is null)
-            return 0;
-
-        var offset = _pageScrollViewer.HorizontalOffset;
-        if (IsSmoothScrollActive
-            && SmoothScrollCompositor.TryGetHorizontalDrift(_pageScrollViewer, out var drift))
-            offset += drift;
-
-        return Math.Max(0, offset);
-    }
-
     /// <summary>Updates reserved extent for an add while the motion viewport stays frozen.</summary>
     internal void SyncLayoutForAddMotion()
     {

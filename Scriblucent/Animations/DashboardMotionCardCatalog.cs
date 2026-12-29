@@ -64,15 +64,6 @@ internal static class DashboardMotionCardCatalog
         return true;
     }
 
-    public static (double Width, double MinHeight) GetListingLayoutDefaults(DashboardMotionScope scope, bool grouped = false)
-        => scope switch
-        {
-            DashboardMotionScope.Flashcards => grouped ? (236, 112) : (320, 184),
-            DashboardMotionScope.Quizzes => grouped ? (236, 112) : (320, 174),
-            DashboardMotionScope.MindMaps => grouped ? (236, 136) : (350, 204),
-            _ => grouped ? (236, 112) : (220, 140)
-        };
-
     public static IEnumerable<FrameworkElement> EnumerateLayoutRoots(DependencyObject root, DashboardMotionScope scope)
     {
         var count = VisualTreeHelper.GetChildrenCount(root);

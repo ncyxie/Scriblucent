@@ -25,8 +25,6 @@ internal static class TypeScale
     public const string Caption = "Type.Caption";
     public const string CalendarDay = "Type.Calendar.Day";
     public const string Tab = "Type.Tab";
-    public const string MetricPrimary = "Type.Metric.Primary";
-    public const string MetricSecondary = "Type.Metric.Secondary";
     public const string Chip = "Type.Chip";
 
     public static double Px(string resourceKey, double fallback, FrameworkElement? scope = null)

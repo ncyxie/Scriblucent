@@ -76,7 +76,6 @@ public class DashboardVirtualizedCardGrid : ItemsControl
         }
     }
     private int HeldCards => ResolveItemsPanel()?.Children.Count ?? 0;
-    internal const int LargeListItemThreshold = 200;
     private const double VirtualizationCacheBeforePixels = 360;
     private const double VirtualizationCacheAfterPixels = 540;
     private const double CompactVirtualizationCacheBeforePixels = 220;

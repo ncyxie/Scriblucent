@@ -17,7 +17,6 @@ namespace Scriblucent
         private static int _nativeThemeRefreshVersion;
         private static bool _systemEventsRegistered;
 
-        public static string CurrentThemePreference => _themePreference;
         public static string CurrentTheme => _currentTheme;
 
         public static void SetTheme(string theme)

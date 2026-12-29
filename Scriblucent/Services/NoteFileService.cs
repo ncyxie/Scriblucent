@@ -109,12 +109,6 @@ internal static class NoteFileService
     public static void SavePlainText(string path, string text)
         => File.WriteAllText(path, text, new UTF8Encoding(false));
 
-    public static void SaveTextRange(string path, TextRange textRange, string dataFormat)
-    {
-        using var stream = File.Create(path);
-        textRange.Save(stream, dataFormat);
-    }
-
     public static string ReadTextFileWithFallback(string path)
     {
         var rawBytes = File.ReadAllBytes(path);

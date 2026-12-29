@@ -22,11 +22,6 @@ public static class UiMotion
     public const int NoteDeleteMs = 120;
     public const int NoteAddReflowMs = 220;
     public const int NoteAddEnterMs = 280;
-    public const int NoteAddEnterDelayMs = 24;
-    public const int NoteAddMs = NoteAddEnterMs;
-    public const double NoteEnterScale = 0.94;
-    public const int EnterOpacityMs = 280;
-    public const int EnterScaleMs = 280;
     public const int HoverInMs = 160;
     public const int HoverOutMs = 180;
     public const int FastMs = 120;
@@ -39,27 +34,17 @@ public static class UiMotion
     public const int BulkAddLayoutHideThreshold = 2;
     public const int NavFadeOutMs = 70;
     public const int SectionMs = 220;
-    public const int SidebarMs = 220;
     public const int SidebarResizeMs = 260;
-    public const int SearchMs = 120;
-    public const int DashboardMs = 180;
-    public const int DashboardCrossFadeOutMs = 180;
-    public const int DashboardCrossFadeInMs = 180;
-    public const int DashboardCrossFadeInDelayMs = 0;
     public const double SubtleLiftY = 6;
     public const double ContentLiftY = 8;
     public const double PanelLiftY = 14;
     public const double CardEnterLiftY = 14;
     public const double NavShiftX = 18;
     public const double StudyNavShiftX = 18;
-    public const double CrossFadeShiftX = 0;
     public const double CardHoverLiftY = -5.0;
-    public const double ChipHoverLiftY = -2.0;
     public const double PressNudgeY = 1.0;
     public const double EnterScale = 0.94;
     public const double ExitScale = 0.96;
-    public const double CollapsedScale = 0.98;
-    public const double ShadowBlurHover = 14;
     public const double ShadowOpacityRest = 0.08;
     public const double ShadowOpacityHover = 0.18;
 
@@ -71,8 +56,6 @@ public static class UiMotion
     private static readonly IEasingFunction EaseInOutSine = Freeze(new SineEase { EasingMode = EasingMode.EaseInOut });
     private static readonly IEasingFunction EaseOutQuad = Freeze(new QuadraticEase { EasingMode = EasingMode.EaseOut });
     private static readonly IEasingFunction EaseInQuad = Freeze(new QuadraticEase { EasingMode = EasingMode.EaseIn });
-    private static readonly IEasingFunction EaseOutQuint = Freeze(new QuinticEase { EasingMode = EasingMode.EaseOut });
-    private static readonly IEasingFunction EaseOutBack = Freeze(new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.25 });
 
     private static readonly ConditionalWeakTable<object, RenderTransitionClock> Clocks = new();
     private static readonly ConditionalWeakTable<object, Dictionary<MotionChannel, object>> ChannelKeys = new();
@@ -130,8 +113,6 @@ public static class UiMotion
     public static IEasingFunction InOutSine => EaseInOutSine;
     public static IEasingFunction OutQuad => EaseOutQuad;
     public static IEasingFunction InQuad => EaseInQuad;
-    public static IEasingFunction OutQuint => EaseOutQuint;
-    public static IEasingFunction OutBack => EaseOutBack;
 
     public static double Lerp(double from, double to, double eased) => from + (to - from) * eased;
 
@@ -140,7 +121,6 @@ public static class UiMotion
     /// </summary>
     public static bool IsMotionDisabled => ReducedMotionPreferences.ShouldDisableMotion;
 
-    public static bool IsAnyMotionRunning => RenderTransitionClock.IsAnyRunning;
     public static bool SuppressChildEntrances { get; set; }
 
     public static bool ShouldSkipDashboardRevealMotion()
@@ -311,30 +291,6 @@ public static class UiMotion
             false, onComplete, startDelayMs: startDelayMs);
     }
 
-    public static void AnimateGridLength(
-        object key,
-        ColumnDefinition column,
-        double from,
-        double to,
-        int durationMs,
-        IEasingFunction? easing = null,
-        Action? onComplete = null)
-    {
-        Clear(column, ColumnDefinition.WidthProperty);
-        Run(
-            key,
-            new[]
-            {
-                Track(
-                    durationMs,
-                    easing ?? EaseInOutCubic,
-                    from,
-                    to,
-                    value => column.Width = new GridLength(value, GridUnitType.Pixel),
-                    onComplete)
-            });
-    }
-
     public static void AnimateRowHeight(
         object key,
         RowDefinition row,
@@ -356,93 +312,6 @@ public static class UiMotion
                     to,
                     value => row.Height = new GridLength(value, GridUnitType.Pixel),
                     onComplete)
-            });
-    }
-
-    public static void AnimateMaxHeight(
-        FrameworkElement element,
-        double from,
-        double to,
-        int durationMs,
-        IEasingFunction? easing = null,
-        Action? onComplete = null)
-    {
-        Clear(element, FrameworkElement.MaxHeightProperty);
-        Run(
-            element,
-            new[]
-            {
-                Track(
-                    durationMs,
-                    easing ?? EaseInOutSine,
-                    from,
-                    to,
-                    value => element.MaxHeight = value,
-                    onComplete)
-            });
-    }
-
-    public static void AnimateTranslateY(
-        FrameworkElement element,
-        double from,
-        double to,
-        int durationMs,
-        IEasingFunction? easing = null,
-        Action? onComplete = null)
-    {
-        var translate = EnsureTranslate(element);
-        Clear(translate, TranslateTransform.YProperty);
-        Run(
-            element,
-            new[]
-            {
-                Track(durationMs, easing ?? EaseOutCubic, from, to, value => translate.Y = value, onComplete)
-            });
-    }
-
-    public static void AnimateScale(
-        FrameworkElement element,
-        double from,
-        double to,
-        int durationMs,
-        IEasingFunction? easing = null,
-        Action? onComplete = null)
-    {
-        var scale = EnsureScale(element);
-        Clear(scale, ScaleTransform.ScaleXProperty);
-        Clear(scale, ScaleTransform.ScaleYProperty);
-        Run(
-            element,
-            new[]
-            {
-                Track(durationMs, easing ?? EaseOutCubic, from, to, value =>
-                {
-                    scale.ScaleX = value;
-                    scale.ScaleY = value;
-                }, onComplete)
-            });
-    }
-
-    public static void AnimateScaleXY(
-        ScaleTransform scale,
-        object key,
-        double from,
-        double to,
-        int durationMs,
-        IEasingFunction? easing = null,
-        Action? onComplete = null)
-    {
-        Clear(scale, ScaleTransform.ScaleXProperty);
-        Clear(scale, ScaleTransform.ScaleYProperty);
-        Run(
-            key,
-            new[]
-            {
-                Track(durationMs, easing ?? EaseOutCubic, from, to, value =>
-                {
-                    scale.ScaleX = value;
-                    scale.ScaleY = value;
-                }, onComplete)
             });
     }
 
@@ -473,16 +342,6 @@ public static class UiMotion
         SidebarResizeMotion.Animate(sidebarChrome, column, fromWidth, targetWidth, durationMs, onComplete);
     }
 
-    private static void SetSidebarAnimationZOrder(FrameworkElement sidebarChrome, bool elevated)
-    {
-        if (elevated)
-            Panel.SetZIndex(sidebarChrome, 1);
-        else
-            sidebarChrome.ClearValue(Panel.ZIndexProperty);
-    }
-
-    private static readonly object SidebarChromeAnimationKey = new();
-
     public static void CrossFadePanels(
         FrameworkElement outgoing, FrameworkElement incoming, int direction,
         int durationMs = MotionTokens.Navigation, Action? onComplete = null, bool holdIncoming = true)
@@ -507,16 +366,6 @@ public static class UiMotion
             outgoing.Opacity = 1;
             onComplete?.Invoke();
         }, cache: holdIncoming);
-    }
-
-    /// <summary>
-    /// Cross-fades large dashboard views using bitmap caches so both panels do not re-render every frame.
-    /// </summary>
-    public static void CrossFadePanelsComposited(
-        FrameworkElement outgoing, FrameworkElement incoming, int direction,
-        int durationMs, Action? onComplete = null)
-    {
-        CrossFadePanels(outgoing, incoming, direction, durationMs, onComplete);
     }
 
     /// <summary>
@@ -565,10 +414,6 @@ public static class UiMotion
 
     public const int StaggerEnterStepMs = 24;
     public const double StaggerEnterScale = 0.94;
-    public const int EmptyDashboardPanelMs = 480;
-    public const int EmptyDashboardStaggerStepMs = 40;
-    public const double EmptyDashboardEnterLiftY = 20;
-    public const double EmptyDashboardEnterScale = 0.88;
     public const int ContentHostEnterMs = 220;
     public const double ContentHostEnterLiftY = 8;
     public const int GroupEnterMs = 220;
@@ -775,15 +620,6 @@ public static class UiMotion
         element.Opacity = 0;
         translate.Y = MotionPolicy.Spatial ? offsetY : 0;
         SurfaceMotion.Arrive(element, durationMs, onComplete, translate);
-    }
-
-    public static void AnimateContentExit(
-        FrameworkElement element, int durationMs = CloseMs, double offsetY = PanelLiftY,
-        Action? onComplete = null)
-    {
-        var (_, translate) = EnsureScaleTranslateGroup(element);
-        SurfaceMotion.Animate(element, 0, durationMs, InQuad, false, onComplete,
-            translate, MotionPolicy.Spatial ? offsetY : 0);
     }
 
     private const int PopupOpenMs = 180;
@@ -998,36 +834,6 @@ public static class UiMotion
         void Closed(object sender, RoutedEventArgs e) { menu.Closed -= Closed; Controls.EditorChromeContext.SetIsActive(button, false); }
     }
 
-    public static void AnimateWidth(
-        FrameworkElement element,
-        double from,
-        double to,
-        int durationMs = FastMs,
-        IEasingFunction? easing = null,
-        Action? onComplete = null)
-    {
-        if (Math.Abs(from - to) < 0.5)
-        {
-            element.Width = to;
-            onComplete?.Invoke();
-            return;
-        }
-
-        if (IsMotionDisabled)
-        {
-            element.Width = to;
-            onComplete?.Invoke();
-            return;
-        }
-
-        Run(
-            element,
-            new[]
-            {
-                Track(durationMs, easing ?? OutCubic, from, to, value => element.Width = value, onComplete)
-            });
-    }
-
     public static void AttachPopupOpenAnimation(Popup? popup)
     {
         if (popup is null || !TryAttachPopupMotion(popup))
@@ -1227,26 +1033,6 @@ public static class UiMotion
     internal static void SetInlineStatusVisible(Scriblucent.Controls.EditorTitleStatus element, bool visible,
         Action? onComplete = null, bool animate = true)
         => InlineStatusMotion.SetVisible(element, visible, onComplete, animate, element.Text);
-
-    public static void PulseOpacity(
-        UIElement element,
-        object key,
-        double from,
-        double to,
-        int durationMs = 900)
-    {
-        if (!MotionPolicy.ExpressiveExtras)
-            return;
-
-        Stop(key);
-        Run(
-            key,
-            new[]
-            {
-                Track(durationMs / 2, InOutSine, from, to, value => element.Opacity = value),
-                Track(durationMs / 2, InOutSine, to, from, value => element.Opacity = value, startDelayMs: durationMs / 2)
-            });
-    }
 
     public static TranslateTransform EnsureTranslate(FrameworkElement element)
         => EnsureTransform(element, () => new TranslateTransform());

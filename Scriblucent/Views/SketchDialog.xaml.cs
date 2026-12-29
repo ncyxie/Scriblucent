@@ -31,9 +31,6 @@ public partial class SketchDialog : DialogWindow
     private Popup? _palette, _help;
 
     public byte[]? SketchPngBytes { get; private set; }
-    public int SketchPixelWidth => _drawing.PixelWidth;
-    public int SketchPixelHeight => _drawing.PixelHeight;
-    public bool UsesTransparentBackground => _drawing.Background is null;
     public bool HasChanges => _history.IsChanged;
 
     public SketchDialog(byte[]? original = null)

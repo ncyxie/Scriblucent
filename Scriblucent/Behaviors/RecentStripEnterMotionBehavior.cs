@@ -47,6 +47,4 @@ public static class RecentStripEnterMotionBehavior
         if (root is ItemsControl list && GetIsEnabled(list)) RequestEnterAnimation(list);
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++) TryRequestEnterAnimation(VisualTreeHelper.GetChild(root, i));
     }
-    public static void PrepEnterHold(ItemsControl list) { }
-    public static void TryPrepEnterHold(DependencyObject root) { }
 }

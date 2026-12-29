@@ -28,25 +28,6 @@ public partial class NoteEditorWindow
     // session, so compute the deduplicated, sorted name list once per process and reuse it.
     private static List<string>? _cachedFontNames;
 
-    private static bool TryGetFontSize(object? value, out double fontSize)
-    {
-        switch (value)
-        {
-            case double size when size > 0:
-                fontSize = size;
-                return true;
-            case int size when size > 0:
-                fontSize = size;
-                return true;
-            case string sizeText when double.TryParse(sizeText, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsedSize) && parsedSize > 0:
-                fontSize = parsedSize;
-                return true;
-            default:
-                fontSize = 0;
-                return false;
-        }
-    }
-
     internal static FontFamily CreateEditorFontFamily(string? primary)
     {
         var name = string.IsNullOrWhiteSpace(primary) ? DefaultEditorFontFamily : primary.Trim();
@@ -274,11 +255,6 @@ public partial class NoteEditorWindow
         SendWebEditorCommand(EditorCommand.Underline);
     }
 
-    private void ToggleStrikethroughButton_Click(object sender, RoutedEventArgs e)
-    {
-        SendWebEditorCommand(EditorCommand.Strike);
-    }
-
     private void TextColorButton_Click(object sender, RoutedEventArgs e)
         => OpenButtonContextMenu(TextColorButton);
 
@@ -442,51 +418,6 @@ public partial class NoteEditorWindow
             FontSizeBox.SelectedItem = item;
 
         return true;
-    }
-
-    private static void SelectComboBoxItemByContent(ComboBox comboBox, string preferredContent, string fallbackContent, StringComparison comparison)
-    {
-        if (!TrySelectComboBoxItemByContent(comboBox, preferredContent, comparison)
-            && !TrySelectComboBoxItemByContent(comboBox, fallbackContent, comparison)
-            && comboBox.Items.Count > 0)
-        {
-            comboBox.SelectedIndex = 0;
-        }
-    }
-
-    private static bool TrySelectComboBoxItemByContent(ComboBox comboBox, string content, StringComparison comparison)
-    {
-        if (TryGetSelectedComboBoxContentStatic(comboBox, out var current)
-            && string.Equals(current, content, comparison)
-            && comboBox.SelectedIndex >= 0)
-        {
-            return true;
-        }
-
-        foreach (var option in comboBox.Items.OfType<ComboBoxItem>())
-        {
-            if (!string.Equals(option.Content?.ToString(), content, comparison))
-                continue;
-
-            if (!ReferenceEquals(comboBox.SelectedItem, option))
-                comboBox.SelectedItem = option;
-
-            return true;
-        }
-
-        return false;
-    }
-
-    private static bool TryGetSelectedComboBoxContentStatic(ComboBox comboBox, out string content)
-    {
-        if (comboBox.SelectedItem is ComboBoxItem { Content: not null } item)
-        {
-            content = item.Content.ToString() ?? string.Empty;
-            return !string.IsNullOrWhiteSpace(content);
-        }
-
-        content = comboBox.SelectedItem?.ToString() ?? string.Empty;
-        return !string.IsNullOrWhiteSpace(content);
     }
 
     private static string FormatFontSize(double fontSize)

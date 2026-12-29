@@ -334,16 +334,6 @@ internal static class SmoothScrollCompositor
         return Math.Abs(drift) > 0.01;
     }
 
-    public static bool TryGetHorizontalDrift(ScrollViewer scrollViewer, out double drift)
-    {
-        drift = 0;
-        if (scrollViewer.GetValue(SessionProperty) is not Session { Active: true } session)
-            return false;
-
-        drift = session.VisualX - session.CommittedX;
-        return Math.Abs(drift) > 0.01;
-    }
-
     /// <summary>How far the list itself moved from where a glide last put it, as rows above turned out
     /// taller or shorter than guessed. Told once: the glide goes on from there.</summary>
     internal static double TakeOwnMove(ScrollViewer scrollViewer)

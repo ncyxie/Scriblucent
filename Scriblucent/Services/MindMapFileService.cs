@@ -53,13 +53,6 @@ internal static class MindMapFileService
     public static bool IsScribmapPath(string path)
         => string.Equals(Path.GetExtension(path), ".scribmap", StringComparison.OrdinalIgnoreCase);
 
-    public static bool IsFreeMindPath(string path)
-    {
-        var extension = Path.GetExtension(path);
-        return string.Equals(extension, ".mm", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(extension, ".mmap", StringComparison.OrdinalIgnoreCase);
-    }
-
     public static void SaveScribmapFile(string path, MindMapDocument document)
     {
         var file = new ScribmapFile { FormatVersion = CurrentScribmapFormatVersion, Document = document };
@@ -95,9 +88,6 @@ internal static class MindMapFileService
         foreach (var child in node.Children)
             MigrateLegacyIcon(child);
     }
-
-    public static MindMapNode LoadScribmapNodeTree(string path)
-        => LoadScribmapDocument(path).Root;
 
     /// <summary>
     /// Constructs a fresh, standalone MindMapDocument from a .scribmap or FreeMind file,
