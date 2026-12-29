@@ -188,7 +188,7 @@ internal static partial class Program
                 "Snapshot contour failed to render: " + snapshot.Nodes[0].OuterContour + "; background " + snapshot.Nodes[0].Background.ToString("X8"));
             foreach (var outlined in snapshot.Nodes.Where(n => n.RimContour is not null))
             {
-                var pixel = bitmap.GetPixel((int)((outlined.X + outlined.Width / 2) * scale), (int)((outlined.Y + 1) * scale));
+                var pixel = bitmap.GetPixel((int)((outlined.X + outlined.Width / 2) * scale), (int)((outlined.Y + .5) * scale));
                 Require(pixel.Blue > pixel.Red + 40, "Snapshot omitted the visible blue rim: " + outlined.RimContour);
             }
         }

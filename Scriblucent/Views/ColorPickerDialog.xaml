@@ -12,7 +12,7 @@
                     <Style TargetType="Control">
                         <Setter Property="Template">
                             <Setter.Value><ControlTemplate TargetType="Control">
-                                <Border CornerRadius="6" BorderThickness="2" BorderBrush="{DynamicResource AccentRimBrush}"/>
+                                <controls:AccentRim CornerRadius="6" Reach="4" IsActive="True"/>
                             </ControlTemplate></Setter.Value>
                         </Setter>
                     </Style>

@@ -102,10 +102,10 @@
                         <ItemsPresenter x:Name="Items"/>
                     </ScrollViewer>
                     <!-- Over the rows: the hovered row's chevron and actions, the keyboard rim, the
-                         line where carried pages would land, and the carried pages themselves. -->
-                    <Canvas x:Name="Over" ClipToBounds="True">
-                        <Border x:Name="KeyRim" Height="32" CornerRadius="{DynamicResource Radius.Card}" BorderThickness="2"
-                                BorderBrush="{DynamicResource AccentRimBrush}" Visibility="Collapsed" IsHitTestVisible="False"/>
+                         line where carried pages would land, and the carried pages themselves. Wider than the rows
+                         by the light around the rim. -->
+                    <Canvas x:Name="Over" Margin="-4,0" ClipToBounds="True">
+                        <controls:AccentRim x:Name="KeyRim" Height="32" CornerRadius="{DynamicResource Radius.Card}" Reach="4" IsActive="True" Visibility="Collapsed"/>
                         <controls:DropLine x:Name="DropLine"/>
                     </Canvas>
                 </Grid>

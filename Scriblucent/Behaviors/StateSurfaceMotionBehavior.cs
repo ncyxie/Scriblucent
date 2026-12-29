@@ -29,10 +29,6 @@ public static class StateSurfaceMotionBehavior
         "IsSelected", typeof(bool), typeof(StateSurfaceMotionBehavior), new PropertyMetadata(false, Selected));
     public static void SetIsSelected(DependencyObject target, bool value) => target.SetValue(IsSelectedProperty, value);
     public static bool GetIsSelected(DependencyObject target) => (bool)target.GetValue(IsSelectedProperty);
-    public static readonly DependencyProperty SelectionThicknessProperty = DependencyProperty.RegisterAttached(
-        "SelectionThickness", typeof(double), typeof(StateSurfaceMotionBehavior), new PropertyMetadata(1d, Selected));
-    public static void SetSelectionThickness(DependencyObject target, double value) => target.SetValue(SelectionThicknessProperty, value);
-    public static double GetSelectionThickness(DependencyObject target) => (double)target.GetValue(SelectionThicknessProperty);
     private static void Enabled(DependencyObject target, DependencyPropertyChangedEventArgs e)
     {
         if (target is not Border border) return;
@@ -76,8 +72,9 @@ public static class StateSurfaceMotionBehavior
     {
         var selected = GetIsSelected(border);
         SurfaceFill.Select(border, selected, animate, "SelectionBackground");
-        AccentMotion.Set(border, selected, border.TryFindResource("AccentRimBrush") as System.Windows.Media.Brush,
-            border.CornerRadius.TopLeft, GetSelectionThickness(border), animate);
+        // Rows stand close. A button face has the mark beside it, in its template.
+        if (border is not Scriblucent.Controls.InteractionSurface)
+            AccentMotion.Set(border, selected, border.TryFindResource("AccentRimBrush") as System.Windows.Media.Brush, SelectionLight.NearReach, animate);
         // Button surfaces already own their hover/press clocks. Add only selection
         // here so the two controllers never compete for the interaction channel.
         if (border is Scriblucent.Controls.InteractionSurface) return;

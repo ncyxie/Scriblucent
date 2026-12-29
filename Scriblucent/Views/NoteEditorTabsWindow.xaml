@@ -63,7 +63,7 @@
 
         <Style x:Key="EditorTabKeyboardFocusStyle" TargetType="Control">
             <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Control">
-                <Border CornerRadius="10" BorderThickness="2" BorderBrush="{DynamicResource AccentRimBrush}"/>
+                <controls:AccentRim CornerRadius="10" IsActive="True"/>
             </ControlTemplate></Setter.Value></Setter>
         </Style>
         <Style x:Key="EditorTabItemStyle" TargetType="TabItem">

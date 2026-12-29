@@ -25,21 +25,15 @@ public sealed class CollectionSelectionFeedback : FrameworkElement
     }
     public CollectionSelectionFeedback()
     {
-        IsHitTestVisible = false;
+        SelectionLight.Prepare(this);
         SetResourceReference(SelectionBrushProperty, "NoteCardSelectionBorder");
         Unloaded += (_, _) => SurfaceMotion.Stop(this);
     }
     protected override void OnRender(DrawingContext dc)
     {
         if (Progress <= 0 || ActualWidth <= 2 || ActualHeight <= 2) return;
-        double radius = CornerRadius.TopLeft;
-        var brush = SelectionBrush;
-        dc.PushOpacity(Progress);
-        dc.PushOpacity(.055);
-        dc.DrawRoundedRectangle(brush, null, new Rect(RenderSize), radius, radius);
-        dc.Pop();
-        var pen = new Pen(brush, 2); pen.Freeze();
-        dc.DrawRoundedRectangle(null, pen, new Rect(1, 1, ActualWidth - 2, ActualHeight - 2), Math.Max(0, radius - 1), Math.Max(0, radius - 1));
-        dc.Pop();
+        if (Progress < 1) dc.PushOpacity(Progress);
+        SelectionLight.Draw(dc, this, RenderSize, CornerRadius, new Thickness(), SelectionBrush);
+        if (Progress < 1) dc.Pop();
     }
 }

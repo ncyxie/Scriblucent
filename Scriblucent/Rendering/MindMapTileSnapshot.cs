@@ -13,6 +13,7 @@ public sealed class MindMapTileSnapshot
     public required double CanvasHeightDip;
     public required IReadOnlyList<MindMapTileNode> Nodes;
     public required IReadOnlyList<MindMapTileEdge> Edges;
+    public bool Dark;
 }
 
 /// <summary>A part of the map to draw: its corner on the map, its size in pixels and pixels per map unit.</summary>
@@ -26,7 +27,7 @@ public sealed class MindMapTileNode
     public uint BorderTop, BorderBottom;
     public required string OuterContour, BorderContour;
     public string? RimContour;
-    public uint RimTop, RimBody, RimBottom;
+    public uint RimBody;
     public MindMapTileText? Title;
     public required IReadOnlyList<MindMapTileGlyph> Glyphs;
     public required IReadOnlyList<MindMapTileText> Metadata;

@@ -5,7 +5,7 @@
               x:Name="Root" Focusable="False" KeyboardNavigation.DirectionalNavigation="Cycle">
     <ItemsControl.ItemTemplate>
         <DataTemplate>
-            <RadioButton GroupName="AiModel" IsChecked="{Binding IsPicked, Mode=OneWay}" IsEnabled="{Binding IsOffered}" Checked="Picked_Checked" Margin="0,0,0,8" Cursor="Hand" FocusVisualStyle="{x:Null}"
+            <RadioButton GroupName="AiModel" IsChecked="{Binding IsPicked, Mode=OneWay}" IsEnabled="{Binding IsOffered}" Checked="Picked_Checked" Margin="0,0,0,8" Cursor="Hand" FocusVisualStyle="{DynamicResource ButtonKeyboardFocusStyle}"
                          AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding Note}">
                 <RadioButton.Template>
                     <ControlTemplate TargetType="RadioButton">
@@ -38,7 +38,6 @@
                                 <Setter TargetName="Mark" Property="BorderBrush" Value="{DynamicResource AccentPrimary}"/>
                                 <Setter TargetName="RunsWell" Property="Background" Value="{DynamicResource CardBackground}"/>
                             </Trigger>
-                            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource AccentPrimary}"/></Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="File" Property="Visibility" Value="Collapsed"/>
                                 <Setter TargetName="Mark" Property="Opacity" Value="0.4"/>

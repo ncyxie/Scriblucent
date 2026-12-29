@@ -5,28 +5,32 @@ using System.Windows.Media;
 
 namespace Scriblucent.Animations;
 
-/// <summary>Selection/drop feedback is paint only: the rim never consumes layout space.</summary>
+/// <summary>The mark of a chosen face, in the face's own tree and never part of its layout. A button face cuts all it
+/// holds to its corners: there an <see cref="Controls.AccentRim"/> stands beside it in the template.</summary>
 internal static class AccentMotion
 {
     private static readonly ConditionalWeakTable<FrameworkElement, Outline> Outlines = new();
-    internal static void Set(FrameworkElement element, bool selected, Brush? brush, double radius = 10,
-        double thickness = 2, bool animate = true)
+    internal static void Set(FrameworkElement element, bool selected, Brush? brush, double reach = SelectionLight.Reach, bool animate = true)
     {
         if (!Outlines.TryGetValue(element, out var outline))
         {
             if (!selected) return;
-            outline = new Outline { IsHitTestVisible = false, Opacity = 0 };
+            outline = new Outline { Opacity = 0 };
             if (!outline.Attach(element, 50)) return;
             Outlines.Add(element, outline);
             element.Unloaded += OnUnloaded;
+            // Only what is loaded fades: without this a first mark would jump in.
+            var first = outline; first.Loaded += (_, _) => { if (first.Lit && first.Opacity < 1) SurfaceMotion.Animate(first, 1, 140, UiMotion.OutSine, false); };
         }
+        outline.Lit = selected;
         var resource = new[] { "NoteCardSelectionBorder", "AccentRimBrush", "MindMapSearchMatchBorderBrush",
             "MindMapSearchActiveBorderBrush" }
             .FirstOrDefault(key => brush is not null && ReferenceEquals(brush, element.TryFindResource(key)));
         if (resource is not null) outline.SetResourceReference(Outline.BrushProperty, resource);
         else outline.SetValue(Outline.BrushProperty, brush);
-        outline.Thickness = thickness;
+        outline.Reach = reach;
         outline.InvalidateVisual();
+        if (animate && !outline.IsLoaded) return;
         if (animate) SurfaceMotion.Animate(outline, selected ? 1 : 0, 140, UiMotion.OutSine, false);
         else { SurfaceMotion.Stop(outline); outline.Opacity = selected ? 1 : 0; }
     }
@@ -46,11 +50,13 @@ internal static class AccentMotion
     {
         internal static readonly DependencyProperty BrushProperty = DependencyProperty.Register("Brush", typeof(Brush), typeof(Outline),
             new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
-        internal double Thickness;
+        internal double Reach;
+        internal bool Lit;
+        public Outline() => SelectionLight.Prepare(this);
         protected override void DrawSurface(DrawingContext dc)
         {
-            IsHitTestVisible = false;
-            dc.DrawGeometry(GetValue(BrushProperty) as Brush, null, Rim(Thickness));
+            var (size, radius, frame) = FaceShape;
+            SelectionLight.Draw(dc, this, size, radius, frame, GetValue(BrushProperty) as Brush, Reach);
         }
     }
 }

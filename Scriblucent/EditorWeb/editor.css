@@ -7,6 +7,9 @@
   --selection: rgba(67, 92, 236, 0.32);
   --link: #435cec;
   --scrollbar: rgba(0, 0, 0, 0.28);
+  /* The mark of what is chosen or has the keyboard, as in the app (SelectionLight): a fine edge, its light outwards. */
+  --chosen: 0 0 0 1px var(--rim-body, var(--link)), 0 0 7px 1px var(--rim-light, var(--link));
+  --chosen-near: 0 0 0 1px var(--rim-body, var(--link)), 0 0 4px 1px var(--rim-light, var(--link));
   --note-font: "Calibri", "Segoe UI Symbol", sans-serif;
   --note-size: 14px;
   --note-zoom: 1;
@@ -73,7 +76,7 @@ html, body {
 .picture-caption[hidden] { display: none; }
 .picture-chrome { position: absolute; inset: 0; opacity: 0; pointer-events: none; border-radius: 3px; box-sizing: border-box; }
 :is(.picture-selected,.picture-in-selection) .picture-chrome { opacity: 1; }
-:is(.picture-selected,.picture-in-selection) .picture-chrome::before { content: ""; position: absolute; inset: -1px; border: 2px solid transparent; border-radius: 3px; background: linear-gradient(var(--rim-top,var(--link)),var(--rim-body,var(--link)) 42%,var(--rim-bottom,var(--link))) border-box; mask: linear-gradient(#fff 0 0) padding-box,linear-gradient(#fff 0 0); mask-composite: exclude; pointer-events: none; }
+:is(.picture-selected,.picture-in-selection) .picture-chrome { box-shadow: var(--chosen); }
 .picture-in-selection .picture-chrome { background: var(--selection); }
 .picture-in-selection .picture-caption { background: var(--selection); color: var(--foreground); border-radius: 3px; }
 .picture-actions {
@@ -98,7 +101,7 @@ html, body {
 .picture-actions button:hover::after { opacity: 1; transition-duration: 160ms; }
 :is(.reduced-motion,.no-pointer-light) .picture-actions button::after { display: none; }
 .reduced-motion .picture-actions button:active { transform: none; }
-.picture-actions button:focus-visible { outline: 2px solid var(--rim-body,var(--link)); outline-offset: -2px; }
+.picture-actions button:focus-visible { outline:none; box-shadow:var(--chosen-near); position:relative; z-index:1; }
 .picture-actions [data-action="delete"]::before { content: ''; position: absolute; left: 0; top: 8px; bottom: 8px; width: 1px; background: var(--action-divider,var(--menu-border)); pointer-events: none; }
 .picture-actions [aria-pressed="true"] + [data-action="delete"]::before { opacity: 0; }
 .picture-actions [data-action="delete"]:hover { color: var(--danger,#c43c50); background: color-mix(in srgb,var(--danger,#c43c50) 12%,transparent); }
@@ -114,7 +117,6 @@ html, body {
 .picture-wrap-band { font-size: 0; line-height: 0; }
 .picture-drag-ghost { position: fixed; pointer-events: none; z-index: 999; user-select: none; }
 
-.picture-selected .picture-chrome { background: linear-gradient(color-mix(in srgb,var(--rim-top,var(--link)) 14%,transparent),color-mix(in srgb,var(--rim-bottom,var(--link)) 14%,transparent)); }
 .picture-handle svg { width: 22px; height: 22px; fill: none; overflow: visible; pointer-events: none; stroke-linecap: round; stroke-linejoin: round; }
 .handle-contrast { stroke: var(--handle-contrast,var(--menu-background)); stroke-width: 4.25; }
 .handle-accent { stroke-width: 2.25; }
@@ -191,7 +193,7 @@ body.output-mode { width:var(--output-width); height:auto; overflow:visible; bac
   border-top: 1px solid var(--rule, rgba(127, 127, 127, 0.45));
   margin: 0.6em 0;
 }
-.note-surface hr.ProseMirror-selectednode { border-top-color: var(--link); }
+.note-surface hr.ProseMirror-selectednode { border-top-color: var(--rim-body, var(--link)); box-shadow: 0 0 4px 1px var(--rim-light, var(--link)); }
 .note-surface ::selection { background: var(--selection); }
 /* Find matches: the old editor's tile colours, on a layer behind the text (find.ts). */
 .find-layer { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; z-index: 0; will-change: transform; }
@@ -397,8 +399,8 @@ body.table-resizing { user-select: none; }
 .note-math { cursor: default; border-radius: 4px; }
 .note-math-inline { padding: 0 1px; }
 .note-math-block { display: block; margin: 0.4em 0; padding: 0.3em 0.5em; text-align: center; overflow-x: auto; overflow-y: hidden; }
-.note-math.selected, .note-math:hover { background: var(--menu-hover, rgba(127, 127, 127, 0.12)); }
-.note-math.selected { outline: 2px solid var(--link); outline-offset: 1px; }
+.note-math:hover { background: var(--menu-hover, rgba(127, 127, 127, 0.12)); }
+.note-math.selected { box-shadow: var(--chosen); }
 .note-math-rendered.empty, .note-math-rendered.error { color: var(--text-secondary, inherit); font-style: italic; }
 .note-math-rendered .katex-display { margin: 0; }
 .note-math-source {
@@ -415,7 +417,7 @@ body.table-resizing { user-select: none; }
   transition: border-color 0.12s ease;
 }
 .note-math-source:focus { border-color: var(--link); }
-.note-math.editing, .note-math.editing:hover { background: none; outline: none; }
+.note-math.editing, .note-math.editing:hover { background: none; box-shadow: none; }
 .note-callout-heading { caret-color: var(--foreground) !important; }
 
 /* Structural blocks use the same quiet chrome as pictures and tables. Controls stay out of
@@ -448,7 +450,7 @@ body.table-resizing { user-select: none; }
 .column-divider svg { position:absolute; top:3px; left:0; width:22px; height:22px; fill:none; stroke-linecap:round; stroke-linejoin:round; pointer-events:none; }
 .column-divider .handle-contrast { stroke-width:5; }
 .column-divider .handle-accent { stroke-width:3; }
-.column-divider:focus-visible { outline:2px solid var(--rim-body,var(--link)); outline-offset:1px; }
+.column-divider:focus-visible { outline:none; box-shadow:var(--chosen-near); }
 body.columns-resizing, body.columns-resizing * { cursor:col-resize !important; user-select:none; }
 .stacked-columns > .column-content { display:flex; flex-direction:column; gap:16px; }
 .stacked-columns > .column-divider:not(.column-edge) { display:none; }
@@ -481,7 +483,7 @@ body.columns-resizing, body.columns-resizing * { cursor:col-resize !important; u
 .note-callout-menu button.slash-item { box-sizing:border-box; border:0; background:transparent; color:inherit; width:calc(100% - 4px); text-align:left; font:inherit; }
 .note-attachment { display:flex; flex-wrap:wrap; align-items:center; gap:10px; width:fit-content; min-width:min(100%,240px); max-width:min(100%,440px); box-sizing:border-box; padding:10px 12px; margin:8px 0; border:1px solid var(--menu-border); border-radius:12px; background:linear-gradient(var(--action-top,var(--menu-background)),var(--action-body,var(--menu-background)) 42%,var(--action-bottom,var(--menu-background))); box-shadow:inset 0 1px var(--action-edge,transparent); font:13px/1.4 "Segoe UI",sans-serif; white-space:normal; user-select:none; transition:border-color 160ms ease-out; }
 .note-attachment:hover { border-color:color-mix(in srgb,var(--rim-body,var(--link)) 35%,var(--menu-border)); }
-.note-attachment.ProseMirror-selectednode { outline:2px solid var(--rim-body,var(--link)); outline-offset:1px; }
+.note-attachment.ProseMirror-selectednode { box-shadow:var(--chosen); }
 .attachment-kind { display:grid; place-items:center; flex:0 0 36px; height:40px; border-radius:9px; color:var(--link); background:linear-gradient(145deg,color-mix(in srgb,var(--link) 15%,transparent),color-mix(in srgb,var(--link) 5%,transparent)); }
 .attachment-kind svg { width:22px; height:22px; stroke-width:1.6; }
 .attachment-description { display:flex; flex-direction:column; gap:2px; min-width:0; flex:1 1 0; }
@@ -492,15 +494,15 @@ body.columns-resizing, body.columns-resizing * { cursor:col-resize !important; u
 .note-attachment .attachment-menu-trigger { position:static; opacity:1; font-size:20px; }
 .note-attachment button:hover { background:var(--selection); color:var(--link); }
 .note-attachment button svg { width:16px; height:16px; vertical-align:middle; }
-.note-attachment button:focus-visible { outline:2px solid var(--rim-body,var(--link)); outline-offset:-2px; }
+.note-attachment button:focus-visible { outline:none; box-shadow:var(--chosen-near); position:relative; z-index:1; }
 .attachment-menu > button { display:flex; align-items:center; gap:10px; }
 .attachment-menu > button svg { width:16px; height:16px; flex-shrink:0; }
-.attachment-menu :is(button,input):focus-visible { outline:2px solid var(--rim-body,var(--link)); outline-offset:-2px; }
+.attachment-menu :is(button,input):focus-visible { outline:none; box-shadow:var(--chosen-near); position:relative; z-index:1; }
 .attachment-volume-row { display:flex; align-items:center; gap:12px; padding:8px 10px; color:var(--menu-foreground); }
 .attachment-volume { min-width:0; flex:1; width:90px; accent-color:var(--link); }
 :is(.output-mode,.read-only) .note-attachment :is(.attachment-actions,.attachment-menu) { display:none; }
 .note-math-block .note-math-source { display: block; width: 100%; box-sizing: border-box; margin-bottom: 0.4em; resize: none; text-align: left; }
-.output-mode .note-math { background: none; outline: none; }
+.output-mode .note-math { background: none; box-shadow: none; }
 .slash-item {
   min-height: 36px;
   box-sizing: border-box;

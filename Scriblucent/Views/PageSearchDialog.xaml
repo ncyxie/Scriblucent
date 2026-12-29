@@ -23,18 +23,17 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ListBoxItem">
-                        <Border Margin="12,0" BorderBrush="{DynamicResource SidebarSeparator}" BorderThickness="0,0,0,1">
+                        <Border x:Name="Line" Margin="12,0" BorderBrush="{DynamicResource SidebarSeparator}" BorderThickness="0,0,0,1">
                         <Grid Margin="-12,0">
-                            <!-- The row the arrows have reached: the tree's resting plate. -->
-                            <controls:SidebarSelectionSurface x:Name="Plate" Visibility="Collapsed" IsHitTestVisible="False"
-                                                              PaintedWidth="{Binding ActualWidth, RelativeSource={RelativeSource Self}}"
-                                                              Fill="{DynamicResource ControlHoverSurfaceWash}" Edge="{DynamicResource ControlHoverSurfaceEdge}"/>
+                            <!-- The row the arrows have reached, marked as in the tree. -->
+                            <controls:AccentRim x:Name="Reached" CornerRadius="{StaticResource Radius.Card}" Reach="4" IsActive="True" Visibility="Collapsed"/>
                             <ContentPresenter/>
                         </Grid>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Plate" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="Reached" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="Line" Property="BorderBrush" Value="Transparent"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -114,7 +113,7 @@
                 </Border>
                 <Grid Grid.Row="1">
                     <controls:RowGroup>
-                        <ListBox x:Name="Places" Style="{StaticResource RowListStyle}" Margin="-12,0" FocusVisualStyle="{x:Null}" Focusable="False"
+                        <ListBox x:Name="Places" Style="{StaticResource RowListStyle}" Margin="-16,-4" FocusVisualStyle="{x:Null}" Focusable="False"
                                  Foreground="{DynamicResource TextColor}" FontSize="{x:Static SystemFonts.MessageFontSize}"
                                  ItemContainerStyle="{StaticResource PlaceContainerStyle}" ItemTemplate="{StaticResource PlaceTemplate}"
                                  KeyboardNavigation.TabNavigation="None"/>

@@ -16,13 +16,14 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="ToggleButton">
                         <Grid>
-                            <Border x:Name="SelectionRing" CornerRadius="10" BorderThickness="2" BorderBrush="Transparent"/>
+                            <Border x:Name="HoverRing" Margin="3" CornerRadius="7" BorderThickness="1" BorderBrush="Transparent"/>
                             <Border Margin="4" CornerRadius="6" Background="{TemplateBinding Background}"
                                     BorderBrush="{DynamicResource ButtonBorder}" BorderThickness="1"/>
+                            <controls:AccentRim x:Name="SelectionRing" Margin="4" CornerRadius="6" Reach="4"/>
                         </Grid>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="SelectionRing" Property="BorderBrush" Value="{DynamicResource ButtonBorder}"/></Trigger>
-                            <Trigger Property="IsChecked" Value="True"><Setter TargetName="SelectionRing" Property="BorderBrush" Value="{DynamicResource AccentRimBrush}"/></Trigger>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="HoverRing" Property="BorderBrush" Value="{DynamicResource ButtonBorder}"/></Trigger>
+                            <Trigger Property="IsChecked" Value="True"><Setter TargetName="SelectionRing" Property="IsActive" Value="True"/></Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>

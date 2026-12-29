@@ -11,7 +11,7 @@
                     <ListBox x:Name="HistoryListBox" Style="{StaticResource RowListStyle}" behaviors:ItemPresenceMotionBehavior.IsEnabled="True" ItemContainerStyle="{StaticResource RowListItemStyle}" MouseDoubleClick="HistoryListBox_MouseDoubleClick">
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <controls:SurfaceMaterialBorder behaviors:StateSurfaceMotionBehavior.IsEnabled="True" behaviors:StateSurfaceMotionBehavior.SelectionThickness="2" behaviors:StateSurfaceMotionBehavior.IsSelected="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Padding="6,10" CornerRadius="9" SnapsToDevicePixels="True" UseLayoutRounding="True">
+                                <controls:SurfaceMaterialBorder behaviors:StateSurfaceMotionBehavior.IsEnabled="True" behaviors:StateSurfaceMotionBehavior.IsSelected="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Padding="6,10" CornerRadius="9" SnapsToDevicePixels="True" UseLayoutRounding="True">
                                     <Border.Style>
                                         <Style TargetType="Border">
                                             <Setter Property="Background" Value="Transparent"/>

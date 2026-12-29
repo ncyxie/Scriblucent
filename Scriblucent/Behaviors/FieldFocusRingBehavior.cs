@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Media;
+using Scriblucent.Animations;
 
 namespace Scriblucent.Behaviors;
 
@@ -339,14 +340,12 @@ public static class FieldFocusRingBehavior
 
     private sealed class FieldFocusRingAdorner : Adorner
     {
-        private (Size Size, CornerRadius Radius, Thickness Frame, double Stroke)? _geometryKey;
-        private Geometry? _geometry;
         private static readonly DependencyProperty RimBrushProperty = DependencyProperty.Register("RimBrush", typeof(Brush), typeof(FieldFocusRingAdorner),
             new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
         public FieldFocusRingAdorner(UIElement adornedElement)
             : base(adornedElement)
         {
-            IsHitTestVisible = false;
+            SelectionLight.Prepare(this);
             SetResourceReference(RimBrushProperty, "AccentRimBrush");
         }
 
@@ -359,57 +358,9 @@ public static class FieldFocusRingBehavior
             if (AdornedElement is not FrameworkElement fe)
                 return;
 
-            var width = fe.ActualWidth;
-            var height = fe.ActualHeight;
-            if (width <= 0 || height <= 0)
-                return;
-
-            var thickness = ResolveThickness(fe);
-            if (thickness <= 0)
-                return;
-
-            var brush = GetValue(RimBrushProperty) as Brush;
-            if (brush is null)
-                return;
-
             var radius = fe is Border face ? face.CornerRadius : new CornerRadius(ResolveRadius(fe));
-            var frame = fe is Border border ? Scriblucent.Animations.SurfaceContour.EffectiveFrame(border) : new Thickness();
-            var key = (fe.RenderSize, radius, frame, thickness);
-            if (_geometryKey != key)
-            {
-                _geometryKey = key;
-                _geometry = Scriblucent.Animations.SurfaceContour.Ring(fe.RenderSize, radius, frame, 0, thickness);
-            }
-            drawingContext.DrawGeometry(brush, null, _geometry);
-        }
-
-        // Focus thickness is a shared token; paint uses a dynamic rim brush on the adorner.
-        private static double? _cachedThickness;
-        private static bool _themeChangedHooked;
-
-        private static void EnsureThemeInvalidationHooked()
-        {
-            if (_themeChangedHooked)
-                return;
-
-            _themeChangedHooked = true;
-            ThemeManager.ThemeChanged += (_, _) =>
-            {
-                _cachedThickness = null;
-            };
-        }
-
-        private static double ResolveThickness(FrameworkElement fe)
-        {
-            EnsureThemeInvalidationHooked();
-            if (_cachedThickness is { } cached)
-                return cached;
-
-            var thickness = FindThemeResource(fe, "Field.FocusBorderThickness") is Thickness t
-                ? Math.Max(t.Left, Math.Max(t.Top, Math.Max(t.Right, t.Bottom)))
-                : 2;
-            _cachedThickness = thickness;
-            return thickness;
+            var frame = fe is Border border ? SurfaceContour.EffectiveFrame(border) : new Thickness();
+            SelectionLight.Draw(drawingContext, fe, fe.RenderSize, radius, frame, GetValue(RimBrushProperty) as Brush);
         }
 
         private static double ResolveRadius(FrameworkElement fe)

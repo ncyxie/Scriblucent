@@ -58,7 +58,7 @@ public sealed class CalendarWeekStrip : Canvas
         Height = 56;
         KeyboardNavigation.SetTabNavigation(this, KeyboardNavigationMode.Once);
         KeyboardNavigation.SetDirectionalNavigation(this, KeyboardNavigationMode.Contained);
-        _plate = new SurfaceMaterialBorder { Width = PlateSize, Height = PlateSize, CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(2), IsHitTestVisible = false };
+        _plate = new SurfaceMaterialBorder { Width = PlateSize, Height = PlateSize, CornerRadius = new CornerRadius(10), BorderThickness = new Thickness(1), IsHitTestVisible = false };
         SurfaceMaterial.SetKind(_plate, SurfaceMaterialKind.Tinted);
         _plate.SetResourceReference(Border.BackgroundProperty, "CalendarHoverBackground");
         _plate.SetResourceReference(Border.BorderBrushProperty, "AccentRimBrush");
@@ -105,8 +105,10 @@ public sealed class CalendarWeekStrip : Canvas
         var chosen = (SelectedDate - start).Days;
         if (chosen is < 0 or > 6) { SurfaceMotion.Stop(_plate); _plate.Visibility = Visibility.Hidden; _placedWeek = null; return; }
         _plate.Visibility = Visibility.Visible;
+        // It rests on the whole pixel the day is laid out on: half a pixel apart, its edge and the keyboard's mark would be two outlines.
+        var scale = VisualTreeHelper.GetDpi(this).DpiScaleX; var place = Math.Round(chosen * _step * scale) / scale;
         var move = UiMotion.ChannelTranslate(_plate, MotionChannel.Selection);
-        SurfaceMotion.AnimateTracks(_plate, MotionChannel.Selection, [new(move, TranslateTransform.XProperty, chosen * _step, true)], 220, UiMotion.InOutSine,
+        SurfaceMotion.AnimateTracks(_plate, MotionChannel.Selection, [new(move, TranslateTransform.XProperty, place, true)], 220, UiMotion.InOutSine,
             instant: _placedWeek != start || UiMotion.SuppressChildEntrances);
         _placedWeek = start;
     }

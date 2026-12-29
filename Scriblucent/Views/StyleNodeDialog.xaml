@@ -18,14 +18,17 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <controls:InteractionSurface controls:SurfaceMaterial.Kind="{TemplateBinding controls:SurfaceMaterial.Kind}" controls:SurfaceMaterial.Foreground="{TemplateBinding Foreground}" Role="Compact" HoverBackground="{DynamicResource QuietHoverBackground}" PressedBackground="{DynamicResource QuietPressedBackground}" x:Name="IconButtonBorder" behaviors:StateSurfaceMotionBehavior.IsEnabled="True" behaviors:StateSurfaceMotionBehavior.IsSelected="{Binding (behaviors:StateSurfaceMotionBehavior.IsSelected), RelativeSource={RelativeSource TemplatedParent}}" behaviors:StateSurfaceMotionBehavior.SelectionThickness="2"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="10">
-                            <ContentPresenter HorizontalAlignment="Center"
-                                              VerticalAlignment="Center"/>
-                        </controls:InteractionSurface>
+                        <Grid>
+                            <controls:InteractionSurface controls:SurfaceMaterial.Kind="{TemplateBinding controls:SurfaceMaterial.Kind}" controls:SurfaceMaterial.Foreground="{TemplateBinding Foreground}" Role="Compact" HoverBackground="{DynamicResource QuietHoverBackground}" PressedBackground="{DynamicResource QuietPressedBackground}" x:Name="IconButtonBorder" behaviors:StateSurfaceMotionBehavior.IsEnabled="True" behaviors:StateSurfaceMotionBehavior.IsSelected="{Binding (behaviors:StateSurfaceMotionBehavior.IsSelected), RelativeSource={RelativeSource TemplatedParent}}"
+                                    Background="{TemplateBinding Background}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="10">
+                                <ContentPresenter HorizontalAlignment="Center"
+                                                  VerticalAlignment="Center"/>
+                            </controls:InteractionSurface>
+                            <controls:AccentRim Surface="{Binding ElementName=IconButtonBorder}" Reach="4" IsActive="{Binding (behaviors:StateSurfaceMotionBehavior.IsSelected), RelativeSource={RelativeSource TemplatedParent}}"/>
+                        </Grid>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>

@@ -6,27 +6,28 @@ using Scriblucent.Animations;
 
 namespace Scriblucent.Controls;
 
-/// <summary>A field's focus paint follows its actual face, without changing its layout or stroke width.</summary>
+/// <summary>The mark of what is chosen or has the keyboard, standing beside its face in a template: it follows the
+/// face (or, without one, its own place and corners) and takes no part in the layout.</summary>
 public sealed class AccentRim : FrameworkElement
 {
     public static readonly DependencyProperty SurfaceProperty = DependencyProperty.Register(nameof(Surface), typeof(FrameworkElement), typeof(AccentRim), new PropertyMetadata(null, Changed));
     public static readonly DependencyProperty IsActiveProperty = DependencyProperty.Register(nameof(IsActive), typeof(bool), typeof(AccentRim), new PropertyMetadata(false, Changed));
     public static readonly DependencyProperty BrushProperty = DependencyProperty.Register(nameof(Brush), typeof(Brush), typeof(AccentRim), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
-    public static readonly DependencyProperty ThicknessProperty = DependencyProperty.Register(nameof(Thickness), typeof(double), typeof(AccentRim), new FrameworkPropertyMetadata(2d, FrameworkPropertyMetadataOptions.AffectsRender));
-    private static readonly DependencyProperty RadiusProperty = DependencyProperty.Register("Radius", typeof(CornerRadius), typeof(AccentRim), new FrameworkPropertyMetadata(new CornerRadius(10), FrameworkPropertyMetadataOptions.AffectsRender));
+    /// <summary>How far the light falls: less where the neighbours stand close.</summary>
+    public static readonly DependencyProperty ReachProperty = DependencyProperty.Register(nameof(Reach), typeof(double), typeof(AccentRim), new FrameworkPropertyMetadata(SelectionLight.Reach, FrameworkPropertyMetadataOptions.AffectsRender));
+    public static readonly DependencyProperty CornerRadiusProperty = DependencyProperty.Register(nameof(CornerRadius), typeof(CornerRadius), typeof(AccentRim), new FrameworkPropertyMetadata(new CornerRadius(10), FrameworkPropertyMetadataOptions.AffectsRender));
     private static readonly DependencyProperty FrameProperty = DependencyProperty.Register("Frame", typeof(Thickness), typeof(AccentRim), new FrameworkPropertyMetadata(new Thickness(), FrameworkPropertyMetadataOptions.AffectsRender));
     public FrameworkElement? Surface { get => (FrameworkElement?)GetValue(SurfaceProperty); set => SetValue(SurfaceProperty, value); }
     public bool IsActive { get => (bool)GetValue(IsActiveProperty); set => SetValue(IsActiveProperty, value); }
     public Brush? Brush { get => (Brush?)GetValue(BrushProperty); set => SetValue(BrushProperty, value); }
-    public double Thickness { get => (double)GetValue(ThicknessProperty); set => SetValue(ThicknessProperty, value); }
+    public double Reach { get => (double)GetValue(ReachProperty); set => SetValue(ReachProperty, value); }
+    public CornerRadius CornerRadius { get => (CornerRadius)GetValue(CornerRadiusProperty); set => SetValue(CornerRadiusProperty, value); }
     private Border? _face;
-    private (Size Size, CornerRadius Radius, Thickness Frame, double Stroke)? _key;
-    private Geometry? _rim;
     private readonly SurfacePlacement _placement;
     public AccentRim()
     {
         _placement = new(this, () => _face);
-        IsHitTestVisible = false; Focusable = false; Opacity = 0;
+        SelectionLight.Prepare(this); Focusable = false; Opacity = 0;
         SetResourceReference(BrushProperty, "AccentRimBrush");
         Loaded += (_, _) => { BindFace(); SetCurrentValue(OpacityProperty, IsActive ? 1d : 0d); };
         Unloaded += (_, _) => SurfaceMotion.Stop(this);
@@ -45,27 +46,21 @@ public sealed class AccentRim : FrameworkElement
         if (Surface is Control control) control.ApplyTemplate();
         _face = Surface as Border ?? (Surface is null ? null : SurfacePaint.FindBorder(Surface));
         if (_face is null) return;
-        SetBinding(RadiusProperty, new Binding(nameof(Border.CornerRadius)) { Source = _face });
+        SetBinding(CornerRadiusProperty, new Binding(nameof(Border.CornerRadius)) { Source = _face });
         SetBinding(FrameProperty, new Binding(nameof(Border.BorderThickness)) { Source = _face });
-        _key = null; InvalidateVisual();
+        InvalidateVisual();
     }
     protected override Size MeasureOverride(Size availableSize) => new();
     protected override Size ArrangeOverride(Size finalSize) { _placement.Arm(); return base.ArrangeOverride(finalSize); }
     protected override void OnRender(DrawingContext drawing)
     {
-        var radius = (CornerRadius)GetValue(RadiusProperty);
+        var radius = CornerRadius;
         var frame = _face is null ? (Thickness)GetValue(FrameProperty) : SurfaceContour.EffectiveFrame(_face);
         var bounds = _face?.RenderSize ?? RenderSize;
-        var key = (bounds, radius, frame, Thickness);
-        if (_key != key)
-        {
-            _key = key;
-            _rim = SurfaceContour.Ring(bounds, radius, frame, 0, Thickness);
-        }
         drawing.PushTransform(_placement.Transform);
-        drawing.DrawGeometry(Brush, null, _rim);
+        SelectionLight.Draw(drawing, this, bounds, radius, frame, Brush, Reach);
         drawing.Pop();
     }
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
-    { base.OnDpiChanged(oldDpi, newDpi); _key = null; InvalidateVisual(); }
+    { base.OnDpiChanged(oldDpi, newDpi); InvalidateVisual(); }
 }

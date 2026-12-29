@@ -111,9 +111,10 @@
             </Setter.Value>
         </Setter>
     </Style>
-    <!-- A list of such rows. It reaches out past the text beside it by the rows' own padding. -->
+    <!-- A list of such rows. It reaches out past the text beside it by the rows' own padding, and by the light
+         around a chosen row (4), which it would cut off. -->
     <Style x:Key="RowListStyle" TargetType="ListBox">
-        <Setter Property="Margin" Value="-8,0"/>
+        <Setter Property="Margin" Value="-12,-4"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -127,7 +128,7 @@
                     <ScrollViewer Focusable="False" CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                                   Background="{TemplateBinding Background}" behaviors:MiddleClickScrollBehavior.IsEnabled="True" behaviors:RoundedClipBehavior.IsEnabled="True"
                                   behaviors:RoundedClipBehavior.CornerRadius="{StaticResource Radius.Control}">
-                        <ItemsPresenter/>
+                        <ItemsPresenter Margin="4"/>
                     </ScrollViewer>
                 </ControlTemplate>
             </Setter.Value>
@@ -141,9 +142,12 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ListBoxItem">
-                    <Border Background="Transparent" Margin="8,0" BorderBrush="{DynamicResource SidebarSeparator}" BorderThickness="0,0,0,1">
+                    <Border x:Name="Line" Background="Transparent" Margin="8,0" BorderBrush="{DynamicResource SidebarSeparator}" BorderThickness="0,0,0,1">
                         <ContentPresenter Margin="-8,0" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"/>
                     </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsSelected" Value="True"><Setter TargetName="Line" Property="BorderBrush" Value="Transparent"/></Trigger>
+                    </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

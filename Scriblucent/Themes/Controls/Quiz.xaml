@@ -23,6 +23,7 @@
 
     <!-- An answer to a question, in the editor and while the quiz is taken. -->
     <Style x:Key="QuizOptionButtonStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Template" Value="{StaticResource ChoiceFaceTemplate}"/>
         <Setter Property="controls:InteractionSurface.HoverBackground" Value="{DynamicResource IconButtonHoverBackground}"/>
         <Setter Property="controls:InteractionSurface.PressedBackground" Value="{DynamicResource IconButtonPressedBackground}"/>
         <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
@@ -60,6 +61,7 @@
     </Style>
     <!-- A question's number at the side of a quiz. -->
     <Style x:Key="QuizNavQuestionButtonStyle" TargetType="Button" BasedOn="{StaticResource QuietFaceStyle}">
+        <Setter Property="Template" Value="{StaticResource ChoiceFaceTemplate}"/>
         <Setter Property="Width" Value="34"/>
         <Setter Property="Height" Value="34"/>
         <Setter Property="HorizontalAlignment" Value="Left"/>

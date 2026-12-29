@@ -40,8 +40,15 @@
     <Style x:Key="CalendarDayKeyboardFocusStyle" TargetType="Control">
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Control">
             <Grid Width="36" Height="36" HorizontalAlignment="Center" VerticalAlignment="Center" UseLayoutRounding="False">
-                <Rectangle Width="32" Height="32" RadiusX="10" RadiusY="10" HorizontalAlignment="Center" VerticalAlignment="Center"
-                         Stroke="{DynamicResource AccentRimBrush}" StrokeThickness="2"/>
+                <controls:AccentRim Width="32" Height="32" CornerRadius="10" Reach="4" IsActive="True"/>
+            </Grid>
+        </ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <!-- The same on a day of the week's line, whose face stands under its weekday. -->
+    <Style x:Key="CalendarWeekDayKeyboardFocusStyle" TargetType="Control">
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Control">
+            <Grid Width="36" Height="36" VerticalAlignment="Bottom" Margin="0,0,0,2" UseLayoutRounding="False">
+                <controls:AccentRim Width="32" Height="32" CornerRadius="10" Reach="4" IsActive="True"/>
             </Grid>
         </ControlTemplate></Setter.Value></Setter>
     </Style>
@@ -103,7 +110,7 @@
 
     <!-- A day of the week's line: the same face as in the month, its weekday above. -->
     <Style TargetType="controls:CalendarWeekDay" x:Key="CalendarWeekDayStyle">
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource CalendarWeekDayKeyboardFocusStyle}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
         <Setter Property="FontSize" Value="{StaticResource Type.Calendar.Day}"/>
         <Setter Property="FontFamily" Value="{StaticResource FontFamily.UI}"/>
@@ -134,10 +141,6 @@
                         <Trigger Property="IsSelected" Value="True">
                             <Setter TargetName="DayMarker" Property="Stroke" Value="Transparent"/>
                             <Setter Property="FontWeight" Value="SemiBold"/>
-                        </Trigger>
-                        <Trigger Property="IsKeyboardFocused" Value="True">
-                            <Setter TargetName="DayMarker" Property="Stroke" Value="{DynamicResource AccentRimBrush}"/>
-                            <Setter TargetName="DayMarker" Property="StrokeThickness" Value="2"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -290,7 +293,7 @@
                                 <Canvas IsHitTestVisible="False">
                                     <controls:SurfaceMaterialBorder x:Name="CalendarSelectionPlate" Width="32" Height="32" CornerRadius="10"
                                         controls:SurfaceMaterial.Kind="Tinted" Background="{DynamicResource CalendarHoverBackground}"
-                                        BorderBrush="{DynamicResource AccentRimBrush}" BorderThickness="2" Visibility="Hidden"/>
+                                        BorderBrush="{DynamicResource AccentRimBrush}" BorderThickness="1" Visibility="Hidden"/>
                                 </Canvas>
                             <Grid x:Name="PART_MonthView"
 

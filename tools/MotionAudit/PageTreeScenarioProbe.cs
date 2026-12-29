@@ -178,7 +178,7 @@ internal static partial class Program
 
             Console.WriteLine("Keys:");
             input.Key(list, Key.Home, 300);
-            var rim = Template<Border>("KeyRim");
+            var rim = Template<AccentRim>("KeyRim");
             Check(Visible(rim), "keys show their rim");
             input.Key(list, Key.Down, 250);
             Check(Math.Abs(Canvas.GetTop(rim) - Face(Row("Cell biology")).TranslatePoint(new Point(), Template<Canvas>("Over")).Y) < 1, "Down moves it a row");

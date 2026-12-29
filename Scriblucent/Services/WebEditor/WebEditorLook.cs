@@ -79,6 +79,8 @@ internal static class WebEditorLook
             SurfaceMaterialKind.Neutral, at.TryFindResource("SurfaceMaterialIsDark") is true, actionForeground).Colors;
         var activeActionMaterial = Rendering.SurfaceMaterialPalette.Get(ResourceColor(at, "AccentPrimarySubtleHover", Color.FromRgb(0xDE, 0xE2, 0xFC)),
             SurfaceMaterialKind.Tinted, at.TryFindResource("SurfaceMaterialIsDark") is true, ResourceColor(at, "EditorToolActiveForeground", selection)).Colors;
+        // As strong next to the edge as the app's own (SelectionLight).
+        var rim = ResourceColor(at, "AccentRimBody", Color.FromRgb(87,116,244)); var light = Color.FromArgb(at.TryFindResource("SurfaceMaterialIsDark") is true ? (byte)190 : (byte)140, rim.R, rim.G, rim.B);
         return new JsonObject
         {
             ["background"] = Css(Background(at)),
@@ -90,7 +92,8 @@ internal static class WebEditorLook
             ["scroll-thumb-pressed"] = Css(ResourceColor(at, "ScrollBarThumbPressedBackground", Color.FromRgb(0x5E, 0x5E, 0x68))),
             ["link"] = Css(ResourceColor(at, "AccentPrimary", Color.FromRgb(67, 92, 236))),
             ["rim-top"] = Css(ResourceColor(at, "AccentRimTop", Color.FromRgb(133,151,255))),
-            ["rim-body"] = Css(ResourceColor(at, "AccentRimBody", Color.FromRgb(87,116,244))),
+            ["rim-body"] = Css(rim),
+            ["rim-light"] = Css(light),
             ["rim-bottom"] = Css(ResourceColor(at, "AccentRimBottom", Color.FromRgb(67,91,218))),
             ["handle-contrast"] = Css(ResourceColor(at, "EditHandleContrast", Colors.White)),
             ["action-top"] = Css(actionMaterial.Top),

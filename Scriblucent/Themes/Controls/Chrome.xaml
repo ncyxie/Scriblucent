@@ -104,7 +104,7 @@
                                           VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
                                           HorizontalAlignment="Stretch"/>
                         </Border>
-                        <controls:AccentRim x:Name="FocusRing" Surface="{Binding ElementName=TextBoxBorder}" Thickness="2"/>
+                        <controls:AccentRim x:Name="FocusRing" Surface="{Binding ElementName=TextBoxBorder}"/>
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsKeyboardFocusWithin" Value="True">
@@ -339,7 +339,7 @@
                                       BorderThickness="{TemplateBinding BorderThickness}"
                                       Foreground="{TemplateBinding Foreground}"
                                       Padding="{TemplateBinding Padding}"/>
-                        <controls:AccentRim x:Name="FocusRing" Surface="{Binding ElementName=ToggleButton}" Thickness="2"/>
+                        <controls:AccentRim x:Name="FocusRing" Surface="{Binding ElementName=ToggleButton}"/>
                         <ContentPresenter behaviors:ClosedDropdownLabelBehavior.IsEnabled="True" IsHitTestVisible="False"
                                           Content="{TemplateBinding SelectionBoxItem}"
                                           ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
@@ -428,7 +428,7 @@
                                 CornerRadius="{StaticResource Radius.Control}"
                                 SnapsToDevicePixels="True">
                         </controls:SurfaceMaterialBorder>
-                        <controls:AccentRim x:Name="FocusRing" Surface="{Binding ElementName=ComboBorder}" Thickness="2"/>
+                        <controls:AccentRim x:Name="FocusRing" Surface="{Binding ElementName=ComboBorder}"/>
 
                         <TextBox x:Name="PART_EditableTextBox"
                                  Style="{StaticResource EmbeddedFieldTextBoxStyle}"
@@ -547,7 +547,7 @@
                                 BorderThickness="{TemplateBinding BorderThickness}"
                                 CornerRadius="{StaticResource Radius.Control}"
                                 SnapsToDevicePixels="True"/>
-                        <controls:AccentRim x:Name="FocusRing" Surface="{Binding ElementName=ComboBorder}" Thickness="2"/>
+                        <controls:AccentRim x:Name="FocusRing" Surface="{Binding ElementName=ComboBorder}"/>
                         <ContentPresenter behaviors:ClosedDropdownLabelBehavior.IsEnabled="True" IsHitTestVisible="False"
                                           Content="{TemplateBinding SelectionBoxItem}"
                                           ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
@@ -720,7 +720,7 @@
                                       BorderThickness="{TemplateBinding BorderThickness}"
                                       Foreground="{TemplateBinding Foreground}"
                                       Padding="{TemplateBinding Padding}"/>
-                        <controls:AccentRim x:Name="FocusRing" Surface="{Binding ElementName=ToggleButton}" Thickness="2"/>
+                        <controls:AccentRim x:Name="FocusRing" Surface="{Binding ElementName=ToggleButton}"/>
                         <TextBlock IsHitTestVisible="False"
                                    Text="{Binding SelectedItem.DisplayName, RelativeSource={RelativeSource TemplatedParent}, FallbackValue=''}"
 
@@ -943,7 +943,7 @@
                     <Border x:Name="SwitchThumb" Width="16" Height="16" Margin="3,0,0,0" HorizontalAlignment="Left" CornerRadius="8"
                             Background="{DynamicResource AccentPrimaryForeground}"
                             behaviors:ControlDetailMotionBehavior.IsOn="{Binding IsChecked, RelativeSource={RelativeSource TemplatedParent}}"/>
-                    <controls:AccentRim x:Name="SwitchFocus" Surface="{Binding ElementName=SwitchTrack}" Thickness="2"/>
+                    <controls:AccentRim x:Name="SwitchFocus" Surface="{Binding ElementName=SwitchTrack}" Reach="4"/>
                 </Grid>
             </Grid>
             <ControlTemplate.Triggers>
@@ -961,15 +961,15 @@
         <Setter Property="MinHeight" Value="41"/><Setter Property="Padding" Value="8,6"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ListBoxItem">
-            <Border Margin="8,0" BorderBrush="{DynamicResource SidebarSeparator}" BorderThickness="0,0,0,1">
+            <Border x:Name="Line" Margin="8,0" BorderBrush="{DynamicResource SidebarSeparator}" BorderThickness="0,0,0,1">
             <Border x:Name="StateRow" Margin="-8,0" Background="Transparent" CornerRadius="{StaticResource Radius.Control}" Padding="{TemplateBinding Padding}"
                     behaviors:StateSurfaceMotionBehavior.IsEnabled="True"
-                    behaviors:StateSurfaceMotionBehavior.IsSelected="{Binding IsSelected, RelativeSource={RelativeSource TemplatedParent}}"
-                    behaviors:StateSurfaceMotionBehavior.SelectionThickness="2">
+                    behaviors:StateSurfaceMotionBehavior.IsSelected="{Binding IsSelected, RelativeSource={RelativeSource TemplatedParent}}">
                 <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center"/>
             </Border>
             </Border>
             <ControlTemplate.Triggers>
+                <Trigger Property="IsSelected" Value="True"><Setter TargetName="Line" Property="BorderBrush" Value="Transparent"/></Trigger>
                 <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="StateRow" Property="behaviors:StateSurfaceMotionBehavior.ActiveState" Value="True"/></Trigger>
                 <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger>
             </ControlTemplate.Triggers>

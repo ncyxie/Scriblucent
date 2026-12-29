@@ -80,7 +80,6 @@
 
     <!-- Focus/selection: 2 DIP on the actual resting contour. AccentRim is in-tree for native fields; wrapped fields retain a tracked adorner.
          Rest thickness is theme token Field.RestBorderThickness and never changes on focus. -->
-    <Thickness x:Key="Field.FocusBorderThickness">2</Thickness>
     <!-- Standard inputs share one padding. Wrapped fields put it on the shell;
          standalone TextBoxView owns TextBox.Padding. Never apply both. -->
     <Thickness x:Key="Field.ContentPadding">10,0</Thickness>
@@ -90,11 +89,12 @@
     <Thickness x:Key="Field.SectionLabelMargin">0,16,0,6</Thickness>
     <Thickness x:Key="Field.RowMargin">0,0,0,16</Thickness>
 
-    <!-- Around the list of cards. The scroll bar stands inside the right margin: 6 to the edge, 8 of bar, 6 to the cards. -->
-    <Thickness x:Key="Shell.DashboardScrollFrame">16,0,6,20</Thickness>
-    <Thickness x:Key="Shell.DashboardScrollLane">0,0,14,0</Thickness>
+    <!-- Around the list of cards. The scroll bar stands inside the right margin: 6 to the edge, 8 of bar, 6 to the cards.
+         The list cuts off what leaves it: the light around a chosen group (7) has its room inside, 8 before and 6 after. -->
+    <Thickness x:Key="Shell.DashboardScrollFrame">8,0,6,20</Thickness>
+    <Thickness x:Key="Shell.DashboardScrollLane">0,0,8,0</Thickness>
     <!-- One resting 52 DIP creation button, 36 DIP bottom inset, and 24 DIP card clearance. -->
-    <Thickness x:Key="Shell.DashboardScrollClearance">0,0,0,112</Thickness>
+    <Thickness x:Key="Shell.DashboardScrollClearance">8,0,6,112</Thickness>
     <!-- The strip cuts off what leaves it: 14 above a card is its lift under the pointer (5) and its
          shadow (9). Four of them reach into the empty bottom of the heading. -->
     <Thickness x:Key="Shell.RecentFrame">16,-4,20,0</Thickness>

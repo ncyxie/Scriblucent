@@ -144,7 +144,11 @@ public class UiUnificationTests
         {
             button.Style = (Style)host.Window.FindResource(key); host.Window.UpdateLayout(); Pump();
             Assert.Equal(kind, SurfaceMaterial.GetKind(button));
-            Assert.Same(host.Window.FindResource("ButtonFaceTemplate"), button.Template);
+            // The shared face, with the mark of the chosen one beside it: the face cuts what it holds.
+            var face = Assert.IsType<InteractionSurface>(button.Template.FindName("ButtonBorder", button));
+            var mark = Assert.Single(((Grid)VisualTreeHelper.GetParent(face)).Children.OfType<AccentRim>());
+            Assert.Same(face, mark.Surface); Assert.False(mark.IsActive);
+            Behaviors.SelectionRimBehavior.SetIsSelected(button, true); Assert.True(mark.IsActive); Behaviors.SelectionRimBehavior.SetIsSelected(button, false);
         }
     });
 

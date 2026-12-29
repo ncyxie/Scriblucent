@@ -259,18 +259,20 @@ public class MotionCoherenceTests
     });
     [Theory]
     [InlineData("Light")] [InlineData("Dark")]
-    public void Native_fields_are_flat_and_focus_follows_the_real_face_with_two_dip_directional_light(string theme) => Sta(() =>
+    public void Native_fields_are_flat_and_focus_lights_the_real_face_outwards_leaving_it_clean(string theme) => Sta(() =>
     {
         var field = new TextBox { Width = 220, Height = 56, Text = "A focused field" };
         using var host = new Host(new Grid { Children = { field } }, theme); field.ApplyTemplate();
         Assert.Empty(Tree(field).OfType<BakedElevationLayer>());
         var face = (Border)field.Template.FindName("TextBoxBorder", field);
         var ring = (AccentRim)field.Template.FindName("FocusRing", field);
-        Assert.Same(face, ring.Surface); Assert.Equal(2, ring.Thickness);
+        Assert.Same(face, ring.Surface);
         var before = face.RenderSize; MotionPolicy.Configure(MotionPreference.Off, false); ring.IsActive = true; Pump(20);
         Assert.Equal(before, face.RenderSize); Assert.Equal(1, ring.Opacity);
-        var pixels = Raster(ring); var upper = (12 * 220 + 1) * 4; var lower = (43 * 220 + 1) * 4;
-        Assert.True(pixels[upper] + pixels[upper + 1] + pixels[upper + 2] > pixels[lower] + pixels[lower + 1] + pixels[lower + 2] + 15);
+        // Its edge is painted, the field within it is not, and the light falls around it.
+        var pixels = Raster(ring); byte At(int x, int y) => pixels[(y * 220 + x) * 4 + 3];
+        Assert.True(At(110, 0) > 200); Assert.Equal(0, At(110, 28)); Assert.Equal(0, At(20, 28));
+        var paint = VisualTreeHelper.GetDescendantBounds(ring); Assert.True(paint.Left <= -SelectionLight.Reach && paint.Right >= 220 + SelectionLight.Reach);
         ring.IsActive = false; Assert.Equal(0, ring.Opacity);
     });
     [Theory]
@@ -288,7 +290,7 @@ public class MotionCoherenceTests
         Assert.Empty(Tree(field).OfType<BakedElevationLayer>());
         var ring = (AccentRim)field.Template.FindName("FocusRing", field);
         var face = ring.Surface as Border ?? SurfacePaint.FindBorder(ring.Surface!);
-        Assert.NotNull(face); Assert.Null(face.Effect); Assert.Equal(2, ring.Thickness);
+        Assert.NotNull(face); Assert.Null(face.Effect);
         var before = field.RenderSize; MotionPolicy.Configure(MotionPreference.Off, false); ring.IsActive = true; Pump(20);
         Assert.Equal(before, field.RenderSize); Assert.Equal(1, ring.Opacity);
         Assert.Equal(face.RenderSize, ring.RenderSize); Assert.Equal(new Point(), ring.TranslatePoint(new(), face));

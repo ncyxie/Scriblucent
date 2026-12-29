@@ -236,11 +236,11 @@ public sealed class DashboardLoadingOverlay : FrameworkElement
         }
 
         var side = _layout.ShowCalendar && _layout.CalendarAtSide;
-        var frame = Edges("Shell.DashboardScrollFrame", new Thickness(16, 0, 6, 20));
-        var lane = Edges("Shell.DashboardScrollLane", new Thickness(0, 0, 14, 0)).Right;
+        var (frame, room) = (Edges("Shell.DashboardScrollFrame", new Thickness(8, 0, 6, 20)), Edges("Shell.DashboardScrollClearance", new Thickness(8, 0, 6, 112)));
+        var (left, lane) = (frame.Left + room.Left, Edges("Shell.DashboardScrollLane", new Thickness(0, 0, 8, 0)).Right + room.Right);
         // The calendar's column: its card with room for the shadow, the scroll bar's lane and the edge.
         var main = side ? width - DashboardPage.CalendarColumnWidth - lane - 2 : width;
-        var headingX = frame.Left + 4;
+        var headingX = left + 4;
         var cardMargin = Edges("Dashboard.CardMargin", new Thickness(8)).Left;
         var right = main - frame.Right - lane;
         double top = 0;
@@ -308,12 +308,12 @@ public sealed class DashboardLoadingOverlay : FrameworkElement
             y += row;
             if (!groups && !_layout.ExpandUngrouped) return;
             var cell = TryFindResource("Dashboard.CardCell") is Size size ? size : new Size(256, 144);
-            var columns = VirtualizingWrapPanel.ItemsAcross(right - frame.Left, cell.Width);
-            var step = Math.Max(cell.Width, (right - frame.Left) / columns);
+            var columns = VirtualizingWrapPanel.ItemsAcross(right - left, cell.Width);
+            var step = Math.Max(cell.Width, (right - left) / columns);
             for (; y < height; y += cell.Height)
                 for (var i = 0; i < columns; i++)
                 {
-                    var card = Track("Card", frame.Left + i * step + cardMargin, y + cardMargin, step - 2 * cardMargin, cell.Height - 2 * cardMargin);
+                    var card = Track("Card", left + i * step + cardMargin, y + cardMargin, step - 2 * cardMargin, cell.Height - 2 * cardMargin);
                     Add(cards, card.X, card.Y, card.Width, card.Height, cardRadius);
                     Add(titles, card.X + 16, card.Y + 19, 110, 10, 5);
                     Add(details, card.X + 16, card.Y + 47, 188, 8);
@@ -321,7 +321,7 @@ public sealed class DashboardLoadingOverlay : FrameworkElement
                     Add(details, card.X + 16, card.Bottom - 26, 72, 12, 6);
                 }
         }
-        var cardsX = frame.Left + cardMargin;
+        var cardsX = left + cardMargin;
         if (side) Calendar(main + 12, 0, DashboardPage.CalendarColumnWidth - 24);
         else if (_layout is { ShowCalendar: true, CalendarFirst: true }) top = Calendar(cardsX, top, right - cardMargin - cardsX);
         // What is not known yet fills the rest: the first section, as many cards as fit.

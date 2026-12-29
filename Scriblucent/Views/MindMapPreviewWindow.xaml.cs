@@ -1663,17 +1663,16 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
         border.Effect = null;
 
         if (border.Child is null) return;
-        var (resource, thickness) = ResolveNodeRim(node);
-        AccentMotion.Set(border, resource is not null, resource is null ? null : TryFindResource(resource) as Brush,
-            thickness: thickness, animate: animate);
+        var resource = ResolveNodeRim(node);
+        AccentMotion.Set(border, resource is not null, resource is null ? null : TryFindResource(resource) as Brush, animate: animate);
     }
 
-    private (string? Resource, double Thickness) ResolveNodeRim(MindMapNode node)
+    private string? ResolveNodeRim(MindMapNode node)
     {
-        if (_selectedNodes.Contains(node)) return ("AccentRimBrush", 2);
-        if (ReferenceEquals(node, CurrentSearchMatch)) return ("MindMapSearchActiveBorderBrush", 2);
-        if (_searchMatches.Contains(node)) return ("MindMapSearchMatchBorderBrush", 2);
-        return IsOutdated(node) ? ("AccentWarning", 2) : (null, 0d);
+        if (_selectedNodes.Contains(node)) return "AccentRimBrush";
+        if (ReferenceEquals(node, CurrentSearchMatch)) return "MindMapSearchActiveBorderBrush";
+        if (_searchMatches.Contains(node)) return "MindMapSearchMatchBorderBrush";
+        return IsOutdated(node) ? "AccentWarning" : null;
     }
 
     private void ApplyNodeSelectionVisuals()
@@ -3886,6 +3885,7 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
             CanvasHeightDip = Math.Max(1, double.IsNaN(MapCanvas.Height) ? MapCanvas.ActualHeight : MapCanvas.Height),
             Nodes = nodes,
             Edges = edges,
+            Dark = IsDarkTheme(),
         };
     }
 
@@ -3894,9 +3894,9 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
         var frame = SurfaceContour.EffectiveFrame(border);
         var outer = SurfaceContour.Create(border.RenderSize, border.CornerRadius, frame);
         var borderContour = SurfaceContour.Ring(border.RenderSize, border.CornerRadius, frame, 0, frame.Left);
-        var (resource, thickness) = ResolveNodeRim(node);
+        var resource = ResolveNodeRim(node);
         var rim = resource is null ? null : TryFindResource(resource) as Brush;
-        var rimContour = rim is null ? null : SurfaceContour.Ring(border.RenderSize, border.CornerRadius, frame, 0, thickness);
+        var rimContour = rim is null ? null : SurfaceContour.Ring(border.RenderSize, border.CornerRadius, frame, 0, 1);
         var glyphs = new List<Scriblucent.Rendering.MindMapTileGlyph>();
         var metadata = new List<Scriblucent.Rendering.MindMapTileText>();
         Scriblucent.Rendering.MindMapTileText? title = null;
@@ -3924,7 +3924,7 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
             }
         }
         var (borderTop, borderBody, borderBottom) = BrushColors(border.BorderBrush);
-        var (rimTop, rimBody, rimBottom) = BrushColors(rim);
+        var rimBody = BrushColors(rim).Item2;
         return new Scriblucent.Rendering.MindMapTileNode
         {
             X = Canvas.GetLeft(border), Y = Canvas.GetTop(border), Width = border.Width, Height = border.Height,
@@ -3933,7 +3933,7 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
             OuterContour = SnapshotGeometry(outer),
             BorderContour = SnapshotGeometry(borderContour),
             RimContour = rimContour is null ? null : SnapshotGeometry(rimContour),
-            RimTop = rimTop, RimBody = rimBody, RimBottom = rimBottom,
+            RimBody = rimBody,
             Title = title, Glyphs = glyphs, Metadata = metadata
         };
     }

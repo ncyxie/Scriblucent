@@ -63,7 +63,7 @@
                                 Description="{Binding [MotionStateTrashDescription], Source={StaticResource Loc}}"/>
 
                             <controls:RowCard VerticalAlignment="Top" Visibility="{Binding Visibility, ElementName=TrashedItemsListBox}">
-                            <ListBox x:Name="TrashedItemsListBox" Margin="-8,0" behaviors:ItemPresenceMotionBehavior.IsEnabled="True"
+                            <ListBox x:Name="TrashedItemsListBox" behaviors:ItemPresenceMotionBehavior.IsEnabled="True"
                                      VirtualizingPanel.IsVirtualizing="True"
                                      VirtualizingPanel.VirtualizationMode="Recycling"
                                      VirtualizingPanel.ScrollUnit="Pixel"
@@ -74,7 +74,7 @@
                                      SelectionChanged="TrashedItemsListBox_SelectionChanged">
                                     <ListBox.ItemTemplate>
                                         <DataTemplate>
-                                            <controls:SurfaceMaterialBorder behaviors:StateSurfaceMotionBehavior.IsEnabled="True" behaviors:StateSurfaceMotionBehavior.SelectionThickness="2" Padding="6,8" CornerRadius="9"
+                                            <controls:SurfaceMaterialBorder behaviors:StateSurfaceMotionBehavior.IsEnabled="True" Padding="6,8" CornerRadius="9"
                                                     SnapsToDevicePixels="True">
                                                 <Border.Style>
                                                     <Style TargetType="Border">

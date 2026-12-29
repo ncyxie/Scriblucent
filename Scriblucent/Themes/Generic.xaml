@@ -11,6 +11,7 @@
     <Style x:Key="CollectionSelectionCheckBoxStyle" TargetType="CheckBox">
         <Setter Property="Width" Value="32"/><Setter Property="Height" Value="32"/>
         <Setter Property="Focusable" Value="True"/>
+        <Setter Property="FocusVisualStyle" Value="{DynamicResource {x:Static SystemParameters.FocusVisualStyleKey}}"/>
         <Setter Property="behaviors:CheckBoxCheckMotionBehavior.IsEnabled" Value="True"/>
         <Setter Property="Template"><Setter.Value>
             <ControlTemplate TargetType="CheckBox">
@@ -27,7 +28,6 @@
                 </Border>
                 <ControlTemplate.Triggers>
                     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="HoverPlate" Property="Background" Value="{DynamicResource IconButtonHoverBackground}"/></Trigger>
-                    <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="HoverPlate" Property="BorderBrush" Value="{DynamicResource AccentRimBrush}"/><Setter TargetName="HoverPlate" Property="BorderThickness" Value="1"/></Trigger>
                     <Trigger Property="IsChecked" Value="True"><Setter TargetName="SelectionBox" Property="Background" Value="{DynamicResource MassSelectBoxCheckedBackground}"/><Setter TargetName="SelectionBox" Property="controls:SurfaceMaterial.Kind" Value="Marker"/></Trigger>
                     <Trigger Property="IsChecked" Value="{x:Null}"><Setter TargetName="SelectionBox" Property="Background" Value="{DynamicResource MassSelectBoxCheckedBackground}"/><Setter TargetName="SelectionBox" Property="controls:SurfaceMaterial.Kind" Value="Marker"/><Setter TargetName="CheckGlyph" Property="Visibility" Value="Collapsed"/><Setter TargetName="MixedGlyph" Property="Visibility" Value="Visible"/></Trigger>
                 </ControlTemplate.Triggers>
@@ -46,8 +46,7 @@
                     <ContentPresenter x:Name="Body" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
                     <Grid Margin="{TemplateBinding FaceMargin}" IsHitTestVisible="False">
                         <controls:CollectionSelectionFeedback x:Name="PART_Feedback"/>
-                        <Border x:Name="FocusRim" Visibility="Collapsed" BorderThickness="2" BorderBrush="{DynamicResource AccentRimBrush}"
-                            CornerRadius="{Binding CornerRadius, ElementName=PART_Feedback}"/>
+                        <controls:AccentRim x:Name="FocusRim" CornerRadius="{Binding CornerRadius, ElementName=PART_Feedback}"/>
                     </Grid>
                     <Grid Margin="{TemplateBinding FaceMargin}">
                         <controls:CollectionSelectionToggle x:Name="PART_Toggle" Visibility="Collapsed" Margin="{TemplateBinding SelectionInset}"
@@ -56,7 +55,7 @@
                     </Grid>
                 </Grid>
                 <ControlTemplate.Triggers>
-                    <Trigger Property="ShowsKeyboardFocus" Value="True"><Setter TargetName="FocusRim" Property="Visibility" Value="Visible"/></Trigger>
+                    <Trigger Property="ShowsKeyboardFocus" Value="True"><Setter TargetName="FocusRim" Property="IsActive" Value="True"/></Trigger>
                     <Trigger Property="IsSelecting" Value="True"><Setter TargetName="PART_Toggle" Property="Visibility" Value="Visible"/></Trigger>
                     <Trigger Property="IsCompactSelection" Value="True">
                         <Setter TargetName="PART_Toggle" Property="LayoutTransform"><Setter.Value><ScaleTransform ScaleX="0.72727" ScaleY="0.72727"/></Setter.Value></Setter>
@@ -68,7 +67,7 @@
     <!-- Replace WPF's dotted focus fallback; specialized circular/tab/swatch contours override this. -->
     <Style x:Key="{x:Static SystemParameters.FocusVisualStyleKey}" TargetType="Control">
         <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Control">
-            <Border CornerRadius="{StaticResource Radius.Control}" BorderThickness="2" BorderBrush="{DynamicResource AccentRimBrush}"/>
+            <controls:AccentRim CornerRadius="{StaticResource Radius.Control}" IsActive="True"/>
         </ControlTemplate></Setter.Value></Setter>
     </Style>
     <!-- Scroll-tile host for dashboard listing cards: the Skia tile covers the live template

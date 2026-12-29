@@ -37,7 +37,7 @@ public partial class PageTreeView : UserControl
     private Canvas? _under, _over;
     private ScrollViewer? _viewer;
     private ItemsPresenter? _items;
-    private Border? _keyRim;
+    private AccentRim? _keyRim;
     private DropLine? _dropLine;
     private SidebarSelectionSurface? _glidePlate;
 
@@ -267,7 +267,7 @@ public partial class PageTreeView : UserControl
         _over = List.Template.FindName("Over", List) as Canvas;
         _viewer = List.Template.FindName("Viewer", List) as ScrollViewer;
         _items = List.Template.FindName("Items", List) as ItemsPresenter;
-        _keyRim = List.Template.FindName("KeyRim", List) as Border;
+        _keyRim = List.Template.FindName("KeyRim", List) as AccentRim;
         _dropLine = List.Template.FindName("DropLine", List) as DropLine;
         _glidePlate = List.Template.FindName("GlidePlate", List) as SidebarSelectionSurface;
         if (_viewer is not null)

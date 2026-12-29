@@ -71,13 +71,14 @@ internal static class SkiaMindMapRenderer
         foreach (var node in snapshot.Nodes)
         {
             var bounds = SKRect.Create((float)node.X, (float)node.Y, (float)node.Width, (float)node.Height);
+            bounds.Inflate((float)Animations.SelectionLight.Reach, (float)Animations.SelectionLight.Reach);
             if (!canvas.QuickReject(new SKRect(bounds.Left * renderScale, bounds.Top * renderScale,
                     bounds.Right * renderScale, bounds.Bottom * renderScale)))
-                DrawNode(canvas, node, renderScale);
+                DrawNode(canvas, node, renderScale, snapshot.Dark);
         }
     }
 
-    private static void DrawNode(SKCanvas canvas, MindMapTileNode node, float scale)
+    private static void DrawNode(SKCanvas canvas, MindMapTileNode node, float scale, bool dark)
     {
         canvas.Save();
         canvas.Translate((float)node.X * scale, (float)node.Y * scale);
@@ -110,8 +111,27 @@ internal static class SkiaMindMapRenderer
             canvas.DrawPath(path, paint); canvas.Restore();
         }
         using var rim = ParsePath(node.RimContour);
-        DrawRim(canvas, rim, bounds, node.RimTop, node.RimBody, node.RimBottom);
+        if (outer is not null && rim is not null) DrawLight(canvas, outer, rim, FromArgb(node.RimBody), dark);
         canvas.Restore();
+    }
+    /// <summary>The live map's mark (SelectionLight), so that a chosen topic looks the same while it is zoomed.</summary>
+    private static void DrawLight(SKCanvas canvas, SKPath outer, SKPath rim, SKColor colour, bool dark)
+    {
+        const double reach = Animations.SelectionLight.Reach, step = .8;
+        canvas.Save();
+        canvas.ClipPath(outer, SKClipOperation.Difference, antialias: true);
+        // Strokes of growing width around the contour: what each adds is chosen so that all of them
+        // together are as strong at every distance as the light is there.
+        for (var at = Math.Floor(reach / step) * step; at >= 0; at -= step)
+        {
+            var (farther, here) = (Animations.SelectionLight.StrengthAt(at + step, reach, dark), Animations.SelectionLight.StrengthAt(at, reach, dark));
+            using var stroke = new SKPaint { Color = colour.WithAlpha((byte)Math.Round((1 - (1 - here) / (1 - farther)) * 255)), IsAntialias = true,
+                Style = SKPaintStyle.Stroke, StrokeWidth = (float)(2 * (at + step)), StrokeJoin = SKStrokeJoin.Round };
+            canvas.DrawPath(outer, stroke);
+        }
+        canvas.Restore();
+        using var edge = new SKPaint { Color = colour.WithAlpha((byte)(Animations.SelectionLight.EdgeStrength * 255)), IsAntialias = true };
+        canvas.DrawPath(rim, edge);
     }
     private static void DrawRim(SKCanvas canvas, SKPath? path, SKRect bounds, uint top, uint body, uint bottom)
     {

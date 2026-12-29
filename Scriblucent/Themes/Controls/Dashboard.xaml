@@ -281,8 +281,8 @@
             <Setter Property="behaviors:ScrollBarAutoHideBehavior.Enable" Value="True"/>
             <Setter Property="behaviors:SmoothScrollBehavior.IsEnabled" Value="True"/>
             <Setter Property="Background" Value="Transparent"/>
-            <!-- Padding scrolls away with content; margin + rounded clip keep a sticky viewport frame. -->
-            <Setter Property="Padding" Value="0"/>
+            <!-- Margin and rounded clip keep a sticky viewport frame; the padding is the scroll bar's lane. -->
+            <Setter Property="Padding" Value="{StaticResource Shell.DashboardScrollLane}"/>
             <Setter Property="Margin" Value="{StaticResource Shell.DashboardScrollFrame}"/>
             <Setter Property="behaviors:RoundedClipBehavior.IsEnabled" Value="True"/>
             <Setter Property="behaviors:RoundedClipBehavior.CornerRadius" Value="{StaticResource Radius.Card}"/>
@@ -292,10 +292,10 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="ScrollViewer">
                         <Grid Background="{TemplateBinding Background}">
-                            <ScrollContentPresenter x:Name="PART_ScrollContentPresenter" Margin="{StaticResource Shell.DashboardScrollLane}"
+                            <ScrollContentPresenter x:Name="PART_ScrollContentPresenter" Margin="{TemplateBinding Padding}"
                                 Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
                                 CanContentScroll="{TemplateBinding CanContentScroll}"/>
-                            <controls:ScrollEdgeFade Orientation="Vertical" controls:ScrollEdgeFade.IsTopCovered="{TemplateBinding controls:ScrollEdgeFade.IsTopCovered}" Viewer="{Binding RelativeSource={RelativeSource TemplatedParent}}" Margin="{StaticResource Shell.DashboardScrollLane}"/>
+                            <controls:ScrollEdgeFade Orientation="Vertical" controls:ScrollEdgeFade.IsTopCovered="{TemplateBinding controls:ScrollEdgeFade.IsTopCovered}" Viewer="{Binding RelativeSource={RelativeSource TemplatedParent}}" Margin="{TemplateBinding Padding}"/>
                             <ScrollBar x:Name="PART_VerticalScrollBar" HorizontalAlignment="Right" Orientation="Vertical"
                                 Minimum="0" Maximum="{TemplateBinding ScrollableHeight}" Value="{TemplateBinding VerticalOffset}"
                                 ViewportSize="{TemplateBinding ViewportHeight}" Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"/>
@@ -308,6 +308,7 @@
     <!-- The calendar's column in a wide window. -->
     <Style x:Key="DashboardSideScrollViewerStyle" TargetType="ScrollViewer" BasedOn="{StaticResource DashboardListingScrollViewerStyle}">
         <Setter Property="Margin" Value="0,0,2,20"/>
+        <Setter Property="Padding" Value="0,0,14,0"/>
         <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
         <Setter Property="HorizontalScrollBarVisibility" Value="Disabled"/>
     </Style>
@@ -316,7 +317,7 @@
         <Setter Property="controls:SurfaceMaterial.Kind" Value="Raised"/>
         <Setter Property="behaviors:CommandLightBehavior.Role" Value="Item"/>
         <Setter Property="behaviors:CommandLightBehavior.IsEnabled" Value="False"/>
-			<Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+			<Setter Property="FocusVisualStyle" Value="{DynamicResource CardButtonKeyboardFocusStyle}"/>
 			<Setter Property="behaviors:ChromeHoverMotionBehavior.IsEnabled" Value="True"/>
 			<Setter Property="behaviors:ChromeHoverMotionBehavior.Profile" Value="RecentCard"/>
 			<Setter Property="behaviors:ChromeHoverMotionBehavior.MotionHostName" Value="CardBorder"/>
@@ -354,9 +355,6 @@
 						<ControlTemplate.Triggers>
 							<Trigger Property="IsPressed" Value="True">
 								<Setter TargetName="CardBorder" Property="controls:SurfaceMaterial.Kind" Value="Tinted"/>
-							</Trigger>
-							<Trigger Property="IsKeyboardFocused" Value="True">
-								<Setter TargetName="CardBorder" Property="behaviors:SelectionRimBehavior.IsSelected" Value="True"/>
 							</Trigger>
 						</ControlTemplate.Triggers>
 					</ControlTemplate>

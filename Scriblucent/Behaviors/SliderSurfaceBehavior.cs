@@ -77,7 +77,7 @@ public static class SliderSurfaceBehavior
             var tracks = new List<NativeMotionTrack> { new(scale, ScaleTransform.ScaleXProperty, size, true), new(scale, ScaleTransform.ScaleYProperty, size, true) };
             if (face is Border border)
                 AccentMotion.Set(border, _slider.IsKeyboardFocusWithin || _dragging,
-                    _slider.TryFindResource("AccentRimBrush") as Brush, 7, 2, animate);
+                    _slider.TryFindResource("AccentRimBrush") as Brush, SelectionLight.NearReach, animate);
             SurfaceMotion.AnimateTracks(face, MotionChannel.Interaction, tracks, active ? 140 : 160, UiMotion.OutSine, instant: !animate);
         }
         public void Dispose()
