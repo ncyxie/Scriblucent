@@ -27,7 +27,7 @@ public partial class SimpleInputDialog : DialogWindow
 
     public string InputText => InputBox.Text ?? string.Empty;
 
-    protected override void OnOpened() { InputBox.Focus(); InputBox.SelectAll(); }
+    protected override void OnOpening() { InputBox.Focus(); InputBox.SelectAll(); }
 
     private void Ok_Click(object sender, RoutedEventArgs e)
     {

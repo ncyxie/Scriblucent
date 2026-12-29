@@ -37,7 +37,7 @@ public partial class SpellCheckWordsDialog : DialogWindow
         AppSettingsService.Save(settings); NoteEditorWindow.RefreshOpenSpellCheckEditors();
     }
 
-    protected override void OnOpened() => SearchBox.Focus();
+    protected override void OnOpening() => SearchBox.Focus();
 
     private void RefreshWords()
     {

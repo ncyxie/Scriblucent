@@ -24,7 +24,7 @@ public partial class InsertTableDialog : DialogWindow
         ValidateSize();
     }
 
-    protected override void OnOpened() { RowsBox.Focus(); RowsBox.SelectAll(); }
+    protected override void OnOpening() { RowsBox.Focus(); RowsBox.SelectAll(); }
 
     internal static bool TrySize(string rows, string columns, out int rowCount, out int columnCount)
     {

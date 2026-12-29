@@ -24,7 +24,7 @@ public partial class BulkRenameDialog : DialogWindow
         _ready = true; RefreshPreview();
         Closed += (_, _) => { _previewDelay.Stop(); _previewWork?.Cancel(); _generation++; };
     }
-    protected override void OnOpened() { NameBox.Focus(); NameBox.SelectAll(); }
+    protected override void OnOpening() { NameBox.Focus(); NameBox.SelectAll(); }
     private void RuleChanged(object sender, RoutedEventArgs e)
     {
         if (!_ready) return;

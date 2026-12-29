@@ -6,6 +6,7 @@ using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -99,6 +100,7 @@ internal static partial class Program
                 case "settings": Settings(); break;
                 case "trash": Trash(); break;
                 case "first-opening": FirstOpening(); break;
+                case "typed-at-once": TypedAtOnce(); break;
                 case "dialogs": Dialogs(); break;
                 case "backup": Backup(); break;
                 case "dashboard": Dashboard(); break;
@@ -181,6 +183,46 @@ internal static partial class Program
                 Press(Key.Escape, 700); Check(!about.IsVisible, "Escape closes About");
                 about.ShowAnimated(); Pump(1100); Click((Button)about.FindName("AboutCloseButton"), 700); Check(!about.IsVisible, "so does its X");
                 about.ShowAnimated(); Pump(1100); input.Click(about, new Point(20, about.ActualHeight / 2), 700); Check(!about.IsVisible, "and a click beside it");
+            }
+
+            // Typed from the first moment a window is there: no letter is lost, and no field's edge shows before the card.
+            void TypedAtOnce()
+            {
+                foreach (var (name, make, field) in new (string, Func<DialogWindow>, string)[]
+                {
+                    ("Ctrl+K", null!, "SearchBox"), ("a name", () => new SimpleInputDialog("Rename", "Name", "Old name", "Rename"), "InputBox"),
+                    ("several names", () => new BulkRenameDialog([.. vm.Notes.Items.Select(n => new RenameTarget(n.Document.Id, n.Title))]), "NameBox"),
+                    ("a table", () => new InsertTableDialog(3, 3), "RowsBox"), ("a link", () => new InsertHyperlinkDialog("here", [.. vm.Notes.Items]), "UrlTextBox"),
+                    ("words", () => new SpellCheckWordsDialog(["mitosis"]), "SearchBox")
+                })
+                {
+                    var clock = Stopwatch.StartNew(); long seen = 0, keyboard = 0, arrived = 0; var sent = 0; var early = 0d; var got = "";
+                    var ticker = new DispatcherTimer(DispatcherPriority.Send) { Interval = TimeSpan.FromMilliseconds(5) };
+                    void Look(object? s, EventArgs e)
+                    {
+                        if (_app.Windows.OfType<DialogWindow>().FirstOrDefault(w => w.IsVisible) is not { } dialog) return;
+                        if (seen == 0) { seen = clock.ElapsedMilliseconds; if (name == "several names") Console.WriteLine($"  (rings on {AdornerLayer.GetAdornerLayer((Visual)dialog.Content)?.GetType().Name})"); }
+                        var box = (TextBox)dialog.FindName(field); if (box.IsKeyboardFocused && keyboard == 0) keyboard = clock.ElapsedMilliseconds;
+                        var card = ControlTree(dialog).OfType<FrameworkElement>().FirstOrDefault(p => p.Name == "PanelMotionHost"); var shown = card?.Opacity ?? 0;
+                        if (arrived == 0 && shown > .99) arrived = clock.ElapsedMilliseconds;
+                        // What stands over the card: the field's edge, as strongly as it is seen, against the card's own strength.
+                        var over = AdornerLayer.GetAdornerLayer((Visual)dialog.Content) is { } layer ? layer.Opacity * (layer.GetAdorners(box)?.Concat(ControlTree(dialog).OfType<Adorner>()).Max(a => a.Opacity) ?? ControlTree(layer).OfType<Adorner>().Select(a => a.Opacity).DefaultIfEmpty(0).Max()) : 0;
+                        early = Math.Max(early, over - shown);
+                        if (sent < 8 && clock.ElapsedMilliseconds > seen + 60 * sent) input.Type(dialog, "12345678"[sent++..sent], 0);
+                        if (clock.ElapsedMilliseconds < seen + 1400) return;
+                        ticker.Stop(); got = box.Text; dialog.Close();
+                    }
+                    ticker.Tick += Look; ticker.Start();
+                    if (make is null) PageSearchDialog.ChooseDocument(vm, main, out _); else { var dialog = make(); dialog.Owner = main; dialog.ShowDialog(); }
+                    Check(got == "12345678", $"{name}: typed at once, all of it arrives ('{got}'; keyboard {keyboard - seen} ms after the window, the card there after {arrived - seen})");
+                    Check(early < .1, $"{name}: no edge before the card ({early:0.00})"); Pump(400);
+                }
+                // A name and Enter before the card has come: taken, and the app is there again.
+                var quick = new SimpleInputDialog("Rename", "Name", "Old name", "Rename") { Owner = main }; var typed = new DispatcherTimer(DispatcherPriority.Send) { Interval = TimeSpan.FromMilliseconds(5) }; var close = 0;
+                typed.Tick += (_, _) => { if (close > 0) { if (++close > 600) { typed.Stop(); quick.Close(); } return; } if (!quick.IsVisible) return; close = 1; input.Type(quick, "New", 0); input.Key(quick, Key.Enter, 0); };
+                typed.Start(); var taken = quick.ShowDialog(); typed.Stop(); Pump(500);
+                Check(taken == true && quick.InputText == "New" && close < 600, $"a name and Enter at once are taken ({taken}, '{quick.InputText}')");
+                Click(ControlTree(main).OfType<ButtonBase>().First(b => b.IsVisible && b.ToolTip as string == Word("Trash")), 1200); Check(main.TrashPanelControl.IsVisible, "and the window behind answers again");
             }
 
             // Opened for the first time since the start, a panel is whole from its first picture.

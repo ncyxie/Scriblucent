@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -36,9 +37,16 @@ public class DialogWindow : Window
             Cover();
             UpdateLayout();
             UiMotion.ConfigurePopupsForWindow(this);
+            // A field's edge stands on a layer over the card: held back, it comes with the card, not before.
+            var edges = AdornerLayer.GetAdornerLayer(Shell);
+            if (edges is not null) edges.Opacity = 0;
             OnOpening();
             _arriving = true;
-            _animator.BeginOpen(OnOpened);
+            _animator.BeginOpen(() =>
+            {
+                if (edges is not null) UiMotion.Fade(edges, 1, 160, UiMotion.OutSine);
+                OnOpened();
+            });
         };
         Closed += (_, _) => Follow(null);
     }
@@ -47,9 +55,9 @@ public class DialogWindow : Window
     /// <summary>It was answered and is going, or gone.</summary>
     protected bool IsLeaving { get; private set; }
 
-    /// <summary>In place and measured, not yet seen.</summary>
+    /// <summary>In place and measured, not yet seen: the time to give the keyboard to a field, so that nothing typed at once is lost.</summary>
     protected virtual void OnOpening() { }
-    /// <summary>Arrived: the time to give the keyboard to a field (its focus ring would show before the card).</summary>
+    /// <summary>Arrived: the time to give the keyboard to a button, so that no key answers what was not seen yet.</summary>
     protected virtual void OnOpened() { }
     /// <summary>Whether it may go; what is unfinished can be asked about here.</summary>
     protected virtual bool MayLeave(bool accepted) => true;

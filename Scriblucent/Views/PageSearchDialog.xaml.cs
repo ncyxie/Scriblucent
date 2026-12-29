@@ -103,7 +103,7 @@ public partial class PageSearchDialog : DialogWindow
         Closed += (_, _) => _searchPause.Stop();
     }
 
-    protected override void OnOpened() => SearchBox.Focus();
+    protected override void OnOpening() => SearchBox.Focus();
 
     private async Task Find()
     {

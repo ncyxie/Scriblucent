@@ -50,7 +50,7 @@ public partial class InsertHyperlinkDialog : DialogWindow
         }
     }
 
-    protected override void OnOpened() => (NoteModeRadioButton.IsChecked == true ? NoteSearchTextBox : UrlTextBox).Focus();
+    protected override void OnOpening() => (NoteModeRadioButton.IsChecked == true ? NoteSearchTextBox : UrlTextBox).Focus();
 
     private void ModeRadioButton_Checked(object sender, RoutedEventArgs e)
     {
