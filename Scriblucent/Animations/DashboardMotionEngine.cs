@@ -2215,7 +2215,7 @@ public sealed class DashboardMotionEngine
         UiMotion.Stop(motionSurface);
 
         layoutRoot.IsHitTestVisible = false;
-        HideCardShadowPlates(layoutRoot);
+        ShowCardShadowPlates(layoutRoot, false);
 
         // Force full opacity — drag ghost may have left the source at ~0.18.
         layoutRoot.Opacity = 1;
@@ -2227,10 +2227,16 @@ public sealed class DashboardMotionEngine
         scale.ScaleX = 1;
         scale.ScaleY = 1;
 
+        // Its frame may be given to another card meanwhile: that one is not to fade with it.
+        bool Leaving() => CardExitMotionKeys.TryGetValue(layoutRoot, out var key) && ReferenceEquals(key, exitKey);
+
         void Complete()
         {
-            UiMotion.EndMotionPrep(layoutRoot);
-            FinalizeExitedCard(layoutRoot, motionSurface);
+            if (Leaving())
+            {
+                UiMotion.EndMotionPrep(layoutRoot);
+                FinalizeExitedCard(layoutRoot, motionSurface);
+            }
             onComplete?.Invoke();
         }
 
@@ -2246,27 +2252,34 @@ public sealed class DashboardMotionEngine
             exitKey,
             new[]
             {
-                UiMotion.Track(UiMotion.NoteDeleteMs, UiMotion.InCubic, 1, 0, value => layoutRoot.Opacity = value),
-                UiMotion.Track(UiMotion.NoteDeleteMs, UiMotion.InCubic, 1, UiMotion.ExitScale, value =>
-                {
-                    scale.ScaleX = value;
-                    scale.ScaleY = value;
-                }),
-                UiMotion.Track(UiMotion.NoteDeleteMs, UiMotion.InCubic, 0, UiMotion.CardEnterLiftY * 0.75, value => translate.Y = value)
+                UiMotion.Track(UiMotion.NoteDeleteMs, UiMotion.InCubic, 1, 0, value => { if (Leaving()) layoutRoot.Opacity = value; }),
+                UiMotion.Track(UiMotion.NoteDeleteMs, UiMotion.InCubic, 1, UiMotion.ExitScale, value => { if (Leaving()) scale.ScaleX = scale.ScaleY = value; }),
+                UiMotion.Track(UiMotion.NoteDeleteMs, UiMotion.InCubic, 0, UiMotion.CardEnterLiftY * 0.75, value => { if (Leaving()) translate.Y = value; })
             },
             Complete);
     }
 
-    private static void HideCardShadowPlates(DependencyObject root)
+    /// <summary>A card's frame given to a document: whatever left it before took itself out of sight,
+    /// and what arrives must not be left so.</summary>
+    internal static void EndCardExit(FrameworkElement card)
+    {
+        if (!CardExitMotionKeys.Remove(card)) return;
+        UiMotion.EndMotionPrep(card);
+        card.Opacity = 1;
+        card.IsHitTestVisible = true;
+        ShowCardShadowPlates(card, true);
+    }
+
+    private static void ShowCardShadowPlates(DependencyObject root, bool shown)
     {
         var count = VisualTreeHelper.GetChildrenCount(root);
         for (var i = 0; i < count; i++)
         {
             var child = VisualTreeHelper.GetChild(root, i);
             if (child is CardShadowLayer layer)
-                layer.Visibility = Visibility.Collapsed;
+                layer.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
             else
-                HideCardShadowPlates(child);
+                ShowCardShadowPlates(child, shown);
         }
     }
 
