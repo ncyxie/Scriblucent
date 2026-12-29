@@ -293,9 +293,16 @@
                                             <StackPanel>
                                                 <Border x:Name="PlainTextPracticeField" Style="{StaticResource ChromeMultilineFieldBorderStyle}" MinHeight="86" MaxHeight="170" Visibility="{Binding IsAnswerShown, Converter={StaticResource InverseBoolToVis}}">
                                                     <TextBox x:Name="PlainTextPracticeTextBox" Text="{Binding PlainTextUserAnswer, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                             IsReadOnly="{Binding IsSubmitted}" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
-                                                             Style="{StaticResource EmbeddedFieldTextBoxStyle}"
-                                                             controls:FieldHint.Text="{Binding [QuizPlainTextPracticePlaceholder], Source={StaticResource Loc}}"/>
+                                                             IsReadOnly="{Binding IsSubmitted}" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto">
+                                                        <TextBox.Style>
+                                                            <Style TargetType="TextBox" BasedOn="{StaticResource EmbeddedFieldTextBoxStyle}">
+                                                                <Setter Property="controls:FieldHint.Text" Value="{Binding [QuizPlainTextPracticePlaceholder], Source={StaticResource Loc}}"/>
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding TakesOwnWords}" Value="True"><Setter Property="controls:FieldHint.Text" Value="{Binding [QuizOwnWordsHint], Source={StaticResource Loc}}"/></DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBox.Style>
+                                                    </TextBox>
                                                 </Border>
                                                 <DockPanel Margin="0,8,0,8">
                                                     <TextBlock DockPanel.Dock="Right" FontSize="{StaticResource Type.Caption}" Foreground="{DynamicResource TextColorSecondary}" VerticalAlignment="Center">

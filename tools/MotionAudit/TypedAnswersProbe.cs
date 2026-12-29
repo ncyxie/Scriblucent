@@ -78,8 +78,11 @@ internal static partial class Program
         }
         QuizDocument Kept(QuizDocument quiz) => vm.Quizzes.Find(quiz.Id)!.Document;
         int Current() => (int)typeof(QuizTaking).GetField("_current", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(Taking())!;
+        // What an empty answer says: "in your own words" only where AI can compare them.
+        var hint = ""; string PageHint() => FieldHint.GetText(ControlTree(session.Content).OfType<TextBox>().First(b => b.Name == "PlainTextPracticeTextBox" && b.IsVisible)) ?? "";
         void Answer(string with)
         {
+            if (Part<FrameworkElement>("OwnWordsPanel").IsVisible) { if (hint == "") Picture("hint"); hint = FieldHint.GetText(Part<TextBox>("OwnWordsBox")) ?? ""; }
             if (Part<FrameworkElement>("OwnWordsPanel").IsVisible) { var box = Part<TextBox>("OwnWordsBox"); Click(box, 60); box.SelectAll(); input.Type(box, with, 120); }
             else Click(ControlTree(Part<ItemsControl>("OptionsList")).OfType<Button>().ElementAt(int.Parse(with) - 1), 100);
         }
@@ -99,7 +102,11 @@ internal static partial class Program
         bool Offers(int number, string word) { See(number); return ControlTree(Part<ItemsControl>("ResultsQuestionsList")).OfType<Button>().Any(b => b.IsVisible && b.DataContext is QuizResultItem row && row.Index == number - 1 && b.Content as string == Word(word)); }
         double Percent() => Taking()!.LastAttempt!.Percentage;
 
-        var quiz = Heart("The heart quiz"); Open(quiz); Click(Named("StartQuizButton"), 900); var clock = Stopwatch.StartNew(); Take(answers);
+        var quiz = Heart("The heart quiz"); Open(quiz); Check(PageHint() == Word("QuizOwnWordsHint"), $"on the page an empty answer says own words count ('{PageHint()}')");
+        var asked1 = (QuizPreviewWindow.QuizPreviewQuestion)ControlTree(session.Content).OfType<TextBox>().First(b => b.Name == "PlainTextPracticeTextBox" && b.IsVisible).DataContext; var saved1 = asked1.PlainTextAnswer;
+        asked1.PlainTextMatchCase = true; Pump(60); var strict = PageHint(); asked1.PlainTextMatchCase = false; asked1.PlainTextAnswer = ""; Pump(60); var none = PageHint(); asked1.PlainTextAnswer = saved1; Pump(60);
+        Check(strict == Word("QuizPlainTextPracticePlaceholder") && none == strict && PageHint() == Word("QuizOwnWordsHint"), $"it follows the question as it is edited ('{strict}', '{none}', '{PageHint()}')");
+        Click(Named("StartQuizButton"), 900); var clock = Stopwatch.StartNew(); Take(answers); Check(hint == Word("QuizOwnWordsHint"), $"and so it does in the quiz ('{hint}')");
         if (model)
         {
             HandIn(); Check(Soon(() => Taking()!.ShowsResults, 4000), "it ends with its results"); clock.Restart(); Pump(200); Picture("real-first");
@@ -144,7 +151,8 @@ internal static partial class Program
             // An exam, and no AI: as before, but the person can say it was right.
             using (AiFeatureGate.PushEnabled(false))
             {
-                AnswerMarker.Model = () => AiFeatureGate.IsEnabled ? AiModel.Faster : null; quiz = Heart("Without AI"); quiz.ExamMode = true; Open(quiz); Click(Named("StartQuizButton"), 900); Take(answers); HandIn(); Pump(3000);
+                AnswerMarker.Model = () => AiFeatureGate.IsEnabled ? AiModel.Faster : null; quiz = Heart("Without AI"); quiz.ExamMode = true; Open(quiz); var onPage = PageHint(); Click(Named("StartQuizButton"), 900); Take(answers); HandIn(); Pump(3000);
+                Check(onPage == Word("QuizPlainTextPracticePlaceholder") && hint == onPage, $"without AI it only says where to type ('{onPage}', '{hint}')");
                 Check(Shown() == Expect(("QuizResultsWrong", [2, 3, 5, 6, 7, 8]), ("QuizResultsRight", [1, 4])) && Offers(3, "QuizCountAsRight"), $"without AI only the same words are right: {Shown()}"); Picture("without-ai");
                 Click(Action(3, "QuizCountAsRight"), 700); Check(Taking()!.LastAttempt!.CorrectCount == 3, "and the person can count one as right"); Click(Named("ExitQuizButton"), 900);
             }

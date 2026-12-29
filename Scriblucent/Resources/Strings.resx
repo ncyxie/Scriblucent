@@ -689,6 +689,7 @@
   <data name="QuizPlainTextYourAnswerLabel" xml:space="preserve"><value>Your answer</value></data>
   <data name="QuizPlainTextAnswerHint" xml:space="preserve"><value>Answer used to grade this open-ended question</value></data>
   <data name="QuizPlainTextPracticePlaceholder" xml:space="preserve"><value>Type your answer here...</value></data>
+  <data name="QuizOwnWordsHint" xml:space="preserve"><value>Answer in your own words...</value></data>
   <data name="QuizPlainTextMatchCase" xml:space="preserve"><value>Match case</value></data>
   <data name="QuizPlainTextMatchCaseHint" xml:space="preserve"><value>Require uppercase and lowercase letters to match exactly. An answer in other words is then not accepted.</value></data>
   <data name="QuizPlainTextIgnorePunctuation" xml:space="preserve"><value>Ignore punctuation</value></data>

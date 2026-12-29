@@ -74,7 +74,6 @@
                 <StackPanel x:Name="OwnWordsPanel" Margin="0,0,0,8">
                     <Border Style="{StaticResource ChromeMultilineFieldBorderStyle}" MinHeight="46" MaxHeight="220">
                         <TextBox x:Name="OwnWordsBox" Style="{StaticResource EmbeddedFieldTextBoxStyle}" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" FontSize="{StaticResource Type.SectionTitle}"
-                                 controls:FieldHint.Text="{Binding [QuizPlainTextPracticePlaceholder], Source={StaticResource Loc}}"
                                  AutomationProperties.Name="{Binding [QuizPlainTextYourAnswerLabel], Source={StaticResource Loc}}" TextChanged="OwnWordsBox_TextChanged"/>
                     </Border>
                     <TextBlock x:Name="OwnWordsCount" Margin="0,6,2,0" HorizontalAlignment="Right" FontSize="{StaticResource Type.Caption}" Foreground="{DynamicResource TextColorSecondary}"/>

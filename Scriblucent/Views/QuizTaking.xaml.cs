@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Threading;
 using Scriblucent.Animations;
@@ -209,6 +210,8 @@ public partial class QuizTaking : UserControl
             .Select((option, index) => new QuizTakingOption(option, index, several)).ToList();
         _loading = true;
         OwnWordsBox.MaxLength = Math.Max(0, question.PlainTextCharLimit);
+        // Other words than the saved ones count only where AI can compare them.
+        OwnWordsBox.SetBinding(FieldHint.TextProperty, new Binding(AnswerMarker.CanCompare(question) ? "[QuizOwnWordsHint]" : "[QuizPlainTextPracticePlaceholder]") { Source = LocalizationProvider.Instance });
         OwnWordsBox.Text = ownWords && _answers.TryGetValue(_current, out var given) ? OwnWords(given) : string.Empty;
         _loading = false;
         ShowOwnWordsCount();

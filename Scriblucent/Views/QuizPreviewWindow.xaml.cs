@@ -941,7 +941,7 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
 
     private void QuizPreviewWindow_AiFeatureGateChanged(object? sender, EventArgs e)
     {
-        Dispatcher.Invoke(ShowAiMade);
+        Dispatcher.Invoke(() => { ShowAiMade(); foreach (var question in _questions) question.AiChanged(); });
     }
 
     private void UpdateSummary()
@@ -1052,6 +1052,7 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
                 _plainTextAnswer = value ?? string.Empty;
                 OnPropertyChanged();
                 OnPropertyChanged(nameof(PlainTextAnswerCharCountText));
+                OnPropertyChanged(nameof(TakesOwnWords));
             }
         }
 
@@ -1106,6 +1107,7 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
 
                 _plainTextMatchCase = value;
                 OnPropertyChanged();
+                OnPropertyChanged(nameof(TakesOwnWords));
             }
         }
 
@@ -1382,6 +1384,10 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
             RefreshState();
         }
 
+        /// <summary>Other words than the saved ones count: AI can compare them.</summary>
+        public bool TakesOwnWords => IsPlainText && AnswerMarker.CanCompare(ToModel());
+        internal void AiChanged() => OnPropertyChanged(nameof(TakesOwnWords));
+
         /// <summary>The model decided it.</summary>
         internal bool IsByAi { get; private set; }
 
@@ -1581,6 +1587,7 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
             OnPropertyChanged(nameof(CorrectPlainTextAnswerDisplay));
             OnPropertyChanged(nameof(PlainTextMatchCase));
             OnPropertyChanged(nameof(PlainTextIgnorePunctuation));
+            OnPropertyChanged(nameof(TakesOwnWords));
 
             foreach (var option in Options)
                 option.RefreshState();

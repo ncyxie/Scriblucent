@@ -677,6 +677,7 @@
   <data name="QuizPlainTextYourAnswerLabel" xml:space="preserve"><value>Jūsų atsakymas</value></data>
   <data name="QuizPlainTextAnswerHint" xml:space="preserve"><value>Atsakymas, pagal kurį vertinamas atviras klausimas</value></data>
   <data name="QuizPlainTextPracticePlaceholder" xml:space="preserve"><value>Rašykite atsakymą čia...</value></data>
+  <data name="QuizOwnWordsHint" xml:space="preserve"><value>Atsakykite savais žodžiais...</value></data>
   <data name="QuizPlainTextMatchCase" xml:space="preserve"><value>Skirti raidžių dydį</value></data>
   <data name="QuizPlainTextMatchCaseHint" xml:space="preserve"><value>Reikalauti, kad didžiosios ir mažosios raidės sutaptų tiksliai. Atsakymas kitais žodžiais tada nepriimamas.</value></data>
   <data name="QuizPlainTextIgnorePunctuation" xml:space="preserve"><value>Nepaisyti skyrybos</value></data>
