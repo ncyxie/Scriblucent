@@ -412,7 +412,6 @@
                     </StackPanel>
                 </Button>
                 <TextBlock x:Name="CounterText"
-                           Text=""
                            FontSize="{StaticResource Type.Caption}"
                            Foreground="{DynamicResource TextColorSecondary}"
                            HorizontalAlignment="Right"

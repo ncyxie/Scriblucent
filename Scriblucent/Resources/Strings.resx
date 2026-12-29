@@ -232,7 +232,8 @@
   <data name="ZoomIn" xml:space="preserve"><value>Zoom in</value></data>
   <data name="ZoomOut" xml:space="preserve"><value>Zoom out</value></data>
   <data name="ZoomReset" xml:space="preserve"><value>Reset zoom</value></data>
-  <data name="EditorCounterFormat" xml:space="preserve"><value>Words: {0} | Characters: {1} | Lines: {2}</value></data>
+  <data name="EditorWordsCount" xml:space="preserve"><value>{0:N0} word|{0:N0} words</value></data>
+  <data name="EditorCharactersCount" xml:space="preserve"><value>{0:N0} character|{0:N0} characters</value></data>
   <data name="Search" xml:space="preserve"><value>Search</value></data>
   <data name="SearchHereTip" xml:space="preserve"><value>Search here · Ctrl+K searches everything</value></data>
   <data name="GoToTitle" xml:space="preserve"><value>Go to…</value></data>

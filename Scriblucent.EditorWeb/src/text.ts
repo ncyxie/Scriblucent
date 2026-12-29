@@ -28,10 +28,10 @@ export function documentLines(doc: PMNode): string[] {
   return lines;
 }
 
-export interface Counts { words: number; characters: number; lines: number }
+export interface Counts { words: number; characters: number }
 
 /** The old editor's counter: words split on spaces, tabs and line breaks; characters without
- * leading indentation (line breaks included); lines. List markers are not counted. */
+ * leading indentation (line breaks included). List markers are not counted. */
 export function countDocument(doc: PMNode): Counts {
   const lines = documentLines(doc).map(line => line.split(ImageSlot).join(''));
   if (lines.length > 1 && lines[lines.length - 1] === '') lines.pop();
@@ -46,7 +46,7 @@ export function countDocument(doc: PMNode): Counts {
     for (const word of line.split(/[ \t]+/)) if (word) words++;
   }
   characters += Math.max(0, lines.length - 1);
-  return { words, characters, lines: Math.max(1, lines.length) };
+  return { words, characters };
 }
 
 const letters = (n: number) => {

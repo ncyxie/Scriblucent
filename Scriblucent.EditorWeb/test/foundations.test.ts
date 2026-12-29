@@ -25,11 +25,11 @@ describe('counter', () => {
       p(),
     ));
     // Lines: 4 (the empty last paragraph is a trailing break); characters include line breaks.
-    expect(countDocument(editor.state.doc)).toEqual({ words: 6, characters: 12 + 14 + 8 + 2, lines: 3 });
+    expect(countDocument(editor.state.doc)).toEqual({ words: 6, characters: 12 + 14 + 8 + 2 });
   });
 
   it('treats an empty note as one line and no words', () => {
-    expect(countDocument(makeEditor(doc(p())).state.doc)).toEqual({ words: 0, characters: 0, lines: 1 });
+    expect(countDocument(makeEditor(doc(p())).state.doc)).toEqual({ words: 0, characters: 0 });
   });
 });
 

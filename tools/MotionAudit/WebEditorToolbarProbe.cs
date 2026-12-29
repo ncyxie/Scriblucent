@@ -110,7 +110,7 @@ internal static partial class Program
 
             Pump(400);
             var counter = ((TextBlock)editor.FindName("CounterText")).Text;
-            Require(counter.Contains("Words: 5", StringComparison.Ordinal) && counter.Contains("Lines: 2", StringComparison.Ordinal),
+            Require(counter.StartsWith("5 words", StringComparison.Ordinal) && counter.EndsWith(" 28 characters", StringComparison.Ordinal),
                 $"Counter is wrong: {counter}. Document: {Doc().ToJsonString()}");
             var aiText = editor.NoteAsMarkdown();
             Require(aiText.EndsWith("First words here\nSecond line", StringComparison.Ordinal), $"AI text is wrong: '{aiText}'.");

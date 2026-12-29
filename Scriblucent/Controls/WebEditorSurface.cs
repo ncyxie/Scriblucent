@@ -381,7 +381,7 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
     internal event Action<JsonObject>? SelectionStateChanged;
     /// <summary>A context menu request at a point in the surface's own coordinates (DIPs).</summary>
     internal event Action<Point, JsonObject>? ContextMenuRequested;
-    internal event Action<int, int, int>? CountsReceived;
+    internal event Action<int, int>? CountsReceived;
     internal event Action<string>? ShortcutInvoked;
     internal event Action<string>? LinkActivated;
     internal event Action<JsonObject>? MessageReceived;
@@ -669,7 +669,7 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
                 AfterMessage(() => ContextMenuRequested?.Invoke(new Point(ScribDoc.Number(message["x"]) ?? 0, ScribDoc.Number(message["y"]) ?? 0), message));
                 break;
             case PageMessage.Counts:
-                CountsReceived?.Invoke(ScribDoc.Integer(message["words"]) ?? 0, ScribDoc.Integer(message["characters"]) ?? 0, ScribDoc.Integer(message["lines"]) ?? 1);
+                CountsReceived?.Invoke(ScribDoc.Integer(message["words"]) ?? 0, ScribDoc.Integer(message["characters"]) ?? 0);
                 break;
             case PageMessage.Shortcut when ScribDoc.Text(message["key"]) is { } key:
                 AfterMessage(() => ShortcutInvoked?.Invoke(key));

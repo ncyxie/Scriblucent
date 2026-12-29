@@ -13,7 +13,6 @@ public partial class NoteEditorWindow
 {
     private FontFamily _editorFontFamily = CreateEditorFontFamily(DefaultEditorFontFamily);
     private double _editorFontSize = 14;
-    private void UpdateCounter() => CounterText.Text = WebEditorCounterText();
     private void ApplyEditorTextLayout() { PostWebEditorOptions(); UpdateEditorToolButtonStates(); }
     private void MarkEditorContentChanged() { if (!_isLoadingDocument) { _editorChangeVersion++; NotifyEdited(); } }
     private void ThemeManager_ThemeChanged(object? sender, EventArgs e)

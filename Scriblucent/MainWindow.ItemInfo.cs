@@ -34,7 +34,7 @@ public partial class MainWindow
 
     private static (string Key, string Value)[] OwnInfo(ILibraryItem item)
     {
-        static string Number(int value) => value.ToString(CultureInfo.CurrentCulture);
+        static string Number(int value) => value.ToString("N0", CultureInfo.CurrentCulture);
         switch (item)
         {
             case NoteCardViewModel { Document: var note } card:

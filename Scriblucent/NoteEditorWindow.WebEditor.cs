@@ -43,7 +43,7 @@ public partial class NoteEditorWindow
     // Started at the end of LoadFromDocument, once the note's font, size and wrap are applied.
     private JsonObject? _pendingWebDocument;
     private IReadOnlyList<NoteImageAttachment> _openingWebMedia = [];
-    private (int Words, int Characters, int Lines) _webCounts = (0, 0, 1);
+    private (int Words, int Characters) _webCounts;
     private JsonObject? _webToolbarState;
     private long _lastSeenWebVersion;
 
@@ -194,9 +194,9 @@ public partial class NoteEditorWindow
             OnWebEditorChanged(snapshot.Version);
             if (_noteAudioSource is { } source && !snapshot.Content.Contains("\"src\":\"" + source + "\"", StringComparison.Ordinal)) { _noteAudio?.Stop(); _noteAudioSource = null; }
         };
-        _webEditor.CountsReceived += (words, characters, lines) =>
+        _webEditor.CountsReceived += (words, characters) =>
         {
-            _webCounts = (words, characters, lines);
+            _webCounts = (words, characters);
             UpdateCounter();
         };
         _webEditor.SelectionStateChanged += ApplyWebToolbarState;
@@ -866,8 +866,18 @@ public partial class NoteEditorWindow
         menu.Focus();
     }
 
-    /// <summary>The counter line from the page's last count (same rules as the old counter).</summary>
-    private string WebEditorCounterText()
-        => string.Format(LocalizationService.GetString("EditorCounterFormat"), _webCounts.Words, _webCounts.Characters, _webCounts.Lines);
+    /// <summary>"108 words · 616 characters" from the page's last count, the numbers standing out.</summary>
+    private void UpdateCounter()
+    {
+        CounterText.Inlines.Clear();
+        foreach (var (key, number) in new[] { ("EditorWordsCount", _webCounts.Words), ("EditorCharactersCount", _webCounts.Characters) })
+        {
+            if (CounterText.Inlines.Count > 0) CounterText.Inlines.Add("   ·   ");
+            var parts = LocalizationService.Count(key, number).Split(' ', 2);
+            var shown = new System.Windows.Documents.Run(parts[0]) { FontWeight = FontWeights.SemiBold };
+            shown.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "TextColor");
+            CounterText.Inlines.Add(shown); CounterText.Inlines.Add(" " + parts[1]);
+        }
+    }
 
 }

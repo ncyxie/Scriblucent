@@ -232,7 +232,8 @@
   <data name="ZoomIn" xml:space="preserve"><value>Priartinti</value></data>
   <data name="ZoomOut" xml:space="preserve"><value>Atitolinti</value></data>
   <data name="ZoomReset" xml:space="preserve"><value>Atstatyti mastelį</value></data>
-  <data name="EditorCounterFormat" xml:space="preserve"><value>Žodžiai: {0} | Simboliai: {1} | Eilutės: {2}</value></data>
+  <data name="EditorWordsCount" xml:space="preserve"><value>{0:N0} žodis|{0:N0} žodžiai|{0:N0} žodžių</value></data>
+  <data name="EditorCharactersCount" xml:space="preserve"><value>{0:N0} simbolis|{0:N0} simboliai|{0:N0} simbolių</value></data>
   <data name="Search" xml:space="preserve"><value>Ieškoti</value></data>
   <data name="SearchHereTip" xml:space="preserve"><value>Ieškoti čia · Ctrl+K ieško visur</value></data>
   <data name="GoToTitle" xml:space="preserve"><value>Eiti į…</value></data>
