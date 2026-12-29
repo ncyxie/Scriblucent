@@ -105,7 +105,7 @@ public class DashboardPreparationTests
         using var library = new Library("Flashcards");
         File.WriteAllText(System.IO.Path.Combine(library.Directory, "flashcards.json"),
             JsonSerializer.Serialize(new[] { new FlashcardItem { Question = " question ", Answer = " answer " } }));
-        library.Load(); Until(() => library.Ready);
+        library.Load(); Until(() => library.Ready); Until(() => !library.Vm.IsSaving);
         Assert.Single(library.Vm.FlashcardSets.Items);
         var saved = JsonSerializer.Deserialize<FlashcardSetStoreData>(File.ReadAllText(library.Path))!;
         Assert.Single(saved.Sets); Assert.Single(saved.Sets[0].Cards);
@@ -141,7 +141,8 @@ public class DashboardPreparationTests
     public void Expired_trash_is_persisted_after_the_active_library_and_groups_are_complete(string dashboard) => Sta(() =>
     {
         using var library = new Library(dashboard); library.WriteStore(expired: true);
-        library.Load(); Until(() => library.Ready);
+        // It is written on another thread, begun before the dashboard is ready.
+        library.Load(); Until(() => library.Ready); Until(() => !library.Vm.IsSaving);
         Assert.Empty(library.Collection(true).Cast<object>());
         using var saved = JsonDocument.Parse(File.ReadAllText(library.Path));
         var liveName = dashboard switch { "Flashcards" => "Sets", "MindMaps" => "Maps", _ => "Quizzes" };
