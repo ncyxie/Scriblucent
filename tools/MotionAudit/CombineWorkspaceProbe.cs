@@ -91,6 +91,8 @@ internal static partial class Program
                 Require(tagMenu.IsOpen && ((TagFilterItemViewModel)state.Tags.Cast<object>().Single()).IsSelected, "Choosing a tag closed the menu or did nothing.");
                 tagMenu.IsOpen = false; Pump(300);
                 Require(list.Items.Count == 1 && state.HasFilters, "Tag filtering did not narrow the source list.");
+                Require(EditorChromeContext.GetIsActive(filterButton), "The tag button does not show that a tag is chosen.");
+                SaveControlCapture((FrameworkElement)window.Content, label + "-tagged");
                 state.SelectAllCommand.Execute(null); Pump(80);
                 state.ShowSelectedOnly = true; Pump(80);
                 Require(list.Items.Count == 2 && list.Items.Contains(items[1]), "Matching select-all or Selected view lost a choice hidden by tag filtering.");

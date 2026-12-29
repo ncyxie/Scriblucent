@@ -397,7 +397,9 @@ internal static partial class Program
             Step("search 'a'", () => Search("a"), undo: false);
             Step("search cleared", () => Search(""), undo: false);
             Step("by tag", () => { Press((Button)main.FindName("TagsFilterButton")); Until(() => OpenedMenu() is not null, "No tags menu."); var tag = OpenedMenu()!.Items.OfType<MenuItem>().First(i => Reads(i) == "school"); Pump(300); input.Click(tag, new Point(24, 14), 300); Check(library.HasActiveTagFilters, "a click on a tag filters by it"); input.Key(main, Key.Escape, 300); if (OpenedMenu() is { } m) { m.IsOpen = false; Pump(200); } }, undo: false);
+            Check(EditorChromeContext.GetIsActive((Button)main.FindName("TagsFilterButton")), "with its menu closed, the tag button shows that a tag is chosen");
             Step("the tag off", () => { library.ClearTagFilters(); Pump(300); }, undo: false);
+            Check(!EditorChromeContext.GetIsActive((Button)main.FindName("TagsFilterButton")), "and nothing once it is off");
             foreach (var key in library.SortOptions.Select(o => o.Key).ToList()) Step("sorted " + key, () => { library.SortKey = key; Pump(300); }, undo: false);
 
             Say("== an order of one's own");

@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Threading;
 using System.Windows.Media.Animation;
@@ -829,9 +830,16 @@ public static class UiMotion
             ];
         };
         if (Controls.EditorChromeContext.GetIsActive(button)) return;
-        Controls.EditorChromeContext.SetIsActive(button, true);
+        var isActive = Controls.EditorChromeContext.IsActiveProperty;
+        button.SetCurrentValue(isActive, true);
         menu.Closed += Closed;
-        void Closed(object sender, RoutedEventArgs e) { menu.Closed -= Closed; Controls.EditorChromeContext.SetIsActive(button, false); }
+        void Closed(object sender, RoutedEventArgs e)
+        {
+            menu.Closed -= Closed;
+            // One that says more than that its menu is open (a filter that is on) says it again.
+            if (BindingOperations.GetBindingExpression(button, isActive) is { } said) said.UpdateTarget();
+            else button.SetCurrentValue(isActive, false);
+        }
     }
 
     public static void AttachPopupOpenAnimation(Popup? popup)

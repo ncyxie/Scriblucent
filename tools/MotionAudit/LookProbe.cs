@@ -129,7 +129,7 @@ internal static partial class Program
                         Opened(ControlTree(card).OfType<Scriblucent.Controls.CardActions>().First().Children.OfType<Button>().Last(button => button.IsVisible), name + "-card-menu");
                         Opened(ControlTree((FrameworkElement)shown.FindName("GroupsItemsControl")).OfType<Scriblucent.Controls.CardActions>().First(actions => actions.StartsWithMore).Children.OfType<Button>().First(), name + "-group-menu");
                         Opened((Button)main.FindName("DashboardSectionsButton"), name + "-sections"); Opened(ControlTree(main).OfType<Button>().First(button => button.IsVisible && Equals(button.ToolTip, vm.ActiveSortButtonText)), name + "-sort");
-                        vm.ActiveTagFilters.First().IsSelected = true; Pump(500); Opened((Button)main.FindName("TagsFilterButton"), name + "-tags"); vm.ClearTagFiltersCommand.Execute(null); Pump(500);
+                        vm.ActiveTagFilters.First().IsSelected = true; Pump(500); Opened((Button)main.FindName("TagsFilterButton"), name + "-tags"); Shot(main, name + "-tagged"); vm.ClearTagFiltersCommand.Execute(null); Pump(500);
                         input.Move(ControlTree((FrameworkElement)shown.FindName("RecentSectionBody")).OfType<Button>().ElementAt(1), new Point(60, 30)); Pump(500); Shot(main, name + "-recent-hover");
                         Opened(Of(shown, "RecentHeading"), name + "-recent-menu"); Opened(Of(shown, "CalendarHeading"), name + "-calendar-menu");
                         ((Button)shown.FindName("CalendarShapeButton")).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); Pump(700); Shot(main, name + "-month");

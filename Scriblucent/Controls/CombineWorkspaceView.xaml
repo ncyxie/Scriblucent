@@ -53,9 +53,8 @@
                                          controls:FieldHint.Text="{Binding Workspace.SearchHint}" AutomationProperties.Name="{Binding Workspace.SearchHint}"/>
                             </DockPanel>
                         </Border>
-                        <Button x:Name="TagFilterButton" Grid.Column="1" Height="36" Margin="8,0,0,0" Style="{StaticResource QuietWordButtonStyle}" Click="TagFilter_Click" ToolTip="{Binding Workspace.TagFilterText}">
-                            <StackPanel Orientation="Horizontal"><icons:AppIcon Kind="Tag" Margin="0,0,6,0"/><TextBlock Text="{Binding [PremiumFilterTag], Source={StaticResource Loc}}" FontSize="{StaticResource Type.Control.Toolbar}"/><Ellipse Width="5" Height="5" Margin="6,0,0,0" Fill="{DynamicResource AccentPrimary}"><Ellipse.Style><Style TargetType="Ellipse"><Setter Property="Visibility" Value="Hidden"/><Style.Triggers><DataTrigger Binding="{Binding Workspace.HasActiveTags}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Ellipse.Style></Ellipse><icons:AppIcon Kind="ChevronDown" Width="12" Margin="6,0,0,0"/></StackPanel>
-                        </Button>
+                        <Button x:Name="TagFilterButton" Grid.Column="1" Width="36" Height="36" Margin="8,0,0,0" Style="{StaticResource QuietIconButtonStyle}" Content="{icons:Icon Tag}" Click="TagFilter_Click"
+                                controls:EditorChromeContext.IsActive="{Binding Workspace.HasActiveTags, Mode=OneWay}" ToolTip="{Binding Workspace.TagFilterText}" AutomationProperties.Name="{Binding Workspace.TagFilterText}"/>
                         <Button Grid.Column="2" Content="{icons:Icon Kind=Clear}" Command="{Binding Workspace.ClearFiltersCommand}" Height="36" Margin="6,0,0,0" ToolTip="{Binding [PremiumClearFilter], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [PremiumClearFilter], Source={StaticResource Loc}}">
                             <Button.Style><Style TargetType="Button" BasedOn="{StaticResource QuietIconButtonStyle}"><Setter Property="Visibility" Value="Hidden"/><Style.Triggers><DataTrigger Binding="{Binding Workspace.CanClearFilters}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Button.Style>
                         </Button>

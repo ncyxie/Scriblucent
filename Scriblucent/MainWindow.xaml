@@ -361,6 +361,7 @@
 							 Grid.Column="3"
                               Style="{StaticResource TopBarIconButtonStyle}"
 							  Content="{icons:Icon Tag}"
+							  controls:EditorChromeContext.IsActive="{Binding ActiveHasActiveTagFilters, Mode=OneWay}"
 								ToolTip="{Binding ActiveTagFilterButtonText}"
 								Click="TagsFilterButton_Click"/>
 
