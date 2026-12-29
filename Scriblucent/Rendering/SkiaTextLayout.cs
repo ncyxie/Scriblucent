@@ -1,3 +1,4 @@
+using System.Globalization;
 using SkiaSharp;
 using SkiaSharp.HarfBuzz;
 
@@ -150,27 +151,26 @@ internal sealed class SkiaTextLayout
                     continue;
                 }
 
-                var shaped = ShapeToken(token.Text, primaryTypeface, fontSize, fontManager, shaperFactory);
-                if (shaped is null)
-                    continue;
-
-                var positions = new SKPoint[shaped.Points.Length];
-                for (var i = 0; i < shaped.Points.Length; i++)
-                    positions[i] = new SKPoint(shaped.Points[i].X + x, shaped.Points[i].Y);
-
-                line.Runs.Add(new SkiaTextRun
+                foreach (var shaped in ShapeToken(token.Text, primaryTypeface, fontSize, fontManager, shaperFactory))
                 {
-                    Typeface = shaped.Typeface,
-                    Glyphs = shaped.Glyphs,
-                    Positions = positions,
-                    Width = shaped.Width,
-                    LineHeight = shaped.LineHeight,
-                    FontSize = fontSize,
-                    Baseline = shaped.Baseline
-                });
+                    var positions = new SKPoint[shaped.Points.Length];
+                    for (var i = 0; i < shaped.Points.Length; i++)
+                        positions[i] = new SKPoint(shaped.Points[i].X + x, shaped.Points[i].Y);
 
-                x += shaped.Width;
-                lineHeight = Math.Max(lineHeight, shaped.LineHeight);
+                    line.Runs.Add(new SkiaTextRun
+                    {
+                        Typeface = shaped.Typeface,
+                        Glyphs = shaped.Glyphs,
+                        Positions = positions,
+                        Width = shaped.Width,
+                        LineHeight = shaped.LineHeight,
+                        FontSize = fontSize,
+                        Baseline = shaped.Baseline
+                    });
+
+                    x += shaped.Width;
+                    lineHeight = Math.Max(lineHeight, shaped.LineHeight);
+                }
             }
 
             line.Width = x;
@@ -298,80 +298,57 @@ internal sealed class SkiaTextLayout
         public float Baseline;
     }
 
-    private static ShapedToken? ShapeToken(string token, SKTypeface primaryTypeface, float fontSize, SKFontManager fontManager, Func<SKTypeface, SKShaper> shaperFactory)
+    /// <summary>A word in pieces, each in the font that has its characters (fallback for emoji etc.): glyph
+    /// numbers mean something only in their own font.</summary>
+    private static List<ShapedToken> ShapeToken(string token, SKTypeface primaryTypeface, float fontSize, SKFontManager fontManager, Func<SKTypeface, SKShaper> shaperFactory)
     {
-        // Segment the token into font runs by glyph availability (fallback for emoji etc.).
         using var font = new SKFont(primaryTypeface, fontSize);
-        var runs = new List<(string Chunk, SKTypeface Typeface)>();
-        var current = new System.Text.StringBuilder();
-        SKTypeface? currentTypeface = null;
-
-        foreach (var ch in token)
+        var chunks = new List<(int Start, int End, SKTypeface Typeface)>();
+        // By whole characters as a person sees them: an emoji is two chars or more, and stays in one piece.
+        for (var start = 0; start < token.Length;)
         {
-            var glyph = font.GetGlyphs(new[] { ch })[0];
-            var typeface = glyph != 0
-                ? primaryTypeface
-                : fontManager.MatchCharacter(ch) ?? primaryTypeface;
-
-            if (currentTypeface is null)
-            {
-                currentTypeface = typeface;
-            }
-            else if (!ReferenceEquals(typeface, currentTypeface))
-            {
-                runs.Add((current.ToString(), currentTypeface));
-                current.Clear();
-                currentTypeface = typeface;
-            }
-
-            current.Append(ch);
+            var end = start + StringInfo.GetNextTextElementLength(token, start);
+            var typeface = TypefaceFor(token.AsSpan(start, end - start), font, fontManager);
+            if (chunks.Count > 0 && ReferenceEquals(chunks[^1].Typeface, typeface))
+                chunks[^1] = (chunks[^1].Start, end, typeface);
+            else
+                chunks.Add((start, end, typeface));
+            start = end;
         }
 
-        if (current.Length > 0 && currentTypeface is not null)
-            runs.Add((current.ToString(), currentTypeface));
-
-        if (runs.Count == 0)
-            return null;
-
-        var totalWidth = 0f;
-        var allGlyphs = new List<ushort>();
-        var allPoints = new List<SKPoint>();
-        float lineHeight = 0;
-        float baseline = 0;
-
-        foreach (var (chunk, typeface) in runs)
+        var shaped = new List<ShapedToken>();
+        foreach (var (start, end, typeface) in chunks)
         {
             using var runFont = new SKFont(typeface, fontSize);
             var metrics = runFont.Metrics;
-            lineHeight = Math.Max(lineHeight, metrics.Descent - metrics.Ascent);
-            baseline = Math.Max(baseline, -metrics.Ascent);
-
-            var result = shaperFactory(typeface).Shape(chunk, runFont);
+            var result = shaperFactory(typeface).Shape(token[start..end], runFont);
             if (result is null || result.Codepoints.Length == 0)
                 continue;
 
-            for (var i = 0; i < result.Codepoints.Length; i++)
+            shaped.Add(new ShapedToken
             {
-                allGlyphs.Add((ushort)result.Codepoints[i]);
-                var point = result.Points.Length > i ? result.Points[i] : SKPoint.Empty;
-                allPoints.Add(new SKPoint(point.X + totalWidth, point.Y));
-            }
-
-            totalWidth += result.Width;
+                Typeface = typeface,
+                Glyphs = Array.ConvertAll(result.Codepoints, glyph => (ushort)glyph),
+                Points = result.Points,
+                Width = result.Width,
+                LineHeight = metrics.Descent - metrics.Ascent,
+                Baseline = -metrics.Ascent
+            });
         }
 
-        if (allGlyphs.Count == 0)
-            return null;
+        // One word, one baseline.
+        var baseline = shaped.Count == 0 ? 0 : shaped.Max(piece => piece.Baseline);
+        foreach (var piece in shaped) piece.Baseline = baseline;
+        return shaped;
+    }
 
-        return new ShapedToken
-        {
-            Typeface = runs[0].Typeface,
-            Glyphs = allGlyphs.ToArray(),
-            Points = allPoints.ToArray(),
-            Width = totalWidth,
-            LineHeight = lineHeight,
-            Baseline = baseline
-        };
+    private static SKTypeface TypefaceFor(ReadOnlySpan<char> character, SKFont font, SKFontManager fontManager)
+    {
+        foreach (var rune in character.EnumerateRunes())
+            // Joiners and variation signs are not drawn themselves.
+            if (rune.Value is not (0x200D or 0xFE0E or 0xFE0F) && !font.ContainsGlyph(rune.Value))
+                return fontManager.MatchCharacter(rune.Value) ?? font.Typeface;
+        return font.Typeface;
     }
 
     private static List<SkiaTextToken> Tokenize(string text)
