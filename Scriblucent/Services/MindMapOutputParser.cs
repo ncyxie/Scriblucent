@@ -13,11 +13,13 @@ internal static class MindMapOutputParser
         if (string.IsNullOrWhiteSpace(text))
             return topLevel;
         var stack = new List<(int Level, MindMapNode Node)>();
+        var under = 0; // what follows a heading stands under it
         foreach (var line in text.Replace("\r", string.Empty, StringComparison.Ordinal)
                      .Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => line.TrimEnd()))
         {
-            if (!TryParseOutlineLine(line, out var level, out var rawText))
+            if (!TryParseOutlineLine(line, out var level, out var rawText, out var isHeading))
                 continue;
+            if (isHeading) under = level + 1; else level += under;
             var nodeText = NormalizeNodeText(rawText);
             if (nodeText.Length == 0)
                 continue;
@@ -33,16 +35,19 @@ internal static class MindMapOutputParser
     internal static string NormalizeNodeText(string value)
     {
         if (string.IsNullOrWhiteSpace(value)) return string.Empty;
-        var normalized = Regex.Replace(value.Trim(), @"^\s*(?:[-*•]|\d+[\.)])\s*", string.Empty);
+        var normalized = Regex.Replace(value.Trim(), @"\*\*(.+?)\*\*", "$1");
+        // A list's mark, but not the minus of -5 or the beginning of 1.5.
+        normalized = Regex.Replace(normalized, @"^(?:[-*•](?![\d-])|[-*•]\s|\d+[\.)](?!\d))\s*", string.Empty);
         normalized = Regex.Replace(normalized, @"^(?:ROOT|CENTRAL|CENTER|TITLE|MAIN TOPIC)\s*[:：-]\s*", string.Empty, RegexOptions.IgnoreCase);
-        normalized = Regex.Replace(normalized, @"\s+", " ").Trim(' ', '"', '\'', '`', ':', '-', '•');
+        normalized = Regex.Replace(normalized, @"\s+", " ").TrimStart(' ', '"', '\'', '`', ':', '•').TrimEnd(' ', '"', '\'', '`', ':', '-', '•');
         return normalized.Length > MaxNodeTextLength ? normalized[..MaxNodeTextLength].TrimEnd() + "..." : normalized;
     }
 
-    private static bool TryParseOutlineLine(string line, out int level, out string text)
+    private static bool TryParseOutlineLine(string line, out int level, out string text, out bool isHeading)
     {
         var heading = Regex.Match(line, @"^(?<marks>#{1,6})\s+(?<text>.+)$");
-        if (heading.Success)
+        isHeading = heading.Success;
+        if (isHeading)
         {
             level = Math.Max(0, heading.Groups["marks"].Value.Length - 1);
             text = heading.Groups["text"].Value;

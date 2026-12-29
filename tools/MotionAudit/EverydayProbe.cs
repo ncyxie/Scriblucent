@@ -105,6 +105,7 @@ internal static partial class Program
                 case "typed-at-once": TypedAtOnce(); break;
                 case "sidebar": SidebarSlides(); break;
                 case "typed-counted": TypedCounted(); break;
+                case "map-paste": MapPaste(); break;
                 case "dialogs": Dialogs(); break;
                 case "backup": Backup(); break;
                 case "dashboard": Dashboard(); break;
@@ -204,6 +205,31 @@ internal static partial class Program
                 main.Activate(); Click((FrameworkElement)main.FindName("SidebarSettingsButton"), 1200); var shown = vm.ActivityStats.ToDictionary(p => p.Key, p => p.Value);
                 Check(shown.Values.Contains("13"), $"the statistics say so: {string.Join(", ", shown.Select(p => p.Key + " " + p.Value))}"); Pump(200);
                 AppSettingsService.Save(AppSettingsService.Load()); Check(Kept()["TotalCharactersTyped"]!.GetValue<long>() == 13, "and the next save of the settings keeps it");
+            }
+
+            // Ctrl+V in a map: what was copied last, branches or text. The clipboard is pretended: the real one is the person's.
+            void MapPaste()
+            {
+                var root = new MindMapNode { Text = "Body" }; root.Children.Add(new MindMapNode { Text = "Heart" }); root.Children[0].Children.Add(new MindMapNode { Text = "Valves" });
+                service.OpenMindMap(new MindMapDocument { Title = "Body", Root = root }); var window = service.Window!; window.Width = 1300; window.Height = 860; Pump(1500);
+                var tab = window.Sessions.Single(); var canvas = (Canvas)tab.Content.FindName("MapCanvas"); var (text, number) = ("", 1u);
+                var (realText, realNumber) = (MindMapPreviewWindow.ClipboardText, MindMapPreviewWindow.ClipboardNumber);
+                (MindMapPreviewWindow.ClipboardText, MindMapPreviewWindow.ClipboardNumber) = (() => text, () => number);
+                try
+                {
+                    MindMapNode Node(string name) => canvas.Children.OfType<Border>().Select(b => b.Tag).OfType<MindMapNode>().First(n => n.Text == name);
+                    string Shape(MindMapNode of) => of.Text + (of.Children.Count > 0 ? $"({string.Join(", ", of.Children.Select(Shape))})" : "");
+                    void On(string name, Key key) { Click(canvas.Children.OfType<Border>().First(b => (b.Tag as MindMapNode)?.Text == name), 300); input.Modifiers = ModifierKeys.Control; Press(key, 400); input.Modifiers = ModifierKeys.None; }
+                    text = "# Lungs\n- Left\n  - Two lobes\n- Right"; number++;
+                    On("Body", Key.V); Check(Shape(Node("Body")) == "Body(Heart(Valves), Lungs(Left(Two lobes), Right))", $"text copied anywhere is pasted as branches: {Shape(Node("Body"))}"); SaveControlCapture((FrameworkElement)window.Content, $"map-paste-{theme}");
+                    On("Heart", Key.C); On("Right", Key.V); Check(Shape(Node("Right")) == "Right(Heart(Valves))", $"branches copied after it are pasted instead: {Shape(Node("Right"))}");
+                    text = "Three lobes"; number++; On("Lungs", Key.V); Check(Shape(Node("Lungs")).EndsWith(", Three lobes)"), $"and text copied after them again: {Shape(Node("Lungs"))}");
+                    text = ""; number++; On("Left", Key.V); Check(Shape(Node("Left")) == "Left(Two lobes, Heart(Valves))", $"a picture copied since leaves the branches: {Shape(Node("Left"))}");
+                    var had = Shape(Node("Body")); On("Body", Key.Z); Check(Shape(Node("Body")) != had, "Ctrl+Z takes a paste back");
+                    text = string.Join("\n", Enumerable.Range(0, 60).Select(i => $"## Part {i}\n- one {i}\n- two {i}\n- three {i}\n- four {i}")); number++;
+                    var clock = Stopwatch.StartNew(); On("Body", Key.V); Check(Node("Part 59").Children.Count == 4, $"300 lines are pasted in {clock.ElapsedMilliseconds - 760} ms");
+                }
+                finally { (MindMapPreviewWindow.ClipboardText, MindMapPreviewWindow.ClipboardNumber) = (realText, realNumber); }
             }
 
             void TypedAtOnce()

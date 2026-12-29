@@ -1,4 +1,5 @@
-﻿using System.Windows;
+﻿using System.Runtime.InteropServices;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Scriblucent.Controls;
@@ -13,6 +14,17 @@ public partial class MindMapPreviewWindow
 {
     private static List<MindMapNode> _clipboardNodes = [];
     private static Guid _clipboardMap;
+    private static uint _clipboardThen;
+
+    [DllImport("user32.dll")] private static extern uint GetClipboardSequenceNumber();
+    /// <summary>Goes up with everything copied in Windows.</summary>
+    internal static Func<uint> ClipboardNumber { get; set; } = GetClipboardSequenceNumber;
+    internal static Func<string> ClipboardText { get; set; } = ReadClipboardText;
+
+    /// <summary>Paste takes what was copied last: branches here, or text anywhere.</summary>
+    private static bool IsTextCopiedLast()
+        => (_clipboardNodes.Count == 0 || ClipboardNumber() != _clipboardThen) && !string.IsNullOrWhiteSpace(ClipboardText());
+
     private NodeSelectionScope? _nodeSelectionScope;
     private bool _nodeSelectionMode;
     private readonly Dictionary<MindMapNode, Point> _groupDragStarts = [];
@@ -78,6 +90,7 @@ public partial class MindMapPreviewWindow
     {
         _clipboardNodes = MindMapSelectionOperations.CloneForest(MindMapSelectionOperations.Roots(_root, _selectedNodes));
         _clipboardMap = _root.Id;
+        _clipboardThen = ClipboardNumber();
     }
     internal void DuplicateSelectedNodes()
     {

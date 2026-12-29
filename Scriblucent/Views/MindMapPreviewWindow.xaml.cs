@@ -2500,13 +2500,14 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
         // clipboard can change from outside the app entirely, so it needs the same live check.
         border.ContextMenu.Opened += (_, _) =>
         {
-            pasteMenuItem.IsEnabled = _clipboardNodes.Count > 0 && _selectedNodes.Count == 1;
+            var hasText = !string.IsNullOrWhiteSpace(ClipboardText());
+            pasteMenuItem.IsEnabled = _selectedNodes.Count == 1 && (hasText || _clipboardNodes.Count > 0);
             cutMenuItem.IsEnabled = CanDeleteSelection();
             editMenuItem.IsEnabled = styleMenuItem.IsEnabled = copyStyleMenuItem.IsEnabled = _selectedNodes.Count == 1;
             addChildMenuItem.IsEnabled = _selectedNodes.Count == 1;
             addSiblingMenuItem.IsEnabled = _selectedNodes.Count == 1 && node != _root;
             pasteStyleMenuItem.IsEnabled = _copiedStyle is not null;
-            pasteAsOutlineMenuItem.IsEnabled = _selectedNodes.Count == 1 && TryGetClipboardText(out _);
+            pasteAsOutlineMenuItem.IsEnabled = _selectedNodes.Count == 1 && hasText;
         };
 
         var showInNoteMenuItem = new MenuItem { Header = LocalizationService.GetString("ShowInNote") };
@@ -2927,20 +2928,19 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
     private void DeleteNodeWithConfirmation(MindMapNode node) { UseContextSelection(node); DeleteSelectedNodes(); }
     private void CutNode(MindMapNode node) { UseContextSelection(node); CutSelectedNodes(); }
     private void CopyNode(MindMapNode node) { UseContextSelection(node); CopySelectedNodes(); }
-    private void PasteNodeAsChild(MindMapNode targetNode) => PasteSelectedBranches(targetNode);
+    private void PasteNodeAsChild(MindMapNode targetNode)
+    {
+        if (IsTextCopiedLast()) PasteAsOutline(targetNode); else PasteSelectedBranches(targetNode);
+    }
 
-    // Reads plain text from the OS clipboard (not the app's own node clipboard _clipboardNodes
-    // above - a deliberately separate action/shortcut so the two don't get confused) and parses
-    // it as an indented outline, adding the resulting nodes as children of targetNode. Lets you
+    // Reads plain text from the OS clipboard (also when branches of _clipboardNodes were copied
+    // after it, which Paste would take instead) and parses it as an indented outline, adding the resulting nodes as children of targetNode. Lets you
     // paste a bulleted list or a plain tab-indented outline copied from anywhere and get a real
     // branch out of it instead of one node containing the whole blob of text.
     private void PasteAsOutline(MindMapNode targetNode)
     {
         if (_selectedNodes.Count > 1) return;
-        if (!TryGetClipboardText(out var clipboardText))
-            return;
-
-        var parsedNodes = MindMapOutputParser.ParseOutlineText(clipboardText);
+        var parsedNodes = MindMapOutputParser.ParseOutlineText(ClipboardText());
         if (parsedNodes.Count == 0)
             return;
 
@@ -2953,23 +2953,10 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
         RebuildMap();
     }
 
-    private static bool TryGetClipboardText(out string text)
+    private static string ReadClipboardText()
     {
-        try
-        {
-            if (Clipboard.ContainsText())
-            {
-                text = Clipboard.GetText();
-                return !string.IsNullOrWhiteSpace(text);
-            }
-        }
-        catch (COMException)
-        {
-            // Clipboard can be transiently locked by another process - nothing to recover here.
-        }
-
-        text = string.Empty;
-        return false;
+        try { return Clipboard.ContainsText() ? Clipboard.GetText() : string.Empty; }
+        catch (COMException) { return string.Empty; } // held by another program for a moment
     }
 
     private void CopyNodeStyle(MindMapNode node)
