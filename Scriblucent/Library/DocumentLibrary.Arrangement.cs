@@ -271,17 +271,7 @@ public partial class DocumentLibrary<TDocument, TItem>
     {
         var moving = items.Where(item => item.Document.GroupId != group).Cast<TItem>().ToList();
         if (moving.Count == 0) return false;
-        // Where it stands is no edit of it: its date stays.
-        AfterMoving(moving, () =>
-        {
-            if (group is { } id) EnsureGroup(id);
-            foreach (var item in moving)
-            {
-                PutInGroup(item, group);
-                item.NotifyChanged();
-            }
-            AfterGrouping();
-        });
+        AfterMoving(moving, () => PutInGroup(moving, group));
         return true;
     }
 

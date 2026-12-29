@@ -105,35 +105,33 @@
    changed unheard: Alpha.Count, Inside.Count
 
 == their page into a group
-   items: Beta | Alpha | Beside | Deep | Inside | Welcome to Scriblucent | Delta | Gamma
    groups: Group 1 #F8FAFF (Beta | Alpha)
    ungrouped: Welcome to Scriblucent | Delta | Gamma
-   recent: Beta | Alpha | Beside | Deep | Inside | Welcome to Scriblucent | Delta | Gamma
    has groups: yes
    told the panel: yes
    panel: Group:Group 1 | Page:Beta | Page:Alpha | Page:Beside | Page:Inside | Page:Deep | Group:Ungrouped | Page:Welcome to Scriblucent | Page:Delta | Page:Gamma
-   saved: CD7FF384
+   saved: 68C4245E
    motion: move several #3,#2
 
 == one under a page in a group
-   items: Late | Beta | Alpha | Beside | Deep | Inside | Welcome to Scriblucent | Delta | Gamma
-   recent: Late | Beta | Alpha | Beside | Deep | Inside | Welcome to Scriblucent | Delta | Gamma
+   items: Late | Beside | Deep | Inside | Welcome to Scriblucent | Delta | Gamma | Beta | Alpha
+   recent: Late | Beside | Deep | Inside | Welcome to Scriblucent | Delta | Gamma | Beta | Alpha
    count: 9
    count text: 9 pages
    told the panel: yes
    panel: Group:Group 1 | Page:Beta | Page:Alpha | Page:Late | Page:Beside | Page:Inside | Page:Deep | Group:Ungrouped | Page:Welcome to Scriblucent | Page:Delta | Page:Gamma
-   saved: 658934EC
+   saved: A105C7BE
 
 == a page made in the group
    answered yes
-   items: Made there | Late | Beta | Alpha | Beside | Deep | Inside | Welcome to Scriblucent | Delta | Gamma
+   items: Made there | Late | Beside | Deep | Inside | Welcome to Scriblucent | Delta | Gamma | Beta | Alpha
    groups: Group 1 #F8FAFF (Made there | Beta | Alpha)
-   recent: Made there | Late | Beta | Alpha | Beside | Deep | Inside | Welcome to Scriblucent | Delta | Gamma
+   recent: Made there | Late | Beside | Deep | Inside | Welcome to Scriblucent | Delta | Gamma | Beta | Alpha
    count: 10
    count text: 10 pages
    told the panel: yes
    panel: Group:Group 1 | Page:Made there | Page:Beta | Page:Alpha | Page:Late | Page:Beside | Page:Inside | Page:Deep | Group:Ungrouped | Page:Welcome to Scriblucent | Page:Delta | Page:Gamma
-   saved: CB78FDEC
+   saved: 00C0F984
    motion: prepare; prepare #11; enter #11
 
 == a pause
@@ -143,7 +141,7 @@
    ungrouped: Welcome to Scriblucent | Delta
    told the panel: yes
    panel: Group:Group 1 | Page:Made there | Page:Beta | Page:Alpha | Page:Late | Page:Beside | Page:Inside | Page:Deep | Group:Ungrouped | Page:Welcome to Scriblucent | Page:Delta
-   saved: AB5C2E45
+   saved: F943699D
 
 == not into itself
    answered no
@@ -153,24 +151,24 @@
    ungrouped: Welcome to Scriblucent | Delta | Gamma
    told the panel: yes
    panel: Group:Group 1 | Page:Made there | Page:Beta | Page:Alpha | Page:Late | Page:Beside | Page:Inside | Page:Deep | Group:Ungrouped | Page:Welcome to Scriblucent | Page:Delta | Page:Gamma
-   saved: 4FCBE420
+   saved: F6D1BD25
 
 == out of its page into the group
    answered yes
    groups: Group 1 #F8FAFF (Made there | Late | Beta | Alpha)
    told the panel: yes
    panel: Group:Group 1 | Page:Made there | Page:Late | Page:Beta | Page:Alpha | Page:Beside | Page:Inside | Page:Deep | Group:Ungrouped | Page:Welcome to Scriblucent | Page:Delta | Page:Gamma
-   saved: 2D393CBA
+   saved: F5AB7975
 
 == beside another in its page
    answered yes
-   items: Made there | Late | Beta | Alpha | Beside | Gamma | Deep | Inside | Welcome to Scriblucent | Delta
+   items: Made there | Late | Beside | Gamma | Deep | Inside | Welcome to Scriblucent | Delta | Beta | Alpha
    ungrouped: Welcome to Scriblucent | Delta
    sort: manual
    ActiveSortButtonText: Sort: Manual
    told the panel: yes
    panel: Group:Group 1 | Page:Made there | Page:Late | Page:Beta | Page:Alpha | Page:Beside | Page:Gamma | Page:Inside | Page:Deep | Group:Ungrouped | Page:Welcome to Scriblucent | Page:Delta
-   saved: 0FA1B4A6
+   saved: 04F51EF9
 
 == a pause
 
@@ -189,9 +187,9 @@
    ActiveSearchQuery: Content
 
 == a pause
-   groups: Group 1 #F8FAFF (Beta | Alpha | Gamma)
+   groups: Group 1 #F8FAFF (Gamma | Beta | Alpha)
    ungrouped: Delta
-   recent: Beta | Alpha | Delta | Gamma
+   recent: Delta | Gamma | Beta | Alpha
    has ungrouped: yes
 
 == searched for ''
@@ -201,12 +199,12 @@
 == a pause
    groups: Group 1 #F8FAFF (Made there | Late | Beta | Alpha)
    ungrouped: Welcome to Scriblucent | Delta
-   recent: Made there | Late | Beta | Alpha | Beside | Deep | Inside | Welcome to Scriblucent | Delta | Gamma
+   recent: Made there | Late | Beside | Deep | Inside | Welcome to Scriblucent | Delta | Gamma | Beta | Alpha
 
 == by a tag
    groups: Group 1 #F8FAFF (Alpha)
    ungrouped: Delta
-   recent: Alpha | Delta
+   recent: Delta | Alpha
    filtered by tags: yes
    ActiveTagFilterButtonText: Filter tags (1)
    ActiveHasActiveTagFilters: yes
@@ -214,7 +212,7 @@
 == by none
    groups: Group 1 #F8FAFF (Made there | Late | Beta | Alpha)
    ungrouped: Welcome to Scriblucent | Delta
-   recent: Made there | Late | Beta | Alpha | Beside | Deep | Inside | Welcome to Scriblucent | Delta | Gamma
+   recent: Made there | Late | Beside | Deep | Inside | Welcome to Scriblucent | Delta | Gamma | Beta | Alpha
    filtered by tags: no
    ActiveTagFilterButtonText: Filter tags
    ActiveHasActiveTagFilters: no
@@ -222,41 +220,41 @@
 == an icon
    answered yes
    told the panel: yes
-   saved: D9E7DB1F
+   saved: B20545D3
 
 == one under a page favorite
    answered yes
-   items: *Deep | Made there | Late | Beta | Alpha | Beside | Gamma | Inside | Welcome to Scriblucent | Delta
-   recent: Made there | Late | Beta | Alpha | Beside | *Deep | Inside | Welcome to Scriblucent | Delta | Gamma
+   items: *Deep | Made there | Late | Beside | Gamma | Inside | Welcome to Scriblucent | Delta | Beta | Alpha
+   recent: Made there | Late | Beside | *Deep | Inside | Welcome to Scriblucent | Delta | Gamma | Beta | Alpha
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Deep | Group:Group 1 | Page:Made there | Page:Late | Page:Beta | Page:Alpha | Page:Beside | Page:Gamma | Page:Inside | Page:Deep | Group:Ungrouped | Page:Welcome to Scriblucent | Page:Delta
-   saved: 2854059A
+   saved: 06900359
    motion: prepare; settle
 
 == tags for several
    answered 2
-   recent: *Deep | Delta | Made there | Late | Beta | Alpha | Beside | Inside | Welcome to Scriblucent | Gamma
+   recent: *Deep | Delta | Made there | Late | Beside | Inside | Welcome to Scriblucent | Gamma | Beta | Alpha
    tags: one, two
-   saved: 9B20332B
+   saved: 1443D0E2
 
 == copied with its pages
-   items: *Deep | *Deep | Made there | Late | Beta | Alpha | Alpha (Copy) | Beside | Beside | Gamma | Gamma | Inside | Inside | Welcome to Scriblucent | Delta
+   items: *Deep | *Deep | Made there | Late | Beside | Beside | Gamma | Gamma | Inside | Inside | Welcome to Scriblucent | Delta | Beta | Alpha | Alpha (Copy)
    groups: Group 1 #F8FAFF (Made there | Late | Beta | Alpha | Alpha (Copy))
-   recent: Alpha (Copy) | Beside | Gamma | Inside | *Deep | *Deep | Delta | Made there | Late | Beta | Alpha | Beside | Inside | Welcome to Scriblucent | Gamma
+   recent: Alpha (Copy) | Beside | Gamma | Inside | *Deep | *Deep | Delta | Made there | Late | Beside | Inside | Welcome to Scriblucent | Gamma | Beta | Alpha
    count: 15
    count text: 15 pages
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Deep | Favorite:Deep | Group:Group 1 | Page:Made there | Page:Late | Page:Beta | Page:Alpha | Page:Beside | Page:Gamma | Page:Inside | Page:Deep | Page:Alpha (Copy) | Group:Ungrouped | Page:Welcome to Scriblucent | Page:Delta
-   saved: A248E263
+   saved: 83DBBD0B
    motion: begin several; one of several #12; enter several #12
 
 == a pause
    changed unheard: Alpha (Copy).Count, Alpha.Count, Inside.Count, Inside.Count
 
 == deleted with its pages
-   items: *Deep | Made there | Late | Beta | Alpha (Copy) | Beside | Gamma | Inside | Welcome to Scriblucent | Delta
+   items: *Deep | Made there | Late | Beside | Gamma | Inside | Welcome to Scriblucent | Delta | Beta | Alpha (Copy)
    groups: Group 1 #F8FAFF (Made there | Late | Beta | Alpha (Copy))
-   recent: Alpha (Copy) | Beside | Gamma | Inside | *Deep | Delta | Made there | Late | Beta | Welcome to Scriblucent
+   recent: Alpha (Copy) | Beside | Gamma | Inside | *Deep | Delta | Made there | Late | Welcome to Scriblucent | Beta
    trash: Alpha | Gamma | Inside | *Deep | Beside
    trash panel: Beside | Deep | Inside | Gamma | Alpha
    calendar: 2024-05-07 Beta: Note 2.88 | 2024-05-07 Delta: Note 4.88 | 2024-05-11 Beta: Note 2.92 | 2024-05-11 Delta: Note 4.92
@@ -265,7 +263,7 @@
    TrashItemCount: 5
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Deep | Group:Group 1 | Page:Made there | Page:Late | Page:Beta | Page:Alpha (Copy) | Group:Ungrouped | Page:Welcome to Scriblucent | Page:Delta
-   saved: E92AE64A
+   saved: 265A3604
 
 == a pause
 
@@ -276,9 +274,9 @@
 
 == two deleted together, one under the other
    answered yes
-   items: Made there | Late | Beta | Alpha (Copy) | Beside | Gamma | Inside | Welcome to Scriblucent
+   items: Made there | Late | Beside | Gamma | Inside | Welcome to Scriblucent | Beta | Alpha (Copy)
    ungrouped: Welcome to Scriblucent
-   recent: Alpha (Copy) | Beside | Gamma | Inside | Made there | Late | Beta | Welcome to Scriblucent
+   recent: Alpha (Copy) | Beside | Gamma | Inside | Made there | Late | Welcome to Scriblucent | Beta
    trash: Alpha | Gamma | Inside | *Deep | Beside | Delta | *Deep
    trash panel: Deep | Delta | Beside | Deep | Inside | Gamma | Alpha
    tags: one
@@ -288,13 +286,13 @@
    TrashItemCount: 7
    told the panel: yes
    panel: Group:Group 1 | Page:Made there | Page:Late | Page:Beta | Page:Alpha (Copy) | Group:Ungrouped | Page:Welcome to Scriblucent
-   saved: 841E44BD
+   saved: 7CC083B8
 
 == one with its pages gone for good
    trash: Delta | *Deep
    trash panel: Deep | Delta
    TrashItemCount: 2
-   saved: 96C03300
+   saved: 443F55AD
 
 == the group deleted with all in it
    items: Welcome to Scriblucent
@@ -308,16 +306,16 @@
    TrashItemCount: 9
    told the panel: yes
    panel: Group:Ungrouped | Page:Welcome to Scriblucent
-   saved: 53B09E16
+   saved: E195C409
    motion: groups leave #9
 
 == a pause
 
 == undone
    answered yes
-   items: *Deep | Made there | Late | Beta | Alpha (Copy) | Beside | Gamma | Inside | Welcome to Scriblucent
+   items: *Deep | Made there | Late | Beside | Gamma | Inside | Welcome to Scriblucent | Beta | Alpha (Copy)
    groups: Group 1 #F8FAFF (Made there | Late | Beta | Alpha (Copy))
-   recent: Alpha (Copy) | Beside | Gamma | Inside | *Deep | Made there | Late | Beta | Welcome to Scriblucent
+   recent: Alpha (Copy) | Beside | Gamma | Inside | *Deep | Made there | Late | Welcome to Scriblucent | Beta
    trash: Delta
    trash panel: Delta
    tags: one, two
@@ -327,13 +325,13 @@
    TrashItemCount: 1
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Deep | Group:Group 1 | Page:Made there | Page:Late | Page:Beta | Page:Alpha (Copy) | Group:Ungrouped | Page:Welcome to Scriblucent
-   saved: 5124B70F
+   saved: 76F7B5DE
 
 == undone
    answered yes
-   items: *Deep | Made there | Late | Beta | Alpha (Copy) | Beside | Gamma | Inside | Welcome to Scriblucent | Delta
+   items: *Deep | Made there | Late | Beside | Gamma | Inside | Welcome to Scriblucent | Delta | Beta | Alpha (Copy)
    ungrouped: Welcome to Scriblucent | Delta
-   recent: Alpha (Copy) | Beside | Gamma | Inside | *Deep | Delta | Made there | Late | Beta | Welcome to Scriblucent
+   recent: Alpha (Copy) | Beside | Gamma | Inside | *Deep | Delta | Made there | Late | Welcome to Scriblucent | Beta
    trash: 
    trash panel: 
    calendar: 2024-05-07 Beta: Note 2.88 | 2024-05-07 Delta: Note 4.88 | 2024-05-11 Beta: Note 2.92 | 2024-05-11 Delta: Note 4.92
@@ -342,16 +340,16 @@
    TrashItemCount: 0
    told the panel: yes
    panel: FavoritesHeader:Favorites | Favorite:Deep | Group:Group 1 | Page:Made there | Page:Late | Page:Beta | Page:Alpha (Copy) | Group:Ungrouped | Page:Welcome to Scriblucent | Page:Delta
-   saved: C08B8FE2
+   saved: 8AD91830
 
 == undone
    answered no
 
 == undone
    answered yes
-   items: Made there | Late | Beta | Welcome to Scriblucent | Delta
+   items: Made there | Late | Welcome to Scriblucent | Delta | Beta
    groups: Group 1 #F8FAFF (Made there | Late | Beta)
-   recent: Delta | Made there | Late | Beta | Welcome to Scriblucent
+   recent: Delta | Made there | Late | Welcome to Scriblucent | Beta
    trash: *Deep | Alpha (Copy) | Beside | Gamma | Inside
    trash panel: Deep | Inside | Gamma | Beside | Alpha (Copy)
    count: 5
@@ -359,7 +357,7 @@
    TrashItemCount: 5
    told the panel: yes
    panel: Group:Group 1 | Page:Made there | Page:Late | Page:Beta | Group:Ungrouped | Page:Welcome to Scriblucent | Page:Delta
-   saved: EB648D66
+   saved: 764314AB
 
 == undone
    answered no
@@ -377,7 +375,7 @@
    answered yes
    groups: Group 1 #F8FAFF (Made there | Beta)
    told the panel: yes
-   saved: CFD8BAB2
+   saved: BEFE6D7C
 
 == undone
    answered no
@@ -387,18 +385,18 @@
 
 == undone
    answered yes
-   items: New note | Late | Beta | Welcome to Scriblucent | Delta
+   items: New note | Late | Welcome to Scriblucent | Delta | Beta
    groups: Group 1 #F8FAFF (New note | Beta)
-   recent: Delta | New note | Late | Beta | Welcome to Scriblucent
+   recent: Delta | New note | Late | Welcome to Scriblucent | Beta
    told the panel: yes
    panel: Group:Group 1 | Page:New note | Page:Late | Page:Beta | Group:Ungrouped | Page:Welcome to Scriblucent | Page:Delta
-   saved: 6B9037E5
+   saved: 1119D0AA
 
 == undone
    answered yes
-   items: Late | Beta | Welcome to Scriblucent | Delta
+   items: Late | Welcome to Scriblucent | Delta | Beta
    groups: Group 1 #F8FAFF (Beta)
-   recent: Delta | Late | Beta | Welcome to Scriblucent
+   recent: Delta | Late | Welcome to Scriblucent | Beta
    trash: *Deep | Alpha (Copy) | Beside | Gamma | Inside | New note
    trash panel: New note | Deep | Inside | Gamma | Beside | Alpha (Copy)
    count: 4
@@ -406,22 +404,22 @@
    TrashItemCount: 6
    told the panel: yes
    panel: Group:Group 1 | Page:Late | Page:Beta | Group:Ungrouped | Page:Welcome to Scriblucent | Page:Delta
-   saved: 4A066E79
+   saved: 5C48182C
 
 == undone
    answered yes
-   items: New note | Beta | Welcome to Scriblucent | Delta
-   recent: Delta | New note | Beta | Welcome to Scriblucent
+   items: New note | Welcome to Scriblucent | Delta | Beta
+   recent: Delta | New note | Welcome to Scriblucent | Beta
    told the panel: yes
    panel: Group:Group 1 | Page:New note | Page:Beta | Group:Ungrouped | Page:Welcome to Scriblucent | Page:Delta
-   saved: 3CE3C8E5
+   saved: 02861427
 
 == undone
    answered yes
-   items: Beta | Welcome to Scriblucent | Delta
+   items: Welcome to Scriblucent | Delta | Beta
    groups: 
-   ungrouped: Beta | Welcome to Scriblucent | Delta
-   recent: Delta | Beta | Welcome to Scriblucent
+   ungrouped: Welcome to Scriblucent | Delta | Beta
+   recent: Delta | Welcome to Scriblucent | Beta
    trash: *Deep | Alpha (Copy) | Beside | Gamma | Inside | New note | New note
    trash panel: New note | New note | Deep | Inside | Gamma | Beside | Alpha (Copy)
    has groups: no
@@ -429,8 +427,8 @@
    count text: 3 pages
    TrashItemCount: 7
    told the panel: yes
-   panel: Group:Ungrouped | Page:Beta | Page:Welcome to Scriblucent | Page:Delta
-   saved: 516D5A98
+   panel: Group:Ungrouped | Page:Welcome to Scriblucent | Page:Delta | Page:Beta
+   saved: 1C1A56E7
    motion: groups leave #9
 
 == undone
@@ -512,59 +510,59 @@
 
 == done again
    answered yes
-   items: New note | Beta | Welcome to Scriblucent | Delta
-   recent: Delta | New note | Beta | Welcome to Scriblucent
+   items: New note | Welcome to Scriblucent | Delta | Beta
+   recent: Delta | New note | Welcome to Scriblucent | Beta
    trash: *Deep | Alpha (Copy) | Beside | Gamma | Inside | New note
    trash panel: New note | Deep | Inside | Gamma | Beside | Alpha (Copy)
    count: 4
    count text: 4 pages
    TrashItemCount: 6
    told the panel: yes
-   panel: Group:Ungrouped | Page:New note | Page:Beta | Page:Welcome to Scriblucent | Page:Delta
-   saved: 9E4FA0BC
+   panel: Group:Ungrouped | Page:New note | Page:Welcome to Scriblucent | Page:Delta | Page:Beta
+   saved: 9A264CF8
 
 == done again
    answered yes
-   items: Late | Beta | Welcome to Scriblucent | Delta
-   recent: Delta | Late | Beta | Welcome to Scriblucent
+   items: Late | Welcome to Scriblucent | Delta | Beta
+   recent: Delta | Late | Welcome to Scriblucent | Beta
    told the panel: yes
-   panel: Group:Ungrouped | Page:Late | Page:Beta | Page:Welcome to Scriblucent | Page:Delta
-   saved: 39BF2D4B
+   panel: Group:Ungrouped | Page:Late | Page:Welcome to Scriblucent | Page:Delta | Page:Beta
+   saved: 42F64C07
 
 == done again
    answered yes
-   items: New note | Late | Beta | Welcome to Scriblucent | Delta
-   ungrouped: New note | Beta | Welcome to Scriblucent | Delta
-   recent: Delta | New note | Late | Beta | Welcome to Scriblucent
+   items: New note | Late | Welcome to Scriblucent | Delta | Beta
+   ungrouped: New note | Welcome to Scriblucent | Delta | Beta
+   recent: Delta | New note | Late | Welcome to Scriblucent | Beta
    trash: *Deep | Alpha (Copy) | Beside | Gamma | Inside
    trash panel: Deep | Inside | Gamma | Beside | Alpha (Copy)
    count: 5
    count text: 5 pages
    TrashItemCount: 5
    told the panel: yes
-   panel: Group:Ungrouped | Page:New note | Page:Late | Page:Beta | Page:Welcome to Scriblucent | Page:Delta
-   saved: 410312E9
+   panel: Group:Ungrouped | Page:New note | Page:Late | Page:Welcome to Scriblucent | Page:Delta | Page:Beta
+   saved: E7440BAC
 
 == done again
    answered yes
-   items: Made there | Late | Beta | Welcome to Scriblucent | Delta
-   ungrouped: Made there | Beta | Welcome to Scriblucent | Delta
-   recent: Delta | Made there | Late | Beta | Welcome to Scriblucent
+   items: Made there | Late | Welcome to Scriblucent | Delta | Beta
+   ungrouped: Made there | Welcome to Scriblucent | Delta | Beta
+   recent: Delta | Made there | Late | Welcome to Scriblucent | Beta
    told the panel: yes
-   panel: Group:Ungrouped | Page:Made there | Page:Late | Page:Beta | Page:Welcome to Scriblucent | Page:Delta
-   saved: 9232D70A
+   panel: Group:Ungrouped | Page:Made there | Page:Late | Page:Welcome to Scriblucent | Page:Delta | Page:Beta
+   saved: D33C833E
 
 == done again
    answered yes
-   ungrouped: Made there | Late | Beta | Welcome to Scriblucent | Delta
+   ungrouped: Made there | Late | Welcome to Scriblucent | Delta | Beta
    told the panel: yes
-   saved: 384B0E91
+   saved: 119BB98F
 
 == done again
    answered yes
-   items: *Deep | Made there | Late | Beta | Alpha (Copy) | Beside | Gamma | Inside | Welcome to Scriblucent | Delta
+   items: *Deep | Made there | Late | Beside | Gamma | Inside | Welcome to Scriblucent | Delta | Beta | Alpha (Copy)
    groups: Group 1 #F8FAFF (Alpha (Copy))
-   recent: Alpha (Copy) | Beside | Gamma | Inside | *Deep | Delta | Made there | Late | Beta | Welcome to Scriblucent
+   recent: Alpha (Copy) | Beside | Gamma | Inside | *Deep | Delta | Made there | Late | Welcome to Scriblucent | Beta
    trash: 
    trash panel: 
    has groups: yes
@@ -572,14 +570,14 @@
    count text: 10 pages
    TrashItemCount: 0
    told the panel: yes
-   panel: FavoritesHeader:Favorites | Favorite:Deep | Group:Group 1 | Page:Alpha (Copy) | Group:Ungrouped | Page:Made there | Page:Late | Page:Beta | Page:Welcome to Scriblucent | Page:Delta
-   saved: 998987B9
+   panel: FavoritesHeader:Favorites | Favorite:Deep | Group:Group 1 | Page:Alpha (Copy) | Group:Ungrouped | Page:Made there | Page:Late | Page:Welcome to Scriblucent | Page:Delta | Page:Beta
+   saved: 0E18D945
 
 == done again
    answered yes
-   items: Made there | Late | Beta | Alpha (Copy) | Beside | Gamma | Inside | Welcome to Scriblucent
-   ungrouped: Made there | Late | Beta | Welcome to Scriblucent
-   recent: Alpha (Copy) | Beside | Gamma | Inside | Made there | Late | Beta | Welcome to Scriblucent
+   items: Made there | Late | Beside | Gamma | Inside | Welcome to Scriblucent | Beta | Alpha (Copy)
+   ungrouped: Made there | Late | Welcome to Scriblucent | Beta
+   recent: Alpha (Copy) | Beside | Gamma | Inside | Made there | Late | Welcome to Scriblucent | Beta
    trash: Delta | *Deep
    trash panel: Deep | Delta
    tags: one
@@ -588,8 +586,8 @@
    count text: 8 pages
    TrashItemCount: 2
    told the panel: yes
-   panel: Group:Group 1 | Page:Alpha (Copy) | Group:Ungrouped | Page:Made there | Page:Late | Page:Beta | Page:Welcome to Scriblucent
-   saved: 1C0AA079
+   panel: Group:Group 1 | Page:Alpha (Copy) | Group:Ungrouped | Page:Made there | Page:Late | Page:Welcome to Scriblucent | Page:Beta
+   saved: 04F8F9D9
 
 == done again
    answered yes
@@ -609,7 +607,7 @@
    TrashItemCount: 9
    told the panel: yes
    panel: Group:Ungrouped | Page:Welcome to Scriblucent
-   saved: 3A927343
+   saved: F14ACBF6
    motion: groups leave #9
 
 == done again
@@ -715,7 +713,7 @@
    told the panel: yes
 
 == not saved: back from the trash
-   items: *Deep | Alpha (Copy) | Inside | Welcome to Scriblucent
+   items: *Deep | Inside | Welcome to Scriblucent | Alpha (Copy)
    groups: Group 1 #F8FAFF (Alpha (Copy))
    recent: Alpha (Copy) | Inside | *Deep | Welcome to Scriblucent
    trash: Delta | Beta | Late | Made there | Beside | Gamma
@@ -736,20 +734,20 @@
 ManualOrder: 10
   "#11"
   "#10"
-  "#3"
-  "#12"
   "#13"
   "#14"
   "#15"
   "#16"
   "#1"
   "#5"
+  "#3"
+  "#12"
 Notes: 1
   {"Id":"#1","ParentNoteId":null,"GroupId":null,"Title":"Welcome to Scriblucent","ContentFile":"0ddbe8b575254248512fa89b94d79fa36e3e9e53.gz","ContentLength":81,"CardPreview":{"Version":1,"SourceHash":"C797D82B18DDADDD05C2DA9D476B9291E8D2D65FCF3F8BBF9902A9FDA54C65D8","Text":"Start by creating your first note, adding tags, and organizing notes into groups.","LayoutWidth":720},"PreviewLayoutWidth":null,"Images":[],"Attachments":[],"Tags":[],"FontFamily":"Calibri","FontSize":14,"IndentSize":null,"IsEditorFontPanelOpen":null,"IsEditorTagsPanelOpen":null,"IsFullWidth":false,"LineSpacing":null,"LastModified":"now","CreatedAt":"now","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":false,"DeletedAt":null}
 TrashedNotes: 9
   {"Id":"#5","ParentNoteId":null,"GroupId":null,"Title":"Delta","ContentFile":"e4ca9903949fbd5097f92e6b5142aa57399b64d5.gz","ContentLength":13,"SourceContentHash":" SourceContentHash 4.8 ","CardPreview":{"Version":1,"SourceHash":"24044910AA5392DC4907B9FBAFE0B2CC4F03870280A29CA51BA6320AE0A5621B","Text":"Content 4.6","LayoutWidth":720},"PreviewLayoutWidth":1,"Images":[],"Attachments":[],"Tags":["one","two"],"FontFamily":" FontFamily 4.71 ","FontSize":3,"IndentSize":4,"IsEditorFontPanelOpen":true,"IsEditorTagsPanelOpen":true,"IsFullWidth":true,"SpellCheckLanguages":[" SpellCheckLanguages 4.78 "," SpellCheckLanguages 4.79 "],"LineSpacing":1,"LastModified":"now","CreatedAt":"2024-01-05T08:00:00Z","ScheduledAt":"2024-05-07T04:00:00","ScheduleNote":"Note 4.88","Schedules":[{"ScheduledAt":"2024-05-07T04:00:00","Note":"Note 4.88","Urgency":2},{"ScheduledAt":"2024-05-11T04:00:00","Note":"Note 4.92"}],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":true,"DeletedAt":"now"}
   {"Id":"#15","ParentNoteId":"#16","GroupId":"#9","Title":"Deep","Content":"","CardPreview":{"Version":1,"SourceHash":"BA64EA56072A093B29D1B1D4A184269BCEB7336A29DF8154356D50DEBF511EDE","Text":"","LayoutWidth":720},"PreviewLayoutWidth":null,"Images":[],"Attachments":[],"Tags":["one","two"],"FontFamily":"Calibri","FontSize":15,"IndentSize":48,"IsEditorFontPanelOpen":null,"IsEditorTagsPanelOpen":null,"IsFullWidth":false,"LineSpacing":1.5,"LastModified":"now","CreatedAt":"now","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":true,"Icon":null,"EditHistory":[],"IsDeleted":true,"DeletedAt":"now"}
-  {"Id":"#3","ParentNoteId":null,"GroupId":null,"Title":"Beta","ContentFile":"3999255f2a34631d743ce96ae6921a919a9ff73a.gz","ContentLength":13,"SourceContentHash":" SourceContentHash 2.8 ","CardPreview":{"Version":1,"SourceHash":"032D056A24ED582444156A828298B3E3EFAA37B68BF97D7FA65135B1EF0C851E","Text":"Content 2.6","LayoutWidth":720},"PreviewLayoutWidth":1,"Images":[],"Attachments":[],"Tags":[],"FontFamily":" FontFamily 2.71 ","FontSize":3,"IndentSize":4,"IsEditorFontPanelOpen":true,"IsEditorTagsPanelOpen":true,"IsFullWidth":true,"SpellCheckLanguages":[" SpellCheckLanguages 2.78 "," SpellCheckLanguages 2.79 "],"LineSpacing":1,"LastModified":"now","CreatedAt":"2024-01-03T08:00:00Z","ScheduledAt":"2024-05-07T02:00:00","ScheduleNote":"Note 2.88","Schedules":[{"ScheduledAt":"2024-05-07T02:00:00","Note":"Note 2.88","Urgency":2},{"ScheduledAt":"2024-05-11T02:00:00","Note":"Note 2.92"}],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":true,"DeletedAt":"now"}
+  {"Id":"#3","ParentNoteId":null,"GroupId":null,"Title":"Beta","ContentFile":"3999255f2a34631d743ce96ae6921a919a9ff73a.gz","ContentLength":13,"SourceContentHash":" SourceContentHash 2.8 ","CardPreview":{"Version":1,"SourceHash":"032D056A24ED582444156A828298B3E3EFAA37B68BF97D7FA65135B1EF0C851E","Text":"Content 2.6","LayoutWidth":720},"PreviewLayoutWidth":1,"Images":[],"Attachments":[],"Tags":[],"FontFamily":" FontFamily 2.71 ","FontSize":3,"IndentSize":4,"IsEditorFontPanelOpen":true,"IsEditorTagsPanelOpen":true,"IsFullWidth":true,"SpellCheckLanguages":[" SpellCheckLanguages 2.78 "," SpellCheckLanguages 2.79 "],"LineSpacing":1,"LastModified":"2024-03-03T09:00:00","CreatedAt":"2024-01-03T08:00:00Z","ScheduledAt":"2024-05-07T02:00:00","ScheduleNote":"Note 2.88","Schedules":[{"ScheduledAt":"2024-05-07T02:00:00","Note":"Note 2.88","Urgency":2},{"ScheduledAt":"2024-05-11T02:00:00","Note":"Note 2.92"}],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":true,"DeletedAt":"now"}
   {"Id":"#10","ParentNoteId":null,"GroupId":null,"Title":"Late","Content":"","CardPreview":{"Version":1,"SourceHash":"BA64EA56072A093B29D1B1D4A184269BCEB7336A29DF8154356D50DEBF511EDE","Text":"","LayoutWidth":720},"PreviewLayoutWidth":null,"Images":[],"Attachments":[],"Tags":[],"FontFamily":"Calibri","FontSize":15,"IndentSize":48,"IsEditorFontPanelOpen":null,"IsEditorTagsPanelOpen":null,"IsFullWidth":false,"LineSpacing":1.5,"LastModified":"now","CreatedAt":"now","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":true,"DeletedAt":"now"}
   {"Id":"#11","ParentNoteId":null,"GroupId":null,"Title":"Made there","Content":"","CardPreview":{"Version":1,"SourceHash":"BA64EA56072A093B29D1B1D4A184269BCEB7336A29DF8154356D50DEBF511EDE","Text":"","LayoutWidth":720},"PreviewLayoutWidth":null,"Images":[],"Attachments":[],"Tags":[],"FontFamily":"Calibri","FontSize":15,"IndentSize":48,"IsEditorFontPanelOpen":null,"IsEditorTagsPanelOpen":null,"IsFullWidth":false,"LineSpacing":1.5,"LastModified":"now","CreatedAt":"now","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":true,"DeletedAt":"now"}
   {"Id":"#12","ParentNoteId":null,"GroupId":"#9","Title":"Alpha (Copy)","ContentFile":"52737df62d8e924de5e3c40c909cfa752240191f.gz","ContentLength":13,"SourceContentHash":" SourceContentHash 1.8 ","CardPreview":{"Version":1,"SourceHash":"D8B4F175981DAA76EE28ECCADD02B5B878257322A02F36F11CB42BA3DDCF4D64","Text":"Content 1.6","LayoutWidth":720},"PreviewLayoutWidth":1,"Images":[],"Attachments":[],"Tags":["one"],"FontFamily":" FontFamily 1.71 ","FontSize":3,"IndentSize":4,"IsEditorFontPanelOpen":true,"IsEditorTagsPanelOpen":true,"IsFullWidth":true,"SpellCheckLanguages":[" SpellCheckLanguages 1.78 "," SpellCheckLanguages 1.79 "],"LineSpacing":1,"LastModified":"now","CreatedAt":"now","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":true,"DeletedAt":"now"}

@@ -357,6 +357,23 @@ public class LibraryTreeTests
     });
 
     [Theory] [MemberData(nameof(Kinds))]
+    public void Grouping_is_no_edit_so_the_dates_stay(string name) => PageActionsTests.Run((vm, _) =>
+    {
+        var kind = Kind(name); var (_, alpha, beta, gamma, delta) = Build(vm, kind); Settled(vm); var library = vm.LibraryOf(kind)!;
+        ILibraryItem Item(Guid id) => (ILibraryItem)library.Find(id)!;
+        string Dates() => string.Join(" ", new[] { alpha, beta, gamma, delta }.Select(id => Item(id).Document.LastModified.Ticks));
+        string Groups() => string.Join(" ", new[] { alpha, beta, gamma, delta }.Select(id => Item(id).Document.GroupId));
+        var dates = Dates();
+        void Moves(Action change) { var before = Groups(); change(); Assert.NotEqual(before, Groups()); Assert.Equal(dates, Dates()); }
+        void Chosen(Action act, params Guid[] ids)
+        { vm.DashboardSelection.Begin(ids[0]); foreach (var id in ids.Skip(1)) vm.DashboardSelection.Toggle(id); act(); if (vm.IsMassSelectMode) vm.DashboardSelection.End(); }
+        Moves(() => Chosen(library.GroupSelected, gamma, delta));
+        Moves(() => Chosen(library.UngroupSelected, gamma, delta));
+        Moves(() => Assert.True(library.GroupWith([Item(delta)], Item(alpha))));
+        Moves(() => Assert.True(library.MoveToGroup([Item(delta)], null)));
+    });
+
+    [Theory] [MemberData(nameof(Kinds))]
     public void A_change_that_cannot_be_saved_is_not_made(string name) => PageActionsTests.Run((vm, folder) =>
     {
         var kind = Kind(name); var (tree, alpha, _, _, delta) = Build(vm, kind); vm.LibraryOf(kind)!.RenameItem(delta, "Dune");

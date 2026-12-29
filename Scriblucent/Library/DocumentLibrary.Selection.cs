@@ -65,13 +65,18 @@ public partial class DocumentLibrary<TDocument, TItem>
         if (items.Count < 2) return;
         var into = items.FirstOrDefault(item => item.Document.GroupId.HasValue)?.Document.GroupId ?? Guid.NewGuid();
         var moving = items.Where(item => item.Document.GroupId != into).ToList();
-        if (moving.Count > 0) AfterMoving(moving, () => PutTogether(moving, into));
+        if (moving.Count > 0) AfterMoving(moving, () => PutInGroup(moving, into));
     }
 
-    private void PutTogether(IEnumerable<TItem> items, Guid group)
+    /// <summary>Into a group, or out of theirs (null). Where they stand is no edit of them: their dates stay.</summary>
+    private void PutInGroup(IEnumerable<TItem> items, Guid? group)
     {
-        EnsureGroup(group);
-        ChangeAll(items.Where(item => item.Document.GroupId != group), item => PutInGroup(item, group));
+        if (group is { } id) EnsureGroup(id);
+        foreach (var item in items.Where(item => item.Document.GroupId != group).ToList())
+        {
+            PutInGroup(item, group);
+            item.NotifyChanged();
+        }
         AfterGrouping();
     }
 
@@ -84,15 +89,11 @@ public partial class DocumentLibrary<TDocument, TItem>
     /// <summary>Into its group, or into a new one with it.</summary>
     public bool GroupWith(IReadOnlyList<ILibraryItem> moving, ILibraryItem target) => CanGroupWith(moving, target) && Take(() =>
     {
-        PutTogether(moving.Prepend(target).Cast<TItem>(), target.Document.GroupId ?? Guid.NewGuid());
+        PutInGroup(moving.Prepend(target).Cast<TItem>(), target.Document.GroupId ?? Guid.NewGuid());
         return true;
     });
 
-    void IDocumentLibrary.UngroupSelected() => Take(() =>
-    {
-        ChangeAll(Chosen(), item => PutInGroup(item, null));
-        AfterGrouping();
-    });
+    void IDocumentLibrary.UngroupSelected() => Take(() => PutInGroup(Chosen(), null));
 
     private void AfterGrouping()
     {
