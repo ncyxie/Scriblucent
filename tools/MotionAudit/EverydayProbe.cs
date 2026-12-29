@@ -278,6 +278,24 @@ internal static partial class Program
                     Check(seen.Count == 1, $"{name} is whole from its first picture ({seen.Count} different ones)");
                     Press(Key.Escape, 700);
                 }
+                // A dashboard with nothing on it: its page comes in once, and nothing holds the drawing up until then.
+                foreach (var map in vm.MindMaps.Items.ToList()) vm.MindMaps.Delete(map); Pump(400);
+                foreach (var time in new[] { "first", "second" })
+                {
+                    var empty = (FrameworkElement)((FrameworkElement)main.FindName("MindMapsDashboardView")).FindName("EmptyDashboardPanel"); var glyph = (FrameworkElement)empty.FindName("GlyphChip");
+                    var clock = Stopwatch.StartNew(); long whole = 0; var most = 0d; var vanished = 0; var work = 0;
+                    void Glance(object? s, EventArgs e)
+                    {
+                        var strength = 1d; if (!empty.IsVisible) strength = 0; else for (DependencyObject? at = glyph; at is UIElement part && at != main; at = VisualTreeHelper.GetParent(at)) strength *= part.Opacity;
+                        most = Math.Max(most, strength); if (most > .3 && strength < .1) { vanished++; most = 0; } if (strength > .99 && whole == 0) whole = clock.ElapsedMilliseconds;
+                    }
+                    void Worked(object? s, DispatcherHookEventArgs e) => work++;
+                    var look = new DispatcherTimer(DispatcherPriority.Send) { Interval = TimeSpan.FromMilliseconds(8) }; look.Tick += Glance; main.Dispatcher.Hooks.OperationStarted += Worked; look.Start();
+                    vm.ShowMindMapsCommand.Execute(null); Pump(1600); look.Stop(); main.Dispatcher.Hooks.OperationStarted -= Worked;
+                    Check(whole > 0 && vanished == 0, $"an empty dashboard's page comes in once, the {time} time (whole after {whole} ms, gone again {vanished} times)");
+                    Check(work < 5000, $"and nothing is asked over and over meanwhile ({work} pieces of work)");
+                    vm.ShowNotesCommand.Execute(null); Pump(900);
+                }
                 // Opened while the last kind is still being read.
                 vm.EmptyTrash(); var ready = typeof(Scriblucent.Library.DocumentLibrary<QuizDocument, QuizViewModel>).GetProperty("IsReady")!; ready.SetValue(vm.Quizzes, false);
                 var trash = main.TrashPanelControl; var nothing = (FrameworkElement)trash.FindName("EmptyStateHost"); trash.ShowAnimated(); Pump(1200);

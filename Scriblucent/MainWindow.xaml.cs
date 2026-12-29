@@ -856,16 +856,9 @@ namespace Scriblucent
             string dashboard,
             Func<bool>? isStillEmpty = null)
         {
-            if (panel is null || !IsLoaded)
+            // A switch of dashboards brings the empty page in itself.
+            if (panel is null || !IsLoaded || _dashboardTransitionActive)
                 return;
-
-            if (_dashboardTransitionActive)
-            {
-                Dispatcher.BeginInvoke(
-                    () => ScheduleEmptyDashboardEnter(panel, dashboard, isStillEmpty),
-                    DispatcherPriority.Loaded);
-                return;
-            }
 
             if (!_emptyDashboardEnterScheduled.Add(panel))
                 return;
