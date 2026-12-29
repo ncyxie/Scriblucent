@@ -1,3 +1,5 @@
+using Scriblucent.Localization;
+
 namespace Scriblucent.Services.AI;
 
 /// <summary>Everything the app knows about one model: another model is another entry in <see cref="All"/>.</summary>
@@ -17,7 +19,13 @@ internal sealed record AiModel(string Key, string NameKey, string TextKey, strin
     public static readonly IReadOnlyList<AiModel> All = [Best, Faster];
 
     /// <summary>As it is kept in what it made: "Qwen3.5 9B".</summary>
-    public string FullName => Key.Replace('-', ' ');
+    public string FullName => NameOf(Key);
+
+    /// <summary>What earlier versions made keeps the key instead: "Qwen3.5-9B". Both are called the same.</summary>
+    public static string NameOf(string kept) => kept.Trim().Replace('-', ' ');
+
+    /// <summary>Said of what a model made, wherever it is told.</summary>
+    public static string MadeWith(string kept) => string.Format(LocalizationService.GetString("GeneratedWithModel"), NameOf(kept));
 
     public static AiModel? Find(string? key) => All.FirstOrDefault(model => string.Equals(model.Key, key, StringComparison.OrdinalIgnoreCase));
 

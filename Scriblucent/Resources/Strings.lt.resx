@@ -55,7 +55,7 @@
   <data name="LanguageSystem" xml:space="preserve"><value>Naudoti sistemos</value></data>
   <data name="LanguageEnglish" xml:space="preserve"><value>Anglų</value></data>
   <data name="LanguageLithuanian" xml:space="preserve"><value>Lietuvių</value></data>
-  <data name="FlashcardsGeneratedWithModel" xml:space="preserve"><value>Sugeneruota su modeliu: {0}</value></data>
+  <data name="GeneratedWithModel" xml:space="preserve"><value>Sugeneruota su modeliu: {0}</value></data>
   <data name="MindMapNodeLink" xml:space="preserve"><value>Susietas užrašas</value></data>
   <data name="MindMapOpenLinkedNote" xml:space="preserve"><value>Atverti susietą užrašą</value></data>
   <data name="MindMapRemoveCrossLinks" xml:space="preserve"><value>Pašalinti kryžmines nuorodas</value></data>
@@ -595,7 +595,6 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="MindMapBranchCountFormat" xml:space="preserve"><value>{0} šaka|{0} šakos|{0} šakų</value></data>
   <data name="MindMapLayoutDownward" xml:space="preserve"><value>Šakos žemyn</value></data>
   <data name="AiConvertTooltip" xml:space="preserve"><value>Sukurti iš šio užrašo korteles, viktoriną ar minčių žemėlapį</value></data>
-  <data name="AiReviewDisclaimer" xml:space="preserve"><value>DI gali klysti. Peržiūrėkite prieš mokydamiesi.</value></data>
   <data name="EnableAiFeatures" xml:space="preserve"><value>DI funkcijos</value></data>
   <data name="EnableAiFeaturesDescription" xml:space="preserve"><value>DI gali klysti, tad peržiūrėkite, ką jis sukuria. Išjungus dingsta Konvertuoti ir modeliai, įrašyti atsakymai tikrinami pažodžiui, o jūsų darbai lieka.</value></data>
   <data name="AiToolsRemoveDownloadedModelsTitle" xml:space="preserve"><value>Pašalinti DI modelius</value></data>
@@ -629,7 +628,6 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="Remove" xml:space="preserve"><value>Pašalinti</value></data>
   <data name="QuizPreviewTitle" xml:space="preserve"><value>Viktorina</value></data>
   <data name="QuizUntitled" xml:space="preserve"><value>Viktorina be pavadinimo</value></data>
-  <data name="QuizGeneratedWithModel" xml:space="preserve"><value>Sugeneruota su modeliu: {0}</value></data>
   <data name="QuizQuestionCountFormat" xml:space="preserve"><value>{0} klausimas|{0} klausimai|{0} klausimų</value></data>
   <data name="QuizAnsweredCountFormat" xml:space="preserve"><value>Atsakyta {0} iš {1}</value></data>
   <data name="QuizScoreFormat" xml:space="preserve"><value>Teisingai {0} iš {1} ({2}%)</value></data>
@@ -782,7 +780,6 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="MindMapNodeCountFormat" xml:space="preserve"><value>{0} mazgas|{0} mazgai|{0} mazgų</value></data>
   <data name="SortByMindMapNodesDesc" xml:space="preserve"><value>Daugiausia mazgų</value></data>
   <data name="SortByMindMapNodesAsc" xml:space="preserve"><value>Mažiausia mazgų</value></data>
-  <data name="MindMapGeneratedWithModel" xml:space="preserve"><value>Sugeneruota su modeliu: {0}</value></data>
   <data name="MindMapExpandAll" xml:space="preserve"><value>Išskleisti viską</value></data>
   <data name="MindMapCollapseAll" xml:space="preserve"><value>Sutraukti viską</value></data>
   <data name="MindMapExpandNode" xml:space="preserve"><value>Išskleisti šaką</value></data>

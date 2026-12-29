@@ -10,7 +10,6 @@ public sealed class QuizViewModel(QuizDocument document) : LibraryItemViewModel<
     public override EditorDocumentKind Kind => EditorDocumentKind.Quiz;
     public override int Count => Document.Questions?.Count ?? 0;
     protected override string UntitledKey => "QuizUntitled";
-    protected override string GeneratedKey => "QuizGeneratedWithModel";
 
     public string QuestionCountText => LocalizationService.Count("QuizQuestionCountFormat", Count);
 

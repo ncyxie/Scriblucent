@@ -927,7 +927,7 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
         }
     }
 
-    private void ShowAiMade() => Bar.ShowAiMade(_modelDisplayName, "QuizGeneratedWithModel", _aiReviewNoticeDismissed);
+    private void ShowAiMade() => Bar.ShowAiMade(_modelDisplayName, _aiReviewNoticeDismissed);
 
     public event EventHandler? AiReviewNoticeDismissedPersistRequested;
 

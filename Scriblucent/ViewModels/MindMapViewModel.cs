@@ -16,7 +16,6 @@ public sealed class MindMapViewModel(MindMapDocument document) : LibraryItemView
     /// <summary>Its nodes, counted once: a walk of the whole map.</summary>
     public override int Count => _count ??= CountNodes(Document.Root);
     protected override string UntitledKey => "MindMapUntitled";
-    protected override string GeneratedKey => "MindMapGeneratedWithModel";
 
     public string NodeCountText => LocalizationService.Count("MindMapNodeCountFormat", Count);
 

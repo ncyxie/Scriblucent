@@ -6,6 +6,7 @@ using Scriblucent.Library;
 using Scriblucent.Localization;
 using Scriblucent.Models;
 using Scriblucent.Services;
+using Scriblucent.Services.AI;
 using Scriblucent.ViewModels;
 using Scriblucent.Views;
 using System.Collections.Specialized;
@@ -1517,12 +1518,12 @@ namespace Scriblucent
 
         private static void MaybeAddGeneratedWithInfo(List<(string Label, string Value)> rows, string? modelDisplayName)
         {
-            if (!AiFeatureGate.IsEnabled)
+            if (!AiFeatureGate.IsEnabled || string.IsNullOrWhiteSpace(modelDisplayName))
                 return;
 
             rows.Insert(
                 Math.Max(0, rows.Count - 1),
-                (InfoText("InfoLabelGeneratedWith"), FormatOptional(modelDisplayName)));
+                (InfoText("InfoLabelGeneratedWith"), AiModel.NameOf(modelDisplayName)));
         }
 
         private static string FormatInfoTags(IEnumerable<string>? tags)

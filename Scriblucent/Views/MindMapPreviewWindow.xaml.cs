@@ -357,7 +357,7 @@ public partial class MindMapPreviewWindow : Window, Scriblucent.Services.IHosted
     private static bool IsFinite(double value)
         => !double.IsNaN(value) && !double.IsInfinity(value);
 
-    private void ShowAiMade() => Bar.ShowAiMade(_modelDisplayName, "MindMapGeneratedWithModel", _aiReviewNoticeDismissed);
+    private void ShowAiMade() => Bar.ShowAiMade(_modelDisplayName, _aiReviewNoticeDismissed);
 
     public event EventHandler? AiReviewNoticeDismissedPersistRequested;
 

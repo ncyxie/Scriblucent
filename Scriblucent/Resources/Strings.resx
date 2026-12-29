@@ -55,7 +55,7 @@
   <data name="LanguageSystem" xml:space="preserve"><value>Use system</value></data>
   <data name="LanguageEnglish" xml:space="preserve"><value>English</value></data>
   <data name="LanguageLithuanian" xml:space="preserve"><value>Lithuanian</value></data>
-  <data name="FlashcardsGeneratedWithModel" xml:space="preserve"><value>Generated with model: {0}</value></data>
+  <data name="GeneratedWithModel" xml:space="preserve"><value>Generated with model: {0}</value></data>
   <data name="MindMapNodeLink" xml:space="preserve"><value>Linked note</value></data>
   <data name="MindMapOpenLinkedNote" xml:space="preserve"><value>Open linked note</value></data>
   <data name="MindMapRemoveCrossLinks" xml:space="preserve"><value>Remove cross-links</value></data>
@@ -607,7 +607,6 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="MindMapBranchCountFormat" xml:space="preserve"><value>{0} branch|{0} branches</value></data>
   <data name="MindMapLayoutDownward" xml:space="preserve"><value>Branches downwards</value></data>
   <data name="AiConvertTooltip" xml:space="preserve"><value>Make flashcards, a quiz or a mind map from this note</value></data>
-  <data name="AiReviewDisclaimer" xml:space="preserve"><value>AI can make mistakes. Review before you study.</value></data>
   <data name="EnableAiFeatures" xml:space="preserve"><value>AI features</value></data>
   <data name="EnableAiFeaturesDescription" xml:space="preserve"><value>AI can make mistakes, so review what it makes. Turn off to hide Convert and models and to mark typed answers word for word; what you made stays.</value></data>
   <data name="AiToolsRemoveDownloadedModelsTitle" xml:space="preserve"><value>Remove AI models</value></data>
@@ -641,7 +640,6 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="Remove" xml:space="preserve"><value>Remove</value></data>
   <data name="QuizPreviewTitle" xml:space="preserve"><value>Quiz</value></data>
   <data name="QuizUntitled" xml:space="preserve"><value>Untitled quiz</value></data>
-  <data name="QuizGeneratedWithModel" xml:space="preserve"><value>Generated with model: {0}</value></data>
   <data name="QuizQuestionCountFormat" xml:space="preserve"><value>{0} question|{0} questions</value></data>
   <data name="QuizAnsweredCountFormat" xml:space="preserve"><value>{0} of {1} answered</value></data>
   <data name="QuizScoreFormat" xml:space="preserve"><value>{0} of {1} right ({2}%)</value></data>
@@ -794,7 +792,6 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="MindMapNodeCountFormat" xml:space="preserve"><value>{0} node|{0} nodes</value></data>
   <data name="SortByMindMapNodesDesc" xml:space="preserve"><value>Most nodes</value></data>
   <data name="SortByMindMapNodesAsc" xml:space="preserve"><value>Fewest nodes</value></data>
-  <data name="MindMapGeneratedWithModel" xml:space="preserve"><value>Generated with model: {0}</value></data>
   <data name="MindMapExpandAll" xml:space="preserve"><value>Expand all</value></data>
   <data name="MindMapCollapseAll" xml:space="preserve"><value>Collapse all</value></data>
   <data name="MindMapExpandNode" xml:space="preserve"><value>Expand branch</value></data>

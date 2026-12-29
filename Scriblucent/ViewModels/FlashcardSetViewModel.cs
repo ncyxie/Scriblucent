@@ -12,7 +12,6 @@ public sealed class FlashcardSetViewModel(FlashcardSetDocument document) : Libra
     public override EditorDocumentKind Kind => EditorDocumentKind.Flashcards;
     public override int Count => Document.Cards?.Count ?? 0;
     protected override string UntitledKey => "FlashcardSetUntitled";
-    protected override string GeneratedKey => "FlashcardsGeneratedWithModel";
 
     public string CardCountText => LocalizationService.Count("FlashcardCardsCountFormat", Count);
 

@@ -70,18 +70,6 @@ public static class LocalizationService
     public static string Day(DateTime day) =>
         day.ToString(day.Year == DateTime.Today.Year ? "ddd, d MMM" : "ddd, d MMM yyyy", CultureInfo.CurrentCulture);
 
-    public static string FormatAiGeneratedTooltip(
-        string generatedWithFormatKey,
-        string modelDisplayName,
-        bool includeReviewDisclaimer = true)
-    {
-        var generated = string.Format(GetString(generatedWithFormatKey), modelDisplayName.Trim());
-        if (!includeReviewDisclaimer)
-            return generated;
-
-        return generated + Environment.NewLine + GetString("AiReviewDisclaimer");
-    }
-
     public static string NormalizeLanguage(string? language)
     {
         if (string.IsNullOrWhiteSpace(language) || string.Equals(language, SystemLanguage, StringComparison.OrdinalIgnoreCase))

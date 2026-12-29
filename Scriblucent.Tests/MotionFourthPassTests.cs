@@ -380,6 +380,23 @@ public class MotionFourthPassTests
     });
 
     [Fact]
+    public void Saved_looks_the_same_whether_it_was_asked_for_or_not() => Sta(() =>
+    {
+        var status = new EditorTitleStatus();
+        using var cleanup = new Cleanup(Window(status));
+        var green = ((SolidColorBrush)status.FindResource("AccentSuccess")).Color;
+        foreach (var asked in new[] { false, true })
+        {
+            status.ShowSaved(asked);
+            Pump(25);
+            Assert.Equal(green, ((SolidColorBrush)status.Glyph.Stroke).Color);
+        }
+        status.ShowFailure();
+        Pump(25);
+        Assert.NotEqual(green, ((SolidColorBrush)status.Glyph.Stroke).Color);
+    });
+
+    [Fact]
     public void Selection_fill_is_beneath_the_content_and_recycling_clears_it() => Sta(() =>
     {
         var label = new TextBlock { Text = "A selected card" }; var card = new Border { Padding = new Thickness(12), Child = label };

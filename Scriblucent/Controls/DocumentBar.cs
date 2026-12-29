@@ -8,6 +8,7 @@ using Scriblucent.Animations;
 using Scriblucent.Icons;
 using Scriblucent.Localization;
 using Scriblucent.Services;
+using Scriblucent.Services.AI;
 
 namespace Scriblucent.Controls;
 
@@ -217,10 +218,10 @@ public sealed class DocumentBar : StackPanel
     // What AI made
 
     /// <summary>Tells that AI made this document: a small mark, and until it was closed the line above it.</summary>
-    internal void ShowAiMade(string? model, string madeWith, bool dismissed)
+    internal void ShowAiMade(string? model, bool dismissed)
     {
         var made = !string.IsNullOrWhiteSpace(model) && AiFeatureGate.IsEnabled;
-        _aiBadge.ToolTip = made ? LocalizationService.FormatAiGeneratedTooltip(madeWith, model!.Trim(), includeReviewDisclaimer: !dismissed) : null;
+        _aiBadge.ToolTip = made ? AiModel.MadeWith(model!) : null;
         UiMotion.AnimateLayoutReveal(_aiBadge, made, axis: Orientation.Horizontal, animate: IsLoaded);
         Ai.Show(made && !dismissed, animate: IsLoaded);
         if (IsLoaded) News.Check();

@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using Scriblucent.Localization;
 using Scriblucent.Services;
+using Scriblucent.Services.AI;
 using Scriblucent.ViewModels;
 
 namespace Scriblucent.Library;
@@ -38,7 +39,6 @@ public abstract class LibraryItemViewModel<TDocument>(TDocument document) : View
     public abstract int Count { get; }
     /// <summary>The words (by their resource) for one without a title, and for the AI mark.</summary>
     protected abstract string UntitledKey { get; }
-    protected abstract string GeneratedKey { get; }
 
     public string Title => string.IsNullOrWhiteSpace(Document.Title) ? LocalizationService.GetString(UntitledKey) : Document.Title.Trim();
 
@@ -65,9 +65,7 @@ public abstract class LibraryItemViewModel<TDocument>(TDocument document) : View
 
     public bool IsAiGenerated => !string.IsNullOrWhiteSpace(Document.AiModelDisplayName);
     public bool ShowAiGeneratedChrome => IsAiGenerated && AiFeatureGate.IsEnabled;
-    public string AiGeneratedTooltip => IsAiGenerated
-        ? LocalizationService.FormatAiGeneratedTooltip(GeneratedKey, Document.AiModelDisplayName, includeReviewDisclaimer: !Document.AiReviewNoticeDismissed)
-        : string.Empty;
+    public string AiGeneratedTooltip => IsAiGenerated ? AiModel.MadeWith(Document.AiModelDisplayName) : string.Empty;
 
     public void NotifyTitleChanged() => OnPropertyChanged(nameof(Title));
 

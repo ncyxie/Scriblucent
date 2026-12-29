@@ -328,7 +328,7 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
 
     private void NotifyEdited() { if (!(_bulkFlashcardEdit || _isInitializing)) WorkspaceStateChanged?.Invoke(); }
 
-    private void ShowAiMade() => Bar.ShowAiMade(_modelDisplayName, "FlashcardsGeneratedWithModel", _aiReviewNoticeDismissed);
+    private void ShowAiMade() => Bar.ShowAiMade(_modelDisplayName, _aiReviewNoticeDismissed);
 
     public event EventHandler? AiReviewNoticeDismissedPersistRequested;
 

@@ -9,7 +9,7 @@ namespace Scriblucent.Controls;
 internal enum EditorSaveFeedback { None, Saving, Saved, Failed }
 
 /// <summary>Beside a document's title: whether it is saved. A document saves itself, so this is quiet:
-/// "Saved" stays until the next change, and only a save that was asked for is lit up. One that failed
+/// "Saved" stays until the next change, and a save that was asked for answers with a short light. One that failed
 /// stays until a save succeeds. The glyph and label share one rendered surface and one presence clock.</summary>
 public sealed class EditorTitleStatus : UserControl
 {
@@ -29,7 +29,7 @@ public sealed class EditorTitleStatus : UserControl
     };
     private readonly System.Windows.Shapes.Ellipse _wash = new()
     {
-        Width = 20, Height = 20, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center
+        Width = 20, Height = 20, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Opacity = 0
     };
     internal readonly TextBlock Label = new() { VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Right };
     internal EditorSaveFeedback Feedback { get; private set; }
@@ -85,10 +85,12 @@ public sealed class EditorTitleStatus : UserControl
         Feedback = feedback;
         Text = LocalizationService.GetString(text);
         _glyphSlot.Visibility = feedback == EditorSaveFeedback.Saving ? Visibility.Collapsed : Visibility.Visible;
-        _wash.Visibility = lit && MotionPolicy.ExpressiveExtras ? Visibility.Visible : Visibility.Hidden;
+        UiMotion.Stop(_wash);
+        _wash.Opacity = lit && MotionPolicy.ExpressiveExtras ? 1 : 0;
+        if (_wash.Opacity > 0) UiMotion.Fade(_wash, 0, 1400, UiMotion.InOutSine);
         Glyph.Data = feedback == EditorSaveFeedback.Saved ? Check : Cross;
         Glyph.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty,
-            feedback == EditorSaveFeedback.Failed ? "AccentDanger" : lit ? "AccentSuccess" : "TextColorSecondary");
+            feedback == EditorSaveFeedback.Failed ? "AccentDanger" : "AccentSuccess");
         UiMotion.SetInlineStatusVisible(this, true, animate: IsLoaded);
     }
 

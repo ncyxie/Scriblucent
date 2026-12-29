@@ -53,6 +53,20 @@ public sealed class AiFeatureGateTests
     }
 
     [Fact]
+    public void What_a_model_made_says_so_in_one_way_whichever_version_made_it()
+    {
+        // Earlier versions kept the model's key, "Qwen3.5-9B".
+        string[] told = [.. new[] { AiModel.Best.Key, AiModel.Best.FullName }.SelectMany(kept => new[]
+        {
+            new FlashcardSetViewModel(new FlashcardSetDocument { AiModelDisplayName = kept }).AiGeneratedTooltip,
+            new QuizViewModel(new QuizDocument { AiModelDisplayName = kept }).AiGeneratedTooltip,
+            new MindMapViewModel(new MindMapDocument { AiModelDisplayName = kept }).AiGeneratedTooltip,
+            AiModel.MadeWith(kept)
+        })];
+        Assert.EndsWith("Qwen3.5 9B", Assert.Single(told.Distinct()));
+    }
+
+    [Fact]
     public async Task No_model_is_fetched_while_AI_is_off()
     {
         using (AiFeatureGate.PushEnabled(false))
