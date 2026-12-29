@@ -106,6 +106,9 @@ namespace Scriblucent.Views
             Closed += (_, _) => _audioPlayer?.Dispose();
         }
 
+        // After what is there already, when a card is edited.
+        protected override void OnOpening() { QuestionTextBox.Focus(); QuestionTextBox.CaretIndex = Question.Length; }
+
         private void SaveButton_Click(object sender, RoutedEventArgs e)
         {
             bool missingQuestion = string.IsNullOrWhiteSpace(Question);

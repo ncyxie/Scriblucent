@@ -193,7 +193,8 @@ internal static partial class Program
                     ("Ctrl+K", null!, "SearchBox"), ("a name", () => new SimpleInputDialog("Rename", "Name", "Old name", "Rename"), "InputBox"),
                     ("several names", () => new BulkRenameDialog([.. vm.Notes.Items.Select(n => new RenameTarget(n.Document.Id, n.Title))]), "NameBox"),
                     ("a table", () => new InsertTableDialog(3, 3), "RowsBox"), ("a link", () => new InsertHyperlinkDialog("here", [.. vm.Notes.Items]), "UrlTextBox"),
-                    ("words", () => new SpellCheckWordsDialog(["mitosis"]), "SearchBox")
+                    ("words", () => new SpellCheckWordsDialog(["mitosis"]), "SearchBox"),
+                    ("a new card", () => new EditFlashcardDialog(true), "QuestionTextBox"), ("a card edited", () => new EditFlashcardDialog { Question = "Old " }, "QuestionTextBox")
                 })
                 {
                     var clock = Stopwatch.StartNew(); long seen = 0, keyboard = 0, arrived = 0; var sent = 0; var early = 0d; var got = "";
@@ -214,7 +215,7 @@ internal static partial class Program
                     }
                     ticker.Tick += Look; ticker.Start();
                     if (make is null) PageSearchDialog.ChooseDocument(vm, main, out _); else { var dialog = make(); dialog.Owner = main; dialog.ShowDialog(); }
-                    Check(got == "12345678", $"{name}: typed at once, all of it arrives ('{got}'; keyboard {keyboard - seen} ms after the window, the card there after {arrived - seen})");
+                    Check(got == (name == "a card edited" ? "Old " : "") + "12345678", $"{name}: typed at once, all of it arrives ('{got}'; keyboard {keyboard - seen} ms after the window, the card there after {arrived - seen})");
                     Check(early < .1, $"{name}: no edge before the card ({early:0.00})"); Pump(400);
                 }
                 // A name and Enter before the card has come: taken, and the app is there again.
