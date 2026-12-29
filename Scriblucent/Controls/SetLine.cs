@@ -26,7 +26,7 @@ internal abstract class SetLine : Border
         Margin = new Thickness(48, 10, 48, 8);
         Padding = new Thickness(16, 0, 6, 0);
         SetResourceReference(CornerRadiusProperty, "Radius.Control");
-        SetResourceReference(BackgroundProperty, "AiLineSurface");
+        SetResourceReference(BackgroundProperty, "AccentRowSurface");
         _icon.SetResourceReference(AppIcon.ForegroundProperty, "AccentPrimarySubtleForeground");
         _what.SetResourceReference(TextBlock.ForegroundProperty, "TextColor");
         _more.SetResourceReference(TextBlock.ForegroundProperty, "TextColorSecondary");

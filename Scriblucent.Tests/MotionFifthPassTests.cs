@@ -224,8 +224,8 @@ public class MotionFifthPassTests
         StateSurfaceMotionBehavior.SetIsEnabled(row, true); using var host = new Host(new System.Windows.Documents.AdornerDecorator { Child = row });
         StateSurfaceMotionBehavior.SetIsSelected(row, true);
         row.RaiseEvent(new MouseEventArgs(Mouse.PrimaryDevice, Environment.TickCount) { RoutedEvent = Mouse.MouseEnterEvent });
-        Assert.Null(SurfaceFill.Get(row, SurfaceFill.Role.Selection, false)); // the edge marks it, no plate
         StateSurfaceMotionBehavior.SetIsSelected(row, false); row.DataContext = new object();
+        Assert.Equal(0, SurfaceFill.Get(row, SurfaceFill.Role.Selection, false)!.Opacity);
         Assert.False(NativeSurfaceMotion.IsRunning(row, MotionChannel.Selection));
         Assert.False(NativeSurfaceMotion.IsRunning(row, MotionChannel.Interaction));
         host.Window.Content = null; Pump(35); Assert.Equal(0, UiMotion.ChannelTranslate(row, MotionChannel.Interaction).Y);

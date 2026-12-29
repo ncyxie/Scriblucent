@@ -164,7 +164,7 @@
     <SolidColorBrush x:Key="AccentPrimarySubtle" Color="#242A52"/>
     <SolidColorBrush x:Key="AccentPrimarySubtleForeground" Color="#B4BBF8"/>
     <!-- Greyer than the accent's own tint: a whole strip of that outshines the cards. -->
-    <SolidColorBrush x:Key="AiLineSurface" Color="#2D3044"/>
+    <SolidColorBrush x:Key="AccentRowSurface" Color="#2D3044"/>
     <SolidColorBrush x:Key="AccentPrimarySubtleHover" Color="#30386D"/>
 
     <SolidColorBrush x:Key="AccentDanger" Color="#EF4444"/>
