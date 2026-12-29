@@ -92,11 +92,7 @@ public partial class FlashcardsPreviewWindow
         SetSelectorComboBox.Visibility = _setOptions.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
         var shown = !_isStudyMode && (_setOptions.Count > 1 || FilterChips.Children.Count > 0 && inSet > 0);
         if (shown != _filterRowShown) UiMotion.AnimateLayoutReveal(FilterRow, _filterRowShown = shown, animate: !_isInitializing);
-        ShowEdge();
     }
-
-    /// <summary>The bar alone ends in its own line, and a card being studied goes under nothing.</summary>
-    private void ShowEdge() => ListEdge.Visibility = !_isStudyMode && (_filterRowShown || Bar.HasLine) ? Visibility.Visible : Visibility.Collapsed;
 
     private bool _filterRowShown;
 }

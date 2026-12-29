@@ -48,7 +48,7 @@
         </controls:FeatureWindowShell.Header>
         <controls:FeatureWindowShell.Body>
             <Grid>
-                <ItemsControl x:Name="Rows" Padding="34,14,28,20" Style="{StaticResource PageRowsStyle}"/>
+                <ItemsControl x:Name="Rows" Padding="34,14,28,32" Style="{StaticResource PageRowsStyle}"/>
                 <controls:ContextualStatePanel x:Name="Empty" Visibility="Collapsed" VerticalAlignment="Center" IllustrationKind="StudyHistory" Title="{Binding [MotionStateStudyTitle], Source={StaticResource Loc}}"
                                                Description="{Binding [MotionStateStudyDescription], Source={StaticResource Loc}}"/>
             </Grid>

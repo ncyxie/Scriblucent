@@ -17,7 +17,7 @@ public partial class FlashcardsPreviewWindow
         if (review is null && _review is null) return;
         if (_note?.Shows is ReviewItem) _note.Close();
         _review?.Leave();
-        _review = review is null ? null : new ReviewList(review, ListEdge, Bar.NoteFor(null) is null ? null : item => Note.Toggle(NoteQuestion.Of(item)));
+        _review = review is null ? null : new ReviewList(review, Bar.NoteFor(null) is null ? null : item => Note.Toggle(NoteQuestion.Of(item)));
         if (_review is not null)
         {
             BulkSelection.Clear();
@@ -28,7 +28,6 @@ public partial class FlashcardsPreviewWindow
         FlashcardsItemsControl.Visibility = _review is null ? Visibility.Visible : Visibility.Hidden;
         FiltersButton.IsEnabled = AddCardToolButton.IsEnabled = FilterRow.IsEnabled = _review is null;
         SyncBulkSelectionChrome();
-        ShowEdge();
     }
 
     Action IStudySetEditor.Take(ReviewItem item)

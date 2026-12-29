@@ -159,7 +159,6 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
         Bar.Changed += NotifyEdited;
         Bar.Relinked += () => ShowNoteButton(StudyModeGrades.Visibility == Visibility.Visible);
         Bar.Tell(this);
-        Bar.LinesChanged += ShowEdge;
         Bar.Ai.Dismissed += AiReviewNoticeDismissed;
         _aiReviewNoticeDismissed = aiReviewNoticeDismissed;
         _modelDisplayName = modelDisplayName?.Trim() ?? string.Empty;

@@ -18,7 +18,7 @@ internal static partial class Program
 {
     /// <summary>
     /// Pictures of the app's screens as a person sees them, menus included, to look at after a change
-    /// of looks: --look [--dark] [--lt] [--screens=bell,note,flashcards,quiz,mindmap,dashboard,windows,panels,dialogs,marks] [--size=1100x760].
+    /// of looks: --look [--dark] [--lt] [--screens=bell,note,flashcards,quiz,mindmap,dashboard,windows,panels,dialogs,marks] [--size=1100x760] [--middle, each list also half scrolled].
     /// </summary>
     private static void ProbeLook()
     {
@@ -55,7 +55,15 @@ internal static partial class Program
         {
             NoteMotionNative.BringToForeground(target); Pump(350);
             NoteMotionNative.GetWindowRect(new WindowInteropHelper(target).Handle, out var r);
-            NoteMotionNative.Capture(new Rect(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top), Path.Combine(_output, $"{name}-{theme.ToLowerInvariant()}-{language}.png"));
+            void Take(string shown) => NoteMotionNative.Capture(new Rect(r.Left, r.Top, r.Right - r.Left, r.Bottom - r.Top), Path.Combine(_output, $"{shown}-{theme.ToLowerInvariant()}-{language}.png"));
+            Take(name);
+            if (!args.Contains("--middle")) return;
+            var lists = ControlTree(target).OfType<ScrollViewer>().Where(v => v is { IsVisible: true, ScrollableHeight: > 40, ActualHeight: > 100, HorizontalScrollBarVisibility: ScrollBarVisibility.Disabled } and not { TemplatedParent: TextBoxBase }).Select(v => (List: v, At: v.VerticalOffset)).ToArray();
+            if (lists.Length == 0) return;
+            foreach (var (list, _) in lists) list.ScrollToVerticalOffset(Math.Min(list.ScrollableHeight / 2, 230));
+            Pump(500); Take(name + "-middle");
+            foreach (var (list, at) in lists) list.ScrollToVerticalOffset(at);
+            Pump(200);
         }
         // A menu is its own window: the picture is taken from the screen while it is open.
         void Menu(Window target, FrameworkElement content, string button, string name)

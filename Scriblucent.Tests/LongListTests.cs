@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.Runtime.ExceptionServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -163,10 +164,11 @@ public sealed class LongListTests
         var chrome = new ResourceDictionary { Source = new Uri("/Scriblucent;component/Themes/Controls/Chrome.xaml", UriKind.Relative) };
         var viewer = new ScrollViewer { Style = (Style)chrome[style], Margin = default, Content = new Border { Height = 4000, Width = 60 }, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         if (sideways) viewer.HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
-        return new Border { Background = Brushes.White, Child = viewer };
+        // Its buttons stand below it.
+        return new Border { Background = Brushes.White, Padding = new Thickness(0, 0, 0, 60), Child = viewer };
     }, root =>
     {
-        var viewer = (ScrollViewer)((Border)root).Child; var fade = Find<ScrollEdgeFade>(viewer)!; var full = soft ? 12d : 0;
+        var viewer = (ScrollViewer)((Border)root).Child; var fade = Find<ScrollEdgeFade>(viewer)!; var full = soft ? 48d : 0;
         Assert.Equal((0, full), (fade.StartFade, fade.EndFade));
         Scroll(viewer, 1000);
         Assert.Equal((full, full), (fade.StartFade, fade.EndFade));
@@ -175,6 +177,47 @@ public sealed class LongListTests
         Assert.Equal((0, full), (fade.StartFade, fade.EndFade));
         ScrollEdgeFade.SetIsTopCovered(viewer, false); Scroll(viewer, viewer.ScrollableHeight);
         Assert.Equal((full, 0), (fade.StartFade, fade.EndFade));
+        // Less in a small list, where so much would cover a whole row.
+        viewer.Height = 200; Settle(); Scroll(viewer, 1000);
+        Assert.Equal(soft ? fade.ActualHeight / 10 : 0, fade.StartFade, 3);
+    });
+
+    [Theory]
+    [InlineData(0, true)] [InlineData(14, false)]
+    public void A_list_that_reaches_the_foot_of_its_sheet_runs_off_there(double below, bool runsOff) => InWindow(() =>
+    {
+        var chrome = new ResourceDictionary { Source = new Uri("/Scriblucent;component/Themes/Controls/Chrome.xaml", UriKind.Relative) };
+        var viewer = new ScrollViewer { Style = (Style)chrome["RoundedContentScrollViewerStyle"], Padding = default, Margin = new Thickness(0, 40, 0, below), Content = new Border { Height = 4000 }, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        // Sliding in, it already knows where it will stand.
+        return new Grid { Children = { new Border { Background = Brushes.White }, viewer }, RenderTransform = new TranslateTransform(0, 30) };
+    }, root =>
+    {
+        var viewer = (ScrollViewer)((Grid)root).Children[1]; var fade = Find<ScrollEdgeFade>(viewer)!;
+        Scroll(viewer, 1000);
+        Assert.Equal(48, fade.StartFade);
+        Assert.Equal(runsOff ? 0 : 48, fade.EndFade);
+    });
+
+    [Fact]
+    public void What_the_keyboard_goes_to_stands_clear_of_the_fade_and_what_is_clicked_does_not_move() => InWindow(() =>
+    {
+        var chrome = new ResourceDictionary { Source = new Uri("/Scriblucent;component/Themes/Controls/Chrome.xaml", UriKind.Relative) };
+        var rows = new StackPanel();
+        for (var i = 0; i < 100; i++) rows.Children.Add(new Border { Height = 40 });
+        return new Border { Background = Brushes.White, Padding = new Thickness(0, 0, 0, 60), Child = new ScrollViewer { Style = (Style)chrome["RoundedContentScrollViewerStyle"], Content = rows, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } };
+    }, root =>
+    {
+        var viewer = (ScrollViewer)((Border)root).Child; var fade = Find<ScrollEdgeFade>(viewer)!; var rows = ((StackPanel)viewer.Content).Children;
+        double Top(int row) => rows[row].TranslatePoint(default, fade).Y;
+        void Go(int row) { ((FrameworkElement)rows[row]).BringIntoView(); Settle(); }
+        Scroll(viewer, 1010); var at = viewer.VerticalOffset; var first = Enumerable.Range(0, 100).First(row => Top(row) >= 0);
+        Go(first); Assert.Equal(at, viewer.VerticalOffset);
+        // As after a key really pressed.
+        typeof(InputManager).GetProperty(nameof(InputManager.MostRecentInputDevice))!.SetValue(InputManager.Current, Keyboard.PrimaryDevice);
+        Go(first); Assert.InRange(Top(first), 47.5, 60);
+        Go(first + 20); Assert.InRange(Top(first + 20) + 40, fade.ActualHeight - 60, fade.ActualHeight - 47.5);
+        Go(0); Assert.Equal(0, viewer.VerticalOffset);
+        Go(99); Assert.Equal(viewer.ScrollableHeight, viewer.VerticalOffset);
     });
 
     private static TextBox Field()
@@ -231,6 +274,8 @@ public sealed class LongListTests
         {
             try
             {
+                // The app's styles are read through it, whichever test is first.
+                System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(Application).TypeHandle);
                 var root = make();
                 var window = new Window { Content = root, Width = 700, Height = 640, Left = -4000, WindowStartupLocation = WindowStartupLocation.Manual, ShowInTaskbar = false, ShowActivated = false };
                 window.Show(); Settle();

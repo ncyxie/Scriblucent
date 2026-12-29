@@ -133,15 +133,8 @@ internal static partial class Program
             timer.Tick += (_, _) => { if (Ring() is not { } ring) return; seen++; off = Math.Max(off, Math.Abs(ring.TranslatePoint(new Point(), whole).Y - held.TranslatePoint(new Point(), whole).Y)); };
             timer.Start(); for (var turn = 0; turn < 8; turn++) input.Wheel(List(), new Point(200, 200), turn < 4 ? -120 : 120, 110); Pump(400); timer.Stop();
             Check(seen > 30 && off < 1, $"scrolled, it stays on the button: {off:0.0} away at most, looked {seen} times");
-            input.Wheel(List(), new Point(200, 200), -360, 900); Feet("the review"); Picture("feet-review");
+            input.Wheel(List(), new Point(200, 200), -360, 900); Check(!ControlTree(session.Content).OfType<PinnedEdge>().Any() && !ScrollEdgeFade.GetIsTopCovered(List()) && List().VerticalOffset > 0, "the scrolled review fades under the bar, without an edge"); Picture("scrolled-review");
             Click(On(Beside()!, "Close"), 700); editor.ShowReview(null); Pump(300);
-        }
-        // What stays above the list ends in one foot, as wide as the bar, over a note beside it too.
-        void Feet(string what)
-        {
-            var bar = Named("Bar"); double Right(FrameworkElement of) => of.TranslatePoint(new Point(of.ActualWidth, 0), whole).X; var feet = ControlTree(session.Content).OfType<PinnedEdge>().Where(e => e.IsVisible && e.Shown > 0).ToList();
-            Check(feet.Count == 1 && Math.Abs(Right(feet[0]) - (Right(bar) - 24)) < 1, $"{what}: one foot as wide as the bar: {string.Join(", ", feet.Select(f => Right(f)))} of {Right(bar) - 24}");
-            Check(feet.All(f => f.GetValue(PinnedEdge.UnderRightProperty) is not null) , "and its corner lies on the note");
         }
 
         // From here on.

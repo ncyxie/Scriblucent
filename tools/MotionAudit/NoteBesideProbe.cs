@@ -431,14 +431,13 @@ internal static partial class Program
             Check(had.All(n => n > 0) && Soon(() => parts.Select(Count).SequenceEqual(had.Select(n => 2 * n)), 4000), $"all copied from beside goes into a note whole ({string.Join(", ", parts.Zip(had, parts.Select(Count)).Select(p => $"{p.First} {p.Second} > {p.Third}"))})");
         }
 
-        // What stays above the map keeps its foot over the note too once the map goes under it.
-        void Edge()
+        // What opens under the bar ends in the bar's own line, over the note too.
+        void Line()
         {
-            var edge = (PinnedEdge)Named("ListEdge"); edge.Visibility = Visibility.Visible;
-            var list = (ScrollViewer)Named("MapScrollViewer"); list.ScrollToVerticalOffset(60); Pump(400); Picture("edge");
-            Check(edge.Shown == 1, "the map has gone under the bar"); var sheet = Named("Bar");
-            Check(Math.Abs(edge.TranslatePoint(new Point(edge.ActualWidth, 0), whole).X - (sheet.TranslatePoint(new Point(sheet.ActualWidth, 0), whole).X - 24)) < 1, "and the bar's edge goes as far as the bar"); Check(edge.GetValue(PinnedEdge.UnderRightProperty) is not null, "its corner lies on the note");
-            edge.Visibility = Visibility.Collapsed; Pump(100);
+            var line = Named("TopLine"); line.Visibility = Visibility.Visible; Pump(200); Picture("line"); var sheet = Named("Bar");
+            double Right(FrameworkElement of) => of.TranslatePoint(new Point(of.ActualWidth, 0), whole).X;
+            Check(Math.Abs(Right(line) - (Right(sheet) - 24)) < 1, "the line under the bar goes as far as the bar");
+            line.Visibility = Visibility.Collapsed; Pump(100);
         }
 
         void Map()
@@ -454,10 +453,10 @@ internal static partial class Program
             Choose("Valves"); input.Modifiers = ModifierKeys.Control; input.Wheel(Named("MapScrollViewer"), new Point(300, 200), -120); input.Modifiers = ModifierKeys.None; Pump(700); Check(Beside("Valves"), "and after zooming"); Picture("zoomed");
             input.Wheel(Named("MapScrollViewer"), new Point(300, 200), -240); Pump(500); Rests((ScrollViewer)Named("MapScrollViewer")); Check(Beside("Valves") || !plate.IsVisible, "and scrolling"); Choose("Valves");
             Click((FrameworkElement)((ContentControl)plate).Content, 0); Check(Marks("valves"), "its place"); Check(!plate.IsVisible, "the button is not needed now"); Picture("found"); Copying(); Reading();
-            Edge(); Writing();
+            Line(); Writing();
             Choose("60 to 100 beats"); Check(Marks("60 to 100"), "the note follows"); Choose("Build"); Check(Marks("SECTION"), "a big branch is its whole part"); Picture("section");
             Choose("Supply"); Check(Marks("SECTION"), "with what is under it"); Picture("section-inner"); Choose("The heart"); Pump(500); Check(IsOpen(), "the middle is the note"); Picture("root");
-            Choose("Four chambers"); Check(Marks("four chambers"), "and back"); bar.Relink(null); Pump(700); Check(!IsOpen() && !plate.IsVisible, "no note, no panel and no button"); bar.Relink(heart.Id); Pump(400); Check(plate.IsVisible, "linked again the button is back"); Click((FrameworkElement)((ContentControl)plate).Content, 0); Check(Marks("four chambers"), "and its place"); input.Key(Named("MapScrollViewer"), Key.Escape); Pump(500); Check(!IsOpen() && plate.IsVisible, "Escape closes it and leaves the branch chosen"); Check(((PinnedEdge)Named("ListEdge")).GetValue(PinnedEdge.UnderRightProperty) is null, "and the bar's corner lies on the map again");
+            Choose("Four chambers"); Check(Marks("four chambers"), "and back"); bar.Relink(null); Pump(700); Check(!IsOpen() && !plate.IsVisible, "no note, no panel and no button"); bar.Relink(heart.Id); Pump(400); Check(plate.IsVisible, "linked again the button is back"); Click((FrameworkElement)((ContentControl)plate).Content, 0); Check(Marks("four chambers"), "and its place"); input.Key(Named("MapScrollViewer"), Key.Escape); Pump(500); Check(!IsOpen() && plate.IsVisible, "Escape closes it and leaves the branch chosen");
             Pasting();
         }
     }

@@ -70,12 +70,8 @@ public partial class QuizPreviewWindow : IStudySetEditor
     {
         _answersOpen = shown;
         foreach (var question in _questions) question.IsAnswerShown = shown;
-        ShowEdge();
         if (!_isInitializing) UpdateModeChrome();
     }
-
-    /// <summary>The bar alone ends in its own line.</summary>
-    private void ShowEdge() => ListEdge.Visibility = Bar.HasLine && _taking is null ? Visibility.Visible : Visibility.Collapsed;
 
     private void EditQuestionButton_Click(object sender, RoutedEventArgs e)
     {

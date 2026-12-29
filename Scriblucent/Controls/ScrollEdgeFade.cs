@@ -2,13 +2,17 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Scriblucent.Rendering;
 
 namespace Scriblucent.Controls;
 
-/// <summary>Small background-matched veils over the edges a list ends at with nothing covering it; never masks the scrolling content tree.</summary>
+/// <summary>
+/// Where a list goes under what stands above or below it, it fades into what it lies on: slowly on a whole page, over less
+/// in a small menu. Where its sheet itself ends the list just runs off. A veil in the sheet's colour, never a mask on the content.
+/// </summary>
 public sealed class ScrollEdgeFade : FrameworkElement
 {
     public static readonly DependencyProperty ViewerProperty = DependencyProperty.Register(nameof(Viewer), typeof(ScrollViewer),
@@ -31,10 +35,11 @@ public sealed class ScrollEdgeFade : FrameworkElement
     private readonly WorkspaceGradientTexture.Fill _workspace = new();
     private FrameworkElement? _surface;
     private ScrollViewer? _observed;
+    private FrameworkElement? _content;
     private Point _origin;
     private Size _surfaceSize;
     private ImageSource? _start, _end;
-    private double FullFade => Math.Min(12, Math.Max(0, (Down ? ActualHeight : ActualWidth) / 3));
+    private double FullFade => Down ? Math.Clamp(ActualHeight / 10, Math.Min(12, ActualHeight / 3), 48) : Math.Min(12, ActualWidth / 3);
     private void Repaint() { _start = _end = null; InvalidateVisual(); }
     internal double StartFade { get; private set; }
     internal double EndFade { get; private set; }
@@ -55,6 +60,8 @@ public sealed class ScrollEdgeFade : FrameworkElement
         if (_observed is null) return;
         _observed.ScrollChanged += Scrolled; _observed.LayoutUpdated += LayoutChanged;
         SmoothScrollCompositor.ObserveOffset(_observed, UpdateEdges);
+        if (Down && _observed.Template?.FindName("PART_ScrollContentPresenter", _observed) is FrameworkElement content)
+        { _content = content; content.RequestBringIntoView += BringPastTheFade; }
         if (Under() is { } surface)
         {
             _surface = surface;
@@ -73,7 +80,8 @@ public sealed class ScrollEdgeFade : FrameworkElement
             if (parent is Panel panel)
                 for (var i = panel.Children.IndexOf((UIElement)at) - 1; i >= 0; i--)
                     if (panel.Children[i] is Border { IsVisible: true } sheet && Shows(sheet.Background)
-                        && new Rect(sheet.RenderSize).Contains(new Rect(TranslatePoint(new Point(), sheet), RenderSize))) return sheet;
+                        // Rows in a card reach past its foot by the last one's hairline.
+                        && Rect.Inflate(new Rect(sheet.RenderSize), 2, 2).Contains(new Rect(TranslatePoint(new Point(), sheet), RenderSize))) return sheet;
             if (parent is FrameworkElement face && Shows(parent switch { Border border => border.Background, Panel area => area.Background, Control control => control.Background, _ => null })) return face;
             at = parent;
         }
@@ -86,8 +94,21 @@ public sealed class ScrollEdgeFade : FrameworkElement
             _observed.ScrollChanged -= Scrolled; _observed.LayoutUpdated -= LayoutChanged;
             SmoothScrollCompositor.UnobserveOffset(_observed, UpdateEdges);
         }
-        _observed = null; _surface = null;
+        if (_content is not null) _content.RequestBringIntoView -= BringPastTheFade;
+        _observed = null; _surface = null; _content = null;
         BindingOperations.ClearBinding(this, BackdropProperty); BindingOperations.ClearBinding(this, MaterialProperty);
+    }
+    /// <summary>What the arrows or Tab go to stands clear of the veils. Not what is clicked: it would move away under the pointer.</summary>
+    private void BringPastTheFade(object sender, RequestBringIntoViewEventArgs e)
+    {
+        if (_observed is null || InputManager.Current.MostRecentInputDevice is not KeyboardDevice || e.TargetObject is not UIElement part) return;
+        var place = part.TransformToVisual(this).TransformBounds(e.TargetRect.IsEmpty ? new Rect(part.RenderSize) : e.TargetRect);
+        double above = GetIsTopCovered(this) ? 0 : FullFade, room = ActualHeight - above - (RunsOff() ? 0 : FullFade);
+        // What is taller than the clear part is left to the list's own ways, and so is what stands in it already.
+        var by = place.Height > room ? 0 : Math.Min(place.Top - above, 0) + Math.Max(place.Bottom - above - room, 0);
+        if (by == 0) return;
+        e.Handled = true;
+        _observed.ScrollToVerticalOffset(SmoothScrollCompositor.GetVisualOffset(_observed, Orientation.Vertical) + by);
     }
     private void Scrolled(object sender, ScrollChangedEventArgs e)
     { if (ReferenceEquals(e.OriginalSource, _observed)) UpdateEdges(); }
@@ -99,9 +120,17 @@ public sealed class ScrollEdgeFade : FrameworkElement
         if (_observed is not null && !Down && Behaviors.SmoothScrollBehavior.GetStep(_observed) is > 0 and var step)
             limit = Math.Min(limit, Math.Max(0, Math.Abs(offset - Math.Round(offset / step) * step) - 1));
         var start = _observed is null || Down && GetIsTopCovered(this) ? 0 : Math.Min(limit, Math.Max(0, offset));
-        var end = _observed is null ? 0 : Math.Min(limit, Math.Max(0, (Down ? _observed.ScrollableHeight : _observed.ScrollableWidth) - offset));
+        var end = _observed is null || Down && RunsOff() ? 0 : Math.Min(limit, Math.Max(0, (Down ? _observed.ScrollableHeight : _observed.ScrollableWidth) - offset));
         if (start == StartFade && end == EndFade) return;
         StartFade = start; EndFade = end; InvalidateVisual();
+    }
+    /// <summary>Whether the list reaches the foot of its sheet; not of a card, which ends in the middle of one. By its place in the layout: a panel still sliding in is where it will stand.</summary>
+    private bool RunsOff()
+    {
+        if (_surface is null || _surface.TemplatedParent is RowCard || VisualTreeHelper.GetParent(_surface) is not { } around) return false;
+        var foot = ActualHeight;
+        for (DependencyObject at = this; at is Visual part && at != around; at = VisualTreeHelper.GetParent(at)) foot += VisualTreeHelper.GetOffset(part).Y;
+        return foot >= VisualTreeHelper.GetOffset(_surface).Y + _surface.ActualHeight - 2;
     }
     private void LayoutChanged(object? sender, EventArgs e)
     {
@@ -138,8 +167,13 @@ public sealed class ScrollEdgeFade : FrameworkElement
         // inside the viewport's existing six-DIP padding and match its background.
         if (Down)
         {
+            // Rows fill their card to its edge: the veil keeps inside its line and its round corners.
+            var card = _surface as Border is { TemplatedParent: RowCard } held ? held : null;
+            if (card is not null)
+                drawing.PushClip(new RectangleGeometry(new Rect(1 - _origin.X, 1 - _origin.Y, card.ActualWidth - 2, card.ActualHeight - 2), card.CornerRadius.TopLeft - 1, card.CornerRadius.TopLeft - 1));
             if (StartFade > 0) Band(_start ??= Veil(new Rect(0, 0, tile, deep), TopMask), -2, StartFade + 2);
             if (EndFade > 0) Band(_end ??= Veil(new Rect(0, ActualHeight - deep, tile, deep), BottomMask), ActualHeight - EndFade, EndFade + 2);
+            if (card is not null) drawing.Pop();
         }
         else
         {
@@ -177,9 +211,10 @@ public sealed class ScrollEdgeFade : FrameworkElement
         var brush = new LinearGradientBrush { StartPoint = edge, EndPoint = inward };
         brush.GradientStops.Add(new(Colors.Black, 0));
         // Whole over the edge's own pixel and the two outside it, or a trace of the hard cut stays.
-        brush.GradientStops.Add(new(Colors.Black, .2));
-        brush.GradientStops.Add(new(Color.FromArgb(213, 0, 0, 0), .4));
-        brush.GradientStops.Add(new(Color.FromArgb(55, 0, 0, 0), .75));
+        brush.GradientStops.Add(new(Colors.Black, .12));
+        brush.GradientStops.Add(new(Color.FromArgb(204, 0, 0, 0), .35));
+        brush.GradientStops.Add(new(Color.FromArgb(107, 0, 0, 0), .6));
+        brush.GradientStops.Add(new(Color.FromArgb(33, 0, 0, 0), .82));
         brush.GradientStops.Add(new(Colors.Transparent, 1));
         brush.Freeze(); return brush;
     }

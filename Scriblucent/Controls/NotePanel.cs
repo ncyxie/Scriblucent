@@ -67,18 +67,13 @@ internal sealed class NotePanel : Border
 
     /// <param name="root">The editor's own grid of rows. Its document gives way to the panel, everything
     /// else stands over both.</param>
-    /// <param name="foot">The foot of all that stays above, over the panel too.</param>
-    internal NotePanel(DocumentBar bar, Grid root, PinnedEdge foot, int row, int rows = 1)
+    internal NotePanel(DocumentBar bar, Grid root, int row, int rows = 1)
     {
         (_bar, _root) = (bar, root);
         root.ColumnDefinitions.Add(new ColumnDefinition());
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         foreach (UIElement child in root.Children)
-            if (Grid.GetRow(child) < row || child == foot) Grid.SetColumnSpan(child, 2);
-        IsVisibleChanged += (_, _) =>
-        {
-            if (IsVisible) foot.SetResourceReference(PinnedEdge.UnderRightProperty, "ContentInsetSurface"); else foot.ClearValue(PinnedEdge.UnderRightProperty);
-        };
+            if (Grid.GetRow(child) < row) Grid.SetColumnSpan(child, 2);
         BorderThickness = new Thickness(1, 0, 0, 0);
         CornerRadius = new CornerRadius(0, 0, 14, 0);
         SetResourceReference(BorderBrushProperty, "SidebarSeparator");

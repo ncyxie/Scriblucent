@@ -7,9 +7,10 @@ using Scriblucent.Animations;
 namespace Scriblucent.Controls;
 
 /// <summary>
-/// The lower edge of what stays in place above a list: the shadow and outline of a card's foot, its sides
-/// fading out upwards. There is none until something has gone under it. It lies along the bottom of its
-/// place and draws around it, without a size of its own.
+/// The lower edge of what stays in place on a dashboard, above cards like its own; every other list fades
+/// instead (<see cref="ScrollEdgeFade"/>). The shadow and outline of a card's foot, its sides fading out upwards.
+/// There is none until something has gone under it. It lies along the bottom of its place and draws around it,
+/// without a size of its own.
 /// </summary>
 public sealed class PinnedEdge : FrameworkElement
 {
@@ -21,9 +22,6 @@ public sealed class PinnedEdge : FrameworkElement
     public ScrollViewer? List { get => (ScrollViewer?)GetValue(ListProperty); set => SetValue(ListProperty, value); }
 
     private static readonly DependencyProperty OutlineProperty = DependencyProperty.Register("Outline", typeof(Brush), typeof(PinnedEdge),
-        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
-    /// <summary>What goes under its right corner, when that is not the sheet the bar itself lies on.</summary>
-    public static readonly DependencyProperty UnderRightProperty = DependencyProperty.Register("UnderRight", typeof(Brush), typeof(PinnedEdge),
         new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender));
     private static readonly Lazy<ImageSource> LeftEnd = new(() => End(6, 2)), RightEnd = new(() => End(7, 3));
 
@@ -56,20 +54,6 @@ public sealed class PinnedEdge : FrameworkElement
     protected override void OnRender(DrawingContext drawing)
     {
         if (Shown <= 0 || ActualWidth <= 2 * Corner) return;
-        if (GetValue(UnderRightProperty) is SolidColorBrush { Color: var under })
-        {
-            var notch = new StreamGeometry();
-            using (var draw = notch.Open())
-            {
-                draw.BeginFigure(new Point(ActualWidth, -Radius), true, true);
-                draw.LineTo(new Point(ActualWidth, 0), false, false);
-                draw.LineTo(new Point(ActualWidth - Radius, 0), false, false);
-                draw.ArcTo(new Point(ActualWidth, -Radius), new Size(Radius, Radius), 0, false, SweepDirection.Counterclockwise, false, false);
-            }
-            notch.Freeze();
-            var fill = new SolidColorBrush(under) { Opacity = Shown }; fill.Freeze();
-            drawing.DrawGeometry(fill, null, notch);
-        }
         double right = ActualWidth + Fringe - Corner, top = Fringe - Corner - Rise;
         CardShadowLayer.Draw(drawing, LeftEnd.Value, Shown, new Rect(-Fringe, top, Corner, Rise + Corner));
         CardShadowLayer.Draw(drawing, RightEnd.Value, Shown, new Rect(right, top, Corner, Rise + Corner));

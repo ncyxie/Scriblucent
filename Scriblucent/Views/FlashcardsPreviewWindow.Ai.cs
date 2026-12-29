@@ -66,7 +66,6 @@ public partial class FlashcardsPreviewWindow : IStudySetEditor
     {
         _answersOpen = shown;
         foreach (var item in _allItems) item.IsAnswerOpen = shown;
-        ShowEdge();
         UpdateQuestionAnswerToggleButton();
     }
 

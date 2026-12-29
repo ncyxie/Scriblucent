@@ -237,7 +237,7 @@ public sealed class DashboardLoadingOverlay : FrameworkElement
         }
 
         var side = _layout.ShowCalendar && _layout.CalendarAtSide;
-        var (frame, room) = (Edges("Shell.DashboardScrollFrame", new Thickness(8, 0, 6, 20)), Edges("Shell.DashboardScrollClearance", new Thickness(8, 0, 6, 112)));
+        var (frame, room) = (Edges("Shell.DashboardScrollFrame", new Thickness(8, 0, 6, 0)), Edges("Shell.DashboardScrollClearance", new Thickness(8, 0, 6, 132)));
         var (left, lane) = (frame.Left + room.Left, Edges("Shell.DashboardScrollLane", new Thickness(0, 0, 8, 0)).Right + room.Right);
         // The calendar's column: its card with room for the shadow, the scroll bar's lane and the edge.
         var main = side ? width - DashboardPage.CalendarColumnWidth - lane - 2 : width;

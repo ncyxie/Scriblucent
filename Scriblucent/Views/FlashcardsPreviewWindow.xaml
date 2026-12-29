@@ -620,9 +620,6 @@
             </DockPanel>
         </motion:LayoutRevealHost>
 
-        <!-- The foot of all that stays above, over a note opened beside the list too. -->
-        <controls:PinnedEdge x:Name="ListEdge" Grid.Row="2" Margin="24,0" Panel.ZIndex="5" VerticalAlignment="Top" Visibility="Collapsed"/>
-
         <Grid x:Name="FlashcardsContentHost"
               Grid.Row="2"
               Margin="24,0">
@@ -633,7 +630,6 @@
             <Border x:Name="FlashcardsGridViewBorder" Background="Transparent">
                 <Grid>
                     <controls:FlashcardGridItemsControl x:Name="FlashcardsItemsControl" behaviors:ItemReorderBehavior.Kind="Flashcards" controls:CollectionSelectionDock.Clearance="{Binding ScrollClearance, ElementName=BulkSelectionBar}"
-                                  Edge="{x:Reference ListEdge}"
                                   VirtualizingPanel.IsVirtualizing="True"
                                   VirtualizingPanel.VirtualizationMode="Recycling"
                                   VirtualizingPanel.ScrollUnit="Pixel">

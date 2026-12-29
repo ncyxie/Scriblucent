@@ -86,7 +86,6 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
         Bar.ShowTags(document.IsEditorTagsPanelOpen ?? false, animate: false);
         Bar.Changed += NotifyEdited;
         Bar.Tell(this);
-        Bar.LinesChanged += ShowEdge;
         Bar.Ai.Dismissed += AiReviewNoticeDismissed;
         _aiReviewNoticeDismissed = document.AiReviewNoticeDismissed;
         QuestionsItemsControl.Hold(_questions);

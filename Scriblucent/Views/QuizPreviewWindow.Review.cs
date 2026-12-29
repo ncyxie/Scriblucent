@@ -50,7 +50,7 @@ public partial class QuizPreviewWindow
         if (review is null && _review is null) return;
         if (_note?.Shows is ReviewItem) _note.Close();
         _review?.Leave();
-        _review = review is null ? null : new ReviewList(review, ListEdge, Bar.NoteFor(null) is null ? null : item =>
+        _review = review is null ? null : new ReviewList(review, Bar.NoteFor(null) is null ? null : item =>
         {
             Note.Changed -= OnNoteShown;
             Note.Changed += OnNoteShown;
@@ -64,7 +64,6 @@ public partial class QuizPreviewWindow
         QuestionsItemsControl.Visibility = _review is null ? Visibility.Visible : Visibility.Hidden;
         ModeToggleButton.IsEnabled = AddQuestionButton.IsEnabled = AnswerLine.IsEnabled = _review is null;
         SyncBulkSelectionChrome();
-        ShowEdge();
     }
 
     private void OnNoteShown() => _review?.ShowNoteOf(_note?.Shows);

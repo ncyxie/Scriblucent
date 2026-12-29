@@ -62,7 +62,7 @@ public partial class MindMapPreviewWindow : IStudySetEditor
 
     void IStudySetEditor.ShowComing(bool coming) { }
 
-    void IStudySetEditor.ShowAnswers(bool shown) => ShowEdge();
+    void IStudySetEditor.ShowAnswers(bool shown) => ShowTopLine();
 
-    private void ShowEdge() => ListEdge.Visibility = Bar.HasLine ? Visibility.Visible : Visibility.Collapsed;
+    private void ShowTopLine() => TopLine.Visibility = Bar.HasLine ? Visibility.Visible : Visibility.Collapsed;
 }

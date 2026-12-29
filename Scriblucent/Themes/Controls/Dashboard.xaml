@@ -289,7 +289,7 @@
 
     <!-- The calendar's column in a wide window. -->
     <Style x:Key="DashboardSideScrollViewerStyle" TargetType="ScrollViewer" BasedOn="{StaticResource DashboardListingScrollViewerStyle}">
-        <Setter Property="Margin" Value="0,0,2,20"/>
+        <Setter Property="Margin" Value="0,0,2,0"/>
         <Setter Property="Padding" Value="0,0,14,0"/>
         <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
         <Setter Property="HorizontalScrollBarVisibility" Value="Disabled"/>

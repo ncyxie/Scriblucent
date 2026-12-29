@@ -39,7 +39,7 @@ public partial class MindMapPreviewWindow
     private NotePanel MakeNote()
     {
         if (_note is not null) return _note;
-        _note = new NotePanel(Bar, ContentRoot, ListEdge, row: 2);
+        _note = new NotePanel(Bar, ContentRoot, row: 2);
         _note.Changed += SyncNodeNote;
         _note.Changed += PlaceOffers;
         _note.Left += () => MapScrollViewer.Focus();

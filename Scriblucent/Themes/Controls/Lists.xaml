@@ -92,7 +92,7 @@
                 </Style.Triggers>
             </Style>
         </Style.Resources>
-        <Setter Property="Padding" Value="34,0,28,20"/>
+        <Setter Property="Padding" Value="34,0,28,32"/>
         <Setter Property="Focusable" Value="False"/>
         <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True"/>
         <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling"/>
@@ -103,7 +103,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ItemsControl">
-                    <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Margin="0,0,6,12"
+                    <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Margin="0,0,6,0"
                                   behaviors:SmoothScrollBehavior.IsEnabled="True" behaviors:ScrollBarAutoHideBehavior.Enable="True" behaviors:MiddleClickScrollBehavior.IsEnabled="True">
                         <ItemsPresenter Margin="{TemplateBinding Padding}"/>
                     </ScrollViewer>

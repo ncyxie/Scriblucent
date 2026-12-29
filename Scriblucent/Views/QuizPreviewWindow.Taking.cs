@@ -52,7 +52,7 @@ public partial class QuizPreviewWindow
     }
 
     // The unfinished attempt at the whole quiz, if there is one, stays as it was.
-    private NotePanel Note => _note ??= new(Bar, ContentRoot, ListEdge, row: 1, rows: 2);
+    private NotePanel Note => _note ??= new(Bar, ContentRoot, row: 1, rows: 2);
 
     private void PracticeMissed()
     {

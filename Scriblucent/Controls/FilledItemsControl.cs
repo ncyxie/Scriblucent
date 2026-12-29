@@ -29,15 +29,6 @@ public class FilledItemsControl : ItemsControl
         }
     }
 
-    /// <summary>The foot of what stays in place above the list, drawn once something has gone under it.</summary>
-    public PinnedEdge? Edge { get; set; }
-
-    public override void OnApplyTemplate()
-    {
-        base.OnApplyTemplate();
-        if (Edge is { List: null } edge && Template.FindName("PART_ScrollViewer", this) is ScrollViewer viewer) edge.List = viewer;
-    }
-
     internal void Hold(IEnumerable items) =>
         ItemsSource = new CompositeCollection { new CollectionContainer { Collection = items }, new CollectionContainer { Collection = _coming } };
 

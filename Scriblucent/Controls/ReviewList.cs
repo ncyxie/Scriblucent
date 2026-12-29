@@ -14,14 +14,10 @@ namespace Scriblucent.Controls;
 internal sealed class ReviewList : Grid
 {
     private readonly List<(ReviewItem Item, Button Note)> _notes = [];
-    private readonly PinnedEdge _foot;
-    private readonly ScrollViewer? _under;
 
-    /// <param name="foot">What stays above the list it stands in for ends in this.</param>
     /// <param name="showInNote">Null when the note is not there any more.</param>
-    internal ReviewList(Review review, PinnedEdge foot, Action<ReviewItem>? showInNote)
+    internal ReviewList(Review review, Action<ReviewItem>? showInNote)
     {
-        (_foot, _under) = (foot, foot.List);
         var rows = new StackPanel { MaxWidth = 760, Margin = new Thickness(24, 10, 24, 48) };
         void Part(string heading, IEnumerable<ReviewItem> items)
         {
@@ -48,15 +44,10 @@ internal sealed class ReviewList : Grid
         Behaviors.RoundedClipBehavior.SetIsEnabled(list, false);
         list.Padding = new Thickness(0);
         Children.Add(list);
-        foot.List = list;
     }
 
     /// <summary>Gives the place back to the set's own list.</summary>
-    internal void Leave()
-    {
-        ((Panel)Parent).Children.Remove(this);
-        _foot.List = _under;
-    }
+    internal void Leave() => ((Panel)Parent).Children.Remove(this);
 
     private static string Text(string key) => LocalizationService.GetString(key);
 
