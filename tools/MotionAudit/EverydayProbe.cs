@@ -33,7 +33,7 @@ internal static partial class Program
 
     /// <summary>
     /// The app's screens used as a person uses them, with real clicks and keys, and what comes of it on
-    /// the screen and on the disk: --everyday --part=settings|trash|dialogs|dashboard|undo|goto|study|quiz|note|spelling-notes|spelling-typed|spelling-settings|spelling-off|spelling-alphabets [--dark] [--lt].
+    /// the screen and on the disk: --everyday --part=settings|trash|dialogs|backup|dashboard|undo|goto|study|quiz|note|spelling-notes|spelling-typed|spelling-settings|spelling-off|spelling-alphabets [--dark] [--lt].
     /// </summary>
     private static void ProbeEveryday(string part, string theme, string language)
     {
@@ -99,6 +99,7 @@ internal static partial class Program
                 case "settings": Settings(); break;
                 case "trash": Trash(); break;
                 case "dialogs": Dialogs(); break;
+                case "backup": Backup(); break;
                 case "dashboard": Dashboard(); break;
                 case "recent": Recent(); break;
                 case "undo": Undo(); break;
@@ -210,6 +211,38 @@ internal static partial class Program
                 Click(what); Press(Key.End); input.Type(what, " again", 100); Click(ControlTree(plan).OfType<Button>().First(b => b.Content as string == Word("Save")), 800);
                 Check(!plan.IsVisible && note.Document.Schedules.Single() is { Note: "Read chapter two again" } kept && kept.ScheduledAt.Date == DateTime.Today.AddDays(3), "Save keeps the change");
                 Check(vm.CalendarPlanner.LaterRows.Any(r => r.Item.Title == "Exam plan"), "and the calendar shows it");
+            }
+
+            void Backup()
+            {
+                T Done<T>(Task<T> task) { Soon(() => task.IsCompleted, 20000); return task.GetAwaiter().GetResult(); }
+                Directory.CreateDirectory(Path.Combine(store, "NotesMedia")); var random = new Random(5); var dots = new byte[60000]; random.NextBytes(dots); File.WriteAllBytes(Path.Combine(store, "NotesMedia", "photo.png"), dots);
+                vm.Quizzes.AddOrUpdate(new QuizDocument { Title = "Cells", Questions = [new() { Question = "What does a cell do?" }] });
+                var file = Path.Combine(_output, "backup.zip"); Done(vm.BackUpAsync(file).ContinueWith(t => { t.GetAwaiter().GetResult(); return true; }));
+                var whole = File.ReadAllBytes(file); string Files() => string.Join(",", Directory.GetFileSystemEntries(store).Select(Path.GetFileName).Order());
+                var before = Files(); var info = LibraryBackup.Read(file);
+                bool Restore(BackupDamage damage, bool goOn, string picture)
+                {
+                    var goes = false;
+                    Asked(() => goes = SettingsPanel.ConfirmRestore(main, info, damage), d => { SaveControlCapture((FrameworkElement)d.Content, $"backup-{picture}-{theme}-{language}"); Check(Says(d, damage.IsAny ? "BackupDamagedTitle" : "BackupRestoreTitle"), $"{picture}: the title fits"); if (goOn) Click(ControlTree(d).OfType<Button>().Single(b => b.IsVisible && b.Content as string == Word("BackupRestoreRest")), 500); else Press(Key.Escape, 500); return true; });
+                    return goes;
+                }
+                bool Says(DialogWindow d, string key) => ControlTree(d).OfType<TextBlock>().Any(t => t.IsVisible && t.Text == Word(key));
+
+                var damage = Done(vm.UnpackBackupAsync(file)); Check(!damage.IsAny && !Restore(damage, false, "whole"), "a whole one is asked about as before");
+                string Unpacked() => string.Join(",", Directory.EnumerateFiles(Path.Combine(store, "Restoring"), "*", SearchOption.AllDirectories).Order().Select(f => Path.GetRelativePath(store, f) + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(f)))));
+                var right = Unpacked(); vm.DropRestore(); Check(Files() == before, "called off, nothing of it is left");
+                var (told, refused, harmless, unsaid) = (0, 0, 0, 0);
+                for (var i = 0; i < 40; i++)
+                {
+                    var bytes = (byte[])whole.Clone(); bytes[random.Next(bytes.Length)] ^= 0x15; File.WriteAllBytes(file, bytes);
+                    try { if (Done(vm.UnpackBackupAsync(file)).IsAny) told++; else if (Unpacked() == right) harmless++; else unsaid++; } catch (NotABackupException) { refused++; }
+                }
+                Check(unsaid == 0, $"one wrong byte, 40 times: told {told}, refused {refused}, harmless {harmless} (every file came out right), unsaid {unsaid}"); vm.DropRestore();
+                var hurt = (byte[])whole.Clone(); hurt[hurt.AsSpan().IndexOf(dots.AsSpan(0, 64)) + 30000] ^= 1; File.WriteAllBytes(file, hurt);
+                damage = Done(vm.UnpackBackupAsync(file)); Check(damage.Damaged.Single() is { Key: "BackupPictures", Value: 1 } && Restore(damage, true, "damaged"), "a damaged picture is named, and the rest can be restored"); vm.DropRestore();
+                Check(Restore(new(["QuizzesDashboard"], new Dictionary<string, int> { ["NotesDashboard"] = 2, ["BackupPictures"] = 1, ["BackupOther"] = 3 }), true, "much"), "much damage fits too");
+                Check(Files() == before, "and nothing is left beside the library");
             }
 
             void Dialogs()

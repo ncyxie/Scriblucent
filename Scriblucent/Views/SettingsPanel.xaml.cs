@@ -678,13 +678,29 @@ namespace Scriblucent.Views
             await WithBackup(RestoreBackupButton, "BackupRestoring", "BackupRestoreFailedFormat", async () =>
             {
                 var backup = await Task.Run(() => LibraryBackup.Read(picker.FileName));
-                if (!ModernDialog.ConfirmWarning(main, Text("BackupRestoreTitle"), string.Format(Text("BackupRestorePromptFormat"),
-                        LocalizationService.When(backup.Made), backup.Notes, backup.FlashcardSets, backup.Quizzes, backup.MindMaps), Text("Restore"))) return;
-                // The open documents are saved and closed, as when the app closes.
-                if (!Animations.WindowCloseCascade.TryCloseOwnedWindows(main)) return;
-                await vm.PrepareRestoreAsync(picker.FileName);
+                var damage = await vm.UnpackBackupAsync(picker.FileName);
+                var approved = false;
+                try
+                {
+                    // The open documents are saved and closed, as when the app closes.
+                    if (!ConfirmRestore(main, backup, damage) || !Animations.WindowCloseCascade.TryCloseOwnedWindows(main)) return;
+                    await vm.ApproveRestoreAsync();
+                    approved = true;
+                }
+                finally { if (!approved) vm.DropRestore(); }
                 (Application.Current as App)?.Restart();
             });
+        }
+
+        internal static bool ConfirmRestore(Window owner, BackupInfo backup, BackupDamage damage)
+        {
+            if (!damage.IsAny)
+                return ModernDialog.ConfirmWarning(owner, Text("BackupRestoreTitle"), string.Format(Text("BackupRestorePromptFormat"),
+                    LocalizationService.When(backup.Made), backup.Notes, backup.FlashcardSets, backup.Quizzes, backup.MindMaps), Text("Restore"));
+            var says = new List<string>();
+            if (damage.Lost.Count > 0) says.Add(string.Format(Text("BackupLostFormat"), string.Join(", ", damage.Lost.Select(Text))));
+            if (damage.Damaged.Count > 0) says.Add(string.Format(Text("BackupDamagedFormat"), string.Join(", ", damage.Damaged.Select(kind => $"{Text(kind.Key)} ({kind.Value})"))));
+            return ModernDialog.ConfirmWarning(owner, Text("BackupDamagedTitle"), string.Join("\n", says) + "\n\n" + Text("BackupRestoreRestPrompt"), Text("BackupRestoreRest"));
         }
 
         /// <summary>One at a time, the button telling what goes on; what fails is said.</summary>

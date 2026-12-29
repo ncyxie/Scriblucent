@@ -1570,6 +1570,13 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="BackupRestoring" xml:space="preserve"><value>Atkuriama…</value></data>
   <data name="BackupRestoreTitle" xml:space="preserve"><value>Atkurti šią kopiją?</value></data>
   <data name="BackupRestorePromptFormat" xml:space="preserve"><value>Ji padaryta {0}. Joje: užrašų – {1}, kortelių rinkinių – {2}, viktorinų – {3}, minčių žemėlapių – {4}. Jie pakeis tai, kas programoje yra dabar, o tai pirmiausia bus išsaugota atskiroje kopijoje. Programa pasileis iš naujo.</value></data>
+  <data name="BackupDamagedTitle" xml:space="preserve"><value>Ši kopija sugadinta</value></data>
+  <data name="BackupDamagedFormat" xml:space="preserve"><value>Sugadinta: {0}.</value></data>
+  <data name="BackupLostFormat" xml:space="preserve"><value>Prarasta: {0}.</value></data>
+  <data name="BackupRestoreRestPrompt" xml:space="preserve"><value>Kas liko, pakeis tai, kas programoje yra dabar; prieš tai bus padaryta kopija. Programa pasileis iš naujo.</value></data>
+  <data name="BackupRestoreRest" xml:space="preserve"><value>Atkurti, kas liko</value></data>
+  <data name="BackupPictures" xml:space="preserve"><value>Paveikslėliai ir garsai</value></data>
+  <data name="BackupOther" xml:space="preserve"><value>Kiti failai</value></data>
   <data name="BackupNotOne" xml:space="preserve"><value>Šis failas nėra Scriblucent atsarginė kopija arba yra sugadintas. Niekas nepakeista.</value></data>
   <data name="BackupNewer" xml:space="preserve"><value>Šią kopiją padarė naujesnė Scriblucent versija. Pirmiausia atnaujinkite programą.</value></data>
   <data name="BackupRestoreFailedFormat" xml:space="preserve"><value>Kopija neatkurta ir niekas nepakeista. {0}</value></data>

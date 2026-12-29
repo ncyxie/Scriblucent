@@ -98,6 +98,43 @@ public sealed class LibraryBackupTests : IDisposable
     }
 
     [Fact]
+    public void One_wrong_byte_never_changes_what_is_in_a_file_unsaid()
+    {
+        Put("notes.json", "{\"notes\":[1,2,3]}"); Put("quizzes.json", "[]"); Put("NotesText/a.gz", "text of a note, text of a note"); Put("NotesMedia/a.png", "a picture"); Put("Dictionaries/lt.dic", "words");
+        LibraryBackup.Create(Folder, Backup, new AppSettings(), Info);
+        var whole = File.ReadAllBytes(Backup); var staged = Path.Combine(Folder, "Restoring");
+        Dictionary<string, string> Unpacked() => Directory.EnumerateFiles(staged, "*", SearchOption.AllDirectories).ToDictionary(file => Path.GetRelativePath(staged, file), file => Convert.ToHexString(File.ReadAllBytes(file)));
+        Assert.False(LibraryBackup.Unpack(Folder, Backup).IsAny); var right = Unpacked();
+        var told = 0;
+        for (var at = 0; at < whole.Length; at += 7)
+        {
+            var bytes = (byte[])whole.Clone(); bytes[at] ^= 0x15; File.WriteAllBytes(Backup, bytes);
+            try
+            {
+                if (LibraryBackup.Unpack(Folder, Backup).IsAny) told++;
+                else Assert.Equal(right.Values.Order(), Unpacked().Values.Order()); // a file's own name is the one thing nothing guards
+            }
+            catch (NotABackupException) { }
+        }
+        Assert.True(told > 100, $"{told} told");
+    }
+
+    [Fact]
+    public void What_is_damaged_is_named_and_the_rest_comes_back()
+    {
+        Zip(("scriblucent-backup.json", JsonSerializer.Serialize(Info)), ("notes.json", "{}"), ("quizzes.json", "[{\"cut"), ("NotesMedia/a.png", "MARKED picture"), ("NotesText/b.gz", "whole"));
+        var bytes = File.ReadAllBytes(Backup);
+        using (var zip = ZipFile.Open(Backup, ZipArchiveMode.Update)) { zip.GetEntry("NotesMedia/a.png")!.Delete(); using var plain = zip.CreateEntry("NotesMedia/a.png", CompressionLevel.NoCompression).Open(); plain.Write("MARKED picture"u8); }
+        bytes = File.ReadAllBytes(Backup); bytes[bytes.AsSpan().IndexOf("MARKED"u8)] = (byte)'m'; File.WriteAllBytes(Backup, bytes);
+        var damage = LibraryBackup.Unpack(Folder, Backup);
+        Assert.Equal(["QuizzesDashboard"], damage.Lost);
+        Assert.Equal(new Dictionary<string, int> { ["BackupPictures"] = 1 }, damage.Damaged);
+        LibraryBackup.Approve(Folder, "before.zip"); LibraryBackup.Finish(Folder);
+        var after = Library();
+        Assert.Equal(("mARKED picture", "whole", "{}", false), (after["NotesMedia/a.png"], after["NotesText/b.gz"], after["notes.json"], after.ContainsKey("quizzes.json")));
+    }
+
+    [Fact]
     public void One_that_could_not_be_finished_leaves_the_last_one_alone()
     {
         Put("notes.json", "{}"); LibraryBackup.Create(Folder, Backup, new AppSettings(), Info);

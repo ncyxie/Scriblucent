@@ -19,22 +19,26 @@ public partial class MainViewModel
         await Task.Run(() => LibraryBackup.Create(folder, path, settings, info));
     }
 
-    /// <summary>Makes a backup ready to take the library's place when the app starts next, the library as it
-    /// is now kept in a backup of its own.</summary>
-    internal async Task PrepareRestoreAsync(string path)
+    /// <summary>Unpacks a backup beside the library, to be put in its place or dropped (<see cref="DropRestore"/>).</summary>
+    internal async Task<BackupDamage> UnpackBackupAsync(string path)
     {
         var folder = LibraryFolder;
-        try
-        {
-            await Task.Run(() => LibraryBackup.Unpack(folder, path));
-            var before = Path.Combine(folder, LibraryBackup.OwnFolder, $"Before restore {DateTime.Now:yyyy-MM-dd HH.mm.ss}.zip");
-            await BackUpAsync(before);
-            await Task.Run(() => LibraryBackup.Approve(folder, before));
-        }
-        catch
-        {
-            try { LibraryBackup.Discard(folder); } catch (Exception error) when (error is IOException or UnauthorizedAccessException) { CrashLog.Append("Backup", error); }
-            throw;
-        }
+        try { return await Task.Run(() => LibraryBackup.Unpack(folder, path)); }
+        catch { DropRestore(); throw; }
+    }
+
+    internal void DropRestore()
+    {
+        try { LibraryBackup.Discard(LibraryFolder); } catch (Exception error) when (error is IOException or UnauthorizedAccessException) { CrashLog.Append("Backup", error); }
+    }
+
+    /// <summary>Makes what was unpacked take the library's place when the app starts next, the library as it
+    /// is now kept in a backup of its own.</summary>
+    internal async Task ApproveRestoreAsync()
+    {
+        var folder = LibraryFolder;
+        var before = Path.Combine(folder, LibraryBackup.OwnFolder, $"Before restore {DateTime.Now:yyyy-MM-dd HH.mm.ss}.zip");
+        await BackUpAsync(before);
+        await Task.Run(() => LibraryBackup.Approve(folder, before));
     }
 }

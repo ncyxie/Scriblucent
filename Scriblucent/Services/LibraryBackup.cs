@@ -1,5 +1,6 @@
 using System.IO;
 using System.IO.Compression;
+using System.Runtime.InteropServices;
 using System.Text.Json;
 using Scriblucent.Models;
 
@@ -7,6 +8,11 @@ namespace Scriblucent.Services;
 
 /// <summary>What a backup says about itself.</summary>
 internal sealed record BackupInfo(int Format, DateTime Made, int Notes, int FlashcardSets, int Quizzes, int MindMaps);
+
+/// <summary>What of a backup cannot be brought back as it was, by what the person calls it (names in the resources).</summary>
+/// <param name="Lost">What cannot be read at all.</param>
+/// <param name="Damaged">How many files of each came out changed or cut short.</param>
+internal sealed record BackupDamage(IReadOnlyList<string> Lost, IReadOnlyDictionary<string, int> Damaged) { internal bool IsAny => Lost.Count + Damaged.Count > 0; }
 
 /// <summary>A file chosen to restore from is no backup, is damaged, or was made by a newer app.</summary>
 internal sealed class NotABackupException(bool newer = false, Exception? cause = null) : Exception(null, cause) { internal bool Newer { get; } = newer; }
@@ -41,8 +47,9 @@ internal static class LibraryBackup
         var unfinished = path + ".tmp";
         try
         {
-            using (var archive = ZipFile.Open(Fresh(unfinished), ZipArchiveMode.Create))
+            AtomicFileWriter.Write(path, stream =>
             {
+                using var archive = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true);
                 WriteJson(archive, InfoName, info);
                 // The settings as they are now; what the bell remembers belongs to the moment, not to the library.
                 var kept = JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(settings))!;
@@ -58,8 +65,7 @@ internal static class LibraryBackup
                     foreach (var file in Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories))
                         if (!file.EndsWith(".tmp", StringComparison.OrdinalIgnoreCase)) Add(archive, file, Path.GetRelativePath(folder, file).Replace('\\', '/'));
                 }
-            }
-            File.Move(unfinished, path, overwrite: true);
+            });
         }
         catch
         {
@@ -67,8 +73,6 @@ internal static class LibraryBackup
             throw;
         }
     }
-
-    private static string Fresh(string path) { File.Delete(path); return path; }
 
     private static void WriteJson<T>(ZipArchive archive, string name, T value)
     {
@@ -106,9 +110,11 @@ internal static class LibraryBackup
         catch (Exception error) when (error is InvalidDataException or JsonException or NotSupportedException) { throw new NotABackupException(cause: error); }
     }
 
-    /// <summary>Unpacks a backup beside the library, whole and checked. The library itself is not touched.</summary>
-    internal static void Unpack(string folder, string path) => Checked(() =>
+    /// <summary>Unpacks a backup beside the library and checks every file of it. The library itself is not touched.</summary>
+    /// <returns>What is damaged: a file with a few letters or dots wrong is still worth more than none.</returns>
+    internal static BackupDamage Unpack(string folder, string path) => Checked(() =>
     {
+        var damaged = new List<string>();
         Discard(folder);
         var staged = Path.Combine(folder, StagedName);
         using var archive = ZipFile.OpenRead(path);
@@ -122,16 +128,55 @@ internal static class LibraryBackup
                 || !(parts.Length == 1 ? Files : Folders).Contains(parts[0], StringComparer.OrdinalIgnoreCase)) throw new NotABackupException();
             var target = Path.Combine([staged, .. parts]);
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            entry.ExtractToFile(target);
+            if (!Extract(entry, target)) damaged.Add(parts[0]);
         }
-        foreach (var name in Files.Where(name => name.EndsWith(".json", StringComparison.Ordinal)))
-        {
-            if (!File.Exists(Path.Combine(staged, name))) continue;
-            using var stream = File.OpenRead(Path.Combine(staged, name));
-            using var _ = JsonDocument.Parse(stream);
-        }
-        return true;
+        var lost = new List<string>();
+        foreach (var name in Files.Where(name => name.EndsWith(".json", StringComparison.Ordinal) && File.Exists(Path.Combine(staged, name))))
+            try
+            {
+                using var stream = File.OpenRead(Path.Combine(staged, name));
+                using var _ = JsonDocument.Parse(stream);
+            }
+            catch (JsonException)
+            {
+                File.Delete(Path.Combine(staged, name));
+                damaged.RemoveAll(other => other == name);
+                lost.Add(name);
+            }
+        if (lost.Count > 0 && !Lists.Any(name => File.Exists(Path.Combine(staged, name)))) throw new NotABackupException();
+        return new BackupDamage([.. lost.Select(Called).Distinct()], damaged.GroupBy(Called).ToDictionary(files => files.Key, files => files.Count()));
     });
+
+    private static readonly string[] Lists = ["notes.json", "flashcard-sets.json", "quizzes.json", "mind-maps.json"];
+    private static string Called(string name) => name switch
+    {
+        "notes.json" or "NotesText" => "NotesDashboard",
+        "flashcard-sets.json" => "FlashcardsDashboard",
+        "quizzes.json" => "QuizzesDashboard",
+        "mind-maps.json" => "MindMapsDashboard",
+        "NotesMedia" or "FlashcardMedia" => "BackupPictures",
+        _ => "BackupOther"
+    };
+
+    [DllImport("ntdll.dll")] private static extern uint RtlComputeCrc32(uint before, byte[] bytes, int count);
+
+    /// <summary>False when what comes out is not what was put in: .NET does not compare it with the sum a zip keeps of each file.</summary>
+    private static bool Extract(ZipArchiveEntry entry, string path)
+    {
+        using var target = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        try
+        {
+            using var source = entry.Open();
+            var (sum, bytes) = (0u, new byte[81920]);
+            for (int read; (read = source.Read(bytes)) > 0;)
+            {
+                sum = RtlComputeCrc32(sum, bytes, read);
+                target.Write(bytes, 0, read);
+            }
+            return sum == entry.Crc32 && target.Length == entry.Length;
+        }
+        catch (Exception error) when (error is InvalidDataException or NotSupportedException or EndOfStreamException) { return false; }
+    }
 
     /// <summary>What is unpacked takes the library's place at the next start.</summary>
     /// <param name="before">The backup that holds the library as it was.</param>
