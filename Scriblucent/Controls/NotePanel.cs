@@ -30,11 +30,13 @@ internal sealed record NoteQuestion(object Key, Func<NotePlaces, PlacesFound> Fi
     };
 }
 
-/// <summary>The linked note itself beside a card, a quiz's results or a map, opened where it speaks of what
-/// was asked, to be read on from there. It never changes the note.</summary>
+/// <summary>The linked note itself beside a card, a quiz's results or a map, a card of its own on their sheet,
+/// opened where it speaks of what was asked, to be read on from there. It never changes the note.</summary>
 internal sealed class NotePanel : Border
 {
     private const double Least = 300, Most = 720;
+    /// <summary>The sheet that shows around the card, less where the document ends beside it, and the card's line.</summary>
+    private const double Air = 10, Beside = 6, Line = 1;
 
     private readonly DocumentBar _bar;
     private readonly Grid _root;
@@ -74,10 +76,10 @@ internal sealed class NotePanel : Border
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         foreach (UIElement child in root.Children)
             if (Grid.GetRow(child) < row) Grid.SetColumnSpan(child, 2);
-        BorderThickness = new Thickness(1, 0, 0, 0);
-        CornerRadius = new CornerRadius(0, 0, 14, 0);
-        SetResourceReference(BorderBrushProperty, "SidebarSeparator");
-        SetResourceReference(BackgroundProperty, "ContentInsetSurface");
+        var card = new Border { Margin = new Thickness(Beside, Air, Air, Air), BorderThickness = new Thickness(Line) };
+        card.SetResourceReference(CornerRadiusProperty, "Radius.Card");
+        card.SetResourceReference(BorderBrushProperty, "SidebarSeparator");
+        card.SetResourceReference(BackgroundProperty, "ContentInsetSurface");
 
         _previous = Icon(AppIconKind.ChevronUp, () => Step(-1));
         _next = Icon(AppIconKind.ChevronDown, () => Step(1));
@@ -94,13 +96,14 @@ internal sealed class NotePanel : Border
         var glass = new AppIcon { Kind = AppIconKind.Search, Width = 15, Height = 15, Margin = new Thickness(0, 0, 9, 0) };
         glass.SetResourceReference(AppIcon.ForegroundProperty, "TextColorSecondary");
         _maybe = Row(glass, _maybeText);
-        _maybe.Margin = new Thickness(20, -2, 16, 12);
+        _maybe.Margin = new Thickness(WebEditorLook.Inset + WebEditorLook.TextInset, -2, 16, 12);
 
         var right = Row(_open, _close);
         DockPanel.SetDock(right, Dock.Right);
         var places = Row(_count, _previous, _next);
         DockPanel.SetDock(places, Dock.Right);
-        var head = new DockPanel { Margin = new Thickness(20, 8, 8, 8), MinHeight = 32 };
+        // The name stands over the note's words, and the last mark as far from its side.
+        var head = new DockPanel { Margin = new Thickness(WebEditorLook.Inset + WebEditorLook.TextInset, 10, 13, 8), MinHeight = 32 };
         foreach (var part in new UIElement[] { right, places, _title }) head.Children.Add(part);
         foreach (var part in new UIElement[] { _nothingTitle, _nothingText, _openNote, _another }) _nothing.Children.Add(part);
         var body = new Grid();
@@ -108,8 +111,9 @@ internal sealed class NotePanel : Border
         var layers = new DockPanel();
         DockPanel.SetDock(head, Dock.Top); DockPanel.SetDock(_maybe, Dock.Top);
         foreach (var part in new UIElement[] { head, _maybe, body }) layers.Children.Add(part);
+        card.Child = layers;
         var all = new Grid();
-        all.Children.Add(layers);
+        all.Children.Add(card);
         AddGrip(all);
         Child = all;
         Visibility = Visibility.Collapsed;
@@ -225,7 +229,7 @@ internal sealed class NotePanel : Border
         if (!ReferenceEquals(_surface, surface)) return;
         _shown = (page.Note.Id, content, places);
         (surface.HorizontalAlignment, surface.VerticalAlignment) = (HorizontalAlignment.Left, VerticalAlignment.Top);
-        (surface.Width, surface.Height) = (Math.Max(1, Width - 2 * WebEditorLook.Inset - 1), Math.Max(1, _page.ActualHeight));
+        (surface.Width, surface.Height) = (Math.Max(1, Width - Beside - Air - 2 * (Line + WebEditorLook.Inset)), Math.Max(1, _page.ActualHeight));
         await ShowPlaceAsync();
         await surface.PaintedAsync();
         await _settled.Task;
@@ -478,9 +482,10 @@ internal sealed class NotePanel : Border
 
     private void AddGrip(Grid layers)
     {
-        var line = new Border { Width = 2, HorizontalAlignment = HorizontalAlignment.Left, Opacity = 0, IsHitTestVisible = false };
+        // The straight part of the card's side, between its corners.
+        var line = new Border { Width = 2, Margin = new Thickness(Beside, Air + 14, 0, Air + 14), HorizontalAlignment = HorizontalAlignment.Left, Opacity = 0, IsHitTestVisible = false };
         line.SetResourceReference(BackgroundProperty, "AccentRimBrush");
-        var grip = new Border { Width = 6, HorizontalAlignment = HorizontalAlignment.Left, Background = Brushes.Transparent, Cursor = Cursors.SizeWE };
+        var grip = new Border { Width = Beside + 4, HorizontalAlignment = HorizontalAlignment.Left, Background = Brushes.Transparent, Cursor = Cursors.SizeWE };
         layers.Children.Add(line); layers.Children.Add(grip);
         double startX = 0, startWidth = 0;
         void ShowLine(bool shown) => UiMotion.Run(line, [UiMotion.Track(shown ? 140 : 180, UiMotion.OutSine, line.Opacity, shown ? .9 : 0, value => line.Opacity = value)]);
