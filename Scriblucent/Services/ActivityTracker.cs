@@ -44,29 +44,13 @@ public static class ActivityTracker
 
     public static event Action? ActivityUpdated;
 
-    public static void RecordCharacterTyped()
+    /// <summary>Told at every key, so it only counts: the minute's save and the one at the end keep it.</summary>
+    public static void RecordTyping(int characters, int words)
     {
+        if (characters == 0 && words == 0) return;
         var settings = AppSettingsService.Load();
-        settings.TotalCharactersTyped++;
-        AppSettingsService.Save(settings);
-        ActivityUpdated?.Invoke();
-    }
-
-    public static void RecordWordTyped()
-    {
-        var settings = AppSettingsService.Load();
-        settings.TotalWordsTyped++;
-        AppSettingsService.Save(settings);
-    }
-    
-    public static void RecordTyping(int charactersDelta, int wordsDelta)
-    {
-        if (charactersDelta == 0 && wordsDelta == 0) return;
-        var settings = AppSettingsService.Load();
-        if (charactersDelta > 0) settings.TotalCharactersTyped += charactersDelta;
-        if (wordsDelta > 0) settings.TotalWordsTyped += wordsDelta;
-        AppSettingsService.Save(settings);
-        ActivityUpdated?.Invoke();
+        settings.TotalCharactersTyped += characters;
+        settings.TotalWordsTyped += words;
     }
 
     public static void Reset()

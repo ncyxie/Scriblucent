@@ -107,6 +107,7 @@ namespace Scriblucent.Views
         public void ShowAnimated()
         {
             Fill();
+            (DataContext as MainViewModel)?.RefreshActivityStats();
             _overlayAnimator.Show(
                 () => Dispatcher.BeginInvoke(() => { _ = PopulateTemplateFontNamesAsync(); }, DispatcherPriority.ApplicationIdle),
                 backdropOwner: Window.GetWindow(this));

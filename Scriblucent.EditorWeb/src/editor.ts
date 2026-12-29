@@ -14,6 +14,7 @@ import { isSlashMenuOpen, onSlashLink } from './slashMenu';
 import { smoothWheel } from './wheel';
 import { noteScrollbar } from './scrollbar';
 import { restingTextInput } from './textInput';
+import { typedCounter } from './typing';
 import { clearFind, find, findStep, refreshFindHighlights, replaceAll, replaceMatch, type FindQuery } from './find';
 import { applySpelling, misspelledWords, onSpellRequest, relayoutSpelling, resetSpelling, spellingAt } from './spell';
 import { perf } from './perf';
@@ -234,7 +235,7 @@ function documentChanged() {
     queueMicrotask(() => {
       if (generation !== documentGeneration) return;
       changePosted = false;
-      post({ type: 'changed', version });
+      post({ type: 'changed', version, ...typedSince() });
     });
   }
   clearTimeout(idleTimer);
@@ -736,6 +737,7 @@ onFontLineRequest(families => post({ type: 'fontLines', families }));
 onSpellRequest(post);
 const scroller = document.getElementById('editor')!;
 const textInput = restingTextInput(() => editor?.view, scroller);
+const typedSince = typedCounter(() => editor?.view);
 const resetScroll = smoothWheel(scroller, textInput);
 // The page keeps its active element when the app takes the focus, so both must say so.
 const scrollbars = noteScrollbar(scroller, () => document.hasFocus() && !!editor?.view.hasFocus(), textInput);

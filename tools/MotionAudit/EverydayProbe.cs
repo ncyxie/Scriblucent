@@ -104,6 +104,7 @@ internal static partial class Program
                 case "first-opening": FirstOpening(); break;
                 case "typed-at-once": TypedAtOnce(); break;
                 case "sidebar": SidebarSlides(); break;
+                case "typed-counted": TypedCounted(); break;
                 case "dialogs": Dialogs(); break;
                 case "backup": Backup(); break;
                 case "dashboard": Dashboard(); break;
@@ -189,6 +190,22 @@ internal static partial class Program
             }
 
             // Typed from the first moment a window is there: no letter is lost, and no field's edge shows before the card.
+            // Typed in a note with real keys: the statistics count it, and Settings shows it at once.
+            void TypedCounted()
+            {
+                service.OpenNote(vm.Notes.Items.Single(n => n.Title == "Exam plan")); var window = service.Window!; var editor = (NoteEditorWindow)window.Sessions.Single().Editor;
+                Until(() => editor.WebEditorDocumentReady, "The note did not open."); Pump(900); editor.WebEditor!.Focus(); var core = editor.WebEditor!.Core!;
+                Wait(core.ExecuteScriptAsync("scriblucent.editor().commands.focus('end')"));
+                (long, long) Counted() { var now = AppSettingsService.Load(); return (now.TotalCharactersTyped, now.TotalWordsTyped); }
+                void Key(string key, string? text) { foreach (var type in new[] { "keyDown", "keyUp" }) Wait(core.CallDevToolsProtocolMethodAsync("Input.dispatchKeyEvent", JsonSerializer.Serialize(type == "keyDown" && text is not null ? (object)new { type, key, text } : new { type, key }))); }
+                foreach (var letter in "Ąžuolas auga ") Key(letter.ToString(), letter.ToString()); Key("Enter", "\r"); Pump(400);
+                var written = Wait(core.ExecuteScriptAsync("scriblucent.editor().state.doc.textContent.includes('Ąžuolas auga')")); Check(written == "true", "the words are in the note");
+                Check(Counted() == (13, 2), $"13 characters and 2 words are counted: {Counted()}");
+                main.Activate(); Click((FrameworkElement)main.FindName("SidebarSettingsButton"), 1200); var shown = vm.ActivityStats.ToDictionary(p => p.Key, p => p.Value);
+                Check(shown.Values.Contains("13"), $"the statistics say so: {string.Join(", ", shown.Select(p => p.Key + " " + p.Value))}"); Pump(200);
+                AppSettingsService.Save(AppSettingsService.Load()); Check(Kept()["TotalCharactersTyped"]!.GetValue<long>() == 13, "and the next save of the settings keeps it");
+            }
+
             void TypedAtOnce()
             {
                 foreach (var (name, make, field) in new (string, Func<DialogWindow>, string)[]

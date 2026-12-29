@@ -655,6 +655,7 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
                 break;
             case PageMessage.Changed:
                 Version = (long)(ScribDoc.Number(message["version"]) ?? Version);
+                ActivityTracker.RecordTyping(ScribDoc.Integer(message["typedCharacters"]) ?? 0, ScribDoc.Integer(message["typedWords"]) ?? 0);
                 DocumentChanged?.Invoke(Version);
                 break;
             case PageMessage.Snapshot:
