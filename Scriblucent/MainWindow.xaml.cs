@@ -1618,7 +1618,7 @@ namespace Scriblucent
 
         private static string FormatBestQuizScore(IReadOnlyCollection<QuizAttempt> attempts)
         {
-            if (attempts.Count == 0)
+            if (!attempts.Any(attempt => attempt.Graded > 0))
                 return InfoText("InfoNone");
 
             var best = attempts.Max(attempt => attempt.Percentage);

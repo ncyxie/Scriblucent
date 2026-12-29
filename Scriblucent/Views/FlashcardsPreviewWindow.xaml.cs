@@ -807,6 +807,12 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
         window.ShowDialog();
     }
 
+    private void OpenPastStudy()
+    {
+        var (document, set) = (ToDocument(), Log?.Set ?? default);
+        new PastStudyWindow(document.Title, Log?.Answers.Answers(set) ?? [], document.Cards.Select(card => (set, card))) { Owner = WorkspaceOwner }.ShowDialog();
+    }
+
     // CSV/TXT only - both are just card lists, unlike .scribflash which carries a whole document's
     // metadata and media. To bring in a .scribflash as a whole, use the dashboard's Import button
     // (creates a new set) and "Combine flashcards" to fold it into this one afterward.

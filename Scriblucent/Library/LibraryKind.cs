@@ -75,8 +75,18 @@ internal abstract class LibraryKind<TDocument, TItem> where TDocument : class, I
 
     /// <summary>All an editor makes of a document, as text: two that read the same leave nothing to
     /// save. Where it stands and how it is looked at are left out, everything else is in, so that a
-    /// new field cannot be forgotten. A version in the History is this.</summary>
+    /// new field cannot be forgotten.</summary>
     internal string State(TDocument document) => JsonSerializer.Serialize(WithoutPlace(document));
+
+    /// <summary>What a version in the History keeps: all of that but the log of its studying, which grows and is never gone back to.</summary>
+    internal string Version(TDocument document)
+    {
+        var copy = WithoutPlace(document);
+        ClearLog(copy);
+        return JsonSerializer.Serialize(copy);
+    }
+
+    protected virtual void ClearLog(TDocument copy) { }
 
     /// <summary>The same without what studying adds to it.</summary>
     internal string Authored(TDocument document)

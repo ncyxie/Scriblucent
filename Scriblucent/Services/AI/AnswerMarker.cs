@@ -3,10 +3,7 @@ using Scriblucent.Models;
 
 namespace Scriblucent.Services.AI;
 
-/// <summary>What an answer is worth. Unsure is the person's to decide; Waiting is still being compared.</summary>
-internal enum AnswerMark { Waiting, Unsure, Half, Wrong, Right }
-
-/// <summary>Compares an answer typed in a quiz with the saved one: word for word, and by its meaning where a model is
+/// <summary>Compares an answer typed in a quiz or on a card with the saved one: word for word, and by its meaning where a model is
 /// on this computer. It never downloads one.</summary>
 internal static partial class AnswerMarker
 {

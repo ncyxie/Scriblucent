@@ -37,6 +37,9 @@ internal sealed record StudiedSnapshot(int Streak, int LongestStreak, IReadOnlyL
     internal static int? Percent(int remembered, int repeated) => repeated == 0 ? null : (int)Math.Round(100.0 * remembered / repeated);
 }
 
+/// <param name="Cards">The missed ones first.</param>
+internal sealed record PastDay(DateTime Date, IReadOnlyList<(FlashcardItem Card, FlashcardReviewGrade Grade)> Cards);
+
 /// <summary>
 /// Figures drawn from how each card stands now (when it is due, how hard it was), and from the log of
 /// the answers given.
@@ -109,6 +112,17 @@ public static class FlashcardStatisticsCalculator
         var over = today.DayNumber - (first > from ? first : from).DayNumber + (last == today ? 1 : 0);
         var cards = lately.Sum(day => day.Cards);
         return new(last >= today.AddDays(-1) ? run : 0, longest, lately, cards == 0 ? 0 : Math.Max(1, (int)Math.Round((double)cards / over)));
+    }
+
+    /// <summary>Every day something was studied, the latest first, and how each card went the first time it was asked that day: a card that
+    /// was missed and then practiced was still not known. Cards that are gone are left out.</summary>
+    internal static IReadOnlyList<PastDay> PastDays(IReadOnlyList<StudyAnswer> answers, IEnumerable<(Guid Set, FlashcardItem Card)> cards)
+    {
+        var known = cards.DistinctBy(card => (card.Set, card.Card.Id)).ToDictionary(card => (card.Set, card.Card.Id), card => card.Card);
+        return [.. answers.GroupBy(answer => answer.Day).OrderByDescending(day => day.Key)
+            .Select(day => new PastDay(day.Key.ToDateTime(TimeOnly.MinValue), [.. day.DistinctBy(answer => (answer.Set, answer.Card))
+                .Where(answer => known.ContainsKey((answer.Set, answer.Card))).Select(answer => (known[(answer.Set, answer.Card)], answer.Grade)).OrderBy(card => card.Grade)]))
+            .Where(day => day.Cards.Count > 0)];
     }
 
     /// <summary>The cards that give most trouble, hardest first: those missed last time, then those the

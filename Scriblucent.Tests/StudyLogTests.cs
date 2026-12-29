@@ -12,7 +12,7 @@ public sealed class StudyLogTests : IDisposable
     public void Dispose() { if (Directory.Exists(_folder)) Directory.Delete(_folder, true); }
 
     private static StudyAnswer On(int daysAgo, Guid? card = null, StudiedAs kind = StudiedAs.Repeat, bool known = true)
-        => new(DateOnly.FromDateTime(Now).AddDays(-daysAgo), Set, card ?? Guid.NewGuid(), kind, known);
+        => new(DateOnly.FromDateTime(Now).AddDays(-daysAgo), Set, card ?? Guid.NewGuid(), kind, known ? FlashcardReviewGrade.Good : FlashcardReviewGrade.Again);
 
     [Fact]
     public void Answers_come_back_from_the_file()
@@ -26,7 +26,7 @@ public sealed class StudyLogTests : IDisposable
 
         var again = new StudyLog(_folder);
         Assert.Equal(log.Answers(), again.Answers());
-        Assert.Equal([new StudyAnswer(new(2026, 12, 24), Set, card, StudiedAs.First, false)], again.Answers(Set));
+        Assert.Equal([new StudyAnswer(new(2026, 12, 24), Set, card, StudiedAs.First, FlashcardReviewGrade.Again)], again.Answers(Set));
     }
 
     [Fact]

@@ -264,8 +264,8 @@ internal sealed class Filled(int seed)
             return map;
         }
         var made = Activator.CreateInstance(type)!;
-        // What came after the records were made has tests of its own (StudyNewsTests).
-        foreach (var property in type.GetProperties().Where(p => p.CanWrite && p.Name is not ("NoteSeen" or "IsOffered"))) property.SetValue(made, Fill(property.PropertyType, depth + 1, property.Name));
+        // What came after the records were made has tests of its own (StudyNewsTests, PastResultsTests).
+        foreach (var property in type.GetProperties().Where(p => p.CanWrite && p.Name is not ("NoteSeen" or "IsOffered" or "Answers" or "Ungraded"))) property.SetValue(made, Fill(property.PropertyType, depth + 1, property.Name));
         return made;
     }
 }

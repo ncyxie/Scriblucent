@@ -214,6 +214,13 @@ public partial class FlashcardStatisticsWindow : Window
         main?.OpenDashboardItem(row.Set);
     }
 
+    private void PastStudy_Click(object sender, RoutedEventArgs e)
+    {
+        var cards = _all is not null ? _all.FlashcardSets.Items.SelectMany(set => set.Document.Cards.Select(card => (set.Document.Id, card)))
+            : _document!().Cards.Select(card => (_editor?.Log?.Set ?? default, card));
+        new PastStudyWindow(Subject.Text, Answers(), cards) { Owner = this }.ShowDialog();
+    }
+
     private void More_Click(object sender, RoutedEventArgs e) => new MoreMenu()
         .Add(AppIconKind.Clear, _all is null ? "StatisticsClear" : "StatisticsClearAll", Clear, danger: true).Open(MoreButton);
 

@@ -5,7 +5,7 @@
         xmlns:icons="clr-namespace:Scriblucent.Icons"
         xmlns:local="clr-namespace:Scriblucent.Views"
         Title="{Binding [QuizHistory], Source={StaticResource Loc}}"
-        Width="820" Height="680" MinWidth="560" MinHeight="360" WindowStartupLocation="CenterOwner"
+        Width="820" Height="680" MinWidth="700" MinHeight="360" WindowStartupLocation="CenterOwner"
         TextOptions.TextFormattingMode="Ideal" UseLayoutRounding="True" SnapsToDevicePixels="True" Background="{DynamicResource WorkspaceBackdrop}">
     <Window.Resources>
         <DataTemplate DataType="{x:Type local:AttemptsSummary}">
@@ -18,16 +18,19 @@
             </DockPanel>
         </DataTemplate>
         <DataTemplate DataType="{x:Type local:AttemptRow}">
-            <controls:RowCard Part="{Binding Part}"><Border Style="{StaticResource ListRowLineStyle}" Height="42">
-                <DockPanel>
-                    <TextBlock DockPanel.Dock="Right" Text="{Binding Percentage}" Width="64" TextAlignment="Right" FontSize="{StaticResource Type.Body}" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource TextColor}"/>
+            <controls:RowCard Part="{Binding Part}"><Border Style="{StaticResource ListRowLineStyle}">
+                <Button Style="{StaticResource OpenableRowStyle}" Click="Row_Click"><DockPanel>
+                    <icons:AppIcon Style="{StaticResource OpenableRowMarkStyle}"/>
+                    <TextBlock x:Name="Score" DockPanel.Dock="Right" Text="{Binding Percentage}" Width="64" TextAlignment="Right" FontSize="{StaticResource Type.Body}" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource TextColor}"/>
                     <TextBlock DockPanel.Dock="Right" Text="{Binding Details}" Margin="14,0,0,0" Style="{StaticResource ListRowNoteStyle}"/>
                     <controls:SurfaceMaterialBorder x:Name="Chip" DockPanel.Dock="Right" controls:SurfaceMaterial.Kind="Tinted" Background="{DynamicResource AccentDangerSubtle}"
                             CornerRadius="{StaticResource Radius.Chip}" Padding="9,3" Margin="14,0,0,0" VerticalAlignment="Center">
                         <TextBlock x:Name="Outcome" Text="{Binding [QuizFailedResult], Source={StaticResource Loc}}" FontSize="{StaticResource Type.Caption}" Foreground="{DynamicResource AccentDangerSubtleForeground}"/>
                     </controls:SurfaceMaterialBorder>
+                    <Button x:Name="Continue" DockPanel.Dock="Right" Style="{StaticResource QuietWordButtonStyle}" Margin="14,-8,-8,-8" FontSize="{StaticResource Type.Meta}" FontWeight="Normal" Foreground="{DynamicResource AccentPrimarySubtleForeground}" Visibility="Collapsed"
+                            Content="{Binding [QuizContinueGrading], Source={StaticResource Loc}}" Click="Continue_Click"/>
                     <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" FontSize="{StaticResource Type.Body}" Foreground="{DynamicResource TextColor}"/>
-                </DockPanel>
+                </DockPanel></Button>
             </Border></controls:RowCard>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding Passed}" Value="True">
@@ -35,6 +38,17 @@
                     <Setter TargetName="Outcome" Property="Text" Value="{Binding [QuizPassedResult], Source={StaticResource Loc}}"/>
                     <Setter TargetName="Outcome" Property="Foreground" Value="{DynamicResource AccentSuccessSubtleForeground}"/>
                 </DataTrigger>
+                <!-- It can still change. -->
+                <DataTrigger Binding="{Binding IsGraded}" Value="False">
+                    <Setter TargetName="Chip" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="Score" Property="Foreground" Value="{DynamicResource TextColorSecondary}"/>
+                    <Setter TargetName="Continue" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+                <!-- Open, only the person can: its answers ask them. -->
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions><Condition Binding="{Binding IsOpen}" Value="True"/><Condition Binding="{Binding AiCanGrade}" Value="False"/></MultiDataTrigger.Conditions>
+                    <Setter TargetName="Continue" Property="Visibility" Value="Collapsed"/>
+                </MultiDataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
     </Window.Resources>

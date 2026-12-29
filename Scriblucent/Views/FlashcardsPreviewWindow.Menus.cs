@@ -20,11 +20,13 @@ public partial class FlashcardsPreviewWindow
             menu.Switch(AppIconKind.Swap, "StudyAnswersFirst", _studyAnswersFirst, on => { _studyAnswersFirst = on; ShowStudyCard(); })
                 .Switch(AppIconKind.Repeat, "FlashcardCramStart", _isCramMode, SwitchCram)
                 .Line()
-                .Add(AppIconKind.Chart, "FlashcardStatistics", OpenStatistics);
+                .Add(AppIconKind.Chart, "FlashcardStatistics", OpenStatistics)
+                .Add(AppIconKind.Schedule, "PastStudy", OpenPastStudy);
         else
         {
             var hasCards = _allItems.Any(item => item.SetIndex == _currentSetIndex);
             menu.Add(AppIconKind.Chart, "FlashcardStatistics", OpenStatistics)
+                .Add(AppIconKind.Schedule, "PastStudy", OpenPastStudy)
                 .Add(AppIconKind.Repeat, "FlashcardCramStart", StartCram, enabled: hasCards && !BulkSelection.IsActive)
                 .Line()
                 .Add(AppIconKind.Group, "NewCardSet", () => TryCreateSet(out _, selectSet: true))

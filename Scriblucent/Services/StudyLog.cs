@@ -8,8 +8,10 @@ namespace Scriblucent.Services;
 internal enum StudiedAs { First, Repeat, Practice }
 
 /// <param name="Day">The day it was for the person, wherever they are now.</param>
-/// <param name="Known">Anything but "Again".</param>
-internal readonly record struct StudyAnswer(DateOnly Day, Guid Set, Guid Card, StudiedAs Kind, bool Known);
+internal readonly record struct StudyAnswer(DateOnly Day, Guid Set, Guid Card, StudiedAs Kind, FlashcardReviewGrade Grade)
+{
+    public bool Known => Grade != FlashcardReviewGrade.Again;
+}
 
 /// <summary>
 /// Every answer given while studying, a line each in a file beside the library that is only ever added
@@ -39,7 +41,7 @@ internal sealed class StudyLog
     {
         lock (_gate)
         {
-            _answers.Add(new(DateOnly.FromDateTime(at.DateTime), set, card, kind, grade != FlashcardReviewGrade.Again));
+            _answers.Add(new(DateOnly.FromDateTime(at.DateTime), set, card, kind, grade));
             _unwritten.Append(CultureInfo.InvariantCulture, $"{at:yyyy-MM-ddTHH:mm:sszzz} {set:N} {card:N} {Kinds[(int)kind]} {(int)grade + 1}\n");
             Then(Append);
         }
@@ -115,5 +117,5 @@ internal sealed class StudyLog
         => line.Split(' ') is [var at, var set, var card, var kind, [>= '1' and <= '4'] grade]
             && DateTimeOffset.TryParse(at, CultureInfo.InvariantCulture, DateTimeStyles.None, out var when)
             && Guid.TryParseExact(set, "N", out var setId) && Guid.TryParseExact(card, "N", out var cardId) && Array.IndexOf(Kinds, kind) is var known and >= 0
-            ? new(DateOnly.FromDateTime(when.DateTime), setId, cardId, (StudiedAs)known, grade != "1") : null;
+            ? new(DateOnly.FromDateTime(when.DateTime), setId, cardId, (StudiedAs)known, (FlashcardReviewGrade)(grade[0] - '1')) : null;
 }

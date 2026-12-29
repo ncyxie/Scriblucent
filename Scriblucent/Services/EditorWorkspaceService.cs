@@ -83,6 +83,10 @@ public sealed class EditorWorkspaceService
         return DocumentExportSnapshot.Capture(document) with { NoteMediaDirectory = ViewModel.NotesMediaPath };
     }
 
+    /// <summary>A quiz as its open tab holds it, which saves over what the library has, and what to call when its attempts changed; null when it is not open.</summary>
+    internal (QuizDocument Quiz, Action Changed)? OpenQuiz(Guid id)
+        => (_window?.Sessions.FirstOrDefault(session => session.Key == new EditorDocumentKey(EditorDocumentKind.Quiz, id))?.Editor as QuizPreviewWindow)?.Taken;
+
     internal string CurrentTitle(EditorDocumentKey key, string fallback) => _window?.Sessions.FirstOrDefault(session => session.Key == key)?.Editor.WorkspaceTitle ?? fallback;
     internal void ApplyRenamedTitles(EditorDocumentKind kind, IReadOnlyList<RenameChange> changes)
     {

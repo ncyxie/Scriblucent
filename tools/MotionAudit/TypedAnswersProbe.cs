@@ -115,9 +115,9 @@ internal static partial class Program
             Picture("last-question"); HandIn(); Check(Soon(() => Taking()!.ShowsResults, 4000), "it ends with its results"); Pump(1500);
             Check(Title() == Word("QuizResultsWaiting") && Shown() == Expect(("QuizResultsWaiting", [8]), ("QuizResultsUnsure", [6]), ("QuizResultsHalf", [5]), ("QuizResultsWrong", [2, 7]), ("QuizResultsRight", [1, 3, 4])), $"what is still compared says so: {Title()} | {Shown()}");
             Picture("checking"); Check(Soon(() => Kept(quiz).Attempts.Count == 1), "the attempt is kept at once");
-            held.SetResult(); Check(Soon(() => Title() == Word("QuizFailedResult")), $"once it is compared, the result: {Title()}"); Pump(2500);
+            held.SetResult(); Check(Soon(() => Title() == Word("QuizResultsUnsure")), $"once it is compared, what is left decides: {Title()}"); Pump(2500);
             Check(Shown() == Expect(("QuizResultsUnsure", [6]), ("QuizResultsHalf", [5]), ("QuizResultsWrong", [2, 7]), ("QuizResultsRight", [1, 3, 4, 8])), $"and its place: {Shown()}");
-            Check(Percent() == 4.5 / 8 * 100 && Score().Contains("4½") && Score().Contains(string.Format(Word("QuizToCheckFormat"), 1)), $"the score: {Score()}, {Percent():0.##}%");
+            Check(Percent() == 4.5 / 7 * 100 && Score().Contains("4½") && Score().Contains(string.Format(Word("QuizToCheckFormat"), 1)), $"the score: {Score()}, {Percent():0.##}%");
             bool ByAi(int number) { See(number); return ControlTree(Part<ItemsControl>("ResultsQuestionsList")).OfType<TextBlock>().Any(t => t.IsVisible && t.Name == "ByAiTag" && t.DataContext is QuizResultItem row && row.Index == number - 1); }
             string Notice(int count) => string.Format(Word("QuizMarkedByAiFormat"), count);
             Check(ByAi(3) && ByAi(5) && ByAi(7) && ByAi(8) && !ByAi(6) && !ByAi(4) && !ByAi(2) && Part<TextBlock>("ResultsDetailText").Text.EndsWith(Notice(4)), $"it says what AI marked: {Part<TextBlock>("ResultsDetailText").Text.Split('\n')[^1]}"); See(5);

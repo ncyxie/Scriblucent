@@ -1,3 +1,6 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -77,9 +80,17 @@ public sealed class RowGroup : Decorator
 }
 
 /// <summary>A row of a list that is drawn as one card (<see cref="RowCard.Part"/>).</summary>
-internal abstract record CardRow
+internal abstract record CardRow : INotifyPropertyChanged
 {
-    public CardPart Part { get; private set; }
+    public event PropertyChangedEventHandler? PropertyChanged;
+    protected void Set<T>(ref T field, T value, [CallerMemberName] string? name = null)
+    {
+        if (EqualityComparer<T>.Default.Equals(field, value)) return;
+        field = value;
+        PropertyChanged?.Invoke(this, new(name));
+    }
+
+    public CardPart Part { get; private set => Set(ref field, value); }
 
     public static T[] Join<T>(IEnumerable<T> rows) where T : CardRow
     {
@@ -88,4 +99,51 @@ internal abstract record CardRow
             card[i].Part = card.Length == 1 ? CardPart.Whole : i == 0 ? CardPart.Top : i == card.Length - 1 ? CardPart.Bottom : CardPart.Middle;
         return card;
     }
+}
+
+/// <summary>A row of a history: a click opens what it holds right under it.</summary>
+internal abstract record OpenableRow : CardRow
+{
+    public bool IsOpen { get; set => Set(ref field, value); }
+    public abstract bool CanOpen { get; }
+    /// <summary>Asked for each time it opens.</summary>
+    public abstract IEnumerable<CardRow> Inside();
+}
+
+/// <summary>A history: what stands over its card, then its rows, and under those that are open what they hold.</summary>
+internal sealed class OpenableRows : ObservableCollection<object>
+{
+    public void Show(IEnumerable<OpenableRow> rows, object? above = null)
+    {
+        Clear();
+        if (above is not null) Add(above);
+        foreach (var row in rows) Add(row);
+        Join();
+    }
+
+    public void Toggle(OpenableRow row)
+    {
+        if (!row.CanOpen) return;
+        var at = IndexOf(row) + 1;
+        row.IsOpen = !row.IsOpen;
+        if (row.IsOpen) foreach (var held in row.Inside()) Insert(at++, held);
+        else while (at < Count && this[at] is not OpenableRow) RemoveAt(at);
+        Join();
+    }
+
+    /// <summary>The same row with other words; what it holds stays as it is.</summary>
+    public void Replace(object before, object after)
+    {
+        this[IndexOf(before)] = after;
+        Join();
+    }
+
+    // By what it is, not by what it says: two rows may say the same.
+    private new int IndexOf(object item)
+    {
+        for (var i = 0; i < Count; i++) if (ReferenceEquals(this[i], item)) return i;
+        throw new ArgumentException("Not among the rows.", nameof(item));
+    }
+
+    private void Join() => CardRow.Join(this.OfType<CardRow>());
 }

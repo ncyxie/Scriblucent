@@ -1623,4 +1623,23 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="NewsSkipped" xml:space="preserve"><value>Praleista</value></data>
   <data name="NewsNoteSays" xml:space="preserve"><value>Užraše dabar</value></data>
   <data name="NewsTag" xml:space="preserve"><value>Užrašas pasikeitė</value></data>
+  <data name="StudyTypeAnswers" xml:space="preserve"><value>Rašyti atsakymus</value></data>
+  <data name="StudyTypeAnswersTip" xml:space="preserve"><value>Prieš apversdami kortelę parašykite atsakymą</value></data>
+  <data name="StudyCheck" xml:space="preserve"><value>Tikrinti</value></data>
+  <data name="StudyYouWrote" xml:space="preserve"><value>Jūs parašėte</value></data>
+  <data name="StudyMarkWords" xml:space="preserve"><value>Tie patys žodžiai</value></data>
+  <data name="StudyMarkSame" xml:space="preserve"><value>Reikšmė ta pati</value></data>
+  <data name="StudyMarkHalf" xml:space="preserve"><value>Tik dalis</value></data>
+  <data name="StudyMarkOther" xml:space="preserve"><value>Reikšmė kita</value></data>
+  <data name="StudyMarkUnsure" xml:space="preserve"><value>Neaišku. Spręskite patys.</value></data>
+  <data name="StudyMarkYours" xml:space="preserve"><value>Spręskite patys</value></data>
+  <data name="StudyAiMistakes" xml:space="preserve"><value>DI gali klysti. Įvertinimą renkatės jūs.</value></data>
+  <data name="StudyKeyChecks" xml:space="preserve"><value>patikrina atsakymą</value></data>
+  <data name="StudyKeyTakes" xml:space="preserve"><value>pasirenka apvestą įvertinimą</value></data>
+  <data name="StudyKeyOthers" xml:space="preserve"><value>pasirenka kitą</value></data>
+  <data name="KeyEnter" xml:space="preserve"><value>Enter</value></data>
+  <data name="QuizContinueGrading" xml:space="preserve"><value>Tęsti vertinimą</value></data>
+  <data name="QuizNotGraded" xml:space="preserve"><value>neįvertinta: {0}</value></data>
+  <data name="PastStudy" xml:space="preserve"><value>Ankstesnis mokymasis</value></data>
+  <data name="PastStudyMissed" xml:space="preserve"><value>nepavyko: {0}</value></data>
 </root>

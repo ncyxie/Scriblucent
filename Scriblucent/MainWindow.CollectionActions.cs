@@ -14,7 +14,7 @@ public partial class MainWindow
     private void DashboardFiguresButton_Click(object sender, RoutedEventArgs e)
     {
         if (DataContext is not MainViewModel vm) return;
-        Window window = vm.ActiveDashboard == DashboardFlashcards ? new Views.FlashcardStatisticsWindow(vm) : new Views.QuizAttemptHistoryWindow(vm);
+        Window window = vm.ActiveDashboard == DashboardFlashcards ? new Views.FlashcardStatisticsWindow(vm) : new Views.QuizAttemptHistoryWindow(vm, EditorWorkspace.OpenQuiz);
         window.Owner = this;
         window.ShowDialog();
     }

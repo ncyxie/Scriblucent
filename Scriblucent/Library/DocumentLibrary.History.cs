@@ -30,7 +30,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
 
     /// <summary>Keeps the state a change from the editor replaces, if it is one to keep. Taking something
     /// out always is one: nothing else would bring it back.</summary>
-    private void KeepVersion(TDocument before, string state, TDocument after, DateTime? openedAt)
+    private void KeepVersion(TDocument before, TDocument after, DateTime? openedAt)
     {
         var history = _versions.GetValueOrDefault(before.Id) ?? [];
         if (!DocumentHistory.Keeps(history, openedAt) && _kind.Parts(before).All(_kind.Parts(after).ToHashSet().Contains)) return;
@@ -38,7 +38,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
         if (_kind.Authored(before) == _kind.Authored(after)) return;
         DocumentHistory.Add(history, new DocumentVersion
         {
-            Content = state, Title = before.Title, Tags = [.. before.Tags],
+            Content = _kind.Version(before), Title = before.Title, Tags = [.. before.Tags],
             Files = _kind.FilesNamedBy([before]) is { Count: > 0 } files ? [.. files] : null
         }, openedAt);
         _versions[before.Id] = history;

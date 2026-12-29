@@ -65,8 +65,11 @@
         <!-- What was studied, from the log of answers: three figures over a column for each day. -->
         <DataTemplate DataType="{x:Type local:StatisticsLately}">
             <StackPanel Margin="0,0,0,24">
-                <TextBlock Text="{Binding [StatisticsLately], Source={StaticResource Loc}}" Style="{StaticResource PartTitleStyle}" Margin="0,0,0,8"/>
-                <controls:RowCard><StackPanel Margin="0,12,0,8">
+                <DockPanel Margin="0,0,0,8">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource QuietWordButtonStyle}" Margin="0,-8,-1,-8" Content="{Binding [PastStudy], Source={StaticResource Loc}}" Click="PastStudy_Click"/>
+                    <TextBlock Text="{Binding [StatisticsLately], Source={StaticResource Loc}}" Style="{StaticResource PartTitleStyle}"/>
+                </DockPanel>
+                <controls:RowCard EndsInLine="False"><StackPanel Margin="0,12,0,8">
                     <ItemsControl ItemsSource="{Binding Figures}" Focusable="False">
                         <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate><DataTemplate>

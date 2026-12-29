@@ -266,6 +266,12 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
 
     private void NotifyEdited() { if (!(_bulkQuestionEdit || _isInitializing)) WorkspaceStateChanged?.Invoke(); }
 
+    private void SaveNow()
+    {
+        NotifyEdited();
+        _requestImmediateSave?.Invoke();
+    }
+
     private void CommitFocusedTextBoxBinding()
     {
         try
@@ -458,15 +464,10 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
 
     private void OpenPastAttempts()
     {
-        var window = new QuizAttemptHistoryWindow(_sourceDocument)
-        {
-            Owner = WorkspaceOwner
-        };
-
-        window.ShowDialog();
-        UpdateStartQuizButtonLabel();
-        NotifyEdited();
+        new QuizAttemptHistoryWindow(_sourceDocument, SaveNow) { Owner = WorkspaceOwner }.ShowDialog();
     }
+
+    internal (QuizDocument Quiz, Action Changed) Taken => (_sourceDocument, SaveNow);
 
     // GIFT/CSV only - both are just question lists, unlike .scribquiz/.json which carry a whole
     // document's metadata. To bring in a .scribquiz as a whole, use the dashboard's Import button

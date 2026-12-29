@@ -41,6 +41,8 @@ internal sealed class QuizKind : LibraryKind<QuizDocument, QuizViewModel>
     internal override object MakeStore(LibraryFile<QuizDocument> file)
         => new QuizStoreData { ManualOrder = file.Order!, Quizzes = file.Items, TrashedQuizzes = file.Trash, Groups = file.Groups! };
 
+    protected override void ClearLog(QuizDocument copy) => copy.Attempts = [];
+
     protected override void ClearLearning(QuizDocument copy)
     {
         copy.Attempts = [];

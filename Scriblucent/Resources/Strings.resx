@@ -1624,4 +1624,23 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="NewsSkipped" xml:space="preserve"><value>Skipped</value></data>
   <data name="NewsNoteSays" xml:space="preserve"><value>Your note says</value></data>
   <data name="NewsTag" xml:space="preserve"><value>Note changed</value></data>
+  <data name="StudyTypeAnswers" xml:space="preserve"><value>Type answers</value></data>
+  <data name="StudyTypeAnswersTip" xml:space="preserve"><value>Type your answer before you turn the card</value></data>
+  <data name="StudyCheck" xml:space="preserve"><value>Check</value></data>
+  <data name="StudyYouWrote" xml:space="preserve"><value>You wrote</value></data>
+  <data name="StudyMarkWords" xml:space="preserve"><value>The same words</value></data>
+  <data name="StudyMarkSame" xml:space="preserve"><value>Means the same</value></data>
+  <data name="StudyMarkHalf" xml:space="preserve"><value>Part of it</value></data>
+  <data name="StudyMarkOther" xml:space="preserve"><value>Not the same</value></data>
+  <data name="StudyMarkUnsure" xml:space="preserve"><value>Not sure. You decide.</value></data>
+  <data name="StudyMarkYours" xml:space="preserve"><value>You decide</value></data>
+  <data name="StudyAiMistakes" xml:space="preserve"><value>AI can make mistakes. The grade is yours to choose.</value></data>
+  <data name="StudyKeyChecks" xml:space="preserve"><value>checks the answer</value></data>
+  <data name="StudyKeyTakes" xml:space="preserve"><value>takes the outlined grade</value></data>
+  <data name="StudyKeyOthers" xml:space="preserve"><value>picks another</value></data>
+  <data name="KeyEnter" xml:space="preserve"><value>Enter</value></data>
+  <data name="QuizContinueGrading" xml:space="preserve"><value>Continue grading</value></data>
+  <data name="QuizNotGraded" xml:space="preserve"><value>{0} not graded</value></data>
+  <data name="PastStudy" xml:space="preserve"><value>Past study</value></data>
+  <data name="PastStudyMissed" xml:space="preserve"><value>{0} missed</value></data>
 </root>

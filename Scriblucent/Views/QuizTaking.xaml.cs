@@ -58,6 +58,9 @@ public partial class QuizTaking : UserControl
         _quiz = quiz;
         _timeLimitSeconds = timeLimitSeconds;
         ResultsQuestionsList.ItemsSource = _results;
+        CommandBindings.Add(new(QuizResultItem.CountAsRight, (_, e) => Decide(e.OriginalSource, true)));
+        CommandBindings.Add(new(QuizResultItem.CountAsWrong, (_, e) => Decide(e.OriginalSource, false)));
+        CommandBindings.Add(new(QuizResultItem.ShowInNote, (_, e) => ShowInNote(e.OriginalSource)));
 
         // A resumed quiz goes on with the questions as they were asked: shuffling again, or a quiz
         // edited since, would no longer fit the answers given.
@@ -496,25 +499,25 @@ public partial class QuizTaking : UserControl
     }
 
     private bool IsWaiting => Enumerable.Range(0, _quiz.Questions.Count).Any(index => MarkOf(index) == AnswerMark.Waiting);
-    // Partly right answers count in the percentage, so it is the one the history shows too.
-    private bool HasPassed => LastAttempt is { } attempt && attempt.Percentage >= attempt.PassingScorePercent;
+    private bool HasPassed => LastAttempt?.Passed == true;
 
     private void Score()
     {
-        var marks = Enumerable.Range(0, _quiz.Questions.Count).Select(MarkOf).ToList();
-        for (var i = 0; i < marks.Count; i++)
-            _quiz.Questions[i].LastAttemptCorrect = marks[i] is AnswerMark.Waiting or AnswerMark.Unsure ? null : marks[i] == AnswerMark.Right;
+        var answers = _quiz.Questions.Select(Answer).ToList();
+        for (var i = 0; i < answers.Count; i++)
+            _quiz.Questions[i].LastAttemptCorrect = answers[i].IsUngraded ? null : answers[i].Mark == AnswerMark.Right;
         var before = LastAttempt;
         LastAttempt = new QuizAttempt
         {
             Date = before?.Date ?? DateTime.Now,
-            CorrectCount = marks.Count(mark => mark == AnswerMark.Right),
-            TotalQuestions = marks.Count,
-            EarnedPoints = Enumerable.Range(0, marks.Count).Sum(Points),
+            CorrectCount = answers.Count(answer => answer.Mark == AnswerMark.Right),
+            TotalQuestions = answers.Count,
+            EarnedPoints = Enumerable.Range(0, answers.Count).Sum(Points),
             TimeTaken = _took,
             QuizTitle = _quiz.Title ?? string.Empty,
             PassingScorePercent = Math.Clamp(_quiz.PassingScorePercent, 0, 100),
         };
+        LastAttempt.Keep(answers);
         AttemptSubmitted?.Invoke(LastAttempt, before);
     }
 
@@ -552,12 +555,12 @@ public partial class QuizTaking : UserControl
     private void FillResults()
     {
         if (LastAttempt is not { } attempt) return;
-        var rows = _quiz.Questions.Select((question, index) => Row(question, index)).ToLookup(row => row.Mark);
+        var rows = _quiz.Questions.Select(Answer).Select((answer, index) => new QuizResultItem(answer, index) { IsFlagged = _flagged.Contains(index), HasNote = Note?.HasNote == true }).ToLookup(row => row.Mark);
         int half = rows[AnswerMark.Half].Count(), unsure = rows[AnswerMark.Unsure].Count(), missed = rows[AnswerMark.Wrong].Count() + half;
         var waits = rows[AnswerMark.Waiting].Any();
         ResultsEmblem.IsGood = HasPassed;
-        ResultsEmblem.Ratio = attempt.Percentage / 100d;
-        ResultsTitleText.Text = LocalizationService.GetString(waits ? "QuizResultsWaiting" : HasPassed ? "QuizPassedResult" : "QuizFailedResult");
+        ResultsEmblem.Ratio = attempt.Points / attempt.TotalQuestions;
+        ResultsTitleText.Text = LocalizationService.GetString(waits ? "QuizResultsWaiting" : attempt.Passed switch { true => "QuizPassedResult", false => "QuizFailedResult", _ => "QuizResultsUnsure" });
         var right = attempt.CorrectCount + half / 2;
         ResultsScoreText.Text = string.Format(LocalizationService.GetString("QuizRightCountFormat"), half % 2 == 0 ? $"{right}" : right == 0 ? "½" : $"{right}½", attempt.TotalQuestions)
             + (unsure > 0 ? ", " + string.Format(LocalizationService.GetString("QuizToCheckFormat"), unsure) : "");
@@ -596,12 +599,9 @@ public partial class QuizTaking : UserControl
             else if (!ReferenceEquals(_results[i], shown[i])) _results[i] = shown[i];
     }
 
-    private void CountAsRight_Click(object sender, RoutedEventArgs e) => Decide(sender, true);
-    private void CountAsWrong_Click(object sender, RoutedEventArgs e) => Decide(sender, false);
-
-    private void Decide(object sender, bool right)
+    private void Decide(object source, bool right)
     {
-        if (sender is not FrameworkElement { DataContext: QuizResultItem row }) return;
+        if (source is not FrameworkElement { DataContext: QuizResultItem row }) return;
         _personSays[row.Index] = right;
         ScoreAgain();
         // Its row went to where it belongs now.
@@ -609,26 +609,24 @@ public partial class QuizTaking : UserControl
         if (!IsWaiting) Celebrate();
     }
 
-    private QuizResultItem Row(QuizQuestion question, int index)
+    private AttemptAnswer Answer(QuizQuestion question, int index)
     {
         var given = _answers.GetValueOrDefault(index) ?? [];
-        var ownWords = question.Type == QuizQuestionType.PlainText;
+        var typed = question.Type == QuizQuestionType.PlainText;
         string Lettered(IEnumerable<QuizOption> options) => string.Join(", ", options.Select(option =>
             question.Options.IndexOf(option) is >= 0 and var at ? QuizOptionMarker.FormatWithLetter(at, option.Text) : option.Text));
-        var mark = MarkOf(index);
-        var right = mark == AnswerMark.Right;
-        return new QuizResultItem
+        var (mark, ownWords) = (MarkOf(index), IsOwnWords(index));
+        var isPlain = mark == AnswerMark.Right && !ownWords;
+        return new()
         {
-            Index = index,
+            QuestionId = question.Id,
+            Question = question.Question,
+            Given = !IsAnswered(index) ? null : typed ? OwnWords(given) : Lettered(given),
+            Right = isPlain ? null : typed ? question.PlainTextAnswer : Lettered(RightOptions(question)),
+            Explanation = isPlain || string.IsNullOrWhiteSpace(question.Explanation) ? null : question.Explanation.Trim(),
+            IsOwnWords = ownWords,
             Mark = mark,
-            IsOwnWords = IsOwnWords(index),
-            IsByAi = IsOwnWords(index) && _compared.ContainsKey(index) && !_personSays.ContainsKey(index) && mark is (AnswerMark.Right or AnswerMark.Half or AnswerMark.Wrong),
-            IsFlagged = _flagged.Contains(index),
-            HasNote = Note?.HasNote == true,
-            HeaderText = $"{index + 1}. {question.Question}",
-            UserAnswerText = !IsAnswered(index) ? LocalizationService.GetString("QuizNoAnswer") : ownWords ? OwnWords(given) : Lettered(given),
-            CorrectAnswerText = right && !IsOwnWords(index) ? "" : ownWords ? question.PlainTextAnswer ?? "" : Lettered(RightOptions(question)),
-            Explanation = right ? "" : question.Explanation?.Trim() ?? ""
+            IsByAi = ownWords && _compared.ContainsKey(index) && !_personSays.ContainsKey(index) && mark is (AnswerMark.Right or AnswerMark.Half or AnswerMark.Wrong)
         };
     }
 
@@ -652,9 +650,9 @@ public partial class QuizTaking : UserControl
             (row.HasNote, row.IsInNote) = (Note?.HasNote == true, _quiz.Questions[row.Index].Id.Equals(Note?.Shows));
     }
 
-    private void ShowInNote_Click(object sender, RoutedEventArgs e)
+    private void ShowInNote(object source)
     {
-        if (sender is not FrameworkElement { DataContext: QuizResultItem row }) return;
+        if (source is not FrameworkElement { DataContext: QuizResultItem row }) return;
         var question = _quiz.Questions[row.Index];
         // "True" stands in no note: what it is said of does.
         var answer = question.Type switch

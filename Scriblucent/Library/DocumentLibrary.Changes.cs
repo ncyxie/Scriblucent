@@ -130,7 +130,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
         if (state is null || state != _kind.State(snapshot))
         {
             snapshot.LastModified = DateTime.Now;
-            if (state is not null) KeepVersion(before!, state, snapshot, openedAt);
+            if (state is not null) KeepVersion(before!, snapshot, openedAt);
         }
         else snapshot.LastModified = before!.LastModified;
         var put = AddOrUpdate(snapshot, persist: false).Document;

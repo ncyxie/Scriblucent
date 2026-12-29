@@ -122,8 +122,7 @@ public partial class QuizPreviewWindow
         if (IsFullscreen) ToggleFullscreen();
         ShowTaking(false);
         UpdateStartQuizButtonLabel();
-        NotifyEdited();
-        _requestImmediateSave?.Invoke();
+        SaveNow();
         UiMotion.CrossFadePanels(TakingHost, QuestionsHost, -1, UiMotion.SectionMs, () => { if (_taking is null) TakingHost.Child = null; });
     }
 
@@ -144,9 +143,8 @@ public partial class QuizPreviewWindow
         var attempts = _sourceDocument.Attempts ??= [];
         if (before is null) attempts.Add(attempt);
         // Not there any more when the history was cleared meanwhile.
-        else if (attempts.IndexOf(before) is >= 0 and var at) attempts[at] = attempt;
+        else if (attempts.FindIndex(other => other.Date == before.Date) is >= 0 and var at) attempts[at] = attempt;
         UpdateStartQuizButtonLabel();
-        NotifyEdited();
-        _requestImmediateSave?.Invoke();
+        SaveNow();
     }
 }

@@ -1,8 +1,9 @@
 using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.CompilerServices;
+using System.Windows.Input;
+using Scriblucent.Localization;
 using Scriblucent.Models;
-using Scriblucent.Services.AI;
 
 namespace Scriblucent.Controls;
 
@@ -54,35 +55,40 @@ internal sealed class QuizResultSection(AnswerMark mark, string title) : QuizTak
     public bool IsOpen { get; set => Set(ref field, value); } = true;
 }
 
-internal sealed record QuizResultItem : CardRow, INotifyPropertyChanged
+/// <summary>An answer after the quiz, in its results and in the history.</summary>
+internal sealed record QuizResultItem : CardRow
 {
-    public event PropertyChangedEventHandler? PropertyChanged;
-    public required int Index { get; init; }
+    /// <summary>What its buttons ask of the page it stands on.</summary>
+    public static readonly RoutedUICommand CountAsRight = new(), CountAsWrong = new(), ShowInNote = new();
+
+    public QuizResultItem(AttemptAnswer answer, int index)
+    {
+        Index = index;
+        (Mark, IsOwnWords, IsByAi) = (answer.Mark, answer.IsOwnWords, answer.IsByAi);
+        HeaderText = $"{index + 1}. {answer.Question}";
+        UserAnswerText = answer.Given ?? LocalizationService.GetString("QuizNoAnswer");
+        CorrectAnswerText = IsCorrect && !IsOwnWords ? "" : answer.Right ?? "";
+        Explanation = IsCorrect ? "" : answer.Explanation ?? "";
+    }
+
+    public int Index { get; }
     /// <summary>The same row, also when it is made anew; another one where its mark changed.</summary>
     public object Id => (Mark, Index);
-    public required AnswerMark Mark { get; init; }
+    public AnswerMark Mark { get; }
     public bool IsCorrect => Mark == AnswerMark.Right;
     /// <summary>Typed, and not word for word the saved answer: the person has the last word on it.</summary>
-    public bool IsOwnWords { get; init; }
+    public bool IsOwnWords { get; }
     /// <summary>The model decided it, and the person has not said otherwise.</summary>
-    public bool IsByAi { get; init; }
-    public required string HeaderText { get; init; }
-    public required string UserAnswerText { get; init; }
-    public string CorrectAnswerText { get; init; } = "";
-    public string Explanation { get; init; } = "";
+    public bool IsByAi { get; }
+    public string HeaderText { get; }
+    public string UserAnswerText { get; }
+    public string CorrectAnswerText { get; }
+    public string Explanation { get; }
     public bool IsFlagged { get; init; }
     /// <summary>The quiz has a note to show its place in.</summary>
-    public bool HasNote
-    {
-        get;
-        set { if (field == value) return; field = value; PropertyChanged?.Invoke(this, new(nameof(HasNote))); }
-    }
+    public bool HasNote { get; set => Set(ref field, value); }
     /// <summary>The note beside the results shows this question's place.</summary>
-    public bool IsInNote
-    {
-        get;
-        set { if (field == value) return; field = value; PropertyChanged?.Invoke(this, new(nameof(IsInNote))); }
-    }
+    public bool IsInNote { get; set => Set(ref field, value); }
     public bool HasCorrectAnswer => CorrectAnswerText.Length > 0;
     public bool HasExplanation => Explanation.Length > 0;
 }
