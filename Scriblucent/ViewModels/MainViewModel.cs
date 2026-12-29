@@ -358,7 +358,6 @@ public partial class MainViewModel : ViewModelBase
                 .AddRange(trashedDocs.Select(CreateNoteCard));
         }
         _pageTreeNeedsRepairSave = NoteHierarchy.Repair(result.Docs.Concat(result.TrashedDocs ?? []));
-        PurgeExpiredTrashedNotes();
         NotifyTrashChanged(refreshItems: TrashedNotes.Count < 10_000);
 
         if (result.Docs.Count == 0)
@@ -1401,17 +1400,17 @@ public partial class MainViewModel : ViewModelBase
         }
     }
 
-    /// <summary>Runs once per app start (see ApplyLoadedNotes) rather than on a timer - a note-taking
-    /// app isn't running continuously enough for a background timer to matter here.</summary>
-    private void PurgeExpiredTrashedNotes()
+    /// <summary>Drops what was in the trash too long, at each start once the notes are in the list: what they
+    /// still use stays. True when that is to be saved.</summary>
+    private bool PurgeExpiredTrashedNotes()
     {
         if (TrashedNotes.Count == 0)
-            return;
+            return false;
 
         var cutoff = DateTime.UtcNow.AddDays(-LibraryFiles.TrashDays);
         var expired = TrashedNotes.Where(note => (note.Document.DeletedAt ?? DateTime.UtcNow) < cutoff).ToList();
         if (expired.Count == 0)
-            return;
+            return false;
 
         if (PersistenceDirectoryOverride is null)
             foreach (var note in expired) DeleteNoteMediaFiles(note.Document);
@@ -1420,8 +1419,8 @@ public partial class MainViewModel : ViewModelBase
         foreach (var survivor in Notes.Concat(TrashedNotes))
             if (survivor.Document.ParentNoteId is Guid parent && expiredIds.Contains(parent)) survivor.Document.ParentNoteId = null;
 
-        SaveNotes();
         NotifyTrashChanged(refreshItems: TrashedNotes.Count < 10_000);
+        return true;
     }
 
     /// <summary>Deletes photo files in the media directory that no attachment references
@@ -3019,8 +3018,8 @@ public partial class MainViewModel : ViewModelBase
     /// <summary>The notes as they stand now, copied: they go on changing while another thread writes them.</summary>
     private LibraryContent? CaptureNotes()
     {
-        // A library that could not be read must not be written over.
-        if (_notesLoadFailed) return null;
+        // A library that could not be read, or is still being read, must not be written over.
+        if (_notesLoadFailed || _notesPersistedContentLoaded && !_notesLoadComplete) return null;
         var store = new NotesStoreData
         {
             ManualOrder = [.. _noteManualOrder.Ids],
@@ -3357,6 +3356,7 @@ public partial class MainViewModel : ViewModelBase
     private void CompleteNotesStartupPresentation(bool markLoadComplete = true)
     {
         Scriblucent.Services.StartupProbe.Mark("completeStart");
+        var purged = PurgeExpiredTrashedNotes();
         RefreshAvailableTags();
         Scriblucent.Services.StartupProbe.Mark("completeTags");
         NormalizeGroups();
@@ -3370,7 +3370,7 @@ public partial class MainViewModel : ViewModelBase
         RefreshCalendarScheduledNotes();
         Scriblucent.Services.StartupProbe.Mark("completeRecent");
         MarkNotesDashboardReady();
-        if (_pageTreeNeedsRepairSave || _textsNeedSave) { _pageTreeNeedsRepairSave = _textsNeedSave = false; SaveNotes(); }
+        if (purged || _pageTreeNeedsRepairSave || _textsNeedSave) { _pageTreeNeedsRepairSave = _textsNeedSave = false; SaveNotes(); }
         else if (markLoadComplete) NotesWriter.Loaded();
         IndexNoteTexts();
         if (_keepUnusedFiles) return;
