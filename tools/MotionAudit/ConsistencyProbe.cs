@@ -367,7 +367,8 @@ internal static partial class Program
             movedTo.Tick += (_, _) =>
             {
                 if (Application.Current.Windows.OfType<Scriblucent.Views.PageSearchDialog>().FirstOrDefault(d => d.IsVisible) is not { } dialog) return;
-                movedTo.Stop(); var box = (TextBox)dialog.FindName("SearchBox"); input.Type(box, vm.Notes.Groups.First(g => g.GroupId == into).Name); Pump(300); input.Key(box, Key.Enter);
+                // Typed once the field has the keyboard.
+                var box = (TextBox)dialog.FindName("SearchBox"); if (!box.IsKeyboardFocused) return; movedTo.Stop(); input.Type(box, vm.Notes.Groups.First(g => g.GroupId == into).Name); Pump(300); input.Key(box, Key.Enter);
             };
             input.Click(more, new Point(16, 16), 600); movedTo.Start();
             if (OpenMenu()?.Items.OfType<MenuItem>().FirstOrDefault(i => i.Header as string == L("MoveTo")) is { } moveBoth) { input.Move(moveBoth, new Point(30, 10)); Pump(120); input.Click(moveBoth, new Point(30, 10), 900); }
@@ -376,6 +377,11 @@ internal static partial class Program
                 $"its Move to takes both along, and they stay chosen ({model.Selected.Count} chosen)");
             Keyboard.Focus(List()); Pump(200); input.Modifiers = ModifierKeys.Control; input.Key(List(), Key.Z, 1200); input.Modifiers = ModifierKeys.None;
             Check(vm.Notes.Find(recipes.Id)!.Document.GroupId is null && model.Selected.Count == 2, "one Ctrl+Z takes both back, still chosen");
+            var copyBoth = ControlTree(window).OfType<Button>().First(b => b.IsVisible && b.ToolTip as string == L("Duplicate")); var held = vm.Notes.Items.Count;
+            input.Click(copyBoth, Middle(copyBoth), 900);
+            Check(vm.Notes.Items.Count == held + 2 && model.IsSelecting && model.Selected.ToHashSet().SetEquals([recipes.Id, errands.Id]), $"copying both leaves them chosen, not the copies ({vm.Notes.Items.Count - held} made, {model.Selected.Count} chosen)");
+            Keyboard.Focus(List()); Pump(200); input.Modifiers = ModifierKeys.Control; input.Key(List(), Key.Z, 1200); input.Modifiers = ModifierKeys.None;
+            Check(vm.Notes.Items.Count == held, "one Ctrl+Z takes both copies back");
             model.EndSelecting(); Pump(300);
             vm.DashboardSelection.Begin(recipes.Id); vm.DashboardSelection.Toggle(errands.Id); Pump(400);
             var dock = (CollectionSelectionDock)main.FindName("DashboardSelectionDock");

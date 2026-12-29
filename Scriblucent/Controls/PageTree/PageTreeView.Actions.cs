@@ -116,7 +116,7 @@ public partial class PageTreeView : IItemMenuHost
         try
         {
             _vm.LibraryOf(Kind).DuplicateItems(model.Selected.ToList());
-            model.EndSelecting(); Refresh();
+            Refresh();
         }
         catch (System.IO.IOException error) { ShowError(error); }
     }

@@ -223,7 +223,10 @@ internal static partial class Program
         while (tree.Model.IsSelecting) { input.Key(list, Key.Escape); Pump(200); }
         Undone("two favorites in one step");
         var buttons = Below(bar).OfType<Button>().ToDictionary(b => b.ToolTip as string ?? "");
-        Two(); input.Click(buttons["Duplicate"], Middle(buttons["Duplicate"])); Pump(600); Undone("two copies");
+        Two(); input.Click(buttons["Duplicate"], Middle(buttons["Duplicate"])); Pump(600);
+        Check(tree.Model.IsSelecting && tree.Model.Selected.Count == 2 && bar.IsVisible && Row("Delta").IsSelected && Row("Epsilon").IsSelected, $"both copied, and still chosen themselves ({tree.Model.Selected.Count})");
+        while (tree.Model.IsSelecting) { input.Key(list, Key.Escape); Pump(200); }
+        Undone("two copies");
         Two(); input.Click(buttons["Delete"], Middle(buttons["Delete"])); Pump(1200); Check(((TextBlock)notice.FindName("What")).Text.StartsWith("2 "), "both are told of: " + ((TextBlock)notice.FindName("What")).Text); Undone("two trashed");
         OnDialog<PageSearchDialog>(d => input.Key((TextBox)d.FindName("SearchBox"), Key.Enter)); Two(); input.Click(more, Middle(more)); Pump(400); Pick("Move to…"); Pump(700);
         Check(said.Contains("Move 2 items to…") && tree.Model.IsSelecting && tree.Model.Selected.Count == 2 && bar.IsVisible && Row("Delta").IsSelected && Row("Epsilon").IsSelected, "both moved, and still chosen: " + said);
