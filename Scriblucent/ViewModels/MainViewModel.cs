@@ -611,8 +611,12 @@ public partial class MainViewModel : ViewModelBase
 
     public double SidebarWidth
     {
-        get => _isSidebarExpanded ? 232 : 64;
+        get => _isSidebarExpanded ? 232 : FoldedSidebarWidth;
     }
+    private const double FoldedSidebarWidth = 64;
+
+    /// <summary>What a sidebar this wide takes of the dashboard, beside one that is folded.</summary>
+    internal static double SidebarRoom(double sidebarWidth) => Math.Max(0, sidebarWidth - FoldedSidebarWidth);
 
     public ICommand ToggleSidebarCommand { get; }
 

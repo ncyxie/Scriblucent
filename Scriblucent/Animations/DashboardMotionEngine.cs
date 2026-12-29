@@ -1542,9 +1542,9 @@ public sealed class DashboardMotionEngine
 
     /// <summary>Whether widening a grid by <paramref name="delta"/> (narrowing it, when negative)
     /// moves its cards to other rows.</summary>
-    internal static bool ChangesRows(DashboardVirtualizedCardGrid grid, double delta)
+    internal static bool ChangesRows(DashboardVirtualizedCardGrid grid, double delta, double sidebarRoom)
     {
-        return grid.ActualWidth > 0 && grid.ColumnsIn(grid.ActualWidth + delta) != grid.ColumnsIn(grid.ActualWidth);
+        return grid.ActualWidth > 0 && grid.ColumnsIn(grid.ActualWidth + delta, sidebarRoom) != grid.ColumnsIn(grid.ActualWidth);
     }
 
     private IEnumerable<DashboardVirtualizedCardGrid> GetReflowGrids()

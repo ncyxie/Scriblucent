@@ -3,6 +3,7 @@ using System.Collections;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Media;
@@ -119,7 +120,14 @@ public class DashboardVirtualizedCardGrid : ItemsControl
         set => SetValue(ItemCellSizeProperty, value);
     }
 
-    internal int ColumnsIn(double width) => VirtualizingWrapPanel.ItemsAcross(_slideWidth > 0 ? _slideWidth : width, ResolveEffectiveCellWidth());
+    public static readonly DependencyProperty SidebarRoomProperty = DependencyProperty.Register(
+        nameof(SidebarRoom), typeof(double), typeof(DashboardVirtualizedCardGrid), new FrameworkPropertyMetadata(0d, FrameworkPropertyMetadataOptions.AffectsMeasure));
+
+    /// <summary>What the open sidebar takes of the width: a row keeps the cards it has without it.</summary>
+    public double SidebarRoom { get => (double)GetValue(SidebarRoomProperty); set => SetValue(SidebarRoomProperty, value); }
+
+    internal int ColumnsIn(double width) => ColumnsIn(_slideWidth > 0 ? _slideWidth : width, SidebarRoom);
+    internal int ColumnsIn(double width, double sidebarRoom) => VirtualizingWrapPanel.ItemsAcross(width, ResolveEffectiveCellWidth(), sidebarRoom);
 
     // Laying the cards out again costs several frames' time, so not every frame of a changing width
     // does it: meanwhile the picture of the cards, as last laid out, is widened or narrowed to it.
@@ -757,6 +765,7 @@ public class DashboardVirtualizedCardGrid : ItemsControl
         wrapFactory.SetValue(VirtualizingWrapPanel.OrientationProperty, Orientation.Horizontal);
         wrapFactory.SetValue(VirtualizingWrapPanel.SpacingModeProperty, SpacingMode.None);
         wrapFactory.SetValue(VirtualizingWrapPanel.StretchItemsProperty, true);
+        wrapFactory.SetBinding(VirtualizingWrapPanel.SpareLengthProperty, new Binding(nameof(SidebarRoom)) { RelativeSource = new RelativeSource(RelativeSourceMode.FindAncestor, typeof(DashboardVirtualizedCardGrid), 1) });
 
         if (!ItemCellSize.IsEmpty)
             wrapFactory.SetValue(VirtualizingWrapPanel.ItemSizeProperty, ItemCellSize);

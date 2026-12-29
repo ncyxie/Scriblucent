@@ -23,6 +23,7 @@ public sealed class DashboardLoadingOverlay : FrameworkElement
         public bool ExpandCalendar { get; init; }
         public bool CalendarFirst { get; init; }
         public bool CalendarAtSide { get; init; }
+        public double SidebarRoom { get; init; }
         public bool MonthOpen { get; init; }
         public bool ShowGroups { get; init; }
         public bool ShowUngrouped { get; init; }
@@ -308,8 +309,8 @@ public sealed class DashboardLoadingOverlay : FrameworkElement
             y += row;
             if (!groups && !_layout.ExpandUngrouped) return;
             var cell = TryFindResource("Dashboard.CardCell") is Size size ? size : new Size(256, 144);
-            var columns = VirtualizingWrapPanel.ItemsAcross(right - left, cell.Width);
-            var step = Math.Max(cell.Width, (right - left) / columns);
+            var columns = VirtualizingWrapPanel.ItemsAcross(right - left, cell.Width, _layout.SidebarRoom);
+            var step = columns == 1 ? Math.Max(cell.Width, right - left) : (right - left) / columns;
             for (; y < height; y += cell.Height)
                 for (var i = 0; i < columns; i++)
                 {

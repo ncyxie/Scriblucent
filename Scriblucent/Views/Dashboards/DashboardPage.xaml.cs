@@ -28,6 +28,10 @@ public partial class DashboardPage : UserControl
     protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new GroupAutomationPeer(this, System.Windows.Automation.Peers.AutomationControlType.Pane);
 
     /// <summary>The library the page shows.</summary>
+    public static readonly DependencyProperty SidebarRoomProperty = DependencyProperty.Register(nameof(SidebarRoom), typeof(double), typeof(DashboardPage));
+    /// <summary>What the open sidebar takes of the page's width.</summary>
+    public double SidebarRoom { get => (double)GetValue(SidebarRoomProperty); set => SetValue(SidebarRoomProperty, value); }
+
     public static readonly DependencyProperty SourceProperty = DependencyProperty.Register(nameof(Source), typeof(object), typeof(DashboardPage));
     public object? Source { get => GetValue(SourceProperty); set => SetValue(SourceProperty, value); }
 

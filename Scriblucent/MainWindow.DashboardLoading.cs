@@ -110,6 +110,7 @@ public partial class MainWindow
             CalendarFirst = vm.IsCalendarFirst,
             CalendarAtSide = Views.Dashboards.DashboardPage.StandsAtSide((DashboardLoadingLayer.Parent as FrameworkElement)?.ActualWidth ?? 0,
                 (ResolveDashboardView(vm.ActiveDashboard) as Views.Dashboards.DashboardPage)?.CalendarAtSide == true),
+            SidebarRoom = MainViewModel.SidebarRoom(vm.SidebarWidth),
             MonthOpen = vm.CalendarPlanner.IsMonthOpen,
             ShowGroups = library.IsGroupsVisible,
             ShowUngrouped = library.IsUngroupedVisible,

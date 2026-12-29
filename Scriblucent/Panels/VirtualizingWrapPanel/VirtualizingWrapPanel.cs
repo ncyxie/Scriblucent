@@ -70,6 +70,12 @@ public class VirtualizingWrapPanel : VirtualizingPanelBase
         typeof(VirtualizingWrapPanel),
         new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsArrange));
 
+    public static readonly DependencyProperty SpareLengthProperty = DependencyProperty.Register(
+        nameof(SpareLength),
+        typeof(double),
+        typeof(VirtualizingWrapPanel),
+        new FrameworkPropertyMetadata(0d, FrameworkPropertyMetadataOptions.AffectsMeasure));
+
     public static readonly DependencyProperty IsGridLayoutEnabledProperty = DependencyProperty.Register(
         nameof(IsGridLayoutEnabled),
         typeof(bool),
@@ -128,6 +134,9 @@ public class VirtualizingWrapPanel : VirtualizingPanelBase
     /// In this case the use of the remaining space will be determined by the SpacingMode property. 
     /// </remarks>
     public bool StretchItems { get => (bool)GetValue(StretchItemsProperty); set => SetValue(StretchItemsProperty, value); }
+
+    /// <summary>Room taken from a line for a while. Stretched items stay as many as they were with it, a little shorter.</summary>
+    public double SpareLength { get => (double)GetValue(SpareLengthProperty); set => SetValue(SpareLengthProperty, value); }
 
     /// <summary>
     /// Specifies whether the items are arranged in a grid-like layout. The default value is <c>true</c>.
@@ -451,8 +460,12 @@ public class VirtualizingWrapPanel : VirtualizingPanelBase
         return desiredSize;
     }
 
-    /// <summary>How many items at least this long fit beside each other.</summary>
-    internal static int ItemsAcross(double length, double least) => Math.Max((int)Math.Floor(length / least), 1);
+    /// <summary>
+    /// How many items at least this long fit beside each other. With <paramref name="spare"/> room taken
+    /// from the line, as many as fitted with it, unless that made them shorter than 7/8 of it.
+    /// </summary>
+    internal static int ItemsAcross(double length, double least, double spare = 0)
+        => (int)Math.Max(1, Math.Max(Math.Floor(length / least), Math.Min(Math.Floor((length + spare) / least), Math.Floor(length / (least * .875)))));
 
     /// <summary>
     /// Stretched items are measured at the size they get, so their text wraps and trims to it.
@@ -462,8 +475,9 @@ public class VirtualizingWrapPanel : VirtualizingPanelBase
     {
         if (!StretchItems || ItemSize.IsEmpty || AllowDifferentSizedItems || !double.IsFinite(viewportSizeMainAxis)) return;
         var least = GetSizeOnMainAxis(ItemSize);
-        var stretched = Math.Floor(viewportSizeMainAxis / ItemsAcross(viewportSizeMainAxis, least) * 64) / 64;
-        itemSize = CreateSize(Math.Max(least, stretched), GetSizeOnCrossAxis(ItemSize));
+        var across = ItemsAcross(viewportSizeMainAxis, least, SpareLength);
+        var stretched = Math.Floor(viewportSizeMainAxis / across * 64) / 64;
+        itemSize = CreateSize(across == 1 ? Math.Max(least, stretched) : stretched, GetSizeOnCrossAxis(ItemSize));
     }
 
     private void MeasureBringIntoViewContainer()

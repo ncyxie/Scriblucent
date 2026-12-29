@@ -90,7 +90,7 @@
                         <controls:DashboardGroupRevealHost x:Name="GroupItemsReveal" IsRevealed="{Binding Disclosure.IsExpanded}">
                             <controls:DashboardVirtualizationHost HostMode="Static" Margin="0,0,0,8" MotionScope="{StaticResource Look.Scope}">
                                 <controls:DashboardVirtualizedCardGrid behaviors:ItemReorderBehavior.Kind="DashboardItems" ItemsSource="{Binding Items}"
-                                    ItemCellSize="{StaticResource Dashboard.CardCell}" ItemTemplate="{DynamicResource Card}"/>
+                                    ItemCellSize="{StaticResource Dashboard.CardCell}" SidebarRoom="{Binding SidebarRoom, ElementName=Page}" ItemTemplate="{DynamicResource Card}"/>
                             </controls:DashboardVirtualizationHost>
                         </controls:DashboardGroupRevealHost>
                     </controls:DashboardGroupLayoutPanel>
@@ -282,7 +282,7 @@
                                                 MotionScope="{StaticResource Look.Scope}">
                                                 <controls:DashboardVirtualizedCardGrid behaviors:ItemReorderBehavior.Kind="DashboardItems" x:Name="UngroupedItemsControl"
                                                     ItemsSource="{Binding Source.View, ElementName=Page}" ItemCellSize="{StaticResource Dashboard.CardCell}"
-                                                    ItemTemplate="{DynamicResource Card}"/>
+                                                    SidebarRoom="{Binding SidebarRoom, ElementName=Page}" ItemTemplate="{DynamicResource Card}"/>
                                             </controls:DashboardVirtualizationHost>
                                         </StackPanel>
                                     </motion:LayoutRevealHost>

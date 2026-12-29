@@ -389,8 +389,15 @@ namespace Scriblucent
 
         }
 
+        // The dashboards keep as many cards in a row as they have with the sidebar folded.
+        private void MakeRoomForSidebar(double width)
+        {
+            foreach (var kind in DocumentKinds.All) if (DashboardOf(kind) is Views.Dashboards.DashboardPage page) page.SidebarRoom = MainViewModel.SidebarRoom(width);
+        }
+
         private void SetSidebarWidthImmediately(double width)
         {
+            MakeRoomForSidebar(width);
             if (SidebarColumnElement != null)
                 SidebarColumnElement.Width = new GridLength(width, GridUnitType.Pixel);
         }
@@ -436,20 +443,21 @@ namespace Scriblucent
         /// <summary>
         /// The dashboard is laid out beside the sidebar's edge on every frame of its slide; its cards
         /// only once, before it starts, for the width they end at
-        /// (<see cref="DashboardVirtualizedCardGrid.HoldWidth"/>). When that gives a row another
-        /// column, they glide to their new slots like in any reflow.
+        /// (<see cref="DashboardVirtualizedCardGrid.HoldWidth"/>). A row keeps its cards; where they would
+        /// get too narrow for that, they glide to their new slots like in any reflow.
         /// </summary>
         private void HoldCardsForSlide(double sidebarWidth)
         {
             if (DataContext is not MainViewModel { IsActiveDashboardReady: true } vm
-                || ResolveDashboardMotionScope(vm.ActiveDashboard) is not { } scope) return;
+                || ResolveDashboardMotionScope(vm.ActiveDashboard) is not { } scope) { MakeRoomForSidebar(sidebarWidth); return; }
             var engine = EnsureDashboardMotionEngine(scope);
             _sidebarSlideGrids = engine.VisibleReflowGrids();
             _sidebarSlideCards = engine.CacheCardsOnScreen();
             // The dashboard narrows by as much as the sidebar widens.
             var delta = SidebarColumnElement!.ActualWidth - sidebarWidth;
-            var glides = _sidebarSlideGrids.Any(grid => DashboardMotionEngine.ChangesRows(grid, delta));
+            var glides = _sidebarSlideGrids.Any(grid => DashboardMotionEngine.ChangesRows(grid, delta, MainViewModel.SidebarRoom(sidebarWidth)));
             if (glides) PrepareMutation(scope);
+            MakeRoomForSidebar(sidebarWidth);
             _sidebarSlideRecent = PartOf(scope.Kind(), "RecentStrip") is ScrollViewer strip ? RecentRow.In(strip) : null;
             _sidebarSlideRecent?.Hold(delta);
             foreach (var grid in _sidebarSlideGrids) grid.HoldWidth(grid.ActualWidth + delta);

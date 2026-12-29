@@ -310,6 +310,11 @@ public class DashboardViewportTests
             Assert.Equal(4, grid.ColumnsIn(820)); Assert.InRange(CardWidth(), 249.5, 250.5); Assert.InRange(Right(), 819, 821);
             grid.Width = 1000; grid.HoldWidth(null); window.UpdateLayout();
             Assert.InRange(CardWidth(), 249.5, 250.5); Assert.InRange(Right(), 999, 1001);
+
+            // The sidebar opens: the row keeps its cards, narrower, down to 7/8 of the least; then it has one fewer.
+            grid.SidebarRoom = 120; grid.Width = 880; grid.HoldWidth(880); grid.HoldWidth(null); window.UpdateLayout();
+            Assert.Equal(4, grid.ColumnsIn(880)); Assert.InRange(CardWidth(), 219.5, 220.5); Assert.InRange(Right(), 879, 881);
+            Assert.Equal(3, grid.ColumnsIn(850)); Assert.Equal(3, grid.ColumnsIn(880, 0));
         }
         finally { window.Close(); }
     });

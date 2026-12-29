@@ -242,11 +242,19 @@ internal static partial class Program
             }
 
             // The cards stand still while the sidebar slides: wherever the page is scrolled and however many
-            // there are, none is let go and made again on the way.
+            // there are, none is let go and made again on the way. --wide=N: in a window this wide, where each
+            // also keeps its place in its row.
             void SidebarSlides()
             {
                 var page = (FrameworkElement)main.FindName("NotesDashboardView"); var viewer = (ScrollViewer)page.FindName("DashboardScrollViewer"); var grid = (FrameworkElement)page.FindName("UngroupedItemsControl");
-                var worst = 0; var where = ""; var slides = 0; var busy = 0d; var began = 0L;
+                var wide = int.Parse(Environment.GetCommandLineArgs().FirstOrDefault(a => a.StartsWith("--wide="))?[7..] ?? "0"); if (wide > 0) { main.Width = wide; Pump(1200); }
+                string Row() => $"{((DashboardVirtualizedCardGrid)grid).ColumnsIn(grid.ActualWidth)} in a row, {ControlTree(grid).OfType<LibraryCard>().First(c => c.IsVisible).ActualWidth:0} wide";
+                Dictionary<object, int> Places()
+                {
+                    var at = ControlTree(grid).OfType<LibraryCard>().Where(c => c.IsVisible).Select(c => (c.DataContext, Point: c.TranslatePoint(new Point(), grid))).ToList();
+                    var left = at.Select(c => Math.Round(c.Point.X)).Distinct().Order().ToList(); return at.ToDictionary(c => c.DataContext, c => (int)Math.Round(c.Point.Y) * 100 + left.IndexOf(Math.Round(c.Point.X)));
+                }
+                var moved = 0; var worst = 0; var where = ""; var slides = 0; var busy = 0d; var began = 0L;
                 void Begin(object? s, DispatcherHookEventArgs e) => began = Stopwatch.GetTimestamp();
                 void End(object? s, DispatcherHookEventArgs e) => busy += Stopwatch.GetElapsedTime(began).TotalMilliseconds;
                 for (var at = 0d; at <= viewer.ScrollableHeight + 1 && at < 900; at += 150)
@@ -257,14 +265,20 @@ internal static partial class Program
                         var cards = ControlTree(grid).OfType<LibraryCard>().Where(c => c.IsVisible).ToList(); var lost = 0;
                         void Flips(object s, DependencyPropertyChangedEventArgs e) { if (e.NewValue is false) lost++; }
                         foreach (var card in cards) card.IsVisibleChanged += Flips;
+                        var (from, row) = (Places(), Row());
                         main.Dispatcher.Hooks.OperationStarted += Begin; main.Dispatcher.Hooks.OperationCompleted += End; var before = busy;
-                        vm.ToggleSidebarCommand.Execute(null); Pump(420);
+                        vm.ToggleSidebarCommand.Execute(null);
+                        if (wide > 0 && at == 0) { Pump(110); SaveLocalControlCapture(main, $"sidebar-{(vm.IsSidebarExpanded ? "opening" : "folding")}"); Pump(310); SaveLocalControlCapture(main, $"sidebar-{(vm.IsSidebarExpanded ? "open" : "folded")}"); }
+                        else Pump(420);
                         main.Dispatcher.Hooks.OperationStarted -= Begin; main.Dispatcher.Hooks.OperationCompleted -= End;
                         foreach (var card in cards) card.IsVisibleChanged -= Flips;
+                        var to = Places(); var changed = from.Count(c => to.TryGetValue(c.Key, out var now) && now != c.Value); moved += changed;
+                        if (at == 0) Console.WriteLine($"  sidebar {(vm.IsSidebarExpanded ? "opened" : "folded")}, calendar {(((Scriblucent.Views.Dashboards.DashboardPage)page).CalendarAtSide ? "beside" : "above")}: {row} -> {Row()}; {changed} of {from.Count} cards changed places");
                         slides++; Console.WriteLine($"  scrolled {at:0}: {cards.Count} cards, let go {lost} times, {busy - before:0} ms of work");
                         if (lost - cards.Count > worst) { worst = lost - cards.Count; where = $"scrolled {at:0}: {lost} times for {cards.Count} cards"; }
                     }
                 }
+                if (wide > 0) Check(moved == 0, $"every card keeps its place in its row ({moved} changed)");
                 Check(slides >= 4 && worst == 0, $"no card is let go and made again while the sidebar slides ({slides} slides, {busy / Math.Max(1, slides):0} ms of work each{(worst > 0 ? "; worst with " + where : "")})");
             }
 
