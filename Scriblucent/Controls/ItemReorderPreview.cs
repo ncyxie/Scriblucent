@@ -13,7 +13,7 @@ namespace Scriblucent.Controls;
 /// <summary>What is carried while dragging: a small label with its icon and name, baked once per drag.</summary>
 internal static class ItemReorderPreview
 {
-    internal static FrameworkElement Create(FrameworkElement source, object item, int count)
+    internal static Border Create(FrameworkElement source, object item, int count)
     {
         var (text, kind) = item switch
         {
@@ -21,6 +21,7 @@ internal static class ItemReorderPreview
             FlashcardsPreviewWindow.FlashcardPreviewItem value => (new[] { value.Question, value.Answer }.FirstOrDefault(side => !string.IsNullOrWhiteSpace(side))
                 ?? LocalizationService.GetString("ReorderDrag"), AppIconKind.Flashcards),
             QuizPreviewWindow.QuizPreviewQuestion value => (string.IsNullOrWhiteSpace(value.Question) ? value.NumberText : value.Question, AppIconKind.Quizzes),
+            QuizPreviewWindow.QuizPreviewOption { Text: { Length: > 0 } answer } => (answer, AppIconKind.Quizzes),
             LibraryGroupViewModel value => (value.Name, AppIconKind.Group),
             _ => (LocalizationService.GetString("ReorderDrag"), AppIconKind.GripVertical)
         };

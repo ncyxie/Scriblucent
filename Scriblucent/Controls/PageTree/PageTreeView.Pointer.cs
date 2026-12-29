@@ -84,7 +84,8 @@ public partial class PageTreeView
     }
 
     /// <summary>Shows a row as hovered (<paramref name="tools"/>: with its chevron and actions).</summary>
-    private void ShowHover(PageRow row, bool animate, bool tools = true)
+    /// <param name="takes">It is what the carried pages would go into: marked as such instead.</param>
+    private void ShowHover(PageRow row, bool animate, bool tools = true, bool takes = false)
     {
         if (_slots.Length == 0 || _model is null) return;
         // Pages, and groups (as Notion's sections): a page or a group made, and their menus.
@@ -99,15 +100,15 @@ public partial class PageTreeView
         var slot = ReferenceEquals(leaving, _slots[0]) ? _slots[1] : _slots[0];
         if (leaving is not null) Release(leaving, animate);
         Reset(slot);
-        Take(slot, row, wantsTools, animate);
+        Take(slot, row, wantsTools, animate, takes);
     }
 
-    private void Take(Slot slot, PageRow row, bool tools, bool animate)
+    private void Take(Slot slot, PageRow row, bool tools, bool animate, bool takes = false)
     {
         if (!Lay(slot.Face, row, _under)) { _hover = null; return; }
         _hover = slot; slot.Row = row; slot.ShowsTools = tools;
         slot.Face.Visibility = Visibility.Visible;
-        Surface(slot.Face)?.AnimateState(true, false, animate);
+        if (takes) DropArea.Show(Surface(slot.Face)); else Surface(slot.Face)?.AnimateState(true, false, animate);
         var item = Container(row);
         var tracks = new List<RenderTransitionClock.Track>();
         void Fade(FrameworkElement element, double to)
@@ -343,7 +344,7 @@ public partial class PageTreeView
     private bool IsOverTrash(Point point)
         => TrashTarget is { IsVisible: true } trash && new Rect(trash.RenderSize).Contains(List.TranslatePoint(point, trash));
 
-    /// <summary>Over Trash, its button shows hovered (the list has the mouse, so it is not told),
+    /// <summary>Over Trash, its button is marked as taking it,
     /// the list holds still and the carried row is seen past the list's edge.</summary>
     private void ShowOverTrash(Carrying drag, bool over)
     {
@@ -352,7 +353,7 @@ public partial class PageTreeView
         if (drag.Scroll is { } scroll) scroll.Paused = over;
         if (_over is not null) _over.ClipToBounds = !over;
         Canvas.SetZIndex(this, over ? 1 : 0);
-        if (TrashTarget is { } trash) Surface(trash)?.AnimateState(over, false, MotionPolicy.Enabled);
+        if (TrashTarget is { } trash) DropArea.Show(over ? Surface(trash) : null);
     }
 
     private Carrying? _drag;
@@ -471,7 +472,7 @@ public partial class PageTreeView
     }
 
     /// <summary>The one sign of where carried pages land: a line in the gap, indented to where
-    /// they will sit, or the row they go into, tinted as hovered. Nothing where they cannot go.</summary>
+    /// they will sit, or the row they go into, marked. Nothing where they cannot go.</summary>
     private void ShowDrop(PageDrop drop, PageRow? lit = null)
     {
         if (_model is null || _dropLine is null || _over is null) return;
@@ -484,7 +485,8 @@ public partial class PageTreeView
             _dropLine.Show((row, drop.LineBelow, drop.LineDepth), List.TranslatePoint(new Point(left + length / 2, y), _over), length, horizontal: true);
         }
         else _dropLine.Hide();
-        if (drop.TintsRow && row is not null) ShowHover(row, animate: true, tools: false);
+        if (!drop.TintsRow && _drag?.OverTrash != true) DropArea.Show(null);
+        if (drop.TintsRow && row is not null) ShowHover(row, animate: true, tools: false, takes: true);
         // A page already in Favorites: its row there, lit as hovered, beside the line.
         else if (lit is not null) ShowHover(lit, animate: true, tools: false);
         else HideHover(animate: true);
@@ -521,7 +523,7 @@ public partial class PageTreeView
         _drag = null;
         drag.Unfold?.Stop(); drag.Scroll?.Dispose();
         _over?.Children.Remove(drag.Ghost);
-        _dropLine?.Hide();
+        _dropLine?.Hide(); DropArea.Show(null);
         HideHover(animate: false);
         if (List.IsMouseCaptured) List.ReleaseMouseCapture();
     }

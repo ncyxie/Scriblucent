@@ -103,7 +103,7 @@ internal static partial class Program
         {
             var button = days.Single(b => Convert.ToString(b.Content, CultureInfo.CurrentCulture) == value);
             var label = ControlTree(button).OfType<CalendarDayLabel>().Single();
-            var marker = (FrameworkElement)button.Template.FindName("DayMarker", button);
+            var marker = ControlTree(button).OfType<InteractionSurface>().Single();
             var center = label.TranslatePoint(new Point(label.ActualWidth / 2, label.ActualHeight / 2), button);
             var circleCenter = marker.TranslatePoint(new Point(marker.ActualWidth / 2, marker.ActualHeight / 2), button);
             Require((center - circleCenter).Length < .01 && marker.ActualWidth == marker.ActualHeight, "Calendar centers diverged: " + value);

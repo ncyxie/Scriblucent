@@ -57,8 +57,7 @@ public static class DashboardDragGhost
         FrameworkElement dragSource,
         DataObject data,
         DragDropEffects allowedEffects,
-        Point grabOffsetRelativeToSource,
-        FrameworkElement? preview = null)
+        Border label)
     {
         DragGhostWindow? ghostWindow = null;
         DragSourceDimming? sourceDimming = null;
@@ -83,33 +82,12 @@ public static class DashboardDragGhost
             dragSource.UpdateLayout();
             ResetRestVisualState(dragSource);
 
-            var captureSurface = preview ?? ResolveCaptureSurface(dragSource);
-            captureSurface.UpdateLayout();
-
-            var (captureWidth, captureHeight) = (captureSurface.ActualWidth, captureSurface.ActualHeight);
-            if (captureWidth <= 1 || captureHeight <= 1)
-            {
-                result = DragDrop.DoDragDrop(dragSource, data, allowedEffects);
-                return result;
-            }
-
-            var grabOffsetOnSurface = preview is not null ? new Point(Math.Min(32, captureWidth / 2), 18) : ResolveGrabOffsetOnSurface(
-                dragSource,
-                captureSurface,
-                grabOffsetRelativeToSource);
-
-            var capture = CaptureSnapshot(dragSource, captureSurface, captureWidth, captureHeight);
-            if (capture is not { } snapshot)
-            {
-                result = DragDrop.DoDragDrop(dragSource, data, allowedEffects);
-                return result;
-            }
-
+            var snapshot = Picture(label);
             var grabOffset = new Point(
-                snapshot.ContentOffsetX + grabOffsetOnSurface.X,
-                snapshot.ContentOffsetY + grabOffsetOnSurface.Y);
+                snapshot.ContentOffsetX + Math.Min(32, label.ActualWidth / 2),
+                snapshot.ContentOffsetY + 18);
 
-            var bakedGhost = BakeGhostVisual(snapshot, grabOffset, owner, captureSurface as Border);
+            var bakedGhost = BakeGhostVisual(snapshot, grabOffset, owner, label);
             ghostWindow = new DragGhostWindow(bakedGhost);
             _activeGhostWindow = ghostWindow;
 
@@ -286,25 +264,7 @@ public static class DashboardDragGhost
         }
     }
 
-    private static Point ResolveGrabOffsetOnSurface(
-        FrameworkElement dragSource,
-        FrameworkElement captureSurface,
-        Point grabOffsetRelativeToSource)
-    {
-        if (ReferenceEquals(dragSource, captureSurface))
-            return grabOffsetRelativeToSource;
-
-        try
-        {
-            return dragSource.TransformToVisual(captureSurface).Transform(grabOffsetRelativeToSource);
-        }
-        catch
-        {
-            return grabOffsetRelativeToSource;
-        }
-    }
-
-    private static BakedGhost BakeGhostVisual(SnapshotCapture snapshot, Point grabOffset, Window owner, Border? cardFace = null)
+    private static BakedGhost BakeGhostVisual(SnapshotCapture snapshot, Point grabOffset, Window owner, Border label)
     {
         var contentW = snapshot.Width;
         var contentH = snapshot.Height;
@@ -330,7 +290,7 @@ public static class DashboardDragGhost
                 originY + snapshot.ContentOffsetY,
                 snapshot.Width - 2 * snapshot.ContentOffsetX,
                 snapshot.Height - 2 * snapshot.ContentOffsetY);
-            DashboardDragShadow.Draw(canvas, face, dpi, cardFace);
+            DashboardDragShadow.Draw(canvas, face, dpi, label);
 
             // Capture and owner DPI can differ. Scale in DIP space so the bitmap face
             // covers the same rectangle used by its shadow on either monitor.
@@ -358,123 +318,24 @@ public static class DashboardDragGhost
             (int)Math.Round(grabPx.Y));
     }
 
-    private static SnapshotCapture? CaptureSnapshot(
-        FrameworkElement dragSource,
-        FrameworkElement surface,
-        double width,
-        double height)
+    /// <summary>The label drawn into a picture, cut to its rounded edge, with room around it.</summary>
+    private static SnapshotCapture Picture(Border label)
     {
-        var dpi = VisualTreeHelper.GetDpi(surface);
-        var savedCache = surface.CacheMode;
-        surface.CacheMode = null;
-
-        try
+        var (width, height) = (label.ActualWidth, label.ActualHeight);
+        var dpi = VisualTreeHelper.GetDpi(label);
+        var drawing = new DrawingVisual();
+        using (var context = drawing.RenderOpen())
         {
-            // Capture every face in the same local frame. Directly rendering a listing
-            // Border includes its layout offset, leaving part of the ghost shadow uncovered.
-            if (TryPaddedVisualCapture(surface, width, height, dpi, out var padded))
-                return padded;
-
-            // If local-frame capture fails, Execute keeps native dragging available.
-            // Direct RTB capture can include layout offsets and expose the shadow body.
+            var contour = SurfaceContour.Create(new Size(width, height), label.CornerRadius, SurfaceContour.EffectiveFrame(label)).Clone();
+            contour.Transform = new TranslateTransform(CaptureMargin, CaptureMargin);
+            contour.Freeze(); context.PushClip(contour);
+            context.DrawRectangle(new VisualBrush(label) { Viewbox = new Rect(0, 0, width, height), ViewboxUnits = BrushMappingMode.Absolute },
+                null, new Rect(CaptureMargin, CaptureMargin, width, height));
+            context.Pop();
         }
-        finally
-        {
-            surface.CacheMode = savedCache;
-        }
-
-        return null;
-    }
-
-    private static bool TryPaddedVisualCapture(
-        FrameworkElement element,
-        double width,
-        double height,
-        DpiScale dpi,
-        out SnapshotCapture capture)
-    {
-        capture = default;
-        var paddedWidth = width + CaptureMargin * 2;
-        var paddedHeight = height + CaptureMargin * 2;
-        var pixelWidth = Math.Max(1, (int)Math.Ceiling(paddedWidth * dpi.DpiScaleX));
-        var pixelHeight = Math.Max(1, (int)Math.Ceiling(paddedHeight * dpi.DpiScaleY));
-
-        var savedEffect = element.Effect;
-        element.Effect = null;
-        try
-        {
-            var faceBounds = new Rect(0, 0, width, height);
-            if (VisualTreeHelper.GetParent(element) is Visual parent)
-                faceBounds = element.TransformToAncestor(parent).TransformBounds(faceBounds);
-            var drawing = new DrawingVisual();
-            using (var context = drawing.RenderOpen())
-            {
-                var brush = new VisualBrush(element)
-                {
-                    // Normalize the transformed viewbox back to the rest-size face.
-                    // Nested entrance transforms (including the template's .88 scale)
-                    // must not leave a small card over a full-size shadow. Keep the
-                    // live transform tree intact, including motion channels/bindings.
-                    Stretch = Stretch.Fill,
-                    AlignmentX = AlignmentX.Left,
-                    AlignmentY = AlignmentY.Top,
-                    Viewbox = faceBounds,
-                    ViewboxUnits = BrushMappingMode.Absolute
-                };
-                // A VisualBrush referencing a live face cannot be frozen. Freeze only
-                // the rendered bitmap; freezing here made every padded capture fail.
-                if (element is Border face)
-                {
-                    var contour = SurfaceContour.Create(new Size(width, height), face.CornerRadius, SurfaceContour.EffectiveFrame(face)).Clone();
-                    contour.Transform = new TranslateTransform(CaptureMargin, CaptureMargin);
-                    contour.Freeze(); context.PushClip(contour);
-                }
-                context.DrawRectangle(
-                    brush,
-                    null,
-                    new Rect(CaptureMargin, CaptureMargin, width, height));
-                if (element is Border) context.Pop();
-            }
-
-            var image = RenderDrawingToBitmap(drawing, pixelWidth, pixelHeight, dpi);
-            capture = new SnapshotCapture(image, paddedWidth, paddedHeight, CaptureMargin, CaptureMargin);
-            return true;
-        }
-        catch
-        {
-            return false;
-        }
-        finally
-        {
-            element.Effect = savedEffect;
-        }
-    }
-
-    private static FrameworkElement ResolveCaptureSurface(FrameworkElement dragSource)
-    {
-        if (dragSource is CollectionSelectionFrame frame)
-        {
-            var face = FindVisibleFace(frame, frame.FaceName);
-            if (face is not null) return face;
-        }
-        if (dragSource is LibraryCard card) return card.Face;
-
-        var childCount = VisualTreeHelper.GetChildrenCount(dragSource);
-        for (var i = 0; i < childCount; i++)
-        {
-            if (VisualTreeHelper.GetChild(dragSource, i) is Border innerBorder)
-                return innerBorder;
-        }
-
-        return dragSource;
-    }
-
-    private static Border? FindVisibleFace(DependencyObject root, string name)
-    {
-        if (root is Border { IsVisible: true } face && face.Name == name) return face;
-        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
-            if (FindVisibleFace(VisualTreeHelper.GetChild(root, i), name) is { } found) return found;
-        return null;
+        var (padded, tall) = (width + CaptureMargin * 2, height + CaptureMargin * 2);
+        return new SnapshotCapture(RenderDrawingToBitmap(drawing, Math.Max(1, (int)Math.Ceiling(padded * dpi.DpiScaleX)),
+            Math.Max(1, (int)Math.Ceiling(tall * dpi.DpiScaleY)), dpi), padded, tall, CaptureMargin, CaptureMargin);
     }
 
     private static ImageSource RenderDrawingToBitmap(

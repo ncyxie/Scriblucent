@@ -71,7 +71,9 @@ public static class StateSurfaceMotionBehavior
     private static void Update(Border border, bool animate, bool? hovered = null)
     {
         var selected = GetIsSelected(border);
-        SurfaceFill.Select(border, selected, animate, "SelectionBackground");
+        // A row keeps its own colours under the mark; a button face and a drop-down's row have a plate.
+        if (border is Scriblucent.Controls.InteractionSurface || border.TemplatedParent is ComboBoxItem)
+            SurfaceFill.Select(border, selected, animate, "SelectionBackground");
         // Rows stand close. A button face has the mark beside it, in its template.
         if (border is not Scriblucent.Controls.InteractionSurface)
             AccentMotion.Set(border, selected, border.TryFindResource("AccentRimBrush") as System.Windows.Media.Brush, SelectionLight.NearReach, animate);

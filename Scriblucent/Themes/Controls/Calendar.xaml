@@ -77,8 +77,6 @@
                                 Width="32" Height="32" HorizontalAlignment="Center" VerticalAlignment="Center"
                                 UseLayoutRounding="False" SnapsToDevicePixels="False">
                                 <Grid Width="32" Height="32">
-                                    <Rectangle RadiusX="10" RadiusY="10" x:Name="DayMarker" Width="32" Height="32" Fill="Transparent" Stroke="Transparent"
-                                        StrokeThickness="2" SnapsToDevicePixels="False"/>
                                     <controls:CalendarDayLabel Content="{TemplateBinding Content}"
                                         FontFamily="{TemplateBinding FontFamily}" FontSize="{TemplateBinding FontSize}"
                                         FontWeight="{TemplateBinding FontWeight}"
@@ -91,12 +89,10 @@
                     </Border>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsToday" Value="True">
-                            <Setter TargetName="DayMarker" Property="Stroke" Value="{DynamicResource AccentRimBrush}"/>
-                            <Setter TargetName="DayMarker" Property="StrokeThickness" Value="1"/>
-                            <Setter Property="FontWeight" Value="SemiBold"/>
+                            <Setter Property="Foreground" Value="{DynamicResource AccentPrimarySubtleForeground}"/>
+                            <Setter Property="FontWeight" Value="Bold"/>
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="DayMarker" Property="Stroke" Value="Transparent"/>
                             <Setter Property="FontWeight" Value="SemiBold"/>
                         </Trigger>
                         <Trigger Property="IsInactive" Value="True">
@@ -125,7 +121,6 @@
                             <controls:InteractionSurface Role="Compact" CornerRadius="10" Background="Transparent" HoverBackground="{DynamicResource CalendarHoverBackground}"
                                 PressedBackground="{DynamicResource CalendarPressedBackground}" Width="32" Height="32" SnapsToDevicePixels="False">
                                 <Grid>
-                                    <Rectangle x:Name="DayMarker" RadiusX="10" RadiusY="10" Fill="Transparent" Stroke="Transparent" StrokeThickness="1"/>
                                     <controls:CalendarDayLabel Content="{TemplateBinding Content}" FontWeight="{TemplateBinding FontWeight}" Foreground="{TemplateBinding Foreground}"/>
                                 </Grid>
                             </controls:InteractionSurface>
@@ -135,11 +130,10 @@
                     </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsToday" Value="True">
-                            <Setter TargetName="DayMarker" Property="Stroke" Value="{DynamicResource AccentRimBrush}"/>
-                            <Setter Property="FontWeight" Value="SemiBold"/>
+                            <Setter Property="Foreground" Value="{DynamicResource AccentPrimarySubtleForeground}"/>
+                            <Setter Property="FontWeight" Value="Bold"/>
                         </Trigger>
                         <Trigger Property="IsSelected" Value="True">
-                            <Setter TargetName="DayMarker" Property="Stroke" Value="Transparent"/>
                             <Setter Property="FontWeight" Value="SemiBold"/>
                         </Trigger>
                     </ControlTemplate.Triggers>

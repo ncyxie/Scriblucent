@@ -108,7 +108,7 @@ internal static partial class Program
                 Require(plate.IsVisible && plate.ActualWidth == 32 && plate.ActualHeight == 32, "Selected date plate missing.");
                 foreach (var day in month.Children.OfType<CalendarDayButton>().Where(day => day.DataContext is DateTime))
                 {
-                    var label = ControlTree(day).OfType<CalendarDayLabel>().Single(); var marker = (FrameworkElement)day.Template.FindName("DayMarker", day);
+                    var label = ControlTree(day).OfType<CalendarDayLabel>().Single(); var marker = ControlTree(day).OfType<InteractionSurface>().Single();
                     var a = marker.TranslatePoint(new Point(16, 16), day); var b = label.TranslatePoint(new Point(label.ActualWidth / 2, label.ActualHeight / 2), day);
                     Require((a - b).Length < .01, "Date glyph lost optical alignment.");
                     var count = planner.DateCounts.GetValueOrDefault(((DateTime)day.DataContext).Date);
@@ -177,7 +177,7 @@ internal static partial class Program
             var popup=(Popup)datePicker.Template.FindName("PART_Popup",datePicker);
             var popupCalendar=ControlTree(popup.Child).OfType<Calendar>().Single();
             var popupDay=ControlTree(popupCalendar).OfType<CalendarDayButton>().First(day=>day.IsSelected);
-            Require(((FrameworkElement)popupDay.Template.FindName("DayMarker",popupDay)).ActualWidth==32,"Date picker lost the shared date contour.");
+            Require(ControlTree(popupDay).OfType<InteractionSurface>().Single().ActualWidth==32,"Date picker lost the shared date contour.");
             datePicker.IsDropDownOpen=false; Pump(80);
             InvokePrivate(panel,"SaveButton_Click"); Require(saved is { Length:2 } && saved.Count(entry=>entry.Note=="Edited exact occurrence")==1 && second.Note=="same", "Exact edit was not staged/preserved duplicates.");
             Pump(300); saved=null;

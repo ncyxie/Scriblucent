@@ -18,7 +18,7 @@ internal static partial class Program
 {
     /// <summary>
     /// Pictures of the app's screens as a person sees them, menus included, to look at after a change
-    /// of looks: --look [--dark] [--lt] [--screens=bell,note,flashcards,quiz,mindmap,dashboard,windows,panels,dialogs] [--size=1100x760].
+    /// of looks: --look [--dark] [--lt] [--screens=bell,note,flashcards,quiz,mindmap,dashboard,windows,panels,dialogs,marks] [--size=1100x760].
     /// </summary>
     private static void ProbeLook()
     {
@@ -186,6 +186,31 @@ internal static partial class Program
                 main.TrashPanelControl.DataContext = vm; main.TrashPanelControl.ShowAnimated(); Pump(1200); Shot(main, "trash"); main.TrashPanelControl.HideAnimated(); Pump(600);
                 MainWindow.ShowItemSchedule(main.NoteSchedulePanelControl, vm, vm.Notes.Items.Single(n => n.Document.Id == opened.Id)); Pump(1200); Shot(main, "reminders"); main.NoteSchedulePanelControl.HideAnimated(); Pump(600);
                 main.AboutPanelControl.ShowAnimated(); Pump(1200); Shot(main, "about"); main.AboutPanelControl.HideAnimated(); Pump(600);
+            }
+            // What is chosen, what takes a drop and what is only today, each beside plain ones.
+            if (Wanted("marks"))
+            {
+                SelectLoadingDashboard(vm, EditorDocumentKind.Note); WaitLoading(() => vm.IsActiveDashboardReady && layer.Visibility == Visibility.Collapsed && !main.IsDashboardTransitionActive); Pump(900);
+                var shown = (FrameworkElement)main.FindName("NotesDashboardView");
+                var days = ControlTree(shown).OfType<Scriblucent.Controls.CalendarWeekDay>().Where(d => d.IsVisible).ToList(); var other = days[(days.FindIndex(d => d.IsToday) + 2) % days.Count];
+                input.Click(other, new Point(other.ActualWidth / 2, other.ActualHeight - 18), 600); input.Move(main, new Point(500, 8)); Pump(400); Shot(main, "marks-week");
+                ((Button)shown.FindName("CalendarShapeButton")).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); Pump(900); Shot(main, "marks-month");
+                vm.Notes.TrashItems([.. vm.Notes.Items.Where(n => n.Title is "Ideas" or "Past papers" or "Exam plan").Select(n => n.Document.Id)]); Pump(900);
+                main.TrashPanelControl.DataContext = vm; main.TrashPanelControl.ShowAnimated(); Pump(1200); var rows = (ListBox)main.TrashPanelControl.FindName("TrashedItemsListBox");
+                rows.SelectedItems.Add(rows.Items[1]); rows.SelectedItems.Add(rows.Items[2]); Pump(700); Shot(main, "marks-trash"); main.TrashPanelControl.HideAnimated(); Pump(600);
+                vm.Notes.History.Undo(); Pump(900);
+                var history = new EditHistoryWindow([.. Enumerable.Range(0, 6).Select(n => new DocumentVersion { Timestamp = DateTime.UtcNow.AddHours(-n * 5), Content = cell })], version => Task.FromResult(version.Content)) { Left = 10, Top = 10, WindowStartupLocation = WindowStartupLocation.Manual };
+                history.Show(); Pump(700); ((ListBox)history.FindName("HistoryListBox")).SelectedIndex = 1; Pump(500); Shot(history, "marks-history"); history.Close(); Pump(200);
+                var chooser = (Window)Activator.CreateInstance(typeof(PageSearchDialog), BindingFlags.NonPublic | BindingFlags.Instance, null, [LocalizationService.GetString("LinkedNoteChooseTitle"), PageMoveDestinations.Notes(vm.Notes, null), (Func<PageSearchDialog, PageMoveDestination, bool>)((_, _) => true)], null)!;
+                chooser.Owner = main; chooser.Show(); Pump(900); Shot(chooser, "marks-choose"); var third = (FrameworkElement)((ListBox)chooser.FindName("Places")).ItemContainerGenerator.ContainerFromIndex(2);
+                input.Move(third, new Point(120, 20)); Pump(500); Shot(chooser, "marks-choose-pointer"); chooser.Close(); Pump(300);
+                var drop = new ComboBox { Width = 220, ItemsSource = new[] { "Biology", "Chemistry", "Physics" }, SelectedIndex = 1, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(20) };
+                var holder = new Window { Content = drop, Width = 300, Height = 260, Left = 10, Top = 10, Background = (System.Windows.Media.Brush)_app.FindResource("WindowBackground") }; holder.Show(); Pump(400);
+                drop.IsDropDownOpen = true; Pump(600); Shot(holder, "marks-dropdown"); holder.Close(); Pump(200);
+                main.EditorWorkspace.ShowPageNavigator(); Pump(1500); var pages = main.EditorWorkspace.Window!; pages.Left = 10; pages.Top = 10; pages.Width = 1200; pages.Height = 760; Pump(900);
+                var tree = (Scriblucent.Controls.PageTree.PageTreeView)pages.FindName("PagesTree"); var list = (ListBox)tree.FindName("List"); Point At(string title) => list.PointOn(tree.Model!.Row(title, PageRowKind.Page), 120, .5);
+                input.Drag(list, At("Ideas"), At("Genetics"), 14, 30, () => { Pump(400); input.Move(list, At("Genetics"), 3); Pump(400); Shot(pages, "marks-panel"); input.Key(pages, System.Windows.Input.Key.Escape, 200); }); Pump(500);
+                var bin = tree.TrashTarget!; input.Drag(list, At("Ideas"), bin.TranslatePoint(new Point(bin.ActualWidth / 2, bin.ActualHeight / 2), list), 14, 30, () => { Pump(400); Shot(pages, "marks-panel-trash"); input.Key(pages, System.Windows.Input.Key.Escape, 200); }); Pump(500);
             }
             if (Wanted("dialogs"))
             {

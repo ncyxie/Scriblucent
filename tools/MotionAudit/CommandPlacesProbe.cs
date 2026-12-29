@@ -152,8 +152,7 @@ internal static partial class Program
             }
             PointCommand(day, day);
             var dayFace = ControlTree(day).OfType<InteractionSurface>().Single();
-            var marker = (System.Windows.Shapes.Rectangle)day.Template.FindName("DayMarker", day);
-            Require(dayFace.CornerRadius == new CornerRadius(marker.RadiusX) && dayFace.ActualWidth == marker.ActualWidth && dayFace.ActualHeight == marker.ActualHeight,
+            Require(dayFace.CornerRadius == new CornerRadius(10) && dayFace.ActualWidth == 32 && dayFace.ActualHeight == 32,
                 "Calendar feedback escaped the rounded day face.");
             SaveControlCapture(root, $"control-families-{theme}-{language}");
             foreach (var preference in new[] { MotionPreference.Reduced, MotionPreference.Off })

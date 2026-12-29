@@ -76,7 +76,6 @@ public static class ItemReorderBehavior
     {
         private readonly ItemsControl _list;
         private ItemReorderAdapter? _adapter;
-        private Point _start;
         private Point _pressedInWindow;
         private FrameworkElement? _into;
         private FrameworkElement? _source;
@@ -138,7 +137,7 @@ public static class ItemReorderBehavior
             // Defer body-selection toggling only for an already selected dashboard item.
             var items = _adapter.DraggedItems(item);
             if (items.Count == 0) return;
-            _source = container; _item = item; _start = args.GetPosition(container); _pressedInWindow = args.GetPosition(null);
+            _source = container; _item = item; _pressedInWindow = args.GetPosition(null);
             if (!HandlesOnly && Window.GetWindow(_list)?.DataContext is MainViewModel { IsMassSelectMode: true } model
                 && item is ILibraryItem { Document.Id: var pressed } && model.DashboardSelection.Contains(pressed))
             { _selectionPress = pressed; args.Handled = true; }
@@ -160,7 +159,7 @@ public static class ItemReorderBehavior
             var data = new DataObject(); data.SetData(DataFormat, payload);
             var source = _source;
             // Carried as a small label: a whole card would cover the very place it is to land in.
-            var preview = GetKind(_list) == ItemReorderKind.QuizOptions && items.Count == 1 ? null : ItemReorderPreview.Create(source, _item, items.Count);
+            var preview = ItemReorderPreview.Create(source, _item, items.Count);
             if (GetKind(_list) == ItemReorderKind.DashboardGroups)
                 source = VisualDescendants(source).OfType<SectionHeading>().FirstOrDefault() ?? source;
             else if (GetKind(_list) == ItemReorderKind.DashboardItems)
@@ -171,7 +170,6 @@ public static class ItemReorderBehavior
                 source = VisualDescendants(source).OfType<CollectionSelectionFrame>().FirstOrDefault() ?? source;
             else if (GetKind(_list) == ItemReorderKind.QuizQuestions)
                 source = VisualDescendants(source).OfType<Border>().FirstOrDefault(element => element.Name == "QuizQuestionFace") ?? source;
-            var grab = _source.TranslatePoint(_start, source);
             _source = null; _item = null; _selectionPress = null;
             var owner = Window.GetWindow(_list); bool cancelled = false;
             void Deactivated(object? sender, EventArgs e) => cancelled = true;
@@ -191,7 +189,7 @@ public static class ItemReorderBehavior
             {
                 if (FindScroll(_list) is { } viewer) scroll = new ItemDragScroll(viewer, point => ItemReorderBehavior.RefreshPreview(owner, payload, point));
                 DragStateChanged?.Invoke();
-                DashboardDragGhost.Execute(source, data, DragDropEffects.Move, grab, preview); args.Handled = true;
+                DashboardDragGhost.Execute(source, data, DragDropEffects.Move, preview); args.Handled = true;
             }
             finally
             {

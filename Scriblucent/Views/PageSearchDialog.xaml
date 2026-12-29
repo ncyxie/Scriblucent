@@ -2,7 +2,7 @@
                        x:Class="Scriblucent.Views.PageSearchDialog"
                        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-                       xmlns:controls="clr-namespace:Scriblucent.Controls"
+                       xmlns:behaviors="clr-namespace:Scriblucent.Behaviors" xmlns:controls="clr-namespace:Scriblucent.Controls"
                        xmlns:pagetree="clr-namespace:Scriblucent.Controls.PageTree"
                        xmlns:converters="clr-namespace:Scriblucent.Converters"
                        xmlns:icons="clr-namespace:Scriblucent.Icons">
@@ -97,7 +97,8 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
-                <Border Style="{StaticResource ChromeInsetFieldBorderStyle}" Margin="0,0,0,10">
+                <!-- The keyboard is always here: the one mark shows the row it has reached. -->
+                <Border Style="{StaticResource ChromeInsetFieldBorderStyle}" behaviors:FieldFocusRingBehavior.IsEnabled="False" Margin="0,0,0,10">
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto"/>

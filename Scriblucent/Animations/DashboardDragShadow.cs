@@ -27,11 +27,11 @@ internal static class DashboardDragShadow
             elevation * Math.Tan(32 * Math.PI / 180), elevation / 3);
     }
 
-    internal static void Draw(SKCanvas canvas, Rect face, DpiScale dpi, Border? surface)
+    internal static void Draw(SKCanvas canvas, Rect face, DpiScale dpi, Border surface)
     {
         var profile = ForFace(face.Width, face.Height);
-        var radius = surface?.CornerRadius.TopLeft ?? 14;
-        var frame = surface is null ? new Thickness() : SurfaceContour.EffectiveFrame(surface);
+        var radius = surface.CornerRadius.TopLeft;
+        var frame = SurfaceContour.EffectiveFrame(surface);
         var rx = radius == 0 ? 0 : radius + frame.Left / 2;
         var ry = radius == 0 ? 0 : radius + frame.Top / 2;
         // Bake both silhouettes once into the ghost. Cursor movement reuses that bitmap.
