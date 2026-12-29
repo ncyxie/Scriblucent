@@ -61,6 +61,10 @@ internal static class LibraryFiles
             var directory = Path.GetDirectoryName(path) ?? string.Empty;
             var baseName = Path.GetFileNameWithoutExtension(path);
             var extension = Path.GetExtension(path);
+            // Read at every start until it is mended: one copy of it is enough.
+            foreach (var copy in Directory.EnumerateFiles(directory, $"{baseName}.corrupt-*{extension}"))
+                if (new FileInfo(copy).Length == new FileInfo(path).Length && Hash(copy).SequenceEqual(Hash(path))) return copy;
+
             var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
 
             var backupPath = Path.Combine(directory, $"{baseName}.corrupt-{stamp}{extension}");
@@ -78,5 +82,11 @@ internal static class LibraryFiles
         {
             return null;
         }
+    }
+
+    private static byte[] Hash(string path)
+    {
+        using var file = File.OpenRead(path);
+        return System.Security.Cryptography.SHA256.HashData(file);
     }
 }

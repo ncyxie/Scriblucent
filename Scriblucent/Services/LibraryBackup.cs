@@ -175,7 +175,7 @@ internal static class LibraryBackup
     }
 
     /// <summary>A virus scanner or a sync may hold a file for a moment.</summary>
-    private static void Patiently(Action move)
+    internal static void Patiently(Action move)
     {
         for (var attempt = 1; ; attempt++)
             try { move(); return; }

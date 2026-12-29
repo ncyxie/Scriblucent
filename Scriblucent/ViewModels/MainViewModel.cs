@@ -3178,6 +3178,7 @@ public partial class MainViewModel : ViewModelBase
         var library = Path.GetDirectoryName(path)!;
         var texts = Path.Combine(library, NoteTextStore.TextFolderName);
         var history = Path.Combine(library, NoteTextStore.HistoryFolderName);
+        if (notes.Count > 0 && notes.All(note => note.Text.File is null)) SetForgottenTextsAside(stream.Length, texts, history);
         foreach (var note in notes)
         {
             note.Text.Folder = texts;
@@ -3191,6 +3192,21 @@ public partial class MainViewModel : ViewModelBase
             HasTextsInside = true,
             TextsMayMove = (!oldHistory || KeepBefore(stream, path, "notes.before-history.json")) && (!oldTexts || KeepBefore(stream, path, "notes.before-text.json"))
         };
+    }
+
+    /// <summary>There are texts, but no note names one: an app from before they had files saved the library and dropped
+    /// their names. They would be cleared as unused; set aside, they are not lost.</summary>
+    private static void SetForgottenTextsAside(long length, string texts, string history)
+    {
+        if (!Directory.Exists(texts) || !Directory.EnumerateFiles(texts).Any()) return;
+        // Or their moving into files was cut short: the library is still as it was before, with all of them inside.
+        if (new FileInfo(Path.Combine(Path.GetDirectoryName(texts)!, "notes.before-text.json")) is { Exists: true } before && before.Length == length) return;
+        try
+        {
+            foreach (var folder in new[] { texts, history })
+                if (Directory.Exists(folder)) LibraryBackup.Patiently(() => Directory.Move(folder, $"{folder} {DateTime.Now:yyyy-MM-dd HH.mm.ss}"));
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException) { CrashLog.Append("NoteTextsAside", error); }
     }
 
     /// <summary>Copies the library once, as it was before its texts or its earlier versions got files.</summary>

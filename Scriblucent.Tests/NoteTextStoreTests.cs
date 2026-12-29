@@ -330,6 +330,22 @@ public sealed class NoteTextStoreTests : IDisposable
         Assert.Equal(NotePreviewService.SourceHash(moved), moved.CardPreview!.SourceHash);
     }
 
+    /// <summary>Beta 4 does not know that texts have files: it saves the notes without the files' names.</summary>
+    [Theory]
+    [InlineData(true)] [InlineData(false)]
+    public void Texts_whose_names_an_older_app_dropped_are_set_aside_not_cleared(bool wroteSomething)
+    {
+        var notes = new[] { new NoteDocument { Title = "A", Content = Modern("Long work"), ContentFormat = ScribDoc.Format }, new NoteDocument { Title = "B", Content = Modern("More"), ContentFormat = ScribDoc.Format } };
+        Save(Model(notes)); var files = Directory.GetFiles(TextFolder).Select(Path.GetFileName).Order().ToArray(); Assert.Equal(2, files.Length);
+        Load(); Assert.Equal([TextFolder], Directory.GetDirectories(_directory, "NotesText*")); // as they are, nothing is set aside
+
+        WriteOld(new NoteDocument { Title = "A", Content = wroteSomething ? Modern("New") : "", ContentFormat = ScribDoc.Format }, new NoteDocument { Title = "B" });
+        Load();
+        var aside = Assert.Single(Directory.GetDirectories(_directory, "NotesText*"));
+        Assert.NotEqual(TextFolder, aside);
+        Assert.Equal(files, Directory.GetFiles(aside).Select(Path.GetFileName).Order());
+    }
+
     [Theory]
     [InlineData("missing")] [InlineData("cut")]
     public void A_lost_or_damaged_text_opens_as_unreadable_and_keeps_its_name(string damage)
