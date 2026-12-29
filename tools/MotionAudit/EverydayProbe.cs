@@ -227,6 +227,18 @@ internal static partial class Program
                 typed.Start(); var taken = quick.ShowDialog(); typed.Stop(); Pump(500);
                 Check(taken == true && quick.InputText == "New" && close < 600, $"a name and Enter at once are taken ({taken}, '{quick.InputText}')");
                 Click(ControlTree(main).OfType<ButtonBase>().First(b => b.IsVisible && b.ToolTip as string == Word("Trash")), 1200); Check(main.TrashPanelControl.IsVisible, "and the window behind answers again");
+                Press(Key.Escape, 700);
+                // A button pressed while the question still arrives, let go once it is there.
+                var question = new ModernMessageDialog("Take apart", "Keep the notes?", ModernDialogTone.Question, "Delete", "Cancel", "Keep") { Owner = main }; var since = new Stopwatch(); var held = false;
+                var hand = new DispatcherTimer(DispatcherPriority.Send) { Interval = TimeSpan.FromMilliseconds(5) };
+                hand.Tick += (_, _) =>
+                {
+                    if (!question.IsVisible) return; since.Start(); var keep = (Button)question.FindName("SecondaryButton");
+                    if (!held && since.ElapsedMilliseconds > 30) { held = true; input.Move(keep, new Point(keep.ActualWidth / 2, keep.ActualHeight / 2), 1, 0); input.Down(0); }
+                    if (since.ElapsedMilliseconds < 1200) return;
+                    hand.Stop(); input.Move(keep, new Point(keep.ActualWidth / 2, keep.ActualHeight / 2), 1, 0); input.Up(0); Pump(500); if (question.IsVisible) question.Close();
+                };
+                hand.Start(); question.ShowDialog(); Check(question.SelectedChoice == ModernDialogResult.Secondary, $"a button pressed as a question arrives is not lost ({question.SelectedChoice})");
             }
 
             // The cards stand still while the sidebar slides: wherever the page is scrolled and however many

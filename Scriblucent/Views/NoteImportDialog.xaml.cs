@@ -97,7 +97,7 @@ public partial class NoteImportDialog : DialogWindow
         }
     }
 
-    protected override void OnOpened() => PrimaryButton.Focus();
+    protected override void OnOpened() => GiveKeyboard(PrimaryButton);
 
     /// <summary>Escape does not stop an import; its own Cancel does.</summary>
     protected override void OnKeyDown(KeyEventArgs e)

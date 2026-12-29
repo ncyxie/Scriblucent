@@ -17,6 +17,6 @@ public partial class NotePdfOptionsDialog : DialogWindow
         PaperBox.SelectedIndex = (paper is "A4" or "Letter" ? paper : NotePage.RegionalPaper()) == "Letter" ? 1 : 0;
         OrientationBox.SelectedIndex = landscape ? 1 : 0;
     }
-    protected override void OnOpened() => PaperBox.Focus();
+    protected override void OnOpened() => GiveKeyboard(PaperBox);
     private void ExportClick(object sender, RoutedEventArgs e) => Leave(true);
 }

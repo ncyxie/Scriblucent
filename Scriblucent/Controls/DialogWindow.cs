@@ -59,6 +59,8 @@ public class DialogWindow : Window
     protected virtual void OnOpening() { }
     /// <summary>Arrived: the time to give the keyboard to a button, so that no key answers what was not seen yet.</summary>
     protected virtual void OnOpened() { }
+    /// <summary>Gives it to one, unless another is being pressed just then: that press would be lost.</summary>
+    protected static void GiveKeyboard(UIElement to) { if (Mouse.Captured is null) to.Focus(); }
     /// <summary>Whether it may go; what is unfinished can be asked about here.</summary>
     protected virtual bool MayLeave(bool accepted) => true;
 

@@ -42,7 +42,7 @@ public partial class ModernMessageDialog : DialogWindow
         _ => SystemSounds.Asterisk
     }).Play();
 
-    protected override void OnOpened() => _first.Focus();
+    protected override void OnOpened() => GiveKeyboard(_first);
 
     private void PrimaryButton_Click(object sender, RoutedEventArgs e) => Answer(ModernDialogResult.Primary);
     private void SecondaryButton_Click(object sender, RoutedEventArgs e) => Answer(ModernDialogResult.Secondary);
