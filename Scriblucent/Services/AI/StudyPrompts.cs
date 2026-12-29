@@ -42,7 +42,7 @@ internal sealed class StudyPrompts(StudyKind kind, string? language)
         return text.Replace("{NOTE}", note); // last: what a note says is never taken for a place to fill
     }
 
-    private static string Read(string name)
+    internal static string Read(string name)
     {
         using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream($"Prompts/{name}.txt")!;
         using var reader = new StreamReader(stream);

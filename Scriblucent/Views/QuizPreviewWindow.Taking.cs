@@ -65,7 +65,7 @@ public partial class QuizPreviewWindow
     {
         var taking = _taking = new QuizTaking(quiz, quiz.TimeLimitSeconds ?? 0, resumeFrom);
         _takingKeepsProgress = keepsProgress;
-        taking.AttemptSubmitted += attempt => RecordCompletedAttempt(quiz, attempt);
+        taking.AttemptSubmitted += (attempt, before) => RecordCompletedAttempt(quiz, attempt, before);
         taking.ProgressChanged += () => { if (_takingKeepsProgress) { KeepProgress(); NotifyEdited(); } };
         taking.Finished += LeaveTaking;
         taking.ClockChanged += ShowClock;
@@ -133,7 +133,7 @@ public partial class QuizPreviewWindow
     }
 
     // The questions asked are copies of the quiz's own; their Id tells which was right or missed.
-    private void RecordCompletedAttempt(QuizDocument attempted, QuizAttempt attempt)
+    private void RecordCompletedAttempt(QuizDocument attempted, QuizAttempt attempt, QuizAttempt? before)
     {
         var asked = attempted.Questions.ToDictionary(question => question.Id);
         foreach (var question in _sourceDocument.Questions ?? [])
@@ -141,7 +141,10 @@ public partial class QuizPreviewWindow
         if (_takingKeepsProgress) _sourceDocument.ProgressSession = null;
         // A retry from the results asks only some of the questions again, or all of them anew.
         _takingKeepsProgress = false;
-        (_sourceDocument.Attempts ??= []).Add(attempt);
+        var attempts = _sourceDocument.Attempts ??= [];
+        if (before is null) attempts.Add(attempt);
+        // Not there any more when the history was cleared meanwhile.
+        else if (attempts.IndexOf(before) is >= 0 and var at) attempts[at] = attempt;
         UpdateStartQuizButtonLabel();
         NotifyEdited();
         _requestImmediateSave?.Invoke();

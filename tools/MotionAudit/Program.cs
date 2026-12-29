@@ -165,6 +165,7 @@ internal static partial class Program
                     else if (args.Contains("--note-beside")) ProbeNoteBeside(Enum.Parse<Scriblucent.Services.EditorDocumentKind>(args.First(a => a.StartsWith("--kind="))["--kind=".Length..]), args.Contains("--dark") ? "Dark" : "Light", args.Contains("--lt") ? "lt" : "en", args.Contains("--narrow"), args.Contains("--speed"));
                     else if (args.Contains("--keeping-up") && args.Contains("--speed")) ProbeKeepingUpSpeed(args.First(a => a.StartsWith("--library-source="))["--library-source=".Length..]);
                     else if (args.Contains("--keeping-up")) ProbeKeepingUp(Enum.Parse<Scriblucent.Services.EditorDocumentKind>(args.First(a => a.StartsWith("--kind="))["--kind=".Length..]), args.Contains("--dark") ? "Dark" : "Light", args.Contains("--lt") ? "lt" : "en", args.Contains("--narrow"), args.Contains("--own"));
+                    else if (args.Contains("--typed-answers")) ProbeTypedAnswers(args.Contains("--dark") ? "Dark" : "Light", args.Contains("--lt") ? "lt" : "en", args.Contains("--narrow"), args.Contains("--model"));
                     else if (args.Contains("--caption-layout")) ProbeCaptionLayout();
                     else if (args.Contains("--ui-finishing")) ProbeUiFinishing(args.Contains("--quick"));
                     else if (args.Contains("--dashboard-groups")) ProbeDashboardGroups(args.Contains("--dark") ? "Dark" : "Light");

@@ -93,6 +93,7 @@ internal sealed class StudyRun
         var card = AiComputer.CardFor(choice)?.Name;
         var wanted = choice == "" ? card : choice;
         void RunsOn(string found) { if (found != "" && wanted is not null && found != wanted) Show(() => OtherCard = (wanted, found)); }
+        var begun = false;
         using var trace = StudyTrace.Begin(Kind, Model, seed, Markdown);
         Worker.Slower += Slower;
         Worker.RunsOn += RunsOn;
@@ -108,7 +109,8 @@ internal sealed class StudyRun
             (State, Percent) = (StudyState.Reading, null);
             Tell();
             var note = await ReadNoteAsync();
-            Worker.Begin(Model, card);
+            await Worker.BeginAsync(Model, card, _stop.Token);
+            begun = true;
             var model = trace?.Around(Worker) ?? Worker;
             void Log(string line) => trace?.Write(line);
             await Task.Run(() => Against is { } set
@@ -133,9 +135,14 @@ internal sealed class StudyRun
         {
             Worker.Slower -= Slower;
             Worker.RunsOn -= RunsOn;
-            Worker.End();
+            if (begun) Worker.End();
         }
     }
+
+    /// <summary>One short question beside whatever is being made.</summary>
+    /// <param name="model">Answers it when none is at work.</param>
+    internal static Task<StudyAnswer> AskAsync(StudyAsk ask, AiModel model, CancellationToken cancel)
+        => Task.Run(() => Worker.AskAsideAsync(ask, model, AiComputer.CardFor(AppSettingsService.Load().AiRunsOn)?.Name, cancel), cancel);
 
     private async Task<StudyNote> ReadNoteAsync()
     {

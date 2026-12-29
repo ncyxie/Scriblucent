@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:controls="clr-namespace:Scriblucent.Controls"
              xmlns:icons="clr-namespace:Scriblucent.Icons"
+             xmlns:ai="clr-namespace:Scriblucent.Services.AI"
              xmlns:behaviors="clr-namespace:Scriblucent.Behaviors"
              xmlns:wpftoolkit="clr-namespace:WpfToolkit.Controls"
              Focusable="True" FocusVisualStyle="{x:Null}">
@@ -34,8 +35,13 @@
             <controls:RowCard Part="{Binding Part}"><Border Style="{StaticResource ListRowLineStyle}" Padding="0,10,0,11">
                 <DockPanel>
                     <Border x:Name="Mark" Width="22" Height="22" CornerRadius="11" Margin="0,1,12,0" VerticalAlignment="Top" Background="{DynamicResource AccentDangerSubtle}">
-                        <icons:AppIcon x:Name="MarkIcon" Kind="Close" Width="12" Height="12" Foreground="{DynamicResource AccentDangerSubtleForeground}"/>
+                        <Grid>
+                            <icons:AppIcon x:Name="MarkIcon" Kind="Close" Width="12" Height="12" Foreground="{DynamicResource AccentDangerSubtleForeground}"/>
+                            <TextBlock x:Name="MarkText" HorizontalAlignment="Center" VerticalAlignment="Center" FontSize="{StaticResource Type.Meta}" FontWeight="SemiBold" Foreground="{DynamicResource AccentWarningSubtleForeground}" Visibility="Collapsed"/>
+                        </Grid>
                     </Border>
+                    <TextBlock x:Name="ByAiTag" DockPanel.Dock="Right" Text="{Binding [QuizMarkedByAi], Source={StaticResource Loc}}" Margin="16,2,0,0" VerticalAlignment="Top"
+                               FontSize="{StaticResource Type.Meta}" Foreground="{DynamicResource TextColorSecondary}" Visibility="Collapsed"/>
                     <ContentControl DockPanel.Dock="Right" VerticalAlignment="Top" Focusable="False" Content="{Binding}" ContentTemplate="{StaticResource FlaggedChip}" Visibility="{Binding IsFlagged, Converter={StaticResource BoolToVis}}"/>
                     <Button x:Name="SeeRight" DockPanel.Dock="Right" Style="{StaticResource ShowInNoteButtonStyle}" Width="32" Padding="0" Margin="8,-4,-8,-4" VerticalAlignment="Top" Opacity="0" Visibility="Collapsed"
                             Tag="{Binding IsInNote}" Content="{icons:Icon Notes}" ToolTip="{Binding [ShowInNote], Source={StaticResource Loc}}"
@@ -47,17 +53,22 @@
                         <StackPanel x:Name="Answers" Margin="0,5,0,0">
                             <TextBlock TextWrapping="Wrap" FontSize="{StaticResource Type.Body}" Foreground="{DynamicResource TextColorSecondary}">
                                 <Run Text="{Binding [QuizPlainTextYourAnswerLabel], Source={StaticResource Loc}, StringFormat='{}{0}:', Mode=OneWay}"/>
-                                <Run Text="{Binding UserAnswerText, Mode=OneWay}" Foreground="{DynamicResource AccentDangerSubtleForeground}"/>
+                                <Run x:Name="Given" Text="{Binding UserAnswerText, Mode=OneWay}" Foreground="{DynamicResource AccentDangerSubtleForeground}"/>
                             </TextBlock>
                             <TextBlock TextWrapping="Wrap" FontSize="{StaticResource Type.Body}" Margin="0,3,0,0" Foreground="{DynamicResource TextColorSecondary}" Visibility="{Binding HasCorrectAnswer, Converter={StaticResource BoolToVis}}">
                                 <Run Text="{Binding [QuizRightAnswerLabel], Source={StaticResource Loc}, StringFormat='{}{0}:', Mode=OneWay}"/>
                                 <Run Text="{Binding CorrectAnswerText, Mode=OneWay}" Foreground="{DynamicResource AccentSuccessSubtleForeground}"/>
                             </TextBlock>
                             <TextBlock Text="{Binding Explanation}" TextWrapping="Wrap" FontSize="{StaticResource Type.Body}" Margin="0,6,0,2" Foreground="{DynamicResource TextColorSecondary}" Visibility="{Binding HasExplanation, Converter={StaticResource BoolToVis}}"/>
-                            <Button Style="{StaticResource ShowInNoteButtonStyle}" HorizontalAlignment="Left" Margin="-11,4,0,-4" Tag="{Binding IsInNote}"
-                                    Visibility="{Binding HasNote, Converter={StaticResource BoolToVis}}" Click="ShowInNote_Click">
-                                <controls:IconLabel Kind="Notes" KeepsWord="True" Text="{Binding [ShowInNote], Source={StaticResource Loc}}"/>
-                            </Button>
+                            <WrapPanel Margin="-11,4,0,-4">
+                                <TextBlock x:Name="IsItRight" Text="{Binding [QuizIsItRight], Source={StaticResource Loc}}" Margin="11,0,3,0" VerticalAlignment="Center" FontSize="{StaticResource Type.Body}" Foreground="{DynamicResource TextColor}" Visibility="Collapsed"/>
+                                <Button x:Name="CountAsRight" Style="{StaticResource QuietWordButtonStyle}" Content="{Binding [QuizCountAsRight], Source={StaticResource Loc}}" Visibility="Collapsed" Click="CountAsRight_Click"/>
+                                <Button x:Name="CountAsWrong" Style="{StaticResource QuietWordButtonStyle}" Content="{Binding [QuizMarkNotRight], Source={StaticResource Loc}}" Visibility="Collapsed" Click="CountAsWrong_Click"/>
+                                <Button Style="{StaticResource ShowInNoteButtonStyle}" Tag="{Binding IsInNote}"
+                                        Visibility="{Binding HasNote, Converter={StaticResource BoolToVis}}" Click="ShowInNote_Click">
+                                    <controls:IconLabel Kind="Notes" KeepsWord="True" Text="{Binding [ShowInNote], Source={StaticResource Loc}}"/>
+                                </Button>
+                            </WrapPanel>
                         </StackPanel>
                     </StackPanel>
                 </DockPanel>
@@ -67,12 +78,52 @@
                     <Setter TargetName="Mark" Property="Background" Value="{DynamicResource AccentSuccessSubtle}"/>
                     <Setter TargetName="MarkIcon" Property="Kind" Value="Checkmark"/>
                     <Setter TargetName="MarkIcon" Property="Foreground" Value="{DynamicResource AccentSuccessSubtleForeground}"/>
+                    <Setter TargetName="Given" Property="Foreground" Value="{DynamicResource AccentSuccessSubtleForeground}"/>
+                </DataTrigger>
+                <!-- Nothing to look into: one line. -->
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions><Condition Binding="{Binding IsCorrect}" Value="True"/><Condition Binding="{Binding IsOwnWords}" Value="False"/></MultiDataTrigger.Conditions>
                     <Setter TargetName="Question" Property="FontWeight" Value="Normal"/>
                     <Setter TargetName="Answers" Property="Visibility" Value="Collapsed"/>
                     <Setter TargetName="RightAnswer" Property="Visibility" Value="Visible"/>
+                </MultiDataTrigger>
+                <DataTrigger Binding="{Binding IsByAi}" Value="True"><Setter TargetName="ByAiTag" Property="Visibility" Value="Visible"/></DataTrigger>
+                <DataTrigger Binding="{Binding IsOwnWords}" Value="True"><Setter TargetName="CountAsRight" Property="Visibility" Value="Visible"/></DataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions><Condition Binding="{Binding IsCorrect}" Value="True"/><Condition Binding="{Binding IsOwnWords}" Value="True"/></MultiDataTrigger.Conditions>
+                    <Setter TargetName="CountAsRight" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="CountAsWrong" Property="Visibility" Value="Visible"/>
+                </MultiDataTrigger>
+                <DataTrigger Binding="{Binding Mark}" Value="{x:Static ai:AnswerMark.Half}">
+                    <Setter TargetName="Mark" Property="Background" Value="{DynamicResource AccentWarningSubtle}"/>
+                    <Setter TargetName="MarkIcon" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="MarkText" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="MarkText" Property="Text" Value="½"/>
+                    <Setter TargetName="Given" Property="Foreground" Value="{DynamicResource TextColor}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Mark}" Value="{x:Static ai:AnswerMark.Unsure}">
+                    <Setter TargetName="Mark" Property="Background" Value="{DynamicResource AccentPrimarySubtleHover}"/>
+                    <Setter TargetName="MarkIcon" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="MarkText" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="MarkText" Property="Text" Value="?"/>
+                    <Setter TargetName="MarkText" Property="Foreground" Value="{DynamicResource AccentPrimarySubtleForeground}"/>
+                    <Setter TargetName="Given" Property="Foreground" Value="{DynamicResource TextColor}"/>
+                    <Setter TargetName="IsItRight" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="CountAsRight" Property="Content" Value="{Binding [QuizMarkRight], Source={StaticResource Loc}}"/>
+                    <Setter TargetName="CountAsRight" Property="Foreground" Value="{DynamicResource AccentPrimarySubtleForeground}"/>
+                    <Setter TargetName="CountAsWrong" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Mark}" Value="{x:Static ai:AnswerMark.Waiting}">
+                    <Setter TargetName="Mark" Property="Background" Value="{DynamicResource AccentPrimarySubtleHover}"/>
+                    <Setter TargetName="MarkIcon" Property="Visibility" Value="Collapsed"/>
+                    <Setter TargetName="MarkText" Property="Visibility" Value="Visible"/>
+                    <Setter TargetName="MarkText" Property="Text" Value="…"/>
+                    <Setter TargetName="MarkText" Property="Foreground" Value="{DynamicResource AccentPrimarySubtleForeground}"/>
+                    <Setter TargetName="Given" Property="Foreground" Value="{DynamicResource TextColor}"/>
+                    <Setter TargetName="CountAsRight" Property="Visibility" Value="Collapsed"/>
                 </DataTrigger>
                 <MultiDataTrigger>
-                    <MultiDataTrigger.Conditions><Condition Binding="{Binding IsCorrect}" Value="True"/><Condition Binding="{Binding HasNote}" Value="True"/></MultiDataTrigger.Conditions>
+                    <MultiDataTrigger.Conditions><Condition Binding="{Binding IsCorrect}" Value="True"/><Condition Binding="{Binding IsOwnWords}" Value="False"/><Condition Binding="{Binding HasNote}" Value="True"/></MultiDataTrigger.Conditions>
                     <Setter TargetName="SeeRight" Property="Visibility" Value="Visible"/>
                 </MultiDataTrigger>
                 <DataTrigger Binding="{Binding IsInNote}" Value="True"><Setter TargetName="SeeRight" Property="Opacity" Value="1"/></DataTrigger>
@@ -89,6 +140,10 @@
                 <DataTrigger Binding="{Binding State}" Value="Right">
                     <Setter Property="Background" Value="{DynamicResource AccentSuccessSubtle}"/>
                     <Setter Property="Foreground" Value="{DynamicResource AccentSuccessSubtleForeground}"/>
+                </DataTrigger>
+                <DataTrigger Binding="{Binding State}" Value="Partly">
+                    <Setter Property="Background" Value="{DynamicResource AccentWarningSubtle}"/>
+                    <Setter Property="Foreground" Value="{DynamicResource AccentWarningSubtleForeground}"/>
                 </DataTrigger>
                 <DataTrigger Binding="{Binding State}" Value="Wrong">
                     <Setter Property="Background" Value="{DynamicResource AccentDangerSubtle}"/>
@@ -178,7 +233,7 @@
                     <TextBlock x:Name="ResultsDetailText" TextWrapping="Wrap" FontSize="{StaticResource Type.Meta}" Foreground="{DynamicResource TextColorSecondary}"/>
                 </StackPanel>
             </DockPanel>
-            <ItemsControl x:Name="ResultsQuestionsList" Grid.Row="1" Focusable="False"
+            <ItemsControl x:Name="ResultsQuestionsList" Grid.Row="1" Focusable="False" behaviors:ItemPresenceMotionBehavior.IsEnabled="True"
                           VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.CanContentScroll="True">
                 <ItemsControl.Template>
                     <ControlTemplate TargetType="{x:Type ItemsControl}">

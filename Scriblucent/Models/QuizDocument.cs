@@ -71,16 +71,13 @@ public sealed class QuizAttempt
     public int CorrectCount { get; set; }
     public int TotalQuestions { get; set; }
 
-    // Fractional running score - QuizTaking.ShowResults always populates this on new
-    // attempts (equal to CorrectCount when no partial credit was awarded, the common case).
-    // Defaults to 0 for attempts recorded before this field existed, which is why Percentage only
-    // trusts it when it's not a whole number - a fractional value can only come from real partial
-    // credit, never from an old/missing record or a normal all-or-nothing attempt.
+    // With the parts of points; 0 in attempts recorded before this field existed.
     public double EarnedPoints { get; set; }
 
-    public double Percentage => TotalQuestions == 0
-        ? 0
-        : (EarnedPoints == Math.Floor(EarnedPoints) ? CorrectCount : EarnedPoints) / TotalQuestions * 100;
+    /// <summary>A right answer is a whole point, so there are never fewer points than right answers.</summary>
+    [JsonIgnore] public double Points => Math.Max(CorrectCount, EarnedPoints);
+
+    public double Percentage => TotalQuestions == 0 ? 0 : Points / TotalQuestions * 100;
 
     public TimeSpan TimeTaken { get; set; }
     public string QuizTitle { get; set; } = string.Empty;

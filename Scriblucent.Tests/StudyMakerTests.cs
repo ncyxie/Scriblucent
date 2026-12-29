@@ -155,7 +155,7 @@ public sealed class StudyMakerTests
     public async Task The_real_model_makes_the_same_again()
     {
         using var worker = new StudyWorker();
-        worker.Begin(AiModel.Faster, AiComputer.CardFor("")?.Name);
+        await worker.BeginAsync(AiModel.Faster, AiComputer.CardFor("")?.Name);
         try
         {
             var (cards, map) = (Run.Read("cards"), Run.Read("map"));

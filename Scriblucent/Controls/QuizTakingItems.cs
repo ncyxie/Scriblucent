@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using Scriblucent.Models;
+using Scriblucent.Services.AI;
 
 namespace Scriblucent.Controls;
 
@@ -30,7 +31,7 @@ internal sealed class QuizTakingOption(QuizOption option, int index, bool isSqua
     public bool IsIncorrectSelectedAfterSubmit => false;
 }
 
-internal enum QuizNumberState { None, Answered, Right, Wrong }
+internal enum QuizNumberState { None, Answered, Right, Partly, Wrong }
 
 /// <summary>A question's number at the side.</summary>
 internal sealed class QuizNavItem(int index) : QuizTakingItem
@@ -44,11 +45,12 @@ internal sealed class QuizNavItem(int index) : QuizTakingItem
     public string? NavToolTip { get; set => Set(ref field, value); }
 }
 
-/// <summary>The missed or the right questions of a finished quiz.</summary>
-internal sealed class QuizResultSection(string title, IReadOnlyList<QuizResultItem> rows) : QuizTakingItem
+/// <summary>The questions of a finished quiz that ended alike.</summary>
+internal sealed class QuizResultSection(AnswerMark mark, string title) : QuizTakingItem
 {
+    public AnswerMark Mark { get; } = mark;
     public string Title { get; } = title;
-    public IReadOnlyList<QuizResultItem> Rows { get; } = rows;
+    public IReadOnlyList<QuizResultItem> Rows { get; set => Set(ref field, value); } = [];
     public bool IsOpen { get; set => Set(ref field, value); } = true;
 }
 
@@ -56,7 +58,14 @@ internal sealed record QuizResultItem : CardRow, INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
     public required int Index { get; init; }
-    public required bool IsCorrect { get; init; }
+    /// <summary>The same row, also when it is made anew; another one where its mark changed.</summary>
+    public object Id => (Mark, Index);
+    public required AnswerMark Mark { get; init; }
+    public bool IsCorrect => Mark == AnswerMark.Right;
+    /// <summary>Typed, and not word for word the saved answer: the person has the last word on it.</summary>
+    public bool IsOwnWords { get; init; }
+    /// <summary>The model decided it, and the person has not said otherwise.</summary>
+    public bool IsByAi { get; init; }
     public required string HeaderText { get; init; }
     public required string UserAnswerText { get; init; }
     public string CorrectAnswerText { get; init; } = "";

@@ -609,7 +609,7 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="AiConvertTooltip" xml:space="preserve"><value>Make flashcards, a quiz or a mind map from this note</value></data>
   <data name="AiReviewDisclaimer" xml:space="preserve"><value>AI can make mistakes. Review before you study.</value></data>
   <data name="EnableAiFeatures" xml:space="preserve"><value>AI features</value></data>
-  <data name="EnableAiFeaturesDescription" xml:space="preserve"><value>AI can make mistakes, so review what it makes. Turn off to hide Convert and models; what you made stays.</value></data>
+  <data name="EnableAiFeaturesDescription" xml:space="preserve"><value>AI can make mistakes, so review what it makes. Turn off to hide Convert and models and to mark typed answers word for word; what you made stays.</value></data>
   <data name="AiToolsRemoveDownloadedModelsTitle" xml:space="preserve"><value>Remove AI models</value></data>
   <data name="AiToolsRemoveDownloadedModelsPrompt" xml:space="preserve"><value>Delete the AI models that are no longer used from this computer? Your notes and study sets stay.</value></data>
   <data name="FlashcardsPreviewTitle" xml:space="preserve"><value>Flashcard editor</value></data>
@@ -701,7 +701,7 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="QuizPlainTextAnswerHint" xml:space="preserve"><value>Answer used to grade this open-ended question</value></data>
   <data name="QuizPlainTextPracticePlaceholder" xml:space="preserve"><value>Type your answer here...</value></data>
   <data name="QuizPlainTextMatchCase" xml:space="preserve"><value>Match case</value></data>
-  <data name="QuizPlainTextMatchCaseHint" xml:space="preserve"><value>Require uppercase and lowercase letters to match exactly.</value></data>
+  <data name="QuizPlainTextMatchCaseHint" xml:space="preserve"><value>Require uppercase and lowercase letters to match exactly. An answer in other words is then not accepted.</value></data>
   <data name="QuizPlainTextIgnorePunctuation" xml:space="preserve"><value>Ignore punctuation</value></data>
   <data name="QuizPlainTextIgnorePunctuationHint" xml:space="preserve"><value>Treat punctuation and symbols as spacing when grading.</value></data>
   <data name="QuizCharactersFormat" xml:space="preserve"><value>{0} characters</value></data>
@@ -1432,8 +1432,18 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="QuizRightAnswerLabel" xml:space="preserve"><value>Right answer</value></data>
   <data name="QuizRightCountFormat" xml:space="preserve"><value>{0} of {1} right</value></data>
   <data name="QuizPassingAndTimeFormat" xml:space="preserve"><value>Passing score {0}% · Time {1}</value></data>
-  <data name="QuizResultsMissed" xml:space="preserve"><value>Missed</value></data>
+  <data name="QuizResultsWrong" xml:space="preserve"><value>Missed</value></data>
   <data name="QuizResultsRight" xml:space="preserve"><value>Right</value></data>
+  <data name="QuizResultsWaiting" xml:space="preserve"><value>Checking…</value></data>
+  <data name="QuizResultsUnsure" xml:space="preserve"><value>Check yourself</value></data>
+  <data name="QuizResultsHalf" xml:space="preserve"><value>Partly right</value></data>
+  <data name="QuizToCheckFormat" xml:space="preserve"><value>{0} to check</value></data>
+  <data name="QuizMarkedByAi" xml:space="preserve"><value>Marked by AI</value></data>
+  <data name="QuizMarkedByAiFormat" xml:space="preserve"><value>Marked by AI: {0}. AI can make mistakes, so check them.</value></data>
+  <data name="QuizIsItRight" xml:space="preserve"><value>Not sure. Is it right?</value></data>
+  <data name="QuizMarkRight" xml:space="preserve"><value>Right</value></data>
+  <data name="QuizMarkNotRight" xml:space="preserve"><value>Not right</value></data>
+  <data name="QuizCountAsRight" xml:space="preserve"><value>Count as right</value></data>
   <data name="QuizPracticeMissedCountFormat" xml:space="preserve"><value>Practice {0} missed</value></data>
   <data name="QuizMissedOnlyTitleFormat" xml:space="preserve"><value>{0} (missed only)</value></data>
   <data name="SubpageCountFormat" xml:space="preserve"><value>{0} page|{0} pages</value></data>

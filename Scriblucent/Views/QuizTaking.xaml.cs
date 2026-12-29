@@ -12,6 +12,7 @@ using Scriblucent.Controls;
 using Scriblucent.Localization;
 using Scriblucent.Models;
 using Scriblucent.Services;
+using Scriblucent.Services.AI;
 
 namespace Scriblucent.Views;
 
@@ -27,19 +28,23 @@ public partial class QuizTaking : UserControl
     private readonly Dictionary<int, List<QuizOption>> _answers = [];
     private readonly HashSet<int> _flagged = [];
     private readonly HashSet<int> _hintsShown = [];
-    private readonly List<int> _missed = [];
+    private readonly Dictionary<int, (string Given, Task<AnswerMark> Mark)> _compared = [];
+    private readonly Dictionary<int, bool> _personSays = [];
+    private CancellationTokenSource _comparing = new();
     private readonly ObservableCollection<object> _results = [];
     private List<QuizNavItem> _numbers = [];
     private readonly DispatcherTimer _tick = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private readonly Stopwatch _running = new();
     private TimeSpan _before;
-    private bool _onlyMissed, _loading;
+    private TimeSpan _took;
+    private bool _onlyMissed, _loading, _celebrated;
 
     internal bool ShowsResults { get; private set; }
     public QuizAttempt? LastAttempt { get; private set; }
 
-    /// <summary>A score was computed: the last question was handed in, or the time ran out.</summary>
-    public event Action<QuizAttempt>? AttemptSubmitted;
+    /// <summary>A score was computed: the last question was handed in, or the time ran out. It comes again, with the
+    /// attempt it stands in for, when a typed answer's mark changed since.</summary>
+    public event Action<QuizAttempt, QuizAttempt?>? AttemptSubmitted;
     /// <summary>An answer, a flag or the question changed: what <see cref="CaptureProgress"/> returns is new.</summary>
     public event Action? ProgressChanged;
     public event Action? Finished;
@@ -96,6 +101,7 @@ public partial class QuizTaking : UserControl
     {
         _running.Stop();
         _tick.Stop();
+        _comparing.Cancel();
         StudyCelebration.Stop(CelebrationOverlay);
     }
 
@@ -131,6 +137,7 @@ public partial class QuizTaking : UserControl
                 var chosen = indexes.Where(index => index >= 0 && index < question.Options.Count).Select(index => question.Options[index]).ToList();
                 if (chosen.Count > 0) _answers[i] = chosen;
             }
+            if (i != _current) Compare(i);
         }
     }
 
@@ -217,6 +224,7 @@ public partial class QuizTaking : UserControl
     {
         if (index < 0 || index >= _quiz.Questions.Count || index == _current) return;
         var direction = index > _current ? 1 : -1;
+        Compare(_current);
         _current = index;
         ProgressChanged?.Invoke();
         if (UiMotion.IsMotionDisabled) { LoadQuestion(); FocusAnswer(); return; }
@@ -317,8 +325,13 @@ public partial class QuizTaking : UserControl
             item.IsFlagged = _flagged.Contains(item.Index);
             item.IsCurrent = !ShowsResults && item.Index == _current;
             item.CanJump = ShowsResults || !_quiz.ExamMode;
-            item.State = ShowsResults ? _missed.Contains(item.Index) ? QuizNumberState.Wrong : QuizNumberState.Right
-                : answered ? QuizNumberState.Answered : QuizNumberState.None;
+            item.State = !ShowsResults ? answered ? QuizNumberState.Answered : QuizNumberState.None : MarkOf(item.Index) switch
+            {
+                AnswerMark.Right => QuizNumberState.Right,
+                AnswerMark.Half => QuizNumberState.Partly,
+                AnswerMark.Wrong => QuizNumberState.Wrong,
+                _ => QuizNumberState.Answered
+            };
             var format = (answered, item.IsFlagged) switch
             {
                 (true, true) => "QuizAnsweredFlaggedNavTooltipFormat",
@@ -347,6 +360,7 @@ public partial class QuizTaking : UserControl
     private void NextButton_Click(object sender, RoutedEventArgs e)
     {
         if (!IsLast) { GoTo(_current + 1); return; }
+        Compare(_current); // while the question is on the screen
         if (ModernDialog.Show(
                 Window.GetWindow(this),
                 LocalizationService.GetString("QuizSubmitDialogTitle"),
@@ -395,26 +409,39 @@ public partial class QuizTaking : UserControl
             var right = RightOptions(question);
             return given.Count == right.Count && given.All(right.Contains);
         }
-        var typed = Plain(OwnWords(given), question.PlainTextIgnorePunctuation);
-        var expected = Plain(question.PlainTextAnswer, question.PlainTextIgnorePunctuation);
-        return typed.Length > 0 && expected.Length > 0
-            && string.Equals(typed, expected, question.PlainTextMatchCase ? StringComparison.Ordinal : StringComparison.OrdinalIgnoreCase);
+        return AnswerMarker.IsSame(question, OwnWords(given));
+    }
+
+    /// <summary>Has a typed answer compared by its meaning, while the person goes on.</summary>
+    private void Compare(int index)
+    {
+        var question = _quiz.Questions[index];
+        if (question.Type != QuizQuestionType.PlainText || !IsAnswered(index) || IsRight(question, _answers[index]) || !AnswerMarker.CanCompare(question)) return;
+        var given = OwnWords(_answers[index]);
+        if (_compared.TryGetValue(index, out var before) && before.Given == given) return;
+        _compared[index] = (given, AnswerMarker.CompareAsync(question, given, _comparing.Token));
+    }
+
+    private bool IsOwnWords(int index) => IsAnswered(index) && _quiz.Questions[index] is { Type: QuizQuestionType.PlainText } question && !IsRight(question, _answers[index]);
+
+    private AnswerMark MarkOf(int index)
+    {
+        if (!IsAnswered(index)) return AnswerMark.Wrong;
+        if (!IsOwnWords(index)) return IsRight(_quiz.Questions[index], _answers[index]) ? AnswerMark.Right : AnswerMark.Wrong;
+        if (_personSays.TryGetValue(index, out var right)) return right ? AnswerMark.Right : AnswerMark.Wrong;
+        if (!_compared.TryGetValue(index, out var compared) || compared.Given != OwnWords(_answers[index])) return AnswerMark.Wrong;
+        return compared.Mark.IsCompletedSuccessfully ? compared.Mark.Result : AnswerMark.Waiting;
     }
 
     // As Moodle scores several answers: right ones add, wrong ones take away, never below zero, so that
     // choosing everything cannot beat choosing only the right ones.
-    private double Points(QuizQuestion question, List<QuizOption> given)
+    private double Points(int index)
     {
+        if (!IsAnswered(index)) return 0;
+        var (question, given) = (_quiz.Questions[index], _answers[index]);
         if (question.Type == QuizQuestionType.MultipleChoice && _quiz.PartialCreditMultipleChoice && RightOptions(question).Count is > 0 and var right)
             return Math.Clamp((given.Count(option => option.IsCorrect) - given.Count(option => !option.IsCorrect)) / (double)right, 0, 1);
-        return IsRight(question, given) ? 1 : 0;
-    }
-
-    private static string Plain(string? value, bool ignorePunctuation)
-    {
-        if (string.IsNullOrWhiteSpace(value)) return string.Empty;
-        var text = ignorePunctuation ? new string([.. value.Select(ch => char.IsPunctuation(ch) || char.IsSymbol(ch) ? ' ' : ch)]) : value;
-        return string.Join(" ", text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        return MarkOf(index) switch { AnswerMark.Right => 1, AnswerMark.Half => .5, _ => 0 };
     }
 
     // Results
@@ -425,83 +452,149 @@ public partial class QuizTaking : UserControl
         ShowsResults = true;
         _tick.Stop();
         _running.Stop();
-        var time = _timeLimitSeconds > 0 && Elapsed.TotalSeconds > _timeLimitSeconds ? TimeSpan.FromSeconds(_timeLimitSeconds) : Elapsed;
+        _took = _timeLimitSeconds > 0 && Elapsed.TotalSeconds > _timeLimitSeconds ? TimeSpan.FromSeconds(_timeLimitSeconds) : Elapsed;
+        for (var i = 0; i < _quiz.Questions.Count; i++) Compare(i);
+        Score();
+        _ = FollowAsync();
 
-        var points = 0.0;
-        _missed.Clear();
-        for (var i = 0; i < _quiz.Questions.Count; i++)
-        {
-            var given = _answers.GetValueOrDefault(i) ?? [];
-            var right = IsAnswered(i) && IsRight(_quiz.Questions[i], given);
-            if (!right) _missed.Add(i);
-            if (IsAnswered(i)) points += Points(_quiz.Questions[i], given);
-            _quiz.Questions[i].LastAttemptCorrect = right;
-        }
-
-        LastAttempt = new QuizAttempt
-        {
-            Date = DateTime.Now,
-            CorrectCount = _quiz.Questions.Count - _missed.Count,
-            TotalQuestions = _quiz.Questions.Count,
-            EarnedPoints = points,
-            TimeTaken = time,
-            QuizTitle = _quiz.Title ?? string.Empty,
-            PassingScorePercent = Math.Clamp(_quiz.PassingScorePercent, 0, 100),
-        };
-        AttemptSubmitted?.Invoke(LastAttempt);
-
-        // Partly right answers count in the percentage, so it is the one the history shows too.
-        var passed = LastAttempt.Percentage >= LastAttempt.PassingScorePercent;
         void Turn()
         {
-            FillResults(LastAttempt, passed);
+            FillResults();
             ClockChanged?.Invoke(null, false);
             QuestionScroller.Visibility = Visibility.Collapsed;
             ResultsView.Visibility = Visibility.Visible;
             Focus();
         }
-        void Celebrate() => Dispatcher.BeginInvoke(DispatcherPriority.Render, () =>
+        void Reveal() => Dispatcher.BeginInvoke(DispatcherPriority.Render, () =>
         {
             if (!ShowsResults) return;
-            if (passed) StudyCelebration.PlayConfetti(CelebrationOverlay, origin: ResultsEmblem);
-            ResultsEmblem.Play();
+            if (IsWaiting) Breath.Start(ResultsEmblem);
+            else { Celebrate(); ResultsEmblem.Play(); }
             StudyCelebration.RevealScore(ResultsTitleText, ResultsScoreText, ResultsDetailText);
         });
-        if (UiMotion.IsMotionDisabled) { Turn(); Celebrate(); return; }
+        if (UiMotion.IsMotionDisabled) { Turn(); Reveal(); return; }
         UiMotion.RunComposited(QuestionView,
             [UiMotion.Track(80, UiMotion.InQuad, QuestionView.Opacity, 0, value => QuestionView.Opacity = value)],
             () =>
             {
                 Turn();
                 ResultsTitleText.Opacity = ResultsScoreText.Opacity = ResultsDetailText.Opacity = 0;
-                UiMotion.RunComposited(ResultsView, [UiMotion.Track(100, UiMotion.OutSine, 0, 1, value => ResultsView.Opacity = value)], Celebrate);
+                UiMotion.RunComposited(ResultsView, [UiMotion.Track(100, UiMotion.OutSine, 0, 1, value => ResultsView.Opacity = value)], Reveal);
             });
     }
 
-    private void FillResults(QuizAttempt attempt, bool passed)
+    private bool IsWaiting => Enumerable.Range(0, _quiz.Questions.Count).Any(index => MarkOf(index) == AnswerMark.Waiting);
+    // Partly right answers count in the percentage, so it is the one the history shows too.
+    private bool HasPassed => LastAttempt is { } attempt && attempt.Percentage >= attempt.PassingScorePercent;
+
+    private void Score()
     {
-        ResultsEmblem.IsGood = passed;
+        var marks = Enumerable.Range(0, _quiz.Questions.Count).Select(MarkOf).ToList();
+        for (var i = 0; i < marks.Count; i++)
+            _quiz.Questions[i].LastAttemptCorrect = marks[i] is AnswerMark.Waiting or AnswerMark.Unsure ? null : marks[i] == AnswerMark.Right;
+        var before = LastAttempt;
+        LastAttempt = new QuizAttempt
+        {
+            Date = before?.Date ?? DateTime.Now,
+            CorrectCount = marks.Count(mark => mark == AnswerMark.Right),
+            TotalQuestions = marks.Count,
+            EarnedPoints = Enumerable.Range(0, marks.Count).Sum(Points),
+            TimeTaken = _took,
+            QuizTitle = _quiz.Title ?? string.Empty,
+            PassingScorePercent = Math.Clamp(_quiz.PassingScorePercent, 0, 100),
+        };
+        AttemptSubmitted?.Invoke(LastAttempt, before);
+    }
+
+    /// <summary>The answers still being compared, one after another as they come.</summary>
+    private async Task FollowAsync()
+    {
+        var comparing = _comparing;
+        foreach (var (_, mark) in _compared.Values.ToList())
+        {
+            if (mark.IsCompleted) continue;
+            await Task.WhenAny(mark);
+            if (comparing.IsCancellationRequested) return;
+            ScoreAgain();
+            // Before the results are on the screen, their own arrival shows it.
+            if (IsWaiting || ResultsView.Visibility != Visibility.Visible) continue;
+            Breath.Stop(ResultsEmblem);
+            ResultsEmblem.Play();
+            Celebrate();
+        }
+    }
+
+    private void ScoreAgain()
+    {
+        Score();
+        FillResults();
+    }
+
+    private void Celebrate()
+    {
+        if (_celebrated || !HasPassed) return;
+        _celebrated = true;
+        StudyCelebration.PlayConfetti(CelebrationOverlay, origin: ResultsEmblem);
+    }
+
+    private void FillResults()
+    {
+        if (LastAttempt is not { } attempt) return;
+        var rows = _quiz.Questions.Select((question, index) => Row(question, index)).ToLookup(row => row.Mark);
+        int half = rows[AnswerMark.Half].Count(), unsure = rows[AnswerMark.Unsure].Count(), missed = rows[AnswerMark.Wrong].Count() + half;
+        var waits = rows[AnswerMark.Waiting].Any();
+        ResultsEmblem.IsGood = HasPassed;
         ResultsEmblem.Ratio = attempt.Percentage / 100d;
-        ResultsTitleText.Text = LocalizationService.GetString(passed ? "QuizPassedResult" : "QuizFailedResult");
-        ResultsScoreText.Text = string.Format(LocalizationService.GetString("QuizRightCountFormat"), attempt.CorrectCount, attempt.TotalQuestions);
-        ResultsDetailText.Text = string.Format(LocalizationService.GetString("QuizPassingAndTimeFormat"), attempt.PassingScorePercent, TimeText(attempt.TimeTaken));
+        ResultsTitleText.Text = LocalizationService.GetString(waits ? "QuizResultsWaiting" : HasPassed ? "QuizPassedResult" : "QuizFailedResult");
+        var right = attempt.CorrectCount + half / 2;
+        ResultsScoreText.Text = string.Format(LocalizationService.GetString("QuizRightCountFormat"), half % 2 == 0 ? $"{right}" : right == 0 ? "½" : $"{right}½", attempt.TotalQuestions)
+            + (unsure > 0 ? ", " + string.Format(LocalizationService.GetString("QuizToCheckFormat"), unsure) : "");
+        ResultsDetailText.Text = string.Format(LocalizationService.GetString("QuizPassingAndTimeFormat"), attempt.PassingScorePercent, TimeText(attempt.TimeTaken))
+            + (rows.SelectMany(row => row).Count(row => row.IsByAi) is > 0 and var byAi ? "\n" + string.Format(LocalizationService.GetString("QuizMarkedByAiFormat"), byAi) : "");
 
         // One attempt is one attempt: an exam offers no other.
         RetryAllButton.Visibility = Shown(!_quiz.ExamMode);
-        RetryWrongButton.Visibility = Shown(!_quiz.ExamMode && _missed.Count > 0);
-        DoneButton.Visibility = Shown(_quiz.ExamMode || _missed.Count == 0);
-        RetryWrongLabel.Text = string.Format(LocalizationService.GetString("QuizPracticeMissedCountFormat"), _missed.Count);
+        RetryWrongButton.Visibility = Shown(!_quiz.ExamMode && missed > 0);
+        DoneButton.Visibility = Shown(_quiz.ExamMode || missed == 0);
+        RetryWrongLabel.Text = string.Format(LocalizationService.GetString("QuizPracticeMissedCountFormat"), missed);
 
-        var rows = _quiz.Questions.Select((question, index) => Row(question, index)).ToLookup(row => row.IsCorrect);
-        _results.Clear();
-        foreach (var right in new[] { false, true })
-        {
-            if (!rows[right].Any()) continue;
-            var section = new QuizResultSection(LocalizationService.GetString(right ? "QuizResultsRight" : "QuizResultsMissed"), CardRow.Join(rows[right]));
-            _results.Add(section);
-            foreach (var row in section.Rows) _results.Add(row);
-        }
+        ShowRows(rows);
+        ShowNoted();
         ShowNumbers();
+    }
+
+    /// <summary>Only what changed is put in or taken out, so the list stays where it is.</summary>
+    private void ShowRows(ILookup<AnswerMark, QuizResultItem> rows)
+    {
+        var shown = new List<object>();
+        foreach (var mark in Enum.GetValues<AnswerMark>().Where(rows.Contains))
+        {
+            var section = _results.OfType<QuizResultSection>().FirstOrDefault(section => section.Mark == mark) ?? new(mark, LocalizationService.GetString("QuizResults" + mark));
+            var before = section.Rows.ToDictionary(row => row.Index);
+            section.Rows = [.. CardRow.Join(rows[mark]).Select(row => before.TryGetValue(row.Index, out var same) && same.Part == row.Part ? same : row)];
+            shown.Add(section);
+            if (section.IsOpen) shown.AddRange(section.Rows);
+        }
+        static object Key(object item) => item is QuizResultItem row ? row.Id : item;
+        var stays = shown.Select(Key).ToHashSet();
+        for (var i = _results.Count - 1; i >= 0; i--)
+            if (!stays.Contains(Key(_results[i]))) _results.RemoveAt(i);
+        for (var i = 0; i < shown.Count; i++)
+            if (i >= _results.Count || !Key(_results[i]).Equals(Key(shown[i]))) _results.Insert(i, shown[i]);
+            else if (!ReferenceEquals(_results[i], shown[i])) _results[i] = shown[i];
+    }
+
+    private void CountAsRight_Click(object sender, RoutedEventArgs e) => Decide(sender, true);
+    private void CountAsWrong_Click(object sender, RoutedEventArgs e) => Decide(sender, false);
+
+    private void Decide(object sender, bool right)
+    {
+        if (sender is not FrameworkElement { DataContext: QuizResultItem row }) return;
+        _personSays[row.Index] = right;
+        ScoreAgain();
+        // Its row went to where it belongs now.
+        Focus();
+        if (!IsWaiting) Celebrate();
     }
 
     private QuizResultItem Row(QuizQuestion question, int index)
@@ -510,16 +603,19 @@ public partial class QuizTaking : UserControl
         var ownWords = question.Type == QuizQuestionType.PlainText;
         string Lettered(IEnumerable<QuizOption> options) => string.Join(", ", options.Select(option =>
             question.Options.IndexOf(option) is >= 0 and var at ? QuizOptionMarker.FormatWithLetter(at, option.Text) : option.Text));
-        var right = !_missed.Contains(index);
+        var mark = MarkOf(index);
+        var right = mark == AnswerMark.Right;
         return new QuizResultItem
         {
             Index = index,
-            IsCorrect = right,
+            Mark = mark,
+            IsOwnWords = IsOwnWords(index),
+            IsByAi = IsOwnWords(index) && _compared.ContainsKey(index) && !_personSays.ContainsKey(index) && mark is (AnswerMark.Right or AnswerMark.Half or AnswerMark.Wrong),
             IsFlagged = _flagged.Contains(index),
             HasNote = Note?.HasNote == true,
             HeaderText = $"{index + 1}. {question.Question}",
             UserAnswerText = !IsAnswered(index) ? LocalizationService.GetString("QuizNoAnswer") : ownWords ? OwnWords(given) : Lettered(given),
-            CorrectAnswerText = right ? "" : ownWords ? question.PlainTextAnswer ?? "" : Lettered(RightOptions(question)),
+            CorrectAnswerText = right && !IsOwnWords(index) ? "" : ownWords ? question.PlainTextAnswer ?? "" : Lettered(RightOptions(question)),
             Explanation = right ? "" : question.Explanation?.Trim() ?? ""
         };
     }
@@ -592,7 +688,7 @@ public partial class QuizTaking : UserControl
     private void RetryWrongButton_Click(object sender, RoutedEventArgs e)
     {
         _onlyMissed = true;
-        Restart(OnlyMissed(_quiz, [.. _missed.Select(index => _quiz.Questions[index])]));
+        Restart(OnlyMissed(_quiz, [.. _quiz.Questions.Where((_, index) => MarkOf(index) is AnswerMark.Wrong or AnswerMark.Half)]));
     }
 
     /// <summary>The same quiz with only the questions that were missed.</summary>
@@ -625,7 +721,10 @@ public partial class QuizTaking : UserControl
         _quiz = quiz;
         ShuffleAsAsked(_quiz);
         _current = 0;
-        _answers.Clear(); _flagged.Clear(); _hintsShown.Clear(); _missed.Clear(); _results.Clear();
+        _answers.Clear(); _flagged.Clear(); _hintsShown.Clear(); _compared.Clear(); _personSays.Clear(); _results.Clear();
+        _comparing = new();
+        _celebrated = false;
+        Breath.Stop(ResultsEmblem);
         LastAttempt = null;
         ShowsResults = false;
         _before = TimeSpan.Zero;

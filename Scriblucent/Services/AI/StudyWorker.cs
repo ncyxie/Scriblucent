@@ -22,10 +22,11 @@ internal sealed class StudyWorker : IStudyModel, IDisposable
 
     private readonly Timer _idle;
     private readonly object _sync = new();
+    private readonly SemaphoreSlim _connecting = new(1, 1), _aside = new(1, 1);
     private Connection? _connection;
     private AiModel _model = AiModel.Faster;
     private string? _asked, _card;
-    private int _graphicsFailures;
+    private int _graphicsFailures, _runs;
     private bool _disposed;
 
     public StudyWorker() => _idle = new Timer(_ => Close(_connection));
@@ -38,7 +39,19 @@ internal sealed class StudyWorker : IStudyModel, IDisposable
 
     /// <summary>A run begins. The graphics card gets a new chance, unless it failed twice in a row.</summary>
     /// <param name="card">The graphics card's name; null for the processor.</param>
-    public void Begin(AiModel model, string? card)
+    public async Task BeginAsync(AiModel model, string? card, CancellationToken cancel = default)
+    {
+        // A question asked aside is answered first: it may need another model.
+        await _aside.WaitAsync(cancel);
+        try
+        {
+            Use(model, card);
+            _runs++;
+        }
+        finally { _aside.Release(); }
+    }
+
+    private void Use(AiModel model, string? card)
     {
         if (card != _asked) _graphicsFailures = 0;
         (_model, _asked) = (model, card);
@@ -47,7 +60,29 @@ internal sealed class StudyWorker : IStudyModel, IDisposable
     }
 
     /// <summary>A run ended: the model stays ready for the next one for a while.</summary>
-    public void End() { if (!_disposed) _idle.Change(StaysLoaded, Timeout.InfiniteTimeSpan); }
+    public void End()
+    {
+        _runs--;
+        Rest();
+    }
+
+    private void Rest() { if (_runs == 0 && !_disposed) _idle.Change(StaysLoaded, Timeout.InfiniteTimeSpan); }
+
+    /// <summary>One short question that belongs to no run. During a run the model at work answers it, whichever it is.</summary>
+    public async Task<StudyAnswer> AskAsideAsync(StudyAsk ask, AiModel model, string? card, CancellationToken cancel)
+    {
+        await _aside.WaitAsync(cancel);
+        try
+        {
+            if (_runs == 0) Use(model, card);
+            return await AskAsync(ask, _ => Task.FromResult(true), cancel);
+        }
+        finally
+        {
+            Rest();
+            _aside.Release();
+        }
+    }
 
     public async Task<StudyAnswer> AskAsync(StudyAsk ask, Func<string, Task<bool>> line, CancellationToken cancel)
     {
@@ -79,17 +114,23 @@ internal sealed class StudyWorker : IStudyModel, IDisposable
 
     private async Task<Connection> ConnectAsync(CancellationToken cancel)
     {
-        if (_connection is { IsAlive: true } ready) return ready;
-        Close(_connection);
-        var connection = new Connection(_model, _card);
-        lock (_sync)
+        // Two that ask at once wait for the same model to load.
+        await _connecting.WaitAsync(cancel);
+        try
         {
-            ObjectDisposedException.ThrowIf(_disposed, this);
-            _connection = connection;
+            if (_connection is { IsAlive: true } ready) return ready;
+            Close(_connection);
+            var connection = new Connection(_model, _card);
+            lock (_sync)
+            {
+                ObjectDisposedException.ThrowIf(_disposed, this);
+                _connection = connection;
+            }
+            try { await connection.StartAsync(cancel); }
+            catch { Close(connection); throw; }
+            return connection;
         }
-        try { await connection.StartAsync(cancel); }
-        catch { Close(connection); throw; }
-        return connection;
+        finally { _connecting.Release(); }
     }
 
     private void Close(Connection? connection)

@@ -60,9 +60,7 @@ public partial class QuizAttemptHistoryWindow : Window
     {
         var date = LocalizationService.When(attempt.Date);
         var name = new[] { attempt.QuizTitle, quiz.Title, Text("Untitled") }.First(title => !string.IsNullOrWhiteSpace(title)).Trim();
-        // Part of a point only shows where several right answers gave it.
-        var points = attempt.EarnedPoints == Math.Floor(attempt.EarnedPoints) ? attempt.CorrectCount : attempt.EarnedPoints;
-        var score = string.Format(CultureInfo.CurrentCulture, "{0:0.##} / {1}", points, attempt.TotalQuestions);
+        var score = string.Format(CultureInfo.CurrentCulture, "{0:0.##} / {1}", attempt.Points, attempt.TotalQuestions);
         var time = attempt.TimeTaken.ToString(attempt.TimeTaken.TotalHours >= 1 ? @"h\:mm\:ss" : @"m\:ss", CultureInfo.CurrentCulture);
         // A quiz's own attempts are told apart by when they were; those of all quizzes by the quiz first.
         return new(_quiz is null ? name : date, Passed(attempt), string.Join("  ·  ", _quiz is null ? [date, time, score] : new[] { time, score }), Percent(attempt.Percentage));

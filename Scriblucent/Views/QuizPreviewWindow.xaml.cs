@@ -4,6 +4,7 @@ using Scriblucent.Icons;
 using Scriblucent.Localization;
 using Scriblucent.Models;
 using Scriblucent.Services;
+using Scriblucent.Services.AI;
 using System.Collections.Specialized;
 using Microsoft.Win32;
 using System.Collections.ObjectModel;
@@ -352,6 +353,7 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
                 question.Submit();
 
             UpdateSummary();
+            _ = CompareTypedAsync();
         }
 
         var questionsScrollViewer = QuestionsScrollViewer;
@@ -367,6 +369,16 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
             1,
             120,
             UiMotion.OutCubic);
+    }
+
+    /// <summary>The typed answers that are not word for word right, by their meaning.</summary>
+    private async Task CompareTypedAsync()
+    {
+        while (_questions.FirstOrDefault(question => question.Mark == AnswerMark.Waiting) is { } question)
+        {
+            await question.CompareAsync();
+            UpdateSummary();
+        }
     }
 
     private void ResetAnswersButton_Click(object sender, RoutedEventArgs e)
@@ -943,6 +955,7 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
         var correctCount = _questions.Count(question => question.IsCorrect == true);
         AnsweredCountTextBlock.Text = _isSubmitted
             ? string.Format(LocalizationService.GetString("QuizScoreFormat"), correctCount, questionCount, questionCount == 0 ? 0 : (int)Math.Round((double)correctCount / questionCount * 100))
+                + (_questions.Count(question => question.IsByAi) is > 0 and var byAi ? "  ·  " + string.Format(LocalizationService.GetString("QuizMarkedByAiFormat"), byAi) : "")
             : string.Format(LocalizationService.GetString("QuizAnsweredCountFormat"), answeredCount, questionCount);
     }
 
@@ -1210,6 +1223,9 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
 
         public bool? IsCorrect { get; private set; }
 
+        /// <summary>What a typed answer is worth, once it was checked.</summary>
+        internal AnswerMark Mark { get; private set; } = AnswerMark.Wrong;
+
         public string NumberText => string.Format(LocalizationService.GetString("QuizQuestionNumberFormat"), Number);
         public string TypeText => LocalizationService.GetString("QuizType" + Type);
 
@@ -1225,9 +1241,7 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
                 if (!HasSelection)
                     return LocalizationService.GetString("QuizUnanswered");
 
-                return IsCorrect == true
-                    ? LocalizationService.GetString("QuizCorrect")
-                    : LocalizationService.GetString("QuizIncorrect");
+                return LocalizationService.GetString(IsCorrect == true ? "QuizCorrect" : IsPlainText && Mark != AnswerMark.Wrong ? "QuizResults" + Mark : "QuizIncorrect");
             }
         }
 
@@ -1238,7 +1252,7 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
                 if (!_isSubmitted || !HasSelection)
                     return UnansweredBrush;
 
-                return IsCorrect == true ? CorrectBrush : IncorrectBrush;
+                return IsCorrect == true ? CorrectBrush : IsPlainText && Mark != AnswerMark.Wrong ? UnansweredBrush : IncorrectBrush;
             }
         }
 
@@ -1350,14 +1364,10 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
             if (IsPlainText)
             {
                 _isSubmitted = true;
-                var userAnswer = NormalizePlainTextAnswer(PlainTextUserAnswer, PlainTextIgnorePunctuation);
-                var correctAnswer = NormalizePlainTextAnswer(PlainTextAnswer, PlainTextIgnorePunctuation);
-                var comparison = PlainTextMatchCase
-                    ? StringComparison.Ordinal
-                    : StringComparison.OrdinalIgnoreCase;
-                IsCorrect = !string.IsNullOrEmpty(userAnswer)
-                    && !string.IsNullOrEmpty(correctAnswer)
-                    && string.Equals(userAnswer, correctAnswer, comparison);
+                var question = ToModel();
+                IsCorrect = AnswerMarker.IsSame(question, PlainTextUserAnswer);
+                IsByAi = false;
+                Mark = IsCorrect == true ? AnswerMark.Right : HasSelection && AnswerMarker.CanCompare(question) ? AnswerMark.Waiting : AnswerMark.Wrong;
                 RefreshState();
                 return;
             }
@@ -1371,12 +1381,27 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
             RefreshState();
         }
 
+        /// <summary>The model decided it.</summary>
+        internal bool IsByAi { get; private set; }
+
+        internal async Task CompareAsync()
+        {
+            var given = PlainTextUserAnswer;
+            var mark = await AnswerMarker.CompareAsync(ToModel(), given, CancellationToken.None);
+            // Cleared, and perhaps answered anew, meanwhile.
+            if (Mark != AnswerMark.Waiting || PlainTextUserAnswer != given) return;
+            (Mark, IsCorrect, IsByAi) = (mark, mark == AnswerMark.Right, mark != AnswerMark.Unsure);
+            RefreshState();
+        }
+
         public void Reset()
         {
             if (IsPlainText)
             {
                 _isSubmitted = false;
                 IsCorrect = null;
+                Mark = AnswerMark.Wrong;
+                IsByAi = false;
                 _plainTextUserAnswer = string.Empty;
                 OnPropertyChanged(nameof(PlainTextUserAnswer));
                 OnPropertyChanged(nameof(PlainTextPracticeCharCountText));
@@ -1558,18 +1583,6 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
 
             foreach (var option in Options)
                 option.RefreshState();
-        }
-
-        private static string NormalizePlainTextAnswer(string? value, bool ignorePunctuation)
-        {
-            if (string.IsNullOrWhiteSpace(value))
-                return string.Empty;
-
-            var normalized = ignorePunctuation
-                ? new string(value.Select(ch => char.IsPunctuation(ch) || char.IsSymbol(ch) ? ' ' : ch).ToArray())
-                : value;
-
-            return string.Join(" ", normalized.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)).Trim();
         }
 
         private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
