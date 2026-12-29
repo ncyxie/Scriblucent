@@ -7,12 +7,12 @@ using Scriblucent.Services;
 namespace Scriblucent.Library;
 
 /// <summary>Documents added, copied, deleted, restored, marked and scheduled.</summary>
-public sealed partial class DocumentLibrary<TDocument, TItem>
+public partial class DocumentLibrary<TDocument, TItem>
 {
     /// <summary>How many cards at most leave one by one; more go at once.</summary>
     private const int AnimatedLeavers = 8;
 
-    private bool MayRemove(IEnumerable<ILibraryItem> items)
+    private protected bool MayRemove(IEnumerable<ILibraryItem> items)
         => _host.EditorRemovalGuard?.Invoke([.. items.Select(item => new EditorDocumentKey(Kind, item.Document.Id))]) != false;
 
     // ---- Adding ------------------------------------------------------------------------------------------
@@ -25,7 +25,6 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
         {
             _kind.Put(known.Document, document);
             known.NotifyChanged();
-            ReorderItems();
             DropSmallGroups();
             RebuildGroups();
             RefreshTags();
@@ -40,61 +39,79 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
         if (_items.Count == 0)
         {
             _items.Add(item);
-            OnPropertyChanged(nameof(HasItems));
-            if (!document.GroupId.HasValue && Matches(item)) NotifyHasUngroupedChanged();
+            NotifyFirst();
+            if (!document.GroupId.HasValue && Shows(item)) NotifyHasUngroupedChanged();
             if (persist) Save();
             _host.MotionHost?.PlayDashboardContentReveal(Scope);
         }
         else
         {
-            _host.MotionHost?.PrepareMutation(Scope);
-            _host.MotionHost?.PrepareItemAdd(Scope, document.Id);
+            var motion = Shows(item) ? _host.MotionHost : null;
+            motion?.PrepareMutation(Scope);
+            motion?.PrepareItemAdd(Scope, document.Id);
             _items.Add(item);
             if (document.GroupId.HasValue) RebuildGroups();
-            else if (Matches(item)) NotifyHasUngroupedChanged();
+            else if (Shows(item)) NotifyHasUngroupedChanged();
             if (persist) Save();
-            _host.MotionHost?.CompleteItemAdd(Scope, document.Id);
+            motion?.CompleteItemAdd(Scope, document.Id);
         }
         QueueReaction();
         return item;
     }
 
-    ILibraryItem IDocumentLibrary.AddNew() => AddOrUpdate(_kind.New(), persist: false);
+    /// <summary>The first to come: the dashboard shows its content at once, not a moment later with the rest.</summary>
+    private void NotifyFirst()
+    {
+        OnPropertyChanged(nameof(HasItems));
+        NotifyPresentationChanged();
+    }
+
+    ILibraryItem IDocumentLibrary.AddNew(Guid? group) => AddNew(group, persist: false);
+    /// <summary>A new, empty one, as a step of its own: undo takes it back, not the change before it.</summary>
+    internal TItem AddNew(Guid? group = null, bool persist = true)
+    {
+        var document = _kind.New();
+        document.GroupId = group;
+        return Take(() => AddOrUpdate(document, persist));
+    }
 
     /// <summary>Documents from files, saved once for all of them.</summary>
-    public void AddImported(IReadOnlyList<TDocument> documents)
+    public virtual void AddImported(IReadOnlyList<TDocument> documents)
     {
         if (documents.Count == 0) return;
         foreach (var document in documents) _kind.Tidy(document);
         if (_items.Count > 0) { AddMany(documents); return; }
         foreach (var document in documents) _items.Add(_kind.CreateItem(document));
-        OnPropertyChanged(nameof(HasItems));
+        NotifyFirst();
         Save();
         _host.MotionHost?.PlayDashboardContentReveal(Scope);
         RebuildGroups();
         Settle();
     }
 
-    private void AddMany(IReadOnlyList<TDocument> documents) => Quietly(() =>
+    /// <summary>More cards than this come in without each being followed, but for the first and the last.</summary>
+    private const int FollowedArrivals = 128;
+
+    private protected void AddMany(IReadOnlyList<TDocument> documents) => Quietly(() =>
     {
-        _host.MotionHost?.BeginBatchMutation(Scope);
-        foreach (var document in documents)
-        {
-            _host.MotionHost?.RegisterBatchItemAdd(Scope, document.Id);
-            _items.Add(_kind.CreateItem(document));
-        }
+        TItem[] items = [.. documents.Select(_kind.CreateItem)];
+        Guid[] seen = [.. items.Where(Shows).Select(item => item.Document.Id)];
+        if (seen.Length > FollowedArrivals) seen = [.. seen[..(FollowedArrivals / 2)], .. seen[^(FollowedArrivals / 2)..]];
+        var motion = seen.Length > 0 ? _host.MotionHost : null;
+        motion?.BeginBatchMutation(Scope);
+        foreach (var id in seen) motion?.RegisterBatchItemAdd(Scope, id);
+        _items.AddMany(items);
         Save();
         // Now, so that the cards coming in have a place to; once they are in, not again: that would
         // make them anew.
         RebuildGroups();
-        if (_host.MotionHost is { } motion) motion.CompleteBatchAdd(Scope, [.. documents.Select(document => document.Id)], Settle);
+        if (motion is not null) motion.CompleteBatchAdd(Scope, seen, Settle);
         else Settle();
     });
 
     /// <summary>After many came in, their groups already shown.</summary>
     private void Settle()
     {
-        ReorderItems();
         DropSmallGroups();
         RefreshTags();
         ApplyFilters(rebuildGroups: false);
@@ -102,25 +119,28 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
         RefreshRecent();
     }
 
-    public void Duplicate(TItem item) => Take(() =>
-    {
-        var copy = _kind.Copy(item.Document);
-        _order.PlaceCopies([item.Document.Id], [copy.Id]);
-        AddOrUpdate(copy);
-    });
+    /// <summary>What copying these makes, each beside what it is a copy of.</summary>
+    private protected virtual IReadOnlyList<(TDocument Original, TDocument Copy)> Copies(IReadOnlyList<TItem> items)
+        => [.. items.Select(item => (item.Document, _kind.Copy(item.Document)))];
+
+    public void Duplicate(TItem item) => DuplicateMany([item]);
 
     private void DuplicateMany(IReadOnlyList<TItem> items) => Take(() =>
     {
-        if (items.Count == 0) return;
-        var copies = items.Select(item => _kind.Copy(item.Document)).ToList();
+        var made = Copies(items);
+        if (made.Count == 0) return;
+        TDocument[] copies = [.. made.Select(pair => pair.Copy)];
         foreach (var copy in copies) _kind.Tidy(copy);
-        _order.PlaceCopies(items.Select(item => item.Document.Id), copies.Select(copy => copy.Id));
-        AddMany(copies);
+        // As with ChangeAll: they stand as what they are copies of.
+        for (var i = 1; i < copies.Length; i++)
+            (copies[i].LastModified, copies[i].CreatedAt) = (copies[0].LastModified.AddTicks(-i), copies[0].CreatedAt.AddTicks(-i));
+        _order.PlaceCopies(made.Select(pair => pair.Original.Id), copies.Select(copy => copy.Id));
+        if (copies.Length == 1) AddOrUpdate(copies[0]); else AddMany(copies);
     });
 
     /// <summary>What its editor holds, saved; or, when it cannot be, everything as it was.</summary>
     /// <param name="openedAt">See <see cref="DocumentHistory.Keeps"/>.</param>
-    public void CommitFromEditor(TDocument snapshot, Action<bool> done, DateTime? openedAt = null)
+    public virtual void CommitFromEditor(TDocument snapshot, Action<bool> done, DateTime? openedAt = null)
     {
         if (LoadFailed) { done(false); return; }
         _kind.Tidy(snapshot);
@@ -212,28 +232,31 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
 
     // ---- Deleting --------------------------------------------------------------------------------------------
 
-    private void PutInTrash(TItem item)
-    {
-        item.Document.IsDeleted = true;
-        item.Document.DeletedAt = DateTime.UtcNow;
-        _trash.Add(item);
-    }
+    /// <summary>These, and those among <paramref name="among"/> that go wherever they go: pages take the pages under them.</summary>
+    private protected virtual IReadOnlyList<TItem> Whole(IReadOnlyCollection<TItem> items, IReadOnlyCollection<TItem> among) => [.. items];
+    /// <summary>These in the trash, and those there that come back with them.</summary>
+    private protected virtual IReadOnlyList<TItem> Returning(IReadOnlyCollection<TItem> items) => [.. items];
 
-    private void TakeFromTrash(IReadOnlyCollection<TItem> items)
+    private protected virtual void TakeFromTrash(IReadOnlyList<TItem> items)
     {
         _trash.RemoveMany(items);
         foreach (var item in items)
         {
             item.Document.IsDeleted = false;
             item.Document.DeletedAt = null;
-            _items.Add(item);
         }
+        _items.AddMany(items);
     }
 
-    private void MoveToTrash(IReadOnlyCollection<TItem> items)
+    private void MoveToTrash(IReadOnlyList<TItem> items)
     {
         _items.RemoveMany(items);
-        foreach (var item in items) PutInTrash(item);
+        foreach (var item in items)
+        {
+            item.Document.IsDeleted = true;
+            item.Document.DeletedAt = DateTime.UtcNow;
+        }
+        _trash.AddMany(items);
         _host.NotifyTrashChanged();
     }
 
@@ -253,13 +276,14 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
     /// <summary>To the trash, its card leaving first.</summary>
     public void RequestDelete(TItem item)
     {
-        if (!MayRemove([item])) return;
-        if (_host.MotionHost is { } motion)
+        var going = Whole([item], _items);
+        if (!MayRemove(going)) return;
+        if (_host.MotionHost is { } motion && going.Count == 1)
         {
-            var (commit, react) = TakeInTwo(() => MoveToTrash([item]), AfterRemoval);
+            var (commit, react) = TakeInTwo(() => MoveToTrash(going), AfterRemoval);
             motion.RequestDelete(Scope, item.Document.Id, commit, react);
         }
-        else DeleteNow(item);
+        else DeleteNow(going);
     }
 
     void IDocumentLibrary.RequestDelete(ILibraryItem item) => RequestDelete((TItem)item);
@@ -267,12 +291,13 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
     /// <summary>To the trash at once.</summary>
     public void Delete(TItem item)
     {
-        if (MayRemove([item])) DeleteNow(item);
+        var going = Whole([item], _items);
+        if (MayRemove(going)) DeleteNow(going);
     }
 
-    private void DeleteNow(TItem item) => Take(() =>
+    private void DeleteNow(IReadOnlyList<TItem> items) => Take(() =>
     {
-        MoveToTrash([item]);
+        MoveToTrash(items);
         AfterRemoval();
     });
 
@@ -295,7 +320,8 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
         var there = _trash.ToHashSet();
         var back = items.OfType<TItem>().Where(there.Contains).ToList();
         if (back.Count == 0) return;
-        if (back.Count == 1) TakeFromTrash(back); else Quietly(() => TakeFromTrash(back));
+        var whole = Returning(back);
+        if (whole.Count == 1) TakeFromTrash(whole); else Quietly(() => TakeFromTrash(whole));
         AfterRemoval();
         _host.NotifyTrashChanged();
     });
@@ -304,7 +330,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
     public void Purge(IReadOnlyCollection<ILibraryItem> items)
     {
         var count = _trash.Count;
-        _trash.RemoveMany(items.OfType<TItem>().ToList());
+        _trash.RemoveMany(Whole([.. items.OfType<TItem>()], _trash));
         if (_trash.Count == count) return;
         Save();
         Sweep();
@@ -324,8 +350,9 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
 
     public void TogglePin(ILibraryItem item) => Take(() =>
     {
+        if (!item.Document.IsPinned) { PutLastInFavorites([(TItem)item]); SavePagePreferences(); }
         item.Document.IsPinned = !item.Document.IsPinned;
-        _host.CommitDashboardPinToggle(Scope, item, item.IsPinned, item.NotifyChanged, SortItems, () => Save());
+        _host.CommitDashboardPinToggle(Scope, item, item.IsPinned, item.NotifyChanged, () => PlacePinned((TItem)item), () => Save());
     });
 
     public void SetSchedules(ILibraryItem item, IEnumerable<NoteScheduleEntry>? schedules)

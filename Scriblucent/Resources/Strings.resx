@@ -13,7 +13,6 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="Menu" xml:space="preserve"><value>Menu</value></data>
-  <data name="AddNote" xml:space="preserve"><value>Add note</value></data>
   <data name="About" xml:space="preserve"><value>About</value></data>
   <data name="Trash" xml:space="preserve"><value>Trash</value></data>
   <data name="TrashRetentionNotice" xml:space="preserve"><value>Items are permanently deleted after 30 days in Trash.</value></data>
@@ -44,7 +43,6 @@
   <data name="SettingsCategoryActivity" xml:space="preserve"><value>Activity</value></data>
   <data name="SettingsCategoryData" xml:space="preserve"><value>Data</value></data>
   <data name="SettingsCategoryNoteEditor" xml:space="preserve"><value>Note editor</value></data>
-  <data name="RecentNotes" xml:space="preserve"><value>Recent notes</value></data>
   <data name="Open" xml:space="preserve"><value>Open</value></data>
   <data name="Delete" xml:space="preserve"><value>Delete</value></data>
   <data name="Edit" xml:space="preserve"><value>Edit</value></data>
@@ -333,19 +331,12 @@
   <data name="DashboardLoadFailedTitle" xml:space="preserve"><value>Couldn't load this dashboard</value></data>
   <data name="DashboardLoadFailedMessage" xml:space="preserve"><value>This dashboard couldn't finish loading. Saving is paused to protect its data. Try again; if it still fails, contact support.</value></data>
   <data name="DashboardLoadRetry" xml:space="preserve"><value>Try again</value></data>
-  <data name="NotesLoadFailedWithBackupFormat" xml:space="preserve"><value>Your notes file appears to be damaged and couldn't be opened. Nothing was deleted or overwritten - a copy of the original file was saved to:
-
-{0}
-
-Please contact support if you'd like help recovering your notes.</value></data>
-  <data name="NotesLoadFailedNoBackup" xml:space="preserve"><value>Your notes file appears to be damaged and couldn't be opened. Nothing was deleted or overwritten. Please contact support if you'd like help recovering your notes.</value></data>
   <data name="FirstNoteTitle" xml:space="preserve"><value>Welcome to Scriblucent</value></data>
   <data name="FirstNoteContent" xml:space="preserve"><value>Start by creating your first note, adding tags, and organizing notes into groups.</value></data>
   <data name="NewNoteTitle" xml:space="preserve"><value>New note</value></data>
   <data name="FontButtonFormat" xml:space="preserve"><value>Font: {0}, {1}</value></data>
   <data name="MixedSelection" xml:space="preserve"><value>Mixed</value></data>
   <data name="Groups" xml:space="preserve"><value>Groups</value></data>
-  <data name="UngroupedNotes" xml:space="preserve"><value>Notes</value></data>
   <data name="UngroupedItems" xml:space="preserve"><value>Ungrouped</value></data>
   <data name="GroupTitleFormat" xml:space="preserve"><value>Group {0}</value></data>
   <data name="RemoveFromGroup" xml:space="preserve"><value>Remove from group</value></data>
@@ -1372,7 +1363,6 @@ Please contact support if you'd like help recovering your notes.</value></data>
   <data name="OpenInNewTab" xml:space="preserve"><value>Open in new tab</value></data>
   <data name="PageIconMenu" xml:space="preserve"><value>Icon…</value></data>
   <data name="DefaultIcon" xml:space="preserve"><value>Default</value></data>
-  <data name="PageSaveFailed" xml:space="preserve"><value>The pages could not be saved. Your library has not been changed.</value></data>
   <data name="GroupOptions" xml:space="preserve"><value>Group options</value></data>
   <data name="CopyLink" xml:space="preserve"><value>Copy link</value></data>
   <data name="LinkCopied" xml:space="preserve"><value>Link copied</value></data>

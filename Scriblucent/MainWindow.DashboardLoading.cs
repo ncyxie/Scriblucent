@@ -111,10 +111,10 @@ public partial class MainWindow
             CalendarAtSide = Views.Dashboards.DashboardPage.StandsAtSide((DashboardLoadingLayer.Parent as FrameworkElement)?.ActualWidth ?? 0,
                 (ResolveDashboardView(vm.ActiveDashboard) as Views.Dashboards.DashboardPage)?.CalendarAtSide == true),
             MonthOpen = vm.CalendarPlanner.IsMonthOpen,
-            ShowGroups = library?.IsGroupsVisible ?? vm.IsGroupsSectionVisible,
-            ShowUngrouped = library?.IsUngroupedVisible ?? vm.IsUngroupedSectionVisible,
-            ExpandUngrouped = library?.IsUngroupedExpanded ?? vm.IsUngroupedSectionExpanded,
-            GroupsFirst = library?.GroupsFirst ?? vm.IsGroupsFirst
+            ShowGroups = library.IsGroupsVisible,
+            ShowUngrouped = library.IsUngroupedVisible,
+            ExpandUngrouped = library.IsUngroupedExpanded,
+            GroupsFirst = library.GroupsFirst
         };
     }
 
@@ -193,7 +193,7 @@ public partial class MainWindow
             && grid.IsVisible && IsInDashboardViewport(grid) && !grid.HasRealizedContainers())
             return false;
 
-        if (node is NoteCardControl { DataContext: NoteCardViewModel note } card
+        if (node is LibraryCard { DataContext: NoteCardViewModel note } card
             && card.IsVisible && IsInDashboardViewport(card) && !note.IsContentPreviewCached)
             return false;
 

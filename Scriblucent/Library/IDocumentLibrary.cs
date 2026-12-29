@@ -6,8 +6,8 @@ using Scriblucent.ViewModels;
 
 namespace Scriblucent.Library;
 
-/// <summary>A library by what is the same for all three: what menus, the side panel, the selection
-/// and the windows work with, without knowing whether it holds flashcards, quizzes or mind maps.</summary>
+/// <summary>A library by what is the same for all four: what menus, the side panel, the selection
+/// and the windows work with, without knowing whether it holds notes, flashcards, quizzes or mind maps.</summary>
 internal interface IDocumentLibrary : INotifyPropertyChanged, ITreeSource
 {
     EditorDocumentKind Kind { get; }
@@ -22,12 +22,13 @@ internal interface IDocumentLibrary : INotifyPropertyChanged, ITreeSource
     /// <summary>The items its dashboard shows, in order: in their groups and beside them.</summary>
     IEnumerable<ILibraryItem> Shown { get; }
     ILibraryItem? Find(Guid id);
-    /// <summary>Whether what is in it (cards, questions, nodes) holds this.</summary>
-    bool ContainsText(ILibraryItem item, string text);
+    /// <summary>Those whose content (cards, questions, nodes, a text) holds each of the words.</summary>
+    Task<IEnumerable<Guid>> Holding(string[] words);
     bool HasItems { get; }
     bool HasGroups { get; }
     bool HasUngrouped { get; }
     bool ShowsEmpty { get; }
+    bool ShowsContent { get; }
 
     // ---- Loading and saving -----------------------------------------------------------------------------
 
@@ -85,7 +86,7 @@ internal interface IDocumentLibrary : INotifyPropertyChanged, ITreeSource
     // ---- What can be done -------------------------------------------------------------------------------------
 
     /// <summary>A new, empty one, shown but not saved yet.</summary>
-    ILibraryItem AddNew();
+    ILibraryItem AddNew(Guid? group = null);
     /// <summary>Takes out what was added and could not be saved.</summary>
     void TakeOut(IReadOnlyCollection<Guid> ids);
     void RequestDelete(ILibraryItem item);
@@ -93,8 +94,7 @@ internal interface IDocumentLibrary : INotifyPropertyChanged, ITreeSource
     void DuplicateSelected();
     void GroupSelected();
     void UngroupSelected();
-    void PinSelected(bool pinned);
-    int TagSelected(IReadOnlyList<string> tags);
+    int Tag(IReadOnlyCollection<Guid> ids, string typed);
     bool Rename(IReadOnlyList<RenameChange> titles);
     void TogglePin(ILibraryItem item);
     void SetSchedules(ILibraryItem item, IEnumerable<NoteScheduleEntry>? schedules);

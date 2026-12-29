@@ -25,7 +25,7 @@ internal static class WebEditorHost
 
     internal static string? ProfileDirectoryOverride { get; set; }
     internal static string? MediaDirectoryOverride { get; set; }
-    internal static string MediaDirectory => MediaDirectoryOverride ?? MainViewModel.NotesMediaDirectory;
+    internal static string MediaDirectory => MediaDirectoryOverride ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Scriblucent", "NotesMedia");
     private static readonly SemaphoreSlim ImageDecoders = new(2);
     internal static string ProfileDirectory => ProfileDirectoryOverride ??
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Scriblucent", "WebView2");

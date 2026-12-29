@@ -100,11 +100,10 @@ internal static partial class Program
             }
             docs.Add(doc);
         }
-        void Ignore(NoteCardViewModel _) { }
-        var cards = docs.Select(d => new NoteCardViewModel(d, Ignore, Ignore, Ignore, Ignore)).ToList();
+        var cards = docs.Select(d => new NoteCardViewModel(d)).ToList();
         for (var g = 0; g < groups.Length; g++)
-            vm.NoteGroups.Add(new NoteGroupViewModel(groups[g], $"Group {g}", "#FF6C8EBF", Array.Empty<NoteCardViewModel>()));
-        ((BulkObservableCollection<NoteCardViewModel>)vm.Notes).AddRange(cards);
+            vm.Notes.Groups.Add(new LibraryGroupViewModel(EditorDocumentKind.Note, groups[g], $"Group {g}", "#FF6C8EBF", Array.Empty<NoteCardViewModel>()));
+        ((BulkObservableCollection<NoteCardViewModel>)vm.Notes.Items).AddRange(cards);
         // The deepest page, the top-level page with the most children, and another top-level page.
         var deep = cards[Enumerable.Range(0, size).Where(i => depth[i] >= 3).First()];
         var childCount = docs.Where(d => d.ParentNoteId is not null).GroupBy(d => d.ParentNoteId!.Value).ToDictionary(g => g.Key, g => g.Count());
@@ -151,7 +150,7 @@ internal static partial class Program
         }
 
         // Autosave before any window exists: what a save costs with no tree at all.
-        var saveAlone = Enumerable.Range(0, 3).Select(_ => { deep.Document.Content += " "; return Time("save", () => vm.TrySaveNotes(), 400); }).ToList();
+        var saveAlone = Enumerable.Range(0, 3).Select(_ => { deep.Document.Content += " "; return Time("save", () => vm.Notes.TrySave(), 400); }).ToList();
         Report("autosave, no window (baseline)", saveAlone);
         var baselineSave = Median(saveAlone.Select(r => r.CpuMs));
 
@@ -256,9 +255,9 @@ internal static partial class Program
 
             // Move to…: listing every place a page may go, and narrowing it as a person types.
             var moving = new[] { deep.Document.Id };
-            var listings = Enumerable.Range(0, 3).Select(_ => Time("move list", () => PageMoveDestinations.For(vm, moving))).ToList();
+            var listings = Enumerable.Range(0, 3).Select(_ => Time("move list", () => PageMoveDestinations.For(vm.Notes, moving))).ToList();
             Report("move dialog: list its places", listings, cpuBudget: size >= 20000 ? 40 : 15);
-            var allPlaces = PageMoveDestinations.For(vm, moving);
+            var allPlaces = PageMoveDestinations.For(vm.Notes, moving);
             var finds = new[] { "b", "bi", "bio", "biol", "biolo" }.Select(q => Time("move search", () => PageMoveDestinations.Search(allPlaces, q))).ToList();
             Report("move dialog: search keystroke", finds, cpuBudget: 16);
 
@@ -300,11 +299,11 @@ internal static partial class Program
             mark(FormattableString.Invariant($"{size,6} wheel scroll                       frames={ordered.Length} p90={(ordered.Length > 0 ? ordered[(int)(ordered.Length * .9)] : 0):F1}ms max={(ordered.Length > 0 ? ordered[^1] : 0):F1}ms over16.7={ordered.Count(x => x > 16.7)} | ui work={wheel.CpuMs:F1}ms"));
 
             // A note's text autosaved: the tree's part of it, open and closed.
-            var saveOpen = Enumerable.Range(0, 3).Select(_ => { deep.Document.Content += " "; return Time("save", () => vm.TrySaveNotes(), 400); }).ToList();
+            var saveOpen = Enumerable.Range(0, 3).Select(_ => { deep.Document.Content += " "; return Time("save", () => vm.Notes.TrySave(), 400); }).ToList();
             Report("autosave, panel open", saveOpen);
             budget("autosave, panel open, tree work", Median(saveOpen.Select(r => r.CpuMs)) - baselineSave, 1);
             input.Click(toggle, Middle(toggle)); Pump(600);
-            var saveClosed = Enumerable.Range(0, 3).Select(_ => { deep.Document.Content += " "; return Time("save", () => vm.TrySaveNotes(), 400); }).ToList();
+            var saveClosed = Enumerable.Range(0, 3).Select(_ => { deep.Document.Content += " "; return Time("save", () => vm.Notes.TrySave(), 400); }).ToList();
             Report("autosave, panel closed", saveClosed);
             budget("autosave, panel closed, tree work", Median(saveClosed.Select(r => r.CpuMs)) - baselineSave, 1);
 

@@ -28,10 +28,10 @@ internal static partial class Program
         var store = Path.Combine(_output, "store");
         Directory.CreateDirectory(store);
         var vm = new MainViewModel(settings, loadPersistedContent: false, applyThemeAndCulture: false) { PersistenceDirectoryOverride = store };
-        Require(vm.TrySaveNotes(), "Could not initialize the isolated note store.");
+        Require(vm.Notes.TrySave(), "Could not initialize the isolated note store.");
         vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note);
         var startup = System.Diagnostics.Stopwatch.StartNew();
-        while (!vm.IsNotesDashboardReady && startup.ElapsedMilliseconds < 5000) Pump(25);
+        while (!vm.Notes.IsReady && startup.ElapsedMilliseconds < 5000) Pump(25);
         var dashboard = new Window { DataContext = vm, Content = new TextBlock { Text = "Dashboard" }, Width = 800, Height = 600, ShowActivated = false, ShowInTaskbar = false };
         _app.MainWindow = dashboard;
         dashboard.Show(); Pump(50);
@@ -71,7 +71,7 @@ internal static partial class Program
 
         double Open(string label, string content)
         {
-            var note = vm.AddNoteFromDocument(new NoteDocument { Title = label, Content = content });
+            var note = vm.Notes.AddFromFile(new NoteDocument { Title = label, Content = content });
             var tookSpare = WebEditorSpare.IsReady;
             var spare = typeof(WebEditorSpare).GetField("_spare", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null) as WebEditorSurface;
             if (spare?.Core is { } preparedCore) Wait(preparedCore.ExecuteScriptAsync("window.scriblucent.perf.start()"));
@@ -146,7 +146,7 @@ internal static partial class Program
                         preparing = typeof(WebEditorSpare).GetField("_spare", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null) as WebEditorSurface;
                     }
                     Require(preparing is not null && !WebEditorSpare.IsReady, "Could not exercise an in-flight preparation.");
-                    var claimedNote = vm.AddNoteFromDocument(new NoteDocument { Title="Claim preparation", Content="Claimed text" });
+                    var claimedNote = vm.Notes.AddFromFile(new NoteDocument { Title="Claim preparation", Content="Claimed text" });
                     service.OpenNote(claimedNote);
                     var claimed = (NoteEditorWindow)service.Window!.Sessions.Single(s => s.Key.Id == claimedNote.Document.Id).Editor;
                     Require(ReferenceEquals(claimed.WebEditor, preparing), "Opening during preparation created a second controller.");
@@ -157,7 +157,7 @@ internal static partial class Program
                     var rapid = new List<NoteEditorWindow>();
                     foreach (var title in new[] { "Rapid first", "Rapid second", "Rapid third" })
                     {
-                        var note = vm.AddNoteFromDocument(new NoteDocument { Title=title, Content=title });
+                        var note = vm.Notes.AddFromFile(new NoteDocument { Title=title, Content=title });
                         service.OpenNote(note);
                         rapid.Add((NoteEditorWindow)service.Window!.Sessions.Single(s => s.Key.Id == note.Document.Id).Editor);
                     }

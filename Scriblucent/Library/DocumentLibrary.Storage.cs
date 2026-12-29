@@ -7,15 +7,15 @@ using Scriblucent.Services;
 namespace Scriblucent.Library;
 
 /// <summary>Its file: read once, a piece at a time so that the screen stays alive, and written whole.</summary>
-public sealed partial class DocumentLibrary<TDocument, TItem>
+public partial class DocumentLibrary<TDocument, TItem>
 {
     private static readonly JsonSerializerOptions StoreOptions = new() { WriteIndented = false };
 
     private CancellationTokenSource? _loading;
-    private bool _asked, _loaded, _stopped, _retrying;
+    private protected bool _asked, _loaded, _stopped, _retrying;
 
     /// <summary>Asked for, and not all in yet: it must not be saved over, nor told of change by change.</summary>
-    private bool Reading => _asked && !_loaded;
+    private protected bool Reading => _asked && !_loaded;
 
     public bool IsReady { get; private set; }
     public bool LoadFailed { get; private set; }
@@ -32,8 +32,10 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
         if (_stopped) run.Cancel();
         var screen = Dispatcher.CurrentDispatcher;
         var folder = _host.LibraryFolder;
-        Task.Run(() => LibraryFiles.Read(_kind, folder), run.Token).ContinueWith(read => TakeLoaded(read, run, screen), TaskScheduler.Default);
+        Task.Run(() => ReadFile(folder), run.Token).ContinueWith(read => TakeLoaded(read, run, screen), TaskScheduler.Default);
     }
+
+    private protected virtual LibraryFile<TDocument>? ReadFile(string folder) => LibraryFiles.Read(_kind, folder);
 
     public void RetryLoad()
     {
@@ -96,14 +98,19 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
                 return _kind.CreateItem(document);
             }).ToArray();
 
-            var items = Make((file?.Items ?? []).Where(document => document is not null)
+            // No file at all: a new library, which may have something to begin with.
+            var starter = file is null ? _kind.Starter() : null;
+            // An old file may keep deleted ones among the others.
+            var listed = (file?.Items ?? (starter is null ? [] : [starter])).Where(document => document is not null).ToLookup(document => document.IsDeleted);
+            var items = Make(listed[false]
                 .OrderByDescending(document => document.IsPinned).ThenByDescending(document => document.LastModified)
                 .ThenBy(document => document.Title, StringComparer.CurrentCultureIgnoreCase));
-            var trash = Make(file?.Trash ?? [], document => { document.IsDeleted = true; document.DeletedAt ??= DateTime.UtcNow; });
+            var trash = Make([.. listed[true], .. file?.Trash ?? []], document => { document.IsDeleted = true; document.DeletedAt ??= DateTime.UtcNow; });
             var oldest = DateTime.UtcNow.AddDays(-LibraryFiles.TrashDays);
             var kept = trash.Where(item => item.Document.DeletedAt >= oldest).ToArray();
+            var mended = _kind.Mend([.. items.Concat(kept).Select(item => item.Document)]);
             var versions = ReadVersions(_kind, folder, items.Concat(kept).Select(item => item.Document.Id).ToHashSet());
-            return (Items: items, Trash: kept, Purged: kept.Length < trash.Length, Versions: versions, Files: FilesNamed(_kind, items.Concat(kept), versions));
+            return (Items: items, Trash: kept, Changed: kept.Length < trash.Length || mended || starter is not null, Versions: versions, Files: FilesNamed(_kind, items.Concat(kept), versions));
         }, stop);
 
         await Step(stop, () =>
@@ -133,11 +140,19 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
         await Step(stop, () =>
         {
             _loaded = true;
-            if (made.Purged || file is { Migrated: true }) Save(); else Writer.Loaded();
-            if (!_host.IsOwnFolder) return;
-            if (made.Files is { } files) _kind.SweepFiles(files);
-            SweepVersionTexts();
+            if (made.Changed || file is { Migrated: true }) Save(); else Writer.Loaded();
+            // No library where one was expected: what it named may still be wanted when it comes back.
+            if (file is not null) ClearUnused(made.Files);
         });
+    }
+
+    /// <summary>Clears the files of its own that nothing in it names, once it is read. Never from a
+    /// test, whose library knows nothing of the person's own.</summary>
+    private protected virtual void ClearUnused(IReadOnlyList<string>? named)
+    {
+        if (!_host.IsOwnFolder) return;
+        if (named is not null) _kind.SweepFiles(named);
+        SweepVersionTexts();
     }
 
     private static Task Step(CancellationToken stop, Action step) => Dispatcher.CurrentDispatcher.InvokeAsync(() =>
@@ -164,7 +179,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
     // ---- Writing -----------------------------------------------------------------------------------------
 
     private LibraryWriter? _writer;
-    private LibraryWriter Writer => _writer ??= new(CaptureStore);
+    private LibraryWriter Writer => _writer ??= new(CaptureStore, Written);
     public bool IsSaving => _writer?.Busy == true;
     public bool FinishSaving(TimeSpan limit) => _writer?.Finish(limit) != false;
 
@@ -180,14 +195,21 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
     /// <summary>The library as it stands now, already as the file's bytes: its documents go on changing
     /// while another thread writes them.</summary>
     private LibraryContent? CaptureStore()
-    {
         // An unread library must not be written over.
-        if (Reading || LoadFailed) return null;
-        var store = _kind.MakeStore(new([.. Stored().Select(item => item.Document)], [.. _trash.Select(item => item.Document)],
-            [.. GroupsInOrder.ThenBy(group => group.Name)], [.. _order.Ids]));
+        => Reading || LoadFailed ? null : Capture(Path.Combine(_host.LibraryFolder, _kind.FileName));
+
+    private protected virtual LibraryContent Capture(string path)
+    {
+        var store = MakeStore([.. Stored().Select(item => item.Document)], [.. _trash.Select(item => item.Document)]);
         var bytes = JsonSerializer.SerializeToUtf8Bytes(store, store.GetType(), StoreOptions);
-        return new(Path.Combine(_host.LibraryFolder, _kind.FileName), stream => stream.Write(bytes), CaptureVersions());
+        return new(path, stream => stream.Write(bytes), CaptureVersions());
     }
+
+    private protected object MakeStore(List<TDocument> items, List<TDocument> trash)
+        => _kind.MakeStore(new(items, trash, [.. GroupsInOrder.ThenBy(group => group.Name).Select(EditorHosting.Copy)], [.. _order.Ids]));
+
+    /// <summary>A write was made, or could not be.</summary>
+    private protected virtual void Written(bool made) { }
 
     /// <summary>The order the file lists them in, whatever the screen's is.</summary>
     private IEnumerable<TItem> Stored() => _items.OrderByDescending(item => item.Document.IsPinned)
@@ -195,7 +217,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
 
     /// <summary>Something went for good: so may the files only it named. Never from a test, whose
     /// library knows nothing of the person's own.</summary>
-    private void Sweep()
+    private protected virtual void Sweep()
     {
         ForgetVersions();
         if (_host.IsOwnFolder && FilesNamed(_kind, _items.Concat(_trash), _versions) is { } files) _kind.SweepFiles(files);

@@ -8,6 +8,7 @@ using Scriblucent.Animations;
 using Scriblucent.Controls;
 using Scriblucent.Localization;
 using Scriblucent.Services;
+using Scriblucent.Library;
 using Scriblucent.ViewModels;
 using Scriblucent.Views;
 
@@ -141,8 +142,8 @@ public static class ItemReorderBehavior
             }
             _source = container; _item = item; _start = args.GetPosition(container); _pressedInWindow = args.GetPosition(null);
             if (!HandlesOnly && Window.GetWindow(_list)?.DataContext is MainViewModel { IsMassSelectMode: true } model
-                && model.DashboardSelection.Contains(MainViewModel.DashboardOrderItem.From(item).Id))
-            { _selectionPress = MainViewModel.DashboardOrderItem.From(item).Id; args.Handled = true; }
+                && item is ILibraryItem { Document.Id: var pressed } && model.DashboardSelection.Contains(pressed))
+            { _selectionPress = pressed; args.Handled = true; }
         }
         private void Up(object sender, MouseButtonEventArgs args)
         {
@@ -168,9 +169,7 @@ public static class ItemReorderBehavior
             if (GetKind(_list) == ItemReorderKind.DashboardGroups)
                 source = VisualDescendants(source).OfType<SectionHeading>().FirstOrDefault() ?? source;
             else if (GetKind(_list) == ItemReorderKind.DashboardItems)
-                source = _item is NoteCardViewModel
-                    ? VisualDescendants(source).OfType<NoteCardControl>().FirstOrDefault() ?? source
-                    : VisualDescendants(source).OfType<FrameworkElement>().FirstOrDefault(element => ReferenceEquals(element.Tag, _item)) ?? source;
+                source = VisualDescendants(source).OfType<LibraryCard>().FirstOrDefault() ?? source;
             else if (GetKind(_list) == ItemReorderKind.Flashcards)
                 // Dim the complete item outside its cached paint, including selection chrome.
                 // A face-level opacity would be captured into its reusable scroll tile.
@@ -192,7 +191,6 @@ public static class ItemReorderBehavior
             if (Mouse.Captured is DependencyObject captured && HasHandle(captured, _list)) Mouse.Capture(null);
             _dragging = true;
             DragOwner = owner;
-            if (source is NoteCardControl) MainWindow.SetNoteDragInProgress(true);
             ItemDragScroll? scroll = null;
             try
             {
@@ -205,7 +203,6 @@ public static class ItemReorderBehavior
                 scroll?.Dispose();
                 _dragging = false; _suppressUp = true; _previewState?.Clear(); Clear();
                 DragOwner = null;
-                if (source is NoteCardControl) MainWindow.SetNoteDragInProgress(false);
                 source.QueryContinueDrag -= Continue;
                 if (owner is not null) owner.Deactivated -= Deactivated;
                 DragStateChanged?.Invoke();
@@ -250,12 +247,11 @@ public static class ItemReorderBehavior
                     if (visible.IsEmpty || visible.Width <= 0 || visible.Height <= 0) continue;
                 }
                 if (payload.ItemSet.Contains(item)) { if (rect.Contains(point)) return null; continue; }
-                // As in the pages tree: the middle third of a card takes what is dropped on it (into the page, or
-                // into a group with the card), the thirds beside it place it before or after. Where a page cannot go in, nothing.
-                if (rect.Contains(point) && _adapter!.CanNest(payload.Items, item) is bool nests)
+                // The middle third of a card makes a group with what is dropped on it, the thirds beside it place it before or after.
+                if (rect.Contains(point) && _adapter!.CanGroup(payload.Items, item))
                 {
                     var along = vertical ? (point.Y - rect.Top) / rect.Height : (point.X - rect.Left) / rect.Width;
-                    if (along is >= 1 / 3.0 and <= 2 / 3.0) return nests ? new(container, item, false, rect, vertical, Into: true) : null;
+                    if (along is >= 1 / 3.0 and <= 2 / 3.0) return new(container, item, false, rect, vertical, Into: true);
                 }
                 bool after = vertical ? point.Y >= rect.Top + rect.Height / 2 : point.X >= rect.Left + rect.Width / 2;
                 var dx = vertical ? Math.Max(rect.Left - point.X, Math.Max(0, point.X - rect.Right)) : Math.Abs(point.X - (after ? rect.Right : rect.Left));
@@ -326,7 +322,7 @@ public static class ItemReorderBehavior
             Clear();
             args.Handled = true; args.Effects = DragDropEffects.None;
             if (destination is null) return;
-            args.Effects = ReorderMotion.Commit(_list, () => destination.Into ? _adapter.Nest(payload.Items, destination.Item) : _adapter.CanDrop(payload.Adapter, payload.Items, destination.Item)
+            args.Effects = ReorderMotion.Commit(_list, () => destination.Into ? _adapter.Group(payload.Items, destination.Item) : _adapter.CanDrop(payload.Adapter, payload.Items, destination.Item)
                 && _adapter.Move(payload.Items, destination.Item, destination.After), payload.ItemSet) ? DragDropEffects.Move : DragDropEffects.None;
         }
         private void Leave(object sender, DragEventArgs args)

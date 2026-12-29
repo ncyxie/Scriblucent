@@ -64,7 +64,7 @@
         <Setter Property="Foreground" Value="{DynamicResource TextColorSecondary}"/>
     </Style>
 
-    <!-- A card, whichever kind it is of (NoteCardControl and the page's ItemCard). -->
+    <!-- A card, whichever kind it is of (the page's Card). -->
     <Style x:Key="DashboardCardFaceStyle" TargetType="Border">
         <Setter Property="controls:SurfaceMaterial.Kind" Value="Raised"/>
         <Setter Property="Background" Value="{DynamicResource CardBackground}"/>

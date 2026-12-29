@@ -58,8 +58,8 @@ internal static partial class Program
         File.WriteAllText(Path.Combine(store, "notes.json"), JsonSerializer.Serialize(new NotesStoreData
         {
             Notes = notes,
-            Groups = [new NoteGroupData { GroupId = biology, Name = "Biology", NameVersion = 1, SortOrder = 0, BackgroundColor = "#FF4F8A6B" },
-                      new NoteGroupData { GroupId = exams, Name = "Exam prep", NameVersion = 1, SortOrder = 1 }]
+            Groups = [new LibraryGroupData { GroupId = biology, Name = "Biology", NameVersion = 1, SortOrder = 0, BackgroundColor = "#FF4F8A6B" },
+                      new LibraryGroupData { GroupId = exams, Name = "Exam prep", NameVersion = 1, SortOrder = 1 }]
         }));
         var settings = new AppSettings { Theme = theme, LastView = "Notes", EnableAiFeatures = false, EnableSpellCheck = false, NoteNavigatorPinned = false };
         AppSettingsService.SettingsDirectoryOverride = store;
@@ -75,7 +75,7 @@ internal static partial class Program
         main.Show();
         var loading = (FrameworkElement)main.FindName("DashboardLoadingLayer");
         WaitLoading(() => vm.IsActiveDashboardReady && loading.Visibility == Visibility.Collapsed, 30000); Pump(800);
-        vm.SelectedSortOptionKey = "title-asc"; Pump(300);
+        vm.Notes.SortKey = "title-asc"; Pump(300);
 
         main.EditorWorkspace.ShowPageNavigator(); Pump(1500);
         var window = main.EditorWorkspace.Window ?? throw new Exception("No editor window.");
@@ -205,9 +205,9 @@ internal static partial class Program
             Check(tabs.Items.Count == 1 && FrontTab() == "Genetics" && Open(), $"a row opens its page beside the panel (tabs {tabs.Items.Count}, front '{FrontTab()}')");
             var tabIcon = CollectionSelectionFrame.Descendants(Tab("Genetics")).OfType<AppIcon>().First();
             Check(tabIcon.Kind == AppIconKind.Notes, $"a page without an icon of its own shows the notes icon on its tab ({tabIcon.Kind})");
-            vm.SetPageIcon(genetics.Id, nameof(AppIconKind.Star)); Pump(300);
+            vm.Notes.SetPageIcon(genetics.Id, nameof(AppIconKind.Star)); Pump(300);
             Check(tabIcon.Kind == AppIconKind.Star, $"an icon chosen in the tree shows on the page's tab ({tabIcon.Kind})");
-            vm.SetPageIcon(organelles.Id, nameof(AppIconKind.Lightbulb)); Pump(200);
+            vm.Notes.SetPageIcon(organelles.Id, nameof(AppIconKind.Lightbulb)); Pump(200);
             Shot("docked-open");
 
             Console.WriteLine("New subpage:");
@@ -216,7 +216,7 @@ internal static partial class Program
                 .FirstOrDefault(b => b.ToolTip as string == LocalizationService.GetString("NewSubpage") && b.IsVisible);
             Check(add is not null, "a hovered row offers + for a subpage");
             if (add is not null) { input.Move(add, Middle(add), steps: 2); Pump(150); input.Click(add, Middle(add), 2200); }
-            var made = vm.Notes.FirstOrDefault(n => n.Document.ParentNoteId == genetics.Id && n.Document.Title != "Mendel's laws");
+            var made = vm.Notes.Items.FirstOrDefault(n => n.Document.ParentNoteId == genetics.Id && n.Document.Title != "Mendel's laws");
             var title = made is null ? null : Note(made.Document.Id)?.FindName("TitleTextBox") as TextBox;
             Check(made is not null && Session(made.Document.Id) is not null && Equals(tabs.SelectedItem, tabs.Items.OfType<TabItem>().Last()), "+ makes a subpage and opens it in front");
             Check(title is { IsKeyboardFocused: true } && title.SelectionLength == title.Text.Length && title.Text.Length > 0,
@@ -272,11 +272,11 @@ internal static partial class Program
             var count = (TextBlock)window.FindName("PagesSelectionCount");
             Check(model.IsSelecting && bar.IsVisible && count.Text.Contains(model.Selected.Count.ToString()), $"Shift+click chooses a range and the bar shows its count ('{count.Text}')");
             Shot("choosing");
-            var copies = vm.Notes.Count;
+            var copies = vm.Notes.Items.Count;
             Button BarButton(string key) => CollectionSelectionFrame.Descendants(bar).OfType<Button>().First(b => b.ToolTip as string == LocalizationService.GetString(key));
             var duplicate = BarButton("Duplicate");
             input.Click(duplicate, Middle(duplicate), 800);
-            Check(vm.Notes.Count > copies && !model.IsSelecting && !bar.IsVisible, $"the bar's Duplicate copies the chosen pages and choosing ends ({copies} → {vm.Notes.Count})");
+            Check(vm.Notes.Items.Count > copies && !model.IsSelecting && !bar.IsVisible, $"the bar's Duplicate copies the chosen pages and choosing ends ({copies} → {vm.Notes.Items.Count})");
             var copyRows = model.Rows.Where(r => r.IsPage && r.Title.EndsWith(LocalizationService.GetString("PageCopySuffix"))).ToList();
             Check(copyRows.Count > 0, $"the copies are in the tree ({copyRows.Count})");
             if (copyRows.Count > 0)
@@ -294,7 +294,7 @@ internal static partial class Program
                 if (trashed.Any(id => Session(id)?.IsDirty == true)) AnswerNextDialog("bar-delete-unsaved");
                 var delete = BarButton("Delete");
                 input.Click(delete, Middle(delete), 1200);
-                Check(trashed.All(id => vm.FindNoteById(id) is null) && !model.IsSelecting, $"the bar's Delete trashes the chosen pages ({trashed.Count})");
+                Check(trashed.All(id => vm.Notes.Find(id) is null) && !model.IsSelecting, $"the bar's Delete trashes the chosen pages ({trashed.Count})");
             }
             input.Modifiers = ModifierKeys.Shift; input.Click(List(), At(Row("Reading list")), 500); input.Modifiers = ModifierKeys.None;
             Check(model.IsSelecting, "choosing again");
@@ -305,7 +305,7 @@ internal static partial class Program
             Check(!model.IsSelecting, "putting it away ends choosing");
             Check(!model.IsAttached && host.Visibility != Visibility.Visible, "away, the tree stops listening");
             var rowsAway = model.Rows.Count;
-            vm.CreateSubpage(reading.Id); Pump(300);
+            vm.Notes.CreateSubpage(reading.Id); Pump(300);
             Check(model.Rows.Count == rowsAway, "a change in the library while it is away costs the tree nothing");
             input.Click(Toggle(), Middle(Toggle()), 900);
             Check(Open() && Remembered() && model.Rows.Any(r => r.Title == "Reading list" && r.ChildCount == 1), "opened again it is up to date, and that is remembered");
@@ -324,17 +324,17 @@ internal static partial class Program
             input.Key(List(), Key.Home, 200);
             tree.FocusRow(ideas.Id); Pump(300);
             input.Key(List(), Key.Delete, 900);
-            Check(vm.FindNoteById(ideas.Id) is null && model.Rows.All(r => r.Title != "Ideas"), "the page goes to the trash");
+            Check(vm.Notes.Find(ideas.Id) is null && model.Rows.All(r => r.Title != "Ideas"), "the page goes to the trash");
             var told = (Scriblucent.Controls.TrashedNotice)window.FindName("PagesTrashed"); Shot("trashed-notice");
             Check(told.IsVisible, "and that is told, with Undo");
             Keyboard.Focus(List());
             input.Modifiers = ModifierKeys.Control; input.Key(List(), Key.Z, 800); input.Modifiers = ModifierKeys.None;
-            Check(vm.FindNoteById(ideas.Id) is not null && model.Rows.Any(r => r.Title == "Ideas"), "Ctrl+Z brings it back");
+            Check(vm.Notes.Find(ideas.Id) is not null && model.Rows.Any(r => r.Title == "Ideas"), "Ctrl+Z brings it back");
             Check(!told.IsVisible, "and there is nothing more to tell");
 
             Console.WriteLine("Move:");
             {
-                var biologyGroup = vm.NoteGroups.First(g => g.Name == "Biology").GroupId;
+                var biologyGroup = vm.Notes.Groups.First(g => g.Name == "Biology").GroupId;
                 var moveSearch = (TextBox?)null; var moveList = (ListBox?)null;
                 IReadOnlyList<PageMoveDestination> Places() => moveList!.Items.OfType<PageMoveDestination>().ToList();
                 var asked = DriveNextDialog(dialog =>
@@ -355,12 +355,12 @@ internal static partial class Program
                 MenuChoose(Row("Ideas"), "MoveTo");
                 Pump(900);
                 Check(asked(), "the row's menu Move to… asks where");
-                Check(vm.FindNoteById(ideas.Id)?.Document.ParentNoteId == journal.Id, "Enter moves the page under the place reached");
+                Check(vm.Notes.Find(ideas.Id)?.Document.ParentNoteId == journal.Id, "Enter moves the page under the place reached");
                 var ideasRow = model.Rows.FirstOrDefault(r => r.Kind == PageRowKind.Page && r.Title == "Ideas");
                 Check(ideasRow is not null && ideasRow.Depth == Row("Journal").Depth + 1, "its new parent unfolds: the page shows where it went");
                 Keyboard.Focus(List());
                 input.Modifiers = ModifierKeys.Control; input.Key(List(), Key.Z, 800); input.Modifiers = ModifierKeys.None;
-                Check(vm.FindNoteById(ideas.Id)?.Document.ParentNoteId is null, "Ctrl+Z puts it back");
+                Check(vm.Notes.Find(ideas.Id)?.Document.ParentNoteId is null, "Ctrl+Z puts it back");
 
                 asked = DriveNextDialog(dialog =>
                 {
@@ -373,7 +373,7 @@ internal static partial class Program
                     Check(!dialog.IsVisible, "Escape closes it");
                 });
                 MenuChoose(Row("Ideas"), "MoveTo"); Pump(900);
-                Check(asked() && vm.FindNoteById(ideas.Id)?.Document.ParentNoteId is null && vm.FindNoteById(ideas.Id)?.Document.GroupId is null, "closed, nothing moved");
+                Check(asked() && vm.Notes.Find(ideas.Id)?.Document.ParentNoteId is null && vm.Notes.Find(ideas.Id)?.Document.GroupId is null, "closed, nothing moved");
 
                 asked = DriveNextDialog(dialog =>
                 {
@@ -387,18 +387,18 @@ internal static partial class Program
                     input.Click(container, Middle(container), 900);
                 });
                 MenuChoose(Row("Ideas"), "MoveTo"); Pump(900);
-                var moved = vm.FindNoteById(ideas.Id)?.Document;
+                var moved = vm.Notes.Find(ideas.Id)?.Document;
                 Check(asked() && moved?.ParentNoteId is null && moved?.GroupId == biologyGroup, "a click on a place moves the page there (Biology's top level)");
                 Keyboard.Focus(List());
                 input.Modifiers = ModifierKeys.Control; input.Key(List(), Key.Z, 800); input.Modifiers = ModifierKeys.None;
-                Check(vm.FindNoteById(ideas.Id)?.Document.GroupId is null, "and Ctrl+Z puts it back");
+                Check(vm.Notes.Find(ideas.Id)?.Document.GroupId is null, "and Ctrl+Z puts it back");
             }
 
             }
             else
             {
                 // What the docked part leaves behind: pages with icons open, branches unfolded, the panel remembered.
-                vm.SetPageIcon(genetics.Id, nameof(AppIconKind.Star)); vm.SetPageIcon(organelles.Id, nameof(AppIconKind.Lightbulb)); Pump(200);
+                vm.Notes.SetPageIcon(genetics.Id, nameof(AppIconKind.Star)); vm.Notes.SetPageIcon(organelles.Id, nameof(AppIconKind.Lightbulb)); Pump(200);
                 input.Click(List(), At(Row("Genetics")), 1500);
                 input.Click(List(), At(Row("Cell biology"), 24), 500);
                 input.Click(List(), At(Row("Organelles"), 16 + 24), 500);
@@ -564,8 +564,8 @@ internal static partial class Program
             if (Runs("long"))
             {
             // A list too long to show whole: a new page, last in it, is brought into view.
-            var (tall, order) = (window.Height, vm.SelectedSortOptionKey);
-            vm.SelectedSortOptionKey = "manual"; window.Height = 560; Pump(900);
+            var (tall, order) = (window.Height, vm.Notes.SortKey);
+            vm.Notes.SortKey = "manual"; window.Height = 560; Pump(900);
             var makePage = (Button)window.FindName("PagesNew");
             input.Click(makePage, Middle(makePage), 2200);
             bool InSight(Guid id) => List().ItemContainerGenerator.ContainerFromItem(model.Rows.FirstOrDefault(r => r.Kind == PageRowKind.Page && r.Id == id)) is ListBoxItem { IsVisible: true } item
@@ -576,7 +576,7 @@ internal static partial class Program
             var find = (TextBox)window.FindName("PagesSearch");
             input.Click(find, new Point(30, find.ActualHeight / 2), 200); input.Type(find, "Cell", 600); input.Key(find, Key.Escape, 900);
             Check(madeLast is Guid last2 && InSight(last2), "the search given up, the open page is in sight again");
-            vm.SelectedSortOptionKey = order; window.Height = tall; Pump(900);
+            vm.Notes.SortKey = order; window.Height = tall; Pump(900);
             }
             if (Runs("features"))
             {
@@ -606,15 +606,15 @@ internal static partial class Program
             }
 
             // The page header's star.
-            main.EditorWorkspace.OpenNote(vm.FindNoteById(genetics.Id)!); var geneticsPage = Ready(genetics.Id); Pump(400);
+            main.EditorWorkspace.OpenNote(vm.Notes.Find(genetics.Id)!); var geneticsPage = Ready(genetics.Id); Pump(400);
             var star = geneticsPage?.FindName("FavoriteButton") as Button;
             Check(star is { IsVisible: true } && star.ToolTip as string == "Add to favorites", $"the page header has a star to add the page to Favorites ({star?.ToolTip})");
             if (star is not null) { input.Move(star, Middle(star), steps: 2); input.Click(star, Middle(star), 700); }
             for (var waited = 0; !model.Rows.Any(r => r.Kind == PageRowKind.Favorite && r.Id == genetics.Id) && waited < 3000; waited += 100) Pump(100);
-            Check(vm.FindNoteById(genetics.Id)!.Document.IsPinned && model.Rows.Any(r => r.Kind == PageRowKind.Favorite && r.Id == genetics.Id)
+            Check(vm.Notes.Find(genetics.Id)!.Document.IsPinned && model.Rows.Any(r => r.Kind == PageRowKind.Favorite && r.Id == genetics.Id)
                 && star?.ToolTip as string == "Remove from favorites", "pressed, the page is in Favorites, the tree shows it, the star offers to take it out");
             Shot("header-star");
-            vm.SetFavorite(genetics.Id, false); Pump(400);
+            vm.Notes.SetFavorite(genetics.Id, false); Pump(400);
             Check(star?.ToolTip as string == "Add to favorites", "taken out elsewhere, the star follows");
 
             // Copy link, pasted into another page as the page's titled link.
@@ -627,7 +627,7 @@ internal static partial class Program
             Check(Clipboard.GetText() == $"scriblucent-note://{genetics.Id}", $"Copy link puts the page's link on the clipboard ({Clipboard.GetText()})");
             Check(OpenTip()?.Content as string == "Link copied", "and says so where it was asked");
             Shot("link-copied");
-            main.EditorWorkspace.OpenNote(vm.FindNoteById(mito.Id)!); var pasteInto = Ready(mito.Id); Pump(400);
+            main.EditorWorkspace.OpenNote(vm.Notes.Find(mito.Id)!); var pasteInto = Ready(mito.Id); Pump(400);
             if (pasteInto is not null)
             {
                 Js(pasteInto, "scriblucent.editor().commands.focus('end')"); Pump(150);
@@ -664,9 +664,9 @@ internal static partial class Program
                 var searched = DriveNextDialog(dialog => { DialogShot("go-to"); input.Key((TextBox)dialog.FindName("SearchBox"), Key.Escape, 300); });
                 PressInPage(mitoPage, Key.K, "k", first: "scriblucent.editor().commands.setTextSelection(1)"); Pump(1500);
                 Check(searched() && Open(), "Ctrl+K with nothing chosen searches every document");
-                var notesBefore = vm.Notes.Count;
+                var notesBefore = vm.Notes.Items.Count;
                 PressInPage(mitoPage, Key.N, "n"); Pump(2200);
-                var madePage = vm.Notes.Count == notesBefore + 1 ? vm.Notes.OrderByDescending(n => n.Document.CreatedAt).First() : null;
+                var madePage = vm.Notes.Items.Count == notesBefore + 1 ? vm.Notes.Items.OrderByDescending(n => n.Document.CreatedAt).First() : null;
                 var madeTitle = madePage is null ? null : Note(madePage.Document.Id)?.FindName("TitleTextBox") as TextBox;
                 Check(madePage is not null && madeTitle is { IsKeyboardFocused: true }, "Ctrl+N in a page makes a new page, its title ready to type");
             }
@@ -695,9 +695,9 @@ internal static partial class Program
             }
             input.Move(List(), At(Row("Biology", PageRowKind.Group)), steps: 3); Pump(350);
             groupAdd = OverButton("New page");
-            var notesNow = vm.Notes.Count;
+            var notesNow = vm.Notes.Items.Count;
             if (groupAdd is not null) { input.Move(groupAdd, Middle(groupAdd), steps: 2); Pump(120); input.Click(groupAdd, Middle(groupAdd), 2200); }
-            var inGroup = vm.Notes.Count == notesNow + 1 ? vm.Notes.OrderByDescending(n => n.Document.CreatedAt).First() : null;
+            var inGroup = vm.Notes.Items.Count == notesNow + 1 ? vm.Notes.Items.OrderByDescending(n => n.Document.CreatedAt).First() : null;
             Check(inGroup is { Document.GroupId: var g, Document.ParentNoteId: null } && g == biology && Session(inGroup.Document.Id) is not null,
                 "a group's + makes a page in that group and opens it");
             Check(inGroup is not null && (Note(inGroup.Document.Id)?.FindName("TitleTextBox") as TextBox) is { IsKeyboardFocused: true }, "its title ready to type");
@@ -710,7 +710,7 @@ internal static partial class Program
                 if (Offered(header) is not { } item) { Check(false, $"a right click on {group} offers {header} (mouse held by {Mouse.Captured?.GetType().Name ?? "nothing"}, over {Mouse.DirectlyOver?.GetType().Name ?? "nothing"}, menu {OpenMenu() is not null}, window enabled {window.IsEnabled}, active {window.IsActive}, modal {ComponentDispatcher.IsThreadModal}, row at {At(Row(group, PageRowKind.Group))} in {List().RenderSize})"); return; }
                 input.Move(item, new Point(30, 10)); Pump(120); input.Click(item, new Point(30, 10), 900);
             }
-            NoteGroupViewModel? Group(Guid id) => vm.NoteGroups.FirstOrDefault(g => g.GroupId == id);
+            LibraryGroupViewModel? Group(Guid id) => vm.Notes.Groups.FirstOrDefault(g => g.GroupId == id);
             void Undo() { Keyboard.Focus(List()); input.Modifiers = ModifierKeys.Control; input.Key(List(), Key.Z, 800); input.Modifiers = ModifierKeys.None; }
             var oldColor = Group(biology)?.BackgroundColor;
             ChooseGroup("Biology", "Group color");
@@ -725,14 +725,14 @@ internal static partial class Program
             Check(groupAsked() && Group(biology)?.Name == "Life" && model.Rows.Any(r => r.Kind == PageRowKind.Group && r.Title == "Life"), $"Rename group names it, the tree's header too ({Group(biology)?.Name})");
             groupAsked = DriveNextDialog(dialog => { if (dialog.FindName("SecondaryButton") is Button keep) input.Click(keep, Middle(keep), 500); });
             ChooseGroup("Exam prep", "Disband group"); Pump(500);
-            Check(groupAsked() && Group(exams) is null && vm.FindNoteById(plan.Id)?.Document.GroupId is null, "Disband group, keeping its pages, leaves them ungrouped");
+            Check(groupAsked() && Group(exams) is null && vm.Notes.Find(plan.Id)?.Document.GroupId is null, "Disband group, keeping its pages, leaves them ungrouped");
             Undo();
-            Check(Group(exams)?.Name == "Exam prep" && vm.FindNoteById(plan.Id)?.Document.GroupId == exams, "Ctrl+Z brings the group back with its pages");
+            Check(Group(exams)?.Name == "Exam prep" && vm.Notes.Find(plan.Id)?.Document.GroupId == exams, "Ctrl+Z brings the group back with its pages");
 
             // Trash, from the panel.
             void Lose() { input.RightClick(List(), At(Row("Journal")), 500); if (Offered("Delete") is { } item) { input.Move(item, new Point(30, 10)); Pump(120); input.Click(item, new Point(30, 10), 1200); } }
             Lose();
-            Check(vm.FindNoteById(journal.Id) is null, "(a page with a subpage deleted from its menu)");
+            Check(vm.Notes.Find(journal.Id) is null, "(a page with a subpage deleted from its menu)");
             var trashRow = (Button)window.FindName("PagesTrash");
             input.Click(trashRow, Middle(trashRow), 1200);
             var trashPanel = (Scriblucent.Views.TrashPanel)window.FindName("PagesTrashPanel");
@@ -749,21 +749,21 @@ internal static partial class Program
             var listedInTrash = ((ListBox)trashPanel.FindName("TrashedItemsListBox")).Items.OfType<TrashItemViewModel>().First(i => i.Title == "Journal");
             Check(listedInTrash.Subpages == 1 && listedInTrash.SubpagesDisplay == "+1 subpage", $"the trash says the page has its subpage with it ('{listedInTrash.SubpagesDisplay}', '{listedInTrash.WhereDisplay}')");
             if (InTrash("Journal", "TrashRestore") is { } restore) input.Click(restore, Middle(restore), 2500);
-            Check(vm.FindNoteById(journal.Id) is not null && vm.Notes.Any(n => n.Document.Title == "November" && n.Document.ParentNoteId == journal.Id), "Restore brings the page back with its subpage in place");
+            Check(vm.Notes.Find(journal.Id) is not null && vm.Notes.Items.Any(n => n.Document.Title == "November" && n.Document.ParentNoteId == journal.Id), "Restore brings the page back with its subpage in place");
             Check(!trashPanel.IsVisible && window.Sessions.Any(s => s.Key.Id == journal.Id) && model.CurrentId == journal.Id && Open(), $"the trash closes and the page is opened, shown in the tree (trash {trashPanel.IsVisible}, current {model.CurrentId == journal.Id})");
             Undo();
-            Check(vm.FindNoteById(journal.Id) is null && vm.TrashedNotes.Any(n => n.Document.Title == "November"), "Ctrl+Z puts it back in the trash, its subpage too");
+            Check(vm.Notes.Find(journal.Id) is null && vm.Notes.Trash.Any(n => n.Document.Title == "November"), "Ctrl+Z puts it back in the trash, its subpage too");
             input.Modifiers = ModifierKeys.Control | ModifierKeys.Shift; Keyboard.Focus(List()); input.Key(List(), Key.Z, 1000); input.Modifiers = ModifierKeys.None;
-            Check(vm.FindNoteById(journal.Id) is not null, "Ctrl+Shift+Z takes it out again");
+            Check(vm.Notes.Find(journal.Id) is not null, "Ctrl+Shift+Z takes it out again");
 
             // Carried onto Trash.
             Point OnTrash() => List().PointFromScreen(trashRow.PointToScreen(Middle(trashRow)));
             input.Drag(List(), At(Row("Journal")), OnTrash(), steps: 14, settle: 30, beforeRelease: () => { Pump(300); Shot("drag-to-trash"); }); Pump(1500);
-            Check(vm.FindNoteById(journal.Id) is null && vm.TrashedNotes.Any(n => n.Document.Title == "November"), "a page dropped on Trash goes there with its subpage");
+            Check(vm.Notes.Find(journal.Id) is null && vm.Notes.Trash.Any(n => n.Document.Title == "November"), "a page dropped on Trash goes there with its subpage");
             Undo();
-            Check(vm.FindNoteById(journal.Id) is not null, "Ctrl+Z brings it back");
+            Check(vm.Notes.Find(journal.Id) is not null, "Ctrl+Z brings it back");
             input.Drag(List(), At(Row("Journal")), new Point(OnTrash().X, OnTrash().Y + 60), steps: 14, settle: 30); Pump(700);
-            Check(vm.FindNoteById(journal.Id) is not null, "let go past Trash, it stays in the library");
+            Check(vm.Notes.Find(journal.Id) is not null, "let go past Trash, it stays in the library");
             input.Click(trashRow, Middle(trashRow), 1200); input.Click(trashSearch, new Point(40, trashSearch.ActualHeight / 2), 200); input.Type(trashSearch, "Jou", 700);
             input.Key(trashSearch, Key.Escape, 400);
             Check(trashPanel.IsVisible && trashSearch.Text.Length == 0, "Escape clears the trash's search first");
@@ -774,8 +774,8 @@ internal static partial class Program
             input.Click(trashSearch, new Point(40, trashSearch.ActualHeight / 2), 200); input.Type(trashSearch, "Journal", 700);
             AnswerNextDialog("purge-confirm", question => Check(question.Contains("(2 pages)"), $"Delete permanently asks once, saying how many pages go ('{question}')"));
             if (InTrash("Journal", "TrashDeletePermanently") is { } purge) input.Click(purge, Middle(purge), 1500);
-            if (vm.TrashedNotes.Any(n => n.Document.Id == journal.Id)) { Pump(1500); }
-            Check(vm.TrashedNotes.All(n => n.Document.Id != journal.Id && n.Document.Title != "November") && vm.FindNoteById(journal.Id) is null, "Delete permanently, confirmed, removes the page and its subpage for good");
+            if (vm.Notes.Trash.Any(n => n.Document.Id == journal.Id)) { Pump(1500); }
+            Check(vm.Notes.Trash.All(n => n.Document.Id != journal.Id && n.Document.Title != "November") && vm.Notes.Find(journal.Id) is null, "Delete permanently, confirmed, removes the page and its subpage for good");
             input.Key(trashSearch, Key.Escape, 400); input.Key(trashSearch, Key.Escape, 900);
 
             Console.WriteLine("No documents:");

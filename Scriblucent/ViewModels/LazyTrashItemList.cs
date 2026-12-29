@@ -10,7 +10,7 @@ internal readonly record struct TrashItemEntry(
     Guid Id,
     string Title,
     DateTime? DeletedAtUtc,
-    object Source,
+    ILibraryItem Source,
     bool IsUnder = false);
 
 /// <summary>
@@ -63,7 +63,7 @@ internal sealed class LazyTrashItemList : IList, IReadOnlyList<TrashItemViewMode
         return -1;
     }
 
-    internal IEnumerable<object> EnumerateSources()
+    internal IEnumerable<ILibraryItem> EnumerateSources()
     {
         for (var i = 0; i < Count; i++)
             yield return _shared.Entries[_indices is null ? i : _indices[i]].Source;

@@ -24,11 +24,10 @@ public class MotionRepairTests
     public void Synchronizing_a_card_already_at_rest_does_not_start_a_hover_out_animation() => Sta(() =>
     {
         var card = new Border { Width = 220, Height = 140 };
-        CardSurfaceMotionBehavior.SetProfile(card, CardSurfaceMotionProfile.NoteCard);
         CardSurfaceMotionBehavior.SetIsEnabled(card, true);
         using var host = new Host(card);
         CardSurfaceMotionBehavior.ForceRestHoverState(card);
-        for (int i = 0; i < 20; i++) CardSurfaceMotionBehavior.PrepareRecycledNoteCard(card);
+        for (int i = 0; i < 20; i++) CardSurfaceMotionBehavior.PrepareRecycledCard(card);
         Assert.False(NativeSurfaceMotion.IsRunning(card, MotionChannel.Interaction));
         Assert.True(UiMotion.ChannelTranslate(card, MotionChannel.Interaction).Value.IsIdentity);
     });

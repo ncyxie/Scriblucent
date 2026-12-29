@@ -36,10 +36,10 @@ internal static partial class Program
             LoadResources(theme);
             var preferences = AppSettingsService.Load(); preferences.NoteNavigatorPinned = false; AppSettingsService.Save(preferences);
             var vm = new MainViewModel(new AppSettings { EnableAiFeatures = false }, false, false) { PersistenceDirectoryOverride = Path.Combine(_output, "library") };
-            var root = vm.CreateNoteForEditor(); root.Document.Title = "Learning, connected";
+            var root = vm.Notes.AddNew(); root.Document.Title = "Learning, connected";
             foreach (var title in new[] { "Ideas worth keeping", "Research & references", "Next steps" })
             {
-                var child = vm.CreateSubpage(root.Document.Id); child.Document.Title = title; vm.CreateSubpage(child.Document.Id);
+                var child = vm.Notes.CreateSubpage(root.Document.Id); child.Document.Title = title; vm.Notes.CreateSubpage(child.Document.Id);
             }
             var window = new EditorWorkspaceWindow { DataContext = vm, Width = 1080, Height = 740, Left = 50, Top = 20 };
             T Field<T>(string name) => window.Private<T>(name);

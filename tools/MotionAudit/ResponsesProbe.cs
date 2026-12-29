@@ -46,14 +46,14 @@ internal static partial class Program
             WaitLoading(() => vm.IsActiveDashboardReady, 60000);
             // A first start moves the library's texts out and indexes them, in the background.
             Pump(20000);
-            Mark($"INFO {vm.Notes.Count} pages");
-            var seenCards = new System.Runtime.CompilerServices.ConditionalWeakTable<NoteCardControl, object>();
+            Mark($"INFO {vm.Notes.Items.Count} pages");
+            var seenCards = new System.Runtime.CompilerServices.ConditionalWeakTable<LibraryCard, object>();
             int newCards = 0, cardLoads = 0;
-            foreach (var card in Descendants<NoteCardControl>(window)) seenCards.TryAdd(card, card);
-            EventManager.RegisterClassHandler(typeof(NoteCardControl), FrameworkElement.LoadedEvent, new RoutedEventHandler((s, _) =>
+            foreach (var card in Descendants<LibraryCard>(window)) seenCards.TryAdd(card, card);
+            EventManager.RegisterClassHandler(typeof(LibraryCard), FrameworkElement.LoadedEvent, new RoutedEventHandler((s, _) =>
             {
                 cardLoads++;
-                if (seenCards.TryAdd((NoteCardControl)s, s)) newCards++;
+                if (seenCards.TryAdd((LibraryCard)s, s)) newCards++;
             }));
             var input = new PostedInput(Pump);
 
@@ -102,9 +102,9 @@ internal static partial class Program
             }
 
             var page = (FrameworkElement)window.FindName("NotesDashboardView");
-            List<NoteCardControl> Cards() => Descendants<NoteCardControl>(page).Where(c => c.IsVisible && c.ActualWidth > 0
+            List<LibraryCard> Cards() => Descendants<LibraryCard>(page).Where(c => c.IsVisible && c.ActualWidth > 0
                 && new Rect(window.RenderSize).Contains(c.TranslatePoint(new Point(c.ActualWidth / 2, c.ActualHeight / 2), window))).ToList();
-            void Menu(string name, NoteCardControl card)
+            void Menu(string name, LibraryCard card)
             {
                 opened = null;
                 // The pointer rests on the card first, as a person's does.
@@ -123,8 +123,8 @@ internal static partial class Program
             Menu("card menu, first card again", cards[0]);
             foreach (var word in new[] { "the", "note" })
             {
-                Measure($"search \"{word}\"", () => vm.SearchQuery = word, () => LargeField<string?>(vm, "_textMatchesQuery") == word, 600);
-                Measure("clear the search", () => vm.SearchQuery = string.Empty, settle: 1200);
+                Measure($"search \"{word}\"", () => vm.Notes.SearchQuery = word, () => SearchedFor(vm) == word, 600);
+                Measure("clear the search", () => vm.Notes.SearchQuery = string.Empty, settle: 1200);
             }
             // The window waits in this dialog: timed from a timer running inside it.
             foreach (var pass in new[] { "first", "again" })

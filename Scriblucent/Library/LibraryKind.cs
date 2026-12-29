@@ -23,7 +23,7 @@ internal sealed record LibraryFile<TDocument>(List<TDocument> Items, List<TDocum
 }
 
 /// <summary>
-/// What sets flashcards, quizzes and mind maps apart from each other, and the only place that does:
+/// What sets notes, flashcards, quizzes and mind maps apart from each other:
 /// their file, what they count, which of their text is searched, how they are tidied and copied, and
 /// their words. Everything else is <see cref="DocumentLibrary{TDocument,TItem}"/>'s.
 /// </summary>
@@ -32,8 +32,8 @@ internal abstract class LibraryKind<TDocument, TItem> where TDocument : class, I
     internal abstract EditorDocumentKind Document { get; }
     internal abstract DashboardMotionScope Scope { get; }
     internal abstract string FileName { get; }
-    /// <summary>The file and the folder its documents' earlier versions are in.</summary>
-    internal string HistoryName => Path.GetFileNameWithoutExtension(FileName) + "-history";
+    /// <summary>The file and the folder its documents' earlier versions are in; null when each document keeps its own.</summary>
+    internal virtual string? HistoryName => Path.GetFileNameWithoutExtension(FileName) + "-history";
 
     // ---- Words ------------------------------------------------------------------------------------
 
@@ -48,10 +48,9 @@ internal abstract class LibraryKind<TDocument, TItem> where TDocument : class, I
     internal virtual bool CountsDue => false;
     internal virtual int DueIn(TDocument document) => 0;
 
-    /// <summary>The orders by what is counted, most first and fewest first.</summary>
-    internal abstract (string Key, string Name) MostFirst { get; }
-    internal abstract (string Key, string Name) FewestFirst { get; }
-    internal IReadOnlyList<(string Key, string Name)> Sorts => field ??= [.. All, MostFirst, FewestFirst];
+    /// <summary>The orders by what is counted, most first and then fewest first; none when nothing is.</summary>
+    internal virtual (string Key, string Name)[] ByCount => [];
+    internal IReadOnlyList<(string Key, string Name)> Sorts => field ??= [.. All, .. ByCount];
 
     internal abstract LibrarySections ReadSections(AppSettings settings);
     internal abstract void WriteSections(AppSettings settings, in LibrarySections sections);
@@ -65,6 +64,10 @@ internal abstract class LibraryKind<TDocument, TItem> where TDocument : class, I
     internal abstract object MakeStore(LibraryFile<TDocument> file);
     /// <summary>A file from before this one, looked for where this one is missing.</summary>
     internal virtual LibraryFile<TDocument>? ReadOlderFile(string folder) => null;
+    /// <summary>The first document of a library that has no file yet.</summary>
+    internal virtual TDocument? Starter() => null;
+    /// <summary>Mends how documents stand to each other, trashed ones too. True when that is to be saved.</summary>
+    internal virtual bool Mend(IReadOnlyCollection<TDocument> documents) => false;
     /// <summary>The files of their own that documents keep (pictures, sound), by name; null when the
     /// kind has none.</summary>
     internal virtual IReadOnlyList<string>? FilesNamedBy(IEnumerable<TDocument> documents) => null;
@@ -118,9 +121,9 @@ internal abstract class LibraryKind<TDocument, TItem> where TDocument : class, I
     /// <summary>What studying added to <paramref name="now"/>, into a document whose content was brought back.</summary>
     protected virtual void KeepLearning(TDocument document, TDocument now) { }
     /// <summary>The cards, questions or nodes it is made of.</summary>
-    internal abstract IEnumerable<Guid> Parts(TDocument document);
+    internal virtual IEnumerable<Guid> Parts(TDocument document) => [];
     /// <summary>What is in it, in a line: how many, and the first few.</summary>
-    internal abstract string Describe(TDocument document);
+    internal virtual string? Describe(TDocument document) => null;
 
     /// <summary>The content of an earlier version into a document of its own.</summary>
     internal void BringBack(TDocument document, TDocument version)
@@ -147,9 +150,9 @@ internal abstract class LibraryKind<TDocument, TItem> where TDocument : class, I
     internal abstract TDocument Copy(TDocument source);
     /// <summary>The content of <paramref name="source"/> into the one the library holds.</summary>
     protected abstract void PutContent(TDocument target, TDocument source);
-    protected abstract void TidyContent(TDocument document);
+    protected virtual void TidyContent(TDocument document) { }
 
-    internal void Tidy(TDocument document)
+    internal virtual void Tidy(TDocument document)
     {
         document.Id = document.Id == Guid.Empty ? Guid.NewGuid() : document.Id;
         document.Title = string.IsNullOrWhiteSpace(document.Title) ? LocalizationService.GetString(UntitledKey) : document.Title.Trim();
@@ -185,7 +188,7 @@ internal abstract class LibraryKind<TDocument, TItem> where TDocument : class, I
     protected static TDocument AsCopy(TDocument copy, TDocument source)
     {
         copy.Id = Guid.NewGuid();
-        copy.Title = $"{source.Title} (Copy)";
+        copy.Title = source.Title + LocalizationService.GetString("PageCopySuffix");
         copy.Tags = source.Tags.ToList();
         copy.CreatedAt = DateTime.UtcNow;
         copy.LastModified = DateTime.Now;

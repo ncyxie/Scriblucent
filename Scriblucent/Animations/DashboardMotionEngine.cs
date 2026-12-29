@@ -449,7 +449,7 @@ public sealed class DashboardMotionEngine
         // is retargeted. Recover only arrivals whose clocks have been abandoned.
         foreach (var root in roots)
             if (DashboardMotionCardCatalog.TryGetItemId(root, out var id)
-                && NativeSurfaceMotion.IsRunning(DashboardMotionCardCatalog.ResolveMotionSurface(root, _scope), MotionChannel.Presence))
+                && NativeSurfaceMotion.IsRunning(DashboardMotionCardCatalog.ResolveMotionSurface(root), MotionChannel.Presence))
                 previousIds.Remove(id);
         foreach (var id in previousIds)
         {
@@ -461,7 +461,7 @@ public sealed class DashboardMotionEngine
         }
         foreach (var root in roots)
             if (DashboardMotionCardCatalog.TryGetItemId(root, out var id) && previousIds.Contains(id))
-                FinalizeEnteredCard(root, DashboardMotionCardCatalog.ResolveMotionSurface(root, _scope));
+                FinalizeEnteredCard(root, DashboardMotionCardCatalog.ResolveMotionSurface(root));
 
         foreach (var id in previousIds)
             if (_pendingEnterCompletions.Remove(id, out var retire)) retire();
@@ -522,7 +522,7 @@ public sealed class DashboardMotionEngine
             return;
         }
 
-        var motionSurface = DashboardMotionCardCatalog.ResolveMotionSurface(layoutRoot, _scope);
+        var motionSurface = DashboardMotionCardCatalog.ResolveMotionSurface(layoutRoot);
         ArmDeleteBatchSafety(commitDelete, afterMotion);
         PlayCardExit(
             layoutRoot,
@@ -559,7 +559,7 @@ public sealed class DashboardMotionEngine
             if (!DashboardMotionViewport.IntersectsViewport(layoutRoot, scrollViewer))
                 continue;
 
-            cards.Add((layoutRoot, DashboardMotionCardCatalog.ResolveMotionSurface(layoutRoot, _scope)));
+            cards.Add((layoutRoot, DashboardMotionCardCatalog.ResolveMotionSurface(layoutRoot)));
         }
 
         if (cards.Count > MotionPolicy.PresenceItemBudget)
@@ -641,7 +641,7 @@ public sealed class DashboardMotionEngine
             // The reduced set can cull by geometry, explicitly including dimmed drag sources.
             if (!MotionPolicy.ExpressiveExtras && !DashboardMotionViewport.IntersectsViewport(layoutRoot, _scrollViewer, includeTransparent: true))
                 continue;
-            exitTargets.Add((layoutRoot, DashboardMotionCardCatalog.ResolveMotionSurface(layoutRoot, _scope)));
+            exitTargets.Add((layoutRoot, DashboardMotionCardCatalog.ResolveMotionSurface(layoutRoot)));
         }
 
         if (exitTargets.Count == 0)
@@ -928,7 +928,7 @@ public sealed class DashboardMotionEngine
         _playingEnterIds.Add(itemId);
         _playingEnterStartedAtMs[itemId] = Environment.TickCount64;
 
-        var motionSurface = DashboardMotionCardCatalog.ResolveMotionSurface(entering, _scope);
+        var motionSurface = DashboardMotionCardCatalog.ResolveMotionSurface(entering);
         var scrollViewer = _scrollViewer ?? DashboardMotionViewport.FindScrollViewer(_dashboardRoot);
         if (_instantEnterIds.Contains(itemId))
         {
@@ -1151,7 +1151,7 @@ public sealed class DashboardMotionEngine
             if (FindEnterLayoutRoot(itemId) is not { } layoutRoot)
                 continue;
 
-            var motionSurface = DashboardMotionCardCatalog.ResolveMotionSurface(layoutRoot, _scope);
+            var motionSurface = DashboardMotionCardCatalog.ResolveMotionSurface(layoutRoot);
             CompleteEnteredCard(layoutRoot, motionSurface, itemId);
             _instantEnterIds.Remove(itemId);
         }
@@ -1246,7 +1246,7 @@ public sealed class DashboardMotionEngine
                 continue;
             }
 
-            var motionSurface = DashboardMotionCardCatalog.ResolveMotionSurface(layoutRoot, _scope);
+            var motionSurface = DashboardMotionCardCatalog.ResolveMotionSurface(layoutRoot);
             // Opacity finishes before the spatial tracks. Being opaque is not proof
             // of a completed pose; dropping the id here leaves interrupted offsets
             // unowned forever. Trust a live clock, otherwise commit the full rest pose.
@@ -1275,7 +1275,7 @@ public sealed class DashboardMotionEngine
         }
 
         ClearPlayingEnter(itemId);
-        CompleteEnteredCard(layoutRoot, DashboardMotionCardCatalog.ResolveMotionSurface(layoutRoot, _scope), itemId);
+        CompleteEnteredCard(layoutRoot, DashboardMotionCardCatalog.ResolveMotionSurface(layoutRoot), itemId);
     }
 
     private void AnimateSiblingReflow(HashSet<Guid>? enteringIdSet, Action? onComplete = null)
@@ -1494,7 +1494,7 @@ public sealed class DashboardMotionEngine
                 || !_enteringItemIds.Contains(enterItemId) || _playingEnterIds.Contains(enterItemId))
                 continue;
 
-            var motionSurface = DashboardMotionCardCatalog.ResolveMotionSurface(layoutRoot, _scope);
+            var motionSurface = DashboardMotionCardCatalog.ResolveMotionSurface(layoutRoot);
             PrepareEnterHoldSlot(layoutRoot, motionSurface);
         }
 
@@ -1512,7 +1512,7 @@ public sealed class DashboardMotionEngine
                 continue;
             }
 
-            var motionSurface = DashboardMotionCardCatalog.ResolveMotionSurface(entering, _scope);
+            var motionSurface = DashboardMotionCardCatalog.ResolveMotionSurface(entering);
             CompleteEnteredCard(entering, motionSurface, enterItemId);
         }
     }
@@ -1662,7 +1662,7 @@ public sealed class DashboardMotionEngine
         // A container can exist before Loaded is delivered. Release its prepared
         // entrance pose now, rather than leaving it held after retiring the id.
         if (FindLayoutRootById(itemId) is { } layoutRoot)
-            CompleteEnteredCard(layoutRoot, DashboardMotionCardCatalog.ResolveMotionSurface(layoutRoot, _scope), itemId);
+            CompleteEnteredCard(layoutRoot, DashboardMotionCardCatalog.ResolveMotionSurface(layoutRoot), itemId);
         _enteringItemIds.Remove(itemId);
         _deferredEnterIds.Remove(itemId);
         ClearPlayingEnter(itemId);
@@ -2150,9 +2150,7 @@ public sealed class DashboardMotionEngine
         motionSurface.Opacity = 0;
         translate.Y = compact ? 0 : AddEnterLift;
         scale.ScaleX = scale.ScaleY = compact ? .988 : AddEnterScale;
-        var face = layoutRoot is NoteCardControl noteCard
-            ? noteCard.FindName("CardBorder") as FrameworkElement : motionSurface;
-        if (face is not null) SurfaceLight.PulseArrival(face, compact, leadMs);
+        SurfaceLight.PulseArrival(motionSurface, compact, leadMs);
         SurfaceMotion.AnimateTracks(motionSurface, MotionChannel.Presence,
             [new(motionSurface, UIElement.OpacityProperty, 1, Profile: new(UiMotion.InOutSine, compact ? 150 : 220)),
              new(translate, TranslateTransform.YProperty, 0, true, Profile: new(UiMotion.OutCubic)),
@@ -2361,7 +2359,7 @@ public sealed class DashboardMotionEngine
             if (!DashboardMotionCardCatalog.TryGetItemId(layoutRoot, out var itemId))
                 continue;
 
-            var motionSurface = DashboardMotionCardCatalog.ResolveMotionSurface(layoutRoot, _scope);
+            var motionSurface = DashboardMotionCardCatalog.ResolveMotionSurface(layoutRoot);
 
             if (_enteringItemIds.Contains(itemId))
             {

@@ -21,9 +21,9 @@ internal static partial class Program
         LoadNativeControlResources("Light"); LocalizationService.SetCulture("en"); MotionPolicy.Configure(MotionPreference.Full, false);
         var store = Path.Combine(_output, "store"); Directory.CreateDirectory(store);
         var vm = new MainViewModel(settings, loadPersistedContent: false, applyThemeAndCulture: false) { PersistenceDirectoryOverride = store };
-        Require(vm.TrySaveNotes(), "Could not initialize the isolated library.");
+        Require(vm.Notes.TrySave(), "Could not initialize the isolated library.");
         vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note);
-        Until(() => vm.IsNotesDashboardReady, "The isolated dashboard did not load.");
+        Until(() => vm.Notes.IsReady, "The isolated dashboard did not load.");
         var dashboard = new Window { DataContext = vm, Content = new TextBlock { Text = "Recovery probe" }, Width = 800, Height = 600, ShowInTaskbar = false };
         _app.MainWindow = dashboard; dashboard.Show();
         var service = new EditorWorkspaceService(dashboard, vm);
@@ -40,8 +40,8 @@ internal static partial class Program
         }
         try
         {
-            var first = vm.AddNoteFromDocument(new NoteDocument { Title = "First", Content = "Original first" });
-            var second = vm.AddNoteFromDocument(new NoteDocument { Title = "Second", Content = "Original second" });
+            var first = vm.Notes.AddFromFile(new NoteDocument { Title = "First", Content = "Original first" });
+            var second = vm.Notes.AddFromFile(new NoteDocument { Title = "Second", Content = "Original second" });
             var a = Open(first); var b = Open(second);
             service.Window!.Activate();
             b.Editor.WebEditor!.Command("paste", new System.Text.Json.Nodes.JsonObject { ["text"] = "Confirmed edit " });
@@ -78,7 +78,7 @@ internal static partial class Program
 
             // A long note: its text is laid out as far as it is read, and nothing is missing from a copy.
             var lines = string.Join("\n", Enumerable.Range(0, 6000).Select(i => $"Line {i} of a long note, with enough words to fill it"));
-            var longNote = vm.AddNoteFromDocument(new NoteDocument { Title = "Long", ContentFormat = ScribDoc.Format, Content = ScribDoc.Serialize(ScribDoc.FromPlainText(lines)) });
+            var longNote = vm.Notes.AddFromFile(new NoteDocument { Title = "Long", ContentFormat = ScribDoc.Format, Content = ScribDoc.Serialize(ScribDoc.FromPlainText(lines)) });
             Require(ScribDoc.IsLong(longNote.Document), "The long fixture is not long.");
             var c = Open(longNote);
             c.Editor.WebEditor!.Command("paste", new System.Text.Json.Nodes.JsonObject { ["text"] = "Unsaved start " });
@@ -121,7 +121,7 @@ internal static partial class Program
                 new System.Windows.Documents.TextRange(framed.ContentStart, framed.ContentEnd).Save(stream, DataFormats.XamlPackage);
                 legacy = Convert.ToBase64String(stream.ToArray());
             }
-            var old = vm.AddNoteFromDocument(new NoteDocument { Title = "Old", Content = legacy });
+            var old = vm.Notes.AddFromFile(new NoteDocument { Title = "Old", Content = legacy });
             service.OpenNote(old);
             var oldSession = service.Window.Sessions.Single(s => s.Key.Id == old.Document.Id);
             var oldEditor = (NoteEditorWindow)oldSession.Editor;

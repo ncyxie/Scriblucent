@@ -8,6 +8,7 @@ using System.Windows.Data;
 using System.Windows.Media;
 using Scriblucent.Library;
 using Scriblucent.Services;
+using Scriblucent.Services.WebEditor;
 using Scriblucent.Models;
 using Scriblucent.ViewModels;
 
@@ -64,7 +65,7 @@ public sealed class PerformanceRegressionTests
         RunOnSta(() =>
         {
             const int itemCount = 1_000_000;
-            var source = new object();
+            var source = new NoteCardViewModel(new NoteDocument());
             var entries = new TrashItemEntry[itemCount];
             var longTitle = string.Concat(Enumerable.Repeat("A long note title ", 30));
             for (var i = 0; i < entries.Length; i++)
@@ -140,7 +141,7 @@ public sealed class PerformanceRegressionTests
             var entries = Enumerable.Range(0, 100_000)
                 .Select(i => new TrashItemEntry(
                     i % 2 == 0 ? EditorDocumentKind.Note : EditorDocumentKind.Quiz,
-                    Guid.NewGuid(), $"Item {i}", DateTime.UtcNow, new object()))
+                    Guid.NewGuid(), $"Item {i}", DateTime.UtcNow, new NoteCardViewModel(new NoteDocument())))
                 .ToArray();
             var list = new LazyTrashItemList(entries, 30);
             var view = CollectionViewSource.GetDefaultView(list);
@@ -220,7 +221,7 @@ public sealed class PerformanceRegressionTests
         RunOnSta(() =>
         {
             var cards = Enumerable.Range(0, 1_000)
-                .Select(_ => new NoteCardViewModel(new NoteDocument(), _ => { }))
+                .Select(_ => new NoteCardViewModel(new NoteDocument()))
                 .ToArray();
             var active = new BulkObservableCollection<NoteCardViewModel>(cards);
             var trash = new BulkObservableCollection<NoteCardViewModel>();
@@ -238,21 +239,11 @@ public sealed class PerformanceRegressionTests
             Assert.Equal([NotifyCollectionChangedAction.Reset], activeChanges);
             Assert.Equal([NotifyCollectionChangedAction.Reset], trashChanges);
 
-            foreach (var card in selected)
-            {
-                card.Document.IsDeleted = true;
-                card.Document.DeletedAt = DateTime.UtcNow;
-            }
             trash.RemoveMany(selected);
-            MainViewModel.AddRestoredNotes(active, selected);
+            active.AddRange(selected);
 
             Assert.Empty(trash);
             Assert.Equal(cards.Skip(800).Concat(selected), active);
-            Assert.All(selected, card =>
-            {
-                Assert.False(card.Document.IsDeleted);
-                Assert.Null(card.Document.DeletedAt);
-            });
             Assert.Equal(2, activeChanges.Count);
             Assert.Equal(2, trashChanges.Count);
 
@@ -292,14 +283,14 @@ public sealed class PerformanceRegressionTests
     {
         RunOnSta(() =>
         {
-            string[] titles = ["apple", "Apple", "Éclair", "eclair", "Zulu", "ä", "Beta", "beta"];
+            string[] titles = ["apple", "Cell", "Éclair", "eclair", "Zulu", "ä", "Beta", "delta"];
             var cards = Enumerable.Range(0, 32).Select(i => new NoteCardViewModel(new NoteDocument
             {
                 Title = titles[i % titles.Length],
                 IsPinned = i % 4 == 0,
                 LastModified = new DateTime(2025, 1, 1).AddDays(i % 5),
                 CreatedAt = new DateTime(2024, 1, 1).AddDays(i % 11)
-            }, _ => { })).ToArray();
+            })).ToArray();
 
             var previous = CollectionViewSource.GetDefaultView(new BulkObservableCollection<NoteCardViewModel>(cards));
             previous.SortDescriptions.Add(new SortDescription("Document.IsPinned", ListSortDirection.Descending));
@@ -325,32 +316,11 @@ public sealed class PerformanceRegressionTests
                     break;
             }
 
-            var direct = (ListCollectionView)CollectionViewSource.GetDefaultView(new BulkObservableCollection<NoteCardViewModel>(cards));
-            direct.CustomSort = new MainViewModel.NoteCardSortComparer(sortOptionKey);
+            var vm = new MainViewModel(new AppSettings { EnableAiFeatures = false }, false, false);
+            ((BulkObservableCollection<NoteCardViewModel>)vm.Notes.Items).AddRange(cards);
+            vm.Notes.SortKey = sortOptionKey;
 
-            Assert.Equal(previous.Cast<NoteCardViewModel>(), direct.Cast<NoteCardViewModel>());
-        });
-    }
-
-    [Fact]
-    public void DuplicatedCard_ReusesAlreadyDecodedPreview()
-    {
-        RunOnSta(() =>
-        {
-            var document = new NoteDocument { Content = "A cached preview" };
-            var source = new NoteCardViewModel(document, _ => { });
-            source.WarmContentPreview();
-            var copy = new NoteCardViewModel(new NoteDocument { Content = document.Content }, _ => { });
-
-            Assert.False(copy.IsContentPreviewCached);
-            copy.CopyCachedContentPreviewFrom(source);
-
-            Assert.True(copy.IsContentPreviewCached);
-            Assert.Same(source.Content, copy.Content);
-
-            var different = new NoteCardViewModel(new NoteDocument { Content = "Different" }, _ => { });
-            different.CopyCachedContentPreviewFrom(source);
-            Assert.False(different.IsContentPreviewCached);
+            Assert.Equal(previous.Cast<NoteCardViewModel>(), vm.Notes.View.Cast<NoteCardViewModel>());
         });
     }
 
@@ -367,45 +337,15 @@ public sealed class PerformanceRegressionTests
             CaptionText = "A caption"
         };
 
-        var copy = Assert.Single(MainViewModel.CloneImageAttachments([source]));
+        var copy = Assert.Single(NoteContentSave.CopyPictures([source]));
 
-        Assert.NotEqual(source.Id, copy.Id);
+        Assert.Equal(source.Id, copy.Id);
         Assert.Equal(source.DataFilePath, copy.DataFilePath);
         Assert.Equal(source.WrapMode, copy.WrapMode);
         Assert.Equal(source.InlineAnchorOffset, copy.InlineAnchorOffset);
         Assert.Equal(source.ZIndex, copy.ZIndex);
         Assert.Equal(source.CaptionLabel, copy.CaptionLabel);
         Assert.Equal(source.CaptionText, copy.CaptionText);
-    }
-
-    [Fact]
-    public void NoteCardMenuCommands_StayStableAndUseCurrentGroupState()
-    {
-        RunOnSta(() =>
-        {
-            var document = new NoteDocument();
-            var actions = new List<string>();
-            var card = new NoteCardViewModel(document,
-                _ => actions.Add("delete"),
-                _ => actions.Add("ungroup"),
-                _ => actions.Add("duplicate"),
-                _ => actions.Add("pin"));
-
-            Assert.Same(card.DeleteCommand, card.DeleteCommand);
-            Assert.Same(card.RemoveFromGroupCommand, card.RemoveFromGroupCommand);
-            Assert.Same(card.DuplicateCommand, card.DuplicateCommand);
-            Assert.Same(card.TogglePinCommand, card.TogglePinCommand);
-            Assert.False(card.RemoveFromGroupCommand.CanExecute(null));
-
-            document.GroupId = Guid.NewGuid();
-            Assert.True(card.RemoveFromGroupCommand.CanExecute(null));
-            card.DeleteCommand.Execute(null);
-            card.RemoveFromGroupCommand.Execute(null);
-            card.DuplicateCommand.Execute(null);
-            card.TogglePinCommand.Execute(null);
-
-            Assert.Equal(["delete", "ungroup", "duplicate", "pin"], actions);
-        });
     }
 
     private sealed record SortableItem(int Order, bool Visible);

@@ -28,7 +28,7 @@ public class NotePageOperationsTests
             catch (Exception error) { failure = error; }
             finally
             {
-                vm?.SaveNotes(); vm?.FinishSaving(TimeSpan.FromSeconds(5)); AppSettingsService.Flush();
+                vm?.Notes.Save(); vm?.FinishSaving(TimeSpan.FromSeconds(5)); AppSettingsService.Flush();
                 AppSettingsService.SettingsDirectoryOverride = oldDirectory; cache.SetValue(null,previous);
             }
         });
@@ -37,14 +37,14 @@ public class NotePageOperationsTests
     }
     [Fact] public void Favorites_lead_the_pages_with_the_pinned_pages_also_in_their_place() => Run((vm,_) =>
     {
-        var root = vm.CreateNoteForEditor(); root.Document.Title = "Root";
-        var child = vm.CreateSubpage(root.Document.Id); child.Document.Title = "Child";
-        var tree = new PageTreeModel(vm); tree.Attach();
+        var root = vm.Notes.AddNew(); root.Document.Title = "Root";
+        var child = vm.Notes.CreateSubpage(root.Document.Id); child.Document.Title = "Child";
+        var tree = new PageTreeModel(vm.Notes); tree.Attach();
         try
         {
             Assert.DoesNotContain(tree.Rows, r => r.Kind == PageRowKind.FavoritesHeader);
 
-            child.TogglePinCommand.Execute(null);
+            vm.Notes.TogglePin(child);
             tree.Reveal(child.Document.Id); tree.Refresh();
             Assert.Equal(PageRowKind.FavoritesHeader, tree.Rows[0].Kind);
             Assert.True(tree.Rows[1].Kind == PageRowKind.Favorite && tree.Rows[1].Id == child.Document.Id);
@@ -54,7 +54,7 @@ public class NotePageOperationsTests
 
             tree.Search("Child"); tree.Refresh();
             Assert.DoesNotContain(tree.Rows, r => r.Kind is PageRowKind.FavoritesHeader or PageRowKind.Favorite);
-            tree.Search(""); child.TogglePinCommand.Execute(null); tree.Refresh();
+            tree.Search(""); vm.Notes.TogglePin(child); tree.Refresh();
             Assert.DoesNotContain(tree.Rows, r => r.Kind is PageRowKind.FavoritesHeader or PageRowKind.Favorite);
         }
         finally { tree.Detach(); }
@@ -63,68 +63,65 @@ public class NotePageOperationsTests
     [Fact] public void Dashboard_lists_top_level_pages_while_search_and_tags_reach_every_depth() => Run((vm,_) =>
     {
         // Notion-like: the workspace lists top-level pages; a subpage lives inside its parent.
-        var root = vm.CreateNoteForEditor(); root.Document.Title = "Root";
-        var child = vm.CreateSubpage(root.Document.Id); child.Document.Title = "Needle child"; child.Document.Tags = ["biology"];
-        bool Card(NoteCardViewModel note) => vm.NotesView.Cast<NoteCardViewModel>().Contains(note);
+        var root = vm.Notes.AddNew(); root.Document.Title = "Root";
+        var child = vm.Notes.CreateSubpage(root.Document.Id); child.Document.Title = "Needle child"; child.Document.Tags = ["biology"];
+        bool Card(NoteCardViewModel note) => vm.Notes.View.Cast<NoteCardViewModel>().Contains(note);
         Assert.True(Card(root)); Assert.False(Card(child));
 
-        var shows = typeof(MainViewModel).GetMethod("ShowsOnDashboard", BindingFlags.Instance | BindingFlags.NonPublic, [typeof(NoteCardViewModel)])!;
-        var showsOffThread = typeof(MainViewModel).GetMethod("ShowsOnDashboard", BindingFlags.Static | BindingFlags.NonPublic, [typeof(NoteCardViewModel), typeof(HashSet<string>)])!;
-        Assert.False((bool)showsOffThread.Invoke(null, [child, new HashSet<string>()])!);
-        Assert.True((bool)showsOffThread.Invoke(null, [child, new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "biology" }])!);
-        vm.SearchQuery = "Needle"; Assert.True((bool)shows.Invoke(vm, [child])!);
-        vm.SearchQuery = ""; Assert.False((bool)shows.Invoke(vm, [child])!);
+        // The card is there while a search or a tag asks for it.
+        vm.Notes.SearchQuery = "Needle"; LibraryKit.Until(() => Card(child)); vm.Notes.SearchQuery = ""; LibraryKit.Until(() => !Card(child));
+        vm.Notes.SelectTag("biology", true); Assert.True(Card(child)); vm.Notes.SelectTag("biology", false); Assert.False(Card(child));
 
         // Moved to the top level it gets its card; nested again it leaves the grid.
-        Assert.True(vm.MovePage(child.Document.Id, null)); Assert.True(Card(child));
-        Assert.True(vm.MovePage(child.Document.Id, root.Document.Id)); Assert.False(Card(child));
+        Assert.True(vm.Notes.MovePage(child.Document.Id, null)); Assert.True(Card(child));
+        Assert.True(vm.Notes.MovePage(child.Document.Id, root.Document.Id)); Assert.False(Card(child));
 
         // In a group, the same: the group's cards are its top-level pages.
         var group = Guid.NewGuid();
-        Assert.True(vm.MovePage(root.Document.Id, null, group));
-        var cards = vm.NoteGroups.Single(g => g.GroupId == group).Notes;
+        Assert.True(vm.Notes.MovePage(root.Document.Id, null, group));
+        var cards = vm.Notes.Groups.Single(g => g.GroupId == group).Items;
         Assert.Contains(root, cards); Assert.DoesNotContain(child, cards);
     });
 
     [Fact] public void Moving_branch_persists_group_and_parent_and_editor_save_cannot_undo_move() => Run((vm,_) =>
     {
-        var root = vm.CreateNoteForEditor(); var child = vm.CreateSubpage(root.Document.Id); var grandchild = vm.CreateSubpage(child.Document.Id);
-        var target = vm.CreateNoteForEditor(); target.Document.GroupId = Guid.NewGuid();
+        var root = vm.Notes.AddNew(); var child = vm.Notes.CreateSubpage(root.Document.Id); var grandchild = vm.Notes.CreateSubpage(child.Document.Id);
+        var target = vm.Notes.AddNew(); target.Document.GroupId = Guid.NewGuid();
         var stale = EditorHosting.Clone(child.Document);
-        Assert.True(vm.MovePage(child.Document.Id,target.Document.Id));
+        Assert.True(vm.Notes.MovePage(child.Document.Id,target.Document.Id));
         Assert.Equal(target.Document.GroupId,grandchild.Document.GroupId);
-        stale.Title = "Edited draft"; Assert.True(vm.CommitEditorNote(child,stale));
+        stale.Title = "Edited draft"; Assert.True(vm.Notes.CommitFromEditor(stale));
         Assert.Equal(target.Document.Id,child.Document.ParentNoteId); Assert.Equal(target.Document.GroupId,child.Document.GroupId);
-        Assert.False(vm.MovePage(target.Document.Id,grandchild.Document.Id));
+        Assert.False(vm.Notes.MovePage(target.Document.Id,grandchild.Document.Id));
     });
     [Fact] public void Trash_guards_entire_branch_and_restoring_child_restores_ancestors_without_siblings() => Run((vm,_) =>
     {
-        var root = vm.CreateNoteForEditor(); var child = vm.CreateSubpage(root.Document.Id); var sibling = vm.CreateSubpage(root.Document.Id);
+        var root = vm.Notes.AddNew(); var child = vm.Notes.CreateSubpage(root.Document.Id); var sibling = vm.Notes.CreateSubpage(root.Document.Id);
         IReadOnlyList<EditorDocumentKey>? checkedKeys = null;
         vm.EditorRemovalGuard = keys => { checkedKeys = keys; return false; };
-        Assert.False(vm.TrashPageBranch(root.Document.Id)); Assert.Equal(3,vm.Notes.Count); Assert.Equal(3,checkedKeys!.Count);
-        vm.EditorRemovalGuard = _ => true; Assert.True(vm.TrashPageBranch(root.Document.Id)); Assert.Empty(vm.Notes);
-        vm.RestoreNote(child); Assert.Contains(root,vm.Notes); Assert.Contains(child,vm.Notes); Assert.Contains(sibling,vm.TrashedNotes);
+        Assert.False(vm.Notes.TrashItems([root.Document.Id])); Assert.Equal(3,vm.Notes.Items.Count); Assert.Equal(3,checkedKeys!.Count);
+        vm.EditorRemovalGuard = _ => true; Assert.True(vm.Notes.TrashItems([root.Document.Id])); Assert.Empty(vm.Notes.Items);
+        vm.LibraryOf(EditorDocumentKind.Note).RestoreFromTrash([child]); Assert.Contains(root,vm.Notes.Items); Assert.Contains(child,vm.Notes.Items); Assert.Contains(sibling,vm.Notes.Trash);
         Assert.Equal(root.Document.Id,child.Document.ParentNoteId);
     });
     [Fact] public void Move_failure_restores_parent_and_group() => Run((vm,folder) =>
     {
-        var root = vm.CreateNoteForEditor(); var child = vm.CreateSubpage(root.Document.Id); var target = vm.CreateNoteForEditor();
-        vm.SaveNotes(); vm.FinishSaving(TimeSpan.FromSeconds(5));
+        var root = vm.Notes.AddNew(); var child = vm.Notes.CreateSubpage(root.Document.Id); var target = vm.Notes.AddNew();
+        vm.Notes.Save(); vm.FinishSaving(TimeSpan.FromSeconds(5));
         var blocker = Path.Combine(folder,"blocker"); File.WriteAllText(blocker,"not a directory"); vm.PersistenceDirectoryOverride = blocker;
-        Assert.True(vm.MovePage(child.Document.Id,target.Document.Id)); Assert.True(vm.FinishSaving(TimeSpan.FromSeconds(5))); Assert.Equal(root.Document.Id,child.Document.ParentNoteId);
+        Assert.True(vm.Notes.MovePage(child.Document.Id,target.Document.Id)); Assert.True(vm.FinishSaving(TimeSpan.FromSeconds(5))); Assert.Equal(root.Document.Id,child.Document.ParentNoteId);
         vm.PersistenceDirectoryOverride = Path.Combine(folder,"library");
     });
     [Fact] public void Single_package_import_detaches_external_parent() => Run((vm,_) =>
     {
-        var root = vm.CreateNoteForEditor(); var imported = new NoteDocument { ParentNoteId = root.Document.Id };
-        vm.AddImportedNotes([imported]); Assert.Null(imported.ParentNoteId);
+        var root = vm.Notes.AddNew(); var imported = new NoteDocument { ParentNoteId = root.Document.Id };
+        vm.Notes.AddImported([imported]); Assert.Null(imported.ParentNoteId);
     });
 
     [Fact] public void Pages_view_realizes_only_viewport_rows_for_twenty_thousand_pages() => Run((vm,_) =>
     {
-        var cards = Enumerable.Range(0,20_000).Select(i => new NoteCardViewModel(new NoteDocument { Title = "Page " + i },_=>{},_=>{},_=>{},_=>{})).ToList();
-        ((BulkObservableCollection<NoteCardViewModel>)vm.Notes).AddRange(cards);
+        var cards = Enumerable.Range(0,20_000).Select(i => new NoteCardViewModel(new NoteDocument { Title = "Page " + i })).ToList();
+        ((BulkObservableCollection<NoteCardViewModel>)vm.Notes.Items).AddRange(cards);
         var control = new Scriblucent.Controls.PageTree.PageTreeView { DataContext = vm };
         var window = new System.Windows.Window { Width = 600,Height = 400,ShowInTaskbar = false };
         // The tree is styled from the app's theme, as the sidebar is.
@@ -148,9 +145,9 @@ public class NotePageOperationsTests
 
     [Fact] public void Tree_selection_and_search_do_not_depend_on_dashboard_filters() => Run((vm,_) =>
     {
-        var root=vm.CreateNoteForEditor();root.Document.Title="Root";
-        var child=vm.CreateSubpage(root.Document.Id);child.Document.Title="Needle";
-        var tree=new PageTreeModel(vm);tree.Attach();
+        var root=vm.Notes.AddNew();root.Document.Title="Root";
+        var child=vm.Notes.CreateSubpage(root.Document.Id);child.Document.Title="Needle";
+        var tree=new PageTreeModel(vm.Notes);tree.Attach();
         try
         {
             tree.Reveal(child.Document.Id);tree.Refresh();

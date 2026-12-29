@@ -181,8 +181,8 @@ internal static partial class Program
         LoadNativeControlResources("Light"); LocalizationService.SetCulture("en");
         var store = Path.Combine(_output, "store"); Directory.CreateDirectory(store);
         var vm = new MainViewModel(settings, false, false) { PersistenceDirectoryOverride = store };
-        Require(vm.TrySaveNotes(), "Isolated clipboard store failed."); vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note);
-        var clock = System.Diagnostics.Stopwatch.StartNew(); while (!vm.IsNotesDashboardReady && clock.ElapsedMilliseconds < 5000) Pump(25);
+        Require(vm.Notes.TrySave(), "Isolated clipboard store failed."); vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note);
+        var clock = System.Diagnostics.Stopwatch.StartNew(); while (!vm.Notes.IsReady && clock.ElapsedMilliseconds < 5000) Pump(25);
         var owner = new Window { DataContext = vm, Content = new TextBlock { Text = "Output probe" }, Width = 800, Height = 600, ShowInTaskbar = false };
         _app.MainWindow = owner; owner.Show(); var service = new EditorWorkspaceService(owner, vm);
         var previous = Clipboard.GetDataObject();
@@ -190,7 +190,7 @@ internal static partial class Program
         var attrs = ScribDocImages.Attributes(image, file);
         var doc = ScribDoc.Doc([new JsonObject {["type"]="paragraph",["content"]=new JsonArray(
             new JsonObject {["type"]="text",["text"]="Before "},new JsonObject {["type"]="image",["attrs"]=attrs},new JsonObject {["type"]="text",["text"]=" after"})}]);
-        var note = vm.AddNoteFromDocument(new NoteDocument { Title = "Clipboard", ContentFormat = ScribDoc.Format, Content = ScribDoc.Serialize(doc), Images = ScribDocImages.Attachments(doc, WebEditorHost.MediaDirectory) });
+        var note = vm.Notes.AddFromFile(new NoteDocument { Title = "Clipboard", ContentFormat = ScribDoc.Format, Content = ScribDoc.Serialize(doc), Images = ScribDocImages.Attachments(doc, WebEditorHost.MediaDirectory) });
         try
         {
             service.OpenNote(note); var workspace = service.Window!;

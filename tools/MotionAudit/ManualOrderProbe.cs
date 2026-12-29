@@ -127,11 +127,9 @@ internal static partial class Program
     /// pages go into the page; other cards make a group with it.</summary>
     private static void RoutedOntoMiddle(ItemsControl list, IReadOnlyList<object> block, object onto, string? capture)
     {
-        bool page = onto is NoteCardViewModel;
-        bool Landed(object moving) => page ? ((NoteCardViewModel)moving).Document.ParentNoteId == ((NoteCardViewModel)onto).Document.Id
-            : MainViewModel.DashboardOrderItem.From(moving).Group is Guid group && group == MainViewModel.DashboardOrderItem.From(onto).Group;
+        bool Landed(object moving) => ((ILibraryItem)moving).Document.GroupId is Guid group && group == ((ILibraryItem)onto).Document.GroupId;
         FrameworkElement Container(object item) => (FrameworkElement)list.ItemContainerGenerator.ContainerFromItem(item);
-        Border Face(object item) => ControlTree(Container(item)).OfType<Border>().First(face => face.Name == (page ? "CardBorder" : "ItemCardBorder"));
+        Border Face(object item) => ControlTree(Container(item)).OfType<Border>().First(face => face.Name == "ItemCardBorder");
         double Glow(object item) => ControlTree(Face(item)).OfType<SurfacePaint>().FirstOrDefault(paint => paint.GetType().Name == "Light")?.Opacity ?? 0;
         bool Marker() => ReorderState(list).GetType().GetField("_adorner", ReorderFlags)!.GetValue(ReorderState(list)) is not null;
         var container = Container(onto); var data = ReorderData(list, block);
@@ -149,13 +147,8 @@ internal static partial class Program
         int count = list.Items.Count;
         Require(ReorderEvent(list, container, data, At(.5), DragDrop.PreviewDropEvent) is { Handled: true, Effects: DragDropEffects.Move }, "The drop on a card's middle did not commit.");
         Pump(500);
-        Require(block.All(moving => Landed(moving) && !list.Items.Contains(moving)) && list.Items.Count == count - block.Count - (page ? 0 : 1) && !ItemReorderBehavior.IsInsertionActive && !DropArea.IsAnyLit,
+        Require(block.All(moving => Landed(moving) && !list.Items.Contains(moving)) && list.Items.Count == count - block.Count - 1 && !ItemReorderBehavior.IsInsertionActive && !DropArea.IsAnyLit,
             "The cards did not land with the one they were dropped on, or left marks behind.");
-        if (!page) return;
-        // The cards have closed up since: it stands elsewhere, perhaps in another container.
-        container = Container(onto); bounds = container.TransformToAncestor(list).TransformBounds(new Rect(container.RenderSize));
-        Require(ReorderEvent(list, container, ReorderData(list, [onto]), At(.5), DragDrop.PreviewDragOverEvent).Effects == DragDropEffects.None, "A page was offered to itself.");
-        ReorderState(list).GetType().GetMethod("Clear", ReorderFlags)!.Invoke(ReorderState(list), null);
     }
     private static void ProbeDashboardOrder(string theme, MotionPreference mode, List<string> report)
     {
@@ -163,7 +156,7 @@ internal static partial class Program
         model.IsRecentSectionVisible = false; model.IsCalendarSectionExpanded = false; model.IsCalendarSectionVisible = false;
         // The loading fixture deliberately varies section order by motion preference.
         // Ordering starts at the groups in every case, then scrolls the real viewport.
-        model.IsGroupsFirst = true; model.FlashcardSets.GroupsFirst = true;
+        model.Notes.GroupsFirst = true; model.FlashcardSets.GroupsFirst = true;
         model.MindMaps.GroupsFirst = true; model.Quizzes.GroupsFirst = true;
         WriteGroupedLibraries(store, 1000);
         try
@@ -188,7 +181,7 @@ internal static partial class Program
                 scroll.ScrollToVerticalOffset(scroll.VerticalOffset + otherGroup.TranslatePoint(new Point(), scroll).Y); Pump(250);
                 RoutedReorder(otherGroup, [groupedItems[2]], otherAnchor, false);
                 Require(ReferenceEquals(otherGroup.Items[0], groupedItems[2]) && grouped.Items.Count == 3
-                    && MainViewModel.DashboardOrderItem.From(groupedItems[2]).Group == MainViewModel.DashboardOrderItem.From(otherAnchor).Group,
+                    && ((ILibraryItem)groupedItems[2]).Document.GroupId == ((ILibraryItem)otherAnchor).Document.GroupId,
                     "Cross-group insertion lost membership or its destination.");
                 var groupsList = ControlTree(page).OfType<ItemsControl>().Single(list => ItemReorderBehavior.GetKind(list) == ItemReorderKind.DashboardGroups);
                 scroll.ScrollToHome(); Pump(200);
@@ -209,28 +202,21 @@ internal static partial class Program
                 RoutedReorder(ungrouped, [moving], anchor, false, cancel: true);
                 Require(before.SequenceEqual(ungrouped.Items.Cast<object>()), "Cancelled insertion changed data.");
                 RoutedReorder(ungrouped, [moving], anchor, false);
-                Require(ungrouped.Items.IndexOf(moving) + 1 == ungrouped.Items.IndexOf(anchor) && (model.LibraryOf(DocumentKinds.OfDashboard(scope.ToString()))?.SortKey ?? model.SelectedSortOptionKey) == SortKeys.SortManual,
+                Require(ungrouped.Items.IndexOf(moving) + 1 == ungrouped.Items.IndexOf(anchor) && (model.LibraryOf(DocumentKinds.OfDashboard(scope.ToString()))?.SortKey ?? model.Notes.SortKey) == SortKeys.SortManual,
                     "Ungrouped insertion or Manual activation failed.");
-                // One card on another's middle: a page goes into it, any other card makes a group with it, taken back in one step.
+                // One card on another's middle: it makes a group with it, taken back in one step.
                 var dropped = visible[^2]; var onto = visible[^4]; var library = model.LibraryOf(DocumentKinds.OfDashboard(scope.ToString()));
                 RoutedOntoMiddle(ungrouped, [dropped], onto, $"order-{theme}-{mode}-{kind}-middle");
-                if (library is not null)
-                {
-                    Require(library.Undo() && MainViewModel.DashboardOrderItem.From(dropped).Group is null && MainViewModel.DashboardOrderItem.From(onto).Group is null, "The new group was not taken back in one step.");
-                    Pump(500);
-                }
-                model.DashboardSelection.Begin(MainViewModel.DashboardOrderItem.From(visible[0]).Id);
-                model.DashboardSelection.Toggle(MainViewModel.DashboardOrderItem.From(visible[1]).Id);
-                Require(model.DashboardDragItems(visible[0]).Count == 2, "Dashboard dragging did not include its selection.");
-                var selectedBlock = model.DashboardDragItems(visible[0]);
-                // A chosen block goes there together, as in the tree; choosing ends when pages have left the dashboard.
+                bool Undone(params object[] cards) => (library?.Undo() ?? model.Notes.History.Undo()) && cards.All(item => ((ILibraryItem)item).Document.GroupId is null);
+                Require(Undone(dropped, onto), "The new group was not taken back in one step.");
+                Pump(500);
+                model.DashboardSelection.Begin(((ILibraryItem)visible[0]).Document.Id);
+                model.DashboardSelection.Toggle(((ILibraryItem)visible[1]).Document.Id);
+                Require(model.DashboardDragItems((ILibraryItem)visible[0]).Count == 2, "Dashboard dragging did not include its selection.");
+                var selectedBlock = model.DashboardDragItems((ILibraryItem)visible[0]);
+                // A chosen block goes there together.
                 RoutedOntoMiddle(ungrouped, selectedBlock, moving, null);
-                if (library is null)
-                {
-                    Require(!model.DashboardSelection.IsActive, "Choosing went on after the chosen cards left the dashboard.");
-                    Require(model.PageHistory.Undo() && selectedBlock.All(item => ((NoteCardViewModel)item).Document.ParentNoteId is null), "The chosen block's nesting was not taken back in one step.");
-                }
-                else Require(library.Undo() && selectedBlock.All(item => MainViewModel.DashboardOrderItem.From(item).Group is null), "The chosen block's group was not taken back in one step.");
+                Require(Undone([.. selectedBlock, moving]), "The chosen block's group was not taken back in one step.");
                 Pump(500);
                 model.DashboardSelection.End();
                 if (_pointerControls)
@@ -257,7 +243,7 @@ internal static partial class Program
                 }
                 report.Add($"{theme}/{mode}/{kind}: 1,000-item real library, nested routed insertion, group-container order, cancellation, selected block and bounded realization passed.");
             }
-            model.SaveNotes(); model.FinishSaving(TimeSpan.FromSeconds(5));
+            model.Notes.Save(); model.FinishSaving(TimeSpan.FromSeconds(5));
         }
         finally { CloseLoadingWindow(window); }
         // A fresh real startup must use the persisted IDs rather than the stored document/date sequence.
@@ -275,7 +261,7 @@ internal static partial class Program
                 var ids = json.RootElement.GetProperty("ManualOrder").EnumerateArray().Select(item => item.GetGuid()).ToArray();
                 var page = (FrameworkElement)reopened.FindName(restored.ActiveDashboard + "DashboardView");
                 var list = ControlTree(page).OfType<DashboardVirtualizedCardGrid>().Single(grid => grid.Items.Count > 900);
-                var liveIds = list.Items.Cast<object>().Select(item => MainViewModel.DashboardOrderItem.From(item).Id).ToArray();
+                var liveIds = list.Items.Cast<object>().Select(item => ((ILibraryItem)item).Document.Id).ToArray();
                 Require(ids.Where(liveIds.ToHashSet().Contains).SequenceEqual(liveIds), "Cold startup lost the saved manual order: " + kind);
             }
         }
@@ -289,16 +275,12 @@ internal static partial class Program
         var owners = ControlTree(container).OfType<FrameworkElement>().Where(element => element.ContextMenu is not null).ToArray();
         FrameworkElement primary;
         ContextMenu menu;
-        // A note card builds its page menu as it opens: the same one, built here.
-        if (owners.FirstOrDefault(element => ItemReorderBehavior.GetMenuActions(element.ContextMenu!)) is { } declared) 
-        {
-            primary = declared; menu = declared.ContextMenu!;
-            // A library's card fills its menu as it opens: the same, filled here.
-            if (declared.DataContext is Scriblucent.Library.ILibraryItem item && Window.GetWindow(declared) is MainWindow main) main.FillItemMenu(menu, item);
-        }
-        else if (ControlTree(container).OfType<NoteCardControl>().FirstOrDefault() is { DataContext: NoteCardViewModel page } card
+        if (owners.FirstOrDefault(element => ItemReorderBehavior.GetMenuActions(element.ContextMenu!)) is { } declared)
+        { primary = declared; menu = declared.ContextMenu!; }
+        // A document's card makes its menu as it opens: the same one, made here.
+        else if (ControlTree(container).OfType<LibraryCard>().FirstOrDefault() is { DataContext: Scriblucent.Library.ILibraryItem item } card
             && Window.GetWindow(card) is MainWindow { DataContext: MainViewModel vm } host)
-        { primary = card; menu = PageActionMenu.Build(vm, host, page, card); }
+        { primary = card; menu = ItemActionMenu.Build(vm, host, item, card); }
         else throw new InvalidOperationException("The real item has no menu with reorder actions.");
         ItemReorderBehavior.PrepareContextMenu(menu, primary);
         int count = menu.Items.Count;
@@ -648,7 +630,7 @@ internal static partial class Program
             timer.Start(); Pump(flashcards ? 2000 : 950); Pump(250); window.UpdateLayout();
             // On the middle: into the page, or into a group with the card.
             if (centre) WaitLoading(() => moving is NoteCardViewModel page ? page.Document.ParentNoteId == ((NoteCardViewModel)anchor).Document.Id
-                : MainViewModel.DashboardOrderItem.From(moving).Group is Guid group && group == MainViewModel.DashboardOrderItem.From(anchor).Group);
+                : ((ILibraryItem)moving).Document.GroupId is Guid group && group == ((ILibraryItem)anchor).Document.GroupId);
             Require(realDrag && (cancel ? originalOrder.SequenceEqual(list.Items.Cast<object>()) : centre || list.Items.IndexOf(moving) == list.Items.IndexOf(anchor) - 1),
                 $"Actual pointer dragging did not commit its destination: started={realDrag}, source={list.Items.IndexOf(moving)}, anchor={list.Items.IndexOf(anchor)}; {string.Join("; ", events)}");
             Require(!ItemReorderBehavior.IsDragging && !ItemReorderBehavior.IsInsertionActive, "Actual pointer release retained drag state.");

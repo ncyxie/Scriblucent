@@ -30,8 +30,8 @@ internal static partial class Program
         var store = Path.Combine(_output, "store-" + Guid.NewGuid().ToString("N")[..8]); Directory.CreateDirectory(store);
         WebEditorHost.MediaDirectoryOverride = Path.Combine(store, "NotesMedia");
         var vm = new MainViewModel(settings, loadPersistedContent: false, applyThemeAndCulture: false) { PersistenceDirectoryOverride = store };
-        Require(vm.TrySaveNotes(), "Could not initialize the isolated note store."); vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note);
-        var clock = Stopwatch.StartNew(); while (!vm.IsNotesDashboardReady && clock.ElapsedMilliseconds < 5000) Pump(25);
+        Require(vm.Notes.TrySave(), "Could not initialize the isolated note store."); vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note);
+        var clock = Stopwatch.StartNew(); while (!vm.Notes.IsReady && clock.ElapsedMilliseconds < 5000) Pump(25);
         var dashboard = new Window { DataContext = vm, Content = new TextBlock { Text = "Obsidian import probe" }, Width = 800, Height = 600, ShowInTaskbar = false };
         _app.MainWindow = dashboard; dashboard.Show();
         var service = new EditorWorkspaceService(dashboard, vm);
@@ -40,13 +40,13 @@ internal static partial class Program
         try
         {
             WriteFixtureVault(root);
-            var result = ObsidianImport.Run(ObsidianVault.Open(root), vm.AllNoteDocuments(), vm.NoteGroupsByName(), vm.NotesMediaPath);
-            vm.ApplyVaultImport(result);
+            var result = ObsidianImport.Run(ObsidianVault.Open(root), vm.Notes.AllDocuments(), vm.Notes.GroupsByName(), vm.Notes.MediaPath);
+            vm.Notes.ApplyVault(result);
             Console.WriteLine($"imported {result.Added.Count} notes, {result.Pictures} pictures, groups [{string.Join(", ", result.Groups.Keys)}]");
             Console.WriteLine($"simplified: {string.Join(", ", result.Simplified.Select(s => $"{s.Key}={s.Value}"))}");
             Console.WriteLine($"broken links: {string.Join(", ", result.BrokenLinks.Select(b => $"{b.Note}->{b.Target}"))}; missing: {string.Join(", ", result.MissingFiles.Select(m => $"{m.Note}->{m.File}"))}");
-            Require(result.Added.Count == 8 && vm.Notes.Count == 8, $"Expected 8 imported notes, got {result.Added.Count}.");
-            Require(vm.NoteGroupsByName().ContainsKey("Projects / 2024"), "The nested folder did not become its group.");
+            Require(result.Added.Count == 8 && vm.Notes.Items.Count == 8, $"Expected 8 imported notes, got {result.Added.Count}.");
+            Require(vm.Notes.GroupsByName().ContainsKey("Projects / 2024"), "The nested folder did not become its group.");
             Require(result.BrokenLinks.Any(b => b.Target == "Missing note") && result.MissingFiles.Any(m => m.File == "gone.png"), "Broken links and missing pictures were not reported.");
             Pass("a vault imports into groups by folder, reporting broken links and missing pictures");
 
@@ -54,7 +54,7 @@ internal static partial class Program
             var protectedField = typeof(NoteEditorWindow).GetField("_protectedWebContent", BindingFlags.Instance | BindingFlags.NonPublic)!;
             foreach (var imported in result.Added)
             {
-                var card = vm.Notes.Single(n => n.Document.Id == imported.Document.Id);
+                var card = vm.Notes.Items.Single(n => n.Document.Id == imported.Document.Id);
                 service.OpenNote(card);
                 var session = service.Window!.Sessions.Single(s => s.Key.Id == card.Document.Id);
                 var editor = (NoteEditorWindow)session.Editor;
@@ -83,8 +83,8 @@ internal static partial class Program
             Pass($"all {result.Added.Count} notes open in the editor as imported, with their pictures, unchanged");
 
             // Links between notes show as links in the editor, and each names a note in the library.
-            var links = vm.Notes.Single(n => n.Document.Title == "Links");
-            var plan = vm.Notes.Single(n => n.Document.Title == "Plan");
+            var links = vm.Notes.Items.Single(n => n.Document.Title == "Links");
+            var plan = vm.Notes.Items.Single(n => n.Document.Title == "Plan");
             Require(links.Document.Content.Contains($"scriblucent-note://{plan.Document.Id:D}"), "The [[Plan]] link does not name the Plan note.");
             service.Window!.Close(); RespondToWorkspaceDialogs(ModernDialogResult.Primary, ModernDialogResult.Primary); Pump(500);
             service.OpenNote(links);
@@ -94,29 +94,29 @@ internal static partial class Program
                 "JSON.stringify([...document.querySelectorAll('a[href^=\"scriblucent-note:\"]')].map(a=>a.getAttribute('href')))")))!.GetValue<string>())!.AsArray()
                 .Select(h => h!.GetValue<string>()).ToList();
             Require(hrefs.Count == 4, $"Expected 4 links between notes in the editor, found {hrefs.Count}.");
-            Require(hrefs.All(h => vm.FindNoteById(Guid.Parse(new Uri(h).Host)) is not null), "A link names a note that is not in the library.");
-            var every = vm.Notes.SelectMany(n => System.Text.RegularExpressions.Regex.Matches(n.Document.Content, "scriblucent-note://([0-9a-f-]{36})").Select(m => Guid.Parse(m.Groups[1].Value)));
-            Require(every.All(id => vm.FindNoteById(id) is not null), "An imported link names a missing note.");
+            Require(hrefs.All(h => vm.Notes.Find(Guid.Parse(new Uri(h).Host)) is not null), "A link names a note that is not in the library.");
+            var every = vm.Notes.Items.SelectMany(n => System.Text.RegularExpressions.Regex.Matches(n.Document.Content, "scriblucent-note://([0-9a-f-]{36})").Select(m => Guid.Parse(m.Groups[1].Value)));
+            Require(every.All(id => vm.Notes.Find(id) is not null), "An imported link names a missing note.");
             Pass("links between imported notes show in the editor and each names its note (the click itself is the links probe's)");
 
             // Importing again: unchanged notes stay, a changed one updates, a note edited here is kept.
             File.WriteAllText(Path.Combine(root, "Tables.md"), "| a | b |\n|---|---|\n| changed | row |\n");
-            var edited = vm.Notes.Single(n => n.Document.Title == "Empty");
+            var edited = vm.Notes.Items.Single(n => n.Document.Title == "Empty");
             edited.Document.Content = ScribDoc.Serialize(ScribDoc.FromPlainText("written in Scriblucent"));
             File.WriteAllText(Path.Combine(root, "Empty.md"), "changed in the vault");
-            var again = ObsidianImport.Run(ObsidianVault.Open(root), vm.AllNoteDocuments(), vm.NoteGroupsByName(), vm.NotesMediaPath);
-            var updated = vm.ApplyVaultImport(again);
+            var again = ObsidianImport.Run(ObsidianVault.Open(root), vm.Notes.AllDocuments(), vm.Notes.GroupsByName(), vm.Notes.MediaPath);
+            var updated = vm.Notes.ApplyVault(again);
             RespondToWorkspaceDialogs(ModernDialogResult.Primary, ModernDialogResult.Primary);
             Require(again.Added.Count == 0 && updated == 1 && again.KeptEdits.SequenceEqual(["Empty"]) && again.Unchanged == 6,
                 $"Importing again: added {again.Added.Count}, updated {updated}, kept [{string.Join(",", again.KeptEdits)}], unchanged {again.Unchanged}.");
-            Require(vm.Notes.Single(n => n.Document.Title == "Tables").Document.Content.Contains("changed") && vm.Notes.Count == 8, "The changed note was not updated in place.");
-            Require(vm.Notes.Single(n => n.Document.Title == "Tables").Document.EditHistory.Count > 0, "The update did not keep the previous version.");
+            Require(vm.Notes.Items.Single(n => n.Document.Title == "Tables").Document.Content.Contains("changed") && vm.Notes.Items.Count == 8, "The changed note was not updated in place.");
+            Require(vm.Notes.Items.Single(n => n.Document.Title == "Tables").Document.EditHistory.Count > 0, "The update did not keep the previous version.");
             Pass("importing again adds nothing twice, updates the changed note (keeping its previous version) and keeps notes edited here");
 
             // Undo moves the import to Trash.
-            var trashed = vm.TrashImportedNotes(result.BatchId);
+            var trashed = vm.Notes.TrashImported(result.BatchId);
             RespondToWorkspaceDialogs(ModernDialogResult.Primary, ModernDialogResult.Primary);
-            Require(trashed == 8 && vm.Notes.Count == 0 && vm.TrashedNotes.Count == 8, $"Undo moved {trashed}; {vm.Notes.Count} notes left.");
+            Require(trashed == 8 && vm.Notes.Items.Count == 0 && vm.Notes.Trash.Count == 8, $"Undo moved {trashed}; {vm.Notes.Items.Count} notes left.");
             Pass("undoing the import moves its notes to Trash");
 
             // A large vault.
@@ -129,12 +129,12 @@ internal static partial class Program
             clock.Restart();
             var vault = ObsidianVault.Open(large);
             var read = clock.ElapsedMilliseconds;
-            var big = ObsidianImport.Run(vault, vm.AllNoteDocuments(), vm.NoteGroupsByName(), vm.NotesMediaPath);
+            var big = ObsidianImport.Run(vault, vm.Notes.AllDocuments(), vm.Notes.GroupsByName(), vm.Notes.MediaPath);
             var converted = clock.ElapsedMilliseconds - read;
             var applyClock = Stopwatch.StartNew();
-            vm.ApplyVaultImport(big);
+            vm.Notes.ApplyVault(big);
             var applied = applyClock.ElapsedMilliseconds;
-            Require(vm.Notes.Count == 2000 && big.BrokenLinks.Count == 0, $"The large vault imported {vm.Notes.Count} notes with {big.BrokenLinks.Count} broken links.");
+            Require(vm.Notes.Items.Count == 2000 && big.BrokenLinks.Count == 0, $"The large vault imported {vm.Notes.Items.Count} notes with {big.BrokenLinks.Count} broken links.");
             Console.WriteLine($"2,000 notes: read {read} ms, converted {converted} ms (off the UI thread in the app), added {applied} ms on the UI thread; {big.Groups.Count} groups");
             Pass("a 2,000-note vault imports with every link resolved");
         }
@@ -265,7 +265,7 @@ internal static partial class Program
         var store = Path.Combine(_output, "store-" + Guid.NewGuid().ToString("N")[..8]); Directory.CreateDirectory(store);
         WebEditorHost.MediaDirectoryOverride = Path.Combine(store, "NotesMedia");
         var vm = new MainViewModel(settings, loadPersistedContent: false, applyThemeAndCulture: false) { PersistenceDirectoryOverride = store };
-        Require(vm.TrySaveNotes(), "Could not initialize the isolated note store."); vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note);
+        Require(vm.Notes.TrySave(), "Could not initialize the isolated note store."); vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note);
         var menu = new Scriblucent.Controls.DashboardCreateMenu
         {
             CreateLabel = LocalizationService.GetString("NewNoteAction"), QuickAddLabel = LocalizationService.GetString("QuickAddNote"),
@@ -309,19 +309,19 @@ internal static partial class Program
             Shot("preview");
             typeof(Scriblucent.Views.NoteImportDialog).GetMethod("Primary_Click", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(dialog, [dialog, new RoutedEventArgs()]);
             clock.Restart();
-            while (vm.Notes.Count == 0 && clock.ElapsedMilliseconds < 10000) Pump(50);
+            while (vm.Notes.Items.Count == 0 && clock.ElapsedMilliseconds < 10000) Pump(50);
             Pump(600);
             Console.WriteLine("done: " + status.Text);
             Shot("done");
-            Require(vm.Notes.Count == 8, $"The dialog imported {vm.Notes.Count} notes.");
+            Require(vm.Notes.Items.Count == 8, $"The dialog imported {vm.Notes.Items.Count} notes.");
             Console.WriteLine("PASS the import dialog previews, imports and reports");
             dialog.Close(); Pump(300);
             var filesDialog = new Scriblucent.Views.NoteImportDialog(vm) { Owner = dashboard }; filesDialog.Show(); Pump(200);
             var textFile = Path.Combine(root, "extra.txt"); File.WriteAllText(textFile, "File import text");
             typeof(Scriblucent.Views.NoteImportDialog).GetField("_files", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(filesDialog, new[] { textFile });
             typeof(Scriblucent.Views.NoteImportDialog).GetMethod("Primary_Click", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(filesDialog, [filesDialog, new RoutedEventArgs()]);
-            clock.Restart(); while (vm.Notes.Count < 9 && clock.ElapsedMilliseconds < 10000) Pump(50);
-            Require(vm.Notes.Count == 9, "File mode did not import its selected files.");
+            clock.Restart(); while (vm.Notes.Items.Count < 9 && clock.ElapsedMilliseconds < 10000) Pump(50);
+            Require(vm.Notes.Items.Count == 9, "File mode did not import its selected files.");
             CaptureScreen(filesDialog, "import-files-done-" + theme + ".png"); filesDialog.Close(); Pump(100);
             var editor = new Scriblucent.NoteEditorWindow(); editor.LoadFromDocument(new NoteDocument { Title = "Custom table" }); editor.Show();
             clock.Restart(); while (!editor.WebEditorDocumentReady && clock.ElapsedMilliseconds < 15000) Pump(50);

@@ -13,13 +13,9 @@ internal static class LibraryKit
     /// <summary>The kind's dashboard in front, without opening it.</summary>
     internal static void Front(this MainViewModel vm, EditorDocumentKind kind) => typeof(MainViewModel).GetField("_activeKind", Flags)!.SetValue(vm, kind);
 
-    internal static void Ready(this MainViewModel vm, EditorDocumentKind kind, bool ready = true) => Put(vm, kind, "IsReady", "_isNotesDashboardReady", ready);
-    internal static void LoadFailed(this MainViewModel vm, EditorDocumentKind kind, bool failed) => Put(vm, kind, "LoadFailed", "_notesLoadFailed", failed);
-    private static void Put(MainViewModel vm, EditorDocumentKind kind, string property, string field, bool value)
-    {
-        if (vm.LibraryOf(kind) is { } library) library.GetType().GetProperty(property)!.SetValue(library, value);
-        else typeof(MainViewModel).GetField(field, Flags)!.SetValue(vm, value);
-    }
+    internal static void Ready(this MainViewModel vm, EditorDocumentKind kind, bool ready = true) => Put(vm.LibraryOf(kind), nameof(IDocumentLibrary.IsReady), ready);
+    internal static void LoadFailed(this MainViewModel vm, EditorDocumentKind kind, bool failed) => Put(vm.LibraryOf(kind), nameof(IDocumentLibrary.LoadFailed), failed);
+    private static void Put(IDocumentLibrary library, string property, bool value) => library.GetType().GetProperty(property)!.DeclaringType!.GetProperty(property)!.SetValue(library, value);
 
     /// <summary>The steps made so far forgotten.</summary>
     internal static void ForgetSteps(UndoHistory history)
@@ -29,13 +25,13 @@ internal static class LibraryKit
     internal static void ForgetSteps(IDocumentLibrary library) => ForgetSteps((UndoHistory)library.GetType().GetField("_history", Flags)!.GetValue(library)!);
 
     /// <summary>A dashboard's documents, in the order it has them.</summary>
-    internal static IEnumerable<object> Cards(this MainViewModel vm, EditorDocumentKind kind, bool trash = false) => vm.LibraryOf(kind) is { } library
-        ? trash ? library.Trash : library.Items : trash ? vm.TrashedNotes : vm.Notes;
+    internal static IEnumerable<object> Cards(this MainViewModel vm, EditorDocumentKind kind, bool trash = false) => trash ? vm.LibraryOf(kind).Trash : vm.LibraryOf(kind).Items;
 
     internal static ILibraryItem Item(EditorDocumentKind kind, string title = "", Guid? group = null, bool pinned = false, DateTime? modified = null, List<NoteScheduleEntry>? schedules = null)
     {
         ILibraryItem item = kind switch
         {
+            EditorDocumentKind.Note => new NoteCardViewModel(new NoteDocument()),
             EditorDocumentKind.Flashcards => new FlashcardSetViewModel(new FlashcardSetDocument()),
             EditorDocumentKind.MindMap => new MindMapViewModel(new MindMapDocument()),
             _ => new QuizViewModel(new QuizDocument())
@@ -47,5 +43,19 @@ internal static class LibraryKit
     }
 
     /// <summary>In the library as if it had been read from its file.</summary>
-    internal static ILibraryItem Put(this MainViewModel vm, ILibraryItem item) { ((System.Collections.IList)vm.LibraryOf(item.Kind)!.Items).Add(item); return item; }
+    internal static ILibraryItem Put(this MainViewModel vm, ILibraryItem item) { ((System.Collections.IList)vm.LibraryOf(item.Kind).Items).Add(item); return item; }
+
+    /// <summary>Lets the screen's thread work until something has come about.</summary>
+    internal static void Until(Func<bool> done, int seconds = 10)
+    {
+        var from = System.Diagnostics.Stopwatch.StartNew();
+        while (!done())
+        {
+            Assert.True(from.Elapsed.TotalSeconds < seconds, "It never came about.");
+            var frame = new System.Windows.Threading.DispatcherFrame();
+            var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(10) };
+            timer.Tick += (_, _) => { timer.Stop(); frame.Continue = false; };
+            timer.Start(); System.Windows.Threading.Dispatcher.PushFrame(frame);
+        }
+    }
 }

@@ -1,0 +1,84 @@
+== opened
+   items: 
+   groups: 
+   ungrouped: 
+   recent: 
+   trash: 
+   trash panel: 
+   tags: 
+   sorts: 
+   chosen: 
+   calendar: 
+   has items: no
+   has groups: no
+   has ungrouped: no
+   has recent: no
+   count: 0
+   count text: 0 pages
+   empty screen: no
+   content: yes
+   loading: yes
+   has tags: no
+   filtered by tags: no
+   search: 
+   sort: last-modified-desc
+   setting groups: yes
+   setting ungrouped: yes
+   setting ungrouped open: yes
+   setting groups first: yes
+   ActiveSearchQuery: 
+   ActiveSortButtonText: Sort: Recently edited
+   ActiveTagFilterButtonText: Filter tags
+   ActiveHasTagFilters: no
+   ActiveHasActiveTagFilters: no
+   ActiveMassSelectedCount: 0
+   MassSelectSelectionText: Selected: 0
+   TrashItemCount: 0
+   IsActiveDashboardReady: no
+   told the panel: no
+   panel: 
+   saved: no file
+   changed unheard: 
+
+== a pause
+   items: Welcome to Scriblucent
+   ungrouped: Welcome to Scriblucent
+   recent: Welcome to Scriblucent
+   has items: yes
+   has ungrouped: yes
+   has recent: yes
+   count: 1
+   count text: 1 page
+   loading: no
+   IsActiveDashboardReady: yes
+   told the panel: yes
+   panel: Group:Ungrouped | Page:Welcome to Scriblucent
+   saved: 3937D941
+
+== imported nothing
+
+== imported
+   items: Imported 3 | Imported 2 | Imported 1 | Welcome to Scriblucent
+   ungrouped: Imported 3 | Imported 2 | Imported 1 | Welcome to Scriblucent
+   recent: Imported 3 | Imported 2 | Imported 1 | Welcome to Scriblucent
+   tags: Tags 1.69, Tags 1.70, Tags 2.69, Tags 2.70, Tags 3.69, Tags 3.70
+   count: 4
+   count text: 4 pages
+   has tags: yes
+   ActiveHasTagFilters: yes
+   told the panel: yes
+   panel: Group:Ungrouped | Page:Imported 3 | Page:Imported 2 | Page:Imported 1 | Page:Welcome to Scriblucent
+   saved: CF9FE072
+   motion: begin several; one of several #2; one of several #3; one of several #4; enter several #2,#3,#4
+
+== a pause
+
+== the file
+ManualOrder: 0
+Notes: 4
+  {"Id":"#1","ParentNoteId":null,"GroupId":null,"Title":"Welcome to Scriblucent","ContentFile":"0ddbe8b575254248512fa89b94d79fa36e3e9e53.gz","ContentLength":81,"CardPreview":{"Version":1,"SourceHash":"C797D82B18DDADDD05C2DA9D476B9291E8D2D65FCF3F8BBF9902A9FDA54C65D8","Text":"Start by creating your first note, adding tags, and organizing notes into groups.","LayoutWidth":720},"PreviewLayoutWidth":null,"Images":[],"Attachments":[],"Tags":[],"FontFamily":"Calibri","FontSize":14,"IndentSize":null,"IsEditorFontPanelOpen":null,"IsEditorTagsPanelOpen":null,"IsFullWidth":false,"LineSpacing":null,"LastModified":"now","CreatedAt":"now","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":false,"DeletedAt":null}
+  {"Id":"#2","ParentNoteId":null,"GroupId":null,"Title":"Imported 1","ContentFile":"52737df62d8e924de5e3c40c909cfa752240191f.gz","ContentLength":13,"SourceContentHash":" SourceContentHash 1.8 ","SearchablePreview":" SearchablePreview 1.9 ","CardPreview":null,"PreviewLayoutWidth":1,"Images":[],"Attachments":[],"Tags":["Tags 1.69","Tags 1.70"],"FontFamily":" FontFamily 1.71 ","FontSize":3,"IndentSize":4,"IsEditorFontPanelOpen":true,"IsEditorTagsPanelOpen":true,"IsFullWidth":true,"SpellCheckLanguages":[" SpellCheckLanguages 1.78 "," SpellCheckLanguages 1.79 "],"LineSpacing":1,"LastModified":"now","CreatedAt":"now","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":false,"DeletedAt":null}
+  {"Id":"#3","ParentNoteId":null,"GroupId":null,"Title":"Imported 2","ContentFile":"3999255f2a34631d743ce96ae6921a919a9ff73a.gz","ContentLength":13,"SourceContentHash":" SourceContentHash 2.8 ","SearchablePreview":" SearchablePreview 2.9 ","CardPreview":null,"PreviewLayoutWidth":1,"Images":[],"Attachments":[],"Tags":["Tags 2.69","Tags 2.70"],"FontFamily":" FontFamily 2.71 ","FontSize":3,"IndentSize":4,"IsEditorFontPanelOpen":true,"IsEditorTagsPanelOpen":true,"IsFullWidth":true,"SpellCheckLanguages":[" SpellCheckLanguages 2.78 "," SpellCheckLanguages 2.79 "],"LineSpacing":1,"LastModified":"now","CreatedAt":"now","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":false,"DeletedAt":null}
+  {"Id":"#4","ParentNoteId":null,"GroupId":null,"Title":"Imported 3","ContentFile":"f97baa50f1229d158cb0294dd89331eef7904766.gz","ContentLength":13,"SourceContentHash":" SourceContentHash 3.8 ","SearchablePreview":" SearchablePreview 3.9 ","CardPreview":null,"PreviewLayoutWidth":1,"Images":[],"Attachments":[],"Tags":["Tags 3.69","Tags 3.70"],"FontFamily":" FontFamily 3.71 ","FontSize":3,"IndentSize":4,"IsEditorFontPanelOpen":true,"IsEditorTagsPanelOpen":true,"IsFullWidth":true,"SpellCheckLanguages":[" SpellCheckLanguages 3.78 "," SpellCheckLanguages 3.79 "],"LineSpacing":1,"LastModified":"now","CreatedAt":"now","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":false,"DeletedAt":null}
+TrashedNotes: 0
+Groups: 0

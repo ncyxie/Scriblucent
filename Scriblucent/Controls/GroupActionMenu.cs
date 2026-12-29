@@ -31,33 +31,34 @@ internal static class GroupActionMenu
     internal static ContextMenu Build(MainViewModel vm, EditorDocumentKind kind, Guid groupId, Window? owner)
     {
         // Found again when chosen: the dashboard may have made its groups anew meanwhile.
-        object? Find() => vm.GroupOf(kind, groupId);
+        var library = vm.LibraryOf(kind);
+        LibraryGroupViewModel? Find() => library.GroupOf(groupId);
         var menu = new ContextMenu();
         var color = new MenuItem { Header = LocalizationService.GetString("GroupBackgroundColor") };
-        AddColors(color, hex => Later(() => { if (Find() is { } group) vm.ColorGroup(group, hex); }));
+        AddColors(color, hex => Later(() => { if (Find() is { } group) library.ColorGroup(group, hex); }));
         menu.Items.Add(color);
         menu.Items.Add(new Separator());
-        AddActions(menu, vm, Find, owner);
+        AddActions(menu, library, Find, owner);
         return menu;
     }
 
     /// <summary>The "..." of a group's heading on a dashboard.</summary>
     internal static void Open(Button button)
     {
-        if (button.DataContext is not { } group || Window.GetWindow(button) is not { DataContext: MainViewModel vm } owner) return;
-        var color = (group as NoteGroupViewModel)?.BackgroundColor ?? (group as LibraryGroupViewModel)?.BackgroundColor;
-        var chosen = Colors.FirstOrDefault(entry => string.Equals(entry.Color, color, StringComparison.OrdinalIgnoreCase));
+        if (button.DataContext is not LibraryGroupViewModel group || Window.GetWindow(button) is not { DataContext: MainViewModel vm } owner) return;
+        var library = vm.LibraryOf(group.Kind);
+        var chosen = Colors.FirstOrDefault(entry => string.Equals(entry.Color, group.BackgroundColor, StringComparison.OrdinalIgnoreCase));
         new MoreMenu()
             .Add(AppIconKind.ArrowUp, "MoveUp", () => ItemReorderBehavior.MoveFromHandle(button, after: false), enabled: ItemReorderBehavior.CanMoveFromHandle(button, after: false))
             .Add(AppIconKind.ArrowDown, "MoveDown", () => ItemReorderBehavior.MoveFromHandle(button, after: true), enabled: ItemReorderBehavior.CanMoveFromHandle(button, after: true))
             .Line()
-            .Add(AppIconKind.Edit, "RenameGroup", () => Rename(vm, group, owner))
+            .Add(AppIconKind.Edit, "RenameGroup", () => Rename(library, group, owner))
             .Sub(AppIconKind.Color, "GroupBackgroundColor", chosen.Key is { } key ? MoreMenu.Text(key) : null, menu =>
             {
-                foreach (var (name, hex) in Colors) menu.Choice(MoreMenu.Text(name), hex == chosen.Color, () => vm.ColorGroup(group, hex), Accent(button, hex));
+                foreach (var (name, hex) in Colors) menu.Choice(MoreMenu.Text(name), hex == chosen.Color, () => library.ColorGroup(group, hex), Accent(button, hex));
             })
             .Line()
-            .Add(AppIconKind.Ungroup, "DisbandGroup", () => Disband(vm, group, owner))
+            .Add(AppIconKind.Ungroup, "DisbandGroup", () => Disband(library, group, owner))
             .Open(button);
     }
 
@@ -75,34 +76,34 @@ internal static class GroupActionMenu
         }
     }
 
-    private static void AddActions(ContextMenu menu, MainViewModel vm, Func<object?> find, Window? owner)
+    private static void AddActions(ContextMenu menu, IDocumentLibrary library, Func<LibraryGroupViewModel?> find, Window? owner)
     {
-        void Add(string key, Action<object> run)
+        void Add(string key, Action<LibraryGroupViewModel> run)
         {
             var item = new MenuItem { Header = LocalizationService.GetString(key) };
             item.Click += (_, _) => Later(() => { if (find() is { } group) run(group); });
             menu.Items.Add(item);
         }
-        Add("RenameGroup", group => Rename(vm, group, owner));
-        Add("DisbandGroup", group => Disband(vm, group, owner));
+        Add("RenameGroup", group => Rename(library, group, owner));
+        Add("DisbandGroup", group => Disband(library, group, owner));
     }
 
-    internal static void Rename(MainViewModel vm, object group, Window? owner)
+    internal static void Rename(IDocumentLibrary library, LibraryGroupViewModel group, Window? owner)
     {
-        var dialog = new SimpleInputDialog(LocalizationService.GetString("RenameGroup"), LocalizationService.GetString("RenameGroupPrompt"), MainViewModel.GroupName(group), LocalizationService.GetString("Rename"));
+        var dialog = new SimpleInputDialog(LocalizationService.GetString("RenameGroup"), LocalizationService.GetString("RenameGroupPrompt"), group.Name, LocalizationService.GetString("Rename"));
         if (owner is { IsVisible: true }) dialog.Owner = owner;
-        if (dialog.ShowDialog() == true) vm.NameGroup(group, dialog.InputText);
+        if (dialog.ShowDialog() == true) library.RenameGroup(group, dialog.InputText);
     }
 
     /// <summary>Delete what the group holds with it, or keep it ungrouped (asked).</summary>
-    internal static void Disband(MainViewModel vm, object group, Window? owner)
+    internal static void Disband(IDocumentLibrary library, LibraryGroupViewModel group, Window? owner)
     {
-        var notes = group is NoteGroupViewModel;
+        var notes = group.Kind == EditorDocumentKind.Note;
         var result = ModernDialog.Show(owner, LocalizationService.GetString("DisbandGroup"), LocalizationService.GetString("DisbandGroupPrompt"),
             ModernDialogTone.Danger, LocalizationService.GetString(notes ? "DeleteGroupNotes" : "DeleteGroupItems"), LocalizationService.GetString("Cancel"),
             LocalizationService.GetString(notes ? "KeepNotesUngrouped" : "KeepItemsUngrouped"));
         if (result == ModernDialogResult.Cancel) return;
-        vm.DisbandAnyGroup(group, deleteItems: result == ModernDialogResult.Primary);
+        library.DisbandGroup(group, deleteItems: result == ModernDialogResult.Primary);
     }
 
     // After the menu has closed and given the keyboard back.

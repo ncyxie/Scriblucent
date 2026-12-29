@@ -17,8 +17,7 @@ internal sealed class QuizKind : LibraryKind<QuizDocument, QuizViewModel>
     internal override string CountFormatKey => "QuizCountFormat";
     internal override string EmptyPromptKey => "QuizzesEmptyDashboardPrompt";
     internal override string EmptyPromptWithoutAiKey => "QuizzesEmptyDashboardPromptNoAi";
-    internal override (string Key, string Name) MostFirst => ("quiz-questions-desc", "SortByQuizQuestionsDesc");
-    internal override (string Key, string Name) FewestFirst => ("quiz-questions-asc", "SortByQuizQuestionsAsc");
+    internal override (string Key, string Name)[] ByCount => [("quiz-questions-desc", "SortByQuizQuestionsDesc"), ("quiz-questions-asc", "SortByQuizQuestionsAsc")];
 
     internal override LibrarySections ReadSections(AppSettings settings) => new()
     {
@@ -78,8 +77,7 @@ internal sealed class QuizKind : LibraryKind<QuizDocument, QuizViewModel>
     // Its options (time limit, passing score, shuffling, exam mode) and attempts are not copied.
     internal override QuizDocument Copy(QuizDocument source) => AsCopy(new()
     {
-        Questions = source.Questions.Select(CopyQuestion).ToList(),
-        Schedules = source.Schedules?.Select(schedule => schedule.Copy()).ToList() ?? []
+        Questions = source.Questions.Select(CopyQuestion).ToList()
     }, source);
 
     protected override void PutContent(QuizDocument target, QuizDocument source)

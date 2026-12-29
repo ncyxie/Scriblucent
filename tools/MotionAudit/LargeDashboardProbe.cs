@@ -25,7 +25,7 @@ internal static partial class Program
             AppSettingsService.SettingsDirectoryOverride = store;
             var settings = new AppSettings { Theme = "Light", LastView = "Notes", EnableAiFeatures = false, EnableDiagnosticLogging = true };
             typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, settings);
-            var groups = Enumerable.Range(0, grouped ? 12 : 0).Select(i => new NoteGroupData { GroupId = Guid.NewGuid(), Name = $"Group {i}", SortOrder = i }).ToList();
+            var groups = Enumerable.Range(0, grouped ? 12 : 0).Select(i => new LibraryGroupData { GroupId = Guid.NewGuid(), Name = $"Group {i}", SortOrder = i }).ToList();
             File.WriteAllText(Path.Combine(store, "notes.json"), JsonSerializer.Serialize(new NotesStoreData
             {
                 Notes = Enumerable.Range(0, count).Select(i => new NoteDocument { Title = $"Planning {i:D6}", Content = "A short note for repeatable performance measurements.", SearchablePreview = "A short note for repeatable performance measurements.", GroupId = grouped ? groups[i % groups.Count].GroupId : null }).ToList(),
@@ -41,18 +41,18 @@ internal static partial class Program
                 window.Show(); window.Activate(); window.WindowState = WindowState.Maximized;
                 var layer = (FrameworkElement)window.FindName("DashboardLoadingLayer");
                 WaitLoading(() => vm.IsActiveDashboardReady && layer.Visibility == Visibility.Collapsed, 30000); Pump(500);
-                Mark($"{count}/{grouped}: loaded={startup.ElapsedMilliseconds}ms realized={ControlTree(window).OfType<NoteCardControl>().Count(c => c.IsVisible)}");
+                Mark($"{count}/{grouped}: loaded={startup.ElapsedMilliseconds}ms realized={ControlTree(window).OfType<LibraryCard>().Count(c => c.IsVisible)}");
                 MeasureLargeAction(window, $"{count}/{grouped}/sidebar-initial-0", () => vm.ToggleSidebarCommand.Execute(null), Mark);
                 MeasureLargeAction(window, $"{count}/{grouped}/sidebar-initial-1", () => vm.ToggleSidebarCommand.Execute(null), Mark);
-                MeasureLargeAction(window, $"{count}/{grouped}/select-all", () => { vm.EnterMassSelect(vm.Notes[0]); vm.SelectAllVisibleNotesCommand.Execute(null); }, Mark);
+                MeasureLargeAction(window, $"{count}/{grouped}/select-all", () => { vm.DashboardSelection.Begin(vm.Notes.Items[0].Document.Id); vm.SelectAllVisibleNotesCommand.Execute(null); }, Mark);
                 Pump(350);
                 for (int round = 0; round < 2; round++)
                 {
-                    var before = vm.Notes.Count;
+                    var before = vm.Notes.Items.Count;
                     MeasureLargeAction(window, $"{count}/{grouped}/duplicate-{round}", () => vm.DuplicateSelectedNotesCommand.Execute(null), Mark);
                     WaitLoading(() => !vm.IsSaving, 30000);
-                    Require(vm.Notes.Count == before + count, "Bulk duplication lost or added unexpected notes.");
-                    Require(ControlTree(window).OfType<NoteCardControl>().Count(c => c.IsVisible) < 200, "Bulk duplication realized the entire library.");
+                    Require(vm.Notes.Items.Count == before + count, "Bulk duplication lost or added unexpected notes.");
+                    Require(ControlTree(window).OfType<LibraryCard>().Count(c => c.IsVisible) < 200, "Bulk duplication realized the entire library.");
                 }
                 vm.ExitMassSelectCommand.Execute(null); Pump(350);
                 for (int cycle = 0; cycle < 4; cycle++)
@@ -60,7 +60,7 @@ internal static partial class Program
                 var page = (FrameworkElement)window.FindName("NotesDashboardView");
                 var viewer = (ScrollViewer)page.FindName("DashboardScrollViewer");
                 viewer.ScrollToBottom(); Pump(500);
-                var bottomCards = ControlTree(page).OfType<NoteCardControl>().Where(c => c.IsVisible).ToArray();
+                var bottomCards = ControlTree(page).OfType<LibraryCard>().Where(c => c.IsVisible).ToArray();
                 Require(bottomCards.Length > 0 && bottomCards.Length < 200, "The bottom viewport failed to realize a bounded card set.");
                 if (grouped) Require(bottomCards.Any(c => c.DataContext is NoteCardViewModel n && n.Document.GroupId == groups[^1].GroupId), "The last group failed to resume after scrolling.");
                 viewer.ScrollToTop(); Pump(500);
@@ -70,7 +70,8 @@ internal static partial class Program
             finally { CloseLoadingWindow(window); }
         }
     }
-    private static T LargeField<T>(MainViewModel model, string name) => (T)typeof(MainViewModel).GetField(name, BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(model)!;
+    /// <summary>The query the notes' texts have been searched for.</summary>
+    private static string? SearchedFor(MainViewModel model) => (string?)typeof(NotesLibrary).GetField("_foundFor", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(model.Notes);
     private static void MeasureLargeAction(Window window, string name, Action action, Action<string> mark)
     {
         var starts = new Dictionary<DispatcherOperation, long>();

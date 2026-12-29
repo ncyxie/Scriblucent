@@ -13,7 +13,6 @@
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
   <data name="Menu" xml:space="preserve"><value>Meniu</value></data>
-  <data name="AddNote" xml:space="preserve"><value>Pridėti užrašą</value></data>
   <data name="About" xml:space="preserve"><value>Apie</value></data>
   <data name="Trash" xml:space="preserve"><value>Šiukšlinė</value></data>
   <data name="TrashRetentionNotice" xml:space="preserve"><value>Elementai negrįžtamai ištrinami po 30 dienų šiukšlinėje.</value></data>
@@ -44,7 +43,6 @@
   <data name="SettingsCategoryActivity" xml:space="preserve"><value>Aktyvumas</value></data>
   <data name="SettingsCategoryData" xml:space="preserve"><value>Duomenys</value></data>
   <data name="SettingsCategoryNoteEditor" xml:space="preserve"><value>Užrašų rengyklė</value></data>
-  <data name="RecentNotes" xml:space="preserve"><value>Naujausi užrašai</value></data>
   <data name="Open" xml:space="preserve"><value>Atidaryti</value></data>
   <data name="Delete" xml:space="preserve"><value>Ištrinti</value></data>
   <data name="Edit" xml:space="preserve"><value>Redaguoti</value></data>
@@ -333,19 +331,12 @@
   <data name="DashboardLoadFailedTitle" xml:space="preserve"><value>Nepavyko įkelti šio skydelio</value></data>
   <data name="DashboardLoadFailedMessage" xml:space="preserve"><value>Nepavyko baigti įkelti šio skydelio. Siekiant apsaugoti duomenis, įrašymas pristabdytas. Bandykite dar kartą; jei klaida kartojasi, susisiekite su palaikymo komanda.</value></data>
   <data name="DashboardLoadRetry" xml:space="preserve"><value>Bandyti dar kartą</value></data>
-  <data name="NotesLoadFailedWithBackupFormat" xml:space="preserve"><value>Panašu, kad jūsų užrašų failas yra pažeistas ir jo nepavyko atverti. Niekas nebuvo ištrinta ar perrašyta - originalaus failo kopija išsaugota čia:
-
-{0}
-
-Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</value></data>
-  <data name="NotesLoadFailedNoBackup" xml:space="preserve"><value>Panašu, kad jūsų užrašų failas yra pažeistas ir jo nepavyko atverti. Niekas nebuvo ištrinta ar perrašyta. Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</value></data>
   <data name="FirstNoteTitle" xml:space="preserve"><value>Sveiki atvykę į Scriblucent</value></data>
   <data name="FirstNoteContent" xml:space="preserve"><value>Pradėkite nuo pirmojo užrašo: pridėkite žymes ir suskirstykite užrašus į grupes.</value></data>
   <data name="NewNoteTitle" xml:space="preserve"><value>Naujas užrašas</value></data>
   <data name="FontButtonFormat" xml:space="preserve"><value>Šriftas: {0}, {1}</value></data>
   <data name="MixedSelection" xml:space="preserve"><value>Mišru</value></data>
   <data name="Groups" xml:space="preserve"><value>Grupės</value></data>
-  <data name="UngroupedNotes" xml:space="preserve"><value>Nesugrupuoti užrašai</value></data>
   <data name="UngroupedItems" xml:space="preserve"><value>Nesugrupuoti</value></data>
   <data name="GroupTitleFormat" xml:space="preserve"><value>Grupė {0}</value></data>
   <data name="RemoveFromGroup" xml:space="preserve"><value>Pašalinti iš grupės</value></data>
@@ -1371,7 +1362,6 @@ Jei norite pagalbos atkuriant užrašus, susisiekite su palaikymo komanda.</valu
   <data name="OpenInNewTab" xml:space="preserve"><value>Atidaryti naujame skirtuke</value></data>
   <data name="PageIconMenu" xml:space="preserve"><value>Ikona…</value></data>
   <data name="DefaultIcon" xml:space="preserve"><value>Numatytoji</value></data>
-  <data name="PageSaveFailed" xml:space="preserve"><value>Puslapių nepavyko išsaugoti. Jūsų biblioteka nepakeista.</value></data>
   <data name="GroupOptions" xml:space="preserve"><value>Grupės parinktys</value></data>
   <data name="CopyLink" xml:space="preserve"><value>Kopijuoti nuorodą</value></data>
   <data name="LinkCopied" xml:space="preserve"><value>Nuoroda nukopijuota</value></data>

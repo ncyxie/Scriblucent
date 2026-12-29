@@ -44,8 +44,7 @@ public class BulkRenameTests
         Assert.Throws<ArgumentException>(() => BulkRename.Preview(targets, new(BulkRenameMode.Numbered, "", "Topic", "", "", int.MaxValue)));
     }
     [Theory]
-    // Notes' coalesced writer needs the real Application dispatcher; the window probe covers it.
-    [InlineData(EditorDocumentKind.Flashcards)]
+    [InlineData(EditorDocumentKind.Note)] [InlineData(EditorDocumentKind.Flashcards)]
     [InlineData(EditorDocumentKind.MindMap)] [InlineData(EditorDocumentKind.Quiz)]
     public void Dashboard_rename_persists_the_complete_selection_and_rolls_back_failed_writes(EditorDocumentKind kind) => Sta(() =>
     {
@@ -54,11 +53,11 @@ public class BulkRenameTests
         var directory = Path.Combine(root, Guid.NewGuid().ToString("N")); Directory.CreateDirectory(directory);
         var vm = new MainViewModel(new AppSettings { EnableAiFeatures = false }, false, false) { PersistenceDirectoryOverride = directory };
         vm.Front(kind); vm.Ready(kind);
-        typeof(MainViewModel).GetField("_notesLoadComplete", flags)!.SetValue(vm, true);
         try
         {
             for (int i = 0; i < 3; i++) vm.QuickAddDashboardItemCommand.Execute(null);
             PumpUntil(() => !vm.IsSaving);
+            RenameTarget[] Targets() => [.. vm.LibraryOf(kind).Selected.Select(item => new RenameTarget(item.Document.Id, item.Document.Title))];
             vm.DashboardSelection.SelectAll();
             var ids = vm.SelectedDashboardExportKeys().Select(key => key.Id).ToArray();
             // A range starts at the card last pressed or reached; with none, it is the card itself.
@@ -67,25 +66,23 @@ public class BulkRenameTests
             vm.DashboardSelection.Toggle(ids[2], range: true); Assert.Equal(3, vm.DashboardSelection.Count);
             // One item by itself is renamed without choosing it.
             vm.DashboardSelection.End();
-            object one = kind switch { EditorDocumentKind.Note => vm.Notes.Single(n => n.Document.Id == ids[1]), EditorDocumentKind.Flashcards => vm.FlashcardSets.Items.Single(s => s.Document.Id == ids[1]),
-                EditorDocumentKind.MindMap => vm.MindMaps.Items.Single(m => m.Document.Id == ids[1]), _ => vm.Quizzes.Items.Single(q => q.Document.Id == ids[1]) };
-            Assert.True(vm.TryRenameDashboardItem(one, new(ids[1], "", "Alone"))); Assert.False(vm.DashboardSelection.IsActive);
+            Assert.True(vm.LibraryOf(kind).RenameItem(ids[1], "Alone")); Assert.False(vm.DashboardSelection.IsActive);
             vm.DashboardSelection.SelectAll();
-            var targets = vm.SelectedDashboardRenameTargets(); Assert.Equal(3, targets.Count);
+            var targets = Targets(); Assert.Equal(3, targets.Length);
             Assert.Equal(ids[1], Assert.Single(targets, target => target.Name == "Alone").Id);
             var plan = BulkRename.Preview(targets, new(BulkRenameMode.Numbered, "", "Chosen", "", "", 3));
-            Assert.True(vm.TryRenameDashboardSelection(plan));
-            Assert.Equal(plan.Select(change => change.After).Order(), vm.SelectedDashboardRenameTargets().Select(target => target.Name).Order());
+            Assert.True(vm.LibraryOf(kind).Rename(plan));
+            Assert.Equal(plan.Select(change => change.After).Order(), Targets().Select(target => target.Name).Order());
             var filename = kind switch { EditorDocumentKind.Note => "notes.json", EditorDocumentKind.Flashcards => "flashcard-sets.json", EditorDocumentKind.MindMap => "mind-maps.json", _ => "quizzes.json" };
             Assert.True(vm.FinishSaving(TimeSpan.FromSeconds(8)));
             var before = File.ReadAllText(Path.Combine(directory, filename));
             foreach (var change in plan) Assert.Contains(change.After, before);
             var blocker = Path.Combine(directory, "blocked"); File.WriteAllText(blocker, "fixture"); vm.PersistenceDirectoryOverride = blocker;
-            var failed = BulkRename.Preview(vm.SelectedDashboardRenameTargets(), new(BulkRenameMode.Affixes, "", "", "Failed ", ""));
+            var failed = BulkRename.Preview(Targets(), new(BulkRenameMode.Affixes, "", "", "Failed ", ""));
             var told = 0; vm.SaveFailed += (_, _) => told++;
-            Assert.True(vm.TryRenameDashboardSelection(failed)); Assert.True(vm.FinishSaving(TimeSpan.FromSeconds(8)));
+            Assert.True(vm.LibraryOf(kind).Rename(failed)); Assert.True(vm.FinishSaving(TimeSpan.FromSeconds(8)));
             PumpUntil(() => told > 0); Assert.Equal(1, told);
-            Assert.Equal(plan.Select(change => change.After).Order(), vm.SelectedDashboardRenameTargets().Select(target => target.Name).Order());
+            Assert.Equal(plan.Select(change => change.After).Order(), Targets().Select(target => target.Name).Order());
             Assert.Equal(before, File.ReadAllText(Path.Combine(directory, filename)));
             Assert.Equal(3, vm.DashboardSelection.Count);
         }

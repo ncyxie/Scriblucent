@@ -60,7 +60,7 @@ public partial class EditorWorkspaceWindow
             if (grip.IsMouseCaptured) grip.ReleaseMouseCapture();
             if (!grip.IsMouseOver) ShowGripLine(false);
             native?.Thaw(); native = null;
-            (DataContext as MainViewModel)?.SavePagePreferences();
+            (DataContext as MainViewModel)?.SavePagesPanelWidth();
         }
         grip.MouseLeftButtonUp += (_, e) => { e.Handled = true; End(); };
         grip.LostMouseCapture += (_, _) => End();

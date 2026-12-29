@@ -15,6 +15,7 @@
             </TextBlock.ToolTip>
         </TextBlock>
     </DataTemplate>
+    <Dock x:Key="Look.FootSide">Left</Dock>
     <DataTemplate x:Key="Look.Foot">
         <TextBlock Text="{Binding NodeCountText}" Style="{StaticResource DashboardCardFootTextStyle}"/>
     </DataTemplate>

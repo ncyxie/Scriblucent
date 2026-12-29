@@ -27,10 +27,10 @@ internal static partial class Program
         var store = Path.Combine(_output, "store");
         Directory.CreateDirectory(store);
         var vm = new MainViewModel(settings, loadPersistedContent: false, applyThemeAndCulture: false) { PersistenceDirectoryOverride = store };
-        Require(vm.TrySaveNotes(), "Could not initialize the isolated note store.");
+        Require(vm.Notes.TrySave(), "Could not initialize the isolated note store.");
         vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note);
         var startup = System.Diagnostics.Stopwatch.StartNew();
-        while (!vm.IsNotesDashboardReady && startup.ElapsedMilliseconds < 5000) Pump(25);
+        while (!vm.Notes.IsReady && startup.ElapsedMilliseconds < 5000) Pump(25);
         var dashboard = new Window { DataContext = vm, Content = new TextBlock { Text = "Dashboard" }, Width = 800, Height = 600, ShowActivated = false, ShowInTaskbar = false };
         _app.MainWindow = dashboard;
         dashboard.Show(); Pump(50);
@@ -38,7 +38,7 @@ internal static partial class Program
         var checks = new List<string>();
         void Pass(string text) { checks.Add("PASS " + text); Console.WriteLine("PASS " + text); }
         var lines = string.Join('\n', Enumerable.Range(0, 120).Select(i => $"Line {i} with some words to read"));
-        var note = vm.AddNoteFromDocument(new NoteDocument { Title = "Feel", Content = "abc def\n" + lines });
+        var note = vm.Notes.AddFromFile(new NoteDocument { Title = "Feel", Content = "abc def\n" + lines });
         try
         {
             service.OpenNote(note);

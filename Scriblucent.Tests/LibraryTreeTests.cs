@@ -41,7 +41,7 @@ public class LibraryTreeTests
         var alpha = Add(vm, kind, "Alpha"); var beta = Add(vm, kind, "Beta"); var gamma = Add(vm, kind, "Gamma", pinned: true); var delta = Add(vm, kind, "Delta");
         DashboardGroups.Make(vm, Scriblucent.Library.DocumentKinds.Scope(kind), alpha, beta);
         var library = vm.LibraryOf(kind)!; Assert.True(library.RenameGroup(library.Groups[0], "Biology"));
-        var tree = new PageTreeModel(vm.TreeSource(kind)); tree.Attach();
+        var tree = new PageTreeModel(vm.LibraryOf(kind)); tree.Attach();
         return (tree, alpha, beta, gamma, delta);
     }
 
@@ -75,19 +75,19 @@ public class LibraryTreeTests
         ILibraryItem Item(Guid id) => library.InOrder.Single(item => item.Document.Id == id);
         string Now() => string.Join(" | ", library.Groups.Select(group => $"{group.Name}: {string.Join(",", group.Items.Select(item => ((ILibraryItem)item).Document.Title).Order())}"));
         // One of its own group has no middle: only the places beside it.
-        Assert.Null(adapter.CanNest([Item(alpha)], Item(beta))); Assert.False(adapter.Nest([Item(alpha)], Item(beta)));
+        Assert.False(adapter.CanGroup([Item(alpha)], Item(beta))); Assert.False(adapter.Group([Item(alpha)], Item(beta)));
         // Two on their own make a new group, a favorite too, and one step takes it back.
-        Assert.True(adapter.CanNest([Item(delta)], Item(gamma))); Assert.True(adapter.Nest([Item(delta)], Item(gamma)));
+        Assert.True(adapter.CanGroup([Item(delta)], Item(gamma))); Assert.True(adapter.Group([Item(delta)], Item(gamma)));
         Assert.Equal(2, library.Groups.Count); Assert.Equal(Item(delta).Document.GroupId, Item(gamma).Document.GroupId); Assert.EndsWith(": Delta,Gamma", Now());
         Assert.True(library.Undo()); Assert.Equal("Biology: Alpha,Beta", Now()); Assert.Null(Item(gamma).Document.GroupId); Assert.Null(Item(delta).Document.GroupId);
         // Onto one in a group: into that group. Several at once as well.
-        Assert.True(adapter.Nest([Item(gamma), Item(delta)], Item(beta))); Assert.Equal("Biology: Alpha,Beta,Delta,Gamma", Now());
+        Assert.True(adapter.Group([Item(gamma), Item(delta)], Item(beta))); Assert.Equal("Biology: Alpha,Beta,Delta,Gamma", Now());
         Assert.True(library.Undo()); Assert.Equal("Biology: Alpha,Beta", Now());
         // Out of a group of two onto one on its own: a new group, and nobody is left in a group alone.
-        Assert.True(adapter.Nest([Item(alpha)], Item(delta))); Assert.EndsWith(": Alpha,Delta", Now()); Assert.Single(library.Groups); Assert.Null(Item(beta).Document.GroupId);
+        Assert.True(adapter.Group([Item(alpha)], Item(delta))); Assert.EndsWith(": Alpha,Delta", Now()); Assert.Single(library.Groups); Assert.Null(Item(beta).Document.GroupId);
         Assert.True(library.Undo()); Assert.Equal("Biology: Alpha,Beta", Now());
         // With groups hidden the two would vanish.
-        library.IsGroupsVisible = false; Assert.Null(adapter.CanNest([Item(delta)], Item(gamma)));
+        library.IsGroupsVisible = false; Assert.False(adapter.CanGroup([Item(delta)], Item(gamma)));
     });
 
     [Theory] [MemberData(nameof(Kinds))]
@@ -124,7 +124,7 @@ public class LibraryTreeTests
         Save(); Assert.Equal(0, heard);
 
         // The notes have nothing to do with it.
-        vm.CreateNoteForEditor(); Assert.Equal(0, heard);
+        vm.Notes.AddNew(); Assert.Equal(0, heard);
 
         Add(vm, kind, "Epsilon"); Assert.True(heard > 0); tree.Refresh();
         Assert.Contains("Epsilon", Shape(tree)); heard = 0;
@@ -152,15 +152,15 @@ public class LibraryTreeTests
         vm.FlashcardSets.SearchQuery = "Delta"; Until(() => vm.FlashcardSets.Groups.Count == 0);
         tree.Detach(); tree.Attach(); Assert.Equal(before, Shape(tree));
 
-        var a = vm.CreateNoteForEditor(); var b = vm.CreateNoteForEditor(); var c = vm.CreateNoteForEditor();
-        foreach (var (page, title) in new[] { (a, "Cells"), (b, "Genetics"), (c, "Journal") }) vm.RenamePage(page.Document.Id, title);
+        var a = vm.Notes.AddNew(); var b = vm.Notes.AddNew(); var c = vm.Notes.AddNew();
+        foreach (var (page, title) in new[] { (a, "Cells"), (b, "Genetics"), (c, "Journal") }) vm.Notes.RenameItem(page.Document.Id, title);
         DashboardGroups.Make(vm, DashboardMotionScope.Notes, a.Document.Id, b.Document.Id);
-        var pages = new PageTreeModel(vm); pages.Attach(); Assert.Contains("Cells", Shape(pages));
+        var pages = new PageTreeModel(vm.Notes); pages.Attach(); Assert.Contains("Cells", Shape(pages));
         var id = a.Document.GroupId!.Value;
-        vm.SearchQuery = "Journal"; Until(() => vm.NoteGroups.Count == 0);
-        vm.SaveNotes(); pages.Detach(); pages.Attach(); pages.Refresh(); Assert.Contains("Cells", Shape(pages)); Assert.Contains("Genetics", Shape(pages));
+        vm.Notes.SearchQuery = "Journal"; Until(() => vm.Notes.Groups.Count == 0);
+        vm.Notes.Save(); pages.Detach(); pages.Attach(); pages.Refresh(); Assert.Contains("Cells", Shape(pages)); Assert.Contains("Genetics", Shape(pages));
         // Its header's menu still acts on it.
-        Assert.True(vm.RenameGroup(vm.PageGroup(id)!, "Biology")); pages.Refresh(); Assert.Contains("#Biology", Shape(pages));
+        Assert.True(vm.Notes.RenameGroup(vm.Notes.GroupOf(id)!, "Biology")); pages.Refresh(); Assert.Contains("#Biology", Shape(pages));
     });
 
     [Fact] public void Each_list_keeps_its_own_folds_and_the_notes_keep_theirs() => PageActionsTests.Run((vm, _) =>
@@ -175,7 +175,7 @@ public class LibraryTreeTests
         var saved = AppSettingsService.Load();
         Assert.Equal("Quiz", saved.PagesPanelKind); Assert.Empty(saved.FoldedPageGroups ?? []); Assert.False(saved.FavoritesFolded);
         Assert.Single(saved.PagesPanelLists!["Flashcards"].FoldedGroups); Assert.True(saved.PagesPanelLists["Flashcards"].FavoritesFolded);
-        var again = new PageTreeModel(vm.TreeSource(EditorDocumentKind.Flashcards)); again.Attach(); Assert.Equal(Shape(cards), Shape(again));
+        var again = new PageTreeModel(vm.LibraryOf(EditorDocumentKind.Flashcards)); again.Attach(); Assert.Equal(Shape(cards), Shape(again));
 
         // A settings file that names no such kind opens on the notes.
         saved.PagesPanelKind = "Poster"; AppSettingsService.Save(saved);
@@ -184,7 +184,7 @@ public class LibraryTreeTests
 
     [Fact] public void An_empty_library_says_so_and_one_not_read_yet_is_loading() => PageActionsTests.Run((vm, _) =>
     {
-        var source = vm.TreeSource(EditorDocumentKind.Quiz);
+        var source = vm.LibraryOf(EditorDocumentKind.Quiz);
         Assert.Equal(TreeSourceState.Loading, source.State);
         Build(vm, EditorDocumentKind.Flashcards); Assert.Equal(TreeSourceState.Loading, source.State);
         vm.Ready(EditorDocumentKind.Quiz);
@@ -208,7 +208,7 @@ public class LibraryTreeTests
     }
 
     private static List<Guid> Ids(MainViewModel vm, EditorDocumentKind kind, bool trash)
-        => vm.Cards(kind, trash).Select(item => MainViewModel.DashboardOrderItem.From(item).Id).ToList();
+        => vm.Cards(kind, trash).Select(item => ((ILibraryItem)item).Document.Id).ToList();
 
     [Theory] [MemberData(nameof(Kinds))]
     public void Disbanding_a_group_and_deleting_its_items_puts_them_in_the_trash(string name) => PageActionsTests.Run((vm, _) =>
@@ -277,10 +277,10 @@ public class LibraryTreeTests
         string State()
         {
             tree.Refresh();
-            var colours = string.Join(",", vm.TreeSource(kind).PageGroups().Select(g => g.Color));
+            var colours = string.Join(",", vm.LibraryOf(kind).PageGroups().Select(g => g.Color));
             return $"{Shape(tree)} ## {Dashboard(vm, kind)} ## {colours} ## {Titles(vm, kind, trash: true)}";
         }
-        var before = State(); var notes = vm.Notes.Count;
+        var before = State(); var notes = vm.Notes.Items.Count;
 
         switch (edit)
         {
@@ -296,26 +296,26 @@ public class LibraryTreeTests
             case "duplicate several": Assert.True(vm.LibraryOf(kind)!.DuplicateItems([alpha, delta])); break;
             case "trash": Assert.True(vm.LibraryOf(kind)!.TrashItems([beta])); break;
             case "trash several": Assert.True(vm.LibraryOf(kind)!.TrashItems([alpha, gamma])); break;
-            case "group name": vm.NameGroup(vm.GroupOf(kind, group)!, "Cells"); break;
-            case "group colour": vm.ColorGroup(vm.GroupOf(kind, group)!, "#ECFDF3"); break;
-            case "disband": vm.DisbandAnyGroup(vm.GroupOf(kind, group)!, deleteItems: false); break;
-            default: vm.DisbandAnyGroup(vm.GroupOf(kind, group)!, deleteItems: true); break;
+            case "group name": vm.LibraryOf(kind).RenameGroup(vm.LibraryOf(kind).GroupOf(group)!, "Cells"); break;
+            case "group colour": vm.LibraryOf(kind).ColorGroup(vm.LibraryOf(kind).GroupOf(group)!, "#ECFDF3"); break;
+            case "disband": vm.LibraryOf(kind).DisbandGroup(vm.LibraryOf(kind).GroupOf(group)!, deleteItems: false); break;
+            default: vm.LibraryOf(kind).DisbandGroup(vm.LibraryOf(kind).GroupOf(group)!, deleteItems: true); break;
         }
         var after = State(); Assert.NotEqual(before, after);
         // One step, whatever it took; the notes have none of it.
         for (var round = 0; round < 2; round++)
         {
             var saved = Saved(vm, folder, kind);
-            Assert.True(vm.UndoStep(kind));
+            Assert.True(vm.LibraryOf(kind).Undo());
             var undone = State();
             // A copy undone waits in the trash, where redo finds it.
             if (edit.StartsWith("duplicate")) { Assert.Equal(before[..before.LastIndexOf("## ")], undone[..undone.LastIndexOf("## ")]); Assert.NotEqual("", Titles(vm, kind, trash: true)); }
             else Assert.Equal(before, undone);
             Assert.NotEqual(saved, Saved(vm, folder, kind));
-            Assert.False(vm.UndoStep(kind));
-            Assert.True(vm.RedoStep(kind)); Assert.Equal(after, State()); Assert.False(vm.RedoStep(kind));
+            Assert.False(vm.LibraryOf(kind).Undo());
+            Assert.True(vm.LibraryOf(kind).Redo()); Assert.Equal(after, State()); Assert.False(vm.LibraryOf(kind).Redo());
         }
-        Assert.Equal(notes, vm.Notes.Count);
+        Assert.Equal(notes, vm.Notes.Items.Count);
     });
 
     [Theory] [MemberData(nameof(Kinds))]
@@ -324,11 +324,11 @@ public class LibraryTreeTests
         var kind = Kind(name); var other = kind == EditorDocumentKind.Quiz ? EditorDocumentKind.MindMap : EditorDocumentKind.Quiz;
         var (_, alpha, _, _, _) = Build(vm, kind); var (_, elsewhere, _, _, _) = Build(vm, other); Settled(vm);
         vm.LibraryOf(kind)!.RenameItem(alpha, "Omega"); vm.LibraryOf(other)!.RenameItem(elsewhere, "Sigma");
-        var note = vm.CreateNoteForEditor(); vm.RenamePage(note.Document.Id, "Cells");
+        var note = vm.Notes.AddNew(); vm.Notes.RenameItem(note.Document.Id, "Cells");
 
-        Assert.True(vm.UndoStep(kind)); Assert.False(vm.UndoStep(kind));
+        Assert.True(vm.LibraryOf(kind).Undo()); Assert.False(vm.LibraryOf(kind).Undo());
         Assert.Contains("Alpha", Titles(vm, kind)); Assert.Contains("Sigma", Titles(vm, other)); Assert.Equal("Cells", note.Title);
-        Assert.True(vm.UndoStep(EditorDocumentKind.Note)); Assert.NotEqual("Cells", note.Title); Assert.Contains("Sigma", Titles(vm, other));
+        Assert.True(vm.LibraryOf(EditorDocumentKind.Note).Undo()); Assert.NotEqual("Cells", note.Title); Assert.Contains("Sigma", Titles(vm, other));
     });
 
     [Theory] [MemberData(nameof(Kinds))]
@@ -340,14 +340,14 @@ public class LibraryTreeTests
         void Undoes(Action change)
         {
             change(); var changed = State(); Assert.NotEqual(start, changed);
-            Assert.True(vm.UndoStep(kind), "Nothing to undo"); Assert.Equal(start, State());
-            Assert.True(vm.RedoStep(kind)); Assert.Equal(changed, State()); Assert.True(vm.UndoStep(kind)); Assert.Equal(start, State());
+            Assert.True(vm.LibraryOf(kind).Undo(), "Nothing to undo"); Assert.Equal(start, State());
+            Assert.True(vm.LibraryOf(kind).Redo()); Assert.Equal(changed, State()); Assert.True(vm.LibraryOf(kind).Undo()); Assert.Equal(start, State());
         }
         object Item(Guid id) => vm.LibraryOf(kind)!.Find(id)!;
         Undoes(() => { switch (Item(delta)) { case FlashcardSetViewModel s: vm.FlashcardSets.TogglePin(s); break; case QuizViewModel q: vm.Quizzes.TogglePin(q); break; case MindMapViewModel m: vm.MindMaps.TogglePin(m); break; } });
         Undoes(() => { switch (Item(alpha)) { case FlashcardSetViewModel s: vm.FlashcardSets.RemoveFromGroup(s); break; case QuizViewModel q: vm.Quizzes.RemoveFromGroup(q); break; case MindMapViewModel m: vm.MindMaps.RemoveFromGroup(m); break; } });
         Undoes(() => { switch (Item(delta)) { case FlashcardSetViewModel s: vm.FlashcardSets.RequestDelete(s); break; case QuizViewModel q: vm.Quizzes.RequestDelete(q); break; case MindMapViewModel m: vm.MindMaps.RequestDelete(m); break; } });
-        Undoes(() => Assert.True(vm.TryRenameDashboardItem(Item(beta), new RenameChange(beta, "Beta", "Better"))));
+        Undoes(() => Assert.True(vm.LibraryOf(kind).Rename([new RenameChange(beta, "Beta", "Better")])));
         Undoes(() => Assert.True(vm.TryReorderDashboard([Item(beta)], Item(alpha), after: false)));
         // Chosen there.
         void Chosen(Action<MainViewModel> act, params Guid[] ids)
@@ -368,11 +368,11 @@ public class LibraryTreeTests
             Fails(() => vm.LibraryOf(kind)!.RenameItem(alpha, "Omega"));
             Fails(() => vm.LibraryOf(kind)!.TrashItems([alpha]));
             Fails(() => vm.LibraryOf(kind)!.MoveItems([delta], null, alpha));
-            Fails(() => Assert.True(vm.UndoStep(kind)));
+            Fails(() => Assert.True(vm.LibraryOf(kind).Undo()));
             Fails(() => { vm.LibraryOf(kind)!.RenameItem(alpha, "Once"); vm.LibraryOf(kind)!.RenameItem(alpha, "Twice"); });
         }
         // The step was kept, and works once the file can be written.
-        Assert.True(vm.UndoStep(kind)); tree.Refresh(); Assert.Contains("Dune", Shape(tree));
+        Assert.True(vm.LibraryOf(kind).Undo()); tree.Refresh(); Assert.Contains("Dune", Shape(tree));
     });
 
     [Theory] [MemberData(nameof(Kinds))]
@@ -382,9 +382,9 @@ public class LibraryTreeTests
         Assert.True(vm.LibraryOf(kind)!.DuplicateItems([alpha]));
         vm.EditorRemovalGuard = _ => false;
         Assert.False(vm.LibraryOf(kind)!.TrashItems([alpha])); Assert.Equal("", Titles(vm, kind, trash: true));
-        Assert.False(vm.UndoStep(kind)); Assert.Equal("", Titles(vm, kind, trash: true));
+        Assert.False(vm.LibraryOf(kind).Undo()); Assert.Equal("", Titles(vm, kind, trash: true));
         vm.EditorRemovalGuard = _ => true;
-        Assert.True(vm.UndoStep(kind)); Assert.NotEqual("", Titles(vm, kind, trash: true));
+        Assert.True(vm.LibraryOf(kind).Undo()); Assert.NotEqual("", Titles(vm, kind, trash: true));
     });
 
     /// <summary>What was done to a document since (its editor saved it) is kept when an older step is undone.</summary>
@@ -394,7 +394,7 @@ public class LibraryTreeTests
         vm.LibraryOf(EditorDocumentKind.Quiz)!.SetFavorite(alpha, true);
         var quiz = EditorHosting.Clone(((QuizViewModel)vm.LibraryOf(EditorDocumentKind.Quiz)!.Find(alpha)!).Document);
         quiz.Title = "Typed in its editor"; quiz.PassingScorePercent = 73; Assert.True(vm.Quizzes.CommitFromEditor(quiz));
-        Assert.True(vm.UndoStep(EditorDocumentKind.Quiz));
+        Assert.True(vm.LibraryOf(EditorDocumentKind.Quiz).Undo());
         var now = ((QuizViewModel)vm.LibraryOf(EditorDocumentKind.Quiz)!.Find(alpha)!).Document;
         Assert.False(now.IsPinned); Assert.Equal("Typed in its editor", now.Title); Assert.Equal(73, now.PassingScorePercent);
     });
@@ -403,7 +403,7 @@ public class LibraryTreeTests
     {
         var (_, alpha, _, _, _) = Build(vm, EditorDocumentKind.MindMap); Settled(vm);
         Assert.True(vm.LibraryOf(EditorDocumentKind.MindMap)!.TrashItems([alpha])); vm.MindMaps.Trash.Clear();
-        Assert.False(vm.UndoStep(EditorDocumentKind.MindMap)); Assert.Equal("Beta,Delta,Gamma", Titles(vm, EditorDocumentKind.MindMap));
+        Assert.False(vm.LibraryOf(EditorDocumentKind.MindMap).Undo()); Assert.Equal("Beta,Delta,Gamma", Titles(vm, EditorDocumentKind.MindMap));
     });
 
     [Theory] [MemberData(nameof(Kinds))]
@@ -423,7 +423,7 @@ public class LibraryTreeTests
     [Fact]
     public void Every_document_of_every_kind_can_be_gone_to() => PageActionsTests.Run((vm, _) =>
     {
-        var note = vm.CreateNoteForEditor(); Assert.True(vm.RenamePage(note.Document.Id, "Alpha note"));
+        var note = vm.Notes.AddNew(); Assert.True(vm.Notes.RenameItem(note.Document.Id, "Alpha note"));
         var now = DateTime.UtcNow; var ids = new Dictionary<EditorDocumentKind, Guid>();
         foreach (var kind in new[] { "Flashcards", "Quiz", "MindMap" }.Select(Kind))
         {
@@ -442,11 +442,11 @@ public class LibraryTreeTests
     [Theory] [MemberData(nameof(Kinds))]
     public void Move_to_offers_the_other_groups_only(string name) => PageActionsTests.Run((vm, _) =>
     {
-        var kind = Kind(name); var (_, alpha, beta, gamma, delta) = Build(vm, kind); var source = vm.TreeSource(kind);
+        var kind = Kind(name); var (_, alpha, beta, gamma, delta) = Build(vm, kind); var source = vm.LibraryOf(kind);
         string To(params Guid[] ids) => string.Join(",", PageMoveDestinations.Groups(source, ids).Select(p => p.Title));
         Assert.Equal("Ungrouped", To(alpha)); Assert.Equal("Ungrouped", To(alpha, beta)); Assert.Equal("Biology", To(delta)); Assert.Equal("Biology,Ungrouped", To(alpha, gamma));
         Assert.Equal("Biology", PageMoveDestinations.Search(PageMoveDestinations.Groups(source, [delta]), "bio").Single().Title);
-        vm.DisbandAnyGroup(vm.GroupOf(kind, PageMoveDestinations.Groups(source, [delta])[0].Group!.Value)!, deleteItems: false); Assert.Equal("", To(delta));
+        vm.LibraryOf(kind).DisbandGroup(vm.LibraryOf(kind).GroupOf(PageMoveDestinations.Groups(source, [delta])[0].Group!.Value)!, deleteItems: false); Assert.Equal("", To(delta));
     });
 
     /// <summary>Cards to review: each set's own number, a folded group's together, nothing for what
@@ -486,7 +486,7 @@ public class LibraryTreeTests
         // In the trash, nothing is waiting.
         Assert.True(vm.LibraryOf(EditorDocumentKind.Flashcards)!.TrashItems([alpha])); tree.Refresh();
         Assert.Equal("Gamma:1 Gamma:1", Due()); Assert.Equal(1, vm.FlashcardsDue());
-        Assert.True(vm.UndoStep(EditorDocumentKind.Flashcards)); tree.Refresh(); Assert.Equal(4, vm.FlashcardsDue());
+        Assert.True(vm.LibraryOf(EditorDocumentKind.Flashcards).Undo()); tree.Refresh(); Assert.Equal(4, vm.FlashcardsDue());
     });
 
     [Fact]
@@ -494,7 +494,7 @@ public class LibraryTreeTests
     {
         foreach (var kind in new[] { EditorDocumentKind.Quiz, EditorDocumentKind.MindMap })
         { var (tree, _, _, _, _) = Build(vm, kind); Assert.All(tree.Rows, row => Assert.Equal(0, row.Due)); }
-        Assert.False(vm.TreeSource(EditorDocumentKind.Note).CountsDue);
+        Assert.False(vm.LibraryOf(EditorDocumentKind.Note).CountsDue);
     });
 
     /// <summary>The list on the dashboard was made while it still had its group.</summary>
@@ -502,13 +502,6 @@ public class LibraryTreeTests
     public void One_left_alone_in_a_group_stands_by_itself_on_the_dashboard(string name) => PageActionsTests.Run((vm, _) =>
     {
         var kind = Kind(name); var group = Guid.NewGuid();
-        if (kind == EditorDocumentKind.Note)
-        {
-            vm.Notes.Add(new NoteCardViewModel(new NoteDocument { Title = "Alone", GroupId = group }, _ => { }));
-            typeof(MainViewModel).GetMethod("NormalizeGroups", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(vm, null);
-            Assert.Single(vm.NotesView.Cast<object>());
-            return;
-        }
         var item = LibraryKit.Item(kind, "Alone", group); vm.Put(item);
         var library = vm.LibraryOf(kind)!; var view = (System.ComponentModel.ICollectionView)library.GetType().GetProperty("View")!.GetValue(library)!;
         Assert.Empty(view.Cast<object>());
@@ -516,26 +509,49 @@ public class LibraryTreeTests
         Assert.Same(item, Assert.Single(view.Cast<object>()));
     });
 
-    /// <summary>One menu for a card and its row in the panel: what it offers, in order, and that a page
-    /// keeps none of its own beside it.</summary>
-    [Theory] [MemberData(nameof(Kinds))]
-    public void A_card_and_its_row_open_one_menu(string name) => PageActionsTests.Run((_, _) =>
+    private sealed class MenuHost(bool dashboard) : Controls.IItemMenuHost
+    {
+        internal List<PageAction> Asked { get; } = [];
+        internal int Changes { get; private set; }
+        public System.Windows.Window? DialogOwner => null;
+        public bool IsDashboard => dashboard;
+        public bool RunOwn(PageAction action, ILibraryItem item, System.Windows.FrameworkElement target) { Asked.Add(action); return action is not (PageAction.Favorite or PageAction.Duplicate or PageAction.RemoveFromGroup); }
+        public void Changed() => Changes++;
+        public Task RunOperationAsync(Func<CancellationToken, IProgress<string>, Task> work) => Task.CompletedTask;
+    }
+
+    /// <summary>One menu for a card and its row in the panel, whichever kind: what it offers is the list's, and
+    /// what a view does not do its own way is done to the document.</summary>
+    [Theory] [InlineData("Note")] [MemberData(nameof(Kinds))]
+    public void A_card_and_its_row_open_one_menu(string name) => PageActionsTests.Run((vm, _) =>
     {
         LocalizationService.SetCulture("en");
-        var menu = new System.Windows.Controls.ContextMenu(); var run = new List<PageAction>();
-        string[] Offered(bool grouped, bool favorite)
+        var kind = name == "Note" ? EditorDocumentKind.Note : Kind(name); vm.Ready(kind); var library = vm.LibraryOf(kind);
+        var group = Guid.NewGuid(); var one = vm.Put(LibraryKit.Item(kind, "One", group)); vm.Put(LibraryKit.Item(kind, "Two", group)); vm.Put(LibraryKit.Item(kind, "Three", group));
+        one.Document.Schedules = [new() { ScheduledAt = DateTime.Now.AddDays(1) }];
+        static string Read(System.Windows.Controls.ContextMenu menu) => string.Join(" ", menu.Items.Cast<object>().Select(item => item is System.Windows.Controls.MenuItem choice ? (string)choice.Header : "|"));
+        static void Press(System.Windows.Controls.ContextMenu menu, string key)
         {
-            Controls.ItemActionMenu.Fill(menu, Kind(name), grouped, favorite, run.Add, _ => { });
-            return [.. menu.Items.Cast<object>().Select(item => item is System.Windows.Controls.MenuItem choice ? (string)choice.Header : "|")];
+            menu.Items.OfType<System.Windows.Controls.MenuItem>().Single(item => (string)item.Header == LocalizationService.GetString(key)).RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.MenuItem.ClickEvent));
+            System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
         }
-        string[] Words(string keys) => [.. keys.Split(' ').Select(key => key == "|" ? key : LocalizationService.GetString(key))];
-        var delete = name == "Flashcards" ? "DeleteFlashcardSet" : "Delete";
-        Assert.Equal(Words("Open OpenInNewTab | AddToFavorites RenameApply MoveTo RemoveFromGroup Duplicate | Info CalendarAssignMenu | SelectMultiple | " + delete), Offered(grouped: true, favorite: false));
-        Assert.Equal(Words("Open OpenInNewTab | RemoveFromFavorites RenameApply MoveTo Duplicate | Info CalendarAssignMenu | SelectMultiple | " + delete), Offered(grouped: false, favorite: true));
-        foreach (var item in menu.Items.OfType<System.Windows.Controls.MenuItem>()) item.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.MenuItem.ClickEvent));
-        Assert.Empty(run); // only once the menu is closed
-        System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Background);
-        Assert.Equal(PageActionCatalog.ItemMenu(grouped: false).SelectMany(group => group), run);
+        foreach (var dashboard in new[] { false, true })
+        {
+            var host = new MenuHost(dashboard); var target = new System.Windows.Controls.Border();
+            System.Windows.Controls.ContextMenu Menu() => Controls.ItemActionMenu.Build(vm, host, library.Find(one.Document.Id)!, target);
+            Assert.Equal(string.Join(" | ", PageActionCatalog.Menu(kind, grouped: true, dashboard).Select(actions => string.Join(" ", actions.Select(action => LocalizationService.GetString(PageActionCatalog.HeaderKey(action, false)))))), Read(Menu()));
+            Press(Menu(), "AddToFavorites"); Assert.True(one.Document.IsPinned); Press(Menu(), "RemoveFromFavorites"); Assert.False(one.Document.IsPinned);
+            Press(Menu(), "Delete"); Assert.Equal([PageAction.Favorite, PageAction.Favorite, PageAction.Delete], host.Asked); Assert.Equal(2, host.Changes);
+        }
+        var panel = new MenuHost(false);
+        Press(Controls.ItemActionMenu.Build(vm, panel, one, new System.Windows.Controls.Border()), "Duplicate");
+        var copy = library.Items.Single(item => item.Title.StartsWith("One") && item != one);
+        Assert.Empty(copy.Document.Schedules); Assert.Single(one.Document.Schedules); // a copy never reminds of the same again
+        Press(Controls.ItemActionMenu.Build(vm, panel, one, new System.Windows.Controls.Border()), "RemoveFromGroup"); Assert.Null(library.Find(one.Document.Id)!.Document.GroupId);
+        // Several chosen: the same for every kind, and only what can change something is offered.
+        var chosen = Controls.ItemActionMenu.BuildSelection(vm, panel, kind, [one.Document.Id]);
+        Assert.Equal(string.Join(" | ", PageActionCatalog.SelectionMenu().Select(actions => string.Join(" ", actions.Select(action => LocalizationService.GetString(PageActionCatalog.HeaderKey(action)))))), Read(chosen));
+        Assert.Equal(["MassSelectUnpinSelected"], chosen.Items.OfType<System.Windows.Controls.MenuItem>().Where(item => !item.IsEnabled).Select(item => (string)item.Header == LocalizationService.GetString("MassSelectUnpinSelected") ? "MassSelectUnpinSelected" : (string)item.Header));
         Assert.DoesNotContain("<MenuItem", File.ReadAllText(Path.Combine(Root(), "Scriblucent", "Views", "Dashboards", "DashboardPage.xaml")));
     });
 

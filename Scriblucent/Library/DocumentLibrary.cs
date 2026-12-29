@@ -12,18 +12,19 @@ using static Scriblucent.Library.SortKeys;
 namespace Scriblucent.Library;
 
 /// <summary>
-/// A library of one kind of document (flashcards, quizzes or mind maps): what is in it, its trash
-/// and groups, how its dashboard shows it, and all that can be done to it. One for all three; what
-/// sets a kind apart is its <see cref="LibraryKind{TDocument,TItem}"/>. This part is what a screen
-/// binds to. The rest by its job: Storage, Arrangement, Changes, Selection, Undo and Panel.
+/// A library of one kind of document (notes, flashcards, quizzes or mind maps): what is in it, its trash
+/// and groups, how its dashboard shows it, and all that can be done to it. One for all four; what
+/// sets a kind apart is its <see cref="LibraryKind{TDocument,TItem}"/>, and what only pages can do is
+/// in <see cref="NotesLibrary"/>. This part is what a screen binds to. The rest by its job: Storage,
+/// Arrangement, Changes, Selection, Undo and Panel.
 /// </summary>
-public sealed partial class DocumentLibrary<TDocument, TItem> : ViewModelBase, IDocumentLibrary
+public partial class DocumentLibrary<TDocument, TItem> : ViewModelBase, IDocumentLibrary
     where TDocument : class, ILibraryDocument where TItem : LibraryItemViewModel<TDocument>
 {
-    private readonly ILibraryHost _host;
-    private readonly LibraryKind<TDocument, TItem> _kind;
-    private readonly BulkObservableCollection<TItem> _items = new(), _trash = new();
-    private LibrarySections _sections = new()
+    private protected readonly ILibraryHost _host;
+    private protected readonly LibraryKind<TDocument, TItem> _kind;
+    private protected readonly BulkObservableCollection<TItem> _items = new(), _trash = new();
+    private protected LibrarySections _sections = new()
     {
         GroupsVisible = true, UngroupedVisible = true, UngroupedExpanded = true,
         GroupsFirst = true, Sort = SortLastModifiedDesc
@@ -34,7 +35,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem> : ViewModelBase, I
         _host = host;
         _kind = kind;
         View = CollectionViewSource.GetDefaultView(_items);
-        View.Filter = item => item is TItem { Document.GroupId: null } shown && Matches(shown);
+        View.Filter = item => item is TItem { Document.GroupId: null } shown && Shows(shown);
         SortView();
         _items.CollectionChanged += OnItemsChanged;
     }
@@ -66,8 +67,8 @@ public sealed partial class DocumentLibrary<TDocument, TItem> : ViewModelBase, I
     public string CountText => LocalizationService.Count(_kind.CountFormatKey, Count);
 
     private bool? _hasUngrouped;
-    public bool HasUngrouped => _hasUngrouped ??= _items.Any(item => !item.Document.GroupId.HasValue && Matches(item));
-    private void NotifyHasUngroupedChanged()
+    public bool HasUngrouped => _hasUngrouped ??= _items.Any(item => !item.Document.GroupId.HasValue && Shows(item));
+    private protected void NotifyHasUngroupedChanged()
     {
         _hasUngrouped = null;
         OnPropertyChanged(nameof(HasUngrouped));
@@ -95,7 +96,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem> : ViewModelBase, I
     }
 
     /// <summary>Everything that tells how much there is.</summary>
-    private void NotifyChanged()
+    private protected void NotifyChanged()
     {
         NotifyPanel();
         OnPropertyChanged(nameof(HasItems));
@@ -191,6 +192,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem> : ViewModelBase, I
             if (field == next) return;
             var deleting = next.Length < field.Length;
             field = next;
+            _words = next.Split([' ', ',', ';', '|'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
             OnPropertyChanged();
             _host.QueueSearchFilterApply(() => ApplyFilters(), deleting);
         }
@@ -222,7 +224,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem> : ViewModelBase, I
         ApplyFilters();
     }
 
-    private void RefreshTags()
+    private protected void RefreshTags()
     {
         TagFilterItemViewModel.Refresh(TagFilters, TagFilterItemViewModel.Sorted(_items.Select(item => item.Document.Tags)), _tags, SelectTag);
         OnPropertyChanged(nameof(HasTagFilters));
@@ -230,21 +232,34 @@ public sealed partial class DocumentLibrary<TDocument, TItem> : ViewModelBase, I
         CommandManager.InvalidateRequerySuggested();
     }
 
-    bool IDocumentLibrary.ContainsText(ILibraryItem item, string text) => _kind.ContainsText(((TItem)item).Document, text);
+    // ---- What is looked for --------------------------------------------------------------------------------
 
-    private bool Matches(TItem item)
-    {
-        if (_tags.Count > 0 && item.Document.Tags?.Any(_tags.Contains) != true) return false;
-        var query = SearchQuery.Trim();
-        return query.Length == 0 || item.Title.Contains(query, StringComparison.OrdinalIgnoreCase)
-            || item.TagsDisplay.Contains(query, StringComparison.OrdinalIgnoreCase) || _kind.ContainsText(item.Document, query);
-    }
+    /// <summary>What is searched for: each word may be found in another place.</summary>
+    private protected string[] _words = [];
+    private protected bool HasFilters => _words.Length > 0 || _tags.Count > 0;
 
-    private void ApplyFilters(bool rebuildGroups = true)
+    /// <summary>Whether it is what the search and the tags ask for: every word, and every tag.</summary>
+    private protected bool Matches(TItem item)
+        => _tags.All(tag => item.Document.Tags?.Any(own => tag.Equals(own?.Trim(), StringComparison.OrdinalIgnoreCase)) == true)
+            && _words.All(word => item.SearchText.Contains(word, StringComparison.OrdinalIgnoreCase)
+                || item.Document.GroupId is Guid group && _groupData.TryGetValue(group, out var data) && data.Name.Contains(word, StringComparison.OrdinalIgnoreCase)
+                || HoldsText(item, word));
+
+    /// <summary>Whether its dashboard has a card for it now.</summary>
+    private protected virtual bool Shows(TItem item) => Matches(item);
+
+    /// <summary>Whether what is in it (cards, questions, nodes, a text) holds a word.</summary>
+    private protected virtual bool HoldsText(TItem item, string word) => _kind.ContainsText(item.Document, word);
+
+    /// <summary>Those whose content holds each of the words.</summary>
+    internal virtual Task<IEnumerable<Guid>> Holding(string[] words)
+        => Task.FromResult<IEnumerable<Guid>>([.. _items.Where(item => words.All(word => HoldsText(item, word))).Select(item => item.Document.Id)]);
+    Task<IEnumerable<Guid>> IDocumentLibrary.Holding(string[] words) => Holding(words);
+
+    private protected virtual void ApplyFilters(bool rebuildGroups = true)
     {
         View.Refresh();
         if (rebuildGroups) RebuildGroups();
-        RefreshRecent();
         NotifyChanged();
         _host.DashboardItemsChanged();
     }

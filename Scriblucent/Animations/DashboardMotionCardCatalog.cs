@@ -22,69 +22,27 @@ internal static class DashboardMotionCardCatalog
 
     public static bool TryGetItemIdFromGridItem(object? item, DashboardMotionScope scope, out Guid id)
     {
-        return TryGetIdFromObject(item, out id) && ScopeOf(item!) == scope;
+        return TryGetIdFromObject(item, out id) && ((ILibraryItem)item!).Kind.Scope() == scope;
     }
 
     private static bool TryGetIdFromObject(object? value, out Guid id)
     {
-        id = value switch { NoteCardViewModel note => note.Document.Id, ILibraryItem item => item.Document.Id, _ => Guid.Empty };
-        return value is NoteCardViewModel or ILibraryItem;
+        id = (value as ILibraryItem)?.Document.Id ?? Guid.Empty;
+        return value is ILibraryItem;
     }
-
-    private static DashboardMotionScope ScopeOf(object item) => item is ILibraryItem document ? document.Kind.Scope() : DashboardMotionScope.Notes;
 
     public static bool MatchesScope(FrameworkElement element, DashboardMotionScope scope)
-    {
-        if (!TryGetItemId(element, out _))
-            return false;
-
-        return scope switch
-        {
-            DashboardMotionScope.Notes => element is NoteCardControl,
-            DashboardMotionScope.Flashcards => GetViewModelType(element) == typeof(FlashcardSetViewModel),
-            DashboardMotionScope.Quizzes => GetViewModelType(element) == typeof(QuizViewModel),
-            DashboardMotionScope.MindMaps => GetViewModelType(element) == typeof(MindMapViewModel),
-            _ => false
-        };
-    }
-
-    private static Type? GetViewModelType(FrameworkElement element)
-    {
-        if (TryGetIdFromObject(element.Tag, out _))
-            return element.Tag?.GetType();
-
-        if (TryGetIdFromObject(element.DataContext, out _))
-            return element.DataContext?.GetType();
-
-        return null;
-    }
+        => (element.DataContext as ILibraryItem)?.Kind.Scope() == scope;
 
     public static FrameworkElement? ResolveLayoutRoot(FrameworkElement element, DashboardMotionScope scope)
     {
-        if (element is NoteCardControl noteCard && scope == DashboardMotionScope.Notes)
-            return noteCard;
-
-        var current = element as DependencyObject;
-        while (current is not null)
-        {
-            if (current is FrameworkElement framework
-                && MatchesScope(framework, scope)
-                && IsListingLayoutRoot(framework))
-                return framework;
-
-            current = VisualTreeHelper.GetParent(current);
-        }
-
-        return null;
+        DependencyObject? current = element;
+        while (current is not null and not LibraryCard) current = VisualTreeHelper.GetParent(current);
+        return current is LibraryCard card && MatchesScope(card, scope) ? card : null;
     }
 
-    public static FrameworkElement ResolveMotionSurface(FrameworkElement layoutRoot, DashboardMotionScope scope)
-    {
-        if (scope == DashboardMotionScope.Notes)
-            return layoutRoot;
-
-        return FindListingMotionSurface(layoutRoot) ?? layoutRoot;
-    }
+    public static FrameworkElement ResolveMotionSurface(FrameworkElement layoutRoot)
+        => (layoutRoot as LibraryCard)?.Face ?? layoutRoot;
 
     public static bool TryResolveCard(
         FrameworkElement element,
@@ -102,51 +60,8 @@ internal static class DashboardMotionCardCatalog
             return false;
 
         layoutRoot = resolved;
-        motionSurface = ResolveMotionSurface(layoutRoot, scope);
+        motionSurface = ResolveMotionSurface(layoutRoot);
         return true;
-    }
-
-    private static bool IsListingLayoutRoot(FrameworkElement element)
-    {
-        if (element is not Border border)
-            return false;
-
-        // Must be resolvable from this element's OWN Tag, not an inherited DataContext.
-        // Inner content borders (e.g. FlashcardSetCardBorder) don't set Tag themselves but
-        // inherit the same DataContext as the true outer wrapper, and can independently satisfy
-        // FindListingMotionSurface (e.g. via a nested tag-chip Border) - so the general
-        // TryGetItemId (which falls back to DataContext) would wrongly match them too, making
-        // the resolver cache the inner border as the "layout root" instead of the real wrapper.
-        if (!TryGetIdFromObject(border.Tag, out _))
-            return false;
-
-        return FindListingMotionSurface(border) is not null || CardSurfaceMotionBehavior.GetIsEnabled(border);
-    }
-
-    private static FrameworkElement? FindListingMotionSurface(DependencyObject root)
-    {
-        var count = VisualTreeHelper.GetChildrenCount(root);
-        for (var i = 0; i < count; i++)
-        {
-            var child = VisualTreeHelper.GetChild(root, i);
-            if (child is Border innerBorder)
-                return innerBorder;
-
-            // The nine-slice card shadow (CardShadowLayer) wraps the styled card border in a
-            // Grid alongside the shadow layer, so the border is no longer the direct child -
-            // look one level deeper rather than treat the wrapper itself as the motion surface.
-            if (child is Panel panel)
-            {
-                var nestedCount = VisualTreeHelper.GetChildrenCount(panel);
-                for (var j = 0; j < nestedCount; j++)
-                {
-                    if (VisualTreeHelper.GetChild(panel, j) is Border nestedBorder)
-                        return nestedBorder;
-                }
-            }
-        }
-
-        return null;
     }
 
     public static (double Width, double MinHeight) GetListingLayoutDefaults(DashboardMotionScope scope, bool grouped = false)
@@ -164,10 +79,11 @@ internal static class DashboardMotionCardCatalog
         for (var i = 0; i < count; i++)
         {
             var child = VisualTreeHelper.GetChild(root, i);
-            if (child is FrameworkElement framework
-                && MatchesScope(framework, scope)
-                && (scope == DashboardMotionScope.Notes || IsListingLayoutRoot(framework)))
-                yield return framework;
+            if (child is LibraryCard card)
+            {
+                if (MatchesScope(card, scope)) yield return card;
+                continue;
+            }
 
             foreach (var nested in EnumerateLayoutRoots(child, scope))
                 yield return nested;

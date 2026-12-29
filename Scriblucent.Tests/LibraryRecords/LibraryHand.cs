@@ -10,20 +10,20 @@ using Scriblucent.ViewModels;
 namespace Scriblucent.Tests.LibraryRecords;
 
 /// <summary>
-/// What a person can do to one of the three libraries, by the names the app has for it. The
+/// What a person can do to one of the libraries, by the names the app has for it. The
 /// only part of these records that knows them: when the app's names change, the records do not.
 /// </summary>
 internal sealed class LibraryHand(MainViewModel vm, EditorDocumentKind kind)
 {
     private const BindingFlags Any = BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic;
 
-    private readonly IDocumentLibrary _library = vm.LibraryOf(kind)!;
+    private readonly IDocumentLibrary _library = vm.LibraryOf(kind);
 
     internal MainViewModel Vm => vm;
     internal EditorDocumentKind Kind => kind;
     internal DashboardMotionScope Scope => _library.Scope;
-    internal string FileName => kind switch { EditorDocumentKind.Flashcards => "flashcard-sets.json", EditorDocumentKind.Quiz => "quizzes.json", _ => "mind-maps.json" };
-    internal Type DocumentType => kind switch { EditorDocumentKind.Flashcards => typeof(FlashcardSetDocument), EditorDocumentKind.Quiz => typeof(QuizDocument), _ => typeof(MindMapDocument) };
+    internal string FileName => kind switch { EditorDocumentKind.Note => "notes.json", EditorDocumentKind.Flashcards => "flashcard-sets.json", EditorDocumentKind.Quiz => "quizzes.json", _ => "mind-maps.json" };
+    internal Type DocumentType => kind switch { EditorDocumentKind.Note => typeof(NoteDocument), EditorDocumentKind.Flashcards => typeof(FlashcardSetDocument), EditorDocumentKind.Quiz => typeof(QuizDocument), _ => typeof(MindMapDocument) };
 
     private object Get(string name) => _library.GetType().GetProperty(name)!.GetValue(_library)!;
     private object? Call(string name, params object?[] arguments)
@@ -35,9 +35,13 @@ internal sealed class LibraryHand(MainViewModel vm, EditorDocumentKind kind)
         { System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error.InnerException).Throw(); throw; }
     }
 
+    internal string CopySuffix => Scriblucent.Localization.LocalizationService.GetString("PageCopySuffix");
+
     // ---- What is there --------------------------------------------------------------------------
 
     internal IList Items => (IList)_library.Items;
+    /// <summary>As they are sorted now: the list itself is in no order anyone sees.</summary>
+    internal IReadOnlyList<ILibraryItem> InOrder => _library.InOrder;
     internal IList Trash => (IList)_library.Trash;
     internal IList Recent => (IList)Get("Recent");
     internal IList Groups => _library.Groups;
@@ -80,10 +84,15 @@ internal sealed class LibraryHand(MainViewModel vm, EditorDocumentKind kind)
         foreach (var document in documents) list.Add(document);
         Call("AddImported", list);
     }
-    internal bool Commit(object document) => _library.CommitFromEditor((ILibraryDocument)document);
+    internal bool Commit(object document)
+    {
+        // A note's editor opens only what is there.
+        if (document is NoteDocument note && _library.Find(note.Id) is null) { vm.Notes.AddFromFile(note); return Save(); }
+        return _library.CommitFromEditor((ILibraryDocument)document);
+    }
     internal bool Save() => _library.TrySave();
     internal void Load() => _library.Load();
-    internal void Show() => (kind switch { EditorDocumentKind.Flashcards => vm.ShowFlashcardsCommand, EditorDocumentKind.Quiz => vm.ShowQuizzesCommand, _ => vm.ShowMindMapsCommand }).Execute(null);
+    internal void Show() { (kind switch { EditorDocumentKind.Note => vm.ShowNotesCommand, EditorDocumentKind.Flashcards => vm.ShowFlashcardsCommand, EditorDocumentKind.Quiz => vm.ShowQuizzesCommand, _ => vm.ShowMindMapsCommand }).Execute(null); Load(); }
 
     internal void Pin(object item) => _library.TogglePin((ILibraryItem)item);
     internal void Duplicate(object item) => Call("Duplicate", item);
@@ -105,6 +114,14 @@ internal sealed class LibraryHand(MainViewModel vm, EditorDocumentKind kind)
     internal void Section(string label, bool on) => _library.GetType().GetProperty(Sections.First(s => s.Label == label).Name)!.SetValue(_library, on);
 
     internal bool Favorite(Guid id, Guid beside) => (bool)Call("SetFavorite", id, true, beside)!;
+
+    // ---- What the side panel does -------------------------------------------------------------------
+
+    internal bool PanelRename(Guid id, string title) => _library.RenameItem(id, title);
+    internal bool PanelMove(Guid id, Guid? group, Guid? beside = null) => _library.MoveItems([id], group, beside, after: beside is not null);
+    internal bool PanelFavorites(params Guid[] ids) => _library.SetFavorites(ids, true);
+    internal bool PanelCopy(params Guid[] ids) => _library.DuplicateItems(ids);
+    internal bool PanelDelete(params Guid[] ids) => _library.TrashItems(ids);
 
     internal void Choose(params object[] items)
     {

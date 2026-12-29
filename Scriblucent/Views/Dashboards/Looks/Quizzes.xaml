@@ -2,5 +2,6 @@
     <DataTemplate x:Key="Look.Body">
         <TextBlock Text="{Binding QuestionCountText}" Style="{StaticResource DashboardCardTextStyle}"/>
     </DataTemplate>
+    <Dock x:Key="Look.FootSide">Left</Dock>
     <DataTemplate x:Key="Look.Foot"/>
 </ResourceDictionary>

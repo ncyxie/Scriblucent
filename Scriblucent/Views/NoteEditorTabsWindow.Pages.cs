@@ -60,11 +60,11 @@ public partial class EditorWorkspaceWindow
         // Page icons chosen in the tree show on their tabs.
         DataContextChanged += (_, e) =>
         {
-            if (e.OldValue is MainViewModel before) before.PageIconChanged -= IconChanged;
-            if (e.NewValue is MainViewModel after) after.PageIconChanged += IconChanged;
+            if (e.OldValue is MainViewModel before) before.Notes.IconChanged -= IconChanged;
+            if (e.NewValue is MainViewModel after) after.Notes.IconChanged += IconChanged;
         };
-        if (DataContext is MainViewModel current) current.PageIconChanged += IconChanged;
-        Closed += (_, _) => { if (DataContext is MainViewModel vm) vm.PageIconChanged -= IconChanged; };
+        if (DataContext is MainViewModel current) current.Notes.IconChanged += IconChanged;
+        Closed += (_, _) => { if (DataContext is MainViewModel vm) vm.Notes.IconChanged -= IconChanged; };
         InitializePeek();
         // Another app in front puts the floating card away (a dialog of this app's own does not).
         Deactivated += (_, _) => Dispatcher.BeginInvoke(() =>
@@ -261,11 +261,11 @@ public partial class EditorWorkspaceWindow
         // The tree is showing, so the library is loaded: the page opens at once, its title ready
         // to type, and only then does a floating card go (a window of no documents would
         // otherwise close under it).
-        if (DataContext is MainViewModel { IsNotesDashboardReady: true } vm)
+        if (DataContext is MainViewModel { Notes.IsReady: true } vm)
         {
             try
             {
-                var page = vm.CreateNoteForEditor();
+                var page = vm.Notes.AddNew();
                 main.EditorWorkspace.OpenNote(page);
                 if (_pagesSheet) ClosePages(remember: false);
                 FocusPageTitle(page.Document.Id);
@@ -489,7 +489,7 @@ public partial class EditorWorkspaceWindow
 
     /// <summary>A document's schedule, over this window, in front. The floating pages (a popup, above
     /// anything inside the window) step aside for it and come back when it closes.</summary>
-    internal void ShowSchedule(MainViewModel vm, object item)
+    internal void ShowSchedule(MainViewModel vm, Library.ILibraryItem item)
     {
         if (_pagesSheet && _pagesOpen)
         {
@@ -502,7 +502,7 @@ public partial class EditorWorkspaceWindow
             }
             SchedulePanel.Hidden += Back;
         }
-        if (item is NoteCardViewModel page) SchedulePanel.ShowAnimated(vm, page); else if (item is Library.ILibraryItem document) MainWindow.ShowItemSchedule(SchedulePanel, vm, document);
+        MainWindow.ShowItemSchedule(SchedulePanel, vm, item);
     }
 
     private void PagesSelectionMore_Click(object sender, RoutedEventArgs e) => PagesTree.OpenSelectionMenu((FrameworkElement)sender);

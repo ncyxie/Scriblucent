@@ -20,7 +20,7 @@ internal static partial class Program
     // All document/settings writes are isolated. Callback gaps are not presented-frame FPS.
     private static void ProbeSidebarLoad()
     {
-        EventManager.RegisterClassHandler(typeof(NoteCardControl), FrameworkElement.LoadedEvent,
+        EventManager.RegisterClassHandler(typeof(LibraryCard), FrameworkElement.LoadedEvent,
             new RoutedEventHandler((_, _) => _sidebarLoadedCards++));
         var report = new List<string>();
         void Mark(string value) { Console.WriteLine(value); report.Add(value); File.WriteAllLines(Path.Combine(_output, "sidebar-load.txt"), report); }
@@ -39,7 +39,7 @@ internal static partial class Program
             }
             else
             {
-                var groups = Enumerable.Range(0, name.StartsWith("grouped", StringComparison.Ordinal) ? 100 : 0).Select(i => new NoteGroupData { GroupId = Guid.NewGuid(), Name = $"Group {i}", SortOrder = i }).ToList();
+                var groups = Enumerable.Range(0, name.StartsWith("grouped", StringComparison.Ordinal) ? 100 : 0).Select(i => new LibraryGroupData { GroupId = Guid.NewGuid(), Name = $"Group {i}", SortOrder = i }).ToList();
                 var count = name switch { "small" => 100, "grouped-variable" => 19900, _ => 20000 };
                 var preview = name == "grouped-variable" ? new string('x', 72) + "\r\n" + new string('y', 72) : "Repeatable sidebar layout workload.";
                 File.WriteAllText(Path.Combine(store, "notes.json"), JsonSerializer.Serialize(new NotesStoreData
@@ -61,7 +61,7 @@ internal static partial class Program
                 window.Show(); window.Activate(); window.WindowState = WindowState.Maximized;
                 var layer = (FrameworkElement)window.FindName("DashboardLoadingLayer");
                 WaitLoading(() => vm.IsActiveDashboardReady && layer.Visibility == Visibility.Collapsed, 90000); Pump(1500);
-                Mark($"{name}: notes={vm.Notes.Count} loadedCards={_sidebarLoadedCards} visibleCards={ControlTree(window).OfType<NoteCardControl>().Count(c => c.IsVisible)} activeGroups={ControlTree(window).OfType<DashboardGroupCard>().Count(c => c.IsVisible)} size={window.ActualWidth:F0}x{window.ActualHeight:F0} loadAndSettle={loadWatch.ElapsedMilliseconds}ms");
+                Mark($"{name}: notes={vm.Notes.Items.Count} loadedCards={_sidebarLoadedCards} visibleCards={ControlTree(window).OfType<LibraryCard>().Count(c => c.IsVisible)} activeGroups={ControlTree(window).OfType<DashboardGroupCard>().Count(c => c.IsVisible)} size={window.ActualWidth:F0}x{window.ActualHeight:F0} loadAndSettle={loadWatch.ElapsedMilliseconds}ms");
                 Require(_sidebarLoadedCards < 160, "Startup loaded distant cards rather than only the viewport/cache band.");
                 var sidebar = (FrameworkElement)window.FindName("SidebarChrome");
                 var states = typeof(SidebarResizeMotion).GetField("States", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
@@ -107,7 +107,7 @@ internal static partial class Program
                 foreach (var fraction in new[] { .2, .4, .6, .8, 1, 0 })
                 {
                     viewer.ScrollToVerticalOffset(viewer.ScrollableHeight * fraction); Pump(400);
-                    var live = ControlTree(window).OfType<NoteCardControl>().ToArray();
+                    var live = ControlTree(window).OfType<LibraryCard>().ToArray();
                     // DashboardVirtualizedCardGrid.HeldCardLimit, beside the ones on screen.
                     Require(live.Length <= 160 + live.Count(c => c.IsVisible), "Visited off-screen groups retained live card controls.");
                     Require(live.Any(c => c.IsVisible), "The destination viewport failed to realize cards.");

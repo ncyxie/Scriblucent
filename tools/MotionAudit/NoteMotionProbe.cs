@@ -27,16 +27,16 @@ internal static partial class Program
         var theme = Environment.GetEnvironmentVariable("SCRIBLUCENT_PROBE_THEME") ?? "Light"; LoadNativeControlResources(theme); ThemeManager.SetTheme(theme); LocalizationService.SetCulture("en"); MotionPolicy.Configure(MotionPreference.Full, false);
         var store = Path.Combine(_output, "store"); Directory.CreateDirectory(store);
         var vm = new MainViewModel(settings, loadPersistedContent: false, applyThemeAndCulture: false) { PersistenceDirectoryOverride = store };
-        vm.TrySaveNotes(); vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note);
+        vm.Notes.TrySave(); vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note);
         var wait = Stopwatch.StartNew();
-        while (!vm.IsNotesDashboardReady && wait.ElapsedMilliseconds < 5000) Pump(25);
+        while (!vm.Notes.IsReady && wait.ElapsedMilliseconds < 5000) Pump(25);
         var dashboard = new Window { DataContext = vm, Content = new TextBlock { Text = "Motion probe" }, Width = 900, Height = 700, ShowInTaskbar = false };
         _app.MainWindow = dashboard; dashboard.Show(); Pump(300);
         var service = new EditorWorkspaceService(dashboard, vm);
         var lines = new List<string>();
         void Line(string text) { lines.Add(text); Console.WriteLine(text); }
         var body = string.Join("\n", Enumerable.Range(0, 60).Select(i => $"Paragraph {i}: an ordinary line of note text, long enough to wrap across the editor at its usual width."));
-        NoteCardViewModel Note(string title) => vm.AddNoteFromDocument(new NoteDocument { Title = title, Content = body });
+        NoteCardViewModel Note(string title) => vm.Notes.AddFromFile(new NoteDocument { Title = title, Content = body });
 
         void Measure(string label, Action action, int motionMs, int totalMs)
         {
@@ -192,7 +192,7 @@ internal static partial class Program
             using var photo = new MemoryStream(); jpeg.Save(photo);
             foreach (var run in new[] { "first", "second", "picture" })
             {
-                var note = vm.AddNoteFromDocument(run == "picture"
+                var note = vm.Notes.AddFromFile(run == "picture"
                     ? new NoteDocument { Title = "Real open picture", Content = "Before ￼ after." + Environment.NewLine + body,
                         Images = [new NoteImageAttachment { Id = Guid.NewGuid(), Data = Convert.ToBase64String(photo.ToArray()), Width = 420, Height = 280, WrapMode = NoteImageWrapMode.Inline, InlineAnchorOffset = 7 }] }
                     : new NoteDocument { Title = "Real open " + run, Content = body });
@@ -333,7 +333,7 @@ internal static partial class Program
             WaitLoading(() => vm.IsActiveDashboardReady, 15000);
             Pump(2000);
             var body = string.Join(Environment.NewLine, Enumerable.Range(0, 60).Select(i => $"Paragraph {i}: an ordinary line of note text, long enough to wrap across the editor at its usual width."));
-            window.OpenNoteEditor(vm.AddNoteFromDocument(new NoteDocument { Title = "Dialog film", Content = body }));
+            window.OpenNoteEditor(vm.Notes.AddFromFile(new NoteDocument { Title = "Dialog film", Content = body }));
             Pump(2500);
             var opened = window.EditorWorkspace.Window!;
             NoteMotionNative.BringToForeground(opened); Pump(400);

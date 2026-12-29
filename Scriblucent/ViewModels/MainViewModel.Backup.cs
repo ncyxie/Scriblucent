@@ -15,7 +15,7 @@ public partial class MainViewModel
         SaveAllDashboardContent();
         if (!FinishSaving(TimeSpan.FromSeconds(10))) throw new IOException(Localization.LocalizationService.GetString("LibrarySaveFailed"));
         var (folder, settings) = (LibraryFolder, AppSettingsService.Load());
-        var info = new BackupInfo(LibraryBackup.Format, DateTime.Now, Notes.Count(note => !note.Document.IsDeleted), FlashcardSets.Items.Count, Quizzes.Items.Count, MindMaps.Items.Count);
+        var info = new BackupInfo(LibraryBackup.Format, DateTime.Now, Notes.Items.Count, FlashcardSets.Items.Count, Quizzes.Items.Count, MindMaps.Items.Count);
         await Task.Run(() => LibraryBackup.Create(folder, path, settings, info));
     }
 

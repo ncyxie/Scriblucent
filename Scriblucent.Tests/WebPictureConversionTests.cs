@@ -134,8 +134,7 @@ public class WebPictureConversionTests
             var replaced = ScribDoc.Text(Assert.Single(ScribDocImages.Nodes(importedDoc))["attrs"]?["src"])!;
             Assert.Equal(newBytes, File.ReadAllBytes(Path.Combine(destination,replaced)));
             Assert.Equal(oldBytes, File.ReadAllBytes(Path.Combine(destination,src)));
-            Assert.Equal(image.Id,Assert.Single(MainViewModel.CloneImageAttachments(note.Images,preserveIds:true)).Id);
-            Assert.NotEqual(image.Id,Assert.Single(MainViewModel.CloneImageAttachments(note.Images)).Id);
+            Assert.Equal(image.Id,Assert.Single(NoteContentSave.CopyPictures(note.Images)).Id);
         }
         finally { Directory.Delete(root,true); }
     }

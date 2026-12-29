@@ -72,7 +72,7 @@ public partial class PageTreeView
         {
             e.Handled = true;
             if (slot.Row is not { } row) return;
-            if (row.Kind == PageRowKind.Group) AddInGroup(row); else AddSubpage(row);
+            if (row.Kind == PageRowKind.Group) AddInGroup(row); else OpenNew(() => _vm!.Notes.CreateSubpage(row.Id));
         };
         return slot;
     }

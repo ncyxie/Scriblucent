@@ -24,17 +24,17 @@ public partial class PageSearchDialog : DialogWindow
     private Task _finding = Task.CompletedTask;
 
     /// <summary>Asks where <paramref name="pages"/> go, and moves them there (undoable in the
-    /// tree). Whether they moved.</summary>
-    internal static bool Move(MainViewModel vm, IReadOnlyCollection<Guid> pages, Window? owner, EditorDocumentKind kind = EditorDocumentKind.Note)
+    /// tree).</summary>
+    internal static void Move(MainViewModel vm, IReadOnlyCollection<Guid> pages, Window? owner, EditorDocumentKind kind = EditorDocumentKind.Note)
     {
-        if (pages.Count == 0) return false;
-        var source = vm.TreeSource(kind);
+        if (pages.Count == 0) return;
+        var source = vm.LibraryOf(kind);
         var notes = kind == EditorDocumentKind.Note;
         var title = pages.Count == 1 && source.TreeIndex().Find(pages.First()) is { } page
             ? string.Format(LocalizationService.GetString("PageMoveTitle"), page.Title)
             : string.Format(LocalizationService.GetString(notes ? "PageMoveTitleMany" : "ItemMoveTitleMany"), pages.Count);
-        var places = notes ? PageMoveDestinations.For(vm, pages) : PageMoveDestinations.Groups(source, pages);
-        return new PageSearchDialog(title, places, MoveThere) { Owner = owner is { IsVisible: true } ? owner : null }
+        var places = notes ? PageMoveDestinations.For(vm.Notes, pages) : PageMoveDestinations.Groups(source, pages);
+        new PageSearchDialog(title, places, MoveThere) { Owner = owner is { IsVisible: true } ? owner : null }
             // No group to go to: said, rather than an empty list to search.
             .Ask(!notes && places.Count == 0 ? "MoveNoOtherGroups" : "PageMoveNoMatches");
 
@@ -55,7 +55,7 @@ public partial class PageSearchDialog : DialogWindow
     internal static Guid? ChooseNote(MainViewModel vm, Window? owner, Guid? except)
     {
         Guid? chosen = null;
-        new PageSearchDialog(LocalizationService.GetString("LinkedNoteChooseTitle"), PageMoveDestinations.Notes(vm, except), (_, place) => { chosen = place.Parent; return true; })
+        new PageSearchDialog(LocalizationService.GetString("LinkedNoteChooseTitle"), PageMoveDestinations.Notes(vm.Notes, except), (_, place) => { chosen = place.Parent; return true; })
             { Owner = owner is { IsVisible: true } ? owner : null }.Ask("LinkedNoteNoMatches");
         return chosen;
     }
@@ -68,7 +68,7 @@ public partial class PageSearchDialog : DialogWindow
         var dialog = new PageSearchDialog(LocalizationService.GetString("GoToTitle"), PageMoveDestinations.Documents(vm), (_, place) =>
         {
             ctrl = MainWindow.OpensBehind;
-            chosen = place.Parent is not Guid id ? null : vm.LibraryOf(place.Kind) is { } library ? library.Find(id) : vm.FindNoteById(id);
+            chosen = place.Parent is not Guid id ? null : vm.LibraryOf(place.Kind).Find(id);
             return chosen is not null;
         }) { Owner = owner, _inContents = vm.FindInContents };
         dialog.SearchHint.Text = LocalizationService.GetString("GoToHint");

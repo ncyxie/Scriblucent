@@ -30,10 +30,10 @@ internal static partial class Program
         var store = Path.Combine(_output, "store");
         Directory.CreateDirectory(store);
         var vm = new MainViewModel(settings, loadPersistedContent: false, applyThemeAndCulture: false) { PersistenceDirectoryOverride = store };
-        Require(vm.TrySaveNotes(), "Could not initialize the isolated note store.");
+        Require(vm.Notes.TrySave(), "Could not initialize the isolated note store.");
         vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note);
         var startup = System.Diagnostics.Stopwatch.StartNew();
-        while (!vm.IsNotesDashboardReady && startup.ElapsedMilliseconds < 5000) Pump(25);
+        while (!vm.Notes.IsReady && startup.ElapsedMilliseconds < 5000) Pump(25);
         var dashboard = new Window { DataContext = vm, Content = new TextBlock { Text = "Dashboard" }, Width = 800, Height = 600, ShowActivated = false, ShowInTaskbar = false };
         _app.MainWindow = dashboard;
         dashboard.Show(); Pump(50);
@@ -41,11 +41,11 @@ internal static partial class Program
         var checks = new List<string>();
         void Pass(string text) { checks.Add("PASS " + text); Console.WriteLine("PASS " + text); }
 
-        var alpha = vm.AddNoteFromDocument(new NoteDocument { Title = "Alpha", Content = "Alpha text." });
-        var beta = vm.AddNoteFromDocument(new NoteDocument { Title = "Beta", Content = "" });
-        var untouched = vm.AddNoteFromDocument(new NoteDocument { Title = "Untouched", Content = "Plain {legacy} note." });
-        var richLegacy = vm.AddNoteFromDocument(new NoteDocument { Title = "Rich legacy", Content = RichLegacyContent() });
-        Require(vm.TrySaveNotes(), "Could not save the fixture notes.");
+        var alpha = vm.Notes.AddFromFile(new NoteDocument { Title = "Alpha", Content = "Alpha text." });
+        var beta = vm.Notes.AddFromFile(new NoteDocument { Title = "Beta", Content = "" });
+        var untouched = vm.Notes.AddFromFile(new NoteDocument { Title = "Untouched", Content = "Plain {legacy} note." });
+        var richLegacy = vm.Notes.AddFromFile(new NoteDocument { Title = "Rich legacy", Content = RichLegacyContent() });
+        Require(vm.Notes.TrySave(), "Could not save the fixture notes.");
 
         (EditorSession Session, NoteEditorWindow Editor, WebEditorSurface Surface) Open(NoteCardViewModel note)
         {
@@ -165,7 +165,7 @@ internal static partial class Program
             using var legacyBytes = new MemoryStream();
             new System.Windows.Documents.TextRange(legacyFlow.ContentStart, legacyFlow.ContentEnd).Save(legacyBytes, DataFormats.XamlPackage);
             var protectedContent = Convert.ToBase64String(legacyBytes.ToArray());
-            var protectedNote = vm.AddNoteFromDocument(new NoteDocument { Title = "Read only", Content = protectedContent });
+            var protectedNote = vm.Notes.AddFromFile(new NoteDocument { Title = "Read only", Content = protectedContent });
             service.OpenNote(protectedNote); Pump(400);
             var protectedSession = service.Window.Sessions.Single(s => s.Key.Id == protectedNote.Document.Id);
             var protectedEditor = (NoteEditorWindow)protectedSession.Editor;
@@ -201,7 +201,7 @@ internal static partial class Program
                 "Reopening and saving without edits added a history entry or changed the note.");
             Pass("reopen and save without edits leaves the note unchanged");
 
-            var openingNote = vm.AddNoteFromDocument(new NoteDocument { Title = "Opening", Content = "Keep this text" });
+            var openingNote = vm.Notes.AddFromFile(new NoteDocument { Title = "Opening", Content = "Keep this text" });
             service.OpenNote(openingNote);
             var openingSession = service.Window.Sessions.Single(s => s.Key.Id == openingNote.Document.Id);
             var openingEditor = (NoteEditorWindow)openingSession.Editor;
@@ -214,7 +214,7 @@ internal static partial class Program
                 "Completing browser initialization cleared a title edit made while the note was opening.");
             Pass("title edits made during browser initialization stay unsaved until saved");
 
-            var immediate = vm.AddNoteFromDocument(new NoteDocument { Title = "Immediate save", Content = "Opening save" });
+            var immediate = vm.Notes.AddFromFile(new NoteDocument { Title = "Immediate save", Content = "Opening save" });
             service.OpenNote(immediate);
             var immediateSession = service.Window.Sessions.Single(s => s.Key.Id == immediate.Document.Id);
             ((TextBox)((NoteEditorWindow)immediateSession.Editor).FindName("TitleTextBox")).Text = "Saved while opening";
@@ -241,7 +241,7 @@ internal static partial class Program
                     Require(stored == JsonSerializer.Serialize(source), "Reading a library copy mutated its original fields.");
                     if (result.Document is null || opened >= 3) continue;
                     var copy = EditorHosting.Clone(source); copy.Id = Guid.NewGuid(); copy.Title = "Library compatibility sample";
-                    var sampleCard = vm.AddNoteFromDocument(copy);
+                    var sampleCard = vm.Notes.AddFromFile(copy);
                     var loaded = Open(sampleCard);
                     Require(service.Window!.SaveSession(loaded.Session, false) && sampleCard.Document.Content == source.Content
                         && sampleCard.Document.ContentFormat == source.ContentFormat, "An untouched library copy changed its content or encoding.");
@@ -254,7 +254,7 @@ internal static partial class Program
             // Real desktop pixels (WPF captures cannot see the browser surface), both themes,
             // the web editor and the RichTextBox editor on the same text.
             var sample = "Weekly plan\nFinish the chapter on memory and spacing.\nReview flashcards before lunch, then rewrite the summary in plain words.\n\nQuestions: why does retrieval beat rereading?";
-            var webNote = vm.AddNoteFromDocument(new NoteDocument { Title = "Look check", Content = sample });
+            var webNote = vm.Notes.AddFromFile(new NoteDocument { Title = "Look check", Content = sample });
             foreach (var theme in new[] { "Light", "Dark" })
             {
                 ThemeManager.SetTheme(theme); Pump(300);
@@ -273,7 +273,7 @@ internal static partial class Program
             var openTimes = new List<long>();
             for (var i = 0; i < 10; i++)
             {
-                var note = vm.AddNoteFromDocument(new NoteDocument { Title = $"Tab {i + 1}", Content = sample });
+                var note = vm.Notes.AddFromFile(new NoteDocument { Title = $"Tab {i + 1}", Content = sample });
                 var clock = System.Diagnostics.Stopwatch.StartNew();
                 Open(note);
                 openTimes.Add(clock.ElapsedMilliseconds - 200);

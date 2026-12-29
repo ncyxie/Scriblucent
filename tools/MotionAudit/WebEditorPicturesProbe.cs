@@ -26,8 +26,8 @@ internal static partial class Program
         LoadNativeControlResources("Light"); LocalizationService.SetCulture("en"); MotionPolicy.Configure(MotionPreference.Full, false);
         var store = Path.Combine(_output, "store"); Directory.CreateDirectory(store);
         var vm = new MainViewModel(settings, loadPersistedContent: false, applyThemeAndCulture: false) { PersistenceDirectoryOverride = store };
-        Require(vm.TrySaveNotes(), "Could not initialize isolated picture store."); vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note);
-        var clock = System.Diagnostics.Stopwatch.StartNew(); while (!vm.IsNotesDashboardReady && clock.ElapsedMilliseconds < 5000) Pump(25);
+        Require(vm.Notes.TrySave(), "Could not initialize isolated picture store."); vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note);
+        var clock = System.Diagnostics.Stopwatch.StartNew(); while (!vm.Notes.IsReady && clock.ElapsedMilliseconds < 5000) Pump(25);
         var dashboard = new Window { DataContext = vm, Content = new TextBlock { Text = "Picture probe" }, Width = 800, Height = 600, ShowInTaskbar = false };
         _app.MainWindow = dashboard; dashboard.Show(); var service = new EditorWorkspaceService(dashboard, vm);
         var previousClipboard=Clipboard.GetDataObject();
@@ -41,7 +41,7 @@ internal static partial class Program
         using var stream = new MemoryStream(); new TextRange(flow.ContentStart, flow.ContentEnd).Save(stream, DataFormats.XamlPackage);
         var original = Convert.ToBase64String(stream.ToArray());
         var floating = new NoteImageAttachment { Id=Guid.NewGuid(),Data=image.Data,Width=220,Height=150,Left=400,Top=300,WrapMode=NoteImageWrapMode.Square };
-        var note = vm.AddNoteFromDocument(new NoteDocument { Title = "Picture parity", Content = original, Images = [image,floating] });
+        var note = vm.Notes.AddFromFile(new NoteDocument { Title = "Picture parity", Content = original, Images = [image,floating] });
         try
         {
             service.OpenNote(note); var window = service.Window!; window.Width = 1100; window.Height = 760; window.Left = 30; window.Top = 30;
@@ -280,7 +280,7 @@ internal static partial class Program
         var oldAttrs = (JsonObject)sourceAttrs.DeepClone(); oldAttrs["positioning"] = "canvas"; oldAttrs["wrap"] = "square"; oldAttrs["offsetX"] = 80; oldAttrs["offsetY"] = 200; oldAttrs["caption"] = null;
         var oldContent = ScribDoc.Serialize(ScribDoc.Doc([ScribDoc.Paragraph("A preceding paragraph"), new JsonObject { ["type"] = "paragraph", ["content"] = new JsonArray(new JsonObject { ["type"] = "image", ["attrs"] = oldAttrs }, new JsonObject { ["type"] = "text", ["text"] = "Text beside an older floating picture" }) }]));
         Require(ScribDoc.TryParse(oldContent, out _), "The older web-note fixture is invalid.");
-        var olderNote = vm.AddNoteFromDocument(new NoteDocument { Title = "Older floating coordinates", Content = oldContent, ContentFormat = ScribDoc.Format });
+        var olderNote = vm.Notes.AddFromFile(new NoteDocument { Title = "Older floating coordinates", Content = oldContent, ContentFormat = ScribDoc.Format });
         service.OpenNote(olderNote); var olderSession = window.Sessions.Single(s => s.Key.Id == olderNote.Document.Id); var olderEditor = (NoteEditorWindow)olderSession.Editor;
         var opening = System.Diagnostics.Stopwatch.StartNew(); while (!olderEditor.WebEditorDocumentReady && opening.ElapsedMilliseconds < 15000) Pump(25);
         Require(olderEditor.WebEditorDocumentReady, "The older web note did not finish opening.");

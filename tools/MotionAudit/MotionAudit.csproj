@@ -8,6 +8,9 @@
     <AssemblyName>Scriblucent.MotionAudit</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <Using Include="Scriblucent.Library" />
+  </ItemGroup>
+  <ItemGroup>
     <Compile Include="../TestSupport/LegacyTableFixtures.cs" Link="Support/LegacyTableFixtures.cs" />
     <Compile Include="../TestSupport/SavingNow.cs" Link="Support/SavingNow.cs" />
     <PackageReference Include="PdfPig" Version="0.1.16"/>

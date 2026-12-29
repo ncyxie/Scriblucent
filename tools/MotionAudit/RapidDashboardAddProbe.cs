@@ -26,11 +26,11 @@ internal static partial class Program
         if (useLibraryCopy)
             File.Copy(_rapidAddLibrarySource ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Scriblucent", "notes.json"),
                 Path.Combine(vm.PersistenceDirectoryOverride, "notes.json"));
-        else Require(vm.TrySaveNotes(), "Could not initialize the isolated note store.");
+        else Require(vm.Notes.TrySave(), "Could not initialize the isolated note store.");
         vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note);
         var startup = System.Diagnostics.Stopwatch.StartNew();
-        while (!vm.IsNotesDashboardReady && startup.ElapsedMilliseconds < 5000) Pump(25);
-        Require(vm.IsNotesDashboardReady, "The isolated Notes library did not become ready.");
+        while (!vm.Notes.IsReady && startup.ElapsedMilliseconds < 5000) Pump(25);
+        Require(vm.Notes.IsReady, "The isolated Notes library did not become ready.");
         _app.MainWindow = window;
         try
         {
@@ -42,7 +42,7 @@ internal static partial class Program
             {
                 ReducedMotionPreferences.Configure(MotionPreference.Off);
                 for (var index = 0; index < (startEmpty || useLibraryCopy ? 0 : 12); index++)
-                    vm.AddNoteFromDocument(new NoteDocument { Title = $"Existing {index + 1}" });
+                    vm.Notes.AddFromFile(new NoteDocument { Title = $"Existing {index + 1}" });
                 Pump(800);
                 if (useLibraryCopy) root.BringIntoView();
                 else viewer.ScrollToVerticalOffset(300);
@@ -56,7 +56,7 @@ internal static partial class Program
                 var addButton = creationMenu.QuickAddButton;
                 foreach (var (interval, targetCount) in new[] { (15, 25), (15, 50), (30, 25), (30, 50), (70, 25), (70, 50), (110, 25), (110, 50) })
                 {
-                    var initialCount = vm.Notes.Count;
+                    var initialCount = vm.Notes.Items.Count;
                     var elapsed = System.Diagnostics.Stopwatch.StartNew();
                     long lastFrame = 0, worstFrame = 0, lastClick = 0, worstCommand = 0;
                     var count = 0;
@@ -158,10 +158,10 @@ internal static partial class Program
                             || Math.Abs(card.RenderTransform.Value.OffsetX) > .01
                             || Math.Abs(card.RenderTransform.Value.OffsetY) > .01
                             || Math.Abs(card.RenderTransform.Value.M11 - 1) > .01);
-                        if ((cards.Length > 0 && vm.Notes.Count == initialCount + targetCount && held == 0 && !DashboardMotionEngine.ShouldDeferVirtualizationRefresh(DashboardMotionScope.Notes))
+                        if ((cards.Length > 0 && vm.Notes.Items.Count == initialCount + targetCount && held == 0 && !DashboardMotionEngine.ShouldDeferVirtualizationRefresh(DashboardMotionScope.Notes))
                             || elapsed.ElapsedMilliseconds - lastClick > 2000)
                         {
-                            var report = $"interval={interval}; count={count}; notes={vm.Notes.Count}; realized={cards.Length}; total={elapsed.ElapsedMilliseconds}; worst frame gap={worstFrame}; command={worstCommand}; settling={elapsed.ElapsedMilliseconds - lastClick}; held={held}; held during input={maxHeldDuringInput}; visible during input={visibleDuringInput}; moving frames={movingFrames}; late moving frames={lateMovingFrames}; interpolated frames={interpolatedFrames}; overlaps={worstOverlap}; gate={DashboardMotionEngine.ShouldDeferVirtualizationRefresh(DashboardMotionScope.Notes)}";
+                            var report = $"interval={interval}; count={count}; notes={vm.Notes.Items.Count}; realized={cards.Length}; total={elapsed.ElapsedMilliseconds}; worst frame gap={worstFrame}; command={worstCommand}; settling={elapsed.ElapsedMilliseconds - lastClick}; held={held}; held during input={maxHeldDuringInput}; visible during input={visibleDuringInput}; moving frames={movingFrames}; late moving frames={lateMovingFrames}; interpolated frames={interpolatedFrames}; overlaps={worstOverlap}; gate={DashboardMotionEngine.ShouldDeferVirtualizationRefresh(DashboardMotionScope.Notes)}";
                             reports.Add(report); Console.WriteLine(report);
                             timer.Stop(); frame.Continue = false;
                         }
@@ -183,7 +183,7 @@ internal static partial class Program
             {
                 ReducedMotionPreferences.Configure(MotionPreference.Off);
                 for (var index = 0; index < 12; index++)
-                    vm.AddNoteFromDocument(new NoteDocument { Title = $"Existing {index + 1}" });
+                    vm.Notes.AddFromFile(new NoteDocument { Title = $"Existing {index + 1}" });
                 Pump(800); viewer.ScrollToVerticalOffset(300); Pump(650);
                 ReducedMotionPreferences.Configure(MotionPreference.Full); Pump(700);
                 var spamChecks = new List<string>();
@@ -225,7 +225,7 @@ internal static partial class Program
                             nextSample += 200;
                         }
                     } while (issue is not null && settling.ElapsedMilliseconds < 1800);
-                    var check = $"interval={interval}ms; count={vm.Notes.Count}; burst={burst.ElapsedMilliseconds - settling.ElapsedMilliseconds}ms; slowest command={slowestAdd}ms; settled={settling.ElapsedMilliseconds}ms; issue={issue ?? "none"}";
+                    var check = $"interval={interval}ms; count={vm.Notes.Items.Count}; burst={burst.ElapsedMilliseconds - settling.ElapsedMilliseconds}ms; slowest command={slowestAdd}ms; settled={settling.ElapsedMilliseconds}ms; issue={issue ?? "none"}";
                     spamChecks.Add(check); Console.WriteLine(check);
                     File.WriteAllLines(Path.Combine(_output, "spam-add-checks.txt"), spamChecks);
                     Require(issue is null, check);
@@ -240,19 +240,19 @@ internal static partial class Program
             {
                 ReducedMotionPreferences.Configure(MotionPreference.Off);
                 for (var index = 0; index < 12; index++)
-                    vm.AddNoteFromDocument(new NoteDocument { Title = $"Existing {index + 1}" });
+                    vm.Notes.AddFromFile(new NoteDocument { Title = $"Existing {index + 1}" });
                 Pump(800); viewer.ScrollToVerticalOffset(300); Pump(650);
                 ReducedMotionPreferences.Configure(MotionPreference.Full); Pump(700);
                 var surface = (FrameworkElement)window.Content;
                 var poses = new List<string>();
                 var frames = CaptureFeedback(surface,
-                    () => vm.AddNoteFromDocument(new NoteDocument { Title = "Just added" }), 18, afterFrame: () =>
+                    () => vm.Notes.AddFromFile(new NoteDocument { Title = "Just added" }), 18, afterFrame: () =>
                     {
                         var card = DashboardMotionCardCatalog.EnumerateLayoutRoots(root, DashboardMotionScope.Notes)
-                            .OfType<Scriblucent.Controls.NoteCardControl>()
+                            .OfType<Scriblucent.Controls.LibraryCard>()
                             .FirstOrDefault(item => item.DataContext is NoteCardViewModel note && note.Document.Title == "Just added");
                         if (card is null) return;
-                        var paint = ((Grid)card.FindName("CardContent")).Children.OfType<SurfacePaint>()
+                        var paint = ControlTree(card).OfType<SurfacePaint>()
                             .Select(light => $"{light.GetType().Name}:{light.Opacity:F3}/{light.IsVisible}");
                         poses.Add($"{poses.Count}: card alpha={card.Opacity:F3} pose={card.RenderTransform.Value}; light={string.Join(",", paint)}");
                     });
@@ -308,7 +308,7 @@ internal static partial class Program
                 SaveLocalControlCapture((FrameworkElement)window.Content, name + "-scrolled");
                 viewer.ScrollToTop(); Pump(450); window.UpdateLayout();
                 AssertRapidAddLayout(root);
-                var check = $"PASS {name}: {vm.Notes.Count} notes; no overlapping cards or residual transforms; cards interactive; gate released; scroll down/up stable.";
+                var check = $"PASS {name}: {vm.Notes.Items.Count} notes; no overlapping cards or residual transforms; cards interactive; gate released; scroll down/up stable.";
                 checks.Add(check); Console.WriteLine(check);
             }
             File.WriteAllLines(Path.Combine(_output, "rapid-add-checks.txt"), checks);

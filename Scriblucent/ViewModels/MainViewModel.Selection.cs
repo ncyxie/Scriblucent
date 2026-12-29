@@ -5,56 +5,18 @@ namespace Scriblucent.ViewModels;
 
 public partial class MainViewModel
 {
-    /// <summary>What the chosen items are, and their library (null for notes).</summary>
+    /// <summary>What the chosen items are, and their library.</summary>
     private EditorDocumentKind _selectionKind;
-    private IDocumentLibrary? SelectedLibrary => LibraryOf(_selectionKind);
+    private IDocumentLibrary SelectedLibrary => LibraryOf(_selectionKind);
 
     private DashboardSelectionScope? _dashboardSelectionScope;
     public ICollectionSelectionScope DashboardSelection => _dashboardSelectionScope ??= new DashboardSelectionScope(this);
 
     internal IReadOnlyList<EditorDocumentKey> SelectedDashboardExportKeys() => _dashboardSelectionScope?.ExportKeys() ?? [];
 
-    internal IReadOnlyList<RenameTarget> SelectedDashboardRenameTargets() => _dashboardSelectionScope?.RenameTargets() ?? [];
-    internal bool TryRenameDashboardSelection(IReadOnlyList<RenameChange> changes)
-    {
-        if (!IsMassSelectMode) return false;
-        if (SelectedLibrary is { } library) return changes.All(change => library.IsSelected(change.Id)) && library.Rename(changes);
-        if (changes.Any(change => !_massSelectedNoteIds.Contains(change.Id)) || !RenameNotes(changes)) return false;
-        RecordPageRename(changes);
-        return true;
-    }
-    /// <summary>One item of the dashboard in front, chosen or not.</summary>
-    internal bool TryRenameDashboardItem(object item, RenameChange change)
-        => item is ILibraryItem { Kind: var kind } ? LibraryOf(kind)!.Rename([change]) : RenameNotes([change]);
-
-    private bool RenameNotes(IReadOnlyList<RenameChange> changes)
-    {
-        if (changes.Count == 0 || changes.Any(change => string.IsNullOrWhiteSpace(change.After))) return false;
-        var names = changes.ToDictionary(change => change.Id, change => change.After.Trim());
-        var notes = Notes.Where(note => names.ContainsKey(note.Document.Id)).Select(note => (Card: note, note.Document.Title, note.Document.LastModified)).ToList();
-        if (notes.Count != names.Count) return false;
-        var now = DateTime.Now;
-        foreach (var (card, _, _) in notes) (card.Document.Title, card.Document.LastModified) = (names[card.Document.Id], now);
-        void Show()
-        {
-            foreach (var (card, _, _) in notes) card.NotifyTitleChanged();
-            RefreshAvailableTags(); ApplyFilters(); NotifyNotesChanged();
-            RefreshRecentNotes(); RefreshCalendarScheduledNotes();
-        }
-        SaveNotesOr(() =>
-        {
-            foreach (var (card, title, modified) in notes)
-                if (card.Document.Title == names[card.Document.Id]) (card.Document.Title, card.Document.LastModified) = (title, modified);
-            Show();
-            ((ILibraryHost)this).TitlesChanged(EditorDocumentKind.Note, [.. notes.Select(note => new RenameChange(note.Card.Document.Id, names[note.Card.Document.Id], note.Card.Document.Title))]);
-        });
-        Show();
-        return true;
-    }
-
     private sealed class DashboardSelectionScope(MainViewModel owner) : ICollectionSelectionScope
     {
-        private Dictionary<Guid, object>? _items;
+        private Dictionary<Guid, ILibraryItem>? _items;
         private Guid? _anchor;
         private bool _refreshing;
         public bool IsActive => owner.IsMassSelectMode;
@@ -68,32 +30,14 @@ public partial class MainViewModel
             Changed?.Invoke();
         }
         public event Action? Changed;
-        private Dictionary<Guid, object> Items => _items ??= BuildItems();
-        private Dictionary<Guid, object> BuildItems()
-        {
-            if (owner.ActiveLibrary is { } library) return library.Shown.DistinctBy(item => item.Document.Id).ToDictionary(item => item.Document.Id, object (item) => item);
-            var grouped = owner.NoteGroups.SelectMany(group => group.Notes).Where(owner.ShowsOnDashboard);
-            var ungrouped = owner.NotesView.Cast<NoteCardViewModel>();
-            return (owner.IsGroupsFirst ? grouped.Concat(ungrouped) : ungrouped.Concat(grouped)).DistinctBy(note => note.Document.Id).ToDictionary(note => note.Document.Id, object (note) => note);
-        }
-        private static Guid Id(object item) => item is ILibraryItem card ? card.Document.Id : ((NoteCardViewModel)item).Document.Id;
-        private static string Title(object item) => item is ILibraryItem card ? card.Document.Title : ((NoteCardViewModel)item).Document.Title;
+        private Dictionary<Guid, ILibraryItem> Items => _items ??= owner.ActiveLibrary.Shown.DistinctBy(item => item.Document.Id).ToDictionary(item => item.Document.Id);
         internal IReadOnlyList<EditorDocumentKey> ExportKeys()
         {
             _items = null; // Commands capture the current view even while a visual reaction is queued.
             return Items.Keys.Where(Contains).Select(id => new EditorDocumentKey(owner.ActiveKind, id)).ToArray();
         }
-        internal IReadOnlyList<RenameTarget> RenameTargets()
-        {
-            _items = null;
-            return Items.Where(pair => Contains(pair.Key)).Select(pair => new RenameTarget(pair.Key, Title(pair.Value))).ToArray();
-        }
-        public bool Contains(Guid id) => owner.SelectedLibrary?.IsSelected(id) ?? owner._massSelectedNoteIds.Contains(id);
-        private void Set(object item, bool selected)
-        {
-            if (item is ILibraryItem card) owner.LibraryOf(card.Kind)!.Select(card, selected);
-            else owner.SetNoteSelectedState((NoteCardViewModel)item, selected, false);
-        }
+        public bool Contains(Guid id) => owner.SelectedLibrary.IsSelected(id);
+        private void Set(ILibraryItem item, bool selected) => owner.LibraryOf(item.Kind).Select(item, selected);
         public bool OpensItems => true;
         public void Anchor(Guid id) { if (!IsActive) _anchor = id; }
         public void Begin(Guid? initial = null)
@@ -132,8 +76,7 @@ public partial class MainViewModel
             _refreshing = true;
             try
             {
-                IEnumerable<object> selected = owner.SelectedLibrary is { } library ? library.Selected : owner.GetMassSelectedNotes();
-                foreach (var item in selected.ToArray()) if (!Items.ContainsKey(Id(item))) Set(item, false);
+                foreach (var item in owner.SelectedLibrary.Selected.ToArray()) if (!Items.ContainsKey(item.Document.Id)) Set(item, false);
                 if (_anchor is Guid anchor && !Items.ContainsKey(anchor)) _anchor = null;
                 owner.NotifyMassSelectionChanged();
             }

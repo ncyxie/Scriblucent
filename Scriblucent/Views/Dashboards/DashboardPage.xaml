@@ -12,19 +12,12 @@
                 </StackPanel>
             </Button>
         </DataTemplate>
-        <DataTemplate x:Key="NoteCard">
-            <controls:NoteCardControl/>
-        </DataTemplate>
-        <DataTemplate x:Key="ItemCard">
+        <DataTemplate x:Key="Card">
             <controls:CollectionSelectionFrame ItemId="{Binding Document.Id}" SelectionLabel="{Binding Title}" FaceName="ItemCardBorder" SelectionInset="0,11,11,0"
-                controls:CardActions.IsHost="True">
-                <Border Tag="{Binding}" Height="{StaticResource Dashboard.CardHeight}" Margin="{StaticResource Dashboard.CardMargin}"
+                controls:CardActions.IsHost="True" ContextMenuOpening="CardMenu_Opening">
+                <controls:LibraryCard Tag="{Binding}" Height="{StaticResource Dashboard.CardHeight}" Margin="{StaticResource Dashboard.CardMargin}"
                     Background="Transparent" Cursor="Hand" AllowDrop="True" behaviors:CardSurfaceMotionBehavior.IsEnabled="True"
-                    behaviors:CardSurfaceMotionBehavior.Profile="Listing" behaviors:CardSurfaceMotionBehavior.ShadowElementName="ItemCardBorder"
-                    PreviewMouseLeftButtonDown="Card_Press" MouseMove="Card_Move" MouseLeftButtonUp="Card_Release" ContextMenuOpening="CardMenu_Opening">
-                    <Border.ContextMenu>
-                        <ContextMenu behaviors:ItemReorderBehavior.MenuActions="True"/>
-                    </Border.ContextMenu>
+                    PreviewMouseLeftButtonDown="Card_Press" MouseMove="Card_Move" MouseLeftButtonUp="Card_Release">
                     <Grid>
                         <controls:CardShadowLayer/>
                         <controls:SurfaceMaterialBorder x:Name="ItemCardBorder" Style="{StaticResource DashboardCardFaceStyle}">
@@ -42,11 +35,14 @@
                                     <icons:AppIcon Kind="AiGenerated" Width="14" Height="14" Margin="0,0,6,0" Foreground="{DynamicResource TextColorSecondary}"
                                         ToolTip="{Binding AiGeneratedTooltip}" Visibility="{Binding ShowAiGeneratedChrome, Converter={StaticResource BoolToVis}}"/>
                                     <icons:AppIcon Style="{StaticResource DashboardScheduleIconStyle}" ToolTip="{Binding NextScheduleDisplay}"/>
+                                    <!-- Its own icon, as the pages tree shows it; none for the default. -->
+                                    <icons:AppIcon Kind="{Binding PageIcon}" Width="14" Height="14" Margin="0,0,6,0" Foreground="{DynamicResource TextColorSecondary}"
+                                        Visibility="{Binding HasPageIcon, Converter={StaticResource BoolToVis}}"/>
                                     <TextBlock Text="{Binding Title}" Style="{StaticResource DashboardCardTitleStyle}"/>
                                 </DockPanel>
                                 <ContentPresenter Grid.Row="1" Content="{Binding}" ContentTemplate="{StaticResource Look.Body}" Margin="0,6,4,0"/>
                                 <DockPanel Grid.Row="2" VerticalAlignment="Bottom">
-                                    <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource Look.Foot}" VerticalAlignment="Center"/>
+                                    <ContentPresenter Content="{Binding}" ContentTemplate="{StaticResource Look.Foot}" DockPanel.Dock="{StaticResource Look.FootSide}" VerticalAlignment="Center"/>
                                     <ContentControl Content="{Binding}" Focusable="False" VerticalAlignment="Center">
                                         <ContentControl.Style>
                                             <Style TargetType="ContentControl">
@@ -72,7 +68,7 @@
                             </Grid>
                         </controls:SurfaceMaterialBorder>
                     </Grid>
-                </Border>
+                </controls:LibraryCard>
             </controls:CollectionSelectionFrame>
         </DataTemplate>
         <DataTemplate x:Key="Group">
@@ -81,7 +77,7 @@
                 <!-- Room for the light of a drop area, so that lighting it reloads nothing (see DropArea). -->
                 <Grid>
                     <controls:DashboardGroupLayoutPanel>
-                        <controls:SectionHeading Style="{StaticResource SectionHeadingStyle}" Header="{Binding Name}" ItemCount="{Binding Path={StaticResource Data.GroupCount}}"
+                        <controls:SectionHeading Style="{StaticResource SectionHeadingStyle}" Header="{Binding Name}" ItemCount="{Binding Items.Count}"
                             GroupBrush="{Binding BackgroundBrush}" IsExpanded="{Binding Disclosure.IsExpanded, Mode=TwoWay}">
                             <controls:CardActions StartsWithMore="True">
                                 <Button Content="{icons:Icon Kind=MoreHorizontal, Size=13.5}" Style="{StaticResource CardActionButtonStyle}"
@@ -93,7 +89,7 @@
                         </controls:SectionHeading>
                         <controls:DashboardGroupRevealHost x:Name="GroupItemsReveal" IsRevealed="{Binding Disclosure.IsExpanded}">
                             <controls:DashboardVirtualizationHost HostMode="Static" Margin="0,0,0,8" MotionScope="{StaticResource Look.Scope}">
-                                <controls:DashboardVirtualizedCardGrid behaviors:ItemReorderBehavior.Kind="DashboardItems" ItemsSource="{Binding Path={StaticResource Data.GroupItems}}"
+                                <controls:DashboardVirtualizedCardGrid behaviors:ItemReorderBehavior.Kind="DashboardItems" ItemsSource="{Binding Items}"
                                     ItemCellSize="{StaticResource Dashboard.CardCell}" ItemTemplate="{DynamicResource Card}"/>
                             </controls:DashboardVirtualizationHost>
                         </controls:DashboardGroupRevealHost>
@@ -119,7 +115,7 @@
                 <Style TargetType="motion:LayoutRevealHost">
                     <Setter Property="IsRevealed" Value="{Binding IsRecentSectionVisible}"/>
                     <Style.Triggers>
-                        <DataTrigger Binding="{Binding Path={StaticResource Data.RecentCount}, ElementName=Page}" Value="0">
+                        <DataTrigger Binding="{Binding Source.Recent.Count, ElementName=Page}" Value="0">
                             <Setter Property="IsRevealed" Value="False"/>
                         </DataTrigger>
                     </Style.Triggers>
@@ -147,7 +143,7 @@
                             <TranslateTransform/>
                         </Border.RenderTransform>
                         <ScrollViewer x:Name="RecentStrip" Style="{StaticResource RecentItemsStripScrollViewerStyle}" ScrollChanged="RecentStrip_ScrollChanged">
-                            <ItemsControl Style="{StaticResource RecentStripItemsStyle}" ItemsSource="{Binding Path={StaticResource Data.Recent}, ElementName=Page}"
+                            <ItemsControl Style="{StaticResource RecentStripItemsStyle}" ItemsSource="{Binding Source.Recent, ElementName=Page}"
                                 ItemsPanel="{StaticResource RecentItemsStripPanelTemplate}" ItemTemplate="{StaticResource RecentCard}"/>
                         </ScrollViewer>
                     </Border>
@@ -155,7 +151,7 @@
             </StackPanel>
         </motion:LayoutRevealHost>
         <ScrollViewer x:Name="DashboardScrollViewer" Grid.Row="1" Style="{StaticResource DashboardListingScrollViewerStyle}" VerticalScrollBarVisibility="Auto"
-            HorizontalScrollBarVisibility="Disabled" AllowDrop="True" PreviewMouseWheel="Cards_PreviewMouseWheel">
+            HorizontalScrollBarVisibility="Disabled" AllowDrop="True">
             <Grid x:Name="Sections" Margin="{StaticResource Shell.DashboardScrollClearance}">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
@@ -199,7 +195,7 @@
                     <Grid.Style>
                         <Style TargetType="Grid">
                             <Setter Property="Grid.Row" Value="1"/>
-                            <Setter Property="Visibility" Value="{Binding Path={StaticResource Data.ShowsContent}, ElementName=Page, Converter={StaticResource BoolToVis}}"/>
+                            <Setter Property="Visibility" Value="{Binding Source.ShowsContent, ElementName=Page, Converter={StaticResource BoolToVis}}"/>
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsCalendarFirst}" Value="False">
                                     <Setter Property="Grid.Row" Value="0"/>
@@ -223,12 +219,12 @@
                                     <Style.Triggers>
                                         <MultiDataTrigger>
                                             <MultiDataTrigger.Conditions>
-                                                <Condition Binding="{Binding Path={StaticResource Data.HasGroups}, ElementName=Page}" Value="True"/>
-                                                <Condition Binding="{Binding Path={StaticResource Data.GroupsVisible}, ElementName=Page}" Value="True"/>
+                                                <Condition Binding="{Binding Source.HasGroups, ElementName=Page}" Value="True"/>
+                                                <Condition Binding="{Binding Source.IsGroupsVisible, ElementName=Page}" Value="True"/>
                                             </MultiDataTrigger.Conditions>
                                             <Setter Property="Visibility" Value="Visible"/>
                                         </MultiDataTrigger>
-                                        <DataTrigger Binding="{Binding Path={StaticResource Data.GroupsFirst}, ElementName=Page}" Value="False">
+                                        <DataTrigger Binding="{Binding Source.GroupsFirst, ElementName=Page}" Value="False">
                                             <Setter Property="Grid.Row" Value="1"/>
                                         </DataTrigger>
                                     </Style.Triggers>
@@ -238,7 +234,7 @@
                                 <TranslateTransform/>
                             </Border.RenderTransform>
                             <ItemsControl x:Name="GroupsItemsControl" behaviors:ItemReorderBehavior.Kind="DashboardGroups"
-                                ItemsSource="{Binding Path={StaticResource Data.Groups}, ElementName=Page}" ItemTemplate="{StaticResource Group}"/>
+                                ItemsSource="{Binding Source.Groups, ElementName=Page}" ItemTemplate="{StaticResource Group}"/>
                         </Border>
                         <Border x:Name="UngroupedSectionContainer" Background="Transparent" CornerRadius="{StaticResource Radius.Card}" AllowDrop="True" DragOver="Ungrouped_DragOver"
                             DragLeave="Ungrouped_DragLeave" Drop="Ungrouped_Drop">
@@ -249,12 +245,12 @@
                                     <Style.Triggers>
                                         <MultiDataTrigger>
                                             <MultiDataTrigger.Conditions>
-                                                <Condition Binding="{Binding Path={StaticResource Data.HasUngrouped}, ElementName=Page}" Value="True"/>
-                                                <Condition Binding="{Binding Path={StaticResource Data.UngroupedVisible}, ElementName=Page}" Value="True"/>
+                                                <Condition Binding="{Binding Source.HasUngrouped, ElementName=Page}" Value="True"/>
+                                                <Condition Binding="{Binding Source.IsUngroupedVisible, ElementName=Page}" Value="True"/>
                                             </MultiDataTrigger.Conditions>
                                             <Setter Property="Visibility" Value="Visible"/>
                                         </MultiDataTrigger>
-                                        <DataTrigger Binding="{Binding Path={StaticResource Data.GroupsFirst}, ElementName=Page}" Value="False">
+                                        <DataTrigger Binding="{Binding Source.GroupsFirst, ElementName=Page}" Value="False">
                                             <Setter Property="Grid.Row" Value="0"/>
                                         </DataTrigger>
                                     </Style.Triggers>
@@ -263,13 +259,13 @@
                             <Grid>
                                 <StackPanel>
                                     <controls:SectionHeading x:Name="UngroupedHeading" ItemCount="{Binding Items.Count, ElementName=UngroupedItemsControl}"
-                                        IsExpanded="{Binding Path={StaticResource Data.UngroupedExpanded}, ElementName=Page, Mode=TwoWay}">
+                                        IsExpanded="{Binding Source.IsUngroupedExpanded, ElementName=Page, Mode=TwoWay}">
                                         <controls:SectionHeading.Style>
                                             <Style TargetType="controls:SectionHeading" BasedOn="{StaticResource SectionHeadingStyle}">
                                                 <!-- Without groups there is nothing to be ungrouped from: simply all of them. -->
                                                 <Setter Property="Header" Value="{Binding Path={StaticResource Words.Section}, Source={StaticResource Loc}}"/>
                                                 <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding Path={StaticResource Data.HasGroups}, ElementName=Page}" Value="True">
+                                                    <DataTrigger Binding="{Binding Source.HasGroups, ElementName=Page}" Value="True">
                                                         <Setter Property="Header" Value="{Binding [UngroupedItems], Source={StaticResource Loc}}"/>
                                                     </DataTrigger>
                                                 </Style.Triggers>
@@ -285,7 +281,7 @@
                                             <controls:DashboardVirtualizationHost ScrollViewerElement="{Binding ElementName=DashboardScrollViewer}" Margin="0,0,0,8"
                                                 MotionScope="{StaticResource Look.Scope}">
                                                 <controls:DashboardVirtualizedCardGrid behaviors:ItemReorderBehavior.Kind="DashboardItems" x:Name="UngroupedItemsControl"
-                                                    ItemsSource="{Binding Path={StaticResource Data.View}, ElementName=Page}" ItemCellSize="{StaticResource Dashboard.CardCell}"
+                                                    ItemsSource="{Binding Source.View, ElementName=Page}" ItemCellSize="{StaticResource Dashboard.CardCell}"
                                                     ItemTemplate="{DynamicResource Card}"/>
                                             </controls:DashboardVirtualizationHost>
                                         </StackPanel>
@@ -296,9 +292,9 @@
                     </Grid>
                 </Grid>
                 <dashboard:EmptyDashboardPanel x:Name="EmptyDashboardPanel" Grid.Row="2" IconKind="{StaticResource Look.Icon}"
-                    Visibility="{Binding Path={StaticResource Data.ShowsEmpty}, ElementName=Page, Converter={StaticResource BoolToVis}}"
+                    Visibility="{Binding Source.ShowsEmpty, ElementName=Page, Converter={StaticResource BoolToVis}}"
                     Prompt="{Binding Path={StaticResource Words.Empty}, Source={StaticResource Loc}}"
-                    Description="{Binding Path={StaticResource Data.EmptyPrompt}, ElementName=Page}"
+                    Description="{Binding Source.EmptyPrompt, ElementName=Page}"
                     ButtonContent="{Binding Path={StaticResource Words.New}, Source={StaticResource Loc}}" Click="Create_Click"/>
             </Grid>
         </ScrollViewer>

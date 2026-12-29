@@ -27,16 +27,16 @@ internal static partial class Program
         var store = Path.Combine(_output, "store");
         Directory.CreateDirectory(store);
         var vm = new MainViewModel(settings, loadPersistedContent: false, applyThemeAndCulture: false) { PersistenceDirectoryOverride = store };
-        Require(vm.TrySaveNotes(), "Could not initialize the isolated note store.");
+        Require(vm.Notes.TrySave(), "Could not initialize the isolated note store.");
         vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note);
         var startup = System.Diagnostics.Stopwatch.StartNew();
-        while (!vm.IsNotesDashboardReady && startup.ElapsedMilliseconds < 5000) Pump(25);
+        while (!vm.Notes.IsReady && startup.ElapsedMilliseconds < 5000) Pump(25);
         var dashboard = new Window { DataContext = vm, Content = new TextBlock { Text = "Dashboard" }, Width = 800, Height = 600, ShowActivated = false, ShowInTaskbar = false };
         _app.MainWindow = dashboard;
         dashboard.Show(); Pump(50);
         var service = new EditorWorkspaceService(dashboard, vm);
-        var notes = Enumerable.Range(0, 5).Select(i => vm.AddNoteFromDocument(new NoteDocument { Title = $"Note {i}", Content = i == 0 ? "" : string.Join("\n", Enumerable.Repeat($"Line of note {i}.", i * 40)) })).ToArray();
-        Require(vm.TrySaveNotes(), "Could not save the fixture notes.");
+        var notes = Enumerable.Range(0, 5).Select(i => vm.Notes.AddFromFile(new NoteDocument { Title = $"Note {i}", Content = i == 0 ? "" : string.Join("\n", Enumerable.Repeat($"Line of note {i}.", i * 40)) })).ToArray();
+        Require(vm.Notes.TrySave(), "Could not save the fixture notes.");
 
         if (all)
         {
@@ -103,7 +103,7 @@ internal static partial class Program
                 service.OpenFlashcards(new FlashcardSetDocument { Title = "Cards", Cards = [new() { Question = "Q", Answer = "A" }] });
                 service.OpenQuiz(new QuizDocument { Title = "Quiz" }); service.OpenMindMap(new MindMapDocument { Title = "Map", Root = new MindMapNode { Text = "Map" } });
                 Pump(1500);
-                object?[] Items() => [.. vm.Notes, .. vm.FlashcardSets.Items, .. vm.Quizzes.Items, .. vm.MindMaps.Items];
+                object?[] Items() => [.. vm.Notes.Items, .. vm.FlashcardSets.Items, .. vm.Quizzes.Items, .. vm.MindMaps.Items];
                 var tabs = (TabControl)service.Window!.FindName("EditorTabs");
                 var clock = System.Diagnostics.Stopwatch.StartNew();
                 while (clock.Elapsed.TotalSeconds < rounds)

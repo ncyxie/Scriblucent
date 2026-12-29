@@ -72,7 +72,7 @@ internal sealed class CalendarReminderActions(
         return false;
     }
 
-    private static bool SameOwner(CalendarScheduledItemViewModel a, CalendarScheduledItemViewModel b) => ReferenceEquals(a.Note, b.Note) && ReferenceEquals(a.Item, b.Item);
+    private static bool SameOwner(CalendarScheduledItemViewModel a, CalendarScheduledItemViewModel b) => ReferenceEquals(a.Item, b.Item);
     private static Value[] Snapshot(IReadOnlyList<NoteScheduleEntry> entries) => entries.Select(entry => new Value(entry.ScheduledAt, entry.Note ?? "", entry.Urgency)).ToArray();
     // Ordering can change with language. Compare values and duplicate counts, independently of display order.
     private static bool Matches(Value[] a, Value[] b) => a.Length == b.Length &&

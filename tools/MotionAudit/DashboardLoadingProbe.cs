@@ -47,8 +47,8 @@ internal static partial class Program
                 WaitLoading(() => firstFrame && contentRendered && vm.IsActiveDashboardReady && layer.Visibility == Visibility.Collapsed);
                 Require((bool)typeof(MainWindow).GetField("_startupDataInitialized", LoadingFlags)!.GetValue(window)!,
                     "The test bypassed actual ContentRendered startup initialization.");
-                Require(vm.Notes.Count == count && !layer.IsHitTestVisible && !shell.IsWaveRunning, "Startup lost data or retained loading input/motion.");
-                if (count == 400) Require(vm.NoteGroups.Count == 1, "The grouped startup fixture was not applied.");
+                Require(vm.Notes.Items.Count == count && !layer.IsHitTestVisible && !shell.IsWaveRunning, "Startup lost data or retained loading input/motion.");
+                if (count == 400) Require(vm.Notes.Groups.Count == 1, "The grouped startup fixture was not applied.");
                 Mark($"PASS {theme}: actual first paint and ContentRendered startup, {count} notes, ready handoff and cleanup");
             }
             finally { CompositionTarget.Rendering -= frame; CloseLoadingWindow(window); }
@@ -85,7 +85,7 @@ internal static partial class Program
                     reported = true;
                     var active = (FrameworkElement)window.FindName(vm.ActiveDashboard + "DashboardView");
                     var grids = ControlTree(active).OfType<DashboardVirtualizedCardGrid>().Where(g => g.IsVisible && g.HasItems).ToArray();
-                    var notes = ControlTree(active).OfType<NoteCardControl>().Where(c => c.IsVisible).ToArray();
+                    var notes = ControlTree(active).OfType<LibraryCard>().Where(c => c.IsVisible).ToArray();
                     Mark($"WAIT {theme}/{kind}/{mode}: view visible={active.IsVisible}; grids={string.Join(',', grids.Select(g => g.HasRealizedContainers()))}; cached note previews={notes.Count(c => c.DataContext is NoteCardViewModel n && n.IsContentPreviewCached)}/{notes.Length}");
                 };
                 CompositionTarget.Rendering += readiness;
@@ -115,12 +115,12 @@ internal static partial class Program
         try
         {
             // Content already ready before first paint: there must be no forced skeleton interval.
-            SetLoadingField(vm, "_isNotesDashboardReady", true);
+            SetNotesReady(vm, true);
             SyncLoading(window, vm);
             Require(layer.Visibility == Visibility.Collapsed, "Ready-before-paint content was held behind a skeleton.");
             window.Show(); Pump(50);
-            SetLoadingField(vm, "_isNotesDashboardReady", false); SyncLoading(window, vm); Pump(40);
-            SetLoadingField(vm, "_isNotesDashboardReady", true); SyncLoading(window, vm);
+            SetNotesReady(vm, false); SyncLoading(window, vm); Pump(40);
+            SetNotesReady(vm, true); SyncLoading(window, vm);
             vm.ShowFlashcardsCommand.Execute(null); Pump(300);
             Require(!vm.IsActiveDashboardReady && layer.Visibility == Visibility.Visible && layer.Opacity == 1,
                 "An old ready callback dismissed the new dashboard's loading cover.");
@@ -130,9 +130,9 @@ internal static partial class Program
             mark($"PASS {theme}: ready-before-paint bypass and navigation cancels superseded completion");
 
             vm.ShowNotesCommand.Execute(null); Pump(60);
-            SetLoadingField(vm, "_isNotesDashboardReady", false); SyncLoading(window, vm);
+            SetNotesReady(vm, false); SyncLoading(window, vm);
             ((FrameworkElement)window.FindName("NotesDashboardView")).Visibility = Visibility.Collapsed;
-            SetLoadingField(vm, "_isNotesDashboardReady", true); SyncLoading(window, vm);
+            SetNotesReady(vm, true); SyncLoading(window, vm);
             Pump(250); Require(layer.Visibility == Visibility.Visible, "The realization fallback revealed an unrealized page immediately.");
             WaitLoading(() => layer.Visibility == Visibility.Collapsed, 4000);
             Require(LoadingCallbacksReleased(window), "The elapsed realization fallback retained its render observer.");
@@ -184,7 +184,7 @@ internal static partial class Program
         {
             Notes = Enumerable.Range(0, noteCount).Select(i => new NoteDocument
             { Title = $"Planning note {i + 1}", Content = "A short thought to organize and develop.", GroupId = noteCount == 400 && i < 12 ? group : null }).ToList(),
-            Groups = noteCount == 400 ? [new NoteGroupData { GroupId = group, Name = "Research" }] : []
+            Groups = noteCount == 400 ? [new LibraryGroupData { GroupId = group, Name = "Research" }] : []
         }));
         File.WriteAllText(Path.Combine(store, "flashcard-sets.json"), JsonSerializer.Serialize(new FlashcardSetStoreData
         { Sets = [new FlashcardSetDocument { Title = "Review set" }] }));
@@ -206,8 +206,7 @@ internal static partial class Program
     /// <summary>As if its file had been asked for already: opening it waits, and reads nothing.</summary>
     private static void HoldLoading(MainViewModel vm, EditorDocumentKind kind, bool held)
     {
-        if (vm.LibraryOf(kind) is { } library) library.GetType().GetField("_asked", LoadingFlags)!.SetValue(library, held);
-        else SetLoadingField(vm, "_notesPersistedContentLoaded", held);
+        var library = vm.LibraryOf(kind); library.GetType().GetField("_asked", LoadingFlags)!.SetValue(library, held);
     }
     private static void SelectLoadingDashboard(MainViewModel vm, EditorDocumentKind kind)
     {
@@ -215,7 +214,7 @@ internal static partial class Program
             EditorDocumentKind.MindMap => vm.ShowMindMapsCommand, _ => vm.ShowQuizzesCommand };
         command.Execute(null);
     }
-    private static void SetLoadingField(MainViewModel vm, string field, bool value) => typeof(MainViewModel).GetField(field, LoadingFlags)!.SetValue(vm, value);
+    private static void SetNotesReady(MainViewModel vm, bool value) => typeof(NotesLibrary).BaseType!.GetProperty(nameof(NotesLibrary.IsReady))!.SetValue(vm.Notes, value);
     private static void SyncLoading(MainWindow window, MainViewModel vm) => typeof(MainWindow).GetMethod("SyncDashboardLoadingState", LoadingFlags)!.Invoke(window, [vm]);
     private static bool LoadingCallbacksReleased(MainWindow window) => new[] { "_loadingRenderHandler", "_loadingFinishOperation" }
         .All(name => typeof(MainWindow).GetField(name, LoadingFlags)!.GetValue(window) is null);

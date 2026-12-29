@@ -14,7 +14,6 @@ public partial class NoteSchedulePanel : UserControl
 
     private readonly OverlayPanelAnimator _overlayAnimator;
     private MainViewModel? _mainViewModel;
-    private NoteCardViewModel? _selectedNote;
     private Action<IEnumerable<NoteScheduleEntry>>? _saveCallback;
 
     private CalendarScheduledItemViewModel? _plannerOwner;
@@ -35,29 +34,10 @@ public partial class NoteSchedulePanel : UserControl
         DataContext = this;
     }
 
-    public void ShowAnimated(MainViewModel viewModel, NoteCardViewModel note)
-    {
-        ResetPlanner();
-        _mainViewModel = viewModel;
-        _selectedNote = note;
-        _saveCallback = null;
-        ScheduleTitleText.Text = Scriblucent.Localization.LocalizationService.GetString("CalendarScheduleHeading");
-        ScheduleSubtitleText.Text = note.Document.Title ?? string.Empty;
-        ScheduleSubtitleText.Visibility = string.IsNullOrEmpty(ScheduleSubtitleText.Text) ? Visibility.Collapsed : Visibility.Visible;
-
-        _scheduleItems.ReplaceAll(BuildWorkingSchedules(note));
-
-        PopulateTimeSelectors();
-        SetEntryEditorsFromNow();
-
-        _overlayAnimator.Show(backdropOwner: Window.GetWindow(this));
-    }
-
     public void ShowAnimated(MainViewModel viewModel, IEnumerable<NoteScheduleEntry> existingSchedules, Action<IEnumerable<NoteScheduleEntry>> onSave, string title, string subtitle = "")
     {
         ResetPlanner();
         _mainViewModel = viewModel;
-        _selectedNote = null;
         _saveCallback = onSave;
         ScheduleTitleText.Text = title;
         ScheduleSubtitleText.Text = subtitle;
@@ -74,25 +54,6 @@ public partial class NoteSchedulePanel : UserControl
         SetEntryEditorsFromNow();
 
         _overlayAnimator.Show(backdropOwner: Window.GetWindow(this));
-    }
-
-    private static List<NoteScheduleEntry> BuildWorkingSchedules(NoteCardViewModel note)
-    {
-        var schedules = note.Document.Schedules?.ToList() ?? new List<NoteScheduleEntry>();
-        if (schedules.Count == 0 && note.Document.ScheduledAt.HasValue)
-        {
-            schedules.Add(new NoteScheduleEntry
-            {
-                ScheduledAt = note.Document.ScheduledAt.Value,
-                Note = note.Document.ScheduleNote ?? string.Empty
-            });
-        }
-
-        return schedules
-            .Select(entry => entry.Copy())
-            .OrderBy(entry => entry.ScheduledAt)
-            .ThenBy(entry => entry.Note, StringComparer.CurrentCultureIgnoreCase)
-            .ToList();
     }
 
     private void PopulateTimeSelectors()
@@ -184,11 +145,7 @@ public partial class NoteSchedulePanel : UserControl
             _plannerSave(_plannerOwner, ScheduleItems.ToArray(), _editingEntry?.ScheduledAt.Date ?? _entryDate);
             HideAnimated(); return;
         }
-        if (_saveCallback != null)
-            _saveCallback(ScheduleItems);
-        else if (_mainViewModel != null && _selectedNote != null)
-            _mainViewModel.SetNoteSchedules(_selectedNote, ScheduleItems);
-
+        _saveCallback?.Invoke(ScheduleItems);
         _saveCallback = null;
         HideAnimated();
     }
@@ -213,7 +170,7 @@ public partial class NoteSchedulePanel : UserControl
     public void ShowPlanner(IReadOnlyList<CalendarScheduledItemViewModel> owners, CalendarScheduledItemViewModel? owner,
         NoteScheduleEntry? occurrence, DateTime date, Action<CalendarScheduledItemViewModel, IEnumerable<NoteScheduleEntry>, DateTime> save)
     {
-        ResetPlanner(); _mainViewModel = null; _selectedNote = null; _saveCallback = null;
+        ResetPlanner(); _mainViewModel = null; _saveCallback = null;
         _plannerSave = save; _owners = owners; _entryDate = date.Date; _newDraft = owner is null;
         OwnerPickerSection.Visibility = owner is null ? Visibility.Visible : Visibility.Collapsed;
         OwnerSearchTextBox.Clear(); OwnerChoices.Clear(); foreach (var choice in owners) OwnerChoices.Add(choice);

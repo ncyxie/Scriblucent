@@ -1,3 +1,5 @@
+using Scriblucent.Behaviors;
+using System.Windows.Controls.Primitives;
 using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Windows;
@@ -12,8 +14,7 @@ using Scriblucent.Views;
 
 namespace Scriblucent;
 
-/// <summary>The dashboards of flashcards, quizzes and mind maps, as the window looks after them:
-/// one way for all three, following their library.</summary>
+/// <summary>The dashboards as the window looks after them: one way for all four, following their library.</summary>
 public partial class MainWindow
 {
     private FrameworkElement? DashboardOf(EditorDocumentKind kind) => kind switch
@@ -92,7 +93,7 @@ public partial class MainWindow
     {
         if (_observedViewModel is not { } vm) return;
         EnsureExpandedSectionsNotClipped(vm);
-        if (vm.ActiveLibrary is not { } library) return;
+        var library = vm.ActiveLibrary;
         if (library.HasItems) EnsureDashboardContentHostRestState(library.Scope);
         InvalidateDashboardBlockLayout(PartOf(library.Kind, "GroupsItemsControl"), PartOf(library.Kind, "UngroupedItemsControl"),
             PartOf(library.Kind, "DashboardSectionBody"), PartOf(library.Kind, "UngroupedSectionBody"),
@@ -112,9 +113,9 @@ public partial class MainWindow
     {
         if (DataContext is not MainViewModel vm) return;
         var library = vm.LibraryOf(kind);
-        if ((library?.GroupsFirst ?? vm.IsGroupsFirst) == groupsFirst) return;
+        if (library.GroupsFirst == groupsFirst) return;
         AnimateDashboardSectionPairSwap(PartOf(kind, "GroupsSectionContainer"), PartOf(kind, "UngroupedSectionContainer"),
-            () => { if (library is not null) library.GroupsFirst = groupsFirst; else vm.IsGroupsFirst = groupsFirst; },
+            () => library.GroupsFirst = groupsFirst,
             kind.Scope(), () => ScheduleReflowVirtualizationRefresh(kind.Scope()));
     }
 
@@ -125,35 +126,5 @@ public partial class MainWindow
             () => vm.IsCalendarFirst = calendarFirst, kind.Scope(), () => ScheduleReflowVirtualizationRefresh(kind.Scope()));
     }
 
-    private static bool IsEmpty(MainViewModel? vm, EditorDocumentKind kind) => vm is not null && !(vm.LibraryOf(kind)?.HasItems ?? vm.HasNotes);
-
-    /// <summary>A card's menu, as the side panel's row has it, run the dashboard's way.</summary>
-    internal void FillItemMenu(ContextMenu menu, ILibraryItem item)
-    {
-        var id = item.Document.Id;
-        ItemActionMenu.Fill(menu, item.Kind, item.Document.GroupId is not null, item.Document.IsPinned, action =>
-        {
-            // Gone while the menu was open: nothing to do.
-            if (DataContext is MainViewModel vm && vm.LibraryOf(item.Kind) is { } library && library.Find(id) is { } current) RunItem(vm, library, action, current);
-        }, error => PageActionMenu.ShowError(this, error));
-    }
-
-    private void RunItem(MainViewModel vm, IDocumentLibrary library, PageAction action, ILibraryItem item)
-    {
-        var id = item.Document.Id;
-        switch (action)
-        {
-            case PageAction.Open: OpenDashboardItem(item); break;
-            case PageAction.OpenInNewTab: OpenDashboardItem(item, background: true); break;
-            case PageAction.Favorite: library.TogglePin(item); break;
-            case PageAction.Rename: RenameDashboardItem(vm, item); break;
-            case PageAction.MoveTo: PageSearchDialog.Move(vm, [id], this, item.Kind); break;
-            case PageAction.RemoveFromGroup: library.RemoveFromGroup(item); break;
-            case PageAction.Duplicate: library.DuplicateItems([id]); break;
-            case PageAction.Info: ShowItemInfo(item, this); break;
-            case PageAction.Schedule: ShowItemSchedule(FindName("NoteSchedulePanelControl") as NoteSchedulePanel, vm, item); break;
-            case PageAction.Select: vm.DashboardSelection.Begin(id); break;
-            case PageAction.Delete: DeleteDashboardItem(vm, item); break;
-        }
-    }
+    private static bool IsEmpty(MainViewModel? vm, EditorDocumentKind kind) => vm is not null && !vm.LibraryOf(kind).HasItems;
 }

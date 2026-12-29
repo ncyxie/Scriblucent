@@ -1,0 +1,1703 @@
+== opened
+   items: 
+   groups: 
+   ungrouped: 
+   recent: 
+   trash: 
+   trash panel: 
+   tags: 
+   sorts: 
+   chosen: 
+   calendar: 
+   has items: no
+   has groups: no
+   has ungrouped: no
+   has recent: no
+   count: 0
+   count text: 0 pages
+   empty screen: no
+   content: yes
+   loading: yes
+   has tags: no
+   filtered by tags: no
+   search: 
+   sort: last-modified-desc
+   setting groups: yes
+   setting ungrouped: yes
+   setting ungrouped open: yes
+   setting groups first: yes
+   ActiveSearchQuery: 
+   ActiveSortButtonText: Sort: Recently edited
+   ActiveTagFilterButtonText: Filter tags
+   ActiveHasTagFilters: no
+   ActiveHasActiveTagFilters: no
+   ActiveMassSelectedCount: 0
+   MassSelectSelectionText: Selected: 0
+   TrashItemCount: 0
+   IsActiveDashboardReady: no
+   told the panel: no
+   panel: 
+   saved: no file
+   changed unheard: 
+
+== a pause
+   items: Welcome to Scriblucent
+   ungrouped: Welcome to Scriblucent
+   recent: Welcome to Scriblucent
+   has items: yes
+   has ungrouped: yes
+   has recent: yes
+   count: 1
+   count text: 1 page
+   loading: no
+   IsActiveDashboardReady: yes
+   told the panel: yes
+   panel: Group:Ungrouped | Page:Welcome to Scriblucent
+   saved: 3937D941
+
+== the first one
+   items: Welcome to Scriblucent | Alpha
+   ungrouped: Welcome to Scriblucent | Alpha
+   count: 2
+   count text: 2 pages
+   told the panel: yes
+   panel: Group:Ungrouped | Page:Welcome to Scriblucent | Page:Alpha
+   saved: BFC52289
+   motion: prepare; prepare #2; enter #2
+   changed unheard: count, count text
+
+== another
+   items: Welcome to Scriblucent | Beta | Alpha
+   ungrouped: Welcome to Scriblucent | Beta | Alpha
+   count: 3
+   count text: 3 pages
+   told the panel: yes
+   panel: Group:Ungrouped | Page:Welcome to Scriblucent | Page:Beta | Page:Alpha
+   saved: 509C856D
+   motion: prepare; prepare #3; enter #3
+
+== three more
+   items: *Delta | Welcome to Scriblucent | Untitled | Beta | Gamma | Alpha
+   ungrouped: *Delta | Welcome to Scriblucent | Untitled | Beta | Gamma | Alpha
+   count: 6
+   count text: 6 pages
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Ungrouped | Page:Delta | Page:Welcome to Scriblucent | Page:Untitled | Page:Beta | Page:Gamma | Page:Alpha
+   saved: A73D8B76
+   motion: prepare; prepare #4; enter #4; prepare; prepare #5; enter #5; prepare; prepare #6; enter #6
+
+== a pause
+   recent: Welcome to Scriblucent | *Delta | Untitled | Beta | Gamma | Alpha
+   calendar: 2024-05-07 Alpha: Note 1.88 | 2024-05-07 Gamma: Note 3.88 | 2024-05-07 Beta: Note 5.88 | 2024-05-07 Delta: Note 9.88 | 2024-05-11 Alpha: Note 1.92 | 2024-05-11 Gamma: Note 3.92 | 2024-05-11 Beta: Note 5.92 | 2024-05-11 Delta: Note 9.92
+   changed unheard: 
+
+== edited
+   tags: Biology, cells, Tags 3.69, Tags 3.70, Tags 6.69, Tags 6.70, Tags 9.69, Tags 9.70
+   has tags: yes
+   ActiveHasTagFilters: yes
+   told the panel: yes
+   saved: 342BCED8
+
+== edited in its editor
+   answered yes
+   tags: Biology, cells, Tags 4.69, Tags 4.70, Tags 6.69, Tags 6.70, Tags 9.69, Tags 9.70
+   calendar: 2024-05-07 Alpha: Note 1.88 | 2024-05-07 Gamma: Note 3.88 | 2024-05-07 Beta: Note 6.88 | 2024-05-07 Delta: Note 9.88 | 2024-05-11 Alpha: Note 1.92 | 2024-05-11 Gamma: Note 3.92 | 2024-05-11 Beta: Note 6.92 | 2024-05-11 Delta: Note 9.92
+   told the panel: yes
+   saved: EB61E5C2
+
+== a new one from its editor
+   answered yes
+   items: *Delta | Welcome to Scriblucent | Untitled | Beta | Gamma | Epsilon | Alpha
+   ungrouped: *Delta | Welcome to Scriblucent | Untitled | Beta | Gamma | Epsilon | Alpha
+   count: 7
+   count text: 7 pages
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Ungrouped | Page:Delta | Page:Welcome to Scriblucent | Page:Untitled | Page:Beta | Page:Gamma | Page:Epsilon | Page:Alpha
+   saved: 621C15E4
+   motion: prepare; prepare #7; enter #7
+   changed unheard: count, count text
+
+== saved again
+   answered yes
+   saved: 355A56B0
+
+== two grouped
+   items: *Delta | Beta | Alpha | Welcome to Scriblucent | Untitled | Gamma | Epsilon
+   groups: Group 1 #F8FAFF (Beta | Alpha)
+   ungrouped: *Delta | Welcome to Scriblucent | Untitled | Gamma | Epsilon
+   recent: Beta | Alpha | Welcome to Scriblucent | *Delta | Untitled | Gamma | Epsilon
+   tags: Biology, cells, Tags 2.69, Tags 2.70, Tags 4.69, Tags 4.70, Tags 6.69, Tags 6.70, Tags 9.69, Tags 9.70
+   has groups: yes
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Group 1 | Page:Beta | Page:Alpha | Group:Ungrouped | Page:Delta | Page:Welcome to Scriblucent | Page:Untitled | Page:Gamma | Page:Epsilon
+   saved: 28AB9E94
+   motion: move several #3,#2
+   changed unheard: 
+
+== two more
+   items: *Delta | Gamma | Beta | Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   groups: Group 1 #F8FAFF (Beta | Alpha)  Group 2 #F8FAFF (*Delta | Gamma)
+   ungrouped: Welcome to Scriblucent | Untitled | Epsilon
+   recent: *Delta | Gamma | Beta | Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Group 1 | Page:Beta | Page:Alpha | Group:Group 2 | Page:Delta | Page:Gamma | Group:Ungrouped | Page:Welcome to Scriblucent | Page:Untitled | Page:Epsilon
+   saved: 4E9EB278
+   motion: move several #5,#4
+
+== a pause
+   calendar: 2024-05-07 Alpha: Note 1.88 | 2024-05-07 Epsilon: Note 2.88 | 2024-05-07 Gamma: Note 3.88 | 2024-05-07 Beta: Note 6.88 | 2024-05-07 Delta: Note 9.88 | 2024-05-11 Alpha: Note 1.92 | 2024-05-11 Epsilon: Note 2.92 | 2024-05-11 Gamma: Note 3.92 | 2024-05-11 Beta: Note 6.92 | 2024-05-11 Delta: Note 9.92
+
+== named
+   answered yes
+   groups: Nature #F8FAFF (Beta | Alpha)  Group 2 #F8FAFF (*Delta | Gamma)
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Beta | Page:Alpha | Group:Group 2 | Page:Delta | Page:Gamma | Group:Ungrouped | Page:Welcome to Scriblucent | Page:Untitled | Page:Epsilon
+   saved: E477C495
+
+== not named with nothing
+   answered no
+
+== the other named
+   answered yes
+   groups: Nature #F8FAFF (Beta | Alpha)  History #F8FAFF (*Delta | Gamma)
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Beta | Page:Alpha | Group:History | Page:Delta | Page:Gamma | Group:Ungrouped | Page:Welcome to Scriblucent | Page:Untitled | Page:Epsilon
+   saved: 1C64C911
+
+== coloured
+   answered yes
+   groups: Nature #FFE4E6 (Beta | Alpha)  History #F8FAFF (*Delta | Gamma)
+   told the panel: yes
+   saved: AE3F59CA
+   changed unheard: Nature.BackgroundColor
+
+== groups reordered
+   answered yes
+   groups: History #F8FAFF (*Delta | Gamma)  Nature #FFE4E6 (Beta | Alpha)
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Group:History | Page:Delta | Page:Gamma | Group:Nature | Page:Beta | Page:Alpha | Group:Ungrouped | Page:Welcome to Scriblucent | Page:Untitled | Page:Epsilon
+   saved: C496D0C5
+
+== one into a group
+   answered yes
+   groups: History #F8FAFF (*Delta | Gamma)  Nature #FFE4E6 (Beta | Alpha | Epsilon)
+   ungrouped: Welcome to Scriblucent | Untitled
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Group:History | Page:Delta | Page:Gamma | Group:Nature | Page:Beta | Page:Alpha | Page:Epsilon | Group:Ungrouped | Page:Welcome to Scriblucent | Page:Untitled
+   saved: 44B8777E
+   motion: move #7
+
+== where it already is
+   answered no
+
+== one out of a group
+   groups: Nature #FFE4E6 (Beta | Alpha | Epsilon)
+   ungrouped: *Delta | Gamma | Welcome to Scriblucent | Untitled
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Beta | Page:Alpha | Page:Epsilon | Group:Ungrouped | Page:Delta | Page:Gamma | Page:Welcome to Scriblucent | Page:Untitled
+   saved: 31707450
+   motion: move #4; groups leave #9
+
+== from one group to another
+   answered yes
+   groups: Nature #FFE4E6 (*Delta | Beta | Alpha | Epsilon)
+   ungrouped: Gamma | Welcome to Scriblucent | Untitled
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Delta | Page:Beta | Page:Alpha | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Welcome to Scriblucent | Page:Untitled
+   saved: DC224188
+   motion: move #5
+
+== a pause
+
+== favorite
+   items: *Delta | *Alpha | Gamma | Beta | Welcome to Scriblucent | Untitled | Epsilon
+   groups: Nature #FFE4E6 (*Delta | *Alpha | Beta | Epsilon)
+   recent: *Delta | Gamma | Beta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Group:Nature | Page:Delta | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Welcome to Scriblucent | Page:Untitled
+   saved: 0B58779C
+   motion: prepare; settle
+
+== favorite among the ungrouped
+   items: *Delta | *Gamma | *Alpha | Beta | Welcome to Scriblucent | Untitled | Epsilon
+   ungrouped: *Gamma | Welcome to Scriblucent | Untitled
+   recent: *Delta | *Gamma | Beta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Gamma | Group:Nature | Page:Delta | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Welcome to Scriblucent | Page:Untitled
+   saved: 9E709C15
+   motion: prepare; settle
+
+== no longer
+   items: *Gamma | *Alpha | Delta | Beta | Welcome to Scriblucent | Untitled | Epsilon
+   groups: Nature #FFE4E6 (*Alpha | Delta | Beta | Epsilon)
+   recent: Delta | *Gamma | Beta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma | Group:Nature | Page:Alpha | Page:Delta | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Welcome to Scriblucent | Page:Untitled
+   saved: 16E47A6B
+   motion: prepare; settle
+
+== reminders
+   recent: *Gamma | Delta | Beta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   calendar: 2024-05-07 Alpha: Note 1.88 | 2024-05-07 Epsilon: Note 2.88 | 2024-05-07 Beta: Note 6.88 | 2024-05-07 Delta: Note 9.88 | 2024-05-11 Alpha: Note 1.92 | 2024-05-11 Epsilon: Note 2.92 | 2024-05-11 Beta: Note 6.92 | 2024-05-11 Delta: Note 9.92 | 2031-01-03 Gamma: soon | 2031-02-03 Gamma: later
+   told the panel: yes
+   saved: 3D4DAE54
+
+== the same reminders
+
+== no reminders
+   calendar: 2024-05-07 Alpha: Note 1.88 | 2024-05-07 Epsilon: Note 2.88 | 2024-05-07 Beta: Note 6.88 | 2024-05-07 Delta: Note 9.88 | 2024-05-11 Alpha: Note 1.92 | 2024-05-11 Epsilon: Note 2.92 | 2024-05-11 Beta: Note 6.92 | 2024-05-11 Delta: Note 9.92
+   told the panel: yes
+   saved: DD71B909
+
+== sorted by last-modified-desc
+
+== sorted by no such order
+
+== dragged before another
+   answered yes
+   items: *Gamma | *Alpha | Delta | Epsilon | Beta | Welcome to Scriblucent | Untitled
+   groups: Nature #FFE4E6 (*Alpha | Delta | Epsilon | Beta)
+   sort: manual
+   ActiveSortButtonText: Sort: Manual
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Beta | Group:Ungrouped | Page:Gamma | Page:Welcome to Scriblucent | Page:Untitled
+   saved: 4DABBD64
+
+== dragged into a group beside one
+   answered yes
+   items: *Gamma | *Alpha | Delta | Epsilon | Beta | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | Delta | Epsilon | Beta | Untitled)
+   ungrouped: *Gamma | Welcome to Scriblucent
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Beta | Page:Untitled | Group:Ungrouped | Page:Gamma | Page:Welcome to Scriblucent
+   saved: B7A244BA
+
+== by title again
+   items: *Alpha | *Gamma | Beta | Delta | Epsilon | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | Beta | Delta | Epsilon | Untitled)
+   sort: title-asc
+   ActiveSortButtonText: Sort: Title A–Z
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma | Group:Nature | Page:Alpha | Page:Beta | Page:Delta | Page:Epsilon | Page:Untitled | Group:Ungrouped | Page:Gamma | Page:Welcome to Scriblucent
+
+== searched for 'a'
+   search: a
+   ActiveSearchQuery: a
+
+== a pause
+
+== searched for 'Content 1'
+   search: Content 1
+   ActiveSearchQuery: Content 1
+
+== a pause
+   ungrouped: *Gamma
+   recent: *Gamma | Delta | Beta | *Alpha | Untitled | Epsilon
+
+== searched for 'cells'
+   search: cells
+   ActiveSearchQuery: cells
+
+== a pause
+
+== searched for 'nothing has this'
+   search: nothing has this
+   ActiveSearchQuery: nothing has this
+
+== a pause
+   groups: 
+   ungrouped: 
+   recent: 
+   has groups: no
+   has ungrouped: no
+   has recent: no
+   motion: groups leave #8
+
+== searched for ''
+   search: 
+   ActiveSearchQuery: 
+
+== a pause
+   groups: Nature #FFE4E6 (*Alpha | Beta | Delta | Epsilon | Untitled)
+   ungrouped: *Gamma | Welcome to Scriblucent
+   recent: *Gamma | Delta | Beta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   has groups: yes
+   has ungrouped: yes
+   has recent: yes
+
+== by a tag
+   groups: Nature #FFE4E6 (*Alpha)
+   ungrouped: 
+   recent: *Alpha
+   has ungrouped: no
+   filtered by tags: yes
+   ActiveTagFilterButtonText: Filter tags (1)
+   ActiveHasActiveTagFilters: yes
+
+== and another
+   ActiveTagFilterButtonText: Filter tags (2)
+
+== by no tags
+   groups: Nature #FFE4E6 (*Alpha | Beta | Delta | Epsilon | Untitled)
+   ungrouped: *Gamma | Welcome to Scriblucent
+   recent: *Gamma | Delta | Beta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   has ungrouped: yes
+   filtered by tags: no
+   ActiveTagFilterButtonText: Filter tags
+   ActiveHasActiveTagFilters: no
+
+== ungrouped open off
+   setting ungrouped open: no
+
+== groups first off
+   setting groups first: no
+
+== groups off
+   setting groups: no
+
+== ungrouped off
+   setting ungrouped: no
+
+== groups on
+   setting groups: yes
+
+== ungrouped on
+   setting ungrouped: yes
+
+== ungrouped open on
+   setting ungrouped open: yes
+
+== groups first on
+   setting groups first: yes
+
+== copied
+   items: *Alpha | *Gamma | *Gamma (Copy) | Beta | Delta | Epsilon | Untitled | Welcome to Scriblucent
+   ungrouped: *Gamma | *Gamma (Copy) | Welcome to Scriblucent
+   count: 8
+   count text: 8 pages
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma | Favorite:Gamma (Copy) | Group:Nature | Page:Alpha | Page:Beta | Page:Delta | Page:Epsilon | Page:Untitled | Group:Ungrouped | Page:Gamma | Page:Gamma (Copy) | Page:Welcome to Scriblucent
+   saved: 1EF10E32
+   motion: prepare; prepare #10; enter #10
+   changed unheard: Nature.BackgroundColor, count, count text
+
+== copied in its group
+   items: *Alpha | *Alpha (Copy) | *Gamma | *Gamma (Copy) | Beta | Delta | Epsilon | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | *Alpha (Copy) | Beta | Delta | Epsilon | Untitled)
+   count: 9
+   count text: 9 pages
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma | Favorite:Alpha (Copy) | Favorite:Gamma (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta | Page:Delta | Page:Epsilon | Page:Untitled | Group:Ungrouped | Page:Gamma | Page:Gamma (Copy) | Page:Welcome to Scriblucent
+   saved: 2AF78733
+   motion: prepare; prepare #11; enter #11
+
+== a pause
+   recent: *Alpha (Copy) | *Gamma (Copy) | *Gamma | Delta | Beta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   changed unheard: Nature.BackgroundColor
+
+== chosen
+   chosen: Gamma, Gamma (Copy), Beta
+   ActiveMassSelectedCount: 3
+   MassSelectSelectionText: Selected: 3
+
+== chosen ones copied
+   items: *Alpha | *Alpha (Copy) | *Gamma | *Gamma (Copy) | *Gamma (Copy) | *Gamma (Copy) (Copy) | Beta | Beta (Copy) | Delta | Epsilon | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | *Alpha (Copy) | Beta | Beta (Copy) | Delta | Epsilon | Untitled)
+   ungrouped: *Gamma | *Gamma (Copy) | *Gamma (Copy) | *Gamma (Copy) (Copy) | Welcome to Scriblucent
+   recent: *Gamma (Copy) | *Gamma (Copy) (Copy) | Beta (Copy) | *Alpha (Copy) | *Gamma (Copy) | *Gamma | Delta | Beta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   count: 12
+   count text: 12 pages
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma | Favorite:Alpha (Copy) | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled | Group:Ungrouped | Page:Gamma | Page:Gamma (Copy) | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Welcome to Scriblucent
+   saved: 4B2CD111
+   motion: begin several; one of several #12; one of several #13; one of several #14; enter several #12,#13,#14
+
+== chosen ones favorite
+   answered yes
+   items: *Alpha | *Alpha (Copy) | *Beta | *Gamma | *Gamma (Copy) | *Gamma (Copy) | *Gamma (Copy) (Copy) | Beta (Copy) | Delta | Epsilon | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | *Alpha (Copy) | *Beta | Beta (Copy) | Delta | Epsilon | Untitled)
+   recent: *Gamma (Copy) | *Gamma (Copy) (Copy) | Beta (Copy) | *Alpha (Copy) | *Gamma (Copy) | *Gamma | Delta | *Beta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   chosen: Beta, Gamma, Gamma (Copy)
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma | Favorite:Alpha (Copy) | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) (Copy) | Favorite:Beta | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled | Group:Ungrouped | Page:Gamma | Page:Gamma (Copy) | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Welcome to Scriblucent
+   saved: 2D99981F
+
+== and not
+   answered yes
+   items: *Alpha | *Alpha (Copy) | *Gamma (Copy) | *Gamma (Copy) (Copy) | Beta | Beta (Copy) | Delta | Epsilon | Gamma | Gamma (Copy) | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | *Alpha (Copy) | Beta | Beta (Copy) | Delta | Epsilon | Untitled)
+   ungrouped: *Gamma (Copy) | *Gamma (Copy) (Copy) | Gamma | Gamma (Copy) | Welcome to Scriblucent
+   recent: *Gamma (Copy) | *Gamma (Copy) (Copy) | Beta (Copy) | *Alpha (Copy) | Gamma (Copy) | Gamma | Delta | Beta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Gamma | Page:Gamma (Copy) | Page:Welcome to Scriblucent
+   saved: 9C779C79
+
+== renamed together
+   answered yes
+   items: *Alpha | *Alpha (Copy) | *Gamma (Copy) | *Gamma (Copy) (Copy) | Beta (Copy) | Beta two | Delta | Epsilon | Gamma (Copy) | Gamma two | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | *Alpha (Copy) | Beta (Copy) | Beta two | Delta | Epsilon | Untitled)
+   ungrouped: *Gamma (Copy) | *Gamma (Copy) (Copy) | Gamma (Copy) | Gamma two | Welcome to Scriblucent
+   recent: Beta two | Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | Beta (Copy) | *Alpha (Copy) | Gamma (Copy) | Delta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   chosen: Beta two, Gamma (Copy), Gamma two
+   calendar: 2024-05-07 Alpha: Note 1.88 | 2024-05-07 Epsilon: Note 2.88 | 2024-05-07 Beta two: Note 6.88 | 2024-05-07 Delta: Note 9.88 | 2024-05-11 Alpha: Note 1.92 | 2024-05-11 Epsilon: Note 2.92 | 2024-05-11 Beta two: Note 6.92 | 2024-05-11 Delta: Note 9.92
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta (Copy) | Page:Beta two | Page:Delta | Page:Epsilon | Page:Untitled | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Gamma (Copy) | Page:Gamma two | Page:Welcome to Scriblucent
+   saved: E88DF052
+
+== only the grouped one chosen
+   chosen: Beta two
+   ActiveMassSelectedCount: 1
+   MassSelectSelectionText: Selected: 1
+
+== taken out of its group
+   groups: Nature #FFE4E6 (*Alpha | *Alpha (Copy) | Beta (Copy) | Delta | Epsilon | Untitled)
+   ungrouped: *Gamma (Copy) | *Gamma (Copy) (Copy) | Beta two | Gamma (Copy) | Gamma two | Welcome to Scriblucent
+   chosen: 
+   ActiveMassSelectedCount: 0
+   MassSelectSelectionText: Selected: 0
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Beta two | Page:Gamma (Copy) | Page:Gamma two | Page:Welcome to Scriblucent
+   saved: 3065529A
+
+== every one chosen
+   chosen: Alpha, Alpha (Copy), Gamma (Copy), Gamma (Copy) (Copy), Beta (Copy), Beta two, Delta, Epsilon, Gamma (Copy), Gamma two, Untitled, Welcome to Scriblucent
+   ActiveMassSelectedCount: 12
+   MassSelectSelectionText: Selected: 12
+
+== only copies chosen
+   chosen: Alpha (Copy), Gamma (Copy), Gamma (Copy) (Copy), Beta (Copy), Gamma (Copy)
+   ActiveMassSelectedCount: 5
+   MassSelectSelectionText: Selected: 5
+
+== deleted together
+   items: *Alpha | Beta two | Delta | Epsilon | Gamma two | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | Delta | Epsilon | Untitled)
+   ungrouped: Beta two | Gamma two | Welcome to Scriblucent
+   recent: Beta two | Gamma two | Delta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   trash: Gamma (Copy) | *Alpha (Copy) | *Gamma (Copy) | *Gamma (Copy) (Copy) | Beta (Copy)
+   trash panel: Beta (Copy) | Gamma (Copy) (Copy) | Gamma (Copy) | Alpha (Copy) | Gamma (Copy)
+   chosen: 
+   count: 7
+   count text: 7 pages
+   ActiveMassSelectedCount: 0
+   MassSelectSelectionText: Selected: 0
+   TrashItemCount: 5
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Untitled | Group:Ungrouped | Page:Beta two | Page:Gamma two | Page:Welcome to Scriblucent
+   saved: 45A36617
+   motion: leave several #10,#11,#12,#13,#14
+
+== done choosing
+
+== renamed alone
+   answered yes
+   items: *Alpha | Beta | Delta | Epsilon | Gamma two | Untitled | Welcome to Scriblucent
+   ungrouped: Beta | Gamma two | Welcome to Scriblucent
+   recent: Beta | Gamma two | Delta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   calendar: 2024-05-07 Alpha: Note 1.88 | 2024-05-07 Epsilon: Note 2.88 | 2024-05-07 Beta: Note 6.88 | 2024-05-07 Delta: Note 9.88 | 2024-05-11 Alpha: Note 1.92 | 2024-05-11 Epsilon: Note 2.92 | 2024-05-11 Beta: Note 6.92 | 2024-05-11 Delta: Note 9.92
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Untitled | Group:Ungrouped | Page:Beta | Page:Gamma two | Page:Welcome to Scriblucent
+   saved: 4421650E
+
+== a pause
+
+== deleted
+   items: *Alpha | Beta | Delta | Epsilon | Untitled | Welcome to Scriblucent
+   ungrouped: Beta | Welcome to Scriblucent
+   recent: Beta | Delta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   trash: Gamma (Copy) | *Alpha (Copy) | *Gamma (Copy) | *Gamma (Copy) (Copy) | Beta (Copy) | Gamma two
+   trash panel: Gamma two | Beta (Copy) | Gamma (Copy) (Copy) | Gamma (Copy) | Alpha (Copy) | Gamma (Copy)
+   tags: Biology, cells, Tags 2.69, Tags 2.70, Tags 6.69, Tags 6.70, Tags 9.69, Tags 9.70
+   count: 6
+   count text: 6 pages
+   TrashItemCount: 6
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Untitled | Group:Ungrouped | Page:Beta | Page:Welcome to Scriblucent
+   saved: 3CDBB652
+   motion: leave #4
+
+== deleted at once
+   items: *Alpha | Beta | Epsilon | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | Epsilon | Untitled)
+   recent: Beta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   trash: Gamma (Copy) | *Alpha (Copy) | *Gamma (Copy) | *Gamma (Copy) (Copy) | Beta (Copy) | Gamma two | Delta
+   trash panel: Delta | Gamma two | Beta (Copy) | Gamma (Copy) (Copy) | Gamma (Copy) | Alpha (Copy) | Gamma (Copy)
+   tags: Biology, cells, Tags 2.69, Tags 2.70, Tags 6.69, Tags 6.70
+   calendar: 2024-05-07 Alpha: Note 1.88 | 2024-05-07 Epsilon: Note 2.88 | 2024-05-07 Beta: Note 6.88 | 2024-05-11 Alpha: Note 1.92 | 2024-05-11 Epsilon: Note 2.92 | 2024-05-11 Beta: Note 6.92
+   count: 5
+   count text: 5 pages
+   TrashItemCount: 7
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Epsilon | Page:Untitled | Group:Ungrouped | Page:Beta | Page:Welcome to Scriblucent
+   saved: CD87C73F
+
+== kept, its editor being open
+
+== restored
+   items: *Alpha | Beta | Delta | Epsilon | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | Delta | Epsilon | Untitled)
+   recent: Beta | Delta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   trash: Gamma (Copy) | *Alpha (Copy) | *Gamma (Copy) | *Gamma (Copy) (Copy) | Beta (Copy) | Gamma two
+   trash panel: Gamma two | Beta (Copy) | Gamma (Copy) (Copy) | Gamma (Copy) | Alpha (Copy) | Gamma (Copy)
+   tags: Biology, cells, Tags 2.69, Tags 2.70, Tags 6.69, Tags 6.70, Tags 9.69, Tags 9.70
+   calendar: 2024-05-07 Alpha: Note 1.88 | 2024-05-07 Epsilon: Note 2.88 | 2024-05-07 Beta: Note 6.88 | 2024-05-07 Delta: Note 9.88 | 2024-05-11 Alpha: Note 1.92 | 2024-05-11 Epsilon: Note 2.92 | 2024-05-11 Beta: Note 6.92 | 2024-05-11 Delta: Note 9.92
+   count: 6
+   count text: 6 pages
+   TrashItemCount: 6
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Untitled | Group:Ungrouped | Page:Beta | Page:Welcome to Scriblucent
+   saved: 092D3147
+
+== restored together
+   items: *Alpha | Beta | Beta (Copy) | Delta | Epsilon | Gamma two | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | Beta (Copy) | Delta | Epsilon | Untitled)
+   ungrouped: Beta | Gamma two | Welcome to Scriblucent
+   recent: Beta | Gamma two | Beta (Copy) | Delta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   trash: Gamma (Copy) | *Alpha (Copy) | *Gamma (Copy) | *Gamma (Copy) (Copy)
+   trash panel: Gamma (Copy) (Copy) | Gamma (Copy) | Alpha (Copy) | Gamma (Copy)
+   tags: Biology, cells, Tags 2.69, Tags 2.70, Tags 4.69, Tags 4.70, Tags 6.69, Tags 6.70, Tags 9.69, Tags 9.70
+   count: 8
+   count text: 8 pages
+   TrashItemCount: 4
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled | Group:Ungrouped | Page:Beta | Page:Gamma two | Page:Welcome to Scriblucent
+   saved: DA3665F8
+
+== gone for good
+   trash: *Alpha (Copy) | *Gamma (Copy) | *Gamma (Copy) (Copy)
+   trash panel: Gamma (Copy) (Copy) | Gamma (Copy) | Alpha (Copy)
+   TrashItemCount: 3
+   saved: FD850629
+
+== restored from the panel
+   items: *Alpha | *Gamma (Copy) (Copy) | Beta | Beta (Copy) | Delta | Epsilon | Gamma two | Untitled | Welcome to Scriblucent
+   ungrouped: *Gamma (Copy) (Copy) | Beta | Gamma two | Welcome to Scriblucent
+   recent: Beta | Gamma two | *Gamma (Copy) (Copy) | Beta (Copy) | Delta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   trash: *Alpha (Copy) | *Gamma (Copy)
+   trash panel: Gamma (Copy) | Alpha (Copy)
+   count: 9
+   count text: 9 pages
+   TrashItemCount: 2
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma (Copy) (Copy) | Group:Nature | Page:Alpha | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled | Group:Ungrouped | Page:Gamma (Copy) (Copy) | Page:Beta | Page:Gamma two | Page:Welcome to Scriblucent
+   saved: 62E42E6E
+
+== a pause
+
+== panel: renamed
+   answered yes
+   items: *Alpha | *Gamma (Copy) (Copy) | Beta (Copy) | Beta three | Delta | Epsilon | Gamma two | Untitled | Welcome to Scriblucent
+   ungrouped: *Gamma (Copy) (Copy) | Beta three | Gamma two | Welcome to Scriblucent
+   recent: Beta three | Gamma two | *Gamma (Copy) (Copy) | Beta (Copy) | Delta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   calendar: 2024-05-07 Alpha: Note 1.88 | 2024-05-07 Epsilon: Note 2.88 | 2024-05-07 Beta three: Note 6.88 | 2024-05-07 Delta: Note 9.88 | 2024-05-11 Alpha: Note 1.92 | 2024-05-11 Epsilon: Note 2.92 | 2024-05-11 Beta three: Note 6.92 | 2024-05-11 Delta: Note 9.92
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma (Copy) (Copy) | Group:Nature | Page:Alpha | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled | Group:Ungrouped | Page:Gamma (Copy) (Copy) | Page:Beta three | Page:Gamma two | Page:Welcome to Scriblucent
+   saved: FB50A794
+
+== panel: moved
+   answered yes
+   groups: Nature #FFE4E6 (*Alpha | Beta (Copy) | Beta three | Delta | Epsilon | Untitled)
+   ungrouped: *Gamma (Copy) (Copy) | Gamma two | Welcome to Scriblucent
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma (Copy) (Copy) | Group:Nature | Page:Alpha | Page:Beta (Copy) | Page:Beta three | Page:Delta | Page:Epsilon | Page:Untitled | Group:Ungrouped | Page:Gamma (Copy) (Copy) | Page:Gamma two | Page:Welcome to Scriblucent
+   saved: 2DB35B6B
+
+== panel: moved beside
+   answered no
+
+== panel: favorite
+   answered yes
+   items: *Alpha | *Delta | *Gamma (Copy) (Copy) | Beta (Copy) | Beta three | Epsilon | Gamma two | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | *Delta | Beta (Copy) | Beta three | Epsilon | Untitled)
+   recent: Beta three | Gamma two | *Gamma (Copy) (Copy) | Beta (Copy) | *Delta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Gamma (Copy) (Copy) | Group:Nature | Page:Alpha | Page:Delta | Page:Beta (Copy) | Page:Beta three | Page:Epsilon | Page:Untitled | Group:Ungrouped | Page:Gamma (Copy) (Copy) | Page:Gamma two | Page:Welcome to Scriblucent
+   saved: 7076A32F
+   motion: prepare; settle
+
+== panel: several favorites
+   answered yes
+   items: *Alpha | *Beta three | *Delta | *Epsilon | *Gamma (Copy) (Copy) | Beta (Copy) | Gamma two | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | *Beta three | *Delta | *Epsilon | Beta (Copy) | Untitled)
+   recent: *Beta three | Gamma two | *Gamma (Copy) (Copy) | Beta (Copy) | *Delta | *Alpha | Welcome to Scriblucent | Untitled | *Epsilon
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Gamma (Copy) (Copy) | Favorite:Beta three | Favorite:Epsilon | Group:Nature | Page:Alpha | Page:Beta three | Page:Delta | Page:Epsilon | Page:Beta (Copy) | Page:Untitled | Group:Ungrouped | Page:Gamma (Copy) (Copy) | Page:Gamma two | Page:Welcome to Scriblucent
+   saved: FB9974FD
+
+== panel: copied
+   answered yes
+   items: *Alpha | *Alpha (Copy) | *Beta three | *Delta | *Epsilon | *Gamma (Copy) (Copy) | Beta (Copy) | Gamma two | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | *Alpha (Copy) | *Beta three | *Delta | *Epsilon | Beta (Copy) | Untitled)
+   count: 10
+   count text: 10 pages
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Gamma (Copy) (Copy) | Favorite:Beta three | Favorite:Epsilon | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta three | Page:Delta | Page:Epsilon | Page:Beta (Copy) | Page:Untitled | Group:Ungrouped | Page:Gamma (Copy) (Copy) | Page:Gamma two | Page:Welcome to Scriblucent
+   saved: D80AAC70
+   motion: prepare; prepare #15; enter #15
+   changed unheard: Nature.BackgroundColor, count, count text
+
+== panel: several copied
+   answered yes
+   items: *Alpha | *Alpha (Copy) | *Beta three | *Delta | *Delta (Copy) | *Epsilon | *Epsilon (Copy) | *Gamma (Copy) (Copy) | Beta (Copy) | Gamma two | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | *Alpha (Copy) | *Beta three | *Delta | *Delta (Copy) | *Epsilon | *Epsilon (Copy) | Beta (Copy) | Untitled)
+   recent: *Delta (Copy) | *Epsilon (Copy) | *Alpha (Copy) | *Beta three | Gamma two | *Gamma (Copy) (Copy) | Beta (Copy) | *Delta | *Alpha | Welcome to Scriblucent | Untitled | *Epsilon
+   count: 12
+   count text: 12 pages
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Gamma (Copy) (Copy) | Favorite:Beta three | Favorite:Epsilon | Favorite:Alpha (Copy) | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta three | Page:Delta | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta (Copy) | Page:Untitled | Group:Ungrouped | Page:Gamma (Copy) (Copy) | Page:Gamma two | Page:Welcome to Scriblucent
+   saved: 0E22BE83
+   motion: begin several; one of several #16; one of several #17; enter several #16,#17
+   changed unheard: Nature.BackgroundColor
+
+== panel: deleted
+   answered yes
+   items: *Alpha | *Beta three | *Delta (Copy) | *Epsilon | *Epsilon (Copy) | *Gamma (Copy) (Copy) | Beta (Copy) | Gamma two | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | *Beta three | *Delta (Copy) | *Epsilon | *Epsilon (Copy) | Beta (Copy) | Untitled)
+   recent: *Delta (Copy) | *Epsilon (Copy) | *Beta three | Gamma two | *Gamma (Copy) (Copy) | Beta (Copy) | *Alpha | Welcome to Scriblucent | Untitled | *Epsilon
+   trash: *Alpha (Copy) | *Gamma (Copy) | *Delta | *Alpha (Copy)
+   trash panel: Alpha (Copy) | Delta | Gamma (Copy) | Alpha (Copy)
+   calendar: 2024-05-07 Alpha: Note 1.88 | 2024-05-07 Epsilon: Note 2.88 | 2024-05-07 Beta three: Note 6.88 | 2024-05-11 Alpha: Note 1.92 | 2024-05-11 Epsilon: Note 2.92 | 2024-05-11 Beta three: Note 6.92
+   count: 10
+   count text: 10 pages
+   TrashItemCount: 4
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma (Copy) (Copy) | Favorite:Beta three | Favorite:Epsilon | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Beta three | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta (Copy) | Page:Untitled | Group:Ungrouped | Page:Gamma (Copy) (Copy) | Page:Gamma two | Page:Welcome to Scriblucent
+   saved: 0C21C488
+
+== a pause
+
+== one more group
+   groups: Nature #FFE4E6 (*Alpha | *Beta three | *Delta (Copy) | *Epsilon | *Epsilon (Copy) | Beta (Copy) | Untitled)  Group 1 #F8FAFF (*Gamma (Copy) (Copy) | Gamma two)
+   ungrouped: Welcome to Scriblucent
+   recent: *Gamma (Copy) (Copy) | Gamma two | *Delta (Copy) | *Epsilon (Copy) | *Beta three | Beta (Copy) | *Alpha | Welcome to Scriblucent | Untitled | *Epsilon
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma (Copy) (Copy) | Favorite:Beta three | Favorite:Epsilon | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Beta three | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta (Copy) | Page:Untitled | Group:Group 1 | Page:Gamma (Copy) (Copy) | Page:Gamma two | Group:Ungrouped | Page:Welcome to Scriblucent
+   saved: 286FE028
+   motion: move several #13,#4
+
+== disbanded, its documents kept
+   groups: Nature #FFE4E6 (*Alpha | *Beta three | *Delta (Copy) | *Epsilon | *Epsilon (Copy) | Beta (Copy) | Untitled)
+   ungrouped: *Gamma (Copy) (Copy) | Gamma two | Welcome to Scriblucent
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma (Copy) (Copy) | Favorite:Beta three | Favorite:Epsilon | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Beta three | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta (Copy) | Page:Untitled | Group:Ungrouped | Page:Gamma (Copy) (Copy) | Page:Gamma two | Page:Welcome to Scriblucent
+   saved: 0C21C488
+   motion: groups leave #18
+
+== disbanded, its documents deleted
+   items: *Gamma (Copy) (Copy) | Gamma two | Welcome to Scriblucent
+   groups: 
+   recent: *Gamma (Copy) (Copy) | Gamma two | Welcome to Scriblucent
+   trash: *Alpha (Copy) | *Gamma (Copy) | *Delta | *Alpha (Copy) | *Alpha | *Beta three | Untitled | *Epsilon | Beta (Copy) | *Delta (Copy) | *Epsilon (Copy)
+   trash panel: Epsilon (Copy) | Delta (Copy) | Beta (Copy) | Epsilon | Untitled | Beta three | Alpha | Alpha (Copy) | Delta | Gamma (Copy) | Alpha (Copy)
+   has groups: no
+   count: 3
+   count text: 3 pages
+   TrashItemCount: 11
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Gamma (Copy) (Copy) | Group:Ungrouped | Page:Gamma (Copy) (Copy) | Page:Gamma two | Page:Welcome to Scriblucent
+   saved: EAFE1857
+   motion: groups leave #8
+
+== a pause
+
+== undone
+   answered yes
+   items: *Alpha | *Beta three | *Delta (Copy) | *Epsilon | *Epsilon (Copy) | *Gamma (Copy) (Copy) | Beta (Copy) | Gamma two | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | *Beta three | *Delta (Copy) | *Epsilon | *Epsilon (Copy) | Beta (Copy) | Untitled)
+   recent: *Gamma (Copy) (Copy) | Gamma two | *Delta (Copy) | *Epsilon (Copy) | *Beta three | Beta (Copy) | *Alpha | Welcome to Scriblucent | Untitled | *Epsilon
+   trash: *Alpha (Copy) | *Gamma (Copy) | *Delta | *Alpha (Copy)
+   trash panel: Alpha (Copy) | Delta | Gamma (Copy) | Alpha (Copy)
+   has groups: yes
+   count: 10
+   count text: 10 pages
+   TrashItemCount: 4
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma (Copy) (Copy) | Favorite:Beta three | Favorite:Epsilon | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Beta three | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta (Copy) | Page:Untitled | Group:Ungrouped | Page:Gamma (Copy) (Copy) | Page:Gamma two | Page:Welcome to Scriblucent
+   saved: B483FC34
+
+== undone
+   answered yes
+   groups: Nature #FFE4E6 (*Alpha | *Beta three | *Delta (Copy) | *Epsilon | *Epsilon (Copy) | Beta (Copy) | Untitled)  Group 1 #F8FAFF (*Gamma (Copy) (Copy) | Gamma two)
+   ungrouped: Welcome to Scriblucent
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma (Copy) (Copy) | Favorite:Beta three | Favorite:Epsilon | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Beta three | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta (Copy) | Page:Untitled | Group:Group 1 | Page:Gamma (Copy) (Copy) | Page:Gamma two | Group:Ungrouped | Page:Welcome to Scriblucent
+   saved: 3ED27F5D
+
+== undone
+   answered yes
+   groups: Nature #FFE4E6 (*Alpha | *Beta three | *Delta (Copy) | *Epsilon | *Epsilon (Copy) | Beta (Copy) | Untitled)
+   ungrouped: *Gamma (Copy) (Copy) | Gamma two | Welcome to Scriblucent
+   recent: *Delta (Copy) | *Epsilon (Copy) | *Beta three | Gamma two | *Gamma (Copy) (Copy) | Beta (Copy) | *Alpha | Welcome to Scriblucent | Untitled | *Epsilon
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma (Copy) (Copy) | Favorite:Beta three | Favorite:Epsilon | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Beta three | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta (Copy) | Page:Untitled | Group:Ungrouped | Page:Gamma (Copy) (Copy) | Page:Gamma two | Page:Welcome to Scriblucent
+   saved: B483FC34
+   motion: groups leave #18
+
+== undone
+   answered yes
+   items: *Alpha | *Alpha (Copy) | *Beta three | *Delta | *Delta (Copy) | *Epsilon | *Epsilon (Copy) | *Gamma (Copy) (Copy) | Beta (Copy) | Gamma two | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | *Alpha (Copy) | *Beta three | *Delta | *Delta (Copy) | *Epsilon | *Epsilon (Copy) | Beta (Copy) | Untitled)
+   recent: *Delta (Copy) | *Epsilon (Copy) | *Alpha (Copy) | *Beta three | Gamma two | *Gamma (Copy) (Copy) | Beta (Copy) | *Delta | *Alpha | Welcome to Scriblucent | Untitled | *Epsilon
+   trash: *Alpha (Copy) | *Gamma (Copy)
+   trash panel: Gamma (Copy) | Alpha (Copy)
+   calendar: 2024-05-07 Alpha: Note 1.88 | 2024-05-07 Epsilon: Note 2.88 | 2024-05-07 Beta three: Note 6.88 | 2024-05-07 Delta: Note 9.88 | 2024-05-11 Alpha: Note 1.92 | 2024-05-11 Epsilon: Note 2.92 | 2024-05-11 Beta three: Note 6.92 | 2024-05-11 Delta: Note 9.92
+   count: 12
+   count text: 12 pages
+   TrashItemCount: 2
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Gamma (Copy) (Copy) | Favorite:Beta three | Favorite:Epsilon | Favorite:Alpha (Copy) | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta three | Page:Delta | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta (Copy) | Page:Untitled | Group:Ungrouped | Page:Gamma (Copy) (Copy) | Page:Gamma two | Page:Welcome to Scriblucent
+   saved: 85172110
+
+== undone
+   answered yes
+   items: *Alpha | *Alpha (Copy) | *Beta three | *Delta | *Epsilon | *Gamma (Copy) (Copy) | Beta (Copy) | Gamma two | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | *Alpha (Copy) | *Beta three | *Delta | *Epsilon | Beta (Copy) | Untitled)
+   recent: *Alpha (Copy) | *Beta three | Gamma two | *Gamma (Copy) (Copy) | Beta (Copy) | *Delta | *Alpha | Welcome to Scriblucent | Untitled | *Epsilon
+   trash: *Alpha (Copy) | *Gamma (Copy) | *Delta (Copy) | *Epsilon (Copy)
+   trash panel: Epsilon (Copy) | Delta (Copy) | Gamma (Copy) | Alpha (Copy)
+   count: 10
+   count text: 10 pages
+   TrashItemCount: 4
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Gamma (Copy) (Copy) | Favorite:Beta three | Favorite:Epsilon | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta three | Page:Delta | Page:Epsilon | Page:Beta (Copy) | Page:Untitled | Group:Ungrouped | Page:Gamma (Copy) (Copy) | Page:Gamma two | Page:Welcome to Scriblucent
+   saved: F0B802A3
+
+== undone
+   answered yes
+   items: *Alpha | *Beta three | *Delta | *Epsilon | *Gamma (Copy) (Copy) | Beta (Copy) | Gamma two | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | *Beta three | *Delta | *Epsilon | Beta (Copy) | Untitled)
+   recent: *Beta three | Gamma two | *Gamma (Copy) (Copy) | Beta (Copy) | *Delta | *Alpha | Welcome to Scriblucent | Untitled | *Epsilon
+   trash: *Alpha (Copy) | *Gamma (Copy) | *Delta (Copy) | *Epsilon (Copy) | *Alpha (Copy)
+   trash panel: Alpha (Copy) | Epsilon (Copy) | Delta (Copy) | Gamma (Copy) | Alpha (Copy)
+   count: 9
+   count text: 9 pages
+   TrashItemCount: 5
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Gamma (Copy) (Copy) | Favorite:Beta three | Favorite:Epsilon | Group:Nature | Page:Alpha | Page:Beta three | Page:Delta | Page:Epsilon | Page:Beta (Copy) | Page:Untitled | Group:Ungrouped | Page:Gamma (Copy) (Copy) | Page:Gamma two | Page:Welcome to Scriblucent
+   saved: 276B30C2
+
+== undone
+   answered yes
+   items: *Alpha | *Delta | *Gamma (Copy) (Copy) | Beta (Copy) | Beta three | Epsilon | Gamma two | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | *Delta | Beta (Copy) | Beta three | Epsilon | Untitled)
+   recent: Beta three | Gamma two | *Gamma (Copy) (Copy) | Beta (Copy) | *Delta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Gamma (Copy) (Copy) | Group:Nature | Page:Alpha | Page:Delta | Page:Beta (Copy) | Page:Beta three | Page:Epsilon | Page:Untitled | Group:Ungrouped | Page:Gamma (Copy) (Copy) | Page:Gamma two | Page:Welcome to Scriblucent
+   saved: 889EB01E
+
+== undone
+   answered yes
+   items: *Alpha | *Gamma (Copy) (Copy) | Beta (Copy) | Beta three | Delta | Epsilon | Gamma two | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | Beta (Copy) | Beta three | Delta | Epsilon | Untitled)
+   recent: Beta three | Gamma two | *Gamma (Copy) (Copy) | Beta (Copy) | Delta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma (Copy) (Copy) | Group:Nature | Page:Alpha | Page:Beta (Copy) | Page:Beta three | Page:Delta | Page:Epsilon | Page:Untitled | Group:Ungrouped | Page:Gamma (Copy) (Copy) | Page:Gamma two | Page:Welcome to Scriblucent
+   saved: F21A0E1A
+
+== undone
+   answered yes
+   groups: Nature #FFE4E6 (*Alpha | Beta (Copy) | Delta | Epsilon | Untitled)
+   ungrouped: *Gamma (Copy) (Copy) | Beta three | Gamma two | Welcome to Scriblucent
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma (Copy) (Copy) | Group:Nature | Page:Alpha | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled | Group:Ungrouped | Page:Gamma (Copy) (Copy) | Page:Beta three | Page:Gamma two | Page:Welcome to Scriblucent
+   saved: 9E01B520
+
+== undone
+   answered yes
+   items: *Alpha | *Gamma (Copy) (Copy) | Beta | Beta (Copy) | Delta | Epsilon | Gamma two | Untitled | Welcome to Scriblucent
+   ungrouped: *Gamma (Copy) (Copy) | Beta | Gamma two | Welcome to Scriblucent
+   recent: Beta | Gamma two | *Gamma (Copy) (Copy) | Beta (Copy) | Delta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   calendar: 2024-05-07 Alpha: Note 1.88 | 2024-05-07 Epsilon: Note 2.88 | 2024-05-07 Beta: Note 6.88 | 2024-05-07 Delta: Note 9.88 | 2024-05-11 Alpha: Note 1.92 | 2024-05-11 Epsilon: Note 2.92 | 2024-05-11 Beta: Note 6.92 | 2024-05-11 Delta: Note 9.92
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma (Copy) (Copy) | Group:Nature | Page:Alpha | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled | Group:Ungrouped | Page:Gamma (Copy) (Copy) | Page:Beta | Page:Gamma two | Page:Welcome to Scriblucent
+   saved: D1412F41
+
+== undone
+   answered yes
+   items: *Alpha | Beta | Beta (Copy) | Delta | Epsilon | Gamma two | Untitled | Welcome to Scriblucent
+   ungrouped: Beta | Gamma two | Welcome to Scriblucent
+   recent: Beta | Gamma two | Beta (Copy) | Delta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   trash: *Alpha (Copy) | *Gamma (Copy) | *Delta (Copy) | *Epsilon (Copy) | *Alpha (Copy) | *Gamma (Copy) (Copy)
+   trash panel: Alpha (Copy) | Epsilon (Copy) | Delta (Copy) | Gamma (Copy) (Copy) | Gamma (Copy) | Alpha (Copy)
+   count: 8
+   count text: 8 pages
+   TrashItemCount: 6
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta (Copy) | Page:Delta | Page:Epsilon | Page:Untitled | Group:Ungrouped | Page:Beta | Page:Gamma two | Page:Welcome to Scriblucent
+   saved: C105D910
+
+== undone
+   answered yes
+   items: *Alpha | Beta | Delta | Epsilon | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | Delta | Epsilon | Untitled)
+   ungrouped: Beta | Welcome to Scriblucent
+   recent: Beta | Delta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   trash: *Alpha (Copy) | *Gamma (Copy) | *Delta (Copy) | *Epsilon (Copy) | *Alpha (Copy) | *Gamma (Copy) (Copy) | Gamma two | Beta (Copy)
+   trash panel: Alpha (Copy) | Epsilon (Copy) | Delta (Copy) | Gamma two | Beta (Copy) | Gamma (Copy) (Copy) | Gamma (Copy) | Alpha (Copy)
+   tags: Biology, cells, Tags 2.69, Tags 2.70, Tags 6.69, Tags 6.70, Tags 9.69, Tags 9.70
+   count: 6
+   count text: 6 pages
+   TrashItemCount: 8
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Untitled | Group:Ungrouped | Page:Beta | Page:Welcome to Scriblucent
+   saved: 9FA951F9
+
+== undone
+   answered yes
+   items: *Alpha | Beta | Epsilon | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | Epsilon | Untitled)
+   recent: Beta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   trash: *Alpha (Copy) | *Gamma (Copy) | *Delta (Copy) | *Epsilon (Copy) | *Alpha (Copy) | *Gamma (Copy) (Copy) | Gamma two | Beta (Copy) | Delta
+   trash panel: Alpha (Copy) | Epsilon (Copy) | Delta (Copy) | Delta | Gamma two | Beta (Copy) | Gamma (Copy) (Copy) | Gamma (Copy) | Alpha (Copy)
+   tags: Biology, cells, Tags 2.69, Tags 2.70, Tags 6.69, Tags 6.70
+   calendar: 2024-05-07 Alpha: Note 1.88 | 2024-05-07 Epsilon: Note 2.88 | 2024-05-07 Beta: Note 6.88 | 2024-05-11 Alpha: Note 1.92 | 2024-05-11 Epsilon: Note 2.92 | 2024-05-11 Beta: Note 6.92
+   count: 5
+   count text: 5 pages
+   TrashItemCount: 9
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Epsilon | Page:Untitled | Group:Ungrouped | Page:Beta | Page:Welcome to Scriblucent
+   saved: 9A7FECD7
+
+== undone
+   answered yes
+   items: *Alpha | Beta | Delta | Epsilon | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | Delta | Epsilon | Untitled)
+   recent: Beta | Delta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   trash: *Alpha (Copy) | *Gamma (Copy) | *Delta (Copy) | *Epsilon (Copy) | *Alpha (Copy) | *Gamma (Copy) (Copy) | Gamma two | Beta (Copy)
+   trash panel: Alpha (Copy) | Epsilon (Copy) | Delta (Copy) | Gamma two | Beta (Copy) | Gamma (Copy) (Copy) | Gamma (Copy) | Alpha (Copy)
+   tags: Biology, cells, Tags 2.69, Tags 2.70, Tags 6.69, Tags 6.70, Tags 9.69, Tags 9.70
+   calendar: 2024-05-07 Alpha: Note 1.88 | 2024-05-07 Epsilon: Note 2.88 | 2024-05-07 Beta: Note 6.88 | 2024-05-07 Delta: Note 9.88 | 2024-05-11 Alpha: Note 1.92 | 2024-05-11 Epsilon: Note 2.92 | 2024-05-11 Beta: Note 6.92 | 2024-05-11 Delta: Note 9.92
+   count: 6
+   count text: 6 pages
+   TrashItemCount: 8
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Untitled | Group:Ungrouped | Page:Beta | Page:Welcome to Scriblucent
+   saved: 9FA951F9
+
+== undone
+   answered yes
+   items: *Alpha | Beta | Delta | Epsilon | Gamma two | Untitled | Welcome to Scriblucent
+   ungrouped: Beta | Gamma two | Welcome to Scriblucent
+   recent: Beta | Gamma two | Delta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   trash: *Alpha (Copy) | *Gamma (Copy) | *Delta (Copy) | *Epsilon (Copy) | *Alpha (Copy) | *Gamma (Copy) (Copy) | Beta (Copy)
+   trash panel: Alpha (Copy) | Epsilon (Copy) | Delta (Copy) | Beta (Copy) | Gamma (Copy) (Copy) | Gamma (Copy) | Alpha (Copy)
+   tags: Biology, cells, Tags 2.69, Tags 2.70, Tags 4.69, Tags 4.70, Tags 6.69, Tags 6.70, Tags 9.69, Tags 9.70
+   count: 7
+   count text: 7 pages
+   TrashItemCount: 7
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Untitled | Group:Ungrouped | Page:Beta | Page:Gamma two | Page:Welcome to Scriblucent
+   saved: EF9AC452
+
+== undone
+   answered yes
+   items: *Alpha | Beta two | Delta | Epsilon | Gamma two | Untitled | Welcome to Scriblucent
+   ungrouped: Beta two | Gamma two | Welcome to Scriblucent
+   recent: Beta two | Gamma two | Delta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   calendar: 2024-05-07 Alpha: Note 1.88 | 2024-05-07 Epsilon: Note 2.88 | 2024-05-07 Beta two: Note 6.88 | 2024-05-07 Delta: Note 9.88 | 2024-05-11 Alpha: Note 1.92 | 2024-05-11 Epsilon: Note 2.92 | 2024-05-11 Beta two: Note 6.92 | 2024-05-11 Delta: Note 9.92
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Untitled | Group:Ungrouped | Page:Beta two | Page:Gamma two | Page:Welcome to Scriblucent
+   saved: F100C209
+
+== undone
+   answered no
+
+== undone
+   answered yes
+   groups: Nature #FFE4E6 (*Alpha | Beta two | Delta | Epsilon | Untitled)
+   ungrouped: Gamma two | Welcome to Scriblucent
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta two | Page:Delta | Page:Epsilon | Page:Untitled | Group:Ungrouped | Page:Gamma two | Page:Welcome to Scriblucent
+   saved: 203DE296
+
+== undone
+   answered yes
+   items: *Alpha | Beta | Delta | Epsilon | Gamma | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | Beta | Delta | Epsilon | Untitled)
+   ungrouped: Gamma | Welcome to Scriblucent
+   recent: Gamma | Delta | Beta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   calendar: 2024-05-07 Alpha: Note 1.88 | 2024-05-07 Epsilon: Note 2.88 | 2024-05-07 Beta: Note 6.88 | 2024-05-07 Delta: Note 9.88 | 2024-05-11 Alpha: Note 1.92 | 2024-05-11 Epsilon: Note 2.92 | 2024-05-11 Beta: Note 6.92 | 2024-05-11 Delta: Note 9.92
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta | Page:Delta | Page:Epsilon | Page:Untitled | Group:Ungrouped | Page:Gamma | Page:Welcome to Scriblucent
+   saved: 4D25FE72
+
+== undone
+   answered no
+
+== undone
+   answered yes
+   told the panel: yes
+
+== undone
+   answered yes
+   told the panel: yes
+   saved: DEFF343A
+
+== undone
+   answered yes
+   told the panel: yes
+   saved: F9C5C6FA
+
+== undone
+   answered no
+
+== undone
+   answered yes
+   groups: Nature #FFE4E6 (*Alpha | Beta | Delta | Epsilon)
+   ungrouped: Gamma | Untitled | Welcome to Scriblucent
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Beta | Page:Delta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Untitled | Page:Welcome to Scriblucent
+   saved: EDFB54BA
+
+== undone
+   answered yes
+   items: *Alpha | Gamma | Delta | Beta | Welcome to Scriblucent | Untitled | Epsilon
+   groups: Nature #FFE4E6 (*Alpha | Delta | Beta | Epsilon)
+   ungrouped: Gamma | Welcome to Scriblucent | Untitled
+   sort: last-modified-desc
+   ActiveSortButtonText: Sort: Recently edited
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Group:Nature | Page:Alpha | Page:Delta | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Welcome to Scriblucent | Page:Untitled
+   saved: D5C5EAF8
+
+== undone
+   answered yes
+   items: *Delta | *Alpha | Gamma | Beta | Welcome to Scriblucent | Untitled | Epsilon
+   groups: Nature #FFE4E6 (*Delta | *Alpha | Beta | Epsilon)
+   recent: Gamma | *Delta | Beta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Group:Nature | Page:Delta | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Welcome to Scriblucent | Page:Untitled
+   saved: 5D51FEC2
+
+== undone
+   answered yes
+   told the panel: yes
+
+== undone
+   answered yes
+   items: *Delta | Gamma | Beta | Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   groups: Nature #FFE4E6 (*Delta | Beta | Alpha | Epsilon)
+   recent: Gamma | *Delta | Beta | Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Delta | Page:Beta | Page:Alpha | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Welcome to Scriblucent | Page:Untitled
+   saved: D3674C38
+
+== undone
+   answered yes
+   groups: Nature #FFE4E6 (Beta | Alpha | Epsilon)
+   ungrouped: *Delta | Gamma | Welcome to Scriblucent | Untitled
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Beta | Page:Alpha | Page:Epsilon | Group:Ungrouped | Page:Delta | Page:Gamma | Page:Welcome to Scriblucent | Page:Untitled
+   saved: 26CABC58
+
+== undone
+   answered yes
+   groups: History #F8FAFF (*Delta | Gamma)  Nature #FFE4E6 (Beta | Alpha | Epsilon)
+   ungrouped: Welcome to Scriblucent | Untitled
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Group:History | Page:Delta | Page:Gamma | Group:Nature | Page:Beta | Page:Alpha | Page:Epsilon | Group:Ungrouped | Page:Welcome to Scriblucent | Page:Untitled
+   saved: 5CF0598B
+
+== undone
+   answered yes
+   groups: History #F8FAFF (*Delta | Gamma)  Nature #FFE4E6 (Beta | Alpha)
+   ungrouped: Welcome to Scriblucent | Untitled | Epsilon
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Group:History | Page:Delta | Page:Gamma | Group:Nature | Page:Beta | Page:Alpha | Group:Ungrouped | Page:Welcome to Scriblucent | Page:Untitled | Page:Epsilon
+   saved: 03D1E382
+
+== undone
+   answered yes
+   groups: Nature #FFE4E6 (Beta | Alpha)  History #F8FAFF (*Delta | Gamma)
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Beta | Page:Alpha | Group:History | Page:Delta | Page:Gamma | Group:Ungrouped | Page:Welcome to Scriblucent | Page:Untitled | Page:Epsilon
+   saved: BDEF7EC8
+
+== undone
+   answered yes
+   groups: Nature #F8FAFF (Beta | Alpha)  History #F8FAFF (*Delta | Gamma)
+   told the panel: yes
+   saved: 8A3B576B
+   changed unheard: Nature.BackgroundColor, Nature.BackgroundColor
+
+== undone
+   answered yes
+   groups: Nature #F8FAFF (Beta | Alpha)  Group 2 #F8FAFF (*Delta | Gamma)
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Beta | Page:Alpha | Group:Group 2 | Page:Delta | Page:Gamma | Group:Ungrouped | Page:Welcome to Scriblucent | Page:Untitled | Page:Epsilon
+   saved: 1FC0D1DD
+
+== undone
+   answered yes
+   groups: Group 1 #F8FAFF (Beta | Alpha)  Group 2 #F8FAFF (*Delta | Gamma)
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Group 1 | Page:Beta | Page:Alpha | Group:Group 2 | Page:Delta | Page:Gamma | Group:Ungrouped | Page:Welcome to Scriblucent | Page:Untitled | Page:Epsilon
+   saved: D6D1F42B
+   changed unheard: Group 1.BackgroundColor, Nature.BackgroundColor
+
+== undone
+   answered yes
+   groups: Group 1 #F8FAFF (Beta | Alpha)
+   ungrouped: *Delta | Gamma | Welcome to Scriblucent | Untitled | Epsilon
+   recent: Gamma | Beta | Alpha | Welcome to Scriblucent | *Delta | Untitled | Epsilon
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Group 1 | Page:Beta | Page:Alpha | Group:Ungrouped | Page:Delta | Page:Gamma | Page:Welcome to Scriblucent | Page:Untitled | Page:Epsilon
+   saved: EA3A481B
+   motion: groups leave #9
+
+== undone
+   answered yes
+   items: *Delta | Gamma | Welcome to Scriblucent | Untitled | Beta | Epsilon | Alpha
+   groups: 
+   ungrouped: *Delta | Gamma | Welcome to Scriblucent | Untitled | Beta | Epsilon | Alpha
+   recent: Gamma | Welcome to Scriblucent | *Delta | Untitled | Beta | Epsilon | Alpha
+   has groups: no
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Ungrouped | Page:Delta | Page:Gamma | Page:Welcome to Scriblucent | Page:Untitled | Page:Beta | Page:Epsilon | Page:Alpha
+   saved: B1CD1E3A
+   motion: groups leave #8
+
+== undone
+   answered no
+
+== undone
+   answered no
+
+== undone
+   answered no
+
+== undone
+   answered no
+
+== undone
+   answered no
+
+== undone
+   answered no
+
+== undone
+   answered no
+
+== undone
+   answered no
+
+== undone
+   answered no
+
+== undone
+   answered no
+
+== undone
+   answered no
+
+== undone
+   answered no
+
+== undone
+   answered no
+
+== undone
+   answered no
+
+== undone
+   answered no
+
+== undone
+   answered no
+
+== undone
+   answered no
+
+== undone
+   answered no
+
+== undone
+   answered no
+
+== undone
+   answered no
+
+== undone
+   answered no
+
+== undone
+   answered no
+
+== a pause
+
+== done again
+   answered yes
+   items: *Delta | Gamma | Beta | Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   groups: Group 1 #F8FAFF (Beta | Alpha)
+   ungrouped: *Delta | Gamma | Welcome to Scriblucent | Untitled | Epsilon
+   recent: Gamma | Beta | Alpha | Welcome to Scriblucent | *Delta | Untitled | Epsilon
+   has groups: yes
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Group 1 | Page:Beta | Page:Alpha | Group:Ungrouped | Page:Delta | Page:Gamma | Page:Welcome to Scriblucent | Page:Untitled | Page:Epsilon
+   saved: EA3A481B
+
+== done again
+   answered yes
+   groups: Group 1 #F8FAFF (Beta | Alpha)  Group 2 #F8FAFF (*Delta | Gamma)
+   ungrouped: Welcome to Scriblucent | Untitled | Epsilon
+   recent: Gamma | *Delta | Beta | Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Group 1 | Page:Beta | Page:Alpha | Group:Group 2 | Page:Delta | Page:Gamma | Group:Ungrouped | Page:Welcome to Scriblucent | Page:Untitled | Page:Epsilon
+   saved: D6D1F42B
+
+== done again
+   answered yes
+   groups: Nature #F8FAFF (Beta | Alpha)  Group 2 #F8FAFF (*Delta | Gamma)
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Beta | Page:Alpha | Group:Group 2 | Page:Delta | Page:Gamma | Group:Ungrouped | Page:Welcome to Scriblucent | Page:Untitled | Page:Epsilon
+   saved: 1FC0D1DD
+
+== done again
+   answered yes
+   groups: Nature #F8FAFF (Beta | Alpha)  History #F8FAFF (*Delta | Gamma)
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Beta | Page:Alpha | Group:History | Page:Delta | Page:Gamma | Group:Ungrouped | Page:Welcome to Scriblucent | Page:Untitled | Page:Epsilon
+   saved: 8A3B576B
+
+== done again
+   answered yes
+   groups: Nature #FFE4E6 (Beta | Alpha)  History #F8FAFF (*Delta | Gamma)
+   told the panel: yes
+   saved: BDEF7EC8
+   changed unheard: Group 1.BackgroundColor, Nature.BackgroundColor, Nature.BackgroundColor
+
+== done again
+   answered yes
+   groups: History #F8FAFF (*Delta | Gamma)  Nature #FFE4E6 (Beta | Alpha)
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Group:History | Page:Delta | Page:Gamma | Group:Nature | Page:Beta | Page:Alpha | Group:Ungrouped | Page:Welcome to Scriblucent | Page:Untitled | Page:Epsilon
+   saved: 03D1E382
+
+== done again
+   answered yes
+   groups: History #F8FAFF (*Delta | Gamma)  Nature #FFE4E6 (Beta | Alpha | Epsilon)
+   ungrouped: Welcome to Scriblucent | Untitled
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Group:History | Page:Delta | Page:Gamma | Group:Nature | Page:Beta | Page:Alpha | Page:Epsilon | Group:Ungrouped | Page:Welcome to Scriblucent | Page:Untitled
+   saved: 5CF0598B
+
+== done again
+   answered yes
+   groups: Nature #FFE4E6 (Beta | Alpha | Epsilon)
+   ungrouped: *Delta | Gamma | Welcome to Scriblucent | Untitled
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Beta | Page:Alpha | Page:Epsilon | Group:Ungrouped | Page:Delta | Page:Gamma | Page:Welcome to Scriblucent | Page:Untitled
+   saved: 26CABC58
+   motion: groups leave #9
+
+== done again
+   answered yes
+   groups: Nature #FFE4E6 (*Delta | Beta | Alpha | Epsilon)
+   ungrouped: Gamma | Welcome to Scriblucent | Untitled
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Group:Nature | Page:Delta | Page:Beta | Page:Alpha | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Welcome to Scriblucent | Page:Untitled
+   saved: D3674C38
+
+== done again
+   answered yes
+   items: *Delta | *Alpha | Gamma | Beta | Welcome to Scriblucent | Untitled | Epsilon
+   groups: Nature #FFE4E6 (*Delta | *Alpha | Beta | Epsilon)
+   recent: Gamma | *Delta | Beta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Group:Nature | Page:Delta | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Welcome to Scriblucent | Page:Untitled
+   saved: 5D51FEC2
+
+== done again
+   answered yes
+   items: *Gamma | *Delta | *Alpha | Beta | Welcome to Scriblucent | Untitled | Epsilon
+   ungrouped: *Gamma | Welcome to Scriblucent | Untitled
+   recent: *Gamma | *Delta | Beta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Gamma | Group:Nature | Page:Delta | Page:Alpha | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Welcome to Scriblucent | Page:Untitled
+   saved: 5A74B43B
+
+== done again
+   answered yes
+   items: *Gamma | *Alpha | Delta | Beta | Welcome to Scriblucent | Untitled | Epsilon
+   groups: Nature #FFE4E6 (*Alpha | Delta | Beta | Epsilon)
+   recent: *Gamma | Delta | Beta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma | Group:Nature | Page:Alpha | Page:Delta | Page:Beta | Page:Epsilon | Group:Ungrouped | Page:Gamma | Page:Welcome to Scriblucent | Page:Untitled
+   saved: 31242D24
+
+== done again
+   answered yes
+   items: *Gamma | *Alpha | Delta | Epsilon | Beta | Welcome to Scriblucent | Untitled
+   groups: Nature #FFE4E6 (*Alpha | Delta | Epsilon | Beta)
+   sort: manual
+   ActiveSortButtonText: Sort: Manual
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Beta | Group:Ungrouped | Page:Gamma | Page:Welcome to Scriblucent | Page:Untitled
+   saved: B0520DD6
+
+== done again
+   answered yes
+   items: *Gamma | *Alpha | Delta | Epsilon | Beta | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | Delta | Epsilon | Beta | Untitled)
+   ungrouped: *Gamma | Welcome to Scriblucent
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma | Group:Nature | Page:Alpha | Page:Delta | Page:Epsilon | Page:Beta | Page:Untitled | Group:Ungrouped | Page:Gamma | Page:Welcome to Scriblucent
+   saved: D5540F86
+
+== done again
+   answered yes
+   items: *Gamma | *Alpha | *Alpha (Copy) | Delta | Epsilon | Beta | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | *Alpha (Copy) | Delta | Epsilon | Beta | Untitled)
+   recent: *Alpha (Copy) | *Gamma | Delta | Beta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   trash: *Gamma (Copy) | *Delta (Copy) | *Epsilon (Copy) | *Alpha (Copy) | *Gamma (Copy) (Copy) | Beta (Copy)
+   trash panel: Alpha (Copy) | Epsilon (Copy) | Delta (Copy) | Beta (Copy) | Gamma (Copy) (Copy) | Gamma (Copy)
+   count: 8
+   count text: 8 pages
+   TrashItemCount: 6
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Beta | Page:Untitled | Group:Ungrouped | Page:Gamma | Page:Welcome to Scriblucent
+   saved: 29ADAB8E
+
+== done again
+   answered yes
+   items: *Gamma | *Gamma (Copy) | *Gamma (Copy) (Copy) | *Alpha | *Alpha (Copy) | Delta | Epsilon | Beta | Beta (Copy) | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | *Alpha (Copy) | Delta | Epsilon | Beta | Beta (Copy) | Untitled)
+   ungrouped: *Gamma | *Gamma (Copy) | *Gamma (Copy) (Copy) | Welcome to Scriblucent
+   recent: *Gamma (Copy) | *Gamma (Copy) (Copy) | Beta (Copy) | *Alpha (Copy) | *Gamma | Delta | Beta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   trash: *Delta (Copy) | *Epsilon (Copy) | *Alpha (Copy)
+   trash panel: Alpha (Copy) | Epsilon (Copy) | Delta (Copy)
+   count: 11
+   count text: 11 pages
+   TrashItemCount: 3
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) (Copy) | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Beta | Page:Beta (Copy) | Page:Untitled | Group:Ungrouped | Page:Gamma | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Welcome to Scriblucent
+   saved: F91BC093
+
+== done again
+   answered yes
+   items: *Gamma | *Gamma (Copy) | *Gamma (Copy) (Copy) | *Alpha | *Alpha (Copy) | *Beta | Delta | Epsilon | Beta (Copy) | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | *Alpha (Copy) | *Beta | Delta | Epsilon | Beta (Copy) | Untitled)
+   recent: *Gamma (Copy) | *Gamma (Copy) (Copy) | Beta (Copy) | *Alpha (Copy) | *Gamma | Delta | *Beta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma | Favorite:Alpha (Copy) | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) (Copy) | Favorite:Beta | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta | Page:Delta | Page:Epsilon | Page:Beta (Copy) | Page:Untitled | Group:Ungrouped | Page:Gamma | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Welcome to Scriblucent
+   saved: 492D57A5
+
+== done again
+   answered yes
+   items: *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | *Alpha | *Alpha (Copy) | *Beta two | Delta | Epsilon | Beta (Copy) | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | *Alpha (Copy) | *Beta two | Delta | Epsilon | Beta (Copy) | Untitled)
+   ungrouped: *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | Welcome to Scriblucent
+   recent: *Beta two | *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | Beta (Copy) | *Alpha (Copy) | Delta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   calendar: 2024-05-07 Alpha: Note 1.88 | 2024-05-07 Epsilon: Note 2.88 | 2024-05-07 Beta two: Note 6.88 | 2024-05-07 Delta: Note 9.88 | 2024-05-11 Alpha: Note 1.92 | 2024-05-11 Epsilon: Note 2.92 | 2024-05-11 Beta two: Note 6.92 | 2024-05-11 Delta: Note 9.92
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma two | Favorite:Alpha (Copy) | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) (Copy) | Favorite:Beta two | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta two | Page:Delta | Page:Epsilon | Page:Beta (Copy) | Page:Untitled | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Welcome to Scriblucent
+   saved: 78104438
+
+== done again
+   answered yes
+   groups: Nature #FFE4E6 (*Alpha | *Alpha (Copy) | Delta | Epsilon | Beta (Copy) | Untitled)
+   ungrouped: *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | *Beta two | Welcome to Scriblucent
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma two | Favorite:Alpha (Copy) | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) (Copy) | Favorite:Beta two | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Beta (Copy) | Page:Untitled | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Beta two | Page:Welcome to Scriblucent
+   saved: 382253D1
+
+== done again
+   answered yes
+   items: *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | *Alpha | *Alpha (Copy) | *Beta | Delta | Epsilon | Beta (Copy) | Untitled | Welcome to Scriblucent
+   ungrouped: *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | *Beta | Welcome to Scriblucent
+   recent: *Beta | *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | Beta (Copy) | *Alpha (Copy) | Delta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   calendar: 2024-05-07 Alpha: Note 1.88 | 2024-05-07 Epsilon: Note 2.88 | 2024-05-07 Beta: Note 6.88 | 2024-05-07 Delta: Note 9.88 | 2024-05-11 Alpha: Note 1.92 | 2024-05-11 Epsilon: Note 2.92 | 2024-05-11 Beta: Note 6.92 | 2024-05-11 Delta: Note 9.92
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma two | Favorite:Alpha (Copy) | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) (Copy) | Favorite:Beta | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Beta (Copy) | Page:Untitled | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Beta | Page:Welcome to Scriblucent
+   saved: 6A25C5F5
+
+== done again
+   answered yes
+   items: *Gamma (Copy) | *Gamma (Copy) (Copy) | *Alpha | *Alpha (Copy) | *Beta | Delta | Epsilon | Beta (Copy) | Untitled | Welcome to Scriblucent
+   ungrouped: *Gamma (Copy) | *Gamma (Copy) (Copy) | *Beta | Welcome to Scriblucent
+   recent: *Beta | *Gamma (Copy) | *Gamma (Copy) (Copy) | Beta (Copy) | *Alpha (Copy) | Delta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   trash: *Delta (Copy) | *Epsilon (Copy) | *Alpha (Copy) | *Gamma two
+   trash panel: Alpha (Copy) | Epsilon (Copy) | Delta (Copy) | Gamma two
+   count: 10
+   count text: 10 pages
+   TrashItemCount: 4
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) (Copy) | Favorite:Beta | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Beta (Copy) | Page:Untitled | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Beta | Page:Welcome to Scriblucent
+   saved: EFA1806D
+
+== done again
+   answered yes
+   items: *Gamma (Copy) | *Gamma (Copy) (Copy) | *Alpha | *Alpha (Copy) | *Beta | Epsilon | Beta (Copy) | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | *Alpha (Copy) | Epsilon | Beta (Copy) | Untitled)
+   recent: *Beta | *Gamma (Copy) | *Gamma (Copy) (Copy) | Beta (Copy) | *Alpha (Copy) | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   trash: *Delta (Copy) | *Epsilon (Copy) | *Alpha (Copy) | *Gamma two | Delta
+   trash panel: Alpha (Copy) | Epsilon (Copy) | Delta (Copy) | Delta | Gamma two
+   tags: Biology, cells, Tags 2.69, Tags 2.70, Tags 4.69, Tags 4.70, Tags 6.69, Tags 6.70
+   calendar: 2024-05-07 Alpha: Note 1.88 | 2024-05-07 Epsilon: Note 2.88 | 2024-05-07 Beta: Note 6.88 | 2024-05-11 Alpha: Note 1.92 | 2024-05-11 Epsilon: Note 2.92 | 2024-05-11 Beta: Note 6.92
+   count: 9
+   count text: 9 pages
+   TrashItemCount: 5
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) (Copy) | Favorite:Beta | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Epsilon | Page:Beta (Copy) | Page:Untitled | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Beta | Page:Welcome to Scriblucent
+   saved: E79A4615
+
+== done again
+   answered yes
+   items: *Gamma (Copy) | *Gamma (Copy) (Copy) | *Alpha | *Alpha (Copy) | *Beta | Delta | Epsilon | Beta (Copy) | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | *Alpha (Copy) | Delta | Epsilon | Beta (Copy) | Untitled)
+   recent: *Beta | *Gamma (Copy) | *Gamma (Copy) (Copy) | Beta (Copy) | *Alpha (Copy) | Delta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   trash: *Delta (Copy) | *Epsilon (Copy) | *Alpha (Copy) | *Gamma two
+   trash panel: Alpha (Copy) | Epsilon (Copy) | Delta (Copy) | Gamma two
+   tags: Biology, cells, Tags 2.69, Tags 2.70, Tags 4.69, Tags 4.70, Tags 6.69, Tags 6.70, Tags 9.69, Tags 9.70
+   calendar: 2024-05-07 Alpha: Note 1.88 | 2024-05-07 Epsilon: Note 2.88 | 2024-05-07 Beta: Note 6.88 | 2024-05-07 Delta: Note 9.88 | 2024-05-11 Alpha: Note 1.92 | 2024-05-11 Epsilon: Note 2.92 | 2024-05-11 Beta: Note 6.92 | 2024-05-11 Delta: Note 9.92
+   count: 10
+   count text: 10 pages
+   TrashItemCount: 4
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Alpha (Copy) | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) (Copy) | Favorite:Beta | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Beta (Copy) | Page:Untitled | Group:Ungrouped | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Beta | Page:Welcome to Scriblucent
+   saved: B39C7A64
+
+== done again
+   answered yes
+   items: *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | *Alpha | *Alpha (Copy) | *Beta | Delta | Epsilon | Beta (Copy) | Untitled | Welcome to Scriblucent
+   ungrouped: *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | *Beta | Welcome to Scriblucent
+   recent: *Beta | *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | Beta (Copy) | *Alpha (Copy) | Delta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   trash: *Delta (Copy) | *Epsilon (Copy) | *Alpha (Copy)
+   trash panel: Alpha (Copy) | Epsilon (Copy) | Delta (Copy)
+   count: 11
+   count text: 11 pages
+   TrashItemCount: 3
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma two | Favorite:Alpha (Copy) | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) (Copy) | Favorite:Beta | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Beta (Copy) | Page:Untitled | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Beta | Page:Welcome to Scriblucent
+   saved: EE701442
+
+== done again
+   answered yes
+   told the panel: yes
+
+== done again
+   answered yes
+   items: *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | *Alpha | *Alpha (Copy) | *Beta three | Delta | Epsilon | Beta (Copy) | Untitled | Welcome to Scriblucent
+   ungrouped: *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | *Beta three | Welcome to Scriblucent
+   recent: *Beta three | *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | Beta (Copy) | *Alpha (Copy) | Delta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   calendar: 2024-05-07 Alpha: Note 1.88 | 2024-05-07 Epsilon: Note 2.88 | 2024-05-07 Beta three: Note 6.88 | 2024-05-07 Delta: Note 9.88 | 2024-05-11 Alpha: Note 1.92 | 2024-05-11 Epsilon: Note 2.92 | 2024-05-11 Beta three: Note 6.92 | 2024-05-11 Delta: Note 9.92
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma two | Favorite:Alpha (Copy) | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) (Copy) | Favorite:Beta three | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Beta (Copy) | Page:Untitled | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Beta three | Page:Welcome to Scriblucent
+   saved: 854725A9
+
+== done again
+   answered yes
+   groups: Nature #FFE4E6 (*Alpha | *Alpha (Copy) | *Beta three | Delta | Epsilon | Beta (Copy) | Untitled)
+   ungrouped: *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | Welcome to Scriblucent
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma two | Favorite:Alpha (Copy) | Favorite:Gamma (Copy) | Favorite:Gamma (Copy) (Copy) | Favorite:Beta three | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Beta three | Page:Delta | Page:Epsilon | Page:Beta (Copy) | Page:Untitled | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Welcome to Scriblucent
+   saved: 892BBCD0
+
+== done again
+   answered yes
+   items: *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | *Alpha | *Alpha (Copy) | *Delta | *Beta three | Epsilon | Beta (Copy) | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | *Alpha (Copy) | *Delta | *Beta three | Epsilon | Beta (Copy) | Untitled)
+   recent: *Beta three | *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | Beta (Copy) | *Alpha (Copy) | *Delta | *Alpha | Welcome to Scriblucent | Untitled | Epsilon
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Gamma (Copy) (Copy) | Favorite:Gamma two | Favorite:Gamma (Copy) | Favorite:Alpha (Copy) | Favorite:Beta three | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Beta three | Page:Epsilon | Page:Beta (Copy) | Page:Untitled | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Welcome to Scriblucent
+   saved: 5ADEE8AB
+
+== done again
+   answered yes
+   items: *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | *Alpha | *Alpha (Copy) | *Delta | *Epsilon | *Beta three | Beta (Copy) | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | *Alpha (Copy) | *Delta | *Epsilon | *Beta three | Beta (Copy) | Untitled)
+   recent: *Beta three | *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | Beta (Copy) | *Alpha (Copy) | *Delta | *Alpha | Welcome to Scriblucent | Untitled | *Epsilon
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Gamma (Copy) (Copy) | Favorite:Beta three | Favorite:Epsilon | Favorite:Gamma two | Favorite:Gamma (Copy) | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Beta three | Page:Beta (Copy) | Page:Untitled | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Welcome to Scriblucent
+   saved: 84DCB257
+
+== done again
+   answered yes
+   items: *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | *Alpha | *Alpha (Copy) | *Alpha (Copy) | *Delta | *Epsilon | *Beta three | Beta (Copy) | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | *Alpha (Copy) | *Alpha (Copy) | *Delta | *Epsilon | *Beta three | Beta (Copy) | Untitled)
+   recent: *Alpha (Copy) | *Beta three | *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | Beta (Copy) | *Alpha (Copy) | *Delta | *Alpha | Welcome to Scriblucent | Untitled | *Epsilon
+   trash: *Delta (Copy) | *Epsilon (Copy)
+   trash panel: Epsilon (Copy) | Delta (Copy)
+   count: 12
+   count text: 12 pages
+   TrashItemCount: 2
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Gamma (Copy) (Copy) | Favorite:Beta three | Favorite:Epsilon | Favorite:Gamma two | Favorite:Gamma (Copy) | Favorite:Alpha (Copy) | Favorite:Alpha (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Alpha (Copy) | Page:Delta | Page:Epsilon | Page:Beta three | Page:Beta (Copy) | Page:Untitled | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Welcome to Scriblucent
+   saved: 8E3FFE34
+
+== done again
+   answered yes
+   items: *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | *Alpha | *Alpha (Copy) | *Alpha (Copy) | *Delta | *Delta (Copy) | *Epsilon | *Epsilon (Copy) | *Beta three | Beta (Copy) | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | *Alpha (Copy) | *Alpha (Copy) | *Delta | *Delta (Copy) | *Epsilon | *Epsilon (Copy) | *Beta three | Beta (Copy) | Untitled)
+   recent: *Delta (Copy) | *Epsilon (Copy) | *Alpha (Copy) | *Beta three | *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | Beta (Copy) | *Alpha (Copy) | *Delta | *Alpha | Welcome to Scriblucent | Untitled | *Epsilon
+   trash: 
+   trash panel: 
+   count: 14
+   count text: 14 pages
+   TrashItemCount: 0
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Delta | Favorite:Alpha | Favorite:Gamma (Copy) (Copy) | Favorite:Beta three | Favorite:Epsilon | Favorite:Gamma two | Favorite:Gamma (Copy) | Favorite:Alpha (Copy) | Favorite:Alpha (Copy) | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Alpha (Copy) | Page:Delta | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta three | Page:Beta (Copy) | Page:Untitled | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Welcome to Scriblucent
+   saved: AFD433EC
+
+== done again
+   answered yes
+   items: *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | *Alpha | *Alpha (Copy) | *Delta (Copy) | *Epsilon | *Epsilon (Copy) | *Beta three | Beta (Copy) | Untitled | Welcome to Scriblucent
+   groups: Nature #FFE4E6 (*Alpha | *Alpha (Copy) | *Delta (Copy) | *Epsilon | *Epsilon (Copy) | *Beta three | Beta (Copy) | Untitled)
+   recent: *Delta (Copy) | *Epsilon (Copy) | *Beta three | *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | Beta (Copy) | *Alpha (Copy) | *Alpha | Welcome to Scriblucent | Untitled | *Epsilon
+   trash: *Delta | *Alpha (Copy)
+   trash panel: Alpha (Copy) | Delta
+   calendar: 2024-05-07 Alpha: Note 1.88 | 2024-05-07 Epsilon: Note 2.88 | 2024-05-07 Beta three: Note 6.88 | 2024-05-11 Alpha: Note 1.92 | 2024-05-11 Epsilon: Note 2.92 | 2024-05-11 Beta three: Note 6.92
+   count: 12
+   count text: 12 pages
+   TrashItemCount: 2
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma (Copy) (Copy) | Favorite:Beta three | Favorite:Epsilon | Favorite:Gamma two | Favorite:Gamma (Copy) | Favorite:Alpha (Copy) | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta three | Page:Beta (Copy) | Page:Untitled | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Welcome to Scriblucent
+   saved: 5B058A2A
+
+== done again
+   answered yes
+   groups: Nature #FFE4E6 (*Alpha | *Alpha (Copy) | *Delta (Copy) | *Epsilon | *Epsilon (Copy) | *Beta three | Beta (Copy) | Untitled)  Group 1 #F8FAFF (*Gamma two | *Gamma (Copy) (Copy))
+   ungrouped: *Gamma (Copy) | Welcome to Scriblucent
+   recent: *Gamma (Copy) (Copy) | *Gamma two | *Delta (Copy) | *Epsilon (Copy) | *Beta three | *Gamma (Copy) | Beta (Copy) | *Alpha (Copy) | *Alpha | Welcome to Scriblucent | Untitled | *Epsilon
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma (Copy) (Copy) | Favorite:Beta three | Favorite:Epsilon | Favorite:Gamma two | Favorite:Gamma (Copy) | Favorite:Alpha (Copy) | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta three | Page:Beta (Copy) | Page:Untitled | Group:Group 1 | Page:Gamma two | Page:Gamma (Copy) (Copy) | Group:Ungrouped | Page:Gamma (Copy) | Page:Welcome to Scriblucent
+   saved: D99910AD
+
+== done again
+   answered yes
+   groups: Nature #FFE4E6 (*Alpha | *Alpha (Copy) | *Delta (Copy) | *Epsilon | *Epsilon (Copy) | *Beta three | Beta (Copy) | Untitled)
+   ungrouped: *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | Welcome to Scriblucent
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Alpha | Favorite:Gamma (Copy) (Copy) | Favorite:Beta three | Favorite:Epsilon | Favorite:Gamma two | Favorite:Gamma (Copy) | Favorite:Alpha (Copy) | Favorite:Delta (Copy) | Favorite:Epsilon (Copy) | Group:Nature | Page:Alpha | Page:Alpha (Copy) | Page:Delta (Copy) | Page:Epsilon | Page:Epsilon (Copy) | Page:Beta three | Page:Beta (Copy) | Page:Untitled | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Welcome to Scriblucent
+   saved: 5B058A2A
+   motion: groups leave #18
+
+== done again
+   answered yes
+   items: *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | *Alpha (Copy) | Welcome to Scriblucent
+   groups: 
+   ungrouped: *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | *Alpha (Copy) | Welcome to Scriblucent
+   recent: *Gamma (Copy) (Copy) | *Gamma two | *Gamma (Copy) | *Alpha (Copy) | Welcome to Scriblucent
+   trash: *Delta | *Alpha (Copy) | *Alpha | *Beta three | Untitled | *Epsilon | Beta (Copy) | *Delta (Copy) | *Epsilon (Copy)
+   trash panel: Epsilon (Copy) | Delta (Copy) | Beta (Copy) | Epsilon | Untitled | Beta three | Alpha | Alpha (Copy) | Delta
+   tags: Biology, cells, Tags 4.69, Tags 4.70
+   calendar: 
+   has groups: no
+   count: 5
+   count text: 5 pages
+   TrashItemCount: 9
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Gamma (Copy) (Copy) | Favorite:Gamma two | Favorite:Gamma (Copy) | Favorite:Alpha (Copy) | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Alpha (Copy) | Page:Welcome to Scriblucent
+   saved: A087157E
+   motion: groups leave #8
+
+== done again
+   answered no
+
+== done again
+   answered no
+
+== done again
+   answered no
+
+== done again
+   answered no
+
+== done again
+   answered no
+
+== done again
+   answered no
+
+== done again
+   answered no
+
+== done again
+   answered no
+
+== done again
+   answered no
+
+== done again
+   answered no
+
+== done again
+   answered no
+
+== done again
+   answered no
+
+== done again
+   answered no
+
+== done again
+   answered no
+
+== done again
+   answered no
+
+== done again
+   answered no
+
+== done again
+   answered no
+
+== done again
+   answered no
+
+== done again
+   answered no
+
+== done again
+   answered no
+
+== done again
+   answered no
+
+== done again
+   answered no
+
+== done again
+   answered no
+
+== done again
+   answered no
+
+== done again
+   answered no
+
+== a pause
+
+== imported
+   items: *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | *Alpha (Copy) | Imported one | Imported two | Welcome to Scriblucent
+   ungrouped: *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | *Alpha (Copy) | Imported one | Imported two | Welcome to Scriblucent
+   recent: Imported two | Imported one | *Gamma (Copy) (Copy) | *Gamma two | *Gamma (Copy) | *Alpha (Copy) | Welcome to Scriblucent
+   tags: Biology, cells, new, Tags 11.69, Tags 11.70, Tags 4.69, Tags 4.70
+   count: 7
+   count text: 7 pages
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Gamma (Copy) (Copy) | Favorite:Gamma two | Favorite:Gamma (Copy) | Favorite:Alpha (Copy) | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Alpha (Copy) | Page:Imported one | Page:Imported two | Page:Welcome to Scriblucent
+   saved: 4A48C615
+   motion: begin several; one of several #19; one of several #20; enter several #19,#20
+
+== quickly made
+   items: *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | *Alpha (Copy) | New note | Imported one | Imported two | Welcome to Scriblucent
+   ungrouped: *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | *Alpha (Copy) | New note | Imported one | Imported two | Welcome to Scriblucent
+   count: 8
+   count text: 8 pages
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Gamma (Copy) (Copy) | Favorite:Gamma two | Favorite:Gamma (Copy) | Favorite:Alpha (Copy) | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Alpha (Copy) | Page:New note | Page:Imported one | Page:Imported two | Page:Welcome to Scriblucent
+   motion: prepare; prepare #21; enter #21
+   changed unheard: Group 1.BackgroundColor, Nature.BackgroundColor, Nature.BackgroundColor, count, count text
+
+== a pause
+   recent: New note | Imported two | Imported one | *Gamma (Copy) (Copy) | *Gamma two | *Gamma (Copy) | *Alpha (Copy) | Welcome to Scriblucent
+   saved: 422572FB
+   changed unheard: Group 1.BackgroundColor, Nature.BackgroundColor, Nature.BackgroundColor
+
+== not saved: edited
+   answered no
+
+== not saved: new
+   answered no
+   items: *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | *Alpha (Copy) | Lost | New note | Imported one | Imported two | Welcome to Scriblucent
+   ungrouped: *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | *Alpha (Copy) | Lost | New note | Imported one | Imported two | Welcome to Scriblucent
+   count: 9
+   count text: 9 pages
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Gamma (Copy) (Copy) | Favorite:Gamma two | Favorite:Gamma (Copy) | Favorite:Alpha (Copy) | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Alpha (Copy) | Page:Lost | Page:New note | Page:Imported one | Page:Imported two | Page:Welcome to Scriblucent
+   motion: prepare; prepare #22; enter #22
+   changed unheard: Group 1.BackgroundColor, Nature.BackgroundColor, Nature.BackgroundColor, count, count text
+
+== not saved: renamed in the panel
+   not saved, and said so
+   recent: New note | Imported two | Imported one | *Gamma (Copy) (Copy) | *Gamma two | *Gamma (Copy) | *Alpha (Copy) | Welcome to Scriblucent | Lost
+   tags: Biology, cells, new, Tags 11.69, Tags 11.70, Tags 14.69, Tags 14.70, Tags 4.69, Tags 4.70
+   calendar: 2024-05-07 Lost: Note 14.88 | 2024-05-11 Lost: Note 14.92
+   told the panel: yes
+   changed unheard: Group 1.BackgroundColor, Nature.BackgroundColor, Nature.BackgroundColor
+
+== not saved: undone
+   not saved, and said so
+   told the panel: yes
+
+== not saved: quickly made
+   items: *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | *Alpha (Copy) | New note | Lost | New note | Imported one | Imported two | Welcome to Scriblucent
+   ungrouped: *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | *Alpha (Copy) | New note | Lost | New note | Imported one | Imported two | Welcome to Scriblucent
+   count: 10
+   count text: 10 pages
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Gamma (Copy) (Copy) | Favorite:Gamma two | Favorite:Gamma (Copy) | Favorite:Alpha (Copy) | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Alpha (Copy) | Page:New note | Page:Lost | Page:New note | Page:Imported one | Page:Imported two | Page:Welcome to Scriblucent
+   motion: prepare; prepare #23; enter #23
+   changed unheard: Group 1.BackgroundColor, Nature.BackgroundColor, Nature.BackgroundColor, count, count text
+
+== a pause
+   items: *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | *Alpha (Copy) | Lost | New note | Imported one | Imported two | Welcome to Scriblucent
+   ungrouped: *Gamma two | *Gamma (Copy) | *Gamma (Copy) (Copy) | *Alpha (Copy) | Lost | New note | Imported one | Imported two | Welcome to Scriblucent
+   count: 9
+   count text: 9 pages
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Gamma (Copy) (Copy) | Favorite:Gamma two | Favorite:Gamma (Copy) | Favorite:Alpha (Copy) | Group:Ungrouped | Page:Gamma two | Page:Gamma (Copy) | Page:Gamma (Copy) (Copy) | Page:Alpha (Copy) | Page:Lost | Page:New note | Page:Imported one | Page:Imported two | Page:Welcome to Scriblucent
+   changed unheard: Group 1.BackgroundColor, Nature.BackgroundColor, Nature.BackgroundColor
+
+== saved after all
+   answered yes
+   saved: DBFAF0A0
+
+== the file
+ManualOrder: 18
+  "#22"
+  "#21"
+  "#19"
+  "#20"
+  "#4"
+  "#12"
+  "#13"
+  "#2"
+  "#15"
+  "#11"
+  "#5"
+  "#16"
+  "#7"
+  "#17"
+  "#3"
+  "#14"
+  "#6"
+  "#1"
+Notes: 9
+  {"Id":"#1","ParentNoteId":null,"GroupId":null,"Title":"Welcome to Scriblucent","ContentFile":"0ddbe8b575254248512fa89b94d79fa36e3e9e53.gz","ContentLength":81,"CardPreview":{"Version":1,"SourceHash":"C797D82B18DDADDD05C2DA9D476B9291E8D2D65FCF3F8BBF9902A9FDA54C65D8","Text":"Start by creating your first note, adding tags, and organizing notes into groups.","LayoutWidth":720},"PreviewLayoutWidth":null,"Images":[],"Attachments":[],"Tags":[],"FontFamily":"Calibri","FontSize":14,"IndentSize":null,"IsEditorFontPanelOpen":null,"IsEditorTagsPanelOpen":null,"IsFullWidth":false,"LineSpacing":null,"LastModified":"now","CreatedAt":"now","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":false,"DeletedAt":null}
+  {"Id":"#11","ParentNoteId":null,"GroupId":null,"Title":"Alpha (Copy)","ContentFile":"52737df62d8e924de5e3c40c909cfa752240191f.gz","ContentLength":13,"SourceContentHash":" SourceContentHash 1.8 ","CardPreview":{"Version":1,"SourceHash":"D8B4F175981DAA76EE28ECCADD02B5B878257322A02F36F11CB42BA3DDCF4D64","Text":"Content 1.6","LayoutWidth":720},"PreviewLayoutWidth":1,"Images":[],"Attachments":[],"Tags":["Biology"," cells "],"FontFamily":" FontFamily 1.71 ","FontSize":3,"IndentSize":4,"IsEditorFontPanelOpen":true,"IsEditorTagsPanelOpen":true,"IsFullWidth":true,"SpellCheckLanguages":[" SpellCheckLanguages 1.78 "," SpellCheckLanguages 1.79 "],"LineSpacing":1,"LastModified":"now","CreatedAt":"now","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":true,"Icon":null,"EditHistory":[],"IsDeleted":false,"DeletedAt":null}
+  {"Id":"#12","ParentNoteId":null,"GroupId":null,"Title":"Gamma (Copy)","ContentFile":"e4ca9903949fbd5097f92e6b5142aa57399b64d5.gz","ContentLength":13,"SourceContentHash":" SourceContentHash 4.8 ","CardPreview":{"Version":1,"SourceHash":"24044910AA5392DC4907B9FBAFE0B2CC4F03870280A29CA51BA6320AE0A5621B","Text":"Content 4.6","LayoutWidth":720},"PreviewLayoutWidth":1,"Images":[],"Attachments":[],"Tags":[" Tags 4.69 "," Tags 4.70 "],"FontFamily":" FontFamily 4.71 ","FontSize":3,"IndentSize":4,"IsEditorFontPanelOpen":true,"IsEditorTagsPanelOpen":true,"IsFullWidth":true,"SpellCheckLanguages":[" SpellCheckLanguages 4.78 "," SpellCheckLanguages 4.79 "],"LineSpacing":1,"LastModified":"now","CreatedAt":"now","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":true,"Icon":null,"EditHistory":[],"IsDeleted":false,"DeletedAt":null}
+  {"Id":"#13","ParentNoteId":null,"GroupId":null,"Title":"Gamma (Copy) (Copy)","ContentFile":"e4ca9903949fbd5097f92e6b5142aa57399b64d5.gz","ContentLength":13,"SourceContentHash":" SourceContentHash 4.8 ","CardPreview":{"Version":1,"SourceHash":"24044910AA5392DC4907B9FBAFE0B2CC4F03870280A29CA51BA6320AE0A5621B","Text":"Content 4.6","LayoutWidth":720},"PreviewLayoutWidth":1,"Images":[],"Attachments":[],"Tags":[" Tags 4.69 "," Tags 4.70 "],"FontFamily":" FontFamily 4.71 ","FontSize":3,"IndentSize":4,"IsEditorFontPanelOpen":true,"IsEditorTagsPanelOpen":true,"IsFullWidth":true,"SpellCheckLanguages":[" SpellCheckLanguages 4.78 "," SpellCheckLanguages 4.79 "],"LineSpacing":1,"LastModified":"now","CreatedAt":"now","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":true,"Icon":null,"EditHistory":[],"IsDeleted":false,"DeletedAt":null}
+  {"Id":"#4","ParentNoteId":null,"GroupId":null,"Title":"Gamma two","ContentFile":"e4ca9903949fbd5097f92e6b5142aa57399b64d5.gz","ContentLength":13,"SourceContentHash":" SourceContentHash 4.8 ","CardPreview":{"Version":1,"SourceHash":"24044910AA5392DC4907B9FBAFE0B2CC4F03870280A29CA51BA6320AE0A5621B","Text":"Content 4.6","LayoutWidth":720},"PreviewLayoutWidth":1,"Images":[],"Attachments":[],"Tags":[" Tags 4.69 "," Tags 4.70 "],"FontFamily":" FontFamily 4.71 ","FontSize":3,"IndentSize":4,"IsEditorFontPanelOpen":true,"IsEditorTagsPanelOpen":true,"IsFullWidth":true,"SpellCheckLanguages":[" SpellCheckLanguages 4.78 "," SpellCheckLanguages 4.79 "],"LineSpacing":1,"LastModified":"now","CreatedAt":"2024-01-05T08:00:00Z","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":true,"Icon":null,"EditHistory":[],"IsDeleted":false,"DeletedAt":null}
+  {"Id":"#19","ParentNoteId":null,"GroupId":null,"Title":"Imported one","ContentFile":"6473b20b5b34dfa48878b11ec3e1a508a5b9a93a.gz","ContentLength":14,"SourceContentHash":" SourceContentHash 11.8 ","CardPreview":{"Version":1,"SourceHash":"EBB6AF88B216FCEF03ABAAEBC2C1EAE4EE58E5C9F2014539ACE9334C3915ECB6","Text":"Content 11.6","LayoutWidth":720},"PreviewLayoutWidth":1,"Images":[],"Attachments":[],"Tags":["Tags 11.69","Tags 11.70"],"FontFamily":" FontFamily 11.71 ","FontSize":3,"IndentSize":4,"IsEditorFontPanelOpen":true,"IsEditorTagsPanelOpen":true,"IsFullWidth":true,"SpellCheckLanguages":[" SpellCheckLanguages 11.78 "," SpellCheckLanguages 11.79 "],"LineSpacing":1,"LastModified":"now","CreatedAt":"now","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":false,"DeletedAt":null}
+  {"Id":"#20","ParentNoteId":null,"GroupId":null,"Title":"Imported two","ContentFile":"769b92c65d9fd45ea0e9bde992648126f392813e.gz","ContentLength":14,"SourceContentHash":" SourceContentHash 12.8 ","CardPreview":{"Version":1,"SourceHash":"C6342FC03A4623706AC48ED3C710348BDB35F01052BE3D0142DD7893BA9670A3","Text":"Content 12.6","LayoutWidth":720},"PreviewLayoutWidth":1,"Images":[],"Attachments":[],"Tags":["new"],"FontFamily":" FontFamily 12.71 ","FontSize":3,"IndentSize":4,"IsEditorFontPanelOpen":true,"IsEditorTagsPanelOpen":true,"IsFullWidth":true,"SpellCheckLanguages":[" SpellCheckLanguages 12.78 "," SpellCheckLanguages 12.79 "],"LineSpacing":1,"LastModified":"now","CreatedAt":"now","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":false,"DeletedAt":null}
+  {"Id":"#22","ParentNoteId":null,"GroupId":null,"Title":"Lost","ContentFile":"c7c34654126f78d7e0899823208b5fc0d2164dc4.gz","ContentLength":14,"SourceContentHash":" SourceContentHash 14.8 ","CardPreview":{"Version":1,"SourceHash":"B1C12E94D8FF04FB8DABEAE9E7699DCF77128334DD920CC06EECFAF34B37DBB8","Text":"Content 14.6","LayoutWidth":720},"PreviewLayoutWidth":1,"Images":[],"Attachments":[],"Tags":[" Tags 14.69 "," Tags 14.70 "],"FontFamily":" FontFamily 14.71 ","FontSize":3,"IndentSize":4,"IsEditorFontPanelOpen":true,"IsEditorTagsPanelOpen":true,"IsFullWidth":true,"SpellCheckLanguages":[" SpellCheckLanguages 14.78 "," SpellCheckLanguages 14.79 "],"LineSpacing":1,"LastModified":"2024-03-15T09:00:00","CreatedAt":"2024-01-15T08:00:00Z","ScheduledAt":"2024-05-07T14:00:00","ScheduleNote":"Note 14.88","Schedules":[{"ScheduledAt":"2024-05-07T14:00:00","Note":"Note 14.88","Urgency":2},{"ScheduledAt":"2024-05-11T14:00:00","Note":"Note 14.92"}],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":false,"DeletedAt":null}
+  {"Id":"#21","ParentNoteId":null,"GroupId":null,"Title":"New note","Content":"","CardPreview":{"Version":1,"SourceHash":"BA64EA56072A093B29D1B1D4A184269BCEB7336A29DF8154356D50DEBF511EDE","Text":"","LayoutWidth":720},"PreviewLayoutWidth":null,"Images":[],"Attachments":[],"Tags":[],"FontFamily":"Calibri","FontSize":15,"IndentSize":48,"IsEditorFontPanelOpen":null,"IsEditorTagsPanelOpen":null,"IsFullWidth":false,"LineSpacing":1.5,"LastModified":"now","CreatedAt":"now","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":false,"DeletedAt":null}
+TrashedNotes: 9
+  {"Id":"#5","ParentNoteId":null,"GroupId":"#8","Title":"Delta","ContentFile":"38c8000ee81df3f2b15695a93d1ab3f503862de5.gz","ContentLength":13,"SourceContentHash":" SourceContentHash 9.8 ","CardPreview":{"Version":1,"SourceHash":"EB20AD9FBF6CC3106E60FDE211C039672312D6878D4E1BCCF22B03776AD4486B","Text":"Content 9.6","LayoutWidth":720},"PreviewLayoutWidth":1,"Images":[],"Attachments":[],"Tags":[" Tags 9.69 "," Tags 9.70 "],"FontFamily":" FontFamily 9.71 ","FontSize":3,"IndentSize":4,"IsEditorFontPanelOpen":true,"IsEditorTagsPanelOpen":true,"IsFullWidth":true,"SpellCheckLanguages":[" SpellCheckLanguages 9.78 "," SpellCheckLanguages 9.79 "],"LineSpacing":1,"LastModified":"now","CreatedAt":"2024-01-10T08:00:00Z","ScheduledAt":"2024-05-07T09:00:00","ScheduleNote":"Note 9.88","Schedules":[{"ScheduledAt":"2024-05-07T09:00:00","Note":"Note 9.88","Urgency":2},{"ScheduledAt":"2024-05-11T09:00:00","Note":"Note 9.92"}],"IsPinned":true,"Icon":null,"EditHistory":[],"IsDeleted":true,"DeletedAt":"now"}
+  {"Id":"#15","ParentNoteId":null,"GroupId":"#8","Title":"Alpha (Copy)","ContentFile":"52737df62d8e924de5e3c40c909cfa752240191f.gz","ContentLength":13,"SourceContentHash":" SourceContentHash 1.8 ","CardPreview":{"Version":1,"SourceHash":"D8B4F175981DAA76EE28ECCADD02B5B878257322A02F36F11CB42BA3DDCF4D64","Text":"Content 1.6","LayoutWidth":720},"PreviewLayoutWidth":1,"Images":[],"Attachments":[],"Tags":["Biology"," cells "],"FontFamily":" FontFamily 1.71 ","FontSize":3,"IndentSize":4,"IsEditorFontPanelOpen":true,"IsEditorTagsPanelOpen":true,"IsFullWidth":true,"SpellCheckLanguages":[" SpellCheckLanguages 1.78 "," SpellCheckLanguages 1.79 "],"LineSpacing":1,"LastModified":"now","CreatedAt":"now","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":true,"Icon":null,"EditHistory":[],"IsDeleted":true,"DeletedAt":"now"}
+  {"Id":"#2","ParentNoteId":null,"GroupId":"#8","Title":"Alpha","ContentFile":"52737df62d8e924de5e3c40c909cfa752240191f.gz","ContentLength":13,"SourceContentHash":" SourceContentHash 1.8 ","CardPreview":{"Version":1,"SourceHash":"D8B4F175981DAA76EE28ECCADD02B5B878257322A02F36F11CB42BA3DDCF4D64","Text":"Content 1.6","LayoutWidth":720},"PreviewLayoutWidth":1,"Images":[],"Attachments":[],"Tags":["Biology"," cells "],"FontFamily":" FontFamily 1.71 ","FontSize":3,"IndentSize":4,"IsEditorFontPanelOpen":true,"IsEditorTagsPanelOpen":true,"IsFullWidth":true,"SpellCheckLanguages":[" SpellCheckLanguages 1.78 "," SpellCheckLanguages 1.79 "],"LineSpacing":1,"LastModified":"now","CreatedAt":"2024-01-02T08:00:00Z","ScheduledAt":"2024-05-07T01:00:00","ScheduleNote":"Note 1.88","Schedules":[{"ScheduledAt":"2024-05-07T01:00:00","Note":"Note 1.88","Urgency":2},{"ScheduledAt":"2024-05-11T01:00:00","Note":"Note 1.92"}],"IsPinned":true,"Icon":null,"EditHistory":[],"IsDeleted":true,"DeletedAt":"now"}
+  {"Id":"#3","ParentNoteId":null,"GroupId":"#8","Title":"Beta three","ContentFile":"9502704be34fd41db586745337de5c4973691a8f.gz","ContentLength":13,"SourceContentHash":" SourceContentHash 6.8 ","SearchablePreview":" SearchablePreview 6.9 ","CardPreview":null,"PreviewLayoutWidth":1,"Images":[],"Attachments":[],"Tags":[" Tags 6.69 "," Tags 6.70 "],"FontFamily":" FontFamily 6.71 ","FontSize":3,"IndentSize":4,"IsEditorFontPanelOpen":true,"IsEditorTagsPanelOpen":true,"IsFullWidth":true,"SpellCheckLanguages":[" SpellCheckLanguages 6.78 "," SpellCheckLanguages 6.79 "],"LineSpacing":1,"LastModified":"now","CreatedAt":"2024-01-07T08:00:00Z","ScheduledAt":"2024-05-07T06:00:00","ScheduleNote":"Note 6.88","Schedules":[{"ScheduledAt":"2024-05-07T06:00:00","Note":"Note 6.88","Urgency":2},{"ScheduledAt":"2024-05-11T06:00:00","Note":"Note 6.92"}],"IsPinned":true,"Icon":null,"EditHistory":[],"IsDeleted":true,"DeletedAt":"now"}
+  {"Id":"#6","ParentNoteId":null,"GroupId":"#8","Title":"","ContentFile":"51f421d18366824c1e8d179c590a172d48cce4c9.gz","ContentLength":13,"SourceContentHash":" SourceContentHash 7.8 ","CardPreview":{"Version":1,"SourceHash":"8E9C44D0C56E9C931379C148F4997FA56E0C73D8A579C53F066C675C3F6555F4","Text":"Content 7.6","LayoutWidth":720},"PreviewLayoutWidth":1,"Images":[],"Attachments":[],"Tags":[],"FontFamily":" FontFamily 7.71 ","FontSize":3,"IndentSize":4,"IsEditorFontPanelOpen":true,"IsEditorTagsPanelOpen":true,"IsFullWidth":true,"SpellCheckLanguages":[" SpellCheckLanguages 7.78 "," SpellCheckLanguages 7.79 "],"LineSpacing":1,"LastModified":"2024-03-08T09:00:00","CreatedAt":"2024-01-08T08:00:00Z","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":true,"DeletedAt":"now"}
+  {"Id":"#7","ParentNoteId":null,"GroupId":"#8","Title":"Epsilon","ContentFile":"3999255f2a34631d743ce96ae6921a919a9ff73a.gz","ContentLength":13,"SourceContentHash":" SourceContentHash 2.8 ","CardPreview":{"Version":1,"SourceHash":"032D056A24ED582444156A828298B3E3EFAA37B68BF97D7FA65135B1EF0C851E","Text":"Content 2.6","LayoutWidth":720},"PreviewLayoutWidth":1,"Images":[],"Attachments":[],"Tags":[" Tags 2.69 "," Tags 2.70 "],"FontFamily":" FontFamily 2.71 ","FontSize":3,"IndentSize":4,"IsEditorFontPanelOpen":true,"IsEditorTagsPanelOpen":true,"IsFullWidth":true,"SpellCheckLanguages":[" SpellCheckLanguages 2.78 "," SpellCheckLanguages 2.79 "],"LineSpacing":1,"LastModified":"2024-03-03T09:00:00","CreatedAt":"2024-01-03T08:00:00Z","ScheduledAt":"2024-05-07T02:00:00","ScheduleNote":"Note 2.88","Schedules":[{"ScheduledAt":"2024-05-07T02:00:00","Note":"Note 2.88","Urgency":2},{"ScheduledAt":"2024-05-11T02:00:00","Note":"Note 2.92"}],"IsPinned":true,"Icon":null,"EditHistory":[],"IsDeleted":true,"DeletedAt":"now"}
+  {"Id":"#14","ParentNoteId":null,"GroupId":"#8","Title":"Beta (Copy)","ContentFile":"9502704be34fd41db586745337de5c4973691a8f.gz","ContentLength":13,"SourceContentHash":" SourceContentHash 6.8 ","CardPreview":{"Version":1,"SourceHash":"B7EF10226A4C6718D286EA13F8E8E6F167CCF365362D8D2E47F58538C9E6179F","Text":"Content 6.6","LayoutWidth":720},"PreviewLayoutWidth":1,"Images":[],"Attachments":[],"Tags":[" Tags 6.69 "," Tags 6.70 "],"FontFamily":" FontFamily 6.71 ","FontSize":3,"IndentSize":4,"IsEditorFontPanelOpen":true,"IsEditorTagsPanelOpen":true,"IsFullWidth":true,"SpellCheckLanguages":[" SpellCheckLanguages 6.78 "," SpellCheckLanguages 6.79 "],"LineSpacing":1,"LastModified":"now","CreatedAt":"now","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":true,"DeletedAt":"now"}
+  {"Id":"#16","ParentNoteId":null,"GroupId":"#8","Title":"Delta (Copy)","ContentFile":"38c8000ee81df3f2b15695a93d1ab3f503862de5.gz","ContentLength":13,"SourceContentHash":" SourceContentHash 9.8 ","CardPreview":{"Version":1,"SourceHash":"EB20AD9FBF6CC3106E60FDE211C039672312D6878D4E1BCCF22B03776AD4486B","Text":"Content 9.6","LayoutWidth":720},"PreviewLayoutWidth":1,"Images":[],"Attachments":[],"Tags":[" Tags 9.69 "," Tags 9.70 "],"FontFamily":" FontFamily 9.71 ","FontSize":3,"IndentSize":4,"IsEditorFontPanelOpen":true,"IsEditorTagsPanelOpen":true,"IsFullWidth":true,"SpellCheckLanguages":[" SpellCheckLanguages 9.78 "," SpellCheckLanguages 9.79 "],"LineSpacing":1,"LastModified":"now","CreatedAt":"now","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":true,"Icon":null,"EditHistory":[],"IsDeleted":true,"DeletedAt":"now"}
+  {"Id":"#17","ParentNoteId":null,"GroupId":"#8","Title":"Epsilon (Copy)","ContentFile":"3999255f2a34631d743ce96ae6921a919a9ff73a.gz","ContentLength":13,"SourceContentHash":" SourceContentHash 2.8 ","CardPreview":{"Version":1,"SourceHash":"032D056A24ED582444156A828298B3E3EFAA37B68BF97D7FA65135B1EF0C851E","Text":"Content 2.6","LayoutWidth":720},"PreviewLayoutWidth":1,"Images":[],"Attachments":[],"Tags":[" Tags 2.69 "," Tags 2.70 "],"FontFamily":" FontFamily 2.71 ","FontSize":3,"IndentSize":4,"IsEditorFontPanelOpen":true,"IsEditorTagsPanelOpen":true,"IsFullWidth":true,"SpellCheckLanguages":[" SpellCheckLanguages 2.78 "," SpellCheckLanguages 2.79 "],"LineSpacing":1,"LastModified":"now","CreatedAt":"now","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":true,"Icon":null,"EditHistory":[],"IsDeleted":true,"DeletedAt":"now"}
+Groups: 0
+
+== its trash emptied
+   trash: 
+   trash panel: 
+   TrashItemCount: 0
+   saved: 0FABDB22
+
+== the settings
+   ExpandedNotePages: []
+   NewNoteFontSize: null
+   NewNoteLineSpacing: null
+   NoteNavigatorPinned: false
+   NotePanelWidth: 400
+   NotePdfLandscape: false
+   NotePdfPaper: null
+   NoteSortOptionKey: "manual"

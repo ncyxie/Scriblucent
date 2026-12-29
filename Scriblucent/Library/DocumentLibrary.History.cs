@@ -9,14 +9,13 @@ namespace Scriblucent.Library;
 /// The earlier versions of its documents, in files of their own beside the library's: the library's
 /// file does not grow with them, and what is exported or copied never carries them along.
 /// </summary>
-public sealed partial class DocumentLibrary<TDocument, TItem>
+public partial class DocumentLibrary<TDocument, TItem>
 {
     private Dictionary<Guid, List<DocumentVersion>> _versions = [];
     /// <summary>Counts the changes to them, and up to which one the file holds them.</summary>
     private int _versionsNow, _versionsWritten;
 
-    private static string HistoryPath(LibraryKind<TDocument, TItem> kind, string folder) => Path.Combine(folder, kind.HistoryName + ".json");
-    private string HistoryFolder => Path.Combine(_host.LibraryFolder, _kind.HistoryName);
+    private static string HistoryPath(string name, string folder) => Path.Combine(folder, name + ".json");
 
     IReadOnlyList<DocumentVersion> IDocumentLibrary.Versions(Guid id) => _versions.GetValueOrDefault(id) ?? [];
 
@@ -60,9 +59,9 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
     private Action? CaptureVersions()
     {
         var now = _versionsNow;
-        if (Volatile.Read(ref _versionsWritten) == now) return null;
+        if (Volatile.Read(ref _versionsWritten) == now || _kind.HistoryName is not { } name) return null;
         var versions = _versions.ToDictionary(pair => pair.Key, pair => pair.Value.ConvertAll(version => version.Clone()));
-        var (folder, path) = (HistoryFolder, HistoryPath(_kind, _host.LibraryFolder));
+        var (folder, path) = (Path.Combine(_host.LibraryFolder, name), HistoryPath(name, _host.LibraryFolder));
         return () =>
         {
             if (Volatile.Read(ref _versionsWritten) == now) return;
@@ -75,14 +74,15 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
 
     private static Dictionary<Guid, List<DocumentVersion>> ReadVersions(LibraryKind<TDocument, TItem> kind, string folder, HashSet<Guid> known)
     {
-        var path = HistoryPath(kind, folder);
+        if (kind.HistoryName is not { } name) return [];
+        var path = HistoryPath(name, folder);
         try
         {
             using var stream = LibraryFiles.Open(path);
             if (stream is null) return [];
             var versions = JsonSerializer.Deserialize<Dictionary<Guid, List<DocumentVersion>>>(stream) ?? [];
             foreach (var id in versions.Keys.Where(id => !known.Contains(id)).ToList()) versions.Remove(id);
-            foreach (var version in versions.Values.SelectMany(list => list)) version.Text.Folder = Path.Combine(folder, kind.HistoryName);
+            foreach (var version in versions.Values.SelectMany(list => list)) version.Text.Folder = Path.Combine(folder, name);
             return versions;
         }
         // The documents themselves are whole: they open without their versions, whose file is kept aside.
@@ -111,8 +111,9 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
 
     private void SweepVersionTexts()
     {
+        if (_kind.HistoryName is not { } name) return;
         var used = _versions.Values.SelectMany(list => list).Select(version => version.Text.File).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var folder = HistoryFolder;
+        var folder = Path.Combine(_host.LibraryFolder, name);
         Task.Run(() => NoteTextStore.Sweep(folder, used));
     }
 }

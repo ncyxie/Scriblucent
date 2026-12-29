@@ -17,29 +17,14 @@ public partial class MainViewModel
     {
         // Guard Execute as well as CanExecute: automation and queued input can outlive a page.
         if (!QuickAddDashboardItemCommand.CanExecute(null)) return;
-        if (ActiveLibrary is not { } library)
+        var library = ActiveLibrary;
+        var id = library.AddNew().Document.Id;
+        library.Save(saved =>
         {
-            SaveQuickAdd(EditorDocumentKind.Note, CreateNoteForEditor().Document.Id);
-            return;
-        }
-        SaveQuickAdd(library.Kind, library.AddNew().Document.Id);
-    }
-
-    private void SaveQuickAdd(EditorDocumentKind kind, Guid id)
-    {
-        Action<bool> done = saved => { if (!saved) TakeBackQuickAdd(kind, id); };
-        if (LibraryOf(kind) is { } library) library.Save(done); else SaveNotes(done);
-    }
-
-    /// <summary>Only what was added goes again: what the library had before never does.</summary>
-    private void TakeBackQuickAdd(EditorDocumentKind kind, Guid id)
-    {
-        if (LibraryOf(kind) is { } library) library.TakeOut([id]);
-        else
-        {
-            if (Notes.FirstOrDefault(note => note.Document.Id == id) is { } note) Notes.Remove(note);
-            RefreshAvailableTags(); ApplyFilters(); NotifyNotesChanged(); RefreshRecentNotes();
-        }
-        TellSaveFailed("QuickAddFailed");
+            if (saved) return;
+            // Only what was added goes again: what the library had before never does.
+            library.TakeOut([id]);
+            TellSaveFailed("QuickAddFailed");
+        });
     }
 }

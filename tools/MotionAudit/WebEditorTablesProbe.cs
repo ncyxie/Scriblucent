@@ -24,10 +24,10 @@ internal static partial class Program
         LoadNativeControlResources("Light"); LocalizationService.SetCulture("en"); MotionPolicy.Configure(MotionPreference.Full, false);
         var store = Path.Combine(_output, "store"); Directory.CreateDirectory(store);
         var vm = new MainViewModel(settings, loadPersistedContent: false, applyThemeAndCulture: false) { PersistenceDirectoryOverride = store };
-        Require(vm.TrySaveNotes(), "Could not initialize isolated table store.");
+        Require(vm.Notes.TrySave(), "Could not initialize isolated table store.");
         vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note);
         var loading = System.Diagnostics.Stopwatch.StartNew();
-        while (!vm.IsNotesDashboardReady && loading.ElapsedMilliseconds < 5000) Pump(25);
+        while (!vm.Notes.IsReady && loading.ElapsedMilliseconds < 5000) Pump(25);
         var dashboard = new Window { DataContext = vm, Content = new TextBlock { Text = "Table probe" }, Width = 800, Height = 600, ShowInTaskbar = false };
         _app.MainWindow = dashboard; dashboard.Show();
         var service = new EditorWorkspaceService(dashboard, vm);
@@ -42,7 +42,7 @@ internal static partial class Program
             Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x1C, 0x1C, 0x1C)) };
         using var stream = new MemoryStream(); new TextRange(flow.ContentStart, flow.ContentEnd).Save(stream, DataFormats.XamlPackage);
         var original = Convert.ToBase64String(stream.ToArray());
-        var note = vm.AddNoteFromDocument(new NoteDocument { Title = "Web table parity", Content = original });
+        var note = vm.Notes.AddFromFile(new NoteDocument { Title = "Web table parity", Content = original });
         try
         {
             service.OpenNote(note);
@@ -215,7 +215,7 @@ internal static partial class Program
             Pass("saved tables reopen in the real workspace without another migration or content change");
             var performanceBlocks = new List<JsonNode> { parsed!["content"]![0]!.DeepClone() };
             performanceBlocks.AddRange(Enumerable.Range(0, 5000).Select(_ => (JsonNode)ScribDoc.Paragraph(string.Concat(Enumerable.Repeat("Study material. ", 8)))));
-            var large = vm.AddNoteFromDocument(new NoteDocument { Title = "Large table note", ContentFormat = ScribDoc.Format, Content = ScribDoc.Serialize(ScribDoc.Doc(performanceBlocks.ToArray())) });
+            var large = vm.Notes.AddFromFile(new NoteDocument { Title = "Large table note", ContentFormat = ScribDoc.Format, Content = ScribDoc.Serialize(ScribDoc.Doc(performanceBlocks.ToArray())) });
             service.OpenNote(large);
             var perfSession = service.Window!.Sessions.Single(s => s.Key.Id == large.Document.Id);
             var perfEditor = (NoteEditorWindow)perfSession.Editor;

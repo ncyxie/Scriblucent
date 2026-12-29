@@ -44,8 +44,8 @@ internal static partial class Program
         File.WriteAllText(Path.Combine(store, "notes.json"), JsonSerializer.Serialize(new NotesStoreData
         {
             Notes = notes,
-            Groups = [new NoteGroupData { GroupId = biology, Name = "Biology", NameVersion = 1, SortOrder = 0, BackgroundColor = "#FF4F8A6B" },
-                      new NoteGroupData { GroupId = exams, Name = "Exam prep", NameVersion = 1, SortOrder = 1 }]
+            Groups = [new LibraryGroupData { GroupId = biology, Name = "Biology", NameVersion = 1, SortOrder = 0, BackgroundColor = "#FF4F8A6B" },
+                      new LibraryGroupData { GroupId = exams, Name = "Exam prep", NameVersion = 1, SortOrder = 1 }]
         }));
         var settings = new AppSettings { Theme = theme, LastView = "Notes", EnableAiFeatures = false, EnableSpellCheck = false, NoteNavigatorPinned = false };
         AppSettingsService.SettingsDirectoryOverride = store;
@@ -60,7 +60,7 @@ internal static partial class Program
         main.Show();
         var loading = (FrameworkElement)main.FindName("DashboardLoadingLayer");
         WaitLoading(() => vm.IsActiveDashboardReady && loading.Visibility == Visibility.Collapsed, 30000); Pump(800);
-        vm.SelectedSortOptionKey = "title-asc"; Pump(300);
+        vm.Notes.SortKey = "title-asc"; Pump(300);
 
         // The tree as the pages panel holds it: 272 wide, the sidebar's fill, its 8 padding.
         var tree = new PageTreeView { DataContext = vm };
@@ -167,7 +167,7 @@ internal static partial class Program
             input.Modifiers = ModifierKeys.Shift;
             input.Click(list, At(Row("Ideas")), 500);
             input.Modifiers = ModifierKeys.None;
-            var chosen = model.Selected.Select(id => vm.FindNoteById(id)!.Document.Title).Order().ToList();
+            var chosen = model.Selected.Select(id => vm.Notes.Find(id)!.Document.Title).Order().ToList();
             Check(model.IsSelecting && chosen.SequenceEqual(["Exam plan", "Genetics", "Ideas"]), "Shift+click chooses the range from the open page (" + string.Join(", ", chosen) + ")");
             Check(PageTreeView.GetIsChoosing(list), "rows show their checkboxes");
             Shot("choosing");
@@ -203,11 +203,11 @@ internal static partial class Program
                 input.Type(box, "Organelles of the cell", 30); Shot("rename");
                 input.Key(box, Key.Enter, 500);
             }
-            Check(vm.FindNoteById(organelles.Id)!.Document.Title == "Organelles of the cell" && model.Rows.Any(r => r.Title == "Organelles of the cell"), "Enter renames the page");
+            Check(vm.Notes.Find(organelles.Id)!.Document.Title == "Organelles of the cell" && model.Rows.Any(r => r.Title == "Organelles of the cell"), "Enter renames the page");
             input.Key(list, Key.F2, 400);
             box = Template<Canvas>("Over").Children.OfType<Border>().Select(b => b.Child).OfType<TextBox>().FirstOrDefault();
             if (box is not null) { input.Type(box, "Nope", 30); input.Key(box, Key.Escape, 400); }
-            Check(vm.FindNoteById(organelles.Id)!.Document.Title == "Organelles of the cell", "Escape leaves the title as it was");
+            Check(vm.Notes.Find(organelles.Id)!.Document.Title == "Organelles of the cell", "Escape leaves the title as it was");
 
             Console.WriteLine("Drops:");
             var cbefore = Shape();
@@ -220,7 +220,7 @@ internal static partial class Program
                 Shot("drop-into");
             });
             Pump(500);
-            Check(vm.FindNoteById(ideas.Id)!.Document.ParentNoteId == genetics.Id, "dropped there it becomes a subpage (" + Shape() + ")");
+            Check(vm.Notes.Find(ideas.Id)!.Document.ParentNoteId == genetics.Id, "dropped there it becomes a subpage (" + Shape() + ")");
             Check(Row("Genetics").Expanded, "and its new parent unfolds");
 
             input.Drag(list, At(Row("Reading list")), At(Row("Exam plan"), 140, .12), steps: 14, settle: 30, beforeRelease: () =>
@@ -232,15 +232,15 @@ internal static partial class Program
                 Shot("drop-line");
             });
             Pump(500);
-            var readingDoc = vm.FindNoteById(reading.Id)!.Document;
+            var readingDoc = vm.Notes.Find(reading.Id)!.Document;
             var examRoots = model.Rows.SkipWhile(r => r.Title != "Exam prep").Skip(1).TakeWhile(r => !r.IsHeader).Where(r => r.Depth == 0).Select(r => r.Title).ToList();
             Check(readingDoc.GroupId == exams && readingDoc.ParentNoteId is null && examRoots.Take(2).SequenceEqual(["Reading list", "Exam plan"]),
                 "dropped there it goes before that page, in its group (" + string.Join(", ", examRoots) + ")");
-            Check(vm.SelectedSortOptionKey == "manual", $"a reorder sets the order to manual ({vm.SelectedSortOptionKey})");
+            Check(vm.Notes.SortKey == "manual", $"a reorder sets the order to manual ({vm.Notes.SortKey})");
             Keyboard.Focus(list);
             input.Modifiers = ModifierKeys.Control; input.Key(list, Key.Z, 600); input.Modifiers = ModifierKeys.None;
-            readingDoc = vm.FindNoteById(reading.Id)!.Document;
-            Check(readingDoc.GroupId is null && vm.SelectedSortOptionKey == "title-asc", $"Ctrl+Z puts it back, sort and all (group {readingDoc.GroupId}, sort {vm.SelectedSortOptionKey})");
+            readingDoc = vm.Notes.Find(reading.Id)!.Document;
+            Check(readingDoc.GroupId is null && vm.Notes.SortKey == "title-asc", $"Ctrl+Z puts it back, sort and all (group {readingDoc.GroupId}, sort {vm.Notes.SortKey})");
 
             // To Favorites: carried to the top, the section shows itself to take it (not before:
             // the rows under the pointer stay where they are).
@@ -252,7 +252,7 @@ internal static partial class Program
             Check(Template<DropLine>("DropLine").IsShown, "over Favorites: a line under it");
             Shot("drop-favorite");
             input.Up(); Pump(600);
-            Check(vm.FindNoteById(journal.Id)!.Document.IsPinned && model.Rows.Any(r => r.Kind == PageRowKind.Favorite && r.Title == "Journal"), "dropped there it is a favourite (" + Shape() + ")");
+            Check(vm.Notes.Find(journal.Id)!.Document.IsPinned && model.Rows.Any(r => r.Kind == PageRowKind.Favorite && r.Title == "Journal"), "dropped there it is a favourite (" + Shape() + ")");
             Check(model.Rows.Any(r => r.Kind == PageRowKind.Page && r.Title == "Journal"), "and stays in its place in the tree");
             // Carried there again, it says it is there already, and its row there lights.
             input.Move(list, At(Row("Journal")), steps: 2); input.Down(); input.Move(list, At(Row("Journal"), 140, .9), steps: 3, settle: 60);
@@ -265,7 +265,7 @@ internal static partial class Program
             input.Key(list, Key.Escape, 300); input.Up(); Pump(400);
             input.Drag(list, At(Row("Journal", PageRowKind.Favorite)), At(Row("Genetics"), 140, .5), steps: 14, settle: 30);
             Pump(600);
-            Check(!vm.FindNoteById(journal.Id)!.Document.IsPinned && vm.FindNoteById(journal.Id)!.Document.ParentNoteId is null, "a favourite carried out is no longer one, and does not move");
+            Check(!vm.Notes.Find(journal.Id)!.Document.IsPinned && vm.Notes.Find(journal.Id)!.Document.ParentNoteId is null, "a favourite carried out is no longer one, and does not move");
             Check(model.Rows.All(r => r.Kind is not (PageRowKind.FavoritesHeader or PageRowKind.Favorite)), "Favorites, empty, goes (" + Shape() + ")");
 
             // Held over a folded page, it unfolds; Escape puts everything back.
@@ -274,9 +274,9 @@ internal static partial class Program
             Check(Row("Exam plan").Expanded, "held over a folded page, it unfolds");
             Shot("auto-unfold");
             input.Key(list, Key.Escape, 300); input.Up(); Pump(400);
-            Check(vm.FindNoteById(membranes.Id)!.Document.ParentNoteId == cell.Id && model.Rows.All(r => r.Kind != PageRowKind.FavoritesHeader), "Escape cancels the carry");
+            Check(vm.Notes.Find(membranes.Id)!.Document.ParentNoteId == cell.Id && model.Rows.All(r => r.Kind != PageRowKind.FavoritesHeader), "Escape cancels the carry");
             input.Drag(list, At(Row("Cell biology")), At(Row("Membranes"), 140, .5), steps: 14, settle: 30); Pump(400);
-            Check(vm.FindNoteById(cell.Id)!.Document.ParentNoteId is null, "a page cannot go into its own subpage");
+            Check(vm.Notes.Find(cell.Id)!.Document.ParentNoteId is null, "a page cannot go into its own subpage");
 
             Console.WriteLine("Menu:");
             input.RightClick(list, At(Row("Genetics")), 500);
@@ -295,10 +295,10 @@ internal static partial class Program
                 .SelectMany(v => CollectionSelectionFrame.Descendants(v!)).OfType<Button>().FirstOrDefault(b => b.ToolTip as string == "Star" && b.IsVisible);
             Check(star is not null, "Icon… opens a card of icons");
             if (star is not null) { Shot("icons"); input.Move(star, new Point(16, 16)); Pump(120); input.Click(star, new Point(16, 16), 500); }
-            Check(vm.FindNoteById(genetics.Id)!.Document.Icon == "Star" && Row("Genetics").Icon == "Star", "choosing one gives the page that icon");
+            Check(vm.Notes.Find(genetics.Id)!.Document.Icon == "Star" && Row("Genetics").Icon == "Star", "choosing one gives the page that icon");
 
             // Duplicate, then Ctrl+Z: the copy goes, and the icon given just before stays.
-            var before = vm.Notes.Count;
+            var before = vm.Notes.Items.Count;
             input.RightClick(list, At(Row("Genetics")), 500);
             var again = PresentationSource.CurrentSources.OfType<HwndSource>().Select(s => s.RootVisual).Where(v => v is not null)
                 .SelectMany(v => CollectionSelectionFrame.Descendants(v!)).OfType<ContextMenu>().FirstOrDefault(m => m.IsOpen);
@@ -306,12 +306,12 @@ internal static partial class Program
             {
                 input.Move(duplicate, new Point(30, 10)); Pump(120); input.Click(duplicate, new Point(30, 10), 600);
             }
-            var copies = vm.Notes.Count - before;
+            var copies = vm.Notes.Items.Count - before;
             Check(copies > 0 && model.Rows.Any(r => r.Title.StartsWith("Genetics") && r.Title != "Genetics"), $"Duplicate adds a copy beside it ({copies} pages)");
             Keyboard.Focus(list);
             input.Modifiers = ModifierKeys.Control; input.Key(list, Key.Z, 600); input.Modifiers = ModifierKeys.None;
-            Check(vm.Notes.Count == before && model.Rows.All(r => !r.Title.StartsWith("Genetics") || r.Title == "Genetics") && vm.FindNoteById(genetics.Id)!.Document.Icon == "Star",
-                $"Ctrl+Z takes the copy back, not the icon before it ({vm.Notes.Count - before} extra, icon {vm.FindNoteById(genetics.Id)!.Document.Icon})");
+            Check(vm.Notes.Items.Count == before && model.Rows.All(r => !r.Title.StartsWith("Genetics") || r.Title == "Genetics") && vm.Notes.Find(genetics.Id)!.Document.Icon == "Star",
+                $"Ctrl+Z takes the copy back, not the icon before it ({vm.Notes.Items.Count - before} extra, icon {vm.Notes.Find(genetics.Id)!.Document.Icon})");
 
             Console.WriteLine("Tooltips:");
             ToolTip? OpenTip() => OpenedTip();
@@ -334,7 +334,7 @@ internal static partial class Program
                 return text;
             }
             const string longTitle = "Organelles of the cell, and how each of them keeps it alive";
-            vm.RenamePage(organelles.Id, longTitle); Pump(400);
+            vm.Notes.RenameItem(organelles.Id, longTitle); Pump(400);
             input.Move(list, At(Row(longTitle)), steps: 3); Pump(400);
             var longLabel = Part(Row(longTitle), "Title");
             var titleEnd = longLabel.TranslatePoint(new Point(longLabel.ActualWidth, 0), list).X;
@@ -347,11 +347,11 @@ internal static partial class Program
             Check(cutTip == longTitle + " | Cell biology", $"resting on a title cut short shows it in full, with its place ({cutTip})");
             var shortTip = Rest(Row("Ideas"));
             Check(shortTip == "none", $"a title that fits shows no tooltip ({shortTip})");
-            vm.RenamePage(organelles.Id, "Organelles of the cell"); Pump(300);
-            vm.SetFavorite(mendel.Id, true); Pump(400);
+            vm.Notes.RenameItem(organelles.Id, "Organelles of the cell"); Pump(300);
+            vm.Notes.SetFavorite(mendel.Id, true); Pump(400);
             var favoriteTip = Rest(Row("Mendel's laws", PageRowKind.Favorite));
             Check(favoriteTip == "Mendel's laws | Genetics", $"a favorite, listed flat, shows its place ({favoriteTip})");
-            vm.SetFavorite(mendel.Id, false); Pump(400);
+            vm.Notes.SetFavorite(mendel.Id, false); Pump(400);
             Check(OpenTip() is null && model.Rows.All(r => r.Kind != PageRowKind.Favorite), "the pointer gone, no tooltip stays");
 
             Console.WriteLine("Search:");

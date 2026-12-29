@@ -28,8 +28,8 @@ public sealed class EditorWorkspaceService
     {
         ViewModel.EnsureEditorStoreLoaded(EditorDocumentKind.Note);
         var window=EnsureWindow(); Present(window);
-        while (!ViewModel.IsNotesDashboardReady && !ViewModel.NotesEditorLoadFailed && !window.IsCloseApproved) await Task.Delay(30);
-        if (!window.IsCloseApproved && !ViewModel.NotesEditorLoadFailed) window.ShowPageNavigator(revealNoteId);
+        while (!ViewModel.Notes.IsReady && !ViewModel.Notes.LoadFailed && !window.IsCloseApproved) await Task.Delay(30);
+        if (!window.IsCloseApproved && !ViewModel.Notes.LoadFailed) window.ShowPageNavigator(revealNoteId);
     }
     public EditorWorkspaceWindow? Window => _window;
 
@@ -39,8 +39,7 @@ public sealed class EditorWorkspaceService
     internal DocumentExportSnapshot CaptureExportSnapshot(EditorDocumentKey key)
     {
         _owner.Dispatcher.VerifyAccess();
-        object saved = ViewModel.LibraryOf(key.Kind) is { } library ? library.Items.First(item => item.Document.Id == key.Id).Document
-            : ViewModel.Notes.First(note => note.Document.Id == key.Id).Document;
+        object saved = (ViewModel.LibraryOf(key.Kind).Find(key.Id) ?? throw new InvalidOperationException(LocalizationService.GetString("SelectionExportEmpty"))).Document;
         var editor = _window?.Sessions.FirstOrDefault(session => session.Key == key)?.Editor;
         return CaptureExportSnapshot(saved, editor);
     }
@@ -53,7 +52,6 @@ public sealed class EditorWorkspaceService
         void Add(EditorDocumentKind kind, Guid id, object document)
         { var key = new EditorDocumentKey(kind, id); if (wanted.Contains(key)) sources[key] = document; }
         // Index once: exporting a large selection must not rescan the library for each ID.
-        if (kinds.Contains(EditorDocumentKind.Note)) foreach (var item in ViewModel.Notes) Add(EditorDocumentKind.Note, item.Document.Id, item.Document);
         foreach (var library in ViewModel.Libraries)
             if (kinds.Contains(library.Kind)) foreach (var item in library.Items) Add(library.Kind, item.Document.Id, item.Document);
         var editors = _window?.Sessions.ToDictionary(session => session.Key, session => session.Editor) ?? new();
@@ -80,7 +78,7 @@ public sealed class EditorWorkspaceService
             MindMapPreviewWindow map => map.CaptureExportDocument((MindMapDocument)saved),
             _ => saved
         };
-        return DocumentExportSnapshot.Capture(document) with { NoteMediaDirectory = ViewModel.NotesMediaPath };
+        return DocumentExportSnapshot.Capture(document) with { NoteMediaDirectory = ViewModel.Notes.MediaPath };
     }
 
     /// <summary>A quiz as its open tab holds it, which saves over what the library has, and what to call when its attempts changed; null when it is not open.</summary>
@@ -230,11 +228,11 @@ public sealed class EditorWorkspaceService
     internal void ShowSet(AI.StudyRun run)
     {
         if (_window?.FocusDocument(KeyOf(run)) == true) Present(_window);
-        else OpenItem(ViewModel.LibraryOf(KeyOf(run).Kind)!.Find(run.Set));
+        else OpenItem(ViewModel.LibraryOf(KeyOf(run).Kind).Find(run.Set));
     }
 
     private Controls.NoteLinks NoteLinks() => new(
-        id => ViewModel.Notes.FirstOrDefault(note => note.Document.Id == id)?.Document.Title,
+        id => ViewModel.Notes.Find(id)?.Document.Title,
         (id, place) => { _openNote(id); if (place is not null) OpenNote(id)?.NavigateToPlace(place); },
         (owner, linked) => Views.PageSearchDialog.ChooseNote(ViewModel, owner, linked),
         id => OpenNote(id) is { } open ? open.NoteAsMarkdown() : StoredNote(id) is { } note ? WebEditor.NoteContentReader.Markdown(note) : null,
@@ -246,7 +244,7 @@ public sealed class EditorWorkspaceService
     private NoteEditorWindow? OpenNote(Guid id)
         => _window?.Sessions.FirstOrDefault(session => session.Key == new EditorDocumentKey(EditorDocumentKind.Note, id))?.Editor as NoteEditorWindow;
 
-    private NoteDocument? StoredNote(Guid id) => ViewModel.Notes.FirstOrDefault(note => note.Document.Id == id)?.Document;
+    private NoteDocument? StoredNote(Guid id) => ViewModel.Notes.Find(id)?.Document;
 
     /// <summary>The note that AI wrote it, closed in the editor, stays closed: at once, whatever else is unsaved there.</summary>
     private static void KeepReviewNoticeDismissed(IDocumentLibrary library, Guid id)
@@ -271,7 +269,7 @@ public sealed class EditorWorkspaceService
     /// <returns>Saves it at once.</returns>
     private Action Open(EditorWorkspaceWindow window, EditorDocumentKey key, IHostedDocumentEditor editor, bool draft, bool background, Func<ILibraryDocument> document)
     {
-        var library = ViewModel.LibraryOf(key.Kind)!;
+        var library = ViewModel.LibraryOf(key.Kind);
         var news = ((Controls.IStudySetEditor)editor).News;
         news.Begin(library.Find(key.Id)?.Document.NoteSeen);
         news.Kept += seen => KeepNoteSeen(library, key.Id, seen);
@@ -353,8 +351,8 @@ public sealed class EditorWorkspaceService
         var cancelled = false;
         void CheckLoaded()
         {
-            if (ViewModel.NotesEditorLoadFailed) loaded.TrySetResult(false);
-            else if (ViewModel.IsNotesDashboardReady) loaded.TrySetResult(true);
+            if (ViewModel.Notes.LoadFailed) loaded.TrySetResult(false);
+            else if (ViewModel.Notes.IsReady) loaded.TrySetResult(true);
         }
         System.ComponentModel.PropertyChangedEventHandler changed = (_, _) => CheckLoaded();
         EventHandler closed = (_, _) => { cancelled = true; loaded.TrySetResult(false); };
@@ -371,7 +369,7 @@ public sealed class EditorWorkspaceService
                     LocalizationService.GetString("WorkspaceCreateNoteFailed"));
                 return;
             }
-            if (!cancelled && !window.IsCloseApproved) OpenNote(ViewModel.CreateNoteForEditor(group));
+            if (!cancelled && !window.IsCloseApproved) OpenNote(ViewModel.Notes.AddNew(group));
         }
         catch (Exception exception)
         {

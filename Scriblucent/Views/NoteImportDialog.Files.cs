@@ -58,16 +58,16 @@ public partial class NoteImportDialog
             {
                 var read = await Task.Run(() => archives.Select(f => NoteBranchArchive.Read(f, work.Token)).ToList(), work.Token);
                 // Each on its own: two archives may hold the same page (exported twice).
-                work.Token.ThrowIfCancellationRequested(); foreach (var pages in read) _viewModel.AddPageArchive(pages);
+                work.Token.ThrowIfCancellationRequested(); foreach (var pages in read) _viewModel.Notes.AddArchive(pages);
                 if (archives.Length == _files.Length) { SetStage(Stage.Done); StatusText.Text = string.Format(LocalizationService.GetString("ImportFilesResult"), read.Sum(pages => pages.Count), 0, 0); return; }
             }
             var result = await Task.Run(() => NoteFileImport.Prepare(_files.Where(f => !archives.Contains(f)).ToArray(), settings, progress, work.Token), work.Token);
             work.Token.ThrowIfCancellationRequested();
-            _viewModel.AddImportedNotes(result.Notes);
+            _viewModel.Notes.AddImported(result.Notes);
             SetStage(Stage.Done);
             StatusText.Text = string.Format(LocalizationService.GetString("ImportFilesResult"), result.Notes.Count, result.Skipped, result.Errors.Count);
             var report = new List<string>(result.Errors);
-            var missing = result.Notes.Sum(note => NotePackageMedia.Missing(note, _viewModel.NotesMediaPath));
+            var missing = result.Notes.Sum(note => NotePackageMedia.Missing(note, _viewModel.Notes.MediaPath));
             if (missing > 0) report.Add(string.Format(LocalizationService.GetString("NoteImportMissingPictures"), missing));
             ReportText.Text = string.Join("\n", report);
             ReportScroll.Visibility = report.Count > 0 ? Visibility.Visible : Visibility.Collapsed;

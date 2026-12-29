@@ -77,7 +77,7 @@ public partial class PageTreeView : UserControl
     {
         var cut = IsCut(title);
         var path = row.IsPage && row.ParentId is not null && _model is not null ? _model.PathOf(row.Id) : "";
-        var details = row.IsPage && _vm?.LibraryOf(Kind)?.Find(row.Id) is { } item ? DetailsOf(item) : [];
+        var details = row.IsPage && _vm?.LibraryOf(Kind).Find(row.Id) is { } item ? DetailsOf(item) : [];
         if (_drag is not null || _renaming is not null || (!cut && details.Count == 0 && !(row.Kind == PageRowKind.Favorite && path.Length > 0)))
         {
             e.Handled = true;
@@ -142,7 +142,7 @@ public partial class PageTreeView : UserControl
     private PageTreeModel ModelOf(MainViewModel vm, EditorDocumentKind kind)
     {
         if (_models.TryGetValue(kind, out var known)) return known;
-        var model = _models[kind] = new PageTreeModel(vm.TreeSource(kind));
+        var model = _models[kind] = new PageTreeModel(vm.LibraryOf(kind));
         model.Invalidated += QueueRefresh; model.SelectionChanged += ChoosingChanged;
         model.Drawn = DrawnRows;
         foreach (var (id, title) in _liveTitles) model.SetLiveTitle(id, title);
@@ -456,7 +456,7 @@ public partial class PageTreeView : UserControl
     {
         if (_model is null || _vm is null) return;
         if (row.IsHeader) { Toggle(row); return; }
-        if (!row.IsPage || (_vm.LibraryOf(Kind) is { } library ? library.Find(row.Id) : (object?)_vm.FindNoteById(row.Id)) is not { } item || Workspace is not { } workspace) return;
+        if (!row.IsPage || _vm.LibraryOf(Kind).Find(row.Id) is not { } item || Workspace is not { } workspace) return;
         workspace.OpenItem(item, background);
         if (background) return;
         Reveal(row.Id);
@@ -638,7 +638,7 @@ public partial class PageTreeView : UserControl
     private void Undo(bool redo)
     {
         if (_vm is null) return;
-        if (redo ? _vm.RedoStep(Kind) : _vm.UndoStep(Kind)) Refresh();
+        if (redo ? _vm.LibraryOf(Kind).Redo() : _vm.LibraryOf(Kind).Undo()) Refresh();
     }
 
     private void ShowError(Exception error) => ModernDialog.ShowError(Window.GetWindow(this), Localization.LocalizationService.GetString("Error"), error.Message);

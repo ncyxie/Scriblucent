@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using System.Globalization;
+using Scriblucent.Icons;
 using Scriblucent.Localization;
 using Scriblucent.Services;
 using Scriblucent.Services.AI;
@@ -15,7 +17,7 @@ public interface ILibraryItem : INotifyPropertyChanged
     string TagsDisplay { get; }
     bool IsPinned { get; }
     bool HasSchedule { get; }
-    /// <summary>How much is in it: cards, questions or nodes.</summary>
+    /// <summary>How much is in it: cards, questions, nodes or subpages.</summary>
     int Count { get; }
     bool IsSelectedInMassSelect { get; set; }
     /// <summary>Its note says something else than when it was made.</summary>
@@ -24,13 +26,15 @@ public interface ILibraryItem : INotifyPropertyChanged
     void NotifyTitleChanged();
 }
 
-/// <summary>What the cards of flashcards, quizzes and mind maps share. Each adds only what its own
+/// <summary>What the cards of notes, flashcards, quizzes and mind maps share. Each adds only what its own
 /// content shows.</summary>
 public abstract class LibraryItemViewModel<TDocument>(TDocument document) : ViewModelBase, ILibraryItem where TDocument : class, ILibraryDocument
 {
     private bool _isSelectedInMassSelect;
     private string? _tagsDisplay;
     private string? _nextScheduleDisplay;
+    private string? _searchText;
+    private CultureInfo? _searchCulture;
 
     public TDocument Document { get; } = document;
     ILibraryDocument ILibraryItem.Document => Document;
@@ -63,14 +67,37 @@ public abstract class LibraryItemViewModel<TDocument>(TDocument document) : View
         ? LocalizationService.When(Document.Schedules.Min(schedule => schedule.ScheduledAt))
         : string.Empty;
 
+    /// <summary>The icon it was given, as the side panel shows it; None for its kind's own.</summary>
+    public AppIconKind PageIcon => Enum.TryParse<AppIconKind>(Document.Icon, out var kind) ? kind : AppIconKind.None;
+    public bool HasPageIcon => PageIcon != AppIconKind.None;
+
     public bool IsAiGenerated => !string.IsNullOrWhiteSpace(Document.AiModelDisplayName);
     public bool ShowAiGeneratedChrome => IsAiGenerated && AiFeatureGate.IsEnabled;
     public string AiGeneratedTooltip => IsAiGenerated ? AiModel.MadeWith(Document.AiModelDisplayName) : string.Empty;
 
-    public void NotifyTitleChanged() => OnPropertyChanged(nameof(Title));
+    /// <summary>What a search finds it by, apart from its content: its title, tags and reminders, and the
+    /// days it was made and last edited on.</summary>
+    internal string SearchText
+    {
+        get
+        {
+            if (_searchText is not null && ReferenceEquals(_searchCulture, CultureInfo.CurrentCulture)) return _searchText;
+            _searchCulture = CultureInfo.CurrentCulture;
+            string Day(DateTime day) => day.ToString("yyyy-MM-dd dd MMM yyyy", _searchCulture);
+            return _searchText = string.Join(' ', [Title, TagsDisplay, Day(Document.LastModified), Day(Document.CreatedAt.ToLocalTime()),
+                .. (Document.Schedules ?? []).Select(entry => $"{Day(entry.ScheduledAt)} {entry.ScheduledAt:HH:mm} {entry.Note}")]);
+        }
+    }
+
+    public void NotifyTitleChanged()
+    {
+        _searchText = null;
+        OnPropertyChanged(nameof(Title));
+    }
 
     public void NotifyChanged()
     {
+        _searchText = null;
         _tagsDisplay = null;
         _nextScheduleDisplay = null;
         OnPropertyChanged(nameof(Title));
@@ -78,6 +105,8 @@ public abstract class LibraryItemViewModel<TDocument>(TDocument document) : View
         OnPropertyChanged(nameof(HasTags));
         OnPropertyChanged(nameof(TagsDisplay));
         OnPropertyChanged(nameof(IsPinned));
+        OnPropertyChanged(nameof(PageIcon));
+        OnPropertyChanged(nameof(HasPageIcon));
         OnPropertyChanged(nameof(HasSchedule));
         OnPropertyChanged(nameof(NextScheduleDisplay));
         OnPropertyChanged(nameof(IsAiGenerated));

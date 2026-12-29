@@ -25,7 +25,7 @@ internal static partial class Program
             var shell = new MainWindow(settings); // Never shown: no persisted-content startup.
             var vm = (MainViewModel)shell.DataContext;
             vm.PersistenceDirectoryOverride = Path.Combine(_output, "stores", theme);
-            SetLoadingField(vm, "_isNotesDashboardReady", true);
+            SetNotesReady(vm, true);
             var search = (Grid)shell.FindName("TopSearchPanel");
             var searchHost = (LayoutRevealHost)search.Parent;
             var searchGrid = (Grid)searchHost.Parent;
@@ -113,9 +113,9 @@ internal static partial class Program
                 var bounds = surface.RenderSize;
                 foreach (int count in new[] { 0, 1, 40, 0 })
                 {
-                    vm.TrashedNotes.Clear();
-                    for (int i = 0; i < count; i++) vm.TrashedNotes.Add(new NoteCardViewModel(new NoteDocument
-                        { Title = $"Archived idea {i + 1}", IsDeleted = true, DeletedAt = DateTime.UtcNow }, _ => { }));
+                    vm.Notes.Trash.Clear();
+                    for (int i = 0; i < count; i++) vm.Notes.Trash.Add(new NoteCardViewModel(new NoteDocument
+                        { Title = $"Archived idea {i + 1}", IsDeleted = true, DeletedAt = DateTime.UtcNow }));
                     vm.RefreshTrashedItems(); window.UpdateLayout();
                     Require(surface.RenderSize == bounds, "Trash resized when its content changed.");
                     Require(surface.ActualHeight <= trash.ActualHeight - 39 && surface.ActualWidth <= trash.ActualWidth - 39,

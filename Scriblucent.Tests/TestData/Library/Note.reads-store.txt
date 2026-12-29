@@ -1,0 +1,137 @@
+== opened
+   items: 
+   groups: 
+   ungrouped: 
+   recent: 
+   trash: 
+   trash panel: 
+   tags: 
+   sorts: 
+   chosen: 
+   calendar: 
+   has items: no
+   has groups: no
+   has ungrouped: no
+   has recent: no
+   count: 0
+   count text: 0 pages
+   empty screen: no
+   content: yes
+   loading: yes
+   has tags: no
+   filtered by tags: no
+   search: 
+   sort: last-modified-desc
+   setting groups: yes
+   setting ungrouped: yes
+   setting ungrouped open: yes
+   setting groups first: yes
+   ActiveSearchQuery: 
+   ActiveSortButtonText: Sort: Recently edited
+   ActiveTagFilterButtonText: Filter tags
+   ActiveHasTagFilters: no
+   ActiveHasActiveTagFilters: no
+   ActiveMassSelectedCount: 0
+   MassSelectSelectionText: Selected: 0
+   TrashItemCount: 0
+   IsActiveDashboardReady: no
+   told the panel: no
+   panel: 
+   saved: AB192C19
+   changed unheard: 
+
+== a pause
+   items: *Beta | Under Alpha, in another group | Untitled | Alone in its group | Under a page that is gone | Under Gamma | Gamma | Alpha
+   groups: Nature #FFE4E6 (*Beta | Alpha)
+   ungrouped: Untitled | Alone in its group | Under a page that is gone | Gamma
+   recent: Under Alpha, in another group | Untitled | Alone in its group | Under a page that is gone | Under Gamma | Gamma | *Beta | Alpha
+   trash: In the trash | In the trash under one there too long | Deleted, still among the notes
+   trash panel: In the trash under one there too long | In the trash | Deleted, still among the notes
+   tags: shared, Tag 1, Tag 12, Tag 2, Tag 3, Tag 4, Tag 5, Tag 6
+   calendar: 2031-01-03 Beta: soon | 2031-02-03 Beta: later | 2031-04-05 Gamma: from before there were several
+   has items: yes
+   has groups: yes
+   has ungrouped: yes
+   has recent: yes
+   count: 8
+   count text: 8 pages
+   loading: no
+   has tags: yes
+   ActiveHasTagFilters: yes
+   TrashItemCount: 3
+   IsActiveDashboardReady: yes
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Beta | Group:Nature | Page:Beta | Page:Alpha | Group:Ungrouped | Page:Untitled | Page:Alone in its group | Page:Under a page that is gone | Page:Gamma
+   saved: 7AF10D32
+
+== the file
+ManualOrder: 11
+  "#6"
+  "#13"
+  "#10"
+  "#8"
+  "#7"
+  "#14"
+  "#16"
+  "#12"
+  "#1"
+  "#2"
+  "#3"
+Notes: 8
+  {"Id":"#6","ParentNoteId":null,"GroupId":"#5","Title":"Beta","ContentFile":"50428c8ccc28f53fb4b0d99a7279853b2e9e2f43.gz","ContentLength":16,"CardPreview":null,"PreviewLayoutWidth":null,"Images":[],"Attachments":[],"Tags":[" Tag 2 ","shared"],"FontFamily":"Georgia","FontSize":16,"IndentSize":32.5,"IsEditorFontPanelOpen":null,"IsEditorTagsPanelOpen":null,"IsFullWidth":false,"LineSpacing":null,"LastModified":"2024-03-03T09:00:00","CreatedAt":"2024-01-03T08:00:00Z","ScheduledAt":"2031-01-03T10:00:00","ScheduleNote":"soon","Schedules":[{"ScheduledAt":"2031-01-03T10:00:00","Note":"soon"},{"ScheduledAt":"2031-02-03T10:00:00","Note":"later","Urgency":2}],"IsPinned":true,"Icon":null,"EditHistory":[],"IsDeleted":false,"DeletedAt":null}
+  {"Id":"#13","ParentNoteId":"#2","GroupId":"#5","Title":"Under Alpha, in another group","ContentFile":"d45af2ed7a92d1522d7b82fa33751bc5014c90b4.gz","ContentLength":42,"CardPreview":null,"PreviewLayoutWidth":null,"Images":[],"Attachments":[],"Tags":[" Tag 12 ","shared"],"FontFamily":"Georgia","FontSize":16,"IndentSize":32.5,"IsEditorFontPanelOpen":null,"IsEditorTagsPanelOpen":null,"IsFullWidth":false,"LineSpacing":null,"LastModified":"2024-03-13T09:00:00","CreatedAt":"2024-01-13T08:00:00Z","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":false,"DeletedAt":null}
+  {"Id":"#3","ParentNoteId":null,"GroupId":null,"Title":"","ContentFile":"41d3f73e426dfd895bd71f2ca559a8ac6d89c26e.gz","ContentLength":19,"CardPreview":null,"PreviewLayoutWidth":null,"Images":[],"Attachments":[],"Tags":[],"FontFamily":"Georgia","FontSize":16,"IndentSize":32.5,"IsEditorFontPanelOpen":null,"IsEditorTagsPanelOpen":null,"IsFullWidth":false,"LineSpacing":null,"LastModified":"2024-03-08T09:00:00","CreatedAt":"2024-01-08T08:00:00Z","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":false,"DeletedAt":null}
+  {"Id":"#10","ParentNoteId":null,"GroupId":null,"Title":"Alone in its group","ContentFile":"06c900e19af9f9f983fb3efef14e423e938502a6.gz","ContentLength":30,"CardPreview":null,"PreviewLayoutWidth":null,"Images":[],"Attachments":[],"Tags":[" Tag 6 ","shared"],"FontFamily":"Georgia","FontSize":16,"IndentSize":32.5,"IsEditorFontPanelOpen":null,"IsEditorTagsPanelOpen":null,"IsFullWidth":false,"LineSpacing":null,"LastModified":"2024-03-07T09:00:00","CreatedAt":"2024-01-07T08:00:00Z","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":false,"DeletedAt":null}
+  {"Id":"#1","ParentNoteId":null,"GroupId":null,"Title":"Under a page that is gone","ContentFile":"2653d7dce258882e7949480dcc3e63e0995558f4.gz","ContentLength":37,"CardPreview":null,"PreviewLayoutWidth":null,"Images":[],"Attachments":[],"Tags":[" Tag 5 ","shared"],"FontFamily":"Georgia","FontSize":16,"IndentSize":32.5,"IsEditorFontPanelOpen":null,"IsEditorTagsPanelOpen":null,"IsFullWidth":false,"LineSpacing":null,"LastModified":"2024-03-06T09:00:00","CreatedAt":"2024-01-06T08:00:00Z","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":false,"DeletedAt":null}
+  {"Id":"#8","ParentNoteId":"#7","GroupId":null,"Title":"Under Gamma","ContentFile":"106cd7d7fce32408e0edf92b2916f15a625342c9.gz","ContentLength":23,"CardPreview":null,"PreviewLayoutWidth":null,"Images":[],"Attachments":[],"Tags":[" Tag 4 ","shared"],"FontFamily":"Georgia","FontSize":16,"IndentSize":32.5,"IsEditorFontPanelOpen":null,"IsEditorTagsPanelOpen":null,"IsFullWidth":false,"LineSpacing":null,"LastModified":"2024-03-05T09:00:00","CreatedAt":"2024-01-05T08:00:00Z","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":false,"DeletedAt":null}
+  {"Id":"#7","ParentNoteId":null,"GroupId":null,"Title":"Gamma","ContentFile":"2bbeb2e1f573856d7024137baa8e2be5ff4ca504.gz","ContentLength":17,"CardPreview":null,"PreviewLayoutWidth":null,"Images":[],"Attachments":[],"Tags":[" Tag 3 ","shared"],"FontFamily":"Georgia","FontSize":16,"IndentSize":32.5,"IsEditorFontPanelOpen":null,"IsEditorTagsPanelOpen":null,"IsFullWidth":false,"LineSpacing":null,"LastModified":"2024-03-04T09:00:00","CreatedAt":"2024-01-04T08:00:00Z","ScheduledAt":"2031-04-05T10:00:00","ScheduleNote":"from before there were several","Schedules":[{"ScheduledAt":"2031-04-05T10:00:00","Note":"from before there were several"}],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":false,"DeletedAt":null}
+  {"Id":"#2","ParentNoteId":null,"GroupId":"#5","Title":"Alpha","ContentFile":"6f7e45c8437bdc261f84232d8507a1250611d6de.gz","ContentLength":17,"CardPreview":null,"PreviewLayoutWidth":null,"Images":[],"Attachments":[],"Tags":[" Tag 1 ","shared"],"FontFamily":"Georgia","FontSize":16,"IndentSize":32.5,"IsEditorFontPanelOpen":false,"IsEditorTagsPanelOpen":true,"IsFullWidth":true,"SpellCheckLanguages":["lt_LT"],"LineSpacing":1.5,"LastModified":"2024-03-02T09:00:00","CreatedAt":"2024-01-02T08:00:00Z","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":false,"Icon":"Star","EditHistory":[],"IsDeleted":false,"DeletedAt":null}
+TrashedNotes: 3
+  {"Id":"#14","ParentNoteId":null,"GroupId":"#5","Title":"In the trash","ContentFile":"0e43141e26c85b1ec5e45eb59dc286df7ab99f69.gz","ContentLength":24,"CardPreview":null,"PreviewLayoutWidth":null,"Images":[],"Attachments":[],"Tags":[" Tag 9 ","shared"],"FontFamily":"Georgia","FontSize":16,"IndentSize":32.5,"IsEditorFontPanelOpen":null,"IsEditorTagsPanelOpen":null,"IsFullWidth":false,"LineSpacing":null,"LastModified":"2024-03-10T09:00:00","CreatedAt":"2024-01-10T08:00:00Z","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":true,"DeletedAt":"2099-01-02T00:00:00Z"}
+  {"Id":"#16","ParentNoteId":null,"GroupId":null,"Title":"In the trash under one there too long","ContentFile":"210567eb7151d7d3a4632b9e01a3ef896e0ce543.gz","ContentLength":50,"CardPreview":null,"PreviewLayoutWidth":null,"Images":[],"Attachments":[],"Tags":[" Tag 11 ","shared"],"FontFamily":"Georgia","FontSize":16,"IndentSize":32.5,"IsEditorFontPanelOpen":null,"IsEditorTagsPanelOpen":null,"IsFullWidth":false,"LineSpacing":null,"LastModified":"2024-03-12T09:00:00","CreatedAt":"2024-01-12T08:00:00Z","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":true,"DeletedAt":"2099-01-03T00:00:00Z"}
+  {"Id":"#12","ParentNoteId":null,"GroupId":null,"Title":"Deleted, still among the notes","ContentFile":"8ba6c3a061305cd692eece41cec834d7eb12edb5.gz","ContentLength":42,"CardPreview":null,"PreviewLayoutWidth":null,"Images":[],"Attachments":[],"Tags":[" Tag 8 ","shared"],"FontFamily":"Georgia","FontSize":16,"IndentSize":32.5,"IsEditorFontPanelOpen":null,"IsEditorTagsPanelOpen":null,"IsFullWidth":false,"LineSpacing":null,"LastModified":"2024-03-09T09:00:00","CreatedAt":"2024-01-09T08:00:00Z","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":true,"DeletedAt":"2099-01-01T00:00:00Z"}
+Groups: 1
+  {"GroupId":"#5","Name":"Nature","NameVersion":1,"BackgroundColor":"#FFE4E6","SortOrder":4}
+
+== saved
+   answered yes
+   saved: A2876B81
+
+== one renamed
+   answered yes
+   items: *Renamed | Under Alpha, in another group | Untitled | Alone in its group | Under a page that is gone | Under Gamma | Gamma | Alpha
+   groups: Nature #FFE4E6 (*Renamed | Alpha)
+   recent: *Renamed | Under Alpha, in another group | Untitled | Alone in its group | Under a page that is gone | Under Gamma | Gamma | Alpha
+   calendar: 2031-01-03 Renamed: soon | 2031-02-03 Renamed: later | 2031-04-05 Gamma: from before there were several
+   told the panel: yes
+   panel: FavoritesHeader:Favorites | Favorite:Renamed | Group:Nature | Page:Renamed | Page:Alpha | Group:Ungrouped | Page:Untitled | Page:Alone in its group | Page:Under a page that is gone | Page:Gamma
+   saved: F0E3CA10
+
+== the file
+ManualOrder: 11
+  "#6"
+  "#13"
+  "#10"
+  "#8"
+  "#7"
+  "#14"
+  "#16"
+  "#12"
+  "#1"
+  "#2"
+  "#3"
+Notes: 8
+  {"Id":"#6","ParentNoteId":null,"GroupId":"#5","Title":"Renamed","ContentFile":"50428c8ccc28f53fb4b0d99a7279853b2e9e2f43.gz","ContentLength":16,"CardPreview":{"Version":1,"SourceHash":"93336800FE93D43A540DA390FD8EDBD8690FCAE618595CCBD57CE58205313FA7","Text":"Text of Beta 2","LayoutWidth":720},"PreviewLayoutWidth":null,"Images":[],"Attachments":[],"Tags":[" Tag 2 ","shared"],"FontFamily":"Georgia","FontSize":16,"IndentSize":32.5,"IsEditorFontPanelOpen":null,"IsEditorTagsPanelOpen":null,"IsFullWidth":false,"LineSpacing":null,"LastModified":"now","CreatedAt":"2024-01-03T08:00:00Z","ScheduledAt":"2031-01-03T10:00:00","ScheduleNote":"soon","Schedules":[{"ScheduledAt":"2031-01-03T10:00:00","Note":"soon"},{"ScheduledAt":"2031-02-03T10:00:00","Note":"later","Urgency":2}],"IsPinned":true,"Icon":null,"EditHistory":[],"IsDeleted":false,"DeletedAt":null}
+  {"Id":"#13","ParentNoteId":"#2","GroupId":"#5","Title":"Under Alpha, in another group","ContentFile":"d45af2ed7a92d1522d7b82fa33751bc5014c90b4.gz","ContentLength":42,"CardPreview":{"Version":1,"SourceHash":"A24AA961CD1E8F2B4892C0B76B1E1AEB8DB1741E8A056040AF70375182E040C8","Text":"Text of Under Alpha, in another group 12","LayoutWidth":720},"PreviewLayoutWidth":null,"Images":[],"Attachments":[],"Tags":[" Tag 12 ","shared"],"FontFamily":"Georgia","FontSize":16,"IndentSize":32.5,"IsEditorFontPanelOpen":null,"IsEditorTagsPanelOpen":null,"IsFullWidth":false,"LineSpacing":null,"LastModified":"2024-03-13T09:00:00","CreatedAt":"2024-01-13T08:00:00Z","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":false,"DeletedAt":null}
+  {"Id":"#3","ParentNoteId":null,"GroupId":null,"Title":"","ContentFile":"41d3f73e426dfd895bd71f2ca559a8ac6d89c26e.gz","ContentLength":19,"CardPreview":{"Version":1,"SourceHash":"D6492C0CAA09CE7B1849BD5D4D78826DCCFAF99903D1B2AC2E818857A72B8B82","Text":"Text of nothing 7","LayoutWidth":720},"PreviewLayoutWidth":null,"Images":[],"Attachments":[],"Tags":[],"FontFamily":"Georgia","FontSize":16,"IndentSize":32.5,"IsEditorFontPanelOpen":null,"IsEditorTagsPanelOpen":null,"IsFullWidth":false,"LineSpacing":null,"LastModified":"2024-03-08T09:00:00","CreatedAt":"2024-01-08T08:00:00Z","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":false,"DeletedAt":null}
+  {"Id":"#10","ParentNoteId":null,"GroupId":null,"Title":"Alone in its group","ContentFile":"06c900e19af9f9f983fb3efef14e423e938502a6.gz","ContentLength":30,"CardPreview":{"Version":1,"SourceHash":"4EDE35F83505839279CAAEE5C10B6106213E806FD1255D0F47DFDB227DB73ADD","Text":"Text of Alone in its group 6","LayoutWidth":720},"PreviewLayoutWidth":null,"Images":[],"Attachments":[],"Tags":[" Tag 6 ","shared"],"FontFamily":"Georgia","FontSize":16,"IndentSize":32.5,"IsEditorFontPanelOpen":null,"IsEditorTagsPanelOpen":null,"IsFullWidth":false,"LineSpacing":null,"LastModified":"2024-03-07T09:00:00","CreatedAt":"2024-01-07T08:00:00Z","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":false,"DeletedAt":null}
+  {"Id":"#1","ParentNoteId":null,"GroupId":null,"Title":"Under a page that is gone","ContentFile":"2653d7dce258882e7949480dcc3e63e0995558f4.gz","ContentLength":37,"CardPreview":{"Version":1,"SourceHash":"DB928DA13EC130B12421C105E3CDE29C5A4267207B07AAC561CC34CE2E52A0D8","Text":"Text of Under a page that is gone 5","LayoutWidth":720},"PreviewLayoutWidth":null,"Images":[],"Attachments":[],"Tags":[" Tag 5 ","shared"],"FontFamily":"Georgia","FontSize":16,"IndentSize":32.5,"IsEditorFontPanelOpen":null,"IsEditorTagsPanelOpen":null,"IsFullWidth":false,"LineSpacing":null,"LastModified":"2024-03-06T09:00:00","CreatedAt":"2024-01-06T08:00:00Z","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":false,"DeletedAt":null}
+  {"Id":"#8","ParentNoteId":"#7","GroupId":null,"Title":"Under Gamma","ContentFile":"106cd7d7fce32408e0edf92b2916f15a625342c9.gz","ContentLength":23,"CardPreview":{"Version":1,"SourceHash":"C070D3AE0DB7EF7FAA827A77891A388645AE99FDBC14A8EF37D947624A778187","Text":"Text of Under Gamma 4","LayoutWidth":720},"PreviewLayoutWidth":null,"Images":[],"Attachments":[],"Tags":[" Tag 4 ","shared"],"FontFamily":"Georgia","FontSize":16,"IndentSize":32.5,"IsEditorFontPanelOpen":null,"IsEditorTagsPanelOpen":null,"IsFullWidth":false,"LineSpacing":null,"LastModified":"2024-03-05T09:00:00","CreatedAt":"2024-01-05T08:00:00Z","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":false,"DeletedAt":null}
+  {"Id":"#7","ParentNoteId":null,"GroupId":null,"Title":"Gamma","ContentFile":"2bbeb2e1f573856d7024137baa8e2be5ff4ca504.gz","ContentLength":17,"CardPreview":{"Version":1,"SourceHash":"8B9FB55B2C77AB55CB40E21EA396CEA7A0C043CD0DD0436F660670E46E312AC3","Text":"Text of Gamma 3","LayoutWidth":720},"PreviewLayoutWidth":null,"Images":[],"Attachments":[],"Tags":[" Tag 3 ","shared"],"FontFamily":"Georgia","FontSize":16,"IndentSize":32.5,"IsEditorFontPanelOpen":null,"IsEditorTagsPanelOpen":null,"IsFullWidth":false,"LineSpacing":null,"LastModified":"2024-03-04T09:00:00","CreatedAt":"2024-01-04T08:00:00Z","ScheduledAt":"2031-04-05T10:00:00","ScheduleNote":"from before there were several","Schedules":[{"ScheduledAt":"2031-04-05T10:00:00","Note":"from before there were several"}],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":false,"DeletedAt":null}
+  {"Id":"#2","ParentNoteId":null,"GroupId":"#5","Title":"Alpha","ContentFile":"6f7e45c8437bdc261f84232d8507a1250611d6de.gz","ContentLength":17,"CardPreview":{"Version":1,"SourceHash":"39836B46924CEA54625FA31343BB083B9AF5AB5DFE60E28D9C031BB7725E61C6","Text":"Text of Alpha 1","LayoutWidth":720},"PreviewLayoutWidth":null,"Images":[],"Attachments":[],"Tags":[" Tag 1 ","shared"],"FontFamily":"Georgia","FontSize":16,"IndentSize":32.5,"IsEditorFontPanelOpen":false,"IsEditorTagsPanelOpen":true,"IsFullWidth":true,"SpellCheckLanguages":["lt_LT"],"LineSpacing":1.5,"LastModified":"2024-03-02T09:00:00","CreatedAt":"2024-01-02T08:00:00Z","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":false,"Icon":"Star","EditHistory":[],"IsDeleted":false,"DeletedAt":null}
+TrashedNotes: 3
+  {"Id":"#14","ParentNoteId":null,"GroupId":"#5","Title":"In the trash","ContentFile":"0e43141e26c85b1ec5e45eb59dc286df7ab99f69.gz","ContentLength":24,"CardPreview":{"Version":1,"SourceHash":"242A6E30152CD6487707912537DDA49C0D726B735A18090A47D1331DD644CF8F","Text":"Text of In the trash 9","LayoutWidth":720},"PreviewLayoutWidth":null,"Images":[],"Attachments":[],"Tags":[" Tag 9 ","shared"],"FontFamily":"Georgia","FontSize":16,"IndentSize":32.5,"IsEditorFontPanelOpen":null,"IsEditorTagsPanelOpen":null,"IsFullWidth":false,"LineSpacing":null,"LastModified":"2024-03-10T09:00:00","CreatedAt":"2024-01-10T08:00:00Z","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":true,"DeletedAt":"2099-01-02T00:00:00Z"}
+  {"Id":"#16","ParentNoteId":null,"GroupId":null,"Title":"In the trash under one there too long","ContentFile":"210567eb7151d7d3a4632b9e01a3ef896e0ce543.gz","ContentLength":50,"CardPreview":{"Version":1,"SourceHash":"241DD2576CA5B387BAC9570E6D7C2B460C49BE2802A342F80FC5A09EAD30F979","Text":"Text of In the trash under one there too long 11","LayoutWidth":720},"PreviewLayoutWidth":null,"Images":[],"Attachments":[],"Tags":[" Tag 11 ","shared"],"FontFamily":"Georgia","FontSize":16,"IndentSize":32.5,"IsEditorFontPanelOpen":null,"IsEditorTagsPanelOpen":null,"IsFullWidth":false,"LineSpacing":null,"LastModified":"2024-03-12T09:00:00","CreatedAt":"2024-01-12T08:00:00Z","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":true,"DeletedAt":"2099-01-03T00:00:00Z"}
+  {"Id":"#12","ParentNoteId":null,"GroupId":null,"Title":"Deleted, still among the notes","ContentFile":"8ba6c3a061305cd692eece41cec834d7eb12edb5.gz","ContentLength":42,"CardPreview":{"Version":1,"SourceHash":"C23AB4A651626F0937505CEE8A4ADBC3C3F807198500DE8293E37798DB02F0DA","Text":"Text of Deleted, still among the notes 8","LayoutWidth":720},"PreviewLayoutWidth":null,"Images":[],"Attachments":[],"Tags":[" Tag 8 ","shared"],"FontFamily":"Georgia","FontSize":16,"IndentSize":32.5,"IsEditorFontPanelOpen":null,"IsEditorTagsPanelOpen":null,"IsFullWidth":false,"LineSpacing":null,"LastModified":"2024-03-09T09:00:00","CreatedAt":"2024-01-09T08:00:00Z","ScheduledAt":null,"ScheduleNote":"","Schedules":[],"IsPinned":false,"Icon":null,"EditHistory":[],"IsDeleted":true,"DeletedAt":"2099-01-01T00:00:00Z"}
+Groups: 1
+  {"GroupId":"#5","Name":"Nature","NameVersion":1,"BackgroundColor":"#FFE4E6","SortOrder":4}

@@ -64,7 +64,7 @@ internal static partial class Program
                     Height = fixture.Name == "mixed-inline-floating" && i == 0 ? 200 : 60,
                     DataFilePath = fixture.Name == "missing-image-file" ? "unavailable.png" : ""
                 }).ToList()
-            }, _ => { });
+            });
             // Prime JIT/font/package machinery separately from the measured iterations.
             _ = Create().Content;
             var cold = new List<double>(); var allocated = new List<long>();
@@ -109,7 +109,7 @@ internal static partial class Program
             {
                 Title = "Note " + i, Content = text, Images = seed.Images,
                 CardPreview = stored ? seedPreview : null
-            }, _ => { })).ToArray();
+            })).ToArray();
             var hydrationMs = Stopwatch.GetElapsedTime(start).TotalMilliseconds;
             Require(cards.All(c => !c.IsContentPreviewCached), "Library construction eagerly prepared previews.");
             var durations = new List<double>(); start = Stopwatch.GetTimestamp();
@@ -142,7 +142,7 @@ internal static partial class Program
             NoteImageAttachment Photo(NoteImageWrapMode mode, double top = 0) => new()
                 { Width = 120, Height = 90, Top = top, WrapMode = mode };
             NoteCardViewModel Card(string title, string text, bool tags, params NoteImageAttachment[] photos)
-                => new(new NoteDocument { Title = title, Content = text, Images = photos.ToList(), Tags = tags ? ["reference"] : [] }, _ => { });
+                => new(new NoteDocument { Title = title, Content = text, Images = photos.ToList(), Tags = tags ? ["reference"] : [] });
             var models = new[]
             {
                 Card("Images in context", "Before \uFFFC, then an explanation of the image and the next idea.", false, Photo(NoteImageWrapMode.Inline)),
@@ -153,7 +153,7 @@ internal static partial class Program
                 Card("Boundary clipping", "Long words approaching the end of the available line before \uFFFC and more text after the picture. Extra text continues here.", false, Photo(NoteImageWrapMode.Inline))
             };
             var grid = new UniformGrid { Columns = 3, Margin = new Thickness(18) };
-            var controls = models.Select(vm => new NoteCardControl { DataContext = vm, Height = 140 }).ToArray();
+            var controls = models.Select(NoteCard).ToArray();
             foreach (var control in controls) grid.Children.Add(control);
             var root = new Grid { Background = (Brush)_app.FindResource("WindowBackground"), Children = { grid } };
             var window = new Window { Content = root, Width = 790, Height = 420, ShowInTaskbar = false, UseLayoutRounding = true };
@@ -163,13 +163,13 @@ internal static partial class Program
                 SaveControlCapture(root, $"notes-{theme}-{language}-live");
                 foreach (var control in controls)
                 {
-                    var preview = (NotePreviewPresenter)control.FindName("ContentPreview");
-                    Require(preview.ActualWidth is >= 207 and <= 210, $"Preview width drifted: {preview.ActualWidth}");
+                    var preview = ControlTree(control).OfType<NotePreviewPresenter>().Single();
+                    Require(preview.ActualWidth is >= 198 and <= 201, $"Preview width drifted: {preview.ActualWidth}");
                     var layout = NotePreviewRaster.Layout(preview.Preview!, (float)preview.ActualWidth, 2, 1);
                     Require(Math.Abs(layout.Height - preview.ActualHeight) <= 1, "Preview clips a partial line.");
                 }
-                controls[0].DataContext = models[2]; Pump(30);
-                Require(ReferenceEquals(((NotePreviewPresenter)controls[0].FindName("ContentPreview")).Preview, models[2].Preview), "Recycled card retained a different note's preview.");
+                controls[0].Content = models[2]; Pump(30);
+                Require(ReferenceEquals(ControlTree(controls[0]).OfType<NotePreviewPresenter>().Single().Preview, models[2].Preview), "Recycled card retained a different note's preview.");
             }
             finally { window.Close(); Pump(50); SkiaCardTileCache.Clear(); }
         }

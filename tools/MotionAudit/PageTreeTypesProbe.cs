@@ -127,7 +127,7 @@ internal static partial class Program
             input.Click(clear, Middle(clear)); Pump(600);
             Check(search.Text == "" && search.IsKeyboardFocused && !clear.IsVisible && tree.Model.Rows.Count == 8, "pressed, everything is listed again and the field waits");
             input.Type(search, "gen"); Pump(600); Check(clear.IsVisible && tree.Model.Rows.Count == 2, "typed again, it is back");
-            Choose(EditorDocumentKind.Quiz); WaitLoading(() => vm.TreeSource(EditorDocumentKind.Quiz).State == TreeSourceState.Listed, 15000); Pump(600);
+            Choose(EditorDocumentKind.Quiz); WaitLoading(() => vm.LibraryOf(EditorDocumentKind.Quiz).State == TreeSourceState.Listed, 15000); Pump(600);
             Check(search.Text == "" && !clear.IsVisible, "another tab clears the search, × and all");
             Check(Rest(list, At(Row("Quiz 0003", PageRowKind.Favorite))).StartsWith("0 questions | Edited "), "a quiz says its own: " + Said());
 
@@ -146,7 +146,7 @@ internal static partial class Program
             Choose(EditorDocumentKind.Flashcards);
             if (!Field<bool>("_pagesOpen")) { window.ShowPageNavigator(); Pump(900); }
             Check(Field<bool>("_pagesSheet"), "the panel floats");
-            main.EditorWorkspace.OpenNote(vm.Notes.First(n => n.Title == "Journal")); Pump(2500);
+            main.EditorWorkspace.OpenNote(vm.Notes.Items.First(n => n.Title == "Journal")); Pump(2500);
             if (!Field<bool>("_pagesOpen")) { window.ShowPageNavigator(); Pump(900); }
             input.Leave(); Pump(400);
             var scale = VisualTreeHelper.GetDpi(window).DpiScaleX; var handle = new WindowInteropHelper(window).Handle;
@@ -228,7 +228,7 @@ internal static partial class Program
 
         // ---- Flashcards
         Choose(EditorDocumentKind.Flashcards);
-        WaitLoading(() => vm.TreeSource(EditorDocumentKind.Flashcards).State == TreeSourceState.Listed, 15000); Pump(500);
+        WaitLoading(() => vm.LibraryOf(EditorDocumentKind.Flashcards).State == TreeSourceState.Listed, 15000); Pump(500);
         Check(Shape() == "#Favorites | Dates | #Biology | Cell flashcards | Genetics flashcards | #Ungrouped | Dates | Verbs", "flashcards are read when first shown, in their groups: " + Shape());
         // Looked at as they are: asking the list to lay itself out would mend what is being checked.
         bool LinesRight() => tree.Model!.Rows.All(r => list.ItemContainerGenerator.ContainerFromItem(r) is ListBoxItem item
@@ -260,7 +260,7 @@ internal static partial class Program
 
         // ---- Mind maps: none; the search was the flashcards' own
         Choose(EditorDocumentKind.MindMap);
-        WaitLoading(() => vm.TreeSource(EditorDocumentKind.MindMap).State == TreeSourceState.Empty, 15000); Pump(400);
+        WaitLoading(() => vm.LibraryOf(EditorDocumentKind.MindMap).State == TreeSourceState.Empty, 15000); Pump(400);
         Check(search.Text.Length == 0 && status.Visibility == Visibility.Visible && status.Text == "No mind maps yet" && list.Items.Count == 0, "an empty library says so, and the search is cleared");
         Shot("mind-maps-empty");
         input.Click(Named<Button>("PagesNew"), Middle(Named<Button>("PagesNew"))); Pump(2000);
@@ -270,7 +270,7 @@ internal static partial class Program
 
         // ---- Quizzes: a thousand
         Choose(EditorDocumentKind.Quiz);
-        WaitLoading(() => vm.TreeSource(EditorDocumentKind.Quiz).State == TreeSourceState.Listed, 15000); Pump(500);
+        WaitLoading(() => vm.LibraryOf(EditorDocumentKind.Quiz).State == TreeSourceState.Listed, 15000); Pump(500);
         Check(Shape(4) == "#Favorites | Quiz 0003 | Quiz 0500 | #History", "quizzes: " + Shape(4));
         input.Move(list, At(Row("History", PageRowKind.Group)), settle: 400); Shot("quizzes-group");
         // A group's +, the last of its hovered header's buttons.
@@ -315,9 +315,9 @@ internal static partial class Program
         input.Key(Tab(EditorDocumentKind.Note), Key.Left); Pump(500);
         Check(tree.Kind == EditorDocumentKind.Quiz && Tab(EditorDocumentKind.Quiz).IsKeyboardFocused, "Left goes back");
         Check(Tab(EditorDocumentKind.Quiz).IsTabStop && !Tab(EditorDocumentKind.Note).IsTabStop, "only the tab shown is a stop");
-        var notes = vm.Notes.Count;
+        var notes = vm.Notes.Items.Count;
         Check(window.PagesShortcut("ctrl+n"), "Ctrl+N answers"); Pump(1500);
-        Check(vm.Notes.Count == notes + 1 && Front(EditorDocumentKind.Note) && tree.Kind == EditorDocumentKind.Quiz, "Ctrl+N makes a page, and the quizzes stay listed");
+        Check(vm.Notes.Items.Count == notes + 1 && Front(EditorDocumentKind.Note) && tree.Kind == EditorDocumentKind.Quiz, "Ctrl+N makes a page, and the quizzes stay listed");
         window.ShowTrash(); Pump(900);
         var trash = Named<Scriblucent.Views.TrashPanel>("PagesTrashPanel");
         Check((trash.FindName("FilterQuizzesRadio") as RadioButton)?.IsChecked == true, "the trash opens on quizzes");

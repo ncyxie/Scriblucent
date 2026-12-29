@@ -23,13 +23,9 @@ internal static class SortKeys
         (SortTitleAsc, "SortByTitleAsc"), (SortTitleDesc, "SortByTitleDesc")
     ];
 
-    internal static string NormalizeSortOptionKey(string? value) => Known(All, value);
-
     /// <summary>The key as listed, whatever its case; the latest first when it is none of them.</summary>
     internal static string Known(IEnumerable<(string Key, string Name)> sorts, string? value)
         => sorts.FirstOrDefault(sort => string.Equals(sort.Key, value, StringComparison.OrdinalIgnoreCase)).Key ?? SortLastModifiedDesc;
-
-    internal static string GetSortOptionDisplayName(string key) => DisplayName(All, key);
 
     internal static string DisplayName(IEnumerable<(string Key, string Name)> sorts, string key)
     {

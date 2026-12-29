@@ -339,7 +339,7 @@ namespace Scriblucent.Views
                 settings.PreferredIndentSize = TemplateTag(indentItem, 48);
             });
             if (Application.Current?.MainWindow?.DataContext is MainViewModel mainViewModel)
-                mainViewModel.InvalidatePreferredTypographyCache();
+                mainViewModel.Notes.ForgetTemplate();
         }
 
         private async Task PopulateTemplateFontNamesAsync()

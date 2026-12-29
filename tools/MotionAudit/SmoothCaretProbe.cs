@@ -86,7 +86,7 @@ internal static partial class Program
         var dashboard = new Window { DataContext = vm, Width = 700, Height = 500, ShowInTaskbar = false };
         _app.MainWindow = dashboard; dashboard.Show();
         var service = new EditorWorkspaceService(dashboard, vm);
-        var note = vm.AddNoteFromDocument(new NoteDocument { Title = "Writing notes", Content = string.Join("\n", Enumerable.Range(1, 80).Select(i => $"Line {i}: an idea worth keeping.")) });
+        var note = vm.Notes.AddFromFile(new NoteDocument { Title = "Writing notes", Content = string.Join("\n", Enumerable.Range(1, 80).Select(i => $"Line {i}: an idea worth keeping.")) });
         service.OpenNote(note);
         service.OpenFlashcards(new FlashcardSetDocument { Title = "Review cards", Cards = [new FlashcardItem { Question = "Recall", Answer = "Practice" }] });
         service.OpenQuiz(new QuizDocument { Title = "Knowledge check", Questions = [new QuizQuestion { Question = "A question", Type = QuizQuestionType.SingleChoice,

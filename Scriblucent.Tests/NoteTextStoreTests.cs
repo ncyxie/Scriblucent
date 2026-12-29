@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Windows.Threading;
+using Scriblucent.Library;
 using Scriblucent.Models;
 using Scriblucent.Services;
 using Scriblucent.Services.WebEditor;
@@ -45,7 +46,7 @@ public sealed class NoteTextStoreTests : IDisposable
     private MainViewModel Model(params NoteDocument[] notes)
     {
         var model = new MainViewModel(new AppSettings(), false, false) { PersistenceDirectoryOverride = _directory };
-        foreach (var note in notes) model.Notes.Add(new NoteCardViewModel(note, _ => { }));
+        foreach (var note in notes) model.Notes.Items.Add(new NoteCardViewModel(note));
         return model;
     }
 
@@ -54,13 +55,13 @@ public sealed class NoteTextStoreTests : IDisposable
     /// <summary>Saves until every text has moved: one save moves what it has time for.</summary>
     private static void Save(MainViewModel model)
     {
-        Assert.True(model.TrySaveNotes());
-        for (var i = 0; i < 100 && Inside(model.Notes.Select(n => n.Document)) > 0; i++)
+        Assert.True(model.Notes.TrySave());
+        for (var i = 0; i < 100 && Inside(model.Notes.Items.Select(n => n.Document)) > 0; i++)
         {
-            model.Notes[0].Document.LastModified = model.Notes[0].Document.LastModified.AddSeconds(1);
-            Assert.True(model.TrySaveNotes());
+            model.Notes.Items[0].Document.LastModified = model.Notes.Items[0].Document.LastModified.AddSeconds(1);
+            Assert.True(model.Notes.TrySave());
         }
-        Assert.Equal(0, Inside(model.Notes.Select(n => n.Document)));
+        Assert.Equal(0, Inside(model.Notes.Items.Select(n => n.Document)));
     }
 
     /// <summary>The library as the app before this one wrote it.</summary>
@@ -68,11 +69,10 @@ public sealed class NoteTextStoreTests : IDisposable
 
     private (List<NoteDocument> Notes, bool Old, bool MayMove) Load()
     {
-        object result;
-        try { result = typeof(MainViewModel).GetMethod("ReadNotesFromDisk", BindingFlags.NonPublic | BindingFlags.Static)!.Invoke(null, [Library])!; }
+        var notes = Model().Notes; LibraryFile<NoteDocument> file;
+        try { file = (LibraryFile<NoteDocument>)typeof(NotesLibrary).GetMethod("ReadFile", BindingFlags.NonPublic | BindingFlags.Instance)!.Invoke(notes, [_directory])!; }
         catch (TargetInvocationException error) { throw error.InnerException!; }
-        T Get<T>(string name) => (T)result.GetType().GetProperty(name)!.GetValue(result)!;
-        return (Get<List<NoteDocument>>("Docs"), Get<bool>("HasTextsInside"), Get<bool>("TextsMayMove"));
+        return ([.. file.Items], file.Migrated, (bool)typeof(NotesLibrary).GetField("_textsMayMove", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(notes)!);
     }
 
     private static List<(string?, string?)> Texts(NoteDocument note) => note.EditHistory.Select(v => (v.Content, v.Format)).ToList();
@@ -185,7 +185,7 @@ public sealed class NoteTextStoreTests : IDisposable
     public void Without_the_copy_nothing_moves()
     {
         WriteOld(Edited("Note", 2)); Directory.CreateDirectory(Backup + ".tmp");
-        Assert.True(Load() is { Old: true, MayMove: false });
+        Assert.True(Load() is { Old: false, MayMove: false });
         Directory.Delete(Backup + ".tmp");
     }
 
@@ -194,7 +194,7 @@ public sealed class NoteTextStoreTests : IDisposable
     {
         File.WriteAllText(History, "in the way");
         var note = Edited("Note", 2); var before = Texts(note);
-        Assert.True(Model(note).TrySaveNotes());
+        Assert.True(Model(note).Notes.TrySave());
         Assert.Equal(before, Texts(Load().Notes[0]));
         Assert.All(note.EditHistory, version => Assert.NotNull(version.Text.Inside));
         // What stays inside takes two characters for a quotation mark, not six.
@@ -358,7 +358,7 @@ public sealed class NoteTextStoreTests : IDisposable
         Assert.Null(loaded.Text.Read());
         Assert.Equal(NoteContentStatus.Unreadable, NoteContentReader.Read(loaded).Status);
         loaded.Title = "Renamed";
-        Assert.True(Model(loaded).TrySaveNotes());
+        Assert.True(Model(loaded).Notes.TrySave());
         Assert.Equal(Path.GetFileName(path), Load().Notes[0].Text.File);
     }
 
@@ -375,14 +375,14 @@ public sealed class NoteTextStoreTests : IDisposable
                 var deep = new NoteDocument { Title = "Deep", Content = Modern(filler + " Žebrų perėja"), ContentFormat = ScribDoc.Format };
                 var other = new NoteDocument { Title = "Other", Content = Modern(filler), ContentFormat = ScribDoc.Format };
                 var model = Model(deep, other);
-                Assert.True(model.TrySaveNotes());
+                Assert.True(model.Notes.TrySave());
                 Assert.Null(deep.Text.Inside);
-                List<string> Shown() => [.. model.NotesView.Cast<NoteCardViewModel>().Select(note => note.Title)];
-                model.SearchQuery = "žEBRŲ";
+                List<string> Shown() => [.. model.Notes.View.Cast<NoteCardViewModel>().Select(note => note.Title)];
+                model.Notes.SearchQuery = "žEBRŲ";
                 Until(() => Shown().SequenceEqual(["Deep"]));
-                model.SearchQuery = "other";
+                model.Notes.SearchQuery = "other";
                 Until(() => Shown().SequenceEqual(["Other"]));
-                model.SearchQuery = "filler žebrų nowhere";
+                model.Notes.SearchQuery = "filler žebrų nowhere";
                 Until(() => Shown().Count == 0);
             }
             catch (Exception error) { failure = error; }

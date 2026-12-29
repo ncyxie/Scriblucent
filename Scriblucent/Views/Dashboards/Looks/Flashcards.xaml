@@ -4,6 +4,7 @@
     <DataTemplate x:Key="Look.Body">
         <TextBlock Text="{Binding ContentText}" Style="{StaticResource DashboardCardTextStyle}"/>
     </DataTemplate>
+    <Dock x:Key="Look.FootSide">Left</Dock>
     <DataTemplate x:Key="Look.Foot">
         <Grid>
             <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Tinted" Height="22" Margin="0,0,8,0" Padding="9,0" CornerRadius="{StaticResource Radius.Chip}"

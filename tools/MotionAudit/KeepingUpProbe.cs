@@ -32,7 +32,7 @@ internal static partial class Program
         _app.MainWindow = main; var vm = (MainViewModel)main.DataContext; vm.PersistenceDirectoryOverride = store; main.Show();
         var layer = (FrameworkElement)main.FindName("DashboardLoadingLayer"); WaitLoading(() => vm.IsActiveDashboardReady && layer.Visibility == Visibility.Collapsed, 30000); Pump(600);
         foreach (var each in Enum.GetValues<EditorDocumentKind>()) vm.EnsureEditorStoreLoaded(each);
-        Until(() => vm.IsNotesDashboardReady && new[] { EditorDocumentKind.Flashcards, EditorDocumentKind.Quiz, EditorDocumentKind.MindMap }.All(k => vm.LibraryOf(k)!.IsReady), "The libraries did not load.");
+        Until(() => vm.Notes.IsReady && new[] { EditorDocumentKind.Flashcards, EditorDocumentKind.Quiz, EditorDocumentKind.MindMap }.All(k => vm.LibraryOf(k)!.IsReady), "The libraries did not load.");
         var service = main.EditorWorkspace; var input = new PostedInput(Pump);
         var failed = 0;
         void Check(bool ok, string what) { if (!ok) failed++; Console.WriteLine((ok ? "PASS " : "FAIL ") + what); }
@@ -40,9 +40,9 @@ internal static partial class Program
         string Word(string key) => LocalizationService.GetString(key);
         string Written(string markdown) => ScribDoc.Serialize(MarkdownScribDoc.Convert(markdown, new PlainContext()).Doc);
 
-        var heart = vm.AddNoteFromDocument(new NoteDocument { Title = "The heart", Content = Written(HeartNote.Replace("60 to 100", "about 70")), ContentFormat = ScribDoc.Format, LastModified = DateTime.Now.AddHours(-1) });
-        Require(vm.TrySaveNotes(), "fixture");
-        void Write(string markdown) { heart.Document.Content = Written(markdown); heart.Document.LastModified = DateTime.Now; heart.NotifyContentChanged(); Require(vm.TrySaveNotes(), "note"); Pump(50); }
+        var heart = vm.Notes.AddFromFile(new NoteDocument { Title = "The heart", Content = Written(HeartNote.Replace("60 to 100", "about 70")), ContentFormat = ScribDoc.Format, LastModified = DateTime.Now.AddHours(-1) });
+        Require(vm.Notes.TrySave(), "fixture");
+        void Write(string markdown) { heart.Document.Content = Written(markdown); heart.Document.LastModified = DateTime.Now; heart.NotifyTextChanged(); Require(vm.Notes.TrySave(), "note"); Pump(50); }
         QuizQuestion Q(string text, string right, params string[] wrong) => new() { Question = text, Type = QuizQuestionType.SingleChoice, LastAttemptCorrect = true, Options = [new() { Text = wrong[0] }, new() { Text = right, IsCorrect = true }, .. wrong.Skip(1).Select(w => new QuizOption { Text = w })] };
         MindMapNode N(string text, params MindMapNode[] inner) => new() { Text = text, Children = [.. inner] };
         var key = new EditorDocumentKey(kind, Guid.NewGuid()); var library = vm.LibraryOf(kind)!; ILibraryItem Item() => library.Find(key.Id)!;
@@ -222,10 +222,10 @@ internal static partial class Program
         ThemeManager.SetTheme("Light"); LoadNativeControlResources("Light"); LocalizationService.SetCulture("en"); MotionPolicy.Configure(MotionPreference.Full, false);
         var main = new MainWindow(settings) { Width = 1400, Height = 900, ShowInTaskbar = false }; _app.MainWindow = main; var vm = (MainViewModel)main.DataContext; vm.PersistenceDirectoryOverride = store; main.Show();
         var layer = (FrameworkElement)main.FindName("DashboardLoadingLayer"); WaitLoading(() => vm.IsActiveDashboardReady && layer.Visibility == Visibility.Collapsed, 60000);
-        foreach (var each in Enum.GetValues<EditorDocumentKind>()) vm.EnsureEditorStoreLoaded(each); Until(() => vm.LibraryOf(EditorDocumentKind.Flashcards)!.IsReady && vm.IsNotesDashboardReady, "The libraries did not load.", 60000); Pump(2000);
+        foreach (var each in Enum.GetValues<EditorDocumentKind>()) vm.EnsureEditorStoreLoaded(each); Until(() => vm.LibraryOf(EditorDocumentKind.Flashcards)!.IsReady && vm.Notes.IsReady, "The libraries did not load.", 60000); Pump(2000);
         // Every set of the dashboard made from a note of its own that was changed since, and those the longest: the worst there is.
         var sets = vm.FlashcardSets.Items.ToList(); string Text(NoteCardViewModel note) { var text = NoteContentReader.MarkdownAsync(note.Document); Until(() => text.IsCompleted, "The note was not read.", 10000); return text.Result ?? ""; }
-        var notes = vm.Notes.OrderByDescending(n => Text(n).Length).Take(sets.Count).ToList(); Console.WriteLine($"FIGURES the longest notes: {string.Join(", ", notes.Select(n => Text(n).Length))} characters"); var changed = NoteRecord.Take("Something else stood here before, with other words in it.");
+        var notes = vm.Notes.Items.OrderByDescending(n => Text(n).Length).Take(sets.Count).ToList(); Console.WriteLine($"FIGURES the longest notes: {string.Join(", ", notes.Select(n => Text(n).Length))} characters"); var changed = NoteRecord.Take("Something else stood here before, with other words in it.");
         for (var i = 0; i < Math.Min(sets.Count, notes.Count); i++) { if (sets[i].Count == 0) sets[i].Document.Cards = [new() { Question = "What stood here?", Answer = "Something else" }]; sets[i].Document.SourceNoteId = notes[i].Document.Id; sets[i].Document.NoteSeen = new(notes[i].Document.Id, default, changed); }
         double Longest(Func<Task> work, out double whole)
         {
@@ -233,7 +233,7 @@ internal static partial class Program
             timer.Tick += (_, _) => { longest = Math.Max(longest, beat.Elapsed.TotalMilliseconds); beat.Restart(); }; timer.Start(); Pump(300); longest = 0; var clock = Stopwatch.StartNew(); var task = work(); Until(() => task.IsCompleted, "It did not end.", 60000); whole = clock.Elapsed.TotalMilliseconds; Pump(100); timer.Stop(); return longest;
         }
         var idle = Longest(() => Task.Delay(500), out _);
-        var first = Longest(vm.CheckNoteNewsAsync, out var took); Console.WriteLine($"FIGURES {sets.Count} sets, {vm.Notes.Count} notes, tagged {vm.FlashcardSets.Items.Count(i => i.HasNoteNews)}: first look {took:0} ms in all, longest pause of the window {first:0.0} ms (doing nothing {idle:0.0})");
+        var first = Longest(vm.CheckNoteNewsAsync, out var took); Console.WriteLine($"FIGURES {sets.Count} sets, {vm.Notes.Items.Count} notes, tagged {vm.FlashcardSets.Items.Count(i => i.HasNoteNews)}: first look {took:0} ms in all, longest pause of the window {first:0.0} ms (doing nothing {idle:0.0})");
         var again = Longest(vm.CheckNoteNewsAsync, out took); Console.WriteLine($"FIGURES looked again: {took:0.0} ms in all, longest pause {again:0.0} ms");
         foreach (var set in sets) set.Document.NoteSeen = null; var none = Longest(vm.CheckNoteNewsAsync, out took); Console.WriteLine($"FIGURES with nothing to look at: {took:0.0} ms, longest pause {none:0.0} ms");
 

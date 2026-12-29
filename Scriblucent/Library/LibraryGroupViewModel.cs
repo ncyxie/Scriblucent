@@ -5,7 +5,7 @@ using Scriblucent.ViewModels;
 
 namespace Scriblucent.Library;
 
-/// <summary>A group of flashcard sets, quizzes or mind maps, as its dashboard shows it.</summary>
+/// <summary>A group of notes, flashcard sets, quizzes or mind maps, as its dashboard shows it.</summary>
 public sealed class LibraryGroupViewModel : ViewModelBase
 {
     private string _name;
@@ -21,7 +21,7 @@ public sealed class LibraryGroupViewModel : ViewModelBase
         BackgroundColor = backgroundColor;
         _backgroundBrush = GroupBrushFactory.Create(backgroundColor);
         _foregroundBrush = GroupBrushFactory.CreateForeground(backgroundColor);
-        Items = new ObservableCollection<ILibraryItem>(items);
+        Items = new BulkObservableCollection<ILibraryItem>(items);
     }
 
     public EditorDocumentKind Kind { get; }

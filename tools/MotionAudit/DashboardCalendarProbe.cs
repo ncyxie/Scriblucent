@@ -28,19 +28,18 @@ internal static partial class Program
         {
             var next=entries.Select(entry=>new NoteScheduleEntry { ScheduledAt=entry.ScheduledAt,Note=entry.Note })
                 .OrderBy(entry=>entry.ScheduledAt).ThenBy(entry=>entry.Note,StringComparer.CurrentCultureIgnoreCase).ToList();
-            if(owner.Note is { } note) { note.Document.Schedules=next; note.Document.ScheduledAt=next.FirstOrDefault()?.ScheduledAt; note.Document.ScheduleNote=next.FirstOrDefault()?.Note ?? ""; }
-            else owner.Item!.Document.Schedules=next;
+            owner.Item.Document.Schedules=next;
         }
         private void Refresh() => CalendarPlanner.ReplaceIndex(_owners.SelectMany(owner=>MainViewModel.GetCalendarOwnerSchedules(owner)
-            .Select(entry=>new CalendarScheduledItemViewModel { ItemType=owner.ItemType,Title=owner.Title,ScheduledAt=entry.ScheduledAt,
-                ScheduleNote=entry.Note,SourceEntry=entry,Note=owner.Note,Item=owner.Item })).ToArray());
+            .Select(entry=>new CalendarScheduledItemViewModel { Title=owner.Title,ScheduledAt=entry.ScheduledAt,
+                ScheduleNote=entry.Note,SourceEntry=entry,Item=owner.Item })).ToArray());
         public void Populate()
         {
             _owners = [
-                new() { ItemType=EditorDocumentKind.Note,Note=new(new NoteDocument { Title="Sketch the next chapter" },_=>{}),Title="Sketch the next chapter",ScheduledAt=DateTime.Today },
-                new() { ItemType=EditorDocumentKind.Flashcards,Item=new FlashcardSetViewModel(new FlashcardSetDocument { Title="Remember the details" }),Title="Remember the details",ScheduledAt=DateTime.Today },
-                new() { ItemType=EditorDocumentKind.MindMap,Item=new MindMapViewModel(new MindMapDocument { Title="Connect an idea" }),Title="Connect an idea",ScheduledAt=DateTime.Today },
-                new() { ItemType=EditorDocumentKind.Quiz,Item=new QuizViewModel(new QuizDocument { Title="Check what you know" }),Title="Check what you know",ScheduledAt=DateTime.Today }
+                new() { Item=new NoteCardViewModel(new NoteDocument { Title="Sketch the next chapter" }),Title="Sketch the next chapter",ScheduledAt=DateTime.Today },
+                new() { Item=new FlashcardSetViewModel(new FlashcardSetDocument { Title="Remember the details" }),Title="Remember the details",ScheduledAt=DateTime.Today },
+                new() { Item=new MindMapViewModel(new MindMapDocument { Title="Connect an idea" }),Title="Connect an idea",ScheduledAt=DateTime.Today },
+                new() { Item=new QuizViewModel(new QuizDocument { Title="Check what you know" }),Title="Check what you know",ScheduledAt=DateTime.Today }
             ];
             for(var i=0;i<32;i++)
             {
@@ -164,7 +163,7 @@ internal static partial class Program
     {
         var date = DateTime.Today.AddDays(5).AddHours(11);
         var first = new NoteScheduleEntry { ScheduledAt = date, Note = "same" }; var second = new NoteScheduleEntry { ScheduledAt = date, Note = "same" };
-        var owner = new CalendarScheduledItemViewModel { ItemType=EditorDocumentKind.Note, Note = new NoteCardViewModel(new NoteDocument { Title="A thought for later", Schedules=[first,second] },_=>{}), Title="A thought for later", ScheduledAt=date, SourceEntry=second };
+        var owner = new CalendarScheduledItemViewModel { Item = new NoteCardViewModel(new NoteDocument { Title="A thought for later", Schedules=[first,second] }), Title="A thought for later", ScheduledAt=date, SourceEntry=second };
         var panel = new NoteSchedulePanel(); var window = new Window { Content=panel, Width=860, Height=720, ShowInTaskbar=false, ShowActivated=false }; window.Show();
         NoteScheduleEntry[]? saved = null;
         try
@@ -183,7 +182,7 @@ internal static partial class Program
             InvokePrivate(panel,"SaveButton_Click"); Require(saved is { Length:2 } && saved.Count(entry=>entry.Note=="Edited exact occurrence")==1 && second.Note=="same", "Exact edit was not staged/preserved duplicates.");
             Pump(300); saved=null;
             panel.ShowPlanner([],owner,second,date.Date,(_,entries,_)=>saved=entries.ToArray()); Pump(350);
-            InvokePrivate(panel,"ClearButton_Click"); InvokePrivate(panel,"CloseButton_Click"); Require(saved is null && owner.Note!.Document.Schedules.Count==2,"Cancel committed a draft clear.");
+            InvokePrivate(panel,"ClearButton_Click"); InvokePrivate(panel,"CloseButton_Click"); Require(saved is null && owner.Item.Document.Schedules!.Count==2,"Cancel committed a draft clear.");
             Pump(300); panel.ShowPlanner([owner],null,null,date.Date,(_,entries,_)=>saved=entries.ToArray()); Pump(350);
             var picker=(ComboBox)panel.FindName("OwnerPicker"); picker.SelectedIndex=0;
             Require(((DatePicker)panel.FindName("ScheduleDatePicker")).SelectedDate==date.Date,"Add lost selected date.");
@@ -203,7 +202,7 @@ internal static partial class Program
             InvokePrivate(panel,"SaveButton_Click"); Require(saved is null && ((InlineValidationPresenter)panel.FindName("ReminderValidation")).IsError,"A stale occurrence overwrote current reminders.");
             InvokePrivate(panel,"CloseButton_Click"); Pump(260);
             panel.ShowPlanner([],owner,second,date.Date,(_,entries,_)=>saved=entries.ToArray()); Pump(260);
-            owner.Note!.Document.Schedules.Add(new NoteScheduleEntry { ScheduledAt=date.AddDays(1) });
+            owner.Item.Document.Schedules!.Add(new NoteScheduleEntry { ScheduledAt=date.AddDays(1) });
             InvokePrivate(panel,"SaveButton_Click"); Require(saved is null && ((InlineValidationPresenter)panel.FindName("ReminderValidation")).IsError,"Concurrent changes were overwritten.");
             InvokePrivate(panel,"CloseButton_Click"); Pump(260);
         }

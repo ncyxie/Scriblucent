@@ -1,0 +1,28 @@
+{
+  "ManualOrder": [
+    "00000005-0002-0000-0000-000000000001",
+    "00000001-0002-0000-0000-000000000001",
+    "00000007-0002-0000-0000-000000000001",
+    "bbbbbbbb-0000-0000-0000-000000000009"
+  ],
+  "Notes": [
+    {"Id": "00000001-0002-0000-0000-000000000001", "Title": "Alpha", "Content": " Text of Alpha 1 ", "Tags": [" Tag 1 ", "shared"], "FontFamily": "Georgia", "FontSize": 16, "IndentSize": 32.5, "LastModified": "2024-03-02T09:00:00", "CreatedAt": "2024-01-02T08:00:00Z", "GroupId": "aaaaaaaa-0000-0000-0000-000000000001", "LineSpacing": 1.5, "IsFullWidth": true, "Icon": "Star", "SpellCheckLanguages": ["lt_LT"], "IsEditorTagsPanelOpen": true, "IsEditorFontPanelOpen": false},
+    {"Id": "00000002-0002-0000-0000-000000000001", "Title": "Beta", "Content": " Text of Beta 2 ", "Tags": [" Tag 2 ", "shared"], "FontFamily": "Georgia", "FontSize": 16, "IndentSize": 32.5, "LastModified": "2024-03-03T09:00:00", "CreatedAt": "2024-01-03T08:00:00Z", "GroupId": "aaaaaaaa-0000-0000-0000-000000000001", "IsPinned": true, "Schedules": [{"ScheduledAt": "2031-02-03T10:00:00", "Note": "later", "Urgency": 2}, {"ScheduledAt": "2031-01-03T10:00:00", "Note": " soon "}]},
+    {"Id": "00000003-0002-0000-0000-000000000001", "Title": "Gamma", "Content": " Text of Gamma 3 ", "Tags": [" Tag 3 ", "shared"], "FontFamily": "Georgia", "FontSize": 16, "IndentSize": 32.5, "LastModified": "2024-03-04T09:00:00", "CreatedAt": "2024-01-04T08:00:00Z", "ScheduledAt": "2031-04-05T10:00:00", "ScheduleNote": "from before there were several"},
+    {"Id": "00000004-0002-0000-0000-000000000001", "Title": "Under Gamma", "Content": " Text of Under Gamma 4 ", "Tags": [" Tag 4 ", "shared"], "FontFamily": "Georgia", "FontSize": 16, "IndentSize": 32.5, "LastModified": "2024-03-05T09:00:00", "CreatedAt": "2024-01-05T08:00:00Z", "ParentNoteId": "00000003-0002-0000-0000-000000000001"},
+    {"Id": "00000005-0002-0000-0000-000000000001", "Title": "Under a page that is gone", "Content": " Text of Under a page that is gone 5 ", "Tags": [" Tag 5 ", "shared"], "FontFamily": "Georgia", "FontSize": 16, "IndentSize": 32.5, "LastModified": "2024-03-06T09:00:00", "CreatedAt": "2024-01-06T08:00:00Z", "ParentNoteId": "99999999-0002-0000-0000-000000000001"},
+    {"Id": "00000006-0002-0000-0000-000000000001", "Title": "Alone in its group", "Content": " Text of Alone in its group 6 ", "Tags": [" Tag 6 ", "shared"], "FontFamily": "Georgia", "FontSize": 16, "IndentSize": 32.5, "LastModified": "2024-03-07T09:00:00", "CreatedAt": "2024-01-07T08:00:00Z", "GroupId": "bbbbbbbb-0000-0000-0000-000000000001"},
+    {"Id": "00000007-0002-0000-0000-000000000001", "Title": "", "Content": " Text of nothing 7 ", "Tags": [], "FontFamily": "Georgia", "FontSize": 16, "IndentSize": 32.5, "LastModified": "2024-03-08T09:00:00", "CreatedAt": "2024-01-08T08:00:00Z"},
+    {"Id": "00000008-0002-0000-0000-000000000001", "Title": "Deleted, still among the notes", "Content": " Text of Deleted, still among the notes 8 ", "Tags": [" Tag 8 ", "shared"], "FontFamily": "Georgia", "FontSize": 16, "IndentSize": 32.5, "LastModified": "2024-03-09T09:00:00", "CreatedAt": "2024-01-09T08:00:00Z", "IsDeleted": true, "DeletedAt": "2099-01-01T00:00:00Z"},
+    {"Id": "00000012-0002-0000-0000-000000000001", "Title": "Under Alpha, in another group", "Content": " Text of Under Alpha, in another group 12 ", "Tags": [" Tag 12 ", "shared"], "FontFamily": "Georgia", "FontSize": 16, "IndentSize": 32.5, "LastModified": "2024-03-13T09:00:00", "CreatedAt": "2024-01-13T08:00:00Z", "ParentNoteId": "00000001-0002-0000-0000-000000000001", "GroupId": "bbbbbbbb-0000-0000-0000-000000000001"}
+  ],
+  "TrashedNotes": [
+    {"Id": "00000009-0002-0000-0000-000000000001", "Title": "In the trash", "Content": " Text of In the trash 9 ", "Tags": [" Tag 9 ", "shared"], "FontFamily": "Georgia", "FontSize": 16, "IndentSize": 32.5, "LastModified": "2024-03-10T09:00:00", "CreatedAt": "2024-01-10T08:00:00Z", "IsDeleted": true, "DeletedAt": "2099-01-02T00:00:00Z", "GroupId": "aaaaaaaa-0000-0000-0000-000000000001"},
+    {"Id": "00000010-0002-0000-0000-000000000001", "Title": "In the trash too long", "Content": " Text of In the trash too long 10 ", "Tags": [" Tag 10 ", "shared"], "FontFamily": "Georgia", "FontSize": 16, "IndentSize": 32.5, "LastModified": "2024-03-11T09:00:00", "CreatedAt": "2024-01-11T08:00:00Z", "IsDeleted": true, "DeletedAt": "2024-02-01T00:00:00Z"},
+    {"Id": "00000011-0002-0000-0000-000000000001", "Title": "In the trash under one there too long", "Content": " Text of In the trash under one there too long 11 ", "Tags": [" Tag 11 ", "shared"], "FontFamily": "Georgia", "FontSize": 16, "IndentSize": 32.5, "LastModified": "2024-03-12T09:00:00", "CreatedAt": "2024-01-12T08:00:00Z", "IsDeleted": true, "DeletedAt": "2099-01-03T00:00:00Z", "ParentNoteId": "00000010-0002-0000-0000-000000000001"}
+  ],
+  "Groups": [
+    {"GroupId": "aaaaaaaa-0000-0000-0000-000000000001", "Name": "Nature", "NameVersion": 1, "BackgroundColor": "#FFE4E6", "SortOrder": 4},
+    {"GroupId": "bbbbbbbb-0000-0000-0000-000000000001", "Name": "One", "BackgroundColor": "#F8FAFF"}
+  ]
+}

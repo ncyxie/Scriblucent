@@ -20,9 +20,9 @@ public class DashboardGroupNamingTests
         try
         {
             LocalizationService.SetCulture("en");
-            NoteGroupData[] groups = [new() { Name = "Group 1" }, new() { Name = "Grupė 3" }, new() { Name = "Research" }];
+            LibraryGroupData[] groups = [new() { Name = "Group 1" }, new() { Name = "Grupė 3" }, new() { Name = "Research" }];
             Assert.Equal("Group 4", DashboardGroupNaming.NextName(groups));
-            Assert.Equal("Group 1", DashboardGroupNaming.NextName(Array.Empty<NoteGroupData>()));
+            Assert.Equal("Group 1", DashboardGroupNaming.NextName(Array.Empty<LibraryGroupData>()));
             LocalizationService.SetCulture("lt");
             Assert.Equal("Grupė 4", DashboardGroupNaming.NextName(groups));
         }
@@ -36,11 +36,11 @@ public class DashboardGroupNamingTests
         try
         {
             LocalizationService.SetCulture("en");
-            var a = new NoteGroupData { GroupId = Guid.Parse("abcd0000-0000-0000-0000-000000000001"), Name = "Group ABCD", SortOrder = 4 };
-            var b = new NoteGroupData { GroupId = Guid.Parse("12340000-0000-0000-0000-000000000002"), Name = "Grupė 1234", SortOrder = 0 };
-            var custom = new NoteGroupData { Name = "Group BEEF", SortOrder = 1 };
-            var reserved = new NoteGroupData { Name = "Group 2", SortOrder = 3 };
-            NoteGroupData[] groups = [a, b, custom, reserved];
+            var a = new LibraryGroupData { GroupId = Guid.Parse("abcd0000-0000-0000-0000-000000000001"), Name = "Group ABCD", SortOrder = 4 };
+            var b = new LibraryGroupData { GroupId = Guid.Parse("12340000-0000-0000-0000-000000000002"), Name = "Grupė 1234", SortOrder = 0 };
+            var custom = new LibraryGroupData { Name = "Group BEEF", SortOrder = 1 };
+            var reserved = new LibraryGroupData { Name = "Group 2", SortOrder = 3 };
+            LibraryGroupData[] groups = [a, b, custom, reserved];
             Assert.True(DashboardGroupNaming.Normalize(groups));
             Assert.Equal("Group 1", b.Name); Assert.Equal("Group 3", a.Name);
             Assert.Equal("Group BEEF", custom.Name); Assert.Equal("Group 2", reserved.Name);
@@ -53,7 +53,7 @@ public class DashboardGroupNamingTests
     [Fact]
     public void Numeric_names_that_coincide_with_the_GUID_are_not_migrated_twice()
     {
-        var group = new NoteGroupData
+        var group = new LibraryGroupData
         { GroupId = Guid.Parse("12340000-0000-0000-0000-000000000000"), Name = "Group 1234", NameVersion = DashboardGroupNaming.Version };
         Assert.False(DashboardGroupNaming.Normalize(new[] { group }));
         Assert.Equal("Group 1234", group.Name);
@@ -62,7 +62,7 @@ public class DashboardGroupNamingTests
     [Fact]
     public void Maximum_integer_names_do_not_overflow_number_generation()
     {
-        var name = DashboardGroupNaming.NextName(new[] { new NoteGroupData { Name = "Group 2147483647" }, new NoteGroupData { Name = "Group 1" } });
+        var name = DashboardGroupNaming.NextName(new[] { new LibraryGroupData { Name = "Group 2147483647" }, new LibraryGroupData { Name = "Group 1" } });
         Assert.EndsWith(" 2", name);
     }
 
@@ -87,21 +87,21 @@ public class DashboardGroupNamingTests
             {
                 if (scope == DashboardMotionScope.Notes)
                 {
-                    var na = model.AddNoteFromDocument(new NoteDocument()); var nb = model.AddNoteFromDocument(new NoteDocument());
+                    var na = model.Notes.AddFromFile(new NoteDocument()); var nb = model.Notes.AddFromFile(new NoteDocument());
                     DashboardGroups.Make(model, scope, na.Document.Id, nb.Document.Id); return nb.Document.GroupId!.Value;
                 }
                 var a = model.Put(LibraryKit.Item(scope.Kind())); var b = model.Put(LibraryKit.Item(scope.Kind()));
                 DashboardGroups.Make(model, scope, a.Document.Id, b.Document.Id); return b.Document.GroupId!.Value;
             }
             var first = AddPair(); var second = AddPair();
-            Assert.Equal("Group 1", model.NameOfGroup(scope.Kind(), first));
-            Assert.Equal("Group 2", model.NameOfGroup(scope.Kind(), second));
+            Assert.Equal("Group 1", model.LibraryOf(scope.Kind()).NameOfGroup(first));
+            Assert.Equal("Group 2", model.LibraryOf(scope.Kind()).NameOfGroup(second));
             Assert.True(model.LibraryOf(scope.Kind()) is { } library ? library.RenameGroup(library.Groups.Single(g => g.GroupId == first), "Research")
-                : model.RenameGroup(model.NoteGroups.Single(g => g.GroupId == first), "Research"));
+                : model.Notes.RenameGroup(model.Notes.Groups.Single(g => g.GroupId == first), "Research"));
             var third = AddPair();
-            Assert.Equal("Group 3", model.NameOfGroup(scope.Kind(), third));
-            Assert.Equal("Research", model.NameOfGroup(scope.Kind(), first));
-            Assert.Equal("Group 2", model.NameOfGroup(scope.Kind(), second));
+            Assert.Equal("Group 3", model.LibraryOf(scope.Kind()).NameOfGroup(third));
+            Assert.Equal("Research", model.LibraryOf(scope.Kind()).NameOfGroup(first));
+            Assert.Equal("Group 2", model.LibraryOf(scope.Kind()).NameOfGroup(second));
         }
         finally
         {

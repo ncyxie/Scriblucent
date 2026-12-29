@@ -174,7 +174,7 @@ internal static partial class Program
         var panel = new TrashPanel { Visibility = Visibility.Visible };
         var motion = (FrameworkElement)panel.FindName("PanelMotionHost"); motion.Opacity = 1; motion.RenderTransform = System.Windows.Media.Transform.Identity;
         var list = (ListBox)panel.FindName("TrashedItemsListBox");
-        var items = new LazyTrashItemList(Enumerable.Range(0, 12_000).Select(index => new TrashItemEntry(EditorDocumentKind.Note, Guid.NewGuid(), "Deleted " + index, DateTime.UtcNow, new object())).ToArray(), 30);
+        var items = new LazyTrashItemList(Enumerable.Range(0, 12_000).Select(index => new TrashItemEntry(EditorDocumentKind.Note, Guid.NewGuid(), "Deleted " + index, DateTime.UtcNow, new NoteCardViewModel(new NoteDocument()))).ToArray(), 30);
         list.ItemsSource = items;
         using var fixture = new CompletionWindow(new Window { Content = panel, Width = 820, Height = 740 });
         var scope = CompletionField<ICollectionSelectionScope>(panel, "_trashSelection");
@@ -206,7 +206,7 @@ internal static partial class Program
     {
         switch (key.Kind)
         {
-            case EditorDocumentKind.Note: window.EditorWorkspace.OpenNote(vm.Notes.Single(item => item.Document.Id == key.Id)); break;
+            case EditorDocumentKind.Note: window.EditorWorkspace.OpenNote(vm.Notes.Items.Single(item => item.Document.Id == key.Id)); break;
             case EditorDocumentKind.Flashcards: window.EditorWorkspace.OpenFlashcards(vm.FlashcardSets.Items.Single(item => item.Document.Id == key.Id).Document); break;
             case EditorDocumentKind.Quiz: window.EditorWorkspace.OpenQuiz(vm.Quizzes.Items.Single(item => item.Document.Id == key.Id).Document); break;
             default: window.EditorWorkspace.OpenMindMap(vm.MindMaps.Items.Single(item => item.Document.Id == key.Id).Document); break;
@@ -224,28 +224,18 @@ internal static partial class Program
                 SelectLoadingDashboard(vm, kind); WaitLoading(() => vm.IsActiveDashboardReady && ((FrameworkElement)window.FindName("DashboardLoadingLayer")).Visibility == Visibility.Collapsed); Pump(200);
                 var page = (FrameworkElement)window.FindName(vm.ActiveDashboard + "DashboardView");
                 var frame = ControlTree(page).OfType<CollectionSelectionFrame>().First(item => item.IsVisible);
-                if (kind == EditorDocumentKind.Note)
-                {
-                    // A note card's menu is the page menu, built as it opens; its Select entry is the catalog's.
-                    Require(PageActionCatalog.Menu(grouped: false, onDashboard: true).Any(group => group.Contains(PageAction.Select)), "Notes lost the page menu's Select items.");
-                    vm.DashboardSelection.Begin(frame.ItemId);
-                }
-                else
-                {
-                    var contextOwner = ControlTree(frame).OfType<FrameworkElement>().FirstOrDefault(item => item is { ContextMenu: not null, Tag: Scriblucent.Library.ILibraryItem });
-                    Require(contextOwner is not null, kind + " has no explicit context selection entry.");
-                    window.FillItemMenu(contextOwner!.ContextMenu!, (Scriblucent.Library.ILibraryItem)contextOwner.Tag); // as it opens
-                    contextOwner!.ContextMenu!.PlacementTarget = contextOwner; contextOwner.ContextMenu.IsOpen = true; Pump(80);
-                    var select = contextOwner.ContextMenu.Items.OfType<MenuItem>().Single(item => Equals(item.Header, LocalizationService.GetString("SelectMultiple")));
-                    select.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); contextOwner.ContextMenu.IsOpen = false; Pump(180);
-                    Require(vm.DashboardSelection.IsActive && vm.DashboardSelection.Count == 1, kind + " context Select was not wired.");
-                }
+                var card = ControlTree(frame).OfType<LibraryCard>().First();
+                var itemMenu = ItemActionMenu.Build(vm, window, (Scriblucent.Library.ILibraryItem)card.DataContext, card); // as it opens
+                itemMenu.PlacementTarget = card; itemMenu.IsOpen = true; Pump(80);
+                var select = itemMenu.Items.OfType<MenuItem>().Single(item => Equals(item.Header, LocalizationService.GetString("SelectMultiple")));
+                select.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)); itemMenu.IsOpen = false; Pump(180);
+                Require(vm.DashboardSelection.IsActive && vm.DashboardSelection.Count == 1, kind + " context Select was not wired.");
                 vm.DashboardSelection.SelectAll();
-                var menu = (ContextMenu)RemainingCall(window, "BuildDashboardSelectionMenu")!;
-                var rename = menu.Items.OfType<MenuItem>().Single(item => Equals(item.Header, LocalizationService.GetString("RenameSelected")));
                 // Open one clean and one dirty tab to verify renaming never saves unrelated edits.
                 if (vm.SelectedDashboardExportKeys().Count < 2)
                 { vm.QuickAddDashboardItemCommand.Execute(null); Pump(220); vm.DashboardSelection.SelectAll(); }
+                var menu = (ContextMenu)RemainingCall(window, "BuildDashboardSelectionMenu")!;
+                var rename = menu.Items.OfType<MenuItem>().Single(item => Equals(item.Header, LocalizationService.GetString("RenameSelected")));
                 var keys = vm.SelectedDashboardExportKeys();
                 OpenConsistencyEditor(window, vm, keys[0]); Pump(180);
                 var workspace = window.EditorWorkspace.Window!; workspace.ShowInTaskbar = false;
@@ -256,16 +246,17 @@ internal static partial class Program
                 pendingTags.GetBindingExpression(TextBox.TextProperty)?.UpdateSource(); dirty.Editor.CommitWorkspaceEdits(); Pump(180);
                 Require(!clean.Editor.WorkspaceDirty && dirty.Editor.WorkspaceDirty, kind + " dirty/clean editor fixture did not initialize.");
                 window.Activate();
-                var before = vm.SelectedDashboardRenameTargets();
+                var before = vm.ActiveLibrary.Selected.Select(item => (Name: item.Title, item.Document.Id)).ToList();
                 DriveRenameDialog(dialog =>
                 {
                     ((ComboBox)dialog.FindName("ModeBox")).SelectedIndex = (int)BulkRenameMode.Affixes;
                     ((TextBox)dialog.FindName("PrefixBox")).Text = "Updated ";
                     SelectionClick((Button)dialog.FindName("ApplyButton"));
                 }, () => rename.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent)));
-                var after = vm.SelectedDashboardRenameTargets();
+                var after = vm.ActiveLibrary.Selected.Select(item => (Name: item.Title, item.Document.Id)).ToList();
                 Require(after.Count == before.Count && after.All(item => item.Name.StartsWith("Updated ")), kind + " shared rename did not persist/refresh the selected titles.");
                 Require(!clean.Editor.WorkspaceDirty && dirty.Editor.WorkspaceDirty && pendingTags.Text.Contains("pending-unwritten"), kind + " rename changed the editors dirty state or lost pending content: clean=" + clean.Editor.WorkspaceDirty + ", dirty=" + dirty.Editor.WorkspaceDirty + ", tags=" + pendingTags.Text);
+                Require(((TextBox)clean.Content.FindName("TitleTextBox")).Text.StartsWith("Updated ") && ((TextBox)dirty.Content.FindName("TitleTextBox")).Text.StartsWith("Updated "), kind + " open tabs were not told of their new names.");
                 var filename = kind switch { EditorDocumentKind.Note => "notes.json", EditorDocumentKind.Flashcards => "flashcard-sets.json", EditorDocumentKind.MindMap => "mind-maps.json", _ => "quizzes.json" };
                 var persisted = File.ReadAllText(Path.Combine(store, filename));
                 Require(!persisted.Contains("pending-unwritten"), kind + " rename saved unrelated editor tags.");
@@ -275,7 +266,7 @@ internal static partial class Program
             }
             // A selection in an overlay owns Escape independently of the dashboard behind it.
             vm.DashboardSelection.SelectAll(); int dashboardCount = vm.DashboardSelection.Count;
-            vm.TrashedNotes.Add(new NoteCardViewModel(new NoteDocument { Title = "Deleted fixture", IsDeleted = true, DeletedAt = DateTime.UtcNow }, _ => { }));
+            vm.Notes.Trash.Add(new NoteCardViewModel(new NoteDocument { Title = "Deleted fixture", IsDeleted = true, DeletedAt = DateTime.UtcNow }));
             var trash = window.TrashPanelControl; trash.ShowAnimated(); Pump(500);
             var list = (ListBox)trash.FindName("TrashedItemsListBox");
             WaitLoading(() => list.Items.Count > 0); list.SelectedItems.Add(list.Items[0]); Pump(150);

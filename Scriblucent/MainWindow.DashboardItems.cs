@@ -26,40 +26,6 @@ public partial class MainWindow
         if (DataContext is MainViewModel vm && PageSearchDialog.ChooseDocument(vm, owner, out var behind) is { } item) OpenDashboardItem(item, behind);
     }
 
-    private static (EditorDocumentKey Key, string Title)? Identify(object? item) => item switch
-    {
-        NoteCardViewModel note => (new(EditorDocumentKind.Note, note.Document.Id), note.Title),
-        FlashcardSetViewModel set => (new(EditorDocumentKind.Flashcards, set.Document.Id), set.Title),
-        QuizViewModel quiz => (new(EditorDocumentKind.Quiz, quiz.Document.Id), quiz.Title),
-        MindMapViewModel map => (new(EditorDocumentKind.MindMap, map.Document.Id), map.Title),
-        _ => null
-    };
-
-    /// <summary>One item's name, in the rename dialog the selection uses.</summary>
-    private void RenameDashboardItem(MainViewModel vm, object item)
-    {
-        if (Identify(item) is not { } target) return;
-        var (key, title) = target;
-        var dialog = new BulkRenameDialog([new RenameTarget(key.Id, EditorWorkspace.CurrentTitle(key, title))]) { Owner = this };
-        if (dialog.ShowDialog() != true || dialog.Changes.FirstOrDefault(change => change.Id == key.Id) is not { } change) return;
-        // A page's new name can be undone.
-        if (!(key.Kind == EditorDocumentKind.Note ? vm.RenamePage(key.Id, change.After) : vm.TryRenameDashboardItem(item, change)))
-        {
-            ModernDialog.ShowError(this, LocalizationService.GetString("Error"), LocalizationService.GetString("RenameSaveFailed")); return;
-        }
-        EditorWorkspace.ApplyRenamedTitles(key.Kind, dialog.Changes);
-    }
-
-    /// <summary>One item to the trash.</summary>
-    private void DeleteDashboardItem(MainViewModel vm, object item)
-    {
-        switch (item)
-        {
-            case NoteCardViewModel note: note.DeleteCommand.Execute(null); break;
-            case ILibraryItem document: vm.LibraryOf(document.Kind)?.RequestDelete(document); break;
-        }
-    }
-
     // ---- Middle button -------------------------------------------------------------------------
 
     private object? _middlePress;
@@ -69,8 +35,8 @@ public partial class MainWindow
     {
         for (frame = null; source is not null; source = EditorSelectionInput.Parent(source))
         {
-            if (source is CollectionSelectionFrame card && Identify(card.DataContext) is not null) { frame = card; return card.DataContext; }
-            if (source is Button { Tag: { } tag } && Identify(tag) is not null) return tag;
+            if (source is CollectionSelectionFrame card && card.DataContext is ILibraryItem) { frame = card; return card.DataContext; }
+            if (source is Button { Tag: { } tag } && tag is ILibraryItem) return tag;
         }
         return null;
     }
@@ -117,15 +83,15 @@ public partial class MainWindow
         if (e.Key is Key.Z or Key.Y && modifiers is ModifierKeys.Control or (ModifierKeys.Control | ModifierKeys.Shift))
         {
             if (InTextField(e)) return;
-            if (e.Key == Key.Y || modifiers.HasFlag(ModifierKeys.Shift)) vm.RedoStep(vm.ActiveKind); else vm.UndoStep(vm.ActiveKind);
+            if (e.Key == Key.Y || modifiers.HasFlag(ModifierKeys.Shift)) vm.ActiveLibrary.Redo(); else vm.ActiveLibrary.Undo();
             e.Handled = true; return;
         }
-        if (e.OriginalSource is not CollectionSelectionFrame card || Identify(card.DataContext) is null) return;
+        if (e.OriginalSource is not CollectionSelectionFrame { DataContext: ILibraryItem item }) return;
         switch (e.Key)
         {
-            case Key.Enter when modifiers is ModifierKeys.None or ModifierKeys.Control: OpenDashboardItem(card.DataContext, background: modifiers == ModifierKeys.Control); break;
-            case Key.F2 when modifiers == ModifierKeys.None: RenameDashboardItem(vm, card.DataContext); break;
-            case Key.Delete when modifiers == ModifierKeys.None && !vm.DashboardSelection.IsActive: DeleteDashboardItem(vm, card.DataContext); break;
+            case Key.Enter when modifiers is ModifierKeys.None or ModifierKeys.Control: OpenDashboardItem(item, background: modifiers == ModifierKeys.Control); break;
+            case Key.F2 when modifiers == ModifierKeys.None: ItemActionMenu.Rename(vm.LibraryOf(item.Kind), [item.Document.Id], this); break;
+            case Key.Delete when modifiers == ModifierKeys.None && !vm.DashboardSelection.IsActive: vm.LibraryOf(item.Kind).RequestDelete(item); break;
             default: return;
         }
         e.Handled = true;

@@ -1,7 +1,9 @@
 using System.Windows;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using Scriblucent.Animations;
 using Scriblucent.Controls;
+using Scriblucent.Library;
 using Scriblucent.Localization;
 using Scriblucent.Models;
 using Scriblucent.Services;
@@ -10,39 +12,43 @@ using Scriblucent.Views;
 
 namespace Scriblucent;
 
-/// <summary>A note card's menu: the page menu the pages tree shows too, run the dashboard's way.</summary>
-public partial class MainWindow : IPageActionHost
+/// <summary>A card's menu: the one its row in the side panel shows too, run the dashboard's way.</summary>
+public partial class MainWindow : IItemMenuHost
 {
-    internal void OpenPageMenu(NoteCardViewModel page, FrameworkElement target, PlacementMode placement)
+    Window? IItemMenuHost.DialogOwner => this;
+    bool IItemMenuHost.IsDashboard => true;
+    // The dashboard follows the library on its own.
+    void IItemMenuHost.Changed() { }
+    // With the selection bar's progress and its cancel.
+    Task IItemMenuHost.RunOperationAsync(Func<CancellationToken, IProgress<string>, Task> work) => DashboardSelectionDock.RunOperationAsync(work);
+
+    /// <summary>Not while cards are being chosen: the bar at the bottom has what can be done with them.</summary>
+    internal void OpenItemMenu(ILibraryItem item, FrameworkElement at, PlacementMode placement)
     {
-        if (DataContext is MainViewModel vm) PageActionMenu.Open(vm, this, page, target, placement);
+        if (DataContext is MainViewModel { IsMassSelectMode: false } vm) UiMotion.OpenContextMenu(ItemActionMenu.Build(vm, this, item, at), at, placement);
     }
 
-    Window? IPageActionHost.DialogOwner => this;
-    bool IPageActionHost.IsDashboard => true;
-    // The dashboard follows the library on its own.
-    void IPageActionHost.Changed() { }
-    // With the selection bar's progress and its cancel.
-    Task IPageActionHost.RunOperationAsync(Func<CancellationToken, IProgress<string>, Task> work) => DashboardSelectionDock.RunOperationAsync(work);
-
-    bool IPageActionHost.RunOwn(PageAction action, NoteCardViewModel page, FrameworkElement target)
+    // Where a card moves, fades or turns for it, the library has the dashboard's own way.
+    bool IItemMenuHost.RunOwn(PageAction action, ILibraryItem item, FrameworkElement target)
     {
         if (DataContext is not MainViewModel vm) return true;
+        var library = vm.LibraryOf(item.Kind); var id = item.Document.Id;
         switch (action)
         {
-            case PageAction.Open: OpenDashboardItem(page); return true;
-            case PageAction.OpenInNewTab: OpenDashboardItem(page, background: true); return true;
-            case PageAction.NewSubpage: EditorWorkspace.OpenNote(vm.CreateSubpage(page.Document.Id)); return true;
+            case PageAction.Open: OpenDashboardItem(item); return true;
+            case PageAction.OpenInNewTab: OpenDashboardItem(item, background: true); return true;
+            case PageAction.NewSubpage: EditorWorkspace.OpenNote(vm.Notes.CreateSubpage(id)); return true;
             case PageAction.Icon:
                 // Under the card's title, where the tree shows it under the row's icon.
-                var card = Ancestor<NoteCardControl>(target) ?? target;
-                PageIconCard.Show(card, 12, 40, kind => vm.SetPageIcon(page.Document.Id, kind?.ToString()), below: false);
+                PageIconCard.Show(Ancestor<LibraryCard>(target) ?? target, 12, 40, kind => vm.Notes.SetPageIcon(id, kind?.ToString()), below: false);
                 return true;
-            case PageAction.Rename: RenameDashboardItem(vm, page); return true;
-            case PageAction.Select: vm.DashboardSelection.Begin(page.Document.Id); return true;
-            case PageAction.ReplaceFromFile: ReplaceNoteFromFile(page); return true;
-            // A leaf card fades out as the dashboard deletes; a page with subpages asks first.
-            case PageAction.Delete: page.DeleteCommand.Execute(null); return true;
+            case PageAction.Favorite: library.TogglePin(item); return true;
+            case PageAction.Rename: ItemActionMenu.Rename(library, [id], this); return true;
+            case PageAction.RemoveFromGroup: library.RemoveFromGroup(item); return true;
+            case PageAction.Select: vm.DashboardSelection.Begin(id); return true;
+            case PageAction.ReplaceFromFile: ReplaceNoteFromFile((NoteCardViewModel)item); return true;
+            // A card fades out as the dashboard deletes; a page with subpages asks first.
+            case PageAction.Delete: library.RequestDelete(item); return true;
             default: return false;
         }
     }

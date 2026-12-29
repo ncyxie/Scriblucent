@@ -46,12 +46,12 @@ internal static partial class Program
             var start = Stopwatch.StartNew();
             window.Show(); window.Activate();
             WaitLoading(() => vm.IsActiveDashboardReady, 60000);
-            Mark($"INFO {vm.Notes.Count} pages ready in {start.ElapsedMilliseconds} ms");
+            Mark($"INFO {vm.Notes.Items.Count} pages ready in {start.ElapsedMilliseconds} ms");
             // Card previews and, on a library's first start, the texts' search index are made in the background.
             Pump(8000);
             var loaded = MeasureMemory(); Mark($"INFO after start: {loaded}");
 
-            var notes = vm.Notes.ToList();
+            var notes = vm.Notes.Items.ToList();
             // A card knows its pictures once shown; the note's own text says so from the start.
             var withPictures = notes.Where(n => n.Document.Images is { Count: > 0 } || n.Document.Text.Read()?.Contains("\"type\":\"image\"", StringComparison.Ordinal) == true).Take(20).ToList();
             var longest = notes.OrderByDescending(n => NoteLength(n)).Take(Math.Max(3, rounds)).ToList();
@@ -73,9 +73,9 @@ internal static partial class Program
                 viewer.ScrollToTop(); Pump(300);
 
                 var word = words[round % words.Length];
-                vm.SearchQuery = word;
-                WaitLoading(() => LargeField<string?>(vm, "_textMatchesQuery") == word, 20000); Pump(500);
-                vm.SearchQuery = string.Empty; Pump(400);
+                vm.Notes.SearchQuery = word;
+                WaitLoading(() => SearchedFor(vm) == word, 20000); Pump(500);
+                vm.Notes.SearchQuery = string.Empty; Pump(400);
 
                 var service = window.EditorWorkspace;
                 foreach (var note in new[] { longest[round % longest.Count], withPictures[round % withPictures.Count], ordinary[round * 37 % ordinary.Count] })

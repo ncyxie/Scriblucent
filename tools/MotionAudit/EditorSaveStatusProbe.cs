@@ -25,15 +25,15 @@ internal static partial class Program
             var store = Path.Combine(_output, "stores", runId, theme + "-" + language);
             Directory.CreateDirectory(store);
             var vm = new MainViewModel(settings, false, false) { PersistenceDirectoryOverride = store };
-            Require(vm.TrySaveNotes(), "Could not initialize the isolated Notes store.");
+            Require(vm.Notes.TrySave(), "Could not initialize the isolated Notes store.");
             vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note);
             var ready = System.Diagnostics.Stopwatch.StartNew();
-            while (!vm.IsNotesDashboardReady && ready.ElapsedMilliseconds < 5000) Pump(25);
-            Require(vm.IsNotesDashboardReady, "The synthetic Notes store did not load.");
+            while (!vm.Notes.IsReady && ready.ElapsedMilliseconds < 5000) Pump(25);
+            Require(vm.Notes.IsReady, "The synthetic Notes store did not load.");
             var dashboard = new Window { DataContext = vm, Width = 800, Height = 600, ShowInTaskbar = false, ShowActivated = false };
             _app.MainWindow = dashboard; dashboard.Show();
             var service = new EditorWorkspaceService(dashboard, vm);
-            service.OpenNote(vm.AddNoteFromDocument(new NoteDocument { Title = "Research notes", Content = "A saved idea." }));
+            service.OpenNote(vm.Notes.AddFromFile(new NoteDocument { Title = "Research notes", Content = "A saved idea." }));
             service.OpenFlashcards(new FlashcardSetDocument { Title = "Review cards", Cards = [new FlashcardItem { Question = "Question", Answer = "Answer" }] }, draft: true);
             service.OpenQuiz(new QuizDocument { Title = "Knowledge check", Questions = [new QuizQuestion { Question = "Question", Type = QuizQuestionType.SingleChoice,
                 Options = [new QuizOption { Text = "Answer", IsCorrect = true }] }] }, draft: true);

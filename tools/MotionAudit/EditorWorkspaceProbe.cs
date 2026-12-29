@@ -31,8 +31,8 @@ internal static partial class Program
         var seed = new MainViewModel(settings, loadPersistedContent: false, applyThemeAndCulture: false)
             { PersistenceDirectoryOverride = store };
         var existing = new NoteDocument { Title = "Existing library note", Content = "Keep this stored content." };
-        seed.AddNoteFromDocument(existing);
-        Require(seed.TrySaveNotes(), "Could not initialize the pending-library fixture.");
+        seed.Notes.AddFromFile(existing);
+        Require(seed.Notes.TrySave(), "Could not initialize the pending-library fixture.");
         var vm = new MainViewModel(settings, loadPersistedContent: false, applyThemeAndCulture: false)
             { PersistenceDirectoryOverride = store };
         var dashboard = new Window { DataContext = vm, Width = 800, Height = 600,
@@ -43,18 +43,18 @@ internal static partial class Program
         service.OpenQuiz(new QuizDocument { Title = "An editor opened before Notes" });
         var window = service.Window!;
         window.ShowInTaskbar = false;
-        Require(!vm.IsNotesDashboardReady, "The fixture did not exercise the initial Notes read.");
+        Require(!vm.Notes.IsReady, "The fixture did not exercise the initial Notes read.");
         service.Create(EditorDocumentKind.Note);
         var timeout = System.Diagnostics.Stopwatch.StartNew();
         while (!window.Sessions.Any(session => session.Key.Kind == EditorDocumentKind.Note)
             && timeout.ElapsedMilliseconds < 5000) Pump(25);
-        Require(vm.IsNotesDashboardReady, "Creating a note did not await the initial Notes read.");
+        Require(vm.Notes.IsReady, "Creating a note did not await the initial Notes read.");
         var created = window.Sessions.Single(session => session.Key.Kind == EditorDocumentKind.Note);
         var tabs = (TabControl)window.FindName("EditorTabs");
         var host = (ContentControl)tabs.Template.FindName("EditorHost", tabs);
-        Require(ReferenceEquals(host.Content, created.Content) && vm.Notes.Count == 2
-            && vm.Notes.Any(item => item.Document.Id == created.Key.Id)
-            && vm.Notes.Any(item => item.Document.Id == existing.Id && item.Document.Content == existing.Content),
+        Require(ReferenceEquals(host.Content, created.Content) && vm.Notes.Items.Count == 2
+            && vm.Notes.Items.Any(item => item.Document.Id == created.Key.Id)
+            && vm.Notes.Items.Any(item => item.Document.Id == existing.Id && item.Document.Content == existing.Content),
             "Creating during library loading failed to select the new note or replaced stored notes.");
         Require(WindowCloseCascade.TryCloseOwnedWindows(dashboard), "The pending-library fixture could not close cleanly.");
         dashboard.Close(); Pump(50);

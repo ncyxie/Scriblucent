@@ -130,7 +130,7 @@ public partial class TrashPanel : UserControl
         {
             FilterAllRadio.Content = $"{LocalizationService.GetString("TrashFilterAll")} ({_boundViewModel.TrashItemCount})";
             foreach (var (radio, kind) in new[] { (FilterNotesRadio, EditorDocumentKind.Note), (FilterFlashcardsRadio, EditorDocumentKind.Flashcards), (FilterMindMapsRadio, EditorDocumentKind.MindMap), (FilterQuizzesRadio, EditorDocumentKind.Quiz) })
-                radio.Content = $"{LocalizationService.GetString(kind.NameKey())} ({_boundViewModel.TrashedOf(kind)})";
+                radio.Content = $"{LocalizationService.GetString(kind.NameKey())} ({_boundViewModel.LibraryOf(kind).Trash.Count})";
         }
         finally
         {
@@ -165,7 +165,7 @@ public partial class TrashPanel : UserControl
         UpdateSelectionActions();
     }
 
-    private int GetEmptyableCount() => _boundViewModel is not { } model ? 0 : _activeFilter is { } kind ? model.TrashedOf(kind) : model.TrashItemCount;
+    private int GetEmptyableCount() => _boundViewModel is not { } model ? 0 : _activeFilter is { } kind ? model.LibraryOf(kind).Trash.Count : model.TrashItemCount;
 
     private void TrashFilter_Checked(object sender, RoutedEventArgs e)
     {
@@ -290,8 +290,8 @@ public partial class TrashPanel : UserControl
         if (IsLogicalAllSelected && TrashedItemsListBox.ItemsSource is LazyTrashItemList allItems)
         {
             var excludedSources = _logicalSelectionExclusions
-                .Select(item => item.Source)
-                .ToHashSet(ReferenceEqualityComparer.Instance);
+                .Select(object (item) => item.Source)
+                .ToHashSet<object>(ReferenceEqualityComparer.Instance);
             return allItems.ExcludeSources(excludedSources);
         }
 

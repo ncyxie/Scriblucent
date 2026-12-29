@@ -1,6 +1,6 @@
 namespace Scriblucent.Models;
 
-public class NoteDocument : Services.ITreeItem
+public class NoteDocument : Library.ILibraryDocument
 {
     public Guid Id { get; set; } = Guid.NewGuid();
     public Guid? ParentNoteId { get; set; }

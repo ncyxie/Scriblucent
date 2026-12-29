@@ -99,17 +99,18 @@ public class LibrarySavingTests
     /// changed in the pages tree was said to be saved and was not.</summary>
     [Fact] public void Every_field_a_note_keeps_reaches_the_disk_when_it_alone_changes() => PageActionsTests.Run((vm, folder) =>
     {
-        var note = vm.CreateNoteForEditor().Document; Assert.True(vm.TrySaveNotes());
+        var note = vm.Notes.AddNew().Document; Assert.True(vm.Notes.TrySave());
         var kept = typeof(NoteDocument).GetProperties().Where(p => p.CanWrite && p.GetCustomAttribute<JsonIgnoreAttribute>()?.Condition is null or JsonIgnoreCondition.WhenWritingNull);
         var tried = 0;
         foreach (var property in kept)
         {
-            if (property.Name is nameof(NoteDocument.Id) or nameof(NoteDocument.ParentNoteId) or nameof(NoteDocument.GroupId)) continue; // Set right by the library itself.
+            if (property.Name is nameof(NoteDocument.Id) or nameof(NoteDocument.ParentNoteId) or nameof(NoteDocument.GroupId)
+                or nameof(NoteDocument.ScheduledAt) or nameof(NoteDocument.ScheduleNote)) continue; // Set right by the library itself.
             var before = File.ReadAllText(Notes(folder)); var type = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
             object? now = property.GetValue(note);
             object value = type == typeof(string) ? now + "x" : type == typeof(bool) ? now is not true : type == typeof(double) ? (double)(now ?? 0d) + 3 : type == typeof(DateTime) ? new DateTime(2031, 2, 3, 0, 0, 0, DateTimeKind.Utc)
                 : type == typeof(List<string>) ? new List<string> { "tag" } : type.IsGenericType ? List(type) : Activator.CreateInstance(type)!;
-            property.SetValue(note, value); Assert.True(vm.TrySaveNotes(), property.Name);
+            property.SetValue(note, value); Assert.True(vm.Notes.TrySave(), property.Name);
             Assert.True(before != File.ReadAllText(Notes(folder)), property.Name + " did not reach the disk."); tried++;
         }
         Assert.True(tried > 20, $"Only {tried} fields were tried.");
@@ -118,20 +119,20 @@ public class LibrarySavingTests
 
     [Fact] public void A_title_and_an_icon_from_the_pages_tree_are_on_the_disk() => PageActionsTests.Run((vm, folder) =>
     {
-        var page = vm.CreateNoteForEditor(); Assert.True(vm.TrySaveNotes());
-        Assert.True(vm.RenamePage(page.Document.Id, "Cells")); Assert.True(vm.FinishSaving(Limit)); Assert.Equal("Cells", Stored(folder, page.Document.Id).Title);
-        Assert.True(vm.SetPageIcon(page.Document.Id, "Star")); Assert.True(vm.FinishSaving(Limit)); Assert.Equal("Star", Stored(folder, page.Document.Id).Icon);
-        Assert.True(vm.PageHistory.Undo()); Assert.True(vm.PageHistory.Undo()); Assert.True(vm.FinishSaving(Limit));
+        var page = vm.Notes.AddNew(); Assert.True(vm.Notes.TrySave());
+        Assert.True(vm.Notes.RenameItem(page.Document.Id, "Cells")); Assert.True(vm.FinishSaving(Limit)); Assert.Equal("Cells", Stored(folder, page.Document.Id).Title);
+        Assert.True(vm.Notes.SetPageIcon(page.Document.Id, "Star")); Assert.True(vm.FinishSaving(Limit)); Assert.Equal("Star", Stored(folder, page.Document.Id).Icon);
+        Assert.True(vm.Notes.History.Undo()); Assert.True(vm.Notes.History.Undo()); Assert.True(vm.FinishSaving(Limit));
         Assert.Null(Stored(folder, page.Document.Id).Icon); Assert.NotEqual("Cells", Stored(folder, page.Document.Id).Title);
     });
 
     [Fact] public void Notes_changed_without_pause_never_spoil_a_write() => PageActionsTests.Run((vm, folder) =>
     {
-        for (var i = 0; i < 300; i++) vm.CreateNoteForEditor();
-        var note = vm.Notes[150].Document; var turns = 0;
+        for (var i = 0; i < 300; i++) vm.Notes.AddNew();
+        var note = vm.Notes.Items[150].Document; var turns = 0;
         for (var i = 0; i < 40; i++)
         {
-            bool? saved = null; note.PreviewLayoutWidth = i; vm.SaveNotes(result => saved = result);
+            bool? saved = null; note.PreviewLayoutWidth = i; vm.Notes.Save(result => saved = result);
             Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
             var until = System.Diagnostics.Stopwatch.StartNew();
             while (until.ElapsedMilliseconds < 8) { note.Tags.Add("t"); note.Tags.RemoveAt(note.Tags.Count - 1); note.Schedules.Add(new()); note.Schedules.Clear(); turns++; }
@@ -142,8 +143,8 @@ public class LibrarySavingTests
 
     [Fact] public void Page_changes_that_cannot_be_saved_are_put_back_with_their_undo_steps_and_told_once() => PageActionsTests.Run((vm, folder) =>
     {
-        var parent = vm.CreateNoteForEditor(); var page = vm.CreateNoteForEditor(); Assert.True(vm.RenamePage(page.Document.Id, "Before")); Assert.True(vm.TrySaveNotes());
-        LibraryKit.ForgetSteps(vm.PageHistory); Assert.True(vm.RenamePage(page.Document.Id, "Kept")); Assert.True(vm.TrySaveNotes());
+        var parent = vm.Notes.AddNew(); var page = vm.Notes.AddNew(); Assert.True(vm.Notes.RenameItem(page.Document.Id, "Before")); Assert.True(vm.Notes.TrySave());
+        LibraryKit.ForgetSteps(vm.Notes.History); Assert.True(vm.Notes.RenameItem(page.Document.Id, "Kept")); Assert.True(vm.Notes.TrySave());
         var told = new List<string>(); vm.SaveFailed += (_, message) => told.Add(message);
         void Fails(Action act, Action check)
         {
@@ -152,34 +153,34 @@ public class LibrarySavingTests
         void AsBefore()
         {
             Assert.Equal("Kept", page.Document.Title); Assert.Null(page.Document.Icon); Assert.Null(page.Document.ParentNoteId);
-            Assert.Contains(page, vm.Notes); Assert.Empty(vm.TrashedNotes); Assert.True(vm.PageHistory.CanUndo); Assert.False(vm.PageHistory.CanRedo);
+            Assert.Contains(page, vm.Notes.Items); Assert.Empty(vm.Notes.Trash); Assert.True(vm.Notes.History.CanUndo); Assert.False(vm.Notes.History.CanRedo);
         }
         using (new FileStream(Notes(folder), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
         {
-            Fails(() => vm.RenamePage(page.Document.Id, "Lost"), AsBefore);
-            Fails(() => vm.SetPageIcon(page.Document.Id, "Star"), AsBefore);
-            Fails(() => vm.MovePage(page.Document.Id, parent.Document.Id), AsBefore);
-            Fails(() => vm.TrashPages([page.Document.Id]), AsBefore);
-            Fails(() => vm.TryRenameDashboardItem(page, new RenameChange(page.Document.Id, "Kept", "Lost")), AsBefore);
-            Fails(() => Assert.True(vm.PageHistory.Undo()), AsBefore);
+            Fails(() => vm.Notes.RenameItem(page.Document.Id, "Lost"), AsBefore);
+            Fails(() => vm.Notes.SetPageIcon(page.Document.Id, "Star"), AsBefore);
+            Fails(() => vm.Notes.MovePage(page.Document.Id, parent.Document.Id), AsBefore);
+            Fails(() => vm.Notes.TrashItems([page.Document.Id]), AsBefore);
+            Fails(() => vm.Notes.Rename([new RenameChange(page.Document.Id, "Kept", "Lost")]), AsBefore);
+            Fails(() => Assert.True(vm.Notes.History.Undo()), AsBefore);
             // Several at once, one on top of the other.
-            Fails(() => { vm.RenamePage(page.Document.Id, "Once"); vm.RenamePage(page.Document.Id, "Twice"); vm.SetPageIcon(page.Document.Id, "Star"); vm.MovePage(page.Document.Id, parent.Document.Id); }, AsBefore);
+            Fails(() => { vm.Notes.RenameItem(page.Document.Id, "Once"); vm.Notes.RenameItem(page.Document.Id, "Twice"); vm.Notes.SetPageIcon(page.Document.Id, "Star"); vm.Notes.MovePage(page.Document.Id, parent.Document.Id); }, AsBefore);
         }
-        Assert.True(vm.PageHistory.Undo()); Assert.Equal("Before", page.Document.Title);
-        Assert.True(vm.TrySaveNotes()); Assert.Equal("Before", Stored(folder, page.Document.Id).Title);
+        Assert.True(vm.Notes.History.Undo()); Assert.Equal("Before", page.Document.Title);
+        Assert.True(vm.Notes.TrySave()); Assert.Equal("Before", Stored(folder, page.Document.Id).Title);
     });
 
     [Fact] public void An_editors_note_that_cannot_be_saved_is_put_back_but_not_what_the_dashboard_changed_meanwhile() => PageActionsTests.Run((vm, folder) =>
     {
-        var note = vm.CreateNoteForEditor(); note.Document.Content = "old"; Assert.True(vm.TrySaveNotes());
+        var note = vm.Notes.AddNew(); note.Document.Content = "old"; Assert.True(vm.Notes.TrySave());
         var edited = EditorHosting.Clone(note.Document); edited.Content = "new"; edited.LastModified = edited.LastModified.AddMinutes(1); bool? saved = null;
         using (new FileStream(Notes(folder), FileMode.Open, FileAccess.ReadWrite, FileShare.None))
         {
-            vm.CommitEditorNote(note, edited, result => saved = result); Assert.Null(saved); Assert.Equal("new", note.Document.Content);
+            vm.Notes.CommitFromEditor(edited, result => saved = result); Assert.Null(saved); Assert.Equal("new", note.Document.Content);
             note.Document.IsPinned = true; Assert.True(vm.FinishSaving(Limit));
         }
         Assert.False(saved); Assert.Equal("old", note.Document.Content); Assert.True(note.Document.IsPinned);
-        vm.CommitEditorNote(note, edited, result => saved = result); Assert.True(vm.FinishSaving(Limit)); Assert.True(saved); Assert.Equal("new", note.Document.Content);
+        vm.Notes.CommitFromEditor(edited, result => saved = result); Assert.True(vm.FinishSaving(Limit)); Assert.True(saved); Assert.Equal("new", note.Document.Content);
     });
 
     [Fact] public void A_refused_save_from_a_librarys_editor_takes_back_all_it_brought_but_not_the_dashboards_changes() => PageActionsTests.Run((vm, folder) =>
@@ -201,7 +202,7 @@ public class LibrarySavingTests
     [Fact] public void A_library_that_could_not_be_read_is_not_written_over() => PageActionsTests.Run((vm, folder) =>
     {
         Directory.CreateDirectory(Path.GetDirectoryName(Notes(folder))!); File.WriteAllText(Notes(folder), "damaged");
-        typeof(MainViewModel).GetField("_notesLoadFailed", BindingFlags.Instance | BindingFlags.NonPublic)!.SetValue(vm, true);
-        Assert.False(vm.TrySaveNotes()); Assert.Equal("damaged", File.ReadAllText(Notes(folder)));
+        vm.LoadFailed(EditorDocumentKind.Note, true);
+        Assert.False(vm.Notes.TrySave()); Assert.Equal("damaged", File.ReadAllText(Notes(folder)));
     });
 }

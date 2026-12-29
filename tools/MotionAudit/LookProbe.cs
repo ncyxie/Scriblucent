@@ -42,7 +42,7 @@ internal static partial class Program
         File.WriteAllText(Path.Combine(store, "notes.json"), JsonSerializer.Serialize(new NotesStoreData
         {
             Notes = [opened, page, Note("Genetics", "Mendel's laws of inheritance, dominant and recessive traits.", genetics, "biology"), Note("Exam plan", "Week 1: cells. Week 2: genetics. Week 3: past papers.", exams, "exam"), Note("Past papers", "2024 and 2025, with the answers.", exams), Note("Reading list", "Campbell Biology, chapters 9 to 12."), Note("Ideas", "A mind map of the whole course."), gone],
-            Groups = [new NoteGroupData { GroupId = genetics, Name = "Genetics", NameVersion = 1, SortOrder = 0 }, new NoteGroupData { GroupId = exams, Name = "Exam prep", NameVersion = 1, SortOrder = 1 }]
+            Groups = [new LibraryGroupData { GroupId = genetics, Name = "Genetics", NameVersion = 1, SortOrder = 0 }, new LibraryGroupData { GroupId = exams, Name = "Exam prep", NameVersion = 1, SortOrder = 1 }]
         }));
         var settings = new AppSettings { Theme = theme, LastView = "Notes", EnableSpellCheck = false, NoteNavigatorPinned = false };
         AppSettingsService.SettingsDirectoryOverride = store;
@@ -88,8 +88,8 @@ internal static partial class Program
             if (Wanted("floating"))
             {
                 SelectLoadingDashboard(vm, EditorDocumentKind.Note); WaitLoading(() => vm.IsActiveDashboardReady && layer.Visibility == Visibility.Collapsed && !main.IsDashboardTransitionActive); Pump(900);
-                vm.TrashPages([vm.Notes.First(n => n.Title == "Ideas").Document.Id]); vm.DashboardSelection.Toggle(vm.Notes[0].Document.Id); Pump(600);
-                Shot(main, "floating"); vm.DashboardSelection.End(); vm.UndoStep(EditorDocumentKind.Note); Pump(600);
+                vm.Notes.TrashItems([vm.Notes.Items.First(n => n.Title == "Ideas").Document.Id]); vm.DashboardSelection.Toggle(vm.Notes.Items[0].Document.Id); Pump(600);
+                Shot(main, "floating"); vm.DashboardSelection.End(); vm.LibraryOf(EditorDocumentKind.Note).Undo(); Pump(600);
             }
             if (Wanted("dashboard"))
             {
@@ -152,7 +152,7 @@ internal static partial class Program
                 Console.WriteLine("closing: " + string.Join(" ", seen.Select(o => o.ToString("0.00"))));
                 Require(seen.Count(o => o is > 0 and < 1) >= 3 && seen.SequenceEqual(seen.OrderDescending()), "The list does not fade as it closes.");
                 var now = DateTime.Now; var minute = now.Date.AddHours(now.Hour).AddMinutes(now.Minute);
-                void Set(string title, int minutes, string words, ReminderUrgency urgency) => vm.Notes.First(n => n.Title == title).Document.Schedules.Add(new() { ScheduledAt = minute.AddMinutes(minutes), Note = words, Urgency = urgency });
+                void Set(string title, int minutes, string words, ReminderUrgency urgency) => vm.Notes.Items.First(n => n.Title == title).Document.Schedules.Add(new() { ScheduledAt = minute.AddMinutes(minutes), Note = words, Urgency = urgency });
                 Set("Genetics", -60 * 24 * 3, "Solve the family trees", ReminderUrgency.Normal); Set("Exam plan", -60 * 24, "Send the plan to the group", ReminderUrgency.Normal); Set("Genetics", -90, "Never told", ReminderUrgency.Silent);
                 LookedAt(now.AddDays(-9)); Open(); Click(opener); Pump(400);
                 Set("Exam plan", -2, "Past papers", ReminderUrgency.Normal); Set("Genetics", -1, "Bring the lab report, signed on both pages by everybody who was there", ReminderUrgency.Important);
@@ -161,16 +161,16 @@ internal static partial class Program
                 var open = (Button)card.FindName("OpenButton"); var lost = 0; open.MouseLeave += (_, _) => lost++;
                 for (var i = 0; i < 40; i++) { input.Move(open, new Point(30 + i % 2, open.ActualHeight - .5)); Pump(20); }
                 Console.WriteLine($"lowest line: hover lost {lost} times"); Require(lost == 0 && open.IsMouseOver, "The hover of a rising button flickers.");
-                service.OpenNote(vm.Notes.Single(n => n.Document.Id == opened.Id)); var editor = Editor();
+                service.OpenNote(vm.Notes.Items.Single(n => n.Document.Id == opened.Id)); var editor = Editor();
                 Until(() => ((NoteEditorWindow)editor.Sessions.Single(s => s.Key.Id == opened.Id).Editor).WebEditorDocumentReady, "The note did not open."); Pump(900);
                 Require(((FrameworkElement)editor.FindName("ReminderCard")).IsVisible, "The editors' window shows no card."); Shot(editor, "bell-card-editors");
                 editor.WindowState = WindowState.Minimized; main.Activate(); Pump(600); Open(); Require(!card.IsVisible, "The card stands over the list."); Shot(main, "bell-list");
                 input.Move(ControlTree((FrameworkElement)popup.Child).OfType<Button>().First(b => b.Tag is BellRow), new Point(60, 20)); Pump(600); Shot(main, "bell-list-hover");
                 Click((FrameworkElement)bell.FindName("QuietToggle")); Pump(500); Require(vm.Bell.DoNotDisturb, "Do not disturb did not turn on."); Shot(main, "bell-quiet"); Click(opener); Pump(500); Shot(main, "bell-quiet-closed"); Require(!card.IsVisible, "A card came while not to be disturbed.");
                 vm.Bell.DoNotDisturb = false; Pump(500); Require(card.IsVisible, "The unanswered card did not come back."); Click((FrameworkElement)((FrameworkElement)card).FindName("OpenButton")); Pump(900);
-                Require(!card.IsVisible && service.Window!.Sessions.Any(s => s.Key.Id == vm.Notes.First(n => n.Title == "Genetics").Document.Id), "Open did not answer the card and open its note.");
+                Require(!card.IsVisible && service.Window!.Sessions.Any(s => s.Key.Id == vm.Notes.Items.First(n => n.Title == "Genetics").Document.Id), "Open did not answer the card and open its note.");
                 service.Window!.WindowState = WindowState.Minimized; main.Activate(); Pump(600); Open(); Click((FrameworkElement)bell.FindName("ClearButton")); Pump(500); Require(!vm.Bell.HasRows && popup.IsOpen, "Clear left rows."); Click(opener); Pump(400);
-                var set = main.NoteSchedulePanelControl; set.ShowAnimated(vm, vm.Notes.Single(n => n.Title == "Genetics")); Pump(1200); Shot(main, "bell-choice");
+                var set = main.NoteSchedulePanelControl; MainWindow.ShowItemSchedule(set, vm, vm.Notes.Items.Single(n => n.Title == "Genetics")); Pump(1200); Shot(main, "bell-choice");
                 Click((FrameworkElement)set.FindName("UrgencyImportant")); Pump(400); Shot(main, "bell-choice-important"); set.HideAnimated(); Pump(600);
             }
             if (Wanted("panels"))
@@ -184,7 +184,7 @@ internal static partial class Program
                 }
                 panel.HideAnimated(); Pump(600);
                 main.TrashPanelControl.DataContext = vm; main.TrashPanelControl.ShowAnimated(); Pump(1200); Shot(main, "trash"); main.TrashPanelControl.HideAnimated(); Pump(600);
-                main.NoteSchedulePanelControl.ShowAnimated(vm, vm.Notes.Single(n => n.Document.Id == opened.Id)); Pump(1200); Shot(main, "reminders"); main.NoteSchedulePanelControl.HideAnimated(); Pump(600);
+                MainWindow.ShowItemSchedule(main.NoteSchedulePanelControl, vm, vm.Notes.Items.Single(n => n.Document.Id == opened.Id)); Pump(1200); Shot(main, "reminders"); main.NoteSchedulePanelControl.HideAnimated(); Pump(600);
                 main.AboutPanelControl.ShowAnimated(); Pump(1200); Shot(main, "about"); main.AboutPanelControl.HideAnimated(); Pump(600);
             }
             if (Wanted("dialogs"))
@@ -198,18 +198,18 @@ internal static partial class Program
                     ("say", () => new ModernMessageDialog(Word("Success"), Word("FlashcardExportComplete"), ModernDialogTone.Info, Word("Close"))),
                     ("name", () => new SimpleInputDialog(Word("RenameGroup"), Word("RenameGroupPrompt"), "Genetics", Word("Rename"))),
                     ("name-empty", () => new SimpleInputDialog(Word("MassSelectAddTagsTitle"), Word("MassSelectAddTagsPrompt"), "", Word("Add"))),
-                    ("rename-many", () => new BulkRenameDialog([.. vm.Notes.Take(4).Select(n => new RenameTarget(n.Document.Id, n.Title))])),
+                    ("rename-many", () => new BulkRenameDialog([.. vm.Notes.Items.Take(4).Select(n => new RenameTarget(n.Document.Id, n.Title))])),
                     ("table", () => new InsertTableDialog(3, 3)),
                     ("ai-model", () => (Window)Activator.CreateInstance(typeof(AiModelDialog), BindingFlags.NonPublic | BindingFlags.Instance, null, [Scriblucent.Services.AI.AiModel.Suggested(Scriblucent.Services.AI.AiComputer.Here)], null)!),
                     ("caption", () => new InsertCaptionDialog("Table", "Cell phases", CaptionNumbering.Arabic, ": ", CaptionPosition.Above, false, ["Table", "Figure"], ["Table", "Figure"], _ => 1, true)),
-                    ("link", () => new InsertHyperlinkDialog("cell cycle", vm.Notes.ToList())),
+                    ("link", () => new InsertHyperlinkDialog("cell cycle", vm.Notes.Items.ToList())),
                     ("quiz-options", () => new QuizStartOptionsDialog(420, 60, true, false, true, false)),
                     ("import", () => new NoteImportDialog(vm)),
                     ("info", () => new ItemInfoDialog("The cell cycle", [("Type", "Note"), ("Words", "134"), ("Created", "2026-12-01 09:12"), ("Group", "Genetics")], [("Id", Guid.Empty.ToString()), ("Characters", "812")])),
                     ("update", () => new UpdateCheckDialog(new GitHubUpdateResult { CurrentVersion = "1.0.0", IsUpdateAvailable = true, HasComparableVersions = true, LatestRelease = new() { Name = "Scriblucent 1.1", TagName = "v1.1.0", HtmlUrl = "https://example.invalid", Body = "## New\n- A calmer look\n- Notes save themselves\n\n## Fixed\n- Scrolling long notes", PublishedAt = DateTimeOffset.Now } })),
                     ("words", () => new SpellCheckWordsDialog(["interphase", "mitosis", "spindle"])),
                     ("pdf", () => paper),
-                    ("page-search", () => (Window)Activator.CreateInstance(typeof(PageSearchDialog), BindingFlags.NonPublic | BindingFlags.Instance, null, [Word("LinkedNoteChooseTitle"), PageMoveDestinations.Notes(vm, null), (Func<PageSearchDialog, PageMoveDestination, bool>)((_, _) => true)], null)!),
+                    ("page-search", () => (Window)Activator.CreateInstance(typeof(PageSearchDialog), BindingFlags.NonPublic | BindingFlags.Instance, null, [Word("LinkedNoteChooseTitle"), PageMoveDestinations.Notes(vm.Notes, null), (Func<PageSearchDialog, PageMoveDestination, bool>)((_, _) => true)], null)!),
                     ("sketch", () => new SketchDialog()),
                     ("colour", () => new ColorPickerDialog()),
                     ("info-long", () => new ItemInfoDialog("The cell cycle", [.. Enumerable.Range(1, 14).Select(i => ($"Detail {i}", $"{i * 37}"))], [("Id", Guid.Empty.ToString()), ("Characters", "812")])),
@@ -237,7 +237,7 @@ internal static partial class Program
             }
             if (Wanted("note"))
             {
-                service.OpenNote(vm.Notes.Single(n => n.Document.Id == opened.Id)); var window = Editor();
+                service.OpenNote(vm.Notes.Items.Single(n => n.Document.Id == opened.Id)); var window = Editor();
                 Until(() => ((NoteEditorWindow)window.Sessions.Single(s => s.Key.Id == opened.Id).Editor).WebEditorDocumentReady, "The note did not open."); Pump(900);
                 var content = Content(opened.Id); Shot(window, "note"); Corner(window, content, "note");
                 Menu(window, content, "MoreMenuButton", "note-more"); Menu(window, content, "MoreFormattingButton", "note-formatting"); Menu(window, content, "ConvertMenuButton", "note-convert"); Menu(window, content, "InsertMenuButton", "note-insert");

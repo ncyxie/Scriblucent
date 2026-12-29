@@ -20,7 +20,7 @@ public sealed class TrashItemViewModel : ViewModelBase
         Guid id,
         string title,
         DateTime? deletedAtUtc,
-        object source,
+        ILibraryItem source,
         int retentionDays,
         string place = "",
         int subpages = 0)
@@ -55,7 +55,7 @@ public sealed class TrashItemViewModel : ViewModelBase
     public Guid Id { get; }
     public string Title { get; }
     public DateTime DeletedAtUtc { get; }
-    public object Source { get; }
+    public ILibraryItem Source { get; }
     public int RetentionDays { get; }
 
     public DateTime DeletedAtLocal => DeletedAtUtc.ToLocalTime();

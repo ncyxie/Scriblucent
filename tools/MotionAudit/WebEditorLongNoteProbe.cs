@@ -23,9 +23,9 @@ internal static partial class Program
         LoadNativeControlResources("Light"); LocalizationService.SetCulture("en"); MotionPolicy.Configure(MotionPreference.Full, false);
         var store = Path.Combine(_output, "store"); Directory.CreateDirectory(store);
         var vm = new MainViewModel(settings, loadPersistedContent: false, applyThemeAndCulture: false) { PersistenceDirectoryOverride = store };
-        Require(vm.TrySaveNotes(), "Could not initialize the isolated library.");
+        Require(vm.Notes.TrySave(), "Could not initialize the isolated library.");
         vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note);
-        Until(() => vm.IsNotesDashboardReady, "The isolated dashboard did not load.");
+        Until(() => vm.Notes.IsReady, "The isolated dashboard did not load.");
         var dashboard = new Window { DataContext = vm, Content = new TextBlock { Text = "Long note probe" }, Width = 800, Height = 600, ShowInTaskbar = false };
         _app.MainWindow = dashboard; dashboard.Show();
         var service = new EditorWorkspaceService(dashboard, vm);
@@ -48,7 +48,7 @@ internal static partial class Program
             if (picture is not null) blocks.Insert(1, new JsonObject { ["type"] = "paragraph", ["content"] = new JsonArray(picture) });
             return ScribDoc.Serialize(ScribDoc.Doc(blocks.ToArray()!));
         }
-        NoteCardViewModel Add(string title, string content) => vm.AddNoteFromDocument(new NoteDocument { Title = title, Content = content, ContentFormat = ScribDoc.Format, FontFamily = "Calibri", FontSize = 14 });
+        NoteCardViewModel Add(string title, string content) => vm.Notes.AddFromFile(new NoteDocument { Title = title, Content = content, ContentFormat = ScribDoc.Format, FontFamily = "Calibri", FontSize = 14 });
         (EditorSession Session, NoteEditorWindow Editor) Start(NoteCardViewModel note)
         {
             service.OpenNote(note);
@@ -161,8 +161,8 @@ internal static partial class Program
             // A disk that does not answer: opening the file waits until it is let go.
             var slow = Add("Slow", Long("Slow", lines: 16000)); var slowly = slow.Document.Content;
             var hasty = Add("Hasty", Long("Hasty", lines: 16000)); var hastily = hasty.Document.Content;
-            Require(vm.TrySaveNotes(), "The library did not save.");
-            Until(() => { if (slow.Document.Text.Inside is null && hasty.Document.Text.Inside is null) return true; slow.Document.LastModified = slow.Document.LastModified.AddSeconds(1); vm.TrySaveNotes(); return false; }, "The texts did not move to their files.");
+            Require(vm.Notes.TrySave(), "The library did not save.");
+            Until(() => { if (slow.Document.Text.Inside is null && hasty.Document.Text.Inside is null) return true; slow.Document.LastModified = slow.Document.LastModified.AddSeconds(1); vm.Notes.TrySave(); return false; }, "The texts did not move to their files.");
             HeldFile Hold(NoteCardViewModel note)
             {
                 // Whatever read the texts before this (search, the card) is done, and nothing holds them any more.

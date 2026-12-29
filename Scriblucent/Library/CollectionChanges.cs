@@ -6,11 +6,20 @@ namespace Scriblucent.Library;
 /// <summary>Changes to long lists a screen is bound to, without a walk of the list per item.</summary>
 internal static class CollectionChanges
 {
+    /// <summary>From how many on a list is told of all at once rather than of each.</summary>
+    private const int Many = 128;
+
+    internal static void AddMany<T>(this BulkObservableCollection<T> collection, IReadOnlyCollection<T> items) where T : class
+    {
+        if (items.Count >= Many) collection.AddRange(items);
+        else foreach (var item in items) collection.Add(item);
+    }
+
     internal static void RemoveMany<T>(this ObservableCollection<T> collection, IReadOnlyCollection<T> items) where T : class
     {
         if (items.Count == 0) return;
         var leaving = new HashSet<T>(items);
-        if (items.Count >= 128 && collection is BulkObservableCollection<T> bulk)
+        if (items.Count >= Many && collection is BulkObservableCollection<T> bulk)
         {
             var remaining = collection.Where(item => !leaving.Contains(item)).ToList();
             if (remaining.Count != collection.Count) bulk.ReplaceAll(remaining);
@@ -24,6 +33,8 @@ internal static class CollectionChanges
     internal static void ArrangeAs<T>(this ObservableCollection<T> collection, IReadOnlyList<T> desired)
         where T : class
     {
+        if (Math.Abs(collection.Count - desired.Count) >= Many && collection is BulkObservableCollection<T> bulk) { bulk.ReplaceAll(desired); return; }
+
         // Hash-backed lookups instead of List/ObservableCollection .Contains()/.IndexOf() -
         // those are O(n) linear scans, which turned every pass below into O(n^2) for large groups.
         var desiredSet = new HashSet<T>(desired);

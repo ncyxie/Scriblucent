@@ -17,8 +17,7 @@ internal sealed class FlashcardKind : LibraryKind<FlashcardSetDocument, Flashcar
     internal override string UntitledKey => "FlashcardSetUntitled";
     internal override string CountFormatKey => "FlashcardSetCountFormat";
     internal override string EmptyPromptKey => "FlashcardsEmptyDashboardPrompt";
-    internal override (string Key, string Name) MostFirst => ("flashcard-cards-desc", "SortByFlashcardCardsDesc");
-    internal override (string Key, string Name) FewestFirst => ("flashcard-cards-asc", "SortByFlashcardCardsAsc");
+    internal override (string Key, string Name)[] ByCount => [("flashcard-cards-desc", "SortByFlashcardCardsDesc"), ("flashcard-cards-asc", "SortByFlashcardCardsAsc")];
 
     internal override bool CountsDue => true;
     internal override int DueIn(FlashcardSetDocument document)

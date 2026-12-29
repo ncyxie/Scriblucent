@@ -23,8 +23,8 @@ internal static partial class Program
         ThemeManager.SetTheme(theme); LoadNativeControlResources(theme); MotionPolicy.Configure(MotionPreference.Full, false);
         var store = Path.Combine(_output, "store"); Directory.CreateDirectory(store);
         var vm = new MainViewModel(settings, loadPersistedContent: false, applyThemeAndCulture: false) { PersistenceDirectoryOverride = store };
-        Require(vm.TrySaveNotes(), "Could not initialize the isolated note store."); vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note);
-        var clock = System.Diagnostics.Stopwatch.StartNew(); while (!vm.IsNotesDashboardReady && clock.ElapsedMilliseconds < 5000) Pump(25);
+        Require(vm.Notes.TrySave(), "Could not initialize the isolated note store."); vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note);
+        var clock = System.Diagnostics.Stopwatch.StartNew(); while (!vm.Notes.IsReady && clock.ElapsedMilliseconds < 5000) Pump(25);
         var dashboard = new Window { DataContext = vm, Content = new TextBlock { Text = "Toolbar probe" }, Width = 800, Height = 600, ShowInTaskbar = false };
         _app.MainWindow = dashboard; dashboard.Show();
         var lines = new List<string>(); var failures = new List<string>();
@@ -34,7 +34,7 @@ internal static partial class Program
             {
                 LocalizationService.SetCulture(language);
                 var service = new EditorWorkspaceService(dashboard, vm);
-                service.OpenNote(vm.AddNoteFromDocument(new NoteDocument { Title = "Toolbar " + language, Content = "A note.", IsEditorFontPanelOpen = true }));
+                service.OpenNote(vm.Notes.AddFromFile(new NoteDocument { Title = "Toolbar " + language, Content = "A note.", IsEditorFontPanelOpen = true }));
                 Pump(1500);
                 var window = service.Window!;
                 var editor = (NoteEditorWindow)window.Sessions.Single().Editor;

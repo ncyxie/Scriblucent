@@ -48,7 +48,35 @@ internal static class NoteContentSave
             Format = note.ContentFormat,
             Title = note.Title,
             Tags = [.. note.Tags ?? []],
-            Images = MainViewModel.CloneImageAttachments(note.Images, preserveIds: true),
+            Images = CopyPictures(note.Images),
             Attachments = note.Attachments.Select(a => a.Clone()).ToList()
         }, openedAt, version => version.Format != ScribDoc.Format);
+
+    /// <summary>The pictures of a note for another copy of it.</summary>
+    internal static List<NoteImageAttachment> CopyPictures(IEnumerable<NoteImageAttachment>? source)
+    {
+        if (source is null)
+            return new List<NoteImageAttachment>();
+
+        return source.Select(image => new NoteImageAttachment
+        {
+            Id = image.Id,
+            Data = image.Data,
+            DataFilePath = image.DataFilePath,
+            Width = image.Width,
+            Height = image.Height,
+            Left = image.Left,
+            Top = image.Top,
+            LockAspectRatio = image.LockAspectRatio,
+            WrapMode = image.WrapMode,
+            InlineAnchorOffset = image.InlineAnchorOffset,
+            ZIndex = image.ZIndex,
+            CaptionLabel = image.CaptionLabel,
+            CaptionText = image.CaptionText,
+            CaptionNumbering = image.CaptionNumbering,
+            CaptionSeparator = image.CaptionSeparator,
+            CaptionPosition = image.CaptionPosition,
+            CaptionExcludeLabel = image.CaptionExcludeLabel
+        }).ToList();
+    }
 }

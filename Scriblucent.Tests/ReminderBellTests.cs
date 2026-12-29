@@ -19,7 +19,7 @@ public sealed class ReminderBellTests
         public CalendarScheduledItemViewModel Add(DateTime at, ReminderUrgency urgency = ReminderUrgency.Normal, string words = "Read", NoteDocument? document = null)
         {
             var entry = new NoteScheduleEntry { ScheduledAt = at, Note = words, Urgency = urgency };
-            var item = new CalendarScheduledItemViewModel { ItemType = EditorDocumentKind.Note, Note = new(document ?? new() { Title = "Biology" }, _ => { }), Title = "Biology", ScheduledAt = at, ScheduleNote = words, SourceEntry = entry };
+            var item = new CalendarScheduledItemViewModel { Item = new NoteCardViewModel(document ?? new() { Title = "Biology" }), Title = "Biology", ScheduledAt = at, ScheduleNote = words, SourceEntry = entry };
             Reminders.Add(item);
             return item;
         }

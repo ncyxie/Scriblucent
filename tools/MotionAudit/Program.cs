@@ -95,6 +95,7 @@ internal static partial class Program
                     else if (args.Contains("--page-tree-perf")) ProbePageTreePerf();
                     else if (args.Contains("--page-tree-scenarios")) ProbePageTreeScenarios();
                     else if (args.Contains("--page-tree-panel")) ProbePageTreePanel();
+                    else if (args.Contains("--same-everywhere")) ProbeSameEverywhere();
                     else if (args.Contains("--consistency")) ProbeConsistency();
                     else if (args.Contains("--dashboard-toolbar")) ProbeDashboardToolbar(args.Contains("--dark") ? "Dark" : "Light");
                     else if (args.Contains("--manual-order")) ProbeManualOrder(args.FirstOrDefault(a => a.StartsWith("--case="))?["--case=".Length..], args.Contains("--editors-only"));
@@ -224,6 +225,9 @@ internal static partial class Program
         _app.Resources["Loc"] = Scriblucent.Localization.LocalizationProvider.Instance;
         _app.Resources["BrandLogoSvg"] = new Uri($"pack://application:,,,/Scriblucent;component/Assets/brand-logo-{(theme == "Dark" ? "light" : "dark")}.svg");
     }
+    /// <summary>A note's card by itself, as its dashboard makes it.</summary>
+    private static ContentPresenter NoteCard(NoteCardViewModel note)
+        => new() { Content = note, ContentTemplate = (DataTemplate)new Scriblucent.Views.Dashboards.NotesDashboardPage().FindResource("Card") };
     private sealed class Scene : IDisposable
     {
         internal Window Window;
@@ -238,7 +242,7 @@ internal static partial class Program
         internal Grid Navigation;
         internal Button[] NavigationButtons;
         internal Border RevealContent = new() { Height = 520, Background = Brushes.SlateGray, Visibility = Visibility.Collapsed };
-        internal NoteCardControl Card;
+        internal LibraryCard Card => ControlTree(CardStage).OfType<LibraryCard>().First();
         internal Border CardStage;
         internal FlashcardFlipHost Flip = new() { Width = 280, Height = 150 };
         internal ListBox List = new() { HorizontalContentAlignment = HorizontalAlignment.Stretch };
@@ -290,9 +294,9 @@ internal static partial class Program
             System.Windows.Data.BindingOperations.SetBinding(emptyStage, UIElement.VisibilityProperty,
                 new System.Windows.Data.Binding(nameof(UIElement.Visibility)) { Source = Empty });
             Root.Children.Remove(Empty); Root.Children.Add(emptyStage);
-            Card = new NoteCardControl { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-                DataContext = new NoteCardViewModel(new NoteDocument { Title = "A little more alive", Content = "Good motion makes an action feel connected.\nIdeas, notes, and a little momentum.", Tags = ["Design", "Scriblucent"] }, _ => { }) };
-            CardStage = new Border { Background = (Brush)_app.FindResource("WindowBackground"), Child = Card, Visibility = Visibility.Collapsed };
+            var card = NoteCard(new NoteCardViewModel(new NoteDocument { Title = "A little more alive", Content = "Good motion makes an action feel connected.\nIdeas, notes, and a little momentum.", Tags = ["Design", "Scriblucent"] }));
+            card.HorizontalAlignment = HorizontalAlignment.Center; card.VerticalAlignment = VerticalAlignment.Center;
+            CardStage = new Border { Background = (Brush)_app.FindResource("WindowBackground"), Child = card, Visibility = Visibility.Collapsed };
             Root.Children.Add(CardStage);
             Root.Children.Add(Celebration);
             About = new AboutPanel { Visibility = Visibility.Collapsed };

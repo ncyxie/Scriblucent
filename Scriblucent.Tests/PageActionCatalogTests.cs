@@ -1,5 +1,6 @@
 using System.Globalization;
 using Scriblucent.Models;
+using Scriblucent.Services;
 using Scriblucent.ViewModels;
 
 namespace Scriblucent.Tests;
@@ -7,35 +8,34 @@ namespace Scriblucent.Tests;
 /// <summary>The page menu both views build: one list, one order, one set of names.</summary>
 public class PageActionCatalogTests
 {
-    private static PageAction[][] Groups(bool grouped, bool onDashboard)
-        => PageActionCatalog.Menu(grouped, onDashboard).Select(group => group.ToArray()).ToArray();
+    private static PageAction[][] Groups(EditorDocumentKind kind, bool grouped, bool onDashboard)
+        => PageActionCatalog.Menu(kind, grouped, onDashboard).Select(group => group.ToArray()).ToArray();
 
-    [Fact]
-    public void Both_views_offer_the_same_actions_in_the_same_order()
+    [Theory]
+    [InlineData(EditorDocumentKind.Note)] [InlineData(EditorDocumentKind.Flashcards)] [InlineData(EditorDocumentKind.MindMap)] [InlineData(EditorDocumentKind.Quiz)]
+    public void Every_kind_offers_the_same_in_the_same_order_and_pages_add_only_their_own(EditorDocumentKind kind)
     {
-        PageAction[][] tree =
-        [
-            [PageAction.Open, PageAction.OpenInNewTab, PageAction.NewSubpage],
-            [PageAction.Favorite, PageAction.CopyLink, PageAction.Icon, PageAction.Rename, PageAction.MoveTo, PageAction.Duplicate],
-            [PageAction.Export, PageAction.Info, PageAction.Schedule],
-            [PageAction.Select],
-            [PageAction.Delete],
-        ];
-        Assert.Equal(tree, Groups(grouped: false, onDashboard: false));
-        // The dashboard adds only Replace from file, at the end of its group.
-        var dashboard = Groups(grouped: false, onDashboard: true);
-        Assert.Equal(tree.SelectMany(g => g).Append(PageAction.ReplaceFromFile).Order(), dashboard.SelectMany(g => g).Order());
-        Assert.Equal([PageAction.Export, PageAction.Info, PageAction.Schedule, PageAction.ReplaceFromFile], dashboard[2]);
-    }
-
-    [Fact]
-    public void A_grouped_page_can_leave_its_group_from_either_view()
-    {
-        foreach (var onDashboard in new[] { false, true })
-        {
-            var edit = Groups(grouped: true, onDashboard)[1];
-            Assert.Equal([PageAction.Favorite, PageAction.CopyLink, PageAction.Icon, PageAction.Rename, PageAction.MoveTo, PageAction.RemoveFromGroup, PageAction.Duplicate], edit);
-        }
+        PageAction[] pagesOnly = [PageAction.NewSubpage, PageAction.CopyLink, PageAction.Icon, PageAction.Export, PageAction.ReplaceFromFile];
+        foreach (var grouped in new[] { false, true })
+            foreach (var onDashboard in new[] { false, true })
+            {
+                PageAction[][] shared =
+                [
+                    [PageAction.Open, PageAction.OpenInNewTab],
+                    grouped ? [PageAction.Favorite, PageAction.Rename, PageAction.MoveTo, PageAction.RemoveFromGroup, PageAction.Duplicate]
+                        : [PageAction.Favorite, PageAction.Rename, PageAction.MoveTo, PageAction.Duplicate],
+                    [PageAction.Info, PageAction.Schedule],
+                    [PageAction.Select],
+                    [PageAction.Delete],
+                ];
+                var offered = Groups(kind, grouped, onDashboard);
+                Assert.Equal(shared, offered.Select(group => group.Except(pagesOnly).ToArray()));
+                // The dashboard adds only Replace from file.
+                var own = offered.SelectMany(group => group).Intersect(pagesOnly).Order();
+                Assert.Equal(kind == EditorDocumentKind.Note ? pagesOnly.Where(action => onDashboard || action != PageAction.ReplaceFromFile).Order() : [], own);
+            }
+        Assert.Equal([PageAction.Favorite, PageAction.CopyLink, PageAction.Icon, PageAction.Rename, PageAction.MoveTo, PageAction.RemoveFromGroup, PageAction.Duplicate],
+            Groups(EditorDocumentKind.Note, grouped: true, onDashboard: false)[1]);
     }
 
     [Fact]
@@ -43,10 +43,10 @@ public class PageActionCatalogTests
     {
         var group = Guid.NewGuid();
         var root = new NoteDocument { GroupId = group };
-        Assert.True(PageActionCatalog.IsGroupedPage(root));
+        Assert.True(PageActionCatalog.CanLeaveGroup(root));
         // Subpages carry their root's group, but leave it only with their root.
-        Assert.False(PageActionCatalog.IsGroupedPage(new NoteDocument { GroupId = group, ParentNoteId = root.Id }));
-        Assert.False(PageActionCatalog.IsGroupedPage(new NoteDocument()));
+        Assert.False(PageActionCatalog.CanLeaveGroup(new NoteDocument { GroupId = group, ParentNoteId = root.Id }));
+        Assert.False(PageActionCatalog.CanLeaveGroup(new NoteDocument()));
     }
 
     [Theory]

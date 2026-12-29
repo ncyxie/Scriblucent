@@ -191,7 +191,7 @@ internal static partial class Program
         var panel = new TrashPanel { Visibility = Visibility.Visible };
         var motion = (FrameworkElement)panel.FindName("PanelMotionHost"); motion.Opacity = 1; motion.RenderTransform = Transform.Identity;
         var list = (ListBox)panel.FindName("TrashedItemsListBox");
-        var items = new LazyTrashItemList(Enumerable.Range(0, 12_000).Select(i => new TrashItemEntry((EditorDocumentKind)(i % 4), Guid.NewGuid(), "Synthetic deleted item " + i, DateTime.UtcNow, new object())).ToArray(), 30);
+        var items = new LazyTrashItemList(Enumerable.Range(0, 12_000).Select(i => new TrashItemEntry((EditorDocumentKind)(i % 4), Guid.NewGuid(), "Synthetic deleted item " + i, DateTime.UtcNow, new NoteCardViewModel(new NoteDocument()))).ToArray(), 30);
         list.ItemsSource = items;
         var window = new Window { Width = 900, Height = 760, Content = panel, ShowInTaskbar = false };
         window.Show(); Pump(100); window.UpdateLayout();

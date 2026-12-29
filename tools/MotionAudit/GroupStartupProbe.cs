@@ -72,7 +72,7 @@ internal static partial class Program
             timer.Tick += (_, _) => pulses++;
             timer.Start(); Pump(300); timer.Stop();
             Require(pulses >= 3, "UI dispatcher is starved after startup.");
-            Mark($"responsive; {vm.NoteGroups.Count} note groups; {pulses} background pulses");
+            Mark($"responsive; {vm.Notes.Groups.Count} note groups; {pulses} background pulses");
             foreach (var command in new[] { vm.ShowNotesCommand, vm.ShowFlashcardsCommand, vm.ShowMindMapsCommand, vm.ShowQuizzesCommand })
             {
                 command.Execute(null);
@@ -92,9 +92,9 @@ internal static partial class Program
                     Require(heading.IsExpanded == expanded, "A heading did not open again.");
                 }
                 if (vm.ActiveDashboard == "Notes")
-                    foreach (var card in ControlTree(window).OfType<NoteCardControl>().Where(card => card.IsVisible))
+                    foreach (var card in ControlTree(window).OfType<LibraryCard>().Where(card => card.IsVisible))
                         if (card.DataContext is NoteCardViewModel note && note.IsContentPreviewCached && !string.IsNullOrWhiteSpace(note.Content))
-                            Require(((Scriblucent.Controls.NotePreviewPresenter)card.FindName("ContentPreview")).Preview is not null,
+                            Require(ControlTree(card).OfType<Scriblucent.Controls.NotePreviewPresenter>().Single().Preview is not null,
                                 "A returned note card retained an empty preview after reloading.");
                 Mark($"PASS {vm.ActiveDashboard}: loaded, {headings.Length} visible headings folded and opened");
             }

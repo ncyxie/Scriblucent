@@ -1,6 +1,8 @@
+using Scriblucent.Services;
+
 namespace Scriblucent.ViewModels;
 
-/// <summary>What can be done to a page, from its card on the dashboard or its row in the pages tree.</summary>
+/// <summary>What can be done to a document, from its card on a dashboard or its row in the side panel.</summary>
 internal enum PageAction
 {
     Open, OpenInNewTab, NewSubpage,
@@ -10,47 +12,37 @@ internal enum PageAction
     Delete,
 }
 
-/// <summary>What can be done to several chosen pages at once.</summary>
+/// <summary>What can be done to several chosen ones at once.</summary>
 internal enum PageSelectionAction { MoveTo, AddToFavorites, RemoveFromFavorites, Rename, AddTags, Export }
 
 /// <summary>
-/// A page's menu, one list for both views: the dashboard's card and the pages tree's row offer the
-/// same actions, named the same, in the same order, so neither drifts from the other.
+/// A document's menu, one list for all: a dashboard's card and the side panel's row offer the same
+/// actions, named the same, in the same order, whichever kind it is. Pages add what only they have.
 /// </summary>
 internal static class PageActionCatalog
 {
-    /// <param name="grouped">A top-level page in a group (it can leave it).</param>
+    private static readonly PageAction[][] All =
+    [
+        [PageAction.Open, PageAction.OpenInNewTab, PageAction.NewSubpage],
+        [PageAction.Favorite, PageAction.CopyLink, PageAction.Icon, PageAction.Rename, PageAction.MoveTo, PageAction.RemoveFromGroup, PageAction.Duplicate],
+        [PageAction.Export, PageAction.Info, PageAction.Schedule, PageAction.ReplaceFromFile],
+        [PageAction.Select],
+        [PageAction.Delete],
+    ];
+
+    /// <param name="grouped">It is in a group it can leave.</param>
     /// <param name="onDashboard">Replace from file is the dashboard's: the editor has its own.</param>
-    internal static IReadOnlyList<IReadOnlyList<PageAction>> Menu(bool grouped, bool onDashboard)
+    internal static IReadOnlyList<IReadOnlyList<PageAction>> Menu(EditorDocumentKind kind, bool grouped, bool onDashboard)
     {
-        var edit = new List<PageAction> { PageAction.Favorite, PageAction.CopyLink, PageAction.Icon, PageAction.Rename, PageAction.MoveTo };
-        if (grouped) edit.Add(PageAction.RemoveFromGroup);
-        edit.Add(PageAction.Duplicate);
-        var about = new List<PageAction> { PageAction.Export, PageAction.Info, PageAction.Schedule };
-        if (onDashboard) about.Add(PageAction.ReplaceFromFile);
-        return
-        [
-            [PageAction.Open, PageAction.OpenInNewTab, PageAction.NewSubpage],
-            edit,
-            about,
-            [PageAction.Select],
-            [PageAction.Delete],
-        ];
+        return [.. All.Select(group => group.Where(Offered).ToArray())];
+        bool Offered(PageAction action) => action switch
+        {
+            PageAction.NewSubpage or PageAction.CopyLink or PageAction.Icon or PageAction.Export => kind == EditorDocumentKind.Note,
+            PageAction.ReplaceFromFile => kind == EditorDocumentKind.Note && onDashboard,
+            PageAction.RemoveFromGroup => grouped,
+            _ => true,
+        };
     }
-
-    /// <summary>The same for flashcards, a quiz or a mind map, as their dashboards' cards offer it:
-    /// without what only a page has (subpages, an icon, links to it, its export).</summary>
-    internal static IReadOnlyList<IReadOnlyList<PageAction>> ItemMenu(bool grouped)
-    {
-        var edit = new List<PageAction> { PageAction.Favorite, PageAction.Rename, PageAction.MoveTo };
-        if (grouped) edit.Add(PageAction.RemoveFromGroup);
-        edit.Add(PageAction.Duplicate);
-        return [[PageAction.Open, PageAction.OpenInNewTab], edit, [PageAction.Info, PageAction.Schedule], [PageAction.Select], [PageAction.Delete]];
-    }
-
-    /// <summary>What can be done to several of them from the panel's ⋯ (copies and Delete have buttons).</summary>
-    internal static IReadOnlyList<IReadOnlyList<PageSelectionAction>> ItemSelectionMenu() =>
-        [[PageSelectionAction.MoveTo], [PageSelectionAction.AddToFavorites, PageSelectionAction.RemoveFromFavorites]];
 
     /// <summary>The item's string key; Favorite reads as what it will do.</summary>
     internal static string HeaderKey(PageAction action, bool favorite) => action switch
@@ -74,8 +66,8 @@ internal static class PageActionCatalog
         _ => throw new ArgumentOutOfRangeException(nameof(action)),
     };
 
-    /// <summary>What can be done to chosen pages, from the dashboard's selection bar or the pages
-    /// tree's: the same list, in the same order. The dashboard adds its grouping after Move to.</summary>
+    /// <summary>What can be done to chosen ones, from a dashboard's selection bar or the side panel's:
+    /// the same list, in the same order. The dashboard adds its grouping after Move to.</summary>
     internal static IReadOnlyList<IReadOnlyList<PageSelectionAction>> SelectionMenu() =>
     [
         [PageSelectionAction.MoveTo],
@@ -96,7 +88,7 @@ internal static class PageActionCatalog
     };
 
     /// <summary>A top-level page in a group: subpages carry their root's group but don't leave it alone.</summary>
-    internal static bool IsGroupedPage(Models.NoteDocument page) => page.GroupId.HasValue && page.ParentNoteId is null;
+    internal static bool CanLeaveGroup(Library.ILibraryDocument page) => page.GroupId.HasValue && page.ParentNoteId is null;
 
     /// <summary>A page's link, as page links in notes are written.</summary>
     internal static string PageLink(Guid id) => $"scriblucent-note://{id}";

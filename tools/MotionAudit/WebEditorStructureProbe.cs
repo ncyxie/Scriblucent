@@ -140,9 +140,9 @@ internal static partial class Program
             typeof(AppSettingsService).GetField("_cachedSettings", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!.SetValue(null, settings);
             LoadNativeControlResources("Dark"); LocalizationService.SetCulture("lt");
             var vm = new Scriblucent.ViewModels.MainViewModel(settings, loadPersistedContent: false, applyThemeAndCulture: false) { PersistenceDirectoryOverride = Path.Combine(_output, "store") };
-            vm.TrySaveNotes(); vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note);
-            var ready = System.Diagnostics.Stopwatch.StartNew(); while (!vm.IsNotesDashboardReady && ready.ElapsedMilliseconds < 10000) Pump(25);
-            var imported = vm.AddNoteFromDocument(package.Document);
+            vm.Notes.TrySave(); vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note);
+            var ready = System.Diagnostics.Stopwatch.StartNew(); while (!vm.Notes.IsReady && ready.ElapsedMilliseconds < 10000) Pump(25);
+            var imported = vm.Notes.AddFromFile(package.Document);
             Require(File.Exists(Path.Combine(WebEditorHost.MediaDirectory, "sample.pdf")), "The dashboard import skipped a file-only note.");
             Require(imported.Document.Attachments.Single().Data is null, "Import left original bytes embedded in the library JSON.");
             Pass("dashboard import materializes original files without requiring pictures");

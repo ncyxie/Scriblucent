@@ -51,7 +51,7 @@ public sealed class CalendarPlannerTests
     }
 
     private static CalendarScheduledItemViewModel Item(EditorDocumentKind type, DateTime date, string title="A thought", NoteScheduleEntry? entry=null)
-        => new() { ItemType=type, ScheduledAt=date, Title=title, SourceEntry=entry ?? new() { ScheduledAt=date } };
+        => new() { Item=LibraryKit.Item(type), ScheduledAt=date, Title=title, SourceEntry=entry ?? new() { ScheduledAt=date } };
     [Fact]
     public void What_is_ahead_leaves_out_the_day_shown_and_follows_the_filter()
     {
@@ -93,7 +93,8 @@ public sealed class CalendarPlannerTests
     public void Library_chooser_does_not_read_note_content_and_legacy_reminders_are_retained()
     {
         var doc=new NoteDocument { Title="Legacy", ScheduledAt=DateTime.Today.AddHours(11),ScheduleNote="Keep this", Content="not a document" };
-        var owner=new CalendarScheduledItemViewModel { ItemType=EditorDocumentKind.Note,Note=new NoteCardViewModel(doc,_=>{}),Title=doc.Title,ScheduledAt=DateTime.Today };
+        new Scriblucent.Library.NoteKind().Tidy(doc);
+        var owner=new CalendarScheduledItemViewModel { Item=new NoteCardViewModel(doc),Title=doc.Title,ScheduledAt=DateTime.Today };
         var schedules=MainViewModel.GetCalendarOwnerSchedules(owner);
         Assert.Single(schedules); Assert.Equal("Keep this",schedules[0].Note); Assert.Equal(doc.Id,owner.OwnerId);
     }
@@ -101,9 +102,7 @@ public sealed class CalendarPlannerTests
     public void Shared_library_index_excludes_trash_preserves_every_type_and_ignores_dashboard_filters() => PageActionsTests.Run((vm,_) =>
     {
         var date=DateTime.Today.AddHours(10);
-        var active=new NoteCardViewModel(new NoteDocument { Title="A note", ScheduledAt=date, Content="not a rich-text document" },_=>{});
-        var trash=new NoteCardViewModel(new NoteDocument { Title="Trash", ScheduledAt=date, IsDeleted=true },_=>{});
-        vm.Notes.Add(active); vm.Notes.Add(trash);
+        vm.Notes.Trash.Add(new NoteCardViewModel(new NoteDocument { Title="Trash", Schedules=[new() { ScheduledAt=date }], IsDeleted=true }));
         foreach (var library in vm.Libraries) vm.Put(LibraryKit.Item(library.Kind,library.Kind.ToString(),schedules:[new() { ScheduledAt=date }]));
         vm.RefreshCalendarPlanner();
         Assert.Equal(4,vm.CalendarPlanner.DayItems.Count); Assert.All(vm.CalendarPlanner.DayItems,item=>Assert.False(item.IsDeleted));

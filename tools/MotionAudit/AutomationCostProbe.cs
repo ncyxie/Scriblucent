@@ -29,7 +29,7 @@ internal static partial class Program
         AppSettingsService.SettingsDirectoryOverride = store;
         var settings = new AppSettings { Theme = "Light", LastView = "Notes", EnableAiFeatures = false };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, settings);
-        var groups = Enumerable.Range(0, 6).Select(i => new NoteGroupData { GroupId = Guid.NewGuid(), Name = $"Group {i}", SortOrder = i }).ToList();
+        var groups = Enumerable.Range(0, 6).Select(i => new LibraryGroupData { GroupId = Guid.NewGuid(), Name = $"Group {i}", SortOrder = i }).ToList();
         File.WriteAllText(Path.Combine(store, "notes.json"), JsonSerializer.Serialize(new NotesStoreData
         {
             Notes = Enumerable.Range(0, count).Select(i => new NoteDocument
@@ -71,8 +71,8 @@ internal static partial class Program
                 for (var i = 0; i < 4; i++) steps.Add($"sidebar{i}={Run("sidebar", () => vm.ToggleSidebarCommand.Execute(null)):F0}");
                 steps.Add($"scrollDown={Run("scroll", () => { for (var i = 0; i < 12; i++) { viewer.ScrollToVerticalOffset(viewer.VerticalOffset + 220); Pump(16); } }):F0}");
                 steps.Add($"scrollUp={Run("scroll", () => viewer.ScrollToTop()):F0}");
-                steps.Add($"search={Run("search", () => vm.SearchQuery = "Planning 01", 900):F0}");
-                steps.Add($"clear={Run("clear", () => vm.SearchQuery = "", 900):F0}");
+                steps.Add($"search={Run("search", () => vm.Notes.SearchQuery = "Planning 01", 900):F0}");
+                steps.Add($"clear={Run("clear", () => vm.Notes.SearchQuery = "", 900):F0}");
                 steps.Add($"toFlashcards={Run("flash", () => vm.ShowFlashcardsCommand.Execute(null), 1200):F0}");
                 steps.Add($"toNotes={Run("notes", () => vm.ShowNotesCommand.Execute(null), 1200):F0}");
                 Mark($"{label}: UI busy total={total:F0} ms  [{string.Join(' ', steps)}]");

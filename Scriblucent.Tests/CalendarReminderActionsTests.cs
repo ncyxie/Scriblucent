@@ -19,25 +19,23 @@ public sealed class CalendarReminderActionsTests
         {
             var owner = new CalendarScheduledItemViewModel
             {
-                ItemType=type, Title="Study", ScheduledAt=DateTime.MinValue,
-                Note=type==EditorDocumentKind.Note ? new(new NoteDocument { Title="Study",Schedules=[..entries],Content="not a document" },_=>{}) : null,
-                Item=type==EditorDocumentKind.Note ? null : LibraryKit.Item(type,"Study",schedules:[..entries])
+                Title="Study", ScheduledAt=DateTime.MinValue, Item=LibraryKit.Item(type,"Study",schedules:[..entries])
             };
+            if (owner.Item.Document is NoteDocument note) note.Content="not a document";
             Owners.Add(owner); Refresh(); return owner;
         }
         public static CalendarScheduledItemViewModel Occurrence(CalendarScheduledItemViewModel owner, int index=0)
         {
             var entry=MainViewModel.GetCalendarOwnerSchedules(owner)[index];
-            return new() { ItemType=owner.ItemType,Title=owner.Title,ScheduledAt=entry.ScheduledAt,ScheduleNote=entry.Note,
-                SourceEntry=entry,Note=owner.Note,Item=owner.Item };
+            return new() { Title=owner.Title,ScheduledAt=entry.ScheduledAt,ScheduleNote=entry.Note,
+                SourceEntry=entry,Item=owner.Item };
         }
         public void Write(CalendarScheduledItemViewModel owner,IEnumerable<NoteScheduleEntry> entries)
         {
             // Persistence-free fixture: production setters also normalize and replace entry references.
             var next=entries.Select(entry=>entry.Copy())
                 .OrderBy(entry=>entry.ScheduledAt).ThenBy(entry=>entry.Note,StringComparer.CurrentCultureIgnoreCase).ToList();
-            if(owner.Note is { } note) { note.Document.Schedules=next; note.Document.ScheduledAt=next.FirstOrDefault()?.ScheduledAt; note.Document.ScheduleNote=next.FirstOrDefault()?.Note ?? ""; }
-            else owner.Item!.Document.Schedules=next;
+            owner.Item.Document.Schedules=next;
             Writes++;
         }
         private void Refresh() => Planner.ReplaceIndex(Owners.Where(owner=>!owner.IsDeleted)
@@ -91,8 +89,8 @@ public sealed class CalendarReminderActionsTests
     public void Deleted_owner_is_not_restored_and_dismiss_clears_session_history()
     {
         var library=new Library(); var owner=library.Add(EditorDocumentKind.Note,new NoteScheduleEntry() { ScheduledAt=DateTime.Today });
-        library.Actions.Remove(Library.Occurrence(owner)); owner.Note!.Document.IsDeleted=true;
-        Assert.False(library.Actions.Undo()); Assert.Empty(owner.Note.Document.Schedules);
+        library.Actions.Remove(Library.Occurrence(owner)); owner.Item.Document.IsDeleted=true;
+        Assert.False(library.Actions.Undo()); Assert.Empty(owner.Item.Document.Schedules!);
         library.Actions.Dismiss(); Assert.False(library.Planner.CanUndo); Assert.False(library.Planner.HasFeedback);
     }
     [Fact]
@@ -103,7 +101,7 @@ public sealed class CalendarReminderActionsTests
         Assert.Equal(20,library.Actions.UndoCount);
         for(var i=0;i<20;i++) Assert.True(library.Actions.Undo());
         Assert.False(library.Actions.Undo()); Assert.Equal(DateTime.Today.AddDays(5).AddHours(12),MainViewModel.GetCalendarOwnerSchedules(owner)[0].ScheduledAt);
-        Assert.Equal("not a document",owner.Note!.Document.Content);
+        Assert.Equal("not a document",((NoteDocument)owner.Item.Document).Content);
     }
     [Fact]
     public void Undo_ignores_display_order_but_preserves_duplicate_multiplicity()

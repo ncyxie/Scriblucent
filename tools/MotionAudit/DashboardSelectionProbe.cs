@@ -31,7 +31,7 @@ internal static partial class Program
             {
                 Notes = Enumerable.Range(0, 48).Select(i => new NoteDocument
                 { Title = i == 2 ? "Planning a longer title that must leave room for selection" : $"Planning {i:D2}", Content = "A thought to develop.", GroupId = i < 3 ? group : null }).ToList(),
-                Groups = [new NoteGroupData { GroupId = group, Name = "Selection research" }]
+                Groups = [new LibraryGroupData { GroupId = group, Name = "Selection research" }]
             }));
             File.WriteAllText(Path.Combine(store, "flashcard-sets.json"), JsonSerializer.Serialize(new FlashcardSetStoreData
             {
@@ -100,7 +100,7 @@ internal static partial class Program
                     Require(vm.DashboardSelection.IsActive && vm.DashboardSelection.Count == 0, "Clear all unexpectedly exited selection.");
                     var ordered = kind switch
                     {
-                        Scriblucent.Services.EditorDocumentKind.Note => vm.NoteGroups.SelectMany(g => g.Notes).Select(n => n.Document.Id).Concat(vm.NotesView.Cast<NoteCardViewModel>().Select(n => n.Document.Id)),
+                        Scriblucent.Services.EditorDocumentKind.Note => vm.Notes.Groups.SelectMany(g => g.Items).Select(n => n.Document.Id).Concat(vm.Notes.View.Cast<NoteCardViewModel>().Select(n => n.Document.Id)),
                         Scriblucent.Services.EditorDocumentKind.Flashcards => vm.FlashcardSets.Groups.SelectMany(g => g.Items).Select(n => n.Document.Id).Concat(vm.FlashcardSets.View.Cast<FlashcardSetViewModel>().Select(n => n.Document.Id)),
                         Scriblucent.Services.EditorDocumentKind.MindMap => vm.MindMaps.Groups.SelectMany(g => g.Items).Select(n => n.Document.Id).Concat(vm.MindMaps.View.Cast<MindMapViewModel>().Select(n => n.Document.Id)),
                         _ => vm.Quizzes.Groups.SelectMany(g => g.Items).Select(n => n.Document.Id).Concat(vm.Quizzes.View.Cast<QuizViewModel>().Select(n => n.Document.Id))
@@ -120,7 +120,7 @@ internal static partial class Program
                     Require(vm.DashboardSelection.Count == 0 && vm.DashboardSelection.TotalCount == 0, "Filtering kept hidden selections.");
                     vm.ActiveSearchQuery = "";
                     try { WaitLoading(() => vm.DashboardSelection.TotalCount == 49); }
-                    catch (Exception error) { throw new InvalidOperationException($"Restored {theme}/{mode}/{kind}: total={vm.DashboardSelection.TotalCount}, active={vm.DashboardSelection.IsActive}, query={vm.ActiveSearchQuery}, notes={vm.Notes.Count}/{vm.NoteGroups.Count}/{vm.NotesView.Cast<object>().Count()}, flashcards={vm.FlashcardSets.Items.Count}/{vm.FlashcardSets.Groups.Count}/{vm.FlashcardSets.View.Cast<object>().Count()}, quizzes={vm.Quizzes.Items.Count}/{vm.Quizzes.Groups.Count}/{vm.Quizzes.View.Cast<object>().Count()}, maps={vm.MindMaps.Items.Count}/{vm.MindMaps.Groups.Count}/{vm.MindMaps.View.Cast<object>().Count()}", error); }
+                    catch (Exception error) { throw new InvalidOperationException($"Restored {theme}/{mode}/{kind}: total={vm.DashboardSelection.TotalCount}, active={vm.DashboardSelection.IsActive}, query={vm.ActiveSearchQuery}, notes={vm.Notes.Items.Count}/{vm.Notes.Groups.Count}/{vm.Notes.View.Cast<object>().Count()}, flashcards={vm.FlashcardSets.Items.Count}/{vm.FlashcardSets.Groups.Count}/{vm.FlashcardSets.View.Cast<object>().Count()}, quizzes={vm.Quizzes.Items.Count}/{vm.Quizzes.Groups.Count}/{vm.Quizzes.View.Cast<object>().Count()}, maps={vm.MindMaps.Items.Count}/{vm.MindMaps.Groups.Count}/{vm.MindMaps.View.Cast<object>().Count()}", error); }
                     SelectionClick((Button)dock.FindName("DoneButton")); Pump(220);
                     WaitLoading(() => !dock.IsVisible);
                     Require(!vm.DashboardSelection.IsActive && !dock.IsVisible && ControlTree(page).OfType<CollectionSelectionFrame>().All(f => !f.IsItemSelected), "Exit retained selection decoration.");

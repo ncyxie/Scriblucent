@@ -42,17 +42,12 @@ public class ManualOrderingTests
     {
         using var fixture = new OrderingFixture(); var model = fixture.Model;
         object Create(int number, Guid? group = null, bool pinned = false)
-        {
-            var modified = new DateTime(2026, 1, 1).AddDays(number);
-            return scope == DashboardMotionScope.Notes
-                ? model.AddNoteFromDocument(new NoteDocument { Title = number.ToString(), GroupId = group, IsPinned = pinned, LastModified = modified })
-                : model.Put(LibraryKit.Item(scope.Kind(), number.ToString(), group, pinned, modified));
-        }
+            => model.Put(LibraryKit.Item(scope.Kind(), number.ToString(), group, pinned, new DateTime(2026, 1, 1).AddDays(number)));
         var library = model.LibraryOf(scope.Kind());
-        string SortKey() => library?.SortKey ?? model.SelectedSortOptionKey;
-        static DateTime Modified(object item) => item is ILibraryItem card ? card.Document.LastModified : ((NoteCardViewModel)item).Document.LastModified;
+        string SortKey() => library.SortKey;
+        static DateTime Modified(object item) => ((ILibraryItem)item).Document.LastModified;
         var a = Create(1); var b = Create(2); var c = Create(3); var pin = Create(4, pinned: true);
-        var dates = model.Cards(scope.Kind()).ToDictionary(item => MainViewModel.DashboardOrderItem.From(item).Id,
+        var dates = model.Cards(scope.Kind()).ToDictionary(item => ((ILibraryItem)item).Document.Id,
             item => Modified(item));
         Assert.False(model.TryReorderDashboard([a], pin, false));
         Assert.NotEqual(SortKeys.SortManual, SortKey());
@@ -61,19 +56,16 @@ public class ManualOrderingTests
         Assert.True(model.TryReorderDashboard([a], c, false));
         Assert.Equal(SortKeys.SortManual, SortKey());
         IEnumerable<object> View() => scope switch { DashboardMotionScope.Flashcards => model.FlashcardSets.View.Cast<object>(),
-            DashboardMotionScope.MindMaps => model.MindMaps.View.Cast<object>(), DashboardMotionScope.Quizzes => model.Quizzes.View.Cast<object>(), _ => model.NotesView.Cast<object>() };
+            DashboardMotionScope.MindMaps => model.MindMaps.View.Cast<object>(), DashboardMotionScope.Quizzes => model.Quizzes.View.Cast<object>(), _ => model.Notes.View.Cast<object>() };
         Assert.Equal(new[] { pin, a, c, b }, View());
         foreach (var item in model.Cards(scope.Kind()))
         {
-            var entry = MainViewModel.DashboardOrderItem.From(item);
+            var entry = ((ILibraryItem)item).Document;
             var date = Modified(item);
             Assert.Equal(dates[entry.Id], date);
         }
         // Switch away and back: manual metadata survives automatic sorting.
-        void Sort(string key)
-        {
-            if (library is not null) library.SortKey = key; else model.SelectedSortOptionKey = key;
-        }
+        void Sort(string key) => library.SortKey = key;
         Sort("title-asc"); Sort(SortKeys.SortManual);
         Assert.Equal(new[] { pin, a, c, b }, View());
         var fresh = Create(7);
@@ -81,25 +73,40 @@ public class ManualOrderingTests
         object Duplicate(object source)
         {
             var previous = model.Cards(scope.Kind()).ToHashSet();
-            if (library is not null) library.DuplicateItems([((ILibraryItem)source).Document.Id]); else ((NoteCardViewModel)source).DuplicateCommand.Execute(null);
+            library.DuplicateItems([((ILibraryItem)source).Document.Id]);
             return model.Cards(scope.Kind()).Single(item => !previous.Contains(item));
         }
         var copy = Duplicate(a);
         var arranged = View().ToArray();
         Assert.Same(copy, arranged[Array.IndexOf(arranged, a) + 1]);
         var pinCopy = Duplicate(pin);
-        Assert.True(MainViewModel.DashboardOrderItem.From(pinCopy).Pinned);
+        Assert.True(((ILibraryItem)pinCopy).IsPinned);
         Assert.Same(pinCopy, View().ElementAt(1));
         var group = Guid.NewGuid(); var g1 = Create(5, group); var g2 = Create(6, group);
         Assert.True(model.TryReorderDashboard([b, c], g1, false));
-        Assert.Equal(group, MainViewModel.DashboardOrderItem.From(b).Group);
-        Assert.Equal(group, MainViewModel.DashboardOrderItem.From(c).Group);
+        Assert.Equal(group, ((ILibraryItem)b).Document.GroupId);
+        Assert.Equal(group, ((ILibraryItem)c).Document.GroupId);
         fixture.FlushNotes();
         var file = scope switch { DashboardMotionScope.Flashcards => "flashcard-sets.json", DashboardMotionScope.MindMaps => "mind-maps.json", DashboardMotionScope.Quizzes => "quizzes.json", _ => "notes.json" };
         using var json = JsonDocument.Parse(File.ReadAllText(Path.Combine(fixture.Documents, file)));
         var saved = json.RootElement.GetProperty("ManualOrder").EnumerateArray().Select(item => item.GetGuid()).ToArray();
-        Assert.True(Array.IndexOf(saved, MainViewModel.DashboardOrderItem.From(c).Id) < Array.IndexOf(saved, MainViewModel.DashboardOrderItem.From(b).Id));
-        Assert.Contains(MainViewModel.DashboardOrderItem.From(g2).Id, saved);
+        Assert.True(Array.IndexOf(saved, ((ILibraryItem)c).Document.Id) < Array.IndexOf(saved, ((ILibraryItem)b).Document.Id));
+        Assert.Contains(((ILibraryItem)g2).Document.Id, saved);
+    });
+    [Theory]
+    [InlineData(EditorDocumentKind.Note)] [InlineData(EditorDocumentKind.Flashcards)] [InlineData(EditorDocumentKind.MindMap)] [InlineData(EditorDocumentKind.Quiz)]
+    public void A_moved_group_is_a_step_of_its_own_and_keeps_its_place_through_others(EditorDocumentKind kind) => Sta(() =>
+    {
+        using var fixture = new OrderingFixture(); var model = fixture.Model; var library = model.LibraryOf(kind);
+        var items = Enumerable.Range(1, 4).Select(i => model.Put(LibraryKit.Item(kind, i.ToString(), modified: new DateTime(2026, 1, i))).Document.Id).ToArray();
+        DashboardGroups.Make(model, kind.Scope(), items[0], items[1]); DashboardGroups.Make(model, kind.Scope(), items[2], items[3]);
+        Assert.True(library.RenameGroup(library.Groups[0], "One")); Assert.True(library.RenameGroup(library.Groups[1], "Two"));
+        string Groups() => string.Join(" ", library.Groups.Select(group => group.Name));
+        Assert.True(library.ReorderGroups(library.Groups[0], library.Groups[1], after: true)); Assert.Equal("Two One", Groups());
+        Assert.True(library.Undo()); Assert.Equal("One Two", Groups());
+        Assert.True(library.Redo()); Assert.Equal("Two One", Groups());
+        // Another step taken back leaves the groups where they were put.
+        Assert.True(library.RenameGroup(library.Groups[0], "Three")); Assert.True(library.Undo()); Assert.Equal("Two One", Groups());
     });
     private sealed class OrderingFixture : IDisposable
     {

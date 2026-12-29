@@ -23,27 +23,17 @@ public partial class MainViewModel
     /// <summary>The reminders whose time has come.</summary>
     public ReminderBell Bell => _bell ??= new(() => AppSettingsService.Load().Bell, () => AppSettingsService.Save(AppSettingsService.Load()));
     /// <summary>Every document has been read, or could not be.</summary>
-    private bool HasReadEverything => (_notesLoadComplete || _notesLoadFailed) && Libraries.All(library => library.IsReady || library.LoadFailed);
+    private bool HasReadEverything => Libraries.All(library => library.IsReady || library.LoadFailed);
     private CalendarReminderActions? _calendarReminderActions;
     internal CalendarReminderActions CalendarReminderActions => _calendarReminderActions ??= new(
         CalendarPlanner, ResolveCalendarOwner, GetCalendarOwnerSchedules, SetCalendarOwnerSchedules, RefreshCalendarPlanner);
     private CalendarScheduledItemViewModel? ResolveCalendarOwner(EditorDocumentKind type, Guid id)
-        => LibraryOf(type) is { } library ? library.Find(id) is { Document.IsDeleted: false } item ? CalendarOwner(item) : null
-            : FindNoteById(id) is { Document.IsDeleted: false } note ? CalendarOwner(note) : null;
-    private static CalendarScheduledItemViewModel CalendarOwner(NoteCardViewModel note)
-        => new() { ItemType = EditorDocumentKind.Note, Note = note, Title = note.Title, ScheduledAt = DateTime.MinValue };
-    private static CalendarScheduledItemViewModel CalendarOwner(ILibraryItem item)
-        => new() { ItemType = item.Kind, Item = item, Title = item.Title, ScheduledAt = DateTime.MinValue };
+        => LibraryOf(type).Find(id) is { Document.IsDeleted: false } item ? CalendarOwner(item) : null;
+    private static CalendarScheduledItemViewModel CalendarOwner(ILibraryItem item) => new() { Item = item, Title = item.Title, ScheduledAt = DateTime.MinValue };
     internal void RefreshCalendarPlanner() => RefreshCalendarScheduledNotes();
     public IReadOnlyList<CalendarScheduledItemViewModel> GetCalendarOwners() =>
-        Notes.Where(owner => !owner.Document.IsDeleted).Select(CalendarOwner)
-        .Concat(Libraries.SelectMany(library => library.Items).Where(owner => !owner.Document.IsDeleted).Select(CalendarOwner))
-        .OrderBy(owner => owner.Title, StringComparer.CurrentCultureIgnoreCase).ToArray();
-    public static IReadOnlyList<Scriblucent.Models.NoteScheduleEntry> GetCalendarOwnerSchedules(CalendarScheduledItemViewModel owner)
-        => owner.Note is not null ? GetEffectiveSchedules(owner.Note.Document) : owner.Item?.Document.Schedules ?? [];
+        Libraries.SelectMany(library => library.Items).Select(CalendarOwner).OrderBy(owner => owner.Title, StringComparer.CurrentCultureIgnoreCase).ToArray();
+    public static IReadOnlyList<Scriblucent.Models.NoteScheduleEntry> GetCalendarOwnerSchedules(CalendarScheduledItemViewModel owner) => owner.Item.Document.Schedules ?? [];
     public void SetCalendarOwnerSchedules(CalendarScheduledItemViewModel owner, IEnumerable<Scriblucent.Models.NoteScheduleEntry> entries)
-    {
-        if (owner.Note is not null) SetNoteSchedules(owner.Note, entries);
-        else if (owner.Item is { } item) LibraryOf(item.Kind)!.SetSchedules(item, entries);
-    }
+        => LibraryOf(owner.ItemType).SetSchedules(owner.Item, entries);
 }

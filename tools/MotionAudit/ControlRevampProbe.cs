@@ -258,7 +258,7 @@ internal static partial class Program
         menu.IsOpen = false; owner.Close(); Pump(30);
 
         var notes = Enumerable.Range(0, 12000).Select(i => new Scriblucent.ViewModels.NoteCardViewModel(
-            new Scriblucent.Models.NoteDocument { Title = "Synthetic note " + i }, _ => { })).ToArray();
+            new Scriblucent.Models.NoteDocument { Title = "Synthetic note " + i })).ToArray();
         var link = new InsertHyperlinkDialog("", notes);
         link.Show(); Pump(80);
         ((RadioButton)link.FindName("NoteModeRadioButton")).IsChecked = true;

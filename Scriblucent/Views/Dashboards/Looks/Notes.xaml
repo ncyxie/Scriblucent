@@ -1,5 +1,29 @@
-<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- A note's card is a control of its own (NoteCardControl); these two are for the others' card. -->
-    <DataTemplate x:Key="Look.Body"/>
-    <DataTemplate x:Key="Look.Foot"/>
+<ResourceDictionary x:Class="Scriblucent.Views.Dashboards.Looks.NotesLook"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="clr-namespace:Scriblucent.Controls" xmlns:icons="clr-namespace:Scriblucent.Icons">
+    <!-- The page's place (when it is a subpage) above its preview; the preview takes only the whole
+         lines that fit below it. -->
+    <DataTemplate x:Key="Look.Body">
+        <Grid>
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+            <TextBlock Text="{Binding ParentPath}" FontSize="{StaticResource Type.Caption}" Foreground="{DynamicResource TextColorSecondary}" TextTrimming="CharacterEllipsis">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding ParentPath}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers></Style>
+                </TextBlock.Style>
+            </TextBlock>
+            <controls:NotePreviewPresenter Grid.Row="1" Preview="{Binding Preview, Mode=OneWay}" TextBrush="{DynamicResource TextColorSecondary}"
+                ChipBackground="{DynamicResource TagChipBackground}" ChipForeground="{DynamicResource TagChipForeground}"/>
+        </Grid>
+    </DataTemplate>
+    <!-- How many pages it holds, across from its tags. -->
+    <Dock x:Key="Look.FootSide">Right</Dock>
+    <DataTemplate x:Key="Look.Foot">
+        <Button Style="{StaticResource NoteSubpagesChipStyle}" Click="Subpages_Click"
+            ToolTip="{Binding [Subpages], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [Subpages], Source={StaticResource Loc}}">
+            <StackPanel Orientation="Horizontal">
+                <icons:AppIcon Kind="Files" Width="13" Height="13" VerticalAlignment="Center"/>
+                <TextBlock Text="{Binding SubpageCountText}" Margin="5,0,0,0" VerticalAlignment="Center"/>
+            </StackPanel>
+        </Button>
+    </DataTemplate>
 </ResourceDictionary>

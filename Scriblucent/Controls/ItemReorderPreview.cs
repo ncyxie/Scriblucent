@@ -17,12 +17,10 @@ internal static class ItemReorderPreview
     {
         var (text, kind) = item switch
         {
-            NoteCardViewModel value => (value.Title, AppIconKind.Notes),
             ILibraryItem value => (value.Title, value.Kind.Icon()),
             FlashcardsPreviewWindow.FlashcardPreviewItem value => (new[] { value.Question, value.Answer }.FirstOrDefault(side => !string.IsNullOrWhiteSpace(side))
                 ?? LocalizationService.GetString("ReorderDrag"), AppIconKind.Flashcards),
             QuizPreviewWindow.QuizPreviewQuestion value => (string.IsNullOrWhiteSpace(value.Question) ? value.NumberText : value.Question, AppIconKind.Quizzes),
-            NoteGroupViewModel value => (value.Name, AppIconKind.Group),
             LibraryGroupViewModel value => (value.Name, AppIconKind.Group),
             _ => (LocalizationService.GetString("ReorderDrag"), AppIconKind.GripVertical)
         };

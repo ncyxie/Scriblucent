@@ -65,9 +65,9 @@ internal static class PageMoveDestinations
     /// <summary>Every document of every kind, the one changed last first.</summary>
     internal static IReadOnlyList<PageMoveDestination> Documents(MainViewModel vm)
     {
-        var pages = vm.PageHierarchy().Notes;
-        var all = Walk(vm, [], _ => false, _ => true).Select(page => (page, pages[page.Parent!.Value].LastModified)).ToList();
-        foreach (var library in vm.Libraries)
+        var pages = vm.Notes.PageHierarchy().Notes;
+        var all = Walk(vm.Notes, [], _ => false, _ => true).Select(page => (page, pages[page.Parent!.Value].LastModified)).ToList();
+        foreach (var library in vm.Libraries.Where(library => !library.Nests))
         {
             var groups = library.PageGroups();
             var names = groups.Where(group => group.Id is not null).ToDictionary(group => group.Id!.Value, group => group.Name);

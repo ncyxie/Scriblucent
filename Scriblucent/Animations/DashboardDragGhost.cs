@@ -18,8 +18,7 @@ namespace Scriblucent.Animations;
 /// </summary>
 public static class DashboardDragGhost
 {
-    private const double NoteSourceOpacityDuringDrag = 0.22;
-    private const double ListingSourceOpacityDuringDrag = 0.18;
+    private const double SourceOpacityDuringDrag = 0.18;
     private const double GhostFloatYOffset = -5;
     private const double GhostLiftAboveGrabY = 14;
     private const double GhostShadowPad = 24;
@@ -29,11 +28,6 @@ public static class DashboardDragGhost
     private static object? _activeDragItem;
     private static DragGhostWindow? _activeGhostWindow;
     private static readonly List<CardShadowLayer> HiddenShadowPlates = new();
-
-    public static bool IsActiveDragSource(FrameworkElement element)
-        => DragSourceDimming.IsSource(element)
-            || _activeDragSource?.TryGetTarget(out var source) == true
-                && ReferenceEquals(source, element) && ReferenceEquals(element.DataContext, _activeDragItem);
 
     public static bool TryGetCursorScreenPoint(out Point screenPoint)
     {
@@ -153,8 +147,7 @@ public static class DashboardDragGhost
                 ghostWindow.Show();
                 ghostWindow.AlignToCursor();
                 if (CollectionSelectionFrame.For(dragSource) is not null)
-                    sourceDimming = new DragSourceDimming(owner, _activeDragItem,
-                        dragSource is NoteCardControl ? NoteSourceOpacityDuringDrag : ListingSourceOpacityDuringDrag);
+                    sourceDimming = new DragSourceDimming(owner, _activeDragItem, SourceOpacityDuringDrag);
                 else DimDragSource(dragSource);
 
                 result = DragDrop.DoDragDrop(dragSource, data, allowedEffects);
@@ -223,8 +216,8 @@ public static class DashboardDragGhost
         translate.X = 0;
         translate.Y = 0;
 
-        // Listing motion/hover lives on the named face Border, not the outer drag host.
-        if (TryResolveListingFace(dragSource, out var face) && !ReferenceEquals(face, dragSource))
+        // A card's motion lives on its face, not on the card around it.
+        if (dragSource is LibraryCard { Face: var face })
         {
             UiMotion.Stop(face);
             var (faceScale, faceTranslate) = UiMotion.EnsureScaleTranslateGroup(face);
@@ -236,7 +229,7 @@ public static class DashboardDragGhost
         }
         else
         {
-            UiMotion.Stop(ResolveShadowHost(dragSource));
+            UiMotion.Stop(DashboardMotionCardCatalog.ResolveMotionSurface(dragSource));
         }
 
         dragSource.UpdateLayout();
@@ -244,23 +237,17 @@ public static class DashboardDragGhost
 
     private static void DimDragSource(FrameworkElement dragSource)
     {
-        UiMotion.Stop(ResolveShadowHost(dragSource));
+        UiMotion.Stop(DashboardMotionCardCatalog.ResolveMotionSurface(dragSource));
         HideShadowPlates(dragSource);
 
-        if (dragSource is NoteCardControl noteCard)
-            noteCard.SetDragDimmed(true, NoteSourceOpacityDuringDrag);
-        else
-            dragSource.Opacity = ListingSourceOpacityDuringDrag;
+        dragSource.Opacity = SourceOpacityDuringDrag;
     }
 
     private static void RestoreDragSource(FrameworkElement dragSource)
     {
         RestoreShadowPlates();
 
-        if (dragSource is NoteCardControl noteCard)
-            noteCard.SetDragDimmed(false);
-        else
-            dragSource.ClearValue(UIElement.OpacityProperty);
+        dragSource.ClearValue(UIElement.OpacityProperty);
     }
 
     private static void HideShadowPlates(FrameworkElement dragSource)
@@ -298,21 +285,6 @@ public static class DashboardDragGhost
                 yield return nested;
         }
     }
-
-    private static FrameworkElement ResolveShadowHost(FrameworkElement dragSource)
-    {
-        if (dragSource.FindName("CardBorder") is FrameworkElement cardBorder)
-            return cardBorder;
-
-        if (TryResolveListingFace(dragSource, out var listingFace))
-            return listingFace;
-
-        return dragSource;
-    }
-
-    private static bool IsListingDragSource(FrameworkElement dragSource)
-        => CardSurfaceMotionBehavior.GetIsEnabled(dragSource)
-            && CardSurfaceMotionBehavior.GetProfile(dragSource) == CardSurfaceMotionProfile.Listing;
 
     private static Point ResolveGrabOffsetOnSurface(
         FrameworkElement dragSource,
@@ -485,12 +457,7 @@ public static class DashboardDragGhost
             var face = FindVisibleFace(frame, frame.FaceName);
             if (face is not null) return face;
         }
-        if (dragSource.FindName("CardBorder") is FrameworkElement cardBorder)
-            return cardBorder;
-
-        // Listing hosts wrap CardShadowLayer + face; capture the face only (notes already do).
-        if (TryResolveListingFace(dragSource, out var listingFace))
-            return listingFace;
+        if (dragSource is LibraryCard card) return card.Face;
 
         var childCount = VisualTreeHelper.GetChildrenCount(dragSource);
         for (var i = 0; i < childCount; i++)
@@ -507,60 +474,6 @@ public static class DashboardDragGhost
         if (root is Border { IsVisible: true } face && face.Name == name) return face;
         for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
             if (FindVisibleFace(VisualTreeHelper.GetChild(root, i), name) is { } found) return found;
-        return null;
-    }
-
-    private static bool TryResolveListingFace(FrameworkElement dragSource, out FrameworkElement face)
-    {
-        face = null!;
-        if (!IsListingDragSource(dragSource))
-            return false;
-
-        var shadowName = CardSurfaceMotionBehavior.GetShadowElementName(dragSource);
-        if (!string.IsNullOrWhiteSpace(shadowName)
-            && dragSource.FindName(shadowName) is FrameworkElement namedFace)
-        {
-            face = namedFace;
-            return true;
-        }
-
-        if (FindListingFaceBesideShadowPlate(dragSource) is { } siblingFace)
-        {
-            face = siblingFace;
-            return true;
-        }
-
-        return false;
-    }
-
-    private static Border? FindListingFaceBesideShadowPlate(FrameworkElement dragSource)
-    {
-        var childCount = VisualTreeHelper.GetChildrenCount(dragSource);
-        for (var i = 0; i < childCount; i++)
-        {
-            if (VisualTreeHelper.GetChild(dragSource, i) is not Panel panel)
-                continue;
-
-            Border? face = null;
-            var hasShadowPlate = false;
-            var panelChildCount = VisualTreeHelper.GetChildrenCount(panel);
-            for (var j = 0; j < panelChildCount; j++)
-            {
-                switch (VisualTreeHelper.GetChild(panel, j))
-                {
-                    case CardShadowLayer:
-                        hasShadowPlate = true;
-                        break;
-                    case Border border when face is null:
-                        face = border;
-                        break;
-                }
-            }
-
-            if (hasShadowPlate && face is not null)
-                return face;
-        }
-
         return null;
     }
 

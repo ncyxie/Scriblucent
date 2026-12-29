@@ -3,7 +3,7 @@ using Scriblucent.Services;
 
 namespace Scriblucent.Library;
 
-/// <summary>What a flashcard set, a quiz and a mind map have in common: everything about them but
+/// <summary>What a note, a flashcard set, a quiz and a mind map have in common: everything about them but
 /// their content. A library (<see cref="DocumentLibrary{TDocument,TItem}"/>) works on this alone.</summary>
 public interface ILibraryDocument : ITreeItem
 {
@@ -17,14 +17,18 @@ public interface ILibraryDocument : ITreeItem
     DateTime LastModified { get; set; }
     bool IsDeleted { get; set; }
     DateTime? DeletedAt { get; set; }
-    string AiModelDisplayName { get; set; }
-    bool AiReviewNoticeDismissed { get; set; }
     bool? IsEditorTagsPanelOpen { get; set; }
-    Guid? SourceNoteId { get; set; }
-    NoteSeen? NoteSeen { get; set; }
 
-    /// <summary>In the side panel: never under a page.</summary>
-    Guid? ITreeItem.ParentNoteId => null;
+    // Only pages stand under one another and have icons of their own.
+    new Guid? ParentNoteId { get => null; set { } }
+    new string? Icon { get => null; set { } }
+    Guid? ITreeItem.ParentNoteId => ParentNoteId;
+
+    // Only what is studied is made from a note, and by AI.
+    string AiModelDisplayName { get => string.Empty; set { } }
+    bool AiReviewNoticeDismissed { get => false; set { } }
+    Guid? SourceNoteId { get => null; set { } }
+    NoteSeen? NoteSeen { get => null; set { } }
 }
 
 /// <summary>A library's group as its file keeps it (the order of these is the file's).</summary>

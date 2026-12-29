@@ -102,7 +102,7 @@ internal static partial class Program
             main.EditorWorkspace.ShowPageNavigator(); Pump(2500);
             var window = main.EditorWorkspace.Window ?? throw new Exception("No editor window.");
             window.Left = 60; window.Top = 60; window.Width = 1400; window.Height = 860; Pump(1500);
-            main.EditorWorkspace.OpenNote(vm.Notes.OrderByDescending(n => n.Document.LastModified).First()); Pump(4000);
+            main.EditorWorkspace.OpenNote(vm.Notes.Items.OrderByDescending(n => n.Document.LastModified).First()); Pump(4000);
             for (var i = 1; i <= 3; i++)
             {
                 Watch($"wide, close {i}", () => Press(window), Docked(window));

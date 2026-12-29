@@ -244,7 +244,6 @@ public class MotionFourthPassTests
     {
         var card = new Grid { Width = 220, Height = 140, Background = Brushes.White };
         var button = new Button { Width = 130, Height = 40, Content = "Save" };
-        CardSurfaceMotionBehavior.SetProfile(card, CardSurfaceMotionProfile.NoteCard);
         CardSurfaceMotionBehavior.SetIsEnabled(card, true);
         using var cleanup = new Cleanup(Window(new StackPanel { Children = { card, button } }, theme));
         button.Style = (Style)button.FindResource("DialogPrimaryButtonStyle"); button.ApplyTemplate(); Pump(30);

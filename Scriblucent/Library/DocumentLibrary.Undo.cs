@@ -9,13 +9,26 @@ namespace Scriblucent.Library;
 /// dashboard or in the side panel. Each library has steps of its own: Ctrl+Z among the quizzes never
 /// changes a note out of sight.
 /// </summary>
-public sealed partial class DocumentLibrary<TDocument, TItem>
+public partial class DocumentLibrary<TDocument, TItem>
 {
     /// <summary>Where a document stands, and what these changes touch of it.</summary>
-    private readonly record struct Place(Guid Id, string Title, Guid? Group, bool Pinned, DateTime Modified, bool Trashed, DateTime? DeletedAt)
+    private readonly record struct Place(Guid Id, string Title, Guid? Parent, Guid? Group, bool Pinned, string? Icon, string Tags, DateTime Modified, bool Trashed, DateTime? DeletedAt)
     {
-        internal static Place Of(TItem item) => item.Document is var d ? new(d.Id, d.Title, d.GroupId, d.IsPinned, d.LastModified, d.IsDeleted, d.DeletedAt) : default;
-        internal void Put(TDocument d) => (d.Title, d.GroupId, d.IsPinned, d.LastModified, d.IsDeleted, d.DeletedAt) = (Title, Group, Pinned, Modified, Trashed, DeletedAt);
+        internal static Place Of(TItem item) => item.Document is var d ? new(d.Id, d.Title, d.ParentNoteId, d.GroupId, d.IsPinned, d.Icon,
+            d.Tags is { Count: > 0 } tags ? string.Join('\n', tags) : "", d.LastModified, d.IsDeleted, d.DeletedAt) : default;
+        internal void Put(TDocument d)
+        {
+            if (Place.TagsOf(Tags) is var tags && !tags.SequenceEqual(d.Tags ?? [])) d.Tags = [.. tags];
+            (d.Title, d.ParentNoteId, d.GroupId, d.IsPinned, d.Icon, d.LastModified, d.IsDeleted, d.DeletedAt) = (Title, Parent, Group, Pinned, Icon, Modified, Trashed, DeletedAt);
+        }
+        private static string[] TagsOf(string tags) => tags.Length == 0 ? [] : tags.Split('\n');
+        /// <summary>These tags with what one side of a change has and the other has not: what was tagged since stays.</summary>
+        internal string TagsFrom(Place left, Place place)
+        {
+            if (place.Tags == left.Tags) return Tags;
+            string[] was = TagsOf(left.Tags), to = TagsOf(place.Tags);
+            return string.Join('\n', TagsOf(Tags).Except(was.Except(to)).Union(to.Except(was)));
+        }
         /// <summary>A date alone is no change: saving a document's content moves it.</summary>
         internal bool Same(Place other) => this with { Modified = other.Modified, DeletedAt = other.DeletedAt } == other;
     }
@@ -30,7 +43,9 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
         internal bool Empty => Before is { Items.Count: 0, Order: null, Sort: null, Groups.Count: 0, Favorites: null };
     }
 
-    private readonly UndoHistory _history = new();
+    private protected readonly UndoHistory _history = new();
+    /// <summary>Its steps, for what tells whether there is one.</summary>
+    internal UndoHistory History => _history;
     public bool Undo() => _history.Undo();
     public bool Redo() => _history.Redo();
 
@@ -68,12 +83,15 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
         _history.Settle();
         if (made.Empty) return;
         _history.Record(() => Replay(made, made.Before, made.After), () => Replay(made, made.After, made.Before));
-        var gone = made.Before.Items.Zip(made.After.Items).Where(pair => !pair.First.Trashed && pair.Second.Trashed).Select(pair => pair.Second.Title).ToList();
-        if (gone.Count > 0) _host.MovedToTrash(new(gone.Count == 1 ? gone[0] : LocalizationService.Count(_kind.CountFormatKey, gone.Count), _history));
+        var gone = made.Before.Items.Zip(made.After.Items).Where(pair => !pair.First.Trashed && pair.Second.Trashed).Select(pair => pair.Second.Id).ToHashSet();
+        if (gone.Count > 0) _host.MovedToTrash(new(WhatWent([.. _trash.Where(item => gone.Contains(item.Document.Id))]), _history));
     }
 
+    /// <summary>What went to the trash, in a line.</summary>
+    private protected virtual string WhatWent(IReadOnlyList<TItem> gone) => gone.Count == 1 ? gone[0].Title : LocalizationService.Count(_kind.CountFormatKey, gone.Count);
+
     /// <summary>A change its dashboard makes its own way, as one step.</summary>
-    private T Take<T>(Func<T> change)
+    private protected T Take<T>(Func<T> change)
     {
         if (_history.Within) return change();
         var before = Capture();
@@ -81,7 +99,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
         Record(Compare(before, Capture()));
         return result;
     }
-    private void Take(Action change) => Take(() => { change(); return true; });
+    private protected void Take(Action change) => Take(() => { change(); return true; });
 
     /// <summary>The same for a change in two parts with the cards' motion between them.</summary>
     private (Action Commit, Action React) TakeInTwo(Action commit, Action react)
@@ -99,7 +117,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
 
     /// <summary>A change from the side panel: one step, saved at once, or not made at all
     /// (<see cref="IOException"/>). False when it changed nothing.</summary>
-    private bool Change(Action change, bool show = false)
+    private protected bool Change(Action change, bool show = false)
     {
         if (_history.Within) { change(); return true; }
         var before = Capture();
@@ -134,9 +152,8 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
         var trashed = _trash.Select(item => item.Document.Id).ToHashSet();
         if (to.Items.Any(place => !live.Contains(place.Id) && !trashed.Contains(place.Id))) return UndoOutcome.Gone;
         // Going to the trash: one open with changes is asked about first, and may stay. So does the step.
-        var leaving = to.Items.Zip(from.Items).Where(pair => pair.First.Trashed && !pair.Second.Trashed && live.Contains(pair.First.Id))
-            .Select(pair => new EditorDocumentKey(Kind, pair.First.Id)).ToArray();
-        if (leaving.Length > 0 && _host.EditorRemovalGuard?.Invoke(leaving) == false) return UndoOutcome.Kept;
+        var leaving = to.Items.Zip(from.Items).Where(pair => pair.First.Trashed && !pair.Second.Trashed && live.Contains(pair.First.Id)).Select(pair => pair.First.Id).ToHashSet();
+        if (leaving.Count > 0 && !MayRemove(Whole([.. _items.Where(item => leaving.Contains(item.Document.Id))], _items))) return UndoOutcome.Kept;
         Put(to, from);
         DropSmallGroups();
         SaveOr(() => { Put(from, to); Show(step); });
@@ -161,6 +178,9 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
                 Title = place.Title != left.Title ? place.Title : now.Title,
                 Group = place.Group != left.Group ? place.Group : now.Group,
                 Pinned = place.Pinned != left.Pinned ? place.Pinned : now.Pinned,
+                Parent = place.Parent != left.Parent ? place.Parent : now.Parent,
+                Icon = place.Icon != left.Icon ? place.Icon : now.Icon,
+                Tags = now.TagsFrom(left, place),
             };
             // Its date goes back with it, unless it was edited since: then a new title dates it anew.
             next = next with { Modified = now.Modified == left.Modified ? place.Modified : next.Title != now.Title ? DateTime.Now : now.Modified };
@@ -173,9 +193,12 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
         }
         if (leaving.Count + returning.Count > 0) Quietly(() =>
         {
-            _items.RemoveMany(leaving); _trash.RemoveMany(returning);
-            foreach (var item in leaving) _trash.Add(item);
-            foreach (var item in returning) _items.Add(item);
+            // What was made under a page since goes and comes with it.
+            var (going, coming) = (Whole(leaving, _items), Returning(returning));
+            foreach (var item in going.Except(leaving)) (item.Document.IsDeleted, item.Document.DeletedAt) = (true, DateTime.UtcNow);
+            foreach (var item in coming.Except(returning)) (item.Document.IsDeleted, item.Document.DeletedAt) = (false, null);
+            _items.RemoveMany(going); _trash.RemoveMany(coming);
+            _trash.AddMany(going); _items.AddMany(coming);
         });
         if (to.Order is not null) _order.Set(to.Order);
         if (to.Sort is not null) _sections.Sort = to.Sort;
@@ -184,17 +207,21 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
             else _groupData[id] = new()
             {
                 GroupId = id, Name = group.Name, NameVersion = group.NameVersion, BackgroundColor = group.Color,
-                // One still there keeps the place it has been given since.
-                SortOrder = _groupData.GetValueOrDefault(id)?.SortOrder ?? group.SortOrder
+                // One this change did not move keeps the place it has been given since.
+                SortOrder = _groupData.GetValueOrDefault(id) is { } now && from.Groups.GetValueOrDefault(id)?.SortOrder == group.SortOrder ? now.SortOrder : group.SortOrder
             };
         if (to.Favorites is not null) List.FavoriteOrder = [.. to.Favorites];
     }
+
+    /// <summary>A document's own icon changed: its tab and breadcrumb show it.</summary>
+    internal event EventHandler<Guid>? IconChanged;
 
     /// <summary>Everything that shows the library, told of a change.</summary>
     private void Show(Difference made)
     {
         var touched = made.After.Items.Select(place => place.Id).ToHashSet();
-        foreach (var item in _items.Where(item => touched.Contains(item.Document.Id))) item.NotifyChanged();
+        TItem[] items = [.. _items.Where(item => touched.Contains(item.Document.Id))];
+        foreach (var item in items) item.NotifyChanged();
         // A group kept through the change is the same one on the dashboard: told its name and colour.
         foreach (var id in made.After.Groups.Keys)
             if (_groupData.TryGetValue(id, out var data) && Groups.FirstOrDefault(group => group.GroupId == id) is { } shown)
@@ -203,10 +230,9 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
                 shown.SetBackground(data.BackgroundColor);
             }
         _arranged++;
-        SortItems();
         RefreshTags();
-        ApplyFilters(rebuildGroups: false);
-        ShowArrangement();
+        // Several out of their places cannot be put right one by one; nor can all in a new order.
+        ShowArrangement(items.Length == 1 && made.After is { Sort: null, Order: null } ? items[0] : null);
         NotifyChanged();
         _host.RefreshCalendarScheduledNotes();
         _host.EnsureMassSelectionConsistency();
@@ -216,6 +242,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
         var titles = pairs.Where(pair => pair.First.Title != pair.Second.Title).Select(pair => Find(pair.First.Id)).OfType<TItem>()
             .Select(item => new RenameChange(item.Document.Id, item.Document.Title, item.Document.Title)).ToArray();
         if (titles.Length > 0) _host.TitlesChanged(Kind, titles);
+        foreach (var (was, now) in pairs) if (was.Icon != now.Icon) IconChanged?.Invoke(this, now.Id);
         if (pairs.Any(pair => pair.First.Trashed != pair.Second.Trashed)) _host.NotifyTrashChanged();
         Check(force: true);
     }

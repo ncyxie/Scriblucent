@@ -54,7 +54,7 @@ internal static partial class Program
         File.WriteAllText(Path.Combine(store, "notes.json"), JsonSerializer.Serialize(new NotesStoreData
         {
             Notes = notes,
-            Groups = [new NoteGroupData { GroupId = biology, Name = "Biology", NameVersion = 1, SortOrder = 0, BackgroundColor = "#FF4F8A6B" }]
+            Groups = [new LibraryGroupData { GroupId = biology, Name = "Biology", NameVersion = 1, SortOrder = 0, BackgroundColor = "#FF4F8A6B" }]
         }));
         var settings = new AppSettings { Theme = theme, LastView = "Notes", EnableAiFeatures = false, EnableSpellCheck = false, NoteNavigatorPinned = true };
         AppSettingsService.SettingsDirectoryOverride = store;
@@ -71,11 +71,11 @@ internal static partial class Program
         main.Show();
         var loading = (FrameworkElement)main.FindName("DashboardLoadingLayer");
         WaitLoading(() => vm.IsActiveDashboardReady && loading.Visibility == Visibility.Collapsed, 30000); Pump(800);
-        vm.SelectedSortOptionKey = "title-asc"; Pump(400);
+        vm.Notes.SortKey = "title-asc"; Pump(400);
 
         // The editor beside it (never over it: a covered card takes no clicks), its pages panel
         // docked, one page open.
-        main.OpenNoteEditor(vm.FindNoteById(cell.Id)!); Pump(1500);
+        main.OpenNoteEditor(vm.Notes.Find(cell.Id)!); Pump(1500);
         var window = main.EditorWorkspace.Window ?? throw new Exception("No editor window.");
         window.WindowStartupLocation = WindowStartupLocation.Manual; window.Left = 5; window.Top = 10; window.Width = 1182; window.Height = 860; Pump(600);
         window.ShowPageNavigator(); Pump(1000);
@@ -112,7 +112,7 @@ internal static partial class Program
         // at it: still, and what the pointer would meet at its middle.
         CollectionSelectionFrame Card(Guid id)
         {
-            var name = vm.FindNoteById(id)?.Document.Title ?? id.ToString();
+            var name = vm.Notes.Find(id)?.Document.Title ?? id.ToString();
             var last = new Point(double.NaN, double.NaN); object? over = null;
             for (var tries = 0; tries < 40; tries++)
             {
@@ -193,7 +193,7 @@ internal static partial class Program
             // Past what a card under the pointer lifts by, or the press would land on it.
             var beside = Enumerable.Range(6, 55).SelectMany(d => new[] { new Point(-d, Middle(pressed).Y), new Point(pressed.ActualWidth + d, Middle(pressed).Y), new Point(Middle(pressed).X, pressed.ActualHeight + d) })
                 .First(p => main.InputHitTest(pressed.TranslatePoint(p, main)) is Visual hit
-                    && !ControlTree(Dashboard()).OfType<FrameworkElement>().Any(c => c is NoteCardControl or CollectionSelectionFrame or DashboardTileHost && (ReferenceEquals(c, hit) || c.IsAncestorOf(hit))));
+                    && !ControlTree(Dashboard()).OfType<FrameworkElement>().Any(c => c is LibraryCard or CollectionSelectionFrame or DashboardTileHost && (ReferenceEquals(c, hit) || c.IsAncestorOf(hit))));
             input.Move(pressed, beside); input.Down(); input.Move(pressed, Middle(pressed), 6); input.Up(600);
             Check(PostedInput.SystemDrags == drags && FrontTab() == title, $"a press beside a card, carried onto it, neither drags nor opens it ({PostedInput.SystemDrags - drags} drags, front '{FrontTab()}')");
             pressed = Card(other); var start = Middle(pressed); drags = PostedInput.SystemDrags;
@@ -260,7 +260,7 @@ internal static partial class Program
                 input.Move(pick, new Point(16, 16)); Pump(120);
                 Console.WriteLine("    choosing"); Console.Out.Flush();
                 input.Click(pick, new Point(16, 16), 600);
-                var got = vm.FindNoteById(errands.Id)!.Document.Icon;
+                var got = vm.Notes.Find(errands.Id)!.Document.Icon;
                 if (got != Scriblucent.Icons.MindMapNodeIconCatalog.PickerKinds[n % 6].ToString()) Check(false, $"round {n}: the icon is {got ?? "none"}");
             }
             Console.WriteLine($"60 rounds in {clock.Elapsed.TotalSeconds:0} s, {failures.Count} failed."); watchdog.Stop(); window.Close(); main.Close();
@@ -360,9 +360,22 @@ internal static partial class Program
             Check(model.Selected.Count == 2 && more.IsVisible && treeBar == expectedBar, $"the tree's selection bar has the page actions under its ⋯ ({model.Selected.Count} chosen: {treeBar})");
             if (OpenMenu()?.Items.OfType<MenuItem>().FirstOrDefault(i => i.Header as string == L("MassSelectPinSelected")) is { } favour)
             { input.Move(favour, new Point(30, 10)); Pump(120); input.Click(favour, new Point(30, 10), 900); }
-            var madeBoth = vm.FindNoteById(recipes.Id)!.Document.IsPinned && vm.FindNoteById(errands.Id)!.Document.IsPinned;
+            var madeBoth = vm.Notes.Find(recipes.Id)!.Document.IsPinned && vm.Notes.Find(errands.Id)!.Document.IsPinned;
             Keyboard.Focus(List()); Pump(200); input.Modifiers = ModifierKeys.Control; input.Key(List(), Key.Z, 1200); input.Modifiers = ModifierKeys.None;
-            Check(madeBoth && !vm.FindNoteById(recipes.Id)!.Document.IsPinned && !vm.FindNoteById(errands.Id)!.Document.IsPinned, $"its Add to favorites makes both favourites, one Ctrl+Z takes both back (made {madeBoth})");
+            Check(madeBoth && !vm.Notes.Find(recipes.Id)!.Document.IsPinned && !vm.Notes.Find(errands.Id)!.Document.IsPinned, $"its Add to favorites makes both favourites, one Ctrl+Z takes both back (made {madeBoth})");
+            var into = vm.Notes.Groups[0].GroupId; var movedTo = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
+            movedTo.Tick += (_, _) =>
+            {
+                if (Application.Current.Windows.OfType<Scriblucent.Views.PageSearchDialog>().FirstOrDefault(d => d.IsVisible) is not { } dialog) return;
+                movedTo.Stop(); var box = (TextBox)dialog.FindName("SearchBox"); input.Type(box, vm.Notes.Groups.First(g => g.GroupId == into).Name); Pump(300); input.Key(box, Key.Enter);
+            };
+            input.Click(more, new Point(16, 16), 600); movedTo.Start();
+            if (OpenMenu()?.Items.OfType<MenuItem>().FirstOrDefault(i => i.Header as string == L("MoveTo")) is { } moveBoth) { input.Move(moveBoth, new Point(30, 10)); Pump(120); input.Click(moveBoth, new Point(30, 10), 900); }
+            movedTo.Stop(); Pump(400);
+            Check(vm.Notes.Find(recipes.Id)!.Document.GroupId == into && vm.Notes.Find(errands.Id)!.Document.GroupId == into && model.IsSelecting && model.Selected.Count == 2,
+                $"its Move to takes both along, and they stay chosen ({model.Selected.Count} chosen)");
+            Keyboard.Focus(List()); Pump(200); input.Modifiers = ModifierKeys.Control; input.Key(List(), Key.Z, 1200); input.Modifiers = ModifierKeys.None;
+            Check(vm.Notes.Find(recipes.Id)!.Document.GroupId is null && model.Selected.Count == 2, "one Ctrl+Z takes both back, still chosen");
             model.EndSelecting(); Pump(300);
             vm.DashboardSelection.Begin(recipes.Id); vm.DashboardSelection.Toggle(errands.Id); Pump(400);
             var dock = (CollectionSelectionDock)main.FindName("DashboardSelectionDock");
@@ -429,7 +442,7 @@ internal static partial class Program
             while (since.ElapsedMilliseconds < 5000 && followed < 0)
             {
                 Pump(20);
-                if (gone < 0 && vm.FindNoteById(ideas.Id) is null) gone = since.ElapsedMilliseconds;
+                if (gone < 0 && vm.Notes.Find(ideas.Id) is null) gone = since.ElapsedMilliseconds;
                 if (gone >= 0 && model.Rows.All(r => r.Title != "Ideas")) followed = since.ElapsedMilliseconds;
             }
             Check(gone >= 0 && followed >= 0 && followed - gone < 700, $"Delete on a card trashes the page, and the tree follows (gone at {gone} ms, off the tree at {followed} ms)");
@@ -458,20 +471,20 @@ internal static partial class Program
             Check(cardChose && rowChose && !model.IsSelecting, $"Space starts choosing with a focused card, and with the tree's row, alike (card {cardChose}, row {rowChose})");
 
             Console.WriteLine("One undo:");
-            var trashed = vm.FindNoteById(ideas.Id) is null;
-            if (!trashed) { vm.TrashPageBranch(ideas.Id); Pump(600); }
+            var trashed = vm.Notes.Find(ideas.Id) is null;
+            if (!trashed) { vm.Notes.TrashItems([ideas.Id]); Pump(600); }
             Keyboard.Focus(List()); Pump(200);
             input.Modifiers = ModifierKeys.Control; input.Key(List(), Key.Z, 1200); input.Modifiers = ModifierKeys.None;
-            Check(vm.FindNoteById(ideas.Id) is not null && Find(ideas.Id) is not null, "Ctrl+Z in the tree brings back a page trashed on the dashboard");
+            Check(vm.Notes.Find(ideas.Id) is not null && Find(ideas.Id) is not null, "Ctrl+Z in the tree brings back a page trashed on the dashboard");
             input.RightClick(List(), At(Row("Reading list")), 500);
             if (OpenMenu()?.Items.OfType<MenuItem>().FirstOrDefault(i => i.Header as string == L("AddToFavorites")) is { } favorite)
             { input.Move(favorite, new Point(30, 10)); Pump(120); input.Click(favorite, new Point(30, 10), 600); }
             CloseMenu();
-            var favored = vm.FindNoteById(reading.Id)!.Document.IsPinned;
+            var favored = vm.Notes.Find(reading.Id)!.Document.IsPinned;
             Card(genetics.Id).Focus(); Pump(200);
             input.Modifiers = ModifierKeys.Control; input.Key(Card(genetics.Id), Key.Z, 1200); input.Modifiers = ModifierKeys.None;
-            Check(favored && !vm.FindNoteById(reading.Id)!.Document.IsPinned, "Ctrl+Z on the dashboard takes back a favourite made in the tree");
-            NoteDocument? Of(NoteDocument page) => vm.FindNoteById(page.Id)?.Document;
+            Check(favored && !vm.Notes.Find(reading.Id)!.Document.IsPinned, "Ctrl+Z on the dashboard takes back a favourite made in the tree");
+            NoteDocument? Of(NoteDocument page) => vm.Notes.Find(page.Id)?.Document;
             void Undo(bool redo = false)
             {
                 input.Modifiers = redo ? ModifierKeys.Control | ModifierKeys.Shift : ModifierKeys.Control;
@@ -498,14 +511,14 @@ internal static partial class Program
             Check(chosen == 2 && both && Of(errands) is not null && Of(recipes) is not null && model.Rows.Any(r => r.Title == "Recipes"), $"two chosen cards, deleted, come back in one step (chosen {chosen}, gone {both})");
             if (vm.DashboardSelection.IsActive) { vm.DashboardSelection.End(); Pump(400); }
             // Asked for while a card is still leaving, undo does not take back the step before.
-            vm.SetFavorite(plans.Id, true); Pump(600);
-            Card(recipes.Id).Focus(); vm.FindNoteById(recipes.Id)!.DeleteCommand.Execute(null); Pump(60); Undo();
+            vm.Notes.SetFavorite(plans.Id, true); Pump(600);
+            Card(recipes.Id).Focus(); vm.Notes.RequestDelete(vm.Notes.Find(recipes.Id)!); Pump(60); Undo();
             Check(Of(plans)!.IsPinned, "undo while a card is leaving never takes back the step before it"); if (Of(recipes) is null) Undo();
             Check(Of(recipes) is not null, "and takes back the card's leaving after it"); Undo();
             Check(!Of(plans)!.IsPinned && Find(recipes.Id) is not null, "then the step before");
 
             Console.WriteLine("One meaning for a drop:");
-            var readingCard = vm.FindNoteById(reading.Id)!; var journalCard = vm.FindNoteById(journal.Id)!;
+            var readingCard = vm.Notes.Find(reading.Id)!; var journalCard = vm.Notes.Find(journal.Id)!;
             Card(journal.Id);
             var grid = ControlTree(Dashboard()).OfType<ItemsControl>().First(l => ItemReorderBehavior.GetKind(l) == ItemReorderKind.DashboardItems && l.Items.Contains(journalCard));
             grid.UpdateLayout();
@@ -517,15 +530,13 @@ internal static partial class Program
             var drop = ReorderEvent(grid, target, data, centre, DragDrop.PreviewDropEvent);
             if (!drop.Handled) ReorderEvent(grid, target, data, centre, DragDrop.DropEvent);
             Pump(800);
-            var nested = vm.FindNoteById(reading.Id)?.Document;
-            var dropped = nested?.ParentNoteId == journal.Id;
-            Check(nested?.ParentNoteId == journal.Id && Find(reading.Id) is null && model.Rows.Any(r => r.Title == "Reading list" && r.ParentId == journal.Id),
-                $"a card dropped on a card's middle becomes its subpage, as in the tree (parent {(nested?.ParentNoteId == journal.Id ? "Journal" : nested?.ParentNoteId?.ToString() ?? "none")}, group {nested?.GroupId?.ToString() ?? "none"})");
+            var dropped = Of(reading)!.GroupId is { } made && Of(journal)!.GroupId == made && Of(reading)!.ParentNoteId is null;
+            Check(dropped && Find(reading.Id) is not null && Find(journal.Id) is not null, $"a card dropped on a card's middle makes a group with it, and both stay (groups {Of(reading)!.GroupId}, {Of(journal)!.GroupId})");
             Keyboard.Focus(List()); Pump(200);
             input.Modifiers = ModifierKeys.Control; input.Key(List(), Key.Z, 1200); input.Modifiers = ModifierKeys.None;
-            Check(dropped && vm.FindNoteById(reading.Id)?.Document.ParentNoteId is null && Find(reading.Id) is not null, "Ctrl+Z in the tree takes back a drop made on the dashboard");
+            Check(dropped && Of(reading)!.GroupId is null && Of(journal)!.GroupId is null && Find(reading.Id) is not null, "Ctrl+Z in the tree takes back a drop made on the dashboard");
             // The side of a card, in a group too: beside it, as in the tree, and taken back like any step.
-            var geneticsCard = vm.FindNoteById(genetics.Id)!; Card(genetics.Id);
+            var geneticsCard = vm.Notes.Find(genetics.Id)!; Card(genetics.Id);
             var groupGrid = ControlTree(Dashboard()).OfType<ItemsControl>().First(l => ItemReorderBehavior.GetKind(l) == ItemReorderKind.DashboardItems && l.Items.Contains(geneticsCard));
             target = (FrameworkElement)groupGrid.ItemContainerGenerator.ContainerFromItem(geneticsCard);
             bounds = target.TransformToAncestor(groupGrid).TransformBounds(new Rect(target.RenderSize));
@@ -563,14 +574,13 @@ internal static partial class Program
             }
             void OnCard(Guid id, string key) { input.RightClick(Card(id), Middle(Card(id)), 500); Choose(key); }
             void OnRow(string title, string key) { input.RightClick(List(), At(Row(title)), 500); Choose(key); }
-            NoteDocument Doc(Guid id) => vm.FindNoteById(id)!.Document;
-            int Children(Guid id) => vm.Notes.Count(n => n.Document.ParentNoteId == id);
+            NoteDocument Doc(Guid id) => vm.Notes.Find(id)!.Document;
+            int Children(Guid id) => vm.Notes.Items.Count(n => n.Document.ParentNoteId == id);
             // The page's icon on its card, before its title, and the same in the card's scroll tile.
             void IconOnCard(Guid id, Scriblucent.Icons.AppIconKind kind)
             {
                 Pump(400);
-                DependencyObject? at = Card(id); while (at is not null and not NoteCardControl) at = VisualTreeHelper.GetParent(at);
-                if (at is not NoteCardControl note) { Check(false, "the card with an icon is not shown"); return; }
+                if (ControlTree(Card(id)).OfType<LibraryCard>().FirstOrDefault() is not { } note) { Check(false, "the card with an icon is not shown"); return; }
                 var shown = ControlTree(note).OfType<Scriblucent.Icons.AppIcon>().FirstOrDefault(i => i.Kind == kind && i.IsVisible);
                 var title = ControlTree(note).OfType<TextBlock>().First(t => t.Text == Doc(id).Title);
                 if (shown is null) { Check(false, $"the card shows no {kind} icon"); return; }
@@ -639,9 +649,9 @@ internal static partial class Program
                 On(errands.Id, "Errands", "MoveTo"); Pump(600);
                 Check(moveAsked() && answeredOwner == (onDashboard ? (Window)main : window), $"Move to…, on a {where}, asks where over its own window");
 
-                var copies = vm.Notes.Count(n => n.Document.Title.StartsWith("Errands") && n.Document.Id != errands.Id && n.Document.ParentNoteId is null);
+                var copies = vm.Notes.Items.Count(n => n.Document.Title.StartsWith("Errands") && n.Document.Id != errands.Id && n.Document.ParentNoteId is null);
                 On(errands.Id, "Errands", "Duplicate"); Pump(600);
-                var copiesNow = vm.Notes.Count(n => n.Document.Title.StartsWith("Errands") && n.Document.Id != errands.Id && n.Document.ParentNoteId is null);
+                var copiesNow = vm.Notes.Items.Count(n => n.Document.Title.StartsWith("Errands") && n.Document.Id != errands.Id && n.Document.ParentNoteId is null);
                 Check(copiesNow == copies + 1, $"Duplicate, on a {where}, copies the page ({copies}→{copiesNow})");
 
                 var infoShown = AnswerNextDialog(primary: false);
@@ -658,7 +668,7 @@ internal static partial class Program
 
                 On(plans.Id, "Plans", "RemoveFromGroup"); Pump(700);
                 Check(Doc(plans.Id).GroupId is null, $"Remove from group, on a {where}, takes it out of its group");
-                vm.MovePage(plans.Id, parent: null, group: biology); Pump(500);
+                vm.Notes.MovePage(plans.Id, parent: null, group: biology); Pump(500);
 
                 On(recipes.Id, "Recipes", "SelectMultiple"); Pump(500);
                 var choosing = onDashboard ? vm.DashboardSelection.IsActive && vm.DashboardSelection.Contains(recipes.Id) : model.IsSelecting && model.Selected.Contains(recipes.Id);
@@ -671,9 +681,9 @@ internal static partial class Program
             // Open in a tab, the page's editor asks before it closes.
             var closeAsked = AnswerNextDialog(primary: true);
             OnCard(leaf, "Delete"); Pump(1500);
-            closeAsked(); Check(vm.FindNoteById(leaf) is null, "Delete, on a card, trashes the page");
+            closeAsked(); Check(vm.Notes.Find(leaf) is null, "Delete, on a card, trashes the page");
             OnRow("Errands", "Delete"); Pump(1200);
-            Check(vm.FindNoteById(errands.Id) is null, "Delete, on a row, trashes the page");
+            Check(vm.Notes.Find(errands.Id) is null, "Delete, on a row, trashes the page");
         }
         catch (Exception error) { failures.Add("stopped: " + error.Message); Console.WriteLine(error); }
     kinds:
@@ -697,7 +707,7 @@ internal static partial class Program
                     };
                     if (!saved) throw new Exception($"{title} was not saved.");
                 }
-                Pump(1200); vm.SelectedSortOptionKey = "title-asc"; Pump(600);
+                Pump(1200); vm.Notes.SortKey = "title-asc"; Pump(600);
                 input.Click(Card(ids[1]), Middle(Card(ids[1])), 2000);
                 Check(FrontTab() == $"{kind} 02", $"a click opens the card (front '{FrontTab()}')");
                 var before = Tabs();

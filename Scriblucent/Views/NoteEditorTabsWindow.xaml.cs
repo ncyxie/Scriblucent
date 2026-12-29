@@ -100,7 +100,7 @@ public partial class EditorWorkspaceWindow : Window
                 if (sharedDataContext is not MainViewModel vm) { done(false); return; }
                 var snapshot = editor.CaptureWorkspaceDocument(exact);
                 var mark = session!.Capture();
-                vm.CommitEditorNote(note, snapshot, saved => { if (saved) mark(); done(saved); });
+                vm.Notes.CommitFromEditor(snapshot, saved => { if (saved) mark(); done(saved); });
             }
         };
         AddSession(session, animateContent, background);
@@ -153,7 +153,7 @@ public partial class EditorWorkspaceWindow : Window
 
     /// <summary>A tab's icon: its kind of document's, or a page's own icon when it has one.</summary>
     private AppIconKind TabIconKind(EditorSession session)
-        => session.Key.Kind == EditorDocumentKind.Note && DataContext is MainViewModel vm && vm.FindNoteById(session.Key.Id)?.Document.Icon is string name
+        => session.Key.Kind == EditorDocumentKind.Note && DataContext is MainViewModel vm && vm.Notes.Find(session.Key.Id)?.Document.Icon is string name
            && Enum.TryParse<AppIconKind>(name, out var own) ? own : session.Icon;
 
     /// <summary>A page's icon changed (from the tree): its tab follows.</summary>

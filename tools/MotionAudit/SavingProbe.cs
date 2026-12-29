@@ -32,9 +32,9 @@ internal static partial class Program
         var store = Path.Combine(_output, "store-" + kind + theme); if (Directory.Exists(store)) Directory.Delete(store, true);
         Directory.CreateDirectory(store); File.WriteAllText(Path.Combine(store, "blocked"), "in the way of a folder");
         var vm = new MainViewModel(settings, false, false) { PersistenceDirectoryOverride = store };
-        Require(vm.TrySaveNotes(), "Could not initialize the isolated library.");
+        Require(vm.Notes.TrySave(), "Could not initialize the isolated library.");
         foreach (var each in Enum.GetValues<EditorDocumentKind>()) vm.EnsureEditorStoreLoaded(each);
-        Until(() => vm.IsNotesDashboardReady && new[] { vm.LibraryOf(EditorDocumentKind.Flashcards), vm.LibraryOf(EditorDocumentKind.Quiz), vm.LibraryOf(EditorDocumentKind.MindMap) }.All(l => l!.IsReady), "The libraries did not load.");
+        Until(() => vm.Notes.IsReady && new[] { vm.LibraryOf(EditorDocumentKind.Flashcards), vm.LibraryOf(EditorDocumentKind.Quiz), vm.LibraryOf(EditorDocumentKind.MindMap) }.All(l => l!.IsReady), "The libraries did not load.");
         var dashboard = new Window { DataContext = vm, Content = new TextBlock { Text = "Saving" }, Width = 700, Height = 500, ShowInTaskbar = false };
         _app.MainWindow = dashboard; dashboard.Show();
         var service = new EditorWorkspaceService(dashboard, vm); var input = new PostedInput(Pump);
@@ -47,7 +47,7 @@ internal static partial class Program
         var library = vm.LibraryOf(kind); var isNote = kind == EditorDocumentKind.Note;
         string Disk() { try { return string.Concat(Directory.GetFiles(store, "*.json", SearchOption.AllDirectories).Where(f => !f.Contains("-history")).Select(File.ReadAllText)); } catch (IOException) { return ""; } }
         ILibraryDocument? Known(Guid id) => library?.Find(id)?.Document;
-        string Title(Guid id) => isNote ? vm.Notes.First(n => n.Document.Id == id).Document.Title : Known(id)!.Title;
+        string Title(Guid id) => isNote ? vm.Notes.Items.First(n => n.Document.Id == id).Document.Title : Known(id)!.Title;
 
         ILibraryDocument Made(string title) => kind switch
         {
@@ -61,8 +61,8 @@ internal static partial class Program
             Guid id;
             if (isNote)
             {
-                var note = vm.AddNoteFromDocument(new NoteDocument { Title = title, Content = ScribDoc.Serialize(ScribDoc.FromPlainText("A cell is the smallest unit of life.")), ContentFormat = ScribDoc.Format });
-                Require(vm.TrySaveNotes(), "fixture"); id = note.Document.Id; service.OpenNote(note);
+                var note = vm.Notes.AddFromFile(new NoteDocument { Title = title, Content = ScribDoc.Serialize(ScribDoc.FromPlainText("A cell is the smallest unit of life.")), ContentFormat = ScribDoc.Format });
+                Require(vm.Notes.TrySave(), "fixture"); id = note.Document.Id; service.OpenNote(note);
                 Until(() => ((NoteEditorWindow)Session(id).Editor).WebEditorDocumentReady, "The note did not open.");
             }
             else
@@ -185,9 +185,9 @@ internal static partial class Program
             else if (e.Editor is NoteEditorWindow note)
             {
                 note.WebEditor!.Command(EditorCommand.Paste, new JsonObject { ["text"] = "Pasted words " }); asked.Restart();
-                Check(Soon(() => !e.IsDirty && vm.Notes.First(n => n.Document.Id == e.Key.Id).Document.Content.Contains("Pasted words"), 7000), $"text typed in the page is saved by itself ({asked.ElapsedMilliseconds} ms)");
+                Check(Soon(() => !e.IsDirty && vm.Notes.Items.First(n => n.Document.Id == e.Key.Id).Document.Content.Contains("Pasted words"), 7000), $"text typed in the page is saved by itself ({asked.ElapsedMilliseconds} ms)");
                 note.WebEditor.Command(EditorCommand.Paste, new JsonObject { ["text"] = "Last words " }); window.CloseDocument(e.Key);
-                Check(vm.Notes.First(n => n.Document.Id == e.Key.Id).Document.Content.Contains("Last words"), "and the last words before closing are too");
+                Check(vm.Notes.Items.First(n => n.Document.Id == e.Key.Id).Document.Content.Contains("Last words"), "and the last words before closing are too");
             }
             else window.CloseDocument(e.Key);
             Pump(200);
@@ -203,7 +203,7 @@ internal static partial class Program
             // 12. History: the version it was opened in, back in the same place.
             var first = Open("Left"); var h = Open("History"); var right = Open("Right"); window = service.Window!; window.FocusDocument(h.Key); Pump(300);
             Type(h, " changed"); Soon(() => !h.IsDirty, 5000); Type(h, " twice"); Soon(() => !h.IsDirty, 5000);
-            var versions = isNote ? vm.Notes.First(n => n.Document.Id == h.Key.Id).Document.EditHistory : library!.Versions(h.Key.Id);
+            var versions = isNote ? vm.Notes.Items.First(n => n.Document.Id == h.Key.Id).Document.EditHistory : library!.Versions(h.Key.Id);
             Check(versions.Count == 1 && versions[0].Title == "History", $"two saves, one version: the one it was opened in ({versions.Count})");
             var tabs = (TabControl)window.FindName("EditorTabs"); var place = tabs.Items.IndexOf(Tab(h));
             var more = (Button)h.Content.FindName("MoreMenuButton");
@@ -221,7 +221,7 @@ internal static partial class Program
             var back = Session(h.Key.Id);
             Check(Title(h.Key.Id) == "History" && Field(back).Text == "History" && !back.IsDirty, "the version is back, in the editor and in the library");
             Check(tabs.Items.IndexOf(Tab(back)) == place && tabs.SelectedItem == Tab(back), "in the same tab");
-            versions = isNote ? vm.Notes.First(n => n.Document.Id == h.Key.Id).Document.EditHistory : library!.Versions(h.Key.Id);
+            versions = isNote ? vm.Notes.Items.First(n => n.Document.Id == h.Key.Id).Document.EditHistory : library!.Versions(h.Key.Id);
             Check(versions.Count == 2 && versions[^1].Title == "History changed twice", "and what it replaced can be brought back too"); Picture(back, "restored");
             EditMode(back); Focus(back); Type(back, " after"); Check(Soon(() => !back.IsDirty && Disk().Contains("History after"), 6000), "editing goes on and is saved");
 

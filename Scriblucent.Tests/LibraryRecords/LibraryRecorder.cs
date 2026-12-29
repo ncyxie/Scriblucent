@@ -40,7 +40,7 @@ internal sealed partial class LibraryRecorder : IDisposable
     {
         _hand = hand; _path = Path.Combine(folder, hand.FileName);
         if (moving) hand.Vm.MotionHost = new Motion(_motion, Name);
-        _tree = new PageTreeModel(hand.Vm.TreeSource(hand.Kind)); _tree.Attach();
+        _tree = new PageTreeModel(hand.Vm.LibraryOf(hand.Kind)); _tree.Attach();
         _tree.Invalidated += () => _panelTold = true;
         foreach (var (_, owner, name) in hand.Shown()) Follow(owner, [name]);
     }
@@ -81,7 +81,7 @@ internal sealed partial class LibraryRecorder : IDisposable
         var clock = System.Diagnostics.Stopwatch.StartNew();
         while (clock.ElapsedMilliseconds < 420 || _hand.Vm.IsSaving || until?.Invoke() == false)
         {
-            Assert.True(clock.ElapsedMilliseconds < 8000, "Never came to rest.");
+            Assert.True(clock.ElapsedMilliseconds < 8000, $"Never came to rest: ready {_hand.Vm.IsActiveDashboardReady}, saving {_hand.Vm.IsSaving}, {string.Join(", ", _hand.Vm.Libraries.Select(l => $"{l.Kind} {l.IsReady} {l.LoadFailed} {l.IsSaving}"))}");
             Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.SystemIdle); Thread.Sleep(5);
         }
         See();
@@ -90,7 +90,7 @@ internal sealed partial class LibraryRecorder : IDisposable
     private void See()
     {
         var vm = _hand.Vm;
-        Line("items", Titles(_hand.Items));
+        Line("items", Titles(_hand.InOrder));
         Line("groups", string.Join("  ", _hand.Groups.Cast<object>().Select(g =>
             $"{LibraryHand.Of<string>(g, "Name")} {LibraryHand.Of<string>(g, "BackgroundColor")} ({Titles(_hand.InGroup(g))})")));
         Line("ungrouped", Titles(_hand.Ungrouped));
@@ -99,7 +99,7 @@ internal sealed partial class LibraryRecorder : IDisposable
         Line("trash panel", string.Join(" | ", vm.TrashedItems.Cast<TrashItemViewModel>().Select(t => t.Title)));
         Line("tags", string.Join(", ", _hand.Tags.Select(t => (t.IsSelected ? "+" : "") + t.Tag)));
         Line("sorts", string.Join(", ", _hand.Sorts.Where(s => s.IsSelected).Select(s => s.Key)));
-        Line("chosen", string.Join(", ", _hand.Items.Cast<object>().Where(i => LibraryHand.Of<bool>(i, "IsSelectedInMassSelect")).Select(LibraryHand.Title)));
+        Line("chosen", string.Join(", ", _hand.InOrder.Where(i => LibraryHand.Of<bool>(i, "IsSelectedInMassSelect")).Select(LibraryHand.Title)));
         Line("calendar", string.Join(" | ", ((IEnumerable<CalendarScheduledItemViewModel>)typeof(CalendarPlannerViewModel).GetField("_index", BindingFlags.Instance | BindingFlags.NonPublic)!
             .GetValue(vm.CalendarPlanner)!).Select(c => $"{c.ScheduledAt:yyyy-MM-dd} {c.Title}: {c.ScheduleNote}")));
         foreach (var (label, owner, name) in _hand.Shown()) Line(label, Plain(Read(owner, name)));
@@ -234,6 +234,9 @@ internal sealed class Filled(int seed)
         var made = Fill(type, 0)!;
         Set(made, "Title", title); Set(made, "IsDeleted", false); Set(made, "DeletedAt", null); Set(made, "GroupId", null); Set(made, "IsPinned", false);
         Set(made, "CreatedAt", new DateTime(2024, 1, 1 + seed % 27, 8, 0, 0, DateTimeKind.Utc)); Set(made, "LastModified", new DateTime(2024, 3, 1 + seed % 27, 9, 0, 0));
+        if (made is NoteDocument note)
+            // Plain text on no page, its pictures and files none: those are files of their own (NoteTextStoreTests).
+            (note.ParentNoteId, note.ContentFormat, note.CardPreview, note.Images, note.Attachments, note.EditHistory, note.ImportOrigin, note.Icon, note.ScheduledAt) = (null, null, null, [], [], [], null, null, null);
         change?.Invoke(made);
         return made;
     }

@@ -35,7 +35,7 @@ public partial class NoteImportDialog
 
     /// <summary>Copies of the library's notes, for an import to compare against off the UI thread.</summary>
     private List<NoteDocument> Library()
-        => _viewModel.AllNoteDocuments().Select(note => new NoteDocument
+        => _viewModel.Notes.AllDocuments().Select(note => new NoteDocument
         {
             Id = note.Id, Title = note.Title, Content = note.Content, ContentFormat = note.ContentFormat,
             ImportOrigin = note.ImportOrigin, IsDeleted = note.IsDeleted
@@ -53,7 +53,7 @@ public partial class NoteImportDialog
         SetDetail(string.Empty);
         ReportScroll.Visibility = Visibility.Collapsed;
         var library = Library();
-        var groups = _viewModel.NoteGroupsByName();
+        var groups = _viewModel.Notes.GroupsByName();
         try
         {
             var (vault, preview) = await Task.Run(() =>
@@ -120,8 +120,8 @@ public partial class NoteImportDialog
         var work = _work = new CancellationTokenSource();
         SetStage(Stage.Importing);
         var library = Library();
-        var groups = _viewModel.NoteGroupsByName();
-        var media = _viewModel.NotesMediaPath;
+        var groups = _viewModel.Notes.GroupsByName();
+        var media = _viewModel.Notes.MediaPath;
         var progress = new Progress<double>(value =>
         {
             if (_work != work || _stage != Stage.Importing) return;
@@ -149,7 +149,7 @@ public partial class NoteImportDialog
             if (IsVisible && VaultList.SelectedItem is ObsidianVaultInfo selected) _ = PreviewAsync(selected.Path);
             return;
         }
-        var updated = _viewModel.ApplyVaultImport(result);
+        var updated = _viewModel.Notes.ApplyVault(result);
         _imported = result;
         SetStage(Stage.Done);
         StatusText.Text = updated > 0

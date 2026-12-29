@@ -1,7 +1,4 @@
 using Scriblucent.Library;
-using Scriblucent.Models;
-using Scriblucent.Services;
-using Scriblucent.ViewModels;
 
 /// <summary>The app saves on another thread and is told later; a test asks, waits, and has its answer.</summary>
 internal static class SavingNow
@@ -16,8 +13,6 @@ internal static class SavingNow
         return saved == true;
     }
 
-    internal static bool TrySaveNotes(this MainViewModel vm) => Answer(done => vm.SaveNotes(done), vm.FinishSaving);
     internal static bool TrySave(this IDocumentLibrary library) => Answer(library.Save, library.FinishSaving);
     internal static bool CommitFromEditor(this IDocumentLibrary library, ILibraryDocument document) => Answer(done => library.CommitFromEditor(document, done), library.FinishSaving);
-    internal static bool CommitEditorNote(this MainViewModel vm, NoteCardViewModel note, NoteDocument snapshot) => Answer(done => vm.CommitEditorNote(note, snapshot, done), vm.FinishSaving);
 }

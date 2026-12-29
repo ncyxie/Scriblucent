@@ -142,7 +142,7 @@ public class NotePreviewTests
         var note = Note("Opening", Image(NoteImageWrapMode.None, 0));
         note.SearchablePreview = "stale text";
         var originalDate = note.LastModified;
-        var vm = new NoteCardViewModel(note, _ => { });
+        var vm = new NoteCardViewModel(note);
         Assert.Equal(1, vm.Preview.Parts.Sum(p => p.ImageCount));
         var stored = JsonSerializer.Deserialize<NoteDocument>(JsonSerializer.Serialize(note))!;
         Assert.Null(note.SearchablePreview);
@@ -150,11 +150,11 @@ public class NotePreviewTests
         var cached = stored.CardPreview;
         Assert.Same(cached, NotePreviewService.Build(stored));
         stored.Images[0].Top = 5000;
-        Assert.Equal(0, Count(new NoteCardViewModel(stored, _ => { }).Preview));
+        Assert.Equal(0, Count(new NoteCardViewModel(stored).Preview));
         stored.Content = "Changed"; // same length as Opening, must invalidate too.
         Assert.Contains("Changed", NotePreviewService.Build(stored).Text);
         Assert.Equal(originalDate, note.LastModified);
-        note.Images[0].Top = 5000; vm.NotifyContentChanged();
+        note.Images[0].Top = 5000; vm.NotifyTextChanged();
         Assert.Equal(0, Count(vm.Preview));
     });
 
@@ -184,19 +184,6 @@ public class NotePreviewTests
         var inline = Image(NoteImageWrapMode.Inline, 0); inline.Height = 200;
         var preview = NotePreviewService.Build(Note("Before \uFFFC after.", inline, Image(NoteImageWrapMode.None, 120)));
         Assert.Equal(2, Count(preview));
-    });
-
-    [Fact]
-    public void Duplicates_share_valid_derived_content_and_keep_independent_note_state() => Sta(() =>
-    {
-        var source = new NoteCardViewModel(Note("Opening", Image(NoteImageWrapMode.None, 0)), _ => { });
-        source.WarmContentPreview();
-        var copy = new NoteCardViewModel(new NoteDocument { Content = source.Document.Content,
-            Images = MainViewModel.CloneImageAttachments(source.Document.Images) }, _ => { });
-        copy.CopyCachedContentPreviewFrom(source);
-        Assert.Same(source.Preview, copy.Preview);
-        copy.Document.Content = "New body"; copy.NotifyContentChanged();
-        Assert.Contains("Opening", source.Content); Assert.Contains("New body", copy.Content);
     });
 
     [Theory]

@@ -84,7 +84,7 @@ public partial class NoteImportDialog : DialogWindow
                 _work?.Cancel();
                 break;
             case Stage.Done when _imported is { } imported:
-                var moved = _viewModel.TrashImportedNotes(imported.BatchId);
+                var moved = _viewModel.Notes.TrashImported(imported.BatchId);
                 if (moved == 0) return;
                 StatusText.Text = string.Format(LocalizationService.GetString("ObsidianUndone"), moved);
                 SetDetail(string.Empty);

@@ -3,13 +3,13 @@ using Scriblucent.Localization;
 using Scriblucent.Models;
 using Scriblucent.Services;
 using Scriblucent.ViewModels;
+using static Scriblucent.Library.SortKeys;
 
 namespace Scriblucent.Library;
 
-/// <summary>The library as the side panel lists it: in its groups, in its dashboard's order, none
-/// under another. Only the dashboard's search and filters are not followed: the panel has a search of
+/// <summary>The library as the side panel lists it: in its groups, in its dashboard's order. Only the dashboard's search and filters are not followed: the panel has a search of
 /// its own.</summary>
-public sealed partial class DocumentLibrary<TDocument, TItem> : ITreeSource
+public partial class DocumentLibrary<TDocument, TItem> : ITreeSource
 {
     event EventHandler<PageTreeChangedEventArgs>? ITreeSource.PageTreeChanged
     {
@@ -47,7 +47,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem> : ITreeSource
     }
 
     IReadOnlyList<ITreeItem> ITreeSource.TreeFavorites() => Favorites();
-    private List<TDocument> Favorites()
+    private protected List<TDocument> Favorites()
     {
         var places = new Dictionary<Guid, int>();
         foreach (var id in List.FavoriteOrder) places.TryAdd(id, places.Count);
@@ -56,7 +56,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem> : ITreeSource
 
     // ---- Remembered -----------------------------------------------------------------------------------------
 
-    private PagesPanelList List
+    private protected virtual PagesPanelList List
     {
         get
         {
@@ -79,12 +79,16 @@ public sealed partial class DocumentLibrary<TDocument, TItem> : ITreeSource
         Dispatcher.CurrentDispatcher.BeginInvoke(() =>
         {
             _preferencesQueued = false;
+            // Forgotten once it is gone for good; one in the trash keeps its place among them.
+            if (IsReady) List.FavoriteOrder.RemoveAll(id => !_items.Concat(_trash).Any(item => item.Document.Id == id));
             var settings = AppSettingsService.Load();
-            (settings.PagesPanelLists ??= [])[Kind.ToString()] = new PagesPanelList
-            { FoldedGroups = new(List.FoldedGroups), FavoriteOrder = new(List.FavoriteOrder), FavoritesFolded = List.FavoritesFolded };
+            KeepPreferences(settings);
             AppSettingsService.Save(settings);
         }, DispatcherPriority.ApplicationIdle);
     }
+
+    private protected virtual void KeepPreferences(AppSettings settings) => (settings.PagesPanelLists ??= [])[Kind.ToString()] = new PagesPanelList
+        { FoldedGroups = new(List.FoldedGroups), FavoriteOrder = new(List.FavoriteOrder), FavoritesFolded = List.FavoritesFolded };
 
     // ---- What changed -----------------------------------------------------------------------------------------
 
@@ -96,22 +100,31 @@ public sealed partial class DocumentLibrary<TDocument, TItem> : ITreeSource
         _host.LibraryChanged(Kind);
     }
 
-    public void Check(bool force = false)
+    /// <summary>Whether anything follows its changes.</summary>
+    private protected virtual bool IsFollowed => _treeChanged is not null;
+
+    public void Check(bool force = false) => Check(force, null);
+    /// <param name="only">The documents that can have changed; null when any may have.</param>
+    private protected void Check(bool force, IReadOnlyCollection<Guid>? only)
     {
         // Nobody is looking: whoever looks next reads afresh.
-        if (_treeChanged is null) { _treeSignature = null; _treeVersion++; return; }
+        if (!IsFollowed) { _treeSignature = null; _treeVersion++; return; }
         var signature = TreeSignature();
         if (signature == _treeSignature && !force) return;
         _treeSignature = signature;
         _treeVersion++;
-        _treeChanged.Invoke(this, new PageTreeChangedEventArgs(_treeVersion, null));
+        TellTree(only);
     }
+
+    private protected virtual void TellTree(IReadOnlyCollection<Guid>? only) => _treeChanged?.Invoke(this, new PageTreeChangedEventArgs(_treeVersion, only));
 
     private int TreeSignature()
     {
         var items = 0;
+        // When it was edited shows only in the order. By hand or by title, saving tells nobody.
+        var dated = _sections.Sort is not (SortManual or SortTitleAsc or SortTitleDesc);
         foreach (var item in _items)
-            if (item.Document is var d) items ^= HashCode.Combine(d.Id, d.Title, d.GroupId, d.IsPinned, d.LastModified, _kind.CountsDue ? _kind.DueIn(d) : 0);
+            if (item.Document is var d) items ^= HashCode.Combine(d.Id, d.Title, d.ParentNoteId, d.GroupId, d.IsPinned, d.Icon, dated ? d.LastModified : default, _kind.CountsDue ? _kind.DueIn(d) : 0);
         var rest = new HashCode();
         rest.Add(items); rest.Add(_items.Count); rest.Add(State); rest.Add(_sections.Sort); rest.Add(_arranged);
         foreach (var group in GroupsInOrder) { rest.Add(group.GroupId); rest.Add(group.Name); rest.Add(group.BackgroundColor); }
@@ -124,7 +137,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem> : ITreeSource
         => parent is null && MoveItems(selection?.Contains(id) == true ? selection.ToArray() : [id], group, anchor, after);
     void ITreeSource.AsOneStep(Action change) => Change(change, show: true);
 
-    private List<TItem> Named(IReadOnlyCollection<Guid> ids) => Sorted(_items.Where(item => ids.Contains(item.Document.Id)));
+    private protected List<TItem> Named(IReadOnlyCollection<Guid> ids) => Sorted(_items.Where(item => ids.Contains(item.Document.Id)));
 
     /// <summary>A new title, saved, on its card and on its open tab. Empty or unchanged titles are
     /// ignored (false).</summary>
@@ -145,7 +158,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem> : ITreeSource
         return Change(() =>
         {
             if (group is Guid into) EnsureGroup(into);
-            foreach (var item in items) item.Document.GroupId = group;
+            foreach (var item in items) PutInGroup(item, group);
             DropSmallGroups();
         }, show: true);
     }
@@ -174,24 +187,26 @@ public sealed partial class DocumentLibrary<TDocument, TItem> : ITreeSource
         if (items.Count == 0) return false;
         return Change(() =>
         {
-            var order = Favorites().Select(document => document.Id).ToList();
+            if (favorite) PutLastInFavorites(items);
             foreach (var item in items) item.Document.IsPinned = favorite;
-            if (favorite) List.FavoriteOrder = order.Concat(items.Select(item => item.Document.Id)).Distinct().ToList();
         }, show: true);
     }
+
+    private void PutLastInFavorites(IEnumerable<TItem> items)
+        => List.FavoriteOrder = Favorites().Select(document => document.Id).Concat(items.Select(item => item.Document.Id)).Distinct().ToList();
 
     /// <summary>Copies beside their originals, as the dashboard makes them.</summary>
     public bool DuplicateItems(IReadOnlyCollection<Guid> ids)
     {
         var items = Named(ids);
         if (items.Count == 0) return false;
-        return Change(() => { if (items.Count == 1) Duplicate(items[0]); else DuplicateMany(items); });
+        return Change(() => DuplicateMany(items));
     }
 
     /// <summary>Documents to the trash. False when none went (one open with changes was kept).</summary>
     public bool TrashItems(IReadOnlyCollection<Guid> ids)
     {
-        var items = Named(ids);
+        var items = Whole(Named(ids), _items);
         return items.Count > 0 && MayRemove(items) && Change(() =>
         {
             MoveToTrash(items);

@@ -6,11 +6,7 @@ namespace Scriblucent;
 public partial class MainWindow
 {
     /// <summary>The document a reminder is about.</summary>
-    private void OpenOwner(CalendarScheduledItemViewModel reminder)
-    {
-        if (reminder.Note is not null) OpenNoteEditor(reminder.Note);
-        else EditorWorkspace.OpenItem(reminder.Item);
-    }
+    private void OpenOwner(CalendarScheduledItemViewModel reminder) => EditorWorkspace.OpenItem(reminder.Item);
 
     private void CalendarPlanner_Request(object? sender, CalendarPlannerRequestEventArgs e)
     {

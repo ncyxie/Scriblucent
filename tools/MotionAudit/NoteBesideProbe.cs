@@ -85,13 +85,13 @@ internal static partial class Program
         LoadNativeControlResources(theme); LocalizationService.SetCulture(language); MotionPolicy.Configure(MotionPreference.Full, false);
         var store = Path.Combine(_output, "store"); if (Directory.Exists(store)) Directory.Delete(store, true); Directory.CreateDirectory(store); var media = WebEditorHost.MediaDirectoryOverride = Path.Combine(store, "NotesMedia");
         var vm = new MainViewModel(settings, false, false) { PersistenceDirectoryOverride = store };
-        Require(vm.TrySaveNotes(), "Could not initialize the isolated library.");
+        Require(vm.Notes.TrySave(), "Could not initialize the isolated library.");
         foreach (var each in Enum.GetValues<EditorDocumentKind>()) vm.EnsureEditorStoreLoaded(each);
-        Until(() => vm.IsNotesDashboardReady && new[] { EditorDocumentKind.Flashcards, EditorDocumentKind.Quiz, EditorDocumentKind.MindMap }.All(k => vm.LibraryOf(k)!.IsReady), "The libraries did not load.");
+        Until(() => vm.Notes.IsReady && new[] { EditorDocumentKind.Flashcards, EditorDocumentKind.Quiz, EditorDocumentKind.MindMap }.All(k => vm.LibraryOf(k)!.IsReady), "The libraries did not load.");
         var dashboard = new Window { DataContext = vm, Content = new TextBlock { Text = "Beside" }, Width = 700, Height = 500, ShowInTaskbar = false };
         _app.MainWindow = dashboard; dashboard.Show();
         EditorWorkspaceService? dashboardService = null;
-        var service = new EditorWorkspaceService(dashboard, vm, id => dashboardService!.OpenNote(vm.FindNoteById(id)!)); dashboardService = service; var input = new PostedInput(Pump);
+        var service = new EditorWorkspaceService(dashboard, vm, id => dashboardService!.OpenNote(vm.Notes.Find(id)!)); dashboardService = service; var input = new PostedInput(Pump);
         var failed = 0;
         void Check(bool ok, string what) { if (!ok) failed++; Console.WriteLine((ok ? "PASS " : "FAIL ") + what); }
         bool Soon(Func<bool> met, int ms = 8000) { var wait = Stopwatch.StartNew(); while (!met() && wait.ElapsedMilliseconds < ms) Pump(10); return met(); }
@@ -107,8 +107,8 @@ internal static partial class Program
         NoteDocument Note(string title, string markdown, params string[] blocks)
         {
             var written = MarkdownScribDoc.Convert(markdown, new PlainContext()).Doc; foreach (var block in blocks) ((JsonArray)written["content"]!).Add(JsonNode.Parse(block));
-            var note = vm.AddNoteFromDocument(new NoteDocument { Title = title, Content = ScribDoc.Serialize(written), ContentFormat = ScribDoc.Format });
-            Require(vm.TrySaveNotes(), "fixture"); return note.Document;
+            var note = vm.Notes.AddFromFile(new NoteDocument { Title = title, Content = ScribDoc.Serialize(written), ContentFormat = ScribDoc.Format });
+            Require(vm.Notes.TrySave(), "fixture"); return note.Document;
         }
         // One tall paragraph of many lines, as an article pasted from the web is.
         string Lakes(int from) => string.Join("\n", Enumerable.Range(from, 80).Select(i => $"Line {i} is about a lake {i * 7} metres deep and the people who lived beside it for {i % 90} years."));
@@ -308,7 +308,7 @@ internal static partial class Program
             Check(study.IsVisible && button.IsVisible && IsOpen() && Marks("work of one beat"), "and back at the same card, the note still beside it");
             bar.Relink(revolution.Id); Pump(900); Check(IsOpen() && Says().StartsWith("The French") && Says().Contains(Word("NotePlaceNone")), $"another note linked: that one is asked ('{Says()}')");
             bar.Relink(heart.Id); Check(Marks("work of one beat"), "and the first again"); bar.Relink(null); Pump(700); Check(!IsOpen(), "no note, no panel"); Check(!button.IsVisible, "nor a button"); bar.Relink(heart.Id); Pump(300); Check(button.IsVisible, "linked again it is back");
-            Click(button, 900); heart.IsDeleted = true; vm.Notes.Remove(vm.FindNoteById(heart.Id)!); Click(In("Close"), 500); input.Key(view, Key.S); Pump(500); Check(!IsOpen(), "a note thrown away meanwhile opens nothing"); Picture("gone");
+            Click(button, 900); heart.IsDeleted = true; vm.Notes.Items.Remove(vm.Notes.Find(heart.Id)!); Click(In("Close"), 500); input.Key(view, Key.S); Pump(500); Check(!IsOpen(), "a note thrown away meanwhile opens nothing"); Picture("gone");
         }
 
         void Results()

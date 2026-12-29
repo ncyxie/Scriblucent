@@ -77,7 +77,6 @@ internal static partial class Program
                 }
                 var original = list.Items.Cast<object>().ToArray();
                 FrameworkElement nativeSource = ItemReorderBehavior.GetKind(list) == ItemReorderKind.Flashcards ? frame
-                    : moving is NoteCardViewModel ? ControlTree(chosen.container).OfType<NoteCardControl>().First()
                     : ControlTree(chosen.container).OfType<FrameworkElement>().First(item => ReferenceEquals(item.Tag, moving));
                 var start = chosen.grip is not null ? chosen.grip.PointToScreen(new Point(chosen.grip.ActualWidth / 2, chosen.grip.ActualHeight / 2))
                     : window.PointToScreen(chosen.point);

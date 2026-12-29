@@ -64,11 +64,11 @@ public partial class MainWindow
     private async Task<bool> WaitForImportDashboardAsync(MainViewModel vm, string dashboard)
     {
         var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var kind = DocumentKinds.OfDashboard(dashboard);
+        var library = vm.LibraryOf(DocumentKinds.OfDashboard(dashboard));
         void Check()
         {
-            if (vm.IsReady(kind)) completion.TrySetResult(true);
-            else if (vm.ShowsLoadFailure(kind)) completion.TrySetResult(false);
+            if (library.IsReady) completion.TrySetResult(true);
+            else if (library.ShowsLoadFailure) completion.TrySetResult(false);
         }
         void Changed(object? sender, PropertyChangedEventArgs e) => Check();
         void Closing(object? sender, EventArgs e) => completion.TrySetResult(false);
@@ -81,8 +81,8 @@ public partial class MainWindow
     private void ImportNativeNote(string path, MainViewModel vm)
     {
         var note = NoteFileService.LoadNotePackage(path);
-        OpenNoteEditor(vm.AddNoteFromDocument(note));
-        var missing = NotePackageMedia.Missing(note, vm.NotesMediaPath);
+        OpenNoteEditor(vm.Notes.AddFromFile(note));
+        var missing = NotePackageMedia.Missing(note, vm.Notes.MediaPath);
         if (missing > 0) ModernDialog.ShowInfo(this, LocalizationService.GetString("ImportNotes"),
             string.Format(LocalizationService.GetString("NoteImportMissingPictures"), missing));
     }

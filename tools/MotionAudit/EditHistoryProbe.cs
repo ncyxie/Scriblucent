@@ -63,11 +63,11 @@ internal static partial class Program
         {
             var vm = new MainViewModel(settings, loadPersistedContent: false, applyThemeAndCulture: false) { PersistenceDirectoryOverride = folder };
             vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note);
-            Until(() => vm.IsNotesDashboardReady, "The library did not load.");
+            Until(() => vm.Notes.IsReady, "The library did not load.");
             return vm;
         }
         static bool Writing(MainViewModel vm) => vm.IsSaving;
-        static bool Waiting(MainViewModel vm) => vm.Notes.Concat(vm.TrashedNotes).SelectMany(n => n.Document.EditHistory.Select(v => v.Text).Prepend(n.Document.Text)).Any(text => text.Inside is { Length: > 0 });
+        static bool Waiting(MainViewModel vm) => vm.Notes.Items.Concat(vm.Notes.Trash).SelectMany(n => n.Document.EditHistory.Select(v => v.Text).Prepend(n.Document.Text)).Any(text => text.Inside is { Length: > 0 });
         void Settle(MainViewModel vm)
         {
             Pump(50);
@@ -103,7 +103,7 @@ internal static partial class Program
             Require(File.Exists(stray), "With notes.json gone, the versions were deleted too.");
             var bad = Folder("bad"); Directory.CreateDirectory(History(bad)); File.WriteAllText(Store(bad), "{ broken"); File.Copy(stray, Path.Combine(History(bad), "a.gz")); File.SetLastWriteTimeUtc(Path.Combine(History(bad), "a.gz"), DateTime.UtcNow.AddHours(-2));
             vm = new MainViewModel(settings, loadPersistedContent: false, applyThemeAndCulture: false) { PersistenceDirectoryOverride = bad };
-            vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note); Until(() => vm.NotesEditorLoadFailed, "A broken library was not reported."); Pump(300);
+            vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note); Until(() => vm.Notes.LoadFailed, "A broken library was not reported."); Pump(300);
             Require(File.Exists(Path.Combine(History(bad), "a.gz")), "With a broken library, the versions were deleted.");
             Pass("clean-up removes only what nothing names, and nothing when the library is missing or broken");
 
@@ -111,8 +111,8 @@ internal static partial class Program
             var many = Folder("many");
             WriteOld(many, [.. Enumerable.Range(0, 10).Select(i => Note("Many " + i, 3, 99))]); before = Texts(OnDisk(many));
             vm = Open(many); Pump(20);
-            vm.Notes[0].Document.Title = "Renamed"; vm.Notes[0].Document.LastModified = DateTime.Now;
-            var waited = Time(() => Require(vm.TrySaveNotes(), "A save during the move failed."));
+            vm.Notes.Items[0].Document.Title = "Renamed"; vm.Notes.Items[0].Document.LastModified = DateTime.Now;
+            var waited = Time(() => Require(vm.Notes.TrySave(), "A save during the move failed."));
             Require(OnDisk(many).Any(n => n.Title == "Renamed"), "The save during the move is not on the disk.");
             var all = Time(() => Settle(vm));
             Require(Texts(OnDisk(many)).SequenceEqual(before) && !Inside(many), "Moving many versions changed a text.");
@@ -139,7 +139,7 @@ internal static partial class Program
             var service = new EditorWorkspaceService(dashboard, vm);
             (EditorSession Session, NoteEditorWindow Editor, NoteDocument Note) Edit(string title)
             {
-                var card = vm.Notes.Single(n => n.Document.Title == title); service.OpenNote(card);
+                var card = vm.Notes.Items.Single(n => n.Document.Title == title); service.OpenNote(card);
                 var session = service.Window!.Sessions.Single(s => s.Key.Id == card.Document.Id); var editor = (NoteEditorWindow)session.Editor;
                 Until(() => editor.WebEditorDocumentReady, "The note did not load.");
                 return (session, editor, card.Document);
@@ -151,7 +151,7 @@ internal static partial class Program
             Type(editor, "SECOND ");
             var again = Time(() => Require(service.Window!.SaveSession(session, false), "The small note did not save again."));
             Require(small.EditHistory.Count == 1 && small.EditHistory[0].Content == first && small.EditHistory.All(v => v.Text.Inside is null), "A save did not keep the earlier text in a file.");
-            Require(Texts(OnDisk(edited)).SequenceEqual(Texts(vm.Notes.Select(n => n.Document))), "The library on the disk differs from the open one.");
+            Require(Texts(OnDisk(edited)).SequenceEqual(Texts(vm.Notes.Items.Select(n => n.Document))), "The library on the disk differs from the open one.");
             var (longSession, longEditor, long_) = Edit("Long"); var current = long_.Content;
             Type(longEditor, "FIRST ");
             var savingLong = Time(() => Require(service.Window!.SaveSession(longSession, false), "The long note did not save."));
@@ -213,7 +213,7 @@ internal static partial class Program
             RespondToWorkspaceDialogs(Enumerable.Repeat(ModernDialogResult.Primary, 4).ToArray());
             WindowCloseCascade.TryCloseOwnedWindows(dashboard);
             main = vm = Open(edited); Settle(vm);
-            Require(Texts(vm.Notes.Select(n => n.Document)).SequenceEqual(texts), "Closed and opened again, the library differs.");
+            Require(Texts(vm.Notes.Items.Select(n => n.Document)).SequenceEqual(texts), "Closed and opened again, the library differs.");
             Pass("closed and opened again, every version is as it was");
         }
         finally

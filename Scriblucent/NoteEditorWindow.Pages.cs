@@ -14,13 +14,13 @@ public partial class NoteEditorWindow
     private MainViewModel? PageViewModel => (Application.Current?.MainWindow as MainWindow)?.DataContext as MainViewModel;
     private void AttachPageNavigation()
     {
-        if (PageViewModel is { } vm) WeakEventManager<MainViewModel,PageTreeChangedEventArgs>.AddHandler(vm,nameof(vm.PageTreeChanged),PageNavigationChanged);
+        if (PageViewModel is { } vm) WeakEventManager<ITreeSource,PageTreeChangedEventArgs>.AddHandler(vm.Notes,nameof(ITreeSource.PageTreeChanged),PageNavigationChanged);
     }
     private void PageNavigationChanged(object? sender, PageTreeChangedEventArgs e) => RefreshPageNavigation();
     private void RefreshPageNavigation()
     {
         if (_isDisposed || _currentDocument is null || PageViewModel is not { } vm) return;
-        var index = vm.PageHierarchy(); var id = _currentDocument.Id;
+        var index = vm.Notes.PageHierarchy(); var id = _currentDocument.Id;
         if (!index.Notes.ContainsKey(id)) return;
         ShowFavorite(index.Notes[id].IsPinned);
         PageBreadcrumbs.Children.Clear();
@@ -71,7 +71,7 @@ public partial class NoteEditorWindow
             Link(host?.EditorWorkspace.CurrentTitle(new(EditorDocumentKind.Note,parent.Id),parent.Title) ?? parent.Title, () => host?.OpenNoteById(vm,parent.Id), parent.Icon);
         }
         PageBreadcrumbs.ToolTip = string.Join(" / ",ancestors.Select(n => n.Title));
-        var children = vm.OrderedPages().Where(n => n.ParentNoteId == id).ToList();
+        var children = vm.Notes.OrderedPages().Where(n => n.ParentNoteId == id).ToList();
         _webEditor?.Post(new JsonObject { ["type"] = "pageNavigation", ["noteId"] = id.ToString(), ["documentGeneration"] = _webEditor.DocumentGeneration,
             ["label"] = LocalizationService.GetString("Subpages"), ["create"] = LocalizationService.GetString("NewSubpage"),
             ["all"] = string.Format(LocalizationService.GetString("ViewAllSubpages"),children.Count), ["count"] = children.Count,
@@ -90,8 +90,8 @@ public partial class NoteEditorWindow
 
     private void FavoriteButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_currentDocument is null || PageViewModel is not { } vm || vm.FindNoteById(_currentDocument.Id) is not { } page) return;
-        vm.SetFavorite(page.Document.Id, !page.Document.IsPinned);
+        if (_currentDocument is null || PageViewModel is not { } vm || vm.Notes.Find(_currentDocument.Id) is not { } page) return;
+        vm.Notes.SetFavorite(page.Document.Id, !page.Document.IsPinned);
         ShowFavorite(page.Document.IsPinned);
     }
 
@@ -108,7 +108,7 @@ public partial class NoteEditorWindow
     private void NewSubpage()
     {
         if (_currentDocument is null || PageViewModel is not { } vm || Application.Current.MainWindow is not MainWindow host) return;
-        try { var page = vm.CreateSubpage(_currentDocument.Id); host.EditorWorkspace.OpenNote(page); host.EditorWorkspace.Window?.FocusPageTitle(page.Document.Id); }
+        try { var page = vm.Notes.CreateSubpage(_currentDocument.Id); host.EditorWorkspace.OpenNote(page); host.EditorWorkspace.Window?.FocusPageTitle(page.Document.Id); }
         catch (System.IO.IOException error) { ModernDialog.ShowError(GetDialogOwnerWindow(),LocalizationService.GetString("Error"),error.Message); }
     }
     private void AllSubpages()

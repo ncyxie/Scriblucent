@@ -1,5 +1,4 @@
 using System.Collections;
-using System.ComponentModel;
 using System.Windows.Data;
 using Scriblucent.Animations;
 using Scriblucent.Services;
@@ -9,15 +8,15 @@ using static Scriblucent.Library.SortKeys;
 namespace Scriblucent.Library;
 
 /// <summary>The order its items stand in, and the groups they stand in.</summary>
-public sealed partial class DocumentLibrary<TDocument, TItem>
+public partial class DocumentLibrary<TDocument, TItem>
 {
     private const string DefaultGroupColor = "#F8FAFF";
-    private readonly ManualItemOrder _order = new();
-    private readonly Dictionary<Guid, LibraryGroupData> _groupData = new();
+    private protected readonly ManualItemOrder _order = new();
+    private protected readonly Dictionary<Guid, LibraryGroupData> _groupData = new();
     /// <summary>Told of one change at a time no longer, while many are made.</summary>
     private bool _quiet;
 
-    private void Quietly(Action change)
+    private protected void Quietly(Action change)
     {
         var was = _quiet;
         _quiet = true;
@@ -27,57 +26,43 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
 
     // ---- Order -----------------------------------------------------------------------------------------
 
-    /// <summary>What an order sorts by after favorites, first to last. The dashboard's list and
-    /// everything else that lists items read the same.</summary>
-    private (string Path, bool Descending)[] SortedBy => _sections.Sort switch
+    /// <summary>The order things are in now, favorites first: the dashboard's list and everything else
+    /// that lists them read the same.</summary>
+    private sealed class InOrder(string sort, ManualItemOrder manual, (string Key, string Name)[] byCount) : IComparer<TItem>, IComparer
     {
-        SortLastModifiedAsc => [("Document.LastModified", false), ("Title", false)],
-        SortCreatedAtDesc => [("Document.CreatedAt", true), ("Document.LastModified", true)],
-        SortCreatedAtAsc => [("Document.CreatedAt", false), ("Document.LastModified", true)],
-        SortTitleAsc => [("Title", false)],
-        SortTitleDesc => [("Title", true)],
-        var key when key == _kind.FewestFirst.Key => [("Count", false), ("Title", false)],
-        var key when key == _kind.MostFirst.Key => [("Count", true), ("Title", false)],
-        _ => [("Document.LastModified", true), ("Document.CreatedAt", true)]
-    };
+        private readonly bool _mostFirst = byCount.Length > 0 && sort == byCount[0].Key, _fewestFirst = byCount.Length > 1 && sort == byCount[1].Key;
 
-    private List<TItem> Sorted(IEnumerable<TItem> items)
-    {
-        var sorted = items.OrderByDescending(item => item.Document.IsPinned);
-        if (_sections.Sort == SortManual) return sorted.ThenBy(item => _order.Position(item.Document.Id)).ToList();
-        foreach (var (path, descending) in SortedBy)
-            sorted = path switch
+        int IComparer.Compare(object? x, object? y) => Compare((TItem)x!, (TItem)y!);
+        public int Compare(TItem? x, TItem? y)
+        {
+            if (ReferenceEquals(x, y)) return 0;
+            TDocument a = x!.Document, b = y!.Document;
+            if (b.IsPinned.CompareTo(a.IsPinned) is var pinned and not 0) return pinned;
+            if (_mostFirst || _fewestFirst) return Then(_mostFirst ? y.Count.CompareTo(x.Count) : x.Count.CompareTo(y.Count), ByTitle(x, y));
+            return sort switch
             {
-                "Title" => descending ? sorted.ThenByDescending(item => item.Title, StringComparer.CurrentCultureIgnoreCase) : sorted.ThenBy(item => item.Title, StringComparer.CurrentCultureIgnoreCase),
-                "Count" => descending ? sorted.ThenByDescending(item => item.Count) : sorted.ThenBy(item => item.Count),
-                "Document.CreatedAt" => descending ? sorted.ThenByDescending(item => item.Document.CreatedAt) : sorted.ThenBy(item => item.Document.CreatedAt),
-                _ => descending ? sorted.ThenByDescending(item => item.Document.LastModified) : sorted.ThenBy(item => item.Document.LastModified)
+                SortManual => manual.Position(a.Id).CompareTo(manual.Position(b.Id)),
+                SortLastModifiedAsc => a.LastModified.CompareTo(b.LastModified) is var older and not 0 ? older : ByTitle(x, y),
+                SortCreatedAtDesc => Then(b.CreatedAt.CompareTo(a.CreatedAt), b.LastModified.CompareTo(a.LastModified)),
+                SortCreatedAtAsc => Then(a.CreatedAt.CompareTo(b.CreatedAt), b.LastModified.CompareTo(a.LastModified)),
+                SortTitleAsc => ByTitle(x, y) is var first and not 0 ? first : b.LastModified.CompareTo(a.LastModified),
+                SortTitleDesc => ByTitle(y, x) is var last and not 0 ? last : b.LastModified.CompareTo(a.LastModified),
+                _ => Then(b.LastModified.CompareTo(a.LastModified), b.CreatedAt.CompareTo(a.CreatedAt))
             };
-        return sorted.ToList();
+        }
+        private static int Then(int first, int second) => first != 0 ? first : second;
+        private static int ByTitle(TItem x, TItem y) => StringComparer.CurrentCultureIgnoreCase.Compare(x.Title, y.Title);
     }
+
+    private InOrder Order => new(_sections.Sort, _order, _kind.ByCount);
+    private protected List<TItem> Sorted(IEnumerable<TItem> items) => [.. items.Order(Order)];
 
     private void SortView()
     {
-        if (View is not ListCollectionView list) return;
-        list.CustomSort = _sections.Sort == SortManual ? new ByHand(_order) : null;
-        if (_sections.Sort == SortManual) return;
-        View.SortDescriptions.Clear();
-        View.SortDescriptions.Add(new SortDescription("Document.IsPinned", ListSortDirection.Descending));
-        foreach (var (path, descending) in SortedBy)
-            View.SortDescriptions.Add(new SortDescription(path, descending ? ListSortDirection.Descending : ListSortDirection.Ascending));
+        if (View is ListCollectionView list) list.CustomSort = Order;
     }
 
-    private sealed class ByHand(ManualItemOrder order) : IComparer
-    {
-        public int Compare(object? x, object? y)
-        {
-            if (ReferenceEquals(x, y)) return 0;
-            var (a, b) = (((ILibraryItem)x!).Document, ((ILibraryItem)y!).Document);
-            return b.IsPinned.CompareTo(a.IsPinned) is var pinned and not 0 ? pinned : order.Position(a.Id).CompareTo(order.Position(b.Id));
-        }
-    }
-
-    private Guid[] LiveAndTrashed => [.. _items.Concat(_trash).Select(item => item.Document.Id)];
+    private protected Guid[] LiveAndTrashed => [.. _items.Concat(_trash).Select(item => item.Document.Id)];
 
     private void ReconcileOrder()
     {
@@ -101,7 +86,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
         if (!_order.Place(shown, LiveAndTrashed, moving.Select(item => item.Document.Id).ToHashSet(), target.Document.Id, after, _sections.Sort == SortManual)) return false;
         foreach (var item in moving.Where(item => item.Document.GroupId != target.Document.GroupId))
         {
-            item.Document.GroupId = target.Document.GroupId;
+            PutInGroup((TItem)item, target.Document.GroupId);
             item.NotifyChanged();
         }
         _sections.Sort = SortManual;
@@ -116,39 +101,51 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
     /// <summary>How often it was arranged by hand: what stands where may differ though nothing else does.</summary>
     private int _arranged;
 
-    private void ShowArrangement()
+    /// <param name="only">The one document it is about, when it is one.</param>
+    private void ShowArrangement(TItem? only = null)
     {
-        SortView();
+        if (only is null) SortView(); else PlaceCard(only);
         RebuildGroups();
         MarkSortOption();
         OnPropertyChanged(nameof(SortKey));
         _host.DashboardItemsChanged();
     }
 
-    /// <summary>The items themselves in the file's order.</summary>
-    private void ReorderItems() => Quietly(() =>
+    /// <summary>One was edited: only its card goes to its new place, or every pause in typing would make all of them anew.</summary>
+    private protected void ShowEdited(TItem item)
     {
-        var ordered = Stored().ToList();
-        _items.Clear();
-        foreach (var item in ordered) _items.Add(item);
-    });
+        if (HasFilters) { ApplyFilters(); return; }
+        PlaceCard(item);
+        RefreshRecent();
+    }
 
-    /// <summary>The items in the screen's order, each card moved rather than made anew.</summary>
-    private void SortItems()
+    /// <summary>One card to where it stands now, the others left as they are.</summary>
+    private void PlaceCard(TItem item)
     {
-        var ordered = Sorted(_items);
+        if (View is ListCollectionView list)
+        {
+            list.EditItem(item);
+            list.CommitEdit();
+        }
+        if (Groups.FirstOrDefault(group => group.GroupId == item.Document.GroupId) is { } shown) shown.Items.ArrangeAs([.. Sorted(shown.Items.Cast<TItem>())]);
+    }
+
+    private void PlacePinned(TItem item)
+    {
         DashboardMotionEngine.BeginPinReorder();
-        try { Quietly(() => _items.ArrangeAs(ordered)); }
+        try { PlaceCard(item); }
         finally { DashboardMotionEngine.EndPinReorder(); }
-        foreach (var group in Groups) group.Items.ArrangeAs([.. Sorted(group.Items.Cast<TItem>())]);
         RefreshRecent();
     }
 
     // ---- Groups ------------------------------------------------------------------------------------------
 
+    /// <summary>Into a group, or out of one (null).</summary>
+    private protected virtual void PutInGroup(TItem item, Guid? group) => item.Document.GroupId = group;
+
     private IOrderedEnumerable<LibraryGroupData> GroupsInOrder => _groupData.Values.OrderBy(group => group.SortOrder ?? int.MaxValue);
 
-    private LibraryGroupData EnsureGroup(Guid id)
+    private protected LibraryGroupData EnsureGroup(Guid id)
     {
         if (!_groupData.TryGetValue(id, out var group))
             _groupData[id] = group = new LibraryGroupData
@@ -162,7 +159,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
     string IDocumentLibrary.NameOfGroup(Guid id) => EnsureGroup(id).Name;
 
     /// <summary>A group is of two or more: one alone stands by itself again.</summary>
-    private void DropSmallGroups()
+    private protected void DropSmallGroups()
     {
         var small = _items.Where(item => item.Document.GroupId.HasValue).GroupBy(item => item.Document.GroupId!.Value).Where(group => group.Count() < 2).ToList();
         foreach (var group in small)
@@ -177,14 +174,14 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
         if (small.Count > 0) View.Refresh();
     }
 
-    private void RebuildGroups()
+    private protected void RebuildGroups()
     {
         DashboardGroupNaming.Normalize(_groupData.Values);
         var shown = new List<LibraryGroupViewModel>();
         foreach (var group in _items.Where(item => item.Document.GroupId.HasValue).GroupBy(item => item.Document.GroupId!.Value)
-            .OrderBy(group => EnsureGroup(group.Key).SortOrder).ThenByDescending(group => group.Max(item => item.Document.LastModified)).ToList())
+            .OrderByDescending(group => group.Max(item => item.Document.LastModified)).OrderBy(group => EnsureGroup(group.Key).SortOrder).ToList())
         {
-            var items = Sorted(group.Where(Matches));
+            var items = Sorted(group.Where(Shows));
             if (items.Count > 0) shown.Add(MakeGroup(EnsureGroup(group.Key), items, _host.GetGroupDisclosure(Scope, group.Key)));
         }
         var staying = shown.Select(group => group.GroupId).ToHashSet();
@@ -232,7 +229,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
         return true;
     });
 
-    public bool ReorderGroups(LibraryGroupViewModel moving, LibraryGroupViewModel target, bool after)
+    public bool ReorderGroups(LibraryGroupViewModel moving, LibraryGroupViewModel target, bool after) => Take(() =>
     {
         if (ReferenceEquals(moving, target) || !Groups.Contains(moving) || !Groups.Contains(target)) return false;
         var ids = GroupsInOrder.Select(group => group.GroupId).ToList();
@@ -243,7 +240,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
         Groups.ArrangeAs([.. Groups.OrderBy(group => _groupData[group.GroupId].SortOrder)]);
         Save();
         return true;
-    }
+    });
 
     /// <summary>The group gone: its items to the trash, or left ungrouped.</summary>
     public void DisbandGroup(LibraryGroupViewModel group, bool deleteItems) => Take(() =>
@@ -252,12 +249,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
         if (deleteItems)
         {
             if (!MayRemove(items)) return;
-            foreach (var item in items)
-            {
-                _items.Remove(item);
-                PutInTrash(item);
-            }
-            _host.NotifyTrashChanged();
+            MoveToTrash(items);
         }
         else
             foreach (var item in items)
@@ -277,7 +269,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
         if (item.Document.GroupId == group.GroupId) return false;
         AfterMoving(item, () =>
         {
-            item.Document.GroupId = group.GroupId;
+            PutInGroup((TItem)item, group.GroupId);
             EnsureGroup(group.GroupId);
             item.NotifyChanged();
             DropSmallGroups();
@@ -295,7 +287,7 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
         if (item?.Document.GroupId is null) return;
         AfterMoving(item, () =>
         {
-            item.Document.GroupId = null;
+            PutInGroup((TItem)item, null);
             item.NotifyChanged();
             DropSmallGroups();
             RebuildGroups();

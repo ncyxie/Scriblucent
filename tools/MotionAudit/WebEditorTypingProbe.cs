@@ -32,10 +32,10 @@ internal static partial class Program
         var store = Path.Combine(_output, "store");
         Directory.CreateDirectory(store);
         var vm = new MainViewModel(settings, loadPersistedContent: false, applyThemeAndCulture: false) { PersistenceDirectoryOverride = store };
-        Require(vm.TrySaveNotes(), "Could not initialize the isolated note store.");
+        Require(vm.Notes.TrySave(), "Could not initialize the isolated note store.");
         vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note);
         var startup = System.Diagnostics.Stopwatch.StartNew();
-        while (!vm.IsNotesDashboardReady && startup.ElapsedMilliseconds < 5000) Pump(25);
+        while (!vm.Notes.IsReady && startup.ElapsedMilliseconds < 5000) Pump(25);
         var dashboard = new Window { DataContext = vm, Content = new TextBlock { Text = "Dashboard" }, Width = 800, Height = 600, ShowActivated = false, ShowInTaskbar = false };
         _app.MainWindow = dashboard;
         dashboard.Show(); Pump(50);
@@ -45,7 +45,7 @@ internal static partial class Program
         var words = new[] { "labas", "rytas", "kaip", "sekasi", "šiandien", "gerai", "ačiū", "puiku", "matau", "rašau" };
         var paragraphCount = int.TryParse(Environment.GetEnvironmentVariable("SCRIBLUCENT_PROBE_PARAGRAPHS"), out var requested) ? requested : 40;
         var paragraphs = Enumerable.Range(0, paragraphCount).Select(i => string.Join(' ', Enumerable.Range(0, 18).Select(w => words[(i + w * 3) % words.Length])));
-        var note = vm.AddNoteFromDocument(new NoteDocument { Title = "Typing", SpellCheckLanguages = ["en_US"], Content = string.Join('\n', paragraphs) });
+        var note = vm.Notes.AddFromFile(new NoteDocument { Title = "Typing", SpellCheckLanguages = ["en_US"], Content = string.Join('\n', paragraphs) });
         try
         {
             service.OpenNote(note);

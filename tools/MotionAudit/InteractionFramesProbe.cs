@@ -36,7 +36,7 @@ internal static partial class Program
         if (realLibrary) { settings.LastView = "Notes"; }
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, settings);
         var groups = Enumerable.Range(0, int.Parse(Environment.GetEnvironmentVariable("SCRIBLUCENT_SIDEBAR_GROUPS") ?? "4"))
-            .Select(i => new NoteGroupData { GroupId = Guid.NewGuid(), Name = $"Group {i}", SortOrder = i }).ToList();
+            .Select(i => new LibraryGroupData { GroupId = Guid.NewGuid(), Name = $"Group {i}", SortOrder = i }).ToList();
         if (!realLibrary) File.WriteAllText(Path.Combine(store, "notes.json"), JsonSerializer.Serialize(new NotesStoreData
         {
             Notes = Enumerable.Range(0, count).Select(i => new NoteDocument

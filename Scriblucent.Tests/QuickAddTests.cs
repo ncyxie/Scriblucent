@@ -24,7 +24,7 @@ public class QuickAddTests
             var json = File.ReadAllText(Path.Combine(directory, FileName(kind)));
             foreach (var id in Ids(vm, kind)) Assert.Contains(id.ToString(), json);
             if (kind == EditorDocumentKind.Note)
-                Assert.All(vm.Notes, n => { Assert.False(string.IsNullOrWhiteSpace(n.Title)); Assert.True(n.Document.FontSize > 0); });
+                Assert.All(vm.Notes.Items, n => { Assert.False(string.IsNullOrWhiteSpace(n.Title)); Assert.True(n.Document.FontSize > 0); });
             if (kind == EditorDocumentKind.Flashcards) Assert.All(vm.FlashcardSets.Items, n => Assert.Empty(n.Document.Cards));
             if (kind == EditorDocumentKind.Quiz) Assert.All(vm.Quizzes.Items, n => Assert.Empty(n.Document.Questions));
             if (kind == EditorDocumentKind.MindMap)
@@ -96,8 +96,7 @@ public class QuickAddTests
     private const BindingFlags Flags = BindingFlags.Instance | BindingFlags.NonPublic;
     private static string FileName(EditorDocumentKind kind) => kind switch
     { EditorDocumentKind.Note => "notes.json", EditorDocumentKind.Flashcards => "flashcard-sets.json", EditorDocumentKind.MindMap => "mind-maps.json", _ => "quizzes.json" };
-    private static IEnumerable<Guid> Ids(MainViewModel vm, EditorDocumentKind kind) => vm.LibraryOf(kind) is { } library
-        ? library.Items.Select(item => item.Document.Id) : vm.Notes.Select(n => n.Document.Id);
+    private static IEnumerable<Guid> Ids(MainViewModel vm, EditorDocumentKind kind) => vm.LibraryOf(kind).Items.Select(item => item.Document.Id);
     private static bool Settled(MainViewModel vm) => !vm.IsSaving;
     private static void WithLibrary(EditorDocumentKind kind, Action<MainViewModel, string> action)
     {
@@ -109,7 +108,6 @@ public class QuickAddTests
         // This fixture has no Application dispatcher. Real library loading is exercised by
         // MotionAudit's shell probe; these tests start from a ready, empty in-memory library.
         vm.Ready(kind);
-        typeof(MainViewModel).GetField("_notesLoadComplete", Flags)!.SetValue(vm, true);
         try { action(vm, directory); }
         finally { WaitUntil(() => Settled(vm)); Directory.Delete(directory, recursive: true); }
     }

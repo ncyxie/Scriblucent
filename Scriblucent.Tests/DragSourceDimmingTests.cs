@@ -50,10 +50,8 @@ public class DragSourceDimmingTests
                 Assert.Equal(.18, card.Opacity);
                 card.DataContext = other; Assert.Equal(1, card.Opacity);
                 card.DataContext = item; Assert.Equal(.18, card.Opacity);
-                Assert.True(DashboardDragGhost.IsActiveDragSource(card));
             }
             Assert.Equal(1, card.Opacity);
-            Assert.False(DashboardDragGhost.IsActiveDragSource(card));
         }
         finally { window.Close(); Pump(); }
     });

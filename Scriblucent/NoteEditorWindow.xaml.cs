@@ -476,7 +476,7 @@ namespace Scriblucent
             if (Application.Current.MainWindow?.DataContext is not MainViewModel mainViewModel)
                 return Array.Empty<NoteCardViewModel>();
 
-            return mainViewModel.Notes;
+            return mainViewModel.Notes.Items;
         }
 
         private void ActivateHyperlink(Hyperlink hyperlink)
@@ -520,7 +520,7 @@ namespace Scriblucent
             if (Application.Current.MainWindow is not MainWindow mainWindow || mainWindow.DataContext is not MainViewModel mainViewModel)
                 return;
 
-            var targetNote = mainViewModel.FindNoteById(targetId);
+            var targetNote = mainViewModel.Notes.Find(targetId);
             if (targetNote is null)
             {
                 ShowStatusIndicator(LocalizationService.GetString("InsertLinkTargetNoteMovedToTrash"));
@@ -609,7 +609,7 @@ namespace Scriblucent
 
             var mainViewModel = Application.Current.MainWindow?.DataContext as MainViewModel;
             // How the note is looked at, not what it says: the library's own copy takes it at once, without a new version.
-            foreach (var document in new[] { _currentDocument, mainViewModel?.Notes.FirstOrDefault(note => note.Document.Id == _currentDocument.Id)?.Document })
+            foreach (var document in new[] { _currentDocument, mainViewModel?.Notes.Find(_currentDocument.Id)?.Document })
             {
                 if (document is null) continue;
                 document.IsEditorFontPanelOpen = _isFontPanelOpen;
@@ -617,7 +617,7 @@ namespace Scriblucent
                 document.IsFullWidth = _isFullWidth;
                 document.SpellCheckLanguages = _chosenLanguages;
             }
-            mainViewModel?.SaveNotes();
+            mainViewModel?.Notes.Save();
         }
 
         private void OpenFromFile()

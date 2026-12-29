@@ -10,12 +10,13 @@ using Scriblucent.Services;
 namespace Scriblucent.ViewModels;
 
 /// <summary>
-/// Flashcards, quizzes and mind maps, each a library of its own, and what they ask of the app
+/// Notes, flashcards, quizzes and mind maps, each a library of its own, and what they ask of the app
 /// around them. Whatever can be done to their documents is the library's; what is here is only what
-/// needs them and the notes side by side.
+/// needs them side by side.
 /// </summary>
 public partial class MainViewModel : ILibraryHost
 {
+    public NotesLibrary Notes { get; }
     public DocumentLibrary<FlashcardSetDocument, FlashcardSetViewModel> FlashcardSets { get; }
     public DocumentLibrary<MindMapDocument, MindMapViewModel> MindMaps { get; }
     public DocumentLibrary<QuizDocument, QuizViewModel> Quizzes { get; }
@@ -23,26 +24,17 @@ public partial class MainViewModel : ILibraryHost
     /// <summary>In the order the app lists them.</summary>
     internal IReadOnlyList<IDocumentLibrary> Libraries { get; }
 
-    /// <summary>The library of a kind; null for notes, which are not in one.</summary>
-    internal IDocumentLibrary? LibraryOf(EditorDocumentKind kind) => Libraries.FirstOrDefault(library => library.Kind == kind);
+    internal IDocumentLibrary LibraryOf(EditorDocumentKind kind) => Libraries.First(library => library.Kind == kind);
 
     private EditorDocumentKind _activeKind;
     /// <summary>The kind the dashboard in front shows.</summary>
     internal EditorDocumentKind ActiveKind => _activeKind;
-    /// <summary>The library in front; null while that is the notes.</summary>
-    internal IDocumentLibrary? ActiveLibrary => LibraryOf(_activeKind);
+    /// <summary>The library in front.</summary>
+    internal IDocumentLibrary ActiveLibrary => LibraryOf(_activeKind);
 
     /// <summary>Which of the two card sections the dashboard in front shows; each kind keeps its own choice.</summary>
-    public bool ShowsGroupsHere
-    {
-        get => ActiveLibrary?.IsGroupsVisible ?? IsGroupsSectionVisible;
-        set { if (ActiveLibrary is { } library) library.IsGroupsVisible = value; else IsGroupsSectionVisible = value; }
-    }
-    public bool ShowsUngroupedHere
-    {
-        get => ActiveLibrary?.IsUngroupedVisible ?? IsUngroupedSectionVisible;
-        set { if (ActiveLibrary is { } library) library.IsUngroupedVisible = value; else IsUngroupedSectionVisible = value; }
-    }
+    public bool ShowsGroupsHere { get => ActiveLibrary.IsGroupsVisible; set => ActiveLibrary.IsGroupsVisible = value; }
+    public bool ShowsUngroupedHere { get => ActiveLibrary.IsUngroupedVisible; set => ActiveLibrary.IsUngroupedVisible = value; }
 
     /// <summary>The toolbar over the dashboards shows the one in front.</summary>
     private void OnLibraryPropertyChanged(object? sender, PropertyChangedEventArgs change)
@@ -63,6 +55,15 @@ public partial class MainViewModel : ILibraryHost
     }
 
     // ---- What a library asks ------------------------------------------------------------------------
+
+    internal string? PersistenceDirectoryOverride { get; set; }
+    public Func<IReadOnlyList<EditorDocumentKey>, bool>? EditorRemovalGuard { get; set; }
+
+    /// <summary>A note as its open editor shows it now, saved or not.</summary>
+    private static NoteDocument AsOpen(NoteDocument note)
+        => Application.Current?.MainWindow is MainWindow { EditorWorkspace: { Window: { } window } workspace }
+            && new EditorDocumentKey(EditorDocumentKind.Note, note.Id) is var key && window.Sessions.Any(session => session.Key == key)
+            ? (NoteDocument)workspace.CaptureExportSnapshot(key).Document : note;
 
     AppSettings ILibraryHost.Settings => _settings;
     int ILibraryHost.RecentItemsLimit => _recentItemsLimit;
@@ -100,15 +101,17 @@ public partial class MainViewModel : ILibraryHost
         OnPropertyChanged(nameof(IsActiveDashboardReady));
         OnPropertyChanged(nameof(CanCreateDashboardItem));
         CommandManager.InvalidateRequerySuggested();
-        LibraryOf(kind)!.NotifyPresentationChanged();
+        LibraryOf(kind).NotifyPresentationChanged();
         EnableDashboardRevealMotionIfActive(kind);
+        if (_activeKind == kind) DashboardReady?.Invoke(this, EventArgs.Empty);
+        QueueNoteNews();
     }
 
     void ILibraryHost.LibraryLoadFailed(EditorDocumentKind kind, Exception error) => NotifyLoadFailed(kind, error);
 
     void ILibraryHost.LibraryChanged(EditorDocumentKind kind)
     {
-        if (LibraryOf(kind)!.CountsDue) FlashcardsDueChanged?.Invoke(this, EventArgs.Empty);
+        if (LibraryOf(kind).CountsDue) FlashcardsDueChanged?.Invoke(this, EventArgs.Empty);
         QueueNoteNews();
     }
 
@@ -120,9 +123,6 @@ public partial class MainViewModel : ILibraryHost
     }
 
     // ---- The side panel ----------------------------------------------------------------------------------
-
-    /// <summary>What the side panel lists for a kind: the pages themselves, or a library.</summary>
-    internal ITreeSource TreeSource(EditorDocumentKind kind) => LibraryOf(kind) ?? (ITreeSource)this;
 
     /// <summary>The flashcards changed, and with them perhaps how many are due.</summary>
     internal event EventHandler? FlashcardsDueChanged;
@@ -151,38 +151,17 @@ public partial class MainViewModel : ILibraryHost
         }
     }
 
+    /// <summary>The side panel's width, within what it may be dragged to.</summary>
+    internal double PagesPanelWidth { get => Math.Clamp(_settings.PagesPanelWidth is > 0 and var width ? width : 272, 220, 420); set => _settings.PagesPanelWidth = Math.Clamp(value, 220, 420); }
+
+    internal void SavePagesPanelWidth()
+    {
+        var settings = AppSettingsService.Load();
+        settings.PagesPanelWidth = _settings.PagesPanelWidth;
+        AppSettingsService.Save(settings);
+    }
+
     /// <summary>Documents went to the trash. Nothing is asked before: this is told instead, with the way back.</summary>
     internal event Action<TrashedStep>? MovedToTrash;
     void ILibraryHost.MovedToTrash(TrashedStep step) => MovedToTrash?.Invoke(step);
-
-    // ---- Undo and groups: the notes' or a library's ---------------------------------------------------------
-
-    internal bool UndoStep(EditorDocumentKind kind) => LibraryOf(kind)?.Undo() ?? PageHistory.Undo();
-    internal bool RedoStep(EditorDocumentKind kind) => LibraryOf(kind)?.Redo() ?? PageHistory.Redo();
-
-    /// <summary>A group as its menu acts on it, also when its dashboard's search or filters hide it.</summary>
-    internal object? GroupOf(EditorDocumentKind kind, Guid id) => LibraryOf(kind) is { } library ? library.GroupOf(id) : PageGroup(id);
-
-    internal string NameOfGroup(EditorDocumentKind kind, Guid id) => LibraryOf(kind)?.NameOfGroup(id) ?? EnsureGroupMetadata(id).Name;
-
-    internal static string GroupName(object group) => group switch { NoteGroupViewModel notes => notes.Name, LibraryGroupViewModel items => items.Name, _ => "" };
-
-    internal void ColorGroup(object group, string color)
-    {
-        if (group is LibraryGroupViewModel items) LibraryOf(items.Kind)!.ColorGroup(items, color);
-        else if (group is NoteGroupViewModel notes) SetGroupBackgroundColor(notes, color);
-    }
-
-    internal void NameGroup(object group, string name)
-    {
-        if (group is LibraryGroupViewModel items) LibraryOf(items.Kind)!.RenameGroup(items, name);
-        else if (group is NoteGroupViewModel notes) RenameGroup(notes, name);
-    }
-
-    /// <summary>The group gone: its documents to the trash, or left ungrouped.</summary>
-    internal void DisbandAnyGroup(object group, bool deleteItems)
-    {
-        if (group is LibraryGroupViewModel items) LibraryOf(items.Kind)!.DisbandGroup(items, deleteItems);
-        else if (group is NoteGroupViewModel notes) DisbandGroup(notes, deleteItems);
-    }
 }

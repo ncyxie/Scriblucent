@@ -52,7 +52,7 @@ public partial class NoteEditorWindow
 
     private (string Href, string Title)? PageLinkTitle(string? text)
     {
-        if (ViewModels.PageActionCatalog.LinkedPage(text) is not Guid id || PageViewModel?.FindNoteById(id) is not { } page) return null;
+        if (ViewModels.PageActionCatalog.LinkedPage(text) is not Guid id || PageViewModel?.Notes.Find(id) is not { } page) return null;
         var title = (Application.Current.MainWindow as MainWindow)?.EditorWorkspace.CurrentTitle(new(EditorDocumentKind.Note, id), page.Title) ?? page.Title;
         return (text!.Trim(), string.IsNullOrWhiteSpace(title) ? text!.Trim() : title);
     }

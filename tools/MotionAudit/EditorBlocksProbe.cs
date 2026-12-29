@@ -28,8 +28,8 @@ internal static partial class Program
         ThemeManager.SetTheme(theme); LoadNativeControlResources(theme); LocalizationService.SetCulture("en"); MotionPolicy.Configure(MotionPreference.Full, false);
         var store = Path.Combine(_output, "store-" + Guid.NewGuid().ToString("N")[..8]); Directory.CreateDirectory(store);
         var vm = new MainViewModel(settings, loadPersistedContent: false, applyThemeAndCulture: false) { PersistenceDirectoryOverride = store };
-        Require(vm.TrySaveNotes(), "Could not initialize the isolated note store."); vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note);
-        var clock = Stopwatch.StartNew(); while (!vm.IsNotesDashboardReady && clock.ElapsedMilliseconds < 5000) Pump(25);
+        Require(vm.Notes.TrySave(), "Could not initialize the isolated note store."); vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note);
+        var clock = Stopwatch.StartNew(); while (!vm.Notes.IsReady && clock.ElapsedMilliseconds < 5000) Pump(25);
         var dashboard = new Window { DataContext = vm, Content = new TextBlock { Text = "Blocks probe" }, Width = 800, Height = 600, ShowInTaskbar = false };
         _app.MainWindow = dashboard; dashboard.Show();
         var service = new EditorWorkspaceService(dashboard, vm);
@@ -54,7 +54,7 @@ internal static partial class Program
             Block("mathBlock", new JsonObject { ["latex"] = "\\int_0^1 x^2\\,dx = \\frac{1}{3}" }),
             Paragraph(Text("Typed: "))
         ]);
-        var note = vm.AddNoteFromDocument(new NoteDocument { Title = "Blocks", Content = ScribDoc.Serialize(doc), ContentFormat = ScribDoc.Format });
+        var note = vm.Notes.AddFromFile(new NoteDocument { Title = "Blocks", Content = ScribDoc.Serialize(doc), ContentFormat = ScribDoc.Format });
         try
         {
             service.OpenNote(note);

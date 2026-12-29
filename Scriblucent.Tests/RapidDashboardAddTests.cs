@@ -17,27 +17,26 @@ namespace Scriblucent.Tests;
 [Collection("Layout reveal")]
 public class RapidDashboardAddTests
 {
-    [Fact]
-    public void The_first_note_reveals_dashboard_content_without_waiting_for_the_mutation_timer() => Sta(() =>
+    [Theory] [InlineData(EditorDocumentKind.Note)] [InlineData(EditorDocumentKind.Flashcards)] [InlineData(EditorDocumentKind.Quiz)] [InlineData(EditorDocumentKind.MindMap)]
+    public void The_first_one_shows_the_dashboards_content_at_once(EditorDocumentKind kind) => Sta(() =>
     {
         SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext(Dispatcher.CurrentDispatcher));
         var vm = new MainViewModel(new AppSettings { EnableAiFeatures = false }, false, false)
             { PersistenceDirectoryOverride = Path.Combine(Path.GetTempPath(), "Scriblucent-add-test", Guid.NewGuid().ToString("N")) };
         var changed = new HashSet<string?>();
-        vm.PropertyChanged += (_, args) => changed.Add(args.PropertyName);
-        vm.AddNoteFromDocument(new NoteDocument());
-        Assert.Contains(nameof(MainViewModel.ShouldShowNotesDashboardContent), changed);
-        Assert.Contains(nameof(MainViewModel.ShowNotesEmptyDashboard), changed);
-        Assert.True(vm.ShouldShowNotesDashboardContent);
-        if (typeof(MainViewModel).GetField("_notesMutationReactionTimer", BindingFlags.Instance | BindingFlags.NonPublic)
-            ?.GetValue(vm) is DispatcherTimer reactionTimer) reactionTimer.Stop();
+        var library = vm.LibraryOf(kind);
+        library.PropertyChanged += (_, args) => changed.Add(args.PropertyName);
+        library.AddNew();
+        Assert.Contains(nameof(library.ShowsContent), changed);
+        Assert.Contains(nameof(library.ShowsEmpty), changed);
+        Assert.True(library.ShowsContent);
     });
 
     [Fact]
     public void A_new_click_lands_the_previous_arrival_even_when_its_clock_was_cancelled() => Sta(() =>
     {
         var previous = new NoteDocument(); var next = Guid.NewGuid();
-        var card = new Border { DataContext = new NoteCardViewModel(previous, _ => { }), Opacity = .6, IsHitTestVisible = false };
+        var card = new Border { DataContext = new NoteCardViewModel(previous), Opacity = .6, IsHitTestVisible = false };
         using var host = new Host(card);
         var (scale, translate) = UiMotion.EnsureScaleTranslateGroup(card);
         scale.ScaleX = scale.ScaleY = .98; translate.Y = 6;
@@ -57,7 +56,7 @@ public class RapidDashboardAddTests
     public void A_new_click_preserves_the_previous_arrival_when_its_presence_clock_is_live() => Sta(() =>
     {
         var document = new NoteDocument();
-        var card = new Border { DataContext = new NoteCardViewModel(document, _ => { }), Opacity = .4 };
+        var card = new Border { DataContext = new NoteCardViewModel(document), Opacity = .4 };
         using var host = new Host(card);
         SurfaceMotion.AnimateTracks(card, MotionChannel.Presence,
             [new(card, UIElement.OpacityProperty, 1)], 280, UiMotion.InOutSine);
@@ -80,11 +79,13 @@ public class RapidDashboardAddTests
         var items = new ObservableCollection<FlashcardSetViewModel>();
         var original = new FlashcardSetViewModel(new FlashcardSetDocument());
         items.Add(original);
-        var outer = new FrameworkElementFactory(typeof(Border));
+        var outer = new FrameworkElementFactory(typeof(LibraryCard));
         outer.SetBinding(FrameworkElement.TagProperty, new Binding());
         outer.SetValue(FrameworkElement.WidthProperty, 100d);
         outer.SetValue(FrameworkElement.HeightProperty, 80d);
-        outer.AppendChild(new FrameworkElementFactory(typeof(Border)));
+        var inside = new FrameworkElementFactory(typeof(Grid));
+        inside.AppendChild(new FrameworkElementFactory(typeof(SurfaceMaterialBorder)));
+        outer.AppendChild(inside);
         var grid = new DashboardVirtualizedCardGrid { ItemsSource = items, Width = 560,
             ItemCellSize = new Size(120, 100), ItemTemplate = new DataTemplate { VisualTree = outer } };
         using var host = new Host(grid);
@@ -162,7 +163,7 @@ public class RapidDashboardAddTests
     public void An_opaque_orphan_returns_to_its_slot_instead_of_only_losing_its_entering_id() => Sta(() =>
     {
         var document = new NoteDocument();
-        var card = new Border { DataContext = new NoteCardViewModel(document, _ => { }), Opacity = 1 };
+        var card = new Border { DataContext = new NoteCardViewModel(document), Opacity = 1 };
         using var host = new Host(card);
         UiMotion.EnsureScaleTranslateGroup(card).Translate.X = -244;
         var engine = new DashboardMotionEngine(Dispatcher.CurrentDispatcher, DashboardMotionScope.Notes);
@@ -198,7 +199,7 @@ public class RapidDashboardAddTests
     {
         var grid = new DashboardVirtualizedCardGrid();
         var first = new NoteDocument(); var next = new NoteDocument();
-        grid.Items.Add(new NoteCardViewModel(first, _ => { }));
+        grid.Items.Add(new NoteCardViewModel(first));
         var engine = new DashboardMotionEngine(Dispatcher.CurrentDispatcher, DashboardMotionScope.Notes);
         engine.Bind(grid, grid, grid);
         var flags = BindingFlags.Instance | BindingFlags.NonPublic;
@@ -206,7 +207,7 @@ public class RapidDashboardAddTests
         var before = (Dictionary<Guid, (DashboardVirtualizedCardGrid, object)>)lookup.Invoke(engine, null)!;
         Assert.DoesNotContain(next.Id, before.Keys);
         engine.PreparePendingEnter(next.Id);
-        grid.Items.Add(new NoteCardViewModel(next, _ => { }));
+        grid.Items.Add(new NoteCardViewModel(next));
         var after = (Dictionary<Guid, (DashboardVirtualizedCardGrid, object)>)lookup.Invoke(engine, null)!;
         Assert.Contains(next.Id, after.Keys);
     });
@@ -227,7 +228,7 @@ public class RapidDashboardAddTests
         for (var index = 0; index < 40; index++)
         {
             var document = new NoteDocument(); ids.Add(document.Id);
-            grid.Items.Add(new NoteCardViewModel(document, _ => { }));
+            grid.Items.Add(new NoteCardViewModel(document));
         }
         using var host = new Host(grid);
         var engine = new DashboardMotionEngine(Dispatcher.CurrentDispatcher, DashboardMotionScope.Notes);
@@ -266,7 +267,7 @@ public class RapidDashboardAddTests
     public void Retargeting_captures_the_current_pose_and_coalesced_adds_keep_that_snapshot() => Sta(() =>
     {
         var document = new NoteDocument();
-        var card = new Border { DataContext = new NoteCardViewModel(document, _ => { }), Opacity = .45 };
+        var card = new Border { DataContext = new NoteCardViewModel(document), Opacity = .45 };
         UiMotion.EnsureScaleTranslateGroup(card);
         var translate = UiMotion.ChannelTranslate(card, MotionChannel.Layout);
         translate.X = -60; translate.Y = -4;

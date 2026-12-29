@@ -32,14 +32,14 @@ internal static partial class Program
         ThemeManager.SetTheme(theme); LoadNativeControlResources(theme); LocalizationService.SetCulture("en"); MotionPolicy.Configure(MotionPreference.Full, false);
         var store = Path.Combine(_output, "store-" + Guid.NewGuid().ToString("N")[..8]); Directory.CreateDirectory(store); WebEditorHost.MediaDirectoryOverride = Path.Combine(store, "NotesMedia");
         var vm = new MainViewModel(settings, loadPersistedContent: false, applyThemeAndCulture: false) { PersistenceDirectoryOverride = store };
-        Require(vm.TrySaveNotes(), "Could not initialize the isolated note store."); vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note); Until(() => vm.IsNotesDashboardReady, "The dashboard did not get ready.");
+        Require(vm.Notes.TrySave(), "Could not initialize the isolated note store."); vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note); Until(() => vm.Notes.IsReady, "The dashboard did not get ready.");
         var dashboard = new Window { DataContext = vm, Content = new TextBlock { Text = "Paste probe" }, Width = 800, Height = 600, ShowInTaskbar = false };
         _app.MainWindow = dashboard; dashboard.Show();
         var service = new EditorWorkspaceService(dashboard, vm); var failures = 0;
         void Check(bool good, string text) { if (!good) failures++; Console.WriteLine((good ? "PASS " : "FAIL ") + text); }
         try
         {
-            service.OpenNote(vm.AddNoteFromDocument(new NoteDocument { Title = "Paste", Content = ScribDoc.Serialize(ScribDoc.Empty()), ContentFormat = ScribDoc.Format }));
+            service.OpenNote(vm.Notes.AddFromFile(new NoteDocument { Title = "Paste", Content = ScribDoc.Serialize(ScribDoc.Empty()), ContentFormat = ScribDoc.Format }));
             var window = service.Window!; window.Width = 1000; window.Height = 700;
             var editor = (NoteEditorWindow)window.Sessions.Single().Editor; Until(() => editor.WebEditorDocumentReady, "The note did not open.");
             var core = editor.WebEditor!.Core!;

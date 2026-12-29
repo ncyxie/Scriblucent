@@ -213,14 +213,14 @@ public class SavingByItselfTests
     /// <summary>Making every card on the screen anew took 43 ms after each save in a library of 2,000 notes.</summary>
     [Fact] public void A_saved_note_moves_among_the_cards_only_when_its_place_changed() => PageActionsTests.Run((vm, _) =>
     {
-        var notes = new[] { "A", "B", "C" }.Select((name, i) => { var note = vm.CreateNoteForEditor(); (note.Document.Title, note.Document.LastModified) = (name, new DateTime(2030, 1, 1).AddDays(i)); return note; }).ToArray();
-        vm.NotesView.Refresh(); vm.RefreshRecentNotes(); var made = 0; var recent = 0;
-        vm.NotesView.CollectionChanged += (_, _) => made++; vm.RecentNotes.CollectionChanged += (_, _) => recent++;
-        string Shown() => string.Concat(vm.NotesView.Cast<NoteCardViewModel>().Select(note => note.Title)) + " " + string.Concat(vm.RecentNotes.Select(note => note.Title));
+        var notes = new[] { "A", "B", "C" }.Select((name, i) => { var note = vm.Notes.AddNew(); (note.Document.Title, note.Document.LastModified) = (name, new DateTime(2030, 1, 1).AddDays(i)); return note; }).ToArray();
+        vm.Notes.View.Refresh(); vm.Notes.RefreshRecent(); var made = 0; var recent = 0;
+        vm.Notes.View.CollectionChanged += (_, _) => made++; vm.Notes.Recent.CollectionChanged += (_, _) => recent++;
+        string Shown() => string.Concat(vm.Notes.View.Cast<NoteCardViewModel>().Select(note => note.Title)) + " " + string.Concat(vm.Notes.Recent.Select(note => note.Title));
         void Save(NoteCardViewModel note, int day)
         {
             var copy = EditorHosting.Clone(note.Document); copy.LastModified = new DateTime(2030, 1, day); var saved = false;
-            vm.CommitEditorNote(note, copy, done => saved = done); Assert.True(vm.FinishSaving(Limit)); Assert.True(saved);
+            vm.Notes.CommitFromEditor(copy, done => saved = done); Assert.True(vm.FinishSaving(Limit)); Assert.True(saved);
             var frame = new System.Windows.Threading.DispatcherFrame(); var end = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };
             end.Tick += (_, _) => { end.Stop(); frame.Continue = false; }; end.Start(); System.Windows.Threading.Dispatcher.PushFrame(frame);
         }

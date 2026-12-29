@@ -18,8 +18,7 @@ internal sealed class MindMapKind : LibraryKind<MindMapDocument, MindMapViewMode
     internal override string CountFormatKey => "MindMapCountFormat";
     internal override string EmptyPromptKey => "MindMapsEmptyDashboardPrompt";
     internal override string EmptyPromptWithoutAiKey => "MindMapsEmptyDashboardPromptNoAi";
-    internal override (string Key, string Name) MostFirst => ("mindmap-nodes-desc", "SortByMindMapNodesDesc");
-    internal override (string Key, string Name) FewestFirst => ("mindmap-nodes-asc", "SortByMindMapNodesAsc");
+    internal override (string Key, string Name)[] ByCount => [("mindmap-nodes-desc", "SortByMindMapNodesDesc"), ("mindmap-nodes-asc", "SortByMindMapNodesAsc")];
 
     internal override LibrarySections ReadSections(AppSettings settings) => new()
     {

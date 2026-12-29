@@ -483,13 +483,13 @@ public class PageTreeModelTests
                     CreatedAt = new DateTime(2025, 1, 1).AddMinutes(random.Next(5000)),
                     IsPinned = random.Next(10) == 0,
                 }).ToList();
-                var cards = docs.Select(d => new NoteCardViewModel(d, _ => { }, _ => { }, _ => { }, _ => { })).ToList();
-                ((BulkObservableCollection<NoteCardViewModel>)vm.Notes).AddRange(cards);
+                var cards = docs.Select(d => new NoteCardViewModel(d)).ToList();
+                ((BulkObservableCollection<NoteCardViewModel>)vm.Notes.Items).AddRange(cards);
                 foreach (var key in new[] { "last-modified-desc", "last-modified-asc", "created-at-desc", "created-at-asc", "title-asc", "title-desc" })
                 {
-                    vm.SelectedSortOptionKey = key;
-                    var position = vm.OrderedPages().Select((page, i) => (page.Id, i)).ToDictionary(p => p.Id, p => p.i);
-                    var sorted = docs.ToList(); sorted.Sort(vm.PageSiblingOrder());
+                    vm.Notes.SortKey = key;
+                    var position = vm.Notes.OrderedPages().Select((page, i) => (page.Id, i)).ToDictionary(p => p.Id, p => p.i);
+                    var sorted = docs.ToList(); sorted.Sort(vm.Notes.PageSiblingOrder());
                     // Pages may trade places only when tied on every key the dashboard sorts by.
                     var inversions = sorted.Zip(sorted.Skip(1)).Where(p => position[p.First.Id] > position[p.Second.Id]
                         && !(p.First.IsPinned == p.Second.IsPinned && p.First.Title == p.Second.Title && p.First.LastModified == p.Second.LastModified && p.First.CreatedAt == p.Second.CreatedAt))

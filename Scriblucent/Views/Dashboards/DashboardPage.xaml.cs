@@ -27,21 +27,9 @@ public partial class DashboardPage : UserControl
 
     protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() => new GroupAutomationPeer(this, System.Windows.Automation.Peers.AutomationControlType.Pane);
 
-    /// <summary>What the page shows: a library, or for notes the main view model.</summary>
+    /// <summary>The library the page shows.</summary>
     public static readonly DependencyProperty SourceProperty = DependencyProperty.Register(nameof(Source), typeof(object), typeof(DashboardPage));
     public object? Source { get => GetValue(SourceProperty); set => SetValue(SourceProperty, value); }
-
-    // Where the page finds each thing: in a library, and what notes call the same.
-    private static readonly (string Name, string Library, string Notes)[] Paths =
-    [
-        ("Recent", "Recent", "RecentNotes"), ("RecentCount", "Recent.Count", "RecentNotes.Count"),
-        ("Groups", "Groups", "NoteGroups"), ("HasGroups", "HasGroups", "HasGroups"),
-        ("GroupsVisible", "IsGroupsVisible", "IsGroupsSectionVisible"), ("GroupsFirst", "GroupsFirst", "IsGroupsFirst"),
-        ("View", "View", "NotesView"), ("HasUngrouped", "HasUngrouped", "HasUngroupedNotes"),
-        ("UngroupedVisible", "IsUngroupedVisible", "IsUngroupedSectionVisible"), ("UngroupedExpanded", "IsUngroupedExpanded", "IsUngroupedSectionExpanded"),
-        ("ShowsContent", "ShowsContent", "ShouldShowNotesDashboardContent"), ("ShowsEmpty", "ShowsEmpty", "ShowNotesEmptyDashboard"),
-        ("EmptyPrompt", "EmptyPrompt", "NotesEmptyPrompt"),
-    ];
 
     private readonly EditorDocumentKind _kind;
     private readonly TextBlock _shapeWord = new() { VerticalAlignment = VerticalAlignment.Center };
@@ -52,17 +40,11 @@ public partial class DashboardPage : UserControl
     protected DashboardPage(EditorDocumentKind kind)
     {
         _kind = kind;
-        var notes = kind == EditorDocumentKind.Note;
         foreach (var (name, key) in kind.Words().All) Resources["Words." + name] = new PropertyPath($"[{key}]");
-        foreach (var (name, library, note) in Paths) Resources["Data." + name] = new PropertyPath("Source." + (notes ? note : library));
-        var items = notes ? nameof(NoteGroupViewModel.Notes) : nameof(LibraryGroupViewModel.Items);
-        Resources["Data.GroupItems"] = new PropertyPath(items);
-        Resources["Data.GroupCount"] = new PropertyPath(items + ".Count");
         Resources["Look.Icon"] = kind.Icon();
         Resources["Look.Scope"] = kind.Scope();
         Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri($"/Scriblucent;component/Views/Dashboards/Looks/{kind.Dashboard()}.xaml", UriKind.Relative) });
         InitializeComponent();
-        Resources["Card"] = Resources[notes ? "NoteCard" : "ItemCard"];
         var shape = new StackPanel { Orientation = Orientation.Horizontal };
         shape.Children.Add(_shapeWord); shape.Children.Add(_shapeArrow);
         CalendarShapeButton.Content = shape;
@@ -77,7 +59,7 @@ public partial class DashboardPage : UserControl
 
     private void Follow()
     {
-        Source = _kind == EditorDocumentKind.Note ? Model : Model?.LibraryOf(_kind);
+        Source = Model?.LibraryOf(_kind);
         if (_planner is not null) _planner.PropertyChanged -= PlannerChanged;
         _planner = Model?.CalendarPlanner;
         if (_planner is not null) _planner.PropertyChanged += PlannerChanged;
@@ -187,11 +169,11 @@ public partial class DashboardPage : UserControl
 
     private void UngroupedMenu_Click(object sender, RoutedEventArgs e)
     {
-        if (Model is not { } vm) return;
+        if (Library is not { } library) return;
         var menu = new MoreMenu();
         if (GroupsSectionContainer.Visibility == Visibility.Visible)
-            AddMoves(menu, !(Library?.GroupsFirst ?? vm.IsGroupsFirst), first => Host?.SwapGroupsAndUngrouped(_kind, groupsFirst: !first));
-        Open(menu.Add(AppIconKind.EyeOff, "HideSection", () => { if (Library is { } library) library.IsUngroupedVisible = false; else vm.IsUngroupedSectionVisible = false; }), sender);
+            AddMoves(menu, !library.GroupsFirst, first => Host?.SwapGroupsAndUngrouped(_kind, groupsFirst: !first));
+        Open(menu.Add(AppIconKind.EyeOff, "HideSection", () => { library.IsUngroupedVisible = false; }), sender);
     }
 
     /// <summary>A section stands before its neighbour or after it: the two ways are both there, the one it has greyed.</summary>
@@ -208,7 +190,6 @@ public partial class DashboardPage : UserControl
     private void Card_Press(object sender, MouseButtonEventArgs e) => Host?.DashboardListing_PreviewMouseLeftButtonDown(sender, e);
     private void Card_Move(object sender, MouseEventArgs e) => Host?.DashboardListing_PreviewMouseMove(sender, e);
     private void Card_Release(object sender, MouseButtonEventArgs e) => Host?.DashboardListing_MouseLeftButtonUp(sender, e);
-    private void Cards_PreviewMouseWheel(object sender, MouseWheelEventArgs e) => Host?.DashboardScrollViewer_PreviewMouseWheel(sender, e);
 
     private void Favorite_Click(object sender, RoutedEventArgs e)
     {
@@ -216,23 +197,24 @@ public partial class DashboardPage : UserControl
         e.Handled = true;
     }
 
-    /// <summary>A card's menu is made as it opens: here beside the pointer, below from its "...".</summary>
+    /// <summary>A card's menu opens beside the pointer, and for the menu key under its "...". Asked of the
+    /// frame: the keyboard is on that, not on the card in it.</summary>
     private void CardMenu_Opening(object sender, ContextMenuEventArgs e)
     {
-        if (sender is FrameworkElement { Tag: ILibraryItem item, ContextMenu: { } menu }) Host?.FillItemMenu(menu, item);
+        var card = (LibraryCard)((CollectionSelectionFrame)sender).Content;
+        if (e.CursorLeft < 0) OpenCardMenu(card, card.MenuButton, PlacementMode.Bottom); else OpenCardMenu(card, card, PlacementMode.MousePoint);
+        e.Handled = true;
     }
 
     private void CardMenu_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not FrameworkElement { DataContext: ILibraryItem item } button || Host is not { } host) return;
-        for (var card = button.Parent as FrameworkElement; card is not null; card = card.Parent as FrameworkElement)
-            if (card.ContextMenu is { } menu)
-            {
-                host.FillItemMenu(menu, item);
-                UiMotion.OpenContextMenu(menu, button, PlacementMode.Bottom);
-                break;
-            }
+        OpenCardMenu((FrameworkElement)sender, (FrameworkElement)sender, PlacementMode.Bottom);
         e.Handled = true;
+    }
+
+    private void OpenCardMenu(FrameworkElement card, FrameworkElement at, PlacementMode placement)
+    {
+        if (card.DataContext is ILibraryItem item) Host?.OpenItemMenu(item, at, placement);
     }
 
     // ---- Groups ------------------------------------------------------------------------------------

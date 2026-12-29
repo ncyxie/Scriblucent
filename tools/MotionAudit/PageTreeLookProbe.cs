@@ -43,7 +43,7 @@ internal static partial class Program
         File.WriteAllText(Path.Combine(store, "notes.json"), JsonSerializer.Serialize(new NotesStoreData
         {
             Notes = notes,
-            Groups = [new NoteGroupData { GroupId = biology, Name = "Biology", NameVersion = 1, SortOrder = 0 }, new NoteGroupData { GroupId = exams, Name = "Exam prep", NameVersion = 1, SortOrder = 1 }]
+            Groups = [new LibraryGroupData { GroupId = biology, Name = "Biology", NameVersion = 1, SortOrder = 0 }, new LibraryGroupData { GroupId = exams, Name = "Exam prep", NameVersion = 1, SortOrder = 1 }]
         }));
         var settings = new AppSettings { Theme = theme, LastView = "Notes", EnableAiFeatures = false, EnableSpellCheck = false, NoteNavigatorPinned = false };
         AppSettingsService.SettingsDirectoryOverride = store;
@@ -93,7 +93,7 @@ internal static partial class Program
             Shot(editor, "from-dashboard");
 
             // Beside a note: a sheet in a narrow window, docked in a wide one; then the move dialog.
-            window.EditorWorkspace.OpenNote(vm.Notes.Single(n => n.Document.Id == organelles.Id)); Pump(2500);
+            window.EditorWorkspace.OpenNote(vm.Notes.Items.Single(n => n.Document.Id == organelles.Id)); Pump(2500);
             editor.Width = 1100; Pump(500);
             window.EditorWorkspace.ShowPageNavigator(organelles.Id); Pump(900);
             Shot(editor, "sheet");
@@ -194,8 +194,8 @@ internal static partial class Program
             }
             // Favorites lead the pages, set apart from the groups.
             {
-                var favorites = new[] { "Organelles", "Exam plan" }.Select(t => vm.Notes.Single(n => n.Document.Title == t)).ToList();
-                foreach (var card in favorites) card.TogglePinCommand.Execute(null);
+                var favorites = new[] { "Organelles", "Exam plan" }.Select(t => vm.Notes.Items.Single(n => n.Document.Title == t)).ToList();
+                foreach (var card in favorites) vm.Notes.TogglePin(card);
                 Pump(900);
                 var rows = model.Rows.ToList();
                 Console.WriteLine("favorites: " + string.Join(", ", rows.Take(4).Select(r => $"[{r.Kind}] {r.Title}")));
@@ -203,11 +203,11 @@ internal static partial class Program
                     || rows[3].Kind != PageRowKind.Group || !rows[3].SeparatorBefore)
                     throw new Exception("Favorites do not lead the pages panel, set apart from the groups.");
                 Shot(editor, "favorites");
-                foreach (var card in favorites) card.TogglePinCommand.Execute(null);
+                foreach (var card in favorites) vm.Notes.TogglePin(card);
                 Pump(600);
             }
             var mitochondria = notes.Single(n => n.Title == "Mitochondria");
-            window.EditorWorkspace.OpenNote(vm.Notes.Single(n => n.Document.Id == mitochondria.Id)); Pump(2000);
+            window.EditorWorkspace.OpenNote(vm.Notes.Items.Single(n => n.Document.Id == mitochondria.Id)); Pump(2000);
             Shot(editor, "breadcrumb");
 
             // "Move to…" as people reach it: the row's menu, then the item. With --frames, a few

@@ -23,7 +23,7 @@ internal static partial class Program
         AppSettingsService.SettingsDirectoryOverride = store;
         var settings = new AppSettings { Theme = Environment.GetCommandLineArgs().Contains("--dark") ? "Dark" : "Light", LastView = "Notes", EnableAiFeatures = false };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, settings);
-        var group = new NoteGroupData { GroupId = Guid.NewGuid(), Name = "Biology" };
+        var group = new LibraryGroupData { GroupId = Guid.NewGuid(), Name = "Biology" };
         File.WriteAllText(Path.Combine(store, "notes.json"), JsonSerializer.Serialize(new NotesStoreData
         {
             Notes = [.. Enumerable.Range(0, 7).Select(i => new NoteDocument { Title = $"Note {i}", Content = "A few words.", SearchablePreview = "A few words.", GroupId = i < 3 ? group.GroupId : null })],
@@ -38,9 +38,9 @@ internal static partial class Program
             window.Show(); NoteMotionNative.BringToForeground(window);
             var layer = (FrameworkElement)window.FindName("DashboardLoadingLayer");
             WaitLoading(() => vm.IsActiveDashboardReady && layer.Visibility == Visibility.Collapsed, 30000); Pump(1000);
-            NoteCardControl Card(string title) => ControlTree(window).OfType<NoteCardControl>().First(card => card.IsVisible && (card.DataContext as NoteCardViewModel)?.Title == title);
+            LibraryCard Card(string title) => ControlTree(window).OfType<LibraryCard>().First(card => card.IsVisible && (card.DataContext as NoteCardViewModel)?.Title == title);
             Point Middle(FrameworkElement on) => on.PointToScreen(new Point(on.ActualWidth / 2, on.ActualHeight / 2));
-            var note = vm.Notes.First(n => n.Title == "Note 5"); var from = Middle(Card("Note 5")); var to = Middle(Card("Note 1"));
+            var note = vm.Notes.Items.First(n => n.Title == "Note 5"); var from = Middle(Card("Note 5")); var to = Middle(Card("Note 1"));
             void Shot(string name)
             {
                 var r = window.Dispatcher.Invoke(() => { NoteMotionNative.GetWindowRect(new WindowInteropHelper(window).Handle, out var rect); return rect; });
@@ -69,8 +69,8 @@ internal static partial class Program
             if (wrong is not null) throw wrong;
             Require(note.Document.GroupId == group.GroupId, "The note did not land in the group it was dropped on.");
             Require(_app.Windows.Count == 1, "The carried picture stayed after the drop.");
-            Require(ControlTree(window).OfType<NoteCardControl>().Where(card => card.IsVisible).All(card => card.Opacity > .99), "A card stayed dimmed.");
-            Console.WriteLine($"PASS {settings.Theme}: carried by hand into the group, {vm.Notes.Count(n => n.Document.GroupId == group.GroupId)} notes in it, nothing left behind");
+            Require(ControlTree(window).OfType<LibraryCard>().Where(card => card.IsVisible).All(card => card.Opacity > .99), "A card stayed dimmed.");
+            Console.WriteLine($"PASS {settings.Theme}: carried by hand into the group, {vm.Notes.Items.Count(n => n.Document.GroupId == group.GroupId)} notes in it, nothing left behind");
         }
         finally { SetCursorPos(previous.X, previous.Y); CloseLoadingWindow(window); }
     }

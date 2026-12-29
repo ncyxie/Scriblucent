@@ -17,7 +17,7 @@ public sealed partial class MainViewModel
 
     private void QueueNoteNews()
     {
-        if (_noteNewsQueued || LibraryOf(_activeKind) is null) return;
+        if (_noteNewsQueued || _activeKind == EditorDocumentKind.Note) return;
         _noteNewsQueued = true;
         Dispatcher.CurrentDispatcher.BeginInvoke(async () => { _noteNewsQueued = false; await CheckNoteNewsAsync(); }, DispatcherPriority.ApplicationIdle);
     }
@@ -25,7 +25,7 @@ public sealed partial class MainViewModel
     internal async Task CheckNoteNewsAsync()
     {
         var round = ++_noteNewsRound;
-        if (LibraryOf(_activeKind) is not { IsReady: true } library || !_isNotesDashboardReady) return;
+        if (_activeKind == EditorDocumentKind.Note || ActiveLibrary is not { IsReady: true } library || !Notes.IsReady) return;
         var on = AiFeatureGate.IsEnabled;
         // With nothing in it yet there is nothing to keep up; a map always has its middle.
         var none = _activeKind == EditorDocumentKind.MindMap ? 1 : 0;
@@ -33,7 +33,7 @@ public sealed partial class MainViewModel
         foreach (var item in library.Items.Except(linked)) item.HasNoteNews = false;
         if (linked.Count == 0) return;
         var wanted = linked.Select(item => item.Document.NoteSeen!.Note).ToHashSet();
-        var notes = Notes.Where(note => wanted.Contains(note.Document.Id)).Select(note => note.Document).DistinctBy(note => note.Id).ToDictionary(note => note.Id);
+        var notes = Notes.Items.Where(note => wanted.Contains(note.Document.Id)).Select(note => note.Document).DistinctBy(note => note.Id).ToDictionary(note => note.Id);
         var read = new Dictionary<Guid, StudyNote?>();
         foreach (var item in linked)
         {

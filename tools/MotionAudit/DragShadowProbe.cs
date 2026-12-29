@@ -68,7 +68,7 @@ internal static partial class Program
                 var label = tag + (nestedEntrance ? "-nested-entry" : "") + (captureDpi is { } requestedDpi ? $"-source-{requestedDpi.DpiScaleX * 100:F0}pct" : "");
                 var surface = (FrameworkElement)GhostCall("ResolveCaptureSurface", fixture)!;
                 Console.WriteLine($"{theme}/{label}: source {surface.GetType().Name}/{surface.Name}, {surface.ActualWidth}x{surface.ActualHeight}");
-                if (surface.Name != tag && tag != "NoteCard") throw new InvalidOperationException("Ghost capture included the outer card and shadow.");
+                if (surface.Name != tag) throw new InvalidOperationException("Ghost capture included the outer card and shadow.");
                 var transformBeforeCapture = surface.RenderTransform;
                 object snapshot;
                 if (captureDpi is { } sourceDpi)
@@ -112,25 +112,21 @@ internal static partial class Program
                 if (profile.BottomReach > 24) throw new InvalidOperationException("Shadow falloff exceeds allocated padding.");
                 checks.Add($"{theme}/{label}: capture {((BitmapSource)GhostValue(snapshot, "Image")).DpiX:F0} DPI; owner {bitmap.DpiX:F0} DPI; {surface.ActualWidth:F0}x{surface.ActualHeight:F0}; height {profile.Height:F2}; offset {profile.OffsetY:F2}; sigma {profile.CastSigma:F2}; reach top/side/bottom {profile.TopReach:F2}/{profile.SideReach:F2}/{profile.BottomReach:F2} DIP; outside alpha {peak}/255.");
             }
-            var note = new NoteCardControl { Height = 140,
-                DataContext = new NoteCardViewModel(new NoteDocument { Title = "Note drag preview", SearchablePreview = "An idea worth keeping." }, _ => { }) };
-            CaptureGhost(note, "NoteCard");
-            CaptureGhost(note, "NoteCard", captureDpi: new DpiScale(1, 1));
-            CaptureGhost(note, "NoteCard", captureDpi: new DpiScale(2, 2));
             foreach (var (page, item) in new (Scriblucent.Views.Dashboards.DashboardPage, object)[]
             {
+                (new Scriblucent.Views.Dashboards.NotesDashboardPage(), new NoteCardViewModel(new NoteDocument { Title = "Note drag preview", SearchablePreview = "An idea worth keeping." })),
                 (new Scriblucent.Views.Dashboards.FlashcardsDashboardPage(), new FlashcardSetViewModel(new FlashcardSetDocument { Title = "Flashcard drag preview" })),
                 (new Scriblucent.Views.Dashboards.QuizzesDashboardPage(), new QuizViewModel(new QuizDocument { Title = "Quiz drag preview" })),
                 (new Scriblucent.Views.Dashboards.MindMapsDashboardPage(), new MindMapViewModel(new MindMapDocument { Title = "Mind map drag preview" }))
             })
             {
-                var frame = new ContentPresenter { Content = item, ContentTemplate = (DataTemplate)page.FindResource("ItemCard") };
+                var frame = new ContentPresenter { Content = item, ContentTemplate = (DataTemplate)page.FindResource("Card") };
                 window.Content = new Grid { Children = { frame } }; Pump(60);
                 var card = ControlTree(frame).OfType<Border>().First(border => ReferenceEquals(border.Tag, item));
                 ((ContentControl)card.Parent).Content = null;
                 CaptureGhost(card, "ItemCardBorder");
                 CaptureGhost(card, "ItemCardBorder", nestedEntrance: true);
-                if (item is not FlashcardSetViewModel) continue;
+                if (item is not (FlashcardSetViewModel or NoteCardViewModel)) continue;
                 CaptureGhost(card, "ItemCardBorder", nestedEntrance: true, captureDpi: new DpiScale(1, 1));
                 CaptureGhost(card, "ItemCardBorder", nestedEntrance: true, captureDpi: new DpiScale(2, 2));
             }

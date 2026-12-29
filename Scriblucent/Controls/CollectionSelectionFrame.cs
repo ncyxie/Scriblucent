@@ -286,7 +286,7 @@ public sealed class CollectionSelectionFrame : ContentControl
     {
         for (var p = element; p is not null && p is not Window; p = EditorSelectionInput.Parent(p))
             if (p is CollectionSelectionFrame frame) return frame;
-        return element is NoteCardControl card ? Descendants(card).OfType<CollectionSelectionFrame>().FirstOrDefault() : null;
+        return null;
     }
     protected override void OnMouseEnter(MouseEventArgs e) { base.OnMouseEnter(e); SyncHover(); }
     protected override void OnMouseLeave(MouseEventArgs e) { base.OnMouseLeave(e); SyncHover(); }

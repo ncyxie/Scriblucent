@@ -49,27 +49,16 @@ namespace Scriblucent
 
         private readonly HashSet<FrameworkElement> _emptyDashboardEnterScheduled = new();
         private bool _dashboardPresenceHandlersAttached;
-        private bool _notesLayoutRefreshQueued;
-        private bool _ungroupedLayoutRefreshQueued;
-
         private bool _dashboardLayoutRefreshQueued;
         private EditorWorkspaceService? _editorWorkspace;
         public EditorWorkspaceService EditorWorkspace => _editorWorkspace ??= new EditorWorkspaceService(this);
-        /// <summary>The set, quiz or map whose card the button went down on, and where in the window;
+        /// <summary>The document whose card the button went down on, and where in the window;
         /// null once let go or dragged. Only a card's own press opens or drags it.</summary>
         private (object Listing, Point InWindow)? _dashboardListingPress;
 
 
-        private FrameworkElement? NotesPart(string part) => PartOf(EditorDocumentKind.Note, part);
         private ColumnDefinition? SidebarColumnElement => FindName("SidebarColumn") as ColumnDefinition;
         private FrameworkElement? SidebarChromeElement => FindName("SidebarChrome") as FrameworkElement;
-
-        internal static bool IsNoteDragInProgress { get; private set; }
-
-        internal static void SetNoteDragInProgress(bool isInProgress)
-        {
-            IsNoteDragInProgress = isInProgress;
-        }
 
         private bool _startupDataInitialized;
         private readonly Models.AppSettings? _startupSettings;
@@ -195,7 +184,7 @@ namespace Scriblucent
             }, DispatcherPriority.Loaded);
         }
 
-        private void OnNotesDashboardReady(object? sender, EventArgs e)
+        private void OnDashboardReady(object? sender, EventArgs e)
         {
             if (sender is not MainViewModel vm)
                 return;
@@ -206,7 +195,6 @@ namespace Scriblucent
             if (IsLoaded)
                 QueueActiveDashboardEmptyEnterIfNeeded(vm);
 
-            QueueNotesLayoutRefresh();
             QueueDashboardLayoutRefresh();
             EnsureActiveListingDashboardInteractive();
             Dispatcher.BeginInvoke(EnsureAllListingDashboardsInteractive, DispatcherPriority.ApplicationIdle);
@@ -218,8 +206,8 @@ namespace Scriblucent
             ConfigurePopupAnimations();
             ApplySectionStateImmediately();
             EnsureAllDashboardContentHostsRestState();
-            if (DataContext is MainViewModel vm && vm.IsNotesDashboardReady)
-                OnNotesDashboardReady(vm, EventArgs.Empty);
+            if (DataContext is MainViewModel { IsActiveDashboardReady: true } vm)
+                OnDashboardReady(vm, EventArgs.Empty);
             else
                 Dispatcher.BeginInvoke(EnsureActiveListingDashboardInteractive, DispatcherPriority.Loaded);
         }
@@ -252,15 +240,13 @@ namespace Scriblucent
         {
             if (_observedViewModel != null)
             {
-                _observedViewModel.NotesDashboardReady -= OnNotesDashboardReady;
+                _observedViewModel.DashboardReady -= OnDashboardReady;
                 ReleaseDashboardMotionEngines();
                 _observedViewModel.MotionHost = null;
                 _observedViewModel.PropertyChanged -= ViewModel_PropertyChanged;
                 _observedViewModel.SaveFailed -= LibrarySaveFailed;
                 _observedViewModel.Bell.Opening -= OpenOwner;
                 _observedViewModel.Bell.PropertyChanged -= Bell_PropertyChanged;
-                _observedViewModel.Notes.CollectionChanged -= ViewModel_NotesCollectionChanged;
-                _observedViewModel.NoteGroups.CollectionChanged -= ViewModel_NoteGroupsCollectionChanged;
                 FollowLibraries(_observedViewModel, false);
             }
 
@@ -271,43 +257,19 @@ namespace Scriblucent
             if (_observedViewModel != null)
             {
                 _observedViewModel.MotionHost = this;
-                _observedViewModel.NotesDashboardReady += OnNotesDashboardReady;
-                if (_observedViewModel.IsNotesDashboardReady)
-                    OnNotesDashboardReady(_observedViewModel, EventArgs.Empty);
+                _observedViewModel.DashboardReady += OnDashboardReady;
+                if (_observedViewModel.IsActiveDashboardReady)
+                    OnDashboardReady(_observedViewModel, EventArgs.Empty);
 
                 _observedViewModel.PropertyChanged += ViewModel_PropertyChanged;
                 _observedViewModel.SaveFailed += LibrarySaveFailed;
                 _observedViewModel.Bell.Opening += OpenOwner;
                 _observedViewModel.Bell.PropertyChanged += Bell_PropertyChanged;
-                _observedViewModel.Notes.CollectionChanged += ViewModel_NotesCollectionChanged;
-                _observedViewModel.NoteGroups.CollectionChanged += ViewModel_NoteGroupsCollectionChanged;
                 FollowLibraries(_observedViewModel, true);
                 SyncClearSearchButton(animate: false);
                 Dispatcher.BeginInvoke(EnsureAllDashboardContentHostsRestState, DispatcherPriority.Loaded);
-                QueueNotesLayoutRefresh();
                 QueueDashboardLayoutRefresh();
             }
-        }
-
-        private void ViewModel_NotesCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
-        {
-            if (e.Action is NotifyCollectionChangedAction.Add or NotifyCollectionChangedAction.Remove)
-                return;
-
-            QueueNotesLayoutRefresh();
-        }
-
-        private void ViewModel_NoteGroupsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
-        {
-            if (e.Action == NotifyCollectionChangedAction.Remove
-                     && e.OldItems is not null
-                     && !ShouldSkipGroupRemoveAnimation)
-            {
-                foreach (NoteGroupViewModel removed in e.OldItems)
-                    AnimateRemovedGroupCard(NotesPart("GroupsItemsControl") as ItemsControl, removed.GroupId);
-            }
-
-            QueueNotesLayoutRefresh();
         }
 
         private void AnimateRemovedGroupCard(ItemsControl? itemsControl, Guid groupId)
@@ -324,9 +286,7 @@ namespace Scriblucent
 
         private static FrameworkElement? FindGroupCardBorder(DependencyObject root, Guid groupId)
         {
-            if (root is Border { Tag: NoteGroupViewModel noteGroup } && noteGroup.GroupId == groupId)
-                return (FrameworkElement)root;
-            if (root is Border { Tag: LibraryGroupViewModel libraryGroup } && libraryGroup.GroupId == groupId)
+            if (root is Border { Tag: LibraryGroupViewModel group } && group.GroupId == groupId)
                 return (FrameworkElement)root;
 
             var count = VisualTreeHelper.GetChildrenCount(root);
@@ -340,53 +300,12 @@ namespace Scriblucent
             return null;
         }
 
-        private void QueueUngroupedNotesLayoutRefresh()
-        {
-            if (_ungroupedLayoutRefreshQueued)
-                return;
-
-            _ungroupedLayoutRefreshQueued = true;
-            Dispatcher.BeginInvoke(new Action(() =>
-            {
-                _ungroupedLayoutRefreshQueued = false;
-                NotesPart("UngroupedSectionBody")?.InvalidateMeasure();
-                NotesPart("UngroupedSectionBody")?.InvalidateArrange();
-            }), DispatcherPriority.Background);
-        }
-
         private void ViewModel_DashboardCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
         {
             if (e.Action is NotifyCollectionChangedAction.Add or NotifyCollectionChangedAction.Remove)
                 return;
 
             QueueDashboardLayoutRefresh();
-        }
-
-        private void QueueNotesLayoutRefresh()
-        {
-            if (_dashboardTransitionActive
-                || DashboardMotionEngine.ShouldDeferVirtualizationRefresh()
-                || _notesLayoutRefreshQueued
-                || !string.Equals(_observedViewModel?.ActiveDashboard, DashboardNotes, StringComparison.Ordinal))
-                return;
-
-            _notesLayoutRefreshQueued = true;
-            Dispatcher.BeginInvoke(new Action(() =>
-            {
-                _notesLayoutRefreshQueued = false;
-                RefreshNotesDashboardLayout();
-            }), DispatcherPriority.Background);
-        }
-
-        private void RefreshNotesDashboardLayout()
-        {
-            if (_observedViewModel?.HasNotes == true)
-                EnsureDashboardContentHostRestState(DashboardMotionScope.Notes);
-
-            InvalidateDashboardBlockLayout(NotesPart("GroupsItemsControl"), NotesPart("DashboardScrollViewer"), NotesPart("CalendarSectionContainer"), NotesPart("CalendarSectionBody"),
-                NotesPart("GroupsSectionContainer"), NotesPart("UngroupedSectionContainer"), NotesPart("UngroupedSectionBody"), NotesPart("DashboardSectionBody"));
-
-            RefreshDashboardVirtualizationHosts(DashboardMotionScope.Notes);
         }
 
         private void QueueDashboardLayoutRefresh()
@@ -424,29 +343,8 @@ namespace Scriblucent
                     AnimateSharedSection(vm, "RecentSectionBody", vm.IsRecentSectionExpanded);
                 else if (e.PropertyName == nameof(MainViewModel.IsCalendarSectionExpanded))
                     AnimateSharedSection(vm, "CalendarSectionBody", vm.IsCalendarSectionExpanded);
-                else if (e.PropertyName == nameof(MainViewModel.IsUngroupedSectionExpanded))
-                    AnimateSectionVisibility(NotesPart("UngroupedSectionBody"), vm.IsUngroupedSectionExpanded, QueueNotesLayoutRefresh);
                 else if (e.PropertyName == nameof(MainViewModel.ActiveSearchQuery))
                     SyncClearSearchButton(animate: true);
-                else if (e.PropertyName == nameof(MainViewModel.HasGroups))
-                {
-                    EnsureExpandedSectionsNotClipped(vm);
-                    QueueNotesLayoutRefresh();
-                }
-                else if (e.PropertyName == nameof(MainViewModel.HasNotes))
-                {
-                    if (vm.HasNotes)
-                        QueueUngroupedNotesLayoutRefresh();
-                    else
-                    {
-                        EnsureDashboardContentHostRestState(DashboardMotionScope.Notes);
-                        ScheduleEmptyDashboardEnter(NotesPart("EmptyDashboardPanel"), DashboardNotes);
-                    }
-                }
-                else if (e.PropertyName == nameof(MainViewModel.HasUngroupedNotes))
-                {
-                    QueueUngroupedNotesLayoutRefresh();
-                }
                 else if (e.PropertyName == nameof(MainViewModel.SidebarWidth))
                 {
                     AnimateSidebarWidth(vm.SidebarWidth);
@@ -486,7 +384,6 @@ namespace Scriblucent
 
             foreach (var recent in PartsOf("RecentSectionBody")) SetSectionVisibilityImmediately(recent, vm.IsRecentSectionExpanded);
             foreach (var calendar in PartsOf("CalendarSectionBody")) SetSectionVisibilityImmediately(calendar, vm.IsCalendarSectionExpanded);
-            SetSectionVisibilityImmediately(NotesPart("UngroupedSectionBody"), vm.IsUngroupedSectionExpanded);
             foreach (var library in vm.Libraries) ShowSectionsImmediately(library);
             SetSidebarWidthImmediately(vm.SidebarWidth);
             DashboardSelectionDock.Refresh();
@@ -593,7 +490,6 @@ namespace Scriblucent
             }
             Allow(vm.IsRecentSectionExpanded, window.PartsOf("RecentSectionBody"));
             Allow(vm.IsCalendarSectionExpanded, window.PartsOf("CalendarSectionBody"));
-            Allow(vm.IsUngroupedSectionExpanded, [window.NotesPart("UngroupedSectionBody")]);
             foreach (var library in vm.Libraries) window.AllowExpandedSections(library);
         }
 
@@ -803,16 +699,6 @@ namespace Scriblucent
             return PartOf(vm.ActiveKind, "DashboardScrollViewer") as ScrollViewer;
         }
 
-        internal void DashboardScrollViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
-        {
-            if (!IsNoteDragInProgress || sender is not ScrollViewer scrollViewer)
-                return;
-
-            var nextOffset = Math.Clamp(scrollViewer.VerticalOffset - (e.Delta / 3d), 0, scrollViewer.ScrollableHeight);
-            scrollViewer.ScrollToVerticalOffset(nextOffset);
-            e.Handled = true;
-        }
-
         private void ConfigurePopupAnimations()
         {
             UiMotion.ConfigurePopupsForWindow(this);
@@ -934,10 +820,7 @@ namespace Scriblucent
 
         private void QueueActiveDashboardEmptyEnterIfNeeded(MainViewModel vm)
         {
-            FrameworkElement? panel = vm.ActiveLibrary is { } library ? library.ShowsEmpty ? PartOf(library.Kind, "EmptyDashboardPanel") : null
-                : vm.ShowNotesEmptyDashboard ? NotesPart("EmptyDashboardPanel") : null;
-
-            QueueEmptyDashboardEnterAnimation(panel);
+            QueueEmptyDashboardEnterAnimation(vm.ActiveLibrary is { ShowsEmpty: true, Kind: var kind } ? PartOf(kind, "EmptyDashboardPanel") : null);
         }
 
         private void AttachDashboardPresenceHandlers()
@@ -1182,15 +1065,6 @@ namespace Scriblucent
             EditorWorkspace.OpenNote(noteViewModel);
         }
 
-        public void OpenNoteSchedule(NoteCardViewModel noteViewModel)
-        {
-            if (DataContext is not MainViewModel vm)
-                return;
-
-            var schedulePanel = FindName("NoteSchedulePanelControl") as NoteSchedulePanel;
-            schedulePanel?.ShowAnimated(vm, noteViewModel);
-        }
-
         internal void OpenFlashcardCombineMenuItem_Click(object sender, RoutedEventArgs e)
         {
             if (DataContext is not MainViewModel vm)
@@ -1325,7 +1199,7 @@ namespace Scriblucent
             if (DataContext is not MainViewModel { CanCreateDashboardItem: true }) return;
             CloseNotesDashboardChrome();
             ExpandDroppedGroup(group);
-            EditorWorkspace.Create(kind, (group as NoteGroupViewModel)?.GroupId ?? (group as LibraryGroupViewModel)?.GroupId);
+            EditorWorkspace.Create(kind, (group as LibraryGroupViewModel)?.GroupId);
         }
 
         private void OpenQuizLibraryButton_Click(object sender, RoutedEventArgs e)
@@ -1343,7 +1217,7 @@ namespace Scriblucent
 
         internal void OpenNoteById(MainViewModel vm, Guid noteId)
         {
-            var note = vm.FindNoteById(noteId);
+            var note = vm.Notes.Find(noteId);
             if (note is null)
                 return;
 
@@ -1360,284 +1234,10 @@ namespace Scriblucent
                 settingsPanel.ShowAnimated();
             }
         }
-        /// <summary>The schedule of flashcards, a quiz or a mind map, in the panel of the window it was asked from.</summary>
+        /// <summary>A document's schedule, in the panel of the window it was asked from.</summary>
         internal static void ShowItemSchedule(NoteSchedulePanel? panel, MainViewModel vm, ILibraryItem item)
-            => panel?.ShowAnimated(vm, item.Document.Schedules ?? [], entries => vm.LibraryOf(item.Kind)!.SetSchedules(item, entries), LocalizationService.GetString("CalendarScheduleHeading"),
+            => panel?.ShowAnimated(vm, item.Document.Schedules ?? [], entries => vm.LibraryOf(item.Kind).SetSchedules(item, entries), LocalizationService.GetString("CalendarScheduleHeading"),
                 $"{LocalizationService.GetString(item.Kind.NameKey())} · {item.Document.Title}");
-
-        /// <param name="owner">The window it was asked from (the editor's, from its pages); the dashboard by default.</param>
-        public void ShowNoteInfo(NoteCardViewModel note, Window? owner = null)
-        {
-            var schedules = GetNoteSchedules(note.Document);
-            var content = note.Content ?? string.Empty;
-            var rows = new List<(string Label, string Value)>
-            {
-                (InfoText("InfoLabelType"), InfoText("InfoTypeNote")),
-                (InfoText("InfoLabelTitle"), string.IsNullOrWhiteSpace(note.Title) ? LocalizationService.GetString("NewNoteTitle") : note.Title),
-                (InfoText("InfoLabelCreated"), FormatInfoDate(note.Document.CreatedAt)),
-                (InfoText("InfoLabelModified"), FormatInfoDate(note.Document.LastModified)),
-                (InfoText("InfoLabelGroup"), GroupNameFor(EditorDocumentKind.Note, note.Document.GroupId)),
-                (InfoText("InfoLabelPinned"), FormatInfoBool(note.Document.IsPinned)),
-                (InfoText("InfoLabelScheduled"), FormatScheduleInfo(schedules)),
-                (InfoText("InfoLabelTags"), FormatInfoTags(note.Document.Tags)),
-                (InfoText("InfoLabelWords"), CountWords(content).ToString(CultureInfo.CurrentCulture)),
-                (InfoText("InfoLabelCharacters"), content.Length.ToString(CultureInfo.CurrentCulture)),
-                (InfoText("InfoLabelEditHistory"), (note.Document.EditHistory?.Count ?? 0).ToString(CultureInfo.CurrentCulture)),
-                (InfoText("InfoLabelFont"), $"{note.Document.FontFamily}, {note.Document.FontSize.ToString("0.#", CultureInfo.CurrentCulture)}"),
-                (InfoText("InfoLabelId"), note.Document.Id.ToString())
-            };
-
-            ShowItemInfoDialog(note.Title, rows.Take(8), rows.Skip(8), owner);
-        }
-
-        /// <summary>The details of flashcards, a quiz or a mind map, over the window they were asked from.</summary>
-        internal void ShowItemInfo(object item, Window? owner)
-        {
-            switch (item)
-            {
-                case FlashcardSetViewModel set: ShowFlashcardSetInfo(set, owner); break;
-                case QuizViewModel quiz: ShowQuizInfo(quiz, owner); break;
-                case MindMapViewModel map: ShowMindMapInfo(map, owner); break;
-            }
-        }
-
-        private void ShowFlashcardSetInfo(FlashcardSetViewModel set, Window? owner = null)
-        {
-            var cards = set.Document.Cards ?? new List<FlashcardItem>();
-            var rows = new List<(string Label, string Value)>
-            {
-                (InfoText("InfoLabelType"), InfoText("InfoTypeFlashcards")),
-                (InfoText("InfoLabelTitle"), set.Title),
-                (InfoText("InfoLabelCreated"), FormatInfoDate(set.Document.CreatedAt)),
-                (InfoText("InfoLabelModified"), FormatInfoDate(set.Document.LastModified)),
-                (InfoText("InfoLabelGroup"), GroupNameFor(EditorDocumentKind.Flashcards, set.Document.GroupId)),
-                (InfoText("InfoLabelPinned"), FormatInfoBool(set.Document.IsPinned)),
-                (InfoText("InfoLabelScheduled"), FormatScheduleInfo(set.Document.Schedules)),
-                (InfoText("InfoLabelTags"), FormatInfoTags(set.Document.Tags)),
-                (InfoText("InfoLabelCards"), set.Count.ToString(CultureInfo.CurrentCulture)),
-                (InfoText("InfoLabelSets"), set.SetCount.ToString(CultureInfo.CurrentCulture)),
-                (InfoText("InfoLabelKnownCards"), cards.Count(card => card.IsKnown).ToString(CultureInfo.CurrentCulture)),
-                (InfoText("InfoLabelUnknownCards"), cards.Count(card => card.IsUnknown).ToString(CultureInfo.CurrentCulture)),
-                (InfoText("InfoLabelCategories"), cards.Select(card => card.Category?.Trim()).Where(category => !string.IsNullOrWhiteSpace(category)).Distinct(StringComparer.CurrentCultureIgnoreCase).Count().ToString(CultureInfo.CurrentCulture)),
-                (InfoText("InfoLabelSourceNote"), GetSourceNoteInfoTitle(set.Document.SourceNoteId)),
-                (InfoText("InfoLabelId"), set.Document.Id.ToString())
-            };
-            MaybeAddGeneratedWithInfo(rows, set.Document.AiModelDisplayName);
-
-            ShowItemInfoDialog(set.Title, rows.Take(8), rows.Skip(8), owner);
-        }
-
-        private void ShowMindMapInfo(MindMapViewModel mindMap, Window? owner = null)
-        {
-            var rows = new List<(string Label, string Value)>
-            {
-                (InfoText("InfoLabelType"), InfoText("InfoTypeMindMap")),
-                (InfoText("InfoLabelTitle"), mindMap.Title),
-                (InfoText("InfoLabelCreated"), FormatInfoDate(mindMap.Document.CreatedAt)),
-                (InfoText("InfoLabelModified"), FormatInfoDate(mindMap.Document.LastModified)),
-                (InfoText("InfoLabelGroup"), GroupNameFor(EditorDocumentKind.MindMap, mindMap.Document.GroupId)),
-                (InfoText("InfoLabelPinned"), FormatInfoBool(mindMap.Document.IsPinned)),
-                (InfoText("InfoLabelScheduled"), FormatScheduleInfo(mindMap.Document.Schedules)),
-                (InfoText("InfoLabelTags"), FormatInfoTags(mindMap.Document.Tags)),
-                (InfoText("InfoLabelNodes"), mindMap.Count.ToString(CultureInfo.CurrentCulture)),
-                (InfoText("InfoLabelBranches"), (mindMap.Document.Root?.Children?.Count ?? 0).ToString(CultureInfo.CurrentCulture)),
-                (InfoText("InfoLabelLayout"), FormatMindMapLayout(mindMap.Document.LayoutMode)),
-                (InfoText("InfoLabelManualPositioning"), FormatInfoBool(mindMap.Document.UseManualPositions)),
-                (InfoText("InfoLabelSourceNote"), GetSourceNoteInfoTitle(mindMap.Document.SourceNoteId)),
-                (InfoText("InfoLabelId"), mindMap.Document.Id.ToString())
-            };
-            MaybeAddGeneratedWithInfo(rows, mindMap.Document.AiModelDisplayName);
-
-            ShowItemInfoDialog(mindMap.Title, rows.Take(8), rows.Skip(8), owner);
-        }
-
-        private void ShowQuizInfo(QuizViewModel quiz, Window? owner = null)
-        {
-            var attempts = quiz.Document.Attempts ?? new List<QuizAttempt>();
-            var rows = new List<(string Label, string Value)>
-            {
-                (InfoText("InfoLabelType"), InfoText("InfoTypeQuiz")),
-                (InfoText("InfoLabelTitle"), quiz.Title),
-                (InfoText("InfoLabelCreated"), FormatInfoDate(quiz.Document.CreatedAt)),
-                (InfoText("InfoLabelModified"), FormatInfoDate(quiz.Document.LastModified)),
-                (InfoText("InfoLabelGroup"), GroupNameFor(EditorDocumentKind.Quiz, quiz.Document.GroupId)),
-                (InfoText("InfoLabelPinned"), FormatInfoBool(quiz.Document.IsPinned)),
-                (InfoText("InfoLabelScheduled"), FormatScheduleInfo(quiz.Document.Schedules)),
-                (InfoText("InfoLabelTags"), FormatInfoTags(quiz.Document.Tags)),
-                (InfoText("InfoLabelQuestions"), quiz.Count.ToString(CultureInfo.CurrentCulture)),
-                (InfoText("InfoLabelPassingScore"), $"{quiz.Document.PassingScorePercent.ToString(CultureInfo.CurrentCulture)}%"),
-                (InfoText("InfoLabelTimeLimit"), FormatTimeLimit(quiz.Document.TimeLimitSeconds)),
-                (InfoText("InfoLabelAttempts"), attempts.Count.ToString(CultureInfo.CurrentCulture)),
-                (InfoText("InfoLabelBestScore"), FormatBestQuizScore(attempts)),
-                (InfoText("InfoLabelSourceNote"), GetSourceNoteInfoTitle(quiz.Document.SourceNoteId)),
-                (InfoText("InfoLabelId"), quiz.Document.Id.ToString())
-            };
-            MaybeAddGeneratedWithInfo(rows, quiz.Document.AiModelDisplayName);
-
-            ShowItemInfoDialog(quiz.Title, rows.Take(8), rows.Skip(8), owner);
-        }
-
-        private void ShowItemInfoDialog(
-            string itemTitle,
-            IEnumerable<(string Label, string Value)> primaryRows,
-            IEnumerable<(string Label, string Value)> advancedRows,
-            Window? owner = null)
-        {
-            var title = string.IsNullOrWhiteSpace(itemTitle)
-                ? LocalizationService.GetString("Info")
-                : $"{itemTitle.Trim()} - {LocalizationService.GetString("Info")}";
-
-            var dialog = new ItemInfoDialog(title, primaryRows, advancedRows)
-            {
-                Owner = owner ?? this
-            };
-            dialog.ShowDialog();
-        }
-
-        private static string FormatInfoDate(DateTime value) => value == default ? InfoText("InfoUnknown") : LocalizationService.When(value);
-
-        private static string FormatInfoBool(bool value) => value ? InfoText("InfoYes") : InfoText("InfoNo");
-
-        private static string FormatOptional(string? value)
-        {
-            return string.IsNullOrWhiteSpace(value) ? InfoText("InfoNone") : value.Trim();
-        }
-
-        private static void MaybeAddGeneratedWithInfo(List<(string Label, string Value)> rows, string? modelDisplayName)
-        {
-            if (!AiFeatureGate.IsEnabled || string.IsNullOrWhiteSpace(modelDisplayName))
-                return;
-
-            rows.Insert(
-                Math.Max(0, rows.Count - 1),
-                (InfoText("InfoLabelGeneratedWith"), AiModel.NameOf(modelDisplayName)));
-        }
-
-        private static string FormatInfoTags(IEnumerable<string>? tags)
-        {
-            var cleaned = tags?
-                .Where(tag => !string.IsNullOrWhiteSpace(tag))
-                .Select(tag => tag.Trim())
-                .Distinct(StringComparer.CurrentCultureIgnoreCase)
-                .ToList() ?? new List<string>();
-
-            return cleaned.Count == 0 ? InfoText("InfoNone") : string.Join(", ", cleaned);
-        }
-
-        private static string FormatScheduleInfo(IEnumerable<NoteScheduleEntry>? schedules)
-        {
-            var ordered = schedules?
-                .OrderBy(schedule => schedule.ScheduledAt)
-                .ToList() ?? new List<NoteScheduleEntry>();
-
-            if (ordered.Count == 0)
-                return InfoText("InfoNo");
-
-            var now = DateTime.Now;
-            var upcoming = ordered.FirstOrDefault(schedule => schedule.ScheduledAt >= now);
-            var selected = upcoming ?? ordered[^1];
-            var formatKey = upcoming is null ? "InfoScheduleLatestFormat" : "InfoScheduleNextFormat";
-            return string.Format(
-                CultureInfo.CurrentCulture,
-                InfoText(formatKey),
-                ordered.Count.ToString(CultureInfo.CurrentCulture),
-                FormatInfoDate(selected.ScheduledAt));
-        }
-
-        private static IReadOnlyList<NoteScheduleEntry> GetNoteSchedules(NoteDocument document)
-        {
-            var schedules = document.Schedules?.ToList() ?? new List<NoteScheduleEntry>();
-            if (document.ScheduledAt.HasValue
-                && !schedules.Any(schedule => schedule.ScheduledAt == document.ScheduledAt.Value))
-            {
-                schedules.Add(new NoteScheduleEntry
-                {
-                    ScheduledAt = document.ScheduledAt.Value,
-                    Note = document.ScheduleNote
-                });
-            }
-
-            return schedules.OrderBy(schedule => schedule.ScheduledAt).ToList();
-        }
-
-        private string GroupNameFor(EditorDocumentKind kind, Guid? groupId) => !groupId.HasValue ? InfoText("InfoUngrouped")
-            : DataContext is MainViewModel vm ? vm.NameOfGroup(kind, groupId.Value) : InfoText("InfoLabelGroup");
-
-        private string GetSourceNoteInfoTitle(Guid? sourceNoteId)
-        {
-            if (!sourceNoteId.HasValue)
-                return InfoText("InfoNone");
-
-            if (DataContext is MainViewModel vm)
-            {
-                var note = vm.FindNoteById(sourceNoteId.Value);
-                if (note != null && !string.IsNullOrWhiteSpace(note.Title))
-                    return note.Title;
-            }
-
-            return sourceNoteId.Value.ToString();
-        }
-
-        private static string FormatMindMapLayout(string? layoutMode)
-        {
-            return layoutMode switch
-            {
-                "BalancedTree" => LocalizationService.GetString("MindMapLayoutBalancedTree"),
-                "RightTree" => LocalizationService.GetString("MindMapLayoutRightTree"),
-                "LeftTree" => LocalizationService.GetString("MindMapLayoutLeftTree"),
-                "TopDown" => LocalizationService.GetString("MindMapLayoutTopDown"),
-                "Downward" => LocalizationService.GetString("MindMapLayoutDownward"),
-                "Radial" => LocalizationService.GetString("MindMapLayoutRadial"),
-                _ => FormatOptional(layoutMode)
-            };
-        }
-
-        private static string FormatTimeLimit(int? seconds)
-        {
-            if (!seconds.HasValue || seconds.Value <= 0)
-                return InfoText("InfoNoLimit");
-
-            var duration = TimeSpan.FromSeconds(seconds.Value);
-            return duration.TotalHours >= 1
-                ? duration.ToString(@"h\:mm\:ss", CultureInfo.CurrentCulture)
-                : duration.ToString(@"m\:ss", CultureInfo.CurrentCulture);
-        }
-
-        private static string FormatBestQuizScore(IReadOnlyCollection<QuizAttempt> attempts)
-        {
-            if (!attempts.Any(attempt => attempt.Graded > 0))
-                return InfoText("InfoNone");
-
-            var best = attempts.Max(attempt => attempt.Percentage);
-            return $"{best.ToString("0.#", CultureInfo.CurrentCulture)}%";
-        }
-
-        private static int CountWords(string text)
-        {
-            return string.IsNullOrWhiteSpace(text)
-                ? 0
-                : text.Split(new[] { ' ', '\r', '\n', '\t' }, StringSplitOptions.RemoveEmptyEntries).Length;
-        }
-
-        private static string InfoText(string key) => LocalizationService.GetString(key);
-
-        private void AddTagsToSelectedButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (DataContext is not MainViewModel vm || !vm.IsMassSelectMode || vm.ActiveMassSelectedCount <= 0)
-                return;
-
-            var dialog = new SimpleInputDialog(
-                LocalizationService.GetString("MassSelectAddTagsTitle"),
-                LocalizationService.GetString("MassSelectAddTagsPrompt"), string.Empty, LocalizationService.GetString("Add"))
-            {
-                Owner = this
-            };
-
-            if (dialog.ShowDialog() != true)
-                return;
-
-            vm.AddTagsToSelected(dialog.InputText);
-        }
 
         private void DeleteSelectedMassButton_Click(object sender, RoutedEventArgs e)
         {
@@ -1704,13 +1304,9 @@ namespace Scriblucent
                 if (DataContext is not MainViewModel vm || sender is not FrameworkElement { Tag: { } target } || !CanDropOnGroup(target, e))
                     return;
 
-                var changed = target is LibraryGroupViewModel group
-                    ? vm.LibraryOf(group.Kind)!.MoveToGroup(Dropped(e, group.Kind)!, group)
-                    : vm.TryMoveNoteToGroup(DroppedNote(e)!, (NoteGroupViewModel)target);
-                if (changed)
+                if (target is LibraryGroupViewModel group && vm.LibraryOf(group.Kind).MoveToGroup(Dropped(e, group.Kind)!, group))
                 {
-                    ExpandDroppedGroup(target);
-                    QueueNotesLayoutRefresh();
+                    ExpandDroppedGroup(group);
                     QueueDashboardLayoutRefresh();
                 }
                 e.Handled = true;
@@ -1744,8 +1340,7 @@ namespace Scriblucent
             try
             {
                 if (DataContext is not MainViewModel vm || !CanDropToUngrouped(e)) return;
-                if (Dropped(e) is { } item) vm.LibraryOf(item.Kind)!.RemoveFromGroup(item);
-                else vm.TryDropToUngrouped(DroppedNote(e)!);
+                if (Dropped(e) is { } item) vm.LibraryOf(item.Kind).RemoveFromGroup(item);
                 QueueDashboardLayoutRefresh();
                 e.Handled = true;
             }
@@ -1755,34 +1350,21 @@ namespace Scriblucent
             }
         }
 
-        private bool CanDropToUngrouped(DragEventArgs e) => DataContext is MainViewModel { IsMassSelectMode: false }
-            && (Dropped(e) is { Document.GroupId: not null } || DroppedNote(e) is { IsGrouped: true });
+        private bool CanDropToUngrouped(DragEventArgs e) => DataContext is MainViewModel { IsMassSelectMode: false } && Dropped(e) is { Document.GroupId: not null };
 
-        private static bool CanDropOnGroup(object? target, DragEventArgs e) => target switch
-        {
-            LibraryGroupViewModel group => Dropped(e, group.Kind) is { } item && item.Document.GroupId != group.GroupId,
-            NoteGroupViewModel group => DroppedNote(e) is { } note && note.Document.GroupId != group.GroupId,
-            _ => false
-        };
+        private static bool CanDropOnGroup(object? target, DragEventArgs e)
+            => target is LibraryGroupViewModel group && Dropped(e, group.Kind) is { } item && item.Document.GroupId != group.GroupId;
 
-        private static NoteCardViewModel? DroppedNote(DragEventArgs e) => e.Data.GetData(typeof(NoteCardViewModel)) as NoteCardViewModel;
-
-        /// <summary>The card being dropped, when it is a library's (of that kind).</summary>
+        /// <summary>The card being dropped, when it is one (of that kind).</summary>
         private static ILibraryItem? Dropped(DragEventArgs e, EditorDocumentKind? kind = null)
-            => new[] { typeof(FlashcardSetViewModel), typeof(MindMapViewModel), typeof(QuizViewModel) }.Select(type => e.Data.GetData(type) as ILibraryItem)
+            => new[] { typeof(NoteCardViewModel), typeof(FlashcardSetViewModel), typeof(MindMapViewModel), typeof(QuizViewModel) }.Select(type => e.Data.GetData(type) as ILibraryItem)
                 .FirstOrDefault(item => item is not null && (kind is null || item.Kind == kind));
 
         private static object? ResolveDashboardListingFromElement(FrameworkElement? element) => element?.Tag as ILibraryItem ?? element?.DataContext as ILibraryItem;
 
         internal static void ExpandDroppedGroup(object? group)
         {
-            var disclosure = group switch
-            {
-                NoteGroupViewModel notes => notes.Disclosure,
-                LibraryGroupViewModel items => items.Disclosure,
-                _ => null
-            };
-            if (disclosure is not null) disclosure.IsExpanded = true;
+            if (group is LibraryGroupViewModel dropped) dropped.Disclosure.IsExpanded = true;
         }
 
         private static bool IsUngroupedDropZoneBorder(Border border)
@@ -1793,7 +1375,7 @@ namespace Scriblucent
             while (source != null)
             {
                 if (source is Border border
-                    && border.Tag is NoteGroupViewModel or LibraryGroupViewModel)
+                    && border.Tag is LibraryGroupViewModel)
                     return border;
 
                 source = VisualTreeHelper.GetParent(source);

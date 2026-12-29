@@ -66,7 +66,7 @@ internal static partial class Program
         void Shown() { if (!Field<bool>("_pagesOpen")) { window.ShowPageNavigator(); Pump(700); } }
         Shown(); Check(Field<bool>("_pagesSheet") == floating, floating ? "the panel floats" : "the panel is docked");
         var tree = Named<PageTreeView>("PagesTree"); var list = (ListBox)tree.FindName("List");
-        WaitLoading(() => vm.TreeSource(kind).State == TreeSourceState.Listed, 15000); Pump(500);
+        WaitLoading(() => vm.LibraryOf(kind).State == TreeSourceState.Listed, 15000); Pump(500);
         PageRow Row(string title, PageRowKind kind = PageRowKind.Page) => tree.Model!.Row(title, kind);
         Point At(PageRow row, double x = 120, double y = .5) => list.PointOn(row, x, y);
         string Shape() => string.Join(" | ", tree.Model!.Rows.Select(r => (r.IsHeader ? "#" : "") + r.Title));
@@ -161,7 +161,7 @@ internal static partial class Program
         if (args.Contains("--dashboard")) { Dashboard(); Done(); return; }
 
         // ---- The row's menu: a grouped one and one on its own
-        var delete = kind == EditorDocumentKind.Flashcards ? LocalizationService.GetString("DeleteFlashcardSet") : "Delete";
+        var delete = "Delete";
         string schedule = LocalizationService.GetString("CalendarAssignMenu"), select = LocalizationService.GetString("SelectMultiple");
         string Offered() { var menu = Menu(); var text = menu is null ? "none" : string.Join(",", menu.Items.OfType<object>().Select(i => i is MenuItem m ? (string)m.Header : "|")); if (menu is not null) menu.IsOpen = false; Pump(250); return text; }
         OpenMenu(Row("Alpha")); Shot("menu");
@@ -218,7 +218,7 @@ internal static partial class Program
         Two();
         var bar = Named<FrameworkElement>("PagesSelectionBar"); Check(bar.IsVisible && tree.Model!.Selected.Count == 2, $"two chosen ({tree.Model!.Selected.Count})");
         var more = Named<Button>("PagesSelectionMore"); input.Click(more, Middle(more)); Pump(400); Shot("several");
-        Check(Offered() == "Move to…,|," + LocalizationService.GetString("MassSelectPinSelected") + "," + LocalizationService.GetString("MassSelectUnpinSelected"), "the bar's menu");
+        Check(Offered() == string.Join(",|,", PageActionCatalog.SelectionMenu().Select(group => string.Join(",", group.Select(action => LocalizationService.GetString(PageActionCatalog.HeaderKey(action)))))), "the bar's menu");
         input.Click(more, Middle(more)); Pump(400); Pick(LocalizationService.GetString("MassSelectPinSelected"));
         while (tree.Model.IsSelecting) { input.Key(list, Key.Escape); Pump(200); }
         Undone("two favorites in one step");
@@ -226,13 +226,17 @@ internal static partial class Program
         Two(); input.Click(buttons["Duplicate"], Middle(buttons["Duplicate"])); Pump(600); Undone("two copies");
         Two(); input.Click(buttons["Delete"], Middle(buttons["Delete"])); Pump(1200); Check(((TextBlock)notice.FindName("What")).Text.StartsWith("2 "), "both are told of: " + ((TextBlock)notice.FindName("What")).Text); Undone("two trashed");
         OnDialog<PageSearchDialog>(d => input.Key((TextBox)d.FindName("SearchBox"), Key.Enter)); Two(); input.Click(more, Middle(more)); Pump(400); Pick("Move to…"); Pump(700);
-        Check(said.Contains("Move 2 items to…") && !tree.Model.IsSelecting, "both moved, and done with: " + said); Undone("two moved");
+        Check(said.Contains("Move 2 items to…") && tree.Model.IsSelecting && tree.Model.Selected.Count == 2 && bar.IsVisible && Row("Delta").IsSelected && Row("Epsilon").IsSelected, "both moved, and still chosen: " + said);
+        input.Click(more, Middle(more)); Pump(400); Pick(LocalizationService.GetString("MassSelectPinSelected")); Pump(300);
+        Check(vm.LibraryOf(kind).Items.Where(i => i.Title is "Delta" or "Epsilon").All(i => i.IsPinned), "and made favorites without choosing them again");
+        while (tree.Model.IsSelecting) { input.Key(list, Key.Escape); Pump(200); }
+        Ctrl(Key.Z); Undone("two moved");
 
         // ---- A group
         void GroupMenu() { input.RightClick(list, At(Row("Biology", PageRowKind.Group))); Pump(300); }
         input.Move(list, At(Row("Biology", PageRowKind.Group)), settle: 400); Shot("group");
         GroupMenu(); Pick(LocalizationService.GetString("GroupBackgroundColor"), LocalizationService.GetString("GroupColorMint"));
-        string Colour() => vm.TreeSource(kind).PageGroups()[0].Color ?? ""; Check(Colour() == "#ECFDF3", "a group's colour"); Ctrl(Key.Z); Check(Colour() != "#ECFDF3", "  undone");
+        string Colour() => vm.LibraryOf(kind).PageGroups()[0].Color ?? ""; Check(Colour() == "#ECFDF3", "a group's colour"); Ctrl(Key.Z); Check(Colour() != "#ECFDF3", "  undone");
         OnDialog<SimpleInputDialog>(d => { ((TextBox)d.FindName("InputBox")).Text = "Cells"; Press((Button)d.FindName("ConfirmButton")); });
         GroupMenu(); Pick(LocalizationService.GetString("RenameGroup")); Pump(600); Undone("a group renamed", start.Replace("#Biology", "#Cells"));
         Answer("SecondaryButton"); GroupMenu(); Pick(LocalizationService.GetString("DisbandGroup")); Pump(700); Check(Trashed() == "", "kept ungrouped: " + said); Undone("a group disbanded");
@@ -292,7 +296,7 @@ internal static partial class Program
         }
         void Done()
         {
-            Check(vm.Notes.Count == 1 && vm.Notes[0].Title == "Journal", "the notes were never touched");
+            Check(vm.Notes.Items.Count == 1 && vm.Notes.Items[0].Title == "Journal", "the notes were never touched");
             if (failures.Count > 0) throw new Exception($"{failures.Count} side panel edits failed ({kind}).");
         }
     }

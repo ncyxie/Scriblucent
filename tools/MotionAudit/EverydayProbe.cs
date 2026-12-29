@@ -47,7 +47,7 @@ internal static partial class Program
         File.WriteAllText(Path.Combine(store, "notes.json"), JsonSerializer.Serialize(new NotesStoreData
         {
             Notes = [Note("The cell cycle", genetics), Note("Mendel's laws", genetics), Note("Exam plan"), Note("Reading list"), Note("Old seminar", gone: true), Note("Old lecture", gone: true), Note("Old draft", gone: true)],
-            Groups = [new NoteGroupData { GroupId = genetics, Name = "Genetics", NameVersion = 1, SortOrder = 0 }]
+            Groups = [new LibraryGroupData { GroupId = genetics, Name = "Genetics", NameVersion = 1, SortOrder = 0 }]
         }));
         var settings = new AppSettings { Theme = theme, LastView = "Notes", EnableSpellCheck = false, NoteNavigatorPinned = false, Language = language };
         AppSettingsService.SettingsDirectoryOverride = store;
@@ -146,7 +146,7 @@ internal static partial class Program
                 var recent = Part<ComboBox>("RecentItemsLimitBox"); Click(recent, 400); Check(recent.IsDropDownOpen, "a click opens a dropdown");
                 // By the keyboard: after a posted click into the list it keeps the mouse, as with a real one it does not.
                 Press(Key.Home); Press(Key.Down); Press(Key.Enter, 400);
-                Check(!recent.IsDropDownOpen && vm.RecentNotes.Count <= 10 && Kept()["RecentItemsLimit"]!.GetValue<int>() == 10, "a choice in it is used and kept");
+                Check(!recent.IsDropDownOpen && vm.Notes.Recent.Count <= 10 && Kept()["RecentItemsLimit"]!.GetValue<int>() == 10, "a choice in it is used and kept");
                 var week = Part<ComboBox>("CalendarWeekStartBox");
                 foreach (var day in new[] { DayOfWeek.Sunday, DayOfWeek.Monday, DayOfWeek.Saturday })
                 {
@@ -192,7 +192,7 @@ internal static partial class Program
                 Click((RadioButton)panel.FindName("FilterNotesRadio"), 400); Check(list.Items.Count == 3, "notes are under theirs");
                 var search = (TextBox)panel.FindName("TrashSearchBox"); Click(search); input.Type(search, "lecture", 300); Check(list.Items.Count == 1, "searching finds one");
                 Press(Key.Escape, 400); Check(panel.IsVisible && search.Text.Length == 0 && list.Items.Count == 3, "Escape clears the search first");
-                Click(Do(Row(0), 0), 600); Check(list.Items.Count == 2 && vm.Notes.Count == 5, "Restore puts it back on the dashboard");
+                Click(Do(Row(0), 0), 600); Check(list.Items.Count == 2 && vm.Notes.Items.Count == 5, "Restore puts it back on the dashboard");
                 Asked(() => Click(Do(Row(0), 1), 100), d => { Press(Key.Enter, 500); return true; });
                 Check(list.Items.Count == 2, "Enter on the red question calls it off");
                 Asked(() => Click(Do(Row(0), 1), 100), d => { Click((Button)d.FindName("PrimaryButton"), 500); return true; });
@@ -203,7 +203,7 @@ internal static partial class Program
                 Check(Soon(() => vm.TrashItemCount == 0) && !((Button)panel.FindName("EmptyTrashButton")).IsEnabled, "Empty Trash empties it");
                 Press(Key.Escape, 700); Check(!panel.IsVisible, "Escape closes the trash");
 
-                var note = vm.Notes.First(n => n.Title == "Exam plan"); var plan = main.NoteSchedulePanelControl; plan.ShowAnimated(vm, note); Pump(1200);
+                var note = vm.Notes.Items.First(n => n.Title == "Exam plan"); var plan = main.NoteSchedulePanelControl; MainWindow.ShowItemSchedule(plan, vm, note); Pump(1200);
                 var what = (TextBox)plan.FindName("ScheduleNoteTextBox"); Click(what); input.Type(what, "Read chapter two", 100);
                 ((DatePicker)plan.FindName("ScheduleDatePicker")).SelectedDate = DateTime.Today.AddDays(3); Click((Button)plan.FindName("StageReminderButton"));
                 Check(plan.ScheduleItems.Count == 1 && what.Text.Length == 0, "a reminder is added to the list");
@@ -281,7 +281,7 @@ internal static partial class Program
                 Asked(() => done = options.ShowDialog(), d => { Click((CheckBox)d.FindName("ShuffleQuestionsCheckBox")); Click((CheckBox)d.FindName("ExamModeCheckBox")); Click(ControlTree(d).OfType<Button>().First(b => b.IsDefault), 500); return true; });
                 Check(done == true && options.ShuffleQuestions && options.ExamMode && options.PassingScorePercent == 60, "quiz options are switches, and are taken");
 
-                var many = new BulkRenameDialog([.. vm.Notes.Select(n => new RenameTarget(n.Document.Id, n.Title))]) { Owner = main };
+                var many = new BulkRenameDialog([.. vm.Notes.Items.Select(n => new RenameTarget(n.Document.Id, n.Title))]) { Owner = main };
                 Asked(() => done = many.ShowDialog(), d => { ((ComboBox)d.FindName("ModeBox")).SelectedIndex = (int)BulkRenameMode.Affixes; Pump(300); var prefix = (TextBox)d.FindName("PrefixBox"); Click(prefix); input.Type(prefix, "New ", 700); Click((Button)d.FindName("ApplyButton"), 500); return true; });
                 Check(done == true, "renaming many");
 
@@ -315,11 +315,11 @@ internal static partial class Program
                 var fold = ControlTree(group).OfType<SectionHeading>().First(); Click(ControlTree(fold).OfType<Button>().First(), 600); Check(!fold.IsExpanded, "its arrow folds a group"); Click(ControlTree(fold).OfType<Button>().First(), 600); Check(fold.IsExpanded, "and another opens it");
                 // Searching.
                 var search = (TextBox)main.FindName("TopSearchTextBox"); Click((Button)main.FindName("TopSearchButton"), 500); search.Focus(); input.Type(search, "Mendel", 900);
-                Check(vm.NoteGroups.Count == 1 && vm.NoteGroups[0].Notes.Count == 1 && !vm.NotesView.Cast<object>().Any(), "searching leaves what was found"); search.Clear(); Pump(700);
+                Check(vm.Notes.Groups.Count == 1 && vm.Notes.Groups[0].Items.Count == 1 && !vm.Notes.View.Cast<object>().Any(), "searching leaves what was found"); search.Clear(); Pump(700);
                 // A new note in a group, from its "+".
-                heading = ControlTree(group).OfType<CardActions>().First(a => a.StartsWithMore); input.Move(heading, new Point(10, 10)); Pump(400); var ids = vm.Notes.Select(n => n.Document.Id).ToHashSet();
-                Click(heading.Children.OfType<Button>().Last(), 1500); Check(Soon(() => vm.Notes.Count == ids.Count + 1, 6000), "+ on a group makes a note");
-                Check(vm.Notes.FirstOrDefault(n => !ids.Contains(n.Document.Id))?.Document.GroupId == genetics, "in that group"); Check(service.Window is not null, "and opens it");
+                heading = ControlTree(group).OfType<CardActions>().First(a => a.StartsWithMore); input.Move(heading, new Point(10, 10)); Pump(400); var ids = vm.Notes.Items.Select(n => n.Document.Id).ToHashSet();
+                Click(heading.Children.OfType<Button>().Last(), 1500); Check(Soon(() => vm.Notes.Items.Count == ids.Count + 1, 6000), "+ on a group makes a note");
+                Check(vm.Notes.Items.FirstOrDefault(n => !ids.Contains(n.Document.Id))?.Document.GroupId == genetics, "in that group"); Check(service.Window is not null, "and opens it");
             }
 
             // To the trash without a question, and back by the message's Undo, on every dashboard.
@@ -335,7 +335,7 @@ internal static partial class Program
                 foreach (var (name, show) in new (string, System.Windows.Input.ICommand)[] { ("Notes", vm.ShowNotesCommand), ("Flashcards", vm.ShowFlashcardsCommand), ("Quizzes", vm.ShowQuizzesCommand), ("MindMaps", vm.ShowMindMapsCommand) })
                 {
                     show.Execute(null); WaitLoading(() => vm.ActiveDashboard == name && vm.IsActiveDashboardReady && layer.Visibility == Visibility.Collapsed, 30000); Pump(900);
-                    var kind = vm.ActiveKind; int Held() => vm.LibraryOf(kind)?.Items.Count ?? vm.Notes.Count;
+                    var kind = vm.ActiveKind; int Held() => vm.LibraryOf(kind)?.Items.Count ?? vm.Notes.Items.Count;
                     CollectionSelectionFrame[] Cards() => ControlTree((FrameworkElement)main.Content).OfType<CollectionSelectionFrame>().Where(f => f.IsVisible && f.IsHitTestVisible && f.ActualHeight > 100).GroupBy(f => f.DataContext).Select(g => g.Last()).ToArray();
                     var held = Held(); var card = Cards()[^1]; var called = card.SelectionLabel;
                     card.Focus(); Press(Key.Delete, 1200);
@@ -346,7 +346,7 @@ internal static partial class Program
                     Pump(500); Check(vm.DashboardSelection.Count == 2, $"  two chosen ({vm.DashboardSelection.Count})"); Cards()[^1].Focus(); Press(Key.Delete, 1500);
                     Check(!Asks() && Held() == held - 2 && notice.IsVisible && Told().StartsWith("2 "), $"  two at once ('{Told()}')"); Click(undo, 1500); Check(Held() == held, "  both come back"); vm.DashboardSelection.End(); Pump(400);
                     // Something else done: the message no longer has anything to take back.
-                    Cards()[^1].Focus(); Press(Key.Delete, 1200); var gone = notice.IsVisible; vm.UndoStep(kind); Pump(600); Check(gone && !notice.IsVisible && Held() == held, "  Ctrl+Z's own way back takes the message along");
+                    Cards()[^1].Focus(); Press(Key.Delete, 1200); var gone = notice.IsVisible; vm.LibraryOf(kind).Undo(); Pump(600); Check(gone && !notice.IsVisible && Held() == held, "  Ctrl+Z's own way back takes the message along");
                 }
                 // By itself after a while, but not from under the pointer.
                 ((Scriblucent.Library.IDocumentLibrary)vm.MindMaps).RequestDelete(vm.MindMaps.Items[0]); Until(() => notice.IsVisible && notice.Opacity > .99, "nothing told"); input.Move(undo, Middle(undo)); Pump((int)TrashedNotice.Stays.TotalMilliseconds + 600);
@@ -366,7 +366,7 @@ internal static partial class Program
                 bool Open(Guid id) => service.Window?.Sessions.Any(s => s.Key.Id == id) == true; Guid? Front() => (typeof(EditorWorkspaceWindow).GetField("_activeSession", BindingFlags.NonPublic | BindingFlags.Instance)!.GetValue(service.Window) as EditorSession)?.Key.Id;
                 CtrlK(main, d =>
                 {
-                    Check(Box(d).IsKeyboardFocused && List(d).Items.Count == vm.Notes.Count + 3, $"Ctrl+K lists everything there is ({List(d).Items.Count})"); SaveControlCapture((FrameworkElement)d.Content, $"goto-{theme}");
+                    Check(Box(d).IsKeyboardFocused && List(d).Items.Count == vm.Notes.Items.Count + 3, $"Ctrl+K lists everything there is ({List(d).Items.Count})"); SaveControlCapture((FrameworkElement)d.Content, $"goto-{theme}");
                     input.Type(Box(d), "cell", 500); Check(Listed(d).Contains("Cell map") && Listed(d).Contains("Cell quiz") && Listed(d).Contains("Cell words") && Listed(d).Contains("The cell cycle"), "of every kind: " + Listed(d)); SaveControlCapture((FrameworkElement)d.Content, $"goto-typed-{theme}");
                     Press(Key.Escape, 500); return true;
                 });
@@ -459,7 +459,7 @@ internal static partial class Program
                 Tab(0); Keys("its tab clicked");
                 Click(Part<DocumentBar>("Bar").TitleBox, 300); var title = Part<DocumentBar>("Bar").TitleBox.Text; Press(Key.Space, 300); Check(!Turned(), "Space in the title is the title's");
                 input.Click(Part<FrameworkElement>("StudyModeCard"), new Point(300, 40), 700); Keys("the title, then the card clicked");
-                service.OpenNote(vm.Notes.First()); Pump(1800); Tab(0); Keys("another tab and back");
+                service.OpenNote(vm.Notes.Items.First()); Pump(1800); Tab(0); Keys("another tab and back");
                 Click(Part<Button>("ExitStudyModeButton"), 700); Click(Part<Button>("MoreMenuButton"), 500); var begun = false;
                 // Statistics is a window the app waits in: its own button is pressed from a timer.
                 var press = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(100) };
@@ -521,7 +521,7 @@ internal static partial class Program
             void MadeByAi(string what)
             {
                 var lab = File.ReadAllText($"Scriblucent.Tests/TestData/Study/{what}.txt").Replace("\r", "").Split("\n=====\n"); Scriblucent.Services.AI.StudyRun.NextSeed = () => uint.Parse(lab[0]);
-                var note = vm.Notes.Single(n => n.Title == "Exam plan"); note.Document.Content = ScribDoc.Serialize(ScribDoc.FromPlainText(lab[1]));
+                var note = vm.Notes.Items.Single(n => n.Title == "Exam plan"); note.Document.Content = ScribDoc.Serialize(ScribDoc.FromPlainText(lab[1]));
                 service.OpenNote(note); var window = service.Window!; window.Width = 1300; window.Height = 860;
                 var noteTab = window.Sessions.Single(); var written = (NoteEditorWindow)noteTab.Editor; Until(() => written.WebEditorDocumentReady, "The note did not open."); Pump(900);
                 var convert = (Button)noteTab.Content.FindName("ConvertMenuButton"); string Label() => ((IconLabel)noteTab.Content.FindName("ConvertLabel")).Text;
@@ -645,7 +645,7 @@ internal static partial class Program
                 editor.PutAway(); Pump(600); editor.AddMade([Item(20), Item(21), Item(22)]); Pump(130); SaveControlCapture((FrameworkElement)window.Content, $"{part}-three-{theme}-{language}"); Pump(600);
                 Check(Enumerable.Range(0, 4).All(i => Seen(i) is null or > .99), "three at once end up standing");
                 // Behind another tab.
-                service.OpenNote(vm.Notes.First()); Pump(1200); Check(!list.IsVisible, "another tab is in front"); editor.AddMade([Item(30)]); Pump(300);
+                service.OpenNote(vm.Notes.Items.First()); Pump(1200); Check(!list.IsVisible, "another tab is in front"); editor.AddMade([Item(30)]); Pump(300);
                 var back = new List<double>(); void Looked(object? s, EventArgs e) { for (var i = 0; i < 5; i++) if (list.IsVisible && Seen(i) is { } now) back.Add(now); }
                 CompositionTarget.Rendering += Looked; window.FocusDocument(tab.Key); Pump(700); CompositionTarget.Rendering -= Looked;
                 Check(back.Count > 0 && back.Min() > .99, $"what came meanwhile stands there already ({(back.Count > 0 ? back.Min() : -1):0.00})");
@@ -679,7 +679,7 @@ internal static partial class Program
                 var hand = new List<double>(); void Look(object? s, EventArgs e) => hand.Add(canvas.Children.OfType<Border>().Where(b => b.Tag is MindMapNode).Min(b => b.Opacity)); var had = canvas.Children.OfType<Border>().Count(b => b.Tag is MindMapNode);
                 Click((Button)tab.Content.FindName("AddNodeMenuButton"), 500); CompositionTarget.Rendering += Look; Asked(() => Choose(Word("MindMapAddChild")), d => { input.Type(ControlTree(d).OfType<TextBox>().First(t => t.IsVisible), "Diaphragm", 300); Press(Key.Enter, 900); return true; }); Pump(500); CompositionTarget.Rendering -= Look;
                 Check(canvas.Children.OfType<Border>().Count(b => b.Tag is MindMapNode) == had + 1 && hand.Min() < .1 && hand[^1] > .99, $"one added by hand comes in too ({hand.Min():0.00} to {hand[^1]:0.00})");
-                service.OpenNote(vm.Notes.First()); Pump(1200); editor.PutAway(); editor.AddMade(Branch("Heart", 4)); Pump(200); var back = Watch("Heart", () => window.FocusDocument(tab.Key)); Check(back.Least > .99, $"what came meanwhile stands there already ({back})");
+                service.OpenNote(vm.Notes.Items.First()); Pump(1200); editor.PutAway(); editor.AddMade(Branch("Heart", 4)); Pump(200); var back = Watch("Heart", () => window.FocusDocument(tab.Key)); Check(back.Least > .99, $"what came meanwhile stands there already ({back})");
             }
 
             // The smaller model fetched for real, 2.7 GB into SCRIBLUCENT_PROBE_MODELS (never where a person's models are):
@@ -703,7 +703,7 @@ internal static partial class Program
                 }
                 var had = Have(); Console.WriteLine($"AT THE START {had / 1e6:0} MB");
                 var lab = File.ReadAllText("Scriblucent.Tests/TestData/Study/cards.txt").Replace("\r", "").Split("\n=====\n"); Scriblucent.Services.AI.StudyRun.NextSeed = () => uint.Parse(lab[0]);
-                var note = vm.Notes.Single(n => n.Title == "Exam plan"); note.Document.Content = ScribDoc.Serialize(ScribDoc.FromPlainText(lab[1]));
+                var note = vm.Notes.Items.Single(n => n.Title == "Exam plan"); note.Document.Content = ScribDoc.Serialize(ScribDoc.FromPlainText(lab[1]));
                 service.OpenNote(note); var window = service.Window!; window.Width = 1300; window.Height = 860; var noteTab = window.Sessions.Single(); Until(() => ((NoteEditorWindow)noteTab.Editor).WebEditorDocumentReady, "The note did not open."); Pump(900);
                 Click((Button)noteTab.Content.FindName("ConvertMenuButton"), 500);
                 Asked(() => Choose(Word("InfoTypeFlashcards")), d => { Click(Row(d)); var go = (Button)d.FindName("ContinueButton"); Check((string)go.Content == Word("AiModelDownloadAndContinue"), $"it asks which model: '{go.Content}'"); SaveControlCapture((FrameworkElement)d.Content, $"download-ask-{theme}-{language}"); Click(go); return true; });
@@ -746,7 +746,7 @@ internal static partial class Program
             {
                 Scriblucent.Services.AI.AiModelFiles.Folder = Path.Combine(store, "Models");
                 static void Be(double memory, double graphics) => (Scriblucent.Services.AI.AiComputer.Memory, Scriblucent.Services.AI.AiComputer.Cards) = ((long)(memory * (1L << 30)), graphics == 0 ? [] : [new("Radeon", (long)(graphics * (1L << 30)))]);
-                var note = vm.Notes.Single(n => n.Title == "Exam plan"); note.Document.Content = ScribDoc.Serialize(ScribDoc.FromPlainText(File.ReadAllText("Scriblucent.Tests/TestData/Study/cards.txt").Replace("\r", "").Split("\n=====\n")[1]));
+                var note = vm.Notes.Items.Single(n => n.Title == "Exam plan"); note.Document.Content = ScribDoc.Serialize(ScribDoc.FromPlainText(File.ReadAllText("Scriblucent.Tests/TestData/Study/cards.txt").Replace("\r", "").Split("\n=====\n")[1]));
                 service.OpenNote(note); var window = service.Window!; var tab = window.Sessions.Single(); Until(() => ((NoteEditorWindow)tab.Editor).WebEditorDocumentReady, "The note did not open."); Pump(900);
                 var convert = (Button)tab.Content.FindName("ConvertMenuButton");
                 T Converting<T>(Func<DialogWindow, T> answer) { Click(convert, 500); return Asked(() => Choose(Word("InfoTypeFlashcards")), answer); }
@@ -784,7 +784,7 @@ internal static partial class Program
                 const string english = "The heart pumps blood through the whole body.\nIt has four chambers and beats about seventy times every minute.\nThe lungs give the bloood its oxygen.", lithuanian = "Širdis varinėja kraują po visą kūną.\nJi turi keturias kameras ir per minutę suplaka apie septyniasdešimt kartų.\nPlaučiai praturtina krauują deguonimi.";
                 (NoteEditorWindow Editor, FrameworkElement Content) Open(string title, string? text)
                 {
-                    var note = vm.Notes.Single(n => n.Title == title); if (text is not null) note.Document.Content = ScribDoc.Serialize(ScribDoc.FromPlainText(text));
+                    var note = vm.Notes.Items.Single(n => n.Title == title); if (text is not null) note.Document.Content = ScribDoc.Serialize(ScribDoc.FromPlainText(text));
                     service.OpenNote(note); service.Window!.Width = 1000; service.Window.Height = 760; var tab = service.Window.Sessions.Single(s => s.Key.Id == note.Document.Id); var editor = (NoteEditorWindow)tab.Editor;
                     Until(() => editor.WebEditorDocumentReady, "The note did not open."); return (editor, tab.Content);
                 }
@@ -875,7 +875,7 @@ internal static partial class Program
 
             void NotePage()
             {
-                var note = vm.Notes.Single(n => n.Title == "Exam plan"); service.OpenNote(note); var window = service.Window!; window.Width = 1300; window.Height = 800;
+                var note = vm.Notes.Items.Single(n => n.Title == "Exam plan"); service.OpenNote(note); var window = service.Window!; window.Width = 1300; window.Height = 800;
                 var editor = (NoteEditorWindow)window.Sessions.Single().Editor; Until(() => editor.WebEditorDocumentReady, "The note did not open."); Pump(900);
                 var content = window.Sessions.Single().Content; string Js(string script) => Wait(editor.WebEditor!.Core!.ExecuteScriptAsync(script)); double Width() => double.Parse(Js("document.querySelector('.note-surface p').getBoundingClientRect().width"), System.Globalization.CultureInfo.InvariantCulture);
                 double Left() => double.Parse(Js("document.querySelector('.note-surface p').getBoundingClientRect().left"), System.Globalization.CultureInfo.InvariantCulture);

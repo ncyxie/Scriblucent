@@ -632,12 +632,6 @@ public class DashboardVirtualizedCardGrid : ItemsControl
         ResetContainerMotion(element);
         IndicatorRevealMotionBehavior.ResetContainer(element);
 
-        // A note card's exit animation (DashboardMotionEngine.PlayCardExit) can leave transient
-        // visual state (collapsed shadow, suppressed effect) if interrupted before its own
-        // completion callback restores it - reset before this container shows a different note.
-        if (DashboardScrollRenderGate.ResolveMotionCard(element) is NoteCardControl noteCard)
-            noteCard.PrepareForReuse();
-
         base.ClearContainerForItemOverride(element, item);
     }
 
@@ -679,19 +673,7 @@ public class DashboardVirtualizedCardGrid : ItemsControl
         if (DashboardScrollRenderGate.ResolveMotionCard(container) is { } card
             && CardSurfaceMotionBehavior.GetIsEnabled(card))
         {
-            switch (CardSurfaceMotionBehavior.GetProfile(card))
-            {
-                case CardSurfaceMotionProfile.Listing:
-                    CardSurfaceMotionBehavior.PrepareRecycledListingCard(card);
-                    break;
-                case CardSurfaceMotionProfile.NoteCard:
-                    CardSurfaceMotionBehavior.PrepareRecycledNoteCard(card);
-                    break;
-                default:
-                    CardSurfaceMotionBehavior.EnsureCardVisible(card);
-                    break;
-            }
-
+            CardSurfaceMotionBehavior.PrepareRecycledCard(card);
             IndicatorRevealMotionBehavior.SyncContainer(card);
             DashboardMotionEngine.NotifyItemContainerRealized(card, scope);
             return;

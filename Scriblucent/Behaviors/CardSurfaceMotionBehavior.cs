@@ -15,21 +15,14 @@ namespace Scriblucent.Behaviors;
 public enum CardSurfaceMotionProfile
 {
     Listing,
-    GroupSlide,
-    NoteCard
+    GroupSlide
 }
 
 /// <summary>
-/// Vsync-aligned enter and hover motion for dashboard and note cards.
+/// Vsync-aligned enter and hover motion for dashboard cards and groups.
 /// </summary>
 public static class CardSurfaceMotionBehavior
 {
-    private const int EnterBurstWindowMs = 450;
-    private const int NewCardAnimationWindowMs = 2500;
-    private static long _lastAddTimestampMs;
-    private static int _rapidAddCount;
-    private static Guid? _lastAddedNoteId;
-
     private static readonly DependencyProperty StateProperty = DependencyProperty.RegisterAttached(
         "State",
         typeof(State),
@@ -48,12 +41,6 @@ public static class CardSurfaceMotionBehavior
         typeof(CardSurfaceMotionBehavior),
         new PropertyMetadata(CardSurfaceMotionProfile.Listing));
 
-    public static readonly DependencyProperty ShadowElementNameProperty = DependencyProperty.RegisterAttached(
-        "ShadowElementName",
-        typeof(string),
-        typeof(CardSurfaceMotionBehavior),
-        new PropertyMetadata(string.Empty));
-
     public static void SetIsEnabled(DependencyObject element, bool value)
         => element.SetValue(IsEnabledProperty, value);
 
@@ -66,37 +53,12 @@ public static class CardSurfaceMotionBehavior
     public static CardSurfaceMotionProfile GetProfile(DependencyObject element)
         => (CardSurfaceMotionProfile)element.GetValue(ProfileProperty);
 
-    public static void SetShadowElementName(DependencyObject element, string value)
-        => element.SetValue(ShadowElementNameProperty, value);
-
-    public static string GetShadowElementName(DependencyObject element)
-        => (string)element.GetValue(ShadowElementNameProperty);
-
-    public static void RegisterNoteAdded(Guid noteId)
-    {
-        var now = Environment.TickCount64;
-        if (now - _lastAddTimestampMs < EnterBurstWindowMs)
-            _rapidAddCount++;
-        else
-            _rapidAddCount = 1;
-
-        _lastAddTimestampMs = now;
-        _lastAddedNoteId = noteId;
-    }
-
-    public static bool IsInBurstAddWindow()
-        => _rapidAddCount > 2
-            && Environment.TickCount64 - _lastAddTimestampMs < EnterBurstWindowMs;
-
-    public static bool IsPlayingEnterAnimation(FrameworkElement element)
-        => IsNewlyAddedCard(element) && !ShouldUseBurstEnter();
-
     public static void Cleanup(FrameworkElement element)
     {
         Detach(element);
         UiMotion.Cleanup(element);
         if (GetProfile(element) == CardSurfaceMotionProfile.Listing)
-            UiMotion.Cleanup(ResolveListingMotionSurface(element));
+            UiMotion.Cleanup(DashboardMotionCardCatalog.ResolveMotionSurface(element));
     }
 
     /// <summary>
@@ -130,7 +92,7 @@ public static class CardSurfaceMotionBehavior
         if (profile == CardSurfaceMotionProfile.GroupSlide)
             return;
 
-        var hoverTarget = ResolveHoverTarget(element, profile);
+        var hoverTarget = DashboardMotionCardCatalog.ResolveMotionSurface(element);
 
         UiMotion.Stop(UiMotion.Channel(hoverTarget, MotionChannel.Interaction));
 
@@ -199,11 +161,6 @@ public static class CardSurfaceMotionBehavior
                     EnsureListingRestState(element);
 
                 break;
-
-            case CardSurfaceMotionProfile.NoteCard:
-                if (NeedsNoteCardVisibilityRepair(element))
-                    ResetNoteCardMotionState(element);
-                break;
         }
     }
 
@@ -211,23 +168,7 @@ public static class CardSurfaceMotionBehavior
     /// Restores hover handlers and baseline visuals for a realized virtualized card.
     /// Does not cancel active reflow or enter motion on the layout root.
     /// </summary>
-    public static void PrepareRecycledListingCard(FrameworkElement element)
-    {
-        if (!GetIsEnabled(element) || GetProfile(element) != CardSurfaceMotionProfile.Listing)
-            return;
-
-        PrepareRecycledCard(element);
-    }
-
-    public static void PrepareRecycledNoteCard(FrameworkElement element)
-    {
-        if (!GetIsEnabled(element) || GetProfile(element) != CardSurfaceMotionProfile.NoteCard)
-            return;
-
-        PrepareRecycledCard(element);
-    }
-
-    private static void PrepareRecycledCard(FrameworkElement element)
+    public static void PrepareRecycledCard(FrameworkElement element)
     {
         EnsureInteractive(element);
 
@@ -236,9 +177,6 @@ public static class CardSurfaceMotionBehavior
             EnsurePendingEnterVisible(element);
             return;
         }
-
-        if (element is NoteCardControl noteCard)
-            noteCard.ClearDragVisualState();
 
         if (DashboardMotionEngine.ShouldDeferForcedVisibility(element))
             return;
@@ -250,11 +188,6 @@ public static class CardSurfaceMotionBehavior
         {
             case CardSurfaceMotionProfile.Listing:
                 EnsureListingRestState(element);
-                break;
-
-            case CardSurfaceMotionProfile.NoteCard:
-                if (NeedsNoteCardVisibilityRepair(element))
-                    ResetNoteCardMotionState(element);
                 break;
         }
 
@@ -283,55 +216,6 @@ public static class CardSurfaceMotionBehavior
 
                 if (NeedsListingVisibilityRepair(element))
                     PlayListingEnterImmediate(element);
-                break;
-
-            case CardSurfaceMotionProfile.NoteCard:
-                if (DashboardMotionEngine.TryPrepareEnterState(element))
-                    return;
-
-                SetNoteCardVisibleRestState(element);
-                break;
-        }
-    }
-
-    private static void SetNoteCardVisibleRestState(FrameworkElement element)
-    {
-        UiMotion.Stop(element);
-        var (scale, translate) = UiMotion.EnsureScaleTranslateGroup(element);
-        scale.ScaleX = 1;
-        scale.ScaleY = 1;
-        translate.X = 0;
-        translate.Y = 0;
-        element.Opacity = 1;
-        element.Visibility = Visibility.Visible;
-        element.IsHitTestVisible = true;
-    }
-
-    /// <summary>
-    /// Forces realized dashboard cards visible, bypassing enter-hold motion state.
-    /// </summary>
-    public static void ForceListingVisible(FrameworkElement element)
-    {
-        if (!GetIsEnabled(element) || DashboardMotionEngine.ShouldDeferForcedVisibility(element))
-            return;
-
-        switch (GetProfile(element))
-        {
-            case CardSurfaceMotionProfile.Listing:
-                if (IsMassSelectActive(element) || !DashboardMotionEngine.TryPrepareEnterState(element))
-                    PlayListingEnterImmediate(element);
-                break;
-
-            case CardSurfaceMotionProfile.NoteCard:
-                UiMotion.Stop(element);
-                var (scale, translate) = UiMotion.EnsureScaleTranslateGroup(element);
-                scale.ScaleX = 1;
-                scale.ScaleY = 1;
-                translate.X = 0;
-                translate.Y = 0;
-                element.Opacity = 1;
-                element.Visibility = Visibility.Visible;
-                element.IsHitTestVisible = true;
                 break;
         }
     }
@@ -397,27 +281,6 @@ public static class CardSurfaceMotionBehavior
                     {
                         UiMotion.Track(durationMs, UiMotion.InCubic, element.Opacity, 0, value => element.Opacity = value),
                         UiMotion.Track(durationMs, UiMotion.InCubic, groupExitTranslate.Y, UiMotion.GroupEnterLiftY, value => groupExitTranslate.Y = value)
-                    },
-                    onComplete);
-                break;
-
-            case CardSurfaceMotionProfile.NoteCard:
-                var (exitScale, exitTranslate) = UiMotion.EnsureScaleTranslateGroup(element);
-                element.Opacity = 1;
-                exitTranslate.X = 0;
-                exitTranslate.Y = 0;
-                exitScale.ScaleX = 1;
-                exitScale.ScaleY = 1;
-                UiMotion.Run(
-                    element,
-                    new[]
-                    {
-                        UiMotion.Track(durationMs, UiMotion.InCubic, 1, 0, value => element.Opacity = value),
-                        UiMotion.Track(durationMs, UiMotion.InCubic, 1, UiMotion.EnterScale, value =>
-                        {
-                            exitScale.ScaleX = value;
-                            exitScale.ScaleY = value;
-                        })
                     },
                     onComplete);
                 break;
@@ -496,13 +359,6 @@ public static class CardSurfaceMotionBehavior
             return;
         }
 
-        if (GetProfile(element) == CardSurfaceMotionProfile.NoteCard)
-        {
-            if (NeedsNoteCardVisibilityRepair(element))
-                ResetNoteCardMotionState(element);
-            return;
-        }
-
         if (GetProfile(element) == CardSurfaceMotionProfile.Listing)
         {
             if (NeedsListingVisibilityRepair(element))
@@ -555,66 +411,13 @@ public static class CardSurfaceMotionBehavior
         state.MouseLeaveHandler = null;
     }
 
-    private static bool IsNewlyAddedCard(FrameworkElement element)
-    {
-        if (UiMotion.IsMotionDisabled)
-            return false;
-
-        if (_lastAddedNoteId is not { } lastAddedId)
-            return false;
-
-        if (element.DataContext is not ViewModels.NoteCardViewModel note)
-            return false;
-
-        return note.Document.Id == lastAddedId
-            && Environment.TickCount64 - _lastAddTimestampMs < NewCardAnimationWindowMs;
-    }
-
-    private static bool ShouldUseBurstEnter()
-    {
-        if (UiMotion.IsMotionDisabled)
-            return true;
-
-        return _rapidAddCount > 2
-            && Environment.TickCount64 - _lastAddTimestampMs < EnterBurstWindowMs;
-    }
-
-    private static void ResetNoteCardMotionState(FrameworkElement element)
-    {
-        if (DashboardMotionEngine.ShouldPreserveReflowTransform(element))
-            return;
-
-        UiMotion.Stop(element);
-        var (scale, translate) = UiMotion.EnsureScaleTranslateGroup(element);
-
-        if (element is NoteCardControl noteCard)
-        {
-            noteCard.ClearDragVisualState();
-
-            if (DashboardMotionEngine.TryPrepareEnterState(noteCard))
-                return;
-        }
-
-        scale.ScaleX = 1;
-        scale.ScaleY = 1;
-        translate.X = 0;
-        translate.Y = 0;
-        element.Opacity = 1;
-        element.IsHitTestVisible = true;
-    }
-
     private static bool NeedsListingVisibilityRepair(FrameworkElement layoutRoot)
     {
-        var motionSurface = ResolveListingMotionSurface(layoutRoot);
+        var motionSurface = DashboardMotionCardCatalog.ResolveMotionSurface(layoutRoot);
         return layoutRoot.Visibility != Visibility.Visible
             || !layoutRoot.IsHitTestVisible
             || motionSurface.Opacity < 0.95;
     }
-
-    private static bool NeedsNoteCardVisibilityRepair(FrameworkElement element)
-        => element.Visibility != Visibility.Visible
-            || !element.IsHitTestVisible
-            || element.Opacity < 0.95;
 
     private static void EnsureListingRestState(FrameworkElement layoutRoot)
     {
@@ -624,7 +427,7 @@ public static class CardSurfaceMotionBehavior
         layoutRoot.Visibility = Visibility.Visible;
         layoutRoot.IsHitTestVisible = true;
 
-        var motionSurface = ResolveListingMotionSurface(layoutRoot);
+        var motionSurface = DashboardMotionCardCatalog.ResolveMotionSurface(layoutRoot);
         if (motionSurface.Opacity < 0.95)
             motionSurface.Opacity = 1;
 
@@ -651,7 +454,7 @@ public static class CardSurfaceMotionBehavior
     private static void PlayListingEnterImmediate(FrameworkElement layoutRoot)
     {
         UiMotion.Stop(layoutRoot);
-        var motionSurface = ResolveListingMotionSurface(layoutRoot);
+        var motionSurface = DashboardMotionCardCatalog.ResolveMotionSurface(layoutRoot);
 
         layoutRoot.Visibility = Visibility.Visible;
         layoutRoot.IsHitTestVisible = true;
@@ -673,51 +476,14 @@ public static class CardSurfaceMotionBehavior
         }
     }
 
-    private static FrameworkElement ResolveListingMotionSurface(FrameworkElement layoutRoot)
-    {
-        foreach (var scope in Enum.GetValues<DashboardMotionScope>())
-        {
-            if (DashboardMotionCardCatalog.TryResolveCard(layoutRoot, scope, out _, out var motionSurface, out _))
-                return motionSurface;
-        }
-
-        return layoutRoot;
-    }
-
     private static void PlayEnterImmediate(FrameworkElement element)
     {
         UiMotion.Stop(element);
 
-        switch (GetProfile(element))
-        {
-            case CardSurfaceMotionProfile.GroupSlide:
-                element.Opacity = 1;
-                var (groupScale, groupTranslate) = UiMotion.EnsureScaleTranslateGroup(element);
-                groupScale.ScaleX = groupScale.ScaleY = 1;
-                groupTranslate.X = groupTranslate.Y = 0;
-                break;
-
-            case CardSurfaceMotionProfile.NoteCard:
-                var (noteScale, noteTranslate) = UiMotion.EnsureScaleTranslateGroup(element);
-                noteScale.ScaleX = 1;
-                noteScale.ScaleY = 1;
-                noteTranslate.X = 0;
-                noteTranslate.Y = 0;
-                if (IsNewlyAddedCard(element) && !ShouldUseBurstEnter())
-                    element.Opacity = 0;
-                else
-                    element.Opacity = 1;
-                break;
-
-            default:
-                element.Opacity = 1;
-                var (scale, translate) = UiMotion.EnsureScaleTranslateGroup(element);
-                scale.ScaleX = 1;
-                scale.ScaleY = 1;
-                translate.X = 0;
-                translate.Y = 0;
-                break;
-        }
+        element.Opacity = 1;
+        var (scale, translate) = UiMotion.EnsureScaleTranslateGroup(element);
+        scale.ScaleX = scale.ScaleY = 1;
+        translate.X = translate.Y = 0;
     }
 
     private static void PlayHover(FrameworkElement element, bool isEnter)
@@ -730,7 +496,7 @@ public static class CardSurfaceMotionBehavior
         if (profile == CardSurfaceMotionProfile.GroupSlide)
             return;
 
-        var hoverTarget = ResolveHoverTarget(element, profile);
+        var hoverTarget = DashboardMotionCardCatalog.ResolveMotionSurface(element);
 
         var durationMs = isEnter ? UiMotion.HoverInMs : UiMotion.HoverOutMs;
         // Lift instead of scale: RenderTransform scale upscales already-drawn ClearType
@@ -768,11 +534,6 @@ public static class CardSurfaceMotionBehavior
         UiMotion.Stop(UiMotion.Channel(hoverTarget, MotionChannel.Interaction));
         SurfaceMotion.AnimateTracks(hoverTarget, MotionChannel.Interaction, tracks, durationMs, UiMotion.OutCubic);
     }
-
-    private static FrameworkElement ResolveHoverTarget(FrameworkElement element, CardSurfaceMotionProfile profile)
-        => profile == CardSurfaceMotionProfile.Listing ? ResolveListingMotionSurface(element)
-            : element is NoteCardControl card && card.FindName("HoverMotionSurface") is FrameworkElement surface ? surface
-            : element;
 
     private static bool TryResolveBakedShadowPlate(
         FrameworkElement hoverTarget,
@@ -828,9 +589,6 @@ public static class CardSurfaceMotionBehavior
 
         return false;
     }
-
-    private static bool IsMassSelectActive(FrameworkElement element)
-        => Window.GetWindow(element)?.DataContext is MainViewModel { IsMassSelectMode: true };
 
     private static bool ShouldSuppressShadowMotion(FrameworkElement element)
         => DashboardScrollRenderGate.IsSmoothScrollRendering(element);

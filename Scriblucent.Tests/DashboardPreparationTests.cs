@@ -124,7 +124,7 @@ public class DashboardPreparationTests
             return (Guid)document.GetType().GetProperty("Id")!.GetValue(document)!;
         }
         var originals = library.Collection().Cast<object>().Select(Id).ToHashSet();
-        library.Vm.EnterMassSelect((ILibraryItem)library.Collection()[0]!);
+        library.Vm.DashboardSelection.Begin(((ILibraryItem)library.Collection()[0]!).Document.Id);
         library.Vm.SelectAllVisibleNotesCommand.Execute(null);
         library.Vm.DeleteSelectedNotesCommand.Execute(null);
         var removed = library.Vm.TrashedItems.Where(item => originals.Contains(item.Id)).ToArray();

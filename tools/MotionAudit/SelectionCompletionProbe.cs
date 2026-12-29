@@ -205,7 +205,7 @@ internal static partial class Program
         var panel = new TrashPanel { Visibility = Visibility.Visible };
         var motion = (FrameworkElement)panel.FindName("PanelMotionHost"); motion.Opacity = 1; motion.RenderTransform = System.Windows.Media.Transform.Identity;
         var list = (ListBox)panel.FindName("TrashedItemsListBox");
-        var items = new LazyTrashItemList(Enumerable.Range(0, 12_000).Select(i => new TrashItemEntry(EditorDocumentKind.Note, Guid.NewGuid(), "Deleted " + i, DateTime.UtcNow, new object())).ToArray(), 30);
+        var items = new LazyTrashItemList(Enumerable.Range(0, 12_000).Select(i => new TrashItemEntry(EditorDocumentKind.Note, Guid.NewGuid(), "Deleted " + i, DateTime.UtcNow, new NoteCardViewModel(new NoteDocument()))).ToArray(), 30);
         list.ItemsSource = items;
         using var fixture = new CompletionWindow(new Window { Content = panel, Width = 850, Height = 740 });
         RemainingCall(panel, "SelectAllTrashItems"); Pump(100);
@@ -224,11 +224,11 @@ internal static partial class Program
     }
     private static void CompletionExports(MainViewModel vm, string suffix, List<string> checks)
     {
-        vm.TrySaveNotes(); vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note); WaitLoading(() => vm.IsNotesDashboardReady);
+        vm.Notes.TrySave(); vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note); WaitLoading(() => vm.Notes.IsReady);
         using var fixture = new CompletionWindow(new Window { DataContext = vm, Width = 850, Height = 740 });
         _app.MainWindow = fixture.Window;
         var service = new EditorWorkspaceService(fixture.Window, vm);
-        var note = vm.AddNoteFromDocument(new NoteDocument { Title = "Saved title", Content = "Saved content" });
+        var note = vm.Notes.AddFromFile(new NoteDocument { Title = "Saved title", Content = "Saved content" });
         service.OpenNote(note); var workspace = service.Window!; workspace.ShowInTaskbar = false; Pump(300);
         try
         {
@@ -239,7 +239,7 @@ internal static partial class Program
             Wait(editor.WebEditor.FlushAsync()); Pump(80);
             bool dirty = session.IsDirty; note.Document.IsPinned = true;
             var snapshot = service.CaptureExportSnapshot(session.Key);
-            Require(new NoteCardViewModel((NoteDocument)snapshot.Document, _ => { }).Content.Contains("Unsaved export.") && note.Document.Content == "Saved content" && ((NoteDocument)snapshot.Document).IsPinned && session.IsDirty == dirty,
+            Require(new NoteCardViewModel((NoteDocument)snapshot.Document).Content.Contains("Unsaved export.") && note.Document.Content == "Saved content" && ((NoteDocument)snapshot.Document).IsPinned && session.IsDirty == dirty,
                 "Export snapshot ignored unsaved text or changed save state.");
             var snapshots = new List<DocumentExportSnapshot> { snapshot };
             foreach (var kind in new[] { EditorDocumentKind.Flashcards, EditorDocumentKind.Quiz, EditorDocumentKind.MindMap })

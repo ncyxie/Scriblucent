@@ -102,8 +102,6 @@ public class DashboardLoadSafetyTests
     [Fact]
     public void Old_trash_emptied_at_start_never_saves_a_library_without_its_notes() => PageActionsTests.Run((vm, _) =>
     {
-        const BindingFlags flags = BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic;
-        object? Call(string name, object? on, params object?[] given) => typeof(MainViewModel).GetMethod(name, flags)!.Invoke(on, given);
         var path = Path.Combine(vm.PersistenceDirectoryOverride!, "notes.json"); Directory.CreateDirectory(vm.PersistenceDirectoryOverride!);
         NotesStoreData OnDisk() => JsonSerializer.Deserialize<NotesStoreData>(File.ReadAllText(path))!;
         var old = new NoteDocument { Title = "Old", IsDeleted = true, DeletedAt = DateTime.UtcNow.AddDays(-LibraryFiles.TrashDays - 1) };
@@ -111,13 +109,11 @@ public class DashboardLoadSafetyTests
         File.WriteAllText(path, JsonSerializer.Serialize(new NotesStoreData { Notes = [new() { Title = "One" }, new() { Title = "Two", ParentNoteId = old.Id }], TrashedNotes = [old, fresh] }));
 
         vm.EnsureEditorStoreLoaded(EditorDocumentKind.Note);
-        var read = Call("ReadNotesFromDisk", null, path)!;
-        Call("ApplyLoadedNotes", vm, read);
-        vm.SaveNotes(); // whoever asks while they are still being read
+        vm.Notes.Save(); // whoever asks while they are still being read
         vm.FinishSaving(TimeSpan.FromSeconds(5));
         Assert.Equal(2, OnDisk().Notes.Count);
 
-        Call("CommitLoadedNotes", vm, read.GetType().GetProperty("Docs")!.GetValue(read));
+        LibraryKit.Until(() => vm.Notes.IsReady);
         vm.FinishSaving(TimeSpan.FromSeconds(5));
         Assert.Equal(["One", "Two"], OnDisk().Notes.Select(note => note.Title).Order());
         Assert.All(OnDisk().Notes, note => Assert.Null(note.ParentNoteId));
@@ -138,9 +134,7 @@ public class DashboardLoadSafetyTests
         if (kind == EditorDocumentKind.Flashcards) return LibraryFiles.Read(new FlashcardKind(), folder);
         if (kind == EditorDocumentKind.MindMap) return LibraryFiles.Read(new MindMapKind(), folder);
         if (kind == EditorDocumentKind.Quiz) return LibraryFiles.Read(new QuizKind(), folder);
-        var reader = typeof(MainViewModel).GetMethod("ReadNotesFromDisk", BindingFlags.NonPublic | BindingFlags.Static)!;
-        try { return reader.Invoke(null, [path]); }
-        catch (TargetInvocationException error) { throw error.InnerException!; }
+        return LibraryFiles.Read(new NoteKind(), folder);
     }
 
     private static void DeleteCorruptCopies(string path)
