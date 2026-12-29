@@ -17,7 +17,7 @@ internal sealed class ItemReorderAdapter(
     public bool CanDrop(ItemReorderAdapter source, IReadOnlyList<object> items, object anchor) => IsEnabled
         && source.IsEnabled && ReferenceEquals(Owner, source.Owner) && Kind == source.Kind && canDrop(items, anchor);
     public bool Move(IReadOnlyList<object> items, object anchor, bool after) => IsEnabled && move(items, anchor, after);
-    /// <summary>Whether an item's middle takes these into it. Null where it has no such place: then
+    /// <summary>Whether an item's middle takes these: into it, or into a group with it. Null where it has no such place: then
     /// the whole of it stands for the places beside it.</summary>
     public bool? CanNest(IReadOnlyList<object> items, object target) => IsEnabled && canNest is not null ? canNest(items, target) : null;
     public bool Nest(IReadOnlyList<object> items, object target) => IsEnabled && nest?.Invoke(items, target) == true;

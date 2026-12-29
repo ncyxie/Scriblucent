@@ -71,6 +71,8 @@ public sealed class CollectionSelectionFrame : ContentControl
     private CollectionSelectionToggle? _toggle;
     private CollectionSelectionFeedback? _feedback;
     private Border? _face;
+    /// <summary>The card itself, without the room around it.</summary>
+    internal Border? Face => _face;
     private CardShadowLayer? _shadow;
     private bool _geometryQueued;
     private bool _dragDimmed;

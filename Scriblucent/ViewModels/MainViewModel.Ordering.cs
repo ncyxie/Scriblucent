@@ -101,9 +101,19 @@ public partial class MainViewModel
         : new(this, "dashboard-items", DashboardDragItems,
             (moving, target) => moving.Count > 0 && DashboardOrderItem.From(moving[0]) is var first
                 && DashboardOrderItem.From(target) is var destination && first.Kind == destination.Kind && first.Pinned == destination.Pinned,
-            TryReorderDashboard, () => IsActiveDashboardReady, CanNestPages, TryNestPages);
+            TryReorderDashboard, () => IsActiveDashboardReady, CanTakeIn, TryTakeIn);
 
-    /// <summary>Only a page takes others into it: one card, or the chosen ones, as in the tree.</summary>
+    /// <summary>A card's middle: a page takes others into it, as in the tree; any other card makes a group with them.</summary>
+    private bool? CanTakeIn(IReadOnlyList<object> moving, object target) => target switch
+    {
+        NoteCardViewModel => CanNestPages(moving, target),
+        ILibraryItem card when moving.All(item => item is ILibraryItem) && LibraryOf(card.Kind)!.CanGroupWith([.. moving.Cast<ILibraryItem>()], card) => true,
+        _ => null
+    };
+    private bool TryTakeIn(IReadOnlyList<object> moving, object target) => target is ILibraryItem card
+        ? moving.All(item => item is ILibraryItem) && LibraryOf(card.Kind)!.GroupWith([.. moving.Cast<ILibraryItem>()], card)
+        : TryNestPages(moving, target);
+
     private bool? CanNestPages(IReadOnlyList<object> moving, object target)
         => target is not NoteCardViewModel parent ? null
             : PageHierarchy() is var index && moving.All(item => item is NoteCardViewModel page && index.CanMove(page.Document.Id, parent.Document.Id));

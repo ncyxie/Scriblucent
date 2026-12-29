@@ -119,6 +119,8 @@ internal interface IDocumentLibrary : INotifyPropertyChanged, ITreeSource
     void DisbandGroup(LibraryGroupViewModel group, bool deleteItems);
     bool MoveToGroup(ILibraryItem item, LibraryGroupViewModel group);
     void RemoveFromGroup(ILibraryItem item);
+    bool CanGroupWith(IReadOnlyList<ILibraryItem> moving, ILibraryItem target);
+    bool GroupWith(IReadOnlyList<ILibraryItem> moving, ILibraryItem target);
     bool ReorderGroups(LibraryGroupViewModel moving, LibraryGroupViewModel target, bool after);
 
     // ---- Undo ----------------------------------------------------------------------------------------------------

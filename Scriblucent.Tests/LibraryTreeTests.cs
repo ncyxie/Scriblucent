@@ -68,6 +68,29 @@ public class LibraryTreeTests
     }
 
     [Theory] [MemberData(nameof(Kinds))]
+    public void A_card_dropped_on_a_cards_middle_makes_a_group_with_it(string name) => PageActionsTests.Run((vm, _) =>
+    {
+        var kind = Kind(name); var (_, alpha, beta, gamma, delta) = Build(vm, kind); var library = vm.LibraryOf(kind)!;
+        var adapter = vm.CreateDashboardReorderAdapter(groups: false);
+        ILibraryItem Item(Guid id) => library.InOrder.Single(item => item.Document.Id == id);
+        string Now() => string.Join(" | ", library.Groups.Select(group => $"{group.Name}: {string.Join(",", group.Items.Select(item => ((ILibraryItem)item).Document.Title).Order())}"));
+        // One of its own group has no middle: only the places beside it.
+        Assert.Null(adapter.CanNest([Item(alpha)], Item(beta))); Assert.False(adapter.Nest([Item(alpha)], Item(beta)));
+        // Two on their own make a new group, a favorite too, and one step takes it back.
+        Assert.True(adapter.CanNest([Item(delta)], Item(gamma))); Assert.True(adapter.Nest([Item(delta)], Item(gamma)));
+        Assert.Equal(2, library.Groups.Count); Assert.Equal(Item(delta).Document.GroupId, Item(gamma).Document.GroupId); Assert.EndsWith(": Delta,Gamma", Now());
+        Assert.True(library.Undo()); Assert.Equal("Biology: Alpha,Beta", Now()); Assert.Null(Item(gamma).Document.GroupId); Assert.Null(Item(delta).Document.GroupId);
+        // Onto one in a group: into that group. Several at once as well.
+        Assert.True(adapter.Nest([Item(gamma), Item(delta)], Item(beta))); Assert.Equal("Biology: Alpha,Beta,Delta,Gamma", Now());
+        Assert.True(library.Undo()); Assert.Equal("Biology: Alpha,Beta", Now());
+        // Out of a group of two onto one on its own: a new group, and nobody is left in a group alone.
+        Assert.True(adapter.Nest([Item(alpha)], Item(delta))); Assert.EndsWith(": Alpha,Delta", Now()); Assert.Single(library.Groups); Assert.Null(Item(beta).Document.GroupId);
+        Assert.True(library.Undo()); Assert.Equal("Biology: Alpha,Beta", Now());
+        // With groups hidden the two would vanish.
+        library.IsGroupsVisible = false; Assert.Null(adapter.CanNest([Item(delta)], Item(gamma)));
+    });
+
+    [Theory] [MemberData(nameof(Kinds))]
     public void A_library_is_listed_flat_in_its_groups_with_its_own_icon(string name) => PageActionsTests.Run((vm, _) =>
     {
         var kind = Kind(name); var (tree, alpha, _, _, _) = Build(vm, kind);

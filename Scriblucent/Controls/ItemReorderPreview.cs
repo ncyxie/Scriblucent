@@ -10,7 +10,7 @@ using Scriblucent.Views;
 
 namespace Scriblucent.Controls;
 
-/// <summary>A content-sized summary for a large container or a selected block, baked once per drag.</summary>
+/// <summary>What is carried while dragging: a small label with its icon and name, baked once per drag.</summary>
 internal static class ItemReorderPreview
 {
     internal static FrameworkElement Create(FrameworkElement source, object item, int count)
@@ -19,7 +19,8 @@ internal static class ItemReorderPreview
         {
             NoteCardViewModel value => (value.Title, AppIconKind.Notes),
             ILibraryItem value => (value.Title, value.Kind.Icon()),
-            FlashcardsPreviewWindow.FlashcardPreviewItem value => (value.Question, AppIconKind.Flashcards),
+            FlashcardsPreviewWindow.FlashcardPreviewItem value => (new[] { value.Question, value.Answer }.FirstOrDefault(side => !string.IsNullOrWhiteSpace(side))
+                ?? LocalizationService.GetString("ReorderDrag"), AppIconKind.Flashcards),
             QuizPreviewWindow.QuizPreviewQuestion value => (string.IsNullOrWhiteSpace(value.Question) ? value.NumberText : value.Question, AppIconKind.Quizzes),
             NoteGroupViewModel value => (value.Name, AppIconKind.Group),
             LibraryGroupViewModel value => (value.Name, AppIconKind.Group),

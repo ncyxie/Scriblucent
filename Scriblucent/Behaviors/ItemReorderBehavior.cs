@@ -163,9 +163,8 @@ public static class ItemReorderBehavior
             // to it and silently move only the card under the pointer.
             if (GetKind(_list) == ItemReorderKind.DashboardItems && items.Count == 1) data.SetData(_item.GetType(), _item);
             var source = _source;
-            var preview = items.Count > 1 || GetKind(_list) is ItemReorderKind.QuizQuestions or ItemReorderKind.DashboardGroups
-                ? ItemReorderPreview.Create(source, _item, items.Count) : null;
-            // Group ghosts capture only the header, never a group's potentially enormous contents.
+            // Carried as a small label: a whole card would cover the very place it is to land in.
+            var preview = GetKind(_list) == ItemReorderKind.QuizOptions && items.Count == 1 ? null : ItemReorderPreview.Create(source, _item, items.Count);
             if (GetKind(_list) == ItemReorderKind.DashboardGroups)
                 source = VisualDescendants(source).OfType<SectionHeading>().FirstOrDefault() ?? source;
             else if (GetKind(_list) == ItemReorderKind.DashboardItems)
@@ -251,8 +250,8 @@ public static class ItemReorderBehavior
                     if (visible.IsEmpty || visible.Width <= 0 || visible.Height <= 0) continue;
                 }
                 if (payload.ItemSet.Contains(item)) { if (rect.Contains(point)) return null; continue; }
-                // As in the pages tree: the middle third of a page takes what is dropped into it,
-                // the thirds beside it place it before or after. Where it cannot go in, nothing.
+                // As in the pages tree: the middle third of a card takes what is dropped on it (into the page, or
+                // into a group with the card), the thirds beside it place it before or after. Where a page cannot go in, nothing.
                 if (rect.Contains(point) && _adapter!.CanNest(payload.Items, item) is bool nests)
                 {
                     var along = vertical ? (point.Y - rect.Top) / rect.Height : (point.X - rect.Left) / rect.Width;
@@ -341,7 +340,7 @@ public static class ItemReorderBehavior
             if (_destination.Into)
             {
                 ClearMarker();
-                _into = VisualDescendants(_destination.Container).OfType<NoteCardControl>().FirstOrDefault()?.CardBorder;
+                _into = VisualDescendants(_destination.Container).OfType<CollectionSelectionFrame>().FirstOrDefault()?.Face;
                 DropArea.Show(_into);
                 return;
             }

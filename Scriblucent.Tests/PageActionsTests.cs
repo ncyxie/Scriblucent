@@ -330,7 +330,7 @@ public class PageActionsTests
         Assert.Equal(target.Document.Id, a.Document.ParentNoteId); Assert.Equal(target.Document.Id, b.Document.ParentNoteId);
         Assert.False(vm.DashboardSelection.IsActive); Assert.Equal([target], vm.NotesView.Cast<NoteCardViewModel>().ToHashSet());
         Assert.True(vm.PageHistory.Undo()); Assert.Null(a.Document.ParentNoteId); Assert.Null(b.Document.ParentNoteId);
-        // The other dashboards' cards have no middle.
+        // What is not in its library has no middle.
         Assert.Null(adapter.CanNest([new QuizViewModel(new QuizDocument())], new QuizViewModel(new QuizDocument())));
     });
 

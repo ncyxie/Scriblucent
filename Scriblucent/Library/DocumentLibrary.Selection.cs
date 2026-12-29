@@ -65,16 +65,30 @@ public sealed partial class DocumentLibrary<TDocument, TItem>
         var into = items.FirstOrDefault(item => item.Document.GroupId.HasValue)?.Document.GroupId ?? Guid.NewGuid();
         var moving = items.Where(item => item.Document.GroupId != into).ToList();
         if (moving.Count == 0) return;
-        void Commit()
-        {
-            EnsureGroup(into);
-            foreach (var item in moving) Change(item, document => document.GroupId = into);
-            AfterGrouping();
-        }
+        void Commit() => PutTogether(moving, into);
         if (_host.MotionHost is not { } motion) { Take(Commit); return; }
         _history.Await();
         motion.RequestItemMoveBatch(Scope, [.. moving.Select(item => item.Document.Id)], () => Take(Commit));
     }
+
+    private void PutTogether(IEnumerable<TItem> items, Guid group)
+    {
+        EnsureGroup(group);
+        foreach (var item in items.Where(item => item.Document.GroupId != group)) Change(item, document => document.GroupId = group);
+        AfterGrouping();
+    }
+
+    /// <summary>Whether items dropped on this one make a group with it. Not while groups are hidden: they would vanish.</summary>
+    public bool CanGroupWith(IReadOnlyList<ILibraryItem> moving, ILibraryItem target) => IsGroupsVisible && moving.Count > 0
+        && !moving.Contains(target) && moving.Append(target).All(item => item is TItem mine && _items.Contains(mine))
+        && (target.Document.GroupId is not { } group || moving.Any(item => item.Document.GroupId != group));
+
+    /// <summary>Into its group, or into a new one with it.</summary>
+    public bool GroupWith(IReadOnlyList<ILibraryItem> moving, ILibraryItem target) => CanGroupWith(moving, target) && Take(() =>
+    {
+        PutTogether(moving.Append(target).Cast<TItem>(), target.Document.GroupId ?? Guid.NewGuid());
+        return true;
+    });
 
     void IDocumentLibrary.UngroupSelected() => Take(() =>
     {
