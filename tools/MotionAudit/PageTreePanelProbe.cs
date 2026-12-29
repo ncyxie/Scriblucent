@@ -272,11 +272,12 @@ internal static partial class Program
             var count = (TextBlock)window.FindName("PagesSelectionCount");
             Check(model.IsSelecting && bar.IsVisible && count.Text.Contains(model.Selected.Count.ToString()), $"Shift+click chooses a range and the bar shows its count ('{count.Text}')");
             Shot("choosing");
-            var copies = vm.Notes.Items.Count;
+            var copies = vm.Notes.Items.Count; var chosenOnes = model.Selected.ToHashSet();
             Button BarButton(string key) => CollectionSelectionFrame.Descendants(bar).OfType<Button>().First(b => b.ToolTip as string == LocalizationService.GetString(key));
             var duplicate = BarButton("Duplicate");
             input.Click(duplicate, Middle(duplicate), 800);
-            Check(vm.Notes.Items.Count > copies && !model.IsSelecting && !bar.IsVisible, $"the bar's Duplicate copies the chosen pages and choosing ends ({copies} → {vm.Notes.Items.Count})");
+            Check(vm.Notes.Items.Count > copies && bar.IsVisible && chosenOnes.SetEquals(model.Selected), $"the bar's Duplicate copies the chosen pages, which stay chosen ({copies} → {vm.Notes.Items.Count})");
+            Keyboard.Focus(List()); input.Key(List(), Key.Escape, 500); Check(!model.IsSelecting && !bar.IsVisible, "Escape ends choosing");
             var copyRows = model.Rows.Where(r => r.IsPage && r.Title.EndsWith(LocalizationService.GetString("PageCopySuffix"))).ToList();
             Check(copyRows.Count > 0, $"the copies are in the tree ({copyRows.Count})");
             if (copyRows.Count > 0)
