@@ -586,7 +586,10 @@ public partial class EditorWorkspaceWindow : Window
             return;
 
         var layoutLeft = _dragTab.TranslatePoint(new Point(0, 0), header).X - _dragTransform.X;
-        _dragTransform.X = pointerXInHeader - _grabOffsetInTab - layoutLeft;
+        var x = pointerXInHeader - _grabOffsetInTab - layoutLeft;
+        // WPF tells of the mouse again after whatever moves: moved to where it is, a tab held still would never let the window rest.
+        if (Math.Abs(x - _dragTransform.X) < .01) return;
+        _dragTransform.X = x;
         Behaviors.TabSelectionPlateBehavior.SettleAfterDrag(EditorTabs);
 
         var target = ComputeDragTargetIndex(pointerXInHeader);
