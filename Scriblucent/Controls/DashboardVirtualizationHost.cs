@@ -973,7 +973,14 @@ public sealed class DashboardVirtualizationHost : Decorator
         }
         else
         {
-            measureHeight = ClampMeasureHeightToRemainingContent(measureHeight, sliceOffset, extentHint);
+            // The height it ends at, before the cards are laid out: laid out for the part in view first and
+            // for all of them after, the lower rows were let go and made again on every frame of a slide.
+            measureHeight = CapGridMeasureHeight(
+                grid,
+                sliceOffset,
+                ClampMeasureHeightToRemainingContent(measureHeight, sliceOffset, extentHint),
+                ResolveMeasuredExtent(grid, contentExtent, out _, out _),
+                contentExtent);
         }
 
         var diagPrevChildCount = ScrollPerfDiag.Enabled ? grid.ResolveItemsPanel()?.Children.Count ?? -1 : -1;
@@ -1082,7 +1089,13 @@ public sealed class DashboardVirtualizationHost : Decorator
                 : Math.Max(contentExtent, 1);
         }
 
-        measureHeight = ClampMeasureHeightToRemainingContent(measureHeight, sliceOffset, contentExtent);
+        // As above: the height it ends at, before the cards are laid out.
+        measureHeight = CapGridMeasureHeight(
+            grid,
+            sliceOffset,
+            ClampMeasureHeightToRemainingContent(measureHeight, sliceOffset, contentExtent),
+            ResolveMeasuredExtent(grid, contentExtent, out _, out _),
+            contentExtent);
 
         if (ScrollPerfDiag.Enabled)
         {

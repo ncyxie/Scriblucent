@@ -45,9 +45,11 @@ internal static partial class Program
             Title = title, GroupId = group, Content = ScribDoc.Serialize(ScribDoc.FromPlainText(title + ". " + string.Concat(Enumerable.Repeat("A cell spends most of its time growing. ", 12)))),
             ContentFormat = ScribDoc.Format, IsDeleted = gone, DeletedAt = gone ? DateTime.UtcNow.AddDays(-2) : null
         };
+        // --loose=N: that many notes more, outside the groups.
+        var loose = int.Parse(Environment.GetCommandLineArgs().FirstOrDefault(a => a.StartsWith("--loose="))?[8..] ?? "0");
         File.WriteAllText(Path.Combine(store, "notes.json"), JsonSerializer.Serialize(new NotesStoreData
         {
-            Notes = [Note("The cell cycle", genetics), Note("Mendel's laws", genetics), Note("Exam plan"), Note("Reading list"), Note("Old seminar", gone: true), Note("Old lecture", gone: true), Note("Old draft", gone: true), .. part == "first-opening" ? Enumerable.Range(1, 40).Select(n => Note("Old page " + n, gone: true)) : []],
+            Notes = [.. Enumerable.Range(0, loose).Select(n => Note("Loose " + n)), Note("The cell cycle", genetics), Note("Mendel's laws", genetics), Note("Exam plan"), Note("Reading list"), Note("Old seminar", gone: true), Note("Old lecture", gone: true), Note("Old draft", gone: true), .. part == "first-opening" ? Enumerable.Range(1, 40).Select(n => Note("Old page " + n, gone: true)) : []],
             Groups = [new LibraryGroupData { GroupId = genetics, Name = "Genetics", NameVersion = 1, SortOrder = 0 }]
         }));
         var settings = new AppSettings { Theme = theme, LastView = "Notes", EnableSpellCheck = false, NoteNavigatorPinned = false, Language = language };
@@ -101,6 +103,7 @@ internal static partial class Program
                 case "trash": Trash(); break;
                 case "first-opening": FirstOpening(); break;
                 case "typed-at-once": TypedAtOnce(); break;
+                case "sidebar": SidebarSlides(); break;
                 case "dialogs": Dialogs(); break;
                 case "backup": Backup(); break;
                 case "dashboard": Dashboard(); break;
@@ -224,6 +227,33 @@ internal static partial class Program
                 typed.Start(); var taken = quick.ShowDialog(); typed.Stop(); Pump(500);
                 Check(taken == true && quick.InputText == "New" && close < 600, $"a name and Enter at once are taken ({taken}, '{quick.InputText}')");
                 Click(ControlTree(main).OfType<ButtonBase>().First(b => b.IsVisible && b.ToolTip as string == Word("Trash")), 1200); Check(main.TrashPanelControl.IsVisible, "and the window behind answers again");
+            }
+
+            // The cards stand still while the sidebar slides: wherever the page is scrolled and however many
+            // there are, none is let go and made again on the way.
+            void SidebarSlides()
+            {
+                var page = (FrameworkElement)main.FindName("NotesDashboardView"); var viewer = (ScrollViewer)page.FindName("DashboardScrollViewer"); var grid = (FrameworkElement)page.FindName("UngroupedItemsControl");
+                var worst = 0; var where = ""; var slides = 0; var busy = 0d; var began = 0L;
+                void Begin(object? s, DispatcherHookEventArgs e) => began = Stopwatch.GetTimestamp();
+                void End(object? s, DispatcherHookEventArgs e) => busy += Stopwatch.GetElapsedTime(began).TotalMilliseconds;
+                for (var at = 0d; at <= viewer.ScrollableHeight + 1 && at < 900; at += 150)
+                {
+                    viewer.ScrollToVerticalOffset(at); Pump(250);
+                    foreach (var _ in new[] { 1, 2 })
+                    {
+                        var cards = ControlTree(grid).OfType<LibraryCard>().Where(c => c.IsVisible).ToList(); var lost = 0;
+                        void Flips(object s, DependencyPropertyChangedEventArgs e) { if (e.NewValue is false) lost++; }
+                        foreach (var card in cards) card.IsVisibleChanged += Flips;
+                        main.Dispatcher.Hooks.OperationStarted += Begin; main.Dispatcher.Hooks.OperationCompleted += End; var before = busy;
+                        vm.ToggleSidebarCommand.Execute(null); Pump(420);
+                        main.Dispatcher.Hooks.OperationStarted -= Begin; main.Dispatcher.Hooks.OperationCompleted -= End;
+                        foreach (var card in cards) card.IsVisibleChanged -= Flips;
+                        slides++; Console.WriteLine($"  scrolled {at:0}: {cards.Count} cards, let go {lost} times, {busy - before:0} ms of work");
+                        if (lost - cards.Count > worst) { worst = lost - cards.Count; where = $"scrolled {at:0}: {lost} times for {cards.Count} cards"; }
+                    }
+                }
+                Check(slides >= 4 && worst == 0, $"no card is let go and made again while the sidebar slides ({slides} slides, {busy / Math.Max(1, slides):0} ms of work each{(worst > 0 ? "; worst with " + where : "")})");
             }
 
             // Opened for the first time since the start, a panel is whole from its first picture.
