@@ -1670,6 +1670,7 @@ Groups: 0
    FlashcardFlipDelayMilliseconds: 400
    FlashcardSchedulingAlgorithm: 0
    FlashcardSortOptionKey: "manual"
+   FlashcardTypeAnswers: false
    IsFlashcardDashboardGroupsFirst: true
    IsFlashcardDashboardGroupsSectionVisible: true
    IsFlashcardDashboardUngroupedSectionExpanded: true

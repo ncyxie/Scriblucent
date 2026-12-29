@@ -52,6 +52,15 @@ internal static class TextLanguage
         }
     }
 
+    /// <summary>Two texts of one thing, such as a card and an answer to it, in different languages. A word or two is
+    /// often too little to tell; then they pass for one language.</summary>
+    /// <param name="around">Tells the first one's language where it is too short itself.</param>
+    public static bool Differ(string one, string around, string other)
+    {
+        static string[] Told(string text) => [.. Of(text).Select(name => name.Split('-')[0])];
+        return Told(other) is { Length: > 0 } others && (Told(one) is { Length: > 0 } own ? own : Told(around)) is [var first, ..] && !others.Contains(first);
+    }
+
     /// <summary>The note's language. Sentences and long lines tell it; word lists and formulas do not.</summary>
     public static CultureInfo? Of(StudyNote note)
     {

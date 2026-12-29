@@ -460,6 +460,9 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
         if (!_isStudyMode || _items.Count == 0)
             return;
 
+        if (e.Key == Key.Enter && TakeEnter(e))
+            return;
+
         if (e.OriginalSource is TextBox
             || e.OriginalSource is ButtonBase && e.Key is Key.Space or Key.Enter)
             return;
@@ -537,6 +540,7 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
             return;
         }
 
+        if (!IsStudyCardTurned) _ = CompareTypedAsync();
         AnimateFlashcardFlip(StudyModeFlipHost);
     }
 
@@ -1670,7 +1674,7 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
         if (startDecision == StudyStartDecision.Continue && resumeCard is not null && _items.Contains(resumeCard))
             _studyModeIndex = _items.IndexOf(resumeCard);
         ApplyStudyModeState();
-        StudyModeViewBorder.Focus();
+        FocusStudy();
     }
 
     /// <summary>Keeps _sessionKnownCardIds in sync with a grading outcome - mirrors how IsKnown/
@@ -1708,7 +1712,7 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
         _studyCelebrationShown = false;
         _isStudyMode = true;
         ApplyStudyModeState();
-        StudyModeViewBorder.Focus();
+        FocusStudy();
     }
 
     /// <summary>
@@ -2026,6 +2030,7 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
         EnsureCurrentStudyItemInHistory(currentItem);
         UpdateStudyProgressLine(knownCount, _items.Count);
 
+        if (!ReferenceEquals(StudyModeCard.DataContext, currentItem)) ClearTyped();
         StudyModeCard.DataContext = currentItem;
         StudyModeFlipHost.IsFlipped = _studyAnswersFirst;
         StudyModeProgressText.Text = string.Format(
@@ -2147,7 +2152,7 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
         var editing = showStudyMode ? Visibility.Collapsed : Visibility.Visible;
         FiltersButton.Visibility = QuestionAnswerToggleButton.Visibility = AddCardToolButton.Visibility
             = EditingToolsDivider.Visibility = StartStudyModeButton.Visibility = editing;
-        FullscreenButton.Visibility = ExitStudyModeButton.Visibility = showStudyMode ? Visibility.Visible : Visibility.Collapsed;
+        TypeAnswersButton.Visibility = FullscreenButton.Visibility = ExitStudyModeButton.Visibility = showStudyMode ? Visibility.Visible : Visibility.Collapsed;
         Bar.ShowOnlyTools(showStudyMode);
         UpdateFilterRow();
     }
@@ -2757,12 +2762,9 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
         StudyModeGrades.Visibility = !done && turned ? Visibility.Visible : Visibility.Hidden;
         StudyModeTurnButton.Visibility = !done && !turned ? Visibility.Visible : Visibility.Hidden;
         StudyModeGrades.IsHitTestVisible = StudyModeTurnButton.IsHitTestVisible = !_isStudyModeCardAnimating;
-        StudyModeTurnButton.Content = LocalizationService.GetString(_studyAnswersFirst ? "StudyShowQuestion" : "StudyShowAnswer");
         ShowNoteButton(!done && turned);
         StudyModeKeyHint.Visibility = done ? Visibility.Hidden : Visibility.Visible;
-        StudyModeKeyHint.Children.Clear();
-        if (turned) KeyHint.Fill(StudyModeKeyHint, new KeyHint("1"), "StudyKeyTo", new KeyHint("4"), "StudyKeyGrades");
-        else KeyHint.Fill(StudyModeKeyHint, new KeyHint(LocalizationService.GetString("KeySpace")), "StudyKeyTurns");
+        ShowTyping(done, turned);
         UpdateGradeIntervalPreviews();
     }
 
@@ -2875,20 +2877,23 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
             },
             () =>
             {
+                ClearTyped();
                 var moved = moveCard();
+                StudyModeCard.Opacity = 1;
+                translate.X = 0;
+                _isStudyModeCardAnimating = false;
+                // Now, while nothing is seen: the next card comes in, not the last one once more.
+                ApplyStudyModeState();
 
                 if (!moved
                     || !_isStudyMode
                     || StudyModeViewBorder.Visibility != Visibility.Visible
                     || StudyModeCard.Visibility != Visibility.Visible)
-                {
-                    StudyModeCard.Opacity = 1;
-                    translate.X = 0;
-                    _isStudyModeCardAnimating = false;
-                    ApplyStudyModeState();
                     return;
-                }
 
+                _isStudyModeCardAnimating = true;
+                StudyModePreviousButton.IsEnabled = StudyModeNextButton.IsEnabled = false;
+                StudyModeGrades.IsHitTestVisible = StudyModeTurnButton.IsHitTestVisible = false;
                 translate.X = enterOffset;
                 StudyModeCard.Opacity = 0;
 

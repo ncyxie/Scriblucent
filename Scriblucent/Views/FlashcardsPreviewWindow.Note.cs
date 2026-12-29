@@ -18,8 +18,8 @@ public partial class FlashcardsPreviewWindow
         {
             if (_note is not null) return _note;
             _note = new NotePanel(Bar, ContentRoot, ListEdge, row: 2);
-            _note.Changed += () => { StudyModeNoteButton.Tag = _note.IsOpen; _review?.ShowNoteOf(_note.Shows); };
-            _note.Left += () => { if (_isStudyMode) StudyModeViewBorder.Focus(); };
+            _note.Changed += () => { EditorChromeContext.SetIsActive(StudyModeNoteButton, _note.IsOpen); _review?.ShowNoteOf(_note.Shows); };
+            _note.Left += () => { if (_isStudyMode) FocusStudy(); };
             return _note;
         }
     }

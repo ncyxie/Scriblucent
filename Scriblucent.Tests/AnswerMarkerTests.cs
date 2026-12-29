@@ -37,6 +37,21 @@ public sealed class AnswerMarkerTests : IDisposable
     public void The_model_has_to_be_sure(float same, float half, float other, string mark)
         => Assert.Equal(mark, AnswerMarker.Read([same, half, other, 0, 0, 0]).ToString());
 
+    [Theory]
+    [InlineData("It destroys much of vitamin C, but vitamin A survives heat well.", "C is mostly lost in the heat, while A stays fine", false)]
+    [InlineData("It destroys much of vitamin C, but vitamin A survives heat well.", "vitamino C daug prarandama, o vitaminas A karščiui atsparus", true)]
+    [InlineData("Jos neša kraują iš širdies, turi storas ir elastingas sieneles.", "they carry blood away from the heart and have thick, stretchy walls", true)]
+    [InlineData("Jos neša kraują iš širdies, turi storas ir elastingas sieneles.", "neša kraują iš širdies, sienelės storos ir tamprios", false)]
+    [InlineData("Vilnius", "Vilnius", false)] // too short to tell
+    public async Task An_answer_in_another_language_is_left_to_the_person(string saved, string given, bool other)
+    {
+        var asked = 0;
+        AnswerMarker.Model = () => AiModel.Faster;
+        AnswerMarker.Ask = (_, _, _) => { asked++; return Task.FromResult(new StudyAnswer(false, [[.9f, .05f, .05f]])); };
+        Assert.Equal(other ? "Unsure" : "Right", (await AnswerMarker.CompareAsync(Typed(saved), given, default)).ToString());
+        Assert.Equal(other ? 0 : 1, asked);
+    }
+
     [Fact]
     public void Nothing_typed_is_taken_for_a_place_to_fill_or_leaves_its_quotation_marks()
     {

@@ -195,6 +195,9 @@ public class AppSettings
     /// set once rather than fiddled with on every short clip you play.</summary>
     public int FlashcardAudioVolumePercent { get; set; } = DefaultFlashcardAudioVolumePercent;
 
+    /// <summary>While studying, an answer is typed before its card is turned.</summary>
+    public bool FlashcardTypeAnswers { get; set; }
+
     /// <summary>Which spaced-repetition engine schedules every flashcard set - a single collection-wide
     /// choice, matching Anki's own FSRS toggle ("shared by all presets", not per-deck).</summary>
     public SpacedRepetitionAlgorithm FlashcardSchedulingAlgorithm { get; set; } = SpacedRepetitionAlgorithm.Sm2;

@@ -12,6 +12,7 @@ internal static partial class AnswerMarker
 
     /// <summary>Tests put another in its place.</summary>
     internal static Func<StudyAsk, AiModel, CancellationToken, Task<StudyAnswer>> Ask { get; set; } = StudyRun.AskAsync;
+    internal static Func<AiModel, Task> Load { get; set; } = StudyRun.LoadAsync;
     internal static Func<AiModel?> Model { get; set; } = () => !AiFeatureGate.IsEnabled ? null
         : AiModel.Find(AppSettingsService.Load().AiModelKey) is { } chosen && AiModelFiles.IsHere(chosen) ? chosen : AiModel.All.LastOrDefault(AiModelFiles.IsHere);
 
@@ -25,21 +26,31 @@ internal static partial class AnswerMarker
     /// <summary>Its meaning can be compared. Where even the letters' size has to match, only the same words will do.</summary>
     public static bool CanCompare(QuizQuestion question) => !question.PlainTextMatchCase && !string.IsNullOrWhiteSpace(question.PlainTextAnswer) && Model() is not null;
 
-    /// <summary>By its meaning, but not against the calendar. What goes wrong leaves it to the person.</summary>
+    /// <summary>By its meaning, but not against the calendar. An answer in another language than the saved one is left to the
+    /// person (there the model took an opposite for the same, 1 of 16), and so is what goes wrong.</summary>
     public static async Task<AnswerMark> CompareAsync(QuizQuestion question, string given, CancellationToken cancel)
     {
         try
         {
             if (Model() is not { } model) return AnswerMark.Unsure;
+            var saved = question.PlainTextAnswer ?? "";
+            if (await Task.Run(() => TextLanguage.Differ(saved, question.Question + "\n" + saved, given), cancel)) return AnswerMark.Unsure;
             var answer = await Ask(new(Prompt(question, given), "root ::= \"1: \" [A-C]\n", 7, true), model, cancel);
             var mark = answer.Picks is [var belief, ..] ? Read(belief) : AnswerMark.Unsure;
-            return mark is AnswerMark.Right or AnswerMark.Half && CalendarWords.Disagree(question.PlainTextAnswer ?? "", given) ? AnswerMark.Unsure : mark;
+            return mark is AnswerMark.Right or AnswerMark.Half && CalendarWords.Disagree(saved, given) ? AnswerMark.Unsure : mark;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             CrashLog.Append("AnswerMarker", ex);
             return AnswerMark.Unsure;
         }
+    }
+
+    /// <summary>Loads the model while the person still types, so that the first answer does not wait for it.</summary>
+    public static async Task PrepareAsync()
+    {
+        try { if (Model() is { } model) await Load(model); }
+        catch (Exception ex) { CrashLog.Append("AnswerMarker", ex); } // the answer itself tries again
     }
 
     /// <param name="belief">In A, the same; B, half of it; C, something else.</param>

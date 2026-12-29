@@ -52,6 +52,7 @@ public partial class FlashcardsPreviewWindow
         if (_workspaceDisposed) return;
         CloseFlashcardHint();
         _workspaceDisposed = true;
+        _comparing?.Cancel();
         Bar.Ai.Leave();
         Bar.News.Leave();
         _note?.Leave();

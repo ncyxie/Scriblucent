@@ -144,6 +144,10 @@ internal sealed class StudyRun
     internal static Task<StudyAnswer> AskAsync(StudyAsk ask, AiModel model, CancellationToken cancel)
         => Task.Run(() => Worker.AskAsideAsync(ask, model, AiComputer.CardFor(AppSettingsService.Load().AiRunsOn)?.Name, cancel), cancel);
 
+    /// <summary>Has the model ready for a question that is about to come.</summary>
+    internal static Task LoadAsync(AiModel model)
+        => Task.Run(() => Worker.LoadAsideAsync(model, AiComputer.CardFor(AppSettingsService.Load().AiRunsOn)?.Name));
+
     private async Task<StudyNote> ReadNoteAsync()
     {
         var note = await Task.Run(() => StudyNote.Read(Markdown));

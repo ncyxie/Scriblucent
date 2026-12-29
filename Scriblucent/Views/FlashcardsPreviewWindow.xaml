@@ -494,6 +494,10 @@
                     ToolTip="{Binding [FlashcardFilters], Source={StaticResource Loc}}" Click="FiltersButton_Click"/>
             <Button x:Name="ShuffleModeButton" Content="{icons:Icon Shuffle}" Style="{StaticResource EditorToolIconButtonStyle}"
                     ToolTip="{Binding [ShuffleCards], Source={StaticResource Loc}}" Click="ShuffleModeButton_Click"/>
+            <Button x:Name="TypeAnswersButton" Style="{StaticResource EditorBarButtonStyle}" Visibility="Collapsed"
+                    ToolTip="{Binding [StudyTypeAnswersTip], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [StudyTypeAnswers], Source={StaticResource Loc}}" Click="TypeAnswersButton_Click">
+                <controls:IconLabel Kind="Edit" Text="{Binding [StudyTypeAnswers], Source={StaticResource Loc}}"/>
+            </Button>
             <Button x:Name="FullscreenButton" Content="{icons:Icon FullScreen}" Style="{StaticResource EditorToolIconButtonStyle}" Visibility="Collapsed"
                     ToolTip="{Binding [StudyModeFullscreenTooltip], Source={StaticResource Loc}}" Click="FullscreenButton_Click"/>
             <Border Style="{StaticResource EditorBarDividerStyle}"/>
@@ -719,6 +723,7 @@
                         <RowDefinition Height="Auto"/>
                         <RowDefinition Height="*"/>
                         <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
                         <RowDefinition Height="54"/>
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
@@ -774,13 +779,36 @@
                                 ToolTip="{Binding [StudyModeNext], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [StudyModeNext], Source={StaticResource Loc}}"
                                 Focusable="False" Click="StudyModeNextButton_Click"/>
                     </Grid>
-                    <Button x:Name="StudyModeNoteButton" Grid.Row="2" Style="{StaticResource ShowInNoteButtonStyle}" HorizontalAlignment="Center" Margin="0,-6,0,10"
+                    <!-- Typing the answer: the box, and once the card is turned what was written beside what it is worth. -->
+                    <Grid x:Name="StudyTypingPanel" Grid.Row="2" Height="70" Margin="58,-4,58,14" Visibility="Collapsed">
+                        <Border x:Name="StudyTypedField" Style="{StaticResource ChromeMultilineFieldBorderStyle}" MinHeight="46" VerticalAlignment="Center">
+                            <TextBox x:Name="StudyTypedBox" Style="{StaticResource EmbeddedFieldTextBoxStyle}" TextWrapping="Wrap" MaxHeight="40" VerticalScrollBarVisibility="Auto"
+                                     FontSize="{StaticResource Type.SectionTitle}" controls:FieldHint.Text="{Binding [QuizPlainTextPracticePlaceholder], Source={StaticResource Loc}}"
+                                     AutomationProperties.Name="{Binding [QuizPlainTextYourAnswerLabel], Source={StaticResource Loc}}" TextChanged="StudyTypedBox_TextChanged"/>
+                        </Border>
+                        <Border x:Name="StudyTypedResult" Style="{StaticResource ChromeMultilineFieldBorderStyle}" Visibility="Hidden">
+                            <DockPanel>
+                                <controls:AnswerMarkBadge x:Name="StudyTypedMark" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                                <StackPanel x:Name="StudyTypedVerdict" DockPanel.Dock="Right" Margin="16,0,0,0" VerticalAlignment="Center" Background="Transparent">
+                                    <TextBlock x:Name="StudyTypedVerdictText" HorizontalAlignment="Right" FontSize="{StaticResource Type.Meta}" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}"/>
+                                    <TextBlock x:Name="StudyTypedByAi" Text="{Binding [QuizMarkedByAi], Source={StaticResource Loc}}" HorizontalAlignment="Right"
+                                               FontSize="{StaticResource Type.Caption}" Foreground="{DynamicResource TextColorSecondary}"/>
+                                </StackPanel>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding [StudyYouWrote], Source={StaticResource Loc}}" FontSize="{StaticResource Type.Caption}" Foreground="{DynamicResource TextColorSecondary}"/>
+                                    <TextBlock x:Name="StudyTypedText" TextWrapping="Wrap" TextTrimming="CharacterEllipsis" MaxHeight="36" LineHeight="18" LineStackingStrategy="BlockLineHeight"
+                                               FontSize="{StaticResource Type.Body}" Foreground="{DynamicResource TextColor}"/>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                    <Button x:Name="StudyModeNoteButton" Grid.Row="3" Style="{StaticResource QuietWordButtonStyle}" HorizontalAlignment="Center" Margin="0,-6,0,10"
                             Visibility="Collapsed" Focusable="False" Click="StudyModeNoteButton_Click">
                         <controls:IconLabel Kind="Notes" KeepsWord="True" Text="{Binding [ShowInNote], Source={StaticResource Loc}}"/>
                     </Button>
-                    <Button x:Name="StudyModeTurnButton" Grid.Row="3" Style="{StaticResource EditorMainButtonStyle}" Height="44" Padding="26,0" Margin="0"
+                    <Button x:Name="StudyModeTurnButton" Grid.Row="4" Style="{StaticResource EditorMainButtonStyle}" Height="44" Padding="26,0" Margin="0"
                             HorizontalAlignment="Center" VerticalAlignment="Center" Focusable="False" Click="StudyModeTurnButton_Click"/>
-                    <UniformGrid x:Name="StudyModeGrades" Grid.Row="3" Rows="1" Margin="53,0" Visibility="Hidden">
+                    <UniformGrid x:Name="StudyModeGrades" Grid.Row="4" Rows="1" Margin="53,0" Visibility="Hidden">
                         <Button x:Name="StudyModeAgainButton" Style="{StaticResource StudyGradeButtonStyle}" Background="{DynamicResource StudyAgainBackground}"
                                 Foreground="{DynamicResource AccentDangerSubtleForeground}" Click="StudyModeAgainButton_Click">
                             <StackPanel>
@@ -810,7 +838,7 @@
                             </StackPanel>
                         </Button>
                     </UniformGrid>
-                    <StackPanel x:Name="StudyModeKeyHint" Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0"/>
+                    <StackPanel x:Name="StudyModeKeyHint" Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0"/>
                 </Grid>
             </Border>
         </Grid>

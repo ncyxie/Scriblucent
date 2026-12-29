@@ -84,6 +84,24 @@ internal sealed class StudyWorker : IStudyModel, IDisposable
         }
     }
 
+    /// <summary>Loads the model ahead of a question asked aside. During a run one is loaded already.</summary>
+    public async Task LoadAsideAsync(AiModel model, string? card)
+    {
+        await _aside.WaitAsync();
+        try
+        {
+            if (_runs > 0) return;
+            _idle.Change(Timeout.Infinite, Timeout.Infinite);
+            Use(model, card);
+            await ConnectAsync(CancellationToken.None);
+        }
+        finally
+        {
+            Rest();
+            _aside.Release();
+        }
+    }
+
     public async Task<StudyAnswer> AskAsync(StudyAsk ask, Func<string, Task<bool>> line, CancellationToken cancel)
     {
         _idle.Change(Timeout.Infinite, Timeout.Infinite);
