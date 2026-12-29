@@ -3,6 +3,7 @@ using System.Collections.Frozen;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Scriblucent.Models;
 
 namespace Scriblucent.Services.WebEditor;
@@ -298,6 +299,11 @@ internal static class ScribDoc
                 break;
         }
     }
+
+    /// <summary>Half of a character written in two (an emoji cut apart by another program) can neither be read from
+    /// JSON nor stored, and with it the whole note could not: U+FFFD takes its place.</summary>
+    internal static string WithoutHalves(string json) => json.Contains("\\ud", StringComparison.OrdinalIgnoreCase)
+        ? Regex.Replace(json, @"\\u[dD][89abAB]..\\u[dD][c-fC-F]..|\\u[dD][89a-fA-F]..|\\.", match => match.Length == 6 ? @"\uFFFD" : match.Value) : json;
 
     /// <summary>One paragraph per line, as plain-text notes and .txt imports are shown today.</summary>
     internal static JsonObject FromPlainText(string? text)

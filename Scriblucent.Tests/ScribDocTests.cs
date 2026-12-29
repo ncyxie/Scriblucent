@@ -25,6 +25,14 @@ public class ScribDocTests
     public void Unreadable_content_parses_as_an_empty_document(string? content)
         => Assert.Equal(ScribDoc.Serialize(ScribDoc.Empty()), ScribDoc.Serialize(ScribDoc.Parse(content)));
 
+    [Theory]
+    [InlineData(@"a \ud83e b", "a \uFFFD b")]
+    [InlineData(@"\uDD2C\uD83E\n", "\uFFFD\uFFFD\n")]
+    [InlineData(@"\ud83e\udd2c \ud83e\ud83e\udd2c", "🤬 \uFFFD🤬")]
+    [InlineData(@"C:\\udder \u0105 🤬", "C:\\udder ą 🤬")]
+    public void Half_a_character_does_not_keep_the_rest_from_being_read(string written, string read)
+        => Assert.Equal(read, JsonNode.Parse(ScribDoc.WithoutHalves($"[\"{written}\"]"))![0]!.GetValue<string>());
+
     [Fact]
     public void Plain_text_becomes_one_paragraph_per_line_and_reads_back_unchanged()
     {

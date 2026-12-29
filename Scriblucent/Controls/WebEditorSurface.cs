@@ -584,7 +584,7 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
     {
         try
         {
-            var root = JsonElement.Parse(text);
+            var root = JsonElement.Parse(ScribDoc.WithoutHalves(text));
             // Read only where it is asked for: the note's own text stays text.
             if (root.ValueKind != JsonValueKind.Object || JsonObject.Create(root) is not { } message) return null;
             if (ScribDoc.Text(message["type"]) != PageMessage.Snapshot || !root.TryGetProperty("doc", out var doc) || doc.ValueKind != JsonValueKind.Object) return new(message, null, []);
