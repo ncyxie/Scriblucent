@@ -84,13 +84,10 @@ internal sealed class ReviewList : Grid
         buttons.Children.Add(Word(isOld ? "NewsUpdate" : "Add", () => item.Decide(true)));
         buttons.Children.Add(Word(isOld ? "NewsKeep" : "NewsSkip", () => item.Decide(false), quiet: true));
 
-        var tagText = new TextBlock { VerticalAlignment = VerticalAlignment.Center };
-        tagText.SetResourceReference(TextBlock.FontSizeProperty, "Type.Caption");
-        tagText.SetResourceReference(TextBlock.ForegroundProperty, "TagChipForeground");
-        var tag = new SurfaceMaterialBorder { Child = tagText, Height = 22, Padding = new Thickness(9, 0, 9, 0), VerticalAlignment = VerticalAlignment.Center };
-        SurfaceMaterial.SetKind(tag, SurfaceMaterialKind.Tinted);
-        tag.SetResourceReference(Border.BackgroundProperty, "TagChipBackground");
-        tag.SetResourceReference(Border.CornerRadiusProperty, "Radius.Chip");
+        var tagText = new TextBlock();
+        tagText.SetResourceReference(StyleProperty, "TagTextStyle");
+        var tag = new SurfaceMaterialBorder { Child = tagText };
+        tag.SetResourceReference(StyleProperty, "TagStyle");
         var decided = new StackPanel { Orientation = Orientation.Horizontal, Visibility = Visibility.Collapsed };
         decided.Children.Add(tag);
         decided.Children.Add(Word("Undo", () => item.Decide(null), quiet: true));

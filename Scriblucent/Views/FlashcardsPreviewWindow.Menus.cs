@@ -73,7 +73,7 @@ public partial class FlashcardsPreviewWindow
             chip.SetResourceReference(StyleProperty, "FilterChipButtonStyle");
             if (due)
             {
-                chip.SetResourceReference(BackgroundProperty, "StudyHardBackground");
+                chip.SetResourceReference(BackgroundProperty, "AccentWarningSubtle");
                 chip.SetResourceReference(ForegroundProperty, "AccentWarningSubtleForeground");
             }
             cross.SetBinding(AppIcon.ForegroundProperty, new System.Windows.Data.Binding(nameof(Foreground)) { Source = chip });

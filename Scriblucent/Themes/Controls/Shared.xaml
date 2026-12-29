@@ -9,7 +9,6 @@
     <converters:InverseBoolToVisibilityConverter x:Key="InverseBoolToVis"/>
     <converters:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibilityConverter"/>
     <converters:NullToVisibilityConverter x:Key="NullToVisibilityConverter"/>
-    <converters:FieldContentInsetConverter x:Key="FieldContentInset"/>
 
     <sys:Double x:Key="CheckGlyphPathLength">14</sys:Double>
     <DoubleCollection x:Key="CheckGlyphDashArray">14</DoubleCollection>
@@ -70,6 +69,22 @@
         <Setter Property="FontSize" Value="{StaticResource Type.Control.Helper}"/>
         <Setter Property="Foreground" Value="{DynamicResource TextColorSecondary}"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+
+    <!-- A small tag: what something is or how it stands. A state gives it a tint of its own. -->
+    <Style x:Key="TagStyle" TargetType="Border">
+        <Setter Property="Height" Value="22"/>
+        <Setter Property="Padding" Value="9,0"/>
+        <Setter Property="CornerRadius" Value="{StaticResource Radius.Chip}"/>
+        <Setter Property="Background" Value="{DynamicResource TagChipBackground}"/>
+        <Setter Property="controls:SurfaceMaterial.Kind" Value="Tinted"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="TagTextStyle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="{StaticResource Type.Caption}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TagChipForeground}"/>
+        <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
 
     <!-- Available before Chrome.xaml resolves BasedOn styles; prevents framework-theme fallback. -->

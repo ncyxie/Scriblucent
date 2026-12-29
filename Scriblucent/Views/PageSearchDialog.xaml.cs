@@ -71,7 +71,7 @@ public partial class PageSearchDialog : DialogWindow
             chosen = place.Parent is not Guid id ? null : vm.LibraryOf(place.Kind).Find(id);
             return chosen is not null;
         }) { Owner = owner, _inContents = vm.FindInContents };
-        dialog.SearchHint.Text = LocalizationService.GetString("GoToHint");
+        FieldHint.SetText(dialog.SearchBox, LocalizationService.GetString("GoToHint"));
         // Asked for right after the start, some may still be being read.
         foreach (var kind in Enum.GetValues<EditorDocumentKind>()) vm.EnsureEditorStoreLoaded(kind);
         void Arrived(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
@@ -134,7 +134,6 @@ public partial class PageSearchDialog : DialogWindow
 
     private void SearchBox_TextChanged(object sender, TextChangedEventArgs e)
     {
-        SearchHint.Visibility = SearchBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         _searchPause.Stop();
         if (SearchBox.Text.Trim().Length == 0) ShowPlaces(_all);
         else _searchPause.Start();

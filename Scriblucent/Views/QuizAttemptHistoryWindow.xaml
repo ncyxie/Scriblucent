@@ -23,9 +23,8 @@
                     <icons:AppIcon Style="{StaticResource OpenableRowMarkStyle}"/>
                     <TextBlock x:Name="Score" DockPanel.Dock="Right" Text="{Binding Percentage}" Width="64" TextAlignment="Right" FontSize="{StaticResource Type.Body}" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource TextColor}"/>
                     <TextBlock DockPanel.Dock="Right" Text="{Binding Details}" Margin="14,0,0,0" Style="{StaticResource ListRowNoteStyle}"/>
-                    <controls:SurfaceMaterialBorder x:Name="Chip" DockPanel.Dock="Right" controls:SurfaceMaterial.Kind="Tinted" Background="{DynamicResource AccentDangerSubtle}"
-                            CornerRadius="{StaticResource Radius.Chip}" Padding="9,3" Margin="14,0,0,0" VerticalAlignment="Center">
-                        <TextBlock x:Name="Outcome" Text="{Binding [QuizFailedResult], Source={StaticResource Loc}}" FontSize="{StaticResource Type.Caption}" Foreground="{DynamicResource AccentDangerSubtleForeground}"/>
+                    <controls:SurfaceMaterialBorder x:Name="Chip" DockPanel.Dock="Right" Style="{StaticResource TagStyle}" Background="{DynamicResource AccentDangerSubtle}" Margin="14,0,0,0">
+                        <TextBlock x:Name="Outcome" Text="{Binding [QuizFailedResult], Source={StaticResource Loc}}" Style="{StaticResource TagTextStyle}" Foreground="{DynamicResource AccentDangerSubtleForeground}"/>
                     </controls:SurfaceMaterialBorder>
                     <Button x:Name="Continue" DockPanel.Dock="Right" Style="{StaticResource QuietWordButtonStyle}" Margin="14,-8,-8,-8" FontSize="{StaticResource Type.Meta}" FontWeight="Normal" Foreground="{DynamicResource AccentPrimarySubtleForeground}" Visibility="Collapsed"
                             Content="{Binding [QuizContinueGrading], Source={StaticResource Loc}}" Click="Continue_Click"/>

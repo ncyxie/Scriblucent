@@ -9,7 +9,8 @@
                          AutomationProperties.Name="{Binding Name}" AutomationProperties.HelpText="{Binding Note}">
                 <RadioButton.Template>
                     <ControlTemplate TargetType="RadioButton">
-                        <Border x:Name="Face" CornerRadius="{StaticResource Radius.Control}" Background="{DynamicResource InputSurfaceInset}" BorderBrush="{DynamicResource SidebarSeparator}" BorderThickness="1" Padding="16,12">
+                        <Grid>
+                        <Border x:Name="Face" CornerRadius="{StaticResource Radius.Control}" Background="{DynamicResource InputSurfaceInset}" Padding="17,13">
                             <DockPanel>
                                 <Border x:Name="Mark" DockPanel.Dock="Left" Width="18" Height="18" CornerRadius="9" Margin="0,0,14,0" VerticalAlignment="Center" BorderThickness="2" BorderBrush="{DynamicResource ScrollBarThumbBackground}"/>
                                 <StackPanel x:Name="File" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
@@ -20,23 +21,23 @@
                                 <StackPanel VerticalAlignment="Center">
                                     <WrapPanel>
                                         <TextBlock x:Name="Name" Text="{Binding Name}" Foreground="{DynamicResource TextColor}" FontSize="{StaticResource Type.Body}" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                        <Border x:Name="RunsWell" Margin="8,0,0,0" Padding="7,1,7,2" CornerRadius="{StaticResource Radius.Control}" Background="{DynamicResource AccentPrimarySubtle}" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding [AiModelSuits], Source={StaticResource Loc}}" FontSize="{StaticResource Type.Meta}" Foreground="{DynamicResource AccentPrimarySubtleForeground}"/>
-                                        </Border>
+                                        <controls:SurfaceMaterialBorder x:Name="RunsWell" Style="{StaticResource TagStyle}" Margin="8,0,0,0">
+                                            <TextBlock Text="{Binding [AiModelSuits], Source={StaticResource Loc}}" Style="{StaticResource TagTextStyle}"/>
+                                        </controls:SurfaceMaterialBorder>
                                     </WrapPanel>
                                     <TextBlock Text="{Binding Note}" FontSize="{StaticResource Type.Meta}" Foreground="{DynamicResource TextColorSecondary}" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                 </StackPanel>
                             </DockPanel>
                         </Border>
+                        <controls:AccentRim Surface="{Binding ElementName=Face}" Reach="4" IsActive="{TemplateBinding IsChecked}"/>
+                        </Grid>
                         <ControlTemplate.Triggers>
                             <DataTrigger Binding="{Binding RunsWell}" Value="False"><Setter TargetName="RunsWell" Property="Visibility" Value="Collapsed"/></DataTrigger>
                             <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Face" Property="Background" Value="{DynamicResource QuietHoverBackground}"/></Trigger>
                             <Trigger Property="IsChecked" Value="True">
-                                <Setter TargetName="Face" Property="Background" Value="{DynamicResource AccentPrimarySubtle}"/>
-                                <Setter TargetName="Face" Property="BorderBrush" Value="{DynamicResource AccentPrimary}"/>
+                                <Setter TargetName="Face" Property="Background" Value="{DynamicResource AccentRowSurface}"/>
                                 <Setter TargetName="Mark" Property="BorderThickness" Value="5"/>
                                 <Setter TargetName="Mark" Property="BorderBrush" Value="{DynamicResource AccentPrimary}"/>
-                                <Setter TargetName="RunsWell" Property="Background" Value="{DynamicResource CardBackground}"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="File" Property="Visibility" Value="Collapsed"/>

@@ -42,7 +42,7 @@ internal sealed class NotePanel : Border
     private readonly TextBlock _title = new() { FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly TextBlock _count = new() { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 2, 0) };
     private readonly Button _previous, _next, _open, _close, _openNote, _another;
-    private readonly SurfaceMaterialBorder _maybe;
+    private readonly StackPanel _maybe;
     private readonly TextBlock _maybeText = new() { VerticalAlignment = VerticalAlignment.Center };
     private readonly StackPanel _nothing = new() { VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(28, 64, 28, 0) };
     private readonly TextBlock _nothingTitle = new() { FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap };
@@ -91,18 +91,15 @@ internal sealed class NotePanel : Border
         _openNote = Word(OpenNote);
         _another = Word(LinkAnother);
         _title.SetResourceReference(TextBlock.FontSizeProperty, "Type.SectionTitle");
-        foreach (var text in new[] { _title, _maybeText, _nothingTitle }) text.SetResourceReference(TextBlock.ForegroundProperty, "TextColor");
-        foreach (var text in new[] { _count, _nothingText }) text.SetResourceReference(TextBlock.ForegroundProperty, "TextColorSecondary");
+        foreach (var text in new[] { _title, _nothingTitle }) text.SetResourceReference(TextBlock.ForegroundProperty, "TextColor");
+        foreach (var text in new[] { _count, _maybeText, _nothingText }) text.SetResourceReference(TextBlock.ForegroundProperty, "TextColorSecondary");
         foreach (var text in new[] { _maybeText, _nothingText }) text.SetResourceReference(TextBlock.FontSizeProperty, "Type.Body");
         _count.SetResourceReference(TextBlock.FontSizeProperty, "Type.Meta");
         _nothingTitle.SetResourceReference(TextBlock.FontSizeProperty, "Type.SectionTitle");
-        _maybeText.SetResourceReference(TextBlock.ForegroundProperty, "AccentWarningSubtleForeground");
         var glass = new AppIcon { Kind = AppIconKind.Search, Width = 15, Height = 15, Margin = new Thickness(0, 0, 9, 0) };
-        glass.SetResourceReference(AppIcon.ForegroundProperty, "AccentWarningSubtleForeground");
-        _maybe = new SurfaceMaterialBorder { Child = Row(glass, _maybeText), Padding = new Thickness(12, 7, 12, 8), Margin = new Thickness(16, 0, 16, 8) };
-        SurfaceMaterial.SetKind(_maybe, SurfaceMaterialKind.Tinted);
-        _maybe.SetResourceReference(BackgroundProperty, "AccentWarningSubtle");
-        _maybe.SetResourceReference(CornerRadiusProperty, "Radius.Control");
+        glass.SetResourceReference(AppIcon.ForegroundProperty, "TextColorSecondary");
+        _maybe = Row(glass, _maybeText);
+        _maybe.Margin = new Thickness(20, -2, 16, 12);
 
         var right = Row(_open, _close);
         DockPanel.SetDock(right, Dock.Right);

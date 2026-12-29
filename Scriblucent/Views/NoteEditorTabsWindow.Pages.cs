@@ -290,7 +290,6 @@ public partial class EditorWorkspaceWindow
 
     private void PagesSearch_TextChanged(object sender, TextChangedEventArgs e)
     {
-        PagesSearchHint.Visibility = PagesSearch.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
         ShowSearchClear(PagesSearch.Text.Length > 0);
         // Typing waits for a pause (an emptied field answers at once).
         _searchPause.Stop();

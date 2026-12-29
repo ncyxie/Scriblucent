@@ -285,9 +285,7 @@
                                 <icons:AppIcon Kind="Search" Width="14" Height="14" Margin="{StaticResource Field.InlineLabelMargin}" VerticalAlignment="Center"
                                                Foreground="{DynamicResource TextColorSecondary}"/>
                                 <TextBox x:Name="PagesSearch" Grid.Column="1" Style="{StaticResource EmbeddedFieldTextBoxStyle}"
-                                         TextChanged="PagesSearch_TextChanged" AutomationProperties.Name="{Binding [Search], Source={StaticResource Loc}}"/>
-                                <TextBlock x:Name="PagesSearchHint" Grid.Column="1" Text="{Binding [Search], Source={StaticResource Loc}}" Margin="2,0,0,0"
-                                           VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource TextColorSecondary}"/>
+                                         TextChanged="PagesSearch_TextChanged" controls:FieldHint.Text="{Binding [Search], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [Search], Source={StaticResource Loc}}"/>
                                 <Button x:Name="PagesSearchClear" Grid.Column="2" Style="{StaticResource SearchClearButtonStyle}" Visibility="Collapsed" Opacity="0" IsHitTestVisible="False"
                                         Content="{icons:Icon Kind=Close, Size=12}" AutomationProperties.Name="{Binding [ClearSearch], Source={StaticResource Loc}}" Click="PagesSearchClear_Click"/>
                             </Grid>

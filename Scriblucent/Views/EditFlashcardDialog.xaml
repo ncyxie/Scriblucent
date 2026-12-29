@@ -15,9 +15,7 @@
                           Background="Transparent">
             <StackPanel Margin="16,4">
                 <TextBlock Text="{Binding [FlashcardSideQuestion], Source={StaticResource Loc}}"
-                           FontSize="{StaticResource Type.Control.Form}"
-                           FontWeight="SemiBold"
-                           Foreground="{DynamicResource TextColor}"
+                           Style="{StaticResource FormOptionLabelStyle}"
                            Margin="{StaticResource Field.LabelMargin}"/>
                 <Border Style="{StaticResource ChromeMultilineFieldBorderStyle}"
                         MinHeight="80"
@@ -88,9 +86,7 @@
                 </motion:LayoutRevealHost>
 
                 <TextBlock Text="{Binding [FlashcardSideAnswer], Source={StaticResource Loc}}"
-                           FontSize="{StaticResource Type.Control.Form}"
-                           FontWeight="SemiBold"
-                           Foreground="{DynamicResource TextColor}"
+                           Style="{StaticResource FormOptionLabelStyle}"
                            Margin="{StaticResource Field.LabelMargin}"/>
                 <Border Style="{StaticResource ChromeMultilineFieldBorderStyle}"
                         MinHeight="120"
@@ -161,9 +157,7 @@
                 </motion:LayoutRevealHost>
 
                 <TextBlock Text="{Binding [FlashcardCategory], Source={StaticResource Loc}}"
-                           FontSize="{StaticResource Type.Control.Form}"
-                           FontWeight="SemiBold"
-                           Foreground="{DynamicResource TextColor}"
+                           Style="{StaticResource FormOptionLabelStyle}"
                            Margin="{StaticResource Field.LabelMargin}"/>
                 <ComboBox x:Name="CategoryComboBox"
                           ItemsSource="{Binding CategoryOptions}"
@@ -173,9 +167,7 @@
                           VerticalContentAlignment="Center"/>
 
                 <TextBlock Text="{Binding [FlashcardHint], Source={StaticResource Loc}}"
-                           FontSize="{StaticResource Type.Control.Form}"
-                           FontWeight="SemiBold"
-                           Foreground="{DynamicResource TextColor}"
+                           Style="{StaticResource FormOptionLabelStyle}"
                            Margin="{StaticResource Field.LabelMargin}"/>
                 <Border Style="{StaticResource ChromeInsetFieldBorderStyle}"
                         MinHeight="{StaticResource Control.Height.Form}"

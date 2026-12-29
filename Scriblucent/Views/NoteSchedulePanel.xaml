@@ -114,23 +114,22 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel>
                                 <TextBlock x:Name="ScheduleTitleText" Text="{Binding [CalendarAssignTitle], Source={StaticResource Loc}}" FontSize="{StaticResource Type.DialogTitle}" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}"/>
-                                <TextBlock x:Name="ScheduleSubtitleText" FontSize="13" TextWrapping="Wrap" Foreground="{DynamicResource TextColorSecondary}" Margin="0,4,0,0" Visibility="Collapsed"/>
+                                <TextBlock x:Name="ScheduleSubtitleText" FontSize="{StaticResource Type.Meta}" TextWrapping="Wrap" Foreground="{DynamicResource TextColorSecondary}" Margin="0,4,0,0" Visibility="Collapsed"/>
                             </StackPanel>
                             <Button Grid.Column="1" VerticalAlignment="Top" Style="{StaticResource OverlayCloseIconButtonStyle}" Content="{icons:Icon Close}" Click="CloseButton_Click"/>
                         </Grid>
                         <ScrollViewer Style="{StaticResource DialogScrollViewerStyle}" Grid.Row="1" MaxHeight="480" Margin="-16,-10,-16,-16" Padding="0">
                             <StackPanel Margin="16,10,16,16">
                                         <StackPanel x:Name="OwnerPickerSection" Visibility="Collapsed" Margin="0,0,0,16">
-                                            <TextBlock Text="{Binding [CalendarChooseItem], Source={StaticResource Loc}}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}" Margin="{StaticResource Field.LabelMargin}"/>
+                                            <TextBlock Text="{Binding [CalendarChooseItem], Source={StaticResource Loc}}" Style="{StaticResource FormOptionLabelStyle}" Margin="{StaticResource Field.LabelMargin}"/>
                                             <Grid Margin="0,0,0,8">
-                                                <TextBox x:Name="OwnerSearchTextBox" TextChanged="OwnerSearch_TextChanged" MinHeight="36" ToolTip="{Binding [CalendarSearchItems], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [CalendarSearchItems], Source={StaticResource Loc}}"/>
-                                                <TextBlock Text="{Binding [CalendarSearchItems], Source={StaticResource Loc}}" Foreground="{DynamicResource TextColorSecondary}" VerticalAlignment="Center" IsHitTestVisible="False" TextTrimming="CharacterEllipsis" FontSize="{Binding FontSize, ElementName=OwnerSearchTextBox}" FontFamily="{Binding FontFamily, ElementName=OwnerSearchTextBox}">
-                                                    <TextBlock.Margin><MultiBinding Converter="{StaticResource FieldContentInset}"><Binding ElementName="OwnerSearchTextBox" Path="Padding"/><Binding ElementName="OwnerSearchTextBox" Path="BorderThickness"/></MultiBinding></TextBlock.Margin>
-                                                    <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=OwnerSearchTextBox}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
-                                                </TextBlock>
+                                                <Border Style="{StaticResource ChromeFieldBorderStyle}">
+                                                    <TextBox x:Name="OwnerSearchTextBox" Style="{StaticResource EmbeddedFieldTextBoxStyle}" TextChanged="OwnerSearch_TextChanged"
+                                                             controls:FieldHint.Text="{Binding [CalendarSearchItems], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [CalendarSearchItems], Source={StaticResource Loc}}"/>
+                                                </Border>
                                             </Grid>
-                                            <ComboBox behaviors:ClosedDropdownLabelBehavior.DisplayMemberPath="Title" x:Name="OwnerPicker" ItemsSource="{Binding OwnerChoices, RelativeSource={RelativeSource AncestorType=UserControl}}" SelectionChanged="OwnerPicker_SelectionChanged" MinHeight="36" MaxDropDownHeight="260" AutomationProperties.Name="{Binding [CalendarChooseItem], Source={StaticResource Loc}}">
-                                                <ComboBox.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal"><icons:AppIcon Kind="{Binding TypeIconKind}" Width="16" Height="16" Margin="0,0,8,0"/><StackPanel><TextBlock Text="{Binding Title}" FontSize="14" TextWrapping="Wrap"/><TextBlock Text="{Binding OwnerDescription}" FontSize="13" Foreground="{DynamicResource TextColorSecondary}"/></StackPanel></StackPanel></DataTemplate></ComboBox.ItemTemplate>
+                                            <ComboBox behaviors:ClosedDropdownLabelBehavior.DisplayMemberPath="Title" x:Name="OwnerPicker" Background="{DynamicResource InputSurface}" ItemsSource="{Binding OwnerChoices, RelativeSource={RelativeSource AncestorType=UserControl}}" SelectionChanged="OwnerPicker_SelectionChanged" MinHeight="36" MaxDropDownHeight="260" AutomationProperties.Name="{Binding [CalendarChooseItem], Source={StaticResource Loc}}">
+                                                <ComboBox.ItemTemplate><DataTemplate><StackPanel Orientation="Horizontal"><icons:AppIcon Kind="{Binding TypeIconKind}" Width="16" Height="16" Margin="0,0,8,0"/><StackPanel><TextBlock Text="{Binding Title}" FontSize="14" TextWrapping="Wrap"/><TextBlock Text="{Binding OwnerDescription}" FontSize="{StaticResource Type.Meta}" Foreground="{DynamicResource TextColorSecondary}"/></StackPanel></StackPanel></DataTemplate></ComboBox.ItemTemplate>
                                             </ComboBox>
                                         </StackPanel>
                             <controls:ResponsiveSectionPanel Breakpoint="600" Gap="32">
@@ -161,7 +160,7 @@
                                                                         </icons:AppIcon.Style>
                                                                     </icons:AppIcon>
                                                                 </StackPanel>
-                                                                <TextBlock Text="{Binding Note}" FontSize="13" TextWrapping="Wrap" MaxHeight="36" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextColorSecondary}" Margin="0,4,8,0"/>
+                                                                <TextBlock Text="{Binding Note}" FontSize="{StaticResource Type.Meta}" TextWrapping="Wrap" MaxHeight="36" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextColorSecondary}" Margin="0,4,8,0"/>
                                                             </StackPanel>
                                                         </Button>
                                                         <Button Grid.Column="1" Content="{icons:Icon Delete}" Style="{StaticResource CardActionButtonStyle}" ToolTip="{Binding [CalendarRemoveSchedule], Source={StaticResource Loc}}" Tag="{Binding}" Click="RemoveScheduleButton_Click" VerticalAlignment="Center"/>
@@ -170,28 +169,28 @@
                                             </DataTemplate></ItemsControl.ItemTemplate>
                                         </ItemsControl>
                                         </controls:RowCard>
-                                        <TextBlock Text="{Binding [CalendarNoReminders], Source={StaticResource Loc}}" FontSize="13" Foreground="{DynamicResource TextColorSecondary}" Margin="0,12,0,0" TextWrapping="Wrap">
+                                        <TextBlock Text="{Binding [CalendarNoReminders], Source={StaticResource Loc}}" FontSize="{StaticResource Type.Meta}" Foreground="{DynamicResource TextColorSecondary}" Margin="0,12,0,0" TextWrapping="Wrap">
                                             <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/><Style.Triggers><DataTrigger Binding="{Binding ScheduleItems.Count, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
                                         </TextBlock>
                                     </StackPanel>
                                 <StackPanel>
                                         <TextBlock x:Name="ComposerHeading" Height="28" Padding="0,4,0,0" Text="{Binding [CalendarNewReminder], Source={StaticResource Loc}}" FontSize="{StaticResource Type.SectionTitle}" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}" Margin="0,0,0,12"/>
                                         <controls:RowCard><StackPanel Margin="0,12,0,14">
-                                        <TextBlock Text="{Binding [CalendarDay], Source={StaticResource Loc}}" FontSize="13" Foreground="{DynamicResource TextColorSecondary}" Margin="0,0,0,6"/>
+                                        <TextBlock Text="{Binding [CalendarDay], Source={StaticResource Loc}}" Style="{StaticResource FormOptionLabelStyle}" Margin="{StaticResource Field.LabelMargin}"/>
                                         <DatePicker x:Name="ScheduleDatePicker" Style="{StaticResource ScheduleDatePickerStyle}" Margin="0,0,0,12"/>
                                         <Grid Margin="0,0,0,12"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                                            <StackPanel><TextBlock Text="{Binding [CalendarHourShort], Source={StaticResource Loc}}" FontSize="13" Foreground="{DynamicResource TextColorSecondary}" Margin="{StaticResource Field.LabelMargin}"/><ComboBox x:Name="HourComboBox" AutomationProperties.Name="{Binding [CalendarHourShort], Source={StaticResource Loc}}"/></StackPanel>
-                                            <StackPanel Grid.Column="2"><TextBlock Text="{Binding [CalendarMinuteShort], Source={StaticResource Loc}}" FontSize="13" Foreground="{DynamicResource TextColorSecondary}" Margin="{StaticResource Field.LabelMargin}"/><ComboBox x:Name="MinuteComboBox" AutomationProperties.Name="{Binding [CalendarMinuteShort], Source={StaticResource Loc}}"/></StackPanel>
+                                            <StackPanel><TextBlock Text="{Binding [CalendarHourShort], Source={StaticResource Loc}}" Style="{StaticResource FormOptionLabelStyle}" Margin="{StaticResource Field.LabelMargin}"/><ComboBox x:Name="HourComboBox" AutomationProperties.Name="{Binding [CalendarHourShort], Source={StaticResource Loc}}"/></StackPanel>
+                                            <StackPanel Grid.Column="2"><TextBlock Text="{Binding [CalendarMinuteShort], Source={StaticResource Loc}}" Style="{StaticResource FormOptionLabelStyle}" Margin="{StaticResource Field.LabelMargin}"/><ComboBox x:Name="MinuteComboBox" AutomationProperties.Name="{Binding [CalendarMinuteShort], Source={StaticResource Loc}}"/></StackPanel>
                                         </Grid>
-                                        <TextBlock Text="{Binding [CalendarNote], Source={StaticResource Loc}}" FontSize="14" Foreground="{DynamicResource TextColor}" Margin="{StaticResource Field.LabelMargin}"/>
+                                        <TextBlock Text="{Binding [CalendarNote], Source={StaticResource Loc}}" Style="{StaticResource FormOptionLabelStyle}" Margin="{StaticResource Field.LabelMargin}"/>
                                         <TextBox x:Name="ScheduleNoteTextBox" TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto" MaxLength="500" MinHeight="60" MaxHeight="132"/>
-                                        <TextBlock Text="{Binding [ReminderWhenDue], Source={StaticResource Loc}}" FontSize="14" Foreground="{DynamicResource TextColor}" Margin="0,12,0,6" TextWrapping="Wrap"/>
+                                        <TextBlock Text="{Binding [ReminderWhenDue], Source={StaticResource Loc}}" Style="{StaticResource FormOptionLabelStyle}" Margin="0,12,0,6" TextWrapping="Wrap"/>
                                         <StackPanel Orientation="Horizontal" behaviors:CommandLightBehavior.IsScope="True">
                                             <RadioButton x:Name="UrgencySilent" Style="{StaticResource TabButtonStyle}" GroupName="ReminderUrgency" Content="{Binding [ReminderSilent], Source={StaticResource Loc}}"/>
                                             <RadioButton x:Name="UrgencyNormal" Style="{StaticResource TabButtonStyle}" GroupName="ReminderUrgency" Content="{Binding [ReminderNormal], Source={StaticResource Loc}}" IsChecked="True"/>
                                             <RadioButton x:Name="UrgencyImportant" Style="{StaticResource TabButtonStyle}" GroupName="ReminderUrgency" Content="{Binding [ReminderImportant], Source={StaticResource Loc}}"/>
                                         </StackPanel>
-                                        <TextBlock FontSize="13" Foreground="{DynamicResource TextColorSecondary}" Margin="0,6,0,0" TextWrapping="Wrap">
+                                        <TextBlock FontSize="{StaticResource Type.Meta}" Foreground="{DynamicResource TextColorSecondary}" Margin="0,6,0,0" TextWrapping="Wrap">
                                             <TextBlock.Style>
                                                 <Style TargetType="TextBlock">
                                                     <Setter Property="Text" Value="{Binding [ReminderNormalHint], Source={StaticResource Loc}}"/>

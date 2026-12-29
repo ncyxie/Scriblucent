@@ -57,7 +57,7 @@
                                         </ContentControl.Style>
                                     </ContentControl>
                                     <controls:SurfaceMaterialBorder Style="{StaticResource DashboardTagChipStyle}">
-                                        <TextBlock Text="{Binding TagsDisplay}" Style="{StaticResource DashboardTagTextStyle}"/>
+                                        <TextBlock Text="{Binding TagsDisplay}" Style="{StaticResource TagTextStyle}"/>
                                     </controls:SurfaceMaterialBorder>
                                 </DockPanel>
                                 <controls:CardActions x:Name="Actions" Grid.RowSpan="3" Style="{StaticResource DashboardCardActionsStyle}">

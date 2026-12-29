@@ -125,9 +125,9 @@
                 <Button Style="{StaticResource ListRowStyle}" Click="Card_Click">
                     <DockPanel>
                         <TextBlock DockPanel.Dock="Right" Text="{Binding Due}" Width="120" TextAlignment="Right" Style="{StaticResource ListRowNoteStyle}"/>
-                        <controls:SurfaceMaterialBorder x:Name="Missed" DockPanel.Dock="Right" controls:SurfaceMaterial.Kind="Tinted" Background="{DynamicResource AccentWarningSubtle}"
-                                CornerRadius="{StaticResource Radius.Chip}" Padding="9,3" Margin="14,0,0,0" VerticalAlignment="Center" Visibility="Collapsed">
-                            <TextBlock Text="{Binding [StatisticsMissed], Source={StaticResource Loc}}" FontSize="{StaticResource Type.Caption}" Foreground="{DynamicResource AccentWarningSubtleForeground}"/>
+                        <controls:SurfaceMaterialBorder x:Name="Missed" DockPanel.Dock="Right" Style="{StaticResource TagStyle}" Background="{DynamicResource AccentWarningSubtle}"
+                                Margin="14,0,0,0" Visibility="Collapsed">
+                            <TextBlock Text="{Binding [StatisticsMissed], Source={StaticResource Loc}}" Style="{StaticResource TagTextStyle}" Foreground="{DynamicResource AccentWarningSubtleForeground}"/>
                         </controls:SurfaceMaterialBorder>
                         <StackPanel x:Name="Level" DockPanel.Dock="Right" Orientation="Horizontal" Margin="14,0,0,0">
                             <Border Style="{StaticResource LevelMarkStyle}" VerticalAlignment="Center" Margin="0,0,7,0"/>
@@ -163,7 +163,7 @@
             <DockPanel Style="{StaticResource PageHeaderStyle}">
                 <Button x:Name="MoreButton" DockPanel.Dock="Right" Style="{StaticResource EditorBarButtonStyle}" Content="{icons:Icon MoreHorizontal}"
                         ToolTip="{Binding [Menu], Source={StaticResource Loc}}" Click="More_Click"/>
-                <ComboBox x:Name="CardSets" DockPanel.Dock="Right" Style="{StaticResource InsetComboBoxStyle}" MinWidth="140" MaxWidth="220" Margin="12,0,4,0" DisplayMemberPath="Value" Visibility="Collapsed"
+                <ComboBox x:Name="CardSets" DockPanel.Dock="Right" Style="{StaticResource InsetComboBoxStyle}" Background="{DynamicResource InputSurface}" MinWidth="140" MaxWidth="220" Margin="12,0,4,0" DisplayMemberPath="Value" Visibility="Collapsed"
                           AutomationProperties.Name="{Binding [StatisticsCardSet], Source={StaticResource Loc}}" SelectionChanged="CardSets_SelectionChanged"/>
                 <TextBlock DockPanel.Dock="Left" Text="{Binding [FlashcardStatistics], Source={StaticResource Loc}}" Style="{StaticResource PageTitleStyle}"/>
                 <TextBlock x:Name="Subject" Style="{StaticResource PageSubjectStyle}"/>

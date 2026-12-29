@@ -186,10 +186,28 @@
                                             </controls:ByMode.Editing>
                                         </controls:ByMode>
                                     </StackPanel>
-                                    <Border Padding="8,4" Margin="0,0,6,0" CornerRadius="{StaticResource Radius.Chip}" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                            Background="{Binding ResultBackground}" Visibility="{Binding HasResult, Converter={StaticResource BoolToVis}}">
-                                        <TextBlock Text="{Binding ResultText}" FontSize="{StaticResource Type.Caption}" FontWeight="SemiBold" Foreground="White"/>
-                                    </Border>
+                                    <controls:SurfaceMaterialBorder Margin="0,0,6,0" HorizontalAlignment="Right" Visibility="{Binding HasResult, Converter={StaticResource BoolToVis}}">
+                                        <controls:SurfaceMaterialBorder.Style>
+                                            <Style TargetType="Border" BasedOn="{StaticResource TagStyle}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding ResultMark}" Value="Right"><Setter Property="Background" Value="{DynamicResource AccentSuccessSubtle}"/></DataTrigger>
+                                                    <DataTrigger Binding="{Binding ResultMark}" Value="Half"><Setter Property="Background" Value="{DynamicResource AccentWarningSubtle}"/></DataTrigger>
+                                                    <DataTrigger Binding="{Binding ResultMark}" Value="Wrong"><Setter Property="Background" Value="{DynamicResource AccentDangerSubtle}"/></DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </controls:SurfaceMaterialBorder.Style>
+                                        <TextBlock Text="{Binding ResultText}">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource TagTextStyle}">
+                                                    <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding ResultMark}" Value="Right"><Setter Property="Foreground" Value="{DynamicResource AccentSuccessSubtleForeground}"/></DataTrigger>
+                                                    <DataTrigger Binding="{Binding ResultMark}" Value="Half"><Setter Property="Foreground" Value="{DynamicResource AccentWarningSubtleForeground}"/></DataTrigger>
+                                                    <DataTrigger Binding="{Binding ResultMark}" Value="Wrong"><Setter Property="Foreground" Value="{DynamicResource AccentDangerSubtleForeground}"/></DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </controls:SurfaceMaterialBorder>
                                     <controls:ByMode HorizontalAlignment="Right" VerticalAlignment="Center">
                                         <controls:ByMode.Viewing>
                                             <DataTemplate>

@@ -236,11 +236,11 @@ internal sealed class PageRowFace : Grid
             {
                 var text = new TextBlock();
                 text.SetResourceReference(TextBlock.FontSizeProperty, "Type.Control.Badge");
-                text.SetResourceReference(TextBlock.ForegroundProperty, "FlashcardUnknownChipForeground");
+                text.SetResourceReference(TextBlock.ForegroundProperty, "AccentWarningSubtleForeground");
                 _due = new SurfaceMaterialBorder { Name = "Due", Padding = new Thickness(6, 1, 6, 1), Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center, Child = text };
                 SurfaceMaterial.SetKind(_due, SurfaceMaterialKind.Tinted);
                 _due.SetResourceReference(Border.CornerRadiusProperty, "Radius.Chip");
-                _due.SetResourceReference(Border.BackgroundProperty, "FlashcardUnknownChipBackground");
+                _due.SetResourceReference(Border.BackgroundProperty, "AccentWarningSubtle");
                 SetColumn(_due, 2);
                 Content.Children.Add(_due);
             }

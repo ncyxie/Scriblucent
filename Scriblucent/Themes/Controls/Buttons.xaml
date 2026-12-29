@@ -108,7 +108,7 @@
         <Setter Property="Height" Value="28"/>
         <Setter Property="Margin" Value="0,0,8,0"/>
         <Setter Property="Padding" Value="11,0,8,0"/>
-        <Setter Property="Border.CornerRadius" Value="8"/>
+        <Setter Property="Border.CornerRadius" Value="{StaticResource Radius.Chip}"/>
         <Setter Property="FontSize" Value="{StaticResource Type.Meta}"/>
         <Setter Property="Background" Value="{DynamicResource TagChipBackground}"/>
         <Setter Property="Foreground" Value="{DynamicResource TagChipForeground}"/>
@@ -119,7 +119,7 @@
         <Setter Property="Width" Value="NaN"/>
         <Setter Property="Height" Value="54"/>
         <Setter Property="Margin" Value="5,0"/>
-        <Setter Property="Border.CornerRadius" Value="12"/>
+        <Setter Property="Border.CornerRadius" Value="{StaticResource Radius.Control}"/>
         <Setter Property="FontSize" Value="{StaticResource Type.Body}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Focusable" Value="False"/>

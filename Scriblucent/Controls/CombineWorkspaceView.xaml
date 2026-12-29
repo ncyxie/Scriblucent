@@ -53,7 +53,7 @@
                                          controls:FieldHint.Text="{Binding Workspace.SearchHint}" AutomationProperties.Name="{Binding Workspace.SearchHint}"/>
                             </DockPanel>
                         </Border>
-                        <Button x:Name="TagFilterButton" Grid.Column="1" Height="36" Margin="8,0,0,0" Style="{StaticResource QuietWordButtonStyle}" Click="TagFilter_Click" Background="{DynamicResource InputSurface}" ToolTip="{Binding Workspace.TagFilterText}">
+                        <Button x:Name="TagFilterButton" Grid.Column="1" Height="36" Margin="8,0,0,0" Style="{StaticResource QuietWordButtonStyle}" Click="TagFilter_Click" ToolTip="{Binding Workspace.TagFilterText}">
                             <StackPanel Orientation="Horizontal"><icons:AppIcon Kind="Tag" Margin="0,0,6,0"/><TextBlock Text="{Binding [PremiumFilterTag], Source={StaticResource Loc}}" FontSize="{StaticResource Type.Control.Toolbar}"/><Ellipse Width="5" Height="5" Margin="6,0,0,0" Fill="{DynamicResource AccentPrimary}"><Ellipse.Style><Style TargetType="Ellipse"><Setter Property="Visibility" Value="Hidden"/><Style.Triggers><DataTrigger Binding="{Binding Workspace.HasActiveTags}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers></Style></Ellipse.Style></Ellipse><icons:AppIcon Kind="ChevronDown" Width="12" Margin="6,0,0,0"/></StackPanel>
                         </Button>
                         <Button Grid.Column="2" Content="{icons:Icon Kind=Clear}" Command="{Binding Workspace.ClearFiltersCommand}" Height="36" Margin="6,0,0,0" ToolTip="{Binding [PremiumClearFilter], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [PremiumClearFilter], Source={StaticResource Loc}}">
@@ -71,7 +71,9 @@
                                             <CheckBox Style="{StaticResource CollectionSelectionCheckBoxStyle}" IsChecked="{Binding IsSelected, Mode=OneWay}" IsHitTestVisible="False" Focusable="False"
                                                       VerticalAlignment="Center" Margin="0,0,12,0"/>
                                             <TextBlock DockPanel.Dock="Right" Text="{Binding ItemCountText}" Margin="14,0,0,0" Style="{StaticResource ListRowNoteStyle}"/>
-                                            <TextBlock DockPanel.Dock="Right" Text="{Binding TagsDisplay}" MaxWidth="180" Margin="14,0,0,0" TextTrimming="CharacterEllipsis" Style="{StaticResource ListRowNoteStyle}"/>
+                                            <controls:SurfaceMaterialBorder DockPanel.Dock="Right" Style="{StaticResource TagStyle}" MaxWidth="180" Margin="14,0,0,0" Visibility="{Binding HasTags, Converter={StaticResource VisibleWhen}}">
+                                                <TextBlock Text="{Binding TagsDisplay}" Style="{StaticResource TagTextStyle}"/>
+                                            </controls:SurfaceMaterialBorder>
                                             <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
                                         </DockPanel>
                                     </Button>
@@ -90,8 +92,8 @@
                 <Border Grid.Column="2">
                     <ScrollViewer Style="{StaticResource DialogScrollViewerStyle}" Margin="-16" Padding="0"><StackPanel Margin="16">
                         <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                            <TextBlock Text="{Binding Workspace.TitleLabel}" FontSize="{StaticResource Type.Control.Form}" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}" TextWrapping="Wrap">
-                                <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Grid.ColumnSpan" Value="2"/><Setter Property="Margin" Value="{StaticResource Field.LabelMargin}"/><Style.Triggers><DataTrigger Binding="{Binding (behaviors:CombineLayoutBehavior.IsCompact), ElementName=LayoutRoot}" Value="True"><Setter Property="Grid.ColumnSpan" Value="1"/><Setter Property="MaxWidth" Value="180"/><Setter Property="Margin" Value="0,0,0,4"/><Setter Property="VerticalAlignment" Value="Center"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
+                            <TextBlock Text="{Binding Workspace.TitleLabel}" TextWrapping="Wrap">
+                                <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource FormOptionLabelStyle}"><Setter Property="Grid.ColumnSpan" Value="2"/><Setter Property="Margin" Value="{StaticResource Field.LabelMargin}"/><Style.Triggers><DataTrigger Binding="{Binding (behaviors:CombineLayoutBehavior.IsCompact), ElementName=LayoutRoot}" Value="True"><Setter Property="Grid.ColumnSpan" Value="1"/><Setter Property="MaxWidth" Value="180"/><Setter Property="Margin" Value="0,0,0,4"/><Setter Property="VerticalAlignment" Value="Center"/></DataTrigger></Style.Triggers></Style></TextBlock.Style>
                             </TextBlock>
                             <TextBox Text="{Binding Workspace.Title, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
                                 <TextBox.Style><Style TargetType="TextBox" BasedOn="{StaticResource FeatureCombineTextBoxStyle}"><Setter Property="Grid.Row" Value="1"/><Setter Property="Grid.ColumnSpan" Value="2"/><Setter Property="Margin" Value="0,0,0,16"/><Style.Triggers><DataTrigger Binding="{Binding (behaviors:CombineLayoutBehavior.IsCompact), ElementName=LayoutRoot}" Value="True"><Setter Property="Grid.Row" Value="0"/><Setter Property="Grid.Column" Value="1"/><Setter Property="Grid.ColumnSpan" Value="1"/><Setter Property="Margin" Value="12,0,0,4"/></DataTrigger></Style.Triggers></Style></TextBox.Style>

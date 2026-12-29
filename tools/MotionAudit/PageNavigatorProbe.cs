@@ -88,7 +88,7 @@ internal static partial class Program
 
             // The search's placeholder sits where typed text begins, and its icon at the field's inset.
             {
-                var hint = (FrameworkElement)window.FindName("PagesSearchHint");
+                var hint = (FrameworkElement)search.Template.FindName("Hint", search);
                 search.Text = "x"; Pump(200);
                 var caret = search.GetRectFromCharacterIndex(0); var typed = search.TranslatePoint(caret.TopLeft, host).X;
                 search.Text = ""; Pump(200);

@@ -94,22 +94,6 @@
             </Style.Triggers>
         </Style>
 
-        <Style x:Key="FlashcardChipStyle" TargetType="Border">
-            <Setter Property="Height" Value="22"/>
-            <Setter Property="Padding" Value="9,0"/>
-            <Setter Property="Margin" Value="0,0,6,0"/>
-            <Setter Property="CornerRadius" Value="{StaticResource Radius.Chip}"/>
-            <Setter Property="Background" Value="{DynamicResource TagChipBackground}"/>
-            <Setter Property="controls:SurfaceMaterial.Kind" Value="Tinted"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-        </Style>
-        <Style x:Key="FlashcardChipTextStyle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="{StaticResource Type.Caption}"/>
-            <Setter Property="Foreground" Value="{DynamicResource TagChipForeground}"/>
-            <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
-            <Setter Property="VerticalAlignment" Value="Center"/>
-        </Style>
-
         <!-- Starred cards use the shared warning accent. -->
         <Style x:Key="FlashcardStarIconStyle" TargetType="icons:AppIcon" BasedOn="{StaticResource {x:Type icons:AppIcon}}">
             <Setter Property="Width" Value="16"/>
@@ -306,25 +290,25 @@
         </DataTemplate>
 
         <DataTemplate x:Key="FlashcardCategoryTemplate">
-            <controls:SurfaceMaterialBorder Style="{StaticResource FlashcardChipStyle}" MaxWidth="150" ToolTip="{Binding Category}"
+            <controls:SurfaceMaterialBorder Style="{StaticResource TagStyle}" Margin="0,0,6,0" MaxWidth="150" ToolTip="{Binding Category}"
                     Visibility="{Binding HasCategory, Converter={StaticResource BoolToVis}}">
-                <TextBlock Text="{Binding Category}" Style="{StaticResource FlashcardChipTextStyle}"/>
+                <TextBlock Text="{Binding Category}" Style="{StaticResource TagTextStyle}"/>
             </controls:SurfaceMaterialBorder>
         </DataTemplate>
 
         <!-- How the card stands: due now, or how well it is known. -->
         <DataTemplate x:Key="FlashcardStateTemplate">
-            <controls:SurfaceMaterialBorder>
+            <controls:SurfaceMaterialBorder Margin="0,0,6,0">
                 <controls:SurfaceMaterialBorder.Style>
-                    <Style TargetType="Border" BasedOn="{StaticResource FlashcardChipStyle}">
+                    <Style TargetType="Border" BasedOn="{StaticResource TagStyle}">
                         <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsDueToday}" Value="True"><Setter Property="Background" Value="{DynamicResource StudyHardBackground}"/></DataTrigger>
+                            <DataTrigger Binding="{Binding IsDueToday}" Value="True"><Setter Property="Background" Value="{DynamicResource AccentWarningSubtle}"/></DataTrigger>
                         </Style.Triggers>
                     </Style>
                 </controls:SurfaceMaterialBorder.Style>
                 <TextBlock>
                     <TextBlock.Style>
-                        <Style TargetType="TextBlock" BasedOn="{StaticResource FlashcardChipTextStyle}">
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource TagTextStyle}">
                             <Setter Property="Text" Value="{Binding [FlashcardStatusNew], Source={StaticResource Loc}}"/>
                             <Style.Triggers>
                                 <DataTrigger Binding="{Binding IsMaturityLearning}" Value="True"><Setter Property="Text" Value="{Binding [FlashcardStatusLearning], Source={StaticResource Loc}}"/></DataTrigger>
@@ -701,17 +685,7 @@
                                 Content="{Binding [AddFlashcard], Source={StaticResource Loc}}"
                                 Click="AddFlashcardButton_Click"/>
                     </StackPanel>
-                    <TextBlock x:Name="FlashcardsGridEmptyStateText"
-                               Visibility="Collapsed"
-                               FontSize="{StaticResource Type.EmptyState}"
-                               FontStyle="Italic"
-                               Foreground="{DynamicResource TextColorSecondary}"
-                               HorizontalAlignment="Center"
-                               VerticalAlignment="Center"
-                               TextAlignment="Center"
-                               TextWrapping="Wrap"
-                               MaxWidth="420"
-                               IsHitTestVisible="False"/>
+                    <controls:ContextualStatePanel x:Name="FlashcardsGridEmptyState" Visibility="Collapsed" IsHitTestVisible="False"/>
                 </Grid>
             </Border>
 
@@ -733,11 +707,9 @@
                             <TextBlock x:Name="StudyModeCompletionText" Visibility="Collapsed" HorizontalAlignment="Center" FontSize="{StaticResource Type.Meta}"
                                        FontWeight="SemiBold" Foreground="{DynamicResource AccentSuccessSubtleForeground}"/>
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                                <controls:SurfaceMaterialBorder x:Name="CramModeBanner" Visibility="Collapsed" Height="20" Padding="8,0" Margin="0,-1,8,-1"
-                                        controls:SurfaceMaterial.Kind="Tinted" Background="{DynamicResource StudyHardBackground}" CornerRadius="{StaticResource Radius.Chip}"
+                                <controls:SurfaceMaterialBorder x:Name="CramModeBanner" Style="{StaticResource TagStyle}" Visibility="Collapsed" Margin="0,-2,8,-2" Background="{DynamicResource AccentWarningSubtle}"
                                         ToolTip="{Binding [FlashcardCramBanner], Source={StaticResource Loc}}">
-                                    <TextBlock Text="{Binding [FlashcardPracticeLabel], Source={StaticResource Loc}}" FontSize="{StaticResource Type.Caption}"
-                                               VerticalAlignment="Center" Foreground="{DynamicResource AccentWarningSubtleForeground}"/>
+                                    <TextBlock Text="{Binding [FlashcardPracticeLabel], Source={StaticResource Loc}}" Style="{StaticResource TagTextStyle}" Foreground="{DynamicResource AccentWarningSubtleForeground}"/>
                                 </controls:SurfaceMaterialBorder>
                                 <TextBlock x:Name="StudyModeLiveStatsText" FontSize="{StaticResource Type.Meta}" Foreground="{DynamicResource TextColorSecondary}"/>
                             </StackPanel>

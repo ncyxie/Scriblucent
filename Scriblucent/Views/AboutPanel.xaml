@@ -36,9 +36,8 @@
                         <icons:AppIcon DockPanel.Dock="Right" Kind="Github" Width="15" Height="15" Margin="12,0,0,0" Foreground="{DynamicResource AccentPrimarySubtleForeground}" VerticalAlignment="Center"/>
                         <StackPanel Orientation="Horizontal">
                             <TextBlock Text="{Binding Name}" FontSize="{StaticResource Type.Body}" VerticalAlignment="Center"/>
-                            <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Tinted" Background="{DynamicResource AccentPrimarySubtle}" CornerRadius="{StaticResource Radius.Chip}" Padding="8,3" Margin="10,0,0,0">
-                                <TextBlock Text="{Binding Handle}" FontSize="{StaticResource Type.Control.Badge}" Foreground="{DynamicResource AccentPrimarySubtleForeground}"/>
-                            </controls:SurfaceMaterialBorder>
+                            <TextBlock Text="{Binding Handle}" FontSize="{StaticResource Type.Caption}" Margin="10,0,0,0"
+                                       Foreground="{DynamicResource TextColorSecondary}" VerticalAlignment="Center"/>
                         </StackPanel>
                     </DockPanel>
                 </Button>

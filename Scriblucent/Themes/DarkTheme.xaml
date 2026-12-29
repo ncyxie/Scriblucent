@@ -213,8 +213,6 @@
     <SolidColorBrush x:Key="FlashcardCardSelectedBackground" Color="#242A52"/>
     <SolidColorBrush x:Key="FlashcardCardSelectedHoverBackground" Color="#2A3160"/>
     <SolidColorBrush x:Key="FlashcardCardBorder" Color="#3F3F3F"/>
-    <SolidColorBrush x:Key="FlashcardUnknownChipBackground" Color="#4A341A"/>
-    <SolidColorBrush x:Key="FlashcardUnknownChipForeground" Color="#F6C66D"/>
 
     <!-- Button Colors (alias IconButton family — one button surface system) -->
     <SolidColorBrush x:Key="ButtonBackground" Color="#454545"/>

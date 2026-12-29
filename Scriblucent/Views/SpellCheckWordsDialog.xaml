@@ -15,13 +15,8 @@
                         <icons:AppIcon Kind="Search" DockPanel.Dock="Left" Margin="0,0,8,0" Foreground="{DynamicResource TextColorSecondary}"/>
                         <Grid>
                         <TextBox x:Name="SearchBox" Style="{StaticResource EmbeddedFieldTextBoxStyle}" TextChanged="Search_Changed"
-                                 ToolTip="{Binding [SpellCheckSearchWords], Source={StaticResource Loc}}"
+                                 controls:FieldHint.Text="{Binding [SpellCheckSearchWords], Source={StaticResource Loc}}"
                                  AutomationProperties.Name="{Binding [SpellCheckSearchWords], Source={StaticResource Loc}}"/>
-                        <TextBlock Text="{Binding [SpellCheckSearchWords], Source={StaticResource Loc}}" Foreground="{DynamicResource TextColorSecondary}" VerticalAlignment="Center" IsHitTestVisible="False">
-                            <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/>
-                                <Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=SearchBox}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
-                            </Style></TextBlock.Style>
-                        </TextBlock>
                         </Grid>
                     </DockPanel>
                 </Border>
@@ -30,13 +25,8 @@
                     <Border Style="{StaticResource ChromeInsetFieldBorderStyle}">
                         <Grid>
                         <TextBox x:Name="NewWordBox" Style="{StaticResource EmbeddedFieldTextBoxStyle}" TextChanged="NewWord_Changed" PreviewKeyDown="NewWord_KeyDown"
-                                 ToolTip="{Binding [SpellCheckNewWord], Source={StaticResource Loc}}"
+                                 controls:FieldHint.Text="{Binding [SpellCheckNewWord], Source={StaticResource Loc}}"
                                  AutomationProperties.Name="{Binding [SpellCheckNewWord], Source={StaticResource Loc}}"/>
-                        <TextBlock Text="{Binding [SpellCheckNewWord], Source={StaticResource Loc}}" Foreground="{DynamicResource TextColorSecondary}" VerticalAlignment="Center" IsHitTestVisible="False">
-                            <TextBlock.Style><Style TargetType="TextBlock"><Setter Property="Visibility" Value="Collapsed"/>
-                                <Style.Triggers><DataTrigger Binding="{Binding Text, ElementName=NewWordBox}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
-                            </Style></TextBlock.Style>
-                        </TextBlock>
                         </Grid>
                     </Border>
                     <Button x:Name="AddButton" Grid.Column="1" Margin="8,0,0,0" Style="{StaticResource QuietWordButtonStyle}"

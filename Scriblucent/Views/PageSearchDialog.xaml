@@ -26,6 +26,7 @@
                         <Border x:Name="Line" Margin="12,0" BorderBrush="{DynamicResource SidebarSeparator}" BorderThickness="0,0,0,1">
                         <Grid Margin="-12,0">
                             <!-- The row the arrows have reached, marked as in the tree. -->
+                            <Border x:Name="Plate" CornerRadius="{StaticResource Radius.Card}" Background="{DynamicResource AccentRowSurface}" Visibility="Collapsed"/>
                             <controls:AccentRim x:Name="Reached" CornerRadius="{StaticResource Radius.Card}" Reach="4" IsActive="True" Visibility="Collapsed"/>
                             <ContentPresenter/>
                         </Grid>
@@ -33,6 +34,7 @@
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsSelected" Value="True">
                                 <Setter TargetName="Reached" Property="Visibility" Value="Visible"/>
+                                <Setter TargetName="Plate" Property="Visibility" Value="Visible"/>
                                 <Setter TargetName="Line" Property="BorderBrush" Value="Transparent"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
@@ -106,10 +108,8 @@
                         </Grid.ColumnDefinitions>
                         <icons:AppIcon Kind="Search" Width="14" Height="14" Margin="{StaticResource Field.InlineLabelMargin}" VerticalAlignment="Center" Foreground="{DynamicResource TextColorSecondary}"/>
                         <TextBox x:Name="SearchBox" Grid.Column="1" Style="{StaticResource EmbeddedFieldTextBoxStyle}"
-                                 TextChanged="SearchBox_TextChanged" PreviewKeyDown="SearchBox_PreviewKeyDown"
+                                 TextChanged="SearchBox_TextChanged" PreviewKeyDown="SearchBox_PreviewKeyDown" controls:FieldHint.Text="{Binding [Search], Source={StaticResource Loc}}"
                                  AutomationProperties.Name="{Binding [Search], Source={StaticResource Loc}}"/>
-                        <TextBlock x:Name="SearchHint" Grid.Column="1" Text="{Binding [Search], Source={StaticResource Loc}}" Margin="2,0,0,0" TextTrimming="CharacterEllipsis"
-                                   VerticalAlignment="Center" IsHitTestVisible="False" Foreground="{DynamicResource TextColorSecondary}"/>
                     </Grid>
                 </Border>
                 <Grid Grid.Row="1">

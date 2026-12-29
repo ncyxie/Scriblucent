@@ -275,6 +275,7 @@ internal static partial class Program
                 service.OpenFlashcards(set); var window = Editor(); var content = Content(set.Id); Shot(window, "flashcards"); Corner(window, content, "flashcards");
                 Menu(window, content, "MoreMenuButton", "flashcards-more");
                 { var filters = (ButtonBase)content.FindName("FiltersButton"); void Press() { if (filters is ToggleButton toggle) toggle.IsChecked = toggle.IsChecked != true; filters.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); Pump(600); } Press(); Shot(window, "flashcards-filter"); Press(); }
+                var find = (TextBox)content.FindName("FlashcardSearchTextBox"); find.Text = "zebra"; Pump(1200); Shot(window, "flashcards-nothing"); find.Clear(); Pump(900);
                 ((Button)content.FindName("StartStudyModeButton")).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); Pump(1200); Shot(window, "flashcards-study");
                 Menu(window, content, "MoreMenuButton", "flashcards-study-more");
                 RemainingCall(window.Sessions.Single(s => s.Key.Id == set.Id).Editor, "FlipCurrentStudyCard"); Pump(1200); Shot(window, "flashcards-answer");
@@ -284,6 +285,11 @@ internal static partial class Program
                 var quiz = Kept(EditorDocumentKind.Quiz, new QuizDocument { Title = "Genetics quiz", SourceNoteId = opened.Id, Questions = [new() { Question = "Which of these is a base found in DNA?", Type = QuizQuestionType.SingleChoice, Options = [new() { Text = "Thymine", IsCorrect = true }, new() { Text = "Uracil" }, new() { Text = "Ribose" }] }, new() { Question = "Which of these can be passed on to children?", Type = QuizQuestionType.MultipleChoice, Options = [new() { Text = "Eye colour", IsCorrect = true }, new() { Text = "Blood type", IsCorrect = true }, new() { Text = "A scar" }] }, new() { Question = "Name the shape of a DNA molecule.", Type = QuizQuestionType.PlainText, PlainTextAnswer = "Double helix", Hint = "Think of a ladder that has been twisted.", Explanation = "Two strands wind around each other." }] });
                 service.OpenQuiz(quiz); var window = Editor(); var content = Content(quiz.Id); Shot(window, "quiz"); Corner(window, content, "quiz");
                 Menu(window, content, "MoreMenuButton", "quiz-more");
+                // A right answer, a wrong one and none, checked where the quiz is read.
+                foreach (var answers in ControlTree(content).OfType<Button>().Where(b => b.IsVisible && b.DataContext?.GetType().Name == "QuizPreviewOption").GroupBy(b => ((dynamic)b.DataContext).Parent).Take(2).Select((list, at) => (list, at)).ToList())
+                { answers.list.First(b => ((dynamic)b.DataContext).IsCorrect == (answers.at == 0)).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); Pump(300); }
+                ((Button)content.FindName("CheckAnswersButton")).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); Pump(700); Shot(window, "quiz-checked");
+                ((Button)content.FindName("ResetAnswersButton")).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); Pump(500);
                 ((QuizPreviewWindow)window.Sessions.Single(s => s.Key.Id == quiz.Id).Editor).IsEditMode = true; Pump(600); Shot(window, "quiz-edit");
                 Button Of(FrameworkElement part, string name) => (Button)part.FindName(name);
                 void Click(Button button) { button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent)); Pump(500); }

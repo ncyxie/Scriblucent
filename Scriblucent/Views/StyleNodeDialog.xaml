@@ -82,9 +82,7 @@
                     </controls:RowGroup>
                     <StackPanel Margin="0,20,0,0">
                     <TextBlock Text="{Binding [NodeNote], Source={StaticResource Loc}}"
-                               FontSize="{StaticResource Type.Control.Form}"
-                               FontWeight="SemiBold"
-                               Foreground="{DynamicResource TextColor}"
+                               Style="{StaticResource FormOptionLabelStyle}"
                                Margin="{StaticResource Field.LabelMargin}"/>
                     <TextBox x:Name="NoteTextBox" Style="{StaticResource InsetFieldTextBoxStyle}"
                              Height="80"
@@ -98,9 +96,7 @@
                              TextChanged="NoteTextBox_TextChanged"/>
 
                     <TextBlock Text="{Binding [MindMapNodeLink], Source={StaticResource Loc}}"
-                               FontSize="{StaticResource Type.Control.Form}"
-                               FontWeight="SemiBold"
-                               Foreground="{DynamicResource TextColor}"
+                               Style="{StaticResource FormOptionLabelStyle}"
                                Margin="{StaticResource Field.SectionLabelMargin}"/>
                     <DockPanel>
                         <Button x:Name="LinkedNoteClearButton" DockPanel.Dock="Right" Content="{icons:Icon Close}" Style="{StaticResource QuietIconButtonStyle}" Margin="4,0,0,0"

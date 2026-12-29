@@ -672,7 +672,7 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
         if (_items.Count > 0 || FlashcardsItemsControl.IsComing)
         {
             FlashcardsGridEmptyCreate.Visibility = Visibility.Collapsed;
-            FlashcardsGridEmptyStateText.Visibility = Visibility.Collapsed;
+            FlashcardsGridEmptyState.Visibility = Visibility.Collapsed;
             return;
         }
 
@@ -680,7 +680,7 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
         if (!hasAnyCardsInSet)
         {
             var wasHidden = FlashcardsGridEmptyCreate.Visibility != Visibility.Visible;
-            FlashcardsGridEmptyStateText.Visibility = Visibility.Collapsed;
+            FlashcardsGridEmptyState.Visibility = Visibility.Collapsed;
             FlashcardsGridEmptyCreate.Visibility = Visibility.Visible;
             if (wasHidden)
                 UiMotion.AnimateEmptyDashboardEnter(FlashcardsGridEmptyCreate);
@@ -688,26 +688,10 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
         }
 
         FlashcardsGridEmptyCreate.Visibility = Visibility.Collapsed;
-        string message;
-
-        if (_dueOnly && !_isCramMode)
-        {
-            var upcomingDueDates = GetItemsMatchingNonDueFilters()
-                .Where(item => item.DueDate.HasValue)
-                .Select(item => item.DueDate!.Value)
-                .ToList();
-
-            message = upcomingDueDates.Count > 0
-                ? BuildNextReviewMessage(upcomingDueDates.Min())
-                : LocalizationService.GetString("FlashcardGridEmptyNoMatches");
-        }
-        else
-        {
-            message = LocalizationService.GetString("FlashcardGridEmptyNoMatches");
-        }
-
-        FlashcardsGridEmptyStateText.Text = message;
-        FlashcardsGridEmptyStateText.Visibility = Visibility.Visible;
+        var next = _dueOnly && !_isCramMode ? GetItemsMatchingNonDueFilters().Min(item => item.DueDate) : null;
+        FlashcardsGridEmptyState.IllustrationKind = next is null ? StateIllustrationKind.Search : StateIllustrationKind.StudyHistory;
+        FlashcardsGridEmptyState.Title = next is { } due ? BuildNextReviewMessage(due) : LocalizationService.GetString("FlashcardGridEmptyNoMatches");
+        FlashcardsGridEmptyState.Visibility = Visibility.Visible;
     }
 
     private static string BuildNextReviewMessage(DateTime nextDueDate)

@@ -7,9 +7,9 @@
     <Dock x:Key="Look.FootSide">Left</Dock>
     <DataTemplate x:Key="Look.Foot">
         <Grid>
-            <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Tinted" Height="22" Margin="0,0,8,0" Padding="9,0" CornerRadius="{StaticResource Radius.Chip}"
-                Background="{DynamicResource FlashcardUnknownChipBackground}" Visibility="{Binding HasDueCards, Converter={StaticResource BoolToVis}}">
-                <TextBlock Text="{Binding DueStatusText}" FontSize="{StaticResource Type.Caption}" Foreground="{DynamicResource FlashcardUnknownChipForeground}" VerticalAlignment="Center"/>
+            <controls:SurfaceMaterialBorder Style="{StaticResource TagStyle}" Margin="0,0,8,0"
+                Background="{DynamicResource AccentWarningSubtle}" Visibility="{Binding HasDueCards, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="{Binding DueStatusText}" Style="{StaticResource TagTextStyle}" Foreground="{DynamicResource AccentWarningSubtleForeground}"/>
             </controls:SurfaceMaterialBorder>
             <TextBlock Text="{Binding DueStatusText}" Style="{StaticResource DashboardCardFootTextStyle}" Visibility="{Binding ShowNextReviewText, Converter={StaticResource BoolToVis}}"/>
         </Grid>

@@ -11,7 +11,7 @@
      <icons:AppIcon Kind="{Binding Item.TypeIconKind}" Width="16" Height="16" Foreground="{DynamicResource TextColorSecondary}"/>
      <!-- The time stands where the buttons come. -->
      <Grid DockPanel.Dock="Right" Margin="12,0,0,0" MinWidth="28">
-      <TextBlock x:Name="When" Text="{Binding When}" FontSize="12.5" Foreground="{DynamicResource TextColorSecondary}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+      <TextBlock x:Name="When" Text="{Binding When}" FontSize="{StaticResource Type.Caption}" Foreground="{DynamicResource TextColorSecondary}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
       <controls:CardActions x:Name="Actions" HasMore="False" HorizontalAlignment="Right" Margin="0,0,-4,0">
        <Button x:Name="ReminderMoreButton" Tag="{Binding Item}" Style="{StaticResource CardActionButtonStyle}" Content="{icons:Icon Kind=MoreHorizontal, Size=13.5}" Click="More_Click"
         ToolTip="{Binding [CalendarReminderActions], Source={StaticResource Loc}}"/>

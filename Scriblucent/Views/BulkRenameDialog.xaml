@@ -13,28 +13,28 @@
      <ComboBoxItem Content="{Binding [RenameNumbered], Source={StaticResource Loc}}"/>
     </ComboBox>
     <StackPanel x:Name="NameFields" Margin="{StaticResource Field.RowMargin}">
-     <TextBlock Text="{Binding [RenameTo], Source={StaticResource Loc}}" Style="{StaticResource FormHelperTextStyle}" Margin="{StaticResource Field.LabelMargin}"/>
+     <TextBlock Text="{Binding [RenameTo], Source={StaticResource Loc}}" Style="{StaticResource FormOptionLabelStyle}" Margin="{StaticResource Field.LabelMargin}"/>
      <Border Style="{StaticResource ChromeInsetFieldBorderStyle}"><TextBox Style="{StaticResource EmbeddedFieldTextBoxStyle}" FontSize="{StaticResource Type.Control.Form}" x:Name="NameBox" TextChanged="RuleChanged"/></Border>
     </StackPanel>
     <Grid x:Name="ReplaceFields" Margin="{StaticResource Field.RowMargin}" Visibility="Collapsed">
      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-     <StackPanel Margin="0,0,6,0"><TextBlock Text="{Binding [FindLabel], Source={StaticResource Loc}}" Style="{StaticResource FormHelperTextStyle}" Margin="{StaticResource Field.LabelMargin}"/>
+     <StackPanel Margin="0,0,6,0"><TextBlock Text="{Binding [FindLabel], Source={StaticResource Loc}}" Style="{StaticResource FormOptionLabelStyle}" Margin="{StaticResource Field.LabelMargin}"/>
       <Border Style="{StaticResource ChromeInsetFieldBorderStyle}"><TextBox Style="{StaticResource EmbeddedFieldTextBoxStyle}" FontSize="{StaticResource Type.Control.Form}" x:Name="FindBox" TextChanged="RuleChanged"/></Border></StackPanel>
-     <StackPanel Grid.Column="1" Margin="6,0,0,0"><TextBlock x:Name="ReplacementLabel" Text="{Binding [Replace], Source={StaticResource Loc}}" Style="{StaticResource FormHelperTextStyle}" Margin="{StaticResource Field.LabelMargin}"/>
+     <StackPanel Grid.Column="1" Margin="6,0,0,0"><TextBlock x:Name="ReplacementLabel" Text="{Binding [Replace], Source={StaticResource Loc}}" Style="{StaticResource FormOptionLabelStyle}" Margin="{StaticResource Field.LabelMargin}"/>
       <Border Style="{StaticResource ChromeInsetFieldBorderStyle}"><TextBox Style="{StaticResource EmbeddedFieldTextBoxStyle}" FontSize="{StaticResource Type.Control.Form}" x:Name="ReplacementBox" TextChanged="RuleChanged"/></Border></StackPanel>
     </Grid>
     <Grid x:Name="AffixFields" Margin="{StaticResource Field.RowMargin}" Visibility="Collapsed">
      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
-     <StackPanel Margin="0,0,6,0"><TextBlock Text="{Binding [RenamePrefix], Source={StaticResource Loc}}" Style="{StaticResource FormHelperTextStyle}" Margin="{StaticResource Field.LabelMargin}"/>
+     <StackPanel Margin="0,0,6,0"><TextBlock Text="{Binding [RenamePrefix], Source={StaticResource Loc}}" Style="{StaticResource FormOptionLabelStyle}" Margin="{StaticResource Field.LabelMargin}"/>
       <Border Style="{StaticResource ChromeInsetFieldBorderStyle}"><TextBox Style="{StaticResource EmbeddedFieldTextBoxStyle}" FontSize="{StaticResource Type.Control.Form}" x:Name="PrefixBox" TextChanged="RuleChanged"/></Border></StackPanel>
-     <StackPanel Grid.Column="1" Margin="6,0,0,0"><TextBlock Text="{Binding [RenameSuffix], Source={StaticResource Loc}}" Style="{StaticResource FormHelperTextStyle}" Margin="{StaticResource Field.LabelMargin}"/>
+     <StackPanel Grid.Column="1" Margin="6,0,0,0"><TextBlock Text="{Binding [RenameSuffix], Source={StaticResource Loc}}" Style="{StaticResource FormOptionLabelStyle}" Margin="{StaticResource Field.LabelMargin}"/>
       <Border Style="{StaticResource ChromeInsetFieldBorderStyle}"><TextBox Style="{StaticResource EmbeddedFieldTextBoxStyle}" FontSize="{StaticResource Type.Control.Form}" x:Name="SuffixBox" TextChanged="RuleChanged"/></Border></StackPanel>
     </Grid>
     <Grid x:Name="NumberFields" Margin="{StaticResource Field.RowMargin}" Visibility="Collapsed">
      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="110"/></Grid.ColumnDefinitions>
-     <StackPanel Margin="0,0,12,0"><TextBlock Text="{Binding [RenameBase], Source={StaticResource Loc}}" Style="{StaticResource FormHelperTextStyle}" Margin="{StaticResource Field.LabelMargin}"/>
+     <StackPanel Margin="0,0,12,0"><TextBlock Text="{Binding [RenameBase], Source={StaticResource Loc}}" Style="{StaticResource FormOptionLabelStyle}" Margin="{StaticResource Field.LabelMargin}"/>
       <Border Style="{StaticResource ChromeInsetFieldBorderStyle}"><TextBox Style="{StaticResource EmbeddedFieldTextBoxStyle}" FontSize="{StaticResource Type.Control.Form}" x:Name="BaseBox" TextChanged="RuleChanged"/></Border></StackPanel>
-     <StackPanel Grid.Column="1"><TextBlock Text="{Binding [RenameStart], Source={StaticResource Loc}}" Style="{StaticResource FormHelperTextStyle}" Margin="{StaticResource Field.LabelMargin}"/>
+     <StackPanel Grid.Column="1"><TextBlock Text="{Binding [RenameStart], Source={StaticResource Loc}}" Style="{StaticResource FormOptionLabelStyle}" Margin="{StaticResource Field.LabelMargin}"/>
       <Border Style="{StaticResource ChromeInsetFieldBorderStyle}"><TextBox Style="{StaticResource EmbeddedFieldTextBoxStyle}" FontSize="{StaticResource Type.Control.Form}" x:Name="StartBox" Text="1" TextChanged="RuleChanged"/></Border></StackPanel>
     </Grid>
     <TextBlock x:Name="PreviewCount" Style="{StaticResource FormHelperTextStyle}" Margin="0,0,0,8"/>

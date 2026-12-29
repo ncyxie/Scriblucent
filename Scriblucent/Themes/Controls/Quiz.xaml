@@ -77,8 +77,8 @@
 
     <!-- An answer after the quiz: in its results, and in the history. -->
     <DataTemplate x:Key="QuizFlaggedChip">
-        <controls:SurfaceMaterialBorder controls:SurfaceMaterial.Kind="Tinted" Background="{DynamicResource AccentWarningSubtle}" CornerRadius="{StaticResource Radius.Chip}" Padding="8,3" Margin="12,0,0,0">
-            <TextBlock Text="{Binding [QuizFlaggedChip], Source={StaticResource Loc}}" FontSize="{StaticResource Type.Caption}" Foreground="{DynamicResource AccentWarningSubtleForeground}"/>
+        <controls:SurfaceMaterialBorder Style="{StaticResource TagStyle}" Background="{DynamicResource AccentWarningSubtle}" Margin="12,0,0,0">
+            <TextBlock Text="{Binding [QuizFlaggedChip], Source={StaticResource Loc}}" Style="{StaticResource TagTextStyle}" Foreground="{DynamicResource AccentWarningSubtleForeground}"/>
         </controls:SurfaceMaterialBorder>
     </DataTemplate>
     <DataTemplate DataType="{x:Type controls:QuizResultItem}">

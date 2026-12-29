@@ -90,7 +90,8 @@ internal static class WebEditorLook
             ["scroll-thumb"] = Css(ResourceColor(at, "ScrollBarThumbBackground", Color.FromRgb(0x8F, 0x8F, 0x97))),
             ["scroll-thumb-hover"] = Css(ResourceColor(at, "ScrollBarThumbHoverBackground", Color.FromRgb(0x73, 0x73, 0x7C))),
             ["scroll-thumb-pressed"] = Css(ResourceColor(at, "ScrollBarThumbPressedBackground", Color.FromRgb(0x5E, 0x5E, 0x68))),
-            ["link"] = Css(ResourceColor(at, "AccentPrimary", Color.FromRgb(67, 92, 236))),
+            // The brand blue, lighter in the dark, where the deep one is hard to read.
+            ["link"] = Css(ResourceColor(at, "IllustrationInk", Color.FromRgb(67, 92, 236))),
             ["rim-top"] = Css(ResourceColor(at, "AccentRimTop", Color.FromRgb(133,151,255))),
             ["rim-body"] = Css(rim),
             ["rim-light"] = Css(light),

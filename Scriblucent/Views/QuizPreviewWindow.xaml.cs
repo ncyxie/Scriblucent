@@ -46,14 +46,6 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
         typeof(QuizPreviewWindow),
         new PropertyMetadata(false, OnIsEditModeChanged));
 
-    private static Brush ResolveThemeBrush(string key, Color fallback)
-        => Application.Current?.TryFindResource(key) as Brush
-           ?? new SolidColorBrush(fallback);
-
-    private static Brush CorrectBrush => ResolveThemeBrush("AccentSuccess", Color.FromRgb(16, 185, 129));
-    private static Brush IncorrectBrush => ResolveThemeBrush("AccentDanger", Color.FromRgb(220, 38, 38));
-    private static Brush UnansweredBrush => ResolveThemeBrush("TextColorSecondary", Color.FromRgb(107, 114, 128));
-
     private readonly Scriblucent.ViewModels.BulkObservableCollection<QuizPreviewQuestion> _questions;
     private readonly QuizDocument _sourceDocument;
     private readonly Action? _requestImmediateSave;
@@ -1244,23 +1236,19 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
                 if (!_isSubmitted)
                     return string.Empty;
 
-                if (!HasSelection)
-                    return LocalizationService.GetString("QuizUnanswered");
-
-                return LocalizationService.GetString(IsCorrect == true ? "QuizCorrect" : IsPlainText && Mark != AnswerMark.Wrong ? "QuizResults" + Mark : "QuizIncorrect");
+                return LocalizationService.GetString(ResultMark switch
+                {
+                    null => "QuizUnanswered",
+                    AnswerMark.Right => "QuizCorrect",
+                    AnswerMark.Wrong => "QuizIncorrect",
+                    var mark => "QuizResults" + mark
+                });
             }
         }
 
-        public Brush ResultBackground
-        {
-            get
-            {
-                if (!_isSubmitted || !HasSelection)
-                    return UnansweredBrush;
-
-                return IsCorrect == true ? CorrectBrush : IsPlainText && Mark != AnswerMark.Wrong ? UnansweredBrush : IncorrectBrush;
-            }
-        }
+        /// <summary>What the answer is worth once checked; none without an answer.</summary>
+        public AnswerMark? ResultMark => !_isSubmitted || !HasSelection ? null
+            : IsCorrect == true ? AnswerMark.Right : IsPlainText ? Mark : AnswerMark.Wrong;
 
         /// <summary>The right answer is shown without being asked, to be checked.</summary>
         public bool IsAnswerShown
@@ -1580,7 +1568,7 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
             OnPropertyChanged(nameof(IsCorrect));
             OnPropertyChanged(nameof(HasResult));
             OnPropertyChanged(nameof(ResultText));
-            OnPropertyChanged(nameof(ResultBackground));
+            OnPropertyChanged(nameof(ResultMark));
             OnPropertyChanged(nameof(HasVisibleExplanation));
             OnPropertyChanged(nameof(ExplanationText));
             OnPropertyChanged(nameof(IsPlainText));

@@ -165,7 +165,7 @@
     <SolidColorBrush x:Key="AccentDangerSubtleForeground" Color="#9F2D2D"/>
 
     <SolidColorBrush x:Key="AccentWarning" Color="#F59E0B"/>
-    <SolidColorBrush x:Key="AccentWarningSubtle" Color="#FFF9E6"/>
+    <SolidColorBrush x:Key="AccentWarningSubtle" Color="#FFF4E0"/>
     <SolidColorBrush x:Key="AccentWarningSubtleBorder" Color="#F59E0B"/>
     <SolidColorBrush x:Key="AccentWarningSubtleForeground" Color="#92400E"/>
 
@@ -202,8 +202,6 @@
     <SolidColorBrush x:Key="FlashcardCardSelectedBackground" Color="#EEF0FE"/>
     <SolidColorBrush x:Key="FlashcardCardSelectedHoverBackground" Color="#E8EBFD"/>
     <SolidColorBrush x:Key="FlashcardCardBorder" Color="#00000000"/>
-    <SolidColorBrush x:Key="FlashcardUnknownChipBackground" Color="#FFF4E0"/>
-    <SolidColorBrush x:Key="FlashcardUnknownChipForeground" Color="#8A5200"/>
 
     <!-- Button Colors (alias IconButton family — one button surface system) -->
     <SolidColorBrush x:Key="ButtonBackground" Color="{StaticResource NeutralActionColor}"/>
