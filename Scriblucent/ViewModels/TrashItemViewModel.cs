@@ -38,10 +38,18 @@ public sealed class TrashItemViewModel : ViewModelBase
     }
 
     /// <summary>The pages a page was under, outermost first; empty for one at the top.</summary>
-    public string Place { get; }
+    public string Place { get; private set; }
     /// <summary>How many pages are in the trash with it, under it.</summary>
-    public int Subpages { get; }
+    public int Subpages { get; private set; }
     public bool HasSubpages => Subpages > 0;
+
+    /// <summary>Its words said again: the day, the language or the pages it was under may be others by now.</summary>
+    internal void Renew(string place, int subpages)
+    {
+        (Place, Subpages) = (place, subpages);
+        OnPropertyChanged(string.Empty);
+    }
+
     public string SubpagesDisplay => Subpages switch
     {
         <= 0 => "",

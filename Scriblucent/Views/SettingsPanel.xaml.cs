@@ -68,6 +68,7 @@ namespace Scriblucent.Views
             UiMotion.ConfigurePopupsForElement(this);
             _overlayAnimator = OverlayPanelAnimator.Bind(this, OverlayDim, PanelMotionHost, BackdropSnapshot, ScrimHost, HideAnimated);
             AiModels.Chosen += () => Change(settings => settings.AiModelKey = AiModels.Picked.Key);
+            AiToolsSection.IsVisibleChanged += (_, _) => { if (AiToolsSection.IsVisible) FillWhatAiRunsOn(); };
             SpellCheckLanguagesList.ItemsSource = _languages;
             LocalizationProvider.Instance.PropertyChanged += LocalizationProvider_PropertyChanged;
             ThemeManager.ThemeChanged += ThemeManager_ThemeChanged;
@@ -102,10 +103,14 @@ namespace Scriblucent.Views
             if (e.PropertyName == "Item[]" && Visibility == Visibility.Visible) Fill();
         }
 
+        /// <summary>Filled before it shows; only the list of installed fonts, which can take long, comes after.</summary>
         public void ShowAnimated()
-            => _overlayAnimator.Show(
-                () => _overlayAnimator.RunAfterFirstRender(PopulatePanelContent, DispatcherPriority.ApplicationIdle),
+        {
+            Fill();
+            _overlayAnimator.Show(
+                () => Dispatcher.BeginInvoke(() => { _ = PopulateTemplateFontNamesAsync(); }, DispatcherPriority.ApplicationIdle),
                 backdropOwner: Window.GetWindow(this));
+        }
 
         /// <summary>Opens where the update waits.</summary>
         public void ShowUpdatesSection() => DataTab.IsChecked = true;
@@ -133,12 +138,6 @@ namespace Scriblucent.Views
             AppSettingsService.Save(settings);
         }
 
-        private void PopulatePanelContent()
-        {
-            Fill();
-            _ = PopulateTemplateFontNamesAsync();
-        }
-
         private void Fill()
         {
             var settings = AppSettingsService.Load();
@@ -157,8 +156,7 @@ namespace Scriblucent.Views
 
                 EnableAiFeaturesCheckBox.IsChecked = settings.EnableAiFeatures;
                 RepairLettersCheckBox.IsChecked = settings.RepairLettersForAi;
-                AiModels.Picked = AiModel.Find(settings.AiModelKey) ?? AiModel.All.FirstOrDefault(AiModelFiles.IsHere) ?? AiModel.Suggested(AiComputer.Here);
-                ListWhereAiRuns();
+                if (AiToolsSection.IsVisible) FillWhatAiRunsOn();
                 if (!_isDownloading) LoadLanguages();
 
                 var recent = AppSettings.NormalizeRecentItemsLimit(settings.RecentItemsLimit);
@@ -175,6 +173,20 @@ namespace Scriblucent.Views
                 RefreshUpdateStatus();
                 ShowLastBackup();
                 ShowAiFeatures(animate: false);
+            }
+            finally { _isApplyingSettings = wasApplying; }
+        }
+
+        /// <summary>Filled when its tab comes into view: asking for the graphics cards the first time takes
+        /// tens of milliseconds, which opening the panel must not wait for.</summary>
+        private void FillWhatAiRunsOn()
+        {
+            var wasApplying = _isApplyingSettings;
+            _isApplyingSettings = true;
+            try
+            {
+                AiModels.Picked = AiModel.Find(AppSettingsService.Load().AiModelKey) ?? AiModel.All.FirstOrDefault(AiModelFiles.IsHere) ?? AiModel.Suggested(AiComputer.Here);
+                ListWhereAiRuns();
             }
             finally { _isApplyingSettings = wasApplying; }
         }

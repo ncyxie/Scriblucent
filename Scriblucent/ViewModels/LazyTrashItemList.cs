@@ -81,7 +81,7 @@ internal sealed class LazyTrashItemList : IList, IReadOnlyList<TrashItemViewMode
                 return item;
 
             var entry = _shared.Entries[sourceIndex];
-            var (place, subpages) = entry.Kind == EditorDocumentKind.Note && _shared.Describe is { } describe ? describe(entry.Id) : ("", 0);
+            var (place, subpages) = Described(entry);
             item = new TrashItemViewModel(entry.Kind, entry.Id, entry.Title,
                 entry.DeletedAtUtc, entry.Source, _shared.RetentionDays, place, subpages);
             _shared.Items[sourceIndex] = item;
@@ -89,6 +89,26 @@ internal sealed class LazyTrashItemList : IList, IReadOnlyList<TrashItemViewMode
             return item;
         }
     }
+
+    private (string Place, int Subpages) Described(TrashItemEntry entry)
+        => entry.Kind == EditorDocumentKind.Note && _shared.Describe is { } describe ? describe(entry.Id) : ("", 0);
+
+    /// <summary>Whether the trash still holds just these: then its rows stay, and only their words are renewed.</summary>
+    internal bool Renew(TrashItemEntry[] entries, Func<Guid, (string Place, int Subpages)> describe)
+    {
+        if (!_shared.Entries.AsSpan().SequenceEqual(entries)) return false;
+        _shared.Describe = describe;
+        foreach (var (item, index) in _shared.CreatedIndices)
+        {
+            var (place, subpages) = Described(_shared.Entries[index]);
+            item.Renew(place, subpages);
+        }
+        return true;
+    }
+
+    /// <summary>The same rows of the same trash.</summary>
+    internal bool Shows(LazyTrashItemList other)
+        => ReferenceEquals(_shared, other._shared) && (_indices is null ? other._indices is null : other._indices is not null && _indices.AsSpan().SequenceEqual(other._indices));
 
     /// <summary>The list as shown. A page under another in the trash stands for itself only when
     /// searched for; otherwise the page above it stands for both.</summary>

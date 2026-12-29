@@ -200,6 +200,10 @@ public class PageActionsTests
         var row = listed.First(i => i.Title == "Cells");
         Assert.Equal("Biology", row.Place); Assert.Equal(1, row.Subpages); Assert.True(row.HasSubpages);
         Assert.Equal(("", 0), listed.First(i => i.Title == "Other") is var top ? (top.Place, top.Subpages) : default);
+        // Looked at again with nothing deleted since: the same rows, with the words of now.
+        vm.Notes.RenameItem(home.Document.Id, "Life"); vm.RefreshTrashedItems();
+        Assert.Same(all, vm.TrashedItems); Assert.True(all.Filter(EditorDocumentKind.Note, "").Shows(listed)); Assert.Equal("Life", row.Place);
+        vm.Notes.RenameItem(home.Document.Id, "Biology"); vm.RefreshTrashedItems();
         // Searched for, a subpage is found on its own.
         Assert.Equal("Biology / Cells", Assert.Single(all.Filter(EditorDocumentKind.Note, "membr")).Place);
         vm.PurgeTrashItemsPermanently(listed);

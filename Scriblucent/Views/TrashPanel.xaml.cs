@@ -65,9 +65,9 @@ public partial class TrashPanel : UserControl
 
     public void ShowAnimated()
     {
-        _overlayAnimator.Show(
-            () => _overlayAnimator.RunAfterFirstRender(PopulatePanelContent, DispatcherPriority.ApplicationIdle),
-            backdropOwner: Window.GetWindow(this));
+        // Before it shows: filled later, its first opening began with an empty card and tabs with no words.
+        PopulatePanelContent();
+        _overlayAnimator.Show(backdropOwner: Window.GetWindow(this));
     }
 
     /// <summary>Closed and gone. Not the same as no longer visible: the panel is also hidden for
@@ -147,11 +147,14 @@ public partial class TrashPanel : UserControl
         _suppressSelectionChanged = true;
         IsLogicalAllSelected = false;
         ClearLogicalSelectionExclusions();
-        TrashedItemsListBox.ItemsSource = filtered;
+        // The same rows stay: building them again is most of the time opening takes.
+        if (TrashedItemsListBox.ItemsSource is LazyTrashItemList shown && shown.Shows(filtered)) TrashedItemsListBox.UnselectAll();
+        else TrashedItemsListBox.ItemsSource = filtered;
         _suppressSelectionChanged = false;
 
         var isEmpty = filtered.Count == 0;
-        EmptyStateHost.Visibility = isEmpty ? Visibility.Visible : Visibility.Collapsed;
+        // Right after the start some of it may not be read yet: not called empty until it is.
+        EmptyStateHost.Visibility = isEmpty && _boundViewModel.HasReadEverything ? Visibility.Visible : Visibility.Collapsed;
         TrashedItemsListBox.Visibility = isEmpty ? Visibility.Collapsed : Visibility.Visible;
         EmptyStateHost.Title = LocalizationService.GetString(
             _activeFilter is null && string.IsNullOrWhiteSpace(_searchQuery)

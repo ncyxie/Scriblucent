@@ -46,7 +46,7 @@ internal static partial class Program
         };
         File.WriteAllText(Path.Combine(store, "notes.json"), JsonSerializer.Serialize(new NotesStoreData
         {
-            Notes = [Note("The cell cycle", genetics), Note("Mendel's laws", genetics), Note("Exam plan"), Note("Reading list"), Note("Old seminar", gone: true), Note("Old lecture", gone: true), Note("Old draft", gone: true)],
+            Notes = [Note("The cell cycle", genetics), Note("Mendel's laws", genetics), Note("Exam plan"), Note("Reading list"), Note("Old seminar", gone: true), Note("Old lecture", gone: true), Note("Old draft", gone: true), .. part == "first-opening" ? Enumerable.Range(1, 40).Select(n => Note("Old page " + n, gone: true)) : []],
             Groups = [new LibraryGroupData { GroupId = genetics, Name = "Genetics", NameVersion = 1, SortOrder = 0 }]
         }));
         var settings = new AppSettings { Theme = theme, LastView = "Notes", EnableSpellCheck = false, NoteNavigatorPinned = false, Language = language };
@@ -98,6 +98,7 @@ internal static partial class Program
             {
                 case "settings": Settings(); break;
                 case "trash": Trash(); break;
+                case "first-opening": FirstOpening(); break;
                 case "dialogs": Dialogs(); break;
                 case "backup": Backup(); break;
                 case "dashboard": Dashboard(); break;
@@ -180,6 +181,36 @@ internal static partial class Program
                 Press(Key.Escape, 700); Check(!about.IsVisible, "Escape closes About");
                 about.ShowAnimated(); Pump(1100); Click((Button)about.FindName("AboutCloseButton"), 700); Check(!about.IsVisible, "so does its X");
                 about.ShowAnimated(); Pump(1100); input.Click(about, new Point(20, about.ActualHeight / 2), 700); Check(!about.IsVisible, "and a click beside it");
+            }
+
+            // Opened for the first time since the start, a panel is whole from its first picture.
+            void FirstOpening()
+            {
+                foreach (var (name, button, panel) in new (string, string, FrameworkElement)[] { ("trash", "Trash", main.TrashPanelControl), ("settings", "Settings", main.SettingsPanelControl), ("trash again", "Trash", main.TrashPanelControl), ("settings again", "Settings", main.SettingsPanelControl) })
+                {
+                    var host = (FrameworkElement)panel.FindName("PanelMotionHost"); var clock = new Stopwatch(); var seen = new List<string>(); var last = "";
+                    string Told() => string.Join(" | ", ControlTree(host).OfType<FrameworkElement>().Where(e => e.IsVisible).Select(e => e switch
+                    {
+                        TextBlock { Text.Length: > 0 } t => t.Text, CheckBox c => c.IsChecked == true ? "[on]" : "[off]",
+                        RadioButton { Content: null } => "(a button with no words)", ListBox l => $"(list of {l.Items.Count}, {l.ActualHeight:0} high)", _ => ""
+                    }).Where(t => t.Length > 0));
+                    void Frame(object? s, EventArgs e)
+                    {
+                        if (!panel.IsVisible || host.Opacity < .05) return; if (seen.Count == 0) { Console.WriteLine($"{name} shows {clock.ElapsedMilliseconds} ms after the click"); clock.Restart(); }
+                        var told = Told(); if (told == last) return; last = told; seen.Add(told);
+                        Console.WriteLine($"{name}, {clock.ElapsedMilliseconds} ms after it shows: {told}");
+                        var n = seen.Count; Dispatcher.CurrentDispatcher.BeginInvoke(() => SaveLocalControlCapture(host, $"{name}-{n}"));
+                    }
+                    CompositionTarget.Rendering += Frame; clock.Start(); Click(ControlTree(main).OfType<ButtonBase>().First(b => b.IsVisible && b.ToolTip as string == Word(button)), 1500); CompositionTarget.Rendering -= Frame;
+                    Check(seen.Count == 1, $"{name} is whole from its first picture ({seen.Count} different ones)");
+                    Press(Key.Escape, 700);
+                }
+                // Opened while the last kind is still being read.
+                vm.EmptyTrash(); var ready = typeof(Scriblucent.Library.DocumentLibrary<QuizDocument, QuizViewModel>).GetProperty("IsReady")!; ready.SetValue(vm.Quizzes, false);
+                var trash = main.TrashPanelControl; var nothing = (FrameworkElement)trash.FindName("EmptyStateHost"); trash.ShowAnimated(); Pump(1200);
+                Check(!nothing.IsVisible && !((FrameworkElement)trash.FindName("TrashedItemsListBox")).IsVisible, "not called empty while something is still being read");
+                ready.SetValue(vm.Quizzes, true); typeof(MainViewModel).GetMethod("NoteRead", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(vm, null); Pump(500);
+                Check(nothing.IsVisible, "and said once all of it is read"); Press(Key.Escape, 700);
             }
 
             void Trash()

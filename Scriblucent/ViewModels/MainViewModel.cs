@@ -230,7 +230,7 @@ public partial class MainViewModel : ViewModelBase
         catch { /* Keep the failure visible even if logging is unavailable. */ }
 
         foreach (var library in Libraries) library.Check();
-        if (HasReadEverything) RefreshCalendarScheduledNotes();
+        NoteRead();
         if (_activeKind != kind) return;
         OnPropertyChanged(nameof(IsActiveDashboardReady));
         OnPropertyChanged(nameof(CanCreateDashboardItem));
@@ -541,11 +541,13 @@ public partial class MainViewModel : ViewModelBase
 
         // Read only for the rows shown.
         NoteHierarchy? pages = null;
-        TrashedItems = new LazyTrashItemList(items.ToArray(), LibraryFiles.TrashDays, id =>
+        (string, int) Describe(Guid id)
         {
             pages ??= Notes.PageHierarchy(trash: true);
             return (string.Join(" / ", pages.AncestorTail(id).Select(n => n.Title)), pages.Branch(id).Count(n => n.IsDeleted) - 1);
-        });
+        }
+        TrashItemEntry[] entries = [.. items];
+        if (!((LazyTrashItemList)TrashedItems).Renew(entries, Describe)) TrashedItems = new LazyTrashItemList(entries, LibraryFiles.TrashDays, Describe);
         OnPropertyChanged(nameof(TrashedItems));
     }
 

@@ -262,11 +262,6 @@ public sealed class OverlayPanelAnimator
         RunCloseTransition(afterHidden);
     }
 
-    public void RunAfterFirstRender(Action action, DispatcherPriority priority = DispatcherPriority.Background)
-    {
-        _host.Dispatcher.BeginInvoke(priority, action);
-    }
-
     /// <summary>
     /// Re-captures the blurred scrim after the window content changes (e.g. theme switch while open).
     /// </summary>

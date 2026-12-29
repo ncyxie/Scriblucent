@@ -23,7 +23,15 @@ public partial class MainViewModel
     /// <summary>The reminders whose time has come.</summary>
     public ReminderBell Bell => _bell ??= new(() => AppSettingsService.Load().Bell, () => AppSettingsService.Save(AppSettingsService.Load()));
     /// <summary>Every document has been read, or could not be.</summary>
-    private bool HasReadEverything => Libraries.All(library => library.IsReady || library.LoadFailed);
+    internal bool HasReadEverything => Libraries.All(library => library.IsReady || library.LoadFailed);
+    /// <summary>One more was read, or could not be. After the last one the bell can tell what has come, and
+    /// the trash whether it is empty.</summary>
+    private void NoteRead()
+    {
+        if (!HasReadEverything) return;
+        RefreshCalendarScheduledNotes();
+        OnPropertyChanged(nameof(TrashedItems));
+    }
     private CalendarReminderActions? _calendarReminderActions;
     internal CalendarReminderActions CalendarReminderActions => _calendarReminderActions ??= new(
         CalendarPlanner, ResolveCalendarOwner, GetCalendarOwnerSchedules, SetCalendarOwnerSchedules, RefreshCalendarPlanner);
