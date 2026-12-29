@@ -410,10 +410,10 @@ public class LibraryTreeTests
         var (_, alpha, _, _, _) = Build(vm, EditorDocumentKind.Quiz); Settled(vm);
         vm.LibraryOf(EditorDocumentKind.Quiz)!.SetFavorite(alpha, true);
         var quiz = EditorHosting.Clone(((QuizViewModel)vm.LibraryOf(EditorDocumentKind.Quiz)!.Find(alpha)!).Document);
-        quiz.Title = "Typed in its editor"; quiz.PassingScorePercent = 73; Assert.True(vm.Quizzes.CommitFromEditor(quiz));
+        quiz.Title = "Typed in its editor"; quiz.PassingScorePercent = 73; quiz.ShowAnswers = true; Assert.True(vm.Quizzes.CommitFromEditor(quiz));
         Assert.True(vm.LibraryOf(EditorDocumentKind.Quiz).Undo());
         var now = ((QuizViewModel)vm.LibraryOf(EditorDocumentKind.Quiz)!.Find(alpha)!).Document;
-        Assert.False(now.IsPinned); Assert.Equal("Typed in its editor", now.Title); Assert.Equal(73, now.PassingScorePercent);
+        Assert.False(now.IsPinned); Assert.Equal("Typed in its editor", now.Title); Assert.Equal(73, now.PassingScorePercent); Assert.True(now.ShowAnswers);
     });
 
     [Fact] public void Undo_drops_a_step_whose_document_was_deleted_for_good() => PageActionsTests.Run((vm, _) =>

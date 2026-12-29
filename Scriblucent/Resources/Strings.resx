@@ -89,6 +89,9 @@
   <data name="QuizShuffleQuestionsLabel" xml:space="preserve"><value>Shuffle questions</value></data>
   <data name="QuizShuffleOptionsLabel" xml:space="preserve"><value>Shuffle answers</value></data>
   <data name="QuizPartialCreditLabel" xml:space="preserve"><value>Partial credit for multiple choice</value></data>
+  <data name="QuizShowAnswersLabel" xml:space="preserve"><value>Show the answer after each question</value></data>
+  <data name="QuizShowAnswersNote" xml:space="preserve"><value>You see right away if you were right, and why.</value></data>
+  <data name="QuizPartlyCorrect" xml:space="preserve"><value>Partly correct</value></data>
   <data name="QuizExamModeLabel" xml:space="preserve"><value>Exam mode</value></data>
   <data name="QuizExamModeTooltip" xml:space="preserve"><value>One attempt, no going back. Closing early ends it.</value></data>
   <data name="QuizTimeLimitNone" xml:space="preserve"><value>No limit</value></data>

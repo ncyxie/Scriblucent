@@ -88,6 +88,7 @@ internal sealed class QuizKind : LibraryKind<QuizDocument, QuizViewModel>
         target.ShuffleQuestions = source.ShuffleQuestions;
         target.ShuffleOptions = source.ShuffleOptions;
         target.PartialCreditMultipleChoice = source.PartialCreditMultipleChoice;
+        target.ShowAnswers = source.ShowAnswers;
         target.ExamMode = source.ExamMode;
         target.Attempts = source.Attempts;
         target.ProgressSession = source.ProgressSession;

@@ -95,6 +95,29 @@
                     </Button>
                     <Button x:Name="NextButton" DockPanel.Dock="Right" Style="{StaticResource DialogPrimaryButtonStyle}" Click="NextButton_Click"/>
                 </DockPanel>
+                <!-- Under the button, which stays where it is to go on with. -->
+                <Border x:Name="VerdictBox" Background="{DynamicResource InputSurfaceInset}" CornerRadius="{StaticResource Radius.Control}" Padding="14,12" Margin="0,16,0,0" Visibility="Collapsed">
+                    <DockPanel>
+                        <controls:AnswerMarkBadge x:Name="VerdictMark" Margin="0,0,12,0" VerticalAlignment="Top"/>
+                        <TextBlock x:Name="VerdictByAi" DockPanel.Dock="Right" Text="{Binding [QuizMarkedByAi], Source={StaticResource Loc}}" ToolTip="{Binding [StudyAiMistakes], Source={StaticResource Loc}}" Margin="16,2,0,0" VerticalAlignment="Top"
+                                   FontSize="{StaticResource Type.Meta}" Foreground="{DynamicResource TextColorSecondary}"/>
+                        <StackPanel Margin="0,1,0,0">
+                            <TextBlock x:Name="VerdictText" FontSize="{StaticResource Type.Body}" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{DynamicResource TextColor}"/>
+                            <TextBlock x:Name="VerdictRight" Margin="0,5,0,0" TextWrapping="Wrap" FontSize="{StaticResource Type.Body}" Foreground="{DynamicResource TextColorSecondary}">
+                                <Run Text="{Binding [QuizRightAnswerLabel], Source={StaticResource Loc}, StringFormat='{}{0}:', Mode=OneWay}"/>
+                                <Run x:Name="VerdictRightAnswer" Foreground="{DynamicResource AccentSuccessSubtleForeground}"/>
+                            </TextBlock>
+                            <TextBlock x:Name="VerdictExplanation" Margin="0,5,0,0" TextWrapping="Wrap" FontSize="{StaticResource Type.Body}" Foreground="{DynamicResource TextColorSecondary}"/>
+                            <WrapPanel Margin="-11,6,0,-4">
+                                <Button x:Name="VerdictCountAsRight" Style="{StaticResource QuietWordButtonStyle}" Content="{Binding [QuizCountAsRight], Source={StaticResource Loc}}" Click="VerdictCountAsRight_Click"/>
+                                <Button x:Name="VerdictCountAsWrong" Style="{StaticResource QuietWordButtonStyle}" Content="{Binding [QuizMarkNotRight], Source={StaticResource Loc}}" Click="VerdictCountAsWrong_Click"/>
+                                <Button x:Name="VerdictShowInNote" Style="{StaticResource QuietWordButtonStyle}" Click="VerdictShowInNote_Click">
+                                    <controls:IconLabel Kind="Notes" KeepsWord="True" Text="{Binding [ShowInNote], Source={StaticResource Loc}}"/>
+                                </Button>
+                            </WrapPanel>
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
             </StackPanel>
         </ScrollViewer>
 

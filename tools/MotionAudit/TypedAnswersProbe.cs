@@ -20,8 +20,8 @@ using Scriblucent.ViewModels;
 using Scriblucent.Views;
 internal static partial class Program
 {
-    /// <summary>A quiz with typed answers, taken by hand (--typed-answers [--dark] [--lt] [--narrow]); what a model would say is written here, --model asks the one on this computer.</summary>
-    private static void ProbeTypedAnswers(string theme, string language, bool narrow, bool model)
+    /// <summary>A quiz with typed answers, taken by hand (--typed-answers [--dark] [--lt] [--narrow]); what a model would say is written here, --model asks the one on this computer. --each: every answer checked before the next question.</summary>
+    private static void ProbeTypedAnswers(string theme, string language, bool narrow, bool model, bool oneByOne)
     {
         var settings = new AppSettings { EnableAiFeatures = true, EnableSpellCheck = false, Theme = theme, Language = language, LastView = "Notes", AiModelKey = (AiModel.Find(Environment.GetEnvironmentVariable("SCRIBLUCENT_AI_MODEL")) ?? AiModel.Faster).Key };
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
@@ -101,6 +101,50 @@ internal static partial class Program
         Button Action(int number, string word) { See(number); return ControlTree(Part<ItemsControl>("ResultsQuestionsList")).OfType<Button>().First(b => b.IsVisible && b.DataContext is QuizResultItem row && row.Index == number - 1 && b.Content as string == Word(word)); }
         bool Offers(int number, string word) { See(number); return ControlTree(Part<ItemsControl>("ResultsQuestionsList")).OfType<Button>().Any(b => b.IsVisible && b.DataContext is QuizResultItem row && row.Index == number - 1 && b.Content as string == Word(word)); }
         double Percent() => Taking()!.LastAttempt!.Percentage;
+
+        if (oneByOne)
+        {
+            var one = Heart("Answer by answer"); one.ShowAnswers = true; one.Questions[0].Explanation = "Two atria above and two ventricles below."; one.Questions[1].Explanation = "The left side pumps it to the whole body.";
+            one.Questions.Insert(2, new() { Question = "Which of these are chambers?", Type = QuizQuestionType.MultipleChoice, Explanation = "The aorta is a blood vessel.", Options = [new() { Text = "Left atrium", IsCorrect = true }, new() { Text = "Aorta" }, new() { Text = "Right ventricle", IsCorrect = true }, new() { Text = "Lung" }] });
+            Open(one); Click(Named("StartQuizButton"), 900);
+            Button Next() => Part<Button>("NextButton"); string Says() => (string)Next().Content; string Verdict() => Part<Border>("VerdictBox").IsVisible ? Part<TextBlock>("VerdictText").Text : "-";
+            string Numbers() => string.Join(" ", ((ItemsControl)Taking()!.FindName("QuestionNavItemsControl")).Items.OfType<QuizNavItem>().Select(n => n.State));
+            string Marks() => string.Join(" ", Part<ItemsControl>("OptionsList").Items.OfType<QuizTakingOption>().Select(o => o.Mark));
+            void On() { var at = Current(); Click(Next(), 100); Check(Soon(() => Current() == at + 1), $"on to question {at + 2}"); Pump(400); Check(Verdict() == "-", "nothing is told of it before it is answered"); }
+            double Y() => Next().TranslatePoint(new Point(), Taking()!).Y;
+
+            Check(Says() == Word("QuizNextButton"), "a question left open can be passed by"); Answer("1"); Check(Says() == Word("StudyCheck"), "an answer is checked first"); var stood = Y();
+            Click(Next(), 500); Check(Verdict() == Word("QuizCorrect") && Marks() == "Right None", $"right: {Verdict()}, {Marks()}"); Check(Math.Abs(Y() - stood) < .5 && Says() == Word("QuizNextButton"), "the button stays under the pointer, to go on with"); Picture("each-right");
+            Answer("2"); Check(Marks() == "Right None", "a checked answer stays"); On();
+            input.Key(Taking()!, Key.D2, 150); input.Key(Taking()!, Key.Enter, 500); Check(Verdict() == Word("QuizIncorrect") && Marks() == "Right Wrong", $"wrong, by the keyboard: {Verdict()}, {Marks()}"); Picture("each-wrong");
+            Check(Numbers().StartsWith("Right Wrong None"), $"the numbers tell it at once: {Numbers()}");
+            Click(Part<Button>("VerdictShowInNote"), 1800); Check(service.Window is not null && EditorChromeContext.GetIsActive(Part<Button>("VerdictShowInNote")), "the note opens beside it"); Picture("each-note");
+            input.Key(Taking()!, Key.Enter, 900); Check(Current() == 2 && !EditorChromeContext.GetIsActive(Part<Button>("VerdictShowInNote")), "Enter goes on, and the note closes before the next question");
+            Answer("1"); Answer("2"); Click(Next(), 500); Check(Verdict() == Word("QuizIncorrect") && Marks() == "Right Wrong None None", $"where several hold, the one missed has no tick: {Marks()}"); Picture("each-several"); On();
+
+            Answer(answers[2]); Click(Next(), 900); Check(Verdict() == Word("QuizCorrect") && Part<TextBlock>("VerdictByAi").IsVisible && Part<TextBox>("OwnWordsBox").IsReadOnly, $"one's own words are compared at once: {Verdict()}"); Picture("each-typed");
+            Click(Part<Button>("VerdictCountAsWrong"), 300); Check(Verdict() == Word("QuizIncorrect") && !Part<TextBlock>("VerdictByAi").IsVisible, "the person has the last word"); Click(Part<Button>("VerdictCountAsRight"), 300); Check(Verdict() == Word("QuizCorrect"), "both ways"); On();
+            On(); // left open
+            Answer(answers[4]); input.Key(Part<TextBox>("OwnWordsBox"), Key.Enter, 900); Check(Verdict() == Word("QuizPartlyCorrect"), $"half of it: {Verdict()}"); On();
+            Answer(answers[5]); Click(Next(), 900); Check(Verdict() == Word("StudyMarkUnsure") && Part<Button>("VerdictCountAsRight").IsVisible && Part<Button>("VerdictCountAsWrong").IsVisible, $"not sure: {Verdict()}"); Picture("each-unsure");
+            Click(Part<Button>("VerdictCountAsRight"), 300); On(); Answer(answers[6]); Click(Next(), 900); Check(Verdict() == Word("QuizIncorrect"), $"something else: {Verdict()}"); On();
+            Answer(answers[7]); Click(Next(), 500); Check(Verdict() == Word("QuizResultsWaiting") && !Part<Button>("VerdictCountAsRight").IsVisible, $"while it is compared: {Verdict()}"); Picture("each-waiting"); held.SetResult(); Check(Soon(() => Verdict() == Word("QuizCorrect"), 2000), $"and then its mark: {Verdict()}");
+
+            // Left and gone on with.
+            var had = Numbers(); Click(Named("ExitQuizButton"), 900); Check(Kept(one).ProgressSession is { CheckedQuestionIds.Count: 8, SaidRightByQuestionId.Count: 2 }, "what was checked is kept");
+            var goOn = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) }; goOn.Tick += (_, _) => { if (_app.Windows.OfType<ModernMessageDialog>().FirstOrDefault(w => w.IsVisible && w.IsLoaded) is { } asked) { goOn.Stop(); input.Key(asked, Key.Enter); } };
+            goOn.Start(); Click(Named("StartQuizButton"), 1500); goOn.Stop(); Check(Taking() is not null && Current() == 8 && Verdict() == Word("QuizCorrect") && Numbers() == had, $"and is as it was: {Numbers()}");
+            Check(Part<Button>("VerdictShowInNote").IsVisible, "with its note");
+            // The one left open is answered last; then nothing is asked before the results.
+            RemainingCall(Taking()!, "GoTo", 4); Pump(700); Check(Verdict() == "-" && Says() == Word("QuizNextButton"), "the one left open is still open"); Answer(answers[3]); Click(Next(), 600); Check(Verdict() == Word("QuizCorrect") && !Part<TextBlock>("VerdictRight").IsVisible, "the same words need no comparing");
+            RemainingCall(Taking()!, "GoTo", 8); Pump(700); var asks = false;
+            var askedToo = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(150) }; askedToo.Tick += (_, _) => { if (_app.Windows.OfType<ModernMessageDialog>().FirstOrDefault(w => w.IsVisible && w.IsLoaded) is { } asked) { asks = true; askedToo.Stop(); input.Key(asked, Key.Enter); } };
+            askedToo.Start(); Click(Next(), 600); askedToo.Stop(); Check(Soon(() => Taking()!.ShowsResults, 3000) && !asks, "all seen: straight to the results"); Pump(1500); Picture("each-end");
+            Check(Shown() == Expect(("QuizResultsHalf", [6]), ("QuizResultsWrong", [2, 3, 8]), ("QuizResultsRight", [1, 4, 5, 7, 9])), $"the results say the same: {Shown()}");
+            Click(Part<Button>("RetryWrongButton"), 1200); Check(!Taking()!.ShowsResults && Verdict() == "-" && Numbers() == "None None None None", $"practising the missed starts clean: {Numbers()}"); Answer("1"); Check(Says() == Word("StudyCheck"), "and checks each too"); Click(Named("ExitQuizButton"), 900);
+            Console.WriteLine(failed == 0 ? "ALL PASS" : $"{failed} FAILED"); foreach (Window open in _app.Windows.Cast<Window>().ToList()) open.Close();
+            if (failed > 0) throw new InvalidOperationException($"{failed} checks failed."); return;
+        }
 
         var quiz = Heart("The heart quiz"); Open(quiz); Check(PageHint() == Word("QuizOwnWordsHint"), $"on the page an empty answer says own words count ('{PageHint()}')");
         var asked1 = (QuizPreviewWindow.QuizPreviewQuestion)ControlTree(session.Content).OfType<TextBox>().First(b => b.Name == "PlainTextPracticeTextBox" && b.IsVisible).DataContext; var saved1 = asked1.PlainTextAnswer;

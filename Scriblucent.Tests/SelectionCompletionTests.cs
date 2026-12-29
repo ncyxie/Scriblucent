@@ -141,11 +141,12 @@ public class SelectionCompletionTests : IDisposable
     public void Question_subset_preserves_historical_scores_and_only_selected_session_payloads()
     {
         var a = new QuizQuestion { Question = "keep", LastAttemptCorrect = true }; var b = new QuizQuestion { Question = "omit" };
-        var source = new QuizDocument { Questions = [a, b], Attempts = [new() { TotalQuestions = 2, CorrectCount = 1 }], ProgressSession = new() { Questions = [b, a], CurrentQuestionIndex = 1, FlaggedQuestionIds = [b.Id, a.Id], PlainTextAnswersByQuestionId = new() { [b.Id] = "omit", [a.Id] = "keep" } } };
+        var source = new QuizDocument { Questions = [a, b], Attempts = [new() { TotalQuestions = 2, CorrectCount = 1 }], ProgressSession = new() { Questions = [b, a], CurrentQuestionIndex = 1, FlaggedQuestionIds = [b.Id, a.Id], CheckedQuestionIds = [b.Id, a.Id], SaidRightByQuestionId = new() { [b.Id] = true, [a.Id] = false }, PlainTextAnswersByQuestionId = new() { [b.Id] = "omit", [a.Id] = "keep" } } };
         var subset = (QuizDocument)SelectionExportService.Subset(source, new HashSet<Guid> { a.Id });
         Assert.True(subset.Questions.Single().LastAttemptCorrect); Assert.Equal(2, subset.Attempts.Single().TotalQuestions);
         Assert.Equal(a.Id, subset.ProgressSession!.Questions.Single().Id); Assert.Equal(0, subset.ProgressSession.CurrentQuestionIndex);
         Assert.Equal(new[] { a.Id }, subset.ProgressSession.FlaggedQuestionIds); Assert.Single(subset.ProgressSession.PlainTextAnswersByQuestionId);
+        Assert.Equal(new[] { a.Id }, subset.ProgressSession.CheckedQuestionIds); Assert.False(subset.ProgressSession.SaidRightByQuestionId.Single().Value);
         Assert.Equal(2, source.ProgressSession.Questions.Count);
     }
     [Fact]

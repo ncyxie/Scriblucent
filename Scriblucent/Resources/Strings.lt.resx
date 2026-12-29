@@ -89,6 +89,9 @@
   <data name="QuizShuffleQuestionsLabel" xml:space="preserve"><value>Maišyti klausimus</value></data>
   <data name="QuizShuffleOptionsLabel" xml:space="preserve"><value>Maišyti atsakymus</value></data>
   <data name="QuizPartialCreditLabel" xml:space="preserve"><value>Daliniai balai už kelis atsakymus</value></data>
+  <data name="QuizShowAnswersLabel" xml:space="preserve"><value>Rodyti atsakymą po kiekvieno klausimo</value></data>
+  <data name="QuizShowAnswersNote" xml:space="preserve"><value>Iškart matysite, ar atsakėte teisingai ir kodėl.</value></data>
+  <data name="QuizPartlyCorrect" xml:space="preserve"><value>Iš dalies teisingai</value></data>
   <data name="QuizExamModeLabel" xml:space="preserve"><value>Egzamino režimas</value></data>
   <data name="QuizExamModeTooltip" xml:space="preserve"><value>Vienas bandymas, grįžti negalima. Uždarius anksčiau, jis baigiasi.</value></data>
   <data name="QuizTimeLimitNone" xml:space="preserve"><value>Be limito</value></data>

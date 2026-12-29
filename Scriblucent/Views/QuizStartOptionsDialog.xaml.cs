@@ -19,6 +19,7 @@ namespace Scriblucent.Views
         public bool ShuffleOptions { get; private set; }
         public bool PartialCreditMultipleChoice { get; private set; }
         public bool ExamMode { get; private set; }
+        public bool ShowAnswers { get; private set; }
 
         public QuizStartOptionsDialog(
             int? initialTimeLimitSeconds,
@@ -26,7 +27,8 @@ namespace Scriblucent.Views
             bool initialShuffleQuestions = false,
             bool initialShuffleOptions = false,
             bool initialPartialCredit = false,
-            bool initialExamMode = false)
+            bool initialExamMode = false,
+            bool initialShowAnswers = false)
         {
             InitializeComponent();
 
@@ -39,6 +41,7 @@ namespace Scriblucent.Views
             ShuffleOptionsCheckBox.IsChecked = initialShuffleOptions;
             PartialCreditCheckBox.IsChecked = initialPartialCredit;
             ExamModeCheckBox.IsChecked = initialExamMode;
+            ShowAnswersCheckBox.IsChecked = initialShowAnswers;
         }
 
         private void SelectTimeLimit(int seconds)
@@ -99,6 +102,7 @@ namespace Scriblucent.Views
             ShuffleOptions = ShuffleOptionsCheckBox.IsChecked == true;
             PartialCreditMultipleChoice = PartialCreditCheckBox.IsChecked == true;
             ExamMode = ExamModeCheckBox.IsChecked == true;
+            ShowAnswers = ShowAnswersCheckBox.IsChecked == true;
 
             if (TimeLimitComboBox.SelectedItem is ComboBoxItem { Tag: string tag }
                 && string.Equals(tag, "custom", StringComparison.Ordinal))

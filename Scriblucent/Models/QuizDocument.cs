@@ -33,6 +33,8 @@ public sealed class QuizDocument : Library.ILibraryDocument
     public bool ShuffleQuestions { get; set; }
     public bool ShuffleOptions { get; set; }
     public bool PartialCreditMultipleChoice { get; set; }
+    /// <summary>For practice: each answer is checked, and explained, before the next question.</summary>
+    public bool ShowAnswers { get; set; }
 
     // Exam conditions: no going back to a previous question once you've moved past it, and no
     // resuming a closed-mid-way attempt (closing it counts as forfeiting - starting over from
@@ -82,6 +84,10 @@ public sealed class QuizProgressSession
 
     // QuestionIds the student flagged for later review (Moodle-style).
     public List<Guid> FlaggedQuestionIds { get; set; } = new();
+
+    // Checked one by one (ShowAnswers): their answers stay. What the person said of a typed one.
+    public List<Guid> CheckedQuestionIds { get; set; } = new();
+    public Dictionary<Guid, bool> SaidRightByQuestionId { get; set; } = new();
 
     public int TimeLimitSeconds { get; set; }
     public long ElapsedSeconds { get; set; }

@@ -30,6 +30,7 @@
                 <controls:SettingRow Title="{Binding [QuizShuffleQuestionsLabel], Source={StaticResource Loc}}"><CheckBox x:Name="ShuffleQuestionsCheckBox" Style="{StaticResource SettingsSwitchStyle}"/></controls:SettingRow>
                 <controls:SettingRow Title="{Binding [QuizShuffleOptionsLabel], Source={StaticResource Loc}}"><CheckBox x:Name="ShuffleOptionsCheckBox" Style="{StaticResource SettingsSwitchStyle}"/></controls:SettingRow>
                 <controls:SettingRow Title="{Binding [QuizPartialCreditLabel], Source={StaticResource Loc}}"><CheckBox x:Name="PartialCreditCheckBox" Style="{StaticResource SettingsSwitchStyle}"/></controls:SettingRow>
+                <controls:SettingRow Title="{Binding [QuizShowAnswersLabel], Source={StaticResource Loc}}" Note="{Binding [QuizShowAnswersNote], Source={StaticResource Loc}}"><CheckBox x:Name="ShowAnswersCheckBox" Style="{StaticResource SettingsSwitchStyle}"/></controls:SettingRow>
                 <controls:SettingRow Title="{Binding [QuizExamModeLabel], Source={StaticResource Loc}}" Note="{Binding [QuizExamModeTooltip], Source={StaticResource Loc}}"><CheckBox x:Name="ExamModeCheckBox" Style="{StaticResource SettingsSwitchStyle}"/></controls:SettingRow>
             </StackPanel></controls:RowGroup>
             </ScrollViewer>

@@ -31,6 +31,7 @@ public partial class QuizTaking : UserControl
     private readonly HashSet<int> _hintsShown = [];
     private readonly Dictionary<int, (string Given, Task<AnswerMark> Mark)> _compared = [];
     private readonly Dictionary<int, bool> _personSays = [];
+    private readonly HashSet<int> _checked = [];
     private CancellationTokenSource _comparing = new();
     private readonly ObservableCollection<object> _results = [];
     private List<QuizNavItem> _numbers = [];
@@ -153,7 +154,9 @@ public partial class QuizTaking : UserControl
                 var chosen = indexes.Where(index => index >= 0 && index < question.Options.Count).Select(index => question.Options[index]).ToList();
                 if (chosen.Count > 0) _answers[i] = chosen;
             }
-            if (i != _current) Compare(i);
+            if (from.SaidRightByQuestionId.TryGetValue(question.Id, out var right)) _personSays[i] = right;
+            if (from.CheckedQuestionIds.Contains(question.Id) && IsAnswered(i)) _ = CheckAsync(i);
+            else if (i != _current) Compare(i);
         }
     }
 
@@ -176,6 +179,8 @@ public partial class QuizTaking : UserControl
             var question = _quiz.Questions[i];
             if (_flagged.Contains(i)) session.FlaggedQuestionIds.Add(question.Id);
             if (!IsAnswered(i)) continue;
+            if (_checked.Contains(i)) session.CheckedQuestionIds.Add(question.Id);
+            if (_personSays.TryGetValue(i, out var right)) session.SaidRightByQuestionId[question.Id] = right;
             if (question.Type == QuizQuestionType.PlainText) session.PlainTextAnswersByQuestionId[question.Id] = OwnWords(_answers[i]);
             else session.SelectedOptionIndexesByQuestionId[question.Id] = [.. _answers[i].Select(option => question.Options.IndexOf(option)).Where(index => index >= 0)];
         }
@@ -219,11 +224,11 @@ public partial class QuizTaking : UserControl
 
         var hint = question.Hint?.Trim() ?? string.Empty;
         HintTextBlock.Text = hint;
-        ShowHintButton.Visibility = Shown(hint.Length > 0 && !_hintsShown.Contains(_current));
+        ShowHintButton.Visibility = Shown(hint.Length > 0 && !_hintsShown.Contains(_current) && !_checked.Contains(_current));
         HintBox.Visibility = Shown(hint.Length > 0 && _hintsShown.Contains(_current));
 
         PreviousButton.Visibility = Shown(_current > 0 && !_quiz.ExamMode);
-        NextButton.Content = LocalizationService.GetString(IsLast ? "QuizSubmitDialogConfirm" : "QuizNextButton");
+        ShowVerdict();
         ShowFlag();
         ShowNumbers();
         QuestionScroller.ScrollToTop();
@@ -243,6 +248,8 @@ public partial class QuizTaking : UserControl
         if (index < 0 || index >= _quiz.Questions.Count || index == _current) return;
         var direction = index > _current ? 1 : -1;
         Compare(_current);
+        // The note would answer the next question.
+        Note?.Close();
         _current = index;
         ProgressChanged?.Invoke();
         if (UiMotion.IsMotionDisabled) { LoadQuestion(); FocusAnswer(); return; }
@@ -270,10 +277,12 @@ public partial class QuizTaking : UserControl
 
     private void Choose(QuizTakingOption option)
     {
+        if (_checked.Contains(_current)) return;
         var chosen = _answers.TryGetValue(_current, out var before) ? before : _answers[_current] = [];
         if (!option.IsSquare) { chosen.Clear(); chosen.Add(option.Option); }
         else if (!chosen.Remove(option.Option)) chosen.Add(option.Option);
         ShowChosen();
+        ShowNext();
         ShowNumbers();
         ProgressChanged?.Invoke();
     }
@@ -289,8 +298,93 @@ public partial class QuizTaking : UserControl
         if (_loading) return;
         _answers[_current] = [OwnWords(OwnWordsBox.Text)];
         ShowOwnWordsCount();
+        ShowNext();
         ShowNumbers();
         ProgressChanged?.Invoke();
+    }
+
+    // Each answer checked before the next question
+
+    /// <summary>What the button does now: an answer is checked first, a question left open is passed by.</summary>
+    private bool Checks => _quiz.ShowAnswers && IsAnswered(_current) && !_checked.Contains(_current);
+
+    private void ShowNext()
+        => NextButton.Content = LocalizationService.GetString(Checks ? "StudyCheck" : IsLast ? "QuizSubmitDialogConfirm" : "QuizNextButton");
+
+    private void CheckCurrent()
+    {
+        _ = CheckAsync(_current);
+        ShowHintButton.Visibility = Visibility.Collapsed;
+        ShowVerdict();
+        ShowNumbers();
+        VerdictBox.Opacity = 0;
+        UiMotion.Fade(VerdictBox, 1, UiMotion.OpenMs, UiMotion.OutQuad);
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => VerdictBox.BringIntoView());
+        ProgressChanged?.Invoke();
+    }
+
+    /// <summary>The answer stays as it is now; a typed one may need the model for its mark.</summary>
+    private async Task CheckAsync(int index)
+    {
+        _checked.Add(index);
+        Compare(index);
+        if (!_compared.TryGetValue(index, out var compared) || compared.Mark.IsCompleted) return;
+        var comparing = _comparing;
+        await Task.WhenAny(compared.Mark);
+        if (comparing.IsCancellationRequested || ShowsResults) return;
+        ShowNumbers();
+        if (index == _current) ShowVerdict();
+    }
+
+    private void ShowVerdict()
+    {
+        var isChecked = _checked.Contains(_current);
+        foreach (var option in OptionsList.Items.OfType<QuizTakingOption>()) option.IsChecked = isChecked;
+        OptionsList.IsHitTestVisible = !isChecked;
+        OwnWordsBox.IsReadOnly = isChecked;
+        VerdictBox.Visibility = Shown(isChecked);
+        Breath.Stop(VerdictMark);
+        ShowNext();
+        if (!isChecked) return;
+
+        var answer = Answer(Question, _current);
+        VerdictMark.Mark = answer.Mark;
+        if (answer.Mark == AnswerMark.Waiting) Breath.Start(VerdictMark);
+        VerdictText.Text = LocalizationService.GetString(answer.Mark switch
+        {
+            AnswerMark.Right => "QuizCorrect",
+            AnswerMark.Half => "QuizPartlyCorrect",
+            AnswerMark.Wrong => "QuizIncorrect",
+            AnswerMark.Waiting => "QuizResultsWaiting",
+            _ => "StudyMarkUnsure"
+        });
+        VerdictByAi.Visibility = Shown(answer.IsByAi);
+        VerdictRight.Visibility = Shown(answer.IsOwnWords);
+        VerdictRightAnswer.Text = Question.PlainTextAnswer;
+        VerdictExplanation.Text = Question.Explanation?.Trim();
+        VerdictExplanation.Visibility = Shown(!string.IsNullOrEmpty(VerdictExplanation.Text));
+        VerdictCountAsRight.Visibility = Shown(answer.IsOwnWords && answer.Mark is not (AnswerMark.Right or AnswerMark.Waiting));
+        VerdictCountAsWrong.Visibility = Shown(answer.IsOwnWords && answer.Mark is AnswerMark.Right or AnswerMark.Unsure);
+        ShowNoted();
+    }
+
+    private void VerdictCountAsRight_Click(object sender, RoutedEventArgs e) => DecideNow(true);
+    private void VerdictCountAsWrong_Click(object sender, RoutedEventArgs e) => DecideNow(false);
+
+    private void DecideNow(bool right)
+    {
+        _personSays[_current] = right;
+        ShowVerdict();
+        ShowNumbers();
+        FocusAnswer();
+        ProgressChanged?.Invoke();
+    }
+
+    private void VerdictShowInNote_Click(object sender, RoutedEventArgs e)
+    {
+        ShowInNote(_current);
+        // Enter goes on from here.
+        FocusAnswer();
     }
 
     // The count matters only when the limit comes near.
@@ -343,7 +437,7 @@ public partial class QuizTaking : UserControl
             item.IsFlagged = _flagged.Contains(item.Index);
             item.IsCurrent = !ShowsResults && item.Index == _current;
             item.CanJump = ShowsResults || !_quiz.ExamMode;
-            item.State = !ShowsResults ? answered ? QuizNumberState.Answered : QuizNumberState.None : MarkOf(item.Index) switch
+            item.State = !ShowsResults && !_checked.Contains(item.Index) ? answered ? QuizNumberState.Answered : QuizNumberState.None : MarkOf(item.Index) switch
             {
                 AnswerMark.Right => QuizNumberState.Right,
                 AnswerMark.Half => QuizNumberState.Partly,
@@ -362,7 +456,7 @@ public partial class QuizTaking : UserControl
         }
         NavStatusText.Text = ShowsResults ? LocalizationService.GetString("QuizNavResultsHint")
             : _quiz.ExamMode ? LocalizationService.GetString("QuizNavExamHint")
-            : string.Format(LocalizationService.GetString("QuizAnsweredCountFormat"), _numbers.Count(item => item.State == QuizNumberState.Answered), _numbers.Count);
+            : string.Format(LocalizationService.GetString("QuizAnsweredCountFormat"), _numbers.Count(item => IsAnswered(item.Index)), _numbers.Count);
         if (!ShowsResults && _numbers.Count > 0) (QuestionNavItemsControl.ItemContainerGenerator.ContainerFromIndex(_current) as FrameworkElement)?.BringIntoView();
     }
 
@@ -377,7 +471,10 @@ public partial class QuizTaking : UserControl
 
     private void NextButton_Click(object sender, RoutedEventArgs e)
     {
+        if (Checks) { CheckCurrent(); return; }
         if (!IsLast) { GoTo(_current + 1); return; }
+        // Every answer has been seen: nothing is left to think over.
+        if (_checked.Count == _quiz.Questions.Count) { ShowResults(); return; }
         Compare(_current); // while the question is on the screen
         if (ModernDialog.Show(
                 Window.GetWindow(this),
@@ -633,7 +730,7 @@ public partial class QuizTaking : UserControl
         };
     }
 
-    /// <summary>The quiz's note, to be read beside the results; never while questions are asked.</summary>
+    /// <summary>The quiz's note, to be read beside the results or a checked answer; never while a question is asked.</summary>
     internal NotePanel? Note
     {
         get;
@@ -642,6 +739,7 @@ public partial class QuizTaking : UserControl
             if (field is { } before) { before.Changed -= ShowNoted; before.Left -= FocusResults; before.Moving -= FitWidth; }
             field = value;
             if (value is not null) { value.Changed += ShowNoted; value.Left += FocusResults; value.Moving += FitWidth; }
+            ShowNoted();
         }
     }
 
@@ -651,12 +749,18 @@ public partial class QuizTaking : UserControl
     {
         foreach (var row in _results.OfType<QuizResultSection>().SelectMany(section => section.Rows))
             (row.HasNote, row.IsInNote) = (Note?.HasNote == true, _quiz.Questions[row.Index].Id.Equals(Note?.Shows));
+        VerdictShowInNote.Visibility = Shown(Note?.HasNote == true);
+        EditorChromeContext.SetIsActive(VerdictShowInNote, Question.Id.Equals(Note?.Shows));
     }
 
     private void ShowInNote(object source)
     {
-        if (source is not FrameworkElement { DataContext: QuizResultItem row }) return;
-        var question = _quiz.Questions[row.Index];
+        if (source is FrameworkElement { DataContext: QuizResultItem row }) ShowInNote(row.Index);
+    }
+
+    private void ShowInNote(int index)
+    {
+        var question = _quiz.Questions[index];
         // "True" stands in no note: what it is said of does.
         var answer = question.Type switch
         {
@@ -723,6 +827,7 @@ public partial class QuizTaking : UserControl
             ShuffleQuestions = quiz.ShuffleQuestions,
             ShuffleOptions = quiz.ShuffleOptions,
             PartialCreditMultipleChoice = quiz.PartialCreditMultipleChoice,
+            ShowAnswers = quiz.ShowAnswers,
             ExamMode = quiz.ExamMode
         };
     }
@@ -734,7 +839,7 @@ public partial class QuizTaking : UserControl
         _quiz = quiz;
         ShuffleAsAsked(_quiz);
         _current = 0;
-        _answers.Clear(); _flagged.Clear(); _hintsShown.Clear(); _compared.Clear(); _personSays.Clear(); _results.Clear();
+        _answers.Clear(); _flagged.Clear(); _hintsShown.Clear(); _compared.Clear(); _personSays.Clear(); _checked.Clear(); _results.Clear();
         _comparing = new();
         _celebrated = false;
         Breath.Stop(ResultsEmblem);

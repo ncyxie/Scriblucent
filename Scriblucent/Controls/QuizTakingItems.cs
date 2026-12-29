@@ -26,10 +26,15 @@ internal sealed class QuizTakingOption(QuizOption option, int index, bool isSqua
     public string Letter { get; } = QuizOptionMarker.LetterFromIndex(index);
     public bool IsSquare { get; } = isSquare;
     public bool IsSelected { get; set { Set(ref field, value); Changed(nameof(Mark)); } }
-    public QuizOptionState Mark => IsSelected ? QuizOptionState.Chosen : QuizOptionState.None;
-    // The row is drawn like the editor's, which also marks checked answers; here they are only told at the end.
-    public bool IsCorrectAfterSubmit => false;
-    public bool IsIncorrectSelectedAfterSubmit => false;
+    /// <summary>The question is answered for good, and its right answer shows.</summary>
+    public bool IsChecked { get; set { if (field == value) return; field = value; Changed(string.Empty); } }
+    // Where several hold, one without a tick was not chosen.
+    public QuizOptionState Mark => !IsChecked ? IsSelected ? QuizOptionState.Chosen : QuizOptionState.None
+        : Option.IsCorrect ? IsSelected || !IsSquare ? QuizOptionState.Right : QuizOptionState.None
+        : IsSelected ? QuizOptionState.Wrong : QuizOptionState.None;
+    // The row is drawn like the editor's.
+    public bool IsCorrectAfterSubmit => IsChecked && Option.IsCorrect;
+    public bool IsIncorrectSelectedAfterSubmit => IsChecked && IsSelected && !Option.IsCorrect;
 }
 
 internal enum QuizNumberState { None, Answered, Right, Partly, Wrong }

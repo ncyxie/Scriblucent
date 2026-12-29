@@ -59,6 +59,8 @@ internal static class SelectionExportService
                 session.SelectedOptionIndexesByQuestionId = session.SelectedOptionIndexesByQuestionId.Where(pair => ids.Contains(pair.Key)).ToDictionary();
                 session.PlainTextAnswersByQuestionId = session.PlainTextAnswersByQuestionId.Where(pair => ids.Contains(pair.Key)).ToDictionary();
                 session.FlaggedQuestionIds = session.FlaggedQuestionIds.Where(ids.Contains).ToList();
+                session.CheckedQuestionIds = session.CheckedQuestionIds.Where(ids.Contains).ToList();
+                session.SaidRightByQuestionId = session.SaidRightByQuestionId.Where(pair => ids.Contains(pair.Key)).ToDictionary();
                 session.CurrentQuestionIndex = Math.Max(0, session.Questions.FindIndex(question => question.Id == current));
                 if (session.Questions.Count == 0) copy.ProgressSession = null;
             }

@@ -469,8 +469,8 @@ internal static partial class Program
                 Check(Ask(ModernDialogTone.Question, d => { Click((Button)d.FindName("SecondaryButton"), 500); return true; }) == ModernDialogResult.Secondary, "the middle one is its own answer");
 
                 var options = new QuizStartOptionsDialog(0, 60, false, false, false, false) { Owner = main }; bool? done = null;
-                Asked(() => done = options.ShowDialog(), d => { Click((CheckBox)d.FindName("ShuffleQuestionsCheckBox")); Click((CheckBox)d.FindName("ExamModeCheckBox")); Click(ControlTree(d).OfType<Button>().First(b => b.IsDefault), 500); return true; });
-                Check(done == true && options.ShuffleQuestions && options.ExamMode && options.PassingScorePercent == 60, "quiz options are switches, and are taken");
+                Asked(() => done = options.ShowDialog(), d => { Click((CheckBox)d.FindName("ShuffleQuestionsCheckBox")); Click((CheckBox)d.FindName("ExamModeCheckBox")); Click((CheckBox)d.FindName("ShowAnswersCheckBox")); SaveControlCapture((FrameworkElement)d.Content, $"quiz-options-{theme}"); Click(ControlTree(d).OfType<Button>().First(b => b.IsDefault), 500); return true; });
+                Check(done == true && options.ShuffleQuestions && options.ExamMode && options.ShowAnswers && options.PassingScorePercent == 60, "quiz options are switches, and are taken");
 
                 var many = new BulkRenameDialog([.. vm.Notes.Items.Select(n => new RenameTarget(n.Document.Id, n.Title))]) { Owner = main };
                 Asked(() => done = many.ShowDialog(), d => { ((ComboBox)d.FindName("ModeBox")).SelectedIndex = (int)BulkRenameMode.Affixes; Pump(300); var prefix = (TextBox)d.FindName("PrefixBox"); Click(prefix); input.Type(prefix, "New ", 700); Click((Button)d.FindName("ApplyButton"), 500); return true; });

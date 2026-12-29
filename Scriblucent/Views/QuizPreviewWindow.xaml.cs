@@ -326,6 +326,7 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
             ShuffleQuestions = _sourceDocument.ShuffleQuestions,
             ShuffleOptions = _sourceDocument.ShuffleOptions,
             PartialCreditMultipleChoice = _sourceDocument.PartialCreditMultipleChoice,
+            ShowAnswers = _sourceDocument.ShowAnswers,
             ExamMode = _sourceDocument.ExamMode,
             Attempts = _sourceDocument.Attempts?.ToList() ?? existingDocument?.Attempts?.ToList() ?? new List<QuizAttempt>(),
             ProgressSession = _sourceDocument.ProgressSession,
@@ -414,7 +415,8 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
             quizDocument.ShuffleQuestions,
             quizDocument.ShuffleOptions,
             quizDocument.PartialCreditMultipleChoice,
-            quizDocument.ExamMode)
+            quizDocument.ExamMode,
+            quizDocument.ShowAnswers)
         {
             Owner = WorkspaceOwner
         };
@@ -428,6 +430,7 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
         _sourceDocument.ShuffleQuestions = optionsDialog.ShuffleQuestions;
         _sourceDocument.ShuffleOptions = optionsDialog.ShuffleOptions;
         _sourceDocument.PartialCreditMultipleChoice = optionsDialog.PartialCreditMultipleChoice;
+        _sourceDocument.ShowAnswers = optionsDialog.ShowAnswers;
         _sourceDocument.ExamMode = optionsDialog.ExamMode;
         if (optionsDialog.ExamMode && _sourceDocument.ProgressSession is not null)
         {
