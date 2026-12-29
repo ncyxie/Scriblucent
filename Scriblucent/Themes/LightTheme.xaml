@@ -223,9 +223,8 @@
     <SolidColorBrush x:Key="IconButtonHoverBackground" Color="#D7DEF0"/>
     <SolidColorBrush x:Key="IconButtonPressedBackground" Color="#C9D3E8"/>
     <!-- A button without a plate: a light tint under the pointer, a stronger one when pressed. -->
-    <SolidColorBrush x:Key="QuietHoverBackground" Color="#17435CEC"/>
+    <SolidColorBrush x:Key="QuietHoverBackground" Color="#11435CEC"/>
     <SolidColorBrush x:Key="QuietPressedBackground" Color="#29435CEC"/>
-    <SolidColorBrush x:Key="EditorToolActiveBackground" Color="#EEF0FE"/>
     <SolidColorBrush x:Key="EditorToolActiveBorder" Color="#8B96F0"/>
     <SolidColorBrush x:Key="EditorToolActiveForeground" Color="#2E3FA8"/>
 

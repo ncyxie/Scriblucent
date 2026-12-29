@@ -74,6 +74,15 @@ public class CommandLightTests
         CommandLightBehavior.PreviewPointer(actions, point, true); Pump(230);
         var light = CommandLightBehavior.LightFor(accept)!;
         Assert.True(light.RadiusX < 80); Assert.True(light.RadiusY < 80); Assert.True(light.Strength > .5);
+        // The one beside it catches that light, in the colour of the button it comes from, until the pointer is on it.
+        var beside = CommandLightBehavior.LightFor(cancel)!;
+        Assert.True(beside.Strength > .5); Assert.Equal((1, 0), (light.Own, beside.Own));
+        Assert.Equal(CommandSurfaceLight.Thrown((FrameworkElement)VisualTreeHelper.GetChild(accept, 0)), beside.Caught);
+        CommandLightBehavior.PreviewPointer(actions, cancel.TranslatePoint(new Point(8, 20), actions), true); Pump(230);
+        Assert.Equal((0, 1), (light.Own, beside.Own)); Assert.True(light.Strength > .5);
+        CommandLightBehavior.PreviewPointer(actions, new Point(-50, -50), false); Pump(230);
+        Assert.Equal((0, 0), (light.Strength, beside.Strength));
+        CommandLightBehavior.PreviewPointer(actions, point, true); Pump(230);
         host.Root.Children.Remove(actions); Pump(40);
         Assert.Null(CommandLightBehavior.LightFor(accept));
         host.Root.Children.Add(actions); Pump(40);

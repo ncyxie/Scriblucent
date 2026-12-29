@@ -63,7 +63,7 @@ internal sealed class ReviewList : Grid
     /// <summary>Tints the button of what the note beside the list shows.</summary>
     internal void ShowNoteOf(object? shown)
     {
-        foreach (var (item, button) in _notes) button.Tag = ReferenceEquals(item, shown);
+        foreach (var (item, button) in _notes) EditorChromeContext.SetIsActive(button, ReferenceEquals(item, shown));
     }
 
     private DockPanel Row(ReviewItem item, Action<ReviewItem>? showInNote)
@@ -75,7 +75,7 @@ internal sealed class ReviewList : Grid
         if (showInNote is not null)
         {
             var note = new Button { Content = new AppIcon { Kind = AppIconKind.Notes, Width = 16, Height = 16 }, ToolTip = Text("ShowInNote"), Width = 32, Padding = new Thickness(0) };
-            note.SetResourceReference(StyleProperty, "ShowInNoteButtonStyle");
+            note.SetResourceReference(StyleProperty, "QuietWordButtonStyle");
             AutomationProperties.SetName(note, Text("ShowInNote"));
             note.Click += (_, _) => showInNote(item);
             _notes.Add((item, note));

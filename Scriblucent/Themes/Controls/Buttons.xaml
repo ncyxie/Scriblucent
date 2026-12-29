@@ -11,11 +11,9 @@
     </ResourceDictionary.MergedDictionaries>
 
     <!-- Disclosure is an action, not a persistent selection. The chevron owns expanded state. -->
-    <Style x:Key="DisclosureHeaderToggleButtonStyle" TargetType="ToggleButton" BasedOn="{StaticResource ButtonFaceStyle}">
+    <Style x:Key="DisclosureHeaderToggleButtonStyle" TargetType="ToggleButton" BasedOn="{StaticResource QuietFaceStyle}">
         <Setter Property="FontSize" Value="{StaticResource Type.Control.Form}"/>
-        <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
         <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
-        <Setter Property="Background" Value="Transparent"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
         <Setter Property="Padding" Value="10,8"/>
         <Setter Property="MinHeight" Value="36"/>
@@ -54,12 +52,10 @@
     </Style>
 
     <!-- An icon that shows its face only under the pointer. -->
-    <Style x:Key="QuietIconButtonStyle" TargetType="Button" BasedOn="{StaticResource ToolbarIconButtonStyle}">
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
-        <Setter Property="controls:InteractionSurface.HoverBackground" Value="{DynamicResource QuietHoverBackground}"/>
-        <Setter Property="controls:InteractionSurface.PressedBackground" Value="{DynamicResource QuietPressedBackground}"/>
-        <Setter Property="Focusable" Value="True"/>
+    <Style x:Key="QuietIconButtonStyle" TargetType="Button" BasedOn="{StaticResource SwitchFaceStyle}">
+        <Setter Property="Width" Value="32"/>
+        <Setter Property="Height" Value="32"/>
+        <Setter Property="FontSize" Value="{StaticResource Type.Body}"/>
     </Style>
     <!-- A small action said in a word. -->
     <Style x:Key="QuietWordButtonStyle" TargetType="Button" BasedOn="{StaticResource QuietIconButtonStyle}">
@@ -67,34 +63,14 @@
         <Setter Property="Padding" Value="11,0"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
     </Style>
-    <!-- Shows the place in the note; tinted (Tag) while that is what the note beside it shows. -->
-    <Style x:Key="ShowInNoteButtonStyle" TargetType="Button" BasedOn="{StaticResource QuietWordButtonStyle}">
-        <Style.Triggers>
-            <Trigger Property="Tag">
-                <Trigger.Value><sys:Boolean>True</sys:Boolean></Trigger.Value>
-                <Setter Property="Background" Value="{DynamicResource AccentPrimarySubtleHover}"/>
-                <Setter Property="Foreground" Value="{DynamicResource AccentPrimarySubtleForeground}"/>
-            </Trigger>
-        </Style.Triggers>
-    </Style>
     <!-- One of a few pages or filters: the one shown is tinted. -->
-    <Style x:Key="TabButtonStyle" TargetType="RadioButton" BasedOn="{StaticResource ButtonFaceStyle}">
+    <Style x:Key="TabButtonStyle" TargetType="RadioButton" BasedOn="{StaticResource SwitchFaceStyle}">
         <Setter Property="Height" Value="32"/>
         <Setter Property="Padding" Value="11,0"/>
         <Setter Property="Margin" Value="0,0,2,0"/>
         <Setter Property="FontSize" Value="{StaticResource Type.Body}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
-        <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Foreground" Value="{DynamicResource TextColorSecondary}"/>
-        <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
-        <Setter Property="controls:InteractionSurface.HoverBackground" Value="{DynamicResource QuietHoverBackground}"/>
-        <Setter Property="controls:InteractionSurface.PressedBackground" Value="{DynamicResource QuietPressedBackground}"/>
-        <Style.Triggers>
-            <Trigger Property="IsChecked" Value="True">
-                <Setter Property="Background" Value="{DynamicResource AccentPrimarySubtleHover}"/>
-                <Setter Property="Foreground" Value="{DynamicResource AccentPrimarySubtleForeground}"/>
-            </Trigger>
-        </Style.Triggers>
     </Style>
     <!-- How many wait, at a button's corner. -->
     <Style x:Key="CountBadgeStyle" TargetType="ContentControl">
@@ -139,7 +115,7 @@
         <Setter Property="controls:SurfaceMaterial.Kind" Value="Tinted"/>
     </Style>
     <!-- How well a card was known: a tint of its own for each answer, its time under the word. -->
-    <Style x:Key="StudyGradeButtonStyle" TargetType="Button" BasedOn="{StaticResource QuietIconButtonStyle}">
+    <Style x:Key="StudyGradeButtonStyle" TargetType="Button" BasedOn="{StaticResource QuietFaceStyle}">
         <Setter Property="Width" Value="NaN"/>
         <Setter Property="Height" Value="54"/>
         <Setter Property="Margin" Value="5,0"/>
@@ -147,7 +123,13 @@
         <Setter Property="FontSize" Value="{StaticResource Type.Body}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Focusable" Value="False"/>
-        <Setter Property="controls:SurfaceMaterial.Kind" Value="Tinted"/>
+        <Style.Triggers>
+            <!-- The one a typed answer points at. -->
+            <Trigger Property="controls:EditorChromeContext.IsActive" Value="True">
+                <Setter Property="BorderBrush" Value="{DynamicResource AccentRimBrush}"/>
+                <Setter Property="BorderThickness" Value="2"/>
+            </Trigger>
+        </Style.Triggers>
     </Style>
     <Style x:Key="DashboardDisclosureButtonStyle" TargetType="Button" BasedOn="{StaticResource QuietIconButtonStyle}">
         <Setter Property="Width" Value="{StaticResource Control.Size.Section}"/>
@@ -244,19 +226,12 @@
     </Style>
 
     <!-- The bar at the top of every editor: quiet icons, quiet icons with a word (IconLabel), lines
-         between their groups, and one main button at the end. A tool that is switched on
-         (EditorChromeContext.IsActive) is tinted. -->
+         between their groups, and one main button at the end. -->
     <Style x:Key="EditorToolIconButtonStyle" TargetType="Button" BasedOn="{StaticResource QuietIconButtonStyle}">
         <Setter Property="Margin" Value="0,0,2,0"/>
         <Setter Property="FontSize" Value="{StaticResource Type.SectionTitle}"/>
         <Setter Property="FontWeight" Value="Normal"/>
         <Setter Property="Focusable" Value="False"/>
-        <Style.Triggers>
-            <Trigger Property="controls:EditorChromeContext.IsActive" Value="True">
-                <Setter Property="Background" Value="{DynamicResource AccentPrimarySubtle}"/>
-                <Setter Property="Foreground" Value="{DynamicResource AccentPrimarySubtleForeground}"/>
-            </Trigger>
-        </Style.Triggers>
     </Style>
     <Style x:Key="EditorBarButtonStyle" TargetType="Button" BasedOn="{StaticResource EditorToolIconButtonStyle}">
         <Setter Property="Width" Value="NaN"/>
@@ -294,22 +269,12 @@
     </Style>
 
     <!-- ToggleButton counterpart to EditorToolIconButtonStyle: checked is switched on. -->
-    <Style x:Key="EditorToolIconToggleButtonStyle" TargetType="ToggleButton" BasedOn="{StaticResource ButtonFaceStyle}">
+    <Style x:Key="EditorToolIconToggleButtonStyle" TargetType="ToggleButton" BasedOn="{StaticResource SwitchFaceStyle}">
         <Setter Property="Width" Value="32"/>
         <Setter Property="Height" Value="32"/>
         <Setter Property="Margin" Value="0,0,2,0"/>
         <Setter Property="FontSize" Value="{StaticResource Type.SectionTitle}"/>
         <Setter Property="Focusable" Value="False"/>
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
-        <Setter Property="controls:InteractionSurface.HoverBackground" Value="{DynamicResource QuietHoverBackground}"/>
-        <Setter Property="controls:InteractionSurface.PressedBackground" Value="{DynamicResource QuietPressedBackground}"/>
-        <Style.Triggers>
-            <Trigger Property="IsChecked" Value="True">
-                <Setter Property="Background" Value="{DynamicResource AccentPrimarySubtle}"/>
-                <Setter Property="Foreground" Value="{DynamicResource AccentPrimarySubtleForeground}"/>
-            </Trigger>
-        </Style.Triggers>
     </Style>
 
     <!-- A colour to pick or change: the button is the colour, so it takes no wash, only the light on its edge. -->
@@ -325,25 +290,16 @@
     </Style>
 
     <!-- Full-row links keep the command contour and keyboard focus, with a transparent rest face. -->
-    <Style x:Key="LinkRowButtonStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-        <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
-        <Setter Property="controls:InteractionSurface.Role" Value="Compact"/>
-        <Setter Property="controls:InteractionSurface.HoverBackground" Value="{DynamicResource AccentPrimarySubtle}"/>
-        <Setter Property="controls:InteractionSurface.PressedBackground" Value="{DynamicResource SelectionBackground}"/>
-        <Setter Property="Background" Value="Transparent"/>
+    <Style x:Key="LinkRowButtonStyle" TargetType="Button" BasedOn="{StaticResource QuietFaceStyle}">
         <Setter Property="Foreground" Value="{DynamicResource TextColor}"/>
+        <Setter Property="FontSize" Value="{StaticResource Type.Body}"/>
         <Setter Property="MinHeight" Value="40"/>
         <Setter Property="Padding" Value="12,9"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
     </Style>
 
     <!-- A page's place among its parents, above its title: quiet text links that wash on hover. -->
-    <Style x:Key="PageCrumbButtonStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-        <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
-        <Setter Property="controls:InteractionSurface.Role" Value="Compact"/>
-        <Setter Property="controls:InteractionSurface.HoverBackground" Value="{DynamicResource IconButtonHoverBackground}"/>
-        <Setter Property="controls:InteractionSurface.PressedBackground" Value="{DynamicResource IconButtonPressedBackground}"/>
-        <Setter Property="Background" Value="Transparent"/>
+    <Style x:Key="PageCrumbButtonStyle" TargetType="Button" BasedOn="{StaticResource QuietFaceStyle}">
         <Setter Property="Foreground" Value="{DynamicResource TextColorSecondary}"/>
         <Setter Property="MinHeight" Value="24"/>
         <Setter Property="MinWidth" Value="0"/>
@@ -359,12 +315,11 @@
     </Style>
 
     <!-- A small action over a page row (the fold chevron, more, add) and the page icon card's choices. -->
-    <Style x:Key="PageMiniButtonStyle" TargetType="Button" BasedOn="{StaticResource ToolButtonStyle}">
-        <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
+    <Style x:Key="PageMiniButtonStyle" TargetType="Button" BasedOn="{StaticResource QuietFaceStyle}">
+        <Setter Property="Focusable" Value="False"/>
         <Setter Property="Width" Value="24"/>
         <Setter Property="Height" Value="24"/>
         <Setter Property="Foreground" Value="{DynamicResource TextColorSecondary}"/>
-        <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Border.CornerRadius" Value="{StaticResource Radius.Chip}"/>
     </Style>
 

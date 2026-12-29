@@ -65,6 +65,24 @@ public class SurfaceMaterialTests
 
     [Theory]
     [InlineData("Light")] [InlineData("Dark")]
+    public void Every_tint_has_an_edge_all_around_in_its_own_colour_whether_or_not_its_words_are_known(string theme) => Sta(() =>
+    {
+        var resources = Theme(theme);
+        foreach (var tone in new[] { "Primary", "Success", "Warning", "Danger" })
+        {
+            var source = ((SolidColorBrush)resources["Accent" + tone + "Subtle"]).Color;
+            var words = ((SolidColorBrush)resources["Accent" + tone + "SubtleForeground"]).Color;
+            var colors = SurfaceMaterialPalette.Get(source, SurfaceMaterialKind.Tinted, theme == "Dark").Colors;
+            var known = SurfaceMaterialPalette.Get(source, SurfaceMaterialKind.Tinted, theme == "Dark", words).Colors;
+            Assert.Equal((colors.EdgeTop, colors.EdgeBody, colors.EdgeBottom), (known.EdgeTop, known.EdgeBody, known.EdgeBottom));
+            static int Strongest(Color c) => c.R >= c.G && c.R >= c.B ? 0 : c.G >= c.B ? 1 : 2;
+            Assert.All(new[] { colors.EdgeTop, colors.EdgeBody, colors.EdgeBottom }, edge =>
+            { Assert.True(edge.A > 25); Assert.Equal(Strongest(source), Strongest(edge)); });
+        }
+    });
+
+    [Theory]
+    [InlineData("Light")] [InlineData("Dark")]
     public void Metric_surfaces_keep_labels_and_semantic_values_readable_without_a_dark_bottom(string theme) => Sta(() =>
     {
         var resources = Theme(theme);

@@ -69,7 +69,7 @@ public partial class InlineImageChrome : UserControl
 
         if (LockAspectRatio)
         {
-            LockAspectButton.SetResourceReference(Control.BackgroundProperty, "EditorToolActiveBackground");
+            LockAspectButton.SetResourceReference(Control.BackgroundProperty, "AccentPrimarySubtleHover");
             LockAspectButton.SetResourceReference(Control.BorderBrushProperty, "EditorToolActiveBorder");
             LockAspectButton.SetResourceReference(Control.ForegroundProperty, "EditorToolActiveForeground");
             LockAspectButton.BorderThickness = new Thickness(2);

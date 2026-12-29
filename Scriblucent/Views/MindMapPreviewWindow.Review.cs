@@ -90,7 +90,7 @@ public partial class MindMapPreviewWindow
         {
             if (Bar.NoteFor(null) is null) return;
             note = new Button { Content = new AppIcon { Kind = AppIconKind.Notes, Width = 16, Height = 16 }, ToolTip = LocalizationService.GetString("ShowInNote"), Width = 32, Padding = new Thickness(0) };
-            note.SetResourceReference(StyleProperty, "ShowInNoteButtonStyle");
+            note.SetResourceReference(StyleProperty, "QuietWordButtonStyle");
             System.Windows.Automation.AutomationProperties.SetName(note, LocalizationService.GetString("ShowInNote"));
             note.Click += (_, _) =>
             {

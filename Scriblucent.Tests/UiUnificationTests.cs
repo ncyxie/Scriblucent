@@ -134,15 +134,16 @@ public class UiUnificationTests
 
     [Theory]
     [InlineData("Light")] [InlineData("Dark")]
-    public void Quiz_answers_and_numbers_are_flat_faces_of_the_shared_button(string theme) => Sta(() =>
+    public void Quiz_answers_and_numbers_are_faces_of_the_shared_button(string theme) => Sta(() =>
     {
         var button = new Button { Content = "An answer", Width = 280 };
         using var host = new Host(new Grid { Children = { button } }, theme);
         host.Window.Resources.MergedDictionaries.Add(ControlTestResources.Load("Controls/Quiz"));
-        foreach (var key in new[] { "QuizOptionButtonStyle", "QuizNavQuestionButtonStyle" })
+        // An answer is a flat row; a number is a button without a background, raised once it has a colour.
+        foreach (var (key, kind) in new[] { ("QuizOptionButtonStyle", SurfaceMaterialKind.None), ("QuizNavQuestionButtonStyle", SurfaceMaterialKind.Tinted) })
         {
             button.Style = (Style)host.Window.FindResource(key); host.Window.UpdateLayout(); Pump();
-            Assert.Equal(SurfaceMaterialKind.None, SurfaceMaterial.GetKind(button));
+            Assert.Equal(kind, SurfaceMaterial.GetKind(button));
             Assert.Same(host.Window.FindResource("ButtonFaceTemplate"), button.Template);
         }
     });

@@ -96,4 +96,32 @@
             </Trigger>
         </Style.Triggers>
     </Style>
+
+    <!--
+      One rule for every button that has no background of its own:
+        at rest         nothing but its icon or word;
+        under the pointer   a pale blue glow with a fine edge, its light spilling onto the ones beside it;
+        pressed         the same, a step deeper;
+        switched on     raised in the app's blue (SwitchFaceStyle): lighter at the top, deeper at the foot.
+      Whatever colour such a button is given is drawn raised (Tinted), as the chips and badges are.
+    -->
+    <Style x:Key="QuietFaceStyle" TargetType="ButtonBase" BasedOn="{StaticResource ButtonFaceStyle}">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="controls:SurfaceMaterial.Kind" Value="Tinted"/>
+        <Setter Property="controls:InteractionSurface.HoverBackground" Value="{DynamicResource QuietHoverBackground}"/>
+        <Setter Property="controls:InteractionSurface.PressedBackground" Value="{DynamicResource QuietPressedBackground}"/>
+    </Style>
+    <!-- On: its menu or panel is open, its mode is set, or it is the one chosen of a few. -->
+    <Style x:Key="SwitchFaceStyle" TargetType="ButtonBase" BasedOn="{StaticResource QuietFaceStyle}">
+        <Style.Triggers>
+            <Trigger Property="controls:EditorChromeContext.IsActive" Value="True">
+                <Setter Property="Background" Value="{DynamicResource AccentPrimarySubtleHover}"/>
+                <Setter Property="Foreground" Value="{DynamicResource AccentPrimarySubtleForeground}"/>
+            </Trigger>
+            <Trigger Property="ToggleButton.IsChecked" Value="True">
+                <Setter Property="Background" Value="{DynamicResource AccentPrimarySubtleHover}"/>
+                <Setter Property="Foreground" Value="{DynamicResource AccentPrimarySubtleForeground}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
 </ResourceDictionary>

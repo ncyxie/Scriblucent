@@ -163,20 +163,13 @@
                       Click="DeleteFlashcardMenuItem_Click"/>
         </ContextMenu>
 
-        <Style x:Key="FlashcardHintButtonStyle" TargetType="ToggleButton" BasedOn="{StaticResource ButtonFaceStyle}">
-            <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
+        <Style x:Key="FlashcardHintButtonStyle" TargetType="ToggleButton" BasedOn="{StaticResource SwitchFaceStyle}">
             <Setter Property="Height" Value="32"/>
             <Setter Property="Padding" Value="10,0,12,0"/>
             <Setter Property="FontSize" Value="{StaticResource Type.Meta}"/>
             <Setter Property="Foreground" Value="{DynamicResource TextColorSecondary}"/>
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="controls:InteractionSurface.HoverBackground" Value="{DynamicResource QuietHoverBackground}"/>
-            <Setter Property="controls:InteractionSurface.PressedBackground" Value="{DynamicResource QuietPressedBackground}"/>
             <Setter Property="Visibility" Value="Collapsed"/>
             <Style.Triggers>
-                <Trigger Property="IsChecked" Value="True">
-                    <Setter Property="Background" Value="{DynamicResource IconButtonHoverBackground}"/>
-                </Trigger>
                 <MultiDataTrigger>
                     <MultiDataTrigger.Conditions>
                         <Condition Binding="{Binding Path=(controls:FlashcardFaceContext.IsStudy), RelativeSource={RelativeSource Self}}" Value="True"/>

@@ -144,7 +144,7 @@
             <Grid x:Name="OfferPlates" ClipToBounds="True"/>
             <controls:FloatingCard x:Name="NodePlate" Padding="3" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed">
                 <controls:FloatingCard.RenderTransform><TranslateTransform x:Name="NodePlatePlace"/></controls:FloatingCard.RenderTransform>
-                <Button Style="{StaticResource ShowInNoteButtonStyle}" Click="ShowInNote_Click">
+                <Button Style="{StaticResource QuietWordButtonStyle}" Click="ShowInNote_Click">
                     <controls:IconLabel Kind="Notes" KeepsWord="True" Text="{Binding [ShowInNote], Source={StaticResource Loc}}"/>
                 </Button>
             </controls:FloatingCard>

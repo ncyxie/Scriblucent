@@ -169,6 +169,7 @@ public static class CommandLightBehavior
             Face is InteractionSurface { PaintedWidth: var width } && double.IsFinite(width) ? Math.Clamp(width, 0, Face.ActualWidth) : Face.ActualWidth, Face.ActualHeight);
         internal Rect WorldBounds => new(Face.TranslatePoint(Bounds.TopLeft, _scope.Root), Bounds.Size);
         internal CommandLightRole Role => GetRole(Host);
+        internal bool IsButton => Face is InteractionSurface && Role != CommandLightRole.Item;
         private void Resized(object sender, SizeChangedEventArgs args) => RefreshMetrics();
         private void EnabledChanged(object sender, DependencyPropertyChangedEventArgs args) => RefreshMetrics();
         private void TemplateUnloaded(object sender, RoutedEventArgs args)
@@ -224,6 +225,8 @@ public static class CommandLightBehavior
         private Border? _pressedHeader;
         private readonly HashSet<Border> _tactileHeaders = new();
         private Target? _footprintTarget;
+        // The button under the pointer. It throws a soft light on the ones beside it.
+        private Target? _source;
         private Size _footprintSize;
         private Size _footprint = new(170, 120);
         internal Scope(FrameworkElement root)
@@ -253,6 +256,7 @@ public static class CommandLightBehavior
             }
             _targets.Remove(target);
             if (ReferenceEquals(target, _footprintTarget)) _footprintTarget = null;
+            if (ReferenceEquals(target, _source)) _source = null;
             if (target.Face is Border header) _tactileHeaders.Remove(header);
             if (_targets.Count == 0) Dispose();
             else if (!target.IsScrollSuspended) QueueReconcile();
@@ -325,10 +329,10 @@ public static class CommandLightBehavior
             {
                 if (target.IsScrollSuspended) continue;
                 var hit = active && target.Contains(point);
-                if ((!MotionPolicy.ExpressiveExtras || target.Role == CommandLightRole.Item) && hit != target.Hit) changed = true;
+                if ((target.IsButton || target.Role == CommandLightRole.Item) && hit != target.Hit) changed = true;
                 target.Hit = hit; target.PointAt(point, MotionPolicy.ExpressiveExtras);
             }
-            UpdateFootprint();
+            UpdateFootprint(); FindSource();
             if (changed) Apply(true);
         }
         internal void RefreshMetrics()
@@ -345,8 +349,15 @@ public static class CommandLightBehavior
                 target.Hit = hit;
                 if (!_pulsing) target.PointAt(_point, MotionPolicy.ExpressiveExtras);
             }
-            _inside = _targets.Any(target => !target.IsScrollSuspended && target.Hit); UpdateFootprint();
+            _inside = _targets.Any(target => !target.IsScrollSuspended && target.Hit); UpdateFootprint(); FindSource();
             if (changed && !_pulsing) Apply(true);
+        }
+        private void FindSource()
+        {
+            _source = _targets.Find(target => target.Hit && target.IsButton);
+            if (_source is null) return;
+            var light = CommandSurfaceLight.Thrown(_source.Face);
+            foreach (var target in _targets) target.Light.Caught = light;
         }
         private void UpdateFootprint()
         {
@@ -378,7 +389,7 @@ public static class CommandLightBehavior
         }
         private double Rest(Target target) => target.ScrollSuspended || ScrollTileBehavior.GetIsScrolling(target.Host)
             || !MotionPolicy.ExpressiveExtras || !target.Face.IsVisible || !target.Face.IsEnabled ? 0
-            : _inside && (MotionPolicy.ExpressiveExtras && target.Role != CommandLightRole.Item || target.Hit)
+            : _inside && (target.Hit || (target.IsButton ? _source is not null : target.Role != CommandLightRole.Item))
                 ? (MotionPolicy.LightweightRendering ? .55 : .7)
                     * (target.Role == CommandLightRole.Item ? .6 : 1) : 0;
         private void Apply(bool animate)
@@ -389,7 +400,15 @@ public static class CommandLightBehavior
                 foreach (var target in _targets) target.Light.Strength = 0;
                 return;
             }
-            var tracks = _targets.Select(target => new NativeMotionTrack(target.Light, CommandSurfaceLight.StrengthProperty, Rest(target) * (_pressed ? .55 : 1))).ToArray();
+            var tracks = _targets.Select(target => new NativeMotionTrack(target.Light, CommandSurfaceLight.StrengthProperty, Rest(target) * (_pressed ? .55 : 1))).ToList();
+            if (_source is not null)
+                foreach (var target in _targets)
+                {
+                    if (!target.IsButton) continue;
+                    var own = target.Hit ? 1 : 0;
+                    if (target.Light.Strength <= .001) target.Light.Own = own;
+                    tracks.Add(new(target.Light, CommandSurfaceLight.OwnProperty, own));
+                }
             if (animate) SurfaceMotion.AnimateTracks(Root, MotionChannel.CommandLight, tracks, _inside ? 140 : 180, UiMotion.OutSine);
             else { SurfaceMotion.Stop(Root, MotionChannel.CommandLight); foreach (var track in tracks) track.Target.SetCurrentValue(track.Property, track.To); }
         }

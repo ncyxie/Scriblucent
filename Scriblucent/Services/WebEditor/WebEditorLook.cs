@@ -77,8 +77,8 @@ internal static class WebEditorLook
         var actionForeground = ResourceColor(at, "IconButtonForeground", foreground);
         var actionMaterial = Rendering.SurfaceMaterialPalette.Get(ResourceColor(at, "ActionStripBackground", Color.FromRgb(228,232,242)),
             SurfaceMaterialKind.Neutral, at.TryFindResource("SurfaceMaterialIsDark") is true, actionForeground).Colors;
-        var activeActionMaterial = Rendering.SurfaceMaterialPalette.Get(ResourceColor(at, "EditorToolActiveBackground", Color.FromRgb(221,229,255)),
-            SurfaceMaterialKind.Neutral, at.TryFindResource("SurfaceMaterialIsDark") is true, ResourceColor(at, "EditorToolActiveForeground", selection)).Colors;
+        var activeActionMaterial = Rendering.SurfaceMaterialPalette.Get(ResourceColor(at, "AccentPrimarySubtleHover", Color.FromRgb(0xDE, 0xE2, 0xFC)),
+            SurfaceMaterialKind.Tinted, at.TryFindResource("SurfaceMaterialIsDark") is true, ResourceColor(at, "EditorToolActiveForeground", selection)).Colors;
         return new JsonObject
         {
             ["background"] = Css(Background(at)),

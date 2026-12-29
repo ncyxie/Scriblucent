@@ -29,7 +29,7 @@ internal static class SurfaceMaterialRaster
         face.Shader = previous;
         if (kind == SurfaceMaterialKind.Data || litHairline) return;
         using var edge = SKShader.CreateLinearGradient(new(bounds.MidX, bounds.Top), new(bounds.MidX, bounds.Bottom),
-            [ToSkia(colors.EdgeTop), SKColors.Transparent, ToSkia(colors.EdgeBottom)], [0f, .42f, 1f], SKShaderTileMode.Clamp);
+            [ToSkia(colors.EdgeTop), ToSkia(colors.EdgeBody), ToSkia(colors.EdgeBottom)], [0f, .42f, 1f], SKShaderTileMode.Clamp);
         using var rim = new SKPaint { Shader = edge, IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = scale };
         var edgeInset = frameInset + scale / 2;
         var inset = bounds; inset.Inflate(-edgeInset, -edgeInset);

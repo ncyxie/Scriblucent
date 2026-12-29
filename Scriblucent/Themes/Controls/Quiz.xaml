@@ -57,9 +57,7 @@
         </Style.Triggers>
     </Style>
     <!-- A question's number at the side of a quiz. -->
-    <Style x:Key="QuizNavQuestionButtonStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-        <Setter Property="controls:InteractionSurface.Role" Value="Compact"/>
-        <Setter Property="controls:SurfaceMaterial.Kind" Value="None"/>
+    <Style x:Key="QuizNavQuestionButtonStyle" TargetType="Button" BasedOn="{StaticResource QuietFaceStyle}">
         <Setter Property="Width" Value="34"/>
         <Setter Property="Height" Value="34"/>
         <Setter Property="HorizontalAlignment" Value="Left"/>
@@ -68,7 +66,6 @@
         <Setter Property="FontSize" Value="{StaticResource Type.Meta}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Focusable" Value="False"/>
-        <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Foreground" Value="{DynamicResource TextColorSecondary}"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
         <Setter Property="VerticalContentAlignment" Value="Stretch"/>
