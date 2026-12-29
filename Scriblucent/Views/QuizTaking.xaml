@@ -5,6 +5,7 @@
              xmlns:icons="clr-namespace:Scriblucent.Icons"
              xmlns:ai="clr-namespace:Scriblucent.Services.AI"
              xmlns:behaviors="clr-namespace:Scriblucent.Behaviors"
+             xmlns:motion="clr-namespace:Scriblucent.Animations"
              xmlns:wpftoolkit="clr-namespace:WpfToolkit.Controls"
              Focusable="True" FocusVisualStyle="{x:Null}">
     <UserControl.Resources>
@@ -248,38 +249,40 @@
             </ItemsControl>
         </Grid>
 
-        <Border x:Name="QuestionNavPanel" Grid.Column="1" Width="212" Padding="22,26,12,12" BorderBrush="{DynamicResource SidebarSeparator}" BorderThickness="1,0,0,0">
-            <DockPanel>
-                <TextBlock DockPanel.Dock="Top" Text="{Binding [QuizNavigationTitle], Source={StaticResource Loc}}" FontSize="{StaticResource Type.Body}" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}"/>
-                <TextBlock x:Name="NavStatusText" DockPanel.Dock="Top" Margin="0,2,8,10" TextWrapping="Wrap" FontSize="{StaticResource Type.Meta}" Foreground="{DynamicResource TextColorSecondary}"/>
-                <ItemsControl x:Name="QuestionNavItemsControl" Focusable="False"
-                              VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.CanContentScroll="True">
-                    <ItemsControl.Template>
-                        <ControlTemplate TargetType="{x:Type ItemsControl}">
-                            <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" behaviors:MiddleClickScrollBehavior.IsEnabled="True">
-                                <ItemsPresenter/>
-                            </ScrollViewer>
-                        </ControlTemplate>
-                    </ItemsControl.Template>
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate><wpftoolkit:VirtualizingWrapPanel IsItemsHost="True" ItemSize="42,42" SpacingMode="None"/></ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate>
-                            <Button Style="{StaticResource QuizNavNumberStyle}" IsHitTestVisible="{Binding CanJump}" ToolTip="{Binding NavToolTip}" AutomationProperties.Name="{Binding NavToolTip}" Click="QuestionNavButton_Click">
-                                <Grid>
-                                    <Viewbox Stretch="Uniform" StretchDirection="DownOnly" Margin="3">
-                                        <TextBlock x:Name="QuestionNumber" Text="{Binding Number}"/>
-                                    </Viewbox>
-                                    <Ellipse x:Name="ReviewFlag" Width="6" Height="6" Margin="0,4,4,0" HorizontalAlignment="Right" VerticalAlignment="Top" Fill="{DynamicResource AccentWarning}"
-                                             IsHitTestVisible="False" Visibility="{Binding IsFlagged, Converter={StaticResource BoolToVis}}"/>
-                                </Grid>
-                            </Button>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </DockPanel>
-        </Border>
+        <motion:LayoutRevealHost Grid.Column="1">
+            <Border x:Name="QuestionNavPanel" Width="212" Padding="22,26,12,12" BorderBrush="{DynamicResource SidebarSeparator}" BorderThickness="1,0,0,0">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="{Binding [QuizNavigationTitle], Source={StaticResource Loc}}" FontSize="{StaticResource Type.Body}" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}"/>
+                    <TextBlock x:Name="NavStatusText" DockPanel.Dock="Top" Margin="0,2,8,10" TextWrapping="Wrap" FontSize="{StaticResource Type.Meta}" Foreground="{DynamicResource TextColorSecondary}"/>
+                    <ItemsControl x:Name="QuestionNavItemsControl" Focusable="False"
+                                  VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.CanContentScroll="True">
+                        <ItemsControl.Template>
+                            <ControlTemplate TargetType="{x:Type ItemsControl}">
+                                <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" behaviors:MiddleClickScrollBehavior.IsEnabled="True">
+                                    <ItemsPresenter/>
+                                </ScrollViewer>
+                            </ControlTemplate>
+                        </ItemsControl.Template>
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><wpftoolkit:VirtualizingWrapPanel IsItemsHost="True" ItemSize="42,42" SpacingMode="None"/></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Button Style="{StaticResource QuizNavNumberStyle}" IsHitTestVisible="{Binding CanJump}" ToolTip="{Binding NavToolTip}" AutomationProperties.Name="{Binding NavToolTip}" Click="QuestionNavButton_Click">
+                                    <Grid>
+                                        <Viewbox Stretch="Uniform" StretchDirection="DownOnly" Margin="3">
+                                            <TextBlock x:Name="QuestionNumber" Text="{Binding Number}"/>
+                                        </Viewbox>
+                                        <Ellipse x:Name="ReviewFlag" Width="6" Height="6" Margin="0,4,4,0" HorizontalAlignment="Right" VerticalAlignment="Top" Fill="{DynamicResource AccentWarning}"
+                                                 IsHitTestVisible="False" Visibility="{Binding IsFlagged, Converter={StaticResource BoolToVis}}"/>
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </DockPanel>
+            </Border>
+        </motion:LayoutRevealHost>
 
         <Canvas x:Name="CelebrationOverlay" Grid.ColumnSpan="2" Panel.ZIndex="999" IsHitTestVisible="False" ClipToBounds="True"/>
     </Grid>

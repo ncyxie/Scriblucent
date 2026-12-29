@@ -292,7 +292,14 @@ internal static partial class Program
         void Around(Button button, FrameworkElement view)
         {
             var bar = (DocumentBar)Named("Bar"); Click(button, 100); Check(Marks("work of one beat"), "open once more"); var study = Named("StudyModeViewBorder");
-            var had = Beside()!.ActualWidth; var edge = Beside()!.TranslatePoint(new Point(3, 200), whole); input.Drag(whole, edge, new Point(edge.X - 90, edge.Y), 12); Pump(500); var wide = Beside()!.ActualWidth;
+            var had = Beside()!.ActualWidth; var edge = Beside()!.TranslatePoint(new Point(3, 200), whole); var wide = 0d;
+            // Out and half-way back, slowly: the lines follow while the edge is held, not only once it is let go.
+            var page = ControlTree(Beside()!).OfType<WebEditorSurface>().Single(); var still = typeof(WebEditorSurface).GetField("_still", BindingFlags.Instance | BindingFlags.NonPublic)!;
+            var pictures = new HashSet<object>(); void Look(object? s, EventArgs e) { if (still.GetValue(page) is { } picture) pictures.Add(picture); }
+            void Fits(string where) { Pump(400); var fits = still.GetValue(page) is Grid { Children: { Count: > 0 } parts } ? parts.OfType<Image>().Sum(i => i.Width) : 0; Check(Math.Abs(fits - page.ActualWidth) < 2, $"{where}, still held, its lines fit the room ({fits:0} of {page.ActualWidth:0})"); }
+            CompositionTarget.Rendering += Look; var clock = Stopwatch.StartNew(); input.Move(whole, edge); input.Down(); input.Move(whole, new Point(edge.X - 180, edge.Y), 45, 16); var took = clock.ElapsedMilliseconds; var seen = pictures.Count;
+            Fits("pulled wider"); Picture("held-wide"); input.Move(whole, new Point(edge.X - 90, edge.Y), 25, 16); Fits("and narrower"); Picture("held"); input.Up(60); CompositionTarget.Rendering -= Look;
+            Check(seen > 4, $"the page drew itself {seen} times in {took} ms of dragging"); Pump(700); wide = Beside()!.ActualWidth; Check(still.GetValue(page) is null && page.IsReady, "let go, the page itself is back");
             Check(narrow || Math.Abs(wide - had - 90) < 3, $"its edge can be pulled ({had:0} to {wide:0})"); Check(Marks("work of one beat"), "and the place is still in sight"); Picture("wide");
             Click(In("Close"), 600); Click(button, 600); Check(narrow || Math.Abs(Beside()!.ActualWidth - wide) < 1, "it opens as wide again");
             Click(Named("FullscreenButton"), 1500); Check(window.ActualHeight > 780 || narrow, $"studying over the whole screen ({window.ActualWidth:0} x {window.ActualHeight:0})"); Check(IsOpen() && Marks("work of one beat"), "the note goes along"); Picture("fullscreen");
@@ -438,12 +445,14 @@ internal static partial class Program
         {
             var canvas = (Canvas)Named("MapCanvas"); var plate = Named("NodePlate"); var bar = (DocumentBar)Named("Bar");
             Border Node(string text) => canvas.Children.OfType<Border>().Single(b => b.Tag is MindMapNode n && n.Text == text);
+            // A glide places the map only every 120 ms at most: at rest is standing still for longer than that.
+            void Rests(ScrollViewer map) { var at = (map.HorizontalOffset, map.VerticalOffset); var still = Stopwatch.StartNew(); Soon(() => { var now = (map.HorizontalOffset, map.VerticalOffset); if (now != at) { at = now; still.Restart(); } return still.ElapsedMilliseconds > 350; }); }
             void Choose(string text) { Node(text).BringIntoView(new Rect(-150, -60, 480, 160)); Pump(250); Click(Node(text), 350); }
             Rect At(FrameworkElement of) => of.TransformToAncestor(whole).TransformBounds(new Rect(of.RenderSize));
             bool Beside(string text) { var p = At(plate); var near = At(Node(text)); near.Inflate(12, 12); return plate.IsVisible && near.IntersectsWith(p) && !canvas.Children.OfType<Border>().Where(b => b.Tag is MindMapNode n && n.Text != text).Any(b => At(b).IntersectsWith(p)); }
             foreach (var (text, name) in new[] { ("Valves", "chosen"), ("Build", "chosen-parent"), ("Sinus node: rhythm", "chosen-left"), ("The heart", "chosen-root") }) { Choose(text); Check(Beside(text), $"the button beside '{text}', over no other branch"); Picture(name); }
             Choose("Valves"); input.Modifiers = ModifierKeys.Control; input.Wheel(Named("MapScrollViewer"), new Point(300, 200), -120); input.Modifiers = ModifierKeys.None; Pump(700); Check(Beside("Valves"), "and after zooming"); Picture("zoomed");
-            input.Wheel(Named("MapScrollViewer"), new Point(300, 200), -240); Pump(500); Check(Beside("Valves") || !plate.IsVisible, "and scrolling"); Choose("Valves");
+            input.Wheel(Named("MapScrollViewer"), new Point(300, 200), -240); Pump(500); Rests((ScrollViewer)Named("MapScrollViewer")); Check(Beside("Valves") || !plate.IsVisible, "and scrolling"); Choose("Valves");
             Click((FrameworkElement)((ContentControl)plate).Content, 0); Check(Marks("valves"), "its place"); Check(!plate.IsVisible, "the button is not needed now"); Picture("found"); Copying(); Reading();
             Edge(); Writing();
             Choose("60 to 100 beats"); Check(Marks("60 to 100"), "the note follows"); Choose("Build"); Check(Marks("SECTION"), "a big branch is its whole part"); Picture("section");

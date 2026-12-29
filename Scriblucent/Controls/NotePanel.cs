@@ -279,7 +279,14 @@ internal sealed class NotePanel : Border
     /// follows a moving edge late and costs it frames: it comes in only then.</summary>
     private TaskCompletionSource _settled = new();
     private int _slide;
+    private bool _moves;
     private ResizeHold? _hold;
+
+    /// <summary>It starts to come in or to go.</summary>
+    internal event Action? Moving;
+    /// <summary>How much more room it is about to take, less than nothing while it goes: what stands beside
+    /// it can settle at once for the room it will have.</summary>
+    internal double StillToTake => _moves ? (IsOpen ? Width : 0) - _root.ColumnDefinitions[1].ActualWidth : 0;
 
     private void SlideIn()
     {
@@ -308,9 +315,11 @@ internal sealed class NotePanel : Border
     private void MoveEdge(bool open, Action arrived)
     {
         _hold?.Release();
+        _moves = true;
+        Moving?.Invoke();
         var now = Visibility;
         _hold = ResizeHold.Begin(_root, atEnd => { Visibility = !atEnd ? now : open ? Visibility.Visible : Visibility.Collapsed; _root.UpdateLayout(); });
-        UiMotion.AnimateLayoutReveal(this, open, () => { _hold?.Release(); _hold = null; arrived(); }, Orientation.Horizontal);
+        UiMotion.AnimateLayoutReveal(this, open, () => { _hold?.Release(); _hold = null; _moves = false; arrived(); }, Orientation.Horizontal);
     }
 
     private void PutPageAway()
@@ -486,13 +495,12 @@ internal sealed class NotePanel : Border
         double At(MouseEventArgs e) => e.GetPosition(_root).X;
         grip.MouseEnter += (_, _) => ShowLine(true);
         grip.MouseLeave += (_, _) => { if (!_dragging) ShowLine(false); };
-        grip.MouseLeftButtonDown += async (_, e) =>
+        grip.MouseLeftButtonDown += (_, e) =>
         {
             e.Handled = true;
             (_dragging, startX, startWidth) = (true, At(e), ActualWidth);
             grip.CaptureMouse();
-            // It would break its lines anew on every step: a picture of it stands in until the edge is let go.
-            if (_surface is IWindowMotionParticipant page) await page.FreezeAsync();
+            if (_page.IsVisible) _ = _surface?.FollowAsync(() => _dragging);
         };
         grip.MouseMove += (_, e) => { if (_dragging) Width = Math.Clamp(startWidth + startX - At(e), Least, Math.Max(Least, Math.Min(Most, _root.ActualWidth - 48 - Least))); };
         void End()
@@ -501,7 +509,6 @@ internal sealed class NotePanel : Border
             _dragging = false;
             if (grip.IsMouseCaptured) grip.ReleaseMouseCapture();
             if (!grip.IsMouseOver) ShowLine(false);
-            (_surface as IWindowMotionParticipant)?.Thaw();
             var settings = AppSettingsService.Load();
             settings.NotePanelWidth = Width;
             AppSettingsService.Save(settings);

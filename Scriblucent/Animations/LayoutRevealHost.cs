@@ -113,7 +113,11 @@ public class LayoutRevealHost : Decorator
             () => { _contentSizeTarget = double.NaN; Extent = double.NaN; });
     }
 
-    internal Orientation Axis { get; set; } = Orientation.Vertical;
+    internal Orientation Axis
+    {
+        get;
+        set { if (field == value) return; field = value; InvalidateMeasure(); }
+    } = Orientation.Vertical;
     public static readonly DependencyProperty AnimateLargeExtentProperty = DependencyProperty.Register(
         nameof(AnimateLargeExtent), typeof(bool), typeof(LayoutRevealHost), new PropertyMetadata(false));
     /// <summary>Keep the measured child fixed while its layout slot changes, including for large content.</summary>

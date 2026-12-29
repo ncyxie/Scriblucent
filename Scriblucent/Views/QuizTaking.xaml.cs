@@ -74,18 +74,30 @@ public partial class QuizTaking : UserControl
         // A click beside the answers takes the keyboard from the title.
         MouseDown += (_, _) => FocusAnswer();
         SizeChanged += (_, e) => { if (e.WidthChanged) FitWidth(); };
+        ResultsView.SizeChanged += (_, e) => { if (e.WidthChanged) FitWidth(); };
         BuildNumbers();
         LoadQuestion();
     }
 
-    /// <summary>In a narrow place the numbers go, and what to do next stands under the result.</summary>
+    /// <summary>In a narrow place the numbers go, and what to do next stands under the result. While the note
+    /// slides in or out they already go by the room there will be, and move along with it.</summary>
     private void FitWidth()
     {
-        var numbers = ActualWidth >= WithoutNumbersBelow;
-        QuestionNavPanel.Visibility = Shown(numbers);
-        var under = ActualWidth - (numbers ? QuestionNavPanel.Width : 0) < ResultsInOneLine;
-        DockPanel.SetDock(ResultsActions, under ? Dock.Bottom : Dock.Right);
-        ResultsActions.Margin = under ? new Thickness(-10, 8, 0, 0) : new Thickness(12, 0, 0, 0);
+        var width = ActualWidth - (Note?.StillToTake ?? 0);
+        var numbers = width >= WithoutNumbersBelow;
+        UiMotion.AnimateLayoutReveal(QuestionNavPanel, numbers, axis: Orientation.Horizontal, animate: IsLoaded, soften: true, durationMs: 220);
+        // Beside the result only once there is room, not as soon as there will be.
+        var room = width - (numbers ? QuestionNavPanel.Width : 0);
+        if (ResultsView.IsVisible) room = Math.Min(room, ResultsView.ActualWidth);
+        var dock = room < ResultsInOneLine ? Dock.Bottom : Dock.Right;
+        if (DockPanel.GetDock(ResultsActions) == dock) return;
+        LayoutFlipTransition.Position list = new(ResultsQuestionsList, ResultsQuestionsList.TranslatePoint(new Point(), ResultsView));
+        DockPanel.SetDock(ResultsActions, dock);
+        ResultsActions.Margin = dock == Dock.Bottom ? new Thickness(-10, 8, 0, 0) : new Thickness(12, 0, 0, 0);
+        if (!ResultsView.IsVisible) return;
+        LayoutFlipTransition.Play(ResultsView, [list]);
+        ResultsActions.Opacity = 0;
+        UiMotion.Fade(ResultsActions, 1, 220, UiMotion.InOutSine);
     }
 
     /// <summary>Lets the time run; it starts once the quiz is on the screen.</summary>
@@ -626,9 +638,9 @@ public partial class QuizTaking : UserControl
         get;
         set
         {
-            if (field is { } before) { before.Changed -= ShowNoted; before.Left -= FocusResults; }
+            if (field is { } before) { before.Changed -= ShowNoted; before.Left -= FocusResults; before.Moving -= FitWidth; }
             field = value;
-            if (value is not null) { value.Changed += ShowNoted; value.Left += FocusResults; }
+            if (value is not null) { value.Changed += ShowNoted; value.Left += FocusResults; value.Moving += FitWidth; }
         }
     }
 

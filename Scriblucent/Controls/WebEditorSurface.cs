@@ -192,7 +192,36 @@ internal sealed class WebEditorSurface : Grid, IDisposable, IWindowMotionPartici
         AnchorStill();
     }
 
-    private bool _wrapping;
+    private bool _wrapping, _following;
+
+    /// <summary>Keeps the page's lines fitted to its room while somebody drags the edge. The native view would follow
+    /// late, its lines cut off: it breaks them out of sight, over and over, and each new picture of it takes the last one's place.</summary>
+    internal async Task FollowAsync(Func<bool> isDragged)
+    {
+        // The edge taken again before the page has come back: the one that is under way goes on.
+        if (_following) return;
+        _following = true;
+        try
+        {
+            var page = (IWindowMotionParticipant)this;
+            await page.FreezeAsync();
+            AnchorStill();
+            var fitted = ActualWidth;
+            do
+            {
+                while (isDragged() && _frozen && !_disposed)
+                {
+                    if (ActualWidth == fitted) { await AfterTwoFrames(() => { }); continue; }
+                    fitted = ActualWidth;
+                    if (await WrappedPictureAsync(fitted) is { } lines) ReplaceStill(lines);
+                }
+                await WrapAsync();
+            }
+            while (isDragged() && _frozen && !_disposed);
+            page.Thaw();
+        }
+        finally { _following = false; }
+    }
 
     private void RemoveStill()
     {
