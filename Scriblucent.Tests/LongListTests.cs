@@ -5,6 +5,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Markup;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using Scriblucent.Controls;
 using Xunit;
@@ -200,6 +201,25 @@ public sealed class LongListTests
     });
 
     [Fact]
+    public void Rows_in_a_card_stay_inside_its_line_and_the_fade_covers_the_first_of_them() => InWindow(() =>
+    {
+        var look = new ResourceDictionary { MergedDictionaries = { new() { Source = new Uri("/Scriblucent;component/Themes/Controls/Chrome.xaml", UriKind.Relative) }, new() { Source = new Uri("/Scriblucent;component/Themes/Controls/Lists.xaml", UriKind.Relative) } } };
+        look["CardBackground"] = Brushes.White; look["NoteCardBorder"] = Brushes.White;
+        // As the app gives every list.
+        look[typeof(ScrollViewer)] = new Style(typeof(ScrollViewer)) { Setters = { new Setter(Control.TemplateProperty, look["ScrollerTemplate"]) } };
+        var rows = new ListBox { Style = (Style)look["RowListStyle"], Foreground = Brushes.Black, ItemsSource = Enumerable.Range(0, 100).Select(_ => new Border { Height = 40, Background = Brushes.Black }).ToArray() };
+        return new Grid { Resources = look, Background = Brushes.White, Children = { new RowCard { Content = rows, Height = 300, Margin = new Thickness(20) } } };
+    }, root =>
+    {
+        Scroll(Find<ScrollViewer>(root)!, 1000);
+        var picture = new RenderTargetBitmap((int)root.RenderSize.Width, (int)root.RenderSize.Height, 96, 96, PixelFormats.Pbgra32); picture.Render(root);
+        var card = Find<RowCard>(root)!; var top = (int)card.TranslatePoint(default, root).Y; var foot = top + (int)card.ActualHeight;
+        byte At(int y) { var pixel = new byte[4]; picture.CopyPixels(new Int32Rect((int)root.RenderSize.Width / 2, y, 1, 1), pixel, 4, 0); return pixel[0]; }
+        Assert.All(new[] { top, top + 1, top + 2, foot - 3, foot - 2, foot - 1 }, y => Assert.True(At(y) >= 245, $"{y - top} of {foot - top}: {At(y)}"));
+        Assert.InRange(At(top + 150), 0, 40);
+    });
+
+    [Fact]
     public void What_the_keyboard_goes_to_stands_clear_of_the_fade_and_what_is_clicked_does_not_move() => InWindow(() =>
     {
         var chrome = new ResourceDictionary { Source = new Uri("/Scriblucent;component/Themes/Controls/Chrome.xaml", UriKind.Relative) };
@@ -280,7 +300,8 @@ public sealed class LongListTests
                 var root = make();
                 var window = new Window { Content = root, Width = 700, Height = 640, Left = -4000, WindowStartupLocation = WindowStartupLocation.Manual, ShowInTaskbar = false, ShowActivated = false };
                 window.Show(); Settle();
-                try { check(root); } finally { window.Close(); }
+                // What it showed is taken out of the app's shared lists only once the window is gone; left there, it breaks a later test.
+                try { check(root); } finally { window.Close(); Settle(); }
             }
             catch (Exception ex) { failure = ex; }
         });

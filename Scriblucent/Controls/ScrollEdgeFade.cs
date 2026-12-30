@@ -172,10 +172,13 @@ public sealed class ScrollEdgeFade : FrameworkElement
         // inside the viewport's existing six-DIP padding and match its background.
         if (Down)
         {
-            // Rows fill their card to its edge: the veil keeps inside its line and its round corners.
+            // Rows fill their card to its line: the veil keeps inside that, in whole pixels as it is drawn, and inside the round corners.
             var card = _surface as Border is { TemplatedParent: RowCard } held ? held : null;
             if (card is not null)
-                drawing.PushClip(new RectangleGeometry(new Rect(1 - _origin.X, 1 - _origin.Y, card.ActualWidth - 2, card.ActualHeight - 2), card.CornerRadius.TopLeft - 1, card.CornerRadius.TopLeft - 1));
+            {
+                var scale = VisualTreeHelper.GetDpi(this).DpiScaleY; var line = Math.Max(1, Math.Round(scale)) / scale; var round = card.CornerRadius.TopLeft - line;
+                drawing.PushClip(new RectangleGeometry(new Rect(line - _origin.X, line - _origin.Y, card.ActualWidth - 2 * line, card.ActualHeight - 2 * line), round, round));
+            }
             if (StartFade > 0) Band(_start ??= Veil(new Rect(0, 0, tile, deep), TopMask), -2, StartFade + 2);
             if (EndFade > 0) Band(_end ??= Veil(new Rect(0, ActualHeight - deep, tile, deep), BottomMask), ActualHeight - EndFade, EndFade + 2);
             if (card is not null) drawing.Pop();
