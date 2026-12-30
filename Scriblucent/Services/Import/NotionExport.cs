@@ -38,6 +38,9 @@ internal sealed partial class NotionExport : ImportSource
     private readonly List<IDisposable> _open = [];
     private readonly Dictionary<string, ZipArchiveEntry> _entries = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Page> _byPath = new(StringComparer.OrdinalIgnoreCase), _byId = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>The pages a folder may belong to. It used to have its page's whole name; since 2025 only
+    /// the title, which two pages may share.</summary>
+    private readonly Dictionary<string, List<Page>> _byFolder = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<Guid> _places = [];
     private readonly HashSet<Page> _leftOut = [];
     private List<Page> _pages = [];
@@ -116,10 +119,13 @@ internal sealed partial class NotionExport : ImportSource
     private static string NameOf(string path) => IdAtEnd().Replace(path[(path.LastIndexOf('/') + 1)..], "").Trim();
     private static string? IdOf(string path) => IdAtEnd().Match(path) is { Success: true } id ? id.Groups[1].Value.ToLowerInvariant() : null;
 
-    private static string Text(ZipArchiveEntry entry)
+    private string Text(ZipArchiveEntry entry)
     {
-        using var reader = new StreamReader(entry.Open(), Encoding.UTF8);
-        return reader.ReadToEnd();
+        lock (Reading)
+        {
+            using var reader = new StreamReader(entry.Open(), Encoding.UTF8);
+            return reader.ReadToEnd();
+        }
     }
 
     // ---- the pages ----
@@ -153,7 +159,7 @@ internal sealed partial class NotionExport : ImportSource
         foreach (var page in _byPath.Values)
         {
             for (var folder = FolderOf(page.Path); folder.Length > 0; folder = FolderOf(folder))
-                if (_byPath.TryGetValue(folder, out var parent)) { page.Parent = parent; parent.HasPages = true; break; }
+                if (PageOf(folder, page) is { } parent) { page.Parent = parent; parent.HasPages = true; break; }
             if (page.Parent is not Page above) page.Group = page.Path.Contains('/') ? NameOf(page.Path[..page.Path.IndexOf('/')]) : "Notion";
             else if (above.Kind == Kind.Database) page.Columns.UnionWith(above.Columns);
         }
@@ -164,7 +170,21 @@ internal sealed partial class NotionExport : ImportSource
 
     private void Add(Page page)
     {
-        if (_byPath.TryAdd(page.Path, page)) _byId.TryAdd(page.Key, page);
+        if (!_byPath.TryAdd(page.Path, page)) return;
+        _byId.TryAdd(page.Key, page);
+        var folder = Combine(FolderOf(page.Path), NameOf(page.Path));
+        if (!_byFolder.TryGetValue(folder, out var pages)) _byFolder[folder] = pages = [];
+        pages.Add(page);
+    }
+
+    /// <summary>The page whose folder this is. Of several with its title, the one that names the page inside.</summary>
+    private Page? PageOf(string folder, Page inside)
+    {
+        if (_byPath.TryGetValue(folder, out var page)) return page;
+        if (!_byFolder.TryGetValue(folder, out var pages)) return null;
+        var others = pages.Where(one => one != inside).ToList();
+        return others.Count < 2 ? others.FirstOrDefault()
+            : others.Find(one => Text(one.Entry).Replace("-", "").Contains(inside.Key, StringComparison.OrdinalIgnoreCase)) ?? others[0];
     }
 
     private static string CsvPath(string path) => path[..^4] is var name && name.EndsWith("_all", StringComparison.OrdinalIgnoreCase) ? name[..^4] : name;
@@ -195,7 +215,7 @@ internal sealed partial class NotionExport : ImportSource
         }
         var body = document.QuerySelector(".page-body");
         var properties = document.QuerySelectorAll("table.properties tr").ToList();
-        string? Property(string kind) => properties.FirstOrDefault(row => row.ClassList.Contains("property-row-" + kind))?.QuerySelector("time")?.TextContent;
+        string? Property(string kind) => properties.FirstOrDefault(row => row.ClassList.Contains("property-row-" + kind))?.QuerySelector("time") is { } time ? time.GetAttribute("datetime") ?? time.TextContent : null;
         var (created, modified) = (Date(Property("created_time")), Date(Property("last_edited_time")));
         return new Page
         {
@@ -226,17 +246,40 @@ internal sealed partial class NotionExport : ImportSource
             }
             if (properties.QuerySelector("tr") is not null) { note.Simplified.Add(Simplification.Properties); blocks.AddRange(writer.Blocks([properties])); }
         }
+        foreach (var table in document.QuerySelectorAll("table.collection-content").OfType<IHtmlTableElement>()) AddHiddenRows(table, page);
         if (document.QuerySelector(".page-description") is { } description && description.TextContent.Trim().Length > 0) blocks.AddRange(writer.Blocks([description]));
         if (document.QuerySelector(".page-body") is { } body) blocks.AddRange(writer.Blocks(body.ChildNodes));
         if (blocks.Count > 0) note.Doc = ScribDoc.Doc([.. blocks]);
         return note;
     }
 
+    /// <summary>A database's table has only the rows its view shows. Those that are on no page either are
+    /// only in the .csv beside it.</summary>
+    private void AddHiddenRows(IHtmlTableElement table, Page page)
+    {
+        var id = (table.Closest("div.collection-content[id]")?.Id ?? page.Key).Replace("-", "");
+        var beside = Combine(FolderOf(page.Path), NameOf(page.Path));
+        if (table.Bodies.FirstOrDefault() is not { } body || table.Head?.Rows.FirstOrDefault() is not { } head
+            || _entries.Keys.Where(name => name.EndsWith(".csv", StringComparison.OrdinalIgnoreCase) && id.Equals(IdOf(CsvPath(name)), StringComparison.OrdinalIgnoreCase)
+                && (FolderOf(name) is var folder && (folder == FolderOf(page.Path) && id == page.Key || folder == page.Path || folder == beside))).MaxBy(name => name.Length) is not { } file) return;
+        var rows = FlashcardDelimitedFormat.ParseRows(Text(_entries[file]), ',');
+        if (rows.Count < 2) return;
+        var inside = Combine(FolderOf(file), NameOf(CsvPath(file)));
+        var known = body.Rows.Select(row => (row.QuerySelector(".cell-title") ?? row.Cells.FirstOrDefault())?.TextContent.Trim())
+            .Concat(_byPath.Values.Where(one => FolderOf(one.Path) is var folder && (folder == inside || folder == CsvPath(file))).Select(one => one.Title.Trim())).ToHashSet();
+        var places = head.Cells.Select(cell => rows[0].ToList().IndexOf(cell.TextContent.Trim())).ToList();
+        foreach (var row in rows.Skip(1).Where(row => row.Any(value => value.Trim().Length > 0) && !known.Contains(row[0].Trim())))
+        {
+            var added = body.InsertRowAt();
+            foreach (var place in places) added.InsertCellAt().TextContent = place >= 0 && place < row.Count ? row[place] : "";
+        }
+    }
+
     // ---- Markdown ----
 
     private Page MarkdownPage(string path, ZipArchiveEntry entry, string text)
     {
-        var (title, properties, body) = Split(text, _byPath.GetValueOrDefault(FolderOf(path)));
+        var (title, properties, body) = Split(text, DatabaseOf(path));
         DateTime? Property(string name) => Date(properties.FirstOrDefault(property => property.Key.StartsWith(name, StringComparison.OrdinalIgnoreCase))?.Values.FirstOrDefault());
         var (created, modified) = (Property("Created"), Property("Last edited"));
         return new Page
@@ -247,6 +290,9 @@ internal sealed partial class NotionExport : ImportSource
             IsBare = body.Trim().Length == 0
         };
     }
+
+    private Page? DatabaseOf(string path)
+        => _byPath.GetValueOrDefault(FolderOf(path)) ?? _byFolder.GetValueOrDefault(FolderOf(path))?.Find(page => page.Kind == Kind.Database);
 
     /// <summary>A page's title, then a row's properties as "Name: value" lines, then its text.</summary>
     private static (string? Title, List<MarkdownFrontMatter.Property> Properties, string Body) Split(string text, Page? database)

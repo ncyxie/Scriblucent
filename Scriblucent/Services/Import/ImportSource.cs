@@ -44,5 +44,8 @@ internal abstract class ImportSource : IDisposable
     internal abstract Guid? Place(Guid note, string name);
     internal abstract ImportFile? FindFile(string target, ImportPage from);
 
+    /// <summary>Held while one of its files is read: a zip gives them one at a time, and pages are converted side by side.</summary>
+    internal Lock Reading { get; } = new();
+
     public virtual void Dispose() { }
 }

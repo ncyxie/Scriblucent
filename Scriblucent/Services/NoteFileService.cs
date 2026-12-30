@@ -109,10 +109,10 @@ internal static class NoteFileService
     public static void SavePlainText(string path, string text)
         => File.WriteAllText(path, text, new UTF8Encoding(false));
 
-    public static string ReadTextFileWithFallback(string path)
-    {
-        var rawBytes = File.ReadAllBytes(path);
+    public static string ReadTextFileWithFallback(string path) => ReadTextWithFallback(File.ReadAllBytes(path));
 
+    internal static string ReadTextWithFallback(byte[] rawBytes)
+    {
         try
         {
             return new UTF8Encoding(false, true).GetString(rawBytes);

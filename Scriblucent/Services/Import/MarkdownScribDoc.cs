@@ -32,7 +32,8 @@ internal static partial class MarkdownScribDoc
     private static MarkdownPipeline Build(bool wikiLinks)
     {
         var builder = new MarkdownPipelineBuilder()
-            .UsePipeTables()
+            // Cells first, then their words: read whole, a long table of bold words is past Markdig's limit.
+            .UsePipeTables(new PipeTableOptions { UseGfmRules = true })
             .UseTaskLists()
             .UseEmphasisExtras(EmphasisExtraOptions.Strikethrough | EmphasisExtraOptions.Marked)
             .UseFootnotes()
@@ -442,7 +443,11 @@ internal static partial class MarkdownScribDoc
 
         /// <summary>A cell of one line of Markdown.</summary>
         internal JsonObject TextCell(string markdown, bool header = false)
-            => Cell(TextBlock("paragraph", Inlines(Markdown.Parse(markdown, Context.IsObsidian ? Obsidian : Notion).OfType<ParagraphBlock>().FirstOrDefault()?.Inline)), header);
+        {
+            try { return Cell(TextBlock("paragraph", Inlines(Markdown.Parse(markdown, Context.IsObsidian ? Obsidian : Notion).OfType<ParagraphBlock>().FirstOrDefault()?.Inline)), header); }
+            // Nested past any sense, as in Convert.
+            catch (ArgumentException) { return Cell(TextBlock("paragraph", Plain(markdown)), header); }
+        }
 
         /// <summary>The words of the footnotes the text has numbers for, in the numbers' order.</summary>
         internal IEnumerable<JsonObject> Footnotes()

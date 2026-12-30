@@ -36,11 +36,17 @@ internal static partial class Program
         _app.MainWindow = dashboard; dashboard.Show();
         var service = new EditorWorkspaceService(dashboard, vm);
         void Pass(string text) => Console.WriteLine("PASS " + text);
+        // Beside the window, as the app does it: the window draws the SVGs.
+        NoteImportResult Imported(Func<ObsidianVault> open)
+        {
+            var (library, groups, media) = (vm.Notes.AllDocuments(), vm.Notes.GroupsByName(), vm.Notes.MediaPath);
+            return Wait(Task.Run(() => NoteImport.Run(open(), library, groups, media)));
+        }
         var root = Path.Combine(_output, "vault-" + Guid.NewGuid().ToString("N")[..8]);
         try
         {
             WriteFixtureVault(root);
-            var result = NoteImport.Run(ObsidianVault.Open(root), vm.Notes.AllDocuments(), vm.Notes.GroupsByName(), vm.Notes.MediaPath);
+            var result = Imported(() => ObsidianVault.Open(root));
             vm.Notes.ApplyImport(result);
             Console.WriteLine($"imported {result.Added.Count} notes, {result.Media.Pictures} pictures, groups [{string.Join(", ", result.Groups.Keys)}]");
             Console.WriteLine($"simplified: {string.Join(", ", result.Simplified.Select(s => $"{s.Key}={s.Value}"))}");
@@ -112,7 +118,7 @@ internal static partial class Program
             var edited = vm.Notes.Items.Single(n => n.Document.Title == "Empty");
             edited.Document.Content = ScribDoc.Serialize(ScribDoc.FromPlainText("written in Scriblucent"));
             File.WriteAllText(Path.Combine(root, "Empty.md"), "changed in the vault");
-            var again = NoteImport.Run(ObsidianVault.Open(root), vm.Notes.AllDocuments(), vm.Notes.GroupsByName(), vm.Notes.MediaPath);
+            var again = Imported(() => ObsidianVault.Open(root));
             var updated = vm.Notes.ApplyImport(again);
             RespondToWorkspaceDialogs(ModernDialogResult.Primary, ModernDialogResult.Primary);
             Require(again.Added.Count == 0 && updated == 1 && again.KeptEdits.SequenceEqual(["Empty"]) && again.Unchanged == 6 && vm.Notes.Items.Count == 9,
@@ -137,7 +143,7 @@ internal static partial class Program
             clock.Restart();
             var vault = ObsidianVault.Open(large);
             var read = clock.ElapsedMilliseconds;
-            var big = NoteImport.Run(vault, vm.Notes.AllDocuments(), vm.Notes.GroupsByName(), vm.Notes.MediaPath);
+            var big = Imported(() => vault);
             var converted = clock.ElapsedMilliseconds - read;
             var applyClock = Stopwatch.StartNew();
             vm.Notes.ApplyImport(big);
@@ -149,7 +155,7 @@ internal static partial class Program
             // A database of 1,000 rows is one table in a note.
             var database = Path.Combine(_output, "database-" + Guid.NewGuid().ToString("N")[..8]); Directory.CreateDirectory(database);
             File.WriteAllText(Path.Combine(database, "Rows.md"), "| Name | Done | Kind | Date | Notes |\n|---|---|---|---|---|\n" + string.Concat(Enumerable.Range(1, 1000).Select(i => $"| Row {i} | Yes | kind {i % 7} | 2026-01-{i % 28 + 1:00} | some words about row {i} |\n")));
-            vm.Notes.ApplyImport(NoteImport.Run(ObsidianVault.Open(database), vm.Notes.AllDocuments(), vm.Notes.GroupsByName(), vm.Notes.MediaPath));
+            vm.Notes.ApplyImport(Imported(() => ObsidianVault.Open(database)));
             for (var i = 0; i < 2; i++)
             {
                 clock.Restart(); var note = vm.Notes.Items.Single(n => n.Document.Title == (i == 0 ? "Rows" : "Note 1")); service.OpenNote(note);

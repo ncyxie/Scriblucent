@@ -13,9 +13,7 @@ namespace Scriblucent.Services.Import;
 /// </summary>
 internal sealed partial class HtmlScribDoc(IImportContext context, ImportedText note, Func<Guid, bool>? isPlace = null) : ScribDocWriter(context, note)
 {
-    private static readonly HtmlParser Parser = new();
-
-    internal static IHtmlDocument Read(string html) => Parser.ParseDocument(html);
+    internal static IHtmlDocument Read(string html) => new HtmlParser().ParseDocument(html);
 
     internal List<JsonObject> Blocks(string html) => Blocks(Read(html).Body!.ChildNodes, 0);
 
@@ -86,9 +84,10 @@ internal sealed partial class HtmlScribDoc(IImportContext context, ImportedText 
                 var language = code.ClassList.FirstOrDefault(name => name.StartsWith("language-", StringComparison.Ordinal))?["language-".Length..].ToLowerInvariant();
                 return [Code(code.TextContent, language == "plain" ? null : language)];
             case "nav" when element.ClassList.Contains("table_of_contents"): return [];
-            case "figure" when element.ClassList.Contains("callout"):
-                var icon = element.QuerySelector(".icon")?.TextContent.Trim();
-                return [NotionCallout(icon, CalloutTint(element), Blocks(element.LastElementChild?.ChildNodes ?? element.ChildNodes, depth))];
+            // Since 2025 an <aside>.
+            case "figure" or "aside" when element.ClassList.Contains("callout"):
+                var icon = element.QuerySelector(".icon");
+                return [NotionCallout(icon?.GetAttribute("data-emoji") ?? icon?.TextContent.Trim(), CalloutTint(element), Blocks(element.LastElementChild?.ChildNodes ?? element.ChildNodes, depth))];
             case "figure" when element.ClassList.Contains("equation") && Formula(element) is { } formula:
                 return [Node("mathBlock", null, new JsonObject { ["latex"] = formula })];
             case "figure" when element.QuerySelector("a.bookmark") is { } bookmark:
@@ -134,19 +133,20 @@ internal sealed partial class HtmlScribDoc(IImportContext context, ImportedText 
         var lists = new List<JsonObject>();
         for (var i = 0; i < items.Count;)
         {
-            var task = Checkbox(items[i]) is not null;
-            var run = items.Skip(i).TakeWhile(item => Checkbox(item) is not null == task).ToList();
+            var task = IsTask(items[i]);
+            var run = items.Skip(i).TakeWhile(item => IsTask(item) == task).ToList();
             lists.Add(Node(task ? "taskList" : ordered ? "orderedList" : "bulletList", run.Select(item =>
             {
                 var box = Checkbox(item);
                 var blocks = ItemBlocks(Blocks(item.ChildNodes.Where(child => child != box), depth + 1));
-                return Node(task ? "taskItem" : "listItem", blocks, box is null ? null : new JsonObject { ["checked"] = IsChecked(box) });
+                return Node(task ? "taskItem" : "listItem", blocks, task ? new JsonObject { ["checked"] = box is not null && IsChecked(box) } : null);
             }).ToList(), task ? null : ListAttributes(ordered, depth, start + i)));
             i += run.Count;
         }
         return lists;
     }
 
+    private static bool IsTask(IElement item) => Checkbox(item) is not null || item.ParentElement?.ClassList.Contains("to-do-list") == true;
     private static IElement? Checkbox(IElement item) => item.Children.FirstOrDefault(IsCheckbox);
     private static bool IsCheckbox(IElement element) => element.LocalName == "div" && element.ClassList.Contains("checkbox") || element is IHtmlInputElement { Type: "checkbox" };
     private static bool IsChecked(IElement box) => box.ClassList.Contains("checkbox-on") || box.HasAttribute("checked");
@@ -207,14 +207,20 @@ internal sealed partial class HtmlScribDoc(IImportContext context, ImportedText 
                 return;
             // A picture that opens itself is only the picture.
             case "a" when element.QuerySelector("img") is { } picture && Web(element.GetAttribute("href") ?? "") is null: Inline(picture, output); return;
+            // Notion links a number or an address to itself, as it is written.
+            case "a" when Phone().IsMatch(element.GetAttribute("href") ?? ""): Inside(output); return;
+            case "a" when Email().IsMatch(element.GetAttribute("href") ?? ""): Link("mailto:" + element.GetAttribute("href"), output, Inside); return;
             case "a" when element.HasAttribute("href"): Link(element.GetAttribute("href")!, output, Inside); return;
+            // What a column holds is told by a picture; a page's own icon stands before its name.
+            case "span" when element.ClassList.Contains("property-icon"): return;
+            case "span" when element.GetAttribute("data-emoji") is { Length: > 0 } emoji: AddText(emoji + " ", output); return;
             case "video" or "audio" or "iframe" or "embed" or "object":
                 if ((element.GetAttribute("src") ?? element.GetAttribute("data") ?? element.QuerySelector("source")?.GetAttribute("src")) is not { Length: > 0 } media) return;
                 if (Web(media) is not null) Link(media, output, _ => { }); else File(Decode(media), output);
                 return;
             case "time": AddText(element.TextContent.Trim().TrimStart('@'), output); return;
             case "div" or "input" when IsCheckbox(element): AddText(IsChecked(element) ? "☑" : "☐", output); return;
-            case "span" when (element.ClassList.Contains("notion-text-equation-token") || element.ClassList.Contains("katex")) && Formula(element) is { } formula:
+            case "span" when (element.HasAttribute("data-notion-inline-equation") || element.ClassList.Contains("notion-text-equation-token") || element.ClassList.Contains("katex")) && Formula(element) is { } formula:
                 output.Add(Node("mathInline", null, new JsonObject { ["latex"] = formula }));
                 return;
             // Several chosen values of a database stand side by side as coloured tags.
@@ -232,11 +238,17 @@ internal sealed partial class HtmlScribDoc(IImportContext context, ImportedText 
         WithMark(mark is null ? null : Mark(mark), () => WithMark(ColorOf(element), () => Inside(output)));
     }
 
+    [GeneratedRegex(@"^\+?[\d\s().-]{5,}$")]
+    private static partial Regex Phone();
+    [GeneratedRegex(@"^[^\s/@:]+@[^\s/@:]+\.[^\s/@:]+$")]
+    private static partial Regex Email();
+
     [GeneratedRegex(@"[ \t\r\n\f]+")]
     private static partial Regex Spaces();
 
     private static string? Formula(IElement element)
-        => element.QuerySelector("annotation")?.TextContent.Trim() is { Length: > 0 } formula ? formula : null;
+        => (element.GetAttribute("data-notion-equation") ?? element.GetAttribute("data-notion-inline-equation") ?? element.QuerySelector("annotation")?.TextContent)?.Trim()
+            is { Length: > 0 } formula ? formula : null;
 
     /// <summary>A number in an element's own style, such as its width.</summary>
     private static double? Style(IElement element, string name)

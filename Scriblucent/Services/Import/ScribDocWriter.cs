@@ -183,6 +183,14 @@ internal abstract class ScribDocWriter(IImportContext context, ImportedText note
             attrs["title"] = title.Trim();
             blocks.RemoveAt(0);
         }
+        // Since 2025 its lines are one block: a bold one above the others.
+        else if (blocks.Count > 0 && ScribDoc.Text(blocks[0]["type"]) == "paragraph" && blocks[0]["content"] is JsonArray { Count: > 2 } lines
+            && ScribDoc.Text(lines[0]!["text"]) is { Length: <= 120 } bold && lines[0]!["marks"] is JsonArray { Count: 1 } marks && ScribDoc.Text(marks[0]!["type"]) == "bold"
+            && ScribDoc.Text(lines[1]!["type"]) == "hardBreak")
+        {
+            attrs["title"] = bold.Trim();
+            lines.RemoveRange(0, 2);
+        }
         return Node("callout", NonEmpty(blocks), attrs);
     }
 

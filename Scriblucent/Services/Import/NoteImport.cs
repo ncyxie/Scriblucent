@@ -39,8 +39,10 @@ internal sealed class NoteImportResult
 /// <summary>Pictures and files kept for the notes of an import. Without a directory nothing is stored,
 /// only counted.</summary>
 /// <param name="online">Pictures on websites, downloaded by their address.</param>
-internal sealed class ImportMedia(string? directory, IReadOnlyDictionary<string, byte[]>? online = null)
+/// <param name="reading">Held while a file is taken in, as notes come from several threads.</param>
+internal sealed class ImportMedia(string? directory, IReadOnlyDictionary<string, byte[]>? online = null, Lock? reading = null)
 {
+    private readonly Lock _reading = reading ?? new();
     /// <summary>Pictures arrive at the size a picture inserted into a note has.</summary>
     private const double PictureWidth = NoteImageLoader.DefaultInsertMaxWidthDip, PictureHeight = NoteImageLoader.DefaultInsertMaxHeightDip;
 
@@ -56,12 +58,17 @@ internal sealed class ImportMedia(string? directory, IReadOnlyDictionary<string,
 
     internal JsonObject? OnlinePicture(string address, double? width, double? height)
     {
-        Online.Add(address);
+        lock (_reading) Online.Add(address);
         return online?.GetValueOrDefault(address) is { } bytes ? Picture(new ImportFile(address, bytes.Length, () => new MemoryStream(bytes)), width, height) : null;
     }
 
     /// <summary>An image node's attributes, or null for a picture the editor cannot show.</summary>
     internal JsonObject? Picture(ImportFile picture, double? width, double? height)
+    {
+        lock (_reading) return Take(picture, width, height);
+    }
+
+    private JsonObject? Take(ImportFile picture, double? width, double? height)
     {
         var id = Guid.NewGuid();
         string file;
@@ -98,13 +105,16 @@ internal sealed class ImportMedia(string? directory, IReadOnlyDictionary<string,
     {
         var id = Guid.NewGuid();
         var stored = id.ToString("N") + ".bin";
-        if (directory is not null)
+        lock (_reading)
         {
-            using var source = file.Open();
-            _stored.Add(stored = NoteMediaStore.PutFile(directory, id, file.Name, source));
+            if (directory is not null)
+            {
+                using var source = file.Open();
+                _stored.Add(stored = NoteMediaStore.PutFile(directory, id, file.Name, source));
+            }
+            Files++;
+            FileBytes += file.Length;
         }
-        Files++;
-        FileBytes += file.Length;
         return new JsonObject
         {
             ["mediaId"] = id.ToString(), ["src"] = stored, ["name"] = file.Name.Length > 512 ? file.Name[^512..] : file.Name,
@@ -124,6 +134,7 @@ internal sealed class ImportMedia(string? directory, IReadOnlyDictionary<string,
 
 internal static class NoteImport
 {
+    /// <summary>Never on the window's thread, which draws the SVGs the import waits for.</summary>
     /// <param name="existing">The library's notes, including those in Trash.</param>
     /// <param name="groups">The library's groups, by name.</param>
     /// <param name="mediaDirectory">Where pictures and files are stored; null for a preview, which stores none.</param>
@@ -131,7 +142,7 @@ internal static class NoteImport
     internal static NoteImportResult Run(ImportSource source, IEnumerable<NoteDocument> existing, IReadOnlyDictionary<string, Guid> groups,
         string? mediaDirectory, IProgress<double>? progress = null, CancellationToken cancellation = default, IReadOnlyDictionary<string, byte[]>? online = null)
     {
-        var result = new NoteImportResult { BatchId = Guid.NewGuid(), Media = new ImportMedia(mediaDirectory, online) };
+        var result = new NoteImportResult { BatchId = Guid.NewGuid(), Media = new ImportMedia(mediaDirectory, online, source.Reading) };
         var bySource = existing.Where(n => n.ImportOrigin is { Source.Length: > 0 })
             .GroupBy(n => n.ImportOrigin!.Source, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.OrderBy(n => n.IsDeleted).First(), StringComparer.OrdinalIgnoreCase);
@@ -140,26 +151,42 @@ internal static class NoteImport
         var ids = source.Pages.ToDictionary(page => page, page => Known(page)?.Id ?? Guid.NewGuid());
         try
         {
-            for (var i = 0; i < source.Pages.Count; i++)
+            var coming = new List<ImportPage>();
+            foreach (var page in source.Pages)
             {
-                cancellation.ThrowIfCancellationRequested();
-                var page = source.Pages[i];
-                progress?.Report((double)i / source.Pages.Count);
-                var current = Known(page);
-                if (current is not null)
+                if (Known(page) is { } current)
                 {
                     if (current.IsDeleted) { result.InTrash++; continue; }
                     if (current.ImportOrigin!.FileHash == page.FileHash) { result.Unchanged++; continue; }
                     if (NoteContentReader.Hash(current.Content ?? string.Empty) != current.ImportOrigin.ContentHash)
                     { result.KeptEdits.Add(current.Title); continue; }
                 }
-                ImportedText converted;
-                try { converted = source.Convert(page, new Context(source, page, ids, result.Media)); }
-                catch (InvalidDataException error) { result.Failed.Add((page.Title, error.Message)); continue; }
-                var document = Document(source, page, ids[page], converted, result);
+                coming.Add(page);
+            }
+            var made = new (ImportedText? Text, NoteDocument? Document, string? Error)[coming.Count];
+            var done = 0;
+            SideBySide(coming.Count, cancellation, i =>
+            {
+                var page = coming[i];
+                try
+                {
+                    var converted = source.Convert(page, new Context(source, page, ids, result.Media));
+                    made[i] = (converted, Document(source, page, ids[page], converted, result), null);
+                    // Its text is made: the blocks of thousands of notes, kept, cost more time than converting them.
+                    converted.Doc = ScribDoc.Empty();
+                }
+                // One page that cannot be read is named among the results; the others still come. A full or
+                // unreadable disk stops them all.
+                catch (Exception error) when (error is not (OperationCanceledException or IOException or UnauthorizedAccessException)) { made[i].Error = error.Message; }
+                progress?.Report((double)Interlocked.Increment(ref done) / coming.Count);
+            });
+            foreach (var (page, (converted, document, error)) in coming.Zip(made))
+            {
+                if (converted is null || document is null) { result.Failed.Add((page.Title, error!)); continue; }
                 foreach (var kind in converted.Simplified) result.Simplified[kind] = result.Simplified.GetValueOrDefault(kind) + 1;
                 result.BrokenLinks.AddRange(converted.BrokenLinks.Select(target => (page.Title, target)));
                 result.MissingFiles.AddRange(converted.MissingFiles.Select(file => (page.Title, file)));
+                var current = Known(page);
                 (current is null ? result.Added : result.Updated).Add(new ImportedNote(page, document, current));
             }
             progress?.Report(1);
@@ -171,6 +198,14 @@ internal static class NoteImport
         }
         PutInPlace(source, result, Known, groups);
         return result;
+    }
+
+    /// <summary>On half of the processor's cores, so that the app stays quick meanwhile. What went wrong
+    /// comes out as it was, not wrapped.</summary>
+    internal static void SideBySide(int count, CancellationToken cancellation, Action<int> work)
+    {
+        try { Parallel.For(0, count, new ParallelOptions { CancellationToken = cancellation, MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount / 2) }, work); }
+        catch (AggregateException error) { System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(error.InnerExceptions[0]); }
     }
 
     /// <summary>The added notes under their pages and in their groups, with a page for each folder they need.</summary>

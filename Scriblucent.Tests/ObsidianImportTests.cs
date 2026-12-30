@@ -226,6 +226,15 @@ public class ObsidianImportTests
     }
 
     [Fact]
+    public void A_long_table_of_bold_words_stays_a_table()
+    {
+        var note = Convert("| a | b | c |\n|---|---|---|\n" + string.Concat(Enumerable.Range(0, 2000).Select(row => $"| **{row}** | **b** | **c** |\n")));
+        Assert.All(note.Doc["content"]!.AsArray(), block => Assert.Equal("table", (string?)block!["type"]));
+        Assert.Equal(2001, note.Doc["content"]!.AsArray().Sum(table => table!["content"]!.AsArray().Count));
+        Assert.Empty(note.Simplified);
+    }
+
+    [Fact]
     public void Front_matter_gives_tags_aliases_and_dates_and_the_rest_a_table()
     {
         var note = Convert("---\ntags: [project, \"#work\"]\naliases:\n  - Alt\ncreated: 2024-03-05 10:20\nstatus: done\n---\nText #inline and #2024 and `#code`");

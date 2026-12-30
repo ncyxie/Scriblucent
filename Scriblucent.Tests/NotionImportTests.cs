@@ -191,6 +191,8 @@ public class NotionImportTests
         Assert.Equal(2, result.Simplified[Simplification.Html]);
         var markdown = MarkdownScribDoc.Convert(new string('>', 3000) + " deep\nnext", new Alone());
         Assert.EndsWith(" deepnext", Shown(markdown.Doc));
+        var property = MarkdownScribDoc.Convert("words", new Alone(), [new("Status", [new string('>', 3000) + " deep"])]);
+        Assert.EndsWith(" deepwords", Shown(property.Doc));
     }
 
     private sealed class Alone : IImportContext
@@ -214,5 +216,68 @@ public class NotionImportTests
         }
         finally { File.Delete(pages); }
         using var again = File.Open(export.Path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+    }
+
+    // ---- the form of exports since 2025: folders have only the title, <aside> callouts, data-… attributes ----
+
+    private static string Emoji(string icon) => $"<span class=\"icon\" data-emoji=\"{icon}\"></span>";
+    private static string Column(string name, string icon) => $"<th><span class=\"icon property-icon\"><img src=\"https://app.notion.com/icons/{icon}_gray.svg\"/></span>{name}</th>";
+
+    [Fact]
+    public void Newer_exports_keep_their_tree_though_folders_have_only_a_title()
+    {
+        using var export = new Export(
+            ($"Home {Home}.html", Html(Home, "Home", $"<figure class=\"link-to-page\"><a href=\"Home/Sub%20{Sub}.html\" data-notion-page-id=\"{Guid.Parse(Sub)}\">{Emoji("🛑")}Sub</a></figure>")),
+            ($"Home/Sub {Sub}.html", Html(Sub, "Sub", "<p>text</p>")),
+            // Two pages of one title have one folder.
+            ($"Home/Twin {Tasks}.html", Html(Tasks, "Twin", "<p>first</p>")),
+            ($"Home/Twin {Bare}.html", Html(Bare, "Twin", $"<a href=\"Twin/Child%20{Full}.html\">Child</a>")),
+            ($"Home/Twin/Child {Full}.html", Html(Full, "Child", "<p>text</p>")));
+        var result = Import(export);
+        Assert.Equal(5, result.Added.Count);
+        Assert.Equal(Note(result, "Home").Id, Note(result, "Sub").ParentNoteId);
+        Assert.Equal(result.Added.Single(note => Shown(ScribDoc.Parse(note.Document.Content)) == "Child").Document.Id, Note(result, "Child").ParentNoteId);
+        Assert.Equal("🛑 Sub", Shown(Blocks(Note(result, "Home"))[0]!));
+        Assert.Empty(result.BrokenLinks);
+    }
+
+    [Fact]
+    public void Newer_exports_keep_callouts_equations_columns_and_checklists()
+    {
+        using var export = new Export(($"Home {Home}.html", Html(Home, "Home",
+            $"<aside class=\"block-color-red_background callout\" data-notion-callout=\"\" style=\"display:flex\"><div>{Emoji("💡")}</div><div style=\"width:100%\"><strong>See this</strong><br/>Inside</div></aside>"
+            + "<div class=\"column-list\" data-notion-column-list=\"\"><div class=\"column\" style=\"width:25%\" data-notion-column-ratio=\"0.25\"><p>Left</p></div><div class=\"column\" style=\"width:75%\"><p>Right</p></div></div>"
+            + "<figure class=\"equation\" data-notion-equation=\"E = mc^2\"><div class=\"equation-container\"><span class=\"katex\"><span class=\"katex-html\">E</span></span></div></figure>"
+            + "<p>So <span data-notion-inline-equation=\"h=1-q\" class=\"notion-text-equation-token\"><span class=\"katex\">h</span></span> holds, <a href=\"+41 79 000 00 00\" class=\"phone-value\">+41 79 000 00 00</a> or <a href=\"me@example.com\">me@example.com</a></p>"
+            + "<ul class=\"to-do-list\"><li>open</li><li><div class=\"checkbox checkbox-on\"></div>done</li></ul>")));
+        var result = Import(export);
+        var note = Note(result, "Home");
+        Assert.Equal(["callout", "columns", "mathBlock", "paragraph", "taskList"], Blocks(note).Select(Type));
+        var callout = Blocks(note)[0]!;
+        Assert.Equal(("tip", "💡", "See this", "Inside"), (ScribDoc.Text(callout["attrs"]!["kind"]), ScribDoc.Text(callout["attrs"]!["icon"]), ScribDoc.Text(callout["attrs"]!["title"]), Shown(callout)));
+        Assert.Equal(["E = mc^2", "h=1-q"], All(note).Select(n => ScribDoc.Text(n["attrs"]?["latex"])).OfType<string>());
+        Assert.Equal("mailto:me@example.com", Href(TextNode(note, "me@example.com")));
+        Assert.Equal([false, true], All(note).Where(n => Type(n) == "taskItem").Select(n => (bool)n["attrs"]!["checked"]!));
+        Assert.Empty(result.BrokenLinks);
+        Assert.Empty(result.MissingFiles);
+    }
+
+    [Fact]
+    public void Newer_exports_keep_databases_with_the_rows_their_view_hides()
+    {
+        using var export = new Export(
+            ($"Home {Home}.html", Html(Home, "Home",
+                $"<div id=\"{Guid.Parse(Tasks)}\" class=\"collection-content\"><h4 class=\"collection-title\">Logins</h4><div class=\"collection-content-wrapper\"><table class=\"collection-content\"><colgroup><col style=\"width:60%\"/></colgroup>"
+                + $"<thead><tr>{Column("Name", "font")}{Column("Fee", "hashtag")}</tr></thead><tbody><tr><td class=\"cell-title\"><a href=\"Home/Logins/Alpha%20{Bare}.html\">Alpha</a></td><td>9</td></tr></tbody></table></div></div>")),
+            ($"Home/Logins {Tasks}.csv", "\uFEFFName,Fee,Note\nAlpha,9,\nBeta,12,x\nGamma,3,\n"),
+            ($"Home/Logins/Alpha {Bare}.html", Html(Bare, "Alpha", "", "<tr class=\"property-row property-row-number\"><th>Fee</th><td>9</td></tr>")),
+            ($"Home/Logins/Gamma {Full}.html", Html(Full, "Gamma", "<p>words</p>")));
+        var result = Import(export);
+        // Alpha says nothing its row does not; Gamma is a page of its own, so only Beta is added.
+        Assert.Equal(["Gamma", "Home"], result.Added.Select(note => note.Document.Title).Order());
+        Assert.Equal("LoginsNameFeeAlpha9Beta12", Shown(ScribDoc.Parse(Note(result, "Home").Content)));
+        Assert.Equal(Note(result, "Home").Id, Note(result, "Gamma").ParentNoteId);
+        Assert.Empty(result.Media.Online);
+        Assert.Empty(result.BrokenLinks);
     }
 }

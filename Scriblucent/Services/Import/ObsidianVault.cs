@@ -35,7 +35,7 @@ internal sealed partial class ObsidianVault : ImportSource
     private readonly Dictionary<string, string> _filesByPath = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, List<string>> _filesByName = new(StringComparer.OrdinalIgnoreCase);
 
-    private ObsidianVault(string root, bool newLineBreaks, List<VaultNote> notes, List<string> files)
+    private ObsidianVault(string root, bool newLineBreaks, IReadOnlyList<VaultNote> notes, IEnumerable<string> files)
     {
         Root = root; NewLineBreaks = newLineBreaks; Notes = notes;
         foreach (var note in notes)
@@ -137,17 +137,18 @@ internal sealed partial class ObsidianVault : ImportSource
     internal static ObsidianVault Open(string folder, CancellationToken cancellation = default)
     {
         var root = Path.GetFullPath(folder).TrimEnd('\\', '/');
-        var notes = new List<VaultNote>();
-        var files = new List<string>();
-        foreach (var path in SafeFiles(root))
+        string Relative(string path) => Path.GetRelativePath(root, path).Replace('\\', '/');
+        var all = SafeFiles(root).ToLookup(path => path.EndsWith(".md", StringComparison.OrdinalIgnoreCase));
+        List<string> texts = [.. all[true]];
+        var notes = new VaultNote[texts.Count];
+        NoteImport.SideBySide(texts.Count, cancellation, i =>
         {
-            cancellation.ThrowIfCancellationRequested();
-            var relative = Path.GetRelativePath(root, path).Replace('\\', '/');
-            if (!path.EndsWith(".md", StringComparison.OrdinalIgnoreCase)) { files.Add(relative); continue; }
+            var path = texts[i];
+            var relative = Relative(path);
             var bytes = File.ReadAllBytes(path);
-            var text = NoteFileService.ReadTextFileWithFallback(path);
+            var text = NoteFileService.ReadTextWithFallback(bytes);
             var info = new FileInfo(path);
-            notes.Add(new VaultNote
+            notes[i] = new VaultNote
             {
                 Key = relative, Title = Path.GetFileNameWithoutExtension(relative), RelativePath = relative, FullPath = path, Text = text,
                 // Until pages could hold pages, each folder was a group of its own.
@@ -155,10 +156,10 @@ internal sealed partial class ObsidianVault : ImportSource
                 FileHash = System.Convert.ToHexString(SHA256.HashData(bytes)),
                 CreatedUtc = info.CreationTimeUtc, ModifiedUtc = info.LastWriteTimeUtc,
                 Properties = MarkdownFrontMatter.Split(text).Properties
-            });
-        }
-        notes.Sort((a, b) => string.Compare(a.RelativePath, b.RelativePath, StringComparison.OrdinalIgnoreCase));
-        return new ObsidianVault(root, !StrictLineBreaks(root), notes, files);
+            };
+        });
+        Array.Sort(notes, (a, b) => string.Compare(a.RelativePath, b.RelativePath, StringComparison.OrdinalIgnoreCase));
+        return new ObsidianVault(root, !StrictLineBreaks(root), notes, all[false].Select(Relative));
     }
 
     private static IEnumerable<string> SafeFiles(string root)
