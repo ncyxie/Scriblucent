@@ -94,11 +94,13 @@
 
     <controls:OverlayDialogShell MaxCardWidth="490">
         <controls:OverlayDialogShell.Body>
-            <Grid Height="400">
+            <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
+                <!-- As high whatever is found, but lower in a low window: the list's last rows would be out of reach. -->
+                <Border Grid.RowSpan="2" Height="400"/>
                 <!-- The keyboard is always here: the one mark shows the row it has reached. -->
                 <Border Style="{StaticResource ChromeInsetFieldBorderStyle}" behaviors:FieldFocusRingBehavior.IsEnabled="False" Margin="0,0,0,10">
                     <Grid>
