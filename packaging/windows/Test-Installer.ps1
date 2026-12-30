@@ -57,9 +57,8 @@ Assert-Condition ((Get-ItemProperty $uninstallKey).InstallLocation.TrimEnd('\') 
 Assert-Condition (Test-Path $startMenu) 'Start menu shortcut is missing.'
 Assert-Condition (!(Test-Path $desktop)) 'Desktop shortcut should be opt-in.'
 Assert-Condition (!(Test-Path 'HKLM:\Software\Classes\Scriblucent.Note')) 'File associations should be opt-in.'
-Assert-Condition (Test-Path "$destination/AIWorker/coreclr.dll") 'Worker is not self-contained.'
 $env:DOTNET_ROOT = Join-Path $env:RUNNER_TEMP 'no-global-dotnet'
-& "$destination/AIWorker/Scriblucent.AI.Worker.exe" --self-test --backend cpu
+& "$destination/Scriblucent.AI.Worker.exe" --self-test --backend cpu
 if ($LASTEXITCODE -ne 0) { throw 'Installed CPU native backend failed.' }
 
 # Exercise shell import at startup, then hand off a different format to the running instance.

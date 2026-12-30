@@ -51,7 +51,6 @@ foreach ($file in Get-ChildItem -LiteralPath $root -Recurse -File | Where-Object
     }
     # Pure managed assemblies use the CLR loader; check native and mixed/R2R images below.
     if ($ilOnly -and $machine -eq 0x14c) { continue }
-    $processRoot = if ($file.FullName.StartsWith((Join-Path $root 'AIWorker') + '\', [StringComparison]::OrdinalIgnoreCase)) { Join-Path $root 'AIWorker' } else { $root }
     $imports = @()
     foreach ($directoryIndex in @(1,13)) {
         $rva = [BitConverter]::ToUInt32($bytes, $directories + $directoryIndex * 8)
@@ -67,12 +66,12 @@ foreach ($file in Get-ChildItem -LiteralPath $root -Recurse -File | Where-Object
     }
     foreach ($dependency in $imports | Sort-Object -Unique) {
         if ((Test-Path -LiteralPath (Join-Path $file.DirectoryName $dependency)) -or
-            (Test-Path -LiteralPath (Join-Path $processRoot $dependency))) { continue }
+            (Test-Path -LiteralPath (Join-Path $root $dependency))) { continue }
         if ($dependency -match '^(api-ms-win-|ext-ms-win-)') { continue }
         # LLamaSharp explicitly preloads the detected CPU variant before the Vulkan ggml image.
         if ($dependency -eq 'ggml-cpu.dll' -and $file.FullName -match '[\\/]vulkan[\\/]') {
             foreach ($variant in @('noavx','avx','avx2','avx512')) {
-                if (!(Test-Path -LiteralPath (Join-Path $processRoot "runtimes/win-x64/native/$variant/ggml-cpu.dll"))) {
+                if (!(Test-Path -LiteralPath (Join-Path $root "runtimes/win-x64/native/$variant/ggml-cpu.dll"))) {
                     throw "Missing preloaded CPU backend: $variant"
                 }
             }
@@ -95,30 +94,26 @@ foreach ($file in Get-ChildItem -LiteralPath $root -Recurse -File | Where-Object
 }
 if ($PruneUnusedRedistributables) {
     $removed = 0
-    foreach ($processRoot in @($root, (Join-Path $root 'AIWorker'))) {
-        $candidates = @{}
-        Get-ChildItem -LiteralPath $processRoot -File | Where-Object Name -Match $crtPattern | ForEach-Object { $candidates[$_.Name] = $_.FullName }
-        $required = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
-        $pending = [Collections.Generic.Queue[string]]::new()
-        foreach ($entry in $importGraph.GetEnumerator()) {
-            $belongs = $entry.Key.StartsWith($processRoot + '\', [StringComparison]::OrdinalIgnoreCase)
-            if ($processRoot -eq $root -and $entry.Key.StartsWith((Join-Path $root 'AIWorker') + '\', [StringComparison]::OrdinalIgnoreCase)) { $belongs = $false }
-            if (!$belongs -or $candidates.ContainsValue($entry.Key)) { continue }
-            foreach ($dependency in $entry.Value) { if ($required.Add($dependency)) { $pending.Enqueue($dependency) } }
+    $candidates = @{}
+    Get-ChildItem -LiteralPath $root -File | Where-Object Name -Match $crtPattern | ForEach-Object { $candidates[$_.Name] = $_.FullName }
+    $required = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    $pending = [Collections.Generic.Queue[string]]::new()
+    foreach ($entry in $importGraph.GetEnumerator()) {
+        if ($candidates.ContainsValue($entry.Key)) { continue }
+        foreach ($dependency in $entry.Value) { if ($required.Add($dependency)) { $pending.Enqueue($dependency) } }
+    }
+    while ($pending.Count) {
+        $name = $pending.Dequeue()
+        if (!$candidates.ContainsKey($name)) { continue }
+        foreach ($dependency in $importGraph[$candidates[$name]]) {
+            if ($required.Add($dependency)) { $pending.Enqueue($dependency) }
         }
-        while ($pending.Count) {
-            $name = $pending.Dequeue()
-            if (!$candidates.ContainsKey($name)) { continue }
-            foreach ($dependency in $importGraph[$candidates[$name]]) {
-                if ($required.Add($dependency)) { $pending.Enqueue($dependency) }
-            }
-        }
-        foreach ($entry in $candidates.GetEnumerator()) {
-            if (!$required.Contains($entry.Key)) {
-                # Only this explicit VC redistributable set inside the verified publish root is eligible.
-                Remove-Item -LiteralPath $entry.Value
-                $removed++
-            }
+    }
+    foreach ($entry in $candidates.GetEnumerator()) {
+        if (!$required.Contains($entry.Key)) {
+            # Only this explicit VC redistributable set inside the verified publish root is eligible.
+            Remove-Item -LiteralPath $entry.Value
+            $removed++
         }
     }
     Write-Host "Removed $removed unreferenced app-local VC redistributable copies."

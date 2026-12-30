@@ -59,92 +59,17 @@
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
   </ItemGroup>
 
-  <!-- Build the AI worker and copy its output to the main app's output directory. -->
   <ItemGroup>
-    <ProjectReference Include="..\Scriblucent.AI.Worker\Scriblucent.AI.Worker.csproj"
-                      ReferenceOutputAssembly="false"
-                      SkipGetTargetFrameworkProperties="true" />
+    <!-- The AI runs as a program of its own, beside this one and on the same .NET files. -->
+    <ProjectReference Include="..\Scriblucent.AI.Worker\Scriblucent.AI.Worker.csproj" />
     <ProjectReference Include="..\Scriblucent.AI.Protocol\Scriblucent.AI.Protocol.csproj" />
   </ItemGroup>
 
-  <!--
-    ReferenceOutputAssembly="false" above keeps the worker's managed assembly (and transitively
-    LLamaSharp/native llama.cpp) out of this project's own compile-time references, but it also
-    suppresses MSBuild's normal copy-referenced-project's-output-to-my-output-directory behavior.
-    Without an explicit copy, only a handful of apphost-related files for the worker end up next
-    to Scriblucent.exe - not its managed DLL or any of its dependencies - so the worker process
-    fails to launch at all. Copy its full output directory ourselves instead.
-  -->
-  <PropertyGroup>
-    <AiWorkerBaseOutputPath>..\Scriblucent.AI.Worker\bin\$(Configuration)\$(TargetFramework)\</AiWorkerBaseOutputPath>
-    <AiWorkerOutputPath Condition="'$(RuntimeIdentifier)' == ''">$(AiWorkerBaseOutputPath)</AiWorkerOutputPath>
-    <AiWorkerOutputPath Condition="'$(RuntimeIdentifier)' != ''">$(AiWorkerBaseOutputPath)$(RuntimeIdentifier)\</AiWorkerOutputPath>
-    <AiWorkerOutputExcludes>$(AiWorkerOutputPath)publish\**\*</AiWorkerOutputExcludes>
-    <AiWorkerOutputExcludes Condition="'$(RuntimeIdentifier)' == 'win-arm64'">$(AiWorkerOutputExcludes);$(AiWorkerOutputPath)runtimes\win-x64\**\*</AiWorkerOutputExcludes>
-  </PropertyGroup>
-
-  <Target Name="CopyAiWorkerBuildOutput" AfterTargets="Build" DependsOnTargets="ResolveProjectReferences">
+  <!-- Debug files that come with the drawing libraries, 130 MB. -->
+  <Target Name="LeaveSymbolsOut" AfterTargets="ComputeResolvedFilesToPublishList" Condition="'$(Configuration)' == 'Release'">
     <ItemGroup>
-      <!-- Use **\* not **\*.* to include extensionless native assets -->
-      <AiWorkerBuildOutputFiles Include="$(AiWorkerOutputPath)**\*"
-                                Exclude="$(AiWorkerOutputExcludes)" />
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb'" />
     </ItemGroup>
-    <Copy SourceFiles="@(AiWorkerBuildOutputFiles)"
-          DestinationFolder="$(TargetDir)AIWorker\%(RecursiveDir)"
-          SkipUnchangedFiles="true"
-          UseHardlinksIfPossible="false" />
-  </Target>
-
-  <Target Name="CopyAiWorkerPublishOutput" AfterTargets="Publish">
-    <PropertyGroup>
-      <AiWorkerPublishDirectory>$([System.IO.Path]::GetFullPath('$(PublishDir)AIWorker\'))</AiWorkerPublishDirectory>
-    </PropertyGroup>
-    <RemoveDir Directories="$(AiWorkerPublishDirectory)" />
-    <MSBuild Projects="..\Scriblucent.AI.Worker\Scriblucent.AI.Worker.csproj" Targets="Publish"
-             Properties="Configuration=$(Configuration);RuntimeIdentifier=$(RuntimeIdentifier);SelfContained=$(SelfContained);PublishDir=$(AiWorkerPublishDirectory);PublishSingleFile=false;PublishTrimmed=false" />
-  </Target>
-
-  <Target Name="ValidateAiWorkerPublish" AfterTargets="CopyAiWorkerPublishOutput">
-    <Error Condition="!Exists('$(PublishDir)AIWorker\Scriblucent.AI.Worker.exe')"
-           Text="Published AI worker executable is missing." />
-    <Error Condition="!Exists('$(PublishDir)AIWorker\Scriblucent.AI.Worker.dll')"
-           Text="Published AI worker managed assembly is missing." />
-    <Error Condition="!Exists('$(PublishDir)AIWorker\Scriblucent.AI.Worker.deps.json')"
-           Text="Published AI worker dependency manifest is missing." />
-    <Error Condition="!Exists('$(PublishDir)AIWorker\Scriblucent.AI.Worker.runtimeconfig.json')"
-           Text="Published AI worker runtime configuration is missing." />
-    <Error Condition="'$(RuntimeIdentifier)' == 'win-x64' and !Exists('$(PublishDir)AIWorker\runtimes\win-x64\native\vulkan\llama.dll')"
-           Text="Published x64 AI worker Vulkan backend is missing." />
-    <Error Condition="'$(RuntimeIdentifier)' == 'win-arm64' and !Exists('$(PublishDir)AIWorker\runtimes\win-arm64\native\llama.dll')"
-           Text="Published ARM64 AI worker CPU backend is missing." />
-    <Error Condition="'$(RuntimeIdentifier)' == 'win-arm64' and Exists('$(PublishDir)AIWorker\runtimes\win-x64')"
-           Text="Published ARM64 AI worker incorrectly contains x64 native files." />
-    <Error Condition="'$(RuntimeIdentifier)' == 'win-arm64' and Exists('$(PublishDir)AIWorker\runtimes\win-arm64\native\vulkan')"
-           Text="Published ARM64 AI worker incorrectly contains a Vulkan backend." />
-  </Target>
-
-  <Target Name="PruneReleasePublishAssets"
-          AfterTargets="CopyAiWorkerPublishOutput"
-          Condition="'$(Configuration)' == 'Release'">
-    <ItemGroup>
-      <ReleaseSymbols Include="$(PublishDir)**\*.pdb" />
-      <RootWorkerDuplicates Include="$(PublishDir)Scriblucent.AI.Worker.*" />
-      <RootLlamaDuplicates Include="$(PublishDir)LLamaSharp*;$(PublishDir)runtimes\**\*" />
-    </ItemGroup>
-    <Delete Files="@(ReleaseSymbols);@(RootWorkerDuplicates);@(RootLlamaDuplicates)" />
-    <RemoveDir Directories="$(PublishDir)runtimes" Condition="Exists('$(PublishDir)runtimes')" />
-  </Target>
-
-  <!-- Clean stale worker files that were removed from worker output but remain in OutDir/PublishDir due to SkipUnchangedFiles -->
-  <Target Name="CleanAiWorkerOutput" BeforeTargets="Clean">
-    <ItemGroup>
-      <AiWorkerStaleFiles Include="$(OutDir)Scriblucent.AI.Worker.*" />
-      <AiWorkerStalePublishFiles Include="$(PublishDir)Scriblucent.AI.Worker.*" Condition="Exists('$(PublishDir)')" />
-    </ItemGroup>
-    <Delete Files="@(AiWorkerStaleFiles)" Condition="Exists('%(Identity)')" />
-    <Delete Files="@(AiWorkerStalePublishFiles)" Condition="Exists('%(Identity)')" />
-    <RemoveDir Directories="$(OutDir)AIWorker" Condition="Exists('$(OutDir)AIWorker')" />
-    <RemoveDir Directories="$(PublishDir)AIWorker" Condition="Exists('$(PublishDir)AIWorker')" />
   </Target>
 
 </Project>

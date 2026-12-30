@@ -875,7 +875,7 @@ internal static partial class Program
 
             // The smaller model fetched for real, 2.7 GB into SCRIBLUCENT_PROBE_MODELS (never where a person's models are):
             // stopped, begun again and killed half-way; "again" goes on with what is there and makes cards. The worker opens a model
-            // only from its own folders, so the variable names <the probe's folder>/AIWorker/Assets/Models. Delete the model afterwards.
+            // only from its own folders, so the variable names <the probe's folder>/Assets/Models. Delete the model afterwards.
             // HTTPS_PROXY can lead it through a relay that breaks the connection.
             void FirstDownload(bool again)
             {

@@ -127,37 +127,32 @@ if (!(Test-Path -LiteralPath $shortcutResult) -or [IO.File]::ReadAllText($shortc
 if ($LASTEXITCODE -ne 0) { throw 'Application publish failed.' }
 & (Join-Path $PSScriptRoot 'Build-LegacyTest.ps1') -CompilerPath $CompilerPath -Architecture $Architecture -PublishedApp (Join-Path $publishDir 'Scriblucent.exe') -OutputDirectory (Join-Path $buildRoot 'legacy-tests')
 
-# App-local runtimes keep setup offline, including the worker's OpenMP dependency.
+# App-local runtimes keep setup offline, including the OpenMP the AI worker needs.
 $crt = @(Get-ChildItem -LiteralPath $VcRedistPath -Directory -Filter '*.CRT')
 $openMp = @(Get-ChildItem -LiteralPath $VcRedistPath -Directory -Filter '*.OpenMP')
 if ($crt.Count -ne 1 -or $openMp.Count -ne 1) { throw 'Expected one CRT and one OpenMP redistributable directory.' }
-foreach ($destination in @($publishDir, (Join-Path $publishDir 'AIWorker'))) {
-    Get-ChildItem -LiteralPath $crt[0].FullName -Filter '*.dll' | Copy-Item -Destination $destination -Force
-    Get-ChildItem -LiteralPath $openMp[0].FullName -Filter '*.dll' | Copy-Item -Destination $destination -Force
-}
+Get-ChildItem -LiteralPath $crt[0].FullName, $openMp[0].FullName -Filter '*.dll' | Copy-Item -Destination $publishDir -Force
 
 $required = @(
     'Scriblucent.exe', 'Scriblucent.dll', 'Scriblucent.deps.json', 'Scriblucent.runtimeconfig.json',
     'coreclr.dll', 'hostfxr.dll', 'hostpolicy.dll', 'PresentationFramework.dll',
-    'libSkiaSharp.dll', 'libHarfBuzzSharp.dll', 'e_sqlite3.dll', 'msvcp140.dll', 'vcruntime140.dll',
+    'libSkiaSharp.dll', 'libHarfBuzzSharp.dll', 'e_sqlite3.dll', 'msvcp140.dll', 'vcruntime140.dll', 'vcomp140.dll',
     'LICENSE', 'LICENSE-VirtualizingWrapPanel', 'THIRD-PARTY-NOTICES.md', 'Licenses/ThirdPartyNotices.txt',
     'EditorWeb/index.html', 'EditorWeb/editor.js', 'EditorWeb/editor.css', 'EditorWeb/THIRD-PARTY-LICENSES.txt',
     'Microsoft.Web.WebView2.Core.dll', 'Microsoft.Web.WebView2.Wpf.dll', 'WebView2Loader.dll',
-    'AIWorker/Scriblucent.AI.Worker.exe', 'AIWorker/Scriblucent.AI.Worker.dll',
-    'AIWorker/Scriblucent.AI.Worker.deps.json', 'AIWorker/Scriblucent.AI.Worker.runtimeconfig.json',
-    'AIWorker/coreclr.dll', 'AIWorker/hostfxr.dll', 'AIWorker/hostpolicy.dll',
-    'AIWorker/msvcp140.dll', 'AIWorker/vcruntime140.dll', 'AIWorker/vcomp140.dll'
+    'Scriblucent.AI.Worker.exe', 'Scriblucent.AI.Worker.dll',
+    'Scriblucent.AI.Worker.deps.json', 'Scriblucent.AI.Worker.runtimeconfig.json'
 )
 if ($Architecture -eq 'x64') {
-    $required += 'AIWorker/vcruntime140_1.dll', 'AIWorker/runtimes/win-x64/native/vulkan/llama.dll'
+    $required += 'vcruntime140_1.dll', 'runtimes/win-x64/native/vulkan/llama.dll'
 } else {
-    $required += 'AIWorker/runtimes/win-arm64/native/llama.dll'
-    if (Test-Path (Join-Path $publishDir 'AIWorker/runtimes/win-x64')) { throw 'ARM64 package contains x64 worker natives.' }
+    $required += 'runtimes/win-arm64/native/llama.dll'
+    if (Test-Path (Join-Path $publishDir 'runtimes/win-x64')) { throw 'ARM64 package contains x64 worker natives.' }
 }
 foreach ($relative in $required) {
     if (!(Test-Path -LiteralPath (Join-Path $publishDir $relative) -PathType Leaf)) { throw "Missing packaged dependency: $relative" }
 }
-foreach ($relative in @('Scriblucent.runtimeconfig.json', 'AIWorker/Scriblucent.AI.Worker.runtimeconfig.json')) {
+foreach ($relative in @('Scriblucent.runtimeconfig.json', 'Scriblucent.AI.Worker.runtimeconfig.json')) {
     $config = Get-Content -LiteralPath (Join-Path $publishDir $relative) -Raw | ConvertFrom-Json
     if (!$config.runtimeOptions.PSObject.Properties['includedFrameworks'] -or
         $config.runtimeOptions.PSObject.Properties['framework'] -or $config.runtimeOptions.PSObject.Properties['frameworks']) {
@@ -184,7 +179,7 @@ foreach ($framework in $appRuntime.runtimeOptions.includedFrameworks) {
 
 # Verify native architecture, including redistributables, before creating a distributable installer.
 $expectedMachine = if ($Architecture -eq 'x64') { 0x8664 } else { 0xAA64 }
-foreach ($relative in @('Scriblucent.exe', 'coreclr.dll', 'libSkiaSharp.dll', 'e_sqlite3.dll', 'AIWorker/Scriblucent.AI.Worker.exe', 'AIWorker/coreclr.dll', 'AIWorker/msvcp140.dll', 'AIWorker/vcomp140.dll')) {
+foreach ($relative in @('Scriblucent.exe', 'coreclr.dll', 'libSkiaSharp.dll', 'e_sqlite3.dll', 'Scriblucent.AI.Worker.exe', 'msvcp140.dll', 'vcomp140.dll')) {
     $bytes = [IO.File]::ReadAllBytes((Join-Path $publishDir $relative))
     $peOffset = [BitConverter]::ToInt32($bytes, 0x3c)
     if ([BitConverter]::ToUInt16($bytes, $peOffset + 4) -ne $expectedMachine) { throw "Incorrect architecture: $relative" }
@@ -201,7 +196,7 @@ if ($unwanted.Count) { throw "Unexpected files in installer: $($unwanted.Name -j
 
 & (Join-Path $PSScriptRoot 'Test-PublishedDependencies.ps1') -PublishDirectory $publishDir -Architecture $Architecture -PruneUnusedRedistributables
 if ($Architecture -eq [Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString().ToLowerInvariant()) {
-    & (Join-Path $publishDir 'AIWorker/Scriblucent.AI.Worker.exe') --self-test --backend cpu
+    & (Join-Path $publishDir 'Scriblucent.AI.Worker.exe') --self-test --backend cpu
     if ($LASTEXITCODE -ne 0) { throw 'The packaged CPU backend failed its native self-test.' }
 }
 

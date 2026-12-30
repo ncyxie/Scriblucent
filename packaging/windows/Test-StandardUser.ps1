@@ -37,7 +37,7 @@ try {
     catch [UnauthorizedAccessException] { $denied = $true }
     if (!$denied) { throw 'A standard account can modify installed program files.' }
     $env:DOTNET_ROOT = Join-Path $OutputDirectory 'no-global-dotnet'
-    & "$InstallationDirectory/AIWorker/Scriblucent.AI.Worker.exe" --self-test --backend cpu > "$OutputDirectory/native.log" 2>&1
+    & "$InstallationDirectory/Scriblucent.AI.Worker.exe" --self-test --backend cpu > "$OutputDirectory/native.log" 2>&1
     if ($LASTEXITCODE -ne 0) { throw 'The AI CPU backend failed without administrator rights.' }
     $note = Join-Path $OutputDirectory 'Standard user import.scribnote'
     @{FormatVersion=1;Document=@{Id=[guid]::NewGuid().ToString();Title='Standard user library';Content=[Convert]::ToBase64String([Text.Encoding]::ASCII.GetBytes('{\rtf1\ansi Standard user note}'))}} | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $note -Encoding utf8

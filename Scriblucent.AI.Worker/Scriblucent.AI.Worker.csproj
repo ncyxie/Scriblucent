@@ -17,9 +17,11 @@
     <PackageReference Include="LLamaSharp.Backend.Vulkan.Windows" Version="1.1.2" Condition="'$(RuntimeIdentifier)' != 'win-arm64'" />
   </ItemGroup>
 
-  <!-- The part of llama.cpp that looks at pictures: no model here does, and it comes five times over. -->
+  <!-- Of llama.cpp: not the part that looks at pictures (no model here does), nor what is for Linux and Mac. -->
   <ItemGroup>
     <Content Remove="@(Content->WithMetadataValue('Filename', 'mtmd'))" />
+    <Content Remove="@(Content->WithMetadataValue('Extension', '.so'))" />
+    <Content Remove="@(Content->WithMetadataValue('Extension', '.dylib'))" />
   </ItemGroup>
 
   <ItemGroup>

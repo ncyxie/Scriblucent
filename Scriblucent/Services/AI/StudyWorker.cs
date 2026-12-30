@@ -192,7 +192,7 @@ internal sealed class StudyWorker : IStudyModel, IDisposable
         public async Task StartAsync(CancellationToken cancel)
         {
             var name = $"scriblucent-ai-worker-{Guid.NewGuid():N}";
-            var file = Path.Combine(AppContext.BaseDirectory, "AIWorker", "Scriblucent.AI.Worker.exe");
+            var file = Path.Combine(AppContext.BaseDirectory, "Scriblucent.AI.Worker.exe");
             try
             {
                 _process = Process.Start(new ProcessStartInfo(file, ["--pipe", name, "--backend", OnGraphics ? "vulkan" : "cpu"]) { UseShellExecute = false, CreateNoWindow = true })!;
