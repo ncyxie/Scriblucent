@@ -42,6 +42,14 @@ describe('structural blocks', () => {
     const second = makeEditor(doc(toggle())); expect(second.view.dom.querySelector('.folded')).not.toBeNull();
     noteOptions.noteId = 'note-two'; const other = makeEditor(doc(toggle())); expect(other.view.dom.querySelector('.folded')).toBeNull();
   });
+  it('opens an imported section closed until someone opens it', () => {
+    noteOptions.noteId = 'imported'; noteOptions.closedSections = [id]; localStorage.clear();
+    try {
+      const e = makeEditor(doc(toggle())); expect(e.view.dom.querySelector('.folded')).not.toBeNull();
+      (e.view.dom.querySelector('.toggle-disclosure') as HTMLButtonElement).click();
+      expect(makeEditor(doc(toggle())).view.dom.querySelector('.folded')).toBeNull();
+    } finally { noteOptions.closedSections = null; }
+  });
   it('copies level and full folded contents to HTML', () => {
     const e = makeEditor(doc(toggle())); e.commands.selectAll();
     const html = selectionFragment(e).html;

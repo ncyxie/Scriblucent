@@ -119,7 +119,7 @@ internal static class FlashcardDelimitedFormat
 
     // Quote-aware reader operating on the whole file at once (not line-by-line), so a quoted field
     // containing an embedded newline parses correctly instead of getting split into two rows.
-    private static List<List<string>> ParseRows(string text, char delimiter)
+    internal static List<List<string>> ParseRows(string text, char delimiter)
     {
         var rows = new List<List<string>>();
         var row = new List<string>();

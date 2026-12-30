@@ -70,7 +70,7 @@ internal static partial class Program
         """{"type":"toggle","attrs":{"level":0,"blockId":"327ad7cf-f9c9-4a46-9f3a-7e6bd9cd861c"},"content":[{"type":"toggleTitle","content":[{"type":"text","text":"More"}]},{"type":"toggleBody","content":[{"type":"paragraph","content":[{"type":"text","text":"Folded away."}]}]}]}"""
     ];
 
-    private sealed class PlainContext : IMarkdownContext
+    private sealed class PlainContext : IImportContext
     {
         public bool NewLineBreaks => true;
         public Guid? ResolveNote(string target) => null;

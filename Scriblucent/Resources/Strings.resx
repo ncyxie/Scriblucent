@@ -655,7 +655,7 @@
   <data name="QuizExportUnsupportedFormat" xml:space="preserve"><value>Unsupported export format.</value></data>
   <data name="QuizExportFailedFormat" xml:space="preserve"><value>Failed to export quiz: {0}</value></data>
   <data name="QuizImport" xml:space="preserve"><value>Import quiz</value></data>
-  <data name="QuizImportSuccessCount" xml:space="preserve"><value>Imported {0} quiz(zes).</value></data>
+  <data name="QuizImportSuccessCount" xml:space="preserve"><value>{0} quiz imported|{0} quizzes imported</value></data>
   <data name="QuizImportFailed" xml:space="preserve"><value>Could not read this quiz file.</value></data>
   <data name="QuizImportFileNotFound" xml:space="preserve"><value>Quiz file not found.</value></data>
   <data name="QuizImportReadFailed" xml:space="preserve"><value>Could not read the quiz file.</value></data>
@@ -669,7 +669,7 @@
   <data name="QuizImportQuestions" xml:space="preserve"><value>Import questions</value></data>
   <data name="QuizImportQuestionsDialogTitle" xml:space="preserve"><value>Import questions</value></data>
   <data name="QuizImportQuestionsDialogFilter" xml:space="preserve"><value>GIFT Format (*.gift)|*.gift|CSV Files (*.csv)|*.csv|All files (*.*)|*.*</value></data>
-  <data name="QuizImportQuestionsAddedFormat" xml:space="preserve"><value>Added {0} question(s).</value></data>
+  <data name="QuizImportQuestionsAddedFormat" xml:space="preserve"><value>{0} question added|{0} questions added</value></data>
   <data name="QuizImportNoQuestionsFound" xml:space="preserve"><value>No questions were found in this file.</value></data>
   <data name="QuizImportFailedFormat" xml:space="preserve"><value>Failed to import questions: {0}</value></data>
   <data name="QuizzesDashboard" xml:space="preserve"><value>Quizzes</value></data>
@@ -843,7 +843,7 @@
   <data name="MindMapPasteStyle" xml:space="preserve"><value>Paste style</value></data>
   <data name="MindMapPasteAsOutline" xml:space="preserve"><value>Paste as outline</value></data>
   <data name="MindMapImport" xml:space="preserve"><value>Import mind map</value></data>
-  <data name="MindMapImportSuccessCount" xml:space="preserve"><value>Successfully imported {0} mind map(s)</value></data>
+  <data name="MindMapImportSuccessCount" xml:space="preserve"><value>{0} mind map imported|{0} mind maps imported</value></data>
   <data name="MindMapImportFailed" xml:space="preserve"><value>The selected file does not contain a valid mind map.</value></data>
   <data name="MindMapImportFileNotFound" xml:space="preserve"><value>File not found.</value></data>
   <data name="MindMapImportUnsupportedVersion" xml:space="preserve"><value>This mind map file was created by a newer version of Scriblucent and can't be opened here.</value></data>
@@ -867,7 +867,7 @@
   <data name="FlashcardExportUnsupportedFormat" xml:space="preserve"><value>Unsupported export format.</value></data>
   <data name="FlashcardExportFailedFormat" xml:space="preserve"><value>Failed to export flashcard set: {0}</value></data>
   <data name="FlashcardImport" xml:space="preserve"><value>Import flashcard set</value></data>
-  <data name="FlashcardImportSuccessCount" xml:space="preserve"><value>Imported {0} flashcard set(s).</value></data>
+  <data name="FlashcardImportSuccessCount" xml:space="preserve"><value>{0} flashcard set imported|{0} flashcard sets imported</value></data>
   <data name="FlashcardImportFailed" xml:space="preserve"><value>Could not read this flashcard file.</value></data>
   <data name="FlashcardImportFileNotFound" xml:space="preserve"><value>Flashcard file not found.</value></data>
   <data name="FlashcardImportReadFailed" xml:space="preserve"><value>Could not read the flashcard file.</value></data>
@@ -881,7 +881,7 @@
   <data name="FlashcardImportCards" xml:space="preserve"><value>Import cards</value></data>
   <data name="FlashcardImportCardsDialogTitle" xml:space="preserve"><value>Import cards</value></data>
   <data name="FlashcardImportCardsDialogFilter" xml:space="preserve"><value>CSV Files (*.csv)|*.csv|Text Files (*.txt)|*.txt|All files (*.*)|*.*</value></data>
-  <data name="FlashcardImportCardsAddedFormat" xml:space="preserve"><value>Added {0} card(s).</value></data>
+  <data name="FlashcardImportCardsAddedFormat" xml:space="preserve"><value>{0} card added|{0} cards added</value></data>
   <data name="FlashcardImportNoCardsFound" xml:space="preserve"><value>No cards were found in this file.</value></data>
   <data name="FlashcardImportCardsFailedFormat" xml:space="preserve"><value>Failed to import cards: {0}</value></data>
   <data name="CombineQuizzes" xml:space="preserve"><value>Combine quizzes</value></data>
@@ -1234,7 +1234,6 @@
   <data name="NoteOutputMissingPictures" xml:space="preserve"><value>{0} media file(s) could not be included. Their references have been preserved.</value></data>
   <data name="ExportPdfDialogFilter" xml:space="preserve"><value>PDF document (*.pdf)|*.pdf</value></data>
   <data name="NotePasteMissingPictures" xml:space="preserve"><value>Some pictures could not be pasted. Their positions are marked in the note.</value></data>
-  <data name="NoteImportMissingPictures" xml:space="preserve"><value>{0} media file(s) are missing from this note package. Their references have been preserved.</value></data>
   <data name="WebEditorUnconfirmedChanges" xml:space="preserve"><value>The most recent edits may not have reached the recovery copy before the editor stopped.</value></data>
   <data name="WebEditorProcessFailed" xml:space="preserve"><value>The note editor stopped. Your saved note is unchanged. You can retry or export the last confirmed content.</value></data>
   <data name="ExportRecoveryCopy" xml:space="preserve"><value>Export recovery copy</value></data>
@@ -1243,36 +1242,46 @@
   <data name="SimplifyNoteAction" xml:space="preserve"><value>Open with simplified formatting</value></data>
   <data name="WebEditorLegacySimplifiable" xml:space="preserve"><value>Some formatting in this note cannot be edited in this version, so it is shown read-only. Open it with simplified formatting to edit it. All of its text is kept, and the original stays in the note’s edit history once you change it.</value></data>
   <data name="WebEditorSimplifyFailed" xml:space="preserve"><value>This note could not be simplified without losing text. Its saved content is unchanged.</value></data>
+  <data name="NoteCountFormat" xml:space="preserve"><value>{0} note|{0} notes</value></data>
+  <data name="FolderCountFormat" xml:space="preserve"><value>{0} folder|{0} folders</value></data>
+  <data name="DatabaseCountFormat" xml:space="preserve"><value>{0} database|{0} databases</value></data>
+  <data name="PictureCountFormat" xml:space="preserve"><value>{0} picture|{0} pictures</value></data>
+  <data name="FileCountFormat" xml:space="preserve"><value>{0} file|{0} files</value></data>
+  <data name="NoteImportUpdated" xml:space="preserve"><value>{0} updated</value></data>
+  <data name="ImportSkipped" xml:space="preserve"><value>{0} skipped</value></data>
+  <data name="ImportFailedCount" xml:space="preserve"><value>{0} failed</value></data>
   <data name="ObsidianImport" xml:space="preserve"><value>Import from Obsidian</value></data>
-  <data name="ObsidianImportIntro" xml:space="preserve"><value>Choose a vault. Its notes, folders, tags, links and pictures come over, and the vault itself is not changed.</value></data>
-  <data name="ObsidianNoVaults" xml:space="preserve"><value>No Obsidian vaults were found on this computer. Choose a vault's folder instead.</value></data>
+  <data name="ObsidianImportIntro" xml:space="preserve"><value>Your vault is not changed.</value></data>
+  <data name="ObsidianNoVaults" xml:space="preserve"><value>No vaults found. Choose a vault's folder.</value></data>
   <data name="ObsidianChooseFolder" xml:space="preserve"><value>Choose folder…</value></data>
-  <data name="ObsidianNotAVault" xml:space="preserve"><value>This folder has no Markdown notes.</value></data>
-  <data name="ObsidianReading" xml:space="preserve"><value>Reading the vault…</value></data>
-  <data name="ObsidianPreviewCounts" xml:space="preserve"><value>Notes: {0}   Folders: {1}   Pictures: {2}</value></data>
-  <data name="ObsidianPreviewAgain" xml:space="preserve"><value>Imported before. New: {0}   Changed: {1}   Unchanged: {2}</value></data>
-  <data name="ObsidianPreviewKept" xml:space="preserve"><value>Notes you edited in Scriblucent keep your edits: {0}</value></data>
-  <data name="ObsidianPreviewNothing" xml:space="preserve"><value>Everything in this vault is already imported and up to date.</value></data>
-  <data name="ObsidianSimplifiedHeading" xml:space="preserve"><value>Shown in a simpler form</value></data>
-  <data name="ObsidianBrokenLinks" xml:space="preserve"><value>Links to notes that are not in the vault stay as text: {0}</value></data>
-  <data name="ObsidianMissingFiles" xml:space="preserve"><value>Pictures that were not found: {0}</value></data>
-  <data name="ObsidianNoteCount" xml:space="preserve"><value>{0} (1 note)</value></data>
-  <data name="ObsidianImporting" xml:space="preserve"><value>Importing… {0}%</value></data>
-  <data name="ObsidianDone" xml:space="preserve"><value>Notes added: {0}</value></data>
-  <data name="ObsidianUndo" xml:space="preserve"><value>Undo import</value></data>
-  <data name="ObsidianUndone" xml:space="preserve"><value>Moved to Trash: {0}. You can restore them from there.</value></data>
-  <data name="ObsidianFailed" xml:space="preserve"><value>The vault could not be read: {0}</value></data>
-  <data name="ObsidianSimplified_embedded-note" xml:space="preserve"><value>Embedded notes became links to them</value></data>
-  <data name="ObsidianSimplified_footnote" xml:space="preserve"><value>Footnotes are listed at the end of their note</value></data>
-  <data name="ObsidianSimplified_html" xml:space="preserve"><value>HTML was simplified to text</value></data>
-  <data name="ObsidianSimplified_heading-link" xml:space="preserve"><value>Links to a heading open its note</value></data>
-  <data name="ObsidianSimplified_properties" xml:space="preserve"><value>Other properties became a table at the top of the note</value></data>
-  <data name="ObsidianSimplified_remote-picture" xml:space="preserve"><value>Online pictures became links</value></data>
-  <data name="ObsidianSimplified_attachment" xml:space="preserve"><value>Attachments other than pictures stay in the vault</value></data>
-  <data name="ObsidianSimplified_query" xml:space="preserve"><value>Dataview, Mermaid and other queries are kept as code</value></data>
-  <data name="ObsidianSimplified_unsupported-picture" xml:space="preserve"><value>Pictures in formats the editor cannot show (such as SVG) stay as their name</value></data>
-  <data name="ObsidianNoteCountMany" xml:space="preserve"><value>{0} ({1} notes)</value></data>
-  <data name="ObsidianDoneUpdated" xml:space="preserve"><value>Notes added: {0}   Updated: {1}</value></data>
+  <data name="ObsidianNotAVault" xml:space="preserve"><value>This folder has no notes.</value></data>
+  <data name="NoteImportReading" xml:space="preserve"><value>Reading…</value></data>
+  <data name="NoteImportPreviewAgain" xml:space="preserve"><value>Imported before: {0} new, {1} changed</value></data>
+  <data name="NoteImportPreviewKept" xml:space="preserve"><value>{0} note you edited here stays as it is|{0} notes you edited here stay as they are</value></data>
+  <data name="NoteImportPreviewNothing" xml:space="preserve"><value>Nothing new to import.</value></data>
+  <data name="NoteImportSimplifiedHeading" xml:space="preserve"><value>Simplified</value></data>
+  <data name="NoteImportBrokenLinks" xml:space="preserve"><value>{0} link to a missing note|{0} links to missing notes</value></data>
+  <data name="NoteImportMissingFiles" xml:space="preserve"><value>{0} file not found|{0} files not found</value></data>
+  <data name="NoteImporting" xml:space="preserve"><value>Importing… {0}%</value></data>
+  <data name="NoteImportDone" xml:space="preserve"><value>{0} note added|{0} notes added</value></data>
+  <data name="NoteImportUndo" xml:space="preserve"><value>Undo import</value></data>
+  <data name="NoteImportUndone" xml:space="preserve"><value>{0} note moved to Trash|{0} notes moved to Trash</value></data>
+  <data name="NoteImportFailed" xml:space="preserve"><value>Could not be read. {0}</value></data>
+  <data name="NoteImportSimplified_embedded-note" xml:space="preserve"><value>Embedded notes, now links to them</value></data>
+  <data name="NoteImportSimplified_footnote" xml:space="preserve"><value>Footnotes, now at the end of the note</value></data>
+  <data name="NoteImportSimplified_html" xml:space="preserve"><value>Some HTML</value></data>
+  <data name="NoteImportSimplified_properties" xml:space="preserve"><value>Properties, now a table</value></data>
+  <data name="NoteImportSimplified_remote-picture" xml:space="preserve"><value>Online pictures, now links</value></data>
+  <data name="NoteImportSimplified_query" xml:space="preserve"><value>Queries and diagrams, kept as code</value></data>
+  <data name="NoteImportSimplified_unsupported-picture" xml:space="preserve"><value>Pictures the editor cannot show, now their names</value></data>
+  <data name="NoteImportUnread" xml:space="preserve"><value>{0} note could not be read|{0} notes could not be read</value></data>
+  <data name="NotionImport" xml:space="preserve"><value>Import from Notion</value></data>
+  <data name="NotionImportIntro" xml:space="preserve"><value>In Notion, export a page (•••) or everything (Settings → General) as HTML, with subpages and their folders.</value></data>
+  <data name="NotionNoFile" xml:space="preserve"><value>No file chosen</value></data>
+  <data name="NotionChooseFile" xml:space="preserve"><value>Choose .zip…</value></data>
+  <data name="NotionNotAnExport" xml:space="preserve"><value>This .zip is not a Notion export.</value></data>
+  <data name="NotionDamaged" xml:space="preserve"><value>This .zip is damaged. Export it from Notion again.</value></data>
+  <data name="NotionRowsOnly" xml:space="preserve"><value>{0} database row without text stays in its table|{0} database rows without text stay in their tables</value></data>
   <data name="SlashCallout" xml:space="preserve"><value>Callout</value></data>
   <data name="SlashFormula" xml:space="preserve"><value>Formula</value></data>
   <data name="SlashInlineFormula" xml:space="preserve"><value>Inline formula</value></data>
@@ -1295,14 +1304,13 @@
   <data name="Callout_example" xml:space="preserve"><value>Example</value></data>
   <data name="Callout_quote" xml:space="preserve"><value>Quote</value></data>
   <data name="ImportFilesMode" xml:space="preserve"><value>Files</value></data>
-  <data name="ImportFilesIntro" xml:space="preserve"><value>Choose note files to add to your library. Original files are left unchanged.</value></data>
+  <data name="ImportFilesIntro" xml:space="preserve"><value>Your files are not changed.</value></data>
   <data name="ChooseImportFiles" xml:space="preserve"><value>Choose files…</value></data>
-  <data name="ImportFilesResult" xml:space="preserve"><value>Imported: {0} · Skipped: {1} · Failed: {2}</value></data>
   <data name="CustomTableSize" xml:space="preserve"><value>Custom size…</value></data>
   <data name="TableRows" xml:space="preserve"><value>Rows</value></data>
   <data name="TableColumns" xml:space="preserve"><value>Columns</value></data>
   <data name="TableSizeLimits" xml:space="preserve"><value>1–100 rows, 1–20 columns.</value></data>
-  <data name="ImportNoFiles" xml:space="preserve"><value>No files selected</value></data>
+  <data name="ImportNoFiles" xml:space="preserve"><value>No files chosen</value></data>
   <data name="NoteBlockMissing" xml:space="preserve"><value>This block is no longer available.</value></data>
   <data name="NoteCopyBlockLink" xml:space="preserve"><value>Copy link to block</value></data>
   <data name="NoteToggleSection" xml:space="preserve"><value>Collapsible section</value></data>

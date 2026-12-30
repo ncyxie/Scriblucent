@@ -20,51 +20,16 @@ using MdTableRow = Markdig.Extensions.Tables.TableRow;
 
 namespace Scriblucent.Services.Import;
 
-/// <summary>What a converted note links to, supplied by the vault it comes from.</summary>
-internal interface IMarkdownContext
-{
-    /// <summary>A single line break is a new line (Obsidian's default), not a space.</summary>
-    bool NewLineBreaks { get; }
-
-    /// <summary>The note a link names (a path, name or alias, without its #heading), if any.</summary>
-    Guid? ResolveNote(string target);
-
-    /// <summary>The picture a link names, stored for this note: an image node's attributes.
-    /// <paramref name="found"/> tells a missing file from one that is not a picture.</summary>
-    JsonObject? Picture(string target, double? width, double? height, out bool found);
-}
-
-/// <summary>A note converted from Markdown, with what the conversion could not keep as it was.</summary>
-internal sealed class MarkdownNote
-{
-    public required JsonObject Doc { get; init; }
-    public List<string> Tags { get; } = [];
-    public List<string> Aliases { get; } = [];
-    public DateTime? Created { get; set; }
-    public DateTime? Modified { get; set; }
-    /// <summary>Kinds of content shown in a simpler form (see <see cref="MarkdownScribDoc.Simplification"/>).</summary>
-    public SortedSet<string> Simplified { get; } = new(StringComparer.Ordinal);
-    public List<string> BrokenLinks { get; } = [];
-    public List<string> MissingFiles { get; } = [];
-}
-
 /// <summary>
-/// Obsidian-flavoured Markdown to the web editor's document (<see cref="ScribDoc"/>): headings,
+/// Markdown, as Obsidian and Notion write it, to the web editor's document (<see cref="ScribDoc"/>): headings,
 /// emphasis, highlights, lists and checklists, quotes, code, tables, pictures, links between notes
 /// and tags. What the editor has no form for is kept in the nearest one it has, and reported.
 /// </summary>
 internal static partial class MarkdownScribDoc
 {
-    /// <summary>The kinds of content <see cref="MarkdownNote.Simplified"/> names.</summary>
-    internal static class Simplification
-    {
-        internal const string EmbeddedNote = "embedded-note", Footnote = "footnote", Html = "html", HeadingLink = "heading-link", Properties = "properties", RemotePicture = "remote-picture",
-            Attachment = "attachment", Query = "query", UnsupportedPicture = "unsupported-picture";
-    }
+    private static readonly MarkdownPipeline Obsidian = Build(wikiLinks: true), Notion = Build(wikiLinks: false);
 
-    private static readonly MarkdownPipeline Pipeline = Build();
-
-    private static MarkdownPipeline Build()
+    private static MarkdownPipeline Build(bool wikiLinks)
     {
         var builder = new MarkdownPipelineBuilder()
             .UsePipeTables()
@@ -74,60 +39,73 @@ internal static partial class MarkdownScribDoc
             .UseMathematics()
             .UseAutoLinks();
         // Before the standard link parser: [[ and ![[ are Obsidian's own links.
-        builder.InlineParsers.Insert(0, new WikiLinkParser());
+        if (wikiLinks) builder.InlineParsers.Insert(0, new WikiLinkParser());
         return builder.Build();
     }
 
-    internal static MarkdownNote Convert(string markdown, IMarkdownContext context)
+    /// <param name="properties">The note's properties, when they are not at the top of its text.</param>
+    internal static ImportedText Convert(string markdown, IImportContext context, IReadOnlyList<MarkdownFrontMatter.Property>? properties = null)
     {
-        var (properties, body) = MarkdownFrontMatter.Split(markdown ?? string.Empty);
-        var writer = new Writer(context);
-        var prepared = Prepare(body, writer.Simplified);
-        var document = Markdown.Parse(prepared, Pipeline);
+        var body = markdown ?? string.Empty;
+        var note = new ImportedText();
+        var isInNote = MarkdownFrontMatter.IsReadIntoNote;
+        if (properties is null) (properties, body) = MarkdownFrontMatter.Split(body);
+        else isInNote = key => key.Equals("tags", StringComparison.OrdinalIgnoreCase);
+        var writer = new Writer(context, note);
         var blocks = new List<JsonObject>();
-        var shown = properties.Where(p => !MarkdownFrontMatter.IsReadIntoNote(p.Key)).ToList();
-        if (shown.Count > 0) { writer.Simplified.Add(Simplification.Properties); blocks.Add(writer.PropertiesTable(shown)); }
-        blocks.AddRange(writer.Blocks(document, 0));
-        blocks.AddRange(writer.Footnotes());
-        if (blocks.Count == 0) blocks.Add(ScribDoc.Paragraph(null));
-        var doc = ScribDoc.Doc(blocks.ToArray());
-        var note = new MarkdownNote
+        var shown = properties.Where(p => !isInNote(p.Key)).ToList();
+        if (shown.Count > 0) { note.Simplified.Add(Simplification.Properties); blocks.AddRange(writer.PropertiesTable(shown)); }
+        try
         {
-            Doc = doc,
-            Created = MarkdownFrontMatter.Created(properties),
-            Modified = MarkdownFrontMatter.Modified(properties)
-        };
-        note.Tags.AddRange(MarkdownFrontMatter.Tags(properties).Concat(InlineTags(doc)).Distinct(StringComparer.OrdinalIgnoreCase));
-        note.Aliases.AddRange(MarkdownFrontMatter.Aliases(properties));
-        foreach (var kind in writer.Simplified) note.Simplified.Add(kind);
-        note.BrokenLinks.AddRange(writer.BrokenLinks.Distinct(StringComparer.OrdinalIgnoreCase));
-        note.MissingFiles.AddRange(writer.MissingFiles.Distinct(StringComparer.OrdinalIgnoreCase));
+            blocks.AddRange(writer.Blocks(Markdown.Parse(Prepare(body, context.IsObsidian), context.IsObsidian ? Obsidian : Notion), 0));
+            blocks.AddRange(writer.Footnotes());
+        }
+        // Markdig refuses text nested past any sense: it comes as it is written.
+        catch (ArgumentException)
+        {
+            note.Simplified.Add(Simplification.Html);
+            blocks.AddRange(body.Split('\n').Select(line => ScribDoc.Paragraph(line.TrimEnd('\r'))));
+        }
+        if (blocks.Count == 0) blocks.Add(ScribDoc.Paragraph(null));
+        note.Doc = ScribDoc.Doc(blocks.ToArray());
+        note.Created = MarkdownFrontMatter.Created(properties);
+        note.Modified = MarkdownFrontMatter.Modified(properties);
+        note.Tags.AddRange((context.IsObsidian ? MarkdownFrontMatter.Tags(properties).Concat(InlineTags(note.Doc)) : MarkdownFrontMatter.TagNames(properties))
+            .Distinct(StringComparer.OrdinalIgnoreCase));
         return note;
     }
 
     // ---- Obsidian syntax Markdig does not know, rewritten line by line outside code ----
 
-    [GeneratedRegex(@"^(?<prefix>[ \t]*(?:>[ \t]?)+)\[!(?<kind>[A-Za-z][\w-]*)\][+-]?[ \t]*(?<title>.*)$")]
+    [GeneratedRegex(@"^(?<prefix>[ \t]*(?:>[ \t]?)+)\[!(?<kind>[A-Za-z][\w-]*)\](?<fold>[+-]?)[ \t]*(?<title>.*)$")]
     private static partial Regex CalloutLine();
-    [GeneratedRegex(@"(?<=\S)[ \t]+\^[A-Za-z0-9-]+[ \t]*$")]
+    [GeneratedRegex(@"(?<=\S)[ \t]+\^(?<place>[A-Za-z0-9-]+)[ \t]*$")]
     private static partial Regex BlockReference();
-    [GeneratedRegex(@"^[ \t]*\^[A-Za-z0-9-]+[ \t]*$")]
+    [GeneratedRegex(@"^[ \t]*\^(?<place>[A-Za-z0-9-]+)[ \t]*$")]
     private static partial Regex BlockReferenceLine();
     [GeneratedRegex(@"^[ \t]{0,3}(?:>[ \t]?)*[ \t]*(?<fence>`{3,}|~{3,})")]
     private static partial Regex Fence();
+    // Any mark in the brackets is a checked task in Obsidian: - [-], - [?].
+    [GeneratedRegex(@"^(?<item>[ \t]*(?:>[ \t]?)*(?:[-*+]|\d+[.)])[ \t]+)\[[^\s\]]\](?=[ \t])")]
+    private static partial Regex MarkedTask();
 
-    // Private-use characters no note contains: a callout's kind and title, through Markdig.
-    private const char CalloutMark = '\uE000', CalloutSeparator = '\uE001';
+    // Private-use characters no note contains: a callout's kind and title, and a place links
+    // open, through Markdig.
+    private const char CalloutMark = '\uE000', Separator = '\uE001', PlaceMark = '\uE002';
 
-    /// <summary>Callouts are marked for Blocks; comments and block ids go.</summary>
-    private static string Prepare(string body, ISet<string> simplified)
+    /// <summary>Callouts and places are marked for Blocks; comments go, and a footnote written where
+    /// it stands goes to the end.</summary>
+    private static string Prepare(string body, bool isObsidian)
     {
         var output = new StringBuilder(body.Length);
+        var footnotes = new List<string>();
         string? fence = null;
         var comment = false;
-        foreach (var raw in body.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n'))
+        var lines = body.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
+        var lastComment = Array.FindLastIndex(lines, line => line.Contains("%%", StringComparison.Ordinal));
+        for (var at = 0; at < lines.Length; at++)
         {
-            var line = raw;
+            var line = lines[at];
             var fenceMatch = Fence().Match(line);
             if (fence is not null)
             {
@@ -136,25 +114,59 @@ internal static partial class MarkdownScribDoc
                 continue;
             }
             if (!comment && fenceMatch.Success) { fence = fenceMatch.Groups["fence"].Value[..3]; output.Append(line).Append('\n'); continue; }
-            line = StripComments(line, ref comment);
-            if (BlockReferenceLine().IsMatch(line)) continue;
-            line = BlockReference().Replace(line, string.Empty);
+            if (isObsidian)
+            {
+                line = StripComments(line, ref comment, closesLater: lastComment > at);
+                // On a line of its own it names the block above.
+                if (BlockReferenceLine().Match(line) is { Success: true } alone)
+                { output.Append('\n').Append(PlaceMark).Append(alone.Groups["place"].Value).Append(PlaceMark).Append("\n\n"); continue; }
+                line = BlockReference().Replace(line, match => PlaceMark + match.Groups["place"].Value + PlaceMark);
+                line = MarkedTask().Replace(line, "${item}[x]");
+                line = InlineFootnotes(line, footnotes);
+            }
             var callout = CalloutLine().Match(line);
             if (callout.Success)
             {
                 // A line of its own that marks the quote as a callout (read back in Blocks).
                 var prefix = callout.Groups["prefix"].Value;
-                output.Append(prefix).Append(CalloutMark).Append(callout.Groups["kind"].Value).Append(CalloutSeparator)
-                    .Append(callout.Groups["title"].Value.Trim()).Append(CalloutMark).Append('\n').Append(prefix.TrimEnd()).Append('\n');
+                output.Append(prefix).Append(CalloutMark).Append(callout.Groups["kind"].Value).Append(Separator).Append(callout.Groups["fold"].Value).Append(CalloutMark)
+                    .Append(callout.Groups["title"].Value.Trim()).Append('\n').Append(prefix.TrimEnd()).Append('\n');
                 continue;
             }
             output.Append(line).Append('\n');
         }
+        for (var i = 0; i < footnotes.Count; i++) output.Append("\n[^inline-").Append(i + 1).Append("]: ").Append(footnotes[i]).Append('\n');
         return output.ToString();
     }
 
-    // %% comments %% are hidden in Obsidian; they may run over several lines.
-    private static string StripComments(string line, ref bool comment)
+    // "Text^[a note]" holds its footnote where it stands; not inside `code` or $formulas$.
+    private static string InlineFootnotes(string line, List<string> footnotes)
+    {
+        if (!line.Contains("^[", StringComparison.Ordinal)) return line;
+        var result = new StringBuilder();
+        for (var i = 0; i < line.Length; i++)
+        {
+            if (line[i] is '`' or '$' && line.IndexOf(line[i], i + 1) is > 0 and var close) { result.Append(line, i, close - i + 1); i = close; continue; }
+            if (line[i] == '^' && i + 1 < line.Length && line[i + 1] == '[')
+            {
+                var (end, open) = (i + 1, 0);
+                for (; end < line.Length; end++) if (line[end] == '[') open++; else if (line[end] == ']' && --open == 0) break;
+                if (end < line.Length && end > i + 2)
+                {
+                    footnotes.Add(line[(i + 2)..end]);
+                    result.Append("[^inline-").Append(footnotes.Count).Append(']');
+                    i = end;
+                    continue;
+                }
+            }
+            result.Append(line[i]);
+        }
+        return result.ToString();
+    }
+
+    // %% comments %% are hidden in Obsidian. They run over several lines only when they begin one, and
+    // `%%` in code is code. One that never closes stays as text: nothing written may go missing.
+    private static string StripComments(string line, ref bool comment, bool closesLater)
     {
         if (!comment && !line.Contains("%%", StringComparison.Ordinal)) return line;
         var result = new StringBuilder();
@@ -162,9 +174,28 @@ internal static partial class MarkdownScribDoc
         while (i < line.Length)
         {
             var mark = line.IndexOf("%%", i, StringComparison.Ordinal);
-            if (mark < 0) { if (!comment) result.Append(line, i, line.Length - i); break; }
-            if (!comment) result.Append(line, i, mark - i);
-            comment = !comment;
+            if (comment)
+            {
+                if (mark < 0) break;
+                comment = false;
+                i = mark + 2;
+                continue;
+            }
+            var code = line.IndexOf('`', i);
+            if (code >= 0 && code < mark)
+            {
+                var ticks = code;
+                while (ticks < line.Length && line[ticks] == '`') ticks++;
+                var close = line.IndexOf(line[code..ticks], ticks, StringComparison.Ordinal);
+                var end = close < 0 ? ticks : close + ticks - code;
+                result.Append(line, i, end - i);
+                i = end;
+                continue;
+            }
+            var opens = mark >= 0 && (line.IndexOf("%%", mark + 2, StringComparison.Ordinal) >= 0 || closesLater && line.AsSpan(0, mark).Trim(" \t>").IsEmpty);
+            result.Append(line, i, (opens ? mark : line.Length) - i);
+            if (!opens) break;
+            comment = true;
             i = mark + 2;
         }
         return result.ToString();
@@ -201,41 +232,69 @@ internal static partial class MarkdownScribDoc
         }
     }
 
-    internal static bool IsPictureFile(string path)
-        => Path.GetExtension(path).ToLowerInvariant() is ".png" or ".jpg" or ".jpeg" or ".gif" or ".bmp" or ".webp" or ".svg" or ".tif" or ".tiff" or ".ico" or ".avif" or ".heic";
+    [GeneratedRegex(@"</?details\b", RegexOptions.IgnoreCase)]
+    private static partial Regex SectionTags();
+    [GeneratedRegex("\uE002(?<place>[A-Za-z0-9-]+)\uE002")]
+    private static partial Regex PlaceName();
+
+    /// <summary>The kind <see cref="NotionExport"/> writes for a callout: Notion's have none.</summary>
+    internal const string NotionKind = "notion";
+
+    /// <summary>A database's rows, the first of them its header, as a table. A row's own page is
+    /// linked from its first column.</summary>
+    internal static ImportedText Table(IReadOnlyList<List<string>> rows, IImportContext context, Func<string, Guid?> pageOf)
+    {
+        var note = new ImportedText();
+        var writer = new Writer(context, note);
+        note.Doc = ScribDoc.Doc([.. writer.Rows(rows, pageOf)]);
+        return note;
+    }
 
     // ---- the document ----
 
-    private sealed class Writer(IMarkdownContext context)
+    private sealed class Writer(IImportContext context, ImportedText note) : ScribDocWriter(context, note)
     {
-        internal readonly HashSet<string> Simplified = new(StringComparer.Ordinal);
-        internal readonly List<string> BrokenLinks = [];
-        internal readonly List<string> MissingFiles = [];
-        private readonly List<JsonObject> _marks = [];
         private readonly List<Footnote> _footnotes = [];
+        /// <summary>The ^place written in the text being read.</summary>
+        private string? _place;
 
-        internal List<JsonObject> Blocks(ContainerBlock container, int listDepth)
+        internal List<JsonObject> Blocks(IList<Block> source, int listDepth)
         {
             var blocks = new List<JsonObject>();
-            foreach (var block in container)
+            for (var i = 0; i < source.Count; i++)
             {
+                var block = source[i];
                 switch (block)
                 {
                     case ParagraphBlock paragraph:
-                        blocks.Add(Node("paragraph", Inlines(paragraph.Inline)));
+                        var text = Inlines(paragraph.Inline);
+                        // A ^place alone names the block above it.
+                        if (text.Count > 0 || _place is null || HasFiles) blocks.AddRange(Placed(TextBlock("paragraph", text)));
+                        else if (blocks.Count > 0) Placed([blocks[^1]]);
                         break;
                     case HeadingBlock heading:
-                        blocks.Add(Node("heading", Inlines(heading.Inline), new JsonObject { ["level"] = Math.Clamp(heading.Level, 1, 6) }));
+                        var title = Inlines(heading.Inline);
+                        _place = TextOf(title);
+                        blocks.AddRange(Placed(TextBlock("heading", title, new JsonObject { ["level"] = Math.Clamp(heading.Level, 1, 6) })));
                         break;
                     case ThematicBreakBlock:
                         blocks.Add(Node("horizontalRule"));
                         break;
-                    case QuoteBlock quote when Callout(quote) is { } callout:
-                        var content = Blocks(quote, listDepth);
-                        content.RemoveAt(0);
-                        var calloutAttrs = new JsonObject { ["kind"] = ScribDocCallouts.Kind(callout.Kind) };
-                        if (callout.Title.Length > 0) calloutAttrs["title"] = callout.Title;
-                        blocks.Add(Node("callout", NonEmpty(content), calloutAttrs));
+                    case QuoteBlock quote when IsCallout(quote):
+                        var callout = Callout(quote);
+                        var filesInTitle = TakeFiles();
+                        var content = Blocks([.. quote.Skip(1)], listDepth);
+                        content.InsertRange(0, filesInTitle);
+                        if (callout.Kind == NotionKind) { blocks.Add(NotionCallout(TakeIcon(content), null, content)); break; }
+                        var kind = new JsonObject { ["kind"] = ScribDocCallouts.Kind(callout.Kind) };
+                        if (callout.Fold.Length == 0 && TextOf(callout.Title).Trim() is { Length: > 0 } words) kind["title"] = words;
+                        // A box's title is only words.
+                        if (callout.Fold.Length == 0 && callout.Title.Where(node => ScribDoc.Text(node["type"]) is "image" or "mathInline" or "footnoteRef").ToList() is { Count: > 0 } others)
+                            content.Insert(0, Node("paragraph", others));
+                        var box = Node("callout", NonEmpty(content), kind);
+                        // One that folds is a section that opens on it.
+                        blocks.Add(callout.Fold.Length == 0 ? box
+                            : Toggle(callout.Title.Count > 0 ? callout.Title : Plain(ScribDocCallouts.Title(null, callout.Kind)), [box], 0, closed: callout.Fold == "-"));
                         break;
                     case QuoteBlock quote:
                         blocks.Add(Node("blockquote", NonEmpty(Blocks(quote, listDepth))));
@@ -245,7 +304,7 @@ internal static partial class MarkdownScribDoc
                         break;
                     case FencedCodeBlock fenced:
                         var language = fenced.Info?.Trim();
-                        if (language?.ToLowerInvariant() is "dataview" or "dataviewjs" or "query" or "tasks" or "mermaid") Simplified.Add(Simplification.Query);
+                        if (language?.ToLowerInvariant() is "dataview" or "dataviewjs" or "query" or "tasks" or "mermaid") Note.Simplified.Add(Simplification.Query);
                         blocks.Add(Code(fenced.Lines.ToString(), string.IsNullOrEmpty(language) ? null : language));
                         break;
                     case CodeBlock code:
@@ -255,11 +314,14 @@ internal static partial class MarkdownScribDoc
                         blocks.AddRange(Lists(list, listDepth));
                         break;
                     case MdTable table:
-                        blocks.Add(Table(table, listDepth));
+                        blocks.AddRange(Table(table, listDepth));
+                        break;
+                    case HtmlBlock html when SectionEnd(source, i) is { } end:
+                        blocks.Add(Section(html.Lines.ToString(), [.. source.Skip(i + 1).Take(end - i - 1)], listDepth));
+                        i = end;
                         break;
                     case HtmlBlock html:
-                        Simplified.Add(Simplification.Html);
-                        blocks.AddRange(HtmlText(html.Lines.ToString()).Select(line => Node("paragraph", Plain(line))));
+                        blocks.AddRange(new HtmlScribDoc(Context, Note).Blocks(html.Lines.ToString()));
                         break;
                     case FootnoteGroup group:
                         _footnotes.AddRange(group.OfType<Footnote>());
@@ -277,28 +339,62 @@ internal static partial class MarkdownScribDoc
             return blocks;
         }
 
-        /// <summary>The kind and title of a quote Prepare marked as a callout.</summary>
-        private static (string Kind, string Title)? Callout(QuoteBlock quote)
+        private List<JsonObject> Placed(List<JsonObject> blocks)
         {
-            if (quote.FirstOrDefault() is not ParagraphBlock { Inline: { } inline }) return null;
-            var text = new StringBuilder();
-            foreach (var literal in inline.FindDescendants<LiteralInline>()) text.Append(literal.Content.ToString());
-            var marked = text.ToString();
-            if (marked.Length < 2 || marked[0] != CalloutMark || marked[^1] != CalloutMark) return null;
-            var parts = marked[1..^1].Split(CalloutSeparator, 2);
-            return (parts[0], parts.Length > 1 ? parts[1].Trim() : string.Empty);
-        }
-
-        private static JsonObject Code(string text, string? language)
-        {
-            text = text.TrimEnd('\n');
-            return Node("codeBlock", text.Length > 0 ? [Text(text, [])] : null, language is null ? null : new JsonObject { ["language"] = language });
-        }
-
-        private static List<JsonObject> NonEmpty(List<JsonObject> blocks)
-        {
-            if (blocks.Count == 0) blocks.Add(ScribDoc.Paragraph(null));
+            if (_place is { } place && Context.NoteId is { } own) Place(blocks[0], Context.Place(own, place));
+            _place = null;
             return blocks;
+        }
+
+        /// <summary>Where a section written as HTML with Markdown inside ends: at its own closing tag.</summary>
+        private static int? SectionEnd(IList<Block> list, int start)
+        {
+            var open = 0;
+            for (var i = start; i < list.Count; i++)
+            {
+                if (list[i] is not HtmlBlock html) continue;
+                var text = html.Lines.ToString();
+                if (i == start && !text.TrimStart().StartsWith("<details", StringComparison.OrdinalIgnoreCase)) return null;
+                open += SectionTags().Matches(text).Sum(tag => tag.Value[1] == '/' ? -1 : 1);
+                if (open <= 0) return i > start ? i : null;
+            }
+            return null;
+        }
+
+        private JsonObject Section(string opening, IList<Block> inside, int listDepth)
+        {
+            var html = new HtmlScribDoc(Context, Note);
+            var details = HtmlScribDoc.Read(opening).QuerySelector("details")!;
+            var (title, level) = html.SectionTitle(details);
+            var body = html.Blocks(details.ChildNodes.Where(child => child is not AngleSharp.Dom.IElement { LocalName: "summary" }));
+            body.AddRange(Blocks(inside, listDepth));
+            return Toggle(title, body, level, closed: !details.HasAttribute("open"));
+        }
+
+        /// <summary>The kind and title of a quote Prepare marked as a callout, and how it folds.</summary>
+        private (string Kind, string Fold, List<JsonObject> Title) Callout(QuoteBlock quote)
+        {
+            var title = Inlines(((ParagraphBlock)quote[0]).Inline);
+            var marked = ScribDoc.Text(title[0]["text"])!;
+            var end = marked.IndexOf(CalloutMark, 1);
+            var parts = marked[1..end].Split(Separator);
+            if (marked[(end + 1)..].TrimStart() is { Length: > 0 } rest) title[0]["text"] = rest; else title.RemoveAt(0);
+            return (parts[0], parts[1], title);
+        }
+
+        private static bool IsCallout(QuoteBlock quote)
+            => quote.FirstOrDefault() is ParagraphBlock { Inline.FirstChild: LiteralInline first } && first.Content.ToString().StartsWith(CalloutMark);
+
+        /// <summary>The emoji a callout from Notion begins with, taken from its text.</summary>
+        private static string? TakeIcon(List<JsonObject> blocks)
+        {
+            if (blocks.Count == 0 || blocks[0]["content"] is not JsonArray { Count: > 0 } line || ScribDoc.Text(line[0]!["text"]) is not { Length: > 0 } text) return null;
+            var icon = System.Globalization.StringInfo.GetNextTextElement(text);
+            if (!icon.EnumerateRunes().Any(rune => Rune.GetUnicodeCategory(rune) == System.Globalization.UnicodeCategory.OtherSymbol)) return null;
+            if (text[icon.Length..].TrimStart() is { Length: > 0 } rest) line[0]!["text"] = rest; else line.RemoveAt(0);
+            while (line.Count > 0 && (ScribDoc.Text(line[0]!["type"]) == "hardBreak" || string.IsNullOrWhiteSpace(ScribDoc.Text(line[0]!["text"]) ?? "x"))) line.RemoveAt(0);
+            if (line.Count == 0) blocks.RemoveAt(0);
+            return icon;
         }
 
         /// <summary>A list, split where it changes between checklist items and plain ones.</summary>
@@ -311,16 +407,9 @@ internal static partial class MarkdownScribDoc
                 var task = items[i].Task is not null;
                 var run = items.Skip(i).TakeWhile(entry => entry.Task is not null == task).ToList();
                 var type = task ? "taskList" : list.IsOrdered ? "orderedList" : "bulletList";
-                var attrs = new JsonObject();
-                if (!task) attrs["listStyle"] = list.IsOrdered ? new[] { "decimal", "lowerAlpha", "lowerRoman" }[depth % 3] : new[] { "disc", "circle", "square" }[depth % 3];
-                if (list.IsOrdered && !task) attrs["start"] = start + i;
                 var converted = run.Select(entry =>
-                {
-                    var children = Blocks(entry.Item, depth + 1);
-                    if (children.Count == 0 || ScribDoc.Text(children[0]["type"]) != "paragraph") children.Insert(0, ScribDoc.Paragraph(null));
-                    return Node(task ? "taskItem" : "listItem", children, task ? new JsonObject { ["checked"] = entry.Task == true } : null);
-                }).ToList();
-                yield return Node(type, converted, attrs);
+                    Node(task ? "taskItem" : "listItem", ItemBlocks(Blocks(entry.Item, depth + 1)), task ? new JsonObject { ["checked"] = entry.Task == true } : null)).ToList();
+                yield return Node(type, converted, task ? null : ListAttributes(list.IsOrdered, depth, start + i));
                 i += run.Count;
             }
         }
@@ -328,60 +417,53 @@ internal static partial class MarkdownScribDoc
         private static bool? TaskOf(ListItemBlock item)
             => item.FirstOrDefault() is ParagraphBlock { Inline.FirstChild: TaskList task } ? task.Checked : null;
 
-        private const double ColumnWidth = 160;
-
-        private JsonObject Table(MdTable table, int depth)
+        private IEnumerable<JsonObject> Table(MdTable table, int depth)
         {
-            var columns = Math.Max(1, table.OfType<MdTableRow>().Select(row => row.Count).DefaultIfEmpty(1).Max());
-            var rows = new List<JsonObject>();
+            var rows = new List<List<JsonObject>>();
             foreach (var row in table.OfType<MdTableRow>())
             {
                 var cells = new List<JsonObject>();
-                for (var c = 0; c < columns; c++)
+                for (var c = 0; c < row.Count; c++)
                 {
-                    var blocks = c < row.Count && row[c] is MdTableCell cell ? Blocks(cell, depth) : [];
-                    var align = c < table.ColumnDefinitions.Count ? table.ColumnDefinitions[c].Alignment : null;
-                    if (align is { } aligned)
+                    var blocks = row[c] is MdTableCell cell ? Blocks(cell, depth) : [];
+                    if ((c < table.ColumnDefinitions.Count ? table.ColumnDefinitions[c].Alignment : null) is { } aligned)
                         foreach (var block in blocks.Where(b => ScribDoc.Text(b["type"]) == "paragraph"))
                             (block["attrs"] ??= new JsonObject())["textAlign"] = aligned switch { TableColumnAlign.Center => "center", TableColumnAlign.Right => "right", _ => "left" };
-                    cells.Add(Node(row.IsHeader ? "tableHeader" : "tableCell", NonEmpty(blocks),
-                        new JsonObject { ["colspan"] = 1, ["rowspan"] = 1, ["colwidth"] = new JsonArray(ColumnWidth) }));
+                    cells.Add(Cell(blocks, row.IsHeader));
                 }
-                rows.Add(Node("tableRow", cells));
+                rows.Add(cells);
             }
-            return Node("table", rows, new JsonObject { ["cellSpacing"] = 2 });
+            return Tables(rows);
         }
 
         /// <summary>Properties the note has no place for, as a two-column table at its top.</summary>
-        internal JsonObject PropertiesTable(IEnumerable<MarkdownFrontMatter.Property> properties)
-        {
-            var rows = properties.Select(property =>
-            {
-                var value = Markdown.Parse(string.Join(", ", property.Values), Pipeline).OfType<ParagraphBlock>().FirstOrDefault();
-                var cells = new[]
-                {
-                    Node("tableCell", [Node("paragraph", Plain(property.Key))], CellAttrs()),
-                    Node("tableCell", [Node("paragraph", value is null ? [] : Inlines(value.Inline))], CellAttrs())
-                };
-                return Node("tableRow", cells);
-            }).ToList();
-            return Node("table", rows, new JsonObject { ["cellSpacing"] = 2 });
-            static JsonObject CellAttrs() => new() { ["colspan"] = 1, ["rowspan"] = 1, ["colwidth"] = new JsonArray(ColumnWidth) };
-        }
+        internal IEnumerable<JsonObject> PropertiesTable(IEnumerable<MarkdownFrontMatter.Property> properties)
+            => Tables([.. properties.Select(property => new List<JsonObject> { Cell(TextBlock("paragraph", Plain(property.Key))), TextCell(string.Join(", ", property.Values)) })]);
+
+        /// <summary>A cell of one line of Markdown.</summary>
+        internal JsonObject TextCell(string markdown, bool header = false)
+            => Cell(TextBlock("paragraph", Inlines(Markdown.Parse(markdown, Context.IsObsidian ? Obsidian : Notion).OfType<ParagraphBlock>().FirstOrDefault()?.Inline)), header);
 
         /// <summary>Footnotes, numbered under a divider at the end of the note.</summary>
         internal IEnumerable<JsonObject> Footnotes()
         {
             if (_footnotes.Count == 0) yield break;
-            Simplified.Add(Simplification.Footnote);
+            Note.Simplified.Add(Simplification.Footnote);
             yield return Node("horizontalRule");
             var items = _footnotes.OrderBy(f => f.Order).Select(footnote =>
+                Node("listItem", ItemBlocks(Blocks(footnote, 1)))).ToList();
+            yield return Node("orderedList", items, ListAttributes(ordered: true, 0));
+        }
+
+        internal IEnumerable<JsonObject> Rows(IReadOnlyList<List<string>> rows, Func<string, Guid?> pageOf)
+        {
+            var tables = Tables([.. rows.Select((row, r) => row.Select((value, c) =>
             {
-                var children = Blocks(footnote, 1);
-                if (children.Count == 0 || ScribDoc.Text(children[0]["type"]) != "paragraph") children.Insert(0, ScribDoc.Paragraph(null));
-                return Node("listItem", children);
-            }).ToList();
-            yield return Node("orderedList", items, new JsonObject { ["listStyle"] = "decimal", ["start"] = 1 });
+                var text = new List<JsonObject>();
+                WithMark(r > 0 && c == 0 && pageOf(value) is { } page ? LinkMark(NoteHref(page)) : null, () => AddText(value.Trim(), text));
+                return Cell(TextBlock("paragraph", text), r == 0);
+            }).ToList())]).ToList();
+            return NonEmpty(tables);
         }
 
         // ---- inline content ----
@@ -390,9 +472,10 @@ internal static partial class MarkdownScribDoc
         {
             var output = new List<JsonObject>();
             for (var inline = container?.FirstChild; inline is not null; inline = inline.NextSibling) Inline(inline, output);
-            while (output.Count > 0 && ScribDoc.Text(output[^1]["type"]) == "hardBreak") output.RemoveAt(output.Count - 1);
-            while (output.Count > 0 && ScribDoc.Text(output[0]["type"]) == "hardBreak") output.RemoveAt(0);
-            return Merge(output);
+            // The space between a checkbox and its text belongs to neither.
+            if (container?.FirstChild is TaskList && output.Count > 0 && ScribDoc.Text(output[0]["text"]) is { } first)
+                if (first.TrimStart() is { Length: > 0 } rest) output[0]["text"] = rest; else output.RemoveAt(0);
+            return Tidy(output);
         }
 
         private void Inline(Inline inline, List<JsonObject> output)
@@ -405,7 +488,10 @@ internal static partial class MarkdownScribDoc
                     WikiLink(wiki, output);
                     break;
                 case LiteralInline literal:
-                    AddText(literal.Content.ToString(), output);
+                    var written = literal.Content.ToString();
+                    if (written.Contains(PlaceMark))
+                        written = PlaceName().Replace(written, match => { _place = "^" + match.Groups["place"].Value; return string.Empty; });
+                    AddText(written, output);
                     break;
                 case CodeInline code:
                     AddText(code.Content, output, code: true);
@@ -414,14 +500,15 @@ internal static partial class MarkdownScribDoc
                     if (math.Content.ToString().Trim() is { Length: > 0 } latex) output.Add(Node("mathInline", null, new JsonObject { ["latex"] = latex }));
                     break;
                 case LineBreakInline lineBreak:
-                    if (lineBreak.IsHard || context.NewLineBreaks) output.Add(Node("hardBreak"));
+                    if (lineBreak.IsHard || Context.NewLineBreaks) output.Add(Node("hardBreak"));
                     else AddText(" ", output);
                     break;
                 case AutolinkInline auto:
                     WithMark(LinkMark(auto.IsEmail ? "mailto:" + auto.Url : auto.Url), () => AddText(auto.Url, output));
                     break;
                 case LinkInline link:
-                    Link(link, output);
+                    if (link.IsImage) Image(link, output);
+                    else Link(link.Url ?? string.Empty, output, into => Children(link, into));
                     break;
                 case EmphasisInline emphasis:
                     Emphasis(emphasis, output);
@@ -456,92 +543,50 @@ internal static partial class MarkdownScribDoc
                 ('=', 2) => "highlight",
                 _ => null
             };
-            if (mark is null) Children(emphasis, output);
-            else WithMark(Mark(mark), () => Children(emphasis, output));
+            var color = mark == "highlight" ? HighlightColor(emphasis) : null;
+            WithMark(mark is null ? null : color is null ? Mark(mark) : ColorMark(mark, color), () => Children(emphasis, output));
         }
 
-        private void Link(LinkInline link, List<JsonObject> output)
+        private static readonly (string Mark, string Color)[] HighlightColors =
+            [("🔴", "239, 68, 68"), ("🟠", "249, 115, 22"), ("🟡", "250, 204, 21"), ("🟢", "34, 197, 94"), ("🔵", "59, 130, 246"), ("🟣", "168, 85, 247")];
+
+        // ==🔴text== names the highlight's colour; the mark itself is not shown.
+        private static string? HighlightColor(EmphasisInline highlight)
         {
-            var url = link.Url ?? string.Empty;
-            if (link.IsImage) { Image(link, url, output); return; }
-            var label = new List<JsonObject>();
-            if (Web(url) is { } web)
-            {
-                WithMark(LinkMark(web), () => Children(link, label));
-                if (label.Count == 0) WithMark(LinkMark(web), () => AddText(url, label));
-            }
-            else if (Scheme(url) is null && url.Length > 0)
-            {
-                var (target, heading) = SplitHeading(Decode(url));
-                var note = target.Length > 0 ? context.ResolveNote(target) : null;
-                if (heading is not null) Simplified.Add(Simplification.HeadingLink);
-                if (note is { } id) WithMark(LinkMark(NoteHref(id)), () => Children(link, label));
-                else
+            if (highlight.FirstChild is not LiteralInline literal) return null;
+            var text = literal.Content.ToString();
+            foreach (var (mark, color) in HighlightColors)
+                if (text.StartsWith(mark, StringComparison.Ordinal))
                 {
-                    if (target.Length > 0 && !IsFileTarget(target)) BrokenLinks.Add(target);
-                    else if (target.Length > 0) Simplified.Add(Simplification.Attachment);
-                    Children(link, label);
+                    literal.Content = new StringSlice(text[mark.Length..].TrimStart('\uFE0F'));
+                    return $"rgba({color}, 0.3)";
                 }
-            }
-            else Children(link, label);
-            output.AddRange(label);
+            return null;
         }
 
-        private void Image(LinkInline link, string url, List<JsonObject> output)
+        private void Image(LinkInline link, List<JsonObject> output)
         {
             var alt = new StringBuilder();
             foreach (var child in link.FindDescendants<LiteralInline>()) alt.Append(child.Content.ToString());
             var (caption, width, height) = SizeSuffix(alt.ToString());
-            if (Web(url) is { } web)
-            {
-                Simplified.Add(Simplification.RemotePicture);
-                WithMark(LinkMark(web), () => AddText(caption.Length > 0 ? caption : url, output));
-                return;
-            }
-            if (Scheme(url) is not null || url.Length == 0) { AddText(caption, output); return; }
-            Picture(Decode(url), width, height, caption.Length > 0 ? caption : Path.GetFileName(Decode(url)), output);
-        }
-
-        private void Picture(string target, double? width, double? height, string fallback, List<JsonObject> output)
-        {
-            var attrs = context.Picture(target, width, height, out var found);
-            if (attrs is not null)
-            {
-                var image = Node("image", null, attrs);
-                if (_marks.FirstOrDefault(m => ScribDoc.Text(m["type"]) == "link") is { } link) image["marks"] = new JsonArray(link.DeepClone());
-                output.Add(image);
-                return;
-            }
-            if (found) Simplified.Add(Simplification.UnsupportedPicture);
-            else MissingFiles.Add(target);
-            AddText(fallback, output);
+            var url = link.Url ?? string.Empty;
+            if (Scheme(url) is null && IsFile(SplitPlace(url).Target) && !IsPicture(Decode(SplitPlace(url).Target))) File(Decode(SplitPlace(url).Target), output);
+            else Picture(url, width, height, caption, output);
         }
 
         private void WikiLink(WikiLinkInline wiki, List<JsonObject> output)
         {
-            var (target, heading) = SplitHeading(wiki.Target);
-            if (wiki.Embed && IsFileTarget(target))
+            var (target, place) = SplitPlace(wiki.Target);
+            if (wiki.Embed && IsPicture(target))
             {
-                if (IsPictureFile(target))
-                {
-                    var (_, width, height) = SizeSuffix("|" + (wiki.Display ?? string.Empty));
-                    Picture(target, width, height, wiki.Display is { Length: > 0 } d && width is null ? d : Path.GetFileName(target), output);
-                }
-                else { Simplified.Add(Simplification.Attachment); AddText(wiki.Display ?? Path.GetFileName(target), output); }
+                var (_, width, height) = SizeSuffix("|" + (wiki.Display ?? string.Empty));
+                PictureInside(target, width, height, wiki.Display is { Length: > 0 } d && width is null ? d : string.Empty, output);
                 return;
             }
-            if (wiki.Embed) Simplified.Add(Simplification.EmbeddedNote);
-            if (heading is not null) Simplified.Add(Simplification.HeadingLink);
-            var text = wiki.Display ?? (heading is null ? target : target.Length == 0 ? heading : target + " > " + heading);
-            if (target.Length == 0) { AddText(text, output); return; }
-            if (context.ResolveNote(target) is { } id) WithMark(LinkMark(NoteHref(id)), () => AddText(text, output));
-            else { BrokenLinks.Add(target); AddText(text, output); }
-        }
-
-        private static bool IsFileTarget(string target)
-        {
-            var extension = Path.GetExtension(target);
-            return extension.Length > 1 && !extension.Equals(".md", StringComparison.OrdinalIgnoreCase) && !extension.Contains(' ');
+            if (wiki.Embed && IsFile(target) && Context.ResolveNote(target) is null) { File(target, output); return; }
+            if (wiki.Embed) Note.Simplified.Add(Simplification.EmbeddedNote);
+            var text = wiki.Display ?? (place is null || place.StartsWith('^') && target.Length > 0 ? target : target.Length == 0 ? place : target + " > " + place);
+            LinkInside(wiki.Target, output, into => AddText(text, into));
         }
 
         // ![alt|300](x.png), ![[x.png|300]] and |300x200 set a picture's width (and height).
@@ -559,46 +604,18 @@ internal static partial class MarkdownScribDoc
             return (alt, null, null);
         }
 
-        private static (string Target, string? Heading) SplitHeading(string target)
-        {
-            var hash = target.IndexOf('#');
-            if (hash < 0) return (target.Trim(), null);
-            var heading = target[(hash + 1)..].TrimStart('^').Trim();
-            return (target[..hash].Trim(), heading.Length > 0 ? heading : null);
-        }
-
-        private static string Decode(string url)
-        {
-            try { return Uri.UnescapeDataString(url.Replace('+', ' ')).Replace('\\', '/'); }
-            catch (UriFormatException) { return url; }
-        }
-
-        private static string? Scheme(string url)
-        {
-            var colon = url.IndexOf(':');
-            if (colon <= 1) return null;
-            var scheme = url[..colon];
-            return scheme.All(c => char.IsAsciiLetterOrDigit(c) || c is '+' or '.' or '-') && char.IsAsciiLetter(scheme[0]) ? scheme.ToLowerInvariant() : null;
-        }
-
-        private static string? Web(string url)
-            => Scheme(url) is "http" or "https" or "mailto" ? url : url.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? "https://" + url : null;
-
-        private static string NoteHref(Guid id) => $"scriblucent-note://{id:D}";
-
         // Inline HTML: the formatting tags Obsidian notes use; other tags are dropped, their text kept.
         private void Html(string tag, List<JsonObject> output)
         {
             var match = Regex.Match(tag, @"^<(?<close>/)?(?<name>[A-Za-z][A-Za-z0-9]*)(?<attrs>[^>]*)>$");
-            if (!match.Success) { Simplified.Add(Simplification.Html); return; }
+            if (!match.Success) { Note.Simplified.Add(Simplification.Html); return; }
             var name = match.Groups["name"].Value.ToLowerInvariant();
             var closing = match.Groups["close"].Success;
             if (name == "br") { output.Add(Node("hardBreak")); return; }
             if (name == "img" && !closing)
             {
                 var src = Regex.Match(match.Groups["attrs"].Value, "src\\s*=\\s*[\"'](?<src>[^\"']+)[\"']").Groups["src"].Value;
-                if (Web(src) is { } web) { Simplified.Add(Simplification.RemotePicture); WithMark(LinkMark(web), () => AddText(web, output)); }
-                else if (src.Length > 0) Picture(Decode(src), null, null, Path.GetFileName(src), output);
+                if (src.Length > 0) Picture(src, null, null, string.Empty, output);
                 return;
             }
             var mark = name switch
@@ -606,83 +623,13 @@ internal static partial class MarkdownScribDoc
                 "u" or "ins" => "underline", "mark" => "highlight", "sub" => "subscript", "sup" => "superscript",
                 "s" or "del" or "strike" => "strike", "b" or "strong" => "bold", "i" or "em" => "italic", _ => null
             };
-            if (mark is null) { if (name is not ("span" or "font" or "div" or "p" or "center")) Simplified.Add(Simplification.Html); return; }
+            if (mark is null) { if (name is not ("span" or "font" or "div" or "p" or "center")) Note.Simplified.Add(Simplification.Html); return; }
             if (closing)
             {
-                var open = _marks.FindLastIndex(m => ScribDoc.Text(m["type"]) == mark);
-                if (open >= 0) _marks.RemoveAt(open);
+                var open = Marks.FindLastIndex(m => ScribDoc.Text(m["type"]) == mark);
+                if (open >= 0) Marks.RemoveAt(open);
             }
-            else _marks.Add(Mark(mark));
-        }
-
-        private static IEnumerable<string> HtmlText(string html)
-        {
-            var text = Regex.Replace(html, "<br\\s*/?>", "\n", RegexOptions.IgnoreCase);
-            text = Regex.Replace(text, "</(p|div|li|h[1-6]|tr)>", "\n", RegexOptions.IgnoreCase);
-            text = Regex.Replace(text, "<[^>]+>", string.Empty);
-            return WebUtility.HtmlDecode(text).Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0);
-        }
-
-        private static List<JsonObject> Plain(string text) => text.Length == 0 ? [] : [Text(text, [])];
-
-        // ---- marks and text ----
-
-        private static JsonObject Mark(string type) => new() { ["type"] = type };
-        private static JsonObject LinkMark(string href) => new() { ["type"] = "link", ["attrs"] = new JsonObject { ["href"] = href } };
-
-        private void WithMark(JsonObject mark, Action body)
-        {
-            _marks.Add(mark);
-            try { body(); }
-            finally { _marks.Remove(mark); }
-        }
-
-        /// <summary>Text with the marks around it. Inline code takes no other mark (the editor's
-        /// code excludes them), except a link, which keeps the text a link instead.</summary>
-        private void AddText(string text, List<JsonObject> output, bool code = false)
-        {
-            if (text.Length == 0) return;
-            List<JsonObject> marks;
-            if (code)
-            {
-                var link = _marks.LastOrDefault(m => ScribDoc.Text(m["type"]) == "link");
-                marks = link is not null ? [link] : [Mark("code")];
-            }
-            else marks = _marks.GroupBy(m => ScribDoc.Text(m["type"])).Select(g => g.Last()).ToList();
-            output.Add(Text(text, marks));
-        }
-
-        private static JsonObject Text(string text, IReadOnlyList<JsonObject> marks)
-        {
-            var node = new JsonObject { ["type"] = "text", ["text"] = text };
-            if (marks.Count > 0) node["marks"] = new JsonArray(marks.Select(m => (JsonNode?)m.DeepClone()).ToArray());
-            return node;
-        }
-
-        /// <summary>Neighbouring text with the same marks becomes one text node.</summary>
-        private static List<JsonObject> Merge(List<JsonObject> nodes)
-        {
-            var merged = new List<JsonObject>();
-            foreach (var node in nodes)
-            {
-                if (merged.Count > 0 && ScribDoc.Text(node["type"]) == "text" && ScribDoc.Text(merged[^1]["type"]) == "text"
-                    && (node["marks"]?.ToJsonString() ?? "") == (merged[^1]["marks"]?.ToJsonString() ?? ""))
-                {
-                    merged[^1]["text"] = ScribDoc.Text(merged[^1]["text"]) + ScribDoc.Text(node["text"]);
-                    continue;
-                }
-                merged.Add(node);
-            }
-            return merged;
-        }
-
-        private static JsonObject Node(string type, IEnumerable<JsonObject>? content = null, JsonObject? attrs = null)
-        {
-            var node = new JsonObject { ["type"] = type };
-            if (attrs is { Count: > 0 }) node["attrs"] = attrs;
-            var children = content?.ToArray();
-            if (children is { Length: > 0 }) node["content"] = new JsonArray(children.Select(c => (JsonNode?)c).ToArray());
-            return node;
+            else Marks.Add(Mark(mark));
         }
     }
 

@@ -31,8 +31,9 @@ internal static class NoteFileImport
                     {
                         if (string.Equals(Path.GetExtension(path), ".md", StringComparison.OrdinalIgnoreCase))
                         {
-                            note = ObsidianImport.ConvertFile(path, stage);
+                            note = NoteImport.ConvertFile(path, stage);
                             note.Images = ScribDocImages.Attachments(ScribDoc.Parse(note.Content), stage, selfContained: true);
+                            foreach (var file in note.Attachments) file.Data = Convert.ToBase64String(File.ReadAllBytes(Path.Combine(stage, file.DataFilePath)));
                         }
                         else
                         {

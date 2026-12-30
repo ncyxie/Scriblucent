@@ -1185,7 +1185,7 @@ namespace Scriblucent
                 if (warnings.Count == 0) return;
             }
 
-            var summary = string.Format(LocalizationService.GetString("FlashcardImportSuccessCount"), imported.Count);
+            var summary = LocalizationService.Count("FlashcardImportSuccessCount", imported.Count);
             if (warnings.Count > 0)
                 summary += "\n\n" + string.Join("\n", warnings);
 
@@ -1431,7 +1431,7 @@ namespace Scriblucent
             }
 
             ModernDialog.ShowInfo(this, LocalizationService.GetString("MindMapImport"),
-                string.Format(LocalizationService.GetString("MindMapImportSuccessCount"), imported.Count));
+                LocalizationService.Count("MindMapImportSuccessCount", imported.Count));
         }
 
         private void ImportQuizFiles(string[] fileNames, bool openEditor = false)
@@ -1518,7 +1518,7 @@ namespace Scriblucent
                 if (warnings.Count == 0) return;
             }
 
-            var summary = string.Format(LocalizationService.GetString("QuizImportSuccessCount"), imported.Count);
+            var summary = LocalizationService.Count("QuizImportSuccessCount", imported.Count);
             if (warnings.Count > 0)
                 summary += "\n\n" + string.Join("\n", warnings);
 

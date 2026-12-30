@@ -643,7 +643,7 @@
   <data name="QuizExportUnsupportedFormat" xml:space="preserve"><value>Nepalaikomas eksporto formatas.</value></data>
   <data name="QuizExportFailedFormat" xml:space="preserve"><value>Nepavyko eksportuoti viktorinos: {0}</value></data>
   <data name="QuizImport" xml:space="preserve"><value>Importuoti viktoriną</value></data>
-  <data name="QuizImportSuccessCount" xml:space="preserve"><value>Importuota {0} viktorina(-ų).</value></data>
+  <data name="QuizImportSuccessCount" xml:space="preserve"><value>Importuota {0} viktorina|Importuotos {0} viktorinos|Importuota {0} viktorinų</value></data>
   <data name="QuizImportFailed" xml:space="preserve"><value>Nepavyko nuskaityti šio viktorinos failo.</value></data>
   <data name="QuizImportFileNotFound" xml:space="preserve"><value>Viktorinos failas nerastas.</value></data>
   <data name="QuizImportReadFailed" xml:space="preserve"><value>Nepavyko nuskaityti viktorinos failo.</value></data>
@@ -657,7 +657,7 @@
   <data name="QuizImportQuestions" xml:space="preserve"><value>Importuoti klausimus</value></data>
   <data name="QuizImportQuestionsDialogTitle" xml:space="preserve"><value>Importuoti klausimus</value></data>
   <data name="QuizImportQuestionsDialogFilter" xml:space="preserve"><value>GIFT formatas (*.gift)|*.gift|CSV failai (*.csv)|*.csv|Visi failai (*.*)|*.*</value></data>
-  <data name="QuizImportQuestionsAddedFormat" xml:space="preserve"><value>Pridėta {0} klausimas(-ų).</value></data>
+  <data name="QuizImportQuestionsAddedFormat" xml:space="preserve"><value>Pridėtas {0} klausimas|Pridėti {0} klausimai|Pridėta {0} klausimų</value></data>
   <data name="QuizImportNoQuestionsFound" xml:space="preserve"><value>Šiame faile klausimų nerasta.</value></data>
   <data name="QuizImportFailedFormat" xml:space="preserve"><value>Nepavyko importuoti klausimų: {0}</value></data>
   <data name="QuizzesDashboard" xml:space="preserve"><value>Viktorinos</value></data>
@@ -831,7 +831,7 @@
   <data name="MindMapPasteStyle" xml:space="preserve"><value>Įklijuoti stilių</value></data>
   <data name="MindMapPasteAsOutline" xml:space="preserve"><value>Įklijuoti kaip struktūrą</value></data>
   <data name="MindMapImport" xml:space="preserve"><value>Importuoti minčių žemėlapį</value></data>
-  <data name="MindMapImportSuccessCount" xml:space="preserve"><value>Sėkmingai importuota {0} minčių žemėlapis(-iai)</value></data>
+  <data name="MindMapImportSuccessCount" xml:space="preserve"><value>Importuotas {0} minčių žemėlapis|Importuoti {0} minčių žemėlapiai|Importuota {0} minčių žemėlapių</value></data>
   <data name="MindMapImportFailed" xml:space="preserve"><value>Pasirinktame faile nėra tinkamo minčių žemėlapio.</value></data>
   <data name="MindMapImportFileNotFound" xml:space="preserve"><value>Failas nerastas.</value></data>
   <data name="MindMapImportUnsupportedVersion" xml:space="preserve"><value>Šis minčių žemėlapio failas sukurtas naujesnės Scriblucent versijos ir čia negali būti atidarytas.</value></data>
@@ -855,7 +855,7 @@
   <data name="FlashcardExportUnsupportedFormat" xml:space="preserve"><value>Nepalaikomas eksporto formatas.</value></data>
   <data name="FlashcardExportFailedFormat" xml:space="preserve"><value>Nepavyko eksportuoti kortelių: {0}</value></data>
   <data name="FlashcardImport" xml:space="preserve"><value>Importuoti kortelių rinkinį</value></data>
-  <data name="FlashcardImportSuccessCount" xml:space="preserve"><value>Importuota {0} kortelių rinkinys(-ių).</value></data>
+  <data name="FlashcardImportSuccessCount" xml:space="preserve"><value>Importuotas {0} kortelių rinkinys|Importuoti {0} kortelių rinkiniai|Importuota {0} kortelių rinkinių</value></data>
   <data name="FlashcardImportFailed" xml:space="preserve"><value>Nepavyko nuskaityti šio kortelių failo.</value></data>
   <data name="FlashcardImportFileNotFound" xml:space="preserve"><value>Kortelių failas nerastas.</value></data>
   <data name="FlashcardImportReadFailed" xml:space="preserve"><value>Nepavyko nuskaityti kortelių failo.</value></data>
@@ -869,7 +869,7 @@
   <data name="FlashcardImportCards" xml:space="preserve"><value>Importuoti korteles</value></data>
   <data name="FlashcardImportCardsDialogTitle" xml:space="preserve"><value>Importuoti korteles</value></data>
   <data name="FlashcardImportCardsDialogFilter" xml:space="preserve"><value>CSV failai (*.csv)|*.csv|Tekstiniai failai (*.txt)|*.txt|Visi failai (*.*)|*.*</value></data>
-  <data name="FlashcardImportCardsAddedFormat" xml:space="preserve"><value>Pridėta {0} kortelė(-ių).</value></data>
+  <data name="FlashcardImportCardsAddedFormat" xml:space="preserve"><value>Pridėta {0} kortelė|Pridėtos {0} kortelės|Pridėta {0} kortelių</value></data>
   <data name="FlashcardImportNoCardsFound" xml:space="preserve"><value>Šiame faile kortelių nerasta.</value></data>
   <data name="FlashcardImportCardsFailedFormat" xml:space="preserve"><value>Nepavyko importuoti kortelių: {0}</value></data>
   <data name="CombineQuizzes" xml:space="preserve"><value>Sujungti testus</value></data>
@@ -1233,7 +1233,6 @@
   <data name="NoteOutputMissingPictures" xml:space="preserve"><value>Nepavyko įtraukti {0} medijos failų. Jų nuorodos išsaugotos.</value></data>
   <data name="ExportPdfDialogFilter" xml:space="preserve"><value>PDF dokumentas (*.pdf)|*.pdf</value></data>
   <data name="NotePasteMissingPictures" xml:space="preserve"><value>Kai kurių paveikslėlių nepavyko įklijuoti. Jų vietos pažymėtos pastaboje.</value></data>
-  <data name="NoteImportMissingPictures" xml:space="preserve"><value>Šiame užrašo pakete trūksta {0} medijos failų. Jų nuorodos išsaugotos.</value></data>
   <data name="WebEditorUnconfirmedChanges" xml:space="preserve"><value>Paskutiniai pakeitimai galėjo nepasiekti atkūrimo kopijos prieš sustojant rengyklei.</value></data>
   <data name="WebEditorProcessFailed" xml:space="preserve"><value>Užrašų rengyklė nustojo veikti. Išsaugotas užrašas nepakeistas. Galite bandyti dar kartą arba eksportuoti paskutinį patvirtintą turinį.</value></data>
   <data name="ExportRecoveryCopy" xml:space="preserve"><value>Eksportuoti atkūrimo kopiją</value></data>
@@ -1242,36 +1241,46 @@
   <data name="SimplifyNoteAction" xml:space="preserve"><value>Atidaryti supaprastinus formatavimą</value></data>
   <data name="WebEditorLegacySimplifiable" xml:space="preserve"><value>Dalies šio užrašo formatavimo šioje versijoje redaguoti negalima, todėl jis rodomas tik skaitymui. Atidarykite jį supaprastinus formatavimą, kad galėtumėte redaguoti. Visas tekstas išliks, o pakeitus užrašą originalas liks jo redagavimo istorijoje.</value></data>
   <data name="WebEditorSimplifyFailed" xml:space="preserve"><value>Šio užrašo nepavyko supaprastinti neprarandant teksto. Išsaugotas turinys nepakeistas.</value></data>
+  <data name="NoteCountFormat" xml:space="preserve"><value>{0} užrašas|{0} užrašai|{0} užrašų</value></data>
+  <data name="FolderCountFormat" xml:space="preserve"><value>{0} aplankas|{0} aplankai|{0} aplankų</value></data>
+  <data name="DatabaseCountFormat" xml:space="preserve"><value>{0} duomenų bazė|{0} duomenų bazės|{0} duomenų bazių</value></data>
+  <data name="PictureCountFormat" xml:space="preserve"><value>{0} paveikslėlis|{0} paveikslėliai|{0} paveikslėlių</value></data>
+  <data name="FileCountFormat" xml:space="preserve"><value>{0} failas|{0} failai|{0} failų</value></data>
+  <data name="NoteImportUpdated" xml:space="preserve"><value>atnaujinta: {0}</value></data>
+  <data name="ImportSkipped" xml:space="preserve"><value>praleista: {0}</value></data>
+  <data name="ImportFailedCount" xml:space="preserve"><value>nepavyko: {0}</value></data>
   <data name="ObsidianImport" xml:space="preserve"><value>Importuoti iš Obsidian</value></data>
-  <data name="ObsidianImportIntro" xml:space="preserve"><value>Pasirinkite saugyklą. Bus perkelti jos užrašai, aplankai, žymos, nuorodos ir paveikslėliai, o pati saugykla liks nepakeista.</value></data>
-  <data name="ObsidianNoVaults" xml:space="preserve"><value>Šiame kompiuteryje Obsidian saugyklų nerasta. Pasirinkite saugyklos aplanką.</value></data>
+  <data name="ObsidianImportIntro" xml:space="preserve"><value>Jūsų saugykla nekeičiama.</value></data>
+  <data name="ObsidianNoVaults" xml:space="preserve"><value>Saugyklų nerasta. Pasirinkite saugyklos aplanką.</value></data>
   <data name="ObsidianChooseFolder" xml:space="preserve"><value>Pasirinkti aplanką…</value></data>
-  <data name="ObsidianNotAVault" xml:space="preserve"><value>Šiame aplanke nėra Markdown užrašų.</value></data>
-  <data name="ObsidianReading" xml:space="preserve"><value>Skaitoma saugykla…</value></data>
-  <data name="ObsidianPreviewCounts" xml:space="preserve"><value>Užrašų: {0}   Aplankų: {1}   Paveikslėlių: {2}</value></data>
-  <data name="ObsidianPreviewAgain" xml:space="preserve"><value>Importuota anksčiau. Naujų: {0}   Pakeistų: {1}   Nepakeistų: {2}</value></data>
-  <data name="ObsidianPreviewKept" xml:space="preserve"><value>Užrašai, kuriuos redagavote Scriblucent, išlaiko jūsų pakeitimus: {0}</value></data>
-  <data name="ObsidianPreviewNothing" xml:space="preserve"><value>Viskas šioje saugykloje jau importuota ir atnaujinta.</value></data>
-  <data name="ObsidianSimplifiedHeading" xml:space="preserve"><value>Rodoma paprastesne forma</value></data>
-  <data name="ObsidianBrokenLinks" xml:space="preserve"><value>Nuorodos į saugykloje nesančius užrašus lieka tekstu: {0}</value></data>
-  <data name="ObsidianMissingFiles" xml:space="preserve"><value>Nerasti paveikslėliai: {0}</value></data>
-  <data name="ObsidianNoteCount" xml:space="preserve"><value>{0} (užrašų: 1)</value></data>
-  <data name="ObsidianImporting" xml:space="preserve"><value>Importuojama… {0}%</value></data>
-  <data name="ObsidianDone" xml:space="preserve"><value>Pridėta užrašų: {0}</value></data>
-  <data name="ObsidianUndo" xml:space="preserve"><value>Atšaukti importą</value></data>
-  <data name="ObsidianUndone" xml:space="preserve"><value>Į šiukšlinę perkelta: {0}. Iš ten juos galite atkurti.</value></data>
-  <data name="ObsidianFailed" xml:space="preserve"><value>Nepavyko perskaityti saugyklos: {0}</value></data>
-  <data name="ObsidianSimplified_embedded-note" xml:space="preserve"><value>Įterpti užrašai tapo nuorodomis į juos</value></data>
-  <data name="ObsidianSimplified_footnote" xml:space="preserve"><value>Išnašos pateikiamos užrašo pabaigoje</value></data>
-  <data name="ObsidianSimplified_html" xml:space="preserve"><value>HTML supaprastintas iki teksto</value></data>
-  <data name="ObsidianSimplified_heading-link" xml:space="preserve"><value>Nuorodos į antraštę atveria jos užrašą</value></data>
-  <data name="ObsidianSimplified_properties" xml:space="preserve"><value>Kitos savybės tapo lentele užrašo viršuje</value></data>
-  <data name="ObsidianSimplified_remote-picture" xml:space="preserve"><value>Internetiniai paveikslėliai tapo nuorodomis</value></data>
-  <data name="ObsidianSimplified_attachment" xml:space="preserve"><value>Priedai, kurie nėra paveikslėliai, lieka saugykloje</value></data>
-  <data name="ObsidianSimplified_query" xml:space="preserve"><value>Dataview, Mermaid ir kitos užklausos paliktos kaip kodas</value></data>
-  <data name="ObsidianSimplified_unsupported-picture" xml:space="preserve"><value>Paveikslėliai, kurių formato redaktorius negali rodyti (pvz., SVG), lieka jų pavadinimu</value></data>
-  <data name="ObsidianNoteCountMany" xml:space="preserve"><value>{0} (užrašų: {1})</value></data>
-  <data name="ObsidianDoneUpdated" xml:space="preserve"><value>Pridėta užrašų: {0}   Atnaujinta: {1}</value></data>
+  <data name="ObsidianNotAVault" xml:space="preserve"><value>Šiame aplanke užrašų nėra.</value></data>
+  <data name="NoteImportReading" xml:space="preserve"><value>Skaitoma…</value></data>
+  <data name="NoteImportPreviewAgain" xml:space="preserve"><value>Jau importuota anksčiau. Naujų: {0}, pakeistų: {1}</value></data>
+  <data name="NoteImportPreviewKept" xml:space="preserve"><value>{0} jūsų redaguotas užrašas lieka, koks yra|{0} jūsų redaguoti užrašai lieka, kokie yra|{0} jūsų redaguotų užrašų lieka, kokie yra</value></data>
+  <data name="NoteImportPreviewNothing" xml:space="preserve"><value>Nieko naujo importuoti nėra.</value></data>
+  <data name="NoteImportSimplifiedHeading" xml:space="preserve"><value>Supaprastinta</value></data>
+  <data name="NoteImportBrokenLinks" xml:space="preserve"><value>{0} nuoroda į nesamą užrašą|{0} nuorodos į nesamus užrašus|{0} nuorodų į nesamus užrašus</value></data>
+  <data name="NoteImportMissingFiles" xml:space="preserve"><value>Nerastas {0} failas|Nerasti {0} failai|Nerasta {0} failų</value></data>
+  <data name="NoteImporting" xml:space="preserve"><value>Importuojama… {0}%</value></data>
+  <data name="NoteImportDone" xml:space="preserve"><value>Pridėtas {0} užrašas|Pridėti {0} užrašai|Pridėta {0} užrašų</value></data>
+  <data name="NoteImportUndo" xml:space="preserve"><value>Atšaukti importą</value></data>
+  <data name="NoteImportUndone" xml:space="preserve"><value>{0} užrašas perkeltas į šiukšlinę|{0} užrašai perkelti į šiukšlinę|{0} užrašų perkelta į šiukšlinę</value></data>
+  <data name="NoteImportFailed" xml:space="preserve"><value>Nepavyko perskaityti. {0}</value></data>
+  <data name="NoteImportSimplified_embedded-note" xml:space="preserve"><value>Įterpti užrašai – dabar nuorodos į juos</value></data>
+  <data name="NoteImportSimplified_footnote" xml:space="preserve"><value>Išnašos – dabar užrašo pabaigoje</value></data>
+  <data name="NoteImportSimplified_html" xml:space="preserve"><value>Dalis HTML</value></data>
+  <data name="NoteImportSimplified_properties" xml:space="preserve"><value>Savybės – dabar lentelė</value></data>
+  <data name="NoteImportSimplified_remote-picture" xml:space="preserve"><value>Internetiniai paveikslėliai – dabar nuorodos</value></data>
+  <data name="NoteImportSimplified_query" xml:space="preserve"><value>Užklausos ir diagramos – paliktos kaip kodas</value></data>
+  <data name="NoteImportSimplified_unsupported-picture" xml:space="preserve"><value>Nerodomo formato paveikslėliai – dabar jų pavadinimai</value></data>
+  <data name="NoteImportUnread" xml:space="preserve"><value>Nepavyko perskaityti {0} užrašo|Nepavyko perskaityti {0} užrašų|Nepavyko perskaityti {0} užrašų</value></data>
+  <data name="NotionImport" xml:space="preserve"><value>Importuoti iš Notion</value></data>
+  <data name="NotionImportIntro" xml:space="preserve"><value>Programoje Notion eksportuokite puslapį (•••) arba viską (Settings → General) HTML formatu, su vidiniais puslapiais ir jų aplankais.</value></data>
+  <data name="NotionNoFile" xml:space="preserve"><value>Failas nepasirinktas</value></data>
+  <data name="NotionChooseFile" xml:space="preserve"><value>Pasirinkti .zip…</value></data>
+  <data name="NotionNotAnExport" xml:space="preserve"><value>Šis .zip failas nėra Notion eksportas.</value></data>
+  <data name="NotionDamaged" xml:space="preserve"><value>Šis .zip failas sugadintas. Eksportuokite jį iš Notion dar kartą.</value></data>
+  <data name="NotionRowsOnly" xml:space="preserve"><value>{0} duomenų bazės eilutė be teksto lieka lentelėje|{0} duomenų bazių eilutės be teksto lieka lentelėse|{0} duomenų bazių eilučių be teksto lieka lentelėse</value></data>
   <data name="SlashCallout" xml:space="preserve"><value>Išskirtas blokas</value></data>
   <data name="SlashFormula" xml:space="preserve"><value>Formulė</value></data>
   <data name="SlashInlineFormula" xml:space="preserve"><value>Formulė eilutėje</value></data>
@@ -1294,14 +1303,13 @@
   <data name="Callout_example" xml:space="preserve"><value>Pavyzdys</value></data>
   <data name="Callout_quote" xml:space="preserve"><value>Citata</value></data>
   <data name="ImportFilesMode" xml:space="preserve"><value>Failai</value></data>
-  <data name="ImportFilesIntro" xml:space="preserve"><value>Pasirinkite užrašų failus bibliotekai papildyti. Pradiniai failai nekeičiami.</value></data>
+  <data name="ImportFilesIntro" xml:space="preserve"><value>Jūsų failai nekeičiami.</value></data>
   <data name="ChooseImportFiles" xml:space="preserve"><value>Pasirinkti failus…</value></data>
-  <data name="ImportFilesResult" xml:space="preserve"><value>Importuota: {0} · Praleista: {1} · Nepavyko: {2}</value></data>
   <data name="CustomTableSize" xml:space="preserve"><value>Pasirinktinis dydis…</value></data>
   <data name="TableRows" xml:space="preserve"><value>Eilutės</value></data>
   <data name="TableColumns" xml:space="preserve"><value>Stulpeliai</value></data>
   <data name="TableSizeLimits" xml:space="preserve"><value>1–100 eilučių, 1–20 stulpelių.</value></data>
-  <data name="ImportNoFiles" xml:space="preserve"><value>Nepasirinkta failų</value></data>
+  <data name="ImportNoFiles" xml:space="preserve"><value>Failai nepasirinkti</value></data>
   <data name="NoteBlockMissing" xml:space="preserve"><value>Šio bloko nebėra.</value></data>
   <data name="NoteCopyBlockLink" xml:space="preserve"><value>Kopijuoti nuorodą į bloką</value></data>
   <data name="NoteToggleSection" xml:space="preserve"><value>Suskleidžiama skiltis</value></data>

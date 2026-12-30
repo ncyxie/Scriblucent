@@ -13,17 +13,19 @@ public partial class NoteImportDialog
         if (!IsInitialized || FilesPanel is null || _stage != Stage.Choosing) return;
         _work?.Cancel();
         _work = null;
-        _vaultMode = VaultMode.IsChecked == true;
+        _mode = VaultMode.IsChecked == true ? Mode.Obsidian : NotionMode.IsChecked == true ? Mode.Notion : Mode.Files;
+        UseSource(null);
         SetStage(Stage.Choosing);
         SummaryPanel.Visibility = ReportScroll.Visibility = Visibility.Collapsed;
-        if (_vaultMode)
+        if (_mode == Mode.Notion && !NothingChosen) _ = PreviewAsync();
+        if (_mode == Mode.Obsidian)
         {
             if (!_vaultsLoaded)
             {
                 _vaultsLoaded = true;
                 foreach (var vault in ObsidianVault.Known()) _vaults.Add(vault);
             }
-            if (VaultList.SelectedItem is ObsidianVaultInfo selected) _ = PreviewAsync(selected.Path);
+            if (VaultList.SelectedItem is ObsidianVaultInfo) _ = PreviewAsync();
             else if (_vaults.Count > 0) VaultList.SelectedIndex = 0;
         }
     }
@@ -33,11 +35,20 @@ public partial class NoteImportDialog
         var picker = new Microsoft.Win32.OpenFileDialog { Multiselect = true,
             Filter = LocalizationService.GetString("SupportedFormats") + "|Scriblucent pages (*.zip)|*.zip", Title = LocalizationService.GetString("SelectFilesToImport") };
         if (picker.ShowDialog(this) != true) return;
+        // Notion's export is a .zip as our own pages are: it has a tab of its own.
+        if (picker.FileNames is [var only] && only.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) && NotionExport.Is(only))
+        {
+            _notionFile = only;
+            NotionMode.IsChecked = true;
+            return;
+        }
         _files = picker.FileNames.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        FilesList.ItemsSource = _files.Select(path => new { Name = Path.GetFileName(path), FullPath = path }).ToArray();
+        FilesList.ItemsSource = Rows(_files);
         ShowNextStep();
         ValidationText.Hide();
     }
+
+    private static Array Rows(params string[] paths) => paths.Select(path => new { Name = Path.GetFileName(path), FullPath = path }).ToArray();
 
     private async Task ImportFilesAsync()
     {
@@ -48,7 +59,7 @@ public partial class NoteImportDialog
         {
             if (_work != work || _stage != Stage.Importing) return;
             ProgressFill.Width = Math.Max(0, ProgressTrack.ActualWidth * value);
-            StatusText.Text = string.Format(LocalizationService.GetString("ObsidianImporting"), (int)Math.Round(value * 100));
+            StatusText.Text = string.Format(LocalizationService.GetString("NoteImporting"), (int)Math.Round(value * 100));
         });
         try
         {
@@ -59,16 +70,16 @@ public partial class NoteImportDialog
                 var read = await Task.Run(() => archives.Select(f => NoteBranchArchive.Read(f, work.Token)).ToList(), work.Token);
                 // Each on its own: two archives may hold the same page (exported twice).
                 work.Token.ThrowIfCancellationRequested(); foreach (var pages in read) _viewModel.Notes.AddArchive(pages);
-                if (archives.Length == _files.Length) { SetStage(Stage.Done); StatusText.Text = string.Format(LocalizationService.GetString("ImportFilesResult"), read.Sum(pages => pages.Count), 0, 0); return; }
+                if (archives.Length == _files.Length) { SetStage(Stage.Done); StatusText.Text = Result(read.Sum(pages => pages.Count)); return; }
             }
             var result = await Task.Run(() => NoteFileImport.Prepare(_files.Where(f => !archives.Contains(f)).ToArray(), settings, progress, work.Token), work.Token);
             work.Token.ThrowIfCancellationRequested();
             _viewModel.Notes.AddImported(result.Notes);
             SetStage(Stage.Done);
-            StatusText.Text = string.Format(LocalizationService.GetString("ImportFilesResult"), result.Notes.Count, result.Skipped, result.Errors.Count);
+            StatusText.Text = Result(result.Notes.Count, ("ImportSkipped", result.Skipped), ("ImportFailedCount", result.Errors.Count));
             var report = new List<string>(result.Errors);
             var missing = result.Notes.Sum(note => NotePackageMedia.Missing(note, _viewModel.Notes.MediaPath));
-            if (missing > 0) report.Add(string.Format(LocalizationService.GetString("NoteImportMissingPictures"), missing));
+            if (missing > 0) report.Add(LocalizationService.Count("NoteImportMissingFiles", missing));
             ReportText.Text = string.Join("\n", report);
             ReportScroll.Visibility = report.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
             SecondaryButton.Visibility = Visibility.Collapsed;

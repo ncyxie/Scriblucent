@@ -326,6 +326,7 @@ public partial class NoteEditorWindow
         return new JsonObject
         {
             ["noteId"] = _currentDocument?.Id.ToString(),
+            ["closedSections"] = _currentDocument?.ImportOrigin?.Closed is { } closed ? new JsonArray([.. closed.Select(id => (JsonNode)id.ToString())]) : null,
             ["audioVolume"] = AppSettingsService.Load().FlashcardAudioVolumePercent,
             ["fontFamily"] = GetPrimaryFontFamily(_editorFontFamily.Source),
             ["fontSize"] = _editorFontSize,

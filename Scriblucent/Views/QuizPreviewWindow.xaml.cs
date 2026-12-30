@@ -521,7 +521,7 @@ public partial class QuizPreviewWindow : Window, Scriblucent.Services.IHostedDoc
             UpdateSummary();
             NotifyEdited();
 
-            var summary = string.Format(CultureInfo.CurrentCulture, LocalizationService.GetString("QuizImportQuestionsAddedFormat"), imported.Count);
+            var summary = LocalizationService.Count("QuizImportQuestionsAddedFormat", imported.Count);
             if (warnings.Count > 0)
                 summary += "\n\n" + string.Join("\n", warnings);
 

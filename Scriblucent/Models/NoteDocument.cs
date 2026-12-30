@@ -83,6 +83,10 @@ public class NoteImportOrigin
     public string ContentHash { get; set; } = string.Empty;
     /// <summary>The import that added the note; undoing that import moves the note to Trash.</summary>
     public Guid BatchId { get; set; }
+    /// <summary>The sections closed where the note comes from: they open closed here too, until
+    /// someone opens them.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public List<Guid>? Closed { get; set; }
 }
 
 /// <summary>

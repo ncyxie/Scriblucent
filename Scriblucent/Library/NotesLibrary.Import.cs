@@ -53,11 +53,11 @@ public sealed partial class NotesLibrary
             .ToDictionary(group => group.Key, group => group.OrderBy(one => one.SortOrder ?? int.MaxValue).First().GroupId, StringComparer.Ordinal);
 
     /// <summary>
-    /// Adds an import's notes in their folders' groups and updates the notes it changes. A note
+    /// Adds an import's notes in their groups and under their pages, and updates the notes it changes. A note
     /// open in an editor is closed first (asking to save it); if that is declined the note keeps
     /// its current content. Returns how many notes were updated.
     /// </summary>
-    internal int ApplyVault(ObsidianImportResult result)
+    internal int ApplyImport(NoteImportResult result)
     {
         foreach (var (name, id) in result.Groups)
             if (result.NewGroups.Contains(id) && !_groupData.ContainsKey(id)) EnsureGroup(id).Name = name;
@@ -82,7 +82,7 @@ public sealed partial class NotesLibrary
                 document.ImportOrigin = new NoteImportOrigin
                 {
                     Source = update.Document.ImportOrigin!.Source, FileHash = update.Document.ImportOrigin.FileHash,
-                    ContentHash = update.Document.ImportOrigin.ContentHash, BatchId = origin.BatchId
+                    ContentHash = update.Document.ImportOrigin.ContentHash, BatchId = origin.BatchId, Closed = update.Document.ImportOrigin.Closed
                 };
                 card.NotifyTextChanged();
                 updated++;

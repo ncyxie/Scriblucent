@@ -62,17 +62,28 @@ internal static class NoteMediaStore
 
     internal static string PutFile(string directory, Guid id, string source)
     {
-        Directory.CreateDirectory(directory);
-        var extension = Path.GetExtension(source).ToLowerInvariant();
-        if (extension.Length > 16 || extension.Any(c => c != '.' && !char.IsAsciiLetterOrDigit(c))) extension = ".bin";
         using var input = File.OpenRead(source);
-        var file = id.ToString("N") + "-" + Convert.ToHexString(SHA256.HashData(input))[..16] + extension;
-        var destination = Path.Combine(directory, file);
-        if (File.Exists(destination)) return file;
-        var temporary = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
-        try { input.Position = 0; using (var output = File.Create(temporary)) input.CopyTo(output); File.Move(temporary, destination, false); }
+        return PutFile(directory, id, source, input);
+    }
+
+    /// <summary>A file of any length, read once: its name says what it holds, so it is known at the end.</summary>
+    internal static string PutFile(string directory, Guid id, string name, Stream input)
+    {
+        Directory.CreateDirectory(directory);
+        var extension = Path.GetExtension(name).ToLowerInvariant();
+        if (extension.Length > 16 || extension.Any(c => c != '.' && !char.IsAsciiLetterOrDigit(c))) extension = ".bin";
+        var temporary = Path.Combine(directory, id.ToString("N") + "." + Guid.NewGuid().ToString("N") + ".tmp");
+        try
+        {
+            using var hash = SHA256.Create();
+            using (var output = File.Create(temporary))
+            using (var hashed = new CryptoStream(output, hash, CryptoStreamMode.Write)) input.CopyTo(hashed);
+            var file = id.ToString("N") + "-" + Convert.ToHexString(hash.Hash!)[..16] + extension;
+            var destination = Path.Combine(directory, file);
+            if (!File.Exists(destination)) File.Move(temporary, destination, false);
+            return file;
+        }
         finally { if (File.Exists(temporary)) File.Delete(temporary); }
-        return file;
     }
 
     internal static void RestoreFile(string directory, string file, byte[] bytes)

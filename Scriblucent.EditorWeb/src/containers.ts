@@ -16,7 +16,7 @@ export function structuralLayout() {
   if (!layoutFrame) layoutFrame = requestAnimationFrame(() => { layoutFrame = 0; document.dispatchEvent(new Event('note-layout')); });
 }
 const foldKey = (id: string) => `fold:${noteOptions.noteId ?? 'draft'}:${id}`;
-const folded = (id: string) => { try { return localStorage.getItem(foldKey(id)) === '1'; } catch { return false; } };
+const folded = (id: string) => { try { return (localStorage.getItem(foldKey(id)) ?? (noteOptions.closedSections?.includes(id) ? '1' : '0')) === '1'; } catch { return false; } };
 function remember(id: string, closed: boolean) { try { localStorage.setItem(foldKey(id), closed ? '1' : '0'); } catch { /* A disabled profile still allows folding for this session. */ } }
 function button(text: string, action: () => void) {
   const element = document.createElement('button'); element.type = 'button'; element.textContent = text;

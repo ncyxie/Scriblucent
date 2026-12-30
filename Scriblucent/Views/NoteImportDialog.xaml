@@ -10,6 +10,7 @@
                 <StackPanel x:Name="ModePanel" Orientation="Horizontal" Margin="0,0,0,16">
                     <RadioButton x:Name="FilesMode" GroupName="ImportSource" Style="{StaticResource TabButtonStyle}" Content="{Binding [ImportFilesMode], Source={StaticResource Loc}}" IsChecked="True" Checked="Mode_Checked"/>
                     <RadioButton x:Name="VaultMode" GroupName="ImportSource" Style="{StaticResource TabButtonStyle}" Content="Obsidian" Checked="Mode_Checked"/>
+                    <RadioButton x:Name="NotionMode" GroupName="ImportSource" Style="{StaticResource TabButtonStyle}" Content="Notion" Checked="Mode_Checked"/>
                 </StackPanel>
                 <StackPanel x:Name="FilesPanel">
                     <TextBlock Text="{Binding [ImportFilesIntro], Source={StaticResource Loc}}" Style="{StaticResource FormHelperTextStyle}" TextWrapping="Wrap" Margin="0,0,0,12"/>
@@ -40,7 +41,7 @@
                                     <DataTemplate>
                                         <StackPanel>
                                             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}" TextTrimming="CharacterEllipsis"/>
-                                            <TextBlock Text="{Binding Path}" Style="{StaticResource FormHelperTextStyle}" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                                            <TextBlock Text="{Binding Path}" Style="{StaticResource FormHelperTextStyle}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" ToolTip="{Binding Path}" Margin="0,2,0,0"/>
                                         </StackPanel>
                                     </DataTemplate>
                                 </ListBox.ItemTemplate>
@@ -60,6 +61,21 @@
                             Click="ChooseFolder_Click"/>
                 </StackPanel>
 
+                <!-- The .zip Notion exports, as it is. -->
+                <StackPanel x:Name="NotionPanel" Visibility="Collapsed">
+                    <TextBlock Text="{Binding [NotionImportIntro], Source={StaticResource Loc}}" Style="{StaticResource FormHelperTextStyle}" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                    <controls:RowGroup x:Name="NotionFile">
+                        <ListBox x:Name="NotionFileList" Style="{StaticResource RowListStyle}" ItemTemplate="{Binding ItemTemplate, ElementName=FilesList}"/>
+                    </controls:RowGroup>
+                    <Grid x:Name="NoNotionFile" Height="104">
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                            <icons:AppIcon Kind="Import" Width="22" Height="22" Foreground="{DynamicResource TextColorSecondary}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="{Binding [NotionNoFile], Source={StaticResource Loc}}" Style="{StaticResource FormHelperTextStyle}" Margin="0,8,0,0"/>
+                        </StackPanel>
+                    </Grid>
+                    <Button x:Name="ChooseNotionButton" Content="{Binding [NotionChooseFile], Source={StaticResource Loc}}" Style="{StaticResource QuietWordButtonStyle}" HorizontalAlignment="Left" Margin="-11,8,0,0" Click="ChooseNotion_Click"/>
+                </StackPanel>
+
                 <!-- What the import does: a preview, its progress, then its result. -->
                 <StackPanel x:Name="SummaryPanel" Margin="0,16,0,0" Visibility="Collapsed">
                     <TextBlock x:Name="StatusText"
@@ -75,7 +91,7 @@
                         <Border x:Name="ProgressFill" CornerRadius="2" HorizontalAlignment="Left"
                                 Background="{DynamicResource AccentPrimary}" Width="0"/>
                     </Border>
-                    <ScrollViewer x:Name="ReportScroll" MaxHeight="210" Margin="0,12,0,0"
+                    <ScrollViewer x:Name="ReportScroll" MaxHeight="210" Margin="-6,6,-6,0"
                                   Style="{StaticResource RoundedContentScrollViewerStyle}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                                   Visibility="Collapsed">
                         <TextBlock x:Name="ReportText"

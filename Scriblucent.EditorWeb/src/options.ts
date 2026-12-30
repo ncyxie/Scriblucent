@@ -1,6 +1,8 @@
 /** Note-level settings the app sends with every load and options change. */
 export interface EditorOptions {
   noteId?: string;
+  /** Sections of an imported note that were closed where it comes from. */
+  closedSections?: string[] | null;
   /** Shown to be read: nothing in it changes the note. */
   readOnly?: boolean;
   audioVolume?: number;
@@ -39,6 +41,7 @@ export interface EditorOptions {
 
 export const noteOptions: Required<Omit<EditorOptions, 'theme' | 'fontLines'>> = {
   noteId: '',
+  closedSections: null,
   readOnly: false,
   audioVolume: 100,
   fontFamily: 'Calibri',

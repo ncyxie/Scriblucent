@@ -842,7 +842,7 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
             ApplySetFilter(targetSetIndex);
             NotifyEdited();
 
-            var summary = string.Format(CultureInfo.CurrentCulture, LocalizationService.GetString("FlashcardImportCardsAddedFormat"), result.Document.Cards.Count);
+            var summary = LocalizationService.Count("FlashcardImportCardsAddedFormat", result.Document.Cards.Count);
             if (result.Warnings.Count > 0)
                 summary += "\n\n" + string.Join("\n", result.Warnings);
 

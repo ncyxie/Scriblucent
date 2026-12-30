@@ -144,6 +144,10 @@ internal static class MarkdownFrontMatter
         => Values(properties, "tags", "tag").SelectMany(value => value.Split([',', ' '], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
             .Select(tag => tag.TrimStart('#')).Where(tag => tag.Length > 0);
 
+    /// <summary>Tags that may hold spaces, as Notion's do.</summary>
+    internal static IEnumerable<string> TagNames(IEnumerable<Property> properties)
+        => Values(properties, "tags").SelectMany(value => value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+
     internal static IEnumerable<string> Aliases(IEnumerable<Property> properties)
         => Values(properties, "aliases", "alias").Where(alias => alias.Length > 0);
 
