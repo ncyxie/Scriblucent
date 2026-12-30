@@ -81,7 +81,7 @@ public sealed class ScrollEdgeFade : FrameworkElement
                 for (var i = panel.Children.IndexOf((UIElement)at) - 1; i >= 0; i--)
                     if (panel.Children[i] is Border { IsVisible: true } sheet && Shows(sheet.Background)
                         // Rows in a card reach past its foot by the last one's hairline.
-                        && Rect.Inflate(new Rect(sheet.RenderSize), 2, 2).Contains(new Rect(TranslatePoint(new Point(), sheet), RenderSize))) return sheet;
+                        && Rect.Inflate(new Rect(sheet.RenderSize), 2, 2).Contains(new Rect((Point)(PlaceIn(panel) - VisualTreeHelper.GetOffset(sheet)), RenderSize))) return sheet;
             if (parent is FrameworkElement face && Shows(parent switch { Border border => border.Background, Panel area => area.Background, Control control => control.Background, _ => null })) return face;
             at = parent;
         }
@@ -124,13 +124,18 @@ public sealed class ScrollEdgeFade : FrameworkElement
         if (start == StartFade && end == EndFade) return;
         StartFade = start; EndFade = end; InvalidateVisual();
     }
-    /// <summary>Whether the list reaches the foot of its sheet; not of a card, which ends in the middle of one. By its place in the layout: a panel still sliding in is where it will stand.</summary>
+    /// <summary>By the layout: a page still sliding in is where it will stand.</summary>
+    private Vector PlaceIn(DependencyObject ancestor)
+    {
+        var place = new Vector();
+        for (DependencyObject at = this; at is Visual part && at != ancestor; at = VisualTreeHelper.GetParent(at)) place += VisualTreeHelper.GetOffset(part);
+        return place;
+    }
+    /// <summary>Whether the list reaches the foot of its sheet; not of a card, which ends in the middle of one.</summary>
     private bool RunsOff()
     {
         if (_surface is null || _surface.TemplatedParent is RowCard || VisualTreeHelper.GetParent(_surface) is not { } around) return false;
-        var foot = ActualHeight;
-        for (DependencyObject at = this; at is Visual part && at != around; at = VisualTreeHelper.GetParent(at)) foot += VisualTreeHelper.GetOffset(part).Y;
-        return foot >= VisualTreeHelper.GetOffset(_surface).Y + _surface.ActualHeight - 2;
+        return PlaceIn(around).Y + ActualHeight >= VisualTreeHelper.GetOffset(_surface).Y + _surface.ActualHeight - 2;
     }
     private void LayoutChanged(object? sender, EventArgs e)
     {

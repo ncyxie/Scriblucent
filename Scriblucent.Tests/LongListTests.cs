@@ -187,9 +187,10 @@ public sealed class LongListTests
     public void A_list_that_reaches_the_foot_of_its_sheet_runs_off_there(double below, bool runsOff) => InWindow(() =>
     {
         var chrome = new ResourceDictionary { Source = new Uri("/Scriblucent;component/Themes/Controls/Chrome.xaml", UriKind.Relative) };
-        var viewer = new ScrollViewer { Style = (Style)chrome["RoundedContentScrollViewerStyle"], Padding = default, Margin = new Thickness(0, 40, 0, below), Content = new Border { Height = 4000 }, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
-        // Sliding in, it already knows where it will stand.
-        return new Grid { Children = { new Border { Background = Brushes.White }, viewer }, RenderTransform = new TranslateTransform(0, 30) };
+        var viewer = new ScrollViewer { Style = (Style)chrome["RoundedContentScrollViewerStyle"], Padding = default, Margin = new Thickness(0, 40, 0, 30 + below), Content = new Border { Height = 4000 }, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            // Sliding in, with its sheet or over it, it already knows where it will stand and what it lies on.
+            RenderTransform = new TranslateTransform(0, 4) };
+        return new Grid { Children = { new Border { Background = Brushes.White, Margin = new Thickness(0, 0, 0, 30) }, viewer }, RenderTransform = new TranslateTransform(0, 30) };
     }, root =>
     {
         var viewer = (ScrollViewer)((Grid)root).Children[1]; var fade = Find<ScrollEdgeFade>(viewer)!;
