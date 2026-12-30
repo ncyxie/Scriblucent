@@ -16,7 +16,10 @@ internal sealed class SurfacePlacement
         _paint = paint; _face = face;
         paint.Unloaded += (_, _) => Disarm();
     }
-    private Point Offset => _face()?.TranslatePoint(new Point(), _paint) ?? new Point();
+    // Of a face beside the paint, where the layout puts it: how it moves from there is its own transform.
+    private Point Offset => _face() is not { } face ? new Point()
+        : face.IsAncestorOf(_paint) || VisualTreeHelper.GetParent(face) is not Visual around ? face.TranslatePoint(new Point(), _paint)
+        : around.TransformToVisual(_paint).Transform((Point)VisualTreeHelper.GetOffset(face));
     internal Transform Transform
     {
         get

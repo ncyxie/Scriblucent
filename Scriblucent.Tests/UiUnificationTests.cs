@@ -148,7 +148,19 @@ public class UiUnificationTests
             var face = Assert.IsType<InteractionSurface>(button.Template.FindName("ButtonBorder", button));
             var mark = Assert.Single(((Grid)VisualTreeHelper.GetParent(face)).Children.OfType<AccentRim>());
             Assert.Same(face, mark.Surface); Assert.False(mark.IsActive);
-            Behaviors.SelectionRimBehavior.SetIsSelected(button, true); Assert.True(mark.IsActive); Behaviors.SelectionRimBehavior.SetIsSelected(button, false);
+            Behaviors.SelectionRimBehavior.SetIsSelected(button, true); Assert.True(mark.IsActive);
+            // Pressed in, the face takes its mark along.
+            Rect Mark() => VisualTreeHelper.GetDrawing(mark).Bounds;
+            Rect Face() => face.TransformToVisual(mark).TransformBounds(new Rect(face.RenderSize));
+            var (restMark, restFace) = (Mark(), Face());
+            face.AnimateState(false, true, animate: false); Pump();
+            var (heldMark, heldFace) = (Mark(), Face());
+            Assert.True(heldFace.Width < restFace.Width - .4);
+            var by = heldFace.Width / restFace.Width;
+            Assert.Equal(restMark.Width * by, heldMark.Width, 2); Assert.Equal(restMark.Height * by, heldMark.Height, 2);
+            Assert.Equal(heldFace.Left + (restMark.Left - restFace.Left) * by, heldMark.Left, 2); Assert.Equal(heldFace.Top + (restMark.Top - restFace.Top) * by, heldMark.Top, 2);
+            face.AnimateState(false, false, animate: false); Pump(); Assert.Equal(restMark, Mark());
+            Behaviors.SelectionRimBehavior.SetIsSelected(button, false);
         }
     });
 

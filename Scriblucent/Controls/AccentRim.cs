@@ -7,7 +7,7 @@ using Scriblucent.Animations;
 namespace Scriblucent.Controls;
 
 /// <summary>The mark of what is chosen or has the keyboard, standing beside its face in a template: it follows the
-/// face (or, without one, its own place and corners) and takes no part in the layout.</summary>
+/// face, also as it is pressed in (or, without one, its own place and corners), and takes no part in the layout.</summary>
 public sealed class AccentRim : FrameworkElement
 {
     public static readonly DependencyProperty SurfaceProperty = DependencyProperty.Register(nameof(Surface), typeof(FrameworkElement), typeof(AccentRim), new PropertyMetadata(null, Changed));
@@ -17,6 +17,8 @@ public sealed class AccentRim : FrameworkElement
     public static readonly DependencyProperty ReachProperty = DependencyProperty.Register(nameof(Reach), typeof(double), typeof(AccentRim), new FrameworkPropertyMetadata(SelectionLight.Reach, FrameworkPropertyMetadataOptions.AffectsRender));
     public static readonly DependencyProperty CornerRadiusProperty = DependencyProperty.Register(nameof(CornerRadius), typeof(CornerRadius), typeof(AccentRim), new FrameworkPropertyMetadata(new CornerRadius(10), FrameworkPropertyMetadataOptions.AffectsRender));
     private static readonly DependencyProperty FrameProperty = DependencyProperty.Register("Frame", typeof(Thickness), typeof(AccentRim), new FrameworkPropertyMetadata(new Thickness(), FrameworkPropertyMetadataOptions.AffectsRender));
+    /// <summary>The face's own movement, drawn live: it moves the mark without drawing it again.</summary>
+    private static readonly DependencyProperty MovementProperty = DependencyProperty.Register("Movement", typeof(Transform), typeof(AccentRim), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender | FrameworkPropertyMetadataOptions.SubPropertiesDoNotAffectRender));
     public FrameworkElement? Surface { get => (FrameworkElement?)GetValue(SurfaceProperty); set => SetValue(SurfaceProperty, value); }
     public bool IsActive { get => (bool)GetValue(IsActiveProperty); set => SetValue(IsActiveProperty, value); }
     public Brush? Brush { get => (Brush?)GetValue(BrushProperty); set => SetValue(BrushProperty, value); }
@@ -48,6 +50,7 @@ public sealed class AccentRim : FrameworkElement
         if (_face is null) return;
         SetBinding(CornerRadiusProperty, new Binding(nameof(Border.CornerRadius)) { Source = _face });
         SetBinding(FrameProperty, new Binding(nameof(Border.BorderThickness)) { Source = _face });
+        SetBinding(MovementProperty, new Binding(nameof(RenderTransform)) { Source = _face });
         InvalidateVisual();
     }
     protected override Size MeasureOverride(Size availableSize) => new();
@@ -58,7 +61,14 @@ public sealed class AccentRim : FrameworkElement
         var frame = _face is null ? (Thickness)GetValue(FrameProperty) : SurfaceContour.EffectiveFrame(_face);
         var bounds = _face?.RenderSize ?? RenderSize;
         drawing.PushTransform(_placement.Transform);
+        var moves = _face is not null && GetValue(MovementProperty) is Transform;
+        if (moves)
+        {
+            var origin = _face!.RenderTransformOrigin; var (x, y) = (origin.X * bounds.Width, origin.Y * bounds.Height);
+            drawing.PushTransform(new TranslateTransform(x, y)); drawing.PushTransform((Transform)GetValue(MovementProperty)); drawing.PushTransform(new TranslateTransform(-x, -y));
+        }
         SelectionLight.Draw(drawing, this, bounds, radius, frame, Brush, Reach);
+        if (moves) { drawing.Pop(); drawing.Pop(); drawing.Pop(); }
         drawing.Pop();
     }
     protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
