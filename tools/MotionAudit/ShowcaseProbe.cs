@@ -23,7 +23,7 @@ internal static partial class Program
 {
     /// <summary>The pictures in the project's README, of a made-up student's library: --showcase [--dark].
     /// With --film, the short film instead (see ShowcaseFilm): a sentence written, asked about, and found again in the note.
-    /// SCRIBLUCENT_DICTIONARIES: a folder with en_US, so that the note is spell checked.</summary>
+    /// SCRIBLUCENT_DICTIONARIES: a folder with en_US.aff and en_US.dic in it, so that the note is spell checked.</summary>
     private static void ProbeShowcase()
     {
         const string photosynthesis = """
@@ -101,6 +101,7 @@ internal static partial class Program
         var settings = new AppSettings { Theme = theme, LastView = "Notes", EnableAiFeatures = true, NoteNavigatorPinned = false, FlashcardSchedulingAlgorithm = SpacedRepetitionAlgorithm.Fsrs6,
             SpellCheckCustomWords = ["thylakoid", "thylakoids", "stroma", "chloroplast", "grana", "ATP", "NADPH", "Calvin", "CO", "CO₂"] };
         var words = Environment.GetEnvironmentVariable("SCRIBLUCENT_DICTIONARIES") ?? throw new ArgumentException("SCRIBLUCENT_DICTIONARIES is not set.");
+        Require(File.Exists(Path.Combine(words, "en_US.dic")), $"There is no en_US.dic in {words}: the pictures would say that a dictionary is missing.");
         SpellCheckDictionaryService.Folder = Path.Combine(store, "Dictionaries"); SpellCheckDictionaryService.DownloadClient = new(new DictionaryShelf(words));
         AppSettingsService.SettingsDirectoryOverride = store;
         typeof(AppSettingsService).GetField("_cachedSettings", BindingFlags.NonPublic | BindingFlags.Static)!.SetValue(null, settings);

@@ -116,7 +116,9 @@ internal sealed class ShowcaseFilm(IntPtr window, string folder)
         var header = new Header { Size = 40, Width = _whole.Right - _whole.Left, Height = _whole.Top - _whole.Bottom, Planes = 1, Bits = 32 };
         _dc = CreateCompatibleDC(IntPtr.Zero); _image = CreateDIBSection(_dc, ref header, 0, out _bits, IntPtr.Zero, 0); _old = SelectObject(_dc, _image);
         // To clear its memory .NET stops every thread by the clock, and never would while it stands still: that waits until the film is made.
-        GC.TryStartNoGCRegion(1L << 30); _cleared = GC.CollectionCount(0); StopTime(); Play(1);
+        GC.TryStartNoGCRegion(1L << 30); _cleared = GC.CollectionCount(0); StopTime();
+        for (var i = 0; i < 12; i++) Beat();   // the window has only just got its size: the film begins once it is drawn whole
+        Play(1);
     }
 
     /// <summary>So many milliseconds of film, to the nearest picture.</summary>
