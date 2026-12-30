@@ -321,6 +321,16 @@ internal static partial class Program
                         if (lost - cards.Count > worst) { worst = lost - cards.Count; where = $"scrolled {at:0}: {lost} times for {cards.Count} cards"; }
                     }
                 }
+                // Clicked faster than it slides: it ends where the last click says, and everything stands as after a calm slide.
+                viewer.ScrollToVerticalOffset(0); Pump(300); var column = (ColumnDefinition)main.FindName("SidebarColumn"); var strip = ControlTree(page).OfType<RecentRow>().Single();
+                string Stands() => $"sidebar {column.ActualWidth:0}, {Row()}, recent {((FrameworkElement)strip.Children[0]).ActualWidth:0.0} wide, " + string.Join(" ", ControlTree(page).OfType<LibraryCard>().Where(c => c.IsVisible).Select(c => c.TranslatePoint(new Point(c.ActualWidth, 0), page)).Select(at => $"{at.X:0},{at.Y:0}"));
+                var calm = new Dictionary<bool, string>(); foreach (var _ in new[] { 1, 2 }) { vm.ToggleSidebarCommand.Execute(null); Pump(900); calm[vm.IsSidebarExpanded] = Stands(); }
+                foreach (var (told, waits) in new (string, int[])[] { ("two clicks at once", [0, 0]), ("three at once", [0, 0, 0]), ("nine quick ones", [90, 60, 120, 30, 90, 15, 200, 70, 0]), ("ten at an even pace", [110, 110, 110, 110, 110, 110, 110, 110, 110, 0]) })
+                {
+                    foreach (var wait in waits) { vm.ToggleSidebarCommand.Execute(null); if (wait > 0) Pump(wait); }
+                    Pump(900); var now = Stands(); var held = ControlTree(page).OfType<FrameworkElement>().Count(e => e.CacheMode is not null && (e is LibraryCard || strip.IsAncestorOf(e)));
+                    Check(now == calm[vm.IsSidebarExpanded] && held == 0 && !main.IsSidebarSliding, $"the sidebar after {told}: as after a calm slide ({held} still held)" + (now == calm[vm.IsSidebarExpanded] ? "" : $"\n    {now}\n    {calm[vm.IsSidebarExpanded]}"));
+                }
                 if (wide > 0) Check(moved == 0, $"every card keeps its place in its row ({moved} changed)");
                 Check(slides >= 4 && worst == 0, $"no card is let go and made again while the sidebar slides ({slides} slides, {busy / Math.Max(1, slides):0} ms of work each{(worst > 0 ? "; worst with " + where : "")})");
             }

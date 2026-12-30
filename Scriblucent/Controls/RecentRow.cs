@@ -100,7 +100,7 @@ public sealed class RecentRow : Panel
 
     /// <summary>For a slide that changes the width by this much: lays the cards out once, for the width it
     /// ends at, and holds them as pictures drawn at the width of the moment. When another number of them
-    /// fits there, they glide to their new places. Null lets go.</summary>
+    /// fits there, they glide to their new places. Held already, it goes on from there. Null lets go.</summary>
     internal void Hold(double? change)
     {
         if (_viewer is null) return;
@@ -115,12 +115,16 @@ public sealed class RecentRow : Panel
         }
         if (!IsVisible || _step <= 0) return;
         var list = ItemsControl.GetItemsOwner(this)!;
-        _first = Math.Round(SmoothScrollBehavior.Destination(_viewer) / _step);
+        if (_heldWidth <= 0) _first = Math.Round(SmoothScrollBehavior.Destination(_viewer) / _step);
         _heldWidth = _viewer.ActualWidth + by;
         var before = Fit(_heldWidth).Across != _across ? LayoutFlipTransition.Capture(list) : [];
-        InvalidateMeasure(); UpdateLayout(); Follow();
+        InvalidateMeasure(); UpdateLayout();
+        if (_heldWidth <= 0) return;
+        Follow();
+        var last = _pictures;
         _pictures = [.. InternalChildren.Cast<FrameworkElement>().Skip((int)_first).Take(_across + 1)];
         foreach (var card in _pictures) UiMotion.BeginMotionPrep(card);
+        foreach (var card in last) UiMotion.EndMotionPrep(card);
         LayoutFlipTransition.Play(list, before);
     }
 

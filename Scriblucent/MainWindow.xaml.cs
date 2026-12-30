@@ -413,7 +413,8 @@ namespace Scriblucent
             if (currentWidth <= 0)
                 currentWidth = SidebarColumnElement.Width.Value;
 
-            if (Math.Abs(currentWidth - targetWidth) < 0.5)
+            // Not when a slide has only just begun: it has to be turned around, or it goes on.
+            if (!IsSidebarSliding && Math.Abs(currentWidth - targetWidth) < 0.5)
             {
                 SidebarColumnElement.Width = new GridLength(targetWidth, GridUnitType.Pixel);
                 EndSidebarSlide();
@@ -422,10 +423,8 @@ namespace Scriblucent
 
             if (SidebarChromeElement is not null)
             {
-                // A reversal starts a new slide over the cards the last one had on screen.
-                EndSidebarSlide();
                 IsSidebarSliding = true;
-                HoldCardsForSlide(targetWidth);
+                // Its clock first: the time the cards take to be laid out is part of the slide, not a wait before it.
                 UiMotion.AnimateSidebarChrome(
                     SidebarChromeElement,
                     SidebarColumnElement,
@@ -433,6 +432,7 @@ namespace Scriblucent
                     targetWidth,
                     UiMotion.SidebarResizeMs,
                     EndSidebarSlide);
+                if (IsSidebarSliding) HoldCardsForSlide(targetWidth); else MakeRoomForSidebar(targetWidth);
                 return;
             }
 
@@ -444,9 +444,19 @@ namespace Scriblucent
         /// The dashboard is laid out beside the sidebar's edge on every frame of its slide; its cards
         /// only once, before it starts, for the width they end at
         /// (<see cref="DashboardVirtualizedCardGrid.HoldWidth"/>). A row keeps its cards; where they would
-        /// get too narrow for that, they glide to their new slots like in any reflow.
+        /// get too narrow for that, they glide to their new slots like in any reflow. A slide turned
+        /// around takes over what the last one held: let go first, all of it would be laid out once
+        /// more for a width on the way.
         /// </summary>
         private void HoldCardsForSlide(double sidebarWidth)
+        {
+            var (grids, cards, recent) = (_sidebarSlideGrids, _sidebarSlideCards, _sidebarSlideRecent);
+            (_sidebarSlideGrids, _sidebarSlideCards, _sidebarSlideRecent) = ([], [], null);
+            LayOutForSlide(sidebarWidth);
+            LetGo(grids.Except(_sidebarSlideGrids), cards, recent == _sidebarSlideRecent ? null : recent);
+        }
+
+        private void LayOutForSlide(double sidebarWidth)
         {
             if (DataContext is not MainViewModel { IsActiveDashboardReady: true } vm
                 || ResolveDashboardMotionScope(vm.ActiveDashboard) is not { } scope) { MakeRoomForSidebar(sidebarWidth); return; }
@@ -459,8 +469,9 @@ namespace Scriblucent
             if (glides) PrepareMutation(scope);
             MakeRoomForSidebar(sidebarWidth);
             _sidebarSlideRecent = PartOf(scope.Kind(), "RecentStrip") is ScrollViewer strip ? RecentRow.In(strip) : null;
-            _sidebarSlideRecent?.Hold(delta);
+            // Every width first: the row lays out the window, and the cards with it.
             foreach (var grid in _sidebarSlideGrids) grid.HoldWidth(grid.ActualWidth + delta);
+            _sidebarSlideRecent?.Hold(delta);
             UpdateLayout();
             if (glides) CompleteMutation(scope);
         }
@@ -471,14 +482,17 @@ namespace Scriblucent
         private RecentRow? _sidebarSlideRecent;
         internal bool IsSidebarSliding { get; private set; }
 
+        private static void LetGo(IEnumerable<DashboardVirtualizedCardGrid> grids, IReadOnlyList<FrameworkElement> cards, RecentRow? recent)
+        {
+            DashboardMotionEngine.ReleaseCards(cards);
+            foreach (var grid in grids) grid.HoldWidth(null);
+            recent?.Hold(null);
+        }
+
         private void EndSidebarSlide()
         {
-            DashboardMotionEngine.ReleaseCards(_sidebarSlideCards);
-            _sidebarSlideCards = [];
-            foreach (var grid in _sidebarSlideGrids) grid.HoldWidth(null);
-            _sidebarSlideGrids = [];
-            _sidebarSlideRecent?.Hold(null);
-            _sidebarSlideRecent = null;
+            LetGo(_sidebarSlideGrids, _sidebarSlideCards, _sidebarSlideRecent);
+            (_sidebarSlideGrids, _sidebarSlideCards, _sidebarSlideRecent) = ([], [], null);
             IsSidebarSliding = false;
             // Where the calendar stands is decided once the page has its width, not on the way there.
             foreach (var kind in DocumentKinds.All) (DashboardOf(kind) as Views.Dashboards.DashboardPage)?.PlaceCalendar();
