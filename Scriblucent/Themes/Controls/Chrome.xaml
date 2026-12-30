@@ -110,6 +110,9 @@
                         <Trigger Property="IsKeyboardFocusWithin" Value="True">
                             <Setter TargetName="FocusRing" Property="IsActive" Value="True"/>
                         </Trigger>
+                        <Trigger Property="AcceptsReturn" Value="True">
+                            <Setter TargetName="PART_ContentHost" Property="behaviors:ScrollBarAutoHideBehavior.Inset" Value="0,6,6,6"/>
+                        </Trigger>
                         <Trigger Property="IsEnabled" Value="False">
                             <Setter Property="Opacity" Value="0.55"/>
                         </Trigger>
@@ -212,7 +215,7 @@
                 CanContentScroll="{TemplateBinding CanContentScroll}"/>
             <controls:ScrollEdgeFade Orientation="Vertical" Viewer="{Binding RelativeSource={RelativeSource TemplatedParent}}" Margin="{TemplateBinding Padding}"
                 controls:ScrollEdgeFade.IsTopCovered="{TemplateBinding controls:ScrollEdgeFade.IsTopCovered}"/>
-            <ScrollBar x:Name="PART_VerticalScrollBar" Grid.Column="1" Orientation="Vertical" Cursor="Arrow"
+            <ScrollBar x:Name="PART_VerticalScrollBar" Grid.Column="1" Orientation="Vertical" Cursor="Arrow" Margin="{TemplateBinding behaviors:ScrollBarAutoHideBehavior.Inset}"
                 Minimum="0" Maximum="{TemplateBinding ScrollableHeight}" Value="{Binding VerticalOffset, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"
                 ViewportSize="{TemplateBinding ViewportHeight}" Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"/>
             <ScrollBar x:Name="PART_HorizontalScrollBar" Grid.Row="1" Orientation="Horizontal" Cursor="Arrow"
@@ -299,6 +302,7 @@
     <Style x:Key="PopupListScrollViewerStyle" TargetType="{x:Type ScrollViewer}">
         <Setter Property="Template" Value="{StaticResource ScrollerTemplate}"/>
         <Setter Property="behaviors:PopupListSizeBehavior.IsEnabled" Value="True"/>
+        <Setter Property="behaviors:ScrollBarAutoHideBehavior.Inset" Value="0,4,3,3"/>
         <Setter Property="behaviors:RoundedClipBehavior.IsEnabled" Value="True"/>
         <Setter Property="behaviors:RoundedClipBehavior.CornerRadius" Value="{StaticResource Radius.Control}"/>
         <Setter Property="behaviors:ScrollBarAutoHideBehavior.Enable" Value="False"/>

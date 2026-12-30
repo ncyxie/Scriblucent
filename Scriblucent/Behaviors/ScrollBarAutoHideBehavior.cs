@@ -25,6 +25,13 @@ public static class ScrollBarAutoHideBehavior
         typeof(ScrollBarAutoHideBehavior),
         new PropertyMetadata(false, OnEnableChanged));
 
+    /// <summary>How much further in the bar stands than what scrolls, where that reaches the edge or the round corners
+    /// of a card: a bar stands 6 from the card's side, and as far from its top and foot.</summary>
+    public static readonly DependencyProperty InsetProperty = DependencyProperty.RegisterAttached(
+        "Inset", typeof(Thickness), typeof(ScrollBarAutoHideBehavior), new FrameworkPropertyMetadata(default(Thickness)));
+    public static void SetInset(DependencyObject element, Thickness value) => element.SetValue(InsetProperty, value);
+    public static Thickness GetInset(DependencyObject element) => (Thickness)element.GetValue(InsetProperty);
+
     public static void SetEnable(DependencyObject element, bool value)
     {
         element.SetValue(EnableProperty, value);

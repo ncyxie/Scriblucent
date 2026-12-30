@@ -114,6 +114,7 @@
          around a chosen row (4), which it would cut off. -->
     <Style x:Key="RowListStyle" TargetType="ListBox">
         <Setter Property="Margin" Value="-12,-4"/>
+        <Setter Property="behaviors:ScrollBarAutoHideBehavior.Inset" Value="0,6,3,7"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -126,6 +127,7 @@
                 <ControlTemplate TargetType="ListBox">
                     <ScrollViewer Focusable="False" CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                                   Background="{TemplateBinding Background}" behaviors:MiddleClickScrollBehavior.IsEnabled="True" behaviors:RoundedClipBehavior.IsEnabled="True"
+                                  behaviors:ScrollBarAutoHideBehavior.Inset="{TemplateBinding behaviors:ScrollBarAutoHideBehavior.Inset}"
                                   behaviors:RoundedClipBehavior.CornerRadius="{StaticResource Radius.Control}">
                         <ItemsPresenter Margin="4"/>
                     </ScrollViewer>

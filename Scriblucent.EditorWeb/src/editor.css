@@ -343,18 +343,18 @@ body.read-only::after { --to: to top; bottom: 0; animation-direction: reverse; a
 }
 @keyframes note-menu-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes note-menu-rise { from { transform: translateY(6px) scale(0.96); } to { transform: none; } }
-/* What scrolls inside a note or a menu has the app's scrollbar: 6 px, rounded, in the theme's colours. */
+/* What scrolls inside a note or a menu has the app's scrollbar: 6 px, rounded, 6 from the edge, in the theme's colours. */
 :is(.slash-menu, .note-math-source, .embed-parts, .tableWrapper, .note-math-block)::-webkit-scrollbar { width: 12px; height: 8px; }
 :is(.slash-menu, .note-math-source, .embed-parts, .tableWrapper, .note-math-block)::-webkit-scrollbar-track { background: transparent; }
 :is(.slash-menu, .note-math-source, .embed-parts, .tableWrapper, .note-math-block)::-webkit-scrollbar-thumb {
   border: 1px solid transparent;
-  border-inline-width: 3px;
-  border-radius: 6px;
+  border-inline-width: 0 6px;
+  border-radius: 3px 9px 9px 3px / 4px;
   background: var(--scroll-thumb, rgba(127, 127, 127, 0.6)) padding-box;
 }
 :is(.tableWrapper, .note-math-block)::-webkit-scrollbar-thumb { border-width: 1px; border-radius: 4px; }
-/* Clear of a menu's round corners. */
-:is(.slash-menu, .embed-parts)::-webkit-scrollbar-track { margin-block: 8px; }
+/* Clear of the round corners. */
+:is(.slash-menu, .note-math-source, .embed-parts)::-webkit-scrollbar-track { margin-block: 8px; }
 :is(.slash-menu, .note-math-source, .embed-parts, .tableWrapper, .note-math-block)::-webkit-scrollbar-thumb:hover { background-color: var(--scroll-thumb-hover, rgba(127, 127, 127, 0.75)); }
 :is(.slash-menu, .note-math-source, .embed-parts, .tableWrapper, .note-math-block)::-webkit-scrollbar-thumb:active { background-color: var(--scroll-thumb-pressed, rgba(127, 127, 127, 0.9)); }
 :is(.slash-menu, .note-math-source, .embed-parts, .tableWrapper, .note-math-block)::-webkit-scrollbar-button { display: none; height: 0; }

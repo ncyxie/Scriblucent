@@ -201,7 +201,7 @@
                                                 SnapsToDevicePixels="True">
                                             <!-- Scrolls only when held to the screen's work area (ContextMenuWorkArea). -->
                                             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                                                          CanContentScroll="False" Focusable="False" Padding="0">
+                                                          CanContentScroll="False" Focusable="False" Padding="0" behaviors:ScrollBarAutoHideBehavior.Inset="0,1,1,1">
                                                 <StackPanel IsItemsHost="True"
                                                             KeyboardNavigation.DirectionalNavigation="Cycle"/>
                                             </ScrollViewer>
@@ -353,7 +353,7 @@
                                                 SnapsToDevicePixels="True">
                                             <!-- Ten rows and a half: the cut one tells that there are more. -->
                                             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="378"
-                                                          CanContentScroll="False" Focusable="False" Padding="0">
+                                                          CanContentScroll="False" Focusable="False" Padding="0" behaviors:ScrollBarAutoHideBehavior.Inset="0,1,1,1">
                                                 <StackPanel IsItemsHost="True"
                                                             KeyboardNavigation.DirectionalNavigation="Cycle"/>
                                             </ScrollViewer>

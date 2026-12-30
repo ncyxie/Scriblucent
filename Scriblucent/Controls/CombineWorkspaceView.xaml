@@ -14,7 +14,7 @@
             <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><VirtualizingStackPanel/></ItemsPanelTemplate></Setter.Value></Setter>
             <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ItemsControl">
                 <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                              behaviors:MiddleClickScrollBehavior.IsEnabled="True" behaviors:RoundedClipBehavior.IsEnabled="True"
+                              behaviors:MiddleClickScrollBehavior.IsEnabled="True" behaviors:ScrollBarAutoHideBehavior.Inset="0,2,0,3" behaviors:RoundedClipBehavior.IsEnabled="True"
                               behaviors:RoundedClipBehavior.CornerRadius="{StaticResource Radius.Control}"><ItemsPresenter/></ScrollViewer>
             </ControlTemplate></Setter.Value></Setter>
         </Style>

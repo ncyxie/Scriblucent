@@ -9,8 +9,11 @@ button:disabled { opacity:.4; cursor:default; }
 main { min-height:0; flex:1; overflow:auto; border:1px solid var(--menu-border); border-radius:12px; text-align:center; padding:12px; box-sizing:border-box; }
 main.wheel-scrolling { will-change:transform; }
 canvas { display:block; margin:0 auto; }
-main::-webkit-scrollbar { width:8px; height:8px; }
-main::-webkit-scrollbar-track { background:transparent; }
-main::-webkit-scrollbar-thumb { background:var(--scroll-thumb,#8f8f97) padding-box; border:1px solid transparent; border-radius:4px; }
+/* 6 px, 6 from the edges, clear of the round corners. */
+main::-webkit-scrollbar { width:12px; height:12px; }
+main::-webkit-scrollbar-track { background:transparent; margin:8px; }
+main::-webkit-scrollbar-thumb { background:var(--scroll-thumb,#8f8f97) padding-box; border:0 solid transparent; }
+main::-webkit-scrollbar-thumb:vertical { border-right-width:6px; border-radius:3px 9px 9px 3px / 3px; }
+main::-webkit-scrollbar-thumb:horizontal { border-bottom-width:6px; border-radius:3px / 3px 3px 9px 9px; }
 main::-webkit-scrollbar-corner { background:transparent; }
 video { max-width:100%; max-height:100%; border-radius:8px; }
