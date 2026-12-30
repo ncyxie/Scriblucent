@@ -27,7 +27,7 @@ internal sealed partial class HtmlScribDoc(IImportContext context, ImportedText 
         {
             var text = Trimmed(line);
             line = [];
-            if (text.Count > 0 || HasFiles) blocks.AddRange(TextBlock("paragraph", text));
+            if (text.Count > 0 || HasStanding) blocks.AddRange(TextBlock("paragraph", text));
         }
         foreach (var node in nodes)
         {

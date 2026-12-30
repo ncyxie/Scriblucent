@@ -9,9 +9,9 @@ namespace Scriblucent.Services;
 
 internal static class NoteBranchCopy
 {
-    /// <summary>Copies pages; links between them lead to the copies. A copy keeps its block ids:
+    /// <summary>Copies pages; links between them, and those shown inside them, are the copies. A copy keeps its block ids:
     /// they are unique within a note, and a link names its note too. So only a page that holds a
-    /// page link is read and written again; any other copy shares its original's text.</summary>
+    /// page link or shows a note is read and written again; any other copy shares its original's text.</summary>
     internal static List<NoteDocument> Copy(IReadOnlyList<NoteDocument> source, bool importing = false)
     {
         const string LinkScheme = "scriblucent-note";
@@ -35,12 +35,14 @@ internal static class NoteBranchCopy
             if (importing) { copy.GroupId = null; copy.IsPinned = false; }
             if (copy.ContentFormat == ScribDoc.Format)
             {
-                if (copy.Content.Contains(LinkScheme + "://", StringComparison.Ordinal))
+                if (copy.Content.Contains(LinkScheme + "://", StringComparison.Ordinal) || copy.Content.Contains($"\"{ScribDocEmbeds.Type}\"", StringComparison.Ordinal))
                 {
                     if (!ScribDoc.TryParse(copy.Content, out var doc)) throw new InvalidDataException(original.Title);
                     foreach (var mark in ScribDoc.Descendants(doc!).SelectMany(node => (node["marks"] as JsonArray)?.OfType<JsonObject>() ?? []))
                         if (ScribDoc.Text(mark["type"]) == "link" && ScribDoc.Text(mark["attrs"]?["href"]) is { } href)
                             mark["attrs"]!["href"] = Remap(href);
+                    foreach (var shown in ScribDoc.Descendants(doc!).Where(node => ScribDoc.Text(node["type"]) == ScribDocEmbeds.Type))
+                        if (notes.TryGetValue(ScribDocEmbeds.Note(shown), out var fresh)) shown["attrs"]!["note"] = fresh.ToString();
                     Rewritten(copy, ScribDoc.Serialize(doc!));
                 }
             }

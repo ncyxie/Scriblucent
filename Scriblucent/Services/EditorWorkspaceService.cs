@@ -9,7 +9,7 @@ using Scriblucent.Localization;
 namespace Scriblucent.Services;
 
 /// <summary>One non-modal document workspace per dashboard; typed editors retain their state.</summary>
-public sealed class EditorWorkspaceService
+public sealed partial class EditorWorkspaceService
 {
     private readonly Window _owner;
     private readonly MainViewModel _viewModel;
@@ -23,6 +23,7 @@ public sealed class EditorWorkspaceService
         _owner = owner;
         _viewModel = viewModel;
         _openNote = openNote ?? (_ => { });
+        WebEditor.EmbeddedNotes.Source = this;
     }
     public async void ShowPageNavigator(Guid? revealNoteId = null)
     {

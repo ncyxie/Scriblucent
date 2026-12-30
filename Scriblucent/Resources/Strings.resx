@@ -1268,7 +1268,6 @@
   <data name="NoteImportUndo" xml:space="preserve"><value>Undo import</value></data>
   <data name="NoteImportUndone" xml:space="preserve"><value>{0} note moved to Trash|{0} notes moved to Trash</value></data>
   <data name="NoteImportFailed" xml:space="preserve"><value>Could not be read. {0}</value></data>
-  <data name="NoteImportSimplified_embedded-note" xml:space="preserve"><value>Embedded notes, now links to them</value></data>
   <data name="NoteImportSimplified_html" xml:space="preserve"><value>Some HTML</value></data>
   <data name="NoteImportSimplified_properties" xml:space="preserve"><value>Properties, now a table</value></data>
   <data name="NoteImportSimplified_remote-picture" xml:space="preserve"><value>Online pictures, now links</value></data>
@@ -1293,6 +1292,15 @@
   <data name="FootnoteEmpty" xml:space="preserve"><value>Nothing written yet</value></data>
   <data name="FootnoteEdit" xml:space="preserve"><value>Click to edit it</value></data>
   <data name="FootnoteBack" xml:space="preserve"><value>Back to its place in the text</value></data>
+  <data name="SlashNote" xml:space="preserve"><value>Another note</value></data>
+  <data name="EmbedOpen" xml:space="preserve"><value>Open the note</value></data>
+  <data name="EmbedChooseTitle" xml:space="preserve"><value>Choose a note to show</value></data>
+  <data name="EmbedWhole" xml:space="preserve"><value>The whole note</value></data>
+  <data name="EmbedRest" xml:space="preserve"><value>The rest is in the note</value></data>
+  <data name="EmbedMissing" xml:space="preserve"><value>This note is not in your notes any more.</value></data>
+  <data name="EmbedPart" xml:space="preserve"><value>This part is not in the note any more.</value></data>
+  <data name="EmbedSelf" xml:space="preserve"><value>A note cannot show all of itself. Choose a part of it.</value></data>
+  <data name="EmbedUnreadable" xml:space="preserve"><value>This note cannot be shown here.</value></data>
   <data name="CalloutKindTip" xml:space="preserve"><value>Callout type</value></data>
   <data name="FormulaEmpty" xml:space="preserve"><value>Formula</value></data>
   <data name="FormulaToInline" xml:space="preserve"><value>Change to inline</value></data>

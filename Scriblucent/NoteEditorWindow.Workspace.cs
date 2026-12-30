@@ -75,6 +75,8 @@ public partial class NoteEditorWindow
         _workspaceActive = active;
         if (!active) _noteAudio?.Stop();
         _webEditor?.SetActive(active);
+        // Those it shows may have been written in meanwhile.
+        if (active) _embeddedNotes?.Refresh();
     }
     public void DisposeWorkspaceEditor()
     {

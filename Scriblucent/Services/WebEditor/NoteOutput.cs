@@ -100,6 +100,7 @@ internal sealed class NoteOutput : IDisposable
                 ["padding-x"] = "0px",
                 ["padding-y"] = "0px"
             };
+            using var shown = new EmbeddedNotes(output.Surface, () => snapshot.Note.Id, all: true);
             await output.Surface.LoadAsync(ScribDoc.Parse(snapshot.Note.Content), options).WaitAsync(token);
             var ready = await output.Surface.RequestAsync(HostMessage.PrepareOutput, new JsonObject { ["width"] = page.ContentWidth, ["height"] = page.ContentHeight, ["title"] = snapshot.Note.Title, ["showTitle"] = title }, 45000);
             token.ThrowIfCancellationRequested();

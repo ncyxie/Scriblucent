@@ -271,7 +271,7 @@ internal static partial class MarkdownScribDoc
                     case ParagraphBlock paragraph:
                         var text = Inlines(paragraph.Inline);
                         // A ^place alone names the block above it.
-                        if (text.Count > 0 || _place is null || HasFiles) blocks.AddRange(Placed(TextBlock("paragraph", text)));
+                        if (text.Count > 0 || _place is null || HasStanding) blocks.AddRange(Placed(TextBlock("paragraph", text)));
                         else if (blocks.Count > 0) Placed([blocks[^1]]);
                         break;
                     case HeadingBlock heading:
@@ -284,9 +284,9 @@ internal static partial class MarkdownScribDoc
                         break;
                     case QuoteBlock quote when IsCallout(quote):
                         var callout = Callout(quote);
-                        var filesInTitle = TakeFiles();
+                        var shownInTitle = TakeStanding();
                         var content = Blocks([.. quote.Skip(1)], listDepth);
-                        content.InsertRange(0, filesInTitle);
+                        content.InsertRange(0, shownInTitle);
                         if (callout.Kind == NotionKind) { blocks.Add(NotionCallout(TakeIcon(content), null, content)); break; }
                         var kind = new JsonObject { ["kind"] = ScribDocCallouts.Kind(callout.Kind) };
                         if (callout.Fold.Length == 0 && TextOf(callout.Title).Trim() is { Length: > 0 } words) kind["title"] = words;
@@ -586,7 +586,17 @@ internal static partial class MarkdownScribDoc
                 return;
             }
             if (wiki.Embed && IsFile(target) && Context.ResolveNote(target) is null) { File(target, output); return; }
-            if (wiki.Embed) Note.Simplified.Add(Simplification.EmbeddedNote);
+            if (wiki.Embed && (target.Length > 0 ? Context.ResolveNote(target) : Context.NoteId) is { } shown && shown != Guid.Empty)
+            {
+                var block = place is null ? null : Context.Place(shown, place);
+                OnItsOwn(Node(ScribDocEmbeds.Type, null, new JsonObject
+                {
+                    ["note"] = shown.ToString(), ["title"] = target[(target.LastIndexOf('/') + 1)..], ["block"] = block?.ToString(),
+                    // A place not found is said to be missing, by its name.
+                    ["heading"] = block is null ? place : null
+                }));
+                return;
+            }
             var text = wiki.Display ?? (place is null || place.StartsWith('^') && target.Length > 0 ? target : target.Length == 0 ? place : target + " > " + place);
             LinkInside(wiki.Target, output, into => AddText(text, into));
         }

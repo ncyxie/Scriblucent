@@ -170,6 +170,7 @@ internal static class ScribDoc
                 || weights.ValueKind == JsonValueKind.Array && weights.GetArrayLength() == count && weights.EnumerateArray().All(w => Number(w) is > 0))
                 && (Value(attrs, "width") is not { } width || Number(width) is > 0 and <= 100000),
             "attachment" => ScribDocFiles.Valid(attrs is { } file ? JsonObject.Create(file) : null),
+            "noteEmbed" => count == 0 && Guid.TryParse(Text(Value(attrs, "note")), out _) && (Text(Value(attrs, "block")) is not { } block || Guid.TryParse(block, out _)),
             "footnoteRef" => Guid.TryParse(Text(Value(attrs, "id")), out _),
             "footnote" => count > 0 && Guid.TryParse(Text(Value(attrs, "id")), out _),
             "mathInline" or "mathBlock" => Text(Value(attrs, "latex")) is not null,
@@ -244,14 +245,16 @@ internal static class ScribDoc
         ("tableCell tableHeader", "colspan rowspan colwidth align shading padding borderWidths borderColor"),
         ("image", "mediaId src width height lockAspect wrap side offsetX offsetY zIndex caption positioning"),
         ("callout", "kind title icon iconSrc tint titleColor"), ("mathInline mathBlock", "latex"),
-        ("footnoteRef footnote", "id"), ("toggle", "level"), ("columns", "weights width"), ("attachment", "mediaId src name size mime"));
+        ("footnoteRef footnote", "id"), ("toggle", "level"), ("columns", "weights width"), ("attachment", "mediaId src name size mime"),
+        ("noteEmbed", "note title block heading nth of"));
 
     private static readonly HashSet<string> NodeTypes = ["doc", "paragraph", "text", "hardBreak", "heading", "blockquote", "codeBlock", "horizontalRule",
         "bulletList", "orderedList", "taskList", "listItem", "taskItem", "table", "tableRow", "tableCell", "tableHeader", "image",
-        "callout", "mathInline", "mathBlock", "toggle", "toggleTitle", "toggleBody", "columns", "column", "attachment", "footnoteRef", "footnotes", "footnote"];
+        "callout", "mathInline", "mathBlock", "toggle", "toggleTitle", "toggleBody", "columns", "column", "attachment", "noteEmbed", "footnoteRef", "footnotes", "footnote"];
     private static readonly HashSet<string> MarkTypes = ["bold", "italic", "underline", "strike", "subscript", "superscript", "textStyle", "highlight", "link", "code"];
     private static readonly HashSet<string> BlockTypes = ["paragraph", "heading", "blockquote", "codeBlock", "horizontalRule", "bulletList", "orderedList", "taskList", "table",
-        "callout", "mathBlock", "toggle", "columns", "attachment"];
+        "callout", "mathBlock", "toggle", "columns", "attachment", "noteEmbed"];
+    internal static bool IsBlock(string type) => BlockTypes.Contains(type);
 
     internal static IEnumerable<JsonObject> Descendants(JsonObject node)
     {

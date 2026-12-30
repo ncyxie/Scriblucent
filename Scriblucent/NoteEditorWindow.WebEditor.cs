@@ -192,6 +192,7 @@ public partial class NoteEditorWindow
         {
             if (snapshot.Version == 0 && _webContentBeforePictureConversion is not null) _webContentBaseline = snapshot.Content;
             OnWebEditorChanged(snapshot.Version);
+            if (_currentDocument is { } written) EmbeddedNotes.Tell(written.Id);
             if (_noteAudioSource is { } source && !snapshot.Content.Contains("\"src\":\"" + source + "\"", StringComparison.Ordinal)) { _noteAudio?.Stop(); _noteAudioSource = null; }
         };
         _webEditor.CountsReceived += (words, characters) =>
@@ -204,6 +205,7 @@ public partial class NoteEditorWindow
         _webEditor.ShortcutInvoked += OnWebEditorShortcut;
         _webEditor.LinkActivated += OnWebEditorLink;
         _webEditor.MessageReceived += OnWebEditorMessage;
+        _embeddedNotes = new EmbeddedNotes(_webEditor, () => _currentDocument?.Id ?? default);
         _webEditor.FilesDropped += OnWebFilesDropped;
         _webEditor.Failed += OnEditorFailed;
         // The caret, wheel and scrollbar animations follow the motion setting as it changes.
@@ -673,6 +675,11 @@ public partial class NoteEditorWindow
     }
 
     /// <summary>The note as it stands in its editor; null when that has none of its own to give.</summary>
+    /// <summary>The text as the page last told it, which it does when the typing rests and when the focus leaves.</summary>
+    internal WebEditorSnapshot? LastReported => _protectedWebContent || !WebEditorDocumentReady ? null : _webEditor?.Mirror;
+
+    private EmbeddedNotes? _embeddedNotes;
+
     internal JsonObject? NoteAsShown()
         => !_protectedWebContent && FlushWebEditor() && _webEditor?.Mirror is { } mirror ? ScribDoc.Parse(mirror.Content) : null;
 

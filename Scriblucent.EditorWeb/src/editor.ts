@@ -35,12 +35,13 @@ import { mathReady } from './math';
 import { createElement, FileText, PanelLeft, Plus, type IconNode } from 'lucide';
 import { mathTextSlice } from './mathPaste';
 import { isCommand, isPictureAction, isTableAction, type Command, type HostMessageName, type PageMessage } from './protocol';
-import { blockLink, goToBlock, freshBlockSlice } from './anchors';
+import { blockLink, goToBlock, goToHeading, freshBlockSlice } from './anchors';
 import { insertContainer } from './containers';
 import { wrapInCallout } from './callout';
 import { formulaState, insertFormula, switchFormula, targetFormulaContext } from './math';
 import { onNoteAction, audioState, insertAttachment } from './attachments';
 import { inHostOrder } from './hostMessages';
+import { insertEmbed, onEmbeds, showEmbeds } from './embeds';
 
 // Messages from the host (Scriblucent/Controls/WebEditorSurface.cs); protocol.ts lists their names.
 type HostMessage =
@@ -62,7 +63,8 @@ type HostMessage =
   | { type: 'spellReset'; enabled: boolean }
   | { type: 'spellResults'; generation: number; results: { key: number; spans: number[] }[] }
   | { type: 'painted'; id: number; width?: number }
-  | { type: 'showPlace'; id: number; place: Place };
+  | { type: 'showPlace'; id: number; place: Place }
+  | { type: 'embeds'; notes: Parameters<typeof showEmbeds>[0] };
 
 // Every message protocol.ts names has a shape here, and no other.
 true satisfies ([HostMessage['type']] extends [HostMessageName] ? [HostMessageName] extends [HostMessage['type']] ? true : false : false);
@@ -80,6 +82,7 @@ let documentGeneration = 0;
 const post = (message: PageMessage) => webview?.postMessage({ ...message, documentGeneration });
 onImageAction(post);
 onNoteAction(post);
+onEmbeds(post);
 
 const IdleSnapshotMs = 400;
 const CounterDelayMs = 150;
@@ -335,18 +338,19 @@ function runCommand(name: Command, args: Record<string, unknown>) {
       break;
     }
     case 'audioState': audioState(String(args.src ?? ''), args.playing === true, typeof args.volume === 'number' ? args.volume : undefined); break;
-    case 'attachment': {
+    case 'attachment': case 'embed': {
       const selection = insertionBookmarks.get(Number(args.bookmark))?.resolve(editor.state.doc);
       insertionBookmarks.delete(Number(args.bookmark));
       if (selection) editor.view.dispatch(editor.state.tr.setSelection(selection));
       const { bookmark: _bookmark, ...attrs } = args;
-      insertAttachment(editor, attrs); break;
+      if (name === 'embed') insertEmbed(editor, attrs); else insertAttachment(editor, attrs);
+      break;
     }
     case 'calloutStyle': { const pos = Number(args.pos), node = editor.state.doc.nodeAt(pos); if (node?.type.name === 'callout') editor.view.dispatch(editor.state.tr.setNodeAttribute(pos, String(args.attribute), args.value).setMeta(FormattingStep, true)); break; }
     case 'container': { const tr = editor.state.tr; if (insertContainer(tr, args.kind === 'columns' ? 'columns' : 'toggle', Number(args.level) || 0)) editor.view.dispatch(tr.scrollIntoView()); break; }
     case 'blockLink': { const href = blockLink(editor); if (href) post({ type: 'blockLink', href }); break; }
     case 'goToPlace': goToPlace(editor, args.place as Place); break;
-    case 'goToBlock': if (!goToBlock(editor, String(args.id))) post({ type: 'blockMissing' }); break;
+    case 'goToBlock': if (!(typeof args.nth === 'number' ? goToHeading(editor, args.nth) : goToBlock(editor, String(args.id)))) post({ type: 'blockMissing' }); break;
     case 'cancelInsertion': insertionBookmarks.delete(Number(args.bookmark)); break;
     case 'image': {
       if (args.action === 'insert' && args.bookmark !== undefined) {
@@ -486,6 +490,7 @@ function receive(message: HostMessage) {
   }
   try {
   switch (message.type) {
+    case 'embeds': showEmbeds(message.notes); break;
     case 'pageNavigation': {
       if (message.documentGeneration !== documentGeneration) break;
       let nav = document.getElementById('page-navigation');

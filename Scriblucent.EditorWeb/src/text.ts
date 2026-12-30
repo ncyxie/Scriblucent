@@ -1,5 +1,6 @@
 import type { Node as PMNode } from '@tiptap/pm/model';
 import { indentTabCount, noteOptions } from './options';
+import { shownNote, shownTitle } from './embeds';
 
 export const ImageSlot = '￼';
 
@@ -124,6 +125,7 @@ export function clipboardText(doc: PMNode, from: number, to: number): string {
         lines.push(cells.join('\t'));
       } else if (node.type.name === 'horizontalRule') lines.push('---');
       else if (node.type.name === 'attachment') lines.push(`[${node.attrs.name}]`);
+      else if (node.type.name === 'noteEmbed') { const shown = shownNote(node); lines.push(shownTitle(node), ...shown ? clipboardText(shown, 0, shown.content.size).split('\r\n') : []); }
       else if (node.isTextblock) {
         const indent = Math.round(((node.attrs.indent as number | null) ?? 0) / Math.max(24, noteOptions.indentSize)) * indentTabCount();
         // The marker belongs to the item's first paragraph only.

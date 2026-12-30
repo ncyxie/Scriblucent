@@ -94,7 +94,7 @@ public partial class NoteEditorWindow
             });
             // Portable HTML comes from the same projected selection, with real picture bytes.
             html = await ClipboardHtml.WithPicturesAsync(html);
-            var rtf = await PortableRichText.CreateAsync(doc, note, directory, reply["pictureLayout"] as JsonArray, _lineSpacingMultiplier, reply["captions"] as JsonObject);
+            var rtf = await PortableRichText.CreateAsync(EmbeddedNotes.Filled(doc), note, directory, reply["pictureLayout"] as JsonArray, _lineSpacingMultiplier, reply["captions"] as JsonObject);
             if (!ReferenceEquals(_webEditor, surface) || generation != surface.DocumentGeneration) return;
             var data = new DataObject();
             data.SetText(text, TextDataFormat.UnicodeText);

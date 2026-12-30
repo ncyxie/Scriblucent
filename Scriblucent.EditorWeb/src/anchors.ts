@@ -6,7 +6,7 @@ import { FormattingStep } from './paragraphs';
 import { noteOptions } from './options';
 import { revealBlock } from './containers';
 
-export const AnchorTypes = ['paragraph', 'heading', 'blockquote', 'codeBlock', 'horizontalRule', 'bulletList', 'orderedList', 'taskList', 'table', 'callout', 'mathBlock', 'toggle', 'columns', 'attachment'];
+export const AnchorTypes = ['paragraph', 'heading', 'blockquote', 'codeBlock', 'horizontalRule', 'bulletList', 'orderedList', 'taskList', 'table', 'callout', 'mathBlock', 'toggle', 'columns', 'attachment', 'noteEmbed'];
 export const BlockAnchors = Extension.create({ name: 'blockAnchors', addGlobalAttributes: () => [{ types: AnchorTypes,
   attributes: { blockId: { default: null, parseHTML: e => e.getAttribute('data-block-id'), renderHTML: a => a.blockId ? { 'data-block-id': a.blockId } : {} } } }],
   addProseMirrorPlugins: () => [new Plugin({ appendTransaction(transactions, _old, state) {
@@ -36,6 +36,15 @@ export function blockLink(editor: Editor): string | null {
     editor.view.dispatch(editor.state.tr.setNodeAttribute(pos, 'blockId', id).setMeta(FormattingStep, true));
   }
   return `scriblucent-note://${noteOptions.noteId}#${id}`;
+}
+
+/** The heading at a place among the note's headings, as the app counts them (ScribDocEmbeds.cs). */
+export function goToHeading(editor: Editor, nth: number): boolean {
+  let found = -1, seen = 0;
+  editor.state.doc.descendants((node, pos) => { if (found < 0 && (node.type.name === 'heading' || node.type.name === 'toggle' && node.attrs.level > 0) && seen++ === nth) found = pos; return found < 0 && !node.isTextblock; });
+  if (found < 0) return false;
+  goTo(editor, found + 1);
+  return true;
 }
 
 export function goToBlock(editor: Editor, id: string): boolean {

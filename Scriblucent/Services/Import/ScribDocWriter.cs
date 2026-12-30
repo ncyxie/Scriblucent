@@ -54,7 +54,7 @@ internal sealed class ImportedText
 /// <summary>The kinds of content <see cref="ImportedText.Simplified"/> names.</summary>
 internal static class Simplification
 {
-    internal const string EmbeddedNote = "embedded-note", Html = "html", Properties = "properties",
+    internal const string Html = "html", Properties = "properties",
         RemotePicture = "remote-picture", Query = "query", UnsupportedPicture = "unsupported-picture";
 }
 
@@ -64,8 +64,8 @@ internal abstract class ScribDocWriter(IImportContext context, ImportedText note
     protected readonly IImportContext Context = context;
     protected readonly ImportedText Note = note;
     protected readonly List<JsonObject> Marks = [];
-    /// <summary>Files named in the text being written: they stand after it, as blocks.</summary>
-    private readonly List<JsonObject> _files = [];
+    /// <summary>Files and notes shown in the text being written: they stand after it, as blocks.</summary>
+    private readonly List<JsonObject> _standing = [];
     private readonly HashSet<string> _shownFiles = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Text that is only a file's name: alone in a paragraph, the file itself is enough.</summary>
     private readonly HashSet<JsonObject> _fileNames = [];
@@ -82,24 +82,25 @@ internal abstract class ScribDocWriter(IImportContext context, ImportedText note
         return node;
     }
 
-    /// <summary>A paragraph or heading, then the files its text names.</summary>
+    /// <summary>A paragraph or heading, then the files and notes shown in it.</summary>
     protected List<JsonObject> TextBlock(string type, List<JsonObject> text, JsonObject? attrs = null)
     {
         var blocks = new List<JsonObject>();
-        if (_files.Count == 0 || type != "paragraph" || !text.All(node => _fileNames.Contains(node) || IsBlank(node))) blocks.Add(Node(type, text, attrs));
-        blocks.AddRange(TakeFiles());
+        if (_standing.Count == 0 || type != "paragraph" || !text.All(node => _fileNames.Contains(node) || IsBlank(node))) blocks.Add(Node(type, text, attrs));
+        blocks.AddRange(TakeStanding());
         return blocks;
     }
 
     private static bool IsBlank(JsonObject node)
         => ScribDoc.Text(node["type"]) == "hardBreak" || ScribDoc.Text(node["type"]) == "text" && string.IsNullOrWhiteSpace(ScribDoc.Text(node["text"]));
 
-    protected bool HasFiles => _files.Count > 0;
-    protected List<JsonObject> TakeFiles()
+    protected bool HasStanding => _standing.Count > 0;
+    protected void OnItsOwn(JsonObject block) => _standing.Add(block);
+    protected List<JsonObject> TakeStanding()
     {
-        List<JsonObject> files = [.. _files];
-        _files.Clear();
-        return files;
+        List<JsonObject> blocks = [.. _standing];
+        _standing.Clear();
+        return blocks;
     }
 
     /// <summary>Lets links open this block; a block id is used once in a note.</summary>
@@ -141,7 +142,7 @@ internal abstract class ScribDocWriter(IImportContext context, ImportedText note
 
     protected JsonObject Toggle(List<JsonObject> title, List<JsonObject> body, int level, bool closed)
     {
-        body.InsertRange(0, TakeFiles());
+        body.InsertRange(0, TakeStanding());
         var toggle = Node("toggle", [Node("toggleTitle", title), Node("toggleBody", NonEmpty(body))], new JsonObject { ["level"] = level });
         // How a section is folded is remembered by its id.
         var id = Guid.NewGuid();
@@ -243,7 +244,7 @@ internal abstract class ScribDocWriter(IImportContext context, ImportedText note
     {
         var attrs = Context.File(target);
         if (attrs is null) Note.MissingFiles.Add(target);
-        else if (_shownFiles.Add(target) || shown is null) _files.Add(Node("attachment", null, attrs));
+        else if (_shownFiles.Add(target) || shown is null) OnItsOwn(Node("attachment", null, attrs));
         var name = new List<JsonObject>();
         if (shown is not null) shown(name);
         else if (attrs is null) AddText(Path.GetFileName(target), name);

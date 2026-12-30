@@ -186,6 +186,22 @@ public class ObsidianImportTests
     }
 
     [Fact]
+    public void An_embedded_note_is_shown_inside_whole_or_in_part()
+    {
+        var links = new Links(); var id = links.Ids["Other"] = Guid.NewGuid();
+        var note = Convert("Before ![[Other]] after\n\n- ![[Other#Water]]\n\n# Title ![[Other]]\n\n> ![[Other]]\n\n| a |\n|---|\n| b ![[Other]] |\n\n![[Other]]\n\n![[Nowhere]]", links);
+        var shown = All(note.Doc).Where(n => Type(n) == ScribDocEmbeds.Type).ToList();
+        Assert.Equal(6, shown.Count(n => ScribDocEmbeds.Note(n) == id));
+        Assert.All(shown, n => Assert.Equal("Other", ScribDoc.Text(n["attrs"]!["title"])));
+        Assert.Equal([links.Places["water"].ToString()], shown.Select(n => ScribDoc.Text(n["attrs"]!["block"])).OfType<string>());
+        // In the middle of a line it stands after it; alone there is no empty line with it.
+        Assert.Equal(["paragraph", ScribDocEmbeds.Type, "bulletList", "heading", ScribDocEmbeds.Type], Blocks(note).Take(5).Select(Type));
+        Assert.Equal(["table", ScribDocEmbeds.Type, "paragraph"], Blocks(note).Skip(6).Select(Type));
+        Assert.Equal(["Nowhere"], note.BrokenLinks);
+        Assert.Empty(note.Simplified);
+    }
+
+    [Fact]
     public void Pictures_embed_with_their_size_and_missing_ones_are_reported()
     {
         var note = Convert("![[photo.png|300]] ![alt](photo.png) ![[missing.png]] ![[doc.pdf]]");

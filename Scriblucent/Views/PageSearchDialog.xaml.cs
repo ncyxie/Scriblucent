@@ -52,10 +52,10 @@ public partial class PageSearchDialog : DialogWindow
     }
 
     /// <summary>Asks for a note, <paramref name="except"/> left out; null when none was chosen.</summary>
-    internal static Guid? ChooseNote(MainViewModel vm, Window? owner, Guid? except)
+    internal static Guid? ChooseNote(MainViewModel vm, Window? owner, Guid? except, string title = "LinkedNoteChooseTitle")
     {
         Guid? chosen = null;
-        new PageSearchDialog(LocalizationService.GetString("LinkedNoteChooseTitle"), PageMoveDestinations.Notes(vm.Notes, except), (_, place) => { chosen = place.Parent; return true; })
+        new PageSearchDialog(LocalizationService.GetString(title), PageMoveDestinations.Notes(vm.Notes, except), (_, place) => { chosen = place.Parent; return true; })
             { Owner = owner is { IsVisible: true } ? owner : null }.Ask("LinkedNoteNoMatches");
         return chosen;
     }

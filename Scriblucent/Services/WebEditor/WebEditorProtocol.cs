@@ -29,6 +29,7 @@ internal static class HostMessage
     internal const string SpellResults = "spellResults";
     internal const string Painted = "painted";
     internal const string ShowPlace = "showPlace";
+    internal const string Embeds = "embeds";
 }
 
 /// <summary>Messages the page sends to the app, other than replies to requests.</summary>
@@ -53,6 +54,7 @@ internal static class PageMessage
     internal const string DropFiles = "dropFiles";
     internal const string Invalid = "invalid";
     internal const string UnknownCommand = "unknownCommand";
+    internal const string Embeds = "embeds";
 }
 
 /// <summary>Editing commands, sent in a <see cref="HostMessage.Command"/> message.</summary>
@@ -64,6 +66,7 @@ internal static class EditorCommand
     internal const string GoToBlock = "goToBlock";
     internal const string GoToPlace = "goToPlace";
     internal const string Attachment = "attachment";
+    internal const string Embed = "embed";
     internal const string AudioState = "audioState";
     internal const string CalloutStyle = "calloutStyle";
     internal const string CancelInsertion = "cancelInsertion";

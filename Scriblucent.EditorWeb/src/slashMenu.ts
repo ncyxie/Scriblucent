@@ -44,6 +44,7 @@ const Items: Item[] = [
   { id: 'toggle', fallback: 'Collapsible section', keywords: 'toggle fold collapse details', apply: tr => insertContainer(tr, 'toggle') },
   ...[1, 2, 3].map(level => ({ id: `toggleHeading${level}`, fallback: `Collapsible heading ${level}`, keywords: `toggle fold heading h${level}`, apply: (tr: Transaction) => insertContainer(tr, 'toggle', level) })),
   { id: 'columns', fallback: 'Two columns', keywords: 'layout columns side by side', apply: tr => insertContainer(tr, 'columns') },
+  { id: 'embed', fallback: 'Another note', keywords: 'embed note page part transclude include show inside', apply: () => true },
   { id: 'attachment', fallback: 'Attach a file', keywords: 'file audio pdf video document attachment', apply: () => true },
   { id: 'formula', fallback: 'Formula', keywords: 'math equation latex katex block', apply: tr => insertFormula(tr, true) },
   { id: 'inlineFormula', fallback: 'Inline formula', keywords: 'math equation latex katex inline', apply: tr => insertFormula(tr, false) },
@@ -95,7 +96,7 @@ function choose(view: EditorView, state: SlashState, item: Item) {
     sendLinkRequest();
     return;
   }
-  if (item.id === 'attachment') { view.dispatch(tr); noteAction('insertFile'); return; }
+  if (item.id === 'attachment' || item.id === 'embed') { view.dispatch(tr); noteAction(item.id === 'embed' ? 'insertNote' : 'insertFile'); return; }
   item.apply(tr);
   view.dispatch(tr.setMeta(FormattingStep, true).scrollIntoView());
   view.focus();

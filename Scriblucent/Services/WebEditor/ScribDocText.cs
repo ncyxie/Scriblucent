@@ -53,6 +53,9 @@ internal static partial class ScribDocText
             case "attachment":
                 target.Append('[').Append(ScribDoc.Text(block["attrs"]?["name"]) ?? "Attachment").Append("]\n");
                 break;
+            case ScribDocEmbeds.Type:
+                target.Append('[').Append(ScribDoc.Text(block["attrs"]?["title"])).Append("]\n");
+                break;
             case "callout":
                 target.Append(ScribDocCallouts.Title(ScribDoc.Text(block["attrs"]?["title"]), ScribDoc.Text(block["attrs"]?["kind"]))).Append('\n');
                 AppendBlocks(block["content"] as JsonArray, target, depth, indent);

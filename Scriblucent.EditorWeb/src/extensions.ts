@@ -39,6 +39,7 @@ import { BlockAnchors } from './anchors';
 import { BulkFormatting } from './bulkFormat';
 import { PartialNote } from './documentLoad';
 import { NoteAttachment } from './attachments';
+import { NoteEmbed, shownExtensions } from './embeds';
 import { Footnote, FootnoteRef, Footnotes, NoteFootnotes } from './footnotes';
 
 /**
@@ -68,7 +69,7 @@ export const NoteRuleSettings = { enableInputRules: false, enablePasteRules: ['l
 export function noteExtensions(): AnyExtension[] {
   return [
     Document.extend({ content: 'block+ footnotes?' }),
-    BlockAnchors, NoteToggle, ToggleTitle, ToggleBody, NoteColumn, NoteColumns, NoteAttachment, FootnoteRef, Footnotes, Footnote, NoteFootnotes,
+    BlockAnchors, NoteToggle, ToggleTitle, ToggleBody, NoteColumn, NoteColumns, NoteAttachment, NoteEmbed.configure({ inside: () => shownExtensions(noteExtensions()) }), FootnoteRef, Footnotes, Footnote, NoteFootnotes,
     onlyShortcuts(Paragraph, []).extend({ addNodeView: () => patchingBlockView }),
     Text,
     onlyShortcuts(Bold, ['Mod-b', 'Mod-B']),

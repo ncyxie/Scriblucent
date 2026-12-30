@@ -11,6 +11,7 @@ import { HeadingScale } from './textBlocks';
 import { markPastedFormulas } from './mathPaste';
 import { FormattingStep } from './paragraphs';
 import { copiedPart } from './pasteHtml';
+import { writeEmbeds } from './embeds';
 import { footnotesOf, withoutFootnoteList } from './footnotes';
 
 /** Copy inherited note typography explicitly so a fragment keeps its appearance elsewhere. */
@@ -46,6 +47,7 @@ export function selectionFragment(editor: Editor) {
   const footnotes=footnotesOf(slice.content,editor.state.doc);
   const wrapper=document.createElement('div'),write=DOMSerializer.fromSchema(editor.schema);
   wrapper.append(write.serializeFragment(slice.content));
+  writeEmbeds(wrapper,editor.schema);
   // Elsewhere footnotes are a number and, at the end, their words.
   const number=(id:string)=>String(footnotes.findIndex(note=>note.attrs.id===id)+1||'');
   for(const ref of wrapper.querySelectorAll<HTMLElement>('sup[data-footnote-ref]')) {ref.textContent=number(ref.dataset.footnoteRef!);ref.removeAttribute('data-footnote-ref');}

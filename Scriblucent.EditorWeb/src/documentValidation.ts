@@ -18,6 +18,11 @@ export function validatedDocument(schema: Schema, doc: JSONContent): Node {
       if (!/^(?:[0-9a-f]{32}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.test(a.mediaId ?? '') || !/^[\w.-]+$/.test(a.src ?? '') || ['.', '..'].includes(a.src) || typeof a.name !== 'string' || !a.name || a.name.length > 512 || typeof a.mime !== 'string' || !/^[a-z0-9.+-]+\/[a-z0-9.+-]+$/i.test(a.mime) || a.mime.length > 128 || !Number.isSafeInteger(a.size ?? 0) || (a.size ?? 0) < 0) throw new Error('Invalid attachment');
       const key = a.mediaId.replaceAll('-', '').toLowerCase(); if (files.has(key) && files.get(key) !== a.src) throw new Error('Conflicting attachment identity'); files.set(key, a.src);
     }
+    if (node.type === 'noteEmbed') {
+      const { note, title, block, heading, nth, of } = node.attrs ?? {}, id = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      const count = (value: unknown) => value == null || Number.isInteger(value) && (value as number) >= 0;
+      if (typeof note !== 'string' || !id.test(note) || title != null && typeof title !== 'string' || block != null && !(typeof block === 'string' && id.test(block)) || heading != null && typeof heading !== 'string' || !count(nth) || !count(of)) throw new Error('Invalid shown note');
+    }
     if (node.type === 'footnoteRef' || node.type === 'footnote') {
       const id = node.attrs?.id;
       if (typeof id !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) || node.type === 'footnote' && footnotes.has(id)) throw new Error('Invalid footnote identity');

@@ -40,7 +40,7 @@ public partial class NoteEditorWindow
     {
         if (!FlushWebEditor()) throw new IOException(LocalizationService.GetString("WebEditorSnapshotUnavailable"));
         return _protectedWebContent ? ProtectedWebEditorText()
-            : ScribDocText.Export(ScribDoc.Parse(_webEditor?.Mirror?.Content), _webEditor?.Mirror?.PictureLayout);
+            : ScribDocText.Export(EmbeddedNotes.Filled(ScribDoc.Parse(_webEditor?.Mirror?.Content)), _webEditor?.Mirror?.PictureLayout);
     }
 
     private bool TryChooseExportPath(string filterResourceKey, string defaultExtension, out string path)
@@ -101,7 +101,7 @@ public partial class NoteEditorWindow
     private Task ExportWebRichTextAsync() => RunWebOutputAsync(async (snapshot, token) =>
     {
         if (!TryChooseExportPath("ExportRtfDialogFilter", ".rtf", out var path)) return;
-        var doc = ScribDoc.Parse(snapshot.Note.Content);
+        var doc = EmbeddedNotes.Filled(ScribDoc.Parse(snapshot.Note.Content));
         var rtf = await PortableRichText.CreateAsync(doc, snapshot.Note, snapshot.MediaDirectory, snapshot.PictureLayout, ScribDoc.Number(snapshot.Options["lineSpacingMultiplier"]) ?? 1);
         token.ThrowIfCancellationRequested(); await Task.Run(() => PortableRichText.Write(path, rtf, token), token);
         ReportWebOutput(CountMissingPictures(snapshot), "ExportComplete", attachments: snapshot.Note.Attachments.Count > 0);

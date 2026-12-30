@@ -50,6 +50,7 @@ public partial class NoteEditorWindow
             Item("NoteAttachFile", () => _ = HandleNoteActionAsync(new JsonObject { ["action"] = "insertFile" })),
             new Separator(),
             section, Block("NoteColumns", "columns"), Block("SlashCallout", "callout"),
+            Item("SlashNote", () => _ = HandleNoteActionAsync(new JsonObject { ["action"] = "insertNote" })),
             new Separator(),
             Item("InsertLink", () => _ = EditWebLinkAsync(existing: false)), Block("SlashFootnote", "footnote"), formulas,
             Item("InsertDivider", () => SendWebEditorCommand(EditorCommand.InsertDivider))
@@ -77,6 +78,7 @@ public partial class NoteEditorWindow
     }
 
     internal void NavigateToBlock(Guid id) => Navigate(EditorCommand.GoToBlock, new JsonObject { ["id"] = id.ToString() });
+    internal void NavigateToHeading(int nth) => Navigate(EditorCommand.GoToBlock, new JsonObject { ["nth"] = nth });
     internal void NavigateToPlace(JsonObject place) => Navigate(EditorCommand.GoToPlace, new JsonObject { ["place"] = place });
 
     /// <summary>At once, or as soon as the note is there.</summary>
@@ -90,6 +92,7 @@ public partial class NoteEditorWindow
 
     private async Task HandleNoteActionAsync(JsonObject message)
     {
+        if (ScribDoc.Text(message["action"]) == "openNote") return; // EmbeddedNotes opens it.
         if (ScribDoc.Text(message["action"]) == "newSubpage") { NewSubpage(); return; }
         if (ScribDoc.Text(message["action"]) == "allSubpages") { AllSubpages(); return; }
         if (ScribDoc.Text(message["action"]) == "openSubpage" && Guid.TryParse(ScribDoc.Text(message["pageId"]), out var pageId))
@@ -122,6 +125,18 @@ public partial class NoteEditorWindow
                         ["size"] = new FileInfo(NoteMediaStore.Resolve(WebEditorHost.MediaDirectory, file)!).Length, ["mime"] = ScribDocFiles.Mime(name), ["bookmark"] = bookmark["bookmark"]?.DeepClone() });
                 }
                 finally { _addingAttachment = false; if (bookmark is not null && !_isDisposed && generation == surface.DocumentGeneration) surface.Command(EditorCommand.CancelInsertion, new JsonObject { ["bookmark"] = bookmark["bookmark"]?.DeepClone() }); }
+                return;
+            }
+            if (action == "insertNote")
+            {
+                if (_protectedWebContent || EmbeddedNotes.Source is not { } notes) return;
+                var place = await surface.RequestAsync(HostMessage.PictureInsertion, new JsonObject());
+                var chosen = _isDisposed || generation != surface.DocumentGeneration ? null : notes.Choose(GetDialogOwnerWindow(), _currentDocument?.Id);
+                if (_isDisposed || generation != surface.DocumentGeneration) return;
+                if (chosen is { } shown && notes.Find(shown) is { } note)
+                    surface.Command(EditorCommand.Embed, new JsonObject { ["note"] = shown.ToString(), ["title"] = note.Title, ["bookmark"] = place["bookmark"]?.DeepClone() });
+                else surface.Command(EditorCommand.CancelInsertion, new JsonObject { ["bookmark"] = place["bookmark"]?.DeepClone() });
+                surface.Focus();
                 return;
             }
             if (action == "calloutStyle")

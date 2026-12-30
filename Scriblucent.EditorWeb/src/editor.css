@@ -552,6 +552,39 @@ body.columns-resizing, body.columns-resizing * { cursor:col-resize !important; u
 .output-mode .footnote-ref::before { content: none; }
 @media print { .output-mode .note-footnote { break-inside: avoid; } }
 
+/* A note shown inside another: a quiet box, the other note's name over its words. */
+.note-embed { position: relative; box-sizing: border-box; margin: 8px 0; padding: 10px 16px 12px; border: 1px solid var(--menu-border, rgba(127, 127, 127, 0.3)); border-radius: 14px; background: color-mix(in srgb, var(--link) 4%, var(--background)); white-space: normal; user-select: none; cursor: default; transition: border-color 160ms ease-out; }
+.note-embed:hover { border-color: color-mix(in srgb, var(--rim-body, var(--link)) 35%, var(--menu-border)); }
+.note-embed.ProseMirror-selectednode { box-shadow: var(--chosen); }
+.note-embed [hidden] { display: none; }
+.embed-head { display: flex; align-items: center; gap: 8px; min-height: 26px; color: var(--text-secondary, inherit); font: 600 13px/1.4 "Segoe UI", sans-serif; }
+.embed-head > svg { flex: none; width: 16px; height: 16px; stroke-width: 1.7; }
+.embed-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.embed-head button { display: grid; place-items: center; flex: none; position: static; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
+.embed-head button[hidden] { display: none; }
+.embed-head button svg { width: 16px; height: 16px; stroke-width: 1.7; }
+.embed-head button:hover { background: var(--menu-hover, var(--selection)); color: var(--link); box-shadow: 0 0 5px 1px var(--rim-light, transparent); }
+.embed-head button:focus-visible { outline: none; box-shadow: var(--chosen-near); }
+.embed-head .embed-open { margin-right: -6px; }
+.note-embed:is(:hover, .ProseMirror-selectednode) .structural-menu-trigger { opacity: 1; }
+.embed-page { margin-top: 2px; }
+.embed-frame { position: relative; }
+.embed-frame .note-surface { zoom: 1; min-height: 0; padding: 0; }
+.embed-frame .note-surface > .tableWrapper { width: 100%; }
+.embed-frame .note-surface a { cursor: pointer; }
+.embed-frame .note-surface a:hover { text-decoration: underline; }
+.embed-frame .note-check { pointer-events: none; }
+.embed-why { color: var(--text-secondary, inherit); font-size: 0.93em; }
+.embed-rest { margin: 6px 0 0 -8px; padding: 4px 8px; border: 0; border-radius: 8px; background: none; color: var(--link); font: 13px "Segoe UI", sans-serif; cursor: pointer; }
+.embed-rest:hover { background: var(--menu-hover, var(--selection)); box-shadow: 0 0 5px 1px var(--rim-light, transparent); }
+.embed-parts { gap: 0; max-height: min(320px, 60vh); overflow-y: auto; }
+.embed-parts > .slash-item { flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.embed-parts > .slash-item:is(.active, :hover) { background: var(--menu-hover); }
+.note-embed.name-only { padding-block: 6px; }
+.output-mode .note-embed { position: static; border-color: #c9ccd6; background: white; }
+.embed-frame.output-mode, .embed-frame.output-mode .note-surface { position: static; }
+.output-mode .embed-head button, .output-mode .embed-rest { display: none; }
+
 /* The note's subpages, below its text: a quiet heading over rows like the editor's menus. */
 .page-navigation { margin: 28px calc(var(--padding-x) + max(0px, (var(--page-width) - var(--column)) / 2)) 12px; padding-top: 12px; border-top: 1px solid var(--table-border, rgba(127, 127, 127, 0.35)); max-width: 680px; }
 .page-navigation[hidden] { display: none; }

@@ -235,7 +235,9 @@ internal static partial class Program
             var external = new DataObject(); external.SetText("Local photo"); external.SetData(DataFormats.Html, ClipboardHtml.Wrap("<p>Local photo<img src=\"" + new Uri(Path.Combine(WebEditorHost.MediaDirectory, file)).AbsoluteUri + "\"></p>"));
             Clipboard.SetDataObject(external, true); Paste(EditorPasteMode.KeepFormatting); Pump(700); Require(ScribDocImages.Nodes(Doc()).Count() == 1, "Local HTML picture import failed.");
             var remote = new DataObject(); remote.SetText("Remote photo"); remote.SetData(DataFormats.Html, ClipboardHtml.Wrap("<p>Remote photo<img src=\"https://example.invalid/photo.png\"></p>"));
-            Clipboard.SetDataObject(remote, true); Paste(EditorPasteMode.KeepFormatting); Pump(400);
+            Clipboard.SetDataObject(remote, true); Paste(EditorPasteMode.KeepFormatting);
+            // It is looked for online first.
+            Until(() => ScribDocImages.Nodes(Doc()).Count() == 2, "A remote picture that cannot be had was not pasted.");
             Require(ScribDocImages.Nodes(Doc()).Count() == 2 && ScribDocImages.Nodes(Doc()).Any(i => ScribDoc.Text(i["attrs"]?["src"])!.EndsWith("-missing.png")), "Remote picture did not retain a missing placeholder.");
             foreach (var theme in new[] { "Light", "Dark" }) foreach (var language in new[] { "en", "lt" })
             {

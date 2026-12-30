@@ -57,7 +57,8 @@ internal static partial class ScribDocMarkdown
             case "table":
                 AppendTable(block, text);
                 break;
-            case "image" or "attachment":
+            // A note shown here is another note: AI reads it when it is given that one.
+            case "image" or "attachment" or ScribDocEmbeds.Type:
                 break;
             default:
                 foreach (var inner in Blocks(block)) Append(inner, text, indent);

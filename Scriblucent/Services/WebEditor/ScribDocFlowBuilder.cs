@@ -164,7 +164,7 @@ internal static class ScribDocFlowBuilder
         "paragraph" => BuildParagraph(block),
         "toggleTitle" => BuildParagraph(block),
         "toggle" or "toggleBody" or "columns" or "column" => BuildContainer(block),
-        "attachment" => new Paragraph(new Run("[" + (ScribDoc.Text(Attrs(block)?["name"]) ?? "Attachment") + "]")) { Margin = new Thickness(0, 4, 0, 4) },
+        "attachment" or ScribDocEmbeds.Type => new Paragraph(new Run("[" + (ScribDoc.Text(Attrs(block)?["name"] ?? Attrs(block)?["title"]) ?? "Attachment") + "]")) { Margin = new Thickness(0, 4, 0, 4) },
         "heading" => BuildHeading(block),
         "blockquote" => BuildQuote(block),
         "codeBlock" => BuildCode(block),

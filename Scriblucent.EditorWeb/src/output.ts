@@ -4,6 +4,7 @@ import { refreshPictures } from './pictureView';
 import { refreshImageWrap } from './imageWrap';
 import { mathReady } from './math';
 import { refreshTables } from './tables';
+import { shownForOutput, styleCopies } from './embeds';
 
 export interface OutputPage { width:number; height:number; title:string; showTitle:boolean }
 const frame=()=>new Promise<void>(resolve=>requestAnimationFrame(()=>resolve()));
@@ -27,17 +28,19 @@ export async function prepareOutput(editor:Editor,page:OutputPage) {
   });
   if (tr.docChanged) editor.view.dispatch(tr.setMeta('addToHistory',false));
   await mathReady(editor.state.doc);
+  const notes=await shownForOutput();
+  const inNotes=<T extends Element>(selector:string)=>notes.roots.flatMap(root=>Array.from(root.querySelectorAll<T>(selector)));
   await document.fonts.ready;refreshPictures(editor);await frame();await frame();
   // Print the image and caption as one physical box. Absolute captions can otherwise
   // fragment independently from their image when Chromium moves it to the next page.
-  for(const box of editor.view.dom.querySelectorAll<HTMLElement>('.picture-box'))
+  for(const box of [...editor.view.dom.querySelectorAll<HTMLElement>('.picture-box'),...inNotes<HTMLElement>('.picture-box')])
     box.style.setProperty('--output-picture-height',box.style.height);
   document.body.classList.add('output-pictures');
-  const images=Array.from(document.querySelectorAll<HTMLImageElement>('img.picture-content'));images.forEach(image=>image.loading='eager');
+  const images=[...document.querySelectorAll<HTMLImageElement>('img.picture-content'),...inNotes<HTMLImageElement>('img.picture-content')];images.forEach(image=>image.loading='eager');
   await Promise.all(images.map(image=>image.decode().catch(()=>{})));
   let previous='',stable=0;
   for(let i=0;i<24;i++) {
-    refreshImageWrap(editor.view,true);await frame();
+    refreshImageWrap(editor.view,true);notes.settle();await frame();
     const next=Array.from(editor.view.dom.querySelectorAll<HTMLElement>('.picture-wrap-band'),b=>b.style.cssText).join('|');
     stable=next===previous ? stable+1 : 0;previous=next;
     if (stable>=2) {
@@ -55,6 +58,7 @@ export async function prepareOutput(editor:Editor,page:OutputPage) {
  * real float containing its pictures. Chromium paginates the float and its text together. */
 function freezePrintLayout(editor:Editor) {
   const source=editor.view.dom,clone=source.cloneNode(true) as HTMLElement;
+  styleCopies(clone);
   // An In Front picture can extend beyond the last text line; its last page still belongs
   // to the document even though the picture is deliberately outside normal text flow.
   const origin=source.getBoundingClientRect().top;

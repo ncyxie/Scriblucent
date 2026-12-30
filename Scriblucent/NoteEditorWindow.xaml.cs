@@ -162,6 +162,7 @@ namespace Scriblucent
             _recoverySnapshot = null;
             Animations.MotionPolicy.Changed -= OnWebMotionChanged;
             LocalizationService.CultureChanged -= OnWebCultureChanged;
+            _embeddedNotes?.Dispose();
             if (_webEditor is not null) WebEditorSpare.ReleaseParking(_webEditor);
             _webEditor?.Dispose();
 

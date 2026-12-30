@@ -220,6 +220,7 @@ internal sealed class NotePanel : Border
         var surface = _surface = WebEditorSpare.Take();
         surface.Failed += _ => { if (ReferenceEquals(_surface, surface)) { DropPage(); _unavailable = true; Tell(); } };
         surface.LinkActivated += OnLink;
+        _embedded = new EmbeddedNotes(surface, () => page.Note.Id);
         surface.ShortcutInvoked += name => OnShortcut(surface, name);
         surface.ContextMenuRequested += (at, info) => OnMenu(surface, at, ScribDoc.Flag(info["empty"]) != false, info["place"]?.DeepClone() as JsonObject);
         var background = PageBackground;
@@ -337,10 +338,13 @@ internal sealed class NotePanel : Border
         DropPage();
     }
 
+    private EmbeddedNotes? _embedded;
+
     private void DropPage()
     {
         if (_surface is not { } surface) return;
         (_surface, _shown) = (null, null);
+        _embedded?.Dispose();
         _page.Children.Remove(surface);
         WebEditorSpare.ReleaseParking(surface);
         surface.Dispose();

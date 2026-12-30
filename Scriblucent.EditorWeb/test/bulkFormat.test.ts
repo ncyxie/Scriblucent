@@ -81,7 +81,8 @@ describe('formatting any amount of text in one step', () => {
       }
       editors.splice(0).forEach(editor => editor.destroy());
     }
-  });
+    // Sixty notes in every format, twice: right, not quick, is what is checked.
+  }, 30_000);
 
   it('formats only the chosen cells of a table', () => {
     const cell = (text: string) => ({ type: 'tableCell', content: [p(t(text))] });

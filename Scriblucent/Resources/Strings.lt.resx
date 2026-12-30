@@ -1267,7 +1267,6 @@
   <data name="NoteImportUndo" xml:space="preserve"><value>Atšaukti importą</value></data>
   <data name="NoteImportUndone" xml:space="preserve"><value>{0} užrašas perkeltas į šiukšlinę|{0} užrašai perkelti į šiukšlinę|{0} užrašų perkelta į šiukšlinę</value></data>
   <data name="NoteImportFailed" xml:space="preserve"><value>Nepavyko perskaityti. {0}</value></data>
-  <data name="NoteImportSimplified_embedded-note" xml:space="preserve"><value>Įterpti užrašai – dabar nuorodos į juos</value></data>
   <data name="NoteImportSimplified_html" xml:space="preserve"><value>Dalis HTML</value></data>
   <data name="NoteImportSimplified_properties" xml:space="preserve"><value>Savybės – dabar lentelė</value></data>
   <data name="NoteImportSimplified_remote-picture" xml:space="preserve"><value>Internetiniai paveikslėliai – dabar nuorodos</value></data>
@@ -1292,6 +1291,15 @@
   <data name="FootnoteEmpty" xml:space="preserve"><value>Dar nieko neparašyta</value></data>
   <data name="FootnoteEdit" xml:space="preserve"><value>Spustelėkite, kad redaguotumėte</value></data>
   <data name="FootnoteBack" xml:space="preserve"><value>Grįžti į vietą tekste</value></data>
+  <data name="SlashNote" xml:space="preserve"><value>Kitas užrašas</value></data>
+  <data name="EmbedOpen" xml:space="preserve"><value>Atverti užrašą</value></data>
+  <data name="EmbedChooseTitle" xml:space="preserve"><value>Pasirinkite, kurį užrašą rodyti</value></data>
+  <data name="EmbedWhole" xml:space="preserve"><value>Visas užrašas</value></data>
+  <data name="EmbedRest" xml:space="preserve"><value>Likusi dalis – pačiame užraše</value></data>
+  <data name="EmbedMissing" xml:space="preserve"><value>Šio užrašo tarp jūsų užrašų nebėra.</value></data>
+  <data name="EmbedPart" xml:space="preserve"><value>Šios dalies užraše nebėra.</value></data>
+  <data name="EmbedSelf" xml:space="preserve"><value>Užrašas negali rodyti viso savęs. Pasirinkite jo dalį.</value></data>
+  <data name="EmbedUnreadable" xml:space="preserve"><value>Šio užrašo čia parodyti nepavyko.</value></data>
   <data name="CalloutKindTip" xml:space="preserve"><value>Bloko tipas</value></data>
   <data name="FormulaEmpty" xml:space="preserve"><value>Formulė</value></data>
   <data name="FormulaToInline" xml:space="preserve"><value>Keisti į formulę eilutėje</value></data>
