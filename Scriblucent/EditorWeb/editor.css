@@ -131,8 +131,11 @@ html, body {
 /* Output uses the same browser layout, at physical paper width in an isolated view. */
 body.output-mode { width:var(--output-width); height:auto; overflow:visible; background:white; color:black; }
 .output-mode #editor { height:auto; overflow:visible; padding:0; }
-.output-mode .note-surface { zoom:1; width:100%; min-height:0; padding:0; color:black; background:white; }
+.output-mode .note-surface { zoom:1; z-index:auto; width:100%; min-height:0; padding:0; color:black; background:white; }
 .output-mode :is(.picture-chrome,.picture-actions,.note-caret,.note-scrollbar,.find-layer,.spell-layer,.slash-menu) { display:none !important; }
+/* What is positioned is drawn after what is not, and a PDF keeps its words in the order they are drawn:
+   with every block positioned, that is the note's own. */
+:where(.output-mode .note-surface) :where(p,h1,h2,h3,h4,h5,h6,ul,ol,li,pre,blockquote,hr,table,td,th,div,figure,section) { position:relative; }
 .output-mode .picture-caption { color:#4a4a4a; }
 .output-mode .picture-content { print-color-adjust:exact; }
 .output-pictures .picture-box { display:inline-flex; flex-direction:column; height:auto !important; break-inside:avoid; }
@@ -587,8 +590,7 @@ body.columns-resizing, body.columns-resizing * { cursor:col-resize !important; u
 .embed-parts > .slash-item { flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
 .embed-parts > .slash-item:is(.active, :hover) { background: var(--menu-hover); }
 .note-embed.name-only { padding-block: 6px; }
-.output-mode .note-embed { position: static; border-color: #c9ccd6; background: white; }
-.embed-frame.output-mode, .embed-frame.output-mode .note-surface { position: static; }
+.output-mode .note-embed { border-color: #c9ccd6; background: white; }
 .output-mode .embed-head button, .output-mode .embed-rest { display: none; }
 
 /* The note's subpages, below its text: a quiet heading over rows like the editor's menus. */

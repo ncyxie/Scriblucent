@@ -32,6 +32,23 @@ internal static partial class Program
         var id = Guid.NewGuid(); var file = NoteMediaStore.Put(media, id, bytes.ToArray());
         var checks = new List<string>();
         void Pass(string text) { checks.Add("PASS " + text); Console.WriteLine("PASS " + text); }
+        // A PDF's words come in the note's order, whatever they stand in.
+        var numbered = 0;
+        JsonObject Word() => new() { ["type"] = "text", ["text"] = $"W{++numbered:00}W" };
+        JsonObject Block(string type, JsonObject? about, params JsonObject[] inside) { var block = new JsonObject { ["type"] = type, ["content"] = new JsonArray(inside) }; if (about is not null) block["attrs"] = about; return block; }
+        JsonObject Line() => Block("paragraph", null, Word());
+        var mixed = new NoteDocument { Title = "Order", ContentFormat = ScribDoc.Format, FontFamily = "Segoe UI", FontSize = 14, Content = ScribDoc.Serialize(ScribDoc.Doc([
+            Line(), Block("bulletList", null, Block("listItem", null, Line(), Block("bulletList", null, Block("listItem", null, Line())))), Line(),
+            Block("taskList", null, Block("taskItem", new() { ["checked"] = true }, Line()), Block("taskItem", new() { ["checked"] = false }, Line())), Block("heading", new() { ["level"] = 2 }, Word()),
+            Block("table", null, Block("tableRow", null, Block("tableCell", null, Line()), Block("tableCell", null, Line()))), Line(), Block("callout", new() { ["kind"] = "tip" }, Line(), Block("orderedList", null, Block("listItem", null, Line()))),
+            Block("blockquote", null, Line()), Block("toggle", null, Block("toggleTitle", null, Word()), Block("toggleBody", null, Line())), Block("columns", null, Block("column", null, Line()), Block("column", null, Line())), Block("codeBlock", null, Word()), Line()])) };
+        using (var snapshot = new NoteOutputSnapshot(mixed, new JsonObject { ["fontFamily"] = "Segoe UI", ["fontSize"] = 14 }, media))
+        using (var output = Wait(NoteOutput.PrepareAsync(snapshot, NotePage.Pdf("A4", false), true, CancellationToken.None)))
+        {
+            var path = Path.Combine(_output, "order.pdf"); Wait(output.SavePdfAsync(path, NotePage.Pdf("A4", false), CancellationToken.None));
+            using var pdf = PdfDocument.Open(path); var words = string.Join(" ", System.Text.RegularExpressions.Regex.Matches(string.Concat(pdf.GetPages().Select(p => p.Text)), @"W(\d\d)W").Select(m => m.Groups[1].Value));
+            Require(words == string.Join(" ", Enumerable.Range(1, numbered).Select(n => n.ToString("00"))), "The words of a PDF are out of order: " + words); Pass("a PDF's words come in the note's order");
+        }
         foreach (var mode in new[] { "inline", "square", "topBottom", "inFront" })
         {
             var attrs = ScribDocImages.Attributes(new NoteImageAttachment { Id = id, Width = 240, Height = 160, CaptionLabel = "Figure", CaptionText = "Original caption" }, file);
