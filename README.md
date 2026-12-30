@@ -1,121 +1,167 @@
 <div align="center">
 
+<h1>
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="Scriblucent/Assets/brand-logo-light.svg">
   <source media="(max-width: 600px)" srcset="Scriblucent/Assets/brand-logo-dark.svg">
   <source media="(prefers-color-scheme: dark)" srcset="Screenshots/readme-cover-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="Screenshots/readme-cover-light.svg">
   <img src="Screenshots/readme-cover-light.svg" width="960" alt="Scriblucent. Your notes. Connected ideas. All local.">
 </picture>
+</h1>
 
-# Write. Recite. Get it right.
+**Write. Recite. Get it right.**
 
-Learn offline at your own pace. Take notes, build flashcards, map ideas, and test yourself, all in one private space.
+Notes, flashcards, mind maps and quizzes in one calm app for Windows.<br>
+No account. No cloud. No subscription.
 
-**[Download for Windows](https://github.com/ncyxie/Scriblucent/releases)** &nbsp; · &nbsp; [Explore the tools](#one-place-to-think-and-learn) &nbsp; · &nbsp; [Get started](#get-started)
+[![Latest release](https://img.shields.io/github/v/release/ncyxie/Scriblucent?include_prereleases&label=release&color=435CEC)](https://github.com/ncyxie/Scriblucent/releases)
+[![Windows 10 and 11](https://img.shields.io/badge/Windows-10%20%7C%2011-435CEC)](#install)
+[![MIT License](https://img.shields.io/badge/license-MIT-435CEC)](LICENSE)
 
-Windows 10 &amp; 11 · x64 &amp; ARM64 · Free and open source
+**[Download for Windows](https://github.com/ncyxie/Scriblucent/releases)** &nbsp;·&nbsp; [Features](#features) &nbsp;·&nbsp; [Install](#install) &nbsp;·&nbsp; [Privacy](#privacy) &nbsp;·&nbsp; [Changelog](CHANGELOG.md)
 
-<a href="Screenshots/study-workflow.webp">
-  <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="Screenshots/study-workflow-preview.png">
-    <source media="(max-width: 600px)" srcset="Screenshots/study-workflow-mobile.webp">
-    <img src="Screenshots/study-workflow.webp" width="960" alt="A short Scriblucent workflow: write and save a note, add a flashcard in the linked study tab, then flip and grade it in study mode.">
-  </picture>
-</a>
-
-<sub>Write an idea. Build your cards. Put recall into practice. One connected workspace.</sub>
+<picture>
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="Screenshots/tour-still-dark.png">
+  <source media="(prefers-reduced-motion: reduce)" srcset="Screenshots/tour-still-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="Screenshots/tour-dark.webp">
+  <img src="Screenshots/tour-light.webp" width="960" alt="A sentence is written in a note, its flashcard is studied, and Show in my note finds the same sentence again">
+</picture>
 
 </div>
 
-<details>
-<summary><strong>Explore the dashboard in light and dark mode</strong></summary>
+## Why Scriblucent
+
+Most note apps stop at the note. Scriblucent starts there. Write something down, turn it into cards, a map or a quiz, and find out what you really know. It all stays together, and it all stays yours.
+
+## Features
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="Screenshots/note-dark.png">
+        <img src="Screenshots/note-light.png" width="100%" alt="A note with a callout, a formula, a table and a checklist, beside the list of pages">
+      </picture>
+      <h3>Notes</h3>
+      <p>A clean page that keeps up with you. Tables, formulas, sketches, footnotes, checklists, and pages inside pages. Everything saves itself, and History brings back what you had.</p>
+    </td>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="Screenshots/flashcards-dark.png">
+        <img src="Screenshots/flashcards-light.png" width="100%" alt="Studying a flashcard: the answer, and four grades that say when it comes back">
+      </picture>
+      <h3>Flashcards</h3>
+      <p>Study what is due and skip what you know. Spaced repetition (SM-2 or FSRS-6) picks the right day. Add pictures and audio, type your answers, or cram the night before.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="Screenshots/mindmap-dark.png">
+        <img src="Screenshots/mindmap-light.png" width="100%" alt="A mind map with coloured branches">
+      </picture>
+      <h3>Mind maps</h3>
+      <p>See how it all fits. Grow branches, color them, move them around, and link any of them to the note behind it.</p>
+    </td>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="Screenshots/quiz-dark.png">
+        <img src="Screenshots/quiz-light.png" width="100%" alt="A quiz question answered correctly, with the reason below">
+      </picture>
+      <h3>Quizzes</h3>
+      <p>Find the gaps before the exam does. Single choice, several answers, true or false, or your own words. Get the answer after each question, or switch on exam mode.</p>
+    </td>
+  </tr>
+</table>
+
+### From the answer, back to the source
+
+Got a card wrong? **Show in my note** opens the note beside it, right at the sentence it came from. It works for flashcards, quizzes and mind maps, no AI needed.
+
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="Screenshots/show-in-note-dark.png">
+  <img src="Screenshots/show-in-note-light.png" width="960" alt="A flashcard with its note open beside it, the sentence behind the answer marked">
+</picture>
+
+</div>
+
+### AI that stays home
+
+Turn a note into flashcards, a quiz or a mind map with a model that runs on your own computer. When the note changes, it finds what is new for your cards. In a quiz, it understands an answer written in your own words, and when it is not sure, it leaves the decision to you.
+
+AI is optional. Skip it, and everything else works just the same.
+
+### And the everyday things
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="Screenshots/dashboard-dark.png">
-  <source media="(prefers-color-scheme: light)" srcset="Screenshots/dashboard-light.png">
-  <img src="Screenshots/dashboard-light.png" alt="Scriblucent dashboard with grouped study notes and calendar reminders" width="960">
+  <img src="Screenshots/dashboard-light.png" width="960" alt="The notes dashboard: recent notes, a week of reminders, and notes in groups">
 </picture>
 
-[Light dashboard](Screenshots/dashboard-light.png) · [Dark dashboard](Screenshots/dashboard-dark.png)
+- **Find anything.** <kbd>Ctrl</kbd> + <kbd>K</kbd> finds any title, and any word inside your notes.
+- **Stay on track.** Set reminders on anything and see your week on the dashboard.
+- **Keep it tidy.** Groups, tags, favorites, and drag and drop that does what you expect.
+- **Write in your language.** Spell checking in 21 languages, picked for each note by itself.
+- **Make it yours.** Light or dark, English or Lithuanian, as much motion as you like.
 
-</details>
+### Bring your notes. Take them with you.
 
-## One place to think and learn
+| | Import | Export |
+|---|---|---|
+| **Notes** | Obsidian vaults, Notion exports, Markdown, RTF, plain text | PDF, RTF, plain text |
+| **Flashcards** | CSV, Anki plain text | CSV, plain text |
+| **Quizzes** | GIFT, CSV | GIFT, CSV |
+| **Mind maps** | FreeMind | PNG, JPEG |
 
-Start with an idea. Keep your notes and study materials together, then move between them in a shared tabbed workspace. Click an editor to explore it at full resolution.
+One backup file holds your whole library.
 
-<table>
-  <tbody>
-    <tr>
-      <td width="50%" valign="top">
-        <a href="Screenshots/editor-note.png"><img src="Screenshots/editor-note.png" width="100%" alt="Rich-text note editor with connected tabs for notes and study materials"></a>
-        <h3>Notes</h3>
-        <p>Rich text, images, checklists, tables, and sketches. Link notes, reuse templates, and keep your work with autosave and version history.</p>
-      </td>
-      <td width="50%" valign="top">
-        <a href="Screenshots/editor-flashcards.png"><img src="Screenshots/editor-flashcards.png" width="100%" alt="Flashcard editor showing a grid of cards for recall practice"></a>
-        <h3>Flashcards</h3>
-        <p>Text, images, and audio for active recall. Study with SM-2 or FSRS-6 spaced repetition, switch to Cram mode, and track your progress.</p>
-      </td>
-    </tr>
-  </tbody>
-  <tbody>
-    <tr>
-      <td width="50%" valign="top">
-        <a href="Screenshots/editor-mindmap.png"><img src="Screenshots/editor-mindmap.png" width="100%" alt="Mind map connecting retrieval, spaced practice, and related ideas"></a>
-        <h3>Mind maps</h3>
-        <p>Connect ideas, arrange branches, and style nodes. Link maps back to the notes behind them.</p>
-      </td>
-      <td width="50%" valign="top">
-        <a href="Screenshots/editor-quiz.png"><img src="Screenshots/editor-quiz.png" width="100%" alt="Quiz editor with editable questions, answer choices, and explanations"></a>
-        <h3>Quizzes</h3>
-        <p>Choice, true/false, and written questions. Review attempts and learn from missed answers.</p>
-      </td>
-    </tr>
-  </tbody>
-</table>
+## Install
 
-## Keep your next step in sight
+1. Get the latest setup from [Releases](https://github.com/ncyxie/Scriblucent/releases). Choose **x64** for most computers, or **ARM64** for Windows on Arm.
+2. Run it. Everything the app needs comes with it or is installed for you.
+3. Open Scriblucent and press **+**. That's it.
 
-- **Find your flow.** Organize materials with groups and tags, search your collection, drag items into your own order, and handle selections in bulk.
-- **Make room for practice.** Schedule reminders right from your materials and see what is coming up in the dashboard calendar.
-- **Review across topics.** Combine flashcard sets or quizzes to bring several topics into one study set or test.
-- **Make it yours.** Switch between light and dark themes, choose English or Lithuanian, and adjust motion to your preference.
-- **Take your materials with you.** Import RTF and text notes, CSV or Anki plain-text flashcards, and GIFT or CSV quizzes. Export notes to PDF, or bundle selected dashboard items in a ZIP archive.
+**You need** Windows 10 (version 1809 or later) or Windows 11. For AI, also 3 to 6 GB of free space for a model.
 
-## Your materials, on your computer
+> [!NOTE]
+> The installer is not signed yet, so Windows may warn you about an unknown publisher. It also asks for administrator approval. Updating or uninstalling keeps your notes.
 
-Notes, study materials, and settings are stored locally. Write, organize, and study offline. Your materials stay on your device.
+## Your first five minutes
 
-When you want a starting point, **optional local AI** can generate flashcards, mind maps, and quizzes from your notes. Choose a model suited to your computer; it downloads when needed and runs locally afterward. Review generated material before studying it.
+1. **Write a note.** Type <kbd>/</kbd> for headings, checklists, callouts and formulas.
+2. **Make your cards.** Press **+** and write your own, or press **Convert** and let AI draft them from the note.
+3. **Press Study.** Answer, grade yourself, and come back when the cards are due.
 
-An internet connection is needed to download models, spell-check dictionaries, and app updates. Automatic update checks can be turned off in Settings. Writing, organizing, and studying work offline, and AI is never required.
+## Privacy
 
-## Get started
+Your notes are files on your computer. There is no account to create and no server they are sent to.
 
-**Windows 10 (1809+) or Windows 11 · x64 / ARM64**. See Microsoft's [supported Windows editions](https://learn.microsoft.com/en-us/dotnet/core/install/windows#supported-versions) for runtime compatibility.
+Scriblucent goes online only to:
 
-1. Download the Windows setup installer from [Releases](https://github.com/ncyxie/Scriblucent/releases).
-2. Choose **x64** for most Windows PCs or **ARM64** for Windows on Arm, then run the installer. The required runtimes are included.
-3. Open Scriblucent and create your first note or study set using the **+** button, or import existing materials.
+- check for a new version, which you can turn off in Settings
+- download a spelling dictionary or an AI model you use
+- fetch the pictures in something you paste or import from the web
 
-Installers are currently unsigned and require administrator approval. Uninstalling keeps your local data.
+Writing, organizing and studying work without a connection.
 
-Scriblucent is currently in beta. If something gets in your way, [report an issue](https://github.com/ncyxie/Scriblucent/issues) with the steps to reproduce it.
+## Build from source
 
-<details>
-<summary><strong>Build from source</strong></summary>
-
-On Windows, install the [.NET 10 SDK](https://dotnet.microsoft.com/en-us/download/dotnet/10.0), then run from the repository root:
+You need Windows and the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 
 ```powershell
-dotnet restore Scriblucent/Scriblucent.csproj
+git clone https://github.com/ncyxie/Scriblucent.git
+cd Scriblucent
 dotnet run --project Scriblucent -c Release
 ```
 
-</details>
+Run the tests with `dotnet test Scriblucent.Tests`. The note editor is a small web page in `Scriblucent.EditorWeb`. It comes already built, so you need [Node.js](https://nodejs.org) only to change it: `npm ci`, then `npm run build`.
 
----
+## Help and feedback
 
-[Download beta](https://github.com/ncyxie/Scriblucent/releases) · [Report an issue](https://github.com/ncyxie/Scriblucent/issues) · [Changelog](CHANGELOG.md) · [MIT License](LICENSE) · [Third-party notices](THIRD-PARTY-NOTICES.md)
+Scriblucent is in beta, and your word shapes what comes next. Found a bug, or missing something? [Open an issue](https://github.com/ncyxie/Scriblucent/issues) and tell us what happened and how to see it again.
+
+## License
+
+[MIT](LICENSE). Free to use, change and share. Built with the work of others, credited in the [third-party notices](THIRD-PARTY-NOTICES.md).
