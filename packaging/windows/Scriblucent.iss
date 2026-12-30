@@ -35,6 +35,7 @@ AppSupportURL=https://github.com/ncyxie/Scriblucent/issues
 AppUpdatesURL=https://github.com/ncyxie/Scriblucent/releases
 VersionInfoVersion={#NumericVersion}
 DefaultDirName={code:InstallDirectory}
+DisableWelcomePage=no
 DisableProgramGroupPage=yes
 PrivilegesRequired=admin
 ArchitecturesAllowed={#AllowedArch}
@@ -47,7 +48,7 @@ WizardImageFile=wizard-panel-light.png
 WizardImageFileDynamicDark=wizard-panel-dark.png
 WizardSmallImageFile=wizard-logo-light.png
 WizardSmallImageFileDynamicDark=wizard-logo-dark.png
-SetupIconFile=setup.ico
+SetupIconFile=..\..\Scriblucent\logo.ico
 UninstallDisplayIcon={app}\Scriblucent.exe
 UninstallDisplayName=Scriblucent
 LicenseFile=..\..\LICENSE
@@ -255,6 +256,13 @@ begin
   FinishNote.AutoSize := False;
   FinishNote.WordWrap := True;
   FinishNote.Caption := CustomMessage('RetainedData');
+end;
+
+function ShouldSkipPage(Page: Integer): Boolean;
+begin
+  { An update keeps its place: choosing another folder would leave the old copy behind. }
+  Result := ((Page = wpWelcome) or (Page = wpLicense) or (Page = wpSelectDir)) and
+    RegKeyExists(HKLM64, UninstallKey);
 end;
 
 procedure CurPageChanged(Page: Integer);

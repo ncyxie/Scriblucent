@@ -1,3 +1,9 @@
+[Messages]
+english.WelcomeLabel1=Welcome to Scriblucent
+english.WelcomeLabel2=Notes, flashcards, quizzes and mind maps in one app. Everything you make stays on this computer.%n%nA few short steps and it is ready to use.
+lithuanian.WelcomeLabel1=Sveiki, čia „Scriblucent“
+lithuanian.WelcomeLabel2=Užrašai, mokymosi kortelės, testai ir minčių žemėlapiai vienoje programoje. Viskas, ką sukursite, lieka šiame kompiuteryje.%n%nDar keli trumpi žingsniai ir galėsite pradėti.
+
 [CustomMessages]
 english.WebViewRuntimeInstalling=Preparing the note editor...
 english.WebViewRuntimeFailed=Setup could not install Microsoft Edge WebView2 Runtime. Connect to the internet and retry, or install the Evergreen Runtime from Microsoft first. Your existing Scriblucent installation and library have not been changed.
@@ -18,7 +24,7 @@ lithuanian.LaunchFailed=„Scriblucent“ įdiegta, tačiau diegimo programai ne
 english.OptionsNote=Scriblucent will be available to all users of this computer. Opening an associated file imports a copy into your library; the original stays unchanged.
 lithuanian.OptionsNote=„Scriblucent“ galės naudoti visi šio kompiuterio naudotojai. Atveriant susietą failą, jo kopija importuojama į jūsų biblioteką. Originalas nekeičiamas.
 english.RetainedData=Your library, settings, media and downloaded models stay in your Windows user profile, including after uninstalling Scriblucent.
-lithuanian.RetainedData=Jūsų biblioteka, nuostatos, medija ir atsisiųsti modeliai lieka jūsų „Windows“ naudotojo profilyje, net pašalinus „Scriblucent“.
+lithuanian.RetainedData=Jūsų biblioteka, nuostatos, medija ir atsisiųsti modeliai lieka jūsų paskyroje, net pašalinus „Scriblucent“.
 english.MigrationNote=The existing copy in %1 will be removed after the new installation is verified. Your library and downloaded models stay in your Windows account.
 lithuanian.MigrationNote=Esama kopija aplanke %1 bus pašalinta patikrinus naują diegimą. Jūsų biblioteka ir atsisiųsti modeliai lieka jūsų „Windows“ paskyroje.
 english.NewerVersion=A newer version of Scriblucent (%1) is already installed. Uninstall it before installing an older version. Your library will be retained.
