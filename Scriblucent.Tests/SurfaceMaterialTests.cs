@@ -168,6 +168,22 @@ public class SurfaceMaterialTests
         Assert.False(RenderTransitionClock.IsAnyRunning);
     });
 
+    [Theory]
+    [InlineData(.001)] [InlineData(.0125)] [InlineData(.125)] [InlineData(.5)] [InlineData(1)]
+    public void A_progress_line_is_round_at_both_ends_however_short_it_is(double value) => Sta(() =>
+    {
+        const int width = 320, height = 4, times = 8;
+        var line = new ProgressLine { Width = width, Height = height, Fill = Brushes.Blue, Value = value };
+        line.Measure(new Size(width, height)); line.Arrange(new Rect(0, 0, width, height));
+        var picture = new RenderTargetBitmap(width * times, height * times, 96 * times, 96 * times, PixelFormats.Pbgra32); picture.Render(line);
+        var pixels = new byte[width * times * height * times * 4]; picture.CopyPixels(pixels, width * times * 4, 0);
+        // How far in the first and the last coloured point of a row stand.
+        (int First, int Last) Row(int y) { var xs = Enumerable.Range(0, width * times).Where(x => pixels[(y * width * times + x) * 4 + 3] > 127).ToList(); return (xs[0], xs[^1]); }
+        var top = Row(0); var middle = Row(height * times / 2); var expected = Math.Max(height, width * value) * times;
+        Assert.Equal(0, middle.First); Assert.InRange(middle.Last + 1, expected - 1, expected + 1);
+        Assert.InRange(top.First, times, 2 * times); Assert.InRange(middle.Last - top.Last, times, 2 * times);
+    });
+
     [Fact]
     public void Material_preserves_native_border_and_updates_when_background_and_theme_change() => Sta(() =>
     {

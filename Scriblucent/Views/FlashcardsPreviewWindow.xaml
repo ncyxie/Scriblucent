@@ -700,10 +700,7 @@
                                 <TextBlock x:Name="StudyModeLiveStatsText" FontSize="{StaticResource Type.Meta}" Foreground="{DynamicResource TextColorSecondary}"/>
                             </StackPanel>
                         </Grid>
-                        <Border x:Name="StudyModeProgressTrack" Height="4" Background="{DynamicResource ProgressTrackBackground}" CornerRadius="2">
-                            <controls:SurfaceMaterialBorder x:Name="StudyModeProgressFill" controls:SurfaceMaterial.Kind="Data" HorizontalAlignment="Left"
-                                    Width="0" Height="4" Background="{DynamicResource AccentPrimary}" CornerRadius="2"/>
-                        </Border>
+                        <controls:ProgressLine x:Name="StudyModeProgress" Height="4" Background="{DynamicResource ProgressTrackBackground}" Fill="{DynamicResource AccentPrimary}"/>
                     </StackPanel>
                     <Grid Grid.Row="1" Margin="0,16,0,16">
                         <Grid.ColumnDefinitions>

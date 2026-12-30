@@ -316,18 +316,11 @@ public static class UiMotion
             });
     }
 
-    public static void AnimateProgress(FrameworkElement fill, double trackWidth, double ratio, bool animate = true)
+    public static void AnimateProgress(Controls.ProgressLine line, double ratio, bool animate = true)
     {
-        fill.Width = Math.Max(0, trackWidth);
-        fill.RenderTransformOrigin = new Point(0, .5);
-        var scale = EnsureScale(fill);
-        scale.ScaleY = 1;
         var target = Math.Clamp(ratio, 0, 1);
-        if (!animate || !MotionPolicy.Spatial) { Stop(Channel(fill, MotionChannel.Layout)); scale.ScaleX = target; return; }
-        Run(fill, MotionChannel.Layout, new[]
-        {
-            Track(180, OutCubic, scale.ScaleX, target, v => scale.ScaleX = v)
-        });
+        if (!animate || !MotionPolicy.Spatial) { Stop(Channel(line, MotionChannel.Layout)); line.Value = target; return; }
+        Run(line, MotionChannel.Layout, new[] { Track(180, OutCubic, line.Value, target, v => line.Value = v) });
     }
 
     /// <summary>Reveals stationary content by expanding its clipped layout slot.</summary>

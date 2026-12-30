@@ -20,17 +20,6 @@ namespace Scriblucent.Views;
 
 public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHostedDocumentEditor
 {
-    private const double StudyProgressBarFallbackWidth = 600;
-
-    private double GetStudyProgressTrackWidth()
-    {
-        if (StudyModeProgressTrack is null)
-            return StudyProgressBarFallbackWidth;
-
-        var width = StudyModeProgressTrack.ActualWidth;
-        return width > 1 ? width : StudyProgressBarFallbackWidth;
-    }
-
     private enum StudyStartDecision
     {
         Cancel,
@@ -2046,29 +2035,20 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
 
     private void UpdateStudyProgressLine(int knownCount, int totalCount)
     {
-        if (StudyModeProgressTrack is null || StudyModeProgressFill is null)
+        if (StudyModeProgress is null)
             return;
 
         UpdateLiveStatsText();
-
-        if (totalCount <= 0)
-        {
-            SetStudyProgressFillWidth(0);
-            return;
-        }
-
-        UiMotion.AnimateProgress(StudyModeProgressFill, GetStudyProgressTrackWidth(), (double)knownCount / totalCount);
+        UiMotion.AnimateProgress(StudyModeProgress, totalCount > 0 ? (double)knownCount / totalCount : 0, animate: totalCount > 0);
     }
 
     private void SetStudyProgressComplete()
     {
-        if (StudyModeProgressTrack is null || StudyModeProgressFill is null)
+        if (StudyModeProgress is null)
             return;
 
         UpdateLiveStatsText();
-
-        UiMotion.Stop(StudyModeProgressFill);
-        SetStudyProgressFillWidth(GetStudyProgressTrackWidth());
+        UiMotion.AnimateProgress(StudyModeProgress, 1, animate: false);
     }
 
     private void UpdateLiveStatsText()
@@ -2078,16 +2058,6 @@ public partial class FlashcardsPreviewWindow : Window, Scriblucent.Services.IHos
             ? string.Format(LocalizationService.GetString("FlashcardCramLiveStatsFormat"), _cramLapNumber, _cramCardsReviewed)
             : string.Format(LocalizationService.GetString("StudyDueTodayFormat"),
                 _allItems.Count(item => item.SetIndex == _currentSetIndex && FlashcardReviewScheduler.IsDue(item.DueDate, now)));
-    }
-
-    private void SetStudyProgressFillWidth(double width)
-    {
-        if (StudyModeProgressFill is null)
-            return;
-
-        var fullWidth = GetStudyProgressTrackWidth();
-        UiMotion.AnimateProgress(StudyModeProgressFill, fullWidth, fullWidth > 0 ? width / fullWidth : 0, animate: false);
-        StudyModeProgressFill.Height = 4;
     }
 
     private void ApplyStudyModeLayout(bool showStudyMode)
