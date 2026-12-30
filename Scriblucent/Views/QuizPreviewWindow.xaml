@@ -26,23 +26,12 @@
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="{x:Type ItemsControl}">
-                        <ScrollViewer x:Name="PART_ScrollViewer"
+                        <ScrollViewer x:Name="PART_ScrollViewer" Style="{StaticResource PageScrollViewerStyle}"
                                       CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}"
-                                      VerticalScrollBarVisibility="Auto"
-                                      HorizontalScrollBarVisibility="Disabled"
-                                      Background="Transparent"
                                       behaviors:RoundedClipBehavior.IsEnabled="True"
-                                      behaviors:RoundedClipBehavior.CornerRadius="{StaticResource Radius.Card}"
-                                      behaviors:SmoothScrollBehavior.IsEnabled="True"
-                                      behaviors:MiddleClickScrollBehavior.IsEnabled="True">
-                            <ItemsPresenter x:Name="Questions"/>
+                                      behaviors:RoundedClipBehavior.CornerRadius="{StaticResource Radius.Card}">
+                            <ItemsPresenter Margin="8,0,2,0"/>
                         </ScrollViewer>
-                        <!-- The bar takes as much on the other side, so the questions stay in the middle. -->
-                        <ControlTemplate.Triggers>
-                            <Trigger SourceName="PART_ScrollViewer" Property="ComputedVerticalScrollBarVisibility" Value="Visible">
-                                <Setter TargetName="Questions" Property="Margin" Value="8,0,0,0"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>

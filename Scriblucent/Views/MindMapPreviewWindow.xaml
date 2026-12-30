@@ -122,11 +122,10 @@
             <controls:UndoNotice x:Name="Undone" Panel.ZIndex="10" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="16,0,16,16"/>
             <Border CornerRadius="0,0,14,14" behaviors:RoundedClipBehavior.IsEnabled="True" SnapsToDevicePixels="True">
             <Grid>
-            <ScrollViewer x:Name="MapScrollViewer"
+            <!-- Behind the live map, which is unseen while this shows: the bars stay over both. -->
+            <controls:MapZoomPicture x:Name="ZoomPicture" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed"/>
+            <ScrollViewer x:Name="MapScrollViewer" Style="{StaticResource CanvasScrollViewerStyle}"
                           Focusable="True"
-                          HorizontalScrollBarVisibility="Auto"
-                          VerticalScrollBarVisibility="Auto"
-                          Background="Transparent"
                           SizeChanged="MapScrollViewer_SizeChanged"
                           ScrollChanged="MapScrollViewer_ScrollChanged"
                           PreviewMouseWheel="MapScrollViewer_PreviewMouseWheel">
@@ -140,7 +139,6 @@
                             Background="Transparent"/>
                 </Grid>
             </ScrollViewer>
-            <controls:MapZoomPicture x:Name="ZoomPicture" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed"/>
             <Grid x:Name="OfferPlates" ClipToBounds="True"/>
             <controls:FloatingCard x:Name="NodePlate" Padding="3" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed">
                 <controls:FloatingCard.RenderTransform><TranslateTransform x:Name="NodePlatePlace"/></controls:FloatingCard.RenderTransform>

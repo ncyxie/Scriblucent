@@ -103,8 +103,7 @@
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="ItemsControl">
-                    <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" Margin="0,0,6,0"
-                                  behaviors:SmoothScrollBehavior.IsEnabled="True" behaviors:ScrollBarAutoHideBehavior.Enable="True" behaviors:MiddleClickScrollBehavior.IsEnabled="True">
+                    <ScrollViewer Style="{StaticResource PageScrollViewerStyle}" CanContentScroll="True" Focusable="False">
                         <ItemsPresenter Margin="{TemplateBinding Padding}"/>
                     </ScrollViewer>
                 </ControlTemplate>

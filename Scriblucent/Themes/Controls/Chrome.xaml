@@ -220,11 +220,64 @@
                 ViewportSize="{TemplateBinding ViewportWidth}" Visibility="{TemplateBinding ComputedHorizontalScrollBarVisibility}"/>
         </Grid>
     </ControlTemplate>
+    <!-- The bar has its own lane beside what scrolls: it never touches it, and nothing changes its width when the bar comes.
+         It ends as far from the foot as from the side, clear of the sheet's round corner. -->
+    <ControlTemplate x:Key="LaneScrollerTemplate" TargetType="ScrollViewer">
+        <Grid Background="{TemplateBinding Background}">
+            <ScrollContentPresenter x:Name="PART_ScrollContentPresenter" Margin="{TemplateBinding Padding}"
+                Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                CanContentScroll="{TemplateBinding CanContentScroll}"/>
+            <controls:ScrollEdgeFade x:Name="Fade" Orientation="Vertical" controls:ScrollEdgeFade.IsTopCovered="{TemplateBinding controls:ScrollEdgeFade.IsTopCovered}" Viewer="{Binding RelativeSource={RelativeSource TemplatedParent}}" Margin="{TemplateBinding Padding}"/>
+            <ScrollBar x:Name="PART_VerticalScrollBar" HorizontalAlignment="Right" Orientation="Vertical" Margin="0,0,0,6"
+                Minimum="0" Maximum="{TemplateBinding ScrollableHeight}" Value="{TemplateBinding VerticalOffset}"
+                ViewportSize="{TemplateBinding ViewportHeight}" Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"/>
+        </Grid>
+        <ControlTemplate.Triggers>
+            <!-- On a page the fade goes over the line under the page's bar: all of it, to the sheet's edge. -->
+            <Trigger Property="Padding" Value="0"><Setter TargetName="Fade" Property="Margin" Value="0,0,-6,0"/></Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+    <!-- A page's own list, as wide as its sheet: the bar stands as far from the sheet's edge as on a dashboard.
+         What scrolls leaves it at least 14 at the right: 6 outside the list, 8 inside. -->
+    <Style x:Key="PageScrollViewerStyle" TargetType="ScrollViewer">
+        <Setter Property="Template" Value="{StaticResource LaneScrollerTemplate}"/>
+        <Setter Property="behaviors:ScrollBarAutoHideBehavior.Enable" Value="True"/>
+        <Setter Property="behaviors:SmoothScrollBehavior.IsEnabled" Value="True"/>
+        <Setter Property="behaviors:MiddleClickScrollBehavior.IsEnabled" Value="True"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Margin" Value="0,0,6,0"/>
+        <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+        <Setter Property="HorizontalScrollBarVisibility" Value="Disabled"/>
+    </Style>
+    <!-- A canvas that scrolls both ways reaches its sheet's edges: the bars lie over it, as far from them. -->
+    <Style x:Key="CanvasScrollViewerStyle" TargetType="ScrollViewer">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ScrollViewer">
+                    <Grid Background="{TemplateBinding Background}">
+                        <ScrollContentPresenter x:Name="PART_ScrollContentPresenter" Content="{TemplateBinding Content}" CanContentScroll="{TemplateBinding CanContentScroll}"/>
+                        <ScrollBar x:Name="PART_VerticalScrollBar" HorizontalAlignment="Right" Orientation="Vertical" Margin="0,6,6,18" Cursor="Arrow"
+                            Minimum="0" Maximum="{TemplateBinding ScrollableHeight}" Value="{TemplateBinding VerticalOffset}"
+                            ViewportSize="{TemplateBinding ViewportHeight}" Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"/>
+                        <ScrollBar x:Name="PART_HorizontalScrollBar" VerticalAlignment="Bottom" Orientation="Horizontal" Margin="6,0,18,6" Cursor="Arrow"
+                            Minimum="0" Maximum="{TemplateBinding ScrollableWidth}" Value="{TemplateBinding HorizontalOffset}"
+                            ViewportSize="{TemplateBinding ViewportWidth}" Visibility="{TemplateBinding ComputedHorizontalScrollBarVisibility}"/>
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="behaviors:ScrollBarAutoHideBehavior.Enable" Value="True"/>
+        <Setter Property="behaviors:SmoothScrollBehavior.IsEnabled" Value="True"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="VerticalScrollBarVisibility" Value="Auto"/>
+        <Setter Property="HorizontalScrollBarVisibility" Value="Auto"/>
+    </Style>
     <!-- Clip the stationary viewport, with enough internal clearance for text and focus rims. -->
     <Style x:Key="RoundedContentScrollViewerStyle" TargetType="ScrollViewer">
         <Setter Property="Template" Value="{StaticResource ScrollerTemplate}"/>
         <Setter Property="behaviors:ScrollBarAutoHideBehavior.Enable" Value="True"/>
         <Setter Property="behaviors:SmoothScrollBehavior.IsEnabled" Value="True"/>
+        <Setter Property="behaviors:MiddleClickScrollBehavior.IsEnabled" Value="True"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Padding" Value="6"/>

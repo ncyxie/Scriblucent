@@ -220,8 +220,12 @@ public static class MiddleClickScrollBehavior
         };
         session.WindowKeyDownHandler = (_, args) =>
         {
-            if (args.Key == Key.Escape)
-                EndSession();
+            if (args.Key != Key.Escape)
+                return;
+
+            // It stops the scrolling only: a dialog stays open.
+            EndSession();
+            args.Handled = true;
         };
         session.VisibilityHandler = (_, args) =>
         {
@@ -420,7 +424,8 @@ public static class MiddleClickScrollBehavior
         if (window.GetValue(OverlayLayerProperty) is Canvas existing)
             return existing;
 
-        if (window.Content is not Panel rootPanel)
+        // A dialog's outermost panel is in its shell's template.
+        if ((window.Content as Panel ?? VisualTreeHelper.GetChild((DependencyObject)window.Content, 0) as Panel) is not { } rootPanel)
             return null;
 
         var overlay = new Canvas

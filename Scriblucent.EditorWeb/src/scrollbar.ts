@@ -1,7 +1,7 @@
 import type { RestingTextInput } from './textInput';
 
 /**
- * The editor's scrollbar as the old editor drew it (its mirror bar): 8 px, no track
+ * The editor's scrollbar as the old editor drew it (its mirror bar): 8 px, 6 from the edge and the foot as on every page, no track
  * and thumb colours with hover and pressed shades, shown while the mouse is over the note or it
  * scrolls, and faded out (120 ms) 1.2 s later unless the note has the keyboard focus or the bar
  * is hovered or dragged. It shows when there is something to scroll; words always wrap, so
@@ -27,12 +27,12 @@ export function noteScrollbar(scroller: HTMLElement, hasFocus: () => boolean, in
   // layout the browser collects the whole note's text for Windows' text input (10 ms at a million characters).
   const layout = () => {
     queued = false;
-    const max = range(), size = scroller.clientHeight;
+    const max = range(), size = scroller.clientHeight, room = size - 6;
     track.hidden = max <= 0.5;
     if (track.hidden) return;
-    const box = scroller.getBoundingClientRect(), length = Math.max(16, size * size / (size + max));
-    Object.assign(track.style, { top: `${box.top}px`, left: `${box.right - 8}px`, height: `${size}px` });
-    Object.assign(thumb.style, { transform: `translateY(${scroller.scrollTop / max * (size - length)}px)`, height: `${length}px` });
+    const box = scroller.getBoundingClientRect(), length = Math.max(16, room * size / (size + max));
+    Object.assign(track.style, { top: `${box.top}px`, left: `${box.right - 14}px`, height: `${room}px` });
+    Object.assign(thumb.style, { transform: `translateY(${scroller.scrollTop / max * (room - length)}px)`, height: `${length}px` });
   };
   const queueLayout = () => { if (!queued) { queued = true; requestAnimationFrame(layout); } };
 
@@ -67,7 +67,7 @@ export function noteScrollbar(scroller: HTMLElement, hasFocus: () => boolean, in
     thumb.classList.add('pressed');
     input.rest();
     const start = event.clientY, origin = scroller.scrollTop;
-    const perPixel = range() / Math.max(1, scroller.clientHeight - thumb.offsetHeight);
+    const perPixel = range() / Math.max(1, track.offsetHeight - thumb.offsetHeight);
     const move = (moved: PointerEvent) => { scroller.scrollTop = origin + (moved.clientY - start) * perPixel; };
     const up = () => {
       dragging = false;

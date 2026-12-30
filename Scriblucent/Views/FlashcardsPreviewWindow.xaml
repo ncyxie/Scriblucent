@@ -32,22 +32,12 @@
                     <ControlTemplate TargetType="controls:FlashcardGridItemsControl">
                         <!-- Padding must live on ItemsPresenter: ScrollViewer.Padding is ignored when
                              VirtualizingWrapPanel is the IScrollInfo (viewport fills the scroller). -->
-                        <ScrollViewer x:Name="PART_ScrollViewer"
+                        <ScrollViewer x:Name="PART_ScrollViewer" Style="{StaticResource PageScrollViewerStyle}"
                                       CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}"
-                                      VerticalScrollBarVisibility="Auto"
-                                      HorizontalScrollBarVisibility="Disabled"
-                                      Background="Transparent"
-                                      behaviors:MiddleClickScrollBehavior.IsEnabled="True"
                                       behaviors:RoundedClipBehavior.IsEnabled="True"
                                       behaviors:RoundedClipBehavior.CornerRadius="{StaticResource Radius.Card}">
-                            <ItemsPresenter x:Name="Cards" Margin="24,4,8,8"/>
+                            <ItemsPresenter Margin="24,4,2,8"/>
                         </ScrollViewer>
-                        <!-- The bar takes its place from the margin, so the cards stay as they are. -->
-                        <ControlTemplate.Triggers>
-                            <Trigger SourceName="PART_ScrollViewer" Property="ComputedVerticalScrollBarVisibility" Value="Visible">
-                                <Setter TargetName="Cards" Property="Margin" Value="24,4,0,8"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>

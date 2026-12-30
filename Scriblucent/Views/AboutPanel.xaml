@@ -279,14 +279,9 @@
                         </Border>
 
                         <ScrollViewer x:Name="AboutContentScroll" Grid.Row="1"
-                                      Style="{StaticResource RoundedCompactScrollViewerStyle}"
-                                      Margin="0" Padding="0"
-                                      VerticalScrollBarVisibility="Auto"
-                                      HorizontalScrollBarVisibility="Disabled"
-                                      CanContentScroll="False"
-                                      behaviors:SmoothScrollBehavior.IsEnabled="True">
+                                      Style="{StaticResource PageScrollViewerStyle}">
                         <!-- The room around is inside the view, or it would cut the shadows of the cards. -->
-                        <StackPanel Margin="26,0,26,14">
+                        <StackPanel Margin="26,0,20,14">
                                 <TextBlock Text="{Binding [AboutTagline], Source={StaticResource Loc}}"
                                            FontSize="{StaticResource Type.SectionTitle}"
                                            FontWeight="SemiBold"

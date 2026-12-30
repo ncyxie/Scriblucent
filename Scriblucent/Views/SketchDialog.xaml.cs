@@ -337,8 +337,8 @@ public partial class SketchDialog : DialogWindow
     private void CanvasViewport_SizeChanged(object sender, SizeChangedEventArgs e) { if (_initialized && _fit) FitCanvas(); }
     private void FitCanvas()
     {
-        if (CanvasViewport.ActualWidth <= 24 || CanvasViewport.ActualHeight <= 24) return;
-        SetZoom(Math.Min((CanvasViewport.ActualWidth - 28) / _drawing.Width, (CanvasViewport.ActualHeight - 28) / _drawing.Height), true);
+        if (CanvasViewport.ActualWidth <= 36 || CanvasViewport.ActualHeight <= 36) return;
+        SetZoom(Math.Min((CanvasViewport.ActualWidth - 36) / _drawing.Width, (CanvasViewport.ActualHeight - 36) / _drawing.Height), true);
     }
     private void SetZoom(double zoom, bool fit = false)
     {

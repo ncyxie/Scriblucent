@@ -48,8 +48,8 @@
             <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
 
-        <ScrollViewer x:Name="QuestionScroller" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-            <StackPanel x:Name="QuestionView" MaxWidth="640" Margin="34,28,34,28">
+        <ScrollViewer x:Name="QuestionScroller" Style="{StaticResource PageScrollViewerStyle}" Focusable="False">
+            <StackPanel x:Name="QuestionView" MaxWidth="640" Margin="34,28,28,28">
                 <DockPanel Margin="0,0,0,12">
                     <Button x:Name="FlagQuestionButton" DockPanel.Dock="Right" Style="{StaticResource EditorBarButtonStyle}" Margin="0,0,-8,0" Click="FlagQuestionButton_Click">
                         <controls:IconLabel x:Name="FlagQuestionLabel" Kind="Flag" KeepsWord="True"/>
@@ -145,8 +145,8 @@
                           VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel" ScrollViewer.CanContentScroll="True">
                 <ItemsControl.Template>
                     <ControlTemplate TargetType="{x:Type ItemsControl}">
-                        <ScrollViewer CanContentScroll="True" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False" behaviors:MiddleClickScrollBehavior.IsEnabled="True">
-                            <ItemsPresenter MaxWidth="640" Margin="34,0,34,24"/>
+                        <ScrollViewer Style="{StaticResource PageScrollViewerStyle}" CanContentScroll="True" Focusable="False">
+                            <ItemsPresenter MaxWidth="640" Margin="34,0,28,24"/>
                         </ScrollViewer>
                     </ControlTemplate>
                 </ItemsControl.Template>

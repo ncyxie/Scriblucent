@@ -64,9 +64,8 @@
                     CornerRadius="{StaticResource Radius.Card}" behaviors:RoundedClipBehavior.IsEnabled="True"
                     SizeChanged="CanvasViewport_SizeChanged" PreviewMouseWheel="CanvasViewport_MouseWheel"
                     PreviewMouseDown="Viewport_MouseDown" PreviewMouseMove="Viewport_MouseMove" PreviewMouseUp="Viewport_MouseUp">
-                <ScrollViewer x:Name="CanvasScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
-                              behaviors:SmoothScrollBehavior.IsEnabled="False" Padding="0" CanContentScroll="False">
-                    <Grid x:Name="Paper" Width="640" Height="400" Margin="12" HorizontalAlignment="Center" VerticalAlignment="Center" SnapsToDevicePixels="True">
+                <ScrollViewer x:Name="CanvasScroll" Style="{StaticResource CanvasScrollViewerStyle}" behaviors:SmoothScrollBehavior.IsEnabled="False">
+                    <Grid x:Name="Paper" Width="640" Height="400" Margin="16" HorizontalAlignment="Center" VerticalAlignment="Center" SnapsToDevicePixels="True">
                         <Grid.LayoutTransform><ScaleTransform x:Name="CanvasScale"/></Grid.LayoutTransform>
                         <Border x:Name="SketchCanvasViewport" Background="Transparent">
                             <Grid>

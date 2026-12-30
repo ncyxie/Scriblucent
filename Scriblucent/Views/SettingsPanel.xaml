@@ -3,7 +3,6 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:icons="clr-namespace:Scriblucent.Icons"
              xmlns:motion="clr-namespace:Scriblucent.Animations"
-             xmlns:behaviors="clr-namespace:Scriblucent.Behaviors"
              xmlns:controls="clr-namespace:Scriblucent.Controls">
     <UserControl.Resources>
         <!-- Downloads a model or a dictionary; one that is here, it deletes. -->
@@ -38,8 +37,7 @@
                             <RadioButton x:Name="ActivityTab" GroupName="SettingsTabs" Style="{StaticResource TabButtonStyle}" Content="{Binding [SettingsCategoryActivity], Source={StaticResource Loc}}" Checked="Tab_Checked"/>
                             <RadioButton x:Name="DataTab" GroupName="SettingsTabs" Style="{StaticResource TabButtonStyle}" Content="{Binding [SettingsCategoryData], Source={StaticResource Loc}}" Checked="Tab_Checked"/>
                         </WrapPanel>
-                        <ScrollViewer x:Name="SettingsScrollViewer" Margin="0,0,6,0" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="False" Focusable="False" motion:ArrivalGroups.Role="Content"
-                                      behaviors:SmoothScrollBehavior.IsEnabled="True" behaviors:ScrollBarAutoHideBehavior.Enable="True">
+                        <ScrollViewer x:Name="SettingsScrollViewer" Style="{StaticResource PageScrollViewerStyle}" Focusable="False" motion:ArrivalGroups.Role="Content">
                             <Grid x:Name="Sections" Margin="26,8,20,24">
                                 <StackPanel x:Name="AppearanceSection" Visibility="{Binding IsChecked, ElementName=AppearanceTab, Converter={StaticResource BoolToVis}}">
                                     <controls:RowCard Margin="0,0,0,12"><StackPanel>

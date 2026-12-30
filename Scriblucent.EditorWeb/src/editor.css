@@ -270,9 +270,7 @@ body.output-mode { width:var(--output-width); height:auto; overflow:visible; bac
 .note-surface :is(td,th) pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .note-surface th { font-weight: bold; background: var(--table-header, rgba(127, 127, 127, 0.12)); }
 .note-surface .selectedCell::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: color-mix(in srgb, var(--selection) 55%, transparent); border: 1px solid var(--link); }
-.note-surface .tableWrapper { position: relative; min-width: 0; width: 100%; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
-.note-surface .tableWrapper::-webkit-scrollbar { height: 6px; }
-.note-surface .tableWrapper::-webkit-scrollbar-thumb { border-radius: 3px; background: var(--scroll-thumb); }
+.note-surface .tableWrapper { position: relative; min-width: 0; width: 100%; overflow-x: auto; }
 /* A table wider than the text column may grow past it, up to the page's right edge. */
 .note-surface > .tableWrapper { width: max(100%, min(var(--table-width, 0px), (100% + var(--page-width)) / 2)); }
 .note-surface .table-resize-guide { position: absolute; top: 4px; bottom: 4px; width: 2px; border-radius: 2px; background: linear-gradient(var(--rim-top,var(--link)),var(--rim-body,var(--link)),var(--rim-bottom,var(--link))); pointer-events: none; transform: translateX(-1px); }
@@ -345,17 +343,21 @@ body.read-only::after { --to: to top; bottom: 0; animation-direction: reverse; a
 }
 @keyframes note-menu-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes note-menu-rise { from { transform: translateY(6px) scale(0.96); } to { transform: none; } }
-/* Menus scroll with the app's scrollbar: thin, rounded, in the theme's colours. */
-.slash-menu::-webkit-scrollbar, .note-math-source::-webkit-scrollbar { width: 12px; }
-.slash-menu::-webkit-scrollbar-track, .note-math-source::-webkit-scrollbar-track { background: transparent; }
-.slash-menu::-webkit-scrollbar-thumb, .note-math-source::-webkit-scrollbar-thumb {
-  border: 4px solid transparent;
+/* What scrolls inside a note or a menu has the app's scrollbar: 6 px, rounded, in the theme's colours. */
+:is(.slash-menu, .note-math-source, .embed-parts, .tableWrapper, .note-math-block)::-webkit-scrollbar { width: 12px; height: 8px; }
+:is(.slash-menu, .note-math-source, .embed-parts, .tableWrapper, .note-math-block)::-webkit-scrollbar-track { background: transparent; }
+:is(.slash-menu, .note-math-source, .embed-parts, .tableWrapper, .note-math-block)::-webkit-scrollbar-thumb {
+  border: 1px solid transparent;
+  border-inline-width: 3px;
   border-radius: 6px;
   background: var(--scroll-thumb, rgba(127, 127, 127, 0.6)) padding-box;
 }
-.slash-menu::-webkit-scrollbar-thumb:hover, .note-math-source::-webkit-scrollbar-thumb:hover { background-color: var(--scroll-thumb-hover, rgba(127, 127, 127, 0.75)); }
-.slash-menu::-webkit-scrollbar-thumb:active, .note-math-source::-webkit-scrollbar-thumb:active { background-color: var(--scroll-thumb-pressed, rgba(127, 127, 127, 0.9)); }
-.slash-menu::-webkit-scrollbar-button, .note-math-source::-webkit-scrollbar-button { display: none; height: 0; }
+:is(.tableWrapper, .note-math-block)::-webkit-scrollbar-thumb { border-width: 1px; border-radius: 4px; }
+/* Clear of a menu's round corners. */
+:is(.slash-menu, .embed-parts)::-webkit-scrollbar-track { margin-block: 8px; }
+:is(.slash-menu, .note-math-source, .embed-parts, .tableWrapper, .note-math-block)::-webkit-scrollbar-thumb:hover { background-color: var(--scroll-thumb-hover, rgba(127, 127, 127, 0.75)); }
+:is(.slash-menu, .note-math-source, .embed-parts, .tableWrapper, .note-math-block)::-webkit-scrollbar-thumb:active { background-color: var(--scroll-thumb-pressed, rgba(127, 127, 127, 0.9)); }
+:is(.slash-menu, .note-math-source, .embed-parts, .tableWrapper, .note-math-block)::-webkit-scrollbar-button { display: none; height: 0; }
 
 /* Callouts: Obsidian's kinds and colours, tinted behind the text, the title in the kind's colour. */
 .note-surface .note-callout {

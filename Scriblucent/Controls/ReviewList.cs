@@ -18,7 +18,7 @@ internal sealed class ReviewList : Grid
     /// <param name="showInNote">Null when the note is not there any more.</param>
     internal ReviewList(Review review, Action<ReviewItem>? showInNote)
     {
-        var rows = new StackPanel { MaxWidth = 760, Margin = new Thickness(24, 10, 24, 48) };
+        var rows = new StackPanel { MaxWidth = 760, Margin = new Thickness(24, 10, 18, 48) };
         void Part(string heading, IEnumerable<ReviewItem> items)
         {
             var first = true;
@@ -39,10 +39,8 @@ internal sealed class ReviewList : Grid
         Part("NewsNoLongerFits", review.Items.Where(item => item.Finding.Update!.Old is not null));
         Part("NewsNewInNote", review.Items.Where(item => item.Finding.Update!.Old is null));
 
-        var list = new ScrollViewer { Content = rows, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false };
-        list.SetResourceReference(StyleProperty, "RoundedContentScrollViewerStyle");
-        Behaviors.RoundedClipBehavior.SetIsEnabled(list, false);
-        list.Padding = new Thickness(0);
+        var list = new ScrollViewer { Content = rows, Focusable = false };
+        list.SetResourceReference(StyleProperty, "PageScrollViewerStyle");
         Children.Add(list);
     }
 

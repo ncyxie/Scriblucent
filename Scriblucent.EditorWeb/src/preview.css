@@ -11,6 +11,6 @@ main.wheel-scrolling { will-change:transform; }
 canvas { display:block; margin:0 auto; }
 main::-webkit-scrollbar { width:8px; height:8px; }
 main::-webkit-scrollbar-track { background:transparent; }
-main::-webkit-scrollbar-thumb { background:var(--scroll-thumb,#8f8f97); border:2px solid var(--background); border-radius:8px; }
+main::-webkit-scrollbar-thumb { background:var(--scroll-thumb,#8f8f97) padding-box; border:1px solid transparent; border-radius:4px; }
 main::-webkit-scrollbar-corner { background:transparent; }
 video { max-width:100%; max-height:100%; border-radius:8px; }
