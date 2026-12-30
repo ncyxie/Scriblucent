@@ -14,6 +14,7 @@ internal static class HostMessage
     internal const string CopySelection = "copySelection";
     internal const string ParseClipboardHtml = "parseClipboardHtml";
     internal const string PrepareOutput = "prepareOutput";
+    internal const string DrawSvg = "drawSvg";
     internal const string SelectionText = "selectionText";
     internal const string PictureInsertion = "pictureInsertion";
     internal const string SelectLink = "selectLink";

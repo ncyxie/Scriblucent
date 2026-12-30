@@ -329,6 +329,7 @@
   <data name="ExportError" xml:space="preserve"><value>Export error</value></data>
   <data name="Success" xml:space="preserve"><value>Success</value></data>
   <data name="ImageOpenFileDialogFilter" xml:space="preserve"><value>Image files (*.jpg;*.jpeg;*.png;*.bmp;*.gif)|*.jpg;*.jpeg;*.png;*.bmp;*.gif|All files (*.*)|*.*</value></data>
+  <data name="NotePictureFilter" xml:space="preserve"><value>Pictures (*.png, *.jpg, *.svg…)|*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.webp;*.svg;*.tif;*.tiff|All files (*.*)|*.*</value></data>
   <data name="AudioOpenFileDialogFilter" xml:space="preserve"><value>Audio files (*.mp3;*.wav)|*.mp3;*.wav|All files (*.*)|*.*</value></data>
   <data name="NotesLoadFailedTitle" xml:space="preserve"><value>Notes file couldn't be read</value></data>
   <data name="NoteImportUnsupportedVersion" xml:space="preserve"><value>This note file was created by a newer version of Scriblucent and can't be opened here.</value></data>
@@ -1275,6 +1276,10 @@
   <data name="NoteImportSimplified_query" xml:space="preserve"><value>Queries and diagrams, kept as code</value></data>
   <data name="NoteImportSimplified_unsupported-picture" xml:space="preserve"><value>Pictures the editor cannot show, now their names</value></data>
   <data name="NoteImportUnread" xml:space="preserve"><value>{0} note could not be read|{0} notes could not be read</value></data>
+  <data name="NotePasteDownloading" xml:space="preserve"><value>Downloading pictures…</value></data>
+  <data name="NoteImportOnline" xml:space="preserve"><value>Download {0} online picture|Download {0} online pictures</value></data>
+  <data name="NoteImportOnlineHint" xml:space="preserve"><value>Otherwise they stay links.</value></data>
+  <data name="NoteImportDownloading" xml:space="preserve"><value>Downloading pictures… {0} of {1}</value></data>
   <data name="NotionImport" xml:space="preserve"><value>Import from Notion</value></data>
   <data name="NotionImportIntro" xml:space="preserve"><value>In Notion, export a page (•••) or everything (Settings → General) as HTML, with subpages and their folders.</value></data>
   <data name="NotionNoFile" xml:space="preserve"><value>No file chosen</value></data>

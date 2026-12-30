@@ -69,7 +69,7 @@ public partial class NoteEditorWindow
         foreach (var file in files)
         {
             if (!ReferenceEquals(surface, _webEditor) || surface?.DocumentGeneration != generation) break;
-            if (Path.GetExtension(file).ToLowerInvariant() is ".png" or ".jpg" or ".jpeg" or ".gif" or ".bmp" or ".webp" or ".tif" or ".tiff")
+            if (Path.GetExtension(file).ToLowerInvariant() is ".png" or ".jpg" or ".jpeg" or ".gif" or ".bmp" or ".webp" or ".tif" or ".tiff" or ".svg" or ".svgz")
                 await InsertWebPictureAsync(file, at: at);
             else await HandleNoteActionAsync(new JsonObject { ["action"] = "insertFile", ["path"] = file, ["at"] = at });
             at = null;
@@ -130,11 +130,10 @@ public partial class NoteEditorWindow
                 var attribute = ScribDoc.Text(message["attribute"]); string? value;
                 if (attribute == "iconSrc")
                 {
-                    var picker = new OpenFileDialog { Filter = LocalizationService.GetString("ImageOpenFileDialogFilter") };
+                    var picker = new OpenFileDialog { Filter = LocalizationService.GetString("NotePictureFilter") };
                     if (picker.ShowDialog(GetDialogOwnerWindow()) != true) return;
-                    var image = await NoteImageLoader.TryLoadFromFileAsync(picker.FileName, 64, 1);
-                    if (!image.Ok || image.Result is not { } loaded) throw new InvalidDataException(image.Error);
-                    value = await StoreWebPictureAsync(surface, generation, Guid.NewGuid(), loaded.Bytes);
+                    var picture = await NotePictures.ReadAsync(await File.ReadAllBytesAsync(picker.FileName));
+                    value = await StoreWebPictureAsync(surface, generation, Guid.NewGuid(), picture.Bytes);
                     if (value is null) return;
                 }
                 else if (attribute is "tint" or "titleColor")

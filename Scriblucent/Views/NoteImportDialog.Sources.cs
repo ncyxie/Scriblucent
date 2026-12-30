@@ -3,6 +3,7 @@ using System.Text;
 using System.Windows;
 using Scriblucent.Localization;
 using Scriblucent.Models;
+using Scriblucent.Services;
 using Scriblucent.Services.Import;
 
 namespace Scriblucent.Views;
@@ -71,7 +72,7 @@ public partial class NoteImportDialog
         SummaryPanel.Visibility = Visibility.Visible;
         StatusText.Text = LocalizationService.GetString("NoteImportReading");
         SetDetail(string.Empty);
-        ReportScroll.Visibility = Visibility.Collapsed;
+        ReportScroll.Visibility = OnlinePanel.Visibility = Visibility.Collapsed;
         var library = Library();
         var groups = _viewModel.Notes.GroupsByName();
         ImportSource? read = null;
@@ -129,17 +130,27 @@ public partial class NoteImportDialog
                 : string.Format(LocalizationService.GetString("NoteImportPreviewAgain"), preview.AddedPages, preview.Updated.Count));
         if (preview.KeptEdits.Count > 0) details.Add(LocalizationService.Count("NoteImportPreviewKept", preview.KeptEdits.Count));
         SetDetail(string.Join("\n", details));
+        _preview = preview;
+        SaveOnline.Content = LocalizationService.Count("NoteImportOnline", preview.Media.Online.Count);
+        OnlinePanel.Visibility = preview.Media.Online.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         ShowReport(preview);
         PrimaryButton.IsEnabled = work > 0;
+    }
+
+    private void SaveOnline_Changed(object sender, RoutedEventArgs e)
+    {
+        if (_stage == Stage.Choosing && _preview is { } preview) ShowReport(preview);
     }
 
     private void ShowReport(NoteImportResult result)
     {
         var report = new StringBuilder();
-        if (result.Simplified.Count > 0)
+        // Online pictures about to be saved are not links.
+        var simplified = result.Simplified.Where(one => one.Key != Simplification.RemotePicture || _stage != Stage.Choosing || SaveOnline.IsChecked != true).ToList();
+        if (simplified.Count > 0)
         {
             report.AppendLine(LocalizationService.GetString("NoteImportSimplifiedHeading"));
-            foreach (var (kind, notes) in result.Simplified)
+            foreach (var (kind, notes) in simplified)
                 report.Append("•  ").Append(LocalizationService.GetString("NoteImportSimplified_" + kind)).Append(" · ").AppendLine(LocalizationService.Count("NoteCountFormat", notes));
         }
         void Examples(string key, IReadOnlyCollection<(string Note, string Target)> items)
@@ -169,6 +180,7 @@ public partial class NoteImportDialog
         if (_source is not { } source) return;
         _work?.Cancel();
         var work = _work = new CancellationTokenSource();
+        var online = SaveOnline.IsVisible && SaveOnline.IsChecked == true ? _preview!.Media.Online : null;
         SetStage(Stage.Importing);
         var library = Library();
         var groups = _viewModel.Notes.GroupsByName();
@@ -180,7 +192,22 @@ public partial class NoteImportDialog
             StatusText.Text = string.Format(LocalizationService.GetString("NoteImporting"), (int)Math.Round(value * 100));
         });
         NoteImportResult result;
-        try { result = await Task.Run(() => NoteImport.Run(source, library, groups, media, progress, work.Token), work.Token); }
+        try
+        {
+            IReadOnlyDictionary<string, byte[]>? pictures = null;
+            if (online is not null)
+            {
+                var done = new Progress<int>(count =>
+                {
+                    if (_work != work || _stage != Stage.Importing || pictures is not null) return;
+                    ProgressFill.Width = ProgressTrack.ActualWidth * count / online.Count;
+                    StatusText.Text = string.Format(LocalizationService.GetString("NoteImportDownloading"), count, online.Count);
+                });
+                ((IProgress<int>)done).Report(0);
+                pictures = await Task.Run(() => OnlinePictures.DownloadAsync(online, TimeSpan.FromSeconds(40), Timeout.InfiniteTimeSpan, done, work.Token), work.Token);
+            }
+            result = await Task.Run(() => NoteImport.Run(source, library, groups, media, progress, work.Token, pictures), work.Token);
+        }
         catch (OperationCanceledException)
         {
             BackToPreview();

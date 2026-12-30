@@ -26,6 +26,7 @@ import { refreshImageWrap } from './imageWrap';
 import { ImageSlot, clipboardText, countDocument } from './text';
 import { refreshTables, tableResizeCursor, clearCellSelection, pasteGrid, tableClipboard, tableCommand, targetTableContext, toggleTableBold } from './tables';
 import { prepareOutput, type OutputPage } from './output';
+import { drawSvg } from './svg';
 import { selectionFragment, fragmentSlice, insertPasted, pastedBlocks } from './clipboard';
 import { readClipboard, textTableBlocks } from './textTables';
 import { growDocument, loadDocument } from './documentLoad';
@@ -49,6 +50,7 @@ type HostMessage =
   | { type: 'copySelection'; id: number }
   | { type: 'parseClipboardHtml'; id: number; html:string; text?:string }
   | ({ type:'prepareOutput';id:number } & OutputPage)
+  | { type: 'drawSvg'; id: number; svg: string }
   | { type: 'selectionText'; id: number }
   | { type: 'pictureInsertion'; id: number; at?: number }
   | { type: 'selectLink'; id: number }
@@ -596,6 +598,10 @@ function receive(message: HostMessage) {
     case 'prepareOutput':
       void prepareOutput(editor,message).then(result=>post({replyTo:message.id,type:'outputReady',...result}))
         .catch(error=>post({replyTo:message.id,type:'invalid',error:String(error)}));
+      break;
+    case 'drawSvg':
+      void drawSvg(message.svg).then(result => post({ replyTo: message.id, type: 'drawnSvg', ...result }))
+        .catch(error => post({ replyTo: message.id, type: 'invalid', error: String(error) }));
       break;
     case 'pictureInsertion': {
       const at = Math.max(1, Math.min(editor.state.doc.content.size - 1, message.at ?? editor.state.selection.from));

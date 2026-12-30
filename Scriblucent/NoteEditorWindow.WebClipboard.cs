@@ -165,20 +165,26 @@ public partial class NoteEditorWindow
             var parsed = await surface.RequestAsync(HostMessage.ParseClipboardHtml, new JsonObject { ["html"] = html, ["text"] = text });
             if (parsed["doc"] is not JsonObject doc || parsed["sources"] is not JsonArray sources) throw new InvalidDataException("Clipboard HTML could not be read.");
             var missing = 0;
+            var online = sources.OfType<JsonObject>().Select(source => ScribDoc.Text(source["src"]) ?? "")
+                .Where(src => src.StartsWith("http", StringComparison.OrdinalIgnoreCase) && !src.StartsWith($"https://{WebEditorHost.MediaHostName}/", StringComparison.OrdinalIgnoreCase)).Distinct().ToList();
+            if (online.Count > 0) ShowStatusIndicator(LocalizationService.GetString("NotePasteDownloading"));
+            // The rest of the paste waits for them, but not long.
+            var downloaded = await OnlinePictures.DownloadAsync(online, TimeSpan.FromSeconds(12), TimeSpan.FromSeconds(12));
             foreach (var source in sources.OfType<JsonObject>())
             {
                 var id = Guid.Parse(ScribDoc.Text(source["id"])!);
                 var attrs = ScribDocImages.Nodes(doc).Select(i => i["attrs"]!.AsObject()).First(a => ScribDoc.Text(a["mediaId"]) == id.ToString());
-                var bytes = await ReadClipboardPictureAsync(ScribDoc.Text(source["src"]) ?? "");
+                var bytes = downloaded.GetValueOrDefault(ScribDoc.Text(source["src"]) ?? "") ?? await ReadClipboardPictureAsync(ScribDoc.Text(source["src"]) ?? "");
                 if (bytes is null) { missing++; continue; }
-                var loaded = await NoteImageLoader.TryLoadFromBytesAsync(bytes, 400, ResolveEditorDpiScale());
-                if (!loaded.Ok || loaded.Result is not { } image) { missing++; continue; }
+                NotePicture image;
+                try { image = await NotePictures.ReadAsync(bytes); }
+                catch (InvalidDataException) { missing++; continue; }
                 var file = await StoreWebPictureAsync(surface, generation, id, image.Bytes) ?? throw new OperationCanceledException();
                 attrs["src"] = file;
                 // HTML without explicit dimensions follows the picture's natural aspect ratio.
                 if (ScribDoc.Flag(source["naturalSize"]) == true)
                 {
-                    var size = NoteImageLoader.FitWithinBox(image.NaturalPixelWidth, image.NaturalPixelHeight, 400, 300);
+                    var size = NoteImageLoader.FitWithinBox(image.Width, image.Height, 400, 300);
                     attrs["width"] = size.Width; attrs["height"] = size.Height;
                 }
             }
@@ -205,7 +211,8 @@ public partial class NoteEditorWindow
         finally { if (bookmark is not null && Current()) surface.Command(EditorCommand.CancelInsertion, new JsonObject { ["bookmark"] = bookmark["bookmark"]?.DeepClone() }); }
     }
 
-    // A paste is an explicit local import. Remote and blob URLs remain missing placeholders.
+    // Pasting asks for what was copied, so pictures the page only points at are downloaded. Blob
+    // addresses mean nothing outside the page they come from: those stay missing.
     private static async Task<byte[]?> ReadClipboardPictureAsync(string source)
     {
         try

@@ -27,7 +27,7 @@ public partial class NoteImportDialog : DialogWindow
     /// <summary>What was chosen, read and shown in the preview.</summary>
     private ImportSource? _source;
     private string _notionFile = string.Empty;
-    private NoteImportResult? _imported;
+    private NoteImportResult? _preview, _imported;
     private Stage _stage;
 
     public NoteImportDialog(MainViewModel viewModel)
@@ -50,6 +50,7 @@ public partial class NoteImportDialog : DialogWindow
         FilesPanel.Visibility = stage == Stage.Choosing && _mode == Mode.Files ? Visibility.Visible : Visibility.Collapsed;
         ProgressTrack.Visibility = stage == Stage.Importing ? Visibility.Visible : Visibility.Collapsed;
         ProgressFill.Width = 0;
+        OnlinePanel.Visibility = Visibility.Collapsed;
         if (stage == Stage.Importing) { ReportScroll.Visibility = Visibility.Collapsed; SetDetail(string.Empty); }
         SecondaryButton.Visibility = Visibility.Visible;
         SecondaryButton.IsEnabled = true;

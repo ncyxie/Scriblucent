@@ -93,17 +93,14 @@ public partial class NoteEditorWindow
             bookmark = await surface.RequestAsync(HostMessage.PictureInsertion, new JsonObject { ["at"] = at });
             if (file is null && bytes is null)
             {
-                var picker = new OpenFileDialog { Title = LocalizationService.GetString("InsertPicture"), Filter = LocalizationService.GetString("ImageOpenFileDialogFilter") };
+                var picker = new OpenFileDialog { Title = LocalizationService.GetString("InsertPicture"), Filter = LocalizationService.GetString("NotePictureFilter") };
                 if (picker.ShowDialog(GetDialogOwnerWindow()) != true) return;
                 file = picker.FileName;
             }
-            var result = bytes is not null
-                ? await NoteImageLoader.TryLoadFromBytesAsync(bytes, 400, ResolveEditorDpiScale())
-                : await NoteImageLoader.TryLoadFromFileAsync(file!, 400, ResolveEditorDpiScale());
-            if (!result.Ok || result.Result is not { } load) throw new InvalidDataException(result.Error);
+            var picture = await NotePictures.ReadAsync(bytes ?? await File.ReadAllBytesAsync(file!));
             var id = Guid.NewGuid();
-            var stored=await StoreWebPictureAsync(surface,generation,id,load.Bytes);if(stored is null) return;
-            var (width, height) = NoteImageLoader.FitWithinBox(load.NaturalPixelWidth, load.NaturalPixelHeight, 400, 300);
+            var stored=await StoreWebPictureAsync(surface,generation,id,picture.Bytes);if(stored is null) return;
+            var (width, height) = NoteImageLoader.FitWithinBox(picture.Width, picture.Height, 400, 300);
             var attrs = ScribDocImages.Attributes(new NoteImageAttachment { Id = id, Width = width, Height = height,
                 Left = ScribDoc.Number(bookmark["x"]) ?? 0, Top = ScribDoc.Number(bookmark["y"]) ?? 0 }, stored);
             surface.Command(EditorCommand.Image, new JsonObject { ["action"] = PictureAction.Insert, ["attrs"] = attrs, ["at"] = bookmark["at"]?.DeepClone(), ["bookmark"] = bookmark["bookmark"]?.DeepClone() });
@@ -173,17 +170,16 @@ public partial class NoteEditorWindow
             }
             else if (action == "change")
             {
-                var picker = new OpenFileDialog { Title = LocalizationService.GetString("ChangePicture"), Filter = LocalizationService.GetString("ImageOpenFileDialogFilter") };
+                var picker = new OpenFileDialog { Title = LocalizationService.GetString("ChangePicture"), Filter = LocalizationService.GetString("NotePictureFilter") };
                 if (picker.ShowDialog(GetDialogOwnerWindow()) == true) replacement = await File.ReadAllBytesAsync(picker.FileName);
             }
             if (replacement is not { Length: > 0 } || !Current()) return;
-            var result = await NoteImageLoader.TryLoadFromBytesAsync(replacement, 400, ResolveEditorDpiScale());
-            if (!result.Ok || result.Result is null) throw new InvalidDataException(result.Error);
-            var file=await StoreWebPictureAsync(surface,generation,Guid.Parse(id!),replacement);if(file is null) return;
+            var picture = await NotePictures.ReadAsync(replacement);
+            var file=await StoreWebPictureAsync(surface,generation,Guid.Parse(id!),picture.Bytes);if(file is null) return;
             var update = new JsonObject { ["src"] = file };
             if (action == "change")
             {
-                var size = NoteImageLoader.FitWithinBox(result.Result.NaturalPixelWidth, result.Result.NaturalPixelHeight,
+                var size = NoteImageLoader.FitWithinBox(picture.Width, picture.Height,
                     ScribDoc.Number(attrs["width"]) ?? 400, ScribDoc.Number(attrs["height"]) ?? 300);
                 update["width"] = size.Width; update["height"] = size.Height;
             }

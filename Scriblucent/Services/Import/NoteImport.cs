@@ -38,16 +38,27 @@ internal sealed class NoteImportResult
 
 /// <summary>Pictures and files kept for the notes of an import. Without a directory nothing is stored,
 /// only counted.</summary>
-internal sealed class ImportMedia(string? directory)
+/// <param name="online">Pictures on websites, downloaded by their address.</param>
+internal sealed class ImportMedia(string? directory, IReadOnlyDictionary<string, byte[]>? online = null)
 {
     /// <summary>Pictures arrive at the size a picture inserted into a note has.</summary>
     private const double PictureWidth = NoteImageLoader.DefaultInsertMaxWidthDip, PictureHeight = NoteImageLoader.DefaultInsertMaxHeightDip;
 
     private readonly List<string> _stored = [];
+    /// <summary>SVGs already drawn, by their content: the same one is often in many notes.</summary>
+    private readonly Dictionary<string, (string File, double Width, double Height)> _drawn = [];
     internal string? Directory => directory;
     internal int Pictures { get; private set; }
     internal int Files { get; private set; }
     internal long FileBytes { get; private set; }
+    /// <summary>The addresses of the pictures the notes only point at.</summary>
+    internal HashSet<string> Online { get; } = new(StringComparer.Ordinal);
+
+    internal JsonObject? OnlinePicture(string address, double? width, double? height)
+    {
+        Online.Add(address);
+        return online?.GetValueOrDefault(address) is { } bytes ? Picture(new ImportFile(address, bytes.Length, () => new MemoryStream(bytes)), width, height) : null;
+    }
 
     /// <summary>An image node's attributes, or null for a picture the editor cannot show.</summary>
     internal JsonObject? Picture(ImportFile picture, double? width, double? height)
@@ -58,16 +69,22 @@ internal sealed class ImportMedia(string? directory)
         if (directory is null)
         {
             // A preview reads no picture: those the editor cannot show are told by their type.
-            if (Path.GetExtension(picture.Name).ToLowerInvariant() is ".svg" or ".avif" or ".heic") return null;
+            if (Path.GetExtension(picture.Name).ToLowerInvariant() is ".avif" or ".heic") return null;
             file = id.ToString("N") + ".png";
         }
         else
         {
-            using var bytes = new MemoryStream();
-            using (var source = picture.Open()) source.CopyTo(bytes);
-            if (!NoteImageLoader.TryGetNaturalSize(bytes.ToArray(), out naturalWidth, out naturalHeight)) return null;
-            file = NoteMediaStore.Put(directory, id, bytes.ToArray());
+            using var copied = new MemoryStream();
+            using (var source = picture.Open()) source.CopyTo(copied);
+            var bytes = copied.ToArray();
+            var content = NotePictures.Svg(bytes) is null ? null : Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes));
+            var read = content is not null && _drawn.TryGetValue(content, out var before) && NoteMediaStore.Resolve(directory, before.File) is { } drawing
+                ? new NotePicture(System.IO.File.ReadAllBytes(drawing), before.Width, before.Height) : NotePictures.Read(bytes);
+            if (read is null) return null;
+            (naturalWidth, naturalHeight) = (read.Width, read.Height);
+            file = NoteMediaStore.Put(directory, id, read.Bytes);
             _stored.Add(file);
+            if (content is not null) _drawn.TryAdd(content, (file, read.Width, read.Height));
         }
         Pictures++;
         var (w, h) = width is { } wanted
@@ -110,10 +127,11 @@ internal static class NoteImport
     /// <param name="existing">The library's notes, including those in Trash.</param>
     /// <param name="groups">The library's groups, by name.</param>
     /// <param name="mediaDirectory">Where pictures and files are stored; null for a preview, which stores none.</param>
+    /// <param name="online">The pictures on websites to save into the notes, downloaded.</param>
     internal static NoteImportResult Run(ImportSource source, IEnumerable<NoteDocument> existing, IReadOnlyDictionary<string, Guid> groups,
-        string? mediaDirectory, IProgress<double>? progress = null, CancellationToken cancellation = default)
+        string? mediaDirectory, IProgress<double>? progress = null, CancellationToken cancellation = default, IReadOnlyDictionary<string, byte[]>? online = null)
     {
-        var result = new NoteImportResult { BatchId = Guid.NewGuid(), Media = new ImportMedia(mediaDirectory) };
+        var result = new NoteImportResult { BatchId = Guid.NewGuid(), Media = new ImportMedia(mediaDirectory, online) };
         var bySource = existing.Where(n => n.ImportOrigin is { Source.Length: > 0 })
             .GroupBy(n => n.ImportOrigin!.Source, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.OrderBy(n => n.IsDeleted).First(), StringComparer.OrdinalIgnoreCase);
@@ -285,6 +303,7 @@ internal static class NoteImport
 
         public JsonObject? Picture(string target, double? width, double? height, out bool found)
             => NoteImport.Picture(source.FindFile(target, page), media, width, height, out found);
+        public JsonObject? OnlinePicture(string address, double? width, double? height) => media.OnlinePicture(address, width, height);
 
         public JsonObject? File(string target)
         {

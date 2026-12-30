@@ -329,6 +329,7 @@
   <data name="ExportError" xml:space="preserve"><value>Eksporto klaida</value></data>
   <data name="Success" xml:space="preserve"><value>Pavyko</value></data>
   <data name="ImageOpenFileDialogFilter" xml:space="preserve"><value>Paveikslėlių failai (*.jpg;*.jpeg;*.png;*.bmp;*.gif)|*.jpg;*.jpeg;*.png;*.bmp;*.gif|Visi failai (*.*)|*.*</value></data>
+  <data name="NotePictureFilter" xml:space="preserve"><value>Paveikslėliai (*.png, *.jpg, *.svg…)|*.png;*.jpg;*.jpeg;*.gif;*.bmp;*.webp;*.svg;*.tif;*.tiff|Visi failai (*.*)|*.*</value></data>
   <data name="AudioOpenFileDialogFilter" xml:space="preserve"><value>Garso failai (*.mp3;*.wav)|*.mp3;*.wav|Visi failai (*.*)|*.*</value></data>
   <data name="NotesLoadFailedTitle" xml:space="preserve"><value>Nepavyko nuskaityti užrašų failo</value></data>
   <data name="NoteImportUnsupportedVersion" xml:space="preserve"><value>Šis užrašo failas sukurtas naujesnės Scriblucent versijos ir čia negali būti atidarytas.</value></data>
@@ -1274,6 +1275,10 @@
   <data name="NoteImportSimplified_query" xml:space="preserve"><value>Užklausos ir diagramos – paliktos kaip kodas</value></data>
   <data name="NoteImportSimplified_unsupported-picture" xml:space="preserve"><value>Nerodomo formato paveikslėliai – dabar jų pavadinimai</value></data>
   <data name="NoteImportUnread" xml:space="preserve"><value>Nepavyko perskaityti {0} užrašo|Nepavyko perskaityti {0} užrašų|Nepavyko perskaityti {0} užrašų</value></data>
+  <data name="NotePasteDownloading" xml:space="preserve"><value>Atsiunčiami paveikslėliai…</value></data>
+  <data name="NoteImportOnline" xml:space="preserve"><value>Atsisiųsti {0} internetinį paveikslėlį|Atsisiųsti {0} internetinius paveikslėlius|Atsisiųsti {0} internetinių paveikslėlių</value></data>
+  <data name="NoteImportOnlineHint" xml:space="preserve"><value>Kitaip liks nuorodomis.</value></data>
+  <data name="NoteImportDownloading" xml:space="preserve"><value>Atsiunčiami paveikslėliai… {0} iš {1}</value></data>
   <data name="NotionImport" xml:space="preserve"><value>Importuoti iš Notion</value></data>
   <data name="NotionImportIntro" xml:space="preserve"><value>Programoje Notion eksportuokite puslapį (•••) arba viską (Settings → General) HTML formatu, su vidiniais puslapiais ir jų aplankais.</value></data>
   <data name="NotionNoFile" xml:space="preserve"><value>Failas nepasirinktas</value></data>

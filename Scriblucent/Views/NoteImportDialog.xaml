@@ -86,6 +86,10 @@
                                Style="{StaticResource FormHelperTextStyle}"
                                TextWrapping="Wrap"
                                Margin="0,4,0,0"/>
+                    <StackPanel x:Name="OnlinePanel" Margin="0,12,0,0" Visibility="Collapsed">
+                        <CheckBox x:Name="SaveOnline" Style="{StaticResource FormCheckBoxStyle}" Checked="SaveOnline_Changed" Unchecked="SaveOnline_Changed"/>
+                        <TextBlock Text="{Binding [NoteImportOnlineHint], Source={StaticResource Loc}}" Style="{StaticResource FormHelperTextStyle}" TextWrapping="Wrap" Margin="24,2,0,0"/>
+                    </StackPanel>
                     <Border x:Name="ProgressTrack" Height="4" CornerRadius="2" Margin="0,12,0,0"
                             Background="{DynamicResource SidebarSeparator}" Visibility="Collapsed">
                         <Border x:Name="ProgressFill" CornerRadius="2" HorizontalAlignment="Left"

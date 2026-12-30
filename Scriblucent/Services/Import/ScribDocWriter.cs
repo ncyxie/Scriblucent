@@ -29,6 +29,8 @@ internal interface IImportContext
     /// <summary>The picture a link names, stored for this note: an image node's attributes.
     /// <paramref name="found"/> tells a missing file from one that is not a picture.</summary>
     JsonObject? Picture(string target, double? width, double? height, out bool found);
+    /// <summary>A picture on a website, when they are to be saved into the notes.</summary>
+    JsonObject? OnlinePicture(string address, double? width, double? height) => null;
 
     /// <summary>The file a link names, stored for this note: an attachment node's attributes.</summary>
     JsonObject? File(string target) => null;
@@ -254,6 +256,7 @@ internal abstract class ScribDocWriter(IImportContext context, ImportedText note
     {
         if (Web(url) is { } web)
         {
+            if (Context.OnlinePicture(web, width, height) is { } saved) { output.Add(Node("image", null, saved)); return; }
             Note.Simplified.Add(Simplification.RemotePicture);
             WithMark(LinkMark(web), () => AddText(caption.Length > 0 ? caption : url, output));
             return;
