@@ -208,6 +208,22 @@ Assert-Condition (!(Test-Path $startMenu)) 'Uninstall retained its Start menu sh
 Assert-Condition ((Get-Item 'HKLM:\Software\Classes\.scribnote').GetValue('') -eq 'AnotherApplication.Note') 'Uninstall removed another application registration.'
 Assert-DataPreserved
 
+# Update the published beta.4 in place, as people will: its choices stay and none of its files are left over.
+$beta4 = Join-Path $logs 'beta4'
+& gh release download v1.0.0-beta.4 --repo ncyxie/Scriblucent --pattern "*-win-$Architecture-Setup.exe" --dir $beta4
+if ($LASTEXITCODE -ne 0) { throw 'Could not download beta.4.' }
+Invoke-Setup (Get-ChildItem $beta4 -Filter '*-Setup.exe').FullName '/TASKS="desktopicon,fileassociations"'
+Invoke-Setup $installer
+Assert-Condition ((Get-ItemProperty $uninstallKey).DisplayVersion -eq $Version) 'The update from beta.4 did not register its version.'
+Assert-Condition ((Test-Path $desktop) -and (Test-Path 'HKLM:\Software\Classes\Scriblucent.Note')) 'The update from beta.4 lost the chosen shortcut or file types.'
+$shipped = @(Get-Content "$destination/InstallManifest.sha256" -Encoding utf8 | ForEach-Object { $_.Substring(65) })
+$left = @(Get-ChildItem $destination -Recurse -File | ForEach-Object { $_.FullName.Substring($destination.Length + 1) } |
+    Where-Object { $_ -notin $shipped -and $_ -notmatch '^(unins\d{3}\.(exe|dat|msg)|InstallManifest\.sha256)$' })
+Assert-Condition ($left.Count -eq 0) "Files of beta.4 were left behind: $($left -join ', ')"
+Assert-DataPreserved
+Invoke-Setup "$destination/unins000.exe"
+Assert-DataPreserved
+
 # Convert the actual beta.2 and the pinned previous beta.3 per-user installer.
 $previous = Join-Path $logs 'previous'
 New-Item -ItemType Directory -Path $previous | Out-Null
@@ -237,5 +253,5 @@ foreach ($baseline in @($oldInstaller, $legacyBeta3)) {
     Invoke-Setup "$destination/unins000.exe"
     Assert-DataPreserved
 }
-Write-Host 'Passed: all-users install, native CPU loading, shell imports, instance handoff, running-app guards, reinstall, rollback, interrupted-upgrade recovery, per-user conversion, downgrade rejection, optional integrations, and user-data preservation.'
+Write-Host 'Passed: all-users install, native CPU loading, shell imports, instance handoff, running-app guards, reinstall, update from beta.4, rollback, interrupted-upgrade recovery, per-user conversion, downgrade rejection, optional integrations, and user-data preservation.'
 Write-Host 'These are hosted-runner checks, not a clean-Windows virtual machine certification.'
