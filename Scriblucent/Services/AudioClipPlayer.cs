@@ -12,7 +12,7 @@ namespace Scriblucent.Services;
 /// </summary>
 public sealed class AudioClipPlayer : IDisposable
 {
-    private WaveOutEvent? _output;
+    private WaveOut? _output;
     private AudioFileReader? _reader;
     private string? _currentPath;
     private float _volume = 1f;
@@ -90,7 +90,7 @@ public sealed class AudioClipPlayer : IDisposable
         try
         {
             _reader = new AudioFileReader(path) { Volume = _volume };
-            _output = new WaveOutEvent();
+            _output = new WaveOut();
             _output.PlaybackStopped += OnPlaybackStopped;
             _output.Init(_reader);
             _output.Play();
@@ -114,7 +114,7 @@ public sealed class AudioClipPlayer : IDisposable
     }
 
     /// <summary>Unsubscribes before disposing so a Play()-triggered replacement of the current
-    /// clip doesn't re-enter OnPlaybackStopped via the outgoing WaveOutEvent's own Stop/Dispose.</summary>
+    /// clip doesn't re-enter OnPlaybackStopped via the outgoing WaveOut's own Stop/Dispose.</summary>
     private void DisposeCurrent()
     {
         if (_output is not null)

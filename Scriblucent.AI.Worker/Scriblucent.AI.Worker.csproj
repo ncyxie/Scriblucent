@@ -17,6 +17,11 @@
     <PackageReference Include="LLamaSharp.Backend.Vulkan.Windows" Version="1.1.2" Condition="'$(RuntimeIdentifier)' != 'win-arm64'" />
   </ItemGroup>
 
+  <!-- The part of llama.cpp that looks at pictures: no model here does, and it comes five times over. -->
+  <ItemGroup>
+    <Content Remove="@(Content->WithMetadataValue('Filename', 'mtmd'))" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Scriblucent.AI.Protocol\Scriblucent.AI.Protocol.csproj" />
   </ItemGroup>

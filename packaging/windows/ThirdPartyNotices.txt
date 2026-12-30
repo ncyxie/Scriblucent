@@ -3,8 +3,8 @@ Scriblucent - Third-party licenses and notices
 These terms apply only to the named third-party components. Scriblucent itself is licensed separately under MIT. Runtime-specific licenses are supplied alongside this file.
 
 =============================================
-Markdig 1.4.0
-Source: https://github.com/xoofx/markdig/tree/1.4.0
+Markdig 1.8.0
+Source: https://github.com/xoofx/markdig/tree/1.8.0
 
 Copyright (c) 2016-2026, Alexandre Mutel
 All rights reserved.
@@ -789,8 +789,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 =============================================
-NAudio and NAudio.Asio/Core/Midi/Wasapi/WinForms/WinMM 2.3.0
-Source: https://github.com/naudio/NAudio/tree/c89fee940ee6f8d7374d18714a6b85d8b7a18ab0
+NAudio and NAudio.Core/Midi/Wasapi/WinMM 3.4.0
+Source: https://github.com/naudio/NAudio/tree/012a90bab78724d0ba0c02c65f7cec107218fdde
 
 Copyright 2020 Mark Heath
 
@@ -801,7 +801,7 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 =============================================
-SharpVectors.Wpf 1.8.5
+SharpVectors.Wpf 1.8.6
 Source: https://github.com/ElinamLLC/SharpVectors
 
 BSD 3-Clause License
@@ -910,7 +910,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 =============================================
-SkiaSharp / SkiaSharp.HarfBuzz / NativeAssets.Win32 4.151.1 and HarfBuzzSharp / NativeAssets.Win32 14.2.1.1
+SkiaSharp / SkiaSharp.HarfBuzz / NativeAssets.Win32 4.159.0 and HarfBuzzSharp / NativeAssets.Win32 15.0.0.100
 Source: https://github.com/mono/SkiaSharp
 
 Copyright (c) 2015-2016 Xamarin, Inc.
@@ -4182,8 +4182,8 @@ EXHIBIT A -Mozilla Public License.
      Original Code Source Code for Your Modifications.]
 
 ================================================================================
-Microsoft.Web.WebView2 1.0.4258.31 (BSD 3-Clause)
-Source: https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4258.31
+Microsoft.Web.WebView2 1.0.4443.33 (BSD 3-Clause)
+Source: https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.4443.33
 
 Copyright (C) Microsoft Corporation. All rights reserved.
 
