@@ -1,5 +1,97 @@
 # Scriblucent releases
 
+## 1.0.0-beta.5
+
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ncyxie/Scriblucent/v1.0.0-beta.5/Scriblucent/Assets/brand-logo-light.svg">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/ncyxie/Scriblucent/v1.0.0-beta.5/Scriblucent/Assets/brand-logo-dark.svg">
+  <img src="https://raw.githubusercontent.com/ncyxie/Scriblucent/v1.0.0-beta.5/Scriblucent/Assets/brand-logo-dark.svg" width="220" alt="Scriblucent">
+</picture>
+
+**Write. Recite. Get it right.**
+
+**The biggest update yet.** A new note editor, new AI, a new look, and more than 200 improvements.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/ncyxie/Scriblucent/v1.0.0-beta.5/Screenshots/dashboard-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/ncyxie/Scriblucent/v1.0.0-beta.5/Screenshots/dashboard-light.png">
+  <img src="https://raw.githubusercontent.com/ncyxie/Scriblucent/v1.0.0-beta.5/Screenshots/dashboard-light.png" width="680" alt="The new Scriblucent dashboard">
+</picture>
+
+</div>
+
+Beta.5 touches nearly every part of Scriblucent. You write in a better editor, let a far better AI prepare your cards, study closer to your notes, and never press Save again.
+
+> **Please update from beta.4.** It has a bug that can lose your notes when one of them has been in the trash for more than 30 days. Beta.5 fixes it. If beta.4 is open now, change any note and save it before you close the app. Flashcards, quizzes and mind maps are not affected.
+
+### A note editor built anew
+
+- **Everything you need on the page.** Formulas, callouts, footnotes, file attachments, tables with cells you can merge and split, and a menu for all of it when you type **/**.
+- **Pages inside pages.** Build a tree of notes, drag pages where they belong, and keep it open beside your writing.
+- **A note inside a note.** Show one note in another, always up to date.
+- **It saves itself.** Notes, flashcards, mind maps and quizzes all do, and History brings back what you had.
+- **Your language, by itself.** Spell checking in 21 languages, picked for each note.
+
+### New AI, built from scratch
+
+This is not the AI you knew. The old one is gone, and everything was made anew. From the same long, messy notes, it now makes **more than twice as many cards**, and better ones.
+
+- **It really reads your note.** Headings, lists, tables, even half-finished sentences. It looks for what is worth learning, not for homework and reminders.
+- **Watch it work.** Press Convert, and cards, questions or branches appear while you go on writing. Not happy? Make them again, and bring the first ones back if they were better.
+- **It checks itself.** Everything is compared with your note before you see it. AI even takes its own quiz first, and drops the questions it doubts.
+- **New: it keeps up with your notes.** Change a note, and AI finds what is new for your cards, quiz or map, and what no longer fits. You choose what to take.
+- **New: it understands your own words.** Type an answer your way, in a quiz or on a card, and it is compared by its meaning. When AI is not sure, the decision is yours.
+- **New: it runs where you want.** Pick a graphics card or the processor, and one of two models, for a strong computer or a modest one.
+- **Still private. Still optional.** It all happens on your own computer, and nothing you write leaves it.
+
+### From the answer, back to the source
+
+- **Show in my note.** Got a card wrong? Open the note beside it, right at the sentence it came from. It works for flashcards, quizzes and mind maps, no AI needed.
+- **Type your answers.** Write the answer while you study, not only think it. In a quiz, see the right one after each question.
+- **Look back.** Open past quiz attempts and study sessions, and see your last 14 days in Statistics.
+
+### Bring your notes with you
+
+Move in from **Obsidian** and **Notion**, with your pages, pictures, tables and links. Pictures in what you paste from the web are kept in the note too. Your whole library now fits in **one backup file**, and comes back from it just as easily.
+
+### Calm to look at, quick to use
+
+- **One look everywhere.** All four dashboards, every menu and every window now share the same calmer design.
+- **Ctrl+K finds anything**, any title and any word inside your notes.
+- **Built for big libraries.** With a test library of 10,000 pages, starting went from 10 seconds to 2, and memory from 2.2 GB to 0.3 GB.
+- **Smooth, even when it is long.** A note of a million characters scrolls as smoothly as a short one.
+
+### Other changes
+
+- A bell gathers your reminders, each as quiet or as urgent as you choose.
+- Deleting no longer asks first: it goes to the trash, and Undo brings it back.
+- Drop one card on another to make a group.
+- Flashcards, mind maps and quizzes open from the side panel, beside the editor.
+- Tables and formulas from the web, Word and Excel arrive with their formatting.
+- Mind maps glide when you zoom, their text stays sharp, and Ctrl+V pastes whole branches or plain text.
+- Open, choose and move through cards with the keyboard alone.
+- Light or dark and the language follow Windows from the first start.
+- What you type the moment a window opens is no longer lost.
+- Studying a set you already know no longer forgets what was learned.
+- A new setup, with a welcome page and a download about a quarter smaller.
+- And more than a hundred smaller fixes and touches, in every corner of the app.
+
+### Good to know when you update
+
+- Run the new setup over the old version. Your notes, cards and progress stay.
+- The first start can take a little longer, while your notes move to their new, faster home. A copy of the old file is kept.
+- Do not go back to an older version afterwards. It cannot read the new notes.
+- AI now uses two models, Qwen3.5 9B and 4B. If you had a smaller one, choose one of these in Settings.
+- Moving in from Notion is new too. If a page arrives wrong, [please report it](https://github.com/ncyxie/Scriblucent/issues).
+
+**[Download x64 setup](https://github.com/ncyxie/Scriblucent/releases/download/v1.0.0-beta.5/Scriblucent-1.0.0-beta.5-win-x64-Setup.exe)** · **[Download ARM64 setup](https://github.com/ncyxie/Scriblucent/releases/download/v1.0.0-beta.5/Scriblucent-1.0.0-beta.5-win-arm64-Setup.exe)**
+
+Windows 10 and 11. Everything the app needs comes with it or is installed for you. The installer is not signed yet, so Windows may warn you.
+
+[Report an issue](https://github.com/ncyxie/Scriblucent/issues) · [All changes since beta.4](https://github.com/ncyxie/Scriblucent/compare/v1.0.0-beta.4...v1.0.0-beta.5)
+
 ## 1.0.0-beta.4
 
 <div align="center">
