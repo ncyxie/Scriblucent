@@ -160,7 +160,7 @@ Run the tests with `dotnet test Scriblucent.Tests`. The note editor is a small w
 
 ## Help and feedback
 
-Scriblucent is in beta, and your word shapes what comes next. Found a bug, or missing something? [Open an issue](https://github.com/ncyxie/Scriblucent/issues) and tell us what happened and how to see it again.
+Scriblucent is in beta, and your word shapes what comes next. Found a bug, or missing something? [Open an issue](https://github.com/ncyxie/Scriblucent/issues) and describe what happened and how to see it again.
 
 ## License
 
