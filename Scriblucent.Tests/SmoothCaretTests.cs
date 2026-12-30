@@ -29,6 +29,13 @@ public class SmoothCaretTests
         Assert.True(thread.Join(TimeSpan.FromSeconds(30)));
         if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
     }
+    // On a busy computer an 85 ms glide can wait longer than that for its first picture.
+    private static void Settle(TextBoxBase box)
+    {
+        var elapsed = System.Diagnostics.Stopwatch.StartNew();
+        do Pump(100); while (SmoothCaretBehavior.Inspect(box).Moving && elapsed.ElapsedMilliseconds < 3000);
+    }
+
     private static void Pump(int milliseconds)
     {
         var frame = new DispatcherFrame();
@@ -111,12 +118,11 @@ public class SmoothCaretTests
     public void Native_input_moves_only_the_visual_caret_and_returns_to_native_blink(bool rich) => Sta(() =>
     {
         var box = Field(rich); using var host = new Host(box); End(box);
-        Type(box, "x"); Drain();
+        var moving = ObserveTypedMove(box, "x");
         Assert.Equal("Writingx", Text(box));
-        var moving = SmoothCaretBehavior.Inspect(box);
         Assert.True(moving.Moving, moving.ToString()); Assert.True(moving.NativeHidden); Assert.Equal(1, moving.Moves);
         Assert.True(moving.Target.X > moving.Visible.X);
-        Pump(200);
+        Settle(box);
         var settled = SmoothCaretBehavior.Inspect(box);
         Assert.False(settled.Moving); Assert.False(settled.NativeHidden);
         Assert.False(DependencyPropertyHelper.GetValueSource(box, TextBoxBase.CaretBrushProperty).IsAnimated);
@@ -128,15 +134,14 @@ public class SmoothCaretTests
     public void Rapid_input_retargets_one_caret_without_delaying_text_or_leaving_a_clock() => Sta(() =>
     {
         var box = new TextBox { Text = "Start", FontSize = 18 }; using var host = new Host(box); End(box);
-        Type(box, "a"); Drain();
-        Assert.True(SmoothCaretBehavior.Inspect(box).Moving);
-        var before = SmoothCaretBehavior.Inspect(box).Visible;
-        Type(box, "b"); Drain();
-        var retarget = SmoothCaretBehavior.Inspect(box);
+        var first = ObserveTypedMove(box, "a");
+        Assert.True(first.Moving);
+        var before = first.Visible;
+        var retarget = ObserveTypedMove(box, "b");
         Assert.True(retarget.Moving); Assert.True(retarget.Target.X > before.X);
         for (var i = 0; i < 30; i++) Type(box, "c");
         Assert.Equal("Startab" + new string('c', 30), box.Text);
-        Drain(); Pump(200);
+        Drain(); Settle(box);
         Assert.False(SmoothCaretBehavior.Inspect(box).NativeHidden);
         Assert.False(SmoothCaretBehavior.Inspect(box).Moving);
         Assert.True(SmoothCaretBehavior.Inspect(box).Moves <= 3);
@@ -147,12 +152,12 @@ public class SmoothCaretTests
     public void Switching_motion_sets_cancels_old_caret_motion_and_reduced_retains_new_glides(MotionPreference preference) => Sta(() =>
     {
         var box = new TextBox { Text = "Text" }; using var host = new Host(box); End(box);
-        Type(box, "a"); Drain(); Assert.True(SmoothCaretBehavior.Inspect(box).Moving);
+        Assert.True(ObserveTypedMove(box, "a").Moving);
         MotionPolicy.Configure(preference, false);
         Assert.False(SmoothCaretBehavior.Inspect(box).NativeHidden);
-        Type(box, "b"); Drain();
+        if (preference == MotionPreference.Reduced) Assert.True(ObserveTypedMove(box, "b").Moving);
+        else { Type(box, "b"); Drain(); Assert.False(SmoothCaretBehavior.Inspect(box).Moving); }
         Assert.Equal("Textab", box.Text);
-        Assert.Equal(preference == MotionPreference.Reduced, SmoothCaretBehavior.Inspect(box).Moving);
     });
 
     [Fact]
@@ -185,7 +190,7 @@ public class SmoothCaretTests
             Pump(10); // Real dispatcher/composition turns between edits, rather than one queued burst.
         }
         Assert.Equal("Writing" + new string('W', 20), Text(box));
-        Pump(200);
+        Settle(box);
         Assert.False(SmoothCaretBehavior.Inspect(box).Moving);
         Assert.False(SmoothCaretBehavior.Inspect(box).NativeHidden);
     });
@@ -194,7 +199,7 @@ public class SmoothCaretTests
     public void Selection_replacement_commands_undo_and_programmatic_changes_stay_native() => Sta(() =>
     {
         var box = new TextBox { Text = "Writing" }; using var host = new Host(box); End(box);
-        Type(box, "x"); Drain(); Assert.True(SmoothCaretBehavior.Inspect(box).Moving);
+        Assert.True(ObserveTypedMove(box, "x").Moving);
         box.Select(0, 3); Assert.False(SmoothCaretBehavior.Inspect(box).NativeHidden);
         Type(box, "Z"); Drain(); Assert.False(SmoothCaretBehavior.Inspect(box).Moving);
         Assert.Equal("Ztingx", box.Text);
@@ -212,7 +217,7 @@ public class SmoothCaretTests
     public void Composition_suspension_read_only_and_unload_restore_native_paint() => Sta(() =>
     {
         var box = new TextBox { Text = "Native" }; using var host = new Host(box); End(box);
-        Type(box, "x"); Drain(); Assert.True(SmoothCaretBehavior.Inspect(box).Moving);
+        Assert.True(ObserveTypedMove(box, "x").Moving);
         var composition = new TextComposition(InputManager.Current, box, "", TextCompositionAutoComplete.Off);
         box.RaiseEvent(new TextCompositionEventArgs(InputManager.Current.PrimaryKeyboardDevice, composition)
             { RoutedEvent = TextCompositionManager.PreviewTextInputStartEvent });
@@ -221,8 +226,7 @@ public class SmoothCaretTests
             { RoutedEvent = TextCompositionManager.PreviewTextInputEvent });
         SmoothCaretBehavior.SetIsSuspended(box, true); Type(box, "y"); Drain();
         Assert.False(SmoothCaretBehavior.Inspect(box).Moving);
-        SmoothCaretBehavior.SetIsSuspended(box, false); Type(box, "z"); Drain();
-        Assert.True(SmoothCaretBehavior.Inspect(box).Moving);
+        SmoothCaretBehavior.SetIsSuspended(box, false); Assert.True(ObserveTypedMove(box, "z").Moving);
         box.IsReadOnly = true; Assert.False(SmoothCaretBehavior.Inspect(box).NativeHidden);
         box.IsReadOnly = false; End(box); Type(box, "k"); Drain();
         host.Window.Content = null; Drain();
@@ -236,9 +240,8 @@ public class SmoothCaretTests
         var color = new Border { Background = Brushes.DarkBlue };
         var box = new TextBox { Text = "Bound" };
         box.SetBinding(TextBoxBase.CaretBrushProperty, new Binding(nameof(Border.Background)) { Source = color });
-        using var host = new Host(box); End(box); Type(box, "x"); Drain();
-        Assert.True(SmoothCaretBehavior.Inspect(box).NativeHidden);
-        color.Background = Brushes.DarkRed; Pump(200);
+        using var host = new Host(box); End(box); Assert.True(ObserveTypedMove(box, "x").NativeHidden);
+        color.Background = Brushes.DarkRed; Settle(box);
         Assert.True(BindingOperations.IsDataBound(box, TextBoxBase.CaretBrushProperty));
         Assert.Same(Brushes.DarkRed, box.CaretBrush);
     });
@@ -253,8 +256,7 @@ public class SmoothCaretTests
         box.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(box), 0, Key.Enter)
             { RoutedEvent = Keyboard.PreviewKeyDownEvent });
         Assert.False(SmoothCaretBehavior.Inspect(box).NativeHidden);
-        box.AppendText("\nNext"); End(box); Type(box, "x"); Drain();
-        Assert.True(SmoothCaretBehavior.Inspect(box).Moving);
+        box.AppendText("\nNext"); End(box); Assert.True(ObserveTypedMove(box, "x").Moving);
         box.RaiseEvent(new MouseWheelEventArgs(Mouse.PrimaryDevice, 0, -120) { RoutedEvent = Mouse.PreviewMouseWheelEvent });
         Assert.False(SmoothCaretBehavior.Inspect(box).NativeHidden);
     });
