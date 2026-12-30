@@ -118,7 +118,7 @@
                             </StackPanel>
                             <Button Grid.Column="1" VerticalAlignment="Top" Style="{StaticResource OverlayCloseIconButtonStyle}" Content="{icons:Icon Close}" Click="CloseButton_Click"/>
                         </Grid>
-                        <ScrollViewer Style="{StaticResource DialogScrollViewerStyle}" Grid.Row="1" MaxHeight="480" Margin="-16,-10,-16,-16" Padding="0">
+                        <ScrollViewer Style="{StaticResource DialogScrollViewerStyle}" Grid.Row="1" MaxHeight="480" Margin="-16,-10,-16,-16" Padding="0" controls:ScrollEdgeLine.Inset="16">
                             <StackPanel Margin="16,10,16,16">
                                         <StackPanel x:Name="OwnerPickerSection" Visibility="Collapsed" Margin="0,0,0,16">
                                             <TextBlock Text="{Binding [CalendarChooseItem], Source={StaticResource Loc}}" Style="{StaticResource FormOptionLabelStyle}" Margin="{StaticResource Field.LabelMargin}"/>

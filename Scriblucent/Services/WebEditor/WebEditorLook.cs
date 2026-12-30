@@ -120,6 +120,7 @@ internal static class WebEditorLook
             ["rule"] = Css(Color.FromArgb(0x55, foreground.R, foreground.G, foreground.B)),
             ["menu-background"] = Css(ResourceColor(at, "CardBackground", Colors.White)),
             ["menu-foreground"] = Css(ResourceColor(at, "TextColor", foreground)),
+            ["separator"] = Css(ResourceColor(at, "SidebarSeparator", Color.FromRgb(0xD3, 0xD4, 0xDE))),
             ["menu-border"] = Css(ResourceColor(at, "PopupBorder", Color.FromRgb(0xD0, 0xD0, 0xDC))),
             ["menu-hover"] = Css(ResourceColor(at, "IconButtonHoverBackground", Color.FromRgb(0xD7, 0xDE, 0xF0))),
             ["find-match"] = Css(ResourceColor(at, "EditorFindMatchBackground", Color.FromRgb(0xFE, 0xF3, 0xC7))),

@@ -76,14 +76,24 @@ public sealed class RowGroup : Decorator
 
     // Only the line under the last row goes; hover plates and focus rings reach out at the sides.
     // Measured from the rows: a stretched group is taller than they are.
-    protected override Geometry? GetLayoutClip(Size slot) => GoesOn || LastIsChosen ? null : new RectangleGeometry(new Rect(-Beside, -Beside, RenderSize.Width + 2 * Beside,
+    protected override Geometry? GetLayoutClip(Size slot) => GoesOn || _more || LastIsChosen ? null : new RectangleGeometry(new Rect(-Beside, -Beside, RenderSize.Width + 2 * Beside,
         Beside + Math.Min(RenderSize.Height, Math.Max(0, (Child?.DesiredSize.Height ?? 0) - Line))));
 
     // A chosen row has no line, but light around it, which the cut would take from the last one.
-    private bool LastIsChosen => (Child is ContentPresenter { Content: ListBox inside } ? inside : Child as ListBox) is { Items.Count: > 0 and var count } list
+    private bool LastIsChosen => Rows is ListBox { Items.Count: > 0 and var count } list
         && list.ItemContainerGenerator.ContainerFromIndex(count - 1) is ListBoxItem { IsSelected: true };
+    private ItemsControl? Rows => (Child is ContentPresenter { Content: ItemsControl inside } ? inside : Child) as ItemsControl;
+    // While a list scrolls and more of it follows, the last row is not the one at its foot.
+    private bool _more;
+    private void Scrolled(object sender, ScrollChangedEventArgs e)
+    {
+        if (e.OriginalSource is not ScrollViewer scroller || scroller.TemplatedParent is not ItemsControl rows || rows != Rows) return;
+        var more = scroller.ScrollableHeight - scroller.VerticalOffset >= 1;
+        if (more == _more) return;
+        _more = more; InvalidateArrange();
+    }
     // The list itself has handled them by then.
-    public RowGroup() { AddHandler(Selector.SelectedEvent, new RoutedEventHandler(Chosen), true); AddHandler(Selector.UnselectedEvent, new RoutedEventHandler(Chosen), true); }
+    public RowGroup() { AddHandler(ScrollViewer.ScrollChangedEvent, new ScrollChangedEventHandler(Scrolled)); AddHandler(Selector.SelectedEvent, new RoutedEventHandler(Chosen), true); AddHandler(Selector.UnselectedEvent, new RoutedEventHandler(Chosen), true); }
     private void Chosen(object sender, RoutedEventArgs e) => InvalidateArrange();
 }
 

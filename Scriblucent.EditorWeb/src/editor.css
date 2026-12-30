@@ -282,19 +282,15 @@ body.table-resizing { user-select: none; }
 #editor { scrollbar-width: none; padding-right: 8px; box-sizing: border-box; }
 #editor::-webkit-scrollbar { display: none; }
 #editor.wheel-scrolling { will-change: transform; }
-/* A note that is only read, on a card beside something else, fades under the card's ends as the app's
-   lists do (ScrollEdgeFade). The browser ties the veils to the scrolling itself. */
+/* A note that is only read, on a card beside something else, goes under a thin line at the card's top once it is
+   scrolled, as the app's lists do (ScrollEdgeLine). The browser ties the line to the scrolling itself. */
 body.read-only { timeline-scope: --note; }
 .read-only #editor { scroll-timeline: --note block; }
-body.read-only::before, body.read-only::after {
-  content: ''; position: fixed; left: 0; right: 0; height: clamp(12px, 10vh, 48px); z-index: 4; opacity: 0; pointer-events: none;
-  background: linear-gradient(var(--to, to bottom), var(--background) 12%, color-mix(in srgb, var(--background) 80%, transparent) 35%,
-    color-mix(in srgb, var(--background) 42%, transparent) 60%, color-mix(in srgb, var(--background) 13%, transparent) 82%, transparent);
-  animation: note-veil linear both; animation-timeline: --note;
+body.read-only::before {
+  content: ''; position: fixed; top: 0; left: 0; right: 0; height: 1px; z-index: 4; opacity: 0; pointer-events: none; background: var(--separator);
+  animation: note-line linear both; animation-timeline: --note; animation-range: 0 12px;
 }
-body.read-only::before { top: 0; animation-range: 0 48px; }
-body.read-only::after { --to: to top; bottom: 0; animation-direction: reverse; animation-range: calc(100% - 48px) 100%; }
-@keyframes note-veil { from { opacity: 0; } to { opacity: 1; } }
+@keyframes note-line { from { opacity: 0; } to { opacity: 1; } }
 .caret-rest { position: fixed; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; caret-color: transparent; }
 .note-scrollbar {
   position: fixed;

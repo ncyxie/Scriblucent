@@ -68,9 +68,9 @@
                             <TextBlock Text="{Binding [BellTitle], Source={StaticResource Loc}}" FontSize="{StaticResource Type.BlockTitle}" FontWeight="SemiBold" Foreground="{DynamicResource TextColor}" VerticalAlignment="Center"/>
                         </DockPanel>
                         <TextBlock DockPanel.Dock="Top" Text="{Binding [BellQuietOn], Source={StaticResource Loc}}" Style="{StaticResource RowUnder}" TextWrapping="Wrap" Margin="0,0,0,4" Visibility="{Binding Bell.DoNotDisturb, Converter={StaticResource BoolToVis}}"/>
-                        <ScrollViewer Style="{StaticResource PageScrollViewerStyle}" MaxHeight="420" Margin="-18,0,-12,0" Focusable="False" behaviors:MiddleClickScrollBehavior.IsEnabled="False">
+                        <ScrollViewer Style="{StaticResource PageScrollViewerStyle}" MaxHeight="432" Margin="-18,0,-12,-12" Focusable="False" behaviors:MiddleClickScrollBehavior.IsEnabled="False">
                             <!-- The scrolling area reaches the card's edges: it would cut the rows' round plates. -->
-                            <StackPanel Margin="18,0,12,0">
+                            <StackPanel Margin="18,0,12,12">
                                 <TextBlock x:Name="Empty" Text="{Binding [BellEmpty], Source={StaticResource Loc}}" FontSize="{StaticResource Type.Meta}" Foreground="{DynamicResource TextColorSecondary}" Margin="0,4,0,6"/>
                                 <TextBlock x:Name="NewHeading" Text="{Binding [BellNew], Source={StaticResource Loc}}" Style="{StaticResource ListHeading}"/>
                                 <ItemsControl Focusable="False" ItemsSource="{Binding Bell.New}" ItemTemplate="{StaticResource BellRow}"/>

@@ -133,7 +133,7 @@ internal static partial class Program
             timer.Tick += (_, _) => { if (Ring() is not { } ring) return; seen++; off = Math.Max(off, Math.Abs(ring.TranslatePoint(new Point(), whole).Y - held.TranslatePoint(new Point(), whole).Y)); };
             timer.Start(); for (var turn = 0; turn < 8; turn++) input.Wheel(List(), new Point(200, 200), turn < 4 ? -120 : 120, 110); Pump(400); timer.Stop();
             Check(seen > 30 && off < 1, $"scrolled, it stays on the button: {off:0.0} away at most, looked {seen} times");
-            input.Wheel(List(), new Point(200, 200), -360, 900); Check(!ControlTree(session.Content).OfType<PinnedEdge>().Any() && !ScrollEdgeFade.GetIsTopCovered(List()) && List().VerticalOffset > 0, "the scrolled review fades under the bar, without an edge"); Picture("scrolled-review");
+            input.Wheel(List(), new Point(200, 200), -360, 900); Check(!ControlTree(session.Content).OfType<PinnedEdge>().Any() && !ScrollEdgeLine.GetIsTopCovered(List()) && List().VerticalOffset > 0, "the scrolled review goes under the bar's line, without an edge"); Picture("scrolled-review");
             Click(On(Beside()!, "Close"), 700); editor.ShowReview(null); Pump(300);
         }
 

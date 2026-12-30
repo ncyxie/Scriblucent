@@ -18,7 +18,7 @@
                           Style="{StaticResource DialogScrollViewerStyle}"
                           HorizontalScrollBarVisibility="Disabled"
                           CanContentScroll="False"
-                          Margin="-16,-4" Padding="0"
+                          Margin="-16,-4" Padding="0" controls:ScrollEdgeLine.Inset="16"
                           MaxHeight="540">
                 <controls:RowGroup Margin="16,4"><StackPanel>
                     <ItemsControl ItemsSource="{Binding PrimaryRows}" ItemTemplate="{StaticResource InfoRowTemplate}" Focusable="False"/>

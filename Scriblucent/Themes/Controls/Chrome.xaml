@@ -205,7 +205,7 @@
         </Setter>
     </Style>
 
-    <!-- Every list and page that scrolls: what goes past its ends fades out there, never cut in a straight line. -->
+    <!-- Every list and page that scrolls: an edge or a thin line ends it above and below. -->
     <ControlTemplate x:Key="ScrollerTemplate" TargetType="ScrollViewer">
         <Grid Background="{TemplateBinding Background}">
             <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -213,8 +213,7 @@
             <ScrollContentPresenter x:Name="PART_ScrollContentPresenter" Margin="{TemplateBinding Padding}"
                 Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
                 CanContentScroll="{TemplateBinding CanContentScroll}"/>
-            <controls:ScrollEdgeFade Orientation="Vertical" Viewer="{Binding RelativeSource={RelativeSource TemplatedParent}}" Margin="{TemplateBinding Padding}"
-                controls:ScrollEdgeFade.IsTopCovered="{TemplateBinding controls:ScrollEdgeFade.IsTopCovered}"/>
+            <controls:ScrollEdgeLine Viewer="{Binding RelativeSource={RelativeSource TemplatedParent}}" Margin="{TemplateBinding Padding}"/>
             <ScrollBar x:Name="PART_VerticalScrollBar" Grid.Column="1" Orientation="Vertical" Cursor="Arrow" Margin="{TemplateBinding behaviors:ScrollBarAutoHideBehavior.Inset}"
                 Minimum="0" Maximum="{TemplateBinding ScrollableHeight}" Value="{Binding VerticalOffset, Mode=OneWay, RelativeSource={RelativeSource TemplatedParent}}"
                 ViewportSize="{TemplateBinding ViewportHeight}" Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"/>
@@ -230,15 +229,13 @@
             <ScrollContentPresenter x:Name="PART_ScrollContentPresenter" Margin="{TemplateBinding Padding}"
                 Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
                 CanContentScroll="{TemplateBinding CanContentScroll}"/>
-            <controls:ScrollEdgeFade x:Name="Fade" Orientation="Vertical" controls:ScrollEdgeFade.IsTopCovered="{TemplateBinding controls:ScrollEdgeFade.IsTopCovered}" Viewer="{Binding RelativeSource={RelativeSource TemplatedParent}}" Margin="{TemplateBinding Padding}"/>
+            <!-- To the sheet's edge, as the line of a page's bar. -->
+            <controls:ScrollEdgeLine Viewer="{Binding RelativeSource={RelativeSource TemplatedParent}}" LiesOutside="True" Margin="0,0,-6,0"
+                controls:ScrollEdgeLine.IsTopCovered="{TemplateBinding controls:ScrollEdgeLine.IsTopCovered}"/>
             <ScrollBar x:Name="PART_VerticalScrollBar" HorizontalAlignment="Right" Orientation="Vertical" Margin="0,0,0,6"
                 Minimum="0" Maximum="{TemplateBinding ScrollableHeight}" Value="{TemplateBinding VerticalOffset}"
                 ViewportSize="{TemplateBinding ViewportHeight}" Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"/>
         </Grid>
-        <ControlTemplate.Triggers>
-            <!-- On a page the fade goes over the line under the page's bar: all of it, to the sheet's edge. -->
-            <Trigger Property="Padding" Value="0"><Setter TargetName="Fade" Property="Margin" Value="0,0,-6,0"/></Trigger>
-        </ControlTemplate.Triggers>
     </ControlTemplate>
     <!-- A page's own list, as wide as its sheet: the bar stands as far from the sheet's edge as on a dashboard.
          What scrolls leaves it at least 14 at the right: 6 outside the list, 8 inside. -->

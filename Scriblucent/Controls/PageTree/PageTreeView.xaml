@@ -77,7 +77,7 @@
                         <Button x:Name="FaceA" Style="{DynamicResource SidebarTreeRowButtonStyle}" Height="32" Focusable="False" IsTabStop="False" Opacity="1"/>
                         <Button x:Name="FaceB" Style="{DynamicResource SidebarTreeRowButtonStyle}" Height="32" Focusable="False" IsTabStop="False" Opacity="1"/>
                     </Canvas>
-                    <ScrollViewer x:Name="Viewer" Focusable="False" Padding="0"
+                    <ScrollViewer x:Name="Viewer" Focusable="False" Padding="0" controls:ScrollEdgeLine.Inset="8"
                                   CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}"
                                   VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <!-- The bar hides at rest; while the list can scroll, the rows end before it,
@@ -87,8 +87,8 @@
                                 <Grid Background="{TemplateBinding Background}">
                                     <ScrollContentPresenter x:Name="PART_ScrollContentPresenter" Margin="{TemplateBinding Padding}"
                                                             CanContentScroll="{TemplateBinding CanContentScroll}"/>
-                                    <controls:ScrollEdgeFade Orientation="Vertical" Viewer="{Binding RelativeSource={RelativeSource TemplatedParent}}" Margin="{Binding Margin, ElementName=PART_ScrollContentPresenter}"/>
-                                    <ScrollBar x:Name="PART_VerticalScrollBar" HorizontalAlignment="Right" Orientation="Vertical"
+                                    <controls:ScrollEdgeLine HasLineBelow="True" Viewer="{Binding RelativeSource={RelativeSource TemplatedParent}}"/>
+                                    <ScrollBar x:Name="PART_VerticalScrollBar" HorizontalAlignment="Right" Orientation="Vertical" Margin="0,0,0,6"
                                                Minimum="0" Maximum="{TemplateBinding ScrollableHeight}" Value="{TemplateBinding VerticalOffset}"
                                                ViewportSize="{TemplateBinding ViewportHeight}" Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"/>
                                 </Grid>
@@ -99,7 +99,8 @@
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
                         </ScrollViewer.Template>
-                        <ItemsPresenter x:Name="Items"/>
+                        <!-- The line under the list stands at its foot: the last row rests clear of it. -->
+                        <ItemsPresenter x:Name="Items" Margin="0,0,0,12"/>
                     </ScrollViewer>
                     <!-- Over the rows: the hovered row's chevron and actions, the keyboard rim, the
                          line where carried pages would land, and the carried pages themselves. Wider than the rows

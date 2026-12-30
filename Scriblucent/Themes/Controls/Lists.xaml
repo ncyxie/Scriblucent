@@ -111,11 +111,12 @@
         </Setter>
     </Style>
     <!-- A list of such rows. It reaches out past the text beside it by the rows' own padding, and by the light
-         around a chosen row (4), which it would cut off. It ends inside its card's own line, where the fade does too;
+         around a chosen row (4), which it would cut off. It ends inside its card's own line;
          at the foot that is one more, since the last row's hairline hangs out below. -->
     <Style x:Key="RowListStyle" TargetType="ListBox">
         <Setter Property="Margin" Value="-12,-3,-12,-2"/>
         <Setter Property="behaviors:ScrollBarAutoHideBehavior.Inset" Value="0,5,3,5"/>
+        <Setter Property="controls:ScrollEdgeLine.Inset" Value="12"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -129,6 +130,7 @@
                     <ScrollViewer Focusable="False" CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
                                   Background="{TemplateBinding Background}" behaviors:MiddleClickScrollBehavior.IsEnabled="True" behaviors:RoundedClipBehavior.IsEnabled="True"
                                   behaviors:ScrollBarAutoHideBehavior.Inset="{TemplateBinding behaviors:ScrollBarAutoHideBehavior.Inset}"
+                                  controls:ScrollEdgeLine.Inset="{TemplateBinding controls:ScrollEdgeLine.Inset}"
                                   behaviors:RoundedClipBehavior.CornerRadius="{StaticResource Radius.Control}">
                         <ItemsPresenter Margin="4,3,4,2"/>
                     </ScrollViewer>

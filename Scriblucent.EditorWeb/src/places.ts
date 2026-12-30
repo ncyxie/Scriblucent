@@ -111,8 +111,8 @@ export function showPlace(editor: Editor, scroller: HTMLElement, place: Place): 
   revealBlock(node instanceof Element ? node : node.parentElement);
   held = () => {
     const view = scroller.getBoundingClientRect();
-    // Clear of the veils at the ends (editor.css).
-    const clear = Math.min(48, Math.max(12, view.height / 10));
+    // Not right at an edge.
+    const clear = 12;
     const top = editor.view.coordsAtPos(match.from).top - view.top;
     const bottom = bottomAt(editor.view, match.to) - view.top;
     // What is in sight already stays where it is; the rest comes a third down, to read what is around it.

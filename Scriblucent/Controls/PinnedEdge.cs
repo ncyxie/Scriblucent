@@ -7,8 +7,8 @@ using Scriblucent.Animations;
 namespace Scriblucent.Controls;
 
 /// <summary>
-/// The lower edge of what stays in place on a dashboard, above cards like its own; every other list fades
-/// instead (<see cref="ScrollEdgeFade"/>). The shadow and outline of a card's foot, its sides fading out upwards.
+/// The lower edge of what stays in place on a dashboard, above cards like its own; every other list ends
+/// in a line (<see cref="ScrollEdgeLine"/>). The shadow and outline of a card's foot, its sides fading out upwards.
 /// There is none until something has gone under it. It lies along the bottom of its place and draws around it,
 /// without a size of its own.
 /// </summary>
@@ -32,13 +32,13 @@ public sealed class PinnedEdge : FrameworkElement
     {
         IsHitTestVisible = false; Height = 0; VerticalAlignment = VerticalAlignment.Bottom;
         SetResourceReference(OutlineProperty, "NoteCardBorder");
-        IsVisibleChanged += (_, _) => { if (List is { } list) ScrollEdgeFade.SetIsTopCovered(list, IsVisible); };
+        IsVisibleChanged += (_, _) => { if (List is { } list) ScrollEdgeLine.SetIsTopCovered(list, IsVisible); };
     }
 
     private void Watch(ScrollViewer? before, ScrollViewer? now)
     {
-        if (before is not null) { SmoothScrollCompositor.UnobserveOffset(before, Follow); before.ScrollChanged -= OnScrolled; ScrollEdgeFade.SetIsTopCovered(before, false); }
-        if (now is not null) { SmoothScrollCompositor.ObserveOffset(now, Follow); now.ScrollChanged += OnScrolled; ScrollEdgeFade.SetIsTopCovered(now, IsVisible); }
+        if (before is not null) { SmoothScrollCompositor.UnobserveOffset(before, Follow); before.ScrollChanged -= OnScrolled; ScrollEdgeLine.SetIsTopCovered(before, false); }
+        if (now is not null) { SmoothScrollCompositor.ObserveOffset(now, Follow); now.ScrollChanged += OnScrolled; ScrollEdgeLine.SetIsTopCovered(now, IsVisible); }
         Follow();
     }
 

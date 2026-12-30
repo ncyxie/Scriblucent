@@ -116,7 +116,7 @@
                 </Border>
                 <Grid Grid.Row="1">
                     <controls:RowGroup>
-                        <ListBox x:Name="Places" Style="{StaticResource RowListStyle}" Margin="-16,-3,-16,-2" FocusVisualStyle="{x:Null}" Focusable="False"
+                        <ListBox x:Name="Places" Style="{StaticResource RowListStyle}" Margin="-16,-3,-16,-2" controls:ScrollEdgeLine.Inset="16" FocusVisualStyle="{x:Null}" Focusable="False"
                                  Foreground="{DynamicResource TextColor}" FontSize="{x:Static SystemFonts.MessageFontSize}"
                                  ItemContainerStyle="{StaticResource PlaceContainerStyle}" ItemTemplate="{StaticResource PlaceTemplate}"
                                  KeyboardNavigation.TabNavigation="None"/>

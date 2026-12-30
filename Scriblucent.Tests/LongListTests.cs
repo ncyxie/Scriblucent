@@ -160,85 +160,64 @@ public sealed class LongListTests
     [Theory]
     [InlineData("RoundedContentScrollViewerStyle", false, true)] [InlineData("PopupListScrollViewerStyle", false, true)]
     [InlineData("DialogScrollViewerStyle", false, true)] [InlineData("RoundedContentScrollViewerStyle", true, false)]
-    public void A_list_ends_softly_where_more_of_it_follows_but_a_canvas_does_not(string style, bool sideways, bool soft) => InWindow(() =>
+    public void A_list_ends_in_a_line_where_more_of_it_follows_but_a_canvas_does_not(string style, bool sideways, bool lined) => InWindow(() =>
     {
         var chrome = new ResourceDictionary { Source = new Uri("/Scriblucent;component/Themes/Controls/Chrome.xaml", UriKind.Relative) };
         var viewer = new ScrollViewer { Style = (Style)chrome[style], Margin = default, Content = new Border { Height = 4000, Width = 60 }, VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
         if (sideways) viewer.HorizontalScrollBarVisibility = ScrollBarVisibility.Auto;
         // Its buttons stand below it.
-        return new Border { Background = Brushes.White, Padding = new Thickness(0, 0, 0, 60), Child = viewer };
+        return new Border { Background = Brushes.White, Padding = new Thickness(0, 60, 0, 60), Child = viewer };
     }, root =>
     {
-        var viewer = (ScrollViewer)((Border)root).Child; var fade = Find<ScrollEdgeFade>(viewer)!; var full = soft ? 48d : 0;
-        Assert.Equal((0, full), (fade.StartFade, fade.EndFade));
-        Scroll(viewer, 1000);
-        Assert.Equal((full, full), (fade.StartFade, fade.EndFade));
+        var viewer = (ScrollViewer)((Border)root).Child; var line = Find<ScrollEdgeLine>(viewer)!; var whole = lined ? 1d : 0;
+        // Its heading stands above it.
+        Assert.Equal((0, whole), (line.Upper, line.Lower));
+        Scroll(viewer, 6); Assert.Equal((whole / 2, whole), (line.Upper, line.Lower));
+        Scroll(viewer, 1000); Assert.Equal((whole, whole), (line.Upper, line.Lower));
         // Under a pinned edge its shadow ends the list.
-        ScrollEdgeFade.SetIsTopCovered(viewer, true); Settle();
-        Assert.Equal((0, full), (fade.StartFade, fade.EndFade));
-        ScrollEdgeFade.SetIsTopCovered(viewer, false); Scroll(viewer, viewer.ScrollableHeight);
-        Assert.Equal((full, 0), (fade.StartFade, fade.EndFade));
-        // Less in a small list, where so much would cover a whole row.
-        viewer.Height = 200; Settle(); Scroll(viewer, 1000);
-        Assert.Equal(soft ? fade.ActualHeight / 10 : 0, fade.StartFade, 3);
+        ScrollEdgeLine.SetIsTopCovered(line, true); Settle();
+        Scroll(viewer, 1010); Assert.Equal((0, whole), (line.Upper, line.Lower));
+        ScrollEdgeLine.SetIsTopCovered(line, false); Scroll(viewer, viewer.ScrollableHeight);
+        Assert.Equal((whole, 0), (line.Upper, line.Lower));
     });
 
     [Theory]
-    [InlineData(0, true)] [InlineData(14, false)]
-    public void A_list_that_reaches_the_foot_of_its_sheet_runs_off_there(double below, bool runsOff) => InWindow(() =>
+    [InlineData(0, true)] [InlineData(8, true)] [InlineData(20, false)]
+    public void A_list_that_reaches_the_edge_of_its_sheet_has_no_line_there(double away, bool reaches) => InWindow(() =>
     {
         var chrome = new ResourceDictionary { Source = new Uri("/Scriblucent;component/Themes/Controls/Chrome.xaml", UriKind.Relative) };
-        var viewer = new ScrollViewer { Style = (Style)chrome["RoundedContentScrollViewerStyle"], Padding = default, Margin = new Thickness(0, 40, 0, 30 + below), Content = new Border { Height = 4000 }, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+        var viewer = new ScrollViewer { Style = (Style)chrome["RoundedContentScrollViewerStyle"], Padding = default, Margin = new Thickness(0, 40 + away, 0, 30 + away), Content = new Border { Height = 4000 }, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             // Sliding in, with its sheet or over it, it already knows where it will stand and what it lies on.
             RenderTransform = new TranslateTransform(0, 4) };
-        return new Grid { Children = { new Border { Background = Brushes.White, Margin = new Thickness(0, 0, 0, 30) }, viewer }, RenderTransform = new TranslateTransform(0, 30) };
+        return new Grid { Children = { new Border { Background = Brushes.White, Margin = new Thickness(0, 40, 0, 30) }, viewer }, RenderTransform = new TranslateTransform(0, 30) };
     }, root =>
     {
-        var viewer = (ScrollViewer)((Grid)root).Children[1]; var fade = Find<ScrollEdgeFade>(viewer)!;
+        var viewer = (ScrollViewer)((Grid)root).Children[1]; var line = Find<ScrollEdgeLine>(viewer)!;
         Scroll(viewer, 1000);
-        Assert.Equal(48, fade.StartFade);
-        Assert.Equal(runsOff ? 0 : 48, fade.EndFade);
+        Assert.Equal(reaches ? (0, 0) : (1, 1), (line.Upper, line.Lower));
     });
 
     [Fact]
-    public void Rows_in_a_card_stay_inside_its_line_and_the_fade_covers_the_first_of_them() => InWindow(() =>
+    public void Rows_in_a_card_go_to_its_line_and_not_over_it() => InWindow(() =>
     {
         var look = new ResourceDictionary { MergedDictionaries = { new() { Source = new Uri("/Scriblucent;component/Themes/Controls/Chrome.xaml", UriKind.Relative) }, new() { Source = new Uri("/Scriblucent;component/Themes/Controls/Lists.xaml", UriKind.Relative) } } };
         look["CardBackground"] = Brushes.White; look["NoteCardBorder"] = Brushes.White;
         // As the app gives every list.
         look[typeof(ScrollViewer)] = new Style(typeof(ScrollViewer)) { Setters = { new Setter(Control.TemplateProperty, look["ScrollerTemplate"]) } };
-        var rows = new ListBox { Style = (Style)look["RowListStyle"], Foreground = Brushes.Black, ItemsSource = Enumerable.Range(0, 100).Select(_ => new Border { Height = 40, Background = Brushes.Black }).ToArray() };
-        return new Grid { Resources = look, Background = Brushes.White, Children = { new RowCard { Content = rows, Height = 300, Margin = new Thickness(20) } } };
+        var closed = new Style(typeof(ListBoxItem)) { Setters = { new Setter(Control.PaddingProperty, new Thickness()), new Setter(Control.BorderThicknessProperty, new Thickness()) } };
+        var rows = new ListBox { Style = (Style)look["RowListStyle"], ItemContainerStyle = closed, Foreground = Brushes.Black, ItemsSource = Enumerable.Range(0, 100).Select(_ => new Border { Height = 40, Background = Brushes.Black }).ToArray() };
+        return new Grid { Resources = look, Background = Brushes.White, UseLayoutRounding = true, Children = { new RowCard { Content = rows, Height = 300, Margin = new Thickness(20) } } };
     }, root =>
     {
         Scroll(Find<ScrollViewer>(root)!, 1000);
-        var picture = new RenderTargetBitmap((int)root.RenderSize.Width, (int)root.RenderSize.Height, 96, 96, PixelFormats.Pbgra32); picture.Render(root);
+        var picture = new RenderTargetBitmap((int)root.RenderSize.Width, (int)root.RenderSize.Height, 96, 96, PixelFormats.Pbgra32);
         var card = Find<RowCard>(root)!; var top = (int)card.TranslatePoint(default, root).Y; var foot = top + (int)card.ActualHeight;
-        byte At(int y) { var pixel = new byte[4]; picture.CopyPixels(new Int32Rect((int)root.RenderSize.Width / 2, y, 1, 1), pixel, 4, 0); return pixel[0]; }
-        Assert.All(new[] { top, top + 1, top + 2, foot - 3, foot - 2, foot - 1 }, y => Assert.True(At(y) >= 245, $"{y - top} of {foot - top}: {At(y)}"));
-        Assert.InRange(At(top + 150), 0, 40);
-    });
-
-    [Fact]
-    public void What_the_keyboard_goes_to_stands_clear_of_the_fade_and_what_is_clicked_does_not_move() => InWindow(() =>
-    {
-        var chrome = new ResourceDictionary { Source = new Uri("/Scriblucent;component/Themes/Controls/Chrome.xaml", UriKind.Relative) };
-        var rows = new StackPanel();
-        for (var i = 0; i < 100; i++) rows.Children.Add(new Border { Height = 40 });
-        return new Border { Background = Brushes.White, Padding = new Thickness(0, 0, 0, 60), Child = new ScrollViewer { Style = (Style)chrome["RoundedContentScrollViewerStyle"], Content = rows, VerticalScrollBarVisibility = ScrollBarVisibility.Auto } };
-    }, root =>
-    {
-        var viewer = (ScrollViewer)((Border)root).Child; var fade = Find<ScrollEdgeFade>(viewer)!; var rows = ((StackPanel)viewer.Content).Children;
-        double Top(int row) => rows[row].TranslatePoint(default, fade).Y;
-        void Go(int row) { ((FrameworkElement)rows[row]).BringIntoView(); Settle(); }
-        Scroll(viewer, 1010); var at = viewer.VerticalOffset; var first = Enumerable.Range(0, 100).First(row => Top(row) >= 0);
-        Go(first); Assert.Equal(at, viewer.VerticalOffset);
-        // As after a key really pressed.
-        typeof(InputManager).GetProperty(nameof(InputManager.MostRecentInputDevice))!.SetValue(InputManager.Current, Keyboard.PrimaryDevice);
-        Go(first); Assert.InRange(Top(first), 47.5, 60);
-        Go(first + 20); Assert.InRange(Top(first + 20) + 40, fade.ActualHeight - 60, fade.ActualHeight - 47.5);
-        Go(0); Assert.Equal(0, viewer.VerticalOffset);
-        Go(99); Assert.Equal(viewer.ScrollableHeight, viewer.VerticalOffset);
+        byte At(int y) { picture.Clear(); picture.Render(root); var pixel = new byte[4]; picture.CopyPixels(new Int32Rect((int)root.RenderSize.Width / 2, y, 1, 1), pixel, 4, 0); return pixel[0]; }
+        Assert.All(new[] { top, foot - 1 }, y => Assert.True(At(y) >= 245, $"{y - top} of {foot - top}: {At(y)}"));
+        Assert.All(new[] { top + 1, top + 2, top + 150, foot - 4, foot - 3 }, y => Assert.InRange(At(y), 0, 40));
+        // The line under the last row is left out.
+        Scroll(Find<ScrollViewer>(root)!, 1e6);
+        Assert.True(At(foot - 4) >= 180); Assert.True(At(foot - 3) >= 245);
     });
 
     private static TextBox Field()

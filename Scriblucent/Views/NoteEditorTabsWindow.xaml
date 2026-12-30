@@ -227,7 +227,6 @@
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
                         <Button x:Name="PagesHide" Style="{StaticResource SidebarButtonStyle}" Margin="0,0,0,10" Click="PagesHide_Click"
                                 ToolTip="{Binding [HidePages], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [HidePages], Source={StaticResource Loc}}">
@@ -292,11 +291,12 @@
                         </Border>
                         <DockPanel Grid.Row="4">
                             <!-- Under the list, never over a page someone may want next. -->
-                            <controls:TrashedNotice x:Name="PagesTrashed" DockPanel.Dock="Bottom" Margin="8,8,8,4"/>
+                            <controls:TrashedNotice x:Name="PagesTrashed" DockPanel.Dock="Bottom" Margin="8,0,8,12"/>
+                            <Separator DockPanel.Dock="Bottom" Style="{StaticResource SidebarSeparatorStyle}" Margin="8,0,8,12" HorizontalAlignment="Stretch"/>
                             <pagetree:PageTreeView x:Name="PagesTree"/>
                         </DockPanel>
                         <!-- While several pages are chosen: how many, and what can be done with them. -->
-                        <DockPanel x:Name="PagesSelectionBar" Grid.Row="5" Margin="16,8,0,0" Visibility="Collapsed">
+                        <DockPanel x:Name="PagesSelectionBar" Grid.Row="5" Margin="16,0,0,8" Visibility="Collapsed">
                             <Button x:Name="PagesSelectionMore" DockPanel.Dock="Right" Style="{StaticResource QuietIconButtonStyle}" Focusable="False" Width="32" Height="32"
                                     Content="{icons:Icon MoreVertical}" ToolTip="{Binding [MassSelectMoreActions], Source={StaticResource Loc}}"
                                     AutomationProperties.Name="{Binding [MassSelectMoreActions], Source={StaticResource Loc}}" Click="PagesSelectionMore_Click"/>
@@ -306,8 +306,7 @@
                                     Content="{icons:Icon Duplicate}" ToolTip="{Binding [Duplicate], Source={StaticResource Loc}}" Click="PagesDuplicateSelected_Click"/>
                             <TextBlock x:Name="PagesSelectionCount" VerticalAlignment="Center" Foreground="{DynamicResource TextColorSecondary}"/>
                         </DockPanel>
-                        <Separator Grid.Row="6" Style="{StaticResource SidebarSeparatorStyle}" HorizontalAlignment="Stretch"/>
-                        <Button x:Name="PagesNew" Grid.Row="7" Style="{StaticResource SidebarButtonStyle}" Margin="0" Click="PagesNew_Click"
+                        <Button x:Name="PagesNew" Grid.Row="6" Style="{StaticResource SidebarButtonStyle}" Margin="0" Click="PagesNew_Click"
                                 ToolTip="{Binding [NewPage], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [NewPage], Source={StaticResource Loc}}">
                             <Grid VerticalAlignment="Center">
                                 <Grid.ColumnDefinitions>
@@ -319,7 +318,7 @@
                             </Grid>
                         </Button>
                         <!-- The trash, as the dashboard's sidebar has it: its panel, showing pages. -->
-                        <Button x:Name="PagesTrash" Grid.Row="8" Style="{StaticResource SidebarButtonStyle}" Margin="0" Click="PagesTrash_Click"
+                        <Button x:Name="PagesTrash" Grid.Row="7" Style="{StaticResource SidebarButtonStyle}" Margin="0" Click="PagesTrash_Click"
                                 ToolTip="{Binding [Trash], Source={StaticResource Loc}}" AutomationProperties.Name="{Binding [Trash], Source={StaticResource Loc}}">
                             <Grid VerticalAlignment="Center">
                                 <Grid.ColumnDefinitions>
