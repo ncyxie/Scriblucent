@@ -406,6 +406,19 @@ internal static partial class Program
             Step("sorted by hand", () => { library.SortKey = "manual"; Pump(300); }, undo: false);
             Step("a card before another", () => { var last = library.Shown.Where(i => i.Document.GroupId is null).Select(i => i.Title).ToList(); CarryCard(last[^1], () => Card(last[0]), .12); });
             Step("a card after another", () => { var last = library.Shown.Where(i => i.Document.GroupId is null).Select(i => i.Title).ToList(); CarryCard(last[0], () => Card(last[1]), .88); });
+            Step("by keyboard, clear of the bar", () =>
+            {
+                Chosen("Alpha", "Beta"); Scroller().ScrollToVerticalOffset(0); Pump(300); Card("Alpha").Focus(); ControlTree(Card("Alpha")).OfType<CollectionSelectionFrame>().FirstOrDefault()?.Focus();
+                var bar = (FrameworkElement)main.FindName("DashboardSelectionDock"); var reached = new List<string>(); double least = double.MaxValue;
+                for (var press = 0; press < 12; press++)
+                {
+                    input.Key(main, Key.Down, 450); if (Keyboard.FocusedElement is not CollectionSelectionFrame card) continue;
+                    var room = bar.TranslatePoint(new Point(), main).Y - card.TranslatePoint(new Point(0, card.ActualHeight), main).Y; least = Math.Min(least, room);
+                    var title = (card.DataContext as ILibraryItem)?.Title ?? "?"; if (!reached.Contains(title)) reached.Add(title);
+                }
+                Say($"    reached {string.Join(", ", reached)}; the least room above the bar {least:0}");
+                if (reached.Count < 3 || least < 0) throw new Exception($"a card stops behind the bar ({least:0}), or the keys reached too few ({reached.Count})"); Done();
+            });
             Step("of different groups, before a card", () => { var one = library.Shown.Where(i => i.Document.GroupId is null && !i.IsPinned).Select(i => i.Title).ToList(); Chosen("Alpha", one[^1]); CarryCard(one[^1], () => Card(one[0]), .12); Pump(300); Done(); });
             Step("later, from the menu", () => { var one = library.Shown.First(i => i.Document.GroupId is null).Title; Menu(one, "ReorderLater"); });
 

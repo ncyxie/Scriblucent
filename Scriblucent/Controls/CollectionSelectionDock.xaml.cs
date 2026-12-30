@@ -30,7 +30,8 @@ public partial class CollectionSelectionDock : UserControl
     private bool? _presented;
     private double _visibleHeight;
     private FrameworkElement? _slot;
-    private bool _compact;
+    private FrameworkElement? _list;
+    private bool _compact, _bringing;
     // Only the scroll extent gets clearance; the collection viewport never shrinks.
     public static readonly DependencyProperty ClearanceProperty = DependencyProperty.RegisterAttached("Clearance", typeof(double), typeof(CollectionSelectionDock),
         new FrameworkPropertyMetadata(0d, FrameworkPropertyMetadataOptions.Inherits | FrameworkPropertyMetadataOptions.AffectsMeasure));
@@ -158,7 +159,7 @@ public partial class CollectionSelectionDock : UserControl
     }
     internal void Dispose()
     {
-        _operation?.Cancel();
+        _operation?.Cancel(); Follow(null);
         _openMenu?.SetCurrentValue(ContextMenu.IsOpenProperty, false);
         if (_selection is not null) _selection.Changed -= SelectionChanged;
         _selection = null; _primaryAction = _secondaryAction = _deleteAction = null; _menu = null;
@@ -209,6 +210,25 @@ public partial class CollectionSelectionDock : UserControl
         if (_presented == true && ActualHeight > 0) _visibleHeight = ActualHeight;
         double clearance = _shown == true ? Math.Max(96, _visibleHeight + (_slot?.Margin.Bottom ?? 16) + 20) : 0;
         SetValue(ScrollClearanceKey, clearance);
+        if (_shown == true) Follow((ScrollTarget as ScrollViewer ?? (ScrollTarget is { } target ? FindScroll(target) : null))?.Content as FrameworkElement);
+    }
+    // Heard inside the list: its scroll viewer would answer first.
+    private void Follow(FrameworkElement? list)
+    {
+        if (ReferenceEquals(list, _list)) return;
+        if (_list is not null) _list.RequestBringIntoView -= BringClear;
+        _list = list;
+        if (list is not null) list.RequestBringIntoView += BringClear;
+    }
+    // What is brought into view stops above the island, not behind it.
+    private void BringClear(object sender, RequestBringIntoViewEventArgs e)
+    {
+        if (_bringing || _shown != true || e.TargetObject is not FrameworkElement part) return;
+        var place = e.TargetRect.IsEmpty ? new Rect(part.RenderSize) : e.TargetRect;
+        place.Height += ScrollClearance;
+        e.Handled = _bringing = true;
+        try { part.BringIntoView(place); }
+        finally { _bringing = false; }
     }
     private static void SetLabel(Button button, string text) { button.ToolTip = text; AutomationProperties.SetName(button, text); }
     private void ToggleAll()
