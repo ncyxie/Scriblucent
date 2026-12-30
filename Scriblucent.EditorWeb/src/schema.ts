@@ -131,7 +131,7 @@ export const NoteFontFamily = FontFamily.extend({
             const name = String(attributes.fontFamily ?? '').replace(/["';{}]/g, '').trim();
             // The run's lines use its own font's line height (unknown fonts fall back to the note's).
             return name
-              ? { style: `font-family: "${name}", "Segoe UI Symbol"; line-height: calc(var(--lh) * var(${fontLineVariable(name)}, var(--note-line)))` }
+              ? { style: `font-family: "${name}", "Note emoji", "Segoe UI Symbol"; line-height: calc(var(--lh) * var(${fontLineVariable(name)}, var(--note-line)))` }
               : {};
           },
         },

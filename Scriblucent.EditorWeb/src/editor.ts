@@ -288,7 +288,7 @@ function applyOptions(options: EditorOptions) {
   if (options.fontLines) setFontLines(options.fontLines);
   const root = document.documentElement.style;
   for (const [name, value] of Object.entries(options.theme ?? {})) root.setProperty(`--${name}`, value);
-  root.setProperty('--note-font', `"${noteOptions.fontFamily}", "Segoe UI Symbol", sans-serif`);
+  root.setProperty('--note-font', `"${noteOptions.fontFamily}", "Note emoji", "Segoe UI Symbol", sans-serif`);
   root.setProperty('--note-size', `${noteOptions.fontSize}px`);
   root.setProperty('--note-line', String(noteOptions.lineSpacing));
   root.setProperty('--note-zoom', String(noteOptions.zoom));

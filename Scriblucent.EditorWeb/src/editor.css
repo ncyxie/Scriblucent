@@ -1,3 +1,6 @@
+/* Emoji have Windows' own colours. Signs that are text as well (a tick, a star, an arrow) stay as the words are. */
+@font-face { font-family: "Note emoji"; src: local("Segoe UI Emoji"); unicode-range: U+231a-231b, U+23e9-23ec, U+23f0, U+23f3, U+25fd-25fe, U+2614-2615, U+2648-2653, U+267f, U+2693, U+26a1, U+26aa-26ab, U+26bd-26be, U+26c4-26c5, U+26ce, U+26d4, U+26ea, U+26f2-26f3, U+26f5, U+26fa, U+26fd, U+2705, U+270a-270b, U+2728, U+274c, U+274e, U+2753-2755, U+2757, U+2795-2797, U+27b0, U+27bf, U+2b1b-2b1c, U+2b50, U+2b55, U+1f000-1faff, U+200d, U+20e3, U+fe0f; }
+
 /* Theme values arrive from the app (WebEditorSurface) as --variables; these are light fallbacks.
    Until they do, the page is see-through, so the view's own background (already the theme's)
    shows: a view made ahead of time never flashes white in the dark theme. */
@@ -10,7 +13,7 @@
   /* The mark of what is chosen or has the keyboard, as in the app (SelectionLight): a fine edge, its light outwards. */
   --chosen: 0 0 0 1px var(--rim-body, var(--link)), 0 0 7px 1px var(--rim-light, var(--link));
   --chosen-near: 0 0 0 1px var(--rim-body, var(--link)), 0 0 4px 1px var(--rim-light, var(--link));
-  --note-font: "Calibri", "Segoe UI Symbol", sans-serif;
+  --note-font: "Calibri", "Note emoji", "Segoe UI Symbol", sans-serif;
   --note-size: 14px;
   --note-zoom: 1;
   --padding-x: 18px;
