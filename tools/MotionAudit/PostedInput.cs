@@ -104,7 +104,7 @@ internal sealed class PostedInput
     /// and drops a move the cursor says is elsewhere. In this process only, the cursor is the one
     /// these messages carry: GetCursorPos answers with it. The real pointer is never moved or read.
     /// </summary>
-    private static class VirtualCursor
+    internal static class VirtualCursor
     {
         [UnmanagedFunctionPointer(CallingConvention.Winapi)] private delegate int Reader(IntPtr point);
         [DllImport("kernel32.dll")] private static extern bool VirtualProtect(IntPtr address, UIntPtr size, uint protect, out uint old);

@@ -131,6 +131,7 @@ internal static partial class Program
                     else if (args.Contains("--shown-notes")) ProbeShownNotes();
                     else if (args.Contains("--page-tree-look")) ProbePageTreeLook();
                     else if (args.Contains("--look")) ProbeLook();
+                    else if (args.Contains("--showcase")) ProbeShowcase();
                     else if (args.Contains("--everyday")) ProbeEveryday(args.First(a => a.StartsWith("--part="))["--part=".Length..], args.Contains("--dark") ? "Dark" : "Light", args.Contains("--lt") ? "lt" : "en");
                     else if (args.Contains("--interaction-frames")) ProbeInteractionFrames();
                     else if (args.Contains("--web-editor-structure")) ProbeWebEditorStructure();
