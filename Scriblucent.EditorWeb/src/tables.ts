@@ -507,15 +507,17 @@ class ResponsiveTableView implements NodeView {
     const style = getComputedStyle(parent), edge = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--padding-x')) || 0;
     return Math.max(this.dom.clientWidth, parent.clientWidth - parseFloat(style.paddingLeft || '0') - edge - 8 / (noteOptions.zoom || 1));
   }
+  /** What a table takes beside its columns: the space between cells, or its outer border, which joined borders leave out of its width. */
+  private beside(columns: number) { return this.node.attrs.cellSpacing * (columns + 1) || 1; }
   schedule() {
     const widths = this.preview ?? columnWidths(this.node);
-    this.dom.style.setProperty('--table-width', `${widths.reduce((a, b) => a + b, 0) + this.node.attrs.cellSpacing * (widths.length + 1)}px`);
+    this.dom.style.setProperty('--table-width', `${widths.reduce((a, b) => a + b, 0) + this.beside(widths.length)}px`);
     cancelAnimationFrame(this.frame); this.frame = requestAnimationFrame(() => this.layout());
   }
   layout() {
     const widths = this.preview ?? columnWidths(this.node), total = widths.reduce((a, b) => a + b, 0);
     const spacing = this.node.attrs.cellSpacing, gaps = spacing * (widths.length + 1);
-    const factor = this.dom.clientWidth > 0 ? Math.min(1, Math.max(1, this.dom.clientWidth - gaps) / total) : 1;
+    const factor = this.dom.clientWidth > 0 ? Math.min(1, Math.max(1, this.dom.clientWidth - this.beside(widths.length)) / total) : 1;
     while (this.colgroup.children.length > widths.length) this.colgroup.lastChild!.remove();
     widths.forEach((width, i) => {
       const col = this.colgroup.children[i] as HTMLTableColElement | undefined ?? this.colgroup.appendChild(document.createElement('col'));

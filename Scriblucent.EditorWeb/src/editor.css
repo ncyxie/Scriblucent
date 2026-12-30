@@ -521,7 +521,7 @@ body.columns-resizing, body.columns-resizing * { cursor:col-resize !important; u
 .note-attachment button:focus-visible { outline:none; box-shadow:var(--chosen-near); position:relative; z-index:1; }
 .attachment-menu > button { display:flex; align-items:center; gap:10px; }
 .attachment-menu > button svg { width:16px; height:16px; flex-shrink:0; }
-.attachment-menu :is(button,input):focus-visible { outline:none; box-shadow:var(--chosen-near); position:relative; z-index:1; }
+.structural-menu :is(button,input,select):focus-visible { outline:none; box-shadow:var(--chosen-near); position:relative; z-index:1; }
 .attachment-volume-row { display:flex; align-items:center; gap:12px; padding:8px 10px; color:var(--menu-foreground); }
 .attachment-volume { min-width:0; flex:1; width:90px; accent-color:var(--link); }
 :is(.output-mode,.read-only) .note-attachment :is(.attachment-actions,.attachment-menu) { display:none; }
