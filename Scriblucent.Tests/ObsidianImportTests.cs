@@ -142,6 +142,19 @@ public class ObsidianImportTests
         Assert.Equal(["zotero://select/1"], note.BrokenLinks);
     }
 
+    [Fact]
+    public void Footnotes_arrive_as_footnotes_in_the_order_of_their_numbers()
+    {
+        var note = Convert("| a |\n|---|\n| Cell[^late] |\n\nFirst[^x], again[^late] and here^[in place].\n\n[^x]: Words with **bold**.\n\n    A second paragraph.\n[^late]: Late words[^x].\n[^unused]: Never.");
+        var numbers = All(note.Doc).Where(n => Type(n) == "footnoteRef").Select(n => ScribDoc.Text(n["attrs"]!["id"])).ToList();
+        var list = Blocks(note)[^1]!["content"]!.AsArray();
+        Assert.Equal(["Late words.", "Words with bold.A second paragraph.", "in place"], list.Select(words => string.Concat(All(words!).Select(n => ScribDoc.Text(n["text"])))));
+        Assert.Equal(list.Select(words => ScribDoc.Text(words!["attrs"]!["id"])), numbers.Distinct());
+        Assert.Equal(4, numbers.Count);
+        Assert.True(ScribDoc.TryParse(ScribDoc.Serialize(note.Doc), out _));
+        Assert.Empty(note.Simplified);
+    }
+
     [Theory]
     [InlineData("Use `# %% [[ ]]` here\n\nKept", "Use # %% [[ ]] here|Kept")]
     [InlineData("Use ``a ` %%`` and %%hidden%% this\n\nKept", "Use a ` %% and  this|Kept")]
@@ -223,8 +236,8 @@ public class ObsidianImportTests
         Assert.Contains(All(note.Doc), n => Type(n) == "mathInline" && ScribDoc.Text(n["attrs"]!["latex"]) == "x^2");
         Assert.Contains(All(note.Doc), n => Type(n) == "mathBlock" && ScribDoc.Text(n["attrs"]!["latex"]) == "\\frac{a}{b}");
         Assert.Contains(All(note.Doc), n => Type(n) == "codeBlock" && ScribDoc.Text(n["attrs"]?["language"]) == "dataview");
-        Assert.Equal("orderedList", Type(Blocks(note)[^1]));
-        Assert.Equal(["footnote", "query"], note.Simplified);
+        Assert.Equal("footnotes", Type(Blocks(note)[^1]));
+        Assert.Equal(["query"], note.Simplified);
     }
 
     [Fact]

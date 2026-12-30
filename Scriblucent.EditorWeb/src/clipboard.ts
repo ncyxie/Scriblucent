@@ -11,6 +11,7 @@ import { HeadingScale } from './textBlocks';
 import { markPastedFormulas } from './mathPaste';
 import { FormattingStep } from './paragraphs';
 import { copiedPart } from './pasteHtml';
+import { footnotesOf, withoutFootnoteList } from './footnotes';
 
 /** Copy inherited note typography explicitly so a fragment keeps its appearance elsewhere. */
 export function selectionFragment(editor: Editor) {
@@ -26,7 +27,7 @@ export function selectionFragment(editor: Editor) {
     }
     return node.copy(Fragment.fromArray(Array.from({ length: node.childCount }, (_, i) => inherit(node.child(i),size))));
   };
-  let selected = editor.state.selection.content();
+  let selected = withoutFootnoteList(editor.state.selection.content());
   // Chosen cells come as bare rows; what is copied is a table of them, here and in other apps.
   if (editor.state.selection instanceof CellSelection) {
     const rows = selected.content.firstChild!.type.spec.tableRole === 'table' ? selected.content.firstChild!.content : selected.content;
@@ -42,8 +43,17 @@ export function selectionFragment(editor: Editor) {
     const c=image.attrs.caption,number=(counts.get(c.label)??0)+1;counts.set(c.label,number);
     captions.set(image.attrs.mediaId,captionText(c,number));
   }
-  const wrapper=document.createElement('div');
-  wrapper.append(DOMSerializer.fromSchema(editor.schema).serializeFragment(slice.content));
+  const footnotes=footnotesOf(slice.content,editor.state.doc);
+  const wrapper=document.createElement('div'),write=DOMSerializer.fromSchema(editor.schema);
+  wrapper.append(write.serializeFragment(slice.content));
+  // Elsewhere footnotes are a number and, at the end, their words.
+  const number=(id:string)=>String(footnotes.findIndex(note=>note.attrs.id===id)+1||'');
+  for(const ref of wrapper.querySelectorAll<HTMLElement>('sup[data-footnote-ref]')) {ref.textContent=number(ref.dataset.footnoteRef!);ref.removeAttribute('data-footnote-ref');}
+  if(footnotes.length) wrapper.append(document.createElement('hr'));
+  for(const note of footnotes) {
+    const words=document.createElement('div'),mark=document.createElement('sup');words.append(write.serializeFragment(note.content));
+    mark.textContent=number(note.attrs.id);(words.querySelector('p')??words).prepend(mark,' ');wrapper.append(...words.childNodes);
+  }
   for(const picture of wrapper.querySelectorAll<HTMLElement>('span[data-note-picture]')) {
     const attrs=JSON.parse(picture.dataset.notePicture!);const img=picture.querySelector('img')!;
     const caption=captions.get(attrs.mediaId);
@@ -55,7 +65,7 @@ export function selectionFragment(editor: Editor) {
     }
     img.style.verticalAlign='middle';
   }
-  return {slice:slice.toJSON(),html:wrapper.innerHTML,pictureLayout:layout,captions:Object.fromEntries(captions)};
+  return {slice:{...slice.toJSON(),...footnotes.length&&{footnotes:footnotes.map(note=>note.toJSON())}},html:wrapper.innerHTML,pictureLayout:layout,captions:Object.fromEntries(captions)};
 }
 
 export function fragmentSlice(editor: Editor, value: unknown): Slice {
@@ -69,6 +79,12 @@ export function fragmentSlice(editor: Editor, value: unknown): Slice {
   while(end && !end.isLeaf) {right++;end=end.lastChild;}
   if((data.openStart??0)>left || (data.openEnd??0)>right) throw Error('Invalid open fragment depth');
   return new Slice(doc.content,data.openStart??0,data.openEnd??0);
+}
+
+/** The words of the footnotes whose numbers the fragment holds. */
+export function fragmentFootnotes(editor: Editor, value: unknown): readonly PMNode[] {
+  const {footnotes}=value as {footnotes?:JSONContent[]};
+  return footnotes?.length?validatedDocument(editor.schema,{type:'doc',content:[{type:'paragraph'},{type:'footnotes',content:footnotes}]}).lastChild!.children:[];
 }
 
 /** Parse HTML without loading its image URLs. Native code imports only embedded/local bytes. */

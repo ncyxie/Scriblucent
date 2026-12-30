@@ -26,7 +26,7 @@ internal static class DocumentFragment
         if (root.ValueKind != JsonValueKind.Object || JsonObject.Create(root) is not { } envelope || ScribDoc.Integer(envelope["version"]) != 1
             || envelope["slice"] is not JsonObject slice || envelope["media"] is not JsonObject media
             || !root.GetProperty("slice").TryGetProperty("content", out var content)
-            || !ScribDoc.TryParse($$"""{"type":"doc","content":{{content.GetRawText()}}}""", out var doc)) throw new InvalidDataException("Invalid note clipboard fragment.");
+            || !ScribDoc.TryParse(WithFootnotes(content, root.GetProperty("slice")), out var doc)) throw new InvalidDataException("Invalid note clipboard fragment.");
         foreach (var key in new[] { "openStart", "openEnd" })
             if (slice[key] is not null && (ScribDoc.Integer(slice[key]) is not { } depth || depth < 0 || depth > 64))
                 throw new InvalidDataException("Invalid clipboard selection depth.");
@@ -38,5 +38,31 @@ internal static class DocumentFragment
         return envelope;
     }
 
-    internal static JsonObject Document(JsonObject slice) => new() { ["type"] = "doc", ["content"] = slice["content"]?.DeepClone() ?? new JsonArray() };
+    private static string WithFootnotes(JsonElement content, JsonElement slice)
+    {
+        var blocks = content.GetRawText();
+        if (slice.TryGetProperty("footnotes", out var footnotes) && footnotes.ValueKind == JsonValueKind.Array && footnotes.GetArrayLength() > 0)
+            blocks = $$"""{{blocks.AsSpan().TrimEnd()[..^1]}},{"type":"footnotes","content":{{footnotes.GetRawText()}}}]""";
+        return $$"""{"type":"doc","content":{{blocks}}}""";
+    }
+
+    /// <summary>The copied piece as a note, with the words of its footnotes at the end.</summary>
+    internal static JsonObject Document(JsonObject slice)
+    {
+        var blocks = slice["content"]?.DeepClone().AsArray() ?? [];
+        if (slice["footnotes"] is JsonArray { Count: > 0 } footnotes) blocks.Add((JsonNode)new JsonObject { ["type"] = "footnotes", ["content"] = footnotes.DeepClone() });
+        return new() { ["type"] = "doc", ["content"] = blocks };
+    }
+
+    /// <summary>Puts the piece back as <see cref="Document"/> gave it.</summary>
+    internal static void Keep(JsonObject slice, JsonObject doc)
+    {
+        var blocks = doc["content"]!.DeepClone().AsArray();
+        if (slice["footnotes"] is JsonArray { Count: > 0 })
+        {
+            slice["footnotes"] = blocks[^1]!["content"]!.DeepClone();
+            blocks.RemoveAt(blocks.Count - 1);
+        }
+        slice["content"] = blocks;
+    }
 }

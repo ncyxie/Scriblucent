@@ -54,7 +54,7 @@ internal sealed class ImportedText
 /// <summary>The kinds of content <see cref="ImportedText.Simplified"/> names.</summary>
 internal static class Simplification
 {
-    internal const string EmbeddedNote = "embedded-note", Footnote = "footnote", Html = "html", Properties = "properties",
+    internal const string EmbeddedNote = "embedded-note", Html = "html", Properties = "properties",
         RemotePicture = "remote-picture", Query = "query", UnsupportedPicture = "unsupported-picture";
 }
 

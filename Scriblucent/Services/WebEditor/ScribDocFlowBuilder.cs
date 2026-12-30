@@ -48,7 +48,7 @@ internal static class ScribDocFlowBuilder
     internal static IReadOnlyList<JsonObject> PortableParts(JsonObject doc)
     {
         const int PartBlocks = 20;
-        var content = ScribDocPortable.Project(doc)["content"] as JsonArray ?? [];
+        var content = ScribDocFootnotes.Plain(ScribDocPortable.Project(doc), raised: true)["content"] as JsonArray ?? [];
         var blocks = content.ToArray();
         content.Clear();
         return [.. blocks.Chunk(PartBlocks).Select(part => new JsonObject { ["type"] = "doc", ["content"] = new JsonArray(part) })];
@@ -75,7 +75,7 @@ internal static class ScribDocFlowBuilder
         var document = new FlowDocument();
         if (family is not null) document.FontFamily = family;
         if (size > 0) document.FontSize = size;
-        AddBlocks(document.Blocks, doc["content"] as JsonArray);
+        AddBlocks(document.Blocks, ScribDocFootnotes.Plain(doc, raised: true)["content"] as JsonArray);
         if (document.Blocks.Count == 0)
             document.Blocks.Add(new Paragraph());
         ApplyLineSpacing(document.Blocks, size > 0 ? family : null, size, noteLineSpacing);

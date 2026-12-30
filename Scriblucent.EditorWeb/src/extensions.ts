@@ -39,6 +39,7 @@ import { BlockAnchors } from './anchors';
 import { BulkFormatting } from './bulkFormat';
 import { PartialNote } from './documentLoad';
 import { NoteAttachment } from './attachments';
+import { Footnote, FootnoteRef, Footnotes, NoteFootnotes } from './footnotes';
 
 /**
  * Keeps only the listed shortcuts of an extension. The editor's keys follow the RichTextBox
@@ -66,8 +67,8 @@ export const NoteRuleSettings = { enableInputRules: false, enablePasteRules: ['l
 
 export function noteExtensions(): AnyExtension[] {
   return [
-    Document,
-    BlockAnchors, NoteToggle, ToggleTitle, ToggleBody, NoteColumn, NoteColumns, NoteAttachment,
+    Document.extend({ content: 'block+ footnotes?' }),
+    BlockAnchors, NoteToggle, ToggleTitle, ToggleBody, NoteColumn, NoteColumns, NoteAttachment, FootnoteRef, Footnotes, Footnote, NoteFootnotes,
     onlyShortcuts(Paragraph, []).extend({ addNodeView: () => patchingBlockView }),
     Text,
     onlyShortcuts(Bold, ['Mod-b', 'Mod-B']),

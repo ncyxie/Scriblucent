@@ -77,7 +77,9 @@ internal static class ScribDoc
             while (start.Count < MaxBlocks && reader.Read() && reader.TokenType == JsonTokenType.StartObject
                 && JsonElement.TryParseValue(ref reader, out var block))
             {
-                if (!ValidNode(block.Value, 1, ids) || !BlockTypes.Contains(Text(Value(block, "type"))!)) return null;
+                if (!ValidNode(block.Value, 1, ids)) return null;
+                if (Text(Value(block, "type")) == "footnotes") break;
+                if (!BlockTypes.Contains(Text(Value(block, "type"))!)) return null;
                 start.Add(JsonObject.Create(block.Value));
             }
             return start.Count > 0 ? new JsonObject { ["type"] = "doc", ["content"] = start } : null;
@@ -90,11 +92,13 @@ internal static class ScribDoc
     {
         private readonly HashSet<Guid> _pictures = [];
         private readonly HashSet<string> _blocks = new(StringComparer.OrdinalIgnoreCase);
+        private readonly HashSet<string> _footnotes = new(StringComparer.OrdinalIgnoreCase);
         private readonly Dictionary<Guid, string?> _files = [];
 
         internal bool Add(string type, JsonElement attrs)
         {
             if (Text(Value(attrs, "blockId")) is { } id && (!Guid.TryParse(id, out _) || !_blocks.Add(id))) return false;
+            if (type == "footnote") return _footnotes.Add(Text(Value(attrs, "id"))!);
             if (type == "image") return _pictures.Add(Guid.Parse(Text(Value(attrs, "mediaId"))!));
             if (type != "attachment") return true;
             var file = Guid.Parse(Text(Value(attrs, "mediaId"))!);
@@ -140,16 +144,19 @@ internal static class ScribDoc
         if (marks is { } list)
         {
             if (list.ValueKind != JsonValueKind.Array || !ValidMarks(list)) return false;
-            if (list.GetArrayLength() > 0 && type is not ("text" or "hardBreak" or "image" or "mathInline")) return false;
+            if (list.GetArrayLength() > 0 && type is not ("text" or "hardBreak" or "image" or "mathInline" or "footnoteRef")) return false;
         }
         if (content is { ValueKind: not JsonValueKind.Array }) return false;
         var count = 0;
-        string? first = null, second = null;
+        string? first = null, second = null, last = null;
         if (content is { } children)
             foreach (var child in children.EnumerateArray())
             {
                 if (!ValidNode(child, depth + 1, ids)) return false;
                 var name = Text(Value(child, "type"))!;
+                // The footnotes are a note's last block, after others.
+                if (last == "footnotes" || name == "footnotes" && count == 0) return false;
+                last = name;
                 if (!Holds(type, name) || type == "codeBlock" && Value(child, "marks") is { } styled && styled.GetArrayLength() > 0) return false;
                 if (count == 0) first = name; else if (count == 1) second = name;
                 count++;
@@ -163,6 +170,8 @@ internal static class ScribDoc
                 || weights.ValueKind == JsonValueKind.Array && weights.GetArrayLength() == count && weights.EnumerateArray().All(w => Number(w) is > 0))
                 && (Value(attrs, "width") is not { } width || Number(width) is > 0 and <= 100000),
             "attachment" => ScribDocFiles.Valid(attrs is { } file ? JsonObject.Create(file) : null),
+            "footnoteRef" => Guid.TryParse(Text(Value(attrs, "id")), out _),
+            "footnote" => count > 0 && Guid.TryParse(Text(Value(attrs, "id")), out _),
             "mathInline" or "mathBlock" => Text(Value(attrs, "latex")) is not null,
             "listItem" or "taskItem" => first == "paragraph",
             "table" => count > 0 && ScribDocTables.TryRead(JsonObject.Create(node)!, out _),
@@ -176,7 +185,7 @@ internal static class ScribDoc
     /// <summary>Whether a block may hold a child of this type.</summary>
     private static bool Holds(string type, string child) => type switch
     {
-        "paragraph" or "heading" or "toggleTitle" => child is "text" or "hardBreak" or "image" or "mathInline",
+        "paragraph" or "heading" or "toggleTitle" => child is "text" or "hardBreak" or "image" or "mathInline" or "footnoteRef",
         "codeBlock" => child == "text",
         "bulletList" or "orderedList" => child == "listItem",
         "taskList" => child == "taskItem",
@@ -184,7 +193,9 @@ internal static class ScribDoc
         "columns" => child == "column",
         "table" => child == "tableRow",
         "tableRow" => child is "tableCell" or "tableHeader",
-        "doc" or "blockquote" or "callout" or "tableCell" or "tableHeader" or "toggleBody" or "column" or "listItem" or "taskItem" => BlockTypes.Contains(child),
+        "footnotes" => child == "footnote",
+        "doc" => child == "footnotes" || BlockTypes.Contains(child),
+        "footnote" or "blockquote" or "callout" or "tableCell" or "tableHeader" or "toggleBody" or "column" or "listItem" or "taskItem" => BlockTypes.Contains(child),
         _ => false
     };
 
@@ -233,11 +244,11 @@ internal static class ScribDoc
         ("tableCell tableHeader", "colspan rowspan colwidth align shading padding borderWidths borderColor"),
         ("image", "mediaId src width height lockAspect wrap side offsetX offsetY zIndex caption positioning"),
         ("callout", "kind title icon iconSrc tint titleColor"), ("mathInline mathBlock", "latex"),
-        ("toggle", "level"), ("columns", "weights width"), ("attachment", "mediaId src name size mime"));
+        ("footnoteRef footnote", "id"), ("toggle", "level"), ("columns", "weights width"), ("attachment", "mediaId src name size mime"));
 
     private static readonly HashSet<string> NodeTypes = ["doc", "paragraph", "text", "hardBreak", "heading", "blockquote", "codeBlock", "horizontalRule",
         "bulletList", "orderedList", "taskList", "listItem", "taskItem", "table", "tableRow", "tableCell", "tableHeader", "image",
-        "callout", "mathInline", "mathBlock", "toggle", "toggleTitle", "toggleBody", "columns", "column", "attachment"];
+        "callout", "mathInline", "mathBlock", "toggle", "toggleTitle", "toggleBody", "columns", "column", "attachment", "footnoteRef", "footnotes", "footnote"];
     private static readonly HashSet<string> MarkTypes = ["bold", "italic", "underline", "strike", "subscript", "superscript", "textStyle", "highlight", "link", "code"];
     private static readonly HashSet<string> BlockTypes = ["paragraph", "heading", "blockquote", "codeBlock", "horizontalRule", "bulletList", "orderedList", "taskList", "table",
         "callout", "mathBlock", "toggle", "columns", "attachment"];

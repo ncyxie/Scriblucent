@@ -155,7 +155,7 @@ public partial class NoteEditorWindow
             }
             else { attrs["src"] = id.ToString("N") + "-missing.png"; missing++; }
         }
-        slice["content"] = doc["content"]!.DeepClone();
+        DocumentFragment.Keep(slice, doc);
         return missing;
     }
 

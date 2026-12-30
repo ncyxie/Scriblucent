@@ -25,7 +25,7 @@ internal static partial class ScribDocText
     internal static string Export(JsonObject doc, JsonArray? layout = null)
     {
         var text = new StringBuilder();
-        AppendBlocks(ScribDocPortable.Project(doc,layout)["content"] as JsonArray, text, 0, indent: "\t");
+        AppendBlocks(ScribDocFootnotes.Plain(ScribDocPortable.Project(doc,layout), raised: false)["content"] as JsonArray, text, 0, indent: "\t");
         return text.ToString().TrimEnd('\n').Replace(ImageSlot, ' ').Replace("\n", "\r\n", StringComparison.Ordinal);
     }
 

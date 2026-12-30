@@ -51,7 +51,7 @@ public partial class NoteEditorWindow
             new Separator(),
             section, Block("NoteColumns", "columns"), Block("SlashCallout", "callout"),
             new Separator(),
-            Item("InsertLink", () => _ = EditWebLinkAsync(existing: false)), formulas,
+            Item("InsertLink", () => _ = EditWebLinkAsync(existing: false)), Block("SlashFootnote", "footnote"), formulas,
             Item("InsertDivider", () => SendWebEditorCommand(EditorCommand.InsertDivider))
         ];
     }

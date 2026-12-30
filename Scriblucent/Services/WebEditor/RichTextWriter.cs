@@ -23,6 +23,8 @@ internal sealed class RichTextWriter
     private const string CodeFont = "Consolas", MathFont = "Cambria Math";
 
     private readonly StringBuilder _body = new();
+    /// <summary>The footnotes' words, by id: in RTF they stand where their number is, and the reader numbers them.</summary>
+    private readonly Dictionary<string, JsonObject> _footnotes = [];
     private readonly Dictionary<string, int> _fonts = [], _colors = [];
     private readonly Dictionary<string, double> _fontLines = [];
     private readonly List<Level?[]> _lists = [];
@@ -44,6 +46,7 @@ internal sealed class RichTextWriter
     internal static string Write(JsonObject doc, string directory, string family, double size, double lineSpacing, double indent)
     {
         var writer = new RichTextWriter(directory, family, size, lineSpacing, indent);
+        foreach (var note in ScribDocFootnotes.Notes(ScribDocFootnotes.List(doc))) if (ScribDoc.Text(Attrs(note)?["id"]) is { } id) writer._footnotes.TryAdd(id, note);
         writer.Blocks(doc, new Place());
         return writer.Whole();
     }
@@ -57,6 +60,8 @@ internal sealed class RichTextWriter
             text.Append(@"\red").Append(Hex(color, 0)).Append(@"\green").Append(Hex(color, 2)).Append(@"\blue").Append(Hex(color, 4)).Append(';');
         text.Append("}\n");
         if (_lists.Count > 0) Lists(text);
+        // Word takes them for endnotes unless told where they stand.
+        if (_footnotes.Count > 0) text.Append(@"\ftnbj");
         return text.Append(_body).Append('}').ToString();
 
         static int Hex(string color, int at) => int.Parse(color.AsSpan(at, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture);
@@ -240,6 +245,9 @@ internal sealed class RichTextWriter
             case "mathInline":
                 _body.Append(@"{\i\f").Append(Font(MathFont)).Append(' '); Escape(_body, ScribDoc.Text(Attrs(node)?["latex"]) ?? ""); _body.Append('}');
                 return;
+            case "footnoteRef":
+                if (ScribDoc.Text(Attrs(node)?["id"]) is { } id && _footnotes.TryGetValue(id, out var words)) FootnoteWords(words);
+                return;
             case "text": break;
             default: return;
         }
@@ -275,6 +283,21 @@ internal sealed class RichTextWriter
         }
         else if (look.Length > 0) { _body.Append('{').Append(look).Append(' '); Escape(_body, text); _body.Append('}'); }
         else Escape(_body, text);
+    }
+
+    private void FootnoteWords(JsonObject words)
+    {
+        var (end, marker) = (_lastEnd, _marker);
+        var place = new Place(Left: Twips(_size * 1.15));
+        _body.Append(@"{\super\chftn{\footnote ");
+        // Its number stands before the first line, as a checkbox would.
+        _marker = @"{\super\chftn} ";
+        if (ScribDoc.Text(Children(words).FirstOrDefault()?["type"]) != "paragraph") Paragraph(new JsonObject(), place);
+        foreach (var block in Children(words)) { Block(block, place); _marker = null; }
+        // Its last paragraph ends with it.
+        if (_lastEnd > 0) _body.Length = _lastEnd;
+        _body.Append("}}");
+        (_lastEnd, _marker) = (end, marker);
     }
 
     private static void Escape(StringBuilder target, string text)

@@ -528,6 +528,30 @@ body.columns-resizing, body.columns-resizing * { cursor:col-resize !important; u
 }
 .slash-item.active { background: var(--menu-hover, rgba(127, 127, 127, 0.15)); }
 
+/* Footnotes: a small blue number in the text, its words smaller and greyer under a thin line at the end. */
+.footnote-ref { position: relative; z-index: 0; padding: 0 0.06em; border-radius: 5px; vertical-align: 0.38em; font-size: 0.68em; font-weight: 400; font-style: normal; line-height: 0; color: var(--link); cursor: pointer; }
+.footnote-ref::before { content: ''; position: absolute; z-index: -1; inset: -0.4em -0.25em; border-radius: inherit; }
+.footnote-ref:is(.active, .ProseMirror-selectednode)::before { background: var(--menu-hover, rgba(67, 92, 236, 0.15)); box-shadow: 0 0 5px 1px var(--rim-light, transparent); }
+.footnote-ref.ProseMirror-selectednode::before { box-shadow: var(--chosen-near); }
+.note-footnotes { counter-reset: note-footnote; margin-top: 1.4em; padding-top: 0.75em; border-top: 1px solid var(--rule, rgba(127, 127, 127, 0.45)); font-size: 0.86em; color: var(--text-secondary, inherit); }
+.note-footnote { counter-increment: note-footnote; display: flex; gap: 0.35em; margin-bottom: 0.3em; }
+.note-footnote > div { flex: 1; min-width: 0; }
+.footnote-number { flex: none; align-self: flex-start; min-width: 1.35em; margin: 0 0 0 -0.3em; padding: 0 0.3em; border: 0; border-radius: 5px; background: none; color: inherit; font: inherit; line-height: calc(var(--lh) * var(--note-line, 1.2207)); text-align: left; cursor: pointer; user-select: none; }
+.footnote-number::before { content: counter(note-footnote); }
+.footnote-number:hover { background: var(--menu-hover, rgba(127, 127, 127, 0.15)); color: var(--link); }
+.footnote-card { min-width: 0; width: max-content; max-width: min(420px, calc(100vw - 24px)); padding: 12px 16px; cursor: default; font-family: var(--note-font); font-size: calc(var(--note-size) * var(--note-zoom)); line-height: calc(var(--lh) * var(--note-line, 1.2207)); white-space: pre-wrap; overflow-wrap: anywhere; }
+.footnote-card.can-open { cursor: pointer; }
+.footnote-words p { margin: 0; }
+.footnote-words.empty { color: var(--text-secondary, inherit); }
+.footnote-card a { color: var(--link); text-decoration: none; cursor: pointer; }
+.footnote-card a:hover { text-decoration: underline; }
+.output-mode .note-footnotes { color: #4a4a4a; }
+.output-mode .footnote-card { display: none !important; }
+/* Drawn in its turn, so text copied from a printed file has the number in its place. */
+.output-mode .footnote-ref { position: static; }
+.output-mode .footnote-ref::before { content: none; }
+@media print { .output-mode .note-footnote { break-inside: avoid; } }
+
 /* The note's subpages, below its text: a quiet heading over rows like the editor's menus. */
 .page-navigation { margin: 28px calc(var(--padding-x) + max(0px, (var(--page-width) - var(--column)) / 2)) 12px; padding-top: 12px; border-top: 1px solid var(--table-border, rgba(127, 127, 127, 0.35)); max-width: 680px; }
 .page-navigation[hidden] { display: none; }

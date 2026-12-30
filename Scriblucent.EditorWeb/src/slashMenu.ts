@@ -11,6 +11,7 @@ import { wrapInCallout } from './callout';
 import { insertFormula } from './math';
 import { insertContainer } from './containers';
 import { noteAction } from './attachments';
+import { insertFootnote } from './footnotes';
 
 /**
  * The / menu (as in Notion): "/" typed at the start of a line or after a space opens a list of
@@ -46,6 +47,7 @@ const Items: Item[] = [
   { id: 'attachment', fallback: 'Attach a file', keywords: 'file audio pdf video document attachment', apply: () => true },
   { id: 'formula', fallback: 'Formula', keywords: 'math equation latex katex block', apply: tr => insertFormula(tr, true) },
   { id: 'inlineFormula', fallback: 'Inline formula', keywords: 'math equation latex katex inline', apply: tr => insertFormula(tr, false) },
+  { id: 'footnote', fallback: 'Footnote', keywords: 'reference source citation note', apply: tr => insertFootnote(tr, true) },
   { id: 'code', fallback: 'Code block', keywords: 'code pre monospace', apply: block('codeBlock') },
   { id: 'divider', fallback: 'Divider', keywords: 'rule line hr separator', apply: insertDivider },
   { id: 'link', fallback: 'Link', keywords: 'url hyperlink web note', apply: () => true },

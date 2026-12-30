@@ -95,7 +95,9 @@ const ListNames = ['bulletList', 'orderedList', 'taskList'];
  */
 export function clipboardText(doc: PMNode, from: number, to: number): string {
   const lines: string[] = [];
-  const leaf = (node: PMNode) => (node.type.name === 'hardBreak' ? '\n' : ' ');
+  // A footnote's number stands in brackets, as on Wikipedia; its words follow only when they are chosen too.
+  const footnotes = new Map(doc.lastChild?.type.name === 'footnotes' ? doc.lastChild.children.map((note, index) => [note.attrs.id, `[${index + 1}]`]) : []);
+  const leaf = (node: PMNode) => (node.type.name === 'hardBreak' ? '\n' : node.type.name === 'footnoteRef' ? footnotes.get(node.attrs.id) ?? '' : ' ');
   const textOf = (node: PMNode, pos: number) => {
     const start = Math.min(node.content.size, Math.max(0, from - pos - 1));
     const end = Math.min(node.content.size, to - pos - 1);
@@ -127,7 +129,7 @@ export function clipboardText(doc: PMNode, from: number, to: number): string {
         // The marker belongs to the item's first paragraph only.
         const tabs = '\t'.repeat(lists ? lists - 1 : indent), first = tabs + (i === 0 ? marker : '');
         textOf(node, pos).split('\n').forEach((part, line) => lines.push((line === 0 ? first : tabs) + part));
-      } else visit(node, pos + 1, lists + (ListNames.includes(node.type.name) ? 1 : 0), inList ? listMarker(parent, i, node) : '');
+      } else visit(node, pos + 1, lists + (ListNames.includes(node.type.name) ? 1 : 0), inList ? listMarker(parent, i, node) : node.type.name === 'footnote' ? `${footnotes.get(node.attrs.id)} ` : '');
     }
   };
   visit(doc, 0, 0, '');

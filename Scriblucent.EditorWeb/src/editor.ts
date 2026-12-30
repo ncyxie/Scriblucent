@@ -27,7 +27,8 @@ import { ImageSlot, clipboardText, countDocument } from './text';
 import { refreshTables, tableResizeCursor, clearCellSelection, pasteGrid, tableClipboard, tableCommand, targetTableContext, toggleTableBold } from './tables';
 import { prepareOutput, type OutputPage } from './output';
 import { drawSvg } from './svg';
-import { selectionFragment, fragmentSlice, insertPasted, pastedBlocks } from './clipboard';
+import { freshFootnotes, insertFootnote, leaveFootnote } from './footnotes';
+import { selectionFragment, fragmentFootnotes, fragmentSlice, insertPasted, pastedBlocks } from './clipboard';
 import { readClipboard, textTableBlocks } from './textTables';
 import { growDocument, loadDocument } from './documentLoad';
 import { mathReady } from './math';
@@ -166,6 +167,9 @@ function afterLayout(action: () => void) {
   return cancel;
 }
 
+/** What every pasted piece goes through: it owns its pictures, lists and link targets. */
+const pasted = (slice: Slice) => freshBlockSlice(freshImageSlice(withFreshListIds(withNoteLineSpacing(slice))));
+
 function createEditor(doc: JSONContent | undefined): Editor {
   return new Editor({
     element: document.getElementById('editor')!,
@@ -185,7 +189,7 @@ function createEditor(doc: JSONContent | undefined): Editor {
       },
       transformPastedText: text => text.split(ImageSlot).join(' '),
       transformPastedHTML: html => html.split(ImageSlot).join(' '),
-      transformPasted: slice => freshBlockSlice(freshImageSlice(withFreshListIds(withNoteLineSpacing(slice)))),
+      transformPasted: (slice, view) => pasted(freshFootnotes(slice, view.state.doc)),
       // Dropped text follows the app's paste mode; native file access stays in C#.
       handleDrop: (view, event, _slice, moved) => {
         const data = (event as DragEvent).dataTransfer;
@@ -325,6 +329,7 @@ function runCommand(name: Command, args: Record<string, unknown>) {
       const tr = editor.state.tr, kind = String(args.kind ?? '');
       const changed = kind === 'callout' ? wrapInCallout(tr)
         : kind === 'formula' || kind === 'inlineFormula' ? insertFormula(tr, kind === 'formula')
+        : kind === 'footnote' ? insertFootnote(tr)
         : kind === 'toggle' || kind === 'columns' ? insertContainer(tr, kind, Number(args.level) || 0) : false;
       if (changed) { editor.view.dispatch(tr.setMeta(FormattingStep, true).scrollIntoView()); editor.view.focus(); }
       break;
@@ -408,7 +413,7 @@ function runCommand(name: Command, args: Record<string, unknown>) {
       }
       break;
     case 'pasteFragment': {
-      const slice=freshBlockSlice(freshImageSlice(withFreshListIds(withNoteLineSpacing(fragmentSlice(editor,args.slice)))));
+      const slice = pasted(freshFootnotes(fragmentSlice(editor, args.slice), editor.state.doc, fragmentFootnotes(editor, args.slice)));
       const selection=insertionBookmarks.get(Number(args.bookmark))?.resolve(editor.state.doc);
       insertionBookmarks.delete(Number(args.bookmark));if(!selection)break;
       insertPasted(editor,slice,selection);
@@ -418,7 +423,7 @@ function runCommand(name: Command, args: Record<string, unknown>) {
       const doc = validatedDocument(editor.schema, args.doc as JSONContent);
       const selection = args.bookmark === undefined ? editor.state.selection : insertionBookmarks.get(Number(args.bookmark))?.resolve(editor.state.doc);
       insertionBookmarks.delete(Number(args.bookmark)); if (!selection) break;
-      insertPasted(editor, freshBlockSlice(freshImageSlice(withFreshListIds(withNoteLineSpacing(pastedBlocks(doc.content, selection))))), selection);
+      insertPasted(editor, pasted(pastedBlocks(freshFootnotes(new Slice(doc.content, 0, 0), editor.state.doc).content, selection)), selection);
       editor.commands.focus(); break;
     }
     case 'paste':
@@ -704,6 +709,8 @@ window.addEventListener('keydown', event => {
     // Ctrl+K over chosen text links it, as in Notion; with nothing chosen it finds a document.
     post({ type: 'shortcut', key: name === 'ctrl+k' && !field && !editor.state.selection.empty ? 'ctrl+k:link' : name });
   } else if (event.key === 'Escape' && !event.ctrlKey && !isSlashMenuOpen() && !field) {
+    // Out of a footnote first, back to its number.
+    if (leaveFootnote(editor)) { event.preventDefault(); return; }
     post({ type: 'shortcut', key: 'escape' });
   } else if (event.key === 'ContextMenu' || name === 'shift+f10') {
     event.preventDefault();
@@ -734,7 +741,7 @@ window.addEventListener('contextmenu', event => {
 // Ctrl+click opens a link; a plain click only places the caret, as before. A note shown to be read has none.
 document.addEventListener('click', event => {
   const link = (event.target as Element | null)?.closest('a[href]');
-  if (!link || !(event.ctrlKey || noteOptions.readOnly) || event.altKey) return;
+  if (!link || !(event.ctrlKey || noteOptions.readOnly || link.closest('.footnote-card')) || event.altKey) return;
   event.preventDefault();
   post({ type: 'link', href: link.getAttribute('href') });
 }, true);

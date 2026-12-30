@@ -254,7 +254,9 @@ internal static partial class MarkdownScribDoc
 
     private sealed class Writer(IImportContext context, ImportedText note) : ScribDocWriter(context, note)
     {
-        private readonly List<Footnote> _footnotes = [];
+        /// <summary>In the order their numbers were met.</summary>
+        private readonly OrderedDictionary<Footnote, Guid> _footnoteIds = [];
+        private bool _inFootnotes;
         /// <summary>The ^place written in the text being read.</summary>
         private string? _place;
 
@@ -323,10 +325,8 @@ internal static partial class MarkdownScribDoc
                     case HtmlBlock html:
                         blocks.AddRange(new HtmlScribDoc(Context, Note).Blocks(html.Lines.ToString()));
                         break;
-                    case FootnoteGroup group:
-                        _footnotes.AddRange(group.OfType<Footnote>());
-                        break;
-                    case LinkReferenceDefinitionGroup or BlankLineBlock:
+                    // Its words are written once the text's numbers are known.
+                    case FootnoteGroup or LinkReferenceDefinitionGroup or BlankLineBlock:
                         break;
                     case ContainerBlock other:
                         blocks.AddRange(Blocks(other, listDepth));
@@ -444,15 +444,15 @@ internal static partial class MarkdownScribDoc
         internal JsonObject TextCell(string markdown, bool header = false)
             => Cell(TextBlock("paragraph", Inlines(Markdown.Parse(markdown, Context.IsObsidian ? Obsidian : Notion).OfType<ParagraphBlock>().FirstOrDefault()?.Inline)), header);
 
-        /// <summary>Footnotes, numbered under a divider at the end of the note.</summary>
+        /// <summary>The words of the footnotes the text has numbers for, in the numbers' order.</summary>
         internal IEnumerable<JsonObject> Footnotes()
         {
-            if (_footnotes.Count == 0) yield break;
-            Note.Simplified.Add(Simplification.Footnote);
-            yield return Node("horizontalRule");
-            var items = _footnotes.OrderBy(f => f.Order).Select(footnote =>
-                Node("listItem", ItemBlocks(Blocks(footnote, 1)))).ToList();
-            yield return Node("orderedList", items, ListAttributes(ordered: true, 0));
+            // Words can hold numbers of their own, and a note's have none.
+            var numbers = _footnoteIds.ToList();
+            if (numbers.Count == 0) yield break;
+            _inFootnotes = true;
+            yield return Node("footnotes", numbers.Select(number => Node("footnote", Blocks(number.Key, 1) is { Count: > 0 } words ? words : [ScribDoc.Paragraph(null)],
+                new JsonObject { ["id"] = number.Value.ToString() })).ToList());
         }
 
         internal IEnumerable<JsonObject> Rows(IReadOnlyList<List<string>> rows, Func<string, Guid?> pageOf)
@@ -520,7 +520,9 @@ internal static partial class MarkdownScribDoc
                     Html(html.Tag, output);
                     break;
                 case FootnoteLink footnote when !footnote.IsBackLink:
-                    WithMark(Mark("superscript"), () => AddText(footnote.Footnote.Order.ToString(System.Globalization.CultureInfo.InvariantCulture), output));
+                    if (_inFootnotes) break;
+                    if (!_footnoteIds.TryGetValue(footnote.Footnote, out var id)) _footnoteIds.Add(footnote.Footnote, id = Guid.NewGuid());
+                    output.Add(Node("footnoteRef", null, new JsonObject { ["id"] = id.ToString() }));
                     break;
                 case ContainerInline container:
                     for (var child = container.FirstChild; child is not null; child = child.NextSibling) Inline(child, output);
