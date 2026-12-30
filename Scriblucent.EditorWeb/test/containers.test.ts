@@ -179,6 +179,14 @@ describe('file and callout data', () => {
   it('rejects unsafe media paths', () => {
     const e = makeEditor(doc(p())); expect(() => validatedDocument(e.schema, doc({ ...file, attrs: { ...file.attrs, src: '../private' } }))).toThrow();
   });
+  it('shows a callout without words as its title until the caret is in it', () => {
+    const e = makeEditor(doc(p(t('Before')), { type: 'callout', attrs: { kind: 'tip', title: 'Only a title' }, content: [p()] }, { type: 'callout', content: [p(t('Words'))] }));
+    const [bare, full] = e.view.dom.querySelectorAll('.note-callout');
+    expect([bare.className, full.className]).toEqual(['note-callout without-words', 'note-callout']);
+    e.commands.setTextSelection(11); expect(bare.classList.contains('has-caret')).toBe(true);
+    e.commands.insertContent('x'); expect([...bare.classList]).toEqual(['note-callout']);
+    e.commands.undo(); e.commands.setTextSelection(1); expect([...bare.classList]).toEqual(['note-callout', 'without-words']);
+  });
   it('keeps custom callout appearance through serialization', () => {
     const e = makeEditor(doc({ type: 'callout', attrs: { kind: 'note', title: 'Title', icon: '★', tint: '#8866ee', titleColor: '#7766dd' }, content: [p(t('Body'))] }));
     expect(e.view.dom.querySelector('.note-callout-icon')?.textContent).toBe('★');

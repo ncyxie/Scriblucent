@@ -397,6 +397,9 @@ body.read-only::after { --to: to top; bottom: 0; animation-direction: reverse; a
 .note-callout-heading::placeholder { color: rgb(var(--callout)); opacity: 1; }
 .note-callout-body > :first-child { margin-top: 0; }
 .note-callout-body > :last-child { margin-bottom: 0; }
+/* Nothing written in it: only its title, until the caret or the title's own field is in it. */
+.note-callout.without-words:not(.has-caret, :focus-within) > .note-callout-body { display: none; }
+.note-callout.without-words:not(.has-caret, :focus-within) > .note-callout-title { margin-bottom: 0; }
 .note-callout-menu .slash-item { gap: 10px; }
 .note-callout-swatch { display: inline-flex; color: rgb(var(--callout, 68, 138, 255)); }
 .note-callout-menu [data-callout] { --callout: 68, 138, 255; }

@@ -1,8 +1,8 @@
 import { Node, mergeAttributes, type Editor } from '@tiptap/core';
 import type { Node as PMNode } from '@tiptap/pm/model';
-import { TextSelection, type Transaction } from '@tiptap/pm/state';
+import { Plugin, TextSelection, type Transaction } from '@tiptap/pm/state';
 import { findWrapping, liftTarget } from '@tiptap/pm/transform';
-import type { EditorView, NodeView } from '@tiptap/pm/view';
+import { Decoration, DecorationSet, type EditorView, type NodeView } from '@tiptap/pm/view';
 import {
   Bug, Check, CircleCheck, CircleQuestionMark, ClipboardList, Flame, Info, List, Pencil, Quote, TriangleAlert, X, Zap,
   createElement, type IconNode,
@@ -88,6 +88,20 @@ export const NoteCallout = Node.create({
     return ({ node, view, getPos }) => new CalloutView(node, view, getPos as () => number | undefined);
   },
 
+  // One without words is its title alone (editor.css), until the caret is in it.
+  addProseMirrorPlugins() {
+    return [new Plugin({
+      props: {
+        decorations({ doc, selection: { $from } }) {
+          for (let depth = $from.depth; depth > 0; depth--) {
+            if (isEmptyCallout($from.node(depth))) return DecorationSet.create(doc, [Decoration.node($from.before(depth), $from.after(depth), { class: 'has-caret' })]);
+          }
+          return null;
+        },
+      },
+    })];
+  },
+
   addKeyboardShortcuts() {
     return {
       // Backspace at the start of a callout's first line takes its content out of the callout.
@@ -97,6 +111,8 @@ export const NoteCallout = Node.create({
     };
   },
 });
+
+const isEmptyCallout = (node: PMNode) => node.type.name === 'callout' && node.childCount === 1 && node.firstChild!.type.name === 'paragraph' && node.firstChild!.content.size === 0;
 
 function calloutDepth(editor: Editor): number {
   const { $from } = editor.state.selection;
@@ -173,6 +189,11 @@ class CalloutView implements NodeView {
     header.append(this.iconButton, this.titleInput);
     this.contentDOM = document.createElement('div');
     this.contentDOM.className = 'note-callout-body';
+    // Its empty line shows only while the title has the focus: the caret comes into it before that is gone.
+    this.contentDOM.addEventListener('mousedown', event => {
+      if (!isEmptyCallout(this.node) || this.dom.classList.contains('has-caret') || !this.view.editable) return;
+      event.preventDefault(); this.setTitle(); this.focusBody();
+    });
     this.dom.append(header, this.contentDOM);
     this.render();
     document.addEventListener('note-options', this.optionsChanged);
@@ -182,6 +203,7 @@ class CalloutView implements NodeView {
     const kind = calloutKind(this.node.attrs.kind);
     this.dom.dataset.callout = kind;
     this.dom.dataset.blockId = this.node.attrs.blockId ?? '';
+    this.dom.classList.toggle('without-words', isEmptyCallout(this.node));
     this.dom.style.background = this.node.attrs.tint ? `color-mix(in srgb,${this.node.attrs.tint} 13%,transparent)` : '';
     this.titleInput.style.color = this.node.attrs.titleColor ? `color-mix(in srgb,${this.node.attrs.titleColor} 75%,var(--foreground))` : '';
     const signature = JSON.stringify([kind, this.node.attrs.icon, this.node.attrs.iconSrc]);
