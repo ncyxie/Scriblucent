@@ -137,6 +137,7 @@ internal static partial class Program
                     else if (args.Contains("--web-editor-structure")) ProbeWebEditorStructure();
                     else if (args.Contains("--web-editor-frames")) ProbeWebEditorFrames();
                     else if (args.Contains("--web-editor-workspace")) ProbeWebEditorWorkspace(args.Contains("--quick"));
+                    else if (args.Contains("--note-space")) ProbeNoteSpace(args.Contains("--dark") ? "Dark" : "Light", args.Contains("--formulas"));
                     else if (args.Contains("--page-comes-back")) ProbePageComesBack(int.Parse(args.FirstOrDefault(a => a.StartsWith("--rounds="))?["--rounds=".Length..] ?? "25"), int.Parse(args.FirstOrDefault(a => a.StartsWith("--seed="))?["--seed=".Length..] ?? "1"), args.Contains("--all"), args.Contains("--covered"), args.FirstOrDefault(a => a.StartsWith("--storm="))?["--storm=".Length..]);
                     else if (args.Contains("--web-editor-recovery")) ProbeWebEditorRecovery();
                     else if (args.Contains("--web-editor-long")) ProbeWebEditorLongNote();
