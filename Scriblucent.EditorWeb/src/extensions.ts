@@ -125,7 +125,7 @@ export function noteExtensions(): AnyExtension[] {
     onlyShortcuts(Subscript, []),
     onlyShortcuts(Superscript, []),
     onlyShortcuts(TextAlign, []).configure({ types: ['paragraph', 'heading', 'toggleTitle'] }),
-    Dropcursor,
+    Dropcursor.configure({ color: false, width: 4, class: 'drop-line-cursor' }),
     Gapcursor,
     UndoRedo.configure({ newGroupDelay: UndoGroupMs }),
     BulkFormatting,

@@ -89,7 +89,9 @@ internal static partial class Program
             }
             Pass("columns stay unboxed at rest and reveal compact controls only near the top or on keyboard focus, in both themes and at zoom");
             surface.Post(new JsonObject { ["type"] = HostMessage.Options, ["options"] = Options() }); Pump(100);
-            Js("(() => { const d=document.querySelector('.column-divider'), r=d.getBoundingClientRect(); d.dispatchEvent(new PointerEvent('pointerdown',{button:0,clientX:r.x})); window.dispatchEvent(new PointerEvent('pointermove',{clientX:r.x+50})); window.dispatchEvent(new PointerEvent('pointerup')); })()"); Pump(150);
+            Js("(() => { const d=document.querySelector('.column-divider'), r=d.getBoundingClientRect(); d.dispatchEvent(new PointerEvent('pointerdown',{button:0,clientX:r.x})); window.dispatchEvent(new PointerEvent('pointermove',{clientX:r.x+50})); })()"); Pump(220);
+            CaptureColumns("column-resizing-Light.png");
+            Js("window.dispatchEvent(new PointerEvent('pointerup'))"); Pump(150);
             Require(True("scriblucent.editor().state.doc.child(2).attrs.weights[0] !== 1"), "Dragging a divider did not store proportions.");
             surface.Command(EditorCommand.Undo); Pump(100);
             Require(True("JSON.stringify(scriblucent.editor().state.doc.child(2).attrs.weights)==='[1,1]'"), "Divider undo required more than one step."); Pass("column resizing stores one undo step");
@@ -97,8 +99,9 @@ internal static partial class Program
             Require(True("document.querySelector('.note-columns').classList.contains('stacked-columns')"), "Narrow columns did not stack.");
             window.Width = 920; Pump(300);
             Require(True("!document.querySelector('.note-columns').classList.contains('stacked-columns')"), "Columns did not restore on grow."); Pass("columns stack and restore without modifying stored proportions");
-            Js("document.querySelector('.column-menu-trigger').click()"); Pump(200);
+            Js("document.querySelector('.column-menu-trigger').dispatchEvent(new MouseEvent('click',{bubbles:true,detail:1}))"); Pump(220);
             Require(True("!!document.querySelector('.structural-menu:not([hidden])')"), "The column options menu did not open.");
+            CaptureColumns("column-menu-Light.png");
             Js("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))"); Pump(100);
             Require(True("!document.querySelector('.structural-menu:not([hidden])')"), "Escape did not dismiss the structural menu.");
             Pass("structural options open on demand and dismiss without touching content");
@@ -262,7 +265,14 @@ internal static partial class Program
                 Require(Js("!!document.querySelector('.attachment-menu:not([hidden]) input.attachment-volume')") == "true", "Audio settings are not accessible from the compact tile.");
                 using var imageMenu = File.Create(Path.Combine(_output, $"attachment-menu-{(dark ? "Dark" : "Light")}.png"));
                 Wait(surface.Core!.CapturePreviewAsync(Microsoft.Web.WebView2.Core.CoreWebView2CapturePreviewImageFormat.Png, imageMenu));
-                Js("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
+                Js("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))"); Pump(120);
+                Js("(() => { const h=document.querySelector('.note-attachment .block-drag-handle'), r=h.getBoundingClientRect(), last=document.querySelectorAll('.note-attachment')[2].getBoundingClientRect(); h.dispatchEvent(new PointerEvent('pointerdown',{button:0,clientX:r.left+r.width/2,clientY:r.top+r.height/2,bubbles:true})); document.dispatchEvent(new PointerEvent('pointermove',{clientX:last.left+80,clientY:last.bottom+4,bubbles:true})); })()"); Pump(220);
+                Require(Js("!!document.querySelector('.drag-card') && !!document.querySelector('.block-drop-marker')") == "true", "Attachment handle drag did not show lifted card and drop line.");
+                using (var imageDrag = File.Create(Path.Combine(_output, $"attachment-drag-{(dark ? "Dark" : "Light")}.png")))
+                    Wait(surface.Core!.CapturePreviewAsync(Microsoft.Web.WebView2.Core.CoreWebView2CapturePreviewImageFormat.Png, imageDrag));
+                Js("document.dispatchEvent(new PointerEvent('pointerup',{bubbles:true}))"); Pump(180);
+                Require(Js("document.querySelectorAll('.note-attachment strong')[0].textContent === 'Lecture recording.mp3'") == "true", "Dragging an attachment via its handle did not reorder it.");
+                surface.Command(EditorCommand.Undo); Pump(120);
             }
         }
         window.Width = 920;

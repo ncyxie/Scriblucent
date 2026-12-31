@@ -231,24 +231,46 @@ internal static partial class Program
                 Call("SendWebEditorCommand", "undo", new JsonObject());
                 var restoredFirstLatex = Js("document.querySelector('.note-surface').editor.state.doc.child(0).attrs.latex").Trim('"');
                 Check(restoredFirstLatex.StartsWith("A ="), $"handle move undone: first='{restoredFirstLatex[..Math.Min(12, restoredFirstLatex.Length)]}'");
+                // A tall matrix formula stays compact and legible inside its lifted drag card.
+                var tallHandle = At(".math-drag-handle@0", 0.5, 0.5);
+                var midTarget = At("p@1", 0.5, 0.8);
+                Mouse("mouseMoved", tallHandle.X, tallHandle.Y, 0); Pump(120);
+                Mouse("mousePressed", tallHandle.X, tallHandle.Y, 1); Pump(60);
+                for (var i = 1; i <= 10; i++) { Mouse("mouseMoved", tallHandle.X + (midTarget.X - tallHandle.X) * i / 10, tallHandle.Y + (midTarget.Y - tallHandle.Y) * i / 10, 1); Pump(20); }
+                var tallGhost = JsonNode.Parse(Js("(() => { const g = document.querySelector('.math-drag-ghost').getBoundingClientRect(); return { w: Math.round(g.width), h: Math.round(g.height) }; })()"))!;
+                Check((double)tallGhost["h"]! <= 100 && (double)tallGhost["w"]! <= 240, $"tall formula drag card stays compact: {tallGhost.ToJsonString()}");
+                Shot("21b-tall-formula-dragging");
+                Key("Escape", 27); Pump(150);
+                Mouse("mouseReleased", midTarget.X, midTarget.Y, 0); Pump(150);
                 Click(At("p@0", 0.3, 0.5), 1);
                 Check(Front().FontFamilyBox.IsEnabled && Front().StyleBox.IsEnabled && Front().TextToolsGroup.IsEnabled && Front().ListCreationToolsGroup.IsEnabled && Front().BoldButton.IsEnabled && Front().FontSizeBox.Text == "20",
                     $"back on words: font={Front().FontFamilyBox.IsEnabled}, style={Front().StyleBox.IsEnabled}, text={Front().TextToolsGroup.IsEnabled}, lists={Front().ListCreationToolsGroup.IsEnabled}, bold={Front().BoldButton.IsEnabled}, size {Front().FontSizeBox.Text}");
                 var barEnabledEncoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
                 barEnabledEncoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(Snapshot(Front().FontPanel, 1)));
                 using (var barFile = File.Create(Path.Combine(_output, $"{theme}-18-toolbar-words.png"))) barEnabledEncoder.Save(barFile);
-                // A very large inline formula stays inside the 708 px column when switching from Full width back to regular width.
+                // A non-wide inline formula at the left edge in Full width keeps its drag handle inside the viewport,
+                // and a very large inline formula stays inside the 708 px column when switching from Full width back to regular width.
                 Js("""
                   (() => { const e = document.querySelector('.note-surface').editor;
                   e.commands.setContent({ type: 'doc', content: [
                     { type: 'paragraph', content: [{ type: 'text', text: 'Wide formula below:' }] },
+                    { type: 'paragraph', content: [{ type: 'mathInline', attrs: { latex: '\\boxed{E = \\frac{mc^2}{\\sqrt{1 - v^2}}}' }, marks: [{ type: 'textStyle', attrs: { fontSize: '28px' } }] }, { type: 'text', text: ' right beside it.' }] },
                     { type: 'paragraph', content: [{ type: 'mathInline', attrs: { latex: '\\boxed{f(x) = \\frac{3x^4 - 7x^2 + 12}{\\sqrt{x^2 + 9}} + \\int_0^x e^{-t^2}\\,dt}' }, marks: [{ type: 'textStyle', attrs: { fontSize: '48px' } }] }] }
                   ] }); })()
                   """); Pump(700);
-                typeof(Scriblucent.NoteEditorWindow).GetField("_isFullWidth", Hidden)!.SetValue(Front(), true); Call("PostWebEditorOptions"); Pump(300);
+                typeof(Scriblucent.NoteEditorWindow).GetField("_isFullWidth", Hidden)!.SetValue(Front(), true); Call("PostWebEditorOptions"); Pump(400);
+                Click(At(".note-math-inline .katex@0", 0.5, 0.5), 1); Pump(200);
+                var edgeHandle = JsonNode.Parse(Js("""
+                  (() => { const f = document.querySelectorAll('.note-math-inline')[0], h = f.querySelector('.math-drag-handle');
+                    const hr = h.getBoundingClientRect(), ed = document.getElementById('editor').getBoundingClientRect();
+                    return { tight: f.classList.contains('math-handle-tight'), inside: f.classList.contains('math-handle-inside'), wide: f.classList.contains('math-wide'), left: Math.round(hr.left - ed.left), width: Math.round(hr.width) }; })()
+                  """))!;
+                Check((bool)edgeHandle["tight"]! && !(bool)edgeHandle["wide"]! && (double)edgeHandle["left"]! >= 1 && (double)edgeHandle["width"]! >= 14,
+                    $"Full width inline formula drag handle is not clipped at the left edge: {edgeHandle.ToJsonString()}");
+                Shot("20a-fullwidth-inline-handle");
                 typeof(Scriblucent.NoteEditorWindow).GetField("_isFullWidth", Hidden)!.SetValue(Front(), false); Call("PostWebEditorOptions"); Pump(400);
                 var fit = JsonNode.Parse(Js("""
-                  (() => { const p = document.querySelectorAll('.note-surface p')[1], f = p.querySelector('.note-math-inline');
+                  (() => { const p = document.querySelectorAll('.note-surface p')[2], f = p.querySelector('.note-math-inline');
                     const pr = p.getBoundingClientRect(), fr = f.getBoundingClientRect(), ed = document.getElementById('editor');
                     return { wide: f.classList.contains('math-wide'), rightGap: Math.round(fr.right - pr.right), pageOverflow: ed.scrollWidth - ed.clientWidth, scroll: f.scrollWidth - f.clientWidth }; })()
                   """))!;

@@ -5,6 +5,7 @@ import type { EditorView, NodeView } from '@tiptap/pm/view';
 import { createElement, ExternalLink, FileText } from 'lucide';
 import { noteAction } from './attachments';
 import { blockMenu } from './blockMenu';
+import { createBlockDragHandle, createDragCard, startBlockDrag } from './dropLine';
 import { validatedDocument } from './documentValidation';
 import { refreshImageWrap } from './imageWrap';
 import { normalizeLists } from './lists';
@@ -98,6 +99,7 @@ class EmbedView implements NodeView {
   private readonly parts = document.createElement('div');
   private readonly menu: ReturnType<typeof blockMenu> | null;
   private readonly size: ResizeObserver | null;
+  private cancelDrag: (() => void) | null = null;
   private drawn = '';
 
   constructor(public node: PMNode, private readonly view: EditorView, private readonly getPos: () => number | undefined, private readonly inside: (() => AnyExtension[]) | null) {
@@ -106,6 +108,7 @@ class EmbedView implements NodeView {
     dom.className = `note-embed${inside ? '' : ' name-only'}`;
     dom.contentEditable = 'false';
     head.className = 'embed-head';
+    const dragHandle = inside ? createBlockDragHandle() : null;
     const icon = createElement(FileText);
     icon.setAttribute('aria-hidden', 'true');
     this.title.className = 'embed-title';
@@ -114,6 +117,7 @@ class EmbedView implements NodeView {
     const arrow = createElement(ExternalLink);
     arrow.setAttribute('aria-hidden', 'true');
     open.append(arrow);
+    if (dragHandle) head.append(dragHandle);
     head.append(icon, this.title);
     page.className = 'embed-page';
     note.className = 'embed-why';
@@ -135,6 +139,15 @@ class EmbedView implements NodeView {
       if (!at.closest?.('button') && pos !== undefined && view.editable) view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, pos)));
     });
     dom.addEventListener('dblclick', event => { if (!(event.composedPath()[0] as Element).closest?.('button, a')) { event.preventDefault(); event.stopPropagation(); this.openNote(); } });
+    if (dragHandle) {
+      const beginDrag = (event: PointerEvent) => {
+        this.cancelDrag?.();
+        const heading = this.node.attrs.heading ? String(this.node.attrs.heading) : undefined;
+        this.cancelDrag = startBlockDrag(view, dom, 'noteEmbed', getPos, event, () => createDragCard(icon, this.title.textContent || label('embedUntitled', 'Untitled'), heading));
+      };
+      dragHandle.addEventListener('pointerdown', beginDrag);
+      head.addEventListener('pointerdown', event => { if (!(event.composedPath()[0] as Element).closest?.('button, a')) beginDrag(event); });
+    }
     document.addEventListener('note-options', this.render);
     if (inside) {
       const root = page.attachShadow({ mode: 'open', clonable: true });
@@ -249,6 +262,7 @@ class EmbedView implements NodeView {
   stopEvent(event: Event) { return !!(event.composedPath()[0] as Element | undefined)?.closest?.('button, a, .structural-menu'); }
   ignoreMutation() { return true; }
   destroy() {
+    this.cancelDrag?.();
     document.removeEventListener('note-options', this.render);
     this.size?.disconnect();
     this.menu?.destroy();
@@ -258,7 +272,7 @@ class EmbedView implements NodeView {
 }
 
 export const NoteEmbed = Node.create<{ inside: (() => AnyExtension[]) | null }>({
-  name: 'noteEmbed', group: 'block', atom: true, draggable: true,
+  name: 'noteEmbed', group: 'block', atom: true, draggable: false,
   addOptions: () => ({ inside: null }),
   addAttributes: () => Object.fromEntries(['note', 'title', ...PartNames].map(name => [name, { default: name === 'title' ? '' : null,
     parseHTML: (element: HTMLElement) => { const value = element.getAttribute(`data-${name}`); return value !== null && (name === 'nth' || name === 'of') ? Number(value) : value ?? (name === 'title' ? '' : null); },

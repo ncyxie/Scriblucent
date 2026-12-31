@@ -590,8 +590,13 @@ function resizing(editor: Editor): Plugin {
     props: { handleDOMEvents: {
       mousemove: (_view, event) => {
         if (!drag) {
-          const at = hit(event); view.dom.classList.toggle('resize-cursor', !!at); hideGuide();
-          if (at) { hovered = at.table; hovered.divider = at.divider; hovered.guide.hidden = false; hovered.guide.style.left = `${at.edge}px`; }
+          const at = hit(event); view.dom.classList.toggle('resize-cursor', !!at);
+          if (!at) hideGuide();
+          else {
+            if (hovered && hovered !== at.table) hideGuide();
+            hovered = at.table; hovered.divider = at.divider;
+            hovered.guide.hidden = false; hovered.guide.style.left = `${at.edge}px`;
+          }
         }
         return !!drag;
       },

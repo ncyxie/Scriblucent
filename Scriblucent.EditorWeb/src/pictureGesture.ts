@@ -5,6 +5,7 @@ import { FormattingStep } from './paragraphs';
 import { refreshImageWrap } from './imageWrap';
 import { imageCommand } from './pictures';
 import { noteOptions } from './options';
+import { DropLine, placeDragCard } from './dropLine';
 import { TextBlockSelector } from './textBlocks';
 
 /** Dragging a picture to move it, and its eight handles to resize it. */
@@ -87,20 +88,23 @@ export function startPictureGesture(host: GestureHost, event: PointerEvent, hand
   let ghost: HTMLElement | null = null;
   host.freezeLayout();
 
-  // An inline picture moves as a translucent copy that follows the pointer.
+  // An inline picture moves as a compact lifted thumbnail beside the pointer, keeping the text and drop line clear.
   const showGhost = () => {
     if (!ghost) {
       ghost = document.createElement('span');
-      ghost.className = 'picture-drag-ghost';
+      ghost.className = 'drag-card picture-drag-ghost';
+      const scale = Math.min(1, 76 / Math.max(1, start.width), 58 / Math.max(1, start.height));
+      const w = Math.max(24, Math.round(start.width * scale));
+      const h = Math.max(24, Math.round(start.height * scale));
       const copy = box.cloneNode(true) as HTMLElement;
       copy.querySelector('.picture-chrome')?.remove();
-      copy.style.cssText = `position:relative;left:0;top:0;width:${start.width}px;height:${start.height}px;zoom:${zoom()}`;
+      copy.querySelector('.picture-caption')?.remove();
+      copy.style.cssText = `display:block;position:relative;left:0;top:0;width:${w}px;height:${h}px;border-radius:10px;overflow:hidden;`;
       ghost.append(copy);
       document.body.append(ghost);
       box.style.opacity = '.25';
     }
-    ghost.style.left = `${x - grabX * zoom()}px`;
-    ghost.style.top = `${y - grabY * zoom()}px`;
+    placeDragCard(ghost, x, y);
   };
 
   // A floating picture moves itself, relative to its paragraph.
@@ -113,8 +117,7 @@ export function startPictureGesture(host: GestureHost, event: PointerEvent, hand
     box.style.top = `${(top - parent.top) / zoom()}px`;
   };
 
-  const marker = start.wrap === 'inline' && !handle ? document.createElement('span') : null;
-  if (marker) { marker.className = 'picture-drop-marker'; document.body.append(marker); }
+  const marker = start.wrap === 'inline' && !handle ? new DropLine('picture-drop-marker') : null;
   try { target.setPointerCapture(event.pointerId); } catch { /* Synthetic probe events have no capture. */ }
 
   const tick = (time: number) => {
@@ -142,7 +145,8 @@ export function startPictureGesture(host: GestureHost, event: PointerEvent, hand
           drop = start.wrap === 'inline' ? hit.pos : editor.state.doc.resolve(hit.pos).start();
           if (marker) {
             const rect = editor.view.coordsAtPos(drop);
-            marker.style.cssText = `left:${rect.left}px;top:${rect.top}px;height:${Math.max(16, rect.bottom - rect.top)}px`;
+            const h = Math.max(16, rect.bottom - rect.top);
+            marker.show(drop, rect.left, rect.top + h / 2, h, false);
           }
         }
       }
@@ -206,7 +210,7 @@ export function startPictureGesture(host: GestureHost, event: PointerEvent, hand
 
   const finish = (commit: boolean) => {
     cancelAnimationFrame(frame);
-    marker?.remove();
+    marker?.hide(true);
     ghost?.remove();
     box.style.opacity = '';
     host.releaseLayout();

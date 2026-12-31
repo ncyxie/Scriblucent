@@ -4,6 +4,7 @@ import { NodeSelection, Plugin, TextSelection, type EditorState, type Transactio
 import type { EditorView, NodeView } from '@tiptap/pm/view';
 import { noteOptions } from './options';
 import { FormattingStep } from './paragraphs';
+import { DropLine, GripIcon, blockDropTarget, placeDragCard, type BlockDropTarget } from './dropLine';
 import { latexFromClipboard, withPastedFormulas } from './mathPaste';
 
 /**
@@ -222,67 +223,36 @@ export function measureFormula(rendered: HTMLElement) {
   rendered.style.setProperty('--below', `${below}em`);
 }
 
-/** An inline formula wider than its column scrolls horizontally inside it instead of escaping past the margin. */
+/** An inline formula wider than its column scrolls horizontally inside it instead of escaping past the margin,
+ * and its drag handle stays clear of the left viewport edge (e.g. at the start of a line in Full width mode). */
 export function fitInlineFormula(dom: HTMLElement) {
   const katex = dom.querySelector<HTMLElement>('.katex');
   const host = dom.closest<HTMLElement>('p, h1, h2, h3, h4, h5, h6, li, td, th, [data-toggle-title]');
-  if (!katex || !host || dom.classList.contains('editing')) { dom.classList.remove('math-wide'); return; }
+  if (!katex || !host || dom.classList.contains('editing')) {
+    dom.classList.remove('math-wide', 'math-handle-tight', 'math-handle-inside');
+    return;
+  }
   const available = host.clientWidth;
   const natural = dom.classList.contains('math-wide') ? dom.scrollWidth : katex.getBoundingClientRect().width / noteOptions.zoom;
-  dom.classList.toggle('math-wide', available > 0 && natural > available - 2);
+  const wide = available > 0 && natural > available - 2;
+  dom.classList.toggle('math-wide', wide);
+  if (wide) {
+    dom.classList.remove('math-handle-tight', 'math-handle-inside');
+    return;
+  }
+  const clip = dom.closest<HTMLElement>('.tableWrapper, #editor');
+  const clipLeft = clip ? clip.getBoundingClientRect().left : 0;
+  const roomLeft = (dom.getBoundingClientRect().left - clipLeft) / noteOptions.zoom;
+  dom.classList.toggle('math-handle-tight', roomLeft < 24 && roomLeft >= 16);
+  dom.classList.toggle('math-handle-inside', roomLeft < 16);
 }
 
 export function refreshFormulas(root: ParentNode = document) {
   for (const el of root.querySelectorAll<HTMLElement>('.note-math-inline')) fitInlineFormula(el);
 }
 
-const GripIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="5" r="1.5" fill="currentColor" stroke="none"/><circle cx="15" cy="5" r="1.5" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="9" cy="19" r="1.5" fill="currentColor" stroke="none"/><circle cx="15" cy="19" r="1.5" fill="currentColor" stroke="none"/></svg>';
-const BlockDropContainers = new Set(['doc', 'callout', 'toggleBody', 'column', 'blockquote', 'listItem', 'taskItem', 'tableCell', 'tableHeader']);
-
-interface DropTarget { pos: number; left: number; width: number; top: number; height: number }
-
-/** Finds the nearest valid block boundary under (x, y) for moving a display formula. */
-function formulaDropTarget(view: EditorView, x: number, y: number): DropTarget | null {
-  const { doc, schema } = view.state, mathBlock = schema.nodes.mathBlock;
-  if (!mathBlock) return null;
-  const page = view.dom.getBoundingClientRect(), side = parseFloat(getComputedStyle(view.dom).paddingLeft) * noteOptions.zoom + 1;
-  const probeX = Math.min(page.right - side, Math.max(page.left + side, x));
-  const hit = view.posAtCoords({ left: probeX, top: y });
-  let depth = 0, parent = doc, contentStart = 0;
-  if (hit) {
-    const $pos = doc.resolve(hit.pos);
-    for (let d = $pos.depth; d > 0; d--) {
-      if (BlockDropContainers.has($pos.node(d).type.name)) { depth = d; parent = $pos.node(d); contentStart = $pos.start(d); break; }
-    }
-  }
-  let best: DropTarget | null = null, bestDistance = Infinity;
-  let offset = 0;
-  for (let i = 0; i < parent.childCount; i++) {
-    const child = parent.child(i), childPos = contentStart + offset;
-    offset += child.nodeSize;
-    if (child.type.name === 'footnotes') continue;
-    const dom = view.nodeDOM(childPos);
-    if (!(dom instanceof HTMLElement)) continue;
-    const rect = dom.getBoundingClientRect();
-    const mid = (rect.top + rect.bottom) / 2;
-    const before = y < mid;
-    const index = before ? i : i + 1;
-    // listItem / taskItem must begin with a paragraph, so skip index 0 inside them.
-    if (!parent.canReplaceWith(index, index, mathBlock)) continue;
-    const lineY = before ? rect.top - 2 : rect.bottom + 2;
-    const dist = Math.abs(y - mid);
-    if (dist < bestDistance) {
-      bestDistance = dist;
-      best = { pos: before ? childPos : childPos + child.nodeSize, left: rect.left, width: rect.width, top: lineY, height: 3 };
-    }
-  }
-  if (!best && depth === 0 && doc.canReplaceWith(0, 0, mathBlock))
-    return { pos: 0, left: page.left + side, width: Math.max(40, page.width - side * 2), top: page.top + 8, height: 3 };
-  return best;
-}
-
 /** Finds the nearest valid inline position under (x, y) for moving an inline formula. */
-function inlineFormulaDropTarget(view: EditorView, x: number, y: number): DropTarget | null {
+function inlineFormulaDropTarget(view: EditorView, x: number, y: number): BlockDropTarget | null {
   const { doc, schema } = view.state, mathInline = schema.nodes.mathInline;
   if (!mathInline) return null;
   const page = view.dom.getBoundingClientRect(), side = parseFloat(getComputedStyle(view.dom).paddingLeft) * noteOptions.zoom + 1;
@@ -332,6 +302,7 @@ class MathView implements NodeView {
     this.handle = handle;
     this.dom.append(handle, this.rendered);
     this.dom.addEventListener('dblclick', event => { if (event.target instanceof Element && event.target.closest('.math-drag-handle')) return; event.preventDefault(); this.edit(); });
+    if (!block) this.dom.addEventListener('mouseenter', () => fitInlineFormula(this.dom));
     MathView.views.set(this.dom, this);
     this.applyFontSize();
     this.draw();
@@ -350,22 +321,50 @@ class MathView implements NodeView {
     const initialDoc = this.view.state.doc, startX = event.clientX, startY = event.clientY;
     const viewport = this.view.dom.parentElement!;
     let x = startX, y = startY, active = false, frame = 0, lastTime = 0;
-    let target: DropTarget | null = null;
-    let marker: HTMLDivElement | null = null;
+    let target: BlockDropTarget | null = null;
+    let marker: DropLine | null = null;
+    let ghost: HTMLElement | null = null;
     try { this.handle?.setPointerCapture(event.pointerId); } catch { /* Synthetic probe events have no capture. */ }
+
+    const showGhost = () => {
+      if (!ghost) {
+        ghost = document.createElement('span');
+        ghost.className = 'drag-card math-drag-ghost';
+        const src = this.rendered.querySelector<HTMLElement>('.katex') ?? this.rendered;
+        const inner = document.createElement('span');
+        inner.className = 'math-drag-ghost-inner';
+        const copy = src.cloneNode(true) as HTMLElement;
+        copy.style.margin = '0';
+        inner.append(copy);
+        ghost.append(inner);
+        document.body.append(ghost);
+        const rect = copy.getBoundingClientRect();
+        const rw = Math.max(1, rect.width), rh = Math.max(1, rect.height);
+        const maxW = 200, maxH = 72, minScale = 0.62;
+        const scale = Math.max(minScale, Math.min(1, maxW / rw, maxH / rh));
+        const scaledW = rw * scale, scaledH = rh * scale;
+        inner.style.width = `${Math.min(maxW, Math.ceil(scaledW))}px`;
+        inner.style.height = `${Math.min(maxH, Math.ceil(scaledH))}px`;
+        if (scale < 1) {
+          copy.style.transform = `scale(${scale})`;
+          copy.style.transformOrigin = 'top left';
+        }
+        // Very tall or very wide formulas stay legible at the floor scale and softly fade at the card edge.
+        inner.classList.toggle('fade-bottom', scaledH > maxH + 2);
+        inner.classList.toggle('fade-right', scaledW > maxW + 2);
+      }
+      placeDragCard(ghost, x, y);
+    };
 
     const updateTarget = () => {
       const r = viewport.getBoundingClientRect();
       const clampedY = Math.min(r.bottom - 2, Math.max(r.top + 2, y));
-      target = this.block ? formulaDropTarget(this.view, x, clampedY) : inlineFormulaDropTarget(this.view, x, clampedY);
+      target = this.block ? blockDropTarget(this.view, 'mathBlock', x, clampedY) : inlineFormulaDropTarget(this.view, x, clampedY);
       if (target && marker) {
-        marker.style.left = `${target.left}px`;
-        marker.style.top = `${target.top}px`;
-        if (this.block) marker.style.width = `${target.width}px`;
-        else marker.style.height = `${target.height}px`;
-        marker.hidden = false;
-      } else if (marker) {
-        marker.hidden = true;
+        if (this.block) marker.show(target.pos, target.left + target.width / 2, target.top + 2, target.width, true);
+        else marker.show(target.pos, target.left + 1.5, target.top + target.height / 2, target.height, false);
+      } else {
+        marker?.hide();
       }
     };
 
@@ -391,13 +390,12 @@ class MathView implements NodeView {
         active = true;
         this.dom.classList.add('dragging');
         document.body.classList.add('formula-dragging');
-        marker = document.createElement('div');
-        marker.className = this.block ? 'math-drop-marker' : 'math-drop-marker inline-drop';
-        marker.hidden = true;
-        document.body.append(marker);
+        marker = new DropLine(this.block ? 'math-drop-marker' : 'math-drop-marker inline-drop');
+        showGhost();
         updateTarget();
         frame = requestAnimationFrame(tick);
       } else if (active) {
+        showGhost();
         updateTarget();
       }
     };
@@ -410,7 +408,8 @@ class MathView implements NodeView {
       this.cancelDrag = null;
       this.dom.classList.remove('dragging');
       document.body.classList.remove('formula-dragging');
-      marker?.remove();
+      marker?.hide(true);
+      ghost?.remove();
       document.removeEventListener('pointermove', onMove, true);
       document.removeEventListener('pointerup', onUp, true);
       document.removeEventListener('pointercancel', onCancel, true);
@@ -558,7 +557,7 @@ class MathView implements NodeView {
     return true;
   }
 
-  selectNode() { this.dom.classList.add('selected'); }
+  selectNode() { this.dom.classList.add('selected'); if (!this.block) fitInlineFormula(this.dom); }
   deselectNode() { this.dom.classList.remove('selected'); }
   stopEvent(event: Event): boolean {
     if (this.editor && event.target === this.editor) return true;

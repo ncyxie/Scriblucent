@@ -5,7 +5,6 @@ import { FormattingStep } from './paragraphs';
 import { noteOptions } from './options';
 import { patchingBlockView } from './blockView';
 import { blockMenu } from './blockMenu';
-import { editHandleSvg } from './editHandles';
 import { followToggleTitle } from './toggleLayout';
 import { createElement, ChevronRight } from 'lucide';
 import { resizedWidths } from './tables';
@@ -158,7 +157,6 @@ export const NoteColumns = Node.create({
         const edge = i === node.childCount - 1;
         const divider = document.createElement('button'); divider.type = 'button'; divider.className = `column-divider${edge ? ' column-edge' : ''}`; divider.contentEditable = 'false';
         divider.dataset.columnDivider = String(index);
-        divider.innerHTML = editHandleSvg('M8.5 5.5V16.5M13.5 5.5V16.5');
         const fraction = total / sum;
         divider.style.left = edge ? 'calc(100% - 1px)' : `calc(${fraction * 100}% + ${24 * (1 - fraction) + 24 * (i + .5) - fraction * 24 * (node.childCount - 1)}px)`;
         divider.setAttribute('aria-label', edge ? label('resizeColumnLayout', 'Resize column layout') : label('resizeColumns', 'Resize columns'));

@@ -118,9 +118,71 @@ html, body {
 .handle-T { left: 50%; top: 0; cursor: ns-resize; } .handle-B { left: 50%; top: 100%; cursor: ns-resize; }
 .handle-L { left: 0; top: 50%; cursor: ew-resize; } .handle-R { left: 100%; top: 50%; cursor: ew-resize; }
 .note-picture[data-wrap="inline"] :is(.handle-T,.handle-B,.handle-L,.handle-R) { display: none; }
-.picture-drop-marker { position: fixed; width: 3px; background: linear-gradient(var(--rim-top,var(--link)),var(--rim-body,var(--link)) 42%,var(--rim-bottom,var(--link))); border-radius: 2px; pointer-events: none; z-index: 1000; }
+/* The one drag/drop separator across the note, matching the dashboard's DropLine:
+   a 4 px rounded accent bar with a soft 3 px glow that grows in, glides, and fades out. */
+.drop-line, .drop-line-cursor {
+  position: fixed; left: 0; top: 0; border-radius: 2px; pointer-events: none; z-index: 2000;
+  transform-origin: center; will-change: transform, opacity;
+  background: linear-gradient(var(--rim-top, var(--link)), var(--rim-body, var(--link)) 42%, var(--rim-bottom, var(--link)));
+}
+.drop-line.horizontal, .drop-line-cursor.prosemirror-dropcursor-block {
+  background: linear-gradient(90deg, var(--rim-top, var(--link)), var(--rim-body, var(--link)) 42%, var(--rim-bottom, var(--link)));
+}
+.drop-line::before, .drop-line-cursor::before, .note-surface .table-resize-guide::before {
+  content: ''; position: absolute; inset: -3px; border-radius: 5px; background: inherit; opacity: 0.22; pointer-events: none;
+}
+.drop-line-cursor {
+  position: absolute; z-index: 1000 !important;
+  transition: left 160ms cubic-bezier(.215, .61, .355, 1), top 160ms cubic-bezier(.215, .61, .355, 1), width 160ms cubic-bezier(.215, .61, .355, 1), height 160ms cubic-bezier(.215, .61, .355, 1);
+}
+.drop-line-cursor.prosemirror-dropcursor-block { animation: drop-line-grow-x 160ms cubic-bezier(.215, .61, .355, 1) both; }
+.drop-line-cursor.prosemirror-dropcursor-inline { animation: drop-line-grow-y 160ms cubic-bezier(.215, .61, .355, 1) both; }
+@keyframes drop-line-grow-x { from { opacity: 0; transform: scaleX(0.4); } to { opacity: 1; transform: scaleX(1); } }
+@keyframes drop-line-grow-y { from { opacity: 0; transform: scaleY(0.4); } to { opacity: 1; transform: scaleY(1); } }
 .picture-wrap-band { font-size: 0; line-height: 0; }
-.picture-drag-ghost { position: fixed; pointer-events: none; z-index: 999; user-select: none; }
+/* Lifted drag preview card matching the dashboard's ItemReorderPreview: Raised card material,
+   14 px corners, AccentRimBrush border, and soft elevation shadow. */
+.drag-card {
+  position: fixed; pointer-events: none; z-index: 999; user-select: none;
+  display: inline-flex; align-items: center; gap: 10px;
+  min-width: 140px; max-width: 300px; padding: 12px 14px; box-sizing: border-box;
+  border-radius: 14px; border: 1px solid var(--rim-body, var(--link));
+  background: linear-gradient(var(--menu-top, var(--menu-background, var(--background))), var(--menu-body, var(--menu-background, var(--background))) 42%, var(--menu-bottom, var(--menu-background, var(--background))));
+  color: var(--menu-foreground, var(--foreground));
+  box-shadow: inset 0 1px var(--menu-edge, transparent), 0 14px 32px rgba(0, 0, 0, 0.20), 0 4px 10px rgba(0, 0, 0, 0.12);
+  font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  animation: drag-card-enter 160ms cubic-bezier(.215, .61, .355, 1) both;
+}
+@keyframes drag-card-enter { from { opacity: 0; transform: translateY(4px) scale(0.95); } to { opacity: 1; transform: none; } }
+.drag-card-icon { width: 20px; height: 20px; flex: none; color: var(--link); stroke-width: 1.7; }
+.drag-card-text { display: flex; flex-direction: column; min-width: 0; }
+.drag-card-title { font-size: 14px; font-weight: 600; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.drag-card-sub { font-size: 12px; line-height: 1.3; margin-top: 2px; color: var(--text-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.picture-drag-ghost { min-width: 0; padding: 4px; }
+.math-drag-ghost { min-width: 0; padding: 10px 14px; font-size: 14px; line-height: 1.2; overflow: hidden; }
+.math-drag-ghost-inner { display: block; overflow: hidden; }
+.math-drag-ghost-inner.fade-bottom { -webkit-mask-image: linear-gradient(to bottom, #000 68%, transparent 100%); mask-image: linear-gradient(to bottom, #000 68%, transparent 100%); }
+.math-drag-ghost-inner.fade-right { -webkit-mask-image: linear-gradient(to right, #000 76%, transparent 100%); mask-image: linear-gradient(to right, #000 76%, transparent 100%); }
+.math-drag-ghost-inner.fade-bottom.fade-right { -webkit-mask-image: linear-gradient(to bottom, #000 68%, transparent 100%), linear-gradient(to right, #000 76%, transparent 100%); -webkit-mask-composite: source-in; mask-image: linear-gradient(to bottom, #000 68%, transparent 100%), linear-gradient(to right, #000 76%, transparent 100%); mask-composite: intersect; }
+.math-drag-ghost .katex { display: inline-block; width: max-content; text-align: left; }
+.note-attachment.dragging, .note-embed.dragging { opacity: 0.25; }
+.block-drag-handle {
+  display: grid; place-items: center; flex: none; width: 20px; height: 26px; padding: 0; border: 0; border-radius: 7px;
+  background: transparent; color: var(--text-secondary, rgba(127, 127, 127, 0.8)); cursor: grab;
+  opacity: 0; user-select: none;
+  transition: opacity 140ms ease-out, background-color 160ms ease-out, color 160ms ease-out, transform 140ms cubic-bezier(.215, .61, .355, 1);
+}
+.block-drag-handle svg { width: 15px; height: 15px; pointer-events: none; }
+.note-attachment .block-drag-handle { margin-left: -4px; margin-right: -4px; }
+.embed-head .block-drag-handle { margin-left: -6px; margin-right: -2px; }
+:is(.note-attachment, .note-embed):is(:hover, .ProseMirror-selectednode, .dragging) > .block-drag-handle,
+.note-embed:is(:hover, .ProseMirror-selectednode, .dragging) > .embed-head > .block-drag-handle,
+.block-drag-handle:focus-visible { opacity: 1; }
+.block-drag-handle:hover { background: var(--selection); color: var(--link); }
+.block-drag-handle:active { cursor: grabbing; transform: scale(0.96); }
+.block-drag-handle:focus-visible { outline: none; box-shadow: var(--chosen-near); }
+:is(.output-mode, .read-only) .block-drag-handle, .note-embed.name-only .block-drag-handle { display: none !important; }
+
 
 .picture-handle svg { width: 22px; height: 22px; fill: none; overflow: visible; pointer-events: none; stroke-linecap: round; stroke-linejoin: round; }
 .handle-contrast { stroke: var(--handle-contrast,var(--menu-background)); stroke-width: 4.25; }
@@ -275,7 +337,14 @@ body.output-mode { width:var(--output-width); height:auto; overflow:visible; bac
 .note-surface .tableWrapper { position: relative; min-width: 0; width: 100%; overflow-x: auto; }
 /* A table wider than the text column may grow past it, up to the page's right edge. */
 .note-surface > .tableWrapper { width: max(100%, min(var(--table-width, 0px), (100% + var(--page-width)) / 2)); }
-.note-surface .table-resize-guide { position: absolute; top: 4px; bottom: 4px; width: 2px; border-radius: 2px; background: linear-gradient(var(--rim-top,var(--link)),var(--rim-body,var(--link)),var(--rim-bottom,var(--link))); pointer-events: none; transform: translateX(-1px); }
+.note-surface .table-resize-guide {
+  position: absolute; top: 4px; bottom: 4px; width: 4px; margin-left: -2px; border-radius: 2px;
+  background: linear-gradient(var(--rim-top, var(--link)), var(--rim-body, var(--link)) 42%, var(--rim-bottom, var(--link)));
+  pointer-events: none; transform-origin: center;
+  transition: left 160ms cubic-bezier(.215, .61, .355, 1);
+  animation: drop-line-grow-y 160ms cubic-bezier(.215, .61, .355, 1) both;
+}
+body.table-resizing .note-surface .table-resize-guide { transition: none; }
 .note-surface.resize-cursor, body.table-resizing, body.table-resizing * { cursor: var(--table-resize-cursor,col-resize) !important; }
 body.table-resizing { user-select: none; }
 
@@ -438,10 +507,13 @@ body.read-only::before {
   box-shadow: inset 0 1px var(--action-edge, transparent), 0 2px 5px rgba(0, 0, 0, 0.09);
 }
 .note-math-inline:not(.math-wide) > .math-drag-handle { left: -23px; width: 20px; height: 24px; }
+.note-math-inline.math-handle-tight:not(.math-wide) > .math-drag-handle { left: -16px; width: 14px; height: 24px; border-radius: 6px; }
+.note-math-inline.math-handle-inside:not(.math-wide) > .math-drag-handle { left: 4px; width: 20px; height: 24px; }
 /* Keeps hover alive across the 3 px breathing gap between an inline formula's rim and its handle. */
-.note-math-inline:not(.math-wide) > .math-drag-handle::before { content: ''; position: absolute; top: 0; bottom: 0; right: -5px; width: 5px; }
+.note-math-inline:not(.math-wide, .math-handle-inside) > .math-drag-handle::before { content: ''; position: absolute; top: 0; bottom: 0; right: -5px; width: 5px; }
 .math-drag-handle svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .note-math-inline:not(.math-wide) > .math-drag-handle svg { width: 13px; height: 13px; }
+.note-math-inline.math-handle-tight:not(.math-wide) > .math-drag-handle svg { width: 12px; height: 12px; }
 .note-math:is(:hover, .selected, .dragging) > .math-drag-handle, .math-drag-handle:focus-visible { opacity: 1; }
 .math-drag-handle:hover { background: var(--selection); color: var(--link); }
 .note-math-inline > .math-drag-handle:hover {
@@ -453,8 +525,6 @@ body.read-only::before {
 .reduced-motion .math-drag-handle { transition: none; }
 .reduced-motion .math-drag-handle:active { transform: translateY(-50%); }
 .note-math.editing > .math-drag-handle, :is(.output-mode, .read-only) .math-drag-handle { display: none; }
-.math-drop-marker { position: fixed; height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--rim-top, var(--link)), var(--rim-body, var(--link)) 50%, var(--rim-bottom, var(--link))); pointer-events: none; z-index: 1000; }
-.math-drop-marker.inline-drop { width: 3px; background: linear-gradient(var(--rim-top, var(--link)), var(--rim-body, var(--link)) 42%, var(--rim-bottom, var(--link))); }
 body.formula-dragging, body.formula-dragging * { cursor: grabbing !important; user-select: none; }
 /* KaTeX's internal struts reach far above superscripts; only the formula box itself takes pointer hits. */
 .note-math-rendered .katex * { pointer-events: none; }
@@ -508,22 +578,34 @@ body.formula-dragging, body.formula-dragging * { cursor: grabbing !important; us
 .note-toggle[data-level="6"] > .toggle-content > [data-toggle-title] { font-size:.9em; }
 .note-toggle [data-toggle-body] { margin-top:6px; }
 .note-toggle.folded > div > [data-toggle-body] { display:none; }
-.container-actions { display:flex; gap:4px; }
-:is(.container-actions,.column-tools) :is(button,select) { border:1px solid var(--menu-border); border-radius:7px; padding:4px 8px; background:var(--menu-background); color:var(--menu-foreground); font:inherit; cursor:pointer; }
-:is(.container-actions,.column-tools) button:hover { background:var(--selection); color:var(--link); }
+.container-actions { display:flex; gap:2px; }
+:is(.container-actions,.column-tools) :is(button,select) { border:1px solid var(--menu-border); border-radius:10px; padding:8px 12px; background:transparent; color:var(--menu-foreground); font:inherit; cursor:pointer; transition:background-color 140ms ease-out, color 140ms ease-out; }
+:is(.container-actions,.column-tools) button:hover:not(:disabled) { background:var(--menu-hover, rgba(127, 127, 127, 0.15)); color:var(--menu-foreground); }
+:is(.container-actions,.column-tools) :is(button,select):disabled { color:var(--text-secondary); opacity:0.55; cursor:default; }
 .note-columns { position:relative; margin:10px 0; padding-left:24px; box-sizing:border-box; width:var(--columns-width,auto); max-width:100%; min-width:0; white-space:normal; }
 .column-content { display:grid; gap:24px; min-width:0; }
 [data-note-column] { position:relative; min-width:0; overflow-wrap:anywhere; white-space:normal; }
-.column-tools button { padding:3px 6px; }
+.column-tools button { padding:4px 6px; border-radius:8px; }
 .column-divider { position:absolute; top:0; height:28px; width:22px; margin-left:-11px; padding:0; border:0; border-radius:6px; background:transparent; cursor:col-resize; opacity:0; transition:opacity 140ms ease-out; }
+.column-divider::before {
+  content:''; position:absolute; top:5px; bottom:5px; left:9px; width:4px; border-radius:2px;
+  background:linear-gradient(var(--rim-top,var(--link)),var(--rim-body,var(--link)) 42%,var(--rim-bottom,var(--link)));
+  opacity:0.72; pointer-events:none; transform-origin:center;
+  transition:transform 160ms cubic-bezier(.215,.61,.355,1), opacity 140ms ease-out, box-shadow 160ms ease-out;
+}
 .note-columns:is(.column-controls-visible,.resizing-columns) > .column-divider, .column-divider:is(:hover,:focus) { opacity:1; }
-.column-divider:is(:hover,:focus-visible) { background:var(--selection); }
+.column-divider:is(:hover,:focus-visible)::before {
+  opacity:1; transform:scaleY(1.25);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--rim-body,var(--link)) 22%,transparent);
+}
 .column-divider.resizing-divider { height:100%; background:transparent; }
-.column-divider.resizing-divider::before { content:''; position:absolute; top:2px; bottom:2px; width:1px; left:10px; border-radius:1px; background:var(--rim-body,var(--link)); opacity:.45; pointer-events:none; }
-.column-divider svg { position:absolute; top:3px; left:0; width:22px; height:22px; fill:none; stroke-linecap:round; stroke-linejoin:round; pointer-events:none; }
-.column-divider .handle-contrast { stroke-width:5; }
-.column-divider .handle-accent { stroke-width:3; }
-.column-divider:focus-visible { outline:none; box-shadow:var(--chosen-near); }
+.column-divider.resizing-divider::before {
+  top:2px; bottom:2px; opacity:1; transform:none;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--rim-body,var(--link)) 22%,transparent);
+  animation:drop-line-grow-y 160ms cubic-bezier(.215,.61,.355,1) both;
+}
+.column-divider:focus-visible { outline:none; }
+.column-divider:focus-visible::before { box-shadow:0 0 0 3px color-mix(in srgb,var(--rim-body,var(--link)) 28%,transparent); }
 body.columns-resizing, body.columns-resizing * { cursor:col-resize !important; user-select:none; }
 .stacked-columns > .column-content { display:flex; flex-direction:column; gap:16px; }
 .stacked-columns > .column-divider:not(.column-edge) { display:none; }
@@ -563,7 +645,7 @@ body.columns-resizing, body.columns-resizing * { cursor:col-resize !important; u
 .attachment-description strong { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; font-weight:600; }
 .attachment-description span { color:var(--text-secondary); font-size:12px; }
 .attachment-actions { display:flex; align-items:center; flex-shrink:0; margin-left:auto; }
-.note-attachment button { display:grid; place-items:center; flex-shrink:0; width:30px; height:30px; padding:0; border:0; border-radius:8px; background:transparent; color:var(--action-foreground,var(--foreground)); cursor:pointer; }
+.note-attachment button:not(.block-drag-handle) { display:grid; place-items:center; flex-shrink:0; width:30px; height:30px; padding:0; border:0; border-radius:8px; background:transparent; color:var(--action-foreground,var(--foreground)); cursor:pointer; }
 .note-attachment .attachment-menu-trigger { position:static; opacity:1; font-size:20px; }
 .note-attachment button:hover { background:var(--selection); color:var(--link); }
 .note-attachment button svg { width:16px; height:16px; vertical-align:middle; }
@@ -620,7 +702,7 @@ body.columns-resizing, body.columns-resizing * { cursor:col-resize !important; u
 .embed-head { display: flex; align-items: center; gap: 8px; min-height: 26px; color: var(--text-secondary, inherit); font: 600 13px/1.4 "Segoe UI", sans-serif; }
 .embed-head > svg { flex: none; width: 16px; height: 16px; stroke-width: 1.7; }
 .embed-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.embed-head button { display: grid; place-items: center; flex: none; position: static; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
+.embed-head button:not(.block-drag-handle) { display: grid; place-items: center; flex: none; position: static; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: inherit; cursor: pointer; }
 .embed-head button[hidden] { display: none; }
 .embed-head button svg { width: 16px; height: 16px; stroke-width: 1.7; }
 .embed-head button:hover { background: var(--menu-hover, var(--selection)); color: var(--link); box-shadow: 0 0 5px 1px var(--rim-light, transparent); }
