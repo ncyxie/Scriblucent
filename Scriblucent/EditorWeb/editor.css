@@ -264,9 +264,9 @@ html, body {
 .picture-drag-ghost { min-width: 0; padding: 4px; }
 .math-drag-ghost { min-width: 0; padding: 10px 14px; font-size: 14px; line-height: 1.2; overflow: hidden; }
 .math-drag-ghost-inner { display: block; overflow: hidden; }
-.math-drag-ghost-inner.fade-bottom { -webkit-mask-image: linear-gradient(to bottom, #000 68%, transparent 100%); mask-image: linear-gradient(to bottom, #000 68%, transparent 100%); }
-.math-drag-ghost-inner.fade-right { -webkit-mask-image: linear-gradient(to right, #000 76%, transparent 100%); mask-image: linear-gradient(to right, #000 76%, transparent 100%); }
-.math-drag-ghost-inner.fade-bottom.fade-right { -webkit-mask-image: linear-gradient(to bottom, #000 68%, transparent 100%), linear-gradient(to right, #000 76%, transparent 100%); -webkit-mask-composite: source-in; mask-image: linear-gradient(to bottom, #000 68%, transparent 100%), linear-gradient(to right, #000 76%, transparent 100%); mask-composite: intersect; }
+.math-drag-ghost-inner.fade-bottom { -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent 96%); mask-image: linear-gradient(to bottom, #000 60%, transparent 96%); }
+.math-drag-ghost-inner.fade-right { -webkit-mask-image: linear-gradient(to right, #000 66%, transparent 96%); mask-image: linear-gradient(to right, #000 66%, transparent 96%); }
+.math-drag-ghost-inner.fade-bottom.fade-right { -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent 96%), linear-gradient(to right, #000 66%, transparent 96%); -webkit-mask-composite: source-in; mask-image: linear-gradient(to bottom, #000 60%, transparent 96%), linear-gradient(to right, #000 66%, transparent 96%); mask-composite: intersect; }
 .math-drag-ghost .katex { display: inline-block; width: max-content; text-align: left; }
 .note-attachment.dragging, .note-embed.dragging { opacity: 0.25; }
 .block-drag-handle {
@@ -711,6 +711,7 @@ body.columns-resizing, body.columns-resizing * { cursor:col-resize !important; u
 .output-mode .note-columns { padding-left:0; width:min(var(--columns-width,100%),100%); max-width:100%; }
 .output-mode .note-toggle [data-toggle-title] { padding-right:0; }
 .structural-menu[hidden] { display:none !important; }
+.menu-separator { height:1px; margin:5px 12px; background:var(--separator,var(--menu-border)); flex:none; }
 .structural-menu { display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; gap:0; min-width:210px; max-width:300px; opacity:1; font:14px "Segoe UI Variable Text", "Segoe UI", sans-serif; }
 .structural-menu > button { text-align:left; background:transparent; border:0; border-radius:10px; min-height:36px; margin:1px 2px; padding:8px 12px; box-sizing:border-box; }
 .structural-menu > select { margin:2px; padding:7px 10px; border-radius:10px; background:var(--background); color:var(--menu-foreground); }
@@ -748,8 +749,42 @@ body.columns-resizing, body.columns-resizing * { cursor:col-resize !important; u
 .attachment-menu > button { display:flex; align-items:center; gap:10px; }
 .attachment-menu > button svg { width:16px; height:16px; flex-shrink:0; }
 .structural-menu :is(button,input,select):focus-visible { outline:none; box-shadow:var(--chosen-near); position:relative; z-index:1; }
-.attachment-volume-row { display:flex; align-items:center; gap:12px; padding:8px 10px; color:var(--menu-foreground); }
-.attachment-volume { min-width:0; flex:1; width:90px; accent-color:var(--link); }
+.attachment-volume-row { display:flex; align-items:center; gap:12px; min-height:36px; box-sizing:border-box; padding:6px 12px; margin:1px 2px; color:var(--menu-foreground); }
+/* Mirrors native ModernSliderStyle + SliderSurfaceBehavior (Chrome.xaml / SliderSurfaceBehavior.cs):
+   4 px rounded track with value fill to thumb center, 14 px circle thumb with 2 px accent ring and Elevation.Thumb shadow,
+   scaling smoothly to 16/14 on hover/drag/focus. */
+.attachment-volume {
+  -webkit-appearance:none; appearance:none;
+  min-width:0; flex:1; width:96px; height:22px; margin:0; padding:0;
+  background:transparent; cursor:pointer; outline:none;
+  --fill:calc(7px + var(--slider-frac, 1) * (100% - 14px));
+}
+.attachment-volume::-webkit-slider-runnable-track {
+  height:4px; border-radius:2px;
+  background:linear-gradient(to right,
+    var(--slider-fill, var(--link)) 0%,
+    var(--slider-fill, var(--link)) var(--fill),
+    var(--slider-track, #c5c5ce) var(--fill),
+    var(--slider-track, #c5c5ce) 100%);
+}
+.attachment-volume::-webkit-slider-thumb {
+  -webkit-appearance:none; appearance:none;
+  width:14px; height:14px; margin-top:-5px; box-sizing:border-box;
+  border-radius:50%;
+  background:var(--slider-thumb-bg, #ffffff);
+  border:2px solid var(--slider-thumb-border, var(--link));
+  box-shadow:0 1px 6px rgba(0, 0, 0, 0.16);
+  transition:transform 160ms cubic-bezier(0.61, 1, 0.88, 1), box-shadow 160ms cubic-bezier(0.61, 1, 0.88, 1);
+}
+.attachment-volume:is(:hover, :active, :focus-visible)::-webkit-slider-thumb {
+  transform:scale(1.142857);
+  transition-duration:140ms;
+}
+.attachment-volume:is(:active, :focus-visible)::-webkit-slider-thumb {
+  box-shadow:var(--chosen-near), 0 1px 6px rgba(0, 0, 0, 0.16);
+}
+.attachment-volume:focus-visible { box-shadow:none !important; }
+.reduced-motion .attachment-volume::-webkit-slider-thumb { transition:none; transform:none !important; }
 :is(.output-mode,.read-only) .note-attachment :is(.attachment-actions,.attachment-menu) { display:none; }
 .note-math-block .note-math-source { display: block; width: 100%; min-height: calc(2lh + 6px); max-height: 50vh; margin-bottom: 8px; resize: none; text-align: left; }
 .output-mode .note-math { background: none; box-shadow: none; }
@@ -895,6 +930,7 @@ body.columns-resizing, body.columns-resizing * { cursor:col-resize !important; u
 .embed-rest:hover { background: var(--menu-hover, var(--selection)); box-shadow: 0 0 5px 1px var(--rim-light, transparent); }
 .embed-parts { gap: 0; max-height: min(320px, 60vh); overflow-y: auto; }
 .embed-parts > .slash-item { flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+:is(.slash-menu .slash-item, .structural-menu > button, .note-callout-menu button.slash-item, .embed-parts > .slash-item).menu-danger:not(:disabled) { color: var(--danger, #9f2d2d); }
 .note-embed.name-only { padding-block: 6px; }
 .output-mode .note-embed { border-color: #c9ccd6; background: white; }
 .output-mode .embed-head button, .output-mode .embed-rest { display: none; }

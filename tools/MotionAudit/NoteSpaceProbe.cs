@@ -238,7 +238,7 @@ internal static partial class Program
                 Mouse("mousePressed", tallHandle.X, tallHandle.Y, 1); Pump(60);
                 for (var i = 1; i <= 10; i++) { Mouse("mouseMoved", tallHandle.X + (midTarget.X - tallHandle.X) * i / 10, tallHandle.Y + (midTarget.Y - tallHandle.Y) * i / 10, 1); Pump(20); }
                 var tallGhost = JsonNode.Parse(Js("(() => { const g = document.querySelector('.math-drag-ghost').getBoundingClientRect(); return { w: Math.round(g.width), h: Math.round(g.height) }; })()"))!;
-                Check((double)tallGhost["h"]! <= 100 && (double)tallGhost["w"]! <= 240, $"tall formula drag card stays compact: {tallGhost.ToJsonString()}");
+                Check((double)tallGhost["h"]! <= 112 && (double)tallGhost["w"]! <= 300, $"tall formula drag card stays compact: {tallGhost.ToJsonString()}");
                 Shot("21b-tall-formula-dragging");
                 Key("Escape", 27); Pump(150);
                 Mouse("mouseReleased", midTarget.X, midTarget.Y, 0); Pump(150);
@@ -255,9 +255,20 @@ internal static partial class Program
                   e.commands.setContent({ type: 'doc', content: [
                     { type: 'paragraph', content: [{ type: 'text', text: 'Wide formula below:' }] },
                     { type: 'paragraph', content: [{ type: 'mathInline', attrs: { latex: '\\boxed{E = \\frac{mc^2}{\\sqrt{1 - v^2}}}' }, marks: [{ type: 'textStyle', attrs: { fontSize: '28px' } }] }, { type: 'text', text: ' right beside it.' }] },
-                    { type: 'paragraph', content: [{ type: 'mathInline', attrs: { latex: '\\boxed{f(x) = \\frac{3x^4 - 7x^2 + 12}{\\sqrt{x^2 + 9}} + \\int_0^x e^{-t^2}\\,dt}' }, marks: [{ type: 'textStyle', attrs: { fontSize: '48px' } }] }] }
+                    { type: 'paragraph', content: [{ type: 'mathInline', attrs: { latex: '\\boxed{f(x) = \\frac{3x^4 - 7x^2 + 5}{\\sqrt{x^2 + 9}} + \\int_0^x e^{-t^2} \\sin(2t)\\,dt}' }, marks: [{ type: 'textStyle', attrs: { fontSize: '48px' } }] }] }
                   ] }); })()
                   """); Pump(700);
+                // Drag the wide boxed formula and verify the preview card fits all of its ink cleanly inside the 300 px card.
+                var boxedHandle = At(".note-math-inline .math-drag-handle@1", 0.5, 0.5);
+                var boxedTarget = At("p@0", 0.5, 0.5);
+                Mouse("mouseMoved", boxedHandle.X, boxedHandle.Y, 0); Pump(120);
+                Mouse("mousePressed", boxedHandle.X, boxedHandle.Y, 1); Pump(60);
+                for (var i = 1; i <= 10; i++) { Mouse("mouseMoved", boxedHandle.X + (boxedTarget.X - boxedHandle.X) * i / 10, boxedHandle.Y + (boxedTarget.Y - boxedHandle.Y) * i / 10, 1); Pump(20); }
+                var boxedGhost = JsonNode.Parse(Js("(() => { const g = document.querySelector('.math-drag-ghost').getBoundingClientRect(), k = document.querySelector('.math-drag-ghost .fbox, .math-drag-ghost .katex').getBoundingClientRect(); return { w: Math.round(g.width), h: Math.round(g.height), fitR: Math.round(g.right - k.right), fitB: Math.round(g.bottom - k.bottom) }; })()"))!;
+                Check((double)boxedGhost["w"]! <= 300 && (double)boxedGhost["fitR"]! >= 0 && (double)boxedGhost["fitB"]! >= 0, $"boxed formula preview fits without clipping: {boxedGhost.ToJsonString()}");
+                Shot("21c-boxed-formula-dragging");
+                Key("Escape", 27); Pump(150);
+                Mouse("mouseReleased", boxedTarget.X, boxedTarget.Y, 0); Pump(150);
                 typeof(Scriblucent.NoteEditorWindow).GetField("_isFullWidth", Hidden)!.SetValue(Front(), true); Call("PostWebEditorOptions"); Pump(400);
                 Click(At(".note-math-inline .katex@0", 0.5, 0.5), 1); Pump(200);
                 var edgeHandle = JsonNode.Parse(Js("""

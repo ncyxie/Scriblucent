@@ -161,7 +161,8 @@ internal static partial class Program
                   e.commands.setContent({ type: 'doc', content: [
                     { type: 'paragraph', content: [{ type: 'text', text: 'mispeled' }, { type: 'mathInline', attrs: { latex: 'x^2' } }, { type: 'text', text: 'wrod' }] },
                     { type: 'mathBlock', attrs: { latex: 'E = mc^2' } },
-                    { type: 'paragraph', content: [{ type: 'text', text: 'mispeled' }] }
+                    { type: 'paragraph', content: [{ type: 'text', text: 'mispeled' }] },
+                    { type: 'paragraph', content: [{ type: 'text', text: 'note' }] }
                   ] });
                 })()
                 """);
@@ -189,6 +190,16 @@ internal static partial class Program
             Choose(inlineFormulaMenu, LocalizationService.GetString("FormulaEdit"));
             Require(Js("!!document.activeElement?.matches('.note-math-source')") == "true", "Edit formula from context menu did not open and focus the formula editor.");
             Js("document.activeElement.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))"); Pump(150);
+            // Copying a clicked inline or display formula puts its LaTeX on the clipboard and pastes cleanly with formatting.
+            var copyInlineMenu = RightClickElement(".note-math-inline");
+            Choose(copyInlineMenu, LocalizationService.GetString("Copy"));
+            Pump(300);
+            Require(Clipboard.GetText() == "$x^2$", $"Copying an inline formula put '{Clipboard.GetText()}' on the clipboard instead of '$x^2$'.");
+            Js("(() => { const e = scriblucent.editor(); e.commands.setTextSelection(e.state.doc.content.size - 1); })()"); Pump(100);
+            var pasteInlineMenu = RightClickElement(".note-surface > p:last-child");
+            Choose(pasteInlineMenu, LocalizationService.GetString("PasteKeepFormatting"));
+            Pump(300);
+            Require(Js("document.querySelectorAll('.note-math-inline').length") == "2", "Pasting a copied inline formula with formatting did not insert a second inline formula.");
             var blockFormulaMenu = RightClickElement(".note-math-block");
             var blockHeaders = blockFormulaMenu.Items.OfType<MenuItem>().Select(item => item.Header as string).ToArray();
             Require(blockHeaders.Contains(LocalizationService.GetString("FormulaEdit"))
@@ -196,8 +207,16 @@ internal static partial class Program
                 && blockHeaders.Contains(LocalizationService.GetString("Delete"))
                 && !blockHeaders.Contains(LocalizationService.GetString("SpellCheckIgnore")),
                 $"Display formula between misspelled lines opened wrong menu: {string.Join(" | ", blockHeaders)}");
-            Choose(blockFormulaMenu, LocalizationService.GetString("Delete"));
-            Require(Js("document.querySelectorAll('.note-math-block').length") == "0", "Delete from display formula context menu did not delete the formula.");
+            Choose(blockFormulaMenu, LocalizationService.GetString("Copy"));
+            Pump(300);
+            Require(Clipboard.GetText() == "$$E = mc^2$$", $"Copying a display formula put '{Clipboard.GetText()}' on the clipboard instead of '$$E = mc^2$$'.");
+            var pasteBlockMenu = RightClickElement(".note-surface > p:last-child");
+            Choose(pasteBlockMenu, LocalizationService.GetString("PasteKeepFormatting"));
+            Pump(300);
+            Require(Js("document.querySelectorAll('.note-math-block').length") == "2", "Pasting a copied display formula with formatting did not insert a second display formula.");
+            var deleteBlockMenu = RightClickElement(".note-math-block");
+            Choose(deleteBlockMenu, LocalizationService.GetString("Delete"));
+            Require(Js("document.querySelectorAll('.note-math-block').length") == "1", "Delete from display formula context menu did not delete the formula.");
             var adjacentWordMenu = RightClick("wrod");
             Require(adjacentWordMenu.Items.OfType<MenuItem>().First().Header as string == "word",
                 "Right-clicking a misspelled word after selecting a formula did not open the spelling menu.");

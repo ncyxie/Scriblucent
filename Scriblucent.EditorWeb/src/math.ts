@@ -337,21 +337,35 @@ class MathView implements NodeView {
         copy.style.margin = '0';
         inner.append(copy);
         ghost.append(inner);
+        // Pause the enter animation (starts at scale 0.95) while measuring true ink bounds.
+        ghost.style.animation = 'none';
         document.body.append(ghost);
-        const rect = copy.getBoundingClientRect();
-        const rw = Math.max(1, rect.width), rh = Math.max(1, rect.height);
-        const maxW = 200, maxH = 72, minScale = 0.62;
+        const base = copy.getBoundingClientRect();
+        let minL = base.left, minT = base.top, maxR = base.right, maxB = base.bottom;
+        for (const el of copy.querySelectorAll<HTMLElement>('.katex-html, .fbox, .mord, .mop, .mfrac, .sqrt, .mtable')) {
+          const r = el.getBoundingClientRect();
+          if (r.width <= 0 && r.height <= 0) continue;
+          if (r.left < minL) minL = r.left;
+          if (r.top < minT) minT = r.top;
+          if (r.right > maxR) maxR = r.right;
+          if (r.bottom > maxB) maxB = r.bottom;
+        }
+        const padL = Math.max(0, Math.ceil(base.left - minL)) + 2;
+        const padT = Math.max(0, Math.ceil(base.top - minT)) + 2;
+        const rw = Math.max(1, maxR - minL) + 4;
+        const rh = Math.max(1, maxB - minT) + 4;
+        const maxW = 264, maxH = 84, minScale = 0.58;
         const scale = Math.max(minScale, Math.min(1, maxW / rw, maxH / rh));
         const scaledW = rw * scale, scaledH = rh * scale;
         inner.style.width = `${Math.min(maxW, Math.ceil(scaledW))}px`;
         inner.style.height = `${Math.min(maxH, Math.ceil(scaledH))}px`;
-        if (scale < 1) {
-          copy.style.transform = `scale(${scale})`;
-          copy.style.transformOrigin = 'top left';
-        }
-        // Very tall or very wide formulas stay legible at the floor scale and softly fade at the card edge.
-        inner.classList.toggle('fade-bottom', scaledH > maxH + 2);
-        inner.classList.toggle('fade-right', scaledW > maxW + 2);
+        copy.style.transformOrigin = 'top left';
+        copy.style.transform = `scale(${scale}) translate(${padL}px, ${padT}px)`;
+        // Very tall or very wide formulas stay legible at the floor scale and softly fade well before the card edge.
+        inner.classList.toggle('fade-bottom', scaledH > maxH + 1);
+        inner.classList.toggle('fade-right', scaledW > maxW + 1);
+        ghost.style.animation = '';
+        void ghost.offsetWidth;
       }
       placeDragCard(ghost, x, y);
     };

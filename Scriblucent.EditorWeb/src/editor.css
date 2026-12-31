@@ -264,9 +264,9 @@ html, body {
 .picture-drag-ghost { min-width: 0; padding: 4px; }
 .math-drag-ghost { min-width: 0; padding: 10px 14px; font-size: 14px; line-height: 1.2; overflow: hidden; }
 .math-drag-ghost-inner { display: block; overflow: hidden; }
-.math-drag-ghost-inner.fade-bottom { -webkit-mask-image: linear-gradient(to bottom, #000 68%, transparent 100%); mask-image: linear-gradient(to bottom, #000 68%, transparent 100%); }
-.math-drag-ghost-inner.fade-right { -webkit-mask-image: linear-gradient(to right, #000 76%, transparent 100%); mask-image: linear-gradient(to right, #000 76%, transparent 100%); }
-.math-drag-ghost-inner.fade-bottom.fade-right { -webkit-mask-image: linear-gradient(to bottom, #000 68%, transparent 100%), linear-gradient(to right, #000 76%, transparent 100%); -webkit-mask-composite: source-in; mask-image: linear-gradient(to bottom, #000 68%, transparent 100%), linear-gradient(to right, #000 76%, transparent 100%); mask-composite: intersect; }
+.math-drag-ghost-inner.fade-bottom { -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent 96%); mask-image: linear-gradient(to bottom, #000 60%, transparent 96%); }
+.math-drag-ghost-inner.fade-right { -webkit-mask-image: linear-gradient(to right, #000 66%, transparent 96%); mask-image: linear-gradient(to right, #000 66%, transparent 96%); }
+.math-drag-ghost-inner.fade-bottom.fade-right { -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent 96%), linear-gradient(to right, #000 66%, transparent 96%); -webkit-mask-composite: source-in; mask-image: linear-gradient(to bottom, #000 60%, transparent 96%), linear-gradient(to right, #000 66%, transparent 96%); mask-composite: intersect; }
 .math-drag-ghost .katex { display: inline-block; width: max-content; text-align: left; }
 .note-attachment.dragging, .note-embed.dragging { opacity: 0.25; }
 .block-drag-handle {

@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { Editor } from '@tiptap/core';
+import { NodeSelection, TextSelection } from '@tiptap/pm/state';
 import { noteExtensions } from '../src/extensions';
-import { selectionFragment, fragmentSlice, parseClipboardHtml } from '../src/clipboard';
+import { selectionFragment, fragmentSlice, insertPasted, parseClipboardHtml } from '../src/clipboard';
+import { clipboardText } from '../src/text';
 import { noteOptions } from '../src/options';
 
 const editors:Editor[]=[];
@@ -45,5 +47,31 @@ describe('portable clipboard',()=>{
     e.commands.selectAll();const fragment=selectionFragment(e);
     expect(()=>fragmentSlice(e,fragment.slice)).not.toThrow();
     expect(fragment.html).toContain('22.4');
+  });
+  it('copies and pastes a selected inline or display formula cleanly as both LaTeX text and a valid fragment',()=>{
+    noteOptions.fontSize=16;
+    const e=make(doc(
+      p(t('A '),{type:'mathInline',attrs:{latex:'x^2 + 1'}},t(' B')),
+      {type:'mathBlock',attrs:{latex:'E = mc^2'}},
+      p(t('Target '))
+    ));
+    // Select the inline formula node directly.
+    e.view.dispatch(e.state.tr.setSelection(NodeSelection.create(e.state.doc,3)));
+    expect(clipboardText(e.state.doc,e.state.selection.from,e.state.selection.to)).toBe('$x^2 + 1$');
+    const inlineFrag=selectionFragment(e),inlineSlice=fragmentSlice(e,inlineFrag.slice);
+    expect(inlineSlice.openStart).toBe(1);expect(inlineSlice.openEnd).toBe(1);
+    const end=e.state.doc.content.size-1;
+    insertPasted(e,inlineSlice,TextSelection.create(e.state.doc,end));
+    expect(e.state.doc.lastChild!.childCount).toBe(2);
+    expect(e.state.doc.lastChild!.lastChild!.type.name).toBe('mathInline');
+    expect(e.state.doc.lastChild!.lastChild!.attrs.latex).toBe('x^2 + 1');
+
+    // Select the display formula node directly.
+    const blockPos=e.state.doc.firstChild!.nodeSize;
+    e.view.dispatch(e.state.tr.setSelection(NodeSelection.create(e.state.doc,blockPos)));
+    expect(clipboardText(e.state.doc,e.state.selection.from,e.state.selection.to)).toBe('$$E = mc^2$$');
+    const blockFrag=selectionFragment(e),blockSlice=fragmentSlice(e,blockFrag.slice);
+    expect(blockSlice.openStart).toBe(0);expect(blockSlice.openEnd).toBe(0);
+    expect(blockSlice.content.firstChild!.type.name).toBe('mathBlock');
   });
 });

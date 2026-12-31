@@ -36,7 +36,15 @@ export function selectionFragment(editor: Editor) {
     const rows = selected.content.firstChild!.type.spec.tableRole === 'table' ? selected.content.firstChild!.content : selected.content;
     selected = new Slice(Fragment.from(editor.state.selection.$anchorCell.node(-1).copy(rows)), 0, 0);
   }
-  const slice = new Slice(Fragment.fromArray(Array.from({length:selected.content.childCount},(_,i)=>inherit(selected.content.child(i)))),selected.openStart,selected.openEnd);
+  // A selected inline atom (e.g. a clicked inline formula or footnote reference) comes as bare inline content;
+  // wrap it in an open paragraph so the fragment validates as a note document and pastes inline at the caret.
+  const parent = editor.state.selection.$from.parent;
+  let baseSize = noteOptions.fontSize;
+  if (selected.content.childCount > 0 && selected.content.firstChild!.isInline) {
+    if (parent.type.name === 'heading') baseSize *= HeadingScale[Math.min(6, Math.max(1, parent.attrs.level)) - 1];
+    selected = new Slice(Fragment.from(editor.schema.nodes.paragraph.create(null, selected.content)), 1, 1);
+  }
+  const slice = new Slice(Fragment.fromArray(Array.from({length:selected.content.childCount},(_,i)=>inherit(selected.content.child(i),baseSize))),selected.openStart,selected.openEnd);
   // Caption numbering belongs to the whole note, including pictures outside this selection.
   const counts = new Map<string,number>(), captions = new Map<string,string>();
   const layout = pictureLayout(editor), order = new Map(layout.map(p=>[p.id,p.y]));

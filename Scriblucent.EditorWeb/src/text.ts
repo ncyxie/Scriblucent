@@ -98,7 +98,9 @@ export function clipboardText(doc: PMNode, from: number, to: number): string {
   const lines: string[] = [];
   // A footnote's number stands in brackets, as on Wikipedia; its words follow only when they are chosen too.
   const footnotes = new Map(doc.lastChild?.type.name === 'footnotes' ? doc.lastChild.children.map((note, index) => [note.attrs.id, `[${index + 1}]`]) : []);
-  const leaf = (node: PMNode) => (node.type.name === 'hardBreak' ? '\n' : node.type.name === 'footnoteRef' ? footnotes.get(node.attrs.id) ?? '' : ' ');
+  const leaf = (node: PMNode) => (node.type.name === 'hardBreak' ? '\n'
+    : node.type.name === 'footnoteRef' ? footnotes.get(node.attrs.id) ?? ''
+    : node.type.name === 'mathInline' ? `$${node.attrs.latex}$` : ' ');
   const textOf = (node: PMNode, pos: number) => {
     const start = Math.min(node.content.size, Math.max(0, from - pos - 1));
     const end = Math.min(node.content.size, to - pos - 1);
@@ -124,6 +126,7 @@ export function clipboardText(doc: PMNode, from: number, to: number): string {
         });
         lines.push(cells.join('\t'));
       } else if (node.type.name === 'horizontalRule') lines.push('---');
+      else if (node.type.name === 'mathBlock') lines.push(`$$${node.attrs.latex}$$`);
       else if (node.type.name === 'attachment') lines.push(`[${node.attrs.name}]`);
       else if (node.type.name === 'noteEmbed') { const shown = shownNote(node); lines.push(shownTitle(node), ...shown ? clipboardText(shown, 0, shown.content.size).split('\r\n') : []); }
       else if (node.isTextblock) {
